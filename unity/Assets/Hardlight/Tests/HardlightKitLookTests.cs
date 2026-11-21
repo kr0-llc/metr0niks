@@ -70,7 +70,13 @@ namespace Hardlight.Tests
             // furnace band and north lights: alpha 255, always lit; the night gain brightens them
             Assert.That(HlLook.KitWindowOn(HlLook.KitAlwaysLit, 0f), Is.EqualTo(1f));
             Assert.That(HlLook.KitWindowOn(HlLook.KitAlwaysLit, 1f), Is.EqualTo(1f));
-            Assert.That(HlLook.KitGlowGain(0f), Is.EqualTo(1f)); Assert.That(HlLook.KitGlowGain(1f), Is.EqualTo(HlLook.KitWinNightGain));
+            // fix round W (e): by day a lit window glows at KitWinDayGain, the amber band at KitBandDayGain, shop neon whole; all reach the night gain
+            Assert.That(HlLook.KitGlowGain(0f, HlLook.KitRollAlpha(3)), Is.EqualTo(HlLook.KitWinDayGain));
+            Assert.That(HlLook.KitGlowGain(0f, HlLook.KitAlwaysLit, true), Is.EqualTo(HlLook.KitBandDayGain));
+            Assert.That(HlLook.KitGlowGain(0f, HlLook.KitAlwaysLit, false), Is.EqualTo(1f), "shop neon keeps its day glow");
+            foreach (var (a, am) in new[] { (HlLook.KitRollAlpha(3), true), (HlLook.KitAlwaysLit, true), (HlLook.KitAlwaysLit, false) })
+                Assert.That(HlLook.KitGlowGain(1f, a, am), Is.EqualTo(HlLook.KitWinNightGain), "night: the gain as before");
+            Assert.That(HlLook.KitWinDayGain, Is.LessThanOrEqualTo(0.35f), "a lit window by day glows far less than at night");
             Assert.That(HlLook.KitRollAlpha(-5), Is.EqualTo(0)); Assert.That(HlLook.KitRollAlpha(500), Is.LessThan(HlLook.KitAlwaysLit), "a roll never reads as always lit");
         }
 
@@ -101,7 +107,12 @@ namespace Hardlight.Tests
             StringAssert.Contains("_KitWin (\"Kit glow", s);
             StringAssert.Contains("lerp(" + HlLook.KitWinDayShare.ToString("0.00", inv) + ", " + HlLook.KitWinNightShare.ToString("0.00", inv) + ", saturate(_HlNeon.x))", s);
             StringAssert.Contains("/ " + HlLook.KitWinSwitch.ToString("0.00", inv) + ")", s);
-            StringAssert.Contains("lerp(1.0, " + HlLook.KitWinNightGain.ToString("0.0", inv) + ", saturate(_HlNeon.x))", s);
+            StringAssert.Contains("lerp(kDay, " + HlLook.KitWinNightGain.ToString("0.0", inv) + ", saturate(_HlNeon.x))", s);
+            StringAssert.Contains("float kDay = kr >= 0.0 ? " + HlLook.KitWinDayGain.ToString("0.0", inv) + " : lerp(1.0, " + HlLook.KitBandDayGain.ToString("0.0", inv) + ", kAmber);", s);
+            StringAssert.Contains("float kAmber = step(i.color.b * " + HlLook.KitAmberBlue.ToString("0.0", inv) + ", i.color.r);", s);
+            StringAssert.Contains("float kUp = step(" + HlLook.KitUpNy.ToString("0.0", inv) + ", n.y) * kAmber;", s);
+            StringAssert.Contains("* lerp(1.0, " + HlLook.KitNorthGain.ToString("0.0", inv) + ", kUp));", s);
+            StringAssert.Contains("albedo * kWarm * lerp(1.0, " + HlLook.KitNorthAlbedo.ToString("0.0", inv) + ", kUp)", s);
             StringAssert.Contains("i.color.a * (255.0 / 254.0)", s);
             StringAssert.Contains("float3 emis = _EmissionFromVertex > 0.5 ? i.color.rgb * _EmissionColor.rgb : _EmissionColor.rgb;", s, "off: the emission exactly as before");
             StringAssert.Contains("c += emis * kitE * (_KitWin > 0.5 ? fogKeep : 1.0)", s);
@@ -175,6 +186,10 @@ namespace Hardlight.Tests
             // side by side the three stay three: crew pink and cyan never read as the furnace amber
             var hp = Hue(GlowVertex(pink, 255)); var hc = Hue(GlowVertex(cyan, 255)); var ha = Hue(GlowVertex(amber, 255));
             Assert.Greater((hp - ha).magnitude, 0.4f); Assert.Greater((hc - ha).magnitude, 0.8f); Assert.Greater((hp - hc).magnitude, 0.8f);
+            // fix round W: the shader tells the amber (dimmed by day, north-light heads dimmed) from shop neon by the vertex hue alone
+            Assert.That(HlLook.KitAmber(GlowVertex(amber, 255)), Is.True, "furnace amber");
+            Assert.That(HlLook.KitAmber(GlowVertex(pink, 255)), Is.False, "crew pink is neon"); Assert.That(HlLook.KitAmber(GlowVertex(cyan, 255)), Is.False, "crew cyan is neon");
+            Assert.That(HlLook.KitAmber(new Color32(255, 255, 255, 255)), Is.False, "a landmark's white glow vertex keeps its gain");
             // a scheduled window keeps its roll in alpha and the amber in rgb: rgb and alpha are independent
             var w = GlowVertex(amber, HlLook.KitRollAlpha(30));
             Assert.AreEqual(HlLook.KitRollAlpha(30), w.a); Assert.AreEqual(GlowVertex(amber, 255).r, w.r);

@@ -242,11 +242,17 @@ Shader "Hardlight/InkLit"
                 if (_KitWin > 0.5)
                 {
                     float kr = i.color.a >= 0.998 ? -1.0 : i.color.a * (255.0 / 254.0);
+                    // fix round W: an upward glow face is the sawtooth north light's glazed head (KitMeshes.Cap; from above it outshone
+                    // the street): half the glow, a darker lit albedo; amber (furnace band, windows) vs shop neon by the vertex hue
+                    float kAmber = step(i.color.b * 6.0, i.color.r);
+                    float kUp = step(0.3, n.y) * kAmber;
                     float kShare = lerp(0.16, 0.60, saturate(_HlNeon.x));
                     float kOn = saturate((kShare - kr) / 0.01);
                     float3 kWarm = lerp(float3(1, 1, 1), float3(1.0, 0.8, 0.6), step(0.7, frac(kr * 7.31)) * step(0.0, kr));   // some rooms a warmer lamp
-                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm, kOn);
-                    kitE = kWarm * (kOn * lerp(1.0, 1.2, saturate(_HlNeon.x)));
+                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm * lerp(1.0, 0.6, kUp), kOn);
+                    // by day a lit window glows at 0.3 and the furnace band at 0.5 (fix round W: the day pass read as lit windows), shop neon whole
+                    float kDay = kr >= 0.0 ? 0.3 : lerp(1.0, 0.5, kAmber);
+                    kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.5, kUp));
                 }
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));

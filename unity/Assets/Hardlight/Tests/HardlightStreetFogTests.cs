@@ -315,5 +315,100 @@ namespace Hardlight.Tests
                         Assert.That(r.Success, Is.True, $"{plat} pass {i} {st}: {msg}");
                     }
         }
+
+        // ---- fix round W, item d: fog from above (walkthrough 2026-11-21: high views washed pink and lavender, roofs lost their edges)
+
+        [Test]
+        public void HighEase_EyeHeightStreet_IsPinned_ExactlyToday()
+        {
+            // 6 to 12 m over the street (the chase camera, a mech's eye): no ease at all, so the rainy night street keeps its mood
+            foreach (float camH in new[] { 0f, 6f, 9f, 12f, HlFogRules.HighFrom })
+            {
+                Assert.That(HlFogRules.HighEase(camH), Is.EqualTo(0f), "camera " + camH);
+                Assert.That(HlFogRules.HighGlobal(HlFogRules.HighEase(camH)), Is.EqualTo(Vector4.zero));
+                Assert.That(HlFogRules.FogStretch(HlFogRules.HighEase(camH)), Is.EqualTo(1f));
+                foreach (float t in new[] { 0f, 0.5f, 1f })
+                {
+                    var p = HlFogRules.At(t, 0f); var q = HlFogRules.AtHeight(p, t, camH);
+                    Assert.That(q.MaxOpacity, Is.EqualTo(p.MaxOpacity)); Assert.That(q.NearCap, Is.EqualTo(p.NearCap)); Assert.That(q.Colour, Is.EqualTo(p.Colour));
+                }
+                // the whole night cover (street fog, linear fog, neon haze) within 2 % of today at every sample
+                foreach (float sy in new[] { 0f, 2f, 8f, 16f, 30f })
+                    foreach (float dist in new[] { 20f, 60f, 100f, 180f, 260f, 400f })
+                        Assert.That(HlFogRules.TotalCoverNight(camH, sy, dist), Is.EqualTo(HlFogRules.TotalCoverNight(camH, sy, dist, false)).Within(0.02f), $"cam {camH} sample {sy} m at {dist} m");
+            }
+            Assert.That(HlFogRules.HighEase(float.NaN), Is.EqualTo(0f));
+            Assert.That(HlFogRules.HighFrom, Is.GreaterThan(12f), "eye height is never eased");
+        }
+
+        [Test]
+        public void HighCamera_RoofsKeepContrast_AndTheHighColourGoesIndigo()
+        {
+            // a 30 m roof 150 m away seen from 60 m up: covered by at most about 0.35 (plan item 6), and less than before
+            float roof = HlFogRules.TotalCoverNight(60f, 30f, 153f), roofOld = HlFogRules.TotalCoverNight(60f, 30f, 153f, false);
+            Assert.That(roof, Is.LessThanOrEqualTo(0.35f)); Assert.That(roof, Is.LessThan(roofOld));
+            // the walkthrough's high orbit (175 m up, the street 370 m away): today about 0.7 of the pixel is haze, eased at most 0.35
+            float orbit = HlFogRules.TotalCoverNight(175f, 0f, 370f), orbitOld = HlFogRules.TotalCoverNight(175f, 0f, 370f, false);
+            Debug.Log($"fog from above: roof {roofOld:0.00} -> {roof:0.00}, orbit {orbitOld:0.00} -> {orbit:0.00}");
+            Assert.That(orbitOld, Is.GreaterThan(0.6f), "the wash the walkthrough showed");
+            Assert.That(orbit, Is.LessThanOrEqualTo(0.35f));
+            // never more cover as the camera rises
+            float prev = 2f;
+            for (float h = 0f; h <= 200f; h += 5f) { float c = HlFogRules.TotalCoverNight(h, 0f, 300f); Assert.That(c, Is.LessThanOrEqualTo(prev + 1e-4f), "camera " + h); prev = c; }
+            // the high colour moves off the lavender horizon toward the night sky's indigo (night only: the day keeps its colour)
+            var night = HlFogRules.At(1f, 0f); var hi = HlFogRules.AtHeight(night, 1f, 175f);
+            var top = HlDayNight.Blend(1f, true).SkyTop; var indigo = new Color(top.r * HlFogRules.FogValue, top.g * HlFogRules.FogValue, top.b * HlFogRules.FogValue);
+            float D(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+            Assert.That(D(hi.Colour, indigo), Is.LessThan(D(night.Colour, indigo) * 0.5f), "most of the way to indigo");
+            Assert.That(hi.Colour.r - hi.Colour.b, Is.LessThan(night.Colour.r - night.Colour.b), "less red over blue: not lavender");
+            var day = HlFogRules.At(0f, 0f); Assert.That(HlFogRules.AtHeight(day, 0f, 175f).Colour, Is.EqualTo(day.Colour), "by day the colour stays");
+            Assert.That(hi.MaxOpacity, Is.EqualTo(night.MaxOpacity * HlFogRules.HighFogKeep).Within(1e-5f));
+            // the A/B: off is today at every height
+            HlFogRules.HighEaseOn = false;
+            try { Assert.That(HlFogRules.AtHeight(night, 1f, 175f).MaxOpacity, Is.EqualTo(night.MaxOpacity)); }
+            finally { HlFogRules.HighEaseOn = true; }
+        }
+
+        [Test]
+        public void HighEase_Shaders_ReadOneGlobal_NoKeyword()
+        {
+            var outline = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkOutline.shader");
+            StringAssert.Contains("float4 _HlHighFog;", outline);
+            StringAssert.Contains("HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight) * _HlNeon.z * (1.0 - _HlHighFog.x);", outline, "the haze cut");
+            StringAssert.Contains("lerp(_InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, _InkSkyTop.rgb, _HlHighFog.y)", outline, "lavender lobes toward the indigo");
+            StringAssert.Contains("* (1.0 - _HlHighFog.z));", outline, "far world lines keep their ink");
+            Assert.That(outline, Does.Not.Contain("multi_compile _HL"), "no new keyword");
+            var look = System.IO.File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs");
+            StringAssert.Contains("Shader.SetGlobalVector(HighFogId, HlFogRules.HighGlobal(e));", look);
+            var hg = HlFogRules.HighGlobal(1f);
+            Assert.That(hg.x, Is.EqualTo(HlFogRules.HighHazeCut)); Assert.That(hg.y, Is.EqualTo(HlFogRules.HighIndigo)); Assert.That(hg.z, Is.EqualTo(HlFogRules.HighLineCut));
+            Assert.That(HlFogRules.HighGlobal(float.NaN), Is.EqualTo(Vector4.zero));
+        }
+
+        // ---- fix round W, item f: the fog thickens past the map edge
+
+        [Test]
+        public void EdgeFog_ZeroInside_RisesPastTheEdge_InTheShaderToo()
+        {
+            Assert.That(HlFogRules.EdgeCover(300f, 240f, 600f, 480f, 1f), Is.EqualTo(0f), "inside the grid: none");
+            Assert.That(HlFogRules.EdgeCover(0f, 0f, 600f, 480f, 1f), Is.EqualTo(0f), "on the edge: none");
+            float a = HlFogRules.EdgeCover(-60f, 200f, 600f, 480f, 1f), b = HlFogRules.EdgeCover(-200f, 200f, 600f, 480f, 1f), c = HlFogRules.EdgeCover(-HlFogRules.EdgeSpan, 200f, 600f, 480f, 1f);
+            Assert.That(a, Is.GreaterThan(0f)); Assert.That(b, Is.GreaterThan(a)); Assert.That(c, Is.EqualTo(HlFogRules.EdgeMax).Within(1e-5f));
+            Assert.That(HlFogRules.EdgeCover(900f, 900f, 600f, 480f, 1f), Is.EqualTo(HlFogRules.EdgeMax).Within(1e-5f), "corner, far out");
+            Assert.That(HlFogRules.EdgeCover(-300f, 200f, 600f, 480f, 0f), Is.EqualTo(HlFogRules.EdgeMax * HlFogRules.EdgeDayShare).Within(1e-5f), "lighter by day");
+            Assert.That(HlFogRules.EdgeMax, Is.LessThan(HlFogRules.MaxOpacity + 0.01f), "never a wall of fog");
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlStreetFog.shader");
+            StringAssert.Contains("float2 ex = max(max(_HlFogD.xy - wp.xz, wp.xz - _HlFogD.zw), 0.0);", src);
+            StringAssert.Contains("a = max(a, _HlFogE.y * eu * eu * (3.0 - 2.0 * eu));", src);
+            // with no raid (a test, a menu) the edge term is off
+            var go = new GameObject("fog"); var f = go.AddComponent<HlLookFog>();
+            try
+            {
+                f.Init(null, null); f.Apply(1f, true, true, 1f, false);
+                Assert.That(f.Material.GetVector("_HlFogE").y, Is.EqualTo(0f));
+                Assert.That(f.Outskirts, Is.Not.Null, "the outskirts are mounted with the fog");
+            }
+            finally { if (f.Material != null) Object.DestroyImmediate(f.Material); Object.DestroyImmediate(go); }
+        }
     }
 }

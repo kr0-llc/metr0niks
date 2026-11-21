@@ -45,6 +45,10 @@ Shader "Hardlight/InkOutline"
             // ink v2 world silhouettes keep at least HlLook.WorldSilPx (2 px at 1080p) out to 140 m and stay full ink to there; normal-only
             // seams thin and fade between 30 and 70 m. A plain global float: no keyword, no variant, no extra taps.
             float _HlWorldLineWeight;
+            // Fog from above (fix round W, item d; HlFogRules.HighGlobal, set by HlLook from the camera's height over the Foundry street;
+            // zero at eye height and wherever no look runs): x the share of the neon haze cut, y how far the haze colour goes from the
+            // lavender lobes to the sky top's indigo, z the share of the far world line fade cut. A plain global: no keyword, no variant.
+            float4 _HlHighFog;
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -270,8 +274,8 @@ Shader "Hardlight/InkOutline"
                     {
                         // neon haze in depth: towers past 60 m sit in the pink and cyan lobes; actors keep their own colour (government red reads)
                         float3 wsH = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
-                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight) * _HlNeon.z;
-                        col = lerp(col, _InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, hz);
+                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight) * _HlNeon.z * (1.0 - _HlHighFog.x);
+                        col = lerp(col, lerp(_InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, _InkSkyTop.rgb, _HlHighFog.y), hz);
                     }
                 }
                 else
@@ -316,7 +320,7 @@ Shader "Hardlight/InkOutline"
                 float3 worldLineCol = lineCol;
                 // v2 (finding 8): far world lines go lighter towards the haze; actors keep full ink
                 // (line hierarchy: a silhouette keeps full ink to 140 m, a seam lightens from 40 m as before)
-                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(lerp(40.0, 140.0, wl * step(inner, sil)), 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight));
+                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(lerp(40.0, 140.0, wl * step(inner, sil)), 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight) * (1.0 - _HlHighFog.z));
                 col = lerp(col, worldLineCol, edge * _InkLine.w);
                 col = lerp(col, lineCol, actorLine * _InkLine.w);
 
