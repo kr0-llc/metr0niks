@@ -43,6 +43,7 @@ One row per goal item, in kr0's order. "Parked" means built on a branch and wait
 | Design a fun Convoy and revive rules | Its plan's claims, on branch `claude/project-thread-6b4tfn` only | Parked, see the Convoy row |
 | Rework pile bunker perfect hits | None (GDD-D159 on main) | Done; numbers (1.5 s stun, 1.8 reach) to confirm in play |
 | Release latest build to itch and web | `tools/web/**`, `deploy/**`, `unity/Assets/Hardlight/Web/**` | Released 3231134e; waits on the next build |
+| Op 2 playthrough quick fixes | implementer (quick fix) | On `claude/foundry-op2-quickfix`, UI/report/dev console only: (1) a real Sabotage report no longer says "Dev mission: not banked": Strike charge and quiet-bonus pay is scrap no stats line holds, so the receipt adds a "Charges and bonuses" line (a bank that took less says "Dev mission: not banked" only on a dev-marked campaign or dev raid, else "Sweep share"); (2) the report's continue button names its target (ON TO THE STOP when it opens an Unknown stop); (3) an op death says OP KEPT · BACK TO STEP n and names the stop it was revealed as (Campaign.LoseRaid keeps the op at its checkpoint); (4) a destroyed Convoy truck reads TRUCK LOST on the card, receipt and end panel; (5) dev `op next` moves the op in progress one step with nothing banked (TDD-D50 intact). Tests `HardlightOp2QuickFixTests`, `DevOpNextTests` |
 | Foundry industrial scale (slice A: hero stack, cooling tower, pipe run) | Slice A claims as in its plan, on branch `claude/foundry-industrial-huge` | Slice A built, review-clean (round 2, ed788b62) and captured (`art/hardlight/playtest/2026-11-21-foundry-heroes-a/`); view only, protocol 32. Op 2 solo playthrough (all five steps, `art/hardlight/playtest/2026-11-21-foundry-op2-playthrough/`): stable, no crash or softlock; Convoy furnace gate too hard solo, camera clips into the mech by walls, truck death says "Mech destroyed", report labels wrong, dev commands do not bank op 2 steps. The key-art spec moved from ASSET-087 to ASSET-093 (main took 087 for the Breaker items). Nuclear plant, furnace and assembly bay wait for kr0. |
 
 Every other claim is released.
@@ -67,6 +68,8 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
 
 ## Known issues
 
+- Op 2 camera and perf (quick fix, branch `claude/foundry-op2-cam-perf`, 2026-11-21): the lens no longer shows the inside of my mech against walls (`MechLensHide`: shadow only within 1 m of its body); the remesh after Site 3's charge is held to 2.7 to 3.6 ms a frame (was 8.4 then 6.7 ms) by a 2.5 ms budget; the blow frame is 29 to 35 ms (was 31 to 39). Stills: `art/hardlight/playtest/2026-11-21-op2-fixes-camera-perf/`.
+- Site 3's 18 to 24 FPS did not reproduce (3.6 to 4.8 ms a frame here); what is left is sim: the blow's collapse (8 to 11 ms) and a 6 ms sim tick every 0.5 s (hardlight-tdd section 11).
 - Playtest build bff84f1f: PlayMode fails in `ShowroomPlayTests` (lab only) and `EliteKitPlayTests.SpearTell_*` x2 (EditMode spear tests pass); `RaidGenTests.Uplink_ColourRolesHold` times out with 5 Editors busy.
 - NetPlayTests: 2 report-to-garage failures.
 - Mono vs .NET 8 sim hash: only Level1Solo matches ([TDD-D36](decisions/tdd-decisions.md)).

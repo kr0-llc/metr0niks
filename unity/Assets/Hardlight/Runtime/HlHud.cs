@@ -399,7 +399,7 @@ namespace Hardlight.Runtime
             endRoot.gameObject.SetActive(r != null && r.State != RaidState.Playing);
             if (r == null || r.State == RaidState.Playing) return;
             bool won = r.State == RaidState.Extracted;
-            endTitle.text = won ? "EXTRACTED!" : "MECH DESTROYED";
+            endTitle.text = won ? "EXTRACTED!" : Ui.ReportScreen.DestroyedWordFor(r.Truck != null && !r.Truck.Alive);
             endTitle.color = won ? PInk.Cyan : PInk.Pink;
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             endBody.text = won
