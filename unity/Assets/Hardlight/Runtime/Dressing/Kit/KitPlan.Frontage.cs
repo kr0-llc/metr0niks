@@ -60,7 +60,7 @@ namespace Hardlight.Runtime.Dressing
                     Free(KitCatalog.BayBlank, KitZone.Base, West, r.X1, za, 0, 0, FrontageHgt, false, VPlain, 0);
                     placed++;
                 }
-                info.Doors = placed; Res.FrontageStrips = placed; Res.FrontageRing = P.HousingMarkM;
+                info.Doors = placed; Res.FrontageStrips = placed; Res.FrontageRing = FrontageRingM;
                 Res.Buildings.Add(info);
             }
 
@@ -78,13 +78,13 @@ namespace Hardlight.Runtime.Dressing
                 return true;
             }
 
-            // What a placed strip crosses: every K11 ray through its box and every mark whose housing ring (HousingMarkM) it enters (the overlay and the cost count).
+            // What a placed strip crosses: every K11 ray through its box and every mark whose frontage ring (FrontageRingM) it enters (the overlay and the cost count).
             void NoteCrossings(Rect2 strip)
             {
                 var probe = new KitInstance { Piece = KitCatalog.BayBlank, Face = East, W = strip.Z1 - strip.Z0, Y = 0, Hgt = FrontageHgt, X = strip.X0 + 1, Z = strip.Z1 };
                 Box(probe, KitCatalog.MaxRelief, out float x0, out float y0, out float z0, out float x1, out float y1, out float z1);
                 if (Sights != null) foreach (var sg in Sights) if (Crosses(sg, x0, y0, z0, x1, y1, z1)) Res.FrontageSights.Add(sg);
-                foreach (var m in Marks) if (strip.Grow(P.HousingMarkM).Contains(m.X, m.Z) && !Res.FrontageMarks.Contains(m)) Res.FrontageMarks.Add(m);
+                foreach (var m in Marks) if (strip.Grow(FrontageRingM).Contains(m.X, m.Z) && !Res.FrontageMarks.Contains(m)) Res.FrontageMarks.Add(m);
             }
 
             bool BlindsBack(int x, int za, int zb)

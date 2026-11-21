@@ -7,12 +7,15 @@ namespace Hardlight.Runtime
     // (red lines from a Perch, SniperSpot or Turret to the lane or disc; yellow squares for the rings), parented under the kit root.
     public sealed partial class DistrictView
     {
+        Material fkOverlayMat;
+
         void MountFrontageOverlay()
         {
             if (!KitPlan.FrontageOverlay || fkPlan == null || fkRoot == null) return;
             var root = new GameObject("frontage overlay").transform; root.SetParent(fkRoot, false);
-            var sh = Shader.Find("Sprites/Default");
-            var mat = new Material(sh) { name = "frontage overlay" };
+            var sh = HlShaderRefs.Find("Sprites/Default");
+            if (sh == null) return;
+            var mat = new Material(sh) { name = "frontage overlay" }; fkOverlayMat = mat;
             void Line(Vector3[] pts, Color c, float w)
             {
                 var go = new GameObject("l"); go.transform.SetParent(root, false);

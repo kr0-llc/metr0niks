@@ -45,7 +45,7 @@ namespace Hardlight.Tests
         }
 
         // the kit's static state (the read GLB pieces, the strip table, the GLB switch, the plan cache) never leaks past this fixture
-        [OneTimeTearDown] public void Forget() { cache.Clear(); KitMeshes.ResetSources(); KitMeshes.SetStrips(null); KitMeshes.UseGlb = true; KitCover.Forget(); }
+        [OneTimeTearDown] public void Forget() { cache.Clear(); KitMeshes.ResetSources(); KitMeshes.SetStrips(null); KitMeshes.UseGlb = true; KitCover.Forget(); KitPlan.FrontageOn = false; KitPlan.FrontageRingM = 10; KitPlan.FrontageFull = false; KitPlan.FrontageOverlay = false; }
 
         static KitPiece Piece(in KitInstance i) => KitCatalog.Pieces[i.Piece];
         static bool House(in KitInstance i) => KitPlan.IsHousing(i.Kind);

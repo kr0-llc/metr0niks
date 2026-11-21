@@ -251,7 +251,9 @@ namespace Hardlight.Runtime.Dressing
         /// Whether a kind's recipe places doors (so the door bay shows) and a furnace band (so the band length shows).
         public static bool HasDoor(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.Shed || k == KitBuilding.Smelter;
         public static bool HasBand(KitBuilding k) => k == KitBuilding.Hall;
-        /// Off by default; a lone false front read as a floating slab, 2026-11-21; kr0 decides.
+        /// Off by default; a lone false front read as a floating slab, 2026-11-21; kr0 decides. HONEST COVER CONFLICT: when on, the H1 frontage is a
+        /// free-standing view-only front with no voxel or collider, so mechs and shots pass through it; it breaks section 13 rule 2 (honest cover)
+        /// unless it becomes voxels (a Gen slice and one pin re-record) or kr0 changes the rule.
         public static bool FrontageOn = false;
         /// The view-only H1 frontage (KitPlan.Frontage).
         public static bool IsFrontage(KitBuilding k) => k == KitBuilding.Frontage;

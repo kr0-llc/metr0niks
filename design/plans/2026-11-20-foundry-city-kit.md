@@ -34,8 +34,8 @@ Architect, 2026-11-20, thread "Build Foundry Belt modular city kit". The build h
 | Clutter piece, LOD0 / LOD1 | 150 / not drawn (T) | same | same |
 | Landmark, LOD0 / LOD1 / LOD2 | 8000 / 3000 / 800 (T) | 8000 / 3000 / 800 (T) | same |
 | LOD0 ring (clutter ends with it) | 0 to 64 m (T) | 0 to 48 m (T) | EditMode test on the LOD pick; captures |
-| LOD1 ring | 64 to 160 m (T) | 48 to 112 m (T) | same |
-| Voxel face only (the impostor) | past 160 m (T) | past 112 m (T) | same; `look facadefade` is 140 m today |
+| LOD1 ring | 64 to 160 m (T) | 48 to 96 m (T) (c) applied 2026-11-21: 93 > 90 web draw calls; architect budget ruling | same |
+| Voxel face only (the impostor) | past 160 m (T) | past 96 m (T) (c) applied 2026-11-21: 93 > 90 web draw calls; architect budget ruling | same; `look facadefade` is 140 m today |
 | Instances per kit chunk / in the district | 600 / 16,000 walls + 3,000 clutter (T) | same | Counting EditMode test |
 | Unique kit materials | at most 6: one per set (F, H, St, I), one glow, one tag decal (T). The one glow carries furnace glow, window glow and shop neon of every set, hue in vertex colour | same | Counting EditMode test asserts the makeup, not only the number; mass, trim, glow and neon colours ride on vertex colour |
 | New shaders, keywords, variants | 0 (`HlInkLit` as is, emission from vertex colour by a material property, not a keyword; new facade kinds in `HlFacade.hlsl`) | 0 | `HardlightShaderTests`, preflight shader check |

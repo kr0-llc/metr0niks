@@ -105,6 +105,7 @@ namespace Hardlight.Runtime
         {
             foreach (var c in fkList) { if (c.Mesh0 != null) Gone(c.Mesh0); if (c.Mesh1 != null) Gone(c.Mesh1); }
             if (fkRoot != null) Gone(fkRoot.gameObject);
+            if (fkOverlayMat != null) { Gone(fkOverlayMat); fkOverlayMat = null; }
             fkRoot = null; fkList.Clear(); fkChunks.Clear(); fkByOwner.Clear(); fkAlive = null; fkLive = 0; fkHidden = false; fkProbe = null;
             KitFacade();
         }
