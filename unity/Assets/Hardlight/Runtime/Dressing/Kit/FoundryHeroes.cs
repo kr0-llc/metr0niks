@@ -6,8 +6,9 @@ namespace Hardlight.Runtime.Dressing
 {
     /// <summary>The heroes, in mesh order (one part each in HeroMesh): slice A's three, then slice B's nuclear plant (FoundryHeroes.Plant.cs):
     /// its two new cooling towers (the pair), the containment dome, the turbine hall with its pipe bridge, the switchyard with its pylons
-    /// and cables, the fence with its masts.</summary>
-    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence }
+    /// and cables, the fence with its masts; then slice C's blast furnace works (FoundryHeroes.Furnace.cs): the furnace with its head frame,
+    /// skip bridge, uptakes and downcomer; the three stoves with their flues and the hot-blast main; the chimney.</summary>
+    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney }
 
     /// <summary>The Foundry heroes, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2 and 5; design/city-planning.md section 13
     /// "Industrial scale"): a 150 m banded stack, a 140 m hyperbolic cooling tower on raking legs with a ladder and a riser on its south face,
@@ -77,6 +78,7 @@ namespace Hardlight.Runtime.Dressing
         public static Rect[] Footprints()
         {
             var l = new List<Rect>(SliceAFootprints()); l.AddRange(PlantFootprints()); l.AddRange(CableCorridors());
+            l.AddRange(FurnaceFootprints()); l.AddRange(FurnaceSightCorridors());
             return l.ToArray();
         }
 
@@ -102,7 +104,7 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>The top of a hero (world point): the tower's lip centre, the stack's mouth, the run's deck middle.</summary>
         public static Vector3 Top(HeroPart p) =>
-            p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
+            p >= HeroPart.Furnace ? FurnaceTop(p) : p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
             : new Vector3((PipeX0 + PipeX1) * 0.5f, Ground + DeckY + PipeD, (PipeZ0 + PipeZ1) * 0.5f);
 
         /// <summary>Builds the merged hero mesh data. colour(ink, tone, x) is the kit's vertex colour of a role (DistrictView.KitColour); lamp
@@ -114,6 +116,7 @@ namespace Hardlight.Runtime.Dressing
             m.Begin(HeroPart.Stack); Stack(m); m.End();
             m.Begin(HeroPart.PipeRun); PipeRun(m); m.End();
             Plant(m);
+            Furnace(m);
             return m;
         }
 

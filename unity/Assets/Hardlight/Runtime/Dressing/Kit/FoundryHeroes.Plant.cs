@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     public static partial class FoundryHeroes
     {
         /// <summary>How many hero parts the mesh carries (HeroPart's count).</summary>
-        public const int Parts = (int)HeroPart.Fence + 1;
+        public const int Parts = (int)HeroPart.Chimney + 1;
         /// <summary>The first of slice B's parts in HeroPart order (slice A's are below it).</summary>
         public const HeroPart PlantFirst = HeroPart.PlantTowerA;
 
@@ -75,7 +75,8 @@ namespace Hardlight.Runtime.Dressing
         {
             HeroPart.Tower => TowerTris, HeroPart.Stack => StackTris, HeroPart.PipeRun => PipeTris,
             HeroPart.PlantTowerA or HeroPart.PlantTowerB => PlantTowerTris, HeroPart.Dome => DomeTris, HeroPart.TurbineHall => HallTris,
-            HeroPart.Switchyard => SwitchyardTris, _ => FenceTris,
+            HeroPart.Switchyard => SwitchyardTris, HeroPart.Fence => FenceTris,
+            HeroPart.Furnace => FurnaceTris, HeroPart.Stoves => StovesTris, _ => ChimneyTris,
         };
 
         // ---- the glow hues (K24 as amended, pending kr0: green only on the dome's panels; the hall's glazing and ribbon in the kit's own amber)

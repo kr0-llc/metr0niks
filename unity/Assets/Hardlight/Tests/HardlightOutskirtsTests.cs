@@ -156,7 +156,8 @@ namespace Hardlight.Tests
                 Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant)");
                 Assert.Greater(keep.Length, 3, "slice B adds the plant's");
                 Assert.AreEqual(20f, HlOutskirts.KeepOutMargin);
-                foreach (var f in FoundryHeroes.Footprints()) Assert.That(f.yMin, Is.GreaterThanOrEqualTo(D + FoundryHeroes.MinPastEdge - 0.01f), "a footprint past the north edge");
+                // past the north edge (slices A and B) or the west edge (slice C's furnace works and their sight corridor)
+                foreach (var f in FoundryHeroes.Footprints()) Assert.IsTrue(f.yMin >= D + FoundryHeroes.MinPastEdge - 0.01f || f.xMax <= -FoundryHeroes.MinPastEdge + 0.01f, $"footprint {f} past the north or west edge");
                 int clashesOff = 0;
                 foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
                 {
