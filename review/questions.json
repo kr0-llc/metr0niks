@@ -2,6 +2,38 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-foundry-industrial-huge",
+      "kind": "question",
+      "title": "Foundry industrial zone: which hero structure next, and which block-outs to keep?",
+      "ask": "Your ask: make the industrial part huge (giant war machines for the State, a nuclear plant). Six specs: key art ASSET-087, nuclear plant 088 (dome 70 m, turbine hall, switchyard), hero cooling tower 089 (115 m), blast furnace and 100 m chimney with three stove halls 090, pipe run 12 m up with a filter box 091, war-machine assembly bay 092 (54 m hall, gantry crane, 36 m half-built State machine). These r1 drafts are 0 CU Blender scale block-outs, not paintings: no image generator was reachable in this thread. Slice A (cooling tower, chimney, pipe run) is already planned. Which hero structure should be built after slice A? And mark keep on the art items (ASSET-087 to 092) whose block-out you want as 2D scale reference; the ink paintings (about 95 CU for all six) come next for the ones you keep.",
+      "options": [
+        "Nuclear plant next",
+        "Assembly bay next",
+        "Both, plant first",
+        "Other order (say in the note)"
+      ],
+      "images": [
+        "art/drafts/ASSET-087/r1/ASSET-087-r1-scale-key.png",
+        "art/drafts/ASSET-088/r1/ASSET-088-r1-scale-nuclear.png",
+        "art/drafts/ASSET-089/r1/ASSET-089-r1-scale-cooling.png",
+        "art/drafts/ASSET-090/r1/ASSET-090-r1-scale-chimney.png",
+        "art/drafts/ASSET-091/r1/ASSET-091-r1-scale-pipes.png",
+        "art/drafts/ASSET-092/r1/ASSET-092-r1-scale-assembly.png"
+      ],
+      "links": [
+        "art/specs/ASSET-087-foundry-industrial-key-art.md",
+        "art/specs/ASSET-088-foundry-nuclear-plant.md",
+        "art/specs/ASSET-089-foundry-cooling-tower-hero.md",
+        "art/specs/ASSET-090-foundry-blast-furnace-chimney.md",
+        "art/specs/ASSET-091-foundry-pipe-run-filter.md",
+        "art/specs/ASSET-092-foundry-war-machine-assembly-bay.md",
+        "art/hardlight/kit/foundry/refs-industrial/README.md"
+      ],
+      "from": "Foundry industrial zone, make it huge",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
       "id": "q-garage-r3",
       "kind": "question",
       "title": "Garage with the painted bay and webcam portraits: layout final?",
