@@ -5144,7 +5144,8 @@
       "submission": "sub-20261121072559-408",
       "rev": "b304bf73",
       "at": "2026-11-21T06:20:31.037Z",
-      "done": false
+      "done": true,
+      "done_note": "Leader lines already removed in round 4 (on main); recorded in q-garage-r3 answer. Work continues in thread Finish the garage experience."
     },
     "q-saves": {
       "mark": "The code only, as today",
