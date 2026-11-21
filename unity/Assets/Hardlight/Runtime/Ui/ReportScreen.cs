@@ -149,7 +149,7 @@ namespace Hardlight.Runtime.Ui
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
                 int fresh = g.NewPostersLastRaid;   // GDD-D140: the cuts this extract added to the collection (their bonus is in the bank)
-                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid));   // GDD-D140 note: both collections on the paper
+                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid), g.LastBankedNothing || g.IsDevCampaign);   // GDD-D140 note: both collections on the paper
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
                 for (int i = 0; i < MaxLines; i++)
@@ -203,7 +203,7 @@ namespace Hardlight.Runtime.Ui
         /// paid), Left on the floor N LOST (only when cubes stayed; never subtracted: they were never carried, GDD-D101), Salvage crate: item
         /// KEPT (only with a crate), NEW IN BESTIARY · n (GDD-D141, kr0's note on GDD-D140: only when this extract banked a monster first
         /// seen; not scrap, so it sits under the scrap lines and above the floor and crate lines). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
-        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0, int newMonsters = 0)
+        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0, int newMonsters = 0, bool devMission = true)
         {
             var r = new ReceiptData { Total = bankDelta };
             var w = s.Total ?? new WaveStats();
@@ -222,7 +222,8 @@ namespace Hardlight.Runtime.Ui
                 int d = bankDelta - sum;
                 // op 2 playthrough: a Strike's charge and quiet-bonus pay is scrap the bank took that no stats line holds; that is pay, never "not banked"
                 if (d > 0) r.Lines.Add(new Line { Label = PlayerWords.MissionPayLine, Value = "+" + d, Signed = d, Summed = true });
-                else { r.NotBanked = true; r.Lines.Add(new Line { Label = PlayerWords.NotBanked, Value = "−" + Mathf.Abs(d), Signed = d, Summed = true }); }
+                else if (devMission) { r.NotBanked = true; r.Lines.Add(new Line { Label = PlayerWords.NotBanked, Value = "−" + Mathf.Abs(d), Signed = d, Summed = true }); }
+                else r.Lines.Add(new Line { Label = PlayerWords.SweepShareLine, Value = "−" + Mathf.Abs(d), Signed = d, Summed = true });   // a Sweep pays part (Rules.SweepPay): not a dev mission
             }
             if (newMonsters > 0) r.Lines.Add(new Line { Label = NewMonstersLine(newMonsters), Value = "" });   // kr0 2026-11-20 on GDD-D140: "note this in the raid receipt"; a full receipt drops it after the floor and crate lines, never a scrap line
             if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });

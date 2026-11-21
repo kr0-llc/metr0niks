@@ -98,6 +98,7 @@ namespace Hardlight.Tests
         [Test]
         public void DevRaid_SaysNotBanked_NoPaid()
         {
+            g.MarkDevCampaign();   // a dev mission: the campaign (or the raid) carries the dev mark
             var rep = Open(Snap(scrapKills: 31), bankBefore: 100, bankAfter: 100);
             rep.Skip();
             Assert.AreEqual("0", rep.BankText.text);
@@ -105,6 +106,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("−31", dev.value);
             Assert.IsFalse(rep.StampBox.gameObject.activeInHierarchy, "no PAID");
             Assert.AreEqual(0, ReportScreen.Sum(ReportScreen.Receipt(Snap(scrapKills: 31), 0, 0, 0)), "it still adds up");
+            g.Campaign.Save.Dev = false;
             var normal = Open(Snap(scrapKills: 31), bankBefore: 100, bankAfter: 131);
             Assert.IsTrue(normal.StampBox.gameObject.activeInHierarchy); Assert.IsFalse(normal.Shown.Any(l => l.label == PlayerWords.NotBanked));
         }

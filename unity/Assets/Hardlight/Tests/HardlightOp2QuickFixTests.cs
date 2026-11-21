@@ -27,6 +27,15 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.NotBanked); Assert.IsTrue(r.Lines.Any(l => l.Label == PlayerWords.NotBanked));
         }
 
+        [Test] public void ASweepsSmallerShare_OnAFairCampaign_SaysSweepShare_NotDev()
+        {
+            var r = ReportScreen.Receipt(Snap(31), 16, 0, 0, 0, 0, devMission: false);
+            Assert.IsFalse(r.NotBanked, "the BANKED stamp stays");
+            Assert.IsFalse(r.Lines.Any(l => l.Label == PlayerWords.NotBanked));
+            Assert.AreEqual("−15", r.Lines.Single(l => l.Label == PlayerWords.SweepShareLine).Value);
+            Assert.AreEqual(16, ReportScreen.Sum(r));
+        }
+
         [Test] public void TheContinueButton_NamesWhereItGoes()
         {
             Assert.AreEqual(PlayerWords.ToCityMap, ReportScreen.ContinueLabel(true, false));

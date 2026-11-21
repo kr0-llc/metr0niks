@@ -70,6 +70,8 @@ namespace Hardlight.Runtime.Ui
         /// Scrap the bank took that no other line holds (a Strike's charge and quiet-bonus pay).
         /// The destroyed card's op line: the mission is lost, the op stays at its last stop.
         public const string OpKept = "OP KEPT";
+        /// The shortfall of a Sweep (a replayed step pays Rules.SweepPay of the scrap) on a campaign that is not dev.
+        public const string SweepShareLine = "Sweep share";
         public const string MissionPayLine = "Charges and bonuses";
         public static string CrateLine(string item) => $"Salvage crate: {item}";
         /// NC-4: the crate item is named on the LOST line itself.
