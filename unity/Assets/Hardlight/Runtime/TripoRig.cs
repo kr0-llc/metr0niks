@@ -98,7 +98,7 @@ namespace Hardlight.Runtime
         readonly List<GameObject> parts = new List<GameObject>();
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
         Transform bunkerMesh, miniMesh, barrelPivot;
-        bool split;
+        bool split, splitGun;   // splitGun: the v2 housing and barrel cluster on the minigun arm (not with r5/r6)
         Vector3 socketL, socketR, bunkerAt, miniAt, barrelAt;
         float kickPhase;
         // look 6: held-pose flinch on a hit (snap, hold 0.08 s, ease out) and squash and stretch on jet and landing
@@ -209,7 +209,10 @@ namespace Hardlight.Runtime
             armL = PInk.Pivot(b.TorsoPitch, "tripo armL", socketL);
             var hou = TripoKit.Get(TripoPart.Housing); var bar = TripoKit.Get(TripoPart.Barrels);
             split = hou != null && bar != null && TripoKit.Get(TripoPart.Thigh) != null && TripoKit.Get(TripoPart.Shin) != null;
-            if (split)
+            // r5/r6 (canon assembled-r6): the one-piece minigun arm, as the kept assembly wears it. The v2 housing and barrel cluster
+            // at the r6 1.7x scale came apart (the barrels hung off the housing's muzzle, the gun jutted sideways in the garage).
+            splitGun = split && !r5;
+            if (splitGun)
             {
                 var mHou = TripoKit.MakeMaterial(hou, net); var mBar = TripoKit.MakeMaterial(bar, net);
                 TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar); Skin(mHou); Skin(mBar);
@@ -323,7 +326,7 @@ namespace Hardlight.Runtime
             // arms follow the rig's: the shoulder sits at the socket plus whatever the rig moved the arm by
             armL.localPosition = socketL + (b.ArmL.localPosition - ArmLRest);
             armL.localRotation = b.ArmL.localRotation;
-            if (split)
+            if (splitGun)
             {
                 // the barrel cluster takes the rig's spin (spun up while firing, spun down over a few tenths of a second); each shot kicks the gun
                 // back 0.06 m: snap to the pose, hold it two frames, then ease out (no blend in)
