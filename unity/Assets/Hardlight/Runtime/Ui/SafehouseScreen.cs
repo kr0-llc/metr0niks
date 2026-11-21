@@ -22,10 +22,17 @@ namespace Hardlight.Runtime.Ui
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
         public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
         public const string WipeLine = "Next mission, Crackdown climbs half as fast: tier 1 at 5:00, not 2:30. Holds till you extract.";   // GF-7: in tiers, as the GDD says it
-        // GDD-D153 (8), what the card says before the choice: the mob, 1 in 3, the damage and what it costs.
+        // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 3, the damage, the cost, the price.
+        // The body is two short lines; a boss has one weak point of its own, so it is not "1 in 3".
+        public const string PlansCost = "Crackdown starts at tier 2 next mission, until you extract.";
+        public static string PlansTitle(int unit, int price) => $"<size=24><b>{PlansName}: {Stops.UnitName(unit).ToUpperInvariant()}</b></size>   <b>{price} scrap</b>";
         public static string PlansLine(int unit) => unit == (int)Stops.Unit.Juggernaut || unit == (int)Stops.Unit.Warden
-            ? $"{Stops.UnitName(unit)}: its weak point takes x1.5 more. Cost: the Crackdown starts at tier 2 next mission, until you extract."
-            : $"{Stops.UnitName(unit)}: 1 in {Stops.PlansOneIn} carry a yellow weak point. Hits on it do x1.5. Cost: the Crackdown starts at tier 2 next mission, until you extract.";
+            ? $"Its weak point takes x{Stops.PlansDamage:0.#} more.\n{PlansCost}"
+            : $"1 in {Stops.PlansOneIn} carry a yellow weak point: hits on it do x{Stops.PlansDamage:0.#}.\n{PlansCost}";
+        public static string PlansCard(int unit, int price) => PlansTitle(unit, price) + "\n" + PlansLine(unit);
+        /// <summary>The line over the cards while a deal is selected (the first press): what it costs and how to confirm or back out.</summary>
+        public static string PayLine(string what, int price) => $"PAY {price} SCRAP FOR {what.ToUpperInvariant()}? Press it again. Esc cancels.";
+        public const string FlaggedLine = "CRACKDOWN STARTS AT TIER 2";
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
 
         public const string BazaarPrompt = "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on.";   // LORE-WRITER
@@ -468,6 +475,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on)
         {
+            pending = -1;
             if (on) { msg = ""; if (!gameObject.activeSelf) StartReveal(); }   // the "?" opens once a visit, not on every Phase set
             if (!on) { StopChapel(); visitShown = false; EndFeel(); }   // the next visit starts its chapel afresh
             gameObject.SetActive(on);
@@ -506,11 +514,14 @@ namespace Hardlight.Runtime.Ui
                 open = c.DefectorOpen;
                 if (open)
                 {
-                    SetCard(cards++, $"<size=24><b>{StopText.WipeName}</b></size>   <b>{c.WipePrice()} scrap</b>\n{StopText.WipeLine}", c.Save.Bank >= c.WipePrice());
                     plans = c.PlansOffer();
-                    foreach (int unit in plans) SetCard(cards++, $"<size=24><b>{StopText.PlansName}</b></size>   <b>{c.PlansPrice()} scrap</b>\n{StopText.PlansLine(unit)}", c.Save.Bank >= c.PlansPrice());
+                    if (pending > plans.Length) pending = -1;
+                    SetCard(cards++, $"<size=24><b>{StopText.WipeName}</b></size>   <b>{c.WipePrice()} scrap</b>\n{StopText.WipeLine}", c.Save.Bank >= c.WipePrice());
+                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice()), c.Save.Bank >= c.PlansPrice());
+                    if (pending >= 0 && !Cards[pending].interactable) pending = -1;   // the bank fell short while it was selected
                 }
-                Prompt.text = StopText.DefectorPrompt;
+                else { pending = -1; plans = new int[0]; }
+                Prompt.text = pending >= 0 ? StopText.PayLine(pending == 0 ? StopText.WipeName : StopText.PlansName + " " + Stops.UnitName(plans[pending - 1]), DealPrice(pending)) : StopText.DefectorPrompt;
                 VowsLine.text = DealsText(p);
             }
             else
@@ -521,6 +532,7 @@ namespace Hardlight.Runtime.Ui
                 VowsLine.text = HeldText(c.Save.Vows);
             }
             for (int i = cards; i < Cards.Length; i++) Cards[i].gameObject.SetActive(false);
+            if (stop != StopType.Defector) pending = -1; else for (int i = 0; i < cards; i++) MarkSelected(Cards[i], i == pending);
             Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(open);
             foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
             VowsLine.gameObject.SetActive(cards == 0);
@@ -599,14 +611,31 @@ namespace Hardlight.Runtime.Ui
         /// The Defector met again (or answered): the Wipe held and the types exposed so far.
         public static string DealsText(OpProgress p)
         {
-            var sb = new StringBuilder(p.Wipe ? "FILE WIPED for the next mission · EXPOSED: " : "EXPOSED: ");
+            var sb = new StringBuilder(p.Wipe ? "FILE WIPED for the next mission · " : "");
+            if (p.Heat) sb.Append(StopText.FlaggedLine).Append(" · ");
+            sb.Append("EXPOSED: ");
             bool any = false;
             for (int u = 0; u < Stops.ExposedTypes; u++) if ((p.Exposed >> u & 1) != 0) { if (any) sb.Append(", "); sb.Append(Stops.UnitName(u)); any = true; }
             if (!any) sb.Append("none");
             return sb.ToString();
         }
 
-        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, card 1 St0len OEM Plans), a good at the Bazaar.
+        // ---- the Defector's two presses (GDD-D153 (8), kr0: "the player must clearly know before choosing"): the first press selects a deal and shows
+        // what it costs, the second on the same card pays; another card moves the selection, Esc or walking on cancels it.
+        int pending = -1;
+        /// <summary>The deal card selected by the first press (0 the Wipe, 1.. the Plans on offer), -1 none.</summary>
+        public int PendingDeal => pending;
+        /// <summary>The price the card asks (the Wipe, or any Plans: flat).</summary>
+        public int DealPrice(int card) { var c = game != null ? game.Campaign : null; return c == null ? 0 : card == 0 ? c.WipePrice() : c.PlansPrice(); }
+        /// <summary>Esc: backs out of a selected deal (nothing paid). True when a selection was cleared.</summary>
+        public bool CancelDeal() { if (pending < 0) return false; pending = -1; msg = ""; Refresh(); return true; }
+        static void MarkSelected(Button b, bool on)
+        {
+            if (b == null) return;
+            var img = b.GetComponent<Image>(); if (img != null && b.interactable) img.color = on ? Sodium : HlUi.Paper;
+        }
+
+        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, then the Plans on offer; two presses), a good at the Bazaar.
         public string DoTake(int card)
         {
             string err;
@@ -623,7 +652,15 @@ namespace Hardlight.Runtime.Ui
                 if (err == null) Bought(bankBefore, LastMalfunction ? StopFeel.Malfunction : StopFeel.Sold, CardY(card), LastMalfunction);
                 Refresh(); return err;
             }
-            if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card >= 1 && card <= plans.Length ? game.TakePlans(plans[card - 1]) : "no such deal";
+            if (stopNow == StopType.Defector)
+            {
+                if (!game.Campaign.DefectorOpen) { pending = -1; return "no deal is offered here"; }
+                if (card < 0 || card > plans.Length) return "no such deal";
+                if (game.Campaign.Save.Bank < DealPrice(card)) { msg = "not enough scrap"; Refresh(); return msg; }
+                if (pending != card) { pending = card; msg = ""; Refresh(); return null; }   // the first press only selects: the card shows its price and asks again
+                pending = -1;
+                err = card == 0 ? game.TakeWipe() : game.TakePlans(plans[card - 1]);
+            }
             else
             {
                 if (card < 0 || card >= shown.Length) return "no such vow";
@@ -741,7 +778,7 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        public string DoWalkOn() { var err = stopNow == StopType.Bazaar ? game.WalkOnFromStall() : stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
+        public string DoWalkOn() { pending = -1; var err = stopNow == StopType.Bazaar ? game.WalkOnFromStall() : stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
 
         static readonly Color Off = new Color(0.22f, 0.22f, 0.24f, 1f), OffText = new Color(1f, 1f, 1f, 0.35f);
         static void Grey(Button b, Color live)
