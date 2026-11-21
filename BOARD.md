@@ -42,7 +42,7 @@ One row per goal item, in kr0's order. "Parked" means built on a branch and wait
 | Design a fun Convoy and revive rules | Its plan's claims, on branch `claude/project-thread-6b4tfn` only | Parked, see the Convoy row |
 | Rework pile bunker perfect hits | None (GDD-D159 on main) | Done; numbers (1.5 s stun, 1.8 reach) to confirm in play |
 | Release latest build to itch and web | `tools/web/**`, `deploy/**`, `unity/Assets/Hardlight/Web/**` | Released 3231134e; waits on the next build |
-| Foundry industrial scale (slice A: hero stack, cooling tower, pipe run) | Slice A claims as in its plan, on branch `claude/foundry-industrial-huge` | Slice A built, reviewed and captured; landing next; nuclear plant, furnace, assembly bay wait for a stable op 2 playthrough |
+| Foundry industrial scale (slice A: hero stack, cooling tower, pipe run) | Slice A claims as in its plan, on branch `claude/foundry-industrial-huge` | Slice A built, review-clean (round 2, ed788b62) and captured (`art/hardlight/playtest/2026-11-21-foundry-heroes-a/`); view only, protocol 32. Op 2 solo playthrough (all five steps, `art/hardlight/playtest/2026-11-21-foundry-op2-playthrough/`): stable, no crash or softlock; Convoy furnace gate too hard solo, camera clips into the mech by walls, truck death says "Mech destroyed", report labels wrong, dev commands do not bank op 2 steps. The key-art spec moved from ASSET-087 to ASSET-093 (main took 087 for the Breaker items). Nuclear plant, furnace and assembly bay wait for kr0. |
 
 Every other claim is released.
 
