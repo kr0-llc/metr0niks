@@ -227,6 +227,7 @@ Branch `claude/project-thread-u0zl01`, 6 commits, not on main. Save 10, code 15,
 - **Beyond the claim:** `Core/Tests/NetsightUpgradeTests.cs` save-version pin 9 -> 10; `HlGame.Coop.cs` `StartNetDrop` passes `setup.CrackStart` to `BeginRaidMark`.
 - **Open:** goldens and co-op replays past 300 points to re-record on kr0-linux; a guest's meter reaches the host only on `PushPilot` (refresh after a bank is untested); GDD text for gdd-keeper `fold`; `Raid.cs:212` keeps a stale "Heat" comment (not claimed).
 - **Sim events for the juicer:** none new; read `Raid.CrackdownStart`, `CrackdownGained`, `CrackdownTierShare`, `CrackdownPatrolTier`, `Save.Crackdown`, `HlTune.CrackTierOf/CrackTierShare`; `HlEv.CrackdownTier` is no longer emitted for the start tier (silent at the drop).
+- **Round 2 (2026-11-21): stopped before any change.** The coordinator stopped it because kr0 reshaped the design: Crackdown per district, and a lost mission loses the op. No round 2 code was written. Not done: EX-1 co-op hold, EX-2 hold climbs with the gain, EX-3 bank on `RoomEndedWithoutMe`/`NetEnded` and zero `InRaidCrack` in `EndBankingNothing`, review 3 and 4 tests, review 5 one TIER 8 (MAX) wording, EX-4 write on pause. EX-1 and EX-2 fall away with the retry hold; EX-3, EX-4 and review 3 to 5 may still apply to the new design.
 
 #### Juicer note (2026-11-21, campaign Crackdown views; not compiled here: Unity recompile and EditMode owed)
 
