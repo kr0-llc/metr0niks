@@ -40,7 +40,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, (int)(byte)StepKind.Uplink); Assert.AreEqual(1, (int)(byte)StepKind.Strike); Assert.AreEqual(2, (int)(byte)StepKind.Convoy);
             Assert.AreEqual(3, (int)(byte)StepKind.Unknown); Assert.AreEqual(4, (int)(byte)StepKind.Hold);
-            Assert.AreEqual(28, HlBuild.Protocol);
+            Assert.AreEqual(30, HlBuild.Protocol);
         }
 
         [Test] public void ASoloDropIn_AtAnUnknownStop_StandsAtTheStop()

@@ -55,7 +55,7 @@ namespace Hardlight.Sim
         public const float GunStruct = 2f;         // structural share of one bullet
 
         // ---- heavy: pile-bunker on the GDD timing ring (T.ring, T.atb, T.pile)
-        public const float PileDmg = 45f, PileHeat = 28f, PileReach = 1.4f * LenK * MechScale, PileCone = 0.55f, PileRetract = 1.5f;
+        public const float PileDmg = 45f, PileHeat = 28f, PileReach = 1.8f * LenK * MechScale, PileCone = 0.55f, PileRetract = 1.5f;
         public const float PileStructPerfect = 150f, PileStructGood = 75f, PileStructMiss = 35f;
         public static float PileMult(Grade g) => g == Grade.Perfect ? 2f : g == Grade.Good ? 1f : 0.5f;
         public static float PileKnock(Grade g) => g == Grade.Perfect ? 3f * LenK : g == Grade.Good ? 1f * LenK : 0f;
@@ -64,6 +64,7 @@ namespace Hardlight.Sim
         public const float KnockPullDeg = 9f;      // the knock bends up to this many degrees toward a pillar in its cone
         public const float KnockPullRange = 22f, KnockPullCone = 30f;
         public const float StaggerTime = 1f, StaggerTaken = 0.5f;
+        public const float PileStun = 1.5f;   // GDD-D159: a pile-bunker Perfect that connects stuns (staggers) 1.5 s; the Juggernaut keeps StaggerTime
 
         // ---- enemies (GDD bot / loader roles)
         public const float DroneHp = 60f, DroneSpeed = 2.4f * SpeedK, DroneRadius = 1.6f, DroneHover = 8f;
