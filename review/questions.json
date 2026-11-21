@@ -1979,6 +1979,34 @@
       "answer": "Change it (kr0, 2026-11-21, Review Desk): \"The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2.\" Crackdown becomes a campaign-wide difficulty clock; the Plans heat is to be re-fitted to it (follow-up thread)."
     },
     {
+      "id": "q-splash-underpass-r9",
+      "kind": "question",
+      "title": "Drop splash r9: the Undercity underpass is now the canon painting itself",
+      "ask": "For your marks \"it's blurry ... the cloud of dust when landing is cooler\" and \"The underpass still looks bad ... Should look more like concept\": no empty plate any more. Every frame is the canon panel, sharp. The camera opens on the top left of the painting (overpass, lamps, rain), whips down and out onto the full frame as the Breaker lands, with a shake, a flash and the painted dust cloud punching out from its feet, then the UI comes in as before. Impact at 0.60 s, as in the Foundry Belt convoy cut you liked. The last frame is the canon still. Game cut 2.5 s, review cut 4.5 s. The dark-reveal alternative is attached for comparison; I picked the tilt. If you keep it, the smelter row and freight yard follow the same way.",
+      "options": [
+        "Keep the tilt, do the other two",
+        "Use the dark reveal instead",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r9/game/README.md",
+        "art/ui/canon/drop-splash-underpass-v1.jpeg"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-dark-game.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
       "id": "q-crack-pace",
       "kind": "question",
       "links": [
