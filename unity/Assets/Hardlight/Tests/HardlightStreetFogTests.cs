@@ -402,6 +402,13 @@ namespace Hardlight.Tests
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlStreetFog.shader");
             StringAssert.Contains("float2 ex = max(max(_HlFogD.xy - wp.xz, wp.xz - _HlFogD.zw), 0.0);", src);
             StringAssert.Contains("a = max(a, _HlFogE.y * eu * eu * (3.0 - 2.0 * eu));", src);
+            // slice C fix pass: the warm low layer is the grid's (its lamps); past the edge it fades with the edge distance, so the ground in
+            // front of the furnace works is the cool horizon, not maroon
+            Assert.That(HlFogRules.WarmPastEdge(1f, 300f, 240f, 600f, 480f), Is.EqualTo(1f), "inside the grid: as before");
+            Assert.That(HlFogRules.WarmPastEdge(1f, -150f, 400f, 600f, 480f), Is.EqualTo(0.5f).Within(1e-5f), "half way out");
+            Assert.That(HlFogRules.WarmPastEdge(1f, -HlFogRules.EdgeSpan - 50f, 400f, 600f, 480f), Is.EqualTo(0f), "the works' far side: cool");
+            StringAssert.Contains("(1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1)) * (1.0 - eu)", src, "the shader's twin");
+            Assert.That(src.IndexOf("float eu = "), Is.LessThan(src.IndexOf("* (1.0 - eu)")), "eu is computed before the colour reads it");
             // with no raid (a test, a menu) the edge term is off
             var go = new GameObject("fog"); var f = go.AddComponent<HlLookFog>();
             try

@@ -153,11 +153,15 @@ namespace Hardlight.Tests
             try
             {
                 var keep = HlOutskirts.KeepOutRects();
-                Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant)");
-                Assert.Greater(keep.Length, 3, "slice B adds the plant's");
+                Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant, slice C the works)");
+                Assert.AreEqual(FoundryHeroes.SliceAFootprints().Length + FoundryHeroes.PlantFootprints().Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length, keep.Length, "slice C's sight corridor is no keep-out (it caps cards)");
                 Assert.AreEqual(20f, HlOutskirts.KeepOutMargin);
-                // past the north edge (slices A and B) or the west edge (slice C's furnace works and their sight corridor)
-                foreach (var f in FoundryHeroes.Footprints()) Assert.IsTrue(f.yMin >= D + FoundryHeroes.MinPastEdge - 0.01f || f.xMax <= -FoundryHeroes.MinPastEdge + 0.01f, $"footprint {f} past the north or west edge");
+                // each slice past its own edge (reviewer round 1, should fix 4): A, B and the cable corridors north, C's works west
+                foreach (var f in FoundryHeroes.SliceAFootprints()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"slice A footprint {f} past the north edge");
+                foreach (var f in FoundryHeroes.PlantFootprints()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"slice B footprint {f} past the north edge");
+                foreach (var f in FoundryHeroes.CableCorridors()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"cable corridor {f} past the north edge");
+                foreach (var f in FoundryHeroes.FurnaceFootprints()) Assert.LessOrEqual(f.xMax, -FoundryHeroes.MinPastEdge + 0.01f, $"slice C footprint {f} past the west edge");
+                foreach (var f in FoundryHeroes.FurnaceSightCorridors()) Assert.LessOrEqual(f.xMax, -FoundryHeroes.MinPastEdge + 0.01f, $"slice C's corridor {f} past the west edge");
                 int clashesOff = 0;
                 foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
                 {
@@ -230,6 +234,72 @@ namespace Hardlight.Tests
                 finally { HlOutskirts.KeepOutGrow = grow; }
             }
             finally { Object.DestroyImmediate(m); HlOutskirts.PlantHaloOn = true; }
+        }
+
+        // Industrial scale slice C fix pass (tech-artist, 2026-11-21; capture set: the north-west cards out-scaled the furnace from the west
+        // road, and the old clear corridor left a flat field before the works). With the heroes drawn, a card in the works' halo stops at
+        // WorksHaloCap and one in the sight corridor at CorridorCap; the corridor keeps cards (no clearing); no card moves; with the halo off
+        // the cards there stand taller (the test bites). The caps sit under the works: the halo's under the stove tops and the gas plant's
+        // scrubbers, the corridor's under the cast house walls.
+        [Test]
+        public void WithTheHeroes_CardsByTheFurnaceWorks_StandUnderThem_TheCorridorKeepsLowCards_AndNoCardMoves()
+        {
+            var m = new Mesh(); var halo = FoundryHeroes.FurnaceHalo(); var corr = FoundryHeroes.FurnaceSightCorridors();
+            try
+            {
+                Assert.Less(HlOutskirts.WorksHaloCap, FoundryHeroes.StoveTop, "the halo's cards under the stove tops");
+                Assert.Less(HlOutskirts.WorksHaloCap, FoundryHeroes.ScrubTop, "and under the scrubbers");
+                Assert.Less(HlOutskirts.CorridorCap, FoundryHeroes.CastH + FoundryHeroes.CastMonH, "the corridor's under the cast house monitor");
+                Assert.Less(HlOutskirts.CorridorCap, HlOutskirts.WorksHaloCap);
+                int inHalo = 0, inCorr = 0, tallerOff = 0;
+                foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
+                {
+                    HlOutskirts.WorksHaloOn = false; tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var off = CardBoxes(m); var offTops = new List<float>(tops);
+                    for (int i = 0; i < off.Count; i++) if (Overlaps(off[i], halo) && offTops[i] - 1f > HlOutskirts.WorksHaloCap + 0.01f) tallerOff++;
+                    HlOutskirts.WorksHaloOn = true; tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var on = CardBoxes(m);
+                    for (int i = 0; i < on.Count; i++)
+                    {
+                        bool c = false; foreach (var r in corr) if (Overlaps(on[i], r)) c = true;
+                        if (c) { inCorr++; Assert.That(tops[i] - 1f, Is.LessThanOrEqualTo(HlOutskirts.CorridorCap + 0.01f), $"seed {seed}: corridor card {on[i]} at {tops[i] - 1f:0} m"); }
+                        else if (Overlaps(on[i], halo)) { inHalo++; Assert.That(tops[i] - 1f, Is.LessThanOrEqualTo(HlOutskirts.WorksHaloCap + 0.01f), $"seed {seed}: halo card {on[i]} at {tops[i] - 1f:0} m"); }
+                        bool found = false;
+                        foreach (var r in off) if (Mathf.Abs(r.xMin - on[i].xMin) < 0.01f && Mathf.Abs(r.xMax - on[i].xMax) < 0.01f && Mathf.Abs(r.yMin - on[i].yMin) < 0.01f && Mathf.Abs(r.yMax - on[i].yMax) < 0.01f) { found = true; break; }
+                        Assert.IsTrue(found, $"seed {seed}: card {on[i]} is not where the halo-off layout has one (a card moved)");
+                    }
+                }
+                Assert.Greater(inHalo, 0, "cards stand round the works"); Assert.Greater(inCorr, 0, "and low cards stand in the corridor (no empty field)");
+                Assert.Greater(tallerOff, 0, "without the halo some stand taller (the test bites)");
+                HlOutskirts.WorksHaloOn = true; int t4242 = HlOutskirts.Fill(m, W, D, 1f, 4242, false, true);
+                Debug.Log($"outskirts seed 4242, heroes on with the works halo: {t4242} triangles; {inHalo} halo and {inCorr} corridor cards over 5 seeds");
+                Assert.LessOrEqual(t4242, HlOutskirts.MaxTris);
+            }
+            finally { Object.DestroyImmediate(m); HlOutskirts.WorksHaloOn = true; }
+        }
+
+        // slice C fix pass: the painted sky skyline drops behind the works (west) only on the Foundry with the heroes drawn, and the A/B
+        [Test]
+        public void TheSkyBehindTheWorks_Dips_OnlyOnTheFoundryWithTheHeroes()
+        {
+            try
+            {
+                var v = HlOutskirts.SkyDip(true, true);
+                Assert.AreEqual(-Mathf.PI * 0.5f, v.x, 1e-5f, "west (atan2(x, z) of -x)");
+                Assert.That(v.y, Is.InRange(30f * Mathf.Deg2Rad, 60f * Mathf.Deg2Rad), "the sector covers the works from every west street");
+                Assert.That(v.z, Is.InRange(0.2f, 0.5f), "low roofs, not a gap");
+                // the works' bearings from the four K25 points sit inside the sector's full-dip core (0.6 of its half width)
+                foreach (var feet in new[] { new Vector2(130, 260), new Vector2(130, 400), new Vector2(140, 305), new Vector2(144, 340) })
+                    foreach (var t in new[] { new Vector2(FoundryHeroes.FurnX, FoundryHeroes.FurnZ), new Vector2(FoundryHeroes.ChimX, FoundryHeroes.ChimZ), new Vector2(FoundryHeroes.StoveX, FoundryHeroes.StoveZs[2]) })
+                        Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(t.x - feet.x, t.y - feet.y) * Mathf.Rad2Deg, v.x * Mathf.Rad2Deg)), v.y * 0.6f * Mathf.Rad2Deg, $"{t} from {feet}");
+                Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDip(false, true), "off the Foundry: none");
+                Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDip(true, false), "heroes off: none");
+                HlOutskirts.WorksHaloOn = false; Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDip(true, true), "the A/B");
+                var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkOutline.shader");
+                StringAssert.Contains("float4 _HlSkyDip;", src);
+                StringAssert.Contains("hF *= dip; hN *= dip; hM *= dip;", src);
+            }
+            finally { HlOutskirts.WorksHaloOn = true; }
         }
 
         // the high orbit's seam (playtest s7, broken 2): the skirt is the district's own street colour

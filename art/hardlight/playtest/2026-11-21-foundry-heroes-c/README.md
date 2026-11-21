@@ -62,3 +62,17 @@ Shapes match: frame and deck, bustle ring, uptakes and downcomer, skip bridge, t
 - With heroes on, the night ground and fog around the works take a warm maroon tint; off, the same view is grey-blue (`heroes-ab-corridor-night`). Possibly intended glow fog; it reads as a colour shift, not heat.
 - The mech faces the camera in photo poses despite the west aim (cosmetic, as slice B).
 - `git status` clean after the session except this folder: `ProjectSettings.asset` (run in background) restored, `Assets/Temp` removed, no `Tex/street-*.jpg` re-encode happened.
+
+## Fix pass (tech-artist, 2026-11-21): `fix-*`
+
+Same Editor recipe (`-hlnosave`, audio muted, `strike 4242`, `clear; god on; freeze on; look kit on; look heroes on`, 1920x1080 saved 1280x720 q85, one Editor, closed after). Gameplay: HUD on, chase camera, yaw 270 (west), pitch 12. Photo: `hud off; photo on`, FOV 58: hero (-128,4,318) -> (-226,40,410); edge (-10,70,240) -> (-120,0,420); orbit as before.
+
+| File | What changed |
+| --- | --- |
+| `fix-play-130-400-*` | The works lead the skyline at the road's end: the painted skyscrapers behind them drop to low roofs in the works' sector (`_HlSkyDip`), the near north-west cards stop at 24 m, the 4 m gas main crosses the street end at 22 m, fat stoves with lamps right of the head frame |
+| `fix-play-130-260-*`, `fix-play-140-305-*` | Scrubber domes and the gas main over the smelter roofline, stoves and head frame against open sky |
+| `fix-photo-hero-*` | Bigger furnace, 28 m head frame, the cast house with its lit monitor (HeatGlow), grime on the shell, the downcomer on two supports |
+| `fix-edge-*` | No speckle cloud (the rain box now stays within 60 m of the lens); the ground before the works is the cool haze, not maroon (warm fog fades past the edge); low capped cards in the corridor instead of an empty field |
+| `fix-orbit-*` | The works as a site: furnace, stoves, chimney, gas plant and main, bunkers, low sheds round them |
+
+Still true: under the objective panel (K25) nothing past the edge rises more than about 10 degrees over the horizon from a street, so a near 3-storey block always stands taller on screen than the works; the works now win on width, skyline and lights, not height. Moving the panel or letting slice C break K25 is kr0's call.

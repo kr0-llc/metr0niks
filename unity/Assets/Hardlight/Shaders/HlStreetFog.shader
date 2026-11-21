@@ -17,7 +17,8 @@
 // (premultiplied, as the halo: s2c issue 3), so the indigo street under it turns amber rather than salmon. Each sprite fades in from the
 // lens and out with distance (beyond its range its corners collapse to one point: no pixels).
 // The map edge (fix round W, item f; HlFogRules.EdgeCover is the twin): past the grid's rect _HlFogD (x0, z0, x1, z1) the cover rises
-// to _HlFogE.y over _HlFogE.x metres, so HlOutskirts' skyline and ground sink into the haze. Fog from above (item d) is material values
+// to _HlFogE.y over _HlFogE.x metres, so HlOutskirts' skyline and ground sink into the haze. There the warm low layer fades out
+// over the same span (no lamps past the edge; slice C fix pass: the empty ground before the furnace read maroon). Fog from above (item d) is material values
 // only (HlLookFog eases the cap and the high colour with the camera's height).
 // No keyword, no variant: two passes, material values only. ALU: fog about 44 per pixel, one depth tap; glow about 25 (pool about 35),
 // one depth tap.
@@ -92,7 +93,9 @@ Shader "Hardlight/StreetFog"
                 float2 ex = max(max(_HlFogD.xy - wp.xz, wp.xz - _HlFogD.zw), 0.0);
                 float eu = saturate(length(ex) / max(_HlFogE.x, 1.0));
                 a = max(a, _HlFogE.y * eu * eu * (3.0 - 2.0 * eu));
-                float3 col = lerp(_HlFogColor.rgb, _HlFogColorLow.rgb, 1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1));
+                // warm low only where the lamps are: past the edge the low warmth fades with the edge term's distance (HlFogRules.WarmPastEdge),
+                // so the outskirts' ground and the heroes' feet sink into the cool horizon, not a maroon wash (slice C fix pass)
+                float3 col = lerp(_HlFogColor.rgb, _HlFogColorLow.rgb, (1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1)) * (1.0 - eu));
                 return half4(col * a, a * _HlFogB.y);
             }
             ENDHLSL

@@ -233,9 +233,9 @@ namespace Hardlight.Tests
                 Debug.Log(log.Append($" slice A {a}/{FoundryHeroes.MaxTris}, slice B {b}/{FoundryHeroes.PlantMaxTris}, slice C {c}/{FoundryHeroes.FurnaceMaxTris}").ToString());
                 Assert.LessOrEqual(a, FoundryHeroes.MaxTris, "slice A under its cap");
                 Assert.LessOrEqual(b, FoundryHeroes.PlantMaxTris, "slice B under its cap (9,900 with the tower pair)");
-                Assert.LessOrEqual(c, FoundryHeroes.FurnaceMaxTris, "slice C under its cap (5,000)");
-                Assert.AreEqual(FoundryHeroes.FurnaceMaxTris, FoundryHeroes.FurnaceTris + FoundryHeroes.StovesTris + FoundryHeroes.ChimneyTris, "slice C's part caps sum to its cap");
-                Assert.LessOrEqual(tris, FoundryHeroes.AllSlicesMaxTris, "A-D under 26,900");
+                Assert.LessOrEqual(c, FoundryHeroes.FurnaceMaxTris, "slice C under its cap (7,000 since the fix pass)");
+                Assert.AreEqual(FoundryHeroes.FurnaceMaxTris, FoundryHeroes.FurnaceTris + FoundryHeroes.StovesTris + FoundryHeroes.ChimneyTris + FoundryHeroes.GasPlantTris, "slice C's part caps sum to its cap");
+                Assert.LessOrEqual(tris, FoundryHeroes.AllSlicesMaxTris, "A-D under 28,900");
                 Assert.Less(mesh.vertexCount, 60000, "vertices under 60,000 (UInt16 with room for C and D)");
                 int idx = 0; for (int s = 0; s < mesh.subMeshCount; s++) idx += (int)mesh.GetIndexCount(s);
                 Assert.AreEqual(tris * 3, idx, "the counted triangles are the drawn ones");
@@ -289,17 +289,20 @@ namespace Hardlight.Tests
                 // the glow: Sodium lamps anywhere; the reactor green only on the dome's slits; the kit's amber only on the hall's glazing and ribbon
                 var lamp = DistrictView.HeroLamp; int lamps = 0, greens = 0, warms = 0; var parts = Plain();
                 var green = FoundryHeroes.ReactorGlow; var glaze = FoundryHeroes.HallGlazingGlow; var ribbon = FoundryHeroes.HallRibbonGlow; var eq = new C32Eq();
-                var slag = FoundryHeroes.SlagGlow; int slags = 0;
+                var slag = FoundryHeroes.SlagGlow; int slags = 0; var heat = FoundryHeroes.HeatGlow; int heats = 0;
                 foreach (int i in mesh.GetTriangles(1))
                 {
                     var hp = PartOf(parts, i);
                     if (eq.Equals(cols[i], lamp)) { lamps++; continue; }
                     if (eq.Equals(cols[i], green)) { Assert.AreEqual(HeroPart.Dome, hp, "green only on the dome"); greens++; continue; }
                     if (eq.Equals(cols[i], slag)) { Assert.AreEqual(HeroPart.Furnace, hp, "the slag glow only at the furnace's tap holes"); slags++; continue; }
+                    if (eq.Equals(cols[i], heat)) { Assert.IsTrue(hp == HeroPart.Furnace || hp == HeroPart.Stoves, "the works' heat only on the cast house monitor and the stoves' hot rings"); heats++; continue; }
                     if (eq.Equals(cols[i], glaze) || eq.Equals(cols[i], ribbon)) { Assert.AreEqual(HeroPart.TurbineHall, hp, "the warm glazing only on the hall"); warms++; continue; }
-                    Assert.Fail($"glow vertex colour {cols[i]} on {hp} is not Sodium, the reactor green, the hall's amber or the tap holes' slag");
+                    Assert.Fail($"glow vertex colour {cols[i]} on {hp} is not Sodium, the reactor green, the hall's amber, the tap holes' slag or the works' heat");
                 }
                 Assert.AreEqual((FoundryHeroes.TapWestZs.Length + 1) * 6, slags, "the three tap holes glow (slice C), nothing else in slag");
+                Assert.AreEqual((3 + FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs) * 6, heats, "the monitor's three lit faces and each stove's hot ring");
+                Assert.IsFalse(eq.Equals(heat, slag), "the heat is its own hue level, not the tap holes' slag");
                 Assert.Greater(lamps, 0, "there are service lamps"); Assert.Greater(greens, 0, "the dome's slits glow green"); Assert.Greater(warms, 0, "the hall's glazing is lit");
                 Color.RGBToHSV(Hardlight.Runtime.Feel.HlFogRules.WarmHex, out float h, out _, out _);
                 Color.RGBToHSV(DistrictView.KitAmber, out float ha, out _, out _);
@@ -523,7 +526,7 @@ namespace Hardlight.Tests
             // HlOutskirts keeps its cards out of every footprint and cable corridor plus its margin
             var all = FoundryHeroes.Footprints(); var keep = Hardlight.Runtime.Feel.HlOutskirts.KeepOutRects();
             Assert.AreEqual(all.Length, keep.Length);
-            Assert.AreEqual(a.Length + b.Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length + FoundryHeroes.FurnaceSightCorridors().Length, all.Length);
+            Assert.AreEqual(a.Length + b.Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length, all.Length);
             for (int i = 0; i < all.Length; i++) Assert.IsTrue(keep[i].xMin <= all[i].xMin - 19.9f && keep[i].yMax >= all[i].yMax + 19.9f, $"keep-out {i} grows its footprint by 20 m");
             foreach (var c in FoundryHeroes.CableCorridors()) Assert.GreaterOrEqual(c.yMin, D.Grid.D + FoundryHeroes.MinPastEdge, "no cable corridor over the grid");
         }
@@ -787,7 +790,7 @@ namespace Hardlight.Tests
         {
             var p = FoundryGen.Generate(ViewSeed).Profile; var pad = new Vector3(p.Insert[0] + 0.5f, 7f, p.Insert[1] + 0.5f);
             float t = Bearing(pad, p.Spire.CX + 0.5f, p.Spire.CZ + 0.5f); var log = new StringBuilder($"K21(d) from the pad ({p.Insert[0]}, {p.Insert[1]}), T at {t:0.0} deg:\n");
-            foreach (var hp in new[] { HeroPart.Tower, HeroPart.Stack, HeroPart.PlantTowerA, HeroPart.PlantTowerB, HeroPart.Dome, HeroPart.TurbineHall, HeroPart.Switchyard, HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney })
+            foreach (var hp in new[] { HeroPart.Tower, HeroPart.Stack, HeroPart.PlantTowerA, HeroPart.PlantTowerB, HeroPart.Dome, HeroPart.TurbineHall, HeroPart.Switchyard, HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney, HeroPart.GasPlant })
             {
                 var c = FoundryHeroes.Top(hp); float d = Mathf.Abs(Mathf.DeltaAngle(Bearing(pad, c.x, c.z), t));
                 log.Append($"{hp}: {d:0.0} deg off T\n");
@@ -896,7 +899,9 @@ namespace Hardlight.Tests
         // the furnace at (-230, 400), the stoves north of it at x -248, the chimney south-west at (-290, 355), every vertex under the
         // objective panel from the three street points below.
 
-        static readonly HeroPart[] FurnaceParts = { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney };
+        static readonly HeroPart[] FurnaceParts = { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney, HeroPart.GasPlant };
+        /// <summary>Slice C's heroes (the sight and camera-turned K25 rules); the gas plant is their near-ground bulk, held to K25 at any yaw.</summary>
+        static readonly HeroPart[] FurnaceHeroes = { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney };
 
         /// <summary>The west road's centreline x (x 118-142 on today's map).</summary>
         static float WestRoadX()
@@ -913,25 +918,39 @@ namespace Hardlight.Tests
             ("west road 260", new Vector2(WestRoadX(), 260f)), ("north 140", new Vector2(140f, RunZ())), ("smelter yard", new Vector2(144f, 340f)),
         };
 
+        /// <summary>Slice C's K25 points (fix pass, 2026-11-21): the three street points and the west road at z 400, the capture set's best
+        /// gameplay read (the road runs straight at the works).</summary>
+        static List<(string, Vector2)> FurnaceFramePoints() { var l = FurnacePoints(); l.Add(("west road 400", new Vector2(WestRoadX(), 400f))); return l; }
+
         [Test]
         public void TheFurnaceWorks_HaveThePlannedSizes()
         {
+            // the fix pass's sizes (2026-11-21, kr0 "huge": wider and bulkier, not taller; the plan's hearth 24, bosh 28, shaft 14, stoves 14)
             var m = Plain();
-            Assert.AreEqual(24f, 2f * FoundryHeroes.HearthR, "hearth 24 across"); Assert.AreEqual(28f, 2f * FoundryHeroes.BoshR, "bosh 28 across");
-            Assert.AreEqual(24f, FoundryHeroes.BoshY, "at 24 m"); Assert.AreEqual(14f, 2f * FoundryHeroes.ShaftTopR, "the shaft cone to 14");
-            Assert.AreEqual(47f, FoundryHeroes.ShaftTopY, "at 47"); Assert.AreEqual(70f, FoundryHeroes.FrameDeckY, "the head frame's deck at 70");
-            Assert.That(2f * FoundryHeroes.FrameHalf, Is.InRange(20f, 22f), "a 20 m head frame (its corners clear the bosh)");
+            Assert.AreEqual(32f, 2f * FoundryHeroes.HearthR, "hearth 32 across"); Assert.AreEqual(36f, 2f * FoundryHeroes.BoshR, "bosh 36 across");
+            Assert.AreEqual(26f, FoundryHeroes.BoshY, "at 26 m"); Assert.AreEqual(18f, 2f * FoundryHeroes.ShaftTopR, "the shaft cone to 18");
+            Assert.AreEqual(48f, FoundryHeroes.ShaftTopY, "at 48"); Assert.AreEqual(70f, FoundryHeroes.FrameDeckY, "the head frame's deck at 70");
+            Assert.AreEqual(28f, 2f * FoundryHeroes.FrameHalf, "a 28 m head frame (its corners clear the bosh)");
             Assert.Greater(FoundryHeroes.FrameHalf * Mathf.Sqrt(2f) - FoundryHeroes.FrameColW, FoundryHeroes.BoshR, "the columns stand outside the bosh");
+            Assert.Greater(FoundryHeroes.BustleR - FoundryHeroes.BustlePipeR, FoundryHeroes.FrameHalf * Mathf.Sqrt(2f) + FoundryHeroes.FrameColW, "the bustle ring passes outside the columns");
             var f = m.PartBounds[(int)HeroPart.Furnace];
             Assert.That(Over(f.max.y), Is.InRange(70f, 72.5f), "the head frame's top (its rail and corner lamps)");
+            Assert.AreEqual(52f, FoundryHeroes.CastX1 - FoundryHeroes.CastX0, "the cast house 52 m wide"); Assert.AreEqual(80f, FoundryHeroes.CastZ1 - FoundryHeroes.CastZ0, "and 80 m long");
+            Assert.AreEqual(20f, FoundryHeroes.CastH, "20 m walls (they read over the edge wall from the streets)");
             var st = m.PartBounds[(int)HeroPart.Stoves];
-            Assert.AreEqual(3, FoundryHeroes.StoveZs.Length, "three stoves"); Assert.AreEqual(14f, 2f * FoundryHeroes.StoveR, "14 across"); Assert.AreEqual(50f, FoundryHeroes.StoveTop, "50 to the dome top");
+            Assert.AreEqual(3, FoundryHeroes.StoveZs.Length, "three stoves"); Assert.AreEqual(20f, 2f * FoundryHeroes.StoveR, "20 across"); Assert.AreEqual(50f, FoundryHeroes.StoveTop, "50 to the dome top");
             Assert.That(Over(st.max.y), Is.InRange(56f, 66f), "the flues' inverted U stands over the domes");
             Assert.AreEqual(3.5f, 2f * FoundryHeroes.FlueR, 1e-3f, "3.5 m flues");
+            for (int i = 0; i + 1 < FoundryHeroes.StoveZs.Length; i++) Assert.Greater(FoundryHeroes.StoveZs[i + 1] - FoundryHeroes.StoveZs[i], 2f * FoundryHeroes.StoveR + 3f, "the stoves stand apart");
             var c = m.PartBounds[(int)HeroPart.Chimney];
             Assert.AreEqual(84f, FoundryHeroes.ChimH); Assert.AreEqual(10f, 2f * FoundryHeroes.ChimR(0f), 1e-3f, "10 across at the foot"); Assert.AreEqual(6.4f, 2f * FoundryHeroes.ChimR(FoundryHeroes.ChimH), 1e-3f, "6.4 at the mouth");
             Assert.AreEqual(84f, Over(c.max.y), 0.05f, "the chimney's mouth is its top (the lamps hang under it)");
             Assert.That(Over(c.max.y), Is.GreaterThan(Over(f.max.y)), "the chimney is the works' tallest");
+            // the gas plant: low and wide, never over the heroes
+            var gp = m.PartBounds[(int)HeroPart.GasPlant];
+            Assert.That(Over(gp.max.y), Is.InRange(40f, FoundryHeroes.StoveTop), "the scrubbers stand under the stove tops");
+            Assert.Greater(gp.size.z, 250f, "the gas main runs the works' length (z)"); Assert.Greater(gp.size.x, 150f, "and across to the stoves (x)");
+            Assert.AreEqual(4f, 2f * FoundryHeroes.GasMainR, "a 4 m gas main"); Assert.AreEqual(22f, FoundryHeroes.GasMainY, "at 22 m");
             // every part at x -40 or less (plan item 4)
             foreach (var hp in FurnaceParts) Assert.LessOrEqual(m.PartBounds[(int)hp].max.x, -FoundryHeroes.MinPastEdge, $"{hp} at x -40 or less");
             // the downcomer leaves over the throat at UptakeY and ends inside the chimney's shell at DowncomerInY
@@ -947,20 +966,69 @@ namespace Hardlight.Tests
                     var col = new Vector2(FoundryHeroes.FurnX + sx * FoundryHeroes.FrameHalf, FoundryHeroes.FurnZ + sz * FoundryHeroes.FrameHalf);
                     for (int k = 0; k <= 8; k++) { var q = Vector3.Lerp(dc[i], dc[i + 1], k / 8f); Assert.Greater(Vector2.Distance(new Vector2(q.x, q.z), col), FoundryHeroes.DowncomerR + FoundryHeroes.FrameColW * 0.75f, "the downcomer clears the head frame's columns"); }
                 }
+            // reviewer round 1, should fix 6: no span of the arc hangs more than 30 m (horizontal) between the head frame, its supports and the chimney
+            var holds = new List<Vector2> { new Vector2(FoundryHeroes.FurnX - FoundryHeroes.FrameHalf, FoundryHeroes.FurnZ) };
+            foreach (float t in FoundryHeroes.SupportTs) { var s = FoundryHeroes.SupportAt(t); holds.Add(new Vector2(s.x, s.z)); }
+            holds.Add(new Vector2(end.x, end.z));   // the arc's end in the chimney's side
+            for (int i = 0; i + 1 < holds.Count; i++) Assert.LessOrEqual(Vector2.Distance(holds[i], holds[i + 1]), 30f, $"downcomer span {i} hangs {Vector2.Distance(holds[i], holds[i + 1]):0} m");
+            foreach (float t in FoundryHeroes.SupportTs)
+            {
+                var s = FoundryHeroes.SupportAt(t);
+                foreach (float sx in new[] { -1f, 1f }) foreach (float sz in new[] { -1f, 1f })
+                    Assert.Greater(Vector2.Distance(new Vector2(s.x, s.z), new Vector2(FoundryHeroes.FurnX + sx * FoundryHeroes.FrameHalf, FoundryHeroes.FurnZ + sz * FoundryHeroes.FrameHalf)), FoundryHeroes.SupportHalf * 1.5f + FoundryHeroes.FrameColW, "a support clears the head frame's columns");
+            }
             // the hot-blast main's south end meets the bustle ring's north point; the skip bridge lands at SkipFootX
             Assert.AreEqual(FoundryHeroes.FurnX, FoundryHeroes.MainX, "the main runs on the furnace's axis into the ring's north point");
-            Assert.That(f.max.x, Is.InRange(FoundryHeroes.SkipFootX - 1f, FoundryHeroes.SkipFootX + 3f), "the skip bridge's foot (its top chord leans east over it) is the furnace's east end");
+            Assert.That(f.max.x, Is.InRange(FoundryHeroes.SkipFootX - 1f, FoundryHeroes.SkipFootX + 4.5f), "the skip bridge's foot and its pit are the furnace's east end");
+        }
+
+        // fix pass (r2: grime on the shells, heat at night): the furnace, stoves, chimney and scrubbers carry grime streaks (the towers' baked
+        // GrimeShade on their own role tone); the cast house monitor's glazing faces the city and the sky at the roof, the stoves' hot rings
+        // run all round under the domes, both in HeatGlow on the glow submesh; the monitor glows above the edge wall from the streets
+        [Test]
+        public void TheWorks_CarryGrime_AndGlowWithHeat_OnTheMonitorAndTheStovesHotRings()
+        {
+            // a colour function with roomy bytes (ink and tone apart), so a grimed vertex is told from a plain one by value
+            Color32 Big(byte ink, int tone, float x) => new Color32((byte)(40 + ink * 9), (byte)(60 + tone * 50), 90, 255);
+            var m = FoundryHeroes.Build(Big, new Color32(255, 154, 46, 255), true, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.9f));
+            var plainSet = new HashSet<Color32>(new C32Eq()); var grimeSet = new HashSet<Color32>(new C32Eq());
+            foreach (byte ink in FoundryHeroes.MassInks) for (int tone = 0; tone < 3; tone++)
+                foreach (float k in new[] { 1f, FoundryHeroes.ShadowShade, FoundryHeroes.MidShade })
+                { plainSet.Add(FoundryHeroes.Shade(Big(ink, tone, 0f), k)); grimeSet.Add(FoundryHeroes.Shade(Big(ink, tone, 0f), k * FoundryHeroes.GrimeShade)); }
+            foreach (var hp in new[] { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney, HeroPart.GasPlant })
+            {
+                int grimed = 0, plain = 0;
+                for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i++) { if (grimeSet.Contains(m.C[i]) && !plainSet.Contains(m.C[i])) grimed++; else if (plainSet.Contains(m.C[i])) plain++; }
+                Assert.Greater(grimed, 0, $"{hp} carries grime streaks"); Assert.Greater(plain, grimed, $"{hp}: streaks, not a dirty shell");
+            }
+            var heat = FoundryHeroes.HeatGlow; int up = 0, ring = 0;
+            for (int t = 0; t < m.Glow.Count; t += 3)
+            {
+                int i = m.Glow[t]; var c = m.C[i]; if (c.r != heat.r || c.g != heat.g || c.b != heat.b || c.a != heat.a) continue;
+                var hp = PartOf(m, i);
+                if (hp == HeroPart.Furnace) { Assert.That(Over(m.V[i].y), Is.InRange(FoundryHeroes.CastH, FoundryHeroes.CastH + FoundryHeroes.CastMonH), "on the monitor"); up++; }
+                else { Assert.AreEqual(HeroPart.Stoves, hp); Assert.That(Over(m.V[i].y), Is.InRange(FoundryHeroes.HotRingY - 0.01f, FoundryHeroes.StoveDrumH), "under the dome"); ring++; }
+            }
+            Assert.AreEqual(3 * 2, up, "the monitor's two long sides and its south end"); Assert.AreEqual(FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs * 2, ring);
+            // the monitor's glazing faces east (toward the west road) on one long side; its top stands over the line from the 6 m eye over
+            // the grid's west edge at 12 m (the edge wall), so it reads from the street (the wall hides the cast house's foot)
+            var eye = new Vector3(WestRoadX() + 19f, FoundryHeroes.Ground + 12.45f, 380f);
+            float glowTop = FoundryHeroes.Ground + FoundryHeroes.CastH + FoundryHeroes.CastGlowY1, at = FoundryHeroes.FurnX + FoundryHeroes.CastMonX;
+            float wallLine = eye.y + (FoundryHeroes.Ground + 12f - eye.y) * (eye.x - at) / eye.x;
+            Assert.Greater(glowTop, wallLine, "the monitor's glow clears the edge wall's line from the west road");
+            Assert.Greater(FoundryHeroes.HeatLevel, FoundryHeroes.LampLevel, "the heat reads over a service lamp");
         }
 
         [Test]
-        public void TheFurnaceFootprints_Keep10mFromEachOtherAndSlicesAAndB_PastTheWestEdge_AndTheOutskirtsKeepOutCoversTheirSightLines()
+        public void TheFurnaceFootprints_TouchNeverOverlap_Keep10mFromSlicesAAndB_PastTheWestEdge_AndTheOutskirtsCapUnderTheirSightLines()
         {
             var c = FoundryHeroes.FurnaceFootprints(); var ab = new List<Rect>(FoundryHeroes.SliceAFootprints()); ab.AddRange(FoundryHeroes.PlantFootprints()); ab.AddRange(FoundryHeroes.CableCorridors());
+            Assert.GreaterOrEqual(c.Length, 7, "furnace, stoves, chimney, a ground support, gas cleaning, the main's two legs, the bunkers");
             for (int i = 0; i < c.Length; i++)
             {
                 Assert.LessOrEqual(c[i].xMax, -FoundryHeroes.MinPastEdge, $"furnace footprint {c[i]} 40 m or more past the west edge");
                 foreach (var r in ab) Assert.GreaterOrEqual(Gap(c[i], r), 10f, $"furnace footprint {c[i]} vs slice A or B {r}");
-                for (int j = i + 1; j < c.Length; j++) Assert.GreaterOrEqual(Gap(c[i], c[j]), 10f, $"furnace footprints {c[i]} and {c[j]}");
+                for (int j = i + 1; j < c.Length; j++) Assert.GreaterOrEqual(Gap(c[i], c[j]), -0.001f, $"furnace footprints {c[i]} and {c[j]} overlap (the works are one site: they may touch)");
             }
             // every footing (a vertex at or under the street top) of the works stands inside one of its footprints
             var m = Plain();
@@ -971,27 +1039,59 @@ namespace Hardlight.Tests
                     bool inside = false; foreach (var r in c) if (v.x >= r.xMin - 0.01f && v.x <= r.xMax + 0.01f && v.z >= r.yMin - 0.01f && v.z <= r.yMax + 0.01f) { inside = true; break; }
                     Assert.IsTrue(inside, $"{hp} footing {v} outside every slice C footprint");
                 }
-            // the sight corridor: past the edge, clear of slices A and B
-            foreach (var r in FoundryHeroes.FurnaceSightCorridors())
-            {
-                Assert.LessOrEqual(r.xMax + Hardlight.Runtime.Feel.HlOutskirts.KeepOutMargin, -FoundryHeroes.MinPastEdge + 0.01f, "the corridor's keep-out stops 40 m past the edge");
-                foreach (var q in ab) Assert.GreaterOrEqual(Gap(r, q), 10f, $"the corridor {r} vs slice A or B {q}");
-            }
-            // HlOutskirts' keep-outs follow (one a footprint or corridor, each grown by its margin) and cover every sight line from the street
-            // points to the head frame, each stove and the chimney, wherever a card could stand (60 m or more past the edge)
+            // the sight corridor is no keep-out now (fix pass): HlOutskirts' keep-outs are the footprints alone, and the corridor caps its cards
             var all = FoundryHeroes.Footprints(); var keep = Hardlight.Runtime.Feel.HlOutskirts.KeepOutRects();
             Assert.AreEqual(all.Length, keep.Length);
-            Assert.AreEqual(ab.Count + c.Length + FoundryHeroes.FurnaceSightCorridors().Length, all.Length);
-            var targets = new List<Vector2> { new Vector2(FoundryHeroes.FurnX, FoundryHeroes.FurnZ), new Vector2(FoundryHeroes.ChimX, FoundryHeroes.ChimZ) };
-            foreach (float z in FoundryHeroes.StoveZs) targets.Add(new Vector2(FoundryHeroes.StoveX, z));
-            foreach (var (name, feet) in FurnacePoints())
+            Assert.AreEqual(ab.Count + c.Length, all.Length, "slice C adds its footprints only");
+            foreach (var r in FoundryHeroes.FurnaceSightCorridors())
+            {
+                Assert.LessOrEqual(r.xMax, -FoundryHeroes.MinPastEdge + 0.01f, "the corridor stops 40 m past the edge");
+                foreach (var q in ab) Assert.GreaterOrEqual(Gap(r, q), 10f, $"the corridor {r} vs slice A or B {q}");
+            }
+            // every line from the K25 points (6 m eye) to the head frame's deck, each stove's dome top and the chimney's mouth crosses, wherever a
+            // card could stand (60 m or more past the edge), a keep-out or the corridor, and there it runs over the corridor's cap
+            var corr = FoundryHeroes.FurnaceSightCorridors(); float cap = FoundryHeroes.Ground + Hardlight.Runtime.Feel.HlOutskirts.CorridorCap; float tightest = 999f;
+            var targets = new List<Vector3> { new Vector3(FoundryHeroes.FurnX, FoundryHeroes.Ground + FoundryHeroes.FrameDeckY, FoundryHeroes.FurnZ), FoundryHeroes.Top(HeroPart.Chimney) };
+            foreach (float z in FoundryHeroes.StoveZs) targets.Add(new Vector3(FoundryHeroes.StoveX, FoundryHeroes.Ground + FoundryHeroes.StoveTop, z));
+            foreach (var (name, feet) in FurnaceFramePoints())
                 foreach (var t in targets)
+                {
+                    var eye = new Vector3(feet.x, FoundryHeroes.Ground + 6f, feet.y);
                     for (int k = 0; k <= 200; k++)
                     {
-                        var q = Vector2.Lerp(feet, t, k / 200f); if (q.x > -Hardlight.Runtime.Feel.HlOutskirts.Ring1In) continue;
-                        bool covered = false; foreach (var r in keep) if (r.Contains(q)) { covered = true; break; }
-                        Assert.IsTrue(covered, $"the line from {name} to {t} crosses {q} outside every keep-out: a card could stand in front of the works");
+                        var q = Vector3.Lerp(eye, t, k / 200f); if (q.x > -Hardlight.Runtime.Feel.HlOutskirts.Ring1In) continue;
+                        bool kept = false; foreach (var r in keep) if (r.Contains(new Vector2(q.x, q.z))) { kept = true; break; }
+                        if (kept) continue;
+                        bool inCorr = false; foreach (var r in corr) if (r.Contains(new Vector2(q.x, q.z))) { inCorr = true; break; }
+                        Assert.IsTrue(inCorr, $"the line from {name} to {t} crosses ({q.x:0}, {q.z:0}) outside every keep-out and the corridor: a full card could stand in front of the works");
+                        Assert.Greater(q.y, cap, $"the line from {name} to {t} runs under the corridor's card cap at ({q.x:0}, {q.z:0})");
+                        tightest = Mathf.Min(tightest, q.y - cap);
                     }
+                }
+            Debug.Log($"slice C corridor: the lowest sight line clears the {Hardlight.Runtime.Feel.HlOutskirts.CorridorCap} m card cap by {tightest:0.0} m");
+        }
+
+        /// <summary>The panel's columns as a viewport x half-width (-1..1) on a screen of this size (StrikeHud's box, solo).</summary>
+        static float PanelHalfX(float sw, float sh) { var c = Canvas(sw, sh); var r = Hardlight.Runtime.Mission.StrikeHud.BoxRect(c, false); return Mathf.Max(Mathf.Abs(r.xMin / c.x * 2f - 1f), Mathf.Abs(r.xMax / c.x * 2f - 1f)); }
+
+        /// <summary>A point's worst height on screen (viewport y) over every yaw that puts it in the objective panel's columns (16:9 and
+        /// 16:10), less the panel limit of that screen: over 0 means some turn of the camera puts it under the panel.</summary>
+        static float WorstUnderPanel(Lens l, Vector2 feet, Vector3 p)
+        {
+            float worst = -9f, b = Mathf.Atan2(p.x - feet.x, p.z - feet.y) * Mathf.Rad2Deg;
+            foreach (var (sw, sh) in new[] { (1920f, 1080f), (1920f, 1200f) })
+            {
+                float lim = PanelLimit(sw, sh), px = PanelHalfX(sw, sh), tx = Mathf.Tan(l.Fov * 0.5f * Mathf.Deg2Rad) * sw / sh, ty = Mathf.Tan(l.Fov * 0.5f * Mathf.Deg2Rad);
+                for (int k = -60; k <= 60; k++)
+                {
+                    float yaw = b + k * 0.5f; var rot = Quaternion.Euler(l.Pitch, yaw, 0f);
+                    var cam = new Vector3(feet.x, FoundryHeroes.Ground + l.Height, feet.y) + rot * new Vector3(l.Shoulder, 0f, -l.Distance);
+                    var c = Quaternion.Inverse(rot) * (p - cam); if (c.z <= 0f) continue;
+                    if (Mathf.Abs(c.x / (c.z * tx)) > px) continue;
+                    worst = Mathf.Max(worst, c.y / (c.z * ty) - lim);
+                }
+            }
+            return worst;
         }
 
         [Test]
@@ -1004,17 +1104,28 @@ namespace Hardlight.Tests
             foreach (float pitch in new[] { ChaseCamera.RestPitch, Hardlight.Runtime.Feel.HlLook.StartPitch })
             {
                 var l = Live(pitch);
-                foreach (var hp in FurnaceParts)
+                // the heroes: camera turned toward each (K25 as written, slices A and B's rule)
+                foreach (var hp in FurnaceHeroes)
                 {
                     var aim = FoundryHeroes.Top(hp);
-                    foreach (var (name, feet) in FurnacePoints())
+                    foreach (var (name, feet) in FurnaceFramePoints())
                     {
-                        float worst = -9f;
+                        float worst = -9f, any = -9f;
                         for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i++) worst = Mathf.Max(worst, ScreenY(l, feet, aim, m.V[i]));
-                        log.Append($"pitch {pitch}: {hp} from {name}: top y {worst:0.000} ({(lim - worst) * 540f:0} px under the panel)\n");
+                        for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i += 7) any = Mathf.Max(any, WorstUnderPanel(l, feet, m.V[i]));
+                        log.Append($"pitch {pitch}: {hp} from {name}: top y {worst:0.000} ({(lim - worst) * 540f:0} px under the panel; at the panel's edge columns {-any * 540f:0} px, logged)\n");
                         Assert.LessOrEqual(worst, lim, $"{hp}'s top from {name} at pitch {pitch} is under the objective panel (y {worst:0.000} over {lim:0.000})\n{log}");
                         Assert.Greater(worst, -1f, $"{hp} is on screen from {name} at pitch {pitch}");
                     }
+                }
+                // the gas plant spans 40 degrees of the view, so "turned toward it" has no one yaw: every vertex stays under the panel at
+                // every yaw that puts it in the panel's columns (the stricter rule)
+                foreach (var (name, feet) in FurnaceFramePoints())
+                {
+                    float any = -9f;
+                    for (int i = m.V0[(int)HeroPart.GasPlant]; i < m.V1[(int)HeroPart.GasPlant]; i++) any = Mathf.Max(any, WorstUnderPanel(l, feet, m.V[i]));
+                    log.Append($"pitch {pitch}: GasPlant from {name}: {-any * 540f:0} px under the panel at any yaw in its columns\n");
+                    Assert.LessOrEqual(any, 0f, $"the gas plant from {name} at pitch {pitch} reaches under the panel at some yaw\n{log}");
                 }
             }
             Debug.Log(log.ToString());
@@ -1048,7 +1159,7 @@ namespace Hardlight.Tests
             }
             bool Sees(Vector3 eye, Vector3[] ts) { foreach (var t in ts) if (Clear(g, eye, t)) return true; return false; }
             var fails = new List<string>();
-            foreach (var hp in FurnaceParts)
+            foreach (var hp in FurnaceHeroes)
             {
                 int k = 0;
                 foreach (var (name, feet) in FurnacePoints())

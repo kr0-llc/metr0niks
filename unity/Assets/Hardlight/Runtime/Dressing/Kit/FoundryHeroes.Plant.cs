@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     public static partial class FoundryHeroes
     {
         /// <summary>How many hero parts the mesh carries (HeroPart's count).</summary>
-        public const int Parts = (int)HeroPart.Chimney + 1;
+        public const int Parts = (int)HeroPart.GasPlant + 1;
         /// <summary>The first of slice B's parts in HeroPart order (slice A's are below it).</summary>
         public const HeroPart PlantFirst = HeroPart.PlantTowerA;
 
@@ -69,14 +69,14 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- the budget (plan item 7, the pair at 2,400 each: B 9,900, A-D 26,900; fix pass: the hall's unused 600 moved to the fence's
         // posts, so the parts' caps still sum to 9,900)
-        public const int PlantMaxTris = 9900, PlantTowerTris = 2400, DomeTris = 1800, HallTris = 600, SwitchyardTris = 1600, FenceTris = 1100, AllSlicesMaxTris = 26900;
+        public const int PlantMaxTris = 9900, PlantTowerTris = 2400, DomeTris = 1800, HallTris = 600, SwitchyardTris = 1600, FenceTris = 1100, AllSlicesMaxTris = 28900;   // A-D: 6,000 + 9,900 + 7,000 (slice C fix pass, was 5,000) + 6,000
         /// <summary>Each part's triangle cap, in HeroPart order.</summary>
         public static int CapOf(HeroPart p) => p switch
         {
             HeroPart.Tower => TowerTris, HeroPart.Stack => StackTris, HeroPart.PipeRun => PipeTris,
             HeroPart.PlantTowerA or HeroPart.PlantTowerB => PlantTowerTris, HeroPart.Dome => DomeTris, HeroPart.TurbineHall => HallTris,
             HeroPart.Switchyard => SwitchyardTris, HeroPart.Fence => FenceTris,
-            HeroPart.Furnace => FurnaceTris, HeroPart.Stoves => StovesTris, _ => ChimneyTris,
+            HeroPart.Furnace => FurnaceTris, HeroPart.Stoves => StovesTris, HeroPart.Chimney => ChimneyTris, _ => GasPlantTris,
         };
 
         // ---- the glow hues (K24 as amended, pending kr0: green only on the dome's panels; the hall's glazing and ribbon in the kit's own amber)

@@ -52,6 +52,11 @@ Shader "Hardlight/InkOutline"
             // painted skyline sinks as a city about 900 m out would, so from the high orbit it stands on the far ground, not over a pale gap
             // in the sky (playtest s7: "a ring of skyline buildings hangs upside down across the sky"). 0 at eye height and off the Foundry.
             float4 _HlHighFog;
+            // The furnace works' sky (Foundry industrial scale slice C fix pass, 2026-11-21; HlOutskirts.SkyDip, zero off the Foundry or with
+            // the heroes off): x the works' azimuth (radians, atan2(x, z)), y the sector's half width, z the share of the painted towers' height
+            // kept in it. The skyscrapers painted behind the works stood twice their height on screen and made them read small; in the
+            // sector the skyline drops to low industrial roofs (ASSET-090 r2's background). A plain global: no keyword, no variant, ~8 ALU on sky pixels.
+            float4 _HlSkyDip;
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -294,6 +299,9 @@ Shader "Hardlight/InkOutline"
                     float hN = 0.025 + 0.12 * InkNoise2(float2(colN, 5.0)) + 0.07 * step(0.8, InkNoise2(float2(colN, 1.0)));
                     float colM = floor(az * 31.0 + 3.0);
                     float hM = 0.045 + 0.15 * InkNoise2(float2(colM, 7.0)) + 0.08 * step(0.85, InkNoise2(float2(colM, 2.0)));
+                    float dipA = abs(atan2(sin(az - _HlSkyDip.x), cos(az - _HlSkyDip.x)));
+                    float dip = lerp(1.0, _HlSkyDip.z, (1.0 - smoothstep(_HlSkyDip.y * 0.6, _HlSkyDip.y, dipA)) * step(0.0001, _HlSkyDip.y));
+                    hF *= dip; hN *= dip; hM *= dip;   // the works' sector: low roofs behind the furnace (HlOutskirts.SkyDip)
                     float midB = step(el, hM) * step(0.0, el + 0.05);
                     float far = step(el, hF) * step(0.0, el + 0.05);
                     float nearB = step(el, hN) * step(0.0, el + 0.05);

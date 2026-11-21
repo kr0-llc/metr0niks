@@ -7,8 +7,9 @@ namespace Hardlight.Runtime.Dressing
     /// <summary>The heroes, in mesh order (one part each in HeroMesh): slice A's three, then slice B's nuclear plant (FoundryHeroes.Plant.cs):
     /// its two new cooling towers (the pair), the containment dome, the turbine hall with its pipe bridge, the switchyard with its pylons
     /// and cables, the fence with its masts; then slice C's blast furnace works (FoundryHeroes.Furnace.cs): the furnace with its head frame,
-    /// skip bridge, uptakes and downcomer; the three stoves with their flues and the hot-blast main; the chimney.</summary>
-    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney }
+    /// skip bridge, cast house, uptakes and downcomer; the three stoves with their flues and the hot-blast main; the chimney; the gas plant (dust
+    /// catcher, scrubbers, the gas main on its trestles, the ore bunkers; fix pass 2026-11-21).</summary>
+    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney, GasPlant }
 
     /// <summary>The Foundry heroes, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2 and 5; design/city-planning.md section 13
     /// "Industrial scale"): a 150 m banded stack, a 140 m hyperbolic cooling tower on raking legs with a ladder and a riser on its south face,
@@ -78,7 +79,7 @@ namespace Hardlight.Runtime.Dressing
         public static Rect[] Footprints()
         {
             var l = new List<Rect>(SliceAFootprints()); l.AddRange(PlantFootprints()); l.AddRange(CableCorridors());
-            l.AddRange(FurnaceFootprints()); l.AddRange(FurnaceSightCorridors());
+            l.AddRange(FurnaceFootprints());   // slice C's sight corridor is no keep-out since the fix pass: HlOutskirts caps its cards instead
             return l.ToArray();
         }
 

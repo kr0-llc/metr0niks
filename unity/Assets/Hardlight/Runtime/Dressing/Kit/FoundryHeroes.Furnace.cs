@@ -6,80 +6,118 @@ namespace Hardlight.Runtime.Dressing
 {
     /// <summary>Slice C, the blast furnace works past the grid's west edge (BOARD.md "Foundry industrial scale slices B-D plan", item 4;
     /// design/city-planning.md s13 O2, K21, K25; look ASSET-090 r2 ink, key art ASSET-093 r2): the furnace (hearth, bosh, shaft cone, a 70 m
-    /// lattice head frame with its decks, uptakes, a stair, a skip bridge down toward the city, a bustle ring, the cast house with its tap holes
-    /// glowing on the west and north faces only), three tall domed stoves in a row to its north with their inverted-U flues into the hot-blast
-    /// main, and an 84 m banded chimney to its south-west fed by a downcomer arc on one support tower. Seen from the west road, the north
-    /// street's west end and the smelter yard, the painting's order reads left to right: chimney, furnace, stoves.
-    /// Placement (slice C, the implementer's): the plan's site (-76, 400) put the head frame at 15 degrees and the chimney lip at 16 over
-    /// the horizon from (140, 305), over the objective panel (K25, about 10 degrees at the resting pitch); the works moved west until every
-    /// vertex sits under the panel from the three street points, the chimney (the tallest) the farthest out. Merged into slice A's one mesh on
-    /// the kit's F and glow materials: no new material, no caster, no collider, no voxel, never hashed (TDD-D52). Fixed tunables, no Rng.</summary>
+    /// lattice head frame with its decks, uptakes, a stair, a skip bridge down toward the city, a bustle ring, a 20 m cast house with a lit
+    /// roof monitor, its tap holes glowing on the west and north faces only), three fat domed stoves in a row to its north with their
+    /// inverted-U flues into the hot-blast main and a hot ring under each dome, an 84 m banded chimney to its south-west fed by a downcomer
+    /// arc on two support towers, and the gas plant: a dust catcher and two scrubbers to the south, a 4 m gas main on 20 m trestles that runs
+    /// north along the works' city side and west to the stoves, and the ore bunkers north of the stoves.
+    /// Fix pass (tech-artist, 2026-11-21; kr0: "the industrial part should look and feel huge"; capture set: from every street the works
+    /// read as a small far band): under K25 (the objective panel) nothing past the edge stands more than about 10 degrees over the horizon,
+    /// so the works grow in width and near-ground bulk, not height: a bigger furnace (hearth 32, bosh 36, a 28 m head frame), a real cast
+    /// house, stoves 20 across, the gas plant and the gas main crossing the street ends at 22 m, every tall part moved as close as K25 lets
+    /// it from the four west street points (the west road at 260 and 400, the north street's west end, the smelter yard). Night heat (r2):
+    /// the cast house monitor and the stoves' hot rings glow in HeatGlow on the existing glow material; the shells carry grime streaks.
+    /// Merged into slice A's one mesh on the kit's F and glow materials: no new material, no caster, no collider, no voxel, never hashed
+    /// (TDD-D52). Fixed tunables, no Rng.</summary>
     public static partial class FoundryHeroes
     {
         /// <summary>The first of slice C's parts in HeroPart order (slices A and B's are below it).</summary>
         public const HeroPart FurnaceFirst = HeroPart.Furnace;
 
-        // ---- the furnace (hearth 24 across, bosh to 28 at 24 m, shaft cone to 14 at 47, throat to 52), its cast house and head frame
-        public const float FurnX = -230f, FurnZ = 400f;
-        public const float HearthR = 12f, HearthH = 12f, BoshR = 14f, BoshY = 24f, ShaftTopR = 7f, ShaftTopY = 47f, ThroatR = 6f, ThroatTopY = 52f;
+        // ---- the furnace (hearth 32 across, bosh to 36 at 26 m, shaft cone to 18 at 48, throat to 53), its cast house and head frame
+        public const float FurnX = -220f, FurnZ = 405f;
+        public const float HearthR = 16f, HearthH = 14f, BoshR = 18f, BoshY = 26f, ShaftTopR = 9f, ShaftTopY = 48f, ThroatR = 7f, ThroatTopY = 53f;
         public const int FurnSegs = 20;
-        /// <summary>The head frame: four columns FrameHalf off the axis (22 m square: the plan's 20, widened so the columns clear the bosh),
-        /// girts and X braces in three bays, a mid deck at the shaft's top and the top deck at 70 with its rail.</summary>
-        public const float FrameHalf = 11f, FrameMidY = 47f, FrameDeckY = 70f, FrameColW = 1.2f, FrameBraceW = 0.7f, RailH = 1.2f, DeckOver = 2f;
+        /// <summary>The shell's rings over the street (hearth, bosh, shaft), fine enough for the grime streaks to step on quad lines.</summary>
+        public static readonly float[] ShellRingY = { HearthH, 20f, BoshY, 32f, 38f, 43f, ShaftTopY };
+        /// <summary>The head frame: four columns FrameHalf off the axis (28 m square, so the columns clear the 36 m bosh), girts and X braces
+        /// in three bays, a mid deck at the shaft's top and the top deck at 70 with its rail.</summary>
+        public const float FrameHalf = 14f, FrameMidY = 48f, FrameDeckY = 70f, FrameColW = 1.4f, FrameBraceW = 0.8f, RailH = 1.2f, DeckOver = 2f;
         public static readonly float[] FrameBayY = { 0f, BoshY, FrameMidY, FrameDeckY };
-        /// <summary>The cast house round the hearth (a low block the hearth rises out of) and its tap holes (west and north faces only).</summary>
-        public const float CastHalf = 20f, CastH = 8f, TapW = 4f, TapH = 3f, TapY = 0.6f;
+        /// <summary>The cast house: a 52 x 80 m shed round the hearth, its long casting floor running south toward the chimney, walls CastH;
+        /// a roof monitor (CastMonX half-width, CastMonH tall) over the floor's south wing, lit along its sides and south end (HeatGlow);
+        /// the tap holes on its west and north faces only.</summary>
+        public const float CastWest = 26f, CastEast = 26f, CastSouth = 60f, CastNorth = 20f, CastH = 20f, CastMonX = 7f, CastMonH = 6f, CastMonZ0 = 56f, CastMonZ1 = 22f;
+        public const float CastGlowY0 = 1.5f, CastGlowY1 = 4.5f, TapW = 4f, TapH = 3f, TapY = 0.6f;
+        public static float CastX0 => FurnX - CastWest;
+        public static float CastX1 => FurnX + CastEast;
+        public static float CastZ0 => FurnZ - CastSouth;
+        public static float CastZ1 => FurnZ + CastNorth;
         public static readonly float[] TapWestZs = { FurnZ - 7f, FurnZ + 7f };
         public const float TapNorthX = FurnX - 6f;
-        /// <summary>The bustle ring round the bosh, fed from the hot-blast main.</summary>
-        public const float BustleY = 22f, BustleR = 17f, BustlePipeR = 1.4f;
-        /// <summary>The skip bridge: an inclined truss from the head frame's east face (SkipTopY) down east to the ground at SkipFootX.</summary>
-        public const float SkipTopY = 66f, SkipFootX = FurnX + 62f, SkipHalfW = 2f, SkipDepth = 3f;
+        /// <summary>The bustle ring round the bosh (outside the head frame's columns), fed from the hot-blast main.</summary>
+        public const float BustleY = 22f, BustleR = 23f, BustlePipeR = 1.4f;
+        /// <summary>The skip bridge: an inclined truss from the head frame's east face (SkipTopY) down east to the ground at SkipFootX, a skip pit there.</summary>
+        public const float SkipTopY = 66f, SkipFootX = FurnX + 66f, SkipHalfW = 2.2f, SkipDepth = 3.4f;
         public const int SkipBays = 8;
         /// <summary>The stair: flights zigzag up the head frame's south face from the cast house roof to the mid deck.</summary>
         public const int StairFlights = 5;
         public const float StairW = 1.4f;
-        /// <summary>The uptakes meet at UptakeY over the throat, where the downcomer leaves west and arcs down into the chimney's side at DowncomerInY.</summary>
-        public const float UptakeY = 62f, UptakeR = 1.2f, DowncomerR = 1.6f, DowncomerInY = 30f, DowncomerBow = 6f, SupportT = 0.7f, SupportHalf = 2.2f;
-        public static readonly float[] FurnBandY = { HearthH, 30f, 40f };
+        /// <summary>The uptakes meet at UptakeY over the throat, where the downcomer leaves west and arcs down into the chimney's side at
+        /// DowncomerInY, held by a support tower at each of SupportTs (reviewer round 1, should fix 6: one tower at 0.7 left about 50 m hanging).</summary>
+        public const float UptakeY = 62f, UptakeR = 1.3f, DowncomerR = 1.8f, DowncomerInY = 30f, DowncomerBow = 6f, SupportHalf = 2.2f;
+        public static readonly float[] SupportTs = { 0.4f, 0.72f };
+        public static readonly float[] FurnBandY = { 30f, 40f };
 
-        // ---- the three stoves (14 across, 50 to the dome top) in a row north of the furnace, their flues and the hot-blast main
-        public const float StoveX = -248f, StoveR = 7f, StoveDrumH = 43f, StovePlinthHalf = 9f, StovePlinthH = 3f;
+        // ---- the three stoves (20 across, 50 to the dome top) in a row north of the furnace, their flues and the hot-blast main
+        public const float StoveX = -242f, StoveR = 10f, StoveDrumH = 40f, StovePlinthHalf = 11.9f, StovePlinthH = 3f;
         public static float StoveTop => StoveDrumH + StoveR;
-        public static readonly float[] StoveZs = { 440f, 460f, 480f };
-        public static readonly float[] StoveBandY = { 16f, 32f };
+        public static readonly float[] StoveZs = { 448f, 472f, 496f };
+        public static readonly float[] StoveRingY = { 10f, 20f, 30f, StoveDrumH };
+        public static readonly float[] StoveBandY = { 14f, 28f };
         public const int StoveSegs = 16;
-        /// <summary>The hot-blast main along z at MainX (3.5 m), on trestles every MainPitch, its south end dropping into the bustle ring.</summary>
-        public const float MainX = FurnX, MainY = 24f, MainR = 1.75f, FlueR = 1.75f, FlueRise = 54f, MainZ1 = 488f;
-        /// <summary>Each flue leaves its dome FlueOut east of the stove's axis; its U's apex (centreline) over the street.</summary>
-        public const float FlueOut = 4f;
+        /// <summary>The hot ring under each dome (r2's stoves are hot at night): a band HotRingH tall at the drum's top (2 m: about 3 px at 1080
+        /// from the west road, 400 m off), HeatGlow.</summary>
+        public const float HotRingY = StoveDrumH - 2.6f, HotRingH = 2f;
+        /// <summary>The hot-blast main along z at MainX (3.5 m), on trestles at MainLegZs, its south end dropping into the bustle ring.</summary>
+        public const float MainX = FurnX, MainY = 24f, MainR = 1.75f, FlueR = 1.75f, FlueRise = 56f, MainZ1 = 508f;
+        /// <summary>Each flue leaves its dome FlueOut east of the stove's axis; its U's apex (centreline) over the gap to the main.</summary>
+        public const float FlueOut = 6f;
         public static float FlueApex => FlueRise + (MainX - StoveX - FlueOut) * 0.5f;
-        public static readonly float[] MainLegZs = { 432f, 450f, 470f, 486f };
+        public static readonly float[] MainLegZs = { 436f, 460f, 484f, 504f };
 
         // ---- the chimney (10 to 6.4 across, 84 tall, Ochre bands every 15 m)
-        public const float ChimX = -290f, ChimZ = 355f, ChimH = 84f, ChimBaseD = 10f, ChimTopD = 6.4f, ChimBandEvery = 15f, ChimBandH = 2.5f, ChimPlinthHalf = 8f;
+        public const float ChimX = -270f, ChimZ = 350f, ChimH = 84f, ChimBaseD = 10f, ChimTopD = 6.4f, ChimBandEvery = 15f, ChimBandH = 2.5f, ChimPlinthHalf = 8f;
         public const int ChimSegs = 16;
         public static float ChimR(float y) => Mathf.Lerp(ChimBaseD, ChimTopD, Mathf.Clamp01(y / ChimH)) * 0.5f;
 
-        // ---- the budget (plan item 7: slice C 5,000)
-        public const int FurnaceMaxTris = 5000, FurnaceTris = 2700, StovesTris = 1500, ChimneyTris = 800;
+        // ---- the gas plant (dust catcher, two scrubbers, the gas main on its trestles, the ore bunkers): the works' near-ground bulk
+        public const float CatchX = -104f, CatchZ = 270f, CatchR = 8f, CatchLegH = 10f, CatchDrumH = 28f, CatchTopH = 36f;
+        public const float ScrubX = -82f, ScrubR = 6.5f, ScrubDrumH = 38f;
+        public static readonly float[] ScrubZs = { 248f, 278f };
+        public static float ScrubTop => ScrubDrumH + ScrubR;
+        /// <summary>The gas main: GasMainR, its centreline GasMainY up, north along x GasMainX from z GasMainZ0, west along z GasMainZ to the
+        /// valve house at x GasMainEndX by the north stove; a trestle every GasTrestlePitch metres along each leg.</summary>
+        public const float GasMainR = 2f, GasMainY = 22f, GasMainX = -66f, GasMainZ0 = 244f, GasMainZ = 515f, GasMainEndX = -226f, GasTrestlePitch = 24f, GasLegHalf = 2.6f;
+        /// <summary>The ore bunkers north of the stoves: a block BunkerH tall with BunkerBins gabled hopper roofs to BunkerRidge.</summary>
+        public const float BunkerX0 = -266f, BunkerX1 = -214f, BunkerZ0 = 524f, BunkerZ1 = 548f, BunkerH = 22f, BunkerRidge = 28f;
+        public const int BunkerBins = 4;
+
+        // ---- the budget (plan item 7: slice C 5,000; raised to 7,000 in the fix pass for the gas plant, the cast house and the grime rings)
+        public const int FurnaceMaxTris = 7000, FurnaceTris = 2500, StovesTris = 1800, ChimneyTris = 700, GasPlantTris = 2000;
 
         /// <summary>The tap holes' glow: the ladle pits' slag hue (the pits paint Ink.WinWarm; the kit draws it as its furnace amber), always lit.</summary>
         public static Color32 SlagGlow { get { var c = KitMeshes.AmberGlow; c.a = Feel.HlLook.KitAlwaysLit; return c; } }
+        /// <summary>The works' heat (fix pass, r2's molten light): the kit amber at HeatLevel, always lit (amber: dimmer by day, full at
+        /// night), on the cast house monitor's glazing and the stoves' hot rings only. Not the slag (the tap holes keep their own rule).</summary>
+        public const float HeatLevel = 2.4f;
+        public static Color32 HeatGlow => KitMeshes.GlowVertex(DistrictView.KitAmber.linear * HeatLevel, Feel.HlLook.KitAlwaysLit);
 
         static void Furnace(HeroMesh m)
         {
             m.Begin(HeroPart.Furnace); FurnaceBody(m); m.End();
             m.Begin(HeroPart.Stoves); Stoves(m); m.End();
             m.Begin(HeroPart.Chimney); Chimney(m); m.End();
+            m.Begin(HeroPart.GasPlant); GasPlant(m); m.End();
         }
 
-        /// <summary>Slice C's key points: the head frame's top deck centre, the middle stove's dome top, the chimney's mouth.</summary>
+        /// <summary>Slice C's key points: the head frame's top deck centre, the middle stove's dome top, the chimney's mouth, the near scrubber's top.</summary>
         static Vector3 FurnaceTop(HeroPart p) => p switch
         {
             HeroPart.Furnace => new Vector3(FurnX, Ground + FrameDeckY, FurnZ),
             HeroPart.Stoves => new Vector3(StoveX, Ground + StoveTop, StoveZs[1]),
-            _ => new Vector3(ChimX, Ground + ChimH, ChimZ),
+            HeroPart.Chimney => new Vector3(ChimX, Ground + ChimH, ChimZ),
+            _ => new Vector3(ScrubX, Ground + ScrubTop, ScrubZs[1]),
         };
 
         /// <summary>The downcomer's centreline (a quadratic arc from the uptakes' meeting point over the throat, bowed west out of the head
@@ -96,32 +134,54 @@ namespace Hardlight.Runtime.Dressing
             return l;
         }
 
-        /// <summary>The downcomer's support tower: under the arc at SupportT (xz centre).</summary>
-        public static Vector3 SupportAt()
+        /// <summary>A downcomer support tower's centre under the arc at t (xz centre; y the arc's centreline).</summary>
+        public static Vector3 SupportAt(float t)
         {
-            var l = DowncomerPath(); float f = SupportT * DowncomerSegs; int i = Mathf.Min(DowncomerSegs - 1, Mathf.FloorToInt(f));
+            var l = DowncomerPath(); float f = t * DowncomerSegs; int i = Mathf.Min(DowncomerSegs - 1, Mathf.FloorToInt(f));
             return Vector3.Lerp(l[i], l[i + 1], f - i);
         }
 
-        /// <summary>Slice C's solid footprints: the furnace with its cast house and the skip bridge's foot, the stove row with the main's
-        /// trestles, the chimney's plinth, the downcomer's support tower.</summary>
+        /// <summary>Whether a downcomer support stands on the cast house's roof (inside its walls) rather than on the ground.</summary>
+        public static bool SupportOnRoof(Vector3 s) => s.x > CastX0 + SupportHalf && s.x < CastX1 - SupportHalf && s.z > CastZ0 + SupportHalf && s.z < CastZ1 - SupportHalf;
+
+        /// <summary>Slice C's solid footprints: the furnace with its cast house and the skip pit, the stove row with the main's trestles and the
+        /// valve house, the chimney's plinth, each ground-standing downcomer support, the gas cleaning (catcher and scrubbers), the gas main's
+        /// two trestle lines, the ore bunkers. The works are one site: these may touch each other (never overlap), and keep 10 m from slices A and B.</summary>
         public static Rect[] FurnaceFootprints()
         {
-            var s = SupportAt(); float sh = SupportHalf + 0.8f;
-            return new[]
+            var l = new List<Rect>
             {
-                Rect.MinMaxRect(FurnX - CastHalf, FurnZ - CastHalf, SkipFootX + 3f, FurnZ + CastHalf),
-                Rect.MinMaxRect(StoveX - StovePlinthHalf, StoveZs[0] - StovePlinthHalf, MainX + 2f, StoveZs[StoveZs.Length - 1] + StovePlinthHalf),
+                Rect.MinMaxRect(CastX0, CastZ0, SkipFootX + 4f, CastZ1),
+                Rect.MinMaxRect(StoveX - StovePlinthHalf - 0.1f, Mathf.Min(StoveZs[0] - StovePlinthHalf, MainLegZs[0]) - 1f, MainX + 4f, GasMainZ + 5f),
                 Rect.MinMaxRect(ChimX - ChimPlinthHalf, ChimZ - ChimPlinthHalf, ChimX + ChimPlinthHalf, ChimZ + ChimPlinthHalf),
-                Rect.MinMaxRect(s.x - sh, s.z - sh, s.x + sh, s.z + sh),
             };
+            foreach (float t in SupportTs)
+            {
+                var s = SupportAt(t); if (SupportOnRoof(s)) continue;
+                float sh = SupportHalf + 0.8f; l.Add(Rect.MinMaxRect(s.x - sh, s.z - sh, s.x + sh, s.z + sh));
+            }
+            l.AddRange(GasPlantFootprints());
+            return l.ToArray();
         }
 
-        /// <summary>The works' sight corridor (not solid): the ground between the grid's west edge and the works that the lines from the K25
-        /// street points (west road 260, north street 140, the smelter yard) cross on their way to the chimney, the head frame and the stoves.
-        /// HlOutskirts keeps its cards out of it (plus its margin) as out of a footprint: ring 1's west cards are 40 to 90 m tall and stood in
-        /// front of the works. x stops at -60 (ring 1's inner edge; the keep-out's margin takes it to -40).</summary>
-        public static Rect[] FurnaceSightCorridors() => new[] { Rect.MinMaxRect(-262f, 300f, -60f, 460f) };
+        /// <summary>The gas plant's footprints: the gas cleaning (catcher, scrubbers, the main's south end), the main's north leg, its west
+        /// leg (to the stove row's footprint), the ore bunkers.</summary>
+        public static Rect[] GasPlantFootprints() => new[]
+        {
+            Rect.MinMaxRect(CatchX - CatchR - 2f, GasMainZ0 - 8f, GasMainX + GasLegHalf + 0.6f, ScrubZs[1] + ScrubR + 7.5f),
+            Rect.MinMaxRect(GasMainX - GasLegHalf - 0.6f, ScrubZs[1] + ScrubR + 7.5f, GasMainX + GasLegHalf + 0.6f, GasMainZ + GasLegHalf + 0.6f),
+            Rect.MinMaxRect(MainX + 4f, GasMainZ - GasLegHalf - 0.6f, GasMainX - GasLegHalf - 0.6f, GasMainZ + GasLegHalf + 0.6f),
+            Rect.MinMaxRect(BunkerX0, BunkerZ0, BunkerX1, BunkerZ1),
+        };
+
+        /// <summary>The works' sight corridor (not solid; fix pass: no longer a keep-out): the ground between the grid's west edge and the
+        /// works that the lines from the K25 street points cross on their way to the chimney, the head frame and the stoves. HlOutskirts caps
+        /// its cards here at CorridorCap (under every such line) instead of clearing them, so the works stand in a yard of low sheds, not on
+        /// an empty field.</summary>
+        public static Rect[] FurnaceSightCorridors() => new[] { Rect.MinMaxRect(-290f, 290f, -40f, 530f) };
+
+        /// <summary>The works' halo (xz): from the west streets every outskirts card in it stands lower than the works (HlOutskirts.WorksHaloCap).</summary>
+        public static Rect FurnaceHalo() => Rect.MinMaxRect(-440f, 140f, 20f, 920f);
 
         // ---------------------------------------------------------------- the furnace (ASSET-090 r2: rust shell, lattice head frame, skip bridge)
 
@@ -129,9 +189,18 @@ namespace Hardlight.Runtime.Dressing
         {
             float g = Ground, cx = FurnX, cz = FurnZ, x = FurnX;
             var rust = m.Col(RInk.Rust, 1, x); var rustLow = m.Col(RInk.Rust, 0, x);
-            // the shell: hearth, bosh, shaft cone, shaded as the towers (shadow and mid steps), the hearth band darker
-            var rings = new List<Vector2> { new Vector2(g - Sink, HearthR), new Vector2(g + HearthH, HearthR), new Vector2(g + BoshY, BoshR), new Vector2(g + 36f, Mathf.Lerp(BoshR, ShaftTopR, (36f - BoshY) / (ShaftTopY - BoshY))), new Vector2(g + ShaftTopY, ShaftTopR) };
-            m.LatheShaded(cx, cz, rings, FurnSegs, (band, seg, upper) => Shade(band == 0 ? rustLow : rust, SideShade((seg + 0.5f) * Mathf.PI * 2f / FurnSegs)));
+            // the shell: hearth, bosh, shaft cone, shaded as the towers (shadow and mid steps), grime streaks down from the throat (the
+            // towers' fixed pattern), the hearth band darker
+            var rings = new List<Vector2> { new Vector2(g - Sink, HearthR) };
+            foreach (float y in ShellRingY) rings.Add(new Vector2(g + y, ShellR(y)));
+            int nb = rings.Count - 1;
+            m.LatheShaded(cx, cz, rings, FurnSegs, (band, seg, upper) =>
+            {
+                float k = SideShade((seg + 0.5f) * Mathf.PI * 2f / FurnSegs);
+                int st = StreakBands((seg + 3) % FurnSegs), fromTop = nb - 1 - band;
+                if (fromTop < st && (fromTop < st - 1 || upper)) k *= GrimeShade;
+                return Shade(band == 0 ? rustLow : rust, k);
+            });
             // the throat and its cap
             var slate = m.Col(RInk.Slate, 1, x); var dark = m.Col(RInk.Slate, 0, x);
             m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + ShaftTopY, ThroatR), new Vector2(g + ThroatTopY, ThroatR) }, FurnSegs, slate, false);
@@ -141,12 +210,25 @@ namespace Hardlight.Runtime.Dressing
             foreach (float y in FurnBandY)
             {
                 float r = ShellR(y) + 0.35f;
-                m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + y, r), new Vector2(g + y + 1.2f, r) }, FurnSegs, ochre, false);
+                m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + y, r), new Vector2(g + y + 1.4f, r) }, FurnSegs, ochre, false);
             }
-            // the cast house: a low block round the hearth, its tap holes on the west and north faces (slag glow; never toward the city)
-            var stone = m.Col(RInk.Stone, 0, x);
-            m.Box(cx - CastHalf, g - Sink, cz - CastHalf, cx + CastHalf, g + CastH, cz + CastHalf, stone, false);
-            var slag = SlagGlow; float wx = cx - CastHalf - 0.06f, nz = cz + CastHalf + 0.06f, h = TapW * 0.5f;
+            // the cast house: a shed round the hearth, its casting floor running south; Rust walls, a dark Slate roof and monitor; the monitor's
+            // glazing lit (HeatGlow) on its two long sides and its south end; the tap holes on the west and north faces (slag; never toward the city)
+            var wall = m.Col(RInk.Rust, 0, x); var roof = m.Col(RInk.Slate, 0, x);
+            m.Box(CastX0, g - Sink, CastZ0, CastX1, g + CastH - 0.6f, CastZ1, wall, false, false);
+            m.Box(CastX0 - 0.6f, g + CastH - 0.6f, CastZ0 - 0.6f, CastX1 + 0.6f, g + CastH, CastZ1 + 0.6f, roof, false);
+            float mz0 = cz - CastMonZ0, mz1 = cz - CastMonZ1, my0 = g + CastH, my1 = my0 + CastMonH;
+            m.Box(cx - CastMonX, my0, mz0, cx + CastMonX, my1, mz1, roof, false);
+            m.Box(cx - CastMonX - 1f, my1, mz0 - 1f, cx + CastMonX + 1f, my1 + 0.5f, mz1 + 1f, roof, true);
+            var heat = HeatGlow; float gy0 = my0 + CastGlowY0, gy1 = my0 + CastGlowY1;
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float px = cx + s * (CastMonX + 0.06f);
+                m.GlowQuad(new Vector3(px, gy0, mz0 + 1.5f), new Vector3(px, gy0, mz1 - 1.5f), new Vector3(px, gy1, mz1 - 1.5f), new Vector3(px, gy1, mz0 + 1.5f), Vector3.right * s, heat);
+            }
+            float pz = mz0 - 0.06f;
+            m.GlowQuad(new Vector3(cx - CastMonX + 1.5f, gy0, pz), new Vector3(cx + CastMonX - 1.5f, gy0, pz), new Vector3(cx + CastMonX - 1.5f, gy1, pz), new Vector3(cx - CastMonX + 1.5f, gy1, pz), Vector3.back, heat);
+            var slag = SlagGlow; float wx = CastX0 - 0.06f, nz = CastZ1 + 0.06f, h = TapW * 0.5f;
             foreach (float tz in TapWestZs)
                 m.GlowQuad(new Vector3(wx, g + TapY, tz - h), new Vector3(wx, g + TapY, tz + h), new Vector3(wx, g + TapY + TapH, tz + h), new Vector3(wx, g + TapY + TapH, tz - h), Vector3.left, slag);
             m.GlowQuad(new Vector3(TapNorthX - h, g + TapY, nz), new Vector3(TapNorthX + h, g + TapY, nz), new Vector3(TapNorthX + h, g + TapY + TapH, nz), new Vector3(TapNorthX - h, g + TapY + TapH, nz), Vector3.forward, slag);
@@ -176,33 +258,38 @@ namespace Hardlight.Runtime.Dressing
             var rustPipe = m.Col(RInk.Rust, 0, x);
             foreach (float s in new[] { -1f, 1f })
                 m.Tube(new List<Vector3> { new Vector3(cx + s * (ThroatR - 1.5f), g + ThroatTopY - 0.5f, cz), new Vector3(cx + s * (ThroatR - 1.5f), g + UptakeY - 4f, cz), new Vector3(cx, g + UptakeY, cz) }, UptakeR, 8, rustPipe, false, false);
-            // the downcomer arc to the chimney, and its support tower (four legs and two X braces)
+            // the downcomer arc to the chimney, and its support towers (four legs and two X braces each; the one over the cast house
+            // stands on its roof)
             var path = DowncomerPath();
             m.Tube(path, DowncomerR, 10, rust, true, false);
-            var sp = SupportAt(); float sy = sp.y - DowncomerR, sw = SupportHalf;
-            var legs = new[] { new Vector2(-sw, -sw), new Vector2(sw, -sw), new Vector2(sw, sw), new Vector2(-sw, sw) };
-            foreach (var l in legs) m.Beam(new Vector3(sp.x + l.x, g - Sink, sp.z + l.y), new Vector3(sp.x + l.x * 0.5f, sy, sp.z + l.y * 0.5f), 0.8f, slate);
-            m.Beam(new Vector3(sp.x - sw, g, sp.z - sw), new Vector3(sp.x + sw * 0.5f, sy - 2f, sp.z + sw * 0.5f), 0.5f, dark);
-            m.Beam(new Vector3(sp.x + sw, g, sp.z - sw), new Vector3(sp.x - sw * 0.5f, sy - 2f, sp.z + sw * 0.5f), 0.5f, dark);
+            foreach (float t in SupportTs)
+            {
+                var sp = SupportAt(t); float sy = sp.y - DowncomerR, sw = SupportHalf, foot = SupportOnRoof(sp) ? g + CastH : g - Sink, brace = Mathf.Max(foot, g);
+                var legs = new[] { new Vector2(-sw, -sw), new Vector2(sw, -sw), new Vector2(sw, sw), new Vector2(-sw, sw) };
+                foreach (var l in legs) m.Beam(new Vector3(sp.x + l.x, foot, sp.z + l.y), new Vector3(sp.x + l.x * 0.5f, sy, sp.z + l.y * 0.5f), 0.8f, slate);
+                m.Beam(new Vector3(sp.x - sw, brace, sp.z - sw), new Vector3(sp.x + sw * 0.5f, sy - 2f, sp.z + sw * 0.5f), 0.5f, dark);
+                m.Beam(new Vector3(sp.x + sw, brace, sp.z - sw), new Vector3(sp.x - sw * 0.5f, sy - 2f, sp.z + sw * 0.5f), 0.5f, dark);
+            }
             // the bustle ring round the bosh, at BustleY
             var ring = new List<Vector3>();
             for (int j = 0; j <= 16; j++) { float a = j * Mathf.PI * 2f / 16f; ring.Add(new Vector3(cx + BustleR * Mathf.Cos(a), g + BustleY, cz + BustleR * Mathf.Sin(a))); }
             m.Tube(ring, BustlePipeR, 6, rustPipe, false, false);
-            // the skip bridge: two side trusses (bottom and top chords, verticals, diagonals) from the head frame's east face to the ground
+            // the skip bridge: two side trusses (bottom and top chords, verticals, diagonals) from the head frame's east face to the skip pit
             var b0 = new Vector3(cx + f, g + SkipTopY, cz); var b1 = new Vector3(SkipFootX, g, cz);
             var along = (b1 - b0).normalized; var upN = Vector3.Cross(along, Vector3.forward).normalized; if (upN.y < 0f) upN = -upN;
             foreach (float s in new[] { -SkipHalfW, SkipHalfW })
             {
                 var o = Vector3.forward * s; var t0 = b0 + o + upN * SkipDepth; var t1 = b1 + o + upN * SkipDepth;
-                m.Beam(b0 + o, b1 + o, 0.7f, slate); m.Beam(t0, t1, 0.6f, slate);
+                m.Beam(b0 + o, b1 + o, 0.8f, slate); m.Beam(t0, t1, 0.7f, slate);
                 for (int i = 0; i <= SkipBays; i++)
                 {
                     float t = i / (float)SkipBays; var lo = Vector3.Lerp(b0, b1, t) + o; var hi = lo + upN * SkipDepth;
-                    m.Beam(lo, hi, 0.4f, dark);
-                    if (i < SkipBays) { var lo1 = Vector3.Lerp(b0, b1, (i + 1) / (float)SkipBays) + o; m.Beam(hi, lo1, 0.4f, dark); }
+                    m.Beam(lo, hi, 0.45f, dark);
+                    if (i < SkipBays) { var lo1 = Vector3.Lerp(b0, b1, (i + 1) / (float)SkipBays) + o; m.Beam(hi, lo1, 0.45f, dark); }
                 }
             }
-            for (int i = 0; i <= SkipBays; i += 2) { var p = Vector3.Lerp(b0, b1, i / (float)SkipBays); m.Beam(p - Vector3.forward * SkipHalfW, p + Vector3.forward * SkipHalfW, 0.4f, dark); }
+            for (int i = 0; i <= SkipBays; i += 2) { var p = Vector3.Lerp(b0, b1, i / (float)SkipBays); m.Beam(p - Vector3.forward * SkipHalfW, p + Vector3.forward * SkipHalfW, 0.45f, dark); }
+            m.Box(SkipFootX - 6f, g - Sink, cz - 6f, SkipFootX + 4f, g + 5f, cz + 6f, m.Col(RInk.Stone, 0, x), false);   // the skip pit's head house
             // the stair: flights zigzag up the south face, outside the columns, from the cast house roof to the mid deck, with landings
             float sz = cz - f - 2.2f, sx0 = cx - f + 1.5f, sx1 = cx + f - 1.5f, rise = (FrameMidY - CastH) / StairFlights;
             var stair = m.Col(RInk.Ochre, 1, x);
@@ -213,46 +300,60 @@ namespace Hardlight.Runtime.Dressing
                 float lx = east ? sx1 : sx0;
                 m.Box(lx - 1.2f, y1 - 0.3f, sz - 1f, lx + 1.2f, y1, sz + 1f, stair, true);
             }
-            // Sodium service lamps: the top deck's four corners, two on the mid deck, one at the skip bridge's foot
+            // Sodium service lamps: the top deck's four corners, two on the mid deck, one at the skip pit, two on the cast house's east eave
             foreach (var c in corners) m.Lamp(new Vector3(cx + c.x * 1.1f, top, cz + c.y * 1.1f));
             m.Lamp(new Vector3(cx + dh - 0.8f, g + FrameMidY, cz)); m.Lamp(new Vector3(cx - dh + 0.8f, g + FrameMidY, cz));
-            m.Lamp(new Vector3(SkipFootX - 2f, g + 4f, cz + SkipHalfW + 1.5f));
+            m.Lamp(new Vector3(SkipFootX - 2f, g + 5f, cz + 7.5f));
+            for (int i = 2; i < SkipBays; i += 2) m.Lamp(Vector3.Lerp(b0, b1, i / (float)SkipBays) + upN * (SkipDepth + 0.2f) + Vector3.forward * (SkipHalfW + 0.6f));   // the skip bridge's walkway lamps
+            m.Lamp(new Vector3(CastX1 - 1f, g + CastH, cz - 40f)); m.Lamp(new Vector3(CastX1 - 1f, g + CastH, cz - 10f));
         }
 
         /// <summary>The furnace shell's radius at height y (hearth, bosh, shaft cone).</summary>
         public static float ShellR(float y) =>
             y <= HearthH ? HearthR : y <= BoshY ? Mathf.Lerp(HearthR, BoshR, (y - HearthH) / (BoshY - HearthH)) : Mathf.Lerp(BoshR, ShaftTopR, Mathf.Clamp01((y - BoshY) / (ShaftTopY - BoshY)));
 
-        // ---------------------------------------------------------------- the stoves (tall drums, hemisphere domes, inverted-U flues, the main)
+        // ---------------------------------------------------------------- the stoves (fat drums, hemisphere domes, inverted-U flues, the main)
 
         static void Stoves(HeroMesh m)
         {
             float g = Ground, x = StoveX;
             var steel = m.Col(RInk.Slate, 1, x); var steelLit = m.Col(RInk.Slate, 2, x); var rustBand = m.Col(RInk.Rust, 1, x); var streak = m.Col(RInk.Rust, 0, x);
             var plinth = m.Col(RInk.Stone, 0, x); var flueCol = m.Col(RInk.Slate, 1, x); var mainCol = m.Col(RInk.Rust, 1, x); var dark = m.Col(RInk.Slate, 0, x);
+            var heat = HeatGlow;
             int k = 0;
             foreach (float zc in StoveZs)
             {
-                // the drum and the dome, one shaded shell (the dome paler on the lit side)
-                var rings = new List<Vector2> { new Vector2(g - Sink, StoveR), new Vector2(g + 14f, StoveR), new Vector2(g + 28f, StoveR), new Vector2(g + StoveDrumH, StoveR) };
+                // the drum and the dome, one shaded shell (the dome paler on the lit side), grime streaks down from under the dome
+                var rings = new List<Vector2> { new Vector2(g - Sink, StoveR) };
+                foreach (float y in StoveRingY) rings.Add(new Vector2(g + y, StoveR));
                 int drumBands = rings.Count - 1;
                 foreach (int e in new[] { 30, 60, 90 }) { float a = e * Mathf.Deg2Rad; rings.Add(new Vector2(g + StoveDrumH + StoveR * Mathf.Sin(a), e == 90 ? 0f : StoveR * Mathf.Cos(a))); }
+                int kk = k;
                 m.LatheShaded(StoveX, zc, rings, StoveSegs, (band, seg, upper) =>
                 {
                     float sh = SideShade((seg + 0.5f) * Mathf.PI * 2f / StoveSegs);
+                    int st = StreakBands((seg + 5 * kk) % StoveSegs), fromTop = drumBands - 1 - band;
+                    if (band < drumBands && fromTop < st && (fromTop < st - 1 || upper)) sh *= GrimeShade;
                     return Shade(band >= drumBands && sh >= 1f ? steelLit : steel, sh);
                 });
-                // two Rust bands, proud of the drum
+                // two Rust bands, proud of the drum, and the hot ring under the dome (HeatGlow)
                 foreach (float y in StoveBandY)
                 {
                     float r = StoveR + 0.3f;
-                    m.Lathe(StoveX, zc, new List<Vector2> { new Vector2(g + y, r), new Vector2(g + y + 1.2f, r) }, StoveSegs, rustBand, false);
+                    m.Lathe(StoveX, zc, new List<Vector2> { new Vector2(g + y, r), new Vector2(g + y + 1.4f, r) }, StoveSegs, rustBand, false);
+                }
+                for (int j = 0; j < StoveSegs; j++)
+                {
+                    float a0 = j * Mathf.PI * 2f / StoveSegs, a1 = (j + 1) * Mathf.PI * 2f / StoveSegs, rr = StoveR + 0.12f;
+                    var p0 = new Vector3(StoveX + rr * Mathf.Cos(a0), g + HotRingY, zc + rr * Mathf.Sin(a0)); var p1 = new Vector3(StoveX + rr * Mathf.Cos(a1), g + HotRingY, zc + rr * Mathf.Sin(a1));
+                    var n = new Vector3(Mathf.Cos((a0 + a1) * 0.5f), 0f, Mathf.Sin((a0 + a1) * 0.5f));
+                    m.GlowQuad(p0, p1, p1 + Vector3.up * HotRingH, p0 + Vector3.up * HotRingH, n, heat);
                 }
                 // two rust streaks down from under the dome (a fixed pattern a stove)
                 for (int s = 0; s < 2; s++)
                 {
-                    float a = (40f + 75f * s + 25f * k) * Mathf.Deg2Rad; var n = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var t = new Vector3(-n.z, 0f, n.x) * 1.1f;
-                    var c = new Vector3(StoveX, 0f, zc) + n * (StoveR + 0.08f); float y1 = g + StoveDrumH - 1f, y0 = y1 - (14f + 6f * ((k + s) % 3));
+                    float a = (40f + 75f * s + 25f * k) * Mathf.Deg2Rad; var n = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var t = new Vector3(-n.z, 0f, n.x) * 1.4f;
+                    var c = new Vector3(StoveX, 0f, zc) + n * (StoveR + 0.08f); float y1 = g + HotRingY - 0.4f, y0 = y1 - (14f + 6f * ((k + s) % 3));
                     m.Quad(c - t + Vector3.up * y0, c + t + Vector3.up * y0, c + t * 0.6f + Vector3.up * y1, c - t * 0.6f + Vector3.up * y1, n, streak);
                 }
                 // the plinth
@@ -263,8 +364,9 @@ namespace Hardlight.Runtime.Dressing
                 for (int i = 0; i <= 8; i++) { float a = Mathf.PI * (1f - i / 8f); flue.Add(new Vector3(ux + ur * Mathf.Cos(a), g + FlueRise + ur * Mathf.Sin(a), zc)); }
                 flue.Add(new Vector3(MainX, g + MainY + MainR * 0.5f, zc));
                 m.Tube(flue, FlueR, 8, flueCol, false, false);
-                // a Sodium lamp on the dome's top
+                // a Sodium lamp on the dome's top and four round the drum's top (at night the lit points give the stoves their size)
                 m.Lamp(new Vector3(StoveX, g + StoveTop - 0.3f, zc));
+                for (int q = 0; q < 4; q++) { float a = (q + 0.5f) * Mathf.PI * 0.5f; m.Lamp(new Vector3(StoveX + (StoveR + 0.9f) * Mathf.Cos(a), g + StoveBandY[1] + 1.6f, zc + (StoveR + 0.9f) * Mathf.Sin(a))); }
                 k++;
             }
             // the hot-blast main along z on its trestles, its south end bending down into the bustle ring's north point
@@ -276,6 +378,8 @@ namespace Hardlight.Runtime.Dressing
                 m.Beam(new Vector3(MainX + 1.5f, g - Sink, lz), new Vector3(MainX + 1.5f, g + MainY - MainR, lz), 0.7f, dark);
                 m.Box(MainX - 2.4f, g + MainY - MainR - 0.6f, lz - 0.5f, MainX + 2.4f, g + MainY - MainR, lz + 0.5f, dark, true);
             }
+            // the gas main's valve house by the north stove (the gas plant's main drops into it)
+            m.Box(GasMainEndX - 5f, g - Sink, GasMainZ - 5f, GasMainEndX + 5f, g + 10f, GasMainZ + 4f, plinth, false);
         }
 
         // ---------------------------------------------------------------- the chimney (banded, 84 m, a ladder line on its city face)
@@ -286,7 +390,13 @@ namespace Hardlight.Runtime.Dressing
             var rust = m.Col(RInk.Rust, 1, x);
             var rings = new List<Vector2>();
             for (int i = 0; i <= 6; i++) { float y = ChimH * i / 6f; rings.Add(new Vector2(g + (i == 0 ? -Sink : y), ChimR(y))); }
-            m.LatheShaded(cx, cz, rings, ChimSegs, (band, seg, upper) => Shade(rust, SideShade((seg + 0.5f) * Mathf.PI * 2f / ChimSegs)));
+            m.LatheShaded(cx, cz, rings, ChimSegs, (band, seg, upper) =>
+            {
+                float k = SideShade((seg + 0.5f) * Mathf.PI * 2f / ChimSegs);
+                int st = StreakBands((seg + 1) % ChimSegs), fromTop = 5 - band;   // soot down from the mouth
+                if (fromTop < st && (fromTop < st - 1 || upper)) k *= GrimeShade;
+                return Shade(rust, k);
+            });
             // the mouth: a rim, a short inner wall and a dark floor
             float rt = ChimR(ChimH), ri = rt - 0.4f;
             m.Annulus(cx, g + ChimH, cz, ri, rt, ChimSegs, m.Col(RInk.Slate, 1, x), true);
@@ -310,6 +420,87 @@ namespace Hardlight.Runtime.Dressing
             m.Box(cx - ChimPlinthHalf, g - Sink, cz - ChimPlinthHalf, cx + ChimPlinthHalf, g + 3f, cz + ChimPlinthHalf, m.Col(RInk.Stone, 0, x), false);
             // three Sodium lamps just under the mouth
             for (int k = 0; k < 3; k++) { float a = k * Mathf.PI * 2f / 3f; m.Lamp(new Vector3(cx + (rt + 0.5f) * Mathf.Cos(a), g + ChimH - 2.2f, cz + (rt + 0.5f) * Mathf.Sin(a))); }
+        }
+
+        // ---------------------------------------------------------------- the gas plant (dust catcher, scrubbers, gas main, ore bunkers)
+
+        static void GasPlant(HeroMesh m)
+        {
+            float g = Ground, x = ScrubX;
+            var steel = m.Col(RInk.Slate, 1, x); var steelLit = m.Col(RInk.Slate, 2, x); var dark = m.Col(RInk.Slate, 0, x);
+            var rust = m.Col(RInk.Rust, 1, x); var rustLow = m.Col(RInk.Rust, 0, x); var ochre = m.Col(RInk.Ochre, 1, x); var stone = m.Col(RInk.Stone, 0, x);
+            // the dust catcher: a Rust drum on four legs, a hopper under it, a cone over it to the raw-gas pipe
+            float cx = CatchX, cz = CatchZ, cr = CatchR;
+            var crings = new List<Vector2> { new Vector2(g + CatchLegH - 4f, 2f), new Vector2(g + CatchLegH, cr), new Vector2(g + 18f, cr), new Vector2(g + CatchDrumH, cr), new Vector2(g + CatchTopH, 1.6f) };
+            m.LatheShaded(cx, cz, crings, 16, (band, seg, upper) => Shade(band == 0 ? rustLow : rust, SideShade((seg + 0.5f) * Mathf.PI * 2f / 16)));
+            foreach (float sx in new[] { -1f, 1f }) foreach (float sz in new[] { -1f, 1f })
+                m.Beam(new Vector3(cx + sx * cr * 0.75f, g - Sink, cz + sz * cr * 0.75f), new Vector3(cx + sx * cr * 0.7f, g + CatchLegH + 0.5f, cz + sz * cr * 0.7f), 1f, dark);
+            // the two scrubbers: tall Slate drums with domes, grime down from the dome, an Ochre band
+            int k = 0;
+            foreach (float sz in ScrubZs)
+            {
+                var r = new List<Vector2> { new Vector2(g - Sink, ScrubR), new Vector2(g + 13f, ScrubR), new Vector2(g + 26f, ScrubR), new Vector2(g + ScrubDrumH, ScrubR) };
+                int drum = r.Count - 1;
+                foreach (int e in new[] { 35, 70, 90 }) { float a = e * Mathf.Deg2Rad; r.Add(new Vector2(g + ScrubDrumH + ScrubR * Mathf.Sin(a), e == 90 ? 0f : ScrubR * Mathf.Cos(a))); }
+                int kk = k;
+                m.LatheShaded(ScrubX, sz, r, 16, (band, seg, upper) =>
+                {
+                    float sh = SideShade((seg + 0.5f) * Mathf.PI * 2f / 16);
+                    int st = StreakBands((seg + 7 * kk) % 16), fromTop = drum - 1 - band;
+                    if (band < drum && fromTop < st && (fromTop < st - 1 || upper)) sh *= GrimeShade;
+                    return Shade(band >= drum && sh >= 1f ? steelLit : steel, sh);
+                });
+                m.Lathe(ScrubX, sz, new List<Vector2> { new Vector2(g + 30f, ScrubR + 0.3f), new Vector2(g + 31.4f, ScrubR + 0.3f) }, 16, ochre, false);
+                // the clean-gas stub east into the gas main's south leg
+                m.Tube(new List<Vector3> { new Vector3(ScrubX + ScrubR - 0.8f, g + GasMainY, sz), new Vector3(GasMainX, g + GasMainY, sz) }, 1.2f, 8, rust, false, false);
+                m.Lamp(new Vector3(ScrubX, g + ScrubTop - 0.3f, sz));
+                k++;
+            }
+            // the raw-gas pipe from the catcher's top over to the scrubbers' header
+            float hz = (ScrubZs[0] + ScrubZs[1]) * 0.5f;
+            m.Tube(new List<Vector3> { new Vector3(cx, g + CatchTopH - 1f, cz), new Vector3(cx, g + CatchTopH + 4f, cz - 3f), new Vector3(cx + 8f, g + CatchTopH + 5f, hz), new Vector3(ScrubX, g + CatchTopH + 5f, hz), new Vector3(ScrubX, g + 30f, hz) }, 1.6f, 8, rust, false, false);
+            // the gas main: north along x GasMainX on trestles, a bend, west along z GasMainZ to the valve house by the north stove
+            float y = g + GasMainY, rb = 6f;
+            var mainPts = new List<Vector3>
+            {
+                new Vector3(GasMainX, y, GasMainZ0), new Vector3(GasMainX, y, GasMainZ - rb), new Vector3(GasMainX - rb * 0.3f, y, GasMainZ - rb * 0.3f),
+                new Vector3(GasMainX - rb, y, GasMainZ), new Vector3(GasMainEndX + rb, y, GasMainZ), new Vector3(GasMainEndX, y - 2f, GasMainZ), new Vector3(GasMainEndX, g + 9f, GasMainZ),
+            };
+            m.Tube(mainPts, GasMainR, 10, rust, true, false);
+            // the trestles: two legs, a cap beam and a brace; an Ochre band on the main at every other one; a Sodium lamp under each cap
+            int n = 0;
+            void Trestle(Vector3 at, bool alongZ)
+            {
+                var side = alongZ ? Vector3.right : Vector3.forward; float capY = y - GasMainR - 0.3f;
+                var l0 = at - side * GasLegHalf; var l1 = at + side * GasLegHalf;
+                m.Beam(new Vector3(l0.x, g - Sink, l0.z), new Vector3(l0.x, capY, l0.z), 0.9f, dark);
+                m.Beam(new Vector3(l1.x, g - Sink, l1.z), new Vector3(l1.x, capY, l1.z), 0.9f, dark);
+                m.Beam(new Vector3(l0.x, capY, l0.z) - side * 0.6f, new Vector3(l1.x, capY, l1.z) + side * 0.6f, 1f, dark);
+                m.Beam(new Vector3(l0.x, g + 1f, l0.z), new Vector3(l1.x, capY - 1.5f, l1.z), 0.5f, dark);
+                var dir = alongZ ? Vector3.forward : Vector3.right;
+                if (n % 2 == 0) m.Tube(new List<Vector3> { new Vector3(at.x, y, at.z) - dir * 0.4f, new Vector3(at.x, y, at.z) + dir * 0.4f }, GasMainR + 0.25f, 8, ochre, false, false);
+                m.Lamp(new Vector3(at.x, capY - 2.2f, at.z) + side * (GasLegHalf + 1.2f));   // every trestle: a line of lights along the works' city side
+                n++;
+            }
+            for (float z = GasMainZ0 + 12f; z < GasMainZ - rb - 2f; z += GasTrestlePitch) Trestle(new Vector3(GasMainX, 0f, z), true);
+            for (float xx = GasMainX - rb - 10f; xx > GasMainEndX + rb + 4f; xx -= GasTrestlePitch) Trestle(new Vector3(xx, 0f, GasMainZ), false);
+            // the ore bunkers north of the stoves: a Rust block, BunkerBins gabled hopper roofs (ridges along z), a Slate trim
+            float bx0 = BunkerX0, bx1 = BunkerX1, bz0 = BunkerZ0, bz1 = BunkerZ1, by = g + BunkerH, bw = (bx1 - bx0) / BunkerBins;
+            m.Box(bx0, g - Sink, bz0, bx1, by, bz1, rust, false, false);
+            m.Box(bx0 - 0.4f, by - 1.2f, bz0 - 0.4f, bx1 + 0.4f, by, bz1 + 0.4f, dark, false, false);
+            for (int i = 0; i < BunkerBins; i++)
+            {
+                float a = bx0 + i * bw, b = a + bw, mid = (a + b) * 0.5f, ry = g + BunkerRidge;
+                var w0 = new Vector3(a, by, bz0); var w1 = new Vector3(a, by, bz1); var r0 = new Vector3(mid, ry, bz0); var r1 = new Vector3(mid, ry, bz1);
+                var e0 = new Vector3(b, by, bz0); var e1 = new Vector3(b, by, bz1);
+                m.Quad(w0, w1, r1, r0, new Vector3(-1f, 1f, 0f), i % 2 == 0 ? steel : dark);
+                m.Quad(r0, r1, e1, e0, new Vector3(1f, 1f, 0f), i % 2 == 0 ? dark : steel);
+                m.Triangle(w0, r0, e0, Vector3.back, rustLow); m.Triangle(w1, r1, e1, Vector3.forward, rustLow);
+            }
+            m.Lamp(new Vector3(bx1 - 1f, by, bz0 + 1f)); m.Lamp(new Vector3(bx0 + 1f, by, bz0 + 1f));
+            // the catcher's lamp and a stone plinth under the gas cleaning
+            m.Lamp(new Vector3(cx, g + CatchTopH - 0.3f, cz + 2f));
+            m.Box(CatchX - CatchR - 1.5f, g - Sink, ScrubZs[0] - ScrubR - 3f, ScrubX + ScrubR + 1.5f, g + 1.6f, ScrubZs[1] + ScrubR + 3f, stone, false);
         }
     }
 }

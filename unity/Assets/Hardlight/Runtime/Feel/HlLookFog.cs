@@ -122,6 +122,17 @@ namespace Hardlight.Runtime.Feel
             return EdgeMax * Mathf.Lerp(EdgeDayShare, 1f, Mathf.Clamp01(t)) * u * u * (3f - 2f * u);
         }
 
+        /// The warm low share past the edge (slice C fix pass, 2026-11-21; the capture set read a "warm maroon fog tint when heroes are on":
+        /// not a material or global leak from the hero mesh (it adds none and writes no global), but the warm low layer (WarmAt) over the
+        /// bare skirt ground the old sight corridor left in front of the works, under the edge term's full cover; with the heroes off,
+        /// cards stood there and the fog sampled them high and cool). The lamps are only in the grid, so past its rect the warmth fades over
+        /// EdgeSpan with the edge term's own distance (the shader's twin).
+        public static float WarmPastEdge(float warm, float x, float z, float l, float d)
+        {
+            float ox = Mathf.Max(Mathf.Max(-x, x - l), 0f), oz = Mathf.Max(Mathf.Max(-z, z - d), 0f);
+            return warm * (1f - Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) / EdgeSpan));
+        }
+
         public static bool IsFoundry(Hardlight.Sim.Raid raid) => raid != null && raid.Spec != null && raid.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt;
 
         /// Rain at blend t: never on quality low; `look rain` set by hand decides anywhere; else op 2 rains past RainFrom and other districts do not.
