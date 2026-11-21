@@ -64,7 +64,7 @@ The Convoy today is 15 to 20 minutes of "walk out, hold, walk back" with nothing
 
 ### 2.5 The midpoint bail-out
 
-- When **stop 3 (rail crossing) is cleared**, a **Krew pickup** lights beside its plaza (about 20 m off the truck spot) for **30 s**, with a countdown ring. Whether it should come after the fork (stop 4) instead is Q1.
+- When **stop 4 (the fork) is cleared**, a **Krew pickup** lights beside its plaza (about 20 m off the truck spot) for **30 s**, with a countdown ring (kr0, Q1: after the fork).
 - **Bail:** **every living pilot** stands in the 6 m ring and holds E 2 s (EX-6: a guest alone cannot end the host's first run; downed pilots are not needed). The team extracts. **The mission is won**; the op goes on. Pay: **50% of the delivery pay** (40 x the alert scale, 48 at alert 2), plus the stop pay and cubes already carried (exploit-hunter measured R2: cutting stop pay changes no ranking). Downed pilots go with the team as at any extract (GDD-D136: they bank nothing).
 - **No bail on a replay that pays the Sweep share** (EX-1): a Sweep, or a step already marked paid. Without it, "bail, leave the op, restart" would farm about 22 scrap a minute.
 - **Push on:** ignore it; it goes dark after 30 s. Full delivery pay plus the time left on the clock (`RaceTimePay`). The crate line is gone (EX-4: the Convoy's dock crate never banks in an op; only the Uplink step banks a crate).
@@ -107,7 +107,7 @@ The Convoy today is 15 to 20 minutes of "walk out, hold, walk back" with nothing
 | `ClampEvery` | 3 | every Nth segment drop from act 2 leads with a clamper |
 | `ClampBolt`, `ClampReach` | 2, 5 | seconds within metres of the truck to bolt |
 | `ClampHp`, `ClampSoloScale`, `ClampHitR` | 150, 0.7, 2 | the clamp's armour (x walker health scale), solo share, aim radius |
-| `BailAfterStop`, `BailWindow`, `BailPayShare` | 3, 30, 0.5 | the stop that lights it, its seconds, its share of delivery pay |
+| `BailAfterStop`, `BailWindow`, `BailPayShare` | 4, 30, 0.5 | the stop that lights it, its seconds, its share of delivery pay |
 | `ActStart2` | 7 to 4 | act 3 from the fork |
 | `SoloLeg3Bulwark` | false | the first Bulwark on the stop 3 to 4 leg, solo (GF-2) |
 
@@ -160,10 +160,10 @@ The Convoy today is 15 to 20 minutes of "walk out, hold, walk back" with nothing
 16. Killing the clamper inside the 2 s stops the clamp; a stagger delays it and the clamper tries again.
 17. The truck's arc never falls through a clamp, overtime or a stop.
 18. A clamp at the dock pauses the unloading.
-19. Stop 3 cleared lights the bail pickup for 30 s, then it goes dark.
+19. Stop 4 (the fork) cleared lights the bail pickup for 30 s, then it goes dark.
 20. Solo, E 2 s in it extracts: `RaidState.Extracted`, the 0.5 delivery share plus stop pay paid, a downed pilot banks nothing.
 21. With two living pilots, one in the ring holding E does not extract; both do (EX-6).
-22. No bail pickup on a Sweep or a paid replay (EX-1), before stop 3, after the window or after the delivery.
+22. No bail pickup on a Sweep or a paid replay (EX-1), before stop 4, after the window or after the delivery.
 23. Solo barricade 350 (700 with two); no stop 3 to 4 Bulwark solo, one with two (GF-2).
 24. A team wipe after the delivery loses the mission (no stand-up).
 25. A team wipe before the delivery loses (D156 kept).
@@ -222,7 +222,7 @@ Solo, 0:09 on the clock and 40 m from the dock, a walker bolts a clamp on the tr
 - Solo: every stop clear is a relief you can hear (+1:45); the clock is never free (the 4:00 cap) and never hopeless at stop 1.
 - Overtime happens often, feels winnable and always ends: the hold rule and the held ring read without a tutorial.
 - A clamp is a short, clear beat (under 5 s solo to shoot off), never a stall the player cannot read.
-- Bail-out is a real choice at the rail crossing, not always-take or never-take (exploit-hunter: on a first run, take it when the chance to finish is under about 35%).
+- Bail-out is a real choice at the fork, not always-take or never-take (exploit-hunter: on a first run, take it when the chance to finish is under about 35%).
 - The spike feels precious: a second life you planned for, not a routine heal.
 - 10 to 12 minutes a sitting; no stretch over 6 minutes without a stop, marker or calm.
 
@@ -231,7 +231,7 @@ Solo, 0:09 on the clock and 40 m from the dock, a walker bolts a clamp on the tr
 - `game-feel` **build mode** after the verifier's pace runs (the fun gate). The plan review is done.
 - `exploit-hunter` **build audit**: EX-1 (no bail on a Sweep), EX-2 (overtime budget), EX-6 (all-pilot bail), EX-8 (spend at `Relinked` on every leave path), EX-10 (clamper cap). Plan review done.
 - `narrative-consistency` on the lore-writer's `term.kill-code` and `item.relink-spike` drafts and the clamp line on `enemy.police-walker`. Plan review done.
-- `lore-writer`: those drafts in `lore/_proposed/`, the stall card text and the impound buy-back fact (if kr0 takes Q4).
+- `lore-writer`: those drafts in `lore/_proposed/`, the stall card text (no lost-mission lore: kr0 left it unexplained, Q4).
 
 ## 11. Risks
 
@@ -243,12 +243,14 @@ Solo, 0:09 on the clock and 40 m from the dock, a walker bolts a clamp on the tr
 - **R6, Crackdown cost of pushing on (EX-5, not this plan's to fix).** A full Convoy spends about 9 more minutes on the op's Crackdown meter than a bail (about 640 points), so in ops 4 to 6 meter-readers will bail. The clock never touches Crackdown (the brief's constraint). It is for the Crackdown thread and kr0: for example, the delivery takes points off the meter.
 - **R7, lore.** "Kill-code" is a new proper noun: it needs a proposed lore entry before any line uses it (lore style). The lore-writer drafts it; kr0 makes it canon. The GDD's "destroyed" and "death" words (NC-8) are for the gdd-keeper once LORE-D9 is canon.
 
-## 12. Open for kr0
+## 12. Answered by kr0 (decision cards, 2026-11-21)
 
-- **Q1:** Should the bail pickup light after the rail crossing (stop 3, planned) or after the fork (stop 4, past the barricade leg)?
-- **Q2:** Should Dao front one free Relink spike when op 2 first opens, once a campaign (GF-8)? Op 1 has no stops, op 2 opens with the Convoy, and a co-op-only pair never meets the Bazaar.
-- **Q3:** In co-op, can a partner spend their own spike on you, or only yours (as planned)?
-- **Q4:** Should the lost-mission lore be the impound buy-back (LORE-D9, proposed): the State tows the dark frames to an impound yard, and Dao's fixers buy them back through the Night Bazaar with the mission's scrap?
+- **Q1:** the bail pickup lights after the fork (stop 4), past the barricade leg.
+- **Q2:** no free spike from Dao: buy only, at the Night Bazaar.
+- **Q3:** only the downed pilot's own spike can revive them.
+- **Q4:** the lost mission is left unexplained in the lore.
+
+The rows GDD-D161, GDD-D162 and LORE-D9 still need kr0's accept before the build.
 
 ## 13. Review fold (round 1)
 
@@ -278,7 +280,7 @@ Solo, 0:09 on the clock and 40 m from the dock, a walker bolts a clamp on the tr
 | NC-2 two State meters | the clock is IMPOUND |
 | NC-3, NC-4 kill-code source | local in every State-built core, salvaged ones too (LORE-D9) |
 | NC-5 no garage mid-op | the team's fixer relinks a dark frame between missions (LORE-D9) |
-| NC-6 lost mission | impound buy-back, proposed (Q4) |
+| NC-6 lost mission | left unexplained (kr0, Q4) |
 | NC-7 dark frame out | the Krew pickup tows it (LORE-D9) |
 | NC-8 "destroyed" words | on screen DOWN or DARK; GDD text to the gdd-keeper once canon |
 | NC-9 clamper lore | a job, not a unit; a fact line on `enemy.police-walker` for the lore-writer |
