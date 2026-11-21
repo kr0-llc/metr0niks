@@ -75,7 +75,7 @@ namespace Hardlight.Tests
                 var plan = Of(seed).Plan;
                 foreach (var i in plan.Instances)
                 {
-                    if (i.Face == KitPlan.Roof) continue;
+                    if (i.Face == KitPlan.Roof || KitPlan.IsFrontage(i.Kind)) continue;   // the H1 frontage: TheH1Frontage_IsViewOnly
                     var b = plan.Buildings[i.Building];
                     KitPlan.FaceOrigin(b.Rect, i.Face, out int ox, out int oz, out int len);
                     KitPlan.Face(len, out int c0, out int bays, out int c1);
@@ -87,7 +87,7 @@ namespace Hardlight.Tests
                         // a housing awning on the bay lattice at CanopyY, a fire escape floor on a bay and a floor line
                         int inBayH = ((i.U - c0) % KitCatalog.Bay + KitCatalog.Bay) % KitCatalog.Bay;
                         Assert.AreEqual(KitCatalog.Bay, i.W, at); Assert.AreEqual(0, inBayH, at + ": on the bay lattice");
-                        if (i.Piece == KitCatalog.Canopy) Assert.AreEqual(KitPlan.CanopyY, i.Y, at + ": under the base belt");
+                        if (i.Piece == KitCatalog.Canopy) { Assert.AreEqual(KitPlan.CanopyY, i.Y, at); Assert.AreEqual(KitCatalog.HouseBase, i.Y + i.Hgt, at + ": the awning ends at the base top"); }
                         else { Assert.AreEqual(KitCatalog.FireEscape, i.Piece, at); Assert.AreEqual(0, (i.Y - b.Base) % fl, at + ": on a floor line"); Assert.Less(i.Y, topY0, at); }
                         Assert.AreEqual(KitPlan.AlongX[i.Face] * i.U + ox, i.X, at); Assert.AreEqual(oz + KitPlan.AlongZ[i.Face] * i.U, i.Z, at);
                         continue;
@@ -178,7 +178,7 @@ namespace Hardlight.Tests
         static byte MassOf(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.ScaleHouse ? Ink.Slate : k == KitBuilding.Spire ? Ink.Indigo : Ink.Rust;
         static byte TrimOf(KitBuilding k) => k == KitBuilding.Hall ? Ink.Rust : k == KitBuilding.Shed || k == KitBuilding.Smelter ? Ink.Ochre : Ink.Slate;
         static int CapOf(KitBuilding k) => k == KitBuilding.Shed || k == KitBuilding.ScaleHouse ? KitCatalog.Parapet : KitCatalog.Cornice;
-        static KitSet SetOf(KitBuilding k) => k == KitBuilding.ScaleHouse || k == KitBuilding.Spire ? KitSet.St : KitPlan.IsHousing(k) ? KitSet.H : KitSet.F;
+        static KitSet SetOf(KitBuilding k) => k == KitBuilding.ScaleHouse || k == KitBuilding.Spire ? KitSet.St : KitPlan.IsHousing(k) || KitPlan.IsFrontage(k) ? KitSet.H : KitSet.F;
 
         [Test]
         public void K4_EverySection12KindHasABaseAMiddleAndATop_FromItsRecipe_Seeds1To60()
@@ -188,14 +188,15 @@ namespace Hardlight.Tests
                 var r = Of(seed); var plan = r.Plan;
                 // the kinds as FoundryGen lays them out: the halls, the shed, then one smelter, one scale house and the spire (cooling towers,
                 // gantries and the spire's top are slice 3's landmarks; the depot is a yard with no mass)
-                Assert.AreEqual(r.Halls + (r.Shed ? 1 : 0) + 3 + r.Housing.Count, plan.Buildings.Count, $"seed {seed}: one kit building per hall, the shed, smelter, scale house and spire, then one per housing block (slice 4b)");
+                Assert.AreEqual(r.Halls + (r.Shed ? 1 : 0) + 3 + r.Housing.Count + 1, plan.Buildings.Count, $"seed {seed}: one kit building per hall, the shed, smelter, scale house and spire, then one per housing block (slice 4b), then the H1 frontage");
+                Assert.AreEqual(KitBuilding.Frontage, plan.Buildings[plan.Buildings.Count - 1].Kind, $"seed {seed}: the frontage is last");
                 var kinds = new int[8]; foreach (var b in plan.Buildings) kinds[(int)b.Kind]++;
                 Assert.AreEqual(r.Halls, kinds[(int)KitBuilding.Hall]); Assert.AreEqual(1, kinds[(int)KitBuilding.Smelter]); Assert.AreEqual(1, kinds[(int)KitBuilding.ScaleHouse]); Assert.AreEqual(1, kinds[(int)KitBuilding.Spire]);
                 var zones = new int[plan.Buildings.Count, 4]; var bands = new int[plan.Buildings.Count]; var teeth = new int[plan.Buildings.Count]; var slopes = new int[plan.Buildings.Count];
                 var caps = new int[plan.Buildings.Count]; var doors = new int[plan.Buildings.Count]; var windows = new int[plan.Buildings.Count];
                 foreach (var i in plan.Instances)
                 {
-                    if (House(i)) continue;   // the housing recipes: K4_TenementsAndWorkshopBlocks
+                    if (House(i) || KitPlan.IsFrontage(i.Kind)) continue;   // the housing recipes: K4_TenementsAndWorkshopBlocks; the frontage: TheH1Frontage
                     var b = plan.Buildings[i.Building]; string at = $"seed {seed} building {i.Building} ({i.Kind}) {Piece(i).Id}";
                     zones[i.Building, (int)i.Zone]++;
                     Assert.AreEqual(b.Kind, i.Kind, at);
@@ -244,7 +245,7 @@ namespace Hardlight.Tests
                 for (int b = 0; b < plan.Buildings.Count; b++)
                 {
                     var info = plan.Buildings[b]; string at = $"seed {seed} building {b} ({info.Kind}, {info.Rect.W} x {info.Rect.D} x {info.Height})";
-                    if (House(info)) continue;
+                    if (House(info) || KitPlan.IsFrontage(info.Kind)) continue;
                     Assert.Greater(zones[b, (int)KitZone.Base], 0, at + ": base"); Assert.Greater(zones[b, (int)KitZone.Top], 0, at + ": top"); Assert.Greater(caps[b], 0, at + ": the top line");
                     if (info.Kind == KitBuilding.ScaleHouse) { Assert.AreEqual(0, info.Mid, at + ": one floor, no middle"); Assert.AreEqual(KitCatalog.Floor, info.Base, at); Assert.Greater(windows[b], 0, at + ": base windows"); }
                     else { Assert.GreaterOrEqual(info.Height, 24, at + ": 24 m or more"); Assert.Greater(zones[b, (int)KitZone.Middle], 0, at + ": middle"); Assert.AreEqual(KitCatalog.HallBase, info.Base, at); }
@@ -505,7 +506,7 @@ namespace Hardlight.Tests
                     Assert.IsTrue(Enum.IsDefined(typeof(KitSet), i.Set), p.Id + ": a set");
                     Assert.IsTrue(p.In(i.Set), p.Id + " is in set " + i.Set);
                     Assert.AreEqual(SetOf(i.Kind), i.Set, p.Id + ": the Foundry set, the State set on the scale house and the spire, the Housing set on housing");
-                    Assert.IsNotNull(i.Cells); Assert.Greater(i.Cells.Length, 0, p.Id + ": owned by a voxel");
+                    Assert.IsNotNull(i.Cells); if (!i.Free) Assert.Greater(i.Cells.Length, 0, p.Id + ": owned by a voxel");
                 }
         }
 
@@ -596,13 +597,20 @@ namespace Hardlight.Tests
         [Test]
         public void TheKitHoldsTheDesktopAndWebCounts_Seeds1To60()
         {
-            long sources = GlbSourceBytes(), worstBytes = 0, worstPeak = 0; int worstPeakSeed = 0, worstSeed = 0, worstRingSubs = 0, worstRingSeed = 0, worstDeskSubs = 0;
+            // Review 4b must-fix 1 and the budget ruling (architect 2026-11-21): the eye on an 8 m lattice (a real eye is at most 5.7 m off a
+            // lattice point, under the 64 m chunk's reach), each chunk counted with the LOD hysteresis (LodFor(d, web, 1): LOD1 ring + slack;
+            // the memory peak LodFor(d, false, 0): the desktop LOD0 ring + slack, also on the web). Rows: renderers 48 / 32, draw calls 200 / 120
+            // (three passes a submesh) with the ruling's targets for slices 1, 2 and 4 (150 / 90), mesh memory 12 MB as the resident peak
+            // (every chunk's LOD1, the LOD0 inside the LOD0 ring and slack, the readable GLB sources), by the merge's own vertices and by
+            // the plan's quad estimate (KitCatalog.MeshBytes).
+            long sources = GlbSourceBytes(), worstBytes = 0, worstPeak = 0, worstEst = 0; int worstPeakSeed = 0, worstEstSeed = 0, worstSeed = 0;
+            var worstR = new int[2]; var worstRSeed = new int[2]; var worstDc = new int[2]; var worstDcSeed = new int[2];
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var plan = Of(seed).Plan;
                 var perChunk = new Dictionary<int, int>(); long tris0 = 0, tris1 = 0, verts = 0; var byPiece = new Dictionary<string, long>();
                 var chunkLod = new Dictionary<int, long[]>();   // per chunk: LOD0 vertices, LOD0 triangles, LOD1 vertices, LOD1 triangles
-                var chunkMask = new Dictionary<int, int>();     // per chunk: the material slots its LOD0 draws (a submesh, a draw call, each)
+                var chunkMask = new Dictionary<int, int>();     // per chunk: the material slots it draws (a submesh, a draw call a pass, each)
                 foreach (var i in plan.Instances)
                 {
                     int key = KitPlan.ChunkKey(i); perChunk.TryGetValue(key, out int n); perChunk[key] = n + 1;
@@ -620,71 +628,129 @@ namespace Hardlight.Tests
                 Assert.Less(tris1, tris0, at + ": LOD1 is lighter");
                 Assert.LessOrEqual(plan.Instances.Count, KitCatalog.WallInstances, at);
                 foreach (var kv in perChunk) Assert.LessOrEqual(kv.Value, KitCatalog.InstancesPerChunk, at + $": chunk {kv.Key % 1024},{kv.Key / 1024}");
-                // one renderer a chunk (its LOD0 or its LOD1), a submesh a material slot it draws on (set F, its glow, set H, its glow, the
-                // neons), three passes: every chunk at once on the desktop
-                Assert.LessOrEqual(perChunk.Count, KitCatalog.RenderersDesktop, at + ": every chunk at once (no ring) within the desktop renderer row");
-                // merged mesh memory with every chunk at both LODs: by the quad estimate (KitCatalog.MeshBytes, 2 vertices a triangle) and by
-                // the vertices the merge really writes (36 bytes a vertex, 2 an index), both under the 12 MB row
-                // the indices: 2 bytes in a chunk mesh of 65,535 vertices or fewer, 4 above (MergeKit switches to UInt32); plus the readable GLB sources
+                foreach (var kv in chunkMask) Assert.LessOrEqual(Bits(kv.Value), KitBuffer.Slots, at + ": a chunk draws at most the kit's three materials");
+                // every chunk at both LODs at once (reported only: the merge never holds it, KitTick frees LOD0 outside its ring)
                 long real = verts * KitCatalog.VertexBytes + sources;
                 foreach (var cl in chunkLod.Values) real += cl[1] * 3 * KitCatalog.IndexBytesFor(cl[0]) + cl[3] * 3 * KitCatalog.IndexBytesFor(cl[2]);
                 if (real > worstBytes) { worstBytes = real; worstSeed = seed; }
-                // slice 4b: with the housing set, every chunk at both LODs at once (`real`, reported) passes the 12 MB row (about 22 MB on the
-                // worst seed); the merge never holds that: LOD1 stands for every chunk, LOD0 only for chunks in its ring (DistrictView.KitTick
-                // frees it outside). The row is held on that peak: every chunk's LOD1 plus the LOD0 of the worst ring on a 32 m lattice, plus the
-                // GLB sources. kr0 or the architect to confirm the reading (BOARD open item).
-                var lod1Bytes = new Dictionary<int, long>(); var lod0Bytes = new Dictionary<int, long>(); long all1 = 0;
-                foreach (var kv in chunkLod)
+                var keys = new List<int>(chunkLod.Keys); int nk = keys.Count;
+                var lod0B = new long[nk]; var lod0T = new long[nk]; var subs = new int[nk]; long all1 = 0, all1T = 0;
+                for (int c = 0; c < nk; c++)
                 {
-                    var cl = kv.Value;
-                    lod0Bytes[kv.Key] = cl[0] * KitCatalog.VertexBytes + cl[1] * 3 * KitCatalog.IndexBytesFor(cl[0]);
-                    lod1Bytes[kv.Key] = cl[2] * KitCatalog.VertexBytes + cl[3] * 3 * KitCatalog.IndexBytesFor(cl[2]);
-                    all1 += lod1Bytes[kv.Key];
+                    var cl = chunkLod[keys[c]];
+                    lod0B[c] = cl[0] * KitCatalog.VertexBytes + cl[1] * 3 * KitCatalog.IndexBytesFor(cl[0]); lod0T[c] = cl[1];
+                    all1 += cl[2] * KitCatalog.VertexBytes + cl[3] * 3 * KitCatalog.IndexBytesFor(cl[2]); all1T += cl[3];
+                    subs[c] = Bits(chunkMask[keys[c]]);
                 }
-                long ring0 = 0;
-                for (int ez = 0; ez <= plan.D; ez += 32)
-                    for (int ex = 0; ex <= plan.L; ex += 32)
+                long ring0 = 0, ring0T = 0; var ringR = new int[2]; var ringS = new int[2];
+                for (int ez = 0; ez <= plan.D; ez += Lattice)
+                    for (int ex = 0; ex <= plan.L; ex += Lattice)
                     {
-                        long b0 = 0;
-                        foreach (var kv in lod0Bytes)
+                        long b0 = 0, t0 = 0; int n1w = 0, s1w = 0, n1d = 0, s1d = 0;
+                        for (int c = 0; c < nk; c++)
                         {
-                            float x0 = (kv.Key % 1024) * KitCatalog.ChunkM, z0 = (kv.Key / 1024) * KitCatalog.ChunkM;
-                            float dx = Mathf.Max(Mathf.Max(x0 - ex, 0f), ex - (x0 + KitCatalog.ChunkM)), dz = Mathf.Max(Mathf.Max(z0 - ez, 0f), ez - (z0 + KitCatalog.ChunkM));
-                            if (Mathf.Sqrt(dx * dx + dz * dz) <= KitCatalog.Lod0Desktop + KitCatalog.LodSlack) b0 += kv.Value;
+                            float d = ChunkDistance(keys[c], ex, ez);
+                            if (KitCatalog.LodFor(d, false, 0) == 0) { b0 += lod0B[c]; t0 += lod0T[c]; }
+                            if (KitCatalog.LodFor(d, true, 1) != KitCatalog.LodNone) { n1w++; s1w += subs[c]; }
+                            if (KitCatalog.LodFor(d, false, 1) != KitCatalog.LodNone) { n1d++; s1d += subs[c]; }
                         }
                         if (b0 > ring0) ring0 = b0;
+                        if (t0 > ring0T) ring0T = t0;
+                        if (n1w > ringR[1]) ringR[1] = n1w; if (s1w > ringS[1]) ringS[1] = s1w;
+                        if (n1d > ringR[0]) ringR[0] = n1d; if (s1d > ringS[0]) ringS[0] = s1d;
                     }
-                long peak = all1 + ring0 + sources;
+                long peak = all1 + ring0 + sources, est = KitCatalog.MeshBytes(all1T) + KitCatalog.MeshBytes(ring0T) + sources;
                 if (peak > worstPeak) { worstPeak = peak; worstPeakSeed = seed; }
-                Assert.LessOrEqual(peak, KitCatalog.MeshBytesMax, at + $": peak {peak} bytes (LOD1 {all1}, worst LOD0 ring {ring0}, GLB sources {sources}); every chunk at both LODs {real}");
-                // the rings: chunks (renderers) and their submeshes (a draw call a pass each) within the LOD1 ring of any point of a 32 m
-                // lattice, on the web and the desktop (every chunk outside it draws the voxel face; no frustum cull counted)
+                if (est > worstEst) { worstEst = est; worstEstSeed = seed; }
+                Assert.LessOrEqual(peak, KitCatalog.MeshBytesMax, at + $": resident peak {peak} bytes (LOD1 {all1}, worst LOD0 ring {ring0}, GLB sources {sources}); every chunk at both LODs {real}");
+                Assert.LessOrEqual(est, KitCatalog.MeshBytesMax, at + $": the quad estimate of the same peak {est} bytes (LOD1 {all1T} triangles, LOD0 ring {ring0T})");
                 for (int web = 1; web >= 0; web--)
                 {
-                    int worst = 0, worstSubs = 0;
-                    for (int ez = 0; ez <= plan.D; ez += 32)
-                        for (int ex = 0; ex <= plan.L; ex += 32)
-                        {
-                            int n = 0, ns = 0;
-                            foreach (int key in perChunk.Keys)
-                            {
-                                float x0 = (key % 1024) * KitCatalog.ChunkM, z0 = (key / 1024) * KitCatalog.ChunkM;
-                                float dx = Mathf.Max(Mathf.Max(x0 - ex, 0f), ex - (x0 + KitCatalog.ChunkM)), dz = Mathf.Max(Mathf.Max(z0 - ez, 0f), ez - (z0 + KitCatalog.ChunkM));
-                                if (KitCatalog.LodFor(Mathf.Sqrt(dx * dx + dz * dz), web == 1) != KitCatalog.LodNone) { n++; ns += Bits(chunkMask[key]); }
-                            }
-                            if (n > worst) worst = n;
-                            if (ns > worstSubs) worstSubs = ns;
-                        }
-                    string ring = web == 1 ? "web" : "desktop";
-                    Assert.LessOrEqual(worst, web == 1 ? KitCatalog.RenderersWeb : KitCatalog.RenderersDesktop, at + $": {worst} kit renderers in the {ring} ring");
-                    Assert.LessOrEqual(worstSubs * KitCatalog.Passes, web == 1 ? KitCatalog.DrawCallsWeb : KitCatalog.DrawCallsDesktop, at + $": {worst} chunks, {worstSubs} submeshes in the {ring} ring");
-                    if (web == 1 && worstSubs > worstRingSubs) { worstRingSubs = worstSubs; worstRingSeed = seed; }
-                    if (web == 0 && worstSubs > worstDeskSubs) worstDeskSubs = worstSubs;
+                    string ring = web == 1 ? "web" : "desktop"; int dc = ringS[web] * KitCatalog.Passes;
+                    Assert.LessOrEqual(ringR[web], web == 1 ? KitCatalog.RenderersWeb : KitCatalog.RenderersDesktop, at + $": {ringR[web]} kit renderers in the {ring} ring");
+                    Assert.LessOrEqual(dc, web == 1 ? KitCatalog.DrawCallsWeb : KitCatalog.DrawCallsDesktop, at + $": {ringS[web]} submeshes ({dc} draw calls) in the {ring} ring: the row");
+                    Assert.LessOrEqual(dc, web == 1 ? KitCatalog.DrawCallsWebTarget : KitCatalog.DrawCallsDesktopTarget, at + $": {dc} draw calls in the {ring} ring: the slices 1, 2 and 4 target");
+                    if (ringR[web] > worstR[web]) { worstR[web] = ringR[web]; worstRSeed[web] = seed; }
+                    if (dc > worstDc[web]) { worstDc[web] = dc; worstDcSeed[web] = seed; }
                 }
             }
-            string note = $"[kit] peak (every LOD1 + the worst desktop LOD0 ring + GLB sources) worst seed {worstPeakSeed}: {worstPeak} bytes ({worstPeak / (1024.0 * 1024.0):0.00} MB) of {KitCatalog.MeshBytesMax}; every chunk at both LODs worst seed {worstSeed}: {worstBytes} bytes ({worstBytes / (1024.0 * 1024.0):0.00} MB) of kit mesh, every chunk at both LODs plus {sources} bytes of GLB sources (sets F and H), of {KitCatalog.MeshBytesMax}; web ring worst seed {worstRingSeed}: {worstRingSubs} submeshes ({worstRingSubs * KitCatalog.Passes} draw calls of {KitCatalog.DrawCallsWeb}); desktop ring worst {worstDeskSubs} submeshes ({worstDeskSubs * KitCatalog.Passes} of {KitCatalog.DrawCallsDesktop})";
+            string note = $"[kit] 8 m lattice, LOD slack counted. Resident peak worst seed {worstPeakSeed}: {worstPeak} bytes ({worstPeak / (1024.0 * 1024.0):0.00} MB) of {KitCatalog.MeshBytesMax}; quad estimate worst seed {worstEstSeed}: {worstEst} bytes ({worstEst / (1024.0 * 1024.0):0.00} MB); every chunk at both LODs (not resident) worst seed {worstSeed}: {worstBytes / (1024.0 * 1024.0):0.00} MB, GLB sources {sources} bytes. "
+                + $"Web ring: renderers {worstR[1]} of {KitCatalog.RenderersWeb} (seed {worstRSeed[1]}), draw calls {worstDc[1]} of {KitCatalog.DrawCallsWebTarget} target / {KitCatalog.DrawCallsWeb} row (seed {worstDcSeed[1]}). "
+                + $"Desktop ring: renderers {worstR[0]} of {KitCatalog.RenderersDesktop} (seed {worstRSeed[0]}), draw calls {worstDc[0]} of {KitCatalog.DrawCallsDesktopTarget} target / {KitCatalog.DrawCallsDesktop} row (seed {worstDcSeed[0]}).";
             TestContext.WriteLine(note); Debug.Log(note);
             Assert.Pass(note);
+        }
+
+        /// The eye lattice the ring counts sample (review 4b must-fix 1: 8 m, so no eye is more than 5.7 m off a sampled point).
+        const int Lattice = 8;
+
+        // Metres on the ground plane from (x, z) to a kit chunk's 64 m box (DistrictView.KitDistance's twin).
+        static float ChunkDistance(int key, float x, float z)
+        {
+            float x0 = (key % 1024) * KitCatalog.ChunkM, z0 = (key / 1024) * KitCatalog.ChunkM;
+            float dx = Mathf.Max(Mathf.Max(x0 - x, 0f), x - (x0 + KitCatalog.ChunkM)), dz = Mathf.Max(Mathf.Max(z0 - z, 0f), z - (z0 + KitCatalog.ChunkM));
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        [Test]
+        public void TheKitAtlasesHoldTheTextureMemoryRow_Desktop24MB_Web6MB()
+        {
+            // Review 4b must-fix 2: the kit's resident texture memory, the F and H trim atlases, by their importer settings: the desktop size
+            // and format (Standalone) and the WebGL override (1024), mipmapped, against plan s2's rows (24 MB desktop, 6 MB web).
+            long desk = 0, web = 0; var parts = new List<string>();
+            foreach (var name in new[] { KitMeshes.AtlasName, KitMeshes.AtlasNameH })
+            {
+                string path = "Assets/Hardlight/Art/Meshes/Tex/" + name + ".jpg";
+                var imp = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.TextureImporter;
+                Assert.IsNotNull(imp, path + ": the atlas asset");
+                Assert.IsTrue(imp.mipmapEnabled, name + ": mipmapped"); Assert.IsFalse(imp.isReadable, name + ": not readable (no CPU copy)");
+                var tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(path); Assert.IsNotNull(tex);
+                imp.GetSourceTextureWidthAndHeight(out int sw, out int sh);
+                foreach (var plat in new[] { "Standalone", "WebGL" })
+                {
+                    var ps = imp.GetPlatformTextureSettings(plat);
+                    int max = ps.overridden ? ps.maxTextureSize : imp.maxTextureSize;
+                    if (plat == "WebGL") { Assert.IsTrue(ps.overridden, name + ": a WebGL override"); Assert.AreEqual(KitAtlasWebSize, ps.maxTextureSize, name + ": WebGL at 1024"); }
+                    else Assert.AreEqual(KitAtlasDesktopSize, max, name + ": desktop at 2048");
+                    int w = sw, h = sh; while (w > max || h > max) { w = Mathf.Max(1, w / 2); h = Mathf.Max(1, h / 2); }
+                    var fmt = imp.GetAutomaticFormat(plat); if (ps.overridden && ps.format != UnityEditor.TextureImporterFormat.Automatic) fmt = ps.format;
+                    float bpp = BitsPerPixel(fmt);
+                    long bytes = (long)(w * (long)h * bpp / 8f * 4f / 3f);   // a full mip chain adds a third
+                    if (plat == "WebGL") web += bytes; else desk += bytes;
+                    parts.Add($"{name} {plat} {w}x{h} {fmt} {bpp} bpp {bytes / (1024.0 * 1024.0):0.00} MB");
+                }
+                parts.Add($"{name} in the Editor now {UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(tex) / (1024.0 * 1024.0):0.00} MB");
+            }
+            string note = $"[kit] atlas memory: desktop {desk / (1024.0 * 1024.0):0.00} MB of {KitCatalog.TextureBytesDesktop / (1024 * 1024)}, web {web / (1024.0 * 1024.0):0.00} MB of {KitCatalog.TextureBytesWeb / (1024 * 1024)} ({string.Join("; ", parts)})";
+            TestContext.WriteLine(note); Debug.Log(note);
+            Assert.LessOrEqual(desk, KitCatalog.TextureBytesDesktop, note);
+            Assert.LessOrEqual(web, KitCatalog.TextureBytesWeb, note);
+        }
+
+        const int KitAtlasDesktopSize = 2048, KitAtlasWebSize = 1024;
+
+        // Bits a texel of a GPU format holds (block formats by their block); anything unlisted counts as RGBA32 (the safe side).
+        static float BitsPerPixel(UnityEditor.TextureImporterFormat f)
+        {
+            switch (f)
+            {
+                case UnityEditor.TextureImporterFormat.DXT1: case UnityEditor.TextureImporterFormat.DXT1Crunched: case UnityEditor.TextureImporterFormat.BC4:
+                case UnityEditor.TextureImporterFormat.ETC_RGB4: case UnityEditor.TextureImporterFormat.ETC2_RGB4: case UnityEditor.TextureImporterFormat.ETC_RGB4Crunched:
+                case UnityEditor.TextureImporterFormat.ETC2_RGB4_PUNCHTHROUGH_ALPHA: case UnityEditor.TextureImporterFormat.EAC_R:
+                    return 4f;
+                case UnityEditor.TextureImporterFormat.DXT5: case UnityEditor.TextureImporterFormat.DXT5Crunched: case UnityEditor.TextureImporterFormat.BC5:
+                case UnityEditor.TextureImporterFormat.BC6H: case UnityEditor.TextureImporterFormat.BC7: case UnityEditor.TextureImporterFormat.ETC2_RGBA8:
+                case UnityEditor.TextureImporterFormat.ETC2_RGBA8Crunched: case UnityEditor.TextureImporterFormat.ASTC_4x4: case UnityEditor.TextureImporterFormat.EAC_RG:
+                    return 8f;
+                case UnityEditor.TextureImporterFormat.ASTC_5x5: return 128f / 25f;
+                case UnityEditor.TextureImporterFormat.ASTC_6x6: return 128f / 36f;
+                case UnityEditor.TextureImporterFormat.ASTC_8x8: return 2f;
+                case UnityEditor.TextureImporterFormat.ASTC_10x10: return 128f / 100f;
+                case UnityEditor.TextureImporterFormat.ASTC_12x12: return 128f / 144f;
+                case UnityEditor.TextureImporterFormat.RGB24: return 24f;
+                case UnityEditor.TextureImporterFormat.RGB16: case UnityEditor.TextureImporterFormat.RGBA16: return 16f;
+                default: return 32f;
+            }
         }
 
         static int Bits(int m) { int n = 0; while (m != 0) { n += m & 1; m >>= 1; } return n; }
@@ -709,7 +775,8 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, KitCatalog.LodFor(0f, false)); Assert.AreEqual(0, KitCatalog.LodFor(64f, false)); Assert.AreEqual(1, KitCatalog.LodFor(64.5f, false));
             Assert.AreEqual(1, KitCatalog.LodFor(160f, false)); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(161f, false));
-            Assert.AreEqual(0, KitCatalog.LodFor(48f, true)); Assert.AreEqual(1, KitCatalog.LodFor(49f, true)); Assert.AreEqual(1, KitCatalog.LodFor(112f, true)); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(113f, true));
+            Assert.AreEqual(0, KitCatalog.LodFor(48f, true)); Assert.AreEqual(1, KitCatalog.LodFor(49f, true)); Assert.AreEqual(1, KitCatalog.LodFor(96f, true)); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(97f, true), "web LOD1 ring 96 m (the ruling's fallback c)");
+            Assert.AreEqual(1, KitCatalog.LodFor(100f, true, 1), "the web slack"); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(101f, true, 1));
             Assert.AreEqual(0, KitCatalog.LodFor(66f, false, 0), "a chunk at LOD0 keeps it just past the ring"); Assert.AreEqual(1, KitCatalog.LodFor(66f, false, 1));
             Assert.AreEqual(1, KitCatalog.LodFor(162f, false, 1)); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(165f, false, 1));
         }
@@ -723,7 +790,7 @@ namespace Hardlight.Tests
         static List<byte> GlowAlphas(KitBuffer buf)
         {
             var o = new List<byte>(); var seen = new HashSet<int>();
-            foreach (int k in new[] { KitBuffer.GlowF, KitBuffer.GlowH }) foreach (int v in buf.Sub[k]) if (seen.Add(v)) o.Add(buf.C[v].a);
+            foreach (int v in buf.Sub[KitBuffer.GlowF]) if (seen.Add(v)) o.Add(buf.C[v].a);
             return o;
         }
 
@@ -757,7 +824,7 @@ namespace Hardlight.Tests
                 {
                     var p = Piece(i);
                     if (!p.Glow && !p.Window && !p.NorthLight) continue;
-                    if (KitMeshes.NeonSlot(i) >= 0) continue;   // a neon shopfront: K13_ShopNeon
+                    if (KitMeshes.NeonInk(i) >= 0) continue;   // a neon shopfront: K13_ShopNeon
                     if (p.Window) { Assert.Less(i.Roll, 100, p.Id); Assert.AreEqual(i.Roll < KitPlan.LitPct, i.Lit, p.Id + ": Lit is the day share of the roll"); }
                     if (p.NorthLight) { Assert.That((int)i.Roll, Is.InRange(KitPlan.NorthLo, KitPlan.NorthLo + KitPlan.NorthN - 1), "north light roll"); }
                     for (int lod = 0; lod < 2; lod++)
@@ -875,7 +942,7 @@ namespace Hardlight.Tests
                     // roof (Hgt 0, its relief a skin); the canopy is overhead (4 m up or more) and its posts are thin
                     if (i.Face == KitPlan.Roof) { Assert.AreEqual(KitShape.Run, p.Shape, at + ": only the roof deck is a dressing piece on a roof"); Assert.AreEqual(0, i.Hgt, at + ": the deck is flat"); continue; }
                     if (i.Piece == KitCatalog.Canopy && !House(i)) Assert.GreaterOrEqual(i.Y, 4, at + ": the canopy is overhead");
-                    else if (i.Piece == KitCatalog.Canopy) Assert.LessOrEqual(i.Hgt, 1, at + ": a shop awning is thin (one metre under the base belt)");
+                    else if (i.Piece == KitCatalog.Canopy) { Assert.LessOrEqual(i.Hgt, 1, at + ": a shop awning is thin"); Assert.AreEqual(KitCatalog.HouseBase, i.Y + i.Hgt, at + ": a shop awning ends at the 4 m base top (s13 canopy: at base top)"); }
                     else if (i.Piece == KitCatalog.FireEscape) Assert.AreEqual(KitCatalog.HouseFloor, i.Hgt, at + ": a fire escape floor is one storey of thin grating");
                     else Assert.LessOrEqual(p.Relief, i.Piece == KitCatalog.CanopyPost ? KitCatalog.CanopyOut : KitCatalog.MaxRelief, at);
                     if (!p.Clutter) continue;
@@ -1186,8 +1253,11 @@ namespace Hardlight.Tests
                 Assert.AreEqual(on.FoundryKitPlaced, on.FoundryKitLive, "on a whole district every planned skin stands");
                 Assert.AreEqual(off.Triangles, on.Triangles, "skin mode: no column is remeshed");
                 Assert.AreEqual(grid, d.Grid.Hash(), "the grid is not written"); Assert.AreEqual(chunks, d.Hash());
-                // counts: one renderer a chunk, six materials (set F and its glow, set H and its glow, two shop neons), under the budget
-                Assert.AreEqual(KitBuffer.Slots, on.FoundryKitMaterials); Assert.LessOrEqual(on.FoundryKitMaterials, KitCatalog.MaxMaterials);
+                // counts: one renderer a chunk; three materials, by makeup (budget ruling 2026-11-21): one per set built (F on its atlas, H on
+                // the H atlas) and one glow (vertex hue, F's atlas); the row's other three stay for St, I and the tag decal
+                Assert.AreEqual(KitCatalog.KitMaterials, on.FoundryKitMaterials); Assert.AreEqual(KitBuffer.Slots, on.FoundryKitMaterials);
+                Assert.GreaterOrEqual(KitCatalog.MaxMaterials - on.FoundryKitMaterials, 3, "St, I and the tag decal keep a material each");
+                AssertKitMaterialMakeup(on);
                 Assert.AreEqual(on.FoundryKitChunks, on.FoundryKitRenderers, "LOD1 on every chunk before a camera is known");
                 // every chunk at once (no camera, no ring) within the desktop row; the web ring's count is TheKitHoldsTheDesktopAndWebCounts'
                 Assert.LessOrEqual(on.FoundryKitRenderers, KitCatalog.RenderersDesktop);
@@ -1201,6 +1271,25 @@ namespace Hardlight.Tests
                 }
             }
             finally { UnityEngine.Object.DestroyImmediate(off.gameObject); UnityEngine.Object.DestroyImmediate(on.gameObject); }
+        }
+
+        // The kit's materials by makeup: set F and set H (each its own atlas, no glow from the vertex) and one glow (F's atlas, emission from
+        // the vertex colour times a grey gain, the night schedule on).
+        static void AssertKitMaterialMakeup(DistrictView dv)
+        {
+            var f = dv.FoundryKitMaterial(KitBuffer.SetF); var g = dv.FoundryKitMaterial(KitBuffer.GlowF); var h = dv.FoundryKitMaterial(KitBuffer.SetH);
+            Assert.IsNotNull(f); Assert.IsNotNull(g); Assert.IsNotNull(h);
+            Assert.AreNotSame(f, h); Assert.AreNotSame(f, g); Assert.AreNotSame(g, h);
+            int glows = 0;
+            for (int k = 0; k < dv.FoundryKitMaterials; k++) if (dv.FoundryKitMaterial(k).GetFloat("_EmissionFromVertex") > 0.5f) glows++;
+            Assert.AreEqual(1, glows, "exactly one glow material");
+            Assert.AreEqual(1f, g.GetFloat("_EmissionFromVertex")); Assert.AreEqual(1f, g.GetFloat("_KitWin")); Assert.AreEqual(1f, g.GetFloat("_UseVertexColor"));
+            var e = g.GetVector("_EmissionColor");
+            Assert.AreEqual(KitMeshes.GlowGain, e.x, 1e-4f, "the gain, raw"); Assert.AreEqual(e.x, e.y, 1e-5f); Assert.AreEqual(e.x, e.z, 1e-5f);
+            var bc = g.GetColor("_BaseColor"); Assert.AreEqual(1f, bc.r, 1e-3f); Assert.AreEqual(1f, bc.g, 1e-3f); Assert.AreEqual(1f, bc.b, 1e-3f);
+            Assert.AreSame(f.GetTexture("_BaseMap"), g.GetTexture("_BaseMap"), "the glow binds set F's atlas");
+            foreach (var m in new[] { f, h }) { Assert.AreEqual(0f, m.GetFloat("_EmissionFromVertex"), m.name + ": a set material"); Assert.AreEqual(0f, m.GetFloat("_KitWin"), m.name); }
+            if (dv.FoundryKitAtlasHAsset) Assert.AreNotSame(f.GetTexture("_BaseMap"), h.GetTexture("_BaseMap"), "set H on its own atlas");
         }
 
         [Test]
@@ -1733,10 +1822,15 @@ namespace Hardlight.Tests
             try
             {
                 var glow = dv.FoundryKitGlowMaterial; Assert.IsNotNull(glow);
-                Color c = glow.GetColor("_BaseColor");   // the gamma value; the material holds it linear (Material.SetColor), as the columns
-                Assert.AreEqual(DistrictView.KitAmber.r, c.r, 0.01f); Assert.AreEqual(DistrictView.KitAmber.g, c.g, 0.01f); Assert.AreEqual(DistrictView.KitAmber.b, c.b, 0.01f);
-                Color e = glow.GetColor("_EmissionColor");
-                Assert.Greater(e.r, e.b * 2f, "the emission is amber, not cream"); Assert.Greater(e.r, c.r * 0.99f, "and at least the base");
+                // one glow material (budget ruling 2026-11-21): the amber rides in the vertex colour (KitMeshes.AmberGlow), the emission is
+                // that times the material's grey gain; the albedo the vertex hue
+                Assert.AreEqual(1f, glow.GetFloat("_EmissionFromVertex"));
+                var a = KitMeshes.AmberGlow; float gain = glow.GetVector("_EmissionColor").x;
+                var e = new Color(a.r / 255f * gain, a.g / 255f * gain, a.b / 255f * gain);
+                var lin = DistrictView.KitAmber.linear;
+                Assert.AreEqual(lin.r, e.r, 0.014f, "today's amber emission (gain 1, linear), within a byte step"); Assert.AreEqual(lin.g, e.g, 0.014f); Assert.AreEqual(lin.b, e.b, 0.014f);
+                Assert.AreEqual(new Color32(75, 36, 2, 255), a, "the tech-artist's hand-off value");
+                Assert.Greater(e.r, e.b * 2f, "the emission is amber, not cream");
                 Assert.Less(Hardlight.Runtime.Feel.HlLook.KitWinNightGain, 1.35f, "the night gain is modest: the core keeps its hue through tonemap and bloom (s2c issue 1)");
                 Assert.Less(e.g / e.r, 0.8f, "the emission core is not washed toward white (G over R stays low at gain 1)");
                 Assert.AreEqual(1f, glow.GetFloat("_KitWin"), "the night schedule and its gain (1 to 1.8 with the window schedule) run on it");
@@ -1829,7 +1923,7 @@ namespace Hardlight.Tests
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var r = Of(seed); var plan = r.Plan;
-                int first = plan.Buildings.Count - r.Housing.Count;
+                int first = plan.Buildings.Count - r.Housing.Count - 1;   // the H1 frontage is last
                 for (int k = 0; k < r.Housing.Count; k++)
                 {
                     var hb = r.Housing[k]; var info = plan.Buildings[first + k]; string at = $"seed {seed} H{hb.H} block {k} ({hb.Kind}, {hb.Rect.W} x {hb.Rect.D} x {hb.Height})";
@@ -1905,6 +1999,8 @@ namespace Hardlight.Tests
             Assert.Greater(streetBays, 0, note); Assert.Greater(escapes, 0, note); Assert.Greater(canopies, 0, note); Assert.Greater(plated, 0, note);
         }
 
+        const int HousingGenSameCeiling = 51, HousingTonedCeiling = 86;
+
         [Test]
         public void K5_HousingWithin32m_DiffersInFloorsAndMass_OrTheKitsToneMakesUpTheSecondField_Seeds1To60()
         {
@@ -1931,6 +2027,10 @@ namespace Hardlight.Tests
             string note = $"[kit] K5 housing: {pairs} neighbour pairs within 32 m: {both} differ in floors and mass, {toned} in one of them plus the kit's tone, {genSame} alike in both (FoundryStructure's draws; the kit cannot change them)";
             TestContext.WriteLine(note); Debug.Log(note);
             Assert.Greater(pairs, Seeds, note);
+            // review 4b must-fix 3: the Gen colour rule (architect's ruling item 4) lands on the 4a branch; until it does, the measured worst
+            // on this base (2026-11-21: 51 alike in both, 86 one field plus tone, 829 pairs on seeds 1-60) is a regression ceiling
+            Assert.LessOrEqual(genSame, HousingGenSameCeiling, note + ": no more pairs alike in floors and mass than measured");
+            Assert.LessOrEqual(toned, HousingTonedCeiling, note + ": no more pairs carried by the kit's tone than measured");
             Assert.AreEqual(KitPlan.Differ(new KitBuildingInfo { Kind = KitBuilding.Tenement, Mid = 4, Mass = Ink.Rust }, new KitBuildingInfo { Kind = KitBuilding.Tenement, Mid = 5, Mass = Ink.Ochre, Door = 3, BandPct = 100 }), 2, "housing counts floors, mass and tone, not door or band");
         }
 
@@ -1980,20 +2080,32 @@ namespace Hardlight.Tests
                     for (int lod = 0; lod < 2; lod++)
                     {
                         buf.Clear(); KitMeshes.Append(buf, i, lod, white, white);
+                        var pinkV = KitMeshes.NeonGlow(Ink.NeonPink); var cyanV = KitMeshes.NeonGlow(Ink.NeonCyan); int pv = 0, cv = 0;
+                        foreach (int v in buf.Sub[KitBuffer.GlowF])
+                        {
+                            var c = buf.C[v];
+                            if (c.r == pinkV.r && c.g == pinkV.g && c.b == pinkV.b) pv++; else if (c.r == cyanV.r && c.g == cyanV.g && c.b == cyanV.b) cv++;
+                            else { Assert.AreEqual(KitMeshes.AmberGlow.r, c.r, at + ": a glow vertex is amber or a neon hue"); Assert.AreEqual(KitMeshes.AmberGlow.g, c.g, at); Assert.AreEqual(KitMeshes.AmberGlow.b, c.b, at); }
+                            if (c.r == pinkV.r && c.g == pinkV.g && c.b == pinkV.b || c.r == cyanV.r && c.g == cyanV.g && c.b == cyanV.b) Assert.AreEqual(Hardlight.Runtime.Feel.HlLook.KitAlwaysLit, c.a, at + ": neon is always on");
+                            // the glow binds set F's atlas: a housing glow face reads F's glazing or glow row
+                            float uv = buf.Uv[v].y;
+                            Assert.IsTrue(uv >= KitMeshes.FGlazingV0 - 1e-4f && uv <= KitMeshes.FGlazingV1 + 1e-4f || uv >= KitMeshes.FGlowV0 - 1e-4f && uv <= KitMeshes.FGlowV1 + 1e-4f, at + $": glow v {uv} on F's glazing or glow row");
+                        }
+                        Assert.AreEqual(buf.Neon > 0, pv + cv > 0, at + ": the neon count is its neon vertices");
                         if (buf.Neon > 0)
                         {
                             Assert.AreEqual(KitCatalog.BayWorkshopFront, i.Piece, at + ": neon is a shopfront's display"); Assert.AreEqual(KitZone.Base, i.Zone, at + ": on the base only");
                             Assert.LessOrEqual(i.Y + i.Hgt, 8, at + ": nothing neon above 8 m");
-                            Assert.IsTrue(i.Variant == KitPlan.VNeonPink ? buf.Sub[KitBuffer.NeonPink].Count > 0 && buf.Sub[KitBuffer.NeonCyan].Count == 0 : buf.Sub[KitBuffer.NeonCyan].Count > 0 && buf.Sub[KitBuffer.NeonPink].Count == 0, at + ": its variant's neon");
-                            foreach (int v in buf.Sub[i.Variant == KitPlan.VNeonPink ? KitBuffer.NeonPink : KitBuffer.NeonCyan]) Assert.AreEqual(Hardlight.Runtime.Feel.HlLook.KitAlwaysLit, buf.C[v].a, at + ": neon is always on");
+                            Assert.IsTrue(i.Variant == KitPlan.VNeonPink ? pv > 0 && cv == 0 : cv > 0 && pv == 0, at + ": its variant's hue");
                             if (lod == 0) { neon++; if (i.Variant == KitPlan.VNeonPink) pink++; else cyan++; }
                         }
-                        else Assert.AreEqual(-1, KitMeshes.NeonSlot(i), at + ": a neon variant draws neon");
+                        else Assert.AreEqual(-1, KitMeshes.NeonInk(i), at + ": a neon variant draws neon");
                         if (buf.Scheduled > 0) { Assert.IsTrue(p.Window, at + ": WinWarm only on windows and shop displays"); if (lod == 0) warm++; }
-                        Assert.AreEqual(0, buf.Sub[KitBuffer.SetF].Count + buf.Sub[KitBuffer.GlowF].Count, at + ": a housing piece draws on the H materials only");
+                        Assert.AreEqual(0, buf.Sub[KitBuffer.SetF].Count, at + ": a housing piece draws on set H and the glow only");
                     }
                 }
             Assert.Greater(neon, 0, "shop neon on housing bases"); Assert.Greater(pink, 0, "pink"); Assert.Greater(cyan, 0, "cyan"); Assert.Greater(warm, 0, "lit housing windows");
+            Debug.Log($"[kit] shop neon on seeds 1-{Seeds}: {neon} displays ({pink} pink, {cyan} cyan), {warm} lit housing window or display pieces");
         }
 
         [Test]
@@ -2006,7 +2118,7 @@ namespace Hardlight.Tests
             var plan = Of(ViewSeed).Plan; int house = 0, glb = 0; var seenIds = new HashSet<string>();
             foreach (var i in plan.Instances)
             {
-                if (!House(i)) { Assert.AreNotEqual(KitSet.H, i.Set); continue; }
+                if (!House(i)) { if (!KitPlan.IsFrontage(i.Kind)) Assert.AreNotEqual(KitSet.H, i.Set); continue; }
                 house++; var p = Piece(i);
                 Assert.IsTrue(KitCatalog.InSection13(i.Piece), p.Id); Assert.IsTrue(p.In(KitSet.H), p.Id + " is in set H"); Assert.IsTrue(p.Built, p.Id);
                 if (KitMeshes.FromGlb(i, 0)) { glb++; seenIds.Add(p.Id); }
@@ -2063,7 +2175,7 @@ namespace Hardlight.Tests
                             string at = $"{p.Id} {zone} variant {it.Variant} lod {lod}";
                             Assert.LessOrEqual(buf.Triangles, lod == 0 ? p.Tri0 : p.Tri1, at + ": its budget");
                             if (!(p.Clutter && lod > 0)) Assert.Greater(buf.Triangles, 0, at);
-                            Assert.AreEqual(0, buf.Sub[KitBuffer.SetF].Count + buf.Sub[KitBuffer.GlowF].Count, at + ": on the H materials");
+                            Assert.AreEqual(0, buf.Sub[KitBuffer.SetF].Count, at + ": on set H (and the glow)");
                             var o = new Vector3(KitPlan.OutX[it.Face], 0, KitPlan.OutZ[it.Face]); var org = new Vector3(it.X, 1 + it.Y, it.Z);
                             foreach (var v in buf.V)
                             {
@@ -2085,17 +2197,17 @@ namespace Hardlight.Tests
             var dv = View(d, true);
             try
             {
-                var setH = dv.FoundryKitMaterial(KitBuffer.SetH); var glowH = dv.FoundryKitMaterial(KitBuffer.GlowH);
-                var pink = dv.FoundryKitMaterial(KitBuffer.NeonPink); var cyan = dv.FoundryKitMaterial(KitBuffer.NeonCyan);
-                Assert.IsNotNull(setH); Assert.IsNotNull(glowH); Assert.IsNotNull(pink); Assert.IsNotNull(cyan);
-                Assert.AreEqual(1f, glowH.GetFloat("_KitWin"), "H windows run the night schedule"); Assert.AreEqual(0f, setH.GetFloat("_KitWin"));
-                Assert.AreEqual(0f, pink.GetFloat("_KitWin"), "shop neon is always on"); Assert.AreEqual(0f, cyan.GetFloat("_KitWin"));
-                var pe = pink.GetColor("_EmissionColor"); var ce = cyan.GetColor("_EmissionColor");
+                var setH = dv.FoundryKitMaterial(KitBuffer.SetH); var glow = dv.FoundryKitGlowMaterial;
+                Assert.IsNotNull(setH); Assert.IsNotNull(glow); Assert.AreEqual(KitCatalog.KitMaterials, dv.FoundryKitMaterials, "no H glow copy, no neon materials");
+                Assert.AreEqual(1f, glow.GetFloat("_KitWin"), "H windows run the night schedule on the one glow"); Assert.AreEqual(0f, setH.GetFloat("_KitWin"));
+                // shop neon is the glow's vertex hue, always lit: pink is pink and cyan is cyan in emission
+                var pe = KitMeshes.NeonGlow(Ink.NeonPink); var ce = KitMeshes.NeonGlow(Ink.NeonCyan);
+                Assert.AreEqual(new Color32(241, 18, 79, 255), pe, "the hand-off pink"); Assert.AreEqual(new Color32(13, 181, 241, 255), ce, "the hand-off cyan");
                 Assert.Greater(pe.r, pe.g, "pink neon"); Assert.Greater(ce.b, ce.r, "cyan neon");
                 if (dv.FoundryKitAtlasHAsset)
                 {
                     var atlasH = HlMeshRefs.Texture(KitMeshes.AtlasNameH);
-                    Assert.AreEqual(KitMeshes.AtlasNameH, setH.GetTexture("_BaseMap").name, "set H on the H atlas"); Assert.AreEqual(KitMeshes.AtlasNameH, glowH.GetTexture("_BaseMap").name);
+                    Assert.AreEqual(KitMeshes.AtlasNameH, setH.GetTexture("_BaseMap").name, "set H on the H atlas"); Assert.AreEqual(KitMeshes.AtlasName, glow.GetTexture("_BaseMap").name, "the glow on F's atlas");
                     Assert.IsTrue(atlasH == setH.GetTexture("_BaseMap"), "the H atlas asset itself");
                     Assert.AreNotEqual(KitMeshes.AtlasNameH, dv.FoundryKitSetMaterial.GetTexture("_BaseMap").name, "set F keeps its own atlas");
                 }
@@ -2111,6 +2223,92 @@ namespace Hardlight.Tests
                 Assert.AreEqual(dv.KitColourOf(wall.Mass, wall.X, 1), m0, "the block's own mass colour"); Assert.AreEqual(dv.KitColourOf(wall.Trim, wall.X, wall.Tone), t0);
             }
             finally { LookProfile.KitWarm = oldWarm; UnityEngine.Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void ShopNeon_StandsOnEveryHousingBase_MixedChunksToo_BothHuesInAChunk_AboutAThirdOfShopfronts_Seeds1To60()
+        {
+            // Budget ruling item 3: the chessboard and NeonOffMixedChunks are gone; shop neon on every housing base at ShopNeonPct, both hues in any chunk.
+            int fronts = 0, neon = 0, mixedNeon = 0, bothHueChunks = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var plan = Of(seed).Plan; var fChunks = new HashSet<int>(); var hues = new Dictionary<int, int>();
+                foreach (var i in plan.Instances) if (i.Set != KitSet.H) fChunks.Add(KitPlan.ChunkKey(i));
+                foreach (var i in plan.Instances)
+                {
+                    if (i.Piece != KitCatalog.BayWorkshopFront || i.Zone != KitZone.Base) continue;
+                    fronts++;
+                    int ink = KitMeshes.NeonInk(i); if (ink < 0) continue;
+                    neon++; int key = KitPlan.ChunkKey(i);
+                    if (fChunks.Contains(key)) mixedNeon++;
+                    hues.TryGetValue(key, out int m); hues[key] = m | (ink == Ink.NeonPink ? 1 : 2);
+                }
+                foreach (var m in hues.Values) if (m == 3) bothHueChunks++;
+            }
+            string note = $"[kit] shop neon: {neon} of {fronts} shopfronts ({100.0 * neon / Math.Max(1, fronts):0.0} %), {mixedNeon} in chunks with set F pieces, {bothHueChunks} chunk-seeds with both hues";
+            TestContext.WriteLine(note); Debug.Log(note);
+            Assert.That(100.0 * neon / fronts, Is.InRange(KitPlan.ShopNeonPct - 10, KitPlan.ShopNeonPct + 10), note);
+            Assert.Greater(mixedNeon, 0, note + ": neon stands in mixed chunks");
+            Assert.Greater(bothHueChunks, 0, note + ": both hues share a chunk");
+        }
+
+        [Test]
+        public void TheH1Frontage_IsViewOnly_OnEmptyUnbuiltStreetFrontCells_OffEveryK11LineAndMarkRing_Seeds1To60()
+        {
+            // Coordinator's decision 2026-11-21 (pending kr0): H1's unbuilt street front on the west road side is lined with view-only set H
+            // facades: no voxel (no Cells, the grid hash is K3's), no sight line crossed, no mark's housing ring entered, no H1 block overlapped.
+            int strips = 0, pieces = 0, seedsWith = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var r = Of(seed); var f = FoundryGen.Generate(seed); var h1 = f.Profile.HousingAt[KitPlan.FrontageH - 1]; int here = 0;
+                foreach (var i in r.Plan.Instances)
+                {
+                    if (!KitPlan.IsFrontage(i.Kind)) { Assert.IsFalse(i.Free, "only the frontage is free standing"); continue; }
+                    pieces++; var p = Piece(i); string at = $"seed {seed} {p.Id} at {i.X},{i.Y},{i.Z} face {i.Face}";
+                    Assert.IsTrue(i.Free, at); Assert.AreEqual(0, i.Cells.Length, at + ": no voxel behind it"); Assert.AreEqual(KitSet.H, i.Set, at);
+                    Assert.IsTrue(p.In(KitSet.H) && KitCatalog.InSection13(i.Piece), at); Assert.IsFalse(p.Clutter, at);
+                    Assert.LessOrEqual(i.Y + i.Hgt, KitPlan.FrontageHgt, at);
+                    Assert.IsTrue(i.Face == KitPlan.East || i.Face == KitPlan.West, at); Assert.AreEqual(h1.X1, i.X, at + ": on H1's street front line");
+                    if (i.Face == KitPlan.East && i.Zone == KitZone.Base) { here++; strips++; }
+                    KitPlan.Box(i, p.Relief, out float x0, out float y0, out float z0, out float x1, out float y1, out float z1);
+                    foreach (var sl in r.Sights) Assert.IsFalse(KitPlan.Crosses(sl, x0, y0, z0, x1, y1, z1), at + $": crosses the K11 line from {sl.Ax},{sl.Ay},{sl.Az}");
+                    int za = Mathf.FloorToInt(Mathf.Min(z0, z1)), zb = Mathf.CeilToInt(Mathf.Max(z0, z1));
+                    var strip = new Rect2(h1.X1 - 1, za, h1.X1 + 1, zb);
+                    foreach (var m in r.Marks) Assert.IsFalse(strip.Grow(f.Profile.HousingMarkM).Contains(m.X, m.Z), at + $": inside the ring of mark {m.Kind} at {m.X},{m.Z}");
+                    foreach (var hb in r.Housing) Assert.IsFalse(hb.Rect.Overlaps(strip), at + ": not over a built block");
+                    for (int z = strip.Z0; z < strip.Z1; z++) for (int x = strip.X0; x < strip.X1; x++) for (int y = 0; y < KitPlan.FrontageHgt; y++)
+                        Assert.AreEqual(0, f.Level.Grid.Get(x, 1 + y, z), at + $": empty cell {x},{y},{z}");
+                }
+                if (here > 0) seedsWith++;
+            }
+            string note = $"[kit] H1 frontage on seeds 1-{Seeds}: {strips} strips ({pieces} pieces) on {seedsWith} seeds; web {(KitPlan.FrontageWeb ? "on" : "off (desktop only)")}";
+            TestContext.WriteLine(note); Debug.Log(note);
+            Assert.Greater(strips, 0, note);
+        }
+
+        [Test]
+        public void TheGlowsAtlasRows_AreTrimLayoutsGlazingAndGlowRows_ForBothSets()
+        {
+            // KitMeshes.GlowV maps a housing glow face onto set F's rows (the glow binds F's atlas): its constants are the two layout files'.
+            string dir = System.IO.Path.Combine(Application.dataPath, "..", "..", "art", "hardlight", "kit", "foundry", "blender");
+            float[] Row(string file, string name)
+            {
+                string json = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, file));
+                int at = json.IndexOf("\"name\": \"" + name + "\"", StringComparison.Ordinal); Assert.Greater(at, 0, file + " " + name);
+                float Num(string k) { int a = json.IndexOf("\"" + k + "\":", at, StringComparison.Ordinal) + k.Length + 3; int e = json.IndexOfAny(new[] { ',', '}' }, a); return float.Parse(json.Substring(a, e - a).Trim(), System.Globalization.CultureInfo.InvariantCulture); }
+                float y = Num("y_px"), h = Num("h_px");
+                return new[] { 1f - (y + h) / 2048f, 1f - y / 2048f };
+            }
+            var fg = Row("trim_layout.json", "glazing"); var fw = Row("trim_layout.json", "glow"); var hg = Row("trim_layout_h.json", "glazing"); var hw = Row("trim_layout_h.json", "glow");
+            Assert.AreEqual(fg[0], KitMeshes.FGlazingV0, 1e-5f); Assert.AreEqual(fg[1], KitMeshes.FGlazingV1, 1e-5f);
+            Assert.AreEqual(fw[0], KitMeshes.FGlowV0, 1e-5f); Assert.AreEqual(fw[1], KitMeshes.FGlowV1, 1e-5f);
+            Assert.AreEqual(hg[0], KitMeshes.HGlazingV0, 1e-5f); Assert.AreEqual(hg[1], KitMeshes.HGlazingV1, 1e-5f);
+            Assert.AreEqual(hw[0], KitMeshes.HGlowV0, 1e-5f); Assert.AreEqual(hw[1], KitMeshes.HGlowV1, 1e-5f);
+            Assert.AreEqual(hg[1] - hg[0], fg[1] - fg[0], 1e-5f, "the glazing rows are the same height: a shift, no squash");
+            Assert.AreEqual(hw[1] - hw[0], fw[1] - fw[0], 1e-5f, "and the glow rows");
+            Assert.AreEqual(KitMeshes.FGlazingV0 + 0.01f, KitMeshes.GlowV(KitMeshes.HGlazingV0 + 0.01f), 1e-5f);
+            Assert.AreEqual(KitMeshes.FGlowV1 - 0.01f, KitMeshes.GlowV(KitMeshes.HGlowV1 - 0.01f), 1e-5f);
+            float other = KitMeshes.GlowV(0.95f); Assert.That(other, Is.InRange(KitMeshes.FGlowV0, KitMeshes.FGlowV1), "any other H row: F's glow row");
         }
     }
 }

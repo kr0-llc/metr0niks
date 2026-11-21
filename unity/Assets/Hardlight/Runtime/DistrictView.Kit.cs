@@ -55,8 +55,8 @@ namespace Hardlight.Runtime
         public int FoundryKitPlaced => fkPlan != null && fkRoot != null ? fkPlan.Instances.Count : 0;
         public int FoundryKitLive => fkRoot != null ? fkLive : 0;
         public int FoundryKitChunks => fkList.Count;
-        /// <summary>Materials the kit draws with: set F and its glow, set H (housing, slice 4b) and its glow, the pink and the cyan shop neon
-        /// (KitBuffer's slots; a chunk's renderer carries only the slots it uses).</summary>
+        /// <summary>Materials the kit draws with: set F, the one glow (furnace, windows, north lights, both shop-neon hues by vertex colour)
+        /// and set H (housing, slice 4b): KitBuffer's slots; a chunk's renderer carries only the slots it uses.</summary>
         public int FoundryKitMaterials => fkRoot != null && fkMats != null ? fkMats.Length : 0;
         /// <summary>Triangles of the merged LOD1 meshes (every chunk) and of the LOD0 meshes built now.</summary>
         public int FoundryKitTriangles1 { get { int n = 0; foreach (var c in fkList) n += c.Tris1; return n; } }
@@ -73,7 +73,7 @@ namespace Hardlight.Runtime
         public bool FoundryKitAtlasAsset => fkAtlas != null && !fkAtlasOwned;
         /// <summary>True when the housing set draws with its own atlas asset (ASSET-086, `foundry-kit-h-trim`).</summary>
         public bool FoundryKitAtlasHAsset => fkAtlasH != null && fkAtlasH != fkAtlas;
-        /// <summary>A material slot's material (KitBuffer.SetF .. NeonCyan; tests).</summary>
+        /// <summary>A material slot's material (KitBuffer.SetF, GlowF, SetH; tests).</summary>
         public Material FoundryKitMaterial(int slot) => fkMats != null && slot >= 0 && slot < fkMats.Length ? fkMats[slot] : null;
         /// <summary>The kit's set and glow materials (tests: _KitWin on the glow only).</summary>
         public Material FoundryKitSetMaterial => fkMats != null ? fkMats[0] : null;
@@ -160,8 +160,9 @@ namespace Hardlight.Runtime
                 var it = fkPlan.Instances[i];
                 // an instance stands only while every chunk behind it stands, in this district as it is now (a view rebuilt mid-raid, or
                 // a mission layout that differs from the plan's, leaves a bare voxel face rather than a skin over a hole)
-                bool ok = it.Cells != null && it.Cells.Length > 0;
-                if (ok)
+                if (it.DesktopOnly && KitWeb) continue;
+                bool ok = it.Free || (it.Cells != null && it.Cells.Length > 0);
+                if (ok && !it.Free)
                     foreach (int cell in it.Cells)
                     {
                         int id = cell >= 0 && cell < district.ChunkOf.Length ? district.ChunkOf[cell] : 0;
@@ -209,32 +210,24 @@ namespace Hardlight.Runtime
             var set = new Material(lit) { name = "foundry kit f", enableInstancing = true };
             set.SetColor("_BaseColor", Color.white); set.SetFloat("_UseVertexColor", 1f); set.SetTexture("_BaseMap", fkAtlas);
             set.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+            // the one glow material (budget ruling 2026-11-21, item 3; tech-artist 2b19bb38): the furnace band, lit windows, north lights and
+            // both shop-neon hues. HlInkLit _EmissionFromVertex 1: the emission is the vertex rgb (KitMeshes.GlowVertex: the linear HDR glow
+            // over the gain) times _EmissionColor, a grey gain set raw with SetVector (SetColor would convert it); the albedo the vertex hue.
+            // It binds set F's atlas: a housing piece's glow faces read F's glazing and glow rows (KitMeshes.GlowV), so no H copy.
             var glow = new Material(lit) { name = "foundry kit glow", enableInstancing = true };
-            var warm = KitAmber;   // was WinWarm cream; the night gain (_KitWin, 1 to 1.8 with _HlNeon.x) brightens it at night
-            glow.SetColor("_BaseColor", warm); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
-            glow.SetColor("_EmissionColor", warm);   // gain 1: the core stays amber (the old WinWarm 1.15 x night 1.8 overdrove R and washed it to peach); the night gain is HlLook.KitWinNightGain
+            glow.SetColor("_BaseColor", Color.white); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
+            glow.SetFloat(EmissionFromVertexId, 1f);
+            glow.SetVector("_EmissionColor", new Vector4(KitMeshes.GlowGain, KitMeshes.GlowGain, KitMeshes.GlowGain, 1f));
             glow.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
-            // the night window schedule (tech-artist slice 2b, HlInkLit _KitWin): every glow vertex carries its roll in alpha (KitMeshes.PaneWhite),
-            // 255 only on the always-lit furnace band, so windows and north lights switch on room by room as the night comes in
+            // the night window schedule (tech-artist slice 2b, HlInkLit _KitWin): every glow vertex carries its roll in alpha (KitMeshes.PaneGlow),
+            // 255 on the always-lit furnace band and the shop neon, so windows and north lights switch on room by room as the night comes in
             glow.SetFloat(KitWinId, 1f);
-            // set H: the same two on the housing atlas (the warm walls switch does not reach it: KitWallColours)
+            // set H: the set material on the housing atlas (the warm walls switch does not reach it: KitWallColours)
             var setH = new Material(set) { name = "foundry kit h" }; setH.SetTexture("_BaseMap", fkAtlasH);
-            var glowH = new Material(glow) { name = "foundry kit h glow" }; glowH.SetTexture("_BaseMap", fkAtlasH);
-            // shop neon (section 13 rule 5: pink and cyan only as tags and housing shop neon, on a base): always lit, no schedule
-            fkMats = new[] { set, glow, setH, glowH, KitNeon(RInk.NeonPink, "foundry kit neon pink"), KitNeon(RInk.NeonCyan, "foundry kit neon cyan") };
+            fkMats = new[] { set, glow, setH };   // KitBuffer.SetF, GlowF, SetH
             fkMatsBy.Clear();
         }
-
-        Material KitNeon(byte ink, string name)
-        {
-            var c = Raw(RInk.Rgb[ink]);
-            var m = new Material(Feel.HlPalette.Lit) { name = name, enableInstancing = true };
-            m.SetColor("_BaseColor", c); m.SetFloat("_UseVertexColor", 1f); m.SetTexture("_BaseMap", fkAtlasH);
-            m.SetColor("_EmissionColor", c * BoardPalette.Glow(ink));   // the boards' neon gain (1.7), not the columns' 3.2: a shop window, not a sign
-            m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
-            m.SetFloat(KitWinId, 0f);
-            return m;
-        }
+        static readonly int EmissionFromVertexId = Shader.PropertyToID("_EmissionFromVertex");
 
         // The materials of a chunk whose non-empty slots are this mask, in slot order (cached: one array per mask).
         Material[] KitMatsFor(int mask)
@@ -344,7 +337,7 @@ namespace Hardlight.Runtime
                 }
                 mesh = new Mesh { name = go.name, indexFormat = fkBuf.V.Count > KitCatalog.IndexWideOver ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.SetVertices(fkBuf.V); mesh.SetNormals(fkBuf.N); mesh.SetColors(fkBuf.C); mesh.SetUVs(0, fkBuf.Uv);
-                // one submesh a material slot the chunk uses (set F, its glow, set H, its glow, the two neons), in slot order
+                // one submesh a material slot the chunk uses (set F, the glow, set H), in slot order
                 int mask = 0; fkSlots.Clear();
                 for (int k = 0; k < KitBuffer.Slots; k++) if (fkBuf.Sub[k].Count > 0) { mask |= 1 << k; fkSlots.Add(k); }
                 mesh.subMeshCount = Mathf.Max(1, fkSlots.Count);

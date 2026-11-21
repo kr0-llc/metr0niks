@@ -25,6 +25,8 @@ namespace Hardlight.Runtime.Dressing
                                           // glow material's night window schedule (_KitWin) lights it as the share rises from 16 % by day to 45 % at night
         public bool Flat;                 // K10: it faces a guarded cell under 12 m, so it draws as the flat skin (no relief)
         public int[] Cells;               // grid indices of sampled voxels behind it: the view asks the district which chunks own them
+        public bool Free;                 // view only with no voxel behind it (the H1 frontage): no Cells, never dropped by a fall
+        public bool DesktopOnly;          // not mounted on the web (KitPlan.FrontageWeb false)
     }
 
     public struct KitBuildingInfo
@@ -61,7 +63,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var i in Instances)
             {
                 U(i.Piece); U((int)i.Set); U((int)i.Kind); U((int)i.Zone); U(i.Building); U(i.Face); U(i.U); U(i.W); U(i.Y); U(i.Hgt);
-                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Variant); U(i.Join); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0); U(i.Roll);
+                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Variant); U(i.Join); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0); U(i.Roll); U(i.Free ? 1 : 0); U(i.DesktopOnly ? 1 : 0);
                 if (i.Cells != null) foreach (int c in i.Cells) U(c);
             }
             foreach (var b in Buildings) { U(b.Door); U(b.BandPct); U(b.Tone); U(b.Rhythm); U(b.Pipe); U(b.Mass); U(b.House); }
@@ -245,6 +247,8 @@ namespace Hardlight.Runtime.Dressing
         /// Whether a kind's recipe places doors (so the door bay shows) and a furnace band (so the band length shows).
         public static bool HasDoor(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.Shed || k == KitBuilding.Smelter;
         public static bool HasBand(KitBuilding k) => k == KitBuilding.Hall;
+        /// The view-only H1 frontage (KitPlan.Frontage).
+        public static bool IsFrontage(KitBuilding k) => k == KitBuilding.Frontage;
         /// A housing block (slice 4b): a tenement or a workshop block, set H.
         public static bool IsHousing(KitBuilding k) => k == KitBuilding.Tenement || k == KitBuilding.Workshop;
 
@@ -396,8 +400,9 @@ namespace Hardlight.Runtime.Dressing
             if (p.Spire.W > 0 && p.Spire.D > 0) b.Building(p.Spire, Spire, seed);
             // the housing blocks (slice 4b), after every section 12 kind so their indices and streams leave the halls' kit as it was
             for (int k = 0; k < f.Housing.Count; k++) b.House(f.Housing[k], OwnPavement(f, f.Housing[k]), seed);
+            // the view-only H1 frontage, last, so every building before it keeps its index and stream
+            b.Frontage(f, seed);
             DropBlindingClutter(res, sights);
-            NeonOffMixedChunks(res);
             return res;
         }
 

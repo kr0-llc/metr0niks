@@ -12,7 +12,8 @@ namespace Hardlight.Runtime.Dressing
     // base. Cooling towers, gantries and the spire top are landmarks (slice 3); the depot is a yard, not a mass.
     // Slice 4b adds the housing blocks FoundryStructure builds (H1 to H6, design/city-planning.md section 13 Housing): tenements and
     // workshop blocks, set H, on the H material and the H atlas (ASSET-086).
-    public enum KitBuilding : byte { Hall, Shed, Smelter, ScaleHouse, Spire, Tenement, Workshop }
+    // Frontage: the view-only H1 street front (KitPlan.Frontage; coordinator's decision 2026-11-21, pending kr0).
+    public enum KitBuilding : byte { Hall, Shed, Smelter, ScaleHouse, Spire, Tenement, Workshop, Frontage }
     // How KitMeshes builds a piece in code until its .glb exists (slice 2): None = no mesh yet.
     public enum KitShape : byte { None, Panel, Plated, Framed, Pier, Run, Cap, Pipe, Post }
 
@@ -44,8 +45,15 @@ namespace Hardlight.Runtime.Dressing
         public const int BayTri0 = 80, BayTri1 = 16, PierTri0 = 120, PierTri1 = 24, RoofTri0 = 40, RoofTri1 = 12, ClutterTri0 = 150, ClutterTri1 = 0;
         public const int RingTrisDesktop = 600000, RingTrisWeb = 320000;
         public const int RenderersDesktop = 48, RenderersWeb = 32, DrawCallsDesktop = 200, DrawCallsWeb = 120, Passes = 3;   // lit, depth-normals, ink mask
-        public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6;
+        // the budget ruling (architect 2026-11-21): slices 1, 2 and 4 hold at most these draw calls, leaving 12 / 24 for slice 3's landmarks
+        // and 18 / 26 for slice 5 under the 120 / 200 rows
+        public const int DrawCallsWebTarget = 90, DrawCallsDesktopTarget = 150;
+        // MaxMaterials: the row's makeup, one per set (F, H, St, I), one glow, one tag decal; KitMaterials: what slices 1, 2 and 4 use (F, H, glow)
+        public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6, KitMaterials = 3;
+        // the mesh memory row: the resident peak (every chunk's LOD1 + the LOD0 inside the LOD0 ring and slack + the GLB sources), both builds
         public const int MeshBytesMax = 12 * 1024 * 1024;
+        // the texture memory row (plan s2): the kit's trim atlases, desktop and WebGL
+        public const int TextureBytesDesktop = 24 * 1024 * 1024, TextureBytesWeb = 6 * 1024 * 1024;
         // What a merged kit vertex costs: position 12 + normal 12 + colour 4 + uv 8 bytes; a quad is 4 vertices and 6 indices, 2 bytes an index
         // while a chunk's mesh stays at 65,535 vertices or fewer and 4 above (DistrictView.MergeKit switches to UInt32). The plan's 24 bytes
         // counted the position and the colour only.
@@ -54,7 +62,9 @@ namespace Hardlight.Runtime.Dressing
         public static int IndexBytesFor(long vertices) => vertices > IndexWideOver ? IndexBytesWide : IndexBytes;
         /// Bytes of merged mesh data for a triangle count (a quad is 2 triangles and 4 vertices).
         public static long MeshBytes(long triangles) => triangles * 2 * VertexBytes + triangles * 3 * IndexBytes;
-        public const float Lod0Desktop = 64f, Lod1Desktop = 160f, Lod0Web = 48f, Lod1Web = 112f, LodSlack = 4f;
+        // Lod1Web 96 (was 112): the budget ruling's fallback (c), applied 2026-11-21 when the 8 m lattice with slack counted 93 web draw calls
+        // (seed 1) over the 90 target; past 96 m the voxel face is the impostor on the web
+        public const float Lod0Desktop = 64f, Lod1Desktop = 160f, Lod0Web = 48f, Lod1Web = 96f, LodSlack = 4f;
         public const int LodNone = 2;
 
         /// The LOD a kit chunk draws at a distance (metres, eye to the chunk's box on the ground plane): 0, 1 or LodNone (the voxel face

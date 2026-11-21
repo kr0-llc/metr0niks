@@ -3,24 +3,28 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Dressing
 {
-    // The merge target of one kit chunk at one LOD: one vertex stream, a triangle list per material slot: set F and its glow, set H (the
-    // housing, slice 4b) and its glow, and the two shop neons (housing bases only). DistrictView.Kit binds a material to each slot.
+    // The merge target of one kit chunk at one LOD: one vertex stream, a triangle list per material slot: set F, the one glow material
+    // (furnace band, lit windows, north lights and both shop-neon hues, the hue in the vertex colour: Foundry kit budget ruling, architect
+    // 2026-11-21, item 3) and set H (the housing, slice 4b). DistrictView.Kit binds a material to each slot.
     public sealed class KitBuffer
     {
-        public const int Slots = 6, SetF = 0, GlowF = 1, SetH = 2, GlowH = 3, NeonPink = 4, NeonCyan = 5;
+        /// The kit's three materials (plan s2's makeup: one per set built, F and H, and one glow; St, I and the tag decal keep the other three).
+        public const int Slots = 3, SetF = 0, GlowF = 1, SetH = 2;
         public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
         public readonly List<Color32> C = new List<Color32>();
         public readonly List<Vector2> Uv = new List<Vector2>();
-        public readonly List<int>[] Sub = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() };
-        /// The set F material's and the set F glow's triangle lists (slots 0 and 1).
+        public readonly List<int>[] Sub = { new List<int>(), new List<int>(), new List<int>() };
+        /// The set F material's and the glow material's triangle lists (slots 0 and 1; the glow serves every set).
         public List<int> Tri => Sub[SetF];
         public List<int> Glow => Sub[GlowF];
-        /// Indices on a scheduled glow material (F or H): the panes the night schedule lights.
-        public int Scheduled => Sub[GlowF].Count + Sub[GlowH].Count;
-        /// Indices on a shop neon material.
-        public int Neon => Sub[NeonPink].Count + Sub[NeonCyan].Count;
+        /// Indices on the glow material that are shop neon (always lit, pink or cyan by vertex colour).
+        public int NeonIndices;
+        /// Indices on the glow material the night schedule lights (furnace band, windows, north lights): the glow less the neon.
+        public int Scheduled => Sub[GlowF].Count - NeonIndices;
+        /// Indices of shop neon on the glow material.
+        public int Neon => NeonIndices;
         public int Triangles { get { int n = 0; foreach (var l in Sub) n += l.Count; return n / 3; } }
-        public void Clear() { V.Clear(); N.Clear(); C.Clear(); Uv.Clear(); foreach (var l in Sub) l.Clear(); }
+        public void Clear() { V.Clear(); N.Clear(); C.Clear(); Uv.Clear(); foreach (var l in Sub) l.Clear(); NeonIndices = 0; }
     }
 
     // The kit pieces, written straight into a chunk's buffer in district space, so a chunk is one mesh and no per-instance renderer exists.
@@ -46,7 +50,8 @@ namespace Hardlight.Runtime.Dressing
         public const float PipeZ0 = 0.2f;
 
         static KitBuffer buf; static Vector3 org, ax, ou; static float uShift; static int[] remap = new int[256];
-        static List<int> setL, glowL, neonL; static float[] sv;   // the instance's set: its material slots and strip table; a neon shopfront's slot
+        static List<int> setL, glowL; static float[] sv;   // the instance's set: its material slot and strip table; the one glow slot
+        static bool neon; static Color32 neonCol;          // a neon shopfront: its glow faces carry the neon hue (always lit)
         static readonly KitBuffer scratch = new KitBuffer();
         static readonly Color32 White = new Color32(255, 255, 255, 255);
 
@@ -275,9 +280,10 @@ namespace Hardlight.Runtime.Dressing
         {
             bool roof = it.Face == KitPlan.Roof, glowOn = p.Glow || p.Window || p.NorthLight, flipZ = roof && s.RidgeLow;
             bool litGlass = p.Window;   // a window's glass role is its pane: on the glow material, lit by the night schedule from its roll (vertex alpha)
-            var paneCol = PaneWhite(p, it);
-            // a shopfront in neon (KitPlan.VNeonPink / VNeonCyan, housing bases only): its display and transom (the glow role) on the neon material, always lit
-            var neonCol = new Color32(255, 255, 255, Feel.HlLook.KitAlwaysLit);
+            var paneCol = PaneGlow(p, it);
+            // a shopfront in neon (KitPlan.VNeonPink / VNeonCyan, housing bases only): its display and transom (the glow role) on the glow
+            // material in the neon hue (neonCol), always lit
+            bool hs = it.Set == KitSet.H;
             var dark = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
             // the authored slot: whole metres along and up (a bay 4, a base 8, a pier 16; a pipe's 0.69 m is a 1 m slot), the roof's own depth and rise
             float nw = Nominal(s.Size.x), nh = roof ? s.Size.y : Nominal(s.Size.y);
@@ -309,14 +315,18 @@ namespace Hardlight.Runtime.Dressing
                 buf.V.Add(org + ax * pp.x + Vector3.up * pp.y + ou * pp.z);
                 buf.N.Add((ax * pn.x + Vector3.up * pn.y + ou * pn.z).normalized);
                 byte role = s.Role[i];
-                buf.C.Add(role == RMass ? mass : role == RTrim ? trim : role == RGlow && neonL != null ? neonCol : (role == RGlow && glowOn) || (role == RGlass && litGlass) ? paneCol : dark);
-                buf.Uv.Add(new Vector2(s.Uv[i].x + du, s.Uv[i].y));
+                bool gv = (role == RGlow && (neon || glowOn)) || (role == RGlass && litGlass);   // on the glow material
+                buf.C.Add(role == RMass ? mass : role == RTrim ? trim : role == RGlow && neon ? neonCol : gv ? paneCol : dark);
+                // the glow material binds set F's atlas: a housing piece's glazing and display rows map onto F's (GlowV)
+                buf.Uv.Add(new Vector2(s.Uv[i].x + du, gv && hs ? GlowV(s.Uv[i].y) : s.Uv[i].y));
             }
             for (int t = 0; t + 2 < s.Tri.Length; t += 3)
             {
                 int a = s.Tri[t], b = s.Tri[t + 1], c = s.Tri[t + 2];
                 if (remap[a] < 0 || remap[b] < 0 || remap[c] < 0) continue;
-                var list = s.Role[a] == RGlow && neonL != null ? neonL : (s.Role[a] == RGlow && glowOn) || (s.Role[a] == RGlass && litGlass) ? glowL : setL;
+                bool ga = (s.Role[a] == RGlow && (neon || glowOn)) || (s.Role[a] == RGlass && litGlass);
+                var list = ga ? glowL : setL;
+                if (ga && neon && s.Role[a] == RGlow) buf.NeonIndices += 3;
                 list.Add(remap[a]);
                 if (flipZ) { list.Add(remap[c]); list.Add(remap[b]); } else { list.Add(remap[b]); list.Add(remap[c]); }
             }
@@ -353,7 +363,7 @@ namespace Hardlight.Runtime.Dressing
             triangles = scratch.Triangles; vertices = scratch.V.Count;
         }
 
-        /// The material slots (KitBuffer.SetF .. NeonCyan, a bit each) one instance draws on at a LOD (the draw call count).
+        /// The material slots (KitBuffer.SetF, GlowF, SetH, a bit each) one instance draws on at a LOD (the draw call count).
         public static int SlotMask(in KitInstance it, int lod)
         {
             scratch.Clear();
@@ -369,9 +379,9 @@ namespace Hardlight.Runtime.Dressing
             if (!KitCatalog.TryGet(it.Piece, out var p) || !p.Built) return;
             if (p.Clutter && lod > 0) return;                   // clutter ends with the LOD0 ring
             buf = b;
-            bool hs = it.Set == KitSet.H; int ns = NeonSlot(it);
-            setL = b.Sub[hs ? KitBuffer.SetH : KitBuffer.SetF]; glowL = b.Sub[hs ? KitBuffer.GlowH : KitBuffer.GlowF]; sv = hs ? stripH : stripV;
-            neonL = ns >= 0 ? b.Sub[ns] : null;   // a neon shopfront: every glow face of it goes to the neon slot
+            bool hs = it.Set == KitSet.H; int ni = NeonInk(it);
+            setL = b.Sub[hs ? KitBuffer.SetH : KitBuffer.SetF]; glowL = b.Sub[KitBuffer.GlowF]; sv = hs ? stripH : stripV;
+            neon = ni >= 0; neonCol = neon ? NeonGlow((byte)ni) : default;   // a neon shopfront: every glow face of it in the neon hue
             int f = it.Face < 0 || it.Face > KitPlan.Roof ? 0 : it.Face;
             org = new Vector3(it.X, 1 + it.Y, it.Z);
             ax = new Vector3(KitPlan.AlongX[f], 0, KitPlan.AlongZ[f]); ou = new Vector3(KitPlan.OutX[f], 0, KitPlan.OutZ[f]);
@@ -542,22 +552,56 @@ namespace Hardlight.Runtime.Dressing
             if (k == KitCatalog.BayLoadingDoor4 || k == KitCatalog.DoorMetalSide) { xa = w * 0.5f - 0.9f; xb = w * 0.5f + 0.9f; ya = 0.3f; yb = Mathf.Min(h - 1f, 3.4f); }
         }
 
-        // A framed piece's pane: the furnace band and every window are the glow material (white vertex colour, the warm comes from the
-        // material; the alpha is the pane's roll, PaneWhite), a door leaf is the wall's colour.
+        // A framed piece's pane: the furnace band and every window are the glow material (the amber in the vertex colour, the alpha the
+        // pane's roll, PaneGlow); a neon shopfront's display the neon hue, always lit; a door leaf is the wall's colour.
         static Color32 PaneColour(KitPiece p, in KitInstance it, Color32 mass) =>
-            NeonSlot(it) >= 0 ? new Color32(255, 255, 255, Feel.HlLook.KitAlwaysLit) : p.Glow || p.Window ? PaneWhite(p, it) : mass;
+            NeonInk(it) >= 0 ? NeonGlow((byte)NeonInk(it)) : p.Glow || p.Window ? PaneGlow(p, it) : mass;
 
-        /// The neon slot a shopfront's display draws on (KitPlan.VNeonPink or VNeonCyan on a bay-workshop-front), or -1: shop neon is a housing
-        /// base's only (section 13 rule 5).
-        public static int NeonSlot(in KitInstance it) =>
-            it.Piece != KitCatalog.BayWorkshopFront || it.Zone != KitZone.Base ? -1 : it.Variant == KitPlan.VNeonPink ? KitBuffer.NeonPink : it.Variant == KitPlan.VNeonCyan ? KitBuffer.NeonCyan : -1;
+        /// The neon ink a shopfront's display draws in (Ink.NeonPink for KitPlan.VNeonPink, Ink.NeonCyan for VNeonCyan on a
+        /// bay-workshop-front), or -1: shop neon is a housing base's only (section 13 rule 5).
+        public static int NeonInk(in KitInstance it) =>
+            it.Piece != KitCatalog.BayWorkshopFront || it.Zone != KitZone.Base ? -1 : it.Variant == KitPlan.VNeonPink ? Hardlight.Gen.Ink.NeonPink : it.Variant == KitPlan.VNeonCyan ? Hardlight.Gen.Ink.NeonCyan : -1;
 
+        // ---- the one glow material (budget ruling 2026-11-21, item 3; tech-artist 2b19bb38, HlInkLit _EmissionFromVertex): its emission
+        // is the vertex rgb times its grey gain (GlowGain, the material's _EmissionColor), so a glow vertex carries the linear HDR glow over
+        // the gain, rounded to a byte; the alpha stays the night schedule's roll (255 always lit).
+        /// The glow material's gain: _EmissionColor (GlowGain, GlowGain, GlowGain), set raw with SetVector.
+        public const float GlowGain = 3.4f;
+        /// A glow vertex: the linear HDR glow over GlowGain in rgb, the roll in alpha.
+        public static Color32 GlowVertex(Color hdrLinear, byte a) => new Color32(GlowByte(hdrLinear.r), GlowByte(hdrLinear.g), GlowByte(hdrLinear.b), a);
+        static byte GlowByte(float v) => (byte)Mathf.Clamp(Mathf.RoundToInt(v / GlowGain * 255f), 0, 255);
+        static bool glowSet; static Color32 amberGlow, pinkGlow, cyanGlow;
+        static void GlowInit()
+        {
+            if (glowSet) return;
+            amberGlow = GlowVertex(DistrictView.KitAmber.linear, 255);   // the furnace amber at gain 1, as the old glow material's _EmissionColor
+            pinkGlow = GlowVertex((RawRgb(Hardlight.Gen.Ink.Rgb[Hardlight.Gen.Ink.NeonPink]) * BoardPalette.Glow(Hardlight.Gen.Ink.NeonPink)).linear, Feel.HlLook.KitAlwaysLit);
+            cyanGlow = GlowVertex((RawRgb(Hardlight.Gen.Ink.Rgb[Hardlight.Gen.Ink.NeonCyan]) * BoardPalette.Glow(Hardlight.Gen.Ink.NeonCyan)).linear, Feel.HlLook.KitAlwaysLit);
+            glowSet = true;
+        }
+        static Color RawRgb(uint k) => new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+        /// The amber glow vertex (rgb; alpha 255): the furnace band, windows and north lights.
+        public static Color32 AmberGlow { get { GlowInit(); return amberGlow; } }
+        /// A shop neon's glow vertex (always lit): pink or cyan, today's neon material emission (c x 1.7, linear) over the gain.
+        public static Color32 NeonGlow(byte ink) { GlowInit(); return ink == Hardlight.Gen.Ink.NeonCyan ? cyanGlow : pinkGlow; }
 
-        /// A glow-submesh vertex: white, its alpha the night schedule's roll (HlInkLit _KitWin; HlLook.KitWindowOn is the twin): 255 always lit
-        /// (the furnace band), a window's or north light's roll otherwise (HlLook.KitRollAlpha of KitInstance.Roll, 0..251), so never every
-        /// pane at once.
-        public static Color32 PaneWhite(KitPiece p, in KitInstance it) =>
-            new Color32(255, 255, 255, p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll));
+        /// A glow-submesh vertex of a pane: the amber, its alpha the night schedule's roll (HlInkLit _KitWin; HlLook.KitWindowOn is the twin):
+        /// 255 always lit (the furnace band), a window's or north light's roll otherwise (HlLook.KitRollAlpha of KitInstance.Roll, 0..251), so
+        /// never every pane at once.
+        public static Color32 PaneGlow(KitPiece p, in KitInstance it)
+        {
+            var c = AmberGlow; c.a = p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll); return c;
+        }
+
+        // ---- the glow binds set F's atlas: a housing piece's glow faces read F's rows (budget ruling item 3: "H glazing and neon map to F's
+        // glazing and flat rows"; no H-atlas glow copy). Rows from trim_layout.json and trim_layout_h.json (2048 px, y down; pinned by
+        // HardlightFoundryKitTests against both files): H glazing (y 384-640) onto F glazing (y 512-768), the H display glow (y 1408-1536)
+        // onto F's glow row (y 768-896); a glow face on any other H row takes F's glow row's middle.
+        public const float HGlazingV0 = 1f - 640f / 2048f, HGlazingV1 = 1f - 384f / 2048f, FGlazingV0 = 1f - 768f / 2048f, FGlazingV1 = 1f - 512f / 2048f;
+        public const float HGlowV0 = 1f - 1536f / 2048f, HGlowV1 = 1f - 1408f / 2048f, FGlowV0 = 1f - 896f / 2048f, FGlowV1 = 1f - 768f / 2048f;
+        /// The V on set F's atlas a housing glow vertex at H atlas V v reads.
+        public static float GlowV(float v) =>
+            v >= HGlazingV0 && v <= HGlazingV1 ? v - HGlazingV0 + FGlazingV0 : v >= HGlowV0 && v <= HGlowV1 ? v - HGlowV0 + FGlowV0 : (FGlowV0 + FGlowV1) * 0.5f;
 
         // A fire escape floor (code-built stand-in): its deck at the floor line, 1.5 m out, and the outer rail, a metre high.
         static void Escape(in KitInstance it, KitPiece p, Color32 col)
@@ -638,7 +682,7 @@ namespace Hardlight.Runtime.Dressing
             // the top: the Rust roof, then the glazed head along the north edge (NorthHead deep, the same roll as the north face), so the north
             // light reads from above at any camera yaw: the vertical pane faces north only, so from the south (the s2b high capture) every pane
             // was a back face, and from the north under 37 degrees the next slope hides it
-            var pane = PaneWhite(p, it);
+            var pane = PaneGlow(p, it);
             QuadV(P(x0, yt, zl + b), P(x1, yt, zl + b), P(x1, yt, zg), P(x0, yt, zg), Vector3.up, rust, StripRoof, 0f, 0f, 1f, 1f, false);
             Quad(P(x0, yt, zg), P(x1, yt, zg), P(x1, yt, zh - b), P(x0, yt, zh - b), Vector3.up, pane, StripPane, 0, true);
             if (b > 0f)
@@ -717,16 +761,19 @@ namespace Hardlight.Runtime.Dressing
             if (Vector3.Dot(n, hint) < 0f) { var t = b; b = d; d = t; n = -n; }
             var wn = (ax * n.x + Vector3.up * n.y + ou * n.z).normalized;
             int i0 = buf.V.Count;
-            Vert(a, wn, col, strip, vh); Vert(b, wn, col, strip, vh); Vert(c, wn, col, strip, vh); Vert(d, wn, col, strip, vh);
-            var list = glow ? neonL ?? glowL : setL;
+            var tab = glow ? stripV : sv;   // the glow material binds set F's atlas: a glow face reads F's strips
+            Vert(a, wn, col, strip, vh, tab); Vert(b, wn, col, strip, vh, tab); Vert(c, wn, col, strip, vh, tab); Vert(d, wn, col, strip, vh, tab);
+            var list = glow ? glowL : setL;
+            if (glow && neon) buf.NeonIndices += 6;
             list.Add(i0); list.Add(i0 + 1); list.Add(i0 + 2); list.Add(i0); list.Add(i0 + 2); list.Add(i0 + 3);
         }
 
-        static void Vert(Vector3 p, Vector3 wn, Color32 col, int strip, float vh)
+        static void Vert(Vector3 p, Vector3 wn, Color32 col, int strip, float vh) => Vert(p, wn, col, strip, vh, sv);
+        static void Vert(Vector3 p, Vector3 wn, Color32 col, int strip, float vh, float[] t)
         {
             buf.V.Add(org + ax * p.x + Vector3.up * p.y + ou * p.z);
             buf.N.Add(wn); buf.C.Add(col);
-            float lo = sv[strip * 2], hi = sv[strip * 2 + 1];
+            float lo = t[strip * 2], hi = t[strip * 2 + 1];
             buf.Uv.Add(vh > 0f ? new Vector2(p.x / KitCatalog.Bay + uShift, lo + (hi - lo) * Mathf.Clamp01(p.y / vh)) : new Vector2(0.5f, (lo + hi) * 0.5f));
         }
 
@@ -736,11 +783,13 @@ namespace Hardlight.Runtime.Dressing
             var n = Vector3.Cross(b - a, d - a);
             if (Vector3.Dot(n, hint) < 0f) { var t = b; b = d; d = t; n = -n; float tv = vb; vb = vd; vd = tv; }
             var wn = (ax * n.x + Vector3.up * n.y + ou * n.z).normalized;
-            float lo = sv[strip * 2], hi = sv[strip * 2 + 1];
+            var tab = glow ? stripV : sv;   // a glow face reads set F's strips (the glow binds F's atlas)
+            float lo = tab[strip * 2], hi = tab[strip * 2 + 1];
             int i0 = buf.V.Count;
             void V(Vector3 p, float v) { buf.V.Add(org + ax * p.x + Vector3.up * p.y + ou * p.z); buf.N.Add(wn); buf.C.Add(col); buf.Uv.Add(new Vector2(p.x / KitCatalog.Bay + uShift, lo + (hi - lo) * Mathf.Clamp01(v))); }
             V(a, va); V(b, vb); V(c, vc); V(d, vd);
-            var list = glow ? neonL ?? glowL : setL;
+            var list = glow ? glowL : setL;
+            if (glow && neon) buf.NeonIndices += 6;
             list.Add(i0); list.Add(i0 + 1); list.Add(i0 + 2); list.Add(i0); list.Add(i0 + 2); list.Add(i0 + 3);
         }
     }

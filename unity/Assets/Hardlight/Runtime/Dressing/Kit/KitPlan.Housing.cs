@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Dressing
         public const int ShopNeonPct = 35;      // a shopfront's display is shop neon (else WinWarm on the schedule)
         public const int BoardPct = 22;         // a tenement window bay boarded up (bay-plated), per bay and floor
         public const int ShopWinPct = 35;       // a workshop block's middle column is windows (else blank)
-        public const int CanopyY = 2;           // the H canopy: its valance foot at 2 m, its top under the 4 m base's belt (ASSET-086)
+        public const int CanopyY = 3;           // the H canopy: 1 m tall, its top at the 4 m base top (section 13 `canopy`: "at base top"; review 4b should-fix 1)
         public const int EscapeMinFloors = 2;   // a fire escape needs two floors to join
 
         static readonly int Fr = KitCatalog.BayWorkshopFront, Sh = KitCatalog.BayShutter, Bl = KitCatalog.BayBlank;
@@ -35,20 +35,6 @@ namespace Hardlight.Runtime.Dressing
         {
             var at = f.Profile.HousingAt; int l = Math.Max(1, f.Profile.Lattice);
             return at != null && h.H >= 1 && h.H <= at.Length ? at[h.H - 1].Grow(l) : h.Rect.Grow(l);
-        }
-
-        // The draw-call row (web: 120, three passes): a kit chunk with set F pieces already draws two submeshes and a housing block in it adds
-        // two more, so its shopfronts keep the WinWarm display there and shop neon (a fifth) stands only in chunks of housing alone.
-        static void NeonOffMixedChunks(KitPlanResult res)
-        {
-            var mixed = new System.Collections.Generic.HashSet<int>();
-            foreach (var i in res.Instances) if (i.Set != KitSet.H) mixed.Add(ChunkKey(i));
-            for (int k = 0; k < res.Instances.Count; k++)
-            {
-                var i = res.Instances[k];
-                if (i.Piece != KitCatalog.BayWorkshopFront || (i.Variant != VNeonPink && i.Variant != VNeonCyan) || !mixed.Contains(ChunkKey(i))) continue;
-                i.Variant = VPlain; res.Instances[k] = i;
-            }
         }
 
         sealed partial class B
@@ -98,8 +84,8 @@ namespace Hardlight.Runtime.Dressing
                         if (piece == KitCatalog.BayWorkshopFront)
                         {
                             int nr = LitRoll(seed, index, f, i, -5);
-                            // the hue by the 64 m kit chunk, a chessboard (pink, cyan), so a chunk draws one neon material at most
-                            if (nr < ShopNeonPct) variant = (ChunkKey(ox + AlongX[f] * u, oz + AlongZ[f] * u) % 1024 + ChunkKey(ox + AlongX[f] * u, oz + AlongZ[f] * u) / 1024) % 2 == 0 ? VNeonPink : VNeonCyan;
+                            // the hue by its own roll: both hues in any chunk (one glow material carries both by vertex colour: budget ruling 2026-11-21)
+                            if (nr < ShopNeonPct) variant = LitRoll(seed, index, f, i, -7) % 2 == 0 ? VNeonPink : VNeonCyan;
                         }
                         int roll = LitRoll(seed, index, f, i, -1);
                         bool win = KitCatalog.Pieces[piece].Window;
