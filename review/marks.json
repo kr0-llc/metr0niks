@@ -4402,7 +4402,8 @@
       "submission": "sub-20261121011658-293",
       "rev": "dfbd876d",
       "at": "2026-11-21T01:11:08.645Z",
-      "done": false
+      "done": true,
+      "done_note": "Starred r3 bay plate and Spooky J 1, Dz33 1, Dao 1 portraits moved to art/ui/canon/garage-*-v1.jpg, spec status canon; game uses them (Feeds/dao-mandela.jpg now Dao 1)."
     },
     "aud-draft-music-ace": {
       "mark": "keep",

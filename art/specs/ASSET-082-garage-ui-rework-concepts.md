@@ -2,7 +2,7 @@
 id: ASSET-082
 name: Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig)
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.garage, faction.crew, char.dao-mandela, char.dz33, char.spooky-j, frame.breaker, frame.longshot]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: gemini-3.1-flash-image
 credit_budget: 100
 reference_images: [art/ui/canon/title-poster-v1.jpg, art/ui/canon/title-garage-plate-v1.jpeg, art/ui/canon/garage-bay-v1.jpeg, art/ui/canon/garage-shelf-v1.jpg, art/ui/canon/garage-powers-v1.jpg, art/characters/breaker/canon/turnaround-v1.jpg, art/characters/longshot/canon/turnaround-v1.jpg, art/characters/spooky-j/canon/sheet-v1.jpg, art/characters/dz33/canon/sheet-v1.jpg, art/characters/dao-mandela/canon/sheet-v1.jpg, art/hardlight/garage-pass/after/10-parts-arm-r.png, art/hardlight/garage-pass/after/30-powers-dz33.png, art/hardlight/garage-pass/after/31-next-raid-dao.png, art/hardlight/garage-pass/after/60-bay-no-ui.png]
-canon: []
+canon: [art/ui/canon/garage-bay-plate-v1.jpg, art/ui/canon/garage-feed-spooky-j-v1.jpg, art/ui/canon/garage-feed-dz33-v1.jpg, art/ui/canon/garage-feed-dao-v1.jpg]
 tags: [hardlight, ui, garage, concept, rework, loadout, overwatch, jet-set-radio, dystopia, terminal, hero-gallery]
 canon_tags: []
 updated: 2026-11-20
@@ -86,4 +86,4 @@ Credit note: `credit_budget` is the spec-check ceiling (100); r1 (90) and r2 (60
 
 ## kr0's marks
 
-(none yet)
+- 2026-11-21, Review Desk (sub-20261121011658-293): keep, starred the r3 bay plate (bay 1), Spooky J 1, Dz33 1 and Dao 1. Canon: `art/ui/canon/garage-bay-plate-v1.jpg`, `garage-feed-spooky-j-v1.jpg`, `garage-feed-dz33-v1.jpg`, `garage-feed-dao-v1.jpg` (Dao 1, kr0's star, replaces the Dao 2 first pick in `Resources/Ui/Garage/Feeds/dao-mandela.jpg`). The layout concepts (r1, r2) stay drafts as the design reference.
