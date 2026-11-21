@@ -228,6 +228,22 @@ Branch `claude/project-thread-u0zl01`, 6 commits, not on main. Save 10, code 15,
 - **Open:** goldens and co-op replays past 300 points to re-record on kr0-linux; a guest's meter reaches the host only on `PushPilot` (refresh after a bank is untested); GDD text for gdd-keeper `fold`; `Raid.cs:212` keeps a stale "Heat" comment (not claimed).
 - **Sim events for the juicer:** none new; read `Raid.CrackdownStart`, `CrackdownGained`, `CrackdownTierShare`, `CrackdownPatrolTier`, `Save.Crackdown`, `HlTune.CrackTierOf/CrackTierShare`; `HlEv.CrackdownTier` is no longer emitted for the start tier (silent at the drop).
 
+#### Juicer note (2026-11-21, campaign Crackdown views; not compiled here: Unity recompile and EditMode owed)
+
+Views only. `git diff -- unity/Assets/Hardlight/Sim unity/Assets/Core | sha1sum` = `da39a3ee5e6b4b0d3255bfef95601890afd80709` (empty) before and after: no `Sim/` or Core file touched. Files: `Runtime/Ui/{CrackdownMeter,SafehouseScreen,ReportScreen,CityMapScreen}.cs`, tests `Runtime/Feel/Tests/HardlightStopFeelTests.cs` (WIPED/FLAGGED tests replaced by 14 for the strip, pulse, warnings, report line), `Tests/HardlightUnknownStopTests.cs` (Wipe/Heat/TakeWipe to Expunge/Stolen plans, protocol pin 29, +2 tests: confirm repeats the warning, Expunge greyed at 0). Reads only `Raid.CrackdownStart/Gained/TierShare`, `Save.Crackdown`, `HlTune.CrackTierOf/CrackTierShare`. New pure helpers: `CrackdownStrip.DropPulse/CampaignLine`, `StopText.PlansWarning/ExpungeWarning/ConfirmLine/Red`, `ReportScreen.CrackGainLine/CrackTierLine/CrackShownAt/CrackLineShown`. Card text: Stolen plans "1 in 10 carry a yellow weak point: hits on it do x1.5." then the red warning; Expunge "The officer burns your file: Crackdown -1,000 at once." then its tier line (LORE-WRITER may reword). Risk for the verifier: `EveryPlansCard_FitsItsCard` now checks the longest line ("already TIER 8: no tier change") at 20 pt in 676 px; if it wraps, shorten that wording before shrinking the font. Feedback map (unscaled time; reduced effects: no scale, no count, no slam):
+
+| Action or event | Visual | Audio | Motion | Timing |
+| --- | --- | --- | --- | --- |
+| Drop into a raid above tier 0 (`CrackdownStart`) | strip shows CRACKDOWN · TIER n and its ticks at once; bar = share to the next tier | none (no `CrackdownTier` event at the start) | strip pulses x1.3 back to 1; no edge glow, no tick flash | 600 ms, first HUD frame |
+| Tier up in a raid (`CrackdownTier` event) | as before: tick flashes white into red, top-edge red glow; the bar restarts from 0 toward the next tier | siren sting (RosterCues, unchanged) | pulse x1.3 | pulse 600 ms, glow 400 ms |
+| Stolen plans card / first press | last card line in State red bold: "WARNING: Crackdown TIER a -> TIER b (+1,250), for good." (top tier: "already TIER 8: no tier change"); the confirm prompt repeats it under PAY n SCRAP | card click | selected card turns sodium | static |
+| Expunge records card / first press | "Crackdown TIER a -> TIER b (-1,000)." or "stays TIER a", bold ink (relief, not a threat); greyed with "Nothing to expunge" at 0 | card click | as above | static |
+| After a deal | the line reads "CRACKDOWN · TIER n · EXPOSED: ..." | TAKEN stamp (unchanged) | stamp slam | unchanged |
+| Report (extract, death, quit) | State-red stamp right of the receipt or destroyed card: "+N CRACKDOWN" counts up, then "TIER a -> TIER b" slams in (no move: "TIER a" at 70%); none for a dev raid or no gain | `UiClick` 0.25 at 0.7 pitch per 100 points; `UiCues.Stamp(false)` thud on a tier move | tier line slams 1.8 to 1 | count starts after BANKED (1.5 s; death 0.6 s), 800 ms; slam 100 ms; Skip lands it |
+| City map | dark plate by the bank: CRACKDOWN · TIER n in State red, thin red bar to the next tier | none | none | static |
+
+Unity checks owed: `unity recompile`, EditMode `Hardlight` (`HardlightStopFeelTests`, `HardlightUnknownStopTests`, `HardlightHudLayoutTests` with 8 ticks), then captures of a tier-2 drop, the Defector cards and confirm, a report with a tier move, and the city map.
+
 ### Unknown "?" stops: plan (architect, 2026-11-20; thread "Make animated Safehouse chapel art")
 
 [GDD-D153](decisions/gdd-decisions.md) **Accepted with kr0's change** (Review Desk sub-20261120215752-890, `q-unknown-nodes` answered). Full crew (save format, `Sim/`, economy, new mechanic), solo first, three slices in order; units are Hardlight (`unity/Assets/Hardlight`) and Core (`unity/Assets/Core`). Load `metr0niks-unity`; `unity:ui-ugui` for the screens.
