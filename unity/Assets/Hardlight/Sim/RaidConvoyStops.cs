@@ -43,6 +43,7 @@ namespace Hardlight.Sim
         {
             var st = Level.Mission.Stops[stop];
             var g = AddGarrison(st.Plaza.CX, st.Plaza.CZ);
+            if (Mechs.Count == 1) g.Mul = Tune.SoloStopRespMul;   // R1 (GDD-D169 tuning): a solo stop calls its response slower and fewer at once; co-op stays 1
             WaveTable.Counts(Rules, wave, LevelNo, null, out int dr, out int wk, out int el);
             if (Mechs.Count == 1) share *= Tune.SoloGarrisonScale;   // a solo pilot's garrison is smaller
             dr = (int)Math.Round(dr * share); wk = (int)Math.Round(wk * share);
@@ -221,6 +222,7 @@ namespace Hardlight.Sim
                 }
             }
             if (garrisonAlive(CurStop)) { StopWhy = 5; return; }
+            if (st.Kind == StopKind.CraneGate && Mechs.Count == 1 && Tune.SoloGateRespEnd > 0f) endGateResponse(CurStop);
             StopWhy = 1;
             bool hold = false;
             for (int i = 0; i < Mechs.Count; i++)
@@ -229,6 +231,13 @@ namespace Hardlight.Sim
             gateT = hold ? gateT + dt : 0f; StopT = gateT;
             Emit(HlEv.StopProgress, CurStop, 1, c[0], c[1], c[2], Math.Min(1f, gateT / Tune.GateHold));
             if (gateT >= Tune.GateHold) stopDone(CurStop);
+        }
+
+        // R3 (GDD-D169 tuning, solo only): the gate has fallen, so its site calls no more help (the drones already in stay).
+        void endGateResponse(int stop)
+        {
+            int gi = stopGarr[stop]; if (gi < 0) return;
+            var g = Garrisons[gi]; if (g.RespCount < Tune.ResponseMax) g.RespCount = Tune.ResponseMax;
         }
 
         // The rail crossing: the signal box's ring held ControlHold s while two half-waves come off the spur's ends StopWaveStagger apart; then the train is shunted.

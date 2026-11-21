@@ -82,6 +82,9 @@ namespace Hardlight.Sim
         public int UplinkSnipers = 0;                    // GDD-D143: extra rooftop snipers in an Uplink raid's boss wave
         public float UplinkSniperRefill = 0f;            // GDD-D143 (kr0, 2026-11-20): while the boss lives, a sniper below the cap is replaced this many seconds after the count dropped; 0 = off
         public int UplinkSniperCap = 4;                  // the most snipers alive at once that the refill keeps up
+        // ---- the furnace gate, solo (GDD-D169 Proposed, BOARD plan 2026-11-21): solo-only levers, Mechs.Count == 1 at the raid start; co-op never reads them
+        public float SoloStopRespMul = 0.5f;             // R1 (shipped 2026-11-21, sweep tuning-runs/2026-11-21-convoy-gate-solo.md): a solo Convoy stop garrison's response scale (Garrison.Mul: 0.5 = one drone every 30 s, at most 2 alive)
+        public float SoloGateRespEnd = 0f;               // R3 (built, off: R1 met the target): 1 = solo, once a crane gate's guards are all dead, that site calls no more response drones (RespCount pinned at ResponseMax)
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 
