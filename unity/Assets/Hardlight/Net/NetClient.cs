@@ -35,6 +35,15 @@ namespace Hardlight.Netplay
         /// at the highest meter among the pilots whose op is the room's, NetHost.RoomCrack).</summary>
         public int CrackOp, Crack;
 
+        // GDD-D158 round 4 (EX-1, EX-2): the host's recorded result of this pilot's last raid in the room, from the Welcome of a rejoin.
+        byte roomEnd; int roomEndOp, roomEndStep;
+        /// <summary>Takes the host's recorded result once (end NetHost.EndExtracted or EndLost; op 0 a climb room). False when none came.</summary>
+        public bool TakeRoomEnd(out byte end, out int op, out int step)
+        {
+            end = roomEnd; op = roomEndOp; step = roomEndStep; roomEnd = 0;
+            return end != 0;
+        }
+
         public void SetLocal(string name, int level, int highest, Loadout loadout, int crackOp = 0, int crack = 0)
         {
             Name = name; Level = level; Highest = highest; Loadout = loadout;
@@ -91,7 +100,9 @@ namespace Hardlight.Netplay
                     Rejected = (NetErr)r.I(); RejectedBuild = r.Str();
                     Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break;
                 case MsgKind.Welcome:
-                    LocalSlot = r.I(); r.Str(); Welcomed = true; SendSet(); break;
+                    LocalSlot = r.I(); r.Str(); Welcomed = true;
+                    if (r.More) { byte e = r.B(); int op = r.I(), step = r.I(); if (e == NetHost.EndExtracted || e == NetHost.EndLost) { roomEnd = e; roomEndOp = op; roomEndStep = step; } }   // protocol 33 (round 4)
+                    SendSet(); break;
                 case MsgKind.Lobby:
                     HostInLobby = true;
                     if (Phase == NetPhase.Raid)
