@@ -1,30 +1,24 @@
-using System.Collections.Generic;
-using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Feel
 {
-    // The Foundry hazards (slice 8, GDD-D131; BOARD.md "Foundry hazards" Juicer brief). Views only (TDD-D16): it reads Raid.Pools, Raid.Vents,
-    // Raid.InSteam, Raid.InPool, Raid.ChimneyCracked and District.ToppleStep/ToppleT/ToppleStack/ToppleFall, and the six hazard events, and never writes
-    // a rule. FeelCues is silent for those events and for MechHit B 8 (HazardCues.Owns): this view plays them.
+    // The Foundry hazards (slice 8, GDD-D131 as changed by D158 no steam, D159 supports fall only to a charge, D160 6 m pools; BOARD.md "Foundry hazards"
+    // Juicer brief and its Delta). Views only (TDD-D16): it reads Raid.Pools, Raid.InPool, Raid.Strikes (a planted charge) and District.ToppleStep/ToppleT/
+    // ToppleStack/ToppleFall, and the hazard events, and never writes a rule. FeelCues is silent for PoolStart, PoolEnd, ChimneyTopple and MechHit B 8
+    // (HazardCues.Owns): this view plays them.
     //   pool     a white-hot rim drawn exactly on the pool's square (its hit test), an orange glow quad and a point light; it pulses slowly (steady with
     //            reduced effects) and dims to a dark crust over the last CoolAt s; a hiss, steam and sparks on the spill (GF-6)
     //   burning  an enemy in a pool (Raid.InPool) gets white-hot sparks at its feet and smoke (GF-6); a kill inside a live pool counts on a world
     //            "CRUSHED x N" chip over the pool, open while it burns, with a pink scrap burst at the body (GF-7)
     //   my slag  the first slag hit after a gap: one damage flash and a sizzle; then an orange burn edge and a hiss every BurnHissEvery s while it
     //            burns, no flash per pulse (GF-8)
-    //   vent     cue: an ink ground ring at VentJetR, a growing white plume and a hiss (GF-12); jet: a steam column VentJetH tall, the blast, a hiss on
-    //            the nearest jet; its last EndWarn s thin the column and drop the hiss's pitch (GF-4); dithered to Dither near my mech, on the camera
-    //            line and over the Convoy truck
-    //   steam    my mech hidden: a soft white edge and an "IN STEAM" tag whose bar drains with the jet and fades in its last second (GF-4)
-    //   block    SteamBlock: a red scatter at the column's edge toward the sniper and a crackle (GF-5)
-    //   chimney  a faint dashed lane on the fall rect from ChimneyCracked (GF-10); footprint and lane red through the creak and the swing; a ghost of
-    //            the stack swings onto the lane over ChimneySwing and is gone on the sim's lay-down (B 2), which plays the boom, the dust run and the shake
-    // Pooled: at most MaxPools pool views and MaxVents vent views, built once a raid; no allocation per frame. Never strobes.
+    //   chimney  a faint dashed lane on the fall rect from the charge planted at the stack's site (GF-10, D159); footprint and lane red through the creak
+    //            and the swing; a ghost of the stack swings onto the lane over ChimneySwing and is gone on the sim's lay-down (B 2), which plays the boom,
+    //            the dust run and the shake
+    // Pooled: at most MaxPools pool views, built once a raid; no allocation per frame. Never strobes.
 
     /// The events this view owns: the generic table (FeelCues) says nothing for them.
     public static class HazardCues
@@ -35,7 +29,7 @@ namespace Hardlight.Runtime.Feel
         {
             switch (e.Type)
             {
-                case HlEv.PoolStart: case HlEv.PoolEnd: case HlEv.VentPhase: case HlEv.SteamHide: case HlEv.ChimneyTopple: case HlEv.SteamBlock: return true;
+                case HlEv.PoolStart: case HlEv.PoolEnd: case HlEv.ChimneyTopple: return true;
                 case HlEv.MechHit: return e.B == SlagHit;
                 default: return false;
             }
@@ -45,19 +39,16 @@ namespace Hardlight.Runtime.Feel
     /// Pure numbers behind the hazard view; the EditMode tests read them.
     public static class HazardFeel
     {
-        public const int MaxPools = 6, MaxVents = 16, RingPoints = 40, MaxBurning = 8;
+        public const int MaxPools = 6, MaxBurning = 8;
         public const float StreetY = 1f, RimLift = 0.08f, RimWidth = 0.4f, PulseHz = 1.2f, CoolAt = 1.5f, PoolFade = 0.6f, FillAlpha = 0.5f;
         public const float LampRange = 14f, LampIntensity = 2.6f, LampLift = 2.5f;
         public const float SlagGap = 0.5f, EntryFlash = 0.45f, BurnEdge = 0.3f, BurnHissEvery = 0.45f;
-        public const float EndWarn = 1f, ThinFloor = 0.3f, ColumnAlpha = 0.38f, Dither = 0.3f, CueHeight = 0.35f, SteamEdge = 0.28f, TagBar = 220f;
-        public const float HearR = 45f, VentShowR = 110f, JetHissEvery = 0.45f, PlumeEvery = 0.14f, RingWidth = 0.5f;
-        public const float SmokeEvery = 0.25f, SmokeR = 90f, ScatterUp = 4f;
+        public const float SmokeEvery = 0.25f, SmokeR = 90f;
         public const float CrushRise = 5f, CrushHold = 1.5f, CrushHeight = 1.3f;
         public const float LaneDashed = 0.5f, LaneRed = 0.85f, LaneFill = 0.22f, FootFill = 0.4f, LaneHz = 1.5f, LaneLift = 0.1f, DustEvery = 6f;
-        public const string SteamTag = "IN STEAM", CrushText = "CRUSHED x";
-        public static readonly Vector2 TagAt = new Vector2(0, -170);   // under the crosshair on the 1920 x 1080 canvas
+        public const string CrushText = "CRUSHED x";
         public static readonly Color SlagHot = new Color(1f, 0.95f, 0.78f), Slag = new Color(1f, 0.48f, 0.1f), SlagCool = new Color(0.45f, 0.16f, 0.1f);
-        public static readonly Color SteamWhite = new Color(0.94f, 0.95f, 1f), InkDark = new Color(0.10f, 0.086f, 0.15f);
+        public static readonly Color InkDark = new Color(0.10f, 0.086f, 0.15f);
 
         public static int Count(int n, bool reduced) => reduced ? Mathf.Max(1, n / 2) : n;
 
@@ -79,30 +70,9 @@ namespace Hardlight.Runtime.Feel
         /// A kill at (x, y, z) (EnemyKilled's point: the body's centre) counts for the pool when it lies over the square and near its floor.
         public static bool KilledIn(SlagPool p, float x, float y, float z, float reachY) => p != null && p.Contains(x, z) && y >= p.Y - 1f && y <= p.Y + reachY + 6f;
 
-        /// The jet's last EndWarn seconds (GF-4): 1 until then, thinning to ThinFloor as it ends.
-        public static float JetThin(float left) => left >= EndWarn ? 1f : Mathf.Lerp(ThinFloor, 1f, Mathf.Clamp01(left / EndWarn));
-        /// The jet's hiss: drops in pitch through its last second.
-        public static float HissPitch(float left) => left >= EndWarn ? 1.1f : Mathf.Lerp(0.6f, 1.1f, Mathf.Clamp01(left / EndWarn));
-        /// The column's alpha: thinning at the end, dithered near my mech, on the camera line or over the truck (GF-12).
-        public static float ColumnAlphaFor(float left, bool dither) => ColumnAlpha * JetThin(left) * (dither ? Dither : 1f);
-        /// How far through the cue: the plume grows from 0 to 1.
-        public static float CueGrow(float left, float cue) => cue <= 0f ? 1f : Mathf.Clamp01(1f - left / cue);
-        /// The IN STEAM bar: the share of the jet left (it drains), and the tag's alpha (fades over the last second).
-        public static float TagFill(float left, float jet) => jet <= 0f ? 0f : Mathf.Clamp01(left / jet);
-        public static float TagAlpha(float left) => left >= EndWarn ? 1f : Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(left / EndWarn));
-
-        /// True when the ground point (px, pz) is within r of the segment a..b on the ground (the line from the lens to my mech).
-        public static bool NearSegment(float px, float pz, Vector3 a, Vector3 b, float r)
-        {
-            float dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-            float t = l2 > 1e-6f ? Mathf.Clamp01(((px - a.x) * dx + (pz - a.z) * dz) / l2) : 0f;
-            float qx = a.x + dx * t - px, qz = a.z + dz * t - pz;
-            return qx * qx + qz * qz <= r * r;
-        }
-
-        /// What the chimney's lane shows: nothing, a faint dash once it is cracked (GF-10), red through the creak and the swing, nothing once it is down.
+        /// What the chimney's lane shows: nothing, a faint dash once the charge is planted at the stack's site (GF-10, D159), red through the creak and the swing, nothing once it is down.
         public enum Lane : byte { None, Dashed, Red, Down }
-        public static Lane LaneFor(int step, bool cracked) => step >= 2 ? Lane.Down : step >= 0 ? Lane.Red : cracked ? Lane.Dashed : Lane.None;
+        public static Lane LaneFor(int step, bool planted) => step >= 2 ? Lane.Down : step >= 0 ? Lane.Red : planted ? Lane.Dashed : Lane.None;
         public static float LaneAlpha(float time, bool reduced) => reduced ? LaneFill : LaneFill * (0.75f + 0.25f * Mathf.Sin(time * LaneHz * 2f * Mathf.PI));
 
         /// The ghost's swing: progress from the seconds left, and its angle from upright (0) to lying on the lane (90), easing in like a fall.
@@ -110,6 +80,27 @@ namespace Hardlight.Runtime.Feel
         public static float SwingAngle(float k) { k = Mathf.Clamp01(k); return 90f * k * k; }
         /// The ghost's length: from the stack's east face (its hinge) to the fall rect's far end, so its tip lands where the sim's tip lands.
         public static float ProxyLength(Hardlight.Gen.Rect2 stack, Hardlight.Gen.Rect2 fall) => Mathf.Max(1f, fall.X1 - stack.X1);
+
+        /// True while a Strike charge is planted on a chunk of the chimney's group (site 2): since D159 the only way the stack can fall (the dashed lane).
+        public static bool StackPlanted(Raid raid)
+        {
+            if (raid == null || !raid.District.HasTopple || raid.District.ToppleStep >= 0) return false;
+            foreach (var s in raid.Strikes)
+            {
+                if (s.State != StrikeSite.Planted) continue;
+                if (PlantedOnStack(s, raid.District.ToppleStack, raid.District)) return true;
+            }
+            return false;
+        }
+
+        /// The site's planted leg is the stack's: its chunk is in the topple group, or the leg stands on (or within 2 m of) the stack's footprint.
+        public static bool PlantedOnStack(StrikeSite s, Hardlight.Gen.Rect2 stack, District d)
+        {
+            if (s == null || s.State != StrikeSite.Planted || s.Leg < 0 || s.Leg >= s.Legs.Count) return false;
+            if (s.Leg < s.Chunks.Count && s.Chunks[s.Leg] >= 0 && d != null && d.InTopple(s.Chunks[s.Leg])) return true;
+            var leg = s.Legs[s.Leg];
+            return leg.Length >= 3 && stack.Grow(2).Contains(leg[0], leg[2]);
+        }
 
         /// True while the mech stands in a live pool (the same test the sim burns by).
         public static bool MechInPool(Raid raid, Mech m)
@@ -120,14 +111,13 @@ namespace Hardlight.Runtime.Feel
             return false;
         }
 
-        /// The heat bar's edge for the local pilot (GF-8, GF-9; the HlHud hook reads it): slag orange while it burns, steam white while it vents.
+        /// The heat bar's edge for the local pilot (GF-8; the HlHud hook reads it): slag orange while it stands in a pool (D158: no steam tint).
         public static bool HeatBarEdge(Raid raid, int local, out Color colour)
         {
             colour = default;
             if (raid == null || local < 0 || local >= raid.Mechs.Count) return false;
             var m = raid.Mechs[local];
             if (MechInPool(raid, m)) { colour = Slag; return true; }
-            if (raid.InSteam(m)) { colour = SteamWhite; return true; }
             return false;
         }
     }
@@ -145,23 +135,18 @@ namespace Hardlight.Runtime.Feel
     public sealed class HazardFx : MonoBehaviour
     {
         sealed class PoolView { public SlagPool Pool; public GameObject Go; public LineRenderer Rim; public Material FillMat; public Transform Fill; public Light Lamp; public TextMesh Chip; public Vector3 ChipBase; public int Crushed; public float Fade = -1f, Extra, Born; public bool On, Seen; }
-        sealed class VentView { public GameObject Go; public LineRenderer Ring; public Transform Column; public Material ColumnMat; public float PlumeT; }
 
         HlRunner runner; HlFeel feel; Raid seen;
         readonly PoolView[] pools = new PoolView[HazardFeel.MaxPools];
-        readonly List<VentView> vents = new List<VentView>();
         readonly Vector3[] four = new Vector3[4];
         readonly SlagBurn burn = new SlagBurn();
-        readonly float[] ventGap = new float[3];
         Material lineMat, dashMat, chipMat; Texture2D dashes; Font font;
-        bool ventsBuilt, laneBuilt, groaned;
-        float jetHissT, burnHissT, smokeT, creakDustT;
+        bool laneBuilt, groaned;
+        float burnHissT, smokeT, creakDustT;
         LineRenderer laneDash, laneSolid; Transform laneFill, footFill; Material laneMat, footMat;
         Transform proxyPivot; Material proxyMat;
-        RectTransform steamTag; CanvasGroup tagGroup; Image tagFill;
         uint rng = 0x51A6u;
         public int PoolsShown { get { int n = 0; foreach (var v in pools) if (v != null && v.On) n++; return n; } }
-        public bool TagShown => steamTag != null && steamTag.gameObject.activeSelf;
 
         public void Init(HlRunner r, HlFeel f) { runner = r; feel = f; }
 
@@ -172,13 +157,10 @@ namespace Hardlight.Runtime.Feel
         public void Clear()
         {
             foreach (var v in pools) if (v != null) { v.On = false; v.Pool = null; v.Go.SetActive(false); }
-            foreach (var v in vents) v.Go.SetActive(false);
             ShowLane(HazardFeel.Lane.None);
-            ventsBuilt = false; laneBuilt = false; groaned = false;
+            laneBuilt = false; groaned = false;
             if (proxyPivot != null) proxyPivot.gameObject.SetActive(false);
-            if (steamTag != null) steamTag.gameObject.SetActive(false);
-            burn.Clear(); jetHissT = burnHissT = smokeT = creakDustT = 0f;
-            for (int i = 0; i < ventGap.Length; i++) ventGap[i] = -99f;
+            burn.Clear(); burnHissT = smokeT = creakDustT = 0f;
         }
 
         int LocalOf(Raid raid) => Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, raid.Mechs.Count - 1));
@@ -210,13 +192,6 @@ namespace Hardlight.Runtime.Feel
                     feel.Bursts.Emit(Burst.Steam, at + Vector3.up * 0.4f, HazardFeel.Count(8, reduced), Vector3.up, 1.5f);
                     Play(Sfx.Whoosh, 0.25f, 1.5f, at);
                     break;
-                case HlEv.VentPhase: VentBeat(e, at, reduced); break;
-                case HlEv.SteamHide:
-                    if (e.A != local) break;                                  // a partner's steam is the column in the street, not my screen
-                    if (e.B == 1) { feel.Audio.Play(Sfx.Cooled, 0.35f, 0.7f, null); feel.Hud.Tint(HazardFeel.SteamWhite, HazardFeel.SteamEdge * 1.6f); }
-                    else feel.Audio.Play(Sfx.Whoosh, 0.2f, 1.7f, null);
-                    break;
-                case HlEv.SteamBlock: Scatter(raid, e, at, local, reduced); break;
                 case HlEv.ChimneyTopple: ToppleBeat(raid, e, at, reduced); break;
                 case HlEv.MechHit:
                     if (e.B != HazardCues.SlagHit || e.A != local) break;
@@ -224,34 +199,6 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.EnemyKilled: CountKill(raid, e, at, reduced); break;
             }
-        }
-
-        void VentBeat(in HlEvent e, Vector3 at, bool reduced)
-        {
-            int ph = Mathf.Clamp(e.B, 0, 2);
-            feel.Bursts.Emit(Burst.Steam, at + Vector3.up * 0.6f, HazardFeel.Count(ph == 2 ? 16 : ph == 1 ? 6 : 3, reduced), Vector3.up, ph == 2 ? 2f : 1f);
-            if (Time.unscaledTime - ventGap[ph] < 0.1f) return;           // a group of vents changing together is one voice
-            ventGap[ph] = Time.unscaledTime;
-            switch (ph)
-            {
-                case 1: Play(Sfx.GripHiss, 0.8f, 1.3f, at); break;          // the cue: a sharp hiss a second ahead
-                case 2: Play(Sfx.VentBlast, 0.85f, 0.75f, at); break;       // the jet
-                default: Play(Sfx.Whoosh, 0.22f, 1.4f, at); break;          // the calm
-            }
-        }
-
-        void Scatter(Raid raid, in HlEvent e, Vector3 mech, int local, bool reduced)
-        {
-            var toward = Vector3.forward;
-            foreach (var en in raid.Enemies) if (en.Id == e.A) { var d = new Vector3(en.X - e.X, 0f, en.Z - e.Z); if (d.sqrMagnitude > 1e-4f) toward = d.normalized; break; }
-            var centre = mech;
-            var jet = JetOver(raid, e.X, e.Y, e.Z);
-            if (jet != null) centre = new Vector3(jet.X, mech.y, jet.Z);
-            var at = centre + toward * raid.Tune.VentJetR + Vector3.up * HazardFeel.ScatterUp;   // the column's edge facing the sniper
-            feel.Bursts.Emit(Burst.RedFlare, at, 1, Vector3.zero);
-            feel.Bursts.Emit(Burst.Sparks, at, HazardFeel.Count(10, reduced), -toward);           // sparks fly back toward the sniper: the beam scatters
-            feel.Bursts.Emit(Burst.Steam, at, HazardFeel.Count(4, reduced), Vector3.up, 0.8f);
-            Play(Sfx.BlackoutZap, e.B == local ? 0.6f : 0.4f, 1.25f, at);                         // a crackle under the hiss
         }
 
         void ToppleBeat(Raid raid, in HlEvent e, Vector3 at, bool reduced)
@@ -315,7 +262,6 @@ namespace Hardlight.Runtime.Feel
             var focus = Focus(new Vector3(me.X, me.Y, me.Z));
             TickPools(raid, dt, reduced);
             TickBurning(raid, focus, dt, reduced);
-            TickVents(raid, me, focus, dt, reduced);
             TickMine(raid, me, live, dt);
             TickChimney(raid, dt, reduced);
         }
@@ -425,148 +371,17 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        // ---- vents
-
-        void BuildVents(Raid raid)
-        {
-            ventsBuilt = true;
-            EnsureMats();
-            float r = raid.Tune.VentJetR;
-            int n = Mathf.Min(raid.Vents.Count, HazardFeel.MaxVents);
-            for (int i = 0; i < n; i++)
-            {
-                var s = raid.Vents[i];
-                VentView v;
-                if (i < vents.Count) v = vents[i];
-                else
-                {
-                    var go = new GameObject("steam vent"); go.transform.SetParent(transform, false);
-                    var ring = go.AddComponent<LineRenderer>();
-                    ring.sharedMaterial = lineMat; ring.useWorldSpace = true; ring.loop = true; ring.positionCount = HazardFeel.RingPoints;
-                    ring.widthMultiplier = HazardFeel.RingWidth; ring.shadowCastingMode = ShadowCastingMode.Off; ring.receiveShadows = false;
-                    var col = new GameObject("steam column"); col.transform.SetParent(go.transform, false);
-                    col.AddComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(PrimitiveType.Cylinder);
-                    var mat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "steam column" };
-                    var mr = col.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-                    v = new VentView { Go = go, Ring = ring, Column = col.transform, ColumnMat = mat };
-                    vents.Add(v);
-                }
-                for (int k = 0; k < HazardFeel.RingPoints; k++)
-                {
-                    float a = k * Mathf.PI * 2f / HazardFeel.RingPoints;
-                    v.Ring.SetPosition(k, new Vector3(s.X + Mathf.Cos(a) * r, s.Y + 0.1f, s.Z + Mathf.Sin(a) * r));
-                }
-                v.PlumeT = 0f;
-                v.Go.SetActive(false);
-            }
-            for (int i = n; i < vents.Count; i++) vents[i].Go.SetActive(false);
-        }
-
-        void TickVents(Raid raid, Mech me, Vector3 focus, float dt, bool reduced)
-        {
-            if (raid.Vents.Count == 0) return;
-            if (!ventsBuilt) BuildVents(raid);
-            var T = raid.Tune;
-            float r = T.VentJetR, h = T.VentJetH;
-            var cam = runner.Cam != null ? runner.Cam.transform.position : focus;
-            var mine = new Vector3(me.X, me.Y, me.Z);
-            SteamVent hiss = null; float hissD = HazardFeel.HearR * HazardFeel.HearR, show2 = HazardFeel.VentShowR * HazardFeel.VentShowR;
-            int n = Mathf.Min(vents.Count, raid.Vents.Count);
-            for (int i = 0; i < n; i++)
-            {
-                var s = raid.Vents[i]; var v = vents[i];
-                float dx = s.X - focus.x, dz = s.Z - focus.z, d2 = dx * dx + dz * dz;
-                if ((s.Phase != 1 && s.Phase != 2) || d2 > show2) { if (v.Go.activeSelf) v.Go.SetActive(false); continue; }
-                if (!v.Go.activeSelf) v.Go.SetActive(true);
-                float mx = me.X - s.X, mz = me.Z - s.Z;
-                bool dither = (!me.Dead && (mx * mx + mz * mz <= (r + 3f) * (r + 3f) || HazardFeel.NearSegment(s.X, s.Z, cam, mine, r)))
-                              || (raid.Truck != null && raid.Truck.Alive && Sq(raid.Truck.X - s.X, raid.Truck.Z - s.Z) <= (r + 4f) * (r + 4f));   // never over the truck or its lamp
-                float height, alpha, width, ringA;
-                if (s.Phase == 1)
-                {
-                    float g = HazardFeel.CueGrow(s.Left, T.VentCue);
-                    height = h * Mathf.Lerp(0.1f, HazardFeel.CueHeight, g); width = 0.6f;
-                    alpha = HazardFeel.ColumnAlpha * 0.6f * g * (dither ? HazardFeel.Dither : 1f);
-                    ringA = Mathf.Lerp(0.45f, 0.9f, g);
-                }
-                else
-                {
-                    float thin = HazardFeel.JetThin(s.Left);
-                    height = h; width = Mathf.Lerp(0.55f, 1f, thin);
-                    alpha = HazardFeel.ColumnAlphaFor(s.Left, dither);
-                    ringA = 0.9f * thin;
-                }
-                v.Column.position = new Vector3(s.X, s.Y + height * 0.5f, s.Z);
-                v.Column.localScale = new Vector3(2f * r * width, height * 0.5f, 2f * r * width);   // the unit cylinder is 2 m tall and 1 m across
-                var c = HazardFeel.SteamWhite; c.a = alpha; v.ColumnMat.color = c;
-                var rc = HazardFeel.InkDark; rc.a = ringA; v.Ring.startColor = v.Ring.endColor = rc;
-                v.PlumeT -= dt;
-                if (v.PlumeT <= 0f)
-                {
-                    v.PlumeT = HazardFeel.PlumeEvery * (reduced ? 2f : 1f) * (s.Phase == 1 ? 1.5f : 1f);
-                    feel.Bursts.Emit(Burst.Steam, new Vector3(s.X, s.Y + 0.6f, s.Z), s.Phase == 2 ? 3 : 2, Vector3.up, 1f);
-                }
-                if (s.Phase == 2 && d2 < hissD) { hissD = d2; hiss = s; }
-            }
-            if (hiss == null) { jetHissT = 0f; return; }
-            jetHissT -= dt;
-            if (jetHissT > 0f) return;
-            jetHissT = HazardFeel.JetHissEvery;
-            Play(Sfx.GripHiss, 0.38f, HazardFeel.HissPitch(hiss.Left), new Vector3(hiss.X, hiss.Y + 2f, hiss.Z));   // drops in pitch through the jet's last second (GF-4)
-        }
-
-        static float Sq(float x, float z) => x * x + z * z;
-
-        // The jetting vent whose steam holds the point (VentJetR across, under VentJetH), nearest first; null when none.
-        static SteamVent JetOver(Raid raid, float x, float y, float z)
-        {
-            float r2 = raid.Tune.VentJetR * raid.Tune.VentJetR, best = float.MaxValue; SteamVent hit = null;
-            foreach (var v in raid.Vents)
-            {
-                if (!v.Jetting || y < v.Y - 1f || y >= v.Y + raid.Tune.VentJetH) continue;
-                float d = Sq(x - v.X, z - v.Z);
-                if (d <= r2 && d < best) { best = d; hit = v; }
-            }
-            return hit;
-        }
-
-        // ---- my mech: the IN STEAM tag and white edge, the slag burn edge and hiss
+        // ---- my mech: the slag burn edge and hiss
 
         void TickMine(Raid raid, Mech me, bool live, float dt)
         {
-            bool inSteam = live && raid.InSteam(me);
-            if (inSteam)
-            {
-                var jet = JetOver(raid, me.X, me.Y, me.Z);
-                float left = jet != null ? jet.Left : raid.Tune.VentJet;
-                EnsureTag();
-                if (!steamTag.gameObject.activeSelf) steamTag.gameObject.SetActive(true);
-                var sz = tagFill.rectTransform.sizeDelta; sz.x = HazardFeel.TagBar * HazardFeel.TagFill(left, raid.Tune.VentJet); tagFill.rectTransform.sizeDelta = sz;
-                tagGroup.alpha = HazardFeel.TagAlpha(left);
-                feel.Hud.Tint(HazardFeel.SteamWhite, HazardFeel.SteamEdge * HazardFeel.TagAlpha(left));
-            }
-            else if (steamTag != null && steamTag.gameObject.activeSelf) steamTag.gameObject.SetActive(false);
-
             float now = Time.unscaledTime;
             if (!live || !burn.Burning(now)) { burnHissT = 0f; return; }
-            feel.Hud.Tint(HazardFeel.Slag, HazardFeel.BurnEdge);        // after the steam edge: the burn wins the edge
+            feel.Hud.Tint(HazardFeel.Slag, HazardFeel.BurnEdge);
             burnHissT -= dt;
             if (burnHissT > 0f) return;
             burnHissT = HazardFeel.BurnHissEvery;
             feel.Audio.Play(Sfx.GripHiss, 0.3f, 0.7f, null);
-        }
-
-        void EnsureTag()
-        {
-            if (steamTag != null) return;
-            var c = HlUi.Canvas("HlSteamTag", 26); c.transform.SetParent(transform, false);
-            var bg = HlUi.Dark; bg.a = 0.88f;
-            var panel = HlUi.Img(c.transform, "SteamTag", HlUi.Panel, bg, HazardFeel.TagAt, new Vector2(HazardFeel.TagBar + 40f, 70f), new Vector2(0.5f, 0.5f));
-            steamTag = panel.rectTransform;
-            tagGroup = panel.gameObject.AddComponent<CanvasGroup>(); tagGroup.blocksRaycasts = false; tagGroup.interactable = false;
-            HlUi.Label(steamTag, HazardFeel.SteamTag, 36, HazardFeel.SteamWhite, new Vector2(0, 9), new Vector2(HazardFeel.TagBar, 44), TextAnchor.MiddleCenter, true, 2f);
-            tagFill = HlUi.Img(steamTag, "SteamBar", HlUi.Fill, HazardFeel.SteamWhite, new Vector2(20f, -22f), new Vector2(HazardFeel.TagBar, 8f), new Vector2(0f, 0.5f));
-            steamTag.gameObject.SetActive(false);
         }
 
         // ---- the chimney
@@ -576,7 +391,7 @@ namespace Hardlight.Runtime.Feel
             var d = raid.District;
             if (!d.HasTopple) { ShowLane(HazardFeel.Lane.None); return; }
             int step = d.ToppleStep;
-            var lane = HazardFeel.LaneFor(step, step < 0 && raid.ChimneyCracked);
+            var lane = HazardFeel.LaneFor(step, step < 0 && HazardFeel.StackPlanted(raid));
             if (lane != HazardFeel.Lane.None && !laneBuilt) BuildLane(d);
             ShowLane(lane);
             if (lane == HazardFeel.Lane.Dashed) { var c = HlPalette.GovRed; c.a = HazardFeel.LaneDashed; laneDash.startColor = laneDash.endColor = c; }
@@ -687,7 +502,6 @@ namespace Hardlight.Runtime.Feel
         void OnDestroy()
         {
             foreach (var v in pools) if (v != null && v.FillMat != null) Destroy(v.FillMat);
-            foreach (var v in vents) if (v.ColumnMat != null) Destroy(v.ColumnMat);
             foreach (var m in new[] { lineMat, dashMat, laneMat, footMat, proxyMat }) if (m != null) Destroy(m);
             if (chipMat != null && (font == null || chipMat != font.material)) Destroy(chipMat);
             if (dashes != null) Destroy(dashes);

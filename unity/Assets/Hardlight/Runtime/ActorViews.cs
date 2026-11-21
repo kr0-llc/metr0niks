@@ -187,7 +187,7 @@ namespace Hardlight.Runtime
                 var a = new Vector3(e.X, e.Y, e.Z); var dir = (new Vector3(e.X2, e.Y2, e.Z2) - a).normalized;
                 Tracer(a, a + dir * RicochetSpark, orbMat);
             }
-            else if (e.Type == HlEv.MechHit && e.A < Mechs.Count && Mechs[e.A].Breaker && (e.V >= 6f || e.B != 0)) Mechs[e.A].Breaker.GetComponent<TripoRig>()?.Flinch();
+            else if (e.Type == HlEv.MechHit && e.A < Mechs.Count && Mechs[e.A].Breaker && (e.V >= 6f || e.B != 0) && e.B != Feel.HazardCues.SlagHit) Mechs[e.A].Breaker.GetComponent<TripoRig>()?.Flinch();   // a slag pulse (B 8) never flinches: HazardFx plays the entry
             else if (e.Type == HlEv.MechDead && e.A < Mechs.Count && Mechs[e.A].Breaker)
             {
                 var t = Mechs[e.A].Breaker.transform; t.localRotation = Quaternion.Euler(0, t.eulerAngles.y, 70); // knocked over; the juicer owns the wreck
