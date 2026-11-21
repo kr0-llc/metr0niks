@@ -337,6 +337,26 @@ namespace Hardlight.Tests
             Assert.AreEqual(StrikeSite.Open, r.Strikes[1].State, "site 2 still stands");
         }
 
+        // EX-1: only the stack's support chunk or a ground-level chunk holding stack cells starts the fall; a smelter-only base block beside it never does.
+        static float Gap(int min, int max, int a0, int a1) => Math.Max(Math.Max(min - a1, a0 - (max + 1)), 0);
+
+        [Test] public void ShootingASmelterBaseBlockNearTheStack_DoesNotToppleIt()
+        {
+            var r = Strike();
+            var d = r.District; var st = r.Level.Foundry.Profile.Stack; float reach = r.Tune.CollapseR;
+            var grp = new HashSet<int>(d.ToppleGroup);
+            foreach (int id in d.ToppleTriggers) Assert.IsTrue(grp.Contains(id) || id == d.SupportChunkAt(st.CX, st.CZ), $"trigger {id} holds stack cells or is the support");
+            var near = d.Chunks.Where(c => c.Kind == ChunkKind.Block && c.State == ChunkState.Standing && c.MinY == 1 && c.MaxX >= 0 && !grp.Contains(c.Id) && !d.ToppleTriggers.Contains(c.Id)
+                && Gap(c.MinX, c.MaxX, st.X0, st.X1) * Gap(c.MinX, c.MaxX, st.X0, st.X1) + Gap(c.MinZ, c.MaxZ, st.Z0, st.Z1) * Gap(c.MinZ, c.MaxZ, st.Z0, st.Z1) <= reach * reach).ToList();
+            Assert.IsNotEmpty(near, "seed 4 has a smelter base block within CollapseR of the stack");
+            int W = d.Grid.W, D = d.Grid.D;
+            foreach (var c in near) { int i = c.Cells[0]; d.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0); }
+            Run(r, 4f);
+            Assert.AreEqual(0, Count(r, HlEv.ChimneyTopple), "no topple from a smelter block");
+            Assert.AreEqual(-1, d.ToppleStep);
+            Assert.IsFalse(r.ChimneyCracked, "the lane does not show");
+        }
+
         // EX-9: the group is fixed at the start, and the topple latches once a raid.
         [Test] public void TheStackToppplesOnce_NeverAgainFromItsRubble()
         {

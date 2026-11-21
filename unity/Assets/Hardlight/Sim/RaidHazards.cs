@@ -108,7 +108,7 @@ namespace Hardlight.Sim
                 if (m.Kind == MarkKind.Chimney)
                 {
                     var st = F.Profile.Stack;
-                    District.SetTopple(st, F.ChimneyFall, District.SupportChunkAt(st.CX, st.CZ), T.CollapseR, st.W, T.ChimneyCreak, T.ChimneySwing);
+                    District.SetTopple(st, F.ChimneyFall, District.SupportChunkAt(st.CX, st.CZ), st.W, T.ChimneyCreak, T.ChimneySwing);
                     break;
                 }
             // vents: single-link groups within VentGroupR, in mark order (GF-11, EX-3)

@@ -534,8 +534,8 @@ namespace Hardlight.Sim
         public IReadOnlyList<int> ToppleGroup => toppleGroup;
 
         /// <summary>Sets the chimney up (RaidHazards init): the group is every chunk with a cell in the stack's footprint; the triggers are the
-        /// support chunk and the standing base blocks (MinY 1) within reach metres of the footprint. False when the footprint holds nothing.</summary>
-        public bool SetTopple(Rect2 stack, Rect2 fall, int support, float reach, int rows, float creak, float swing)
+        /// support chunk and the group's own ground-level chunks (MinY 1): a smelter-only base block never starts it (EX-1). False when the footprint holds nothing.</summary>
+        public bool SetTopple(Rect2 stack, Rect2 fall, int support, int rows, float creak, float swing)
         {
             var grp = new List<int>(); var trig = new List<int>();
             for (int z = stack.Z0; z < stack.Z1; z++)
@@ -549,11 +549,10 @@ namespace Hardlight.Sim
             if (grp.Count == 0) return false;
             grp.Sort();
             if (support > GroundId && Chunks[support].State == ChunkState.Standing) trig.Add(support);
-            foreach (var c in Chunks)
+            foreach (int id in grp)
             {
-                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || c.MinY != 1 || c.MaxX < 0 || trig.Contains(c.Id)) continue;
-                float dx = Math.Max(Math.Max(c.MinX - stack.X1, stack.X0 - (c.MaxX + 1)), 0), dz = Math.Max(Math.Max(c.MinZ - stack.Z1, stack.Z0 - (c.MaxZ + 1)), 0);
-                if (dx * dx + dz * dz <= reach * reach) trig.Add(c.Id);
+                var c = Chunks[id];
+                if (c.State == ChunkState.Standing && c.MinY == 1 && !trig.Contains(id)) trig.Add(id);
             }
             toppleGroup = grp.ToArray(); toppleTrig = trig.ToArray(); inTopple.Clear(); foreach (int id in grp) inTopple.Add(id);
             toppleStack = stack; toppleFall = fall; toppleRows = rows; toppleCreak = creak; toppleSwing = swing;
