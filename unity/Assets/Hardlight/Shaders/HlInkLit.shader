@@ -42,6 +42,7 @@ Shader "Hardlight/InkLit"
         _FacadeKind ("Facade kind (0 = the old cell; 1 noodle 2 clinic 3 transit 4 State annex 5 megacorp; DistrictView sets it)", Float) = 0
         _FacadeParams ("Facade: x ink fade metres, y sodium spill, z grime, w the band kind off the Foundry halls (kind 6 only)", Vector) = (140,0.8,1,0)
         _KitWin ("Kit glow: the night window schedule on the vertex alpha roll (0 = off, the glow always lit)", Float) = 0
+        _EmissionFromVertex ("Glow hue from vertex colour: emission = vertex rgb x _EmissionColor (the gain), albedo = the vertex hue (0 = off)", Float) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -73,6 +74,7 @@ Shader "Hardlight/InkLit"
             half4 _SkinTag; half4 _SkinLight; float4 _SkinGlow; float _SkinRim;
             float _FacadeKind; float4 _FacadeParams;
             float _KitWin;
+            float _EmissionFromVertex;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -225,7 +227,12 @@ Shader "Hardlight/InkLit"
                 }
                 tex = lerp(tex, _SkinTag.rgb, tagM);
                 tex = lerp(tex, _SkinLight.rgb, lampM);
-                float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), i.color.rgb, _UseVertexColor);
+                // one glow material, many hues (Foundry kit budget ruling 2026-11-21: furnace amber, lit windows, pink and cyan shop neon):
+                // _EmissionFromVertex 1 reads the glow from the vertex rgb, the HDR emission divided by the material's gain (_EmissionColor,
+                // a grey); the albedo takes the vertex hue at full brightness (rgb over its largest channel). Off: the vertex colour as before.
+                float3 vtx = i.color.rgb;
+                if (_EmissionFromVertex > 0.5) vtx = vtx / max(max(vtx.r, vtx.g), max(vtx.b, 1.0 / 255.0));
+                float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), vtx, _UseVertexColor);
                 // Foundry kit glow (tech-artist review 2026-11-20 item 4c; HlLook.KitWindowOn is the C# twin, pinned by HardlightKitLookTests):
                 // the kit's glow material sets _KitWin 1. The vertex alpha is the pane's lit roll: 255 = always lit (furnace band, north lights),
                 // a/254 otherwise (KitPlan.LitRoll / 100). A pane is lit while its roll is under the lit share, which rises from 0.16 (the day's
@@ -470,7 +477,8 @@ Shader "Hardlight/InkLit"
                 // neon: the windows are pre-divided by the fog they will get, so a far room stays light after MixFog (1 when fog is off)
                 float fogKeep = lerp(1.0, 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5), saturate(_HlNeon.x * 8.0));   // continuous in the window schedule: no 2x jump at its start
                 // kit glow: scheduled (kitE, 1 when _KitWin is off) and, like the windows, pre-divided by its fog so far furnace bands keep their light at night
-                c += _EmissionColor.rgb * kitE * (_KitWin > 0.5 ? fogKeep : 1.0) + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
+                float3 emis = _EmissionFromVertex > 0.5 ? i.color.rgb * _EmissionColor.rgb : _EmissionColor.rgb;   // off: _EmissionColor exactly as before
+                c += emis * kitE * (_KitWin > 0.5 ? fogKeep : 1.0) + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 if (_SkinRim > 0.001)
                 {
                     // mech skin: a hard-edged rim in the pilot's colour (a drawn neon edge, two steps, not a soft glow)
