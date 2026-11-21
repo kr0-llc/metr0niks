@@ -940,7 +940,7 @@ namespace Hardlight.Tests
                 foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab))) pieces.Add((RectTransform)s.TabButton(t).transform);
                 if (s.HintPanel.gameObject.activeSelf) pieces.Add(s.HintPanel);
                 if (s.CounterPanel.gameObject.activeSelf) pieces.Add(s.CounterPanel);
-                Assert.IsTrue(s.StatusPanel.gameObject.activeSelf, "the status strip shows (NEXT: FIRST LIGHT)");
+                Assert.IsFalse(s.StatusPanel.gameObject.activeSelf, "kr0 2026-11-21: no status strip under the rail");
                 for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++) Assert.IsFalse(RectOf(pieces[i]).Overlaps(RectOf(pieces[j])), $"pass {pass}: {pieces[i].name} over {pieces[j].name}");
                 foreach (var over in new[] { s.PowersHolo, s.Note }) Assert.IsFalse(RectOf(over).Overlaps(RectOf(s.Frames.Strip)), over.name + " over the FRAME strip");
                 foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })

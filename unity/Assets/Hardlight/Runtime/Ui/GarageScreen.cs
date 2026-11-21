@@ -629,12 +629,12 @@ namespace Hardlight.Runtime.Ui
         public void RefreshCounter()
         {
             bool coop = game != null && game.InCoop; var c = game != null ? game.Campaign : null;
-            counter.gameObject.SetActive(!coop && !HintUp); opStatus.gameObject.SetActive(!coop);   // the first-visit tip takes the pill's place (release pass)
+            counter.gameObject.SetActive(!coop && !HintUp); opStatus.gameObject.SetActive(false);   // the first-visit tip takes the pill's place (release pass); the status strip is gone (kr0 2026-11-21, desk: "can remove this button")
             bool open = CounterOpen(c);
             counter.interactable = open;
             HlUi.SetText(counter, open ? "DAO'S COUNTER: CITY MAP" : "Opens after First Light");
             opStatus.text = coop ? "" : StatusLine(c);
-            opStatusBack.gameObject.SetActive(opStatus.text.Length > 0);
+            opStatusBack.gameObject.SetActive(false);   // StatusText still says what is next (Dao's card and DROP IN show it on screen)
         }
 
         /// One line on the campaign: the op in progress with its step and alert, else what is next, else the nodes taken.
