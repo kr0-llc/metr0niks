@@ -13,7 +13,8 @@ namespace Hardlight.Runtime.Mission
     /// Colours follow the plan's Look item: cyan = ours, moving, progress; State red = contested, blocked; sodium = waiting on a pilot; bone = neutral; grey = done.
     public static class MissionHudText
     {
-        public const float BoxW = 760f, BoxH = 134f, BoxTop = 16f;                // canvas units (1920 x 1080 base); between y 16 and 150 from the top
+        /// The box is the Strike's objective panel (StrikeHud.W, H, Top: one source for both strips, and for K25's play-frame tests).
+        public const float BoxW = StrikeHud.W, BoxH = StrikeHud.H, BoxTop = StrikeHud.Top;   // canvas units (1920 x 1080 base); between y 16 and 150 from the top
         public const float BarkTop = 156f;                                         // the "TRUCK UNDER FIRE" bark sits just under the box
         public const float HitWindow = 2f, FarMetres = 30f, BarkEvery = 6f;        // a hit this recent, every living mech this far, at most this often
         public const float ToastSeconds = 2f, FlashSeconds = 0.25f, LowArmour = 0.3f;

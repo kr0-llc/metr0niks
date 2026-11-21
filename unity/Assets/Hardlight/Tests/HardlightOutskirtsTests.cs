@@ -153,8 +153,8 @@ namespace Hardlight.Tests
             try
             {
                 var keep = HlOutskirts.KeepOutRects();
-                Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant, slice C the works)");
-                Assert.AreEqual(FoundryHeroes.SliceAFootprints().Length + FoundryHeroes.PlantFootprints().Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length, keep.Length, "slice C's sight corridor is no keep-out (it caps cards)");
+                Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant, slice C the works, slice D the far quay)");
+                Assert.AreEqual(FoundryHeroes.SliceAFootprints().Length + FoundryHeroes.PlantFootprints().Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length + FoundryHeroes.BayFootprints().Length, keep.Length, "slice C's sight corridor is no keep-out (it caps cards); slice D adds its far quay");
                 Assert.AreEqual(20f, HlOutskirts.KeepOutMargin);
                 // each slice past its own edge (reviewer round 1, should fix 4): A, B and the cable corridors north, C's works west
                 foreach (var f in FoundryHeroes.SliceAFootprints()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"slice A footprint {f} past the north edge");
@@ -162,6 +162,7 @@ namespace Hardlight.Tests
                 foreach (var f in FoundryHeroes.CableCorridors()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"cable corridor {f} past the north edge");
                 foreach (var f in FoundryHeroes.FurnaceFootprints()) Assert.LessOrEqual(f.xMax, -FoundryHeroes.MinPastEdge + 0.01f, $"slice C footprint {f} past the west edge");
                 foreach (var f in FoundryHeroes.FurnaceSightCorridors()) Assert.LessOrEqual(f.xMax, -FoundryHeroes.MinPastEdge + 0.01f, $"slice C's corridor {f} past the west edge");
+                foreach (var f in FoundryHeroes.BayFootprints()) Assert.GreaterOrEqual(f.xMin, W + FoundryHeroes.MinPastEdge - 0.01f, $"slice D footprint {f} past the east edge (the water x {W}-{W + FoundryHeroes.MinPastEdge} open)");
                 int clashesOff = 0;
                 foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
                 {

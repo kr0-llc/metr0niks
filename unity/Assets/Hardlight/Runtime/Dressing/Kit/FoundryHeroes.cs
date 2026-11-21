@@ -8,8 +8,9 @@ namespace Hardlight.Runtime.Dressing
     /// its two new cooling towers (the pair), the containment dome, the turbine hall with its pipe bridge, the switchyard with its pylons
     /// and cables, the fence with its masts; then slice C's blast furnace works (FoundryHeroes.Furnace.cs): the furnace with its head frame,
     /// skip bridge, cast house, uptakes and downcomer; the three stoves with their flues and the hot-blast main; the chimney; the gas plant (dust
-    /// catcher, scrubbers, the gas main on its trestles, the ore bunkers; fix pass 2026-11-21).</summary>
-    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney, GasPlant }
+    /// catcher, scrubbers, the gas main on its trestles, the ore bunkers; fix pass 2026-11-21); then slice D's assembly bay across the water east
+    /// (FoundryHeroes.Bay.cs): the bay with its far quay and flatcars, the gantry crane with its hook and plate, the half-built war machine.</summary>
+    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney, GasPlant, AssemblyBay, GantryCrane, WarMachine }
 
     /// <summary>The Foundry heroes, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2 and 5; design/city-planning.md section 13
     /// "Industrial scale"): a 150 m banded stack, a 140 m hyperbolic cooling tower on raking legs with a ladder and a riser on its south face,
@@ -80,6 +81,7 @@ namespace Hardlight.Runtime.Dressing
         {
             var l = new List<Rect>(SliceAFootprints()); l.AddRange(PlantFootprints()); l.AddRange(CableCorridors());
             l.AddRange(FurnaceFootprints());   // slice C's sight corridor is no keep-out since the fix pass: HlOutskirts caps its cards instead
+            l.AddRange(BayFootprints());       // slice D: the far quay east of the water
             return l.ToArray();
         }
 
@@ -105,7 +107,7 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>The top of a hero (world point): the tower's lip centre, the stack's mouth, the run's deck middle.</summary>
         public static Vector3 Top(HeroPart p) =>
-            p >= HeroPart.Furnace ? FurnaceTop(p) : p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
+            p >= HeroPart.AssemblyBay ? BayTop(p) : p >= HeroPart.Furnace ? FurnaceTop(p) : p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
             : new Vector3((PipeX0 + PipeX1) * 0.5f, Ground + DeckY + PipeD, (PipeZ0 + PipeZ1) * 0.5f);
 
         /// <summary>Builds the merged hero mesh data. colour(ink, tone, x) is the kit's vertex colour of a role (DistrictView.KitColour); lamp
@@ -118,6 +120,7 @@ namespace Hardlight.Runtime.Dressing
             m.Begin(HeroPart.PipeRun); PipeRun(m); m.End();
             Plant(m);
             Furnace(m);
+            Bay(m);
             return m;
         }
 

@@ -7,7 +7,8 @@ namespace Hardlight.Runtime
     // Foundry industrial scale, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2, 5 and 6): the hero stack, the hero cooling tower and
     // the hero pipe run past the grid's north edge, view only; slice B (slices B-D plan, item 3) adds the nuclear plant to the same mesh
     // (FoundryHeroes.Plant.cs: the cooling tower pair, dome, turbine hall, switchyard, fence) and slice C the blast furnace works past the west
-    // edge (FoundryHeroes.Furnace.cs: furnace, stoves, chimney), still one renderer and two submeshes. One merged mesh (FoundryHeroes.Build), one renderer, two submeshes on the kit's
+    // edge (FoundryHeroes.Furnace.cs: furnace, stoves, chimney, gas plant) and slice D the assembly bay across the water east (FoundryHeroes.Bay.cs:
+    // bay, gantry crane, war machine), still one renderer and two submeshes. One merged mesh (FoundryHeroes.Build), one renderer, two submeshes on the kit's
     // own set F material and its one glow material (the Sodium service lamps by vertex hue): no new material, texture or shadow caster, no
     // collider, no voxel, no LOD (seen from 40 m or more, the low mesh is its own far form; the far clip is 1300 m). Mounted with the kit
     // (MountFoundryKit), so only on the Foundry Belt and only under `look kit`; `look heroes off` (LookProfile.Heroes) and FoundryHeroes.On
