@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D155: the pile-bunker's Perfect. A Perfect that meets no enemy is a Miss; a Perfect that connects stuns (staggers) 1.5 s and cancels
+    // GDD-D156: the pile-bunker's Perfect. A Perfect that meets no enemy is a Miss; a Perfect that connects stuns (staggers) 1.5 s and cancels
     // a charge; the spike reaches 1.8 lengths. One rule per test; the pile fires straight through Raid.firePile on a quiet raid, no scene.
     public class HardlightPileStunTests
     {

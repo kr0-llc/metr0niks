@@ -157,8 +157,8 @@ namespace Hardlight.Sim
 
         internal void firePile(Mech p, Grade grade)
         {
-            var release = grade;   // GDD-D155: the release grade still sets the lance's struct damage into walls
-            if (grade == Grade.Perfect && p.Stats.Heavy == HeavyKind.Pile && pileTargets(p) == 0 && ticksRiding(p) == 0) grade = Grade.Miss;   // GDD-D155: a Perfect into thin air is a Miss
+            var release = grade;   // GDD-D156: the release grade still sets the lance's struct damage into walls
+            if (grade == Grade.Perfect && p.Stats.Heavy == HeavyKind.Pile && pileTargets(p) == 0 && ticksRiding(p) == 0) grade = Grade.Miss;   // GDD-D156: a Perfect into thin air is a Miss
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
             if (perfect) setCombo(p, Combo.AfterPerfect(Rules, p.Combo));   // the +BwPerfect Bandwidth waits for the heavy to connect (GDD-D77)
@@ -175,7 +175,7 @@ namespace Hardlight.Sim
             foreach (var b in Enemies)
             {
                 if (!inPile(p, b, ca, sa, reach)) continue;
-                bool called = b.Called; hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade, false, b.Kind == EnemyKind.Boss ? HlTune.StaggerTime : HlTune.PileStun); connected |= !called;   // EX-3: a called unit pays no Perfect; GDD-D155: the pile stuns 1.5 s (the Juggernaut keeps 1 s)
+                bool called = b.Called; hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade, false, b.Kind == EnemyKind.Boss ? HlTune.StaggerTime : HlTune.PileStun); connected |= !called;   // EX-3: a called unit pays no Perfect; GDD-D156: the pile stuns 1.5 s (the Juggernaut keeps 1 s)
                 float k = Move.PileKnock(grade);
                 if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss && !b.Fixed) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
@@ -194,7 +194,7 @@ namespace Hardlight.Sim
             perfectPays(p, perfect, connected);
         }
 
-        // GDD-D155: the pile's cone test (height band, reach, cone), shared by the hit loop and the pure whiff check.
+        // GDD-D156: the pile's cone test (height band, reach, cone), shared by the hit loop and the pure whiff check.
         bool inPile(Mech p, Enemy b, float ca, float sa, float reach)
         {
             if (!b.Alive || b.Dropping) return false;
@@ -205,7 +205,7 @@ namespace Hardlight.Sim
             return d <= b.R || ang <= HlTune.PileCone + DetMath.Atan2(b.R, d);
         }
 
-        // GDD-D155: how many enemies the spike would meet now (shielded and called units count: a block is a connect). Pure: no state changes.
+        // GDD-D156: how many enemies the spike would meet now (shielded and called units count: a block is a connect). Pure: no state changes.
         internal int pileTargets(Mech p)
         {
             Forward(p.Aim, out float ca, out float sa);
@@ -258,11 +258,11 @@ namespace Hardlight.Sim
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
             if (perfectHeavy && !e.Fixed && !e.Steadfast)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
             {
-                e.Stag = stun + (tandem ? Rules.TandemStagger : 0f);   // GDD-D155: the pile's Perfect passes PileStun
+                e.Stag = stun + (tandem ? Rules.TandemStagger : 0f);   // GDD-D156: the pile's Perfect passes PileStun
                 var was = e.State;
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D146: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
-                Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z, e.Stag);   // V: the stun length (GDD-D155: PileStun 1.5 on a pile Perfect, +TandemStagger on a chain)
+                Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z, e.Stag);   // V: the stun length (GDD-D156: PileStun 1.5 on a pile Perfect, +TandemStagger on a chain)
             }
             if (e.K != null) lockWanted(e);   // GDD-D142: at 80% or less it locks at its next chance
             return d;

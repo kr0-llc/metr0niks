@@ -290,7 +290,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0.65f, HlTune.MechScale);
             Assert.AreEqual(6.5f, HlTune.MechHeight, 1e-4f); Assert.AreEqual(2.4f * 0.65f, HlTune.MechRadius, 1e-4f);
-            Assert.AreEqual(7f * 0.65f, HlTune.EyeHeight, 1e-4f); Assert.AreEqual(1.8f * HlTune.LenK * 0.65f, HlTune.PileReach, 1e-4f);   // GDD-D155: 1.4 to 1.8
+            Assert.AreEqual(7f * 0.65f, HlTune.EyeHeight, 1e-4f); Assert.AreEqual(1.8f * HlTune.LenK * 0.65f, HlTune.PileReach, 1e-4f);   // GDD-D156: 1.4 to 1.8
             Assert.AreEqual(HlTune.MechHeight / ActorViews.BreakerHeight, ActorViews.MechScale, 1e-4f, "the view's model follows MechHeight");
         }
 

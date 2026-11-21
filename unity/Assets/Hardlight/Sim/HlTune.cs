@@ -64,7 +64,7 @@ namespace Hardlight.Sim
         public const float KnockPullDeg = 9f;      // the knock bends up to this many degrees toward a pillar in its cone
         public const float KnockPullRange = 22f, KnockPullCone = 30f;
         public const float StaggerTime = 1f, StaggerTaken = 0.5f;
-        public const float PileStun = 1.5f;   // GDD-D155: a pile-bunker Perfect that connects stuns (staggers) 1.5 s; the Juggernaut keeps StaggerTime
+        public const float PileStun = 1.5f;   // GDD-D156: a pile-bunker Perfect that connects stuns (staggers) 1.5 s; the Juggernaut keeps StaggerTime
 
         // ---- enemies (GDD bot / loader roles)
         public const float DroneHp = 60f, DroneSpeed = 2.4f * SpeedK, DroneRadius = 1.6f, DroneHover = 8f;

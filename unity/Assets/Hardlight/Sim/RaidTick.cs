@@ -191,7 +191,7 @@ namespace Hardlight.Sim
             }
         }
 
-        // GDD-D155: ticks riding this mech (a heavy smashes them, so a pile Perfect that smashes one connected). Pure.
+        // GDD-D156: ticks riding this mech (a heavy smashes them, so a pile Perfect that smashes one connected). Pure.
         internal int ticksRiding(Mech p)
         {
             int n = 0;
