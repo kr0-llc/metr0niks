@@ -101,6 +101,15 @@ namespace Hardlight.Runtime.Ui
         /// The smallest font size the garage uses (1080p reference): every Text is at least this.
         public const int MinText = 22, DoneText = 26;
         public IReadOnlyList<Button> Rows => rows;
+        // the juicer's read-only handles on the part tiles and the stat bars (GarageFx tile feel, r7); nothing here changes a rule
+        public int CardCount => views.Count;
+        public string CardId(int i) => views[i].Id;
+        public RectTransform CardFace(int i) => views[i].Face.rectTransform;
+        public Image CardRim(int i) => views[i].Back;
+        public Image CardPill(int i) => views[i].StatePill;
+        public Text CardStateText(int i) => views[i].State;
+        public HlUi.Bar StatBarView(int i) => bars[i];
+        public Text StatSign(int i) => signs[i];
         public Text NoteHead { get; private set; }
         public Text NoteLevel => noteLevel;
         public Text Chips { get; private set; }                    // Power and Weight, only when the selected part changes them (GDD-D87)
