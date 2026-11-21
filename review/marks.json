@@ -5081,7 +5081,8 @@
       "submission": "sub-20261121072559-408",
       "rev": "e96d4c4f",
       "at": "2026-11-21T07:23:35.151Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded: question answered; GDD-D157 (1) 9 m accepted in its row."
     },
     "q-convoy-after-delivery-wipe": {
       "mark": "Loses the mission like any wipe",
@@ -5090,7 +5091,8 @@
       "submission": "sub-20261121072559-408",
       "rev": "ac71dabc",
       "at": "2026-11-21T07:24:03.841Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded: question answered; carried by the Convoy wipe redesign thread (D156 under redesign)."
     },
     "q-crack-plans2": {
       "mark": "+1,250 to this op only",

@@ -2508,7 +2508,9 @@
       ],
       "from": "Lock in op 2 and the harder mobs",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "9 m, as built (kr0, Review Desk 2026-11-21). GDD-D157 (1) accepted at 9 m; the dash shuttle trade-off stands; next: debounce the camping ring blink on a back-and-forth strafe (game-feel GF-5)."
     },
     {
       "id": "q-convoy-after-delivery-wipe",
@@ -2527,7 +2529,9 @@
       ],
       "from": "Lock in op 2 and the harder mobs",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Loses the mission like any wipe (kr0, Review Desk 2026-11-21). Not built yet: the Convoy wipe rules (GDD-D156) are being redesigned with kr0 in a separate thread, which carries this answer."
     }
   ]
 }
