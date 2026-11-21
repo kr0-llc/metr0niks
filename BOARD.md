@@ -154,6 +154,7 @@ Not claimed yet; each needs a thread (the coordinator orders them with the sprin
 
 ## Known issues
 
+- Playtest build 2026-11-21 (main bff84f1f, Linux player in `~/Developer/Metr0niks-playtest-builds/2026-11-21-bff84f1f/`): EditMode 4,056/4,109 (1 fail: `RaidGenTests.Uplink_ColourRolesHold` hit its 180 s timeout with 5 Editors busy); PlayMode 91/96 with 4 fails: `ShowroomPlayTests` (asset row click selects nothing; menu row outside the column at 1280x720, lab only) and `EliteKitPlayTests.SpearTell_*` x2 ("the spear was thrown" false in the scene; the EditMode spear tests pass). Owners not assigned.
 - NetPlayTests: 2 report-to-garage failures (smarter mobs verifier).
 - `Playthrough(coop,3)` timed out at 900 s on 2026-11-16; not rerun (no autopilot runs).
 - Mono vs .NET 8 sim hash: only Level1Solo matches; parked until a cross-platform build test ([TDD-D36](decisions/tdd-decisions.md)).
