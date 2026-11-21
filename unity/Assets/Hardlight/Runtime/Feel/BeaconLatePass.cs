@@ -39,8 +39,7 @@ namespace Hardlight.Runtime.Feel
                 d.items = Items;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 if (res.activeDepthTexture.IsValid()) b.SetRenderAttachmentDepth(res.activeDepthTexture, AccessFlags.Read);
-                if (res.cameraDepthTexture.IsValid()) b.UseTexture(res.cameraDepthTexture);
-                b.UseAllGlobalTextures(true);
+                b.UseAllGlobalTextures(true);   // the shaft's shader reads globals only; no UseTexture on the camera depth (URP may alias it to the depth attachment, and RenderGraph rejects a pass that reads and attaches one texture)
                 b.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
                 {
                     foreach (var i in p.items)

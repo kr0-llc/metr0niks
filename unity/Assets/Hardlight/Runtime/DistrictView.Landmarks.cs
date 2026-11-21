@@ -25,6 +25,10 @@ namespace Hardlight.Runtime
         public byte[] Inks;
         /// <summary>The roles' colours (section 4 inks; State pieces take GovRed and gunmetal, not a district ink).</summary>
         public byte MassInk, TrimInk;
+        /// <summary>The bridge's landing lip, drawn by the mesh (look pass 3): the deck plate on exactly the lip's voxel box (cells Lip.X0..X1-1,
+        /// LipY0..LipY1-1, Lip.Z0..Z1-1; the top row is the deck course, flush with the deck) and two knee brackets under it back to the far
+        /// wall (LipWallZ, the wall's face). Lip.W 0: none.</summary>
+        public Rect2 Lip; public int LipY0, LipY1, LipWallZ;
     }
 
     /// <summary>The landmark placement rule (kit plan slice 3, replace mode), pure: from the layout and the grid as it stands; it writes nothing.</summary>
@@ -36,8 +40,12 @@ namespace Hardlight.Runtime
         public static readonly int[] TriBudget = { 8000, 3000, 800 };
         /// <summary>The cooling tower GLB's reference size (ASSET-085): 34 m across, 50 m tall; each tower scales to its own draws.</summary>
         public const float TowerRefD = 34f, TowerRefH = 50f, BridgeModule = 4f;
-        /// <summary>The landing lip draws as its deck course only, a plate flush with the bridge deck (look pass 2026-11-21; off: the lip's whole voxel box, as before).</summary>
+        /// <summary>The landing lip draws as a landing (look pass 3, 2026-11-21): the bridge mesh replaces the whole lip box and draws a deck plate
+        /// on exactly its voxels, flush with the deck top, in line with the deck, held to the far wall by two knee brackets, so the 2 m joint
+        /// (BridgeLipJoint) reads as a deliberate gap between bridge and landing. Off: the lip's voxels as Gen draws them.</summary>
         public static bool LipPlate = true;
+        /// <summary>The knee brackets: thickness across the deck (m), inset from each deck edge (m).</summary>
+        public const float LipBracketT = 0.5f, LipBracketIn = 0.25f;
         /// <summary>`spire-top` is not a section 13 id (section 13 has `control-spire` for the whole building): placed, flagged pending until kr0 names it.</summary>
         public static bool IsPending(string id) => id == "spire-top";
         /// <summary>Why the State booth is not placed (section 13: only at a gate section 12 names, and no rule picks its cell yet; it replaces no voxel).</summary>
@@ -101,8 +109,9 @@ namespace Hardlight.Runtime
             if (b.Built && b.Rect.D > 0)
             {
                 // look pass 2026-11-21: the landing lip's Rust body (a BridgeT-1 tall box past the joint) drew as a crate hanging off the far
-                // wall with a facade window on its face; the bridge now replaces it too, so only the lip's 1 m Ochre deck course shows: a
-                // landing plate flush with the deck top. The footprint spans bridge, joint and lip (the sim keeps every voxel, as ever).
+                // wall with a facade window on its face. Pass 3: hiding only the body left its 1 m Ochre course as a slab floating on the wall,
+                // so the bridge replaces the whole lip box and draws it as a landing (Lip below; Bake). The footprint spans bridge, joint and
+                // lip (the sim keeps every voxel, as ever).
                 var foot = b.Lip.W > 0 ? new Rect2(Mathf.Min(b.Rect.X0, b.Lip.X0), Mathf.Min(b.Rect.Z0, b.Lip.Z0), Mathf.Max(b.Rect.X1, b.Lip.X1), Mathf.Max(b.Rect.Z1, b.Lip.Z1)) : b.Rect;
                 var br = New(LandmarkKind.ConveyorBridge, foot, G + b.Bottom, G + b.Top, RInk.Rust, RInk.Ochre);
                 int n = Mathf.Max(1, Mathf.RoundToInt(b.Rect.D / BridgeModule));
@@ -110,7 +119,12 @@ namespace Hardlight.Runtime
                 br.Pivot = new Vector3(b.Rect.X1, G + b.Bottom, b.Rect.Z0);   // yaw -90: local +x is world +z, local +z is world -x
                 br.Scale = new Vector3(b.Rect.D / (BridgeModule * n), (b.Top - b.Bottom) / BridgeModule, b.Rect.W / BridgeModule);
                 br.Boxes.Add(Box(b.Rect, G + b.Bottom, G + b.Top)); br.Inks = new[] { RInk.Rust, RInk.Ochre };   // as FoundryStructure draws it
-                if (b.Lip.W > 0 && LipPlate) br.Boxes.Add(new[] { b.Lip.X0, G + b.Bottom, b.Lip.Z0, b.Lip.X1, G + b.Top - 1, b.Lip.Z1 });   // the lip's Rust body only
+                if (b.Lip.W > 0 && LipPlate)
+                {
+                    br.Boxes.Add(Box(b.Lip, G + b.Bottom, G + b.Top));   // the whole lip: body and deck course
+                    br.Lip = b.Lip; br.LipY0 = G + b.Bottom; br.LipY1 = G + b.Top;
+                    br.LipWallZ = b.HeldSouth ? b.Lip.Z1 : b.Lip.Z0;     // the far hall: north of a south-held bridge, else south
+                }
                 o.Add(br);
             }
             // the State booth, the plate store crane, the perch gantry and the scrap cranes are not placed (NotYet)
@@ -438,6 +452,62 @@ namespace Hardlight.Runtime
 
         static Color32 Lin(Color c) { c.a = 1f; c = c.linear; c.a = 1f; return c; }
 
+        /// <summary>The lip's deck plate (exactly its voxel box, so flush with the deck and in line with it) and two knee brackets: wedges
+        /// from the wall's face, the box's full height there, to nothing at the plate's open edge, inside the lip's own cells.</summary>
+        static void LipLanding(LandmarkPlace lp, Color32 trim, Color32 mass, Vector2 uv0, Vector2 uv1, Vector2 massUv)
+        {
+            var r = lp.Lip; float y0 = lp.LipY0, y1 = lp.LipY1, yc = y1 - 1f, zw = lp.LipWallZ, ze = zw == r.Z0 ? r.Z1 : r.Z0;
+            float du = (uv1.x - uv0.x) / FoundryLandmarks.BridgeModule, dv = r.W > 0 ? (uv1.y - uv0.y) / r.W : 0f;
+            var mid = (uv0 + uv1) * 0.5f;   // the plate's edges: one plank texel, so they read as a plain nosing
+            System.Func<Vector3, Vector3, Vector2> plank = (p, nr) => Mathf.Abs(nr.y) > 0.5f ? new Vector2(uv0.x + Mathf.Abs(p.z - ze) * du, uv0.y + (r.X1 - p.x) * dv) : mid;
+            Hex(Corners(r.X0, r.X1, yc, yc, y1, y1, r.Z0, r.Z1), trim, plank);
+            System.Func<Vector3, Vector3, Vector2> flat = (p, nr) => massUv;
+            float t = FoundryLandmarks.LipBracketT, inset = FoundryLandmarks.LipBracketIn;
+            foreach (float bx in new[] { r.X0 + inset, r.X1 - inset - t })
+            {
+                // a wedge: at the wall it runs from y0 to the plate's underside, at the open edge it closes to the underside
+                var c = new Vector3[8];
+                c[0] = new Vector3(bx, y0, zw); c[1] = new Vector3(bx + t, y0, zw); c[2] = new Vector3(bx + t, yc, ze); c[3] = new Vector3(bx, yc, ze);
+                c[4] = new Vector3(bx, yc, zw); c[5] = new Vector3(bx + t, yc, zw); c[6] = new Vector3(bx + t, yc, ze); c[7] = new Vector3(bx, yc, ze);
+                Hex(c, mass, flat);
+            }
+        }
+
+        static Vector3[] Corners(float x0, float x1, float yb0, float yb1, float yt0, float yt1, float z0, float z1) => new[]
+        {
+            new Vector3(x0, yb0, z0), new Vector3(x1, yb0, z0), new Vector3(x1, yb1, z1), new Vector3(x0, yb1, z1),
+            new Vector3(x0, yt0, z0), new Vector3(x1, yt0, z0), new Vector3(x1, yt1, z1), new Vector3(x0, yt1, z1),
+        };
+
+        static readonly int[][] HexFaces = { new[] { 0, 3, 2, 1 }, new[] { 4, 5, 6, 7 }, new[] { 0, 1, 5, 4 }, new[] { 1, 2, 6, 5 }, new[] { 2, 3, 7, 6 }, new[] { 3, 0, 4, 7 } };
+
+        /// <summary>A six-faced solid (corners: bottom 0-3, top 4-7, as Corners) into the bake lists, hard normals, every face wound outward; a
+        /// face that has collapsed to a line (a wedge's edge) is left out.</summary>
+        static void Hex(Vector3[] c, Color32 col, System.Func<Vector3, Vector3, Vector2> uvOf)
+        {
+            var mid = Vector3.zero; foreach (var p in c) mid += p; mid /= 8f;
+            foreach (var f in HexFaces)
+            {
+                Vector3 a = c[f[0]], b = c[f[1]], d = c[f[2]], e = c[f[3]];
+                var nrm = Vector3.Cross(b - a, d - a) + Vector3.Cross(d - a, e - a);
+                if (nrm.sqrMagnitude < 1e-6f) continue;
+                var fc = (a + b + d + e) * 0.25f;
+                if (Vector3.Dot(nrm, fc - mid) < 0f) { nrm = -nrm; var q = b; b = e; e = q; }
+                nrm.Normalize();
+                int i0 = lmV.Count;
+                foreach (var p in new[] { a, b, d, e }) { lmV.Add(p); lmN.Add(nrm); lmC.Add(col); lmUv.Add(uvOf(p, nrm)); }
+                // Unity's front face: cross(b - a, c - a) along the normal
+                AddTri(i0, i0 + 1, i0 + 2, nrm); AddTri(i0, i0 + 2, i0 + 3, nrm);
+            }
+        }
+
+        static void AddTri(int a, int b, int c, Vector3 nrm)
+        {
+            var g = Vector3.Cross(lmV[b] - lmV[a], lmV[c] - lmV[a]);
+            if (g.sqrMagnitude < 1e-8f) return;   // a wedge's collapsed corner
+            if (Vector3.Dot(g, nrm) < 0f) { lmSet.Add(a); lmSet.Add(c); lmSet.Add(b); } else { lmSet.Add(a); lmSet.Add(b); lmSet.Add(c); }
+        }
+
         /// <summary>A GLB landmark in district space: glTFast's x negation folded back, the roles coloured, the triangles wound to their normals,
         /// repeated Modules times along local x (the bridge), scaled, turned and moved to the pivot. Two submeshes when any role glows.</summary>
         public static Mesh Bake(Mesh src, LandmarkPlace lp, Color32 mass, Color32 trim, Color32 glass, Color32 glow, out int tris)
@@ -476,6 +546,19 @@ namespace Hardlight.Runtime
                     var list = role[a] == 2 ? lmGlow : lmSet;
                     list.Add(b + a); list.Add(b + c1); list.Add(b + c2);
                 }
+            }
+            if (lp.Lip.W > 0)
+            {
+                // the landing (pass 3): the deck plate takes the deck top's planks from the module (u along the bridge, v across it), the
+                // brackets a flat mass texel
+                Vector2 deckUv0 = Vector2.zero, deckUv1 = Vector2.zero, massUv = Vector2.zero; bool deck = false; int masses = 0;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    if (role[i] == 0 && hasUv && hasN && Mathf.Abs(n[i].y) < 0.1f) { massUv += uv[i]; masses++; }   // the middle of the sides' texels, off their edge lines
+                    if (role[i] != 1 || !hasN || n[i].y < 0.9f || !hasUv) continue;
+                    if (!deck) { deckUv0 = deckUv1 = uv[i]; deck = true; } else { deckUv0 = Vector2.Min(deckUv0, uv[i]); deckUv1 = Vector2.Max(deckUv1, uv[i]); }
+                }
+                LipLanding(lp, trim, mass, deckUv0, deckUv1, masses > 0 ? massUv / masses : massUv);
             }
             var m = new Mesh { indexFormat = lmV.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             m.SetVertices(lmV); m.SetNormals(lmN); m.SetColors(lmC); m.SetUVs(0, lmUv);
