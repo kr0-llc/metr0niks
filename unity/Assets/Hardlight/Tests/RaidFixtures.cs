@@ -1,4 +1,5 @@
 using Hardlight.Sim;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -6,6 +7,9 @@ namespace Hardlight.Tests
     // hides these (`using static Hardlight.Tests.RaidFixtures;`).
     public static class RaidFixtures
     {
+        /// GDD-D152 turned the revive at wave clears off; the revive tests build their raids with it on, so the rule path stays tested for a future rare revive item.
+        public static readonly RulesProfile ReviveOn = RulesProfile.Default.With(p => p.ReviveAtClear = true);
+
         /// A raid with no waves, `players` mechs, the default seed.
         public static Raid Quiet(int players = 1) => new Raid(HlTune.Seed, players, waves: false);
 

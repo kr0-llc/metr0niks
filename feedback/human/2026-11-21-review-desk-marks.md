@@ -1,0 +1,21 @@
+# kr0's marks from the Review Desk, 2026-11-21
+
+Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
+
+| Item | Title | Mark | Kept images | kr0's words | At |
+| --- | --- | --- | --- | --- | --- |
+| art-asset-051 | ASSET-051 Breaker thigh and shin, canon pink-slate, ball and socket | fix |  | Pelvis and torso need to be aligned they look askew | 2026-11-21T00:00:21.057Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | keep | ASSET-055-r8-a-undercity-underpass.jpg, ASSET-055-r8-b-foundry-smelter-row.jpg, ASSET-055-r8-c-foundry-freight-yard.jpg |  | 2026-11-20T23:24:42.658Z |
+| art-asset-083 | ASSET-083 Night Bazaar stall: full-screen animated Unknown stop | keep | ASSET-083-r2-1.jpg, ASSET-083-r2-2.jpg, ASSET-083-r2-bazaar-loop-preview.webp, ASSET-083-r2-bazaar-poster.jpg, ASSET-083-r2-plate.jpg |  | 2026-11-21T00:02:14.017Z |
+| q-defector-glance | Meet the Defector: he glances back with the Juggernaut's face. Keep? | Keep |  |  | 2026-11-21T00:05:19.729Z |
+| q-garage-live | The reworked garage in motion: is the layout final? | Changes first (say what in the note) |  | The webcam portraits aren't matching the concept art, the background also doesn't match.   The right had menu cards don't match. We want to see the item art well. | 2026-11-21T00:07:14.518Z |
+| q-plans-price | St0len OEM Plans: how should the price work? | Keep 60 x scale |  |  | 2026-11-21T00:05:06.245Z |
+| q-repair-before-uplink | Should the stop before the Uplink always offer repair? | Keep equal odds |  |  | 2026-11-20T23:53:26.095Z |
+| q-weak-point-tick | Weak-point tick on exposed State units: pink or white? | see-note |  | Weak point works the same as other weak points.  | 2026-11-20T23:43:03.249Z |
+| art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | fix |  | Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these | 2026-11-21T00:09:11.688Z |
+| dec-tdd-d51 | TDD-D51 (2026-11-20) | accept |  |  | 2026-11-21T00:10:32.815Z |
+| art-asset-051 | ASSET-051 Breaker thigh and shin, canon pink-slate, ball and socket | keep | breaker-assembled-4-views.jpg, pelvis-ref-a.jpg, ASSET-051-r2-breaker-shin.jpg, ASSET-051-r2-breaker-thigh.jpg, ASSET-051-r1-breaker-shin.jpg, ASSET-051-r1-breaker-thigh.jpg |  | 2026-11-21T00:13:57.201Z |
+| dec-tdd-d52 | TDD-D52 (2026-11-20) | accept |  |  | 2026-11-21T00:15:59.599Z |
+| art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | keep |  | This is good for now. I'll reassess the district and give more feedback. | 2026-11-21T01:08:51.388Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | keep | ASSET-082-r3-bay-plate.jpg, ASSET-082-r3-feed-dz33.jpg, ASSET-082-r3-feed-spooky-j.jpg, ASSET-082-r3-bay-1.jpg, ASSET-082-r3-dao-1.jpg, ASSET-082-r3-dz33-1.jpg |  | 2026-11-21T01:11:08.645Z |
+| q-plans-heat | How hard should taking Plans hit the Crackdown meter? | see-note |  | The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2.  | 2026-11-21T01:16:35.853Z |

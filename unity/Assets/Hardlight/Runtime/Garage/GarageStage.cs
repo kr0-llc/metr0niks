@@ -67,6 +67,24 @@ namespace Hardlight.Runtime.Garage
             linesEased = false;
         }
 
+        // garage rework r3: the painted bay plate (GarageBayPlate) replaces the built room; the room's renderers, crew motion and ambient
+        // rain hide under it, and only the sparks and puffs the feel layer fires at the frame stay on
+        Renderer[] roomRenderers; bool roomShown = true;
+        public bool RoomShown => roomShown;
+        public void ShowRoom(bool on)
+        {
+            if (roomShown == on) return;
+            roomShown = on;
+            if (roomRenderers == null) roomRenderers = GetComponentsInChildren<Renderer>(true);
+            foreach (var x in roomRenderers)
+            {
+                if (x == null) continue;
+                bool keep = x is ParticleSystemRenderer && (x.name == "fx sparks" || x.name == "fx puffs");
+                if (!keep) x.enabled = on;
+            }
+            if (CrewMotion != null) CrewMotion.enabled = on;   // no welding at a hidden bench
+        }
+
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
         /// The bay's ambient motion (GarageAmbient): built first, so every prop can register with it.

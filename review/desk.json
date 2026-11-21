@@ -16,6 +16,7 @@
   "_models_retired": "Superseded models the desk stops showing and serving (paths under art/; the files stay in the repo). A sync removes them from the published version. Add a path here to free room; remove it to show the model again.",
   "models_retired": [
     "art/drafts/ASSET-048/r9-assembled/juggernaut-assembled.glb",
+    "art/drafts/ASSET-051/r4/breaker-assembled.glb",
     "art/drafts/ASSET-048/r10/juggernaut-r10-assembled.glb",
     "art/drafts/ASSET-048/r11/juggernaut-r11-assembled.glb",
     "art/hardlight/meshes/juggernaut/juggernaut-r10-super-upper-arm.glb",

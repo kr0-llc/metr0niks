@@ -78,6 +78,7 @@ namespace Metr0niks.Core
         // most raid scrap, who pays Revive.Price: RevivePrice x (1 + RevivePriceStep x (level - 1)), rounded half up (40, 44, 48, 52, 56).
         // RevivePriceStep is kr0's open question 1 (G plan): 0.10 as the GDD writes it; 0.2 (LvScrap) would follow the scrap drops instead.
         public float RevivePrice = 40f, RevivePriceStep = 0.10f;
+        public bool ReviveAtClear = false;                      // GDD-D152: off, a down mech stays down for the mission; a rare item may turn it on later
         public float ReviveArmor = 0.3f;                        // the revived mech's armour share of its max, rounded, at least 1
         // ---- Tandem (GDD-D98): a Perfect heavy on an enemy within TandemWindow of the partner's Perfect on it chains: x TandemDamage after the
         // timing grade, the stagger holds TandemStagger longer, both pilots gain HlTune.BwTandem. Co-op only.
@@ -118,7 +119,8 @@ namespace Metr0niks.Core
         // ---- GDD-D153 (8): the Defector's deals, built into a solo raid's rules by Campaign.StopRules (never a co-op raid's). The defaults change
         // nothing and hash nothing (Raid.HashCrackdown hashes them only when set), so every golden and replay stays as it was.
         public int CrackTimeEvery = 1;           // the Crackdown meter's time points come every this many seconds (Wipe the file: 2; once wave 4 is clear, CrackLateMul times as often)
-        public int WeakPoints;                   // State unit types the St0len OEM Plans exposed (Stops.Unit bits): every hit on one does x Stops.PlansDamage, after Trace
+        public int WeakPoints;                   // State unit types the St0len OEM Plans exposed (Stops.Unit bits): about 1 in Stops.PlansOneIn mobs of one carry a marker (Enemy.Exposed) and take x Stops.PlansDamage, after Trace
+        public int CrackStart;                   // the Crackdown meter's points at the start of the raid (the Plans' Heat: Stops.PlansHeat, tier 2); hashed only when set
 
         public bool Has(Features f) => (Features & f) == f;
 

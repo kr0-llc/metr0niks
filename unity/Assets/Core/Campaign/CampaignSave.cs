@@ -30,7 +30,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 7;   // 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 9;   // 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -151,6 +151,8 @@ namespace Metr0niks.Core
                 OpState.StopDone = 0; OpState.Wipe = false; OpState.Exposed = 0; OpState.StallBought = 0;
                 OpState.Run = OpState.InOp ? 1 : 0;
             }
+            if (Version < 8) { OpState.StopDone = 0; OpState.StallBought = 0; }   // a version 7 save drew Chapels only and kept StallBought by stall slot: no choice carries over
+            if (Version < 9) OpState.Heat = false;   // a version 8 save has no Heat; its Exposed bits stay (the five types keep their bits)
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

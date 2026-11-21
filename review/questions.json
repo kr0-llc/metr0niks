@@ -2,6 +2,59 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-garage-r3",
+      "kind": "question",
+      "title": "Garage with the painted bay and webcam portraits: layout final?",
+      "ask": "Your notes on the last video, in the game: the painted cartoon bay behind the 3D Breaker, the painted crew portraits as webcam feeds (with REC, a slow breathe and scanlines), part cards with the item art across the card, and a leader line that no longer crosses the mech. Still off from the P2 design: the Breaker turns side-on in its idle sway, long guns show only their middle on the cards, the ARM R line goes the long way round, and the plate is cropped at 21:9. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
+      "options": [
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-r3.mp4"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/14-r3-parts-shotgun-preview.png",
+        "art/hardlight/garage-pass/rework/13-r3-parts-arm-r.png",
+        "art/hardlight/garage-pass/rework/16-r3-powers.png",
+        "art/hardlight/garage-pass/rework/17-r3-next-mission.png",
+        "art/hardlight/garage-pass/rework/19-r3-parts-21x9.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-garage-live",
+      "kind": "question",
+      "title": "The reworked garage in motion: is the layout final?",
+      "ask": "30 s of the real garage on the round 2 P2 layout with the M1 slot tiles: title into the garage, the slots, previewing and buying the shotgun, dragging the mech round, the rail rifle, POWERS, NEXT MISSION. No sound. The bay has the cartoon cel shading on but still reads close to the old look; that needs a lighting pass. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
+      "options": [
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live.mp4"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/12-p2-parts-shotgun.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+      ],
+      "links": [
+        "feedback/synthetic/qa/2026-11-20-garage-rework-playtest.md",
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Changes first (kr0, Review Desk 2026-11-21): \"The webcam portraits aren't matching the concept art, the background also doesn't match. The right had menu cards don't match. We want to see the item art well.\" Next: painted crew webcam portraits and a painted cartoon bay plate in the concept style (needs a credit card over the 100 CU limit), and right-column cards rebuilt so the item art fills them."
+    },
+    {
       "id": "q-garage-r2",
       "kind": "question",
       "title": "Garage round 2 designs: build these?",
@@ -1337,7 +1390,8 @@
       ],
       "from": "board",
       "added": "2026-11-19",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20 (thread, 8:27 PM ET): \"Let's do 6,  5(night bazaar isn't specifically for op 3 all unknown modes may occur in any district) the next districts op is left as coming soon until we get this first district working well, start 3 separately and do 1 in parallel.\" Applied: BOARD.md Next for the crew reordered (6 housekeeping in this thread; 5 no build, ops 3-6 stay COMING SOON; 3 Foundry hazards and 1 lock in op 2 as separate threads in parallel; 2 and 4 wait)."
     },
     {
       "id": "q-foundry-kit-direction",
@@ -1846,6 +1900,243 @@
       "status": "answered",
       "answered": "2026-11-20",
       "answer": "Change it (kr0, 2026-11-20, Review Desk sub-20261120215752-890): \"there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op. I like the 'Talk to defector in a backalley somewhere' node idea (pay either to basically reset the crackdown threat meter or to give you 'St0len OEM Plans' that expose a weak point on X state mob. drop 'salvage yard' as one of the nodes. Chapel, Night bazaar, Meet Defector. Build each of them.\" Applied: GDD-D153 rewritten and Accepted with kr0's change (every non-mission step is an Unknown stop and checkpoint; Chapel, Night Bazaar, Meet the Defector, equal odds, one of each per op, drawn anew each run of an op). Build plan on BOARD.md, three slices: Chapel through the draw, then the Defector, then the Night Bazaar."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "id": "q-plans-price",
+      "title": "St0len OEM Plans: how should the price work?",
+      "ask": "At Meet the Defector, St0len OEM Plans cost 60 x the alert's scrap scale (72 at op 2, up to 108) for x1.25 damage against one State unit type for the rest of the campaign, at most 5 types. The exploit-hunter found op 2 is always the cheapest place to buy, all five cost 360, and a walker Plans is worth far more than a Juggernaut one at the same price. Keep it, or change the price?",
+      "options": [
+        "Keep 60 x scale",
+        "Flat 72 anywhere",
+        "Rises with each type already exposed",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-20-unknown-stops-audit.md"
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep 60 x scale (kr0, 2026-11-21, Review Desk). St0len OEM Plans stay 60 x the alert's scrap scale (GDD-D153 (8)); the exploit-hunter's note on op 2 being the cheapest stays accepted."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "id": "q-repair-before-uplink",
+      "title": "Should the stop before the Uplink always offer repair?",
+      "ask": "With equal odds, about 1 op run in 3 puts Meet the Defector right before the Uplink, so the boss mission starts with no repair since the first stop (only the Chapel and Night Bazaar repair). GDD-D153 only promises a repair somewhere in the op. Guarantee one right before the Uplink, or keep pure equal odds?",
+      "options": [
+        "Keep equal odds",
+        "Last stop before the Uplink is never the Defector",
+        "The Defector also sells a small repair",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/game-feel/2026-11-20-unknown-stops-audit.md"
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep equal odds (kr0, 2026-11-20, Review Desk). The draw stays pure equal odds with no guaranteed repair before the Uplink (GDD-D153 (3), (5))."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "id": "q-weak-point-tick",
+      "title": "Weak-point tick on exposed State units: pink or white?",
+      "ask": "When you hit a unit type your St0len OEM Plans exposed, a small diamond and a quiet tick show at the hit. It is Krew pink (#ff4f9a) to mark the player's advantage, the only pink on a State unit. Keep pink, or white so State units stay in the State palette?",
+      "options": [
+        "Keep pink",
+        "White",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
+      ],
+      "answered": "2026-11-21",
+      "answer": "See note (kr0, 2026-11-20, Review Desk): \"Weak point works the same as other weak points.\" Applied: the Plans weak-point tick uses the boss weak point's hazard yellow (HlHud.Hazard) instead of crew pink, no new colour; recorded on GDD-D153 (8)."
+    },
+    {
+      "id": "q-defector-glance",
+      "kind": "question",
+      "title": "Meet the Defector: he glances back with the Juggernaut's face. Keep?",
+      "ask": "As you asked: about 10 s into the 24 s loop the Defector turns his head, looks at us for under 2 seconds with the Juggernaut's bald round deadpan face and glowing pink eyes, to scale, then looks away again. It is in the game now. The animated preview and a still of the glance are attached. Keep it, or what should change (timing, how often, the eyes)?",
+      "options": [
+        "Keep",
+        "Fix (say what in the note)"
+      ],
+      "links": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp",
+        "art/specs/ASSET-084-defector-back-alley.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-glance-still.jpg",
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Keep (kr0, 2026-11-21, Review Desk). The Defector glances back once a loop with the Juggernaut's face to scale; ASSET-084 r2 is in the game (stop-defector-loop.webm); recorded on art/specs/ASSET-084-defector-back-alley.md."
+    },
+    {
+      "id": "q-plans-heat",
+      "kind": "question",
+      "title": "How hard should taking Plans hit the Crackdown meter?",
+      "ask": "You said taking the Defector's Plans should raise the Crackdown meter a lot. As built, the next solo mission starts at tier 2 (300 of 1000 points: patrols from the first second, the 5-minute mark of a normal mission), held until you extract; a death keeps it. Game-feel calls that fair but mild, because the Plans themselves last the whole campaign. Keep tier 2, or make it harder?",
+      "options": [
+        "Keep tier 2 (300)",
+        "Tier 3 (450)",
+        "Tier 2 and it also lasts through the next mission after a death",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/game-feel/2026-11-21-weak-points-rework-audit.md"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Change it (kr0, 2026-11-21, Review Desk): \"The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2.\" Crackdown becomes a campaign-wide difficulty clock; the Plans heat is to be re-fitted to it (follow-up thread)."
+    },
+    {
+      "id": "q-splash-underpass-r9",
+      "kind": "question",
+      "title": "Drop splash r9: the Undercity underpass is now the canon painting itself",
+      "ask": "For your marks \"it's blurry ... the cloud of dust when landing is cooler\" and \"The underpass still looks bad ... Should look more like concept\": no empty plate any more. Every frame is the canon panel, sharp. The camera opens on the top left of the painting (overpass, lamps, rain), whips down and out onto the full frame as the Breaker lands, with a shake, a flash and the painted dust cloud punching out from its feet, then the UI comes in as before. Impact at 0.60 s, as in the Foundry Belt convoy cut you liked. The last frame is the canon still. Game cut 2.5 s, review cut 4.5 s. The dark-reveal alternative is attached for comparison; I picked the tilt. If you keep it, the smelter row and freight yard follow the same way.",
+      "options": [
+        "Keep the tilt, do the other two",
+        "Use the dark reveal instead",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r9/game/README.md",
+        "art/ui/canon/drop-splash-underpass-v1.jpeg"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-dark-game.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-crack-pace",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: how fast should it climb across the campaign?",
+      "ask": "Crackdown becomes one meter for the whole campaign (GDD-D154, from your Risk of Rain 2 note). It still rises 1 a second in missions (2 after wave 4) plus noise; only the tier thresholds move. Recommended: tier 1 at 300 (late in First Light), then every 2,500 (2,800, 5,300, 7,800, 10,300), so a team on pace meets tier 2 in op 2 and tier 5 in op 5 or 6; farming, Sweeps and deaths get there sooner. Harsher: every 1,250, tier 5 around op 3. Points per mission are an estimate (about 600, a Convoy about 1,300) and get measured before the numbers are final.",
+      "options": [
+        "Every 2,500 (recommended)",
+        "Every 1,250 (harsher)",
+        "Change it (say what in the note)"
+      ]
+    },
+    {
+      "id": "q-crack-death",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: does a death keep the points from the lost mission?",
+      "ask": "Recommended: yes. Time spent is spent, and a quit keeps them too, so quitting never dodges the clock. The risk is a death spiral (die, meter up, die again); Wipe the file is the way down. The other way: the meter rolls back to the last Unknown stop along with the op.",
+      "options": [
+        "Keep the points (recommended)",
+        "Roll back to the last stop"
+      ]
+    },
+    {
+      "id": "q-crack-plans",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: how much should taking Plans add?",
+      "ask": "Plans' cost moves onto the campaign meter for good: no more FLAGGED or 'next mission starts at tier 2'. Recommended: +1,000 points at once (about a mission and a half of time); all eight Plans types would add 8,000, about three tiers. Lighter: +500. Heavier: +2,500, a whole tier step.",
+      "options": [
+        "+1,000 (recommended)",
+        "+500",
+        "+2,500 (a whole tier)"
+      ]
+    },
+    {
+      "id": "q-crack-wipe",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: what should Wipe the file do now?",
+      "ask": "Recommended: Wipe takes 1,000 points off the meter at once (never below 0), the only way it ever falls, and exactly cancels one Plans. A Defector sells one deal a visit, and a Sweep adds far more than 1,000, so it cannot be farmed into a net drop. The other way: keep today's effect, the next mission's clock at half speed (worth about 300 points).",
+      "options": [
+        "Minus 1,000 (recommended)",
+        "Keep the half-speed next mission"
+      ]
+    },
+    {
+      "id": "q-branch-cleanup",
+      "kind": "question",
+      "title": "Delete old branches?",
+      "ask": "Sprint housekeeping found 62 branches besides main. 15 are fully merged into main (list A in the note). 36 are not merged by commit, mostly old threads whose work reached main another way (list C). 3 belong to live threads and stay. backup/* branches are never touched. May I delete list A now, and have a small-model pass delete the list C branches that hold no code missing from main, listing the rest for you?",
+      "options": [
+        "Delete A, and C after the check",
+        "Delete A only",
+        "Keep everything"
+      ],
+      "links": [
+        "research/2026-11-21-branch-cleanup.md"
+      ],
+      "from": "board",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-d90-opener",
+      "kind": "question",
+      "title": "Level-1 opener (GDD-D90): keep or retire?",
+      "ask": "The decision-log trim found GDD-D90 Accepted but not in the GDD: level 1 opens with wave 1 as 2 drones 6 s apart, then a 6 s breather. The GDD's wave table says wave 1 is 3 drones, and the training nudges (GDD-D106) may have taken over the teaching. Should the gentle opener still be built, or does D90 retire?",
+      "options": [
+        "Build the opener",
+        "Retire D90"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md"
+      ],
+      "from": "gdd-keeper",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }

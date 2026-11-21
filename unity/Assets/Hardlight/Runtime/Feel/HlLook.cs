@@ -262,7 +262,7 @@ namespace Hardlight.Runtime.Feel
             paperTex = MakePaper(512);
             if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
             pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer, EnemyLayer = EnemyLayer, EnemyLinePx = ActorLinePx(DefaultEnemyLine, 1080) };
-            if (Application.isPlaying) LookProfile.LoadShader(PlayerPrefs.GetInt(LookProfile.ShaderKey, (int)ShaderLook.Cel));   // the player's pick (Settings, Display); no Changed: the first ApplyProfile reads it
+            if (Application.isPlaying) LookProfile.LoadShader(PlayerPrefs.GetInt(LookProfile.ShaderKey, (int)LookProfile.DefaultShader));   // the player's pick (Settings, Display); no Changed: the first ApplyProfile reads it
             InkV2On = InkV2 || plainForced;   // PLAIN turned the static off last frame (or last Play): the mirror stays the A/B's own value
             appliedV2 = InkV2;
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);

@@ -132,7 +132,20 @@ namespace Hardlight.Runtime.Garage
             if (textMat != null) { var mat = new Material(textMat); mat.mainTexture = Font.material.mainTexture; mr.sharedMaterial = mat; }
             else mr.sharedMaterial = Font.material;
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-            if (Brand.IsStyled(text)) Brand.Style(tm, Mat(Brand.Pink, 1.4f));   // the slashed pink 0 (kr0 2026-11-17)
+            if (Brand.IsStyled(text))
+            {
+                Brand.Style(tm, Mat(Brand.Pink, 1.4f));   // the slashed pink 0 (kr0 2026-11-17)
+                // kr0 2026-11-20 (match ASSET-082 r2 P2): the GUI text shader drops the colour tag on a TextMesh, so the 0 came out cream; a pink
+                // 0 drawn over it, on its own glyph box, makes the wordmark read right on the bay's signs
+                if (Brand.ZeroBox(tm, mr.localBounds, out var box))
+                {
+                    var z = new GameObject("pink 0"); z.transform.SetParent(go.transform, false);
+                    z.transform.localPosition = new Vector3(box.center.x, box.center.y, -box.width * 0.02f);
+                    var zt = z.AddComponent<TextMesh>(); zt.font = Font; zt.text = "0"; zt.fontStyle = style; zt.anchor = TextAnchor.MiddleCenter; zt.alignment = TextAlignment.Center;
+                    zt.fontSize = 64; zt.characterSize = 1f; zt.color = Brand.Pink; zt.richText = false;
+                    var zr = z.GetComponent<MeshRenderer>(); zr.sharedMaterial = mr.sharedMaterial; zr.shadowCastingMode = ShadowCastingMode.Off; zr.receiveShadows = false;
+                }
+            }
             return tm;
         }
 

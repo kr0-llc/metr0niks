@@ -275,6 +275,9 @@ namespace Hardlight.Sim
         {
             Cp = new ConvoyCheckpoint { No = ++CheckpointNo, Next = NextStop, Phase = phase, Arc = Truck.Arc, Armor = Truck.Armor, Branch = Branch, Lifts = Lifts, Fill = DockFill, Loaded = Truck.Loaded, Act = Act };
             Emit(HlEv.Checkpoint, Cp.No, stopForEvent, Truck.X, Truck.Y, Truck.Z);
+            // GDD-D152 (kr0 2026-11-20): down means down in a Convoy too; the free stand-up beside the truck runs only when a rule turns revives on
+            // (a future rare item). A full wipe still goes back to the last checkpoint with everyone standing (convoyResume).
+            if (!Rules.ReviveAtClear) return;
             // a down mech stands up beside the truck, free: its death only cost it the way to here
             int k = 0;
             foreach (var d in Mechs)

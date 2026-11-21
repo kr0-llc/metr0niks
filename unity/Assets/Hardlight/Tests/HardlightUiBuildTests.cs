@@ -647,7 +647,7 @@ namespace Hardlight.Tests
             var s = Garage();
             Assert.AreEqual("BACK", s.BackButton.GetComponentInChildren<Text>().text);
             var p = ((RectTransform)s.BackButton.transform).anchoredPosition;
-            Assert.Greater(p.x, 800); Assert.Greater(p.y, 440);
+            Assert.Greater(p.x, 800); Assert.Less(p.y, -440, "ASSET-082 r2 P2: the small keys sit bottom right, under DROP IN");
         }
 
         // ---- the map
@@ -714,15 +714,15 @@ namespace Hardlight.Tests
         {
             var s = Garage();
             var feed = s.TabButton(GarageScreen.Tab.Parts).GetComponentsInChildren<Text>(true).Select(x => x.text).ToList();   // garage rework: a webcam feed, the tab's word under it and the crew name on it
-            CollectionAssert.Contains(feed, "PARTS"); CollectionAssert.Contains(feed, "SPOOKY J");
+            Assert.IsTrue(feed.Any(x => x.StartsWith("PARTS · ") && x.Contains("SPOOKY J")), "the caption names the tab and the crew member"); CollectionAssert.Contains(feed, "REC");
             Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT MISSION · DAO", PlayerWords.TabNextRaid);
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
             {
                 s.TabButton(t).onClick.Invoke();
                 Assert.AreEqual(t, s.Current, "one click opens " + t);
-                int pink = 0; foreach (GarageScreen.Tab u in Enum.GetValues(typeof(GarageScreen.Tab))) if (s.TabButton(u).GetComponent<Image>().color == Hardlight.InkKit.Ink.Pink) pink++;
-                Assert.AreEqual(1, pink, "only the open tab is pink");
+                int pink = 0; foreach (GarageScreen.Tab u in Enum.GetValues(typeof(GarageScreen.Tab))) if (s.TabButton(u).transform.Find("Frame/Rim").GetComponent<Image>().color == Hardlight.InkKit.Ink.Pink) pink++;
+                Assert.AreEqual(1, pink, "only the open feed has a pink rim (garage r3, P2)");
                 Assert.AreEqual(t == GarageScreen.Tab.Parts, s.Panel.gameObject.activeSelf, "the shelf");
                 Assert.AreEqual(t == GarageScreen.Tab.Powers, s.PowersHolo.gameObject.activeSelf, "the holo");
                 Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Note.gameObject.activeSelf, "Dao's card");
@@ -1015,7 +1015,7 @@ namespace Hardlight.Tests
             var s = Garage();
             for (int i = 0; i < 3; i++)
             {
-                var t = (GarageScreen.Tab)i; var tex = Krew.Portrait(GarageScreen.TabCrew[i]);
+                var t = (GarageScreen.Tab)i; var tex = Resources.Load<Texture2D>(GarageScreen.FeedPath + GarageScreen.FeedFiles[i]) ?? Krew.Portrait(GarageScreen.TabCrew[i]);   // garage r3: the painted webcam portrait
                 if (tex == null) { Assert.IsNull(s.TabFace(t)); continue; }
                 Assert.AreEqual(tex, s.TabFace(t).texture, t + ": the crew portrait");
             }

@@ -2585,14 +2585,21 @@
       "done": false
     },
     "art-asset-051": {
-      "mark": "fix",
-      "note": "This is better . Now we need to fix the alignment with the centerline. The parts are askew like the torso and hips and legs. ",
-      "keep": [],
-      "submission": "sub-20261116014841-427",
-      "rev": "833dd1cc",
-      "at": "2026-11-16T01:25:06.987Z",
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-051/r5/breaker-assembled-4-views.jpg",
+        "art/drafts/ASSET-051/r3/pelvis-ref-a.jpg",
+        "art/drafts/ASSET-051/r2/ASSET-051-r2-breaker-shin.jpg",
+        "art/drafts/ASSET-051/r2/ASSET-051-r2-breaker-thigh.jpg",
+        "art/drafts/ASSET-051/r1/ASSET-051-r1-breaker-shin.jpg",
+        "art/drafts/ASSET-051/r1/ASSET-051-r1-breaker-thigh.jpg"
+      ],
+      "submission": "sub-20261121001512-923",
+      "rev": "2d3392b5",
+      "at": "2026-11-21T00:13:57.201Z",
       "done": true,
-      "done_note": "Centreline fixed: the torso turned 5 degrees onto its mirror plane and each leg yawed 41 degrees so the feet point straight ahead (breaker-legs.rig.json 'centreline'); new 4-view sheet and GLB in art/drafts/ASSET-051/r3/. Critic: ship (feedback/synthetic/critic/2026-11-16-asset-051-centreline.md)."
+      "done_note": "Canon in art/characters/breaker/canon/ (assembled-r5, pelvis, thigh and shin refs); the pelvis and legs are on the in-game Breaker (TripoRig.R5), torso seated as in r5."
     },
     "art-asset-052": {
       "mark": "keep",
@@ -2610,14 +2617,18 @@
       "done_note": "Canon: both r6 loops, posters and plates in art/ui/canon/title-*-v1."
     },
     "art-asset-055": {
-      "mark": "fix",
-      "note": "looking good. raid type on the button. currently they all have instructions to play Uplink Raid rather than convoy or sabotage. otherwise keep as is for now. make sure they are properly animated for the game.\n",
-      "keep": [],
-      "submission": "sub-20261120223043-567",
-      "rev": "a22d137d",
-      "at": "2026-11-20T22:19:39.683Z",
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-055/r8/ASSET-055-r8-a-undercity-underpass.jpg",
+        "art/drafts/ASSET-055/r8/ASSET-055-r8-b-foundry-smelter-row.jpg",
+        "art/drafts/ASSET-055/r8/ASSET-055-r8-c-foundry-freight-yard.jpg"
+      ],
+      "submission": "sub-20261121000744-803",
+      "rev": "e39c39b3",
+      "at": "2026-11-20T23:24:42.658Z",
       "done": true,
-      "done_note": "Run 055 r8: mission type on the button, per-type job lines, game-ready layers and sequence.json in art/drafts/ASSET-055/r8/game/; build wiring pending (no device access)."
+      "done_note": "Canon: r8 stills moved to art/ui/canon/drop-splash-*-v2.jpg; game package stays in drafts/r8/game."
     },
     "art-asset-056": {
       "mark": "keep",
@@ -4086,14 +4097,14 @@
       "done_note": "Applied to the decision row (2026-11-20)"
     },
     "dec-tdd-d51": {
-      "mark": "change",
-      "note": "can we host metr0niks-web on itch?",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261120120642-234",
-      "rev": "db798c9b",
-      "at": "2026-11-20T11:44:52.177Z",
+      "submission": "sub-20261121001047-280",
+      "rev": "9c6953b9",
+      "at": "2026-11-21T00:10:32.815Z",
       "done": true,
-      "done_note": "Applied to the decision row (2026-11-20)"
+      "done_note": "TDD-D51 set Accepted (kr0, 2026-11-21) and folded into design/prototypes/hardlight-tdd.md section 2 (Hardlight.Web row)."
     },
     "q-d150-cap": {
       "mark": "Grow: one count for State and ads",
@@ -4378,16 +4389,21 @@
       "done": false
     },
     "art-asset-082": {
-      "mark": "fix",
-      "note": "I like the slot tiles of r2-m1 otherwise let's focus on this layout. show me now the actual garage with animations here in review desk. i ahven't been able to play gifs or see animations on metr0niks desk",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg",
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-bay-plate.jpg",
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-feed-dz33.jpg",
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-feed-spooky-j.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-bay-1.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-dao-1.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-dz33-1.jpg"
       ],
-      "submission": "sub-20261120223043-567",
-      "rev": "a9fd2252",
-      "at": "2026-11-20T22:26:08.551Z",
-      "done": false
+      "submission": "sub-20261121011658-293",
+      "rev": "dfbd876d",
+      "at": "2026-11-21T01:11:08.645Z",
+      "done": true,
+      "done_note": "Starred r3 bay plate and Spooky J 1, Dz33 1, Dao 1 portraits moved to art/ui/canon/garage-*-v1.jpg, spec status canon; game uses them (Feeds/dao-mandela.jpg now Dao 1)."
     },
     "aud-draft-music-ace": {
       "mark": "keep",
@@ -4727,12 +4743,18 @@
       "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue"
     },
     "art-asset-083": {
-      "mark": "fix",
-      "note": "I want the shady lady character on the side smoking a futuristic vape. ",
-      "keep": [],
-      "submission": "sub-20261120225640-493",
-      "rev": "bc33a449",
-      "at": "2026-11-20T22:55:55.234Z",
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-083/r2/ASSET-083-r2-1.jpg",
+        "art/drafts/ASSET-083/r2/ASSET-083-r2-2.jpg",
+        "art/drafts/ASSET-083/r2/ASSET-083-r2-bazaar-loop-preview.webp",
+        "art/drafts/ASSET-083/r2/ASSET-083-r2-bazaar-poster.jpg",
+        "art/drafts/ASSET-083/r2/ASSET-083-r2-plate.jpg"
+      ],
+      "submission": "sub-20261121000744-803",
+      "rev": "3a4a501f",
+      "at": "2026-11-21T00:02:14.017Z",
       "done": false
     },
     "art-asset-084": {
@@ -4793,6 +4815,81 @@
       "at": "2026-11-20T22:29:27.161Z",
       "done": true,
       "done_note": "Slot tiles align to the r2 M1 tiles (cream cards with fitted-part art, two columns) on every garage screen; recorded on BOARD 4ddd4a1c; question answered."
+    },
+    "q-defector-glance": {
+      "mark": "Keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121000744-803",
+      "rev": "0f3a1fb2",
+      "at": "2026-11-21T00:05:19.729Z",
+      "done": false
+    },
+    "q-garage-live": {
+      "mark": "Changes first (say what in the note)",
+      "note": "The webcam portraits aren't matching the concept art, the background also doesn't match. \n\nThe right had menu cards don't match. We want to see the item art well.",
+      "keep": [],
+      "submission": "sub-20261121000744-803",
+      "rev": "e75d4f3a",
+      "at": "2026-11-21T00:07:14.518Z",
+      "done": true,
+      "done_note": "Recorded in q-garage-live answer and BOARD; work continues in thread Finish the garage experience."
+    },
+    "q-plans-price": {
+      "mark": "Keep 60 x scale",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121000744-803",
+      "rev": "488f5848",
+      "at": "2026-11-21T00:05:06.245Z",
+      "done": false
+    },
+    "q-repair-before-uplink": {
+      "mark": "Keep equal odds",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121000744-803",
+      "rev": "9aca66b5",
+      "at": "2026-11-20T23:53:26.095Z",
+      "done": false
+    },
+    "q-weak-point-tick": {
+      "mark": "see-note",
+      "note": "Weak point works the same as other weak points. ",
+      "keep": [],
+      "submission": "sub-20261121000744-803",
+      "rev": "29982564",
+      "at": "2026-11-20T23:43:03.249Z",
+      "done": false
+    },
+    "art-asset-081": {
+      "mark": "keep",
+      "note": "This is good for now. I'll reassess the district and give more feedback.",
+      "keep": [],
+      "submission": "sub-20261121011658-293",
+      "rev": "05ad5414",
+      "at": "2026-11-21T01:08:51.388Z",
+      "done": true,
+      "done_note": "ASSET-081 set canon (kr0, 2026-11-21): overview sheet, elevations and examples contact sheet moved to art/levels/foundry-belt/canon/; GLBs and atlas stay in unity/Assets/Hardlight/Art/Meshes/FoundryKit/."
+    },
+    "dec-tdd-d52": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121001604-931",
+      "rev": "33a8b661",
+      "at": "2026-11-21T00:15:59.599Z",
+      "done": true,
+      "done_note": "TDD-D52 set Accepted (kr0, 2026-11-21) in decisions/tdd-decisions.md and folded into design/prototypes/hardlight-tdd.md (Foundry kit rule bullet); no GDD change (view-only build rule)."
+    },
+    "q-plans-heat": {
+      "mark": "see-note",
+      "note": "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2. ",
+      "keep": [],
+      "submission": "sub-20261121011658-293",
+      "rev": "1ef2c69d",
+      "at": "2026-11-21T01:16:35.853Z",
+      "done": false
     }
   }
 }

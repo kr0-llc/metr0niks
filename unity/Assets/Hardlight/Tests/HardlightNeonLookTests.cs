@@ -15,8 +15,8 @@ namespace Hardlight.Tests
     // HlInkLit's light-layer check, and the post stack under neon on and off. Look only; nothing here touches a rule.
     public class HardlightNeonLookTests
     {
-        [SetUp] public void On() => LookProfile.SetAll(true);
-        [TearDown] public void Off() => LookProfile.SetAll(true);
+        [SetUp] public void On() { LookProfile.SetAll(true); LookProfile.LoadShader((int)ShaderLook.Cel); }   // the neon grade is the ink looks'; FLAT drops the desaturation
+        [TearDown] public void Off() { LookProfile.SetAll(true); LookProfile.LoadShader((int)LookProfile.DefaultShader); }
 
         static HlDressing.Item Sign(HlDressing.Kind k, Vector3 p, Color c, int chunk = 1, int dir = 0)
             => new HlDressing.Item { Kind = k, Pos = p, Colour = c, Chunk = chunk, Dir = dir, Size = new Vector3(1.7f, 6f, 0.4f) };

@@ -368,6 +368,7 @@ namespace Metr0niks.Core
             {
                 res.Scrap = SweepScrap(res.Scrap); res.CrateItem = 0;
                 BankExtract(res, sweep: true);
+                if (!res.Coop) p.Heat = false;   // GDD-D153 (8): a solo raid played under the Plans' Heat, whatever it paid, spent it
                 return op == null ? "no op in progress: banked at Sweep pay" : "not this pilot's op step: banked at Sweep pay";
             }
             bool full = StepPaysFull();
@@ -376,7 +377,7 @@ namespace Metr0niks.Core
             BankExtract(res, sweep: !full);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
-            p.Wipe = false;   // GDD-D153 (8): Wipe the file holds until the mission after it is extracted
+            if (!res.Coop) { p.Wipe = false; p.Heat = false; }   // GDD-D153 (8): Wipe the file and the Plans' Heat hold until the solo mission after are extracted (EX-6: a co-op raid never used them); a death keeps both
             p.Step++;
             if (p.Step >= op.Route.Length)
             {
@@ -404,21 +405,28 @@ namespace Metr0niks.Core
 
         // Moves on from the stop to the next step of the route. The armour a death goes back to is set here, after any
         // repair or refit at the stop (EX-5). Leaving a solo Defector or Night Bazaar walks on: its one choice is made (GDD-D153 (4)), so a
-        // death back to it shows what was taken and offers nothing new. A Chapel's vow is answered before its Continue; a co-op stop (a
-        // Chapel for the room, GDD-D153 (10)) marks nothing.
+        // death back to it shows what was taken and offers nothing new. A Chapel's vow is answered before its Continue. A co-op visit (a
+        // Chapel for the room, GDD-D153 (10)) closes the stop's solo choice too (exploit-hunter 2026-11-20 EX-1): a later solo resume at the
+        // same stop shows its own type with nothing left to take, never a Defector deal or Bazaar stock after the co-op repair.
         public string LeaveRestStop(bool coop = false)
         {
             var bad = ReachRestStop();
             if (bad != null) return bad;
-            if (!coop && (CurrentStop == StopType.Defector || CurrentStop == StopType.Bazaar)) Save.OpState.MarkStopDone(Save.OpState.Step);
+            if (coop || CurrentStop == StopType.Defector || CurrentStop == StopType.Bazaar) Save.OpState.MarkStopDone(Save.OpState.Step);
             ClampCarried();
             Save.OpState.CheckpointArmor = Save.OpState.CarriedArmor;
             Save.OpState.Step++;
             return null;
         }
 
-        // Quitting from a stop keeps the op there: relaunching it (StartOp) resumes at this stop, the same type with what was taken.
-        public string QuitAtRestStop() => ReachRestStop();
+        // Quitting from a stop keeps the op there: relaunching it (StartOp) resumes at this stop, the same type with what was taken. A co-op
+        // visit's quit closes the stop's solo choice (EX-1, as LeaveRestStop).
+        public string QuitAtRestStop(bool coop = false)
+        {
+            var bad = ReachRestStop();
+            if (bad == null && coop) Save.OpState.MarkStopDone(Save.OpState.Step);
+            return bad;
+        }
 
         // Scrap to repair this much armour at a Chapel: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
         // repairs cost 34, never 0).
@@ -439,6 +447,7 @@ namespace Metr0niks.Core
             Save.Bank -= price;
             p.CarriedArmor = now + add;
             if (p.Checkpoint == p.Step) p.CheckpointArmor = p.CarriedArmor;
+            if (coop) p.MarkStopDone(p.Step);   // EX-1: a co-op repair at the Chapel rate closes the stop's solo choice (no deal or stock after it)
             return null;
         }
 
@@ -502,12 +511,13 @@ namespace Metr0niks.Core
         public bool DefectorOpen { get { var p = Save.OpState; return CurrentStopFor(false) == StopType.Defector && !p.StopAnswered(p.Step); } }
         public int WipePrice() => Stops.WipePrice(Rules, AlertNow);
         public int PlansPrice() => Stops.PlansPrice(Rules, AlertNow);
-        // The unit type this Defector's Plans name (Stops.Unit), or -1 when no Plans are offered here (not a Defector, or all five exposed).
-        public int PlansUnit()
+        // The Plans this Defector offers (Stops.Unit types, up to Stops.PlansCards, none already exposed); empty when not a Defector or every
+        // offerable type is exposed (8 with a Warden in the rules, 7 without).
+        public int[] PlansOffer()
         {
             var p = Save.OpState;
-            if (CurrentStopFor(false) != StopType.Defector) return -1;
-            return Stops.PlansUnit(p.OpSeed, p.Run, p.Step, p.Exposed);
+            if (CurrentStopFor(false) != StopType.Defector) return new int[0];
+            return Stops.PlansOffer(p.OpSeed, p.Run, p.Step, p.Exposed, WaveTable.WardenSwitch(Rules));
         }
 
         // Wipe the file: the next mission's Crackdown climbs from time at half speed until that mission is extracted (a death keeps it,
@@ -523,16 +533,16 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // St0len OEM Plans: the named unit type takes x Stops.PlansDamage from every hit for the rest of the campaign. Null or why not.
-        public string TakePlans()
+        // St0len OEM Plans: about 1 in Stops.PlansOneIn of the named type's mobs carry a weak point (x Stops.PlansDamage) for the rest of the
+        // campaign, and the next solo raid starts at Crackdown tier 2 until one is extracted (Heat). unit must be one of PlansOffer. Null or why not.
+        public string TakePlans(int unit)
         {
             if (!DefectorOpen) return "no deal is offered here";
-            int unit = PlansUnit();
-            if (unit < 0) return "every unit type is already exposed";
+            if (Array.IndexOf(PlansOffer(), unit) < 0) return "those Plans are not offered here";
             int price = PlansPrice();
             if (Save.Bank < price) return "not enough scrap";
             var p = Save.OpState;
-            Save.Bank -= price; p.Exposed |= 1 << unit; p.MarkStopDone(p.Step);
+            Save.Bank -= price; p.Exposed |= 1 << unit; p.Heat = true; p.MarkStopDone(p.Step);
             return null;
         }
 
@@ -545,15 +555,16 @@ namespace Metr0niks.Core
         }
 
         // The rules a solo raid plays under the Defector's deals, over r (the vowed rules, or a dev profile): the Wipe in an op, the exposed
-        // types always (they outlive ops). r itself when neither is set, so a raid without a deal is the same raid as before.
+        // types and the Plans' Heat always (they outlive ops). r itself when none is set, so a raid without a deal is the same raid as before.
         public RulesProfile StopRules(RulesProfile r)
         {
             var p = Save.OpState; if (r == null) r = Rules;
             bool wipe = p != null && p.InOp && p.Wipe;
             int exposed = p != null ? p.Exposed & Stops.ExposedMaskAll : 0;
-            if (!wipe && exposed == 0) return r;
+            int heat = p != null && p.Heat ? Stops.PlansHeat : 0;
+            if (!wipe && exposed == 0 && heat == 0) return r;
             int every = (int)Math.Round(Stops.WipeTimeEvery);
-            return r.With(q => { if (wipe) q.CrackTimeEvery = every; q.WeakPoints = exposed; });
+            return r.With(q => { if (wipe) q.CrackTimeEvery = every; q.WeakPoints = exposed; q.CrackStart = heat; });
         }
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank
@@ -609,7 +620,7 @@ namespace Metr0niks.Core
 
         void FitStallGood(int good)
         {
-            if (good >= 0 && good < Stops.BazaarWeapons.Length)
+            if (good >= 0 && good < Stops.BazaarWeapons.Count)
             {
                 var part = Parts.Get(Stops.BazaarWeapons[good]);
                 Save.Fitted[(int)part.Slot] = part.Id;
@@ -686,5 +697,6 @@ namespace Metr0niks.Core
         public int OpId, OpStep;                      // the op and route step the raid was started for
         public StepKind Kind;                         // the raid kind it played
         public bool Present;                          // covers EX-3's AliveAtActivation: in Hardlight a dead mech cannot extract
+        public bool Coop;                             // a co-op raid (the net was live): it played without the Defector's deals, so its extract keeps the Wipe (exploit-hunter 2026-11-20 EX-6)
     }
 }

@@ -56,10 +56,11 @@ namespace Hardlight.Runtime.Dressing
         public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 9`
         public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 4.5`
 
-        // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat`). Cel is today's look: ink v2 and the Cel switch decide.
-        public const string ShaderKey = "hl.shaderLook";
+        // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
+        public const string ShaderKey = "hl.shaderLook2";   // 2: FLAT became the default (kr0 2026-11-20 "make flat all by default"); an old saved pick is dropped
+        public const ShaderLook DefaultShader = ShaderLook.Flat;
         public static readonly string[] ShaderNames = { "PLAIN", "INK", "CEL", "CEL ALL", "FLAT" };
-        public static ShaderLook Shader = ShaderLook.Cel;
+        public static ShaderLook Shader = DefaultShader;
         public const float DefaultFlatSteps = 2f, DefaultFlatShadow = 0.55f, DefaultFlatGrade = 0f;
         public static float FlatSteps = DefaultFlatSteps;       // light steps of the flat look, 1..4; `look flatsteps 2`
         public static float FlatShadow = DefaultFlatShadow;     // how dark the flat look's shadow step is, 0.2..0.9 of the lit colour; `look flatshadow 0.55`
@@ -70,13 +71,13 @@ namespace Hardlight.Runtime.Dressing
 
         public static void SetShader(ShaderLook look)
         {
-            if ((int)look < 0 || (int)look > (int)ShaderLook.Flat) look = ShaderLook.Cel;
+            if ((int)look < 0 || (int)look > (int)ShaderLook.Flat) look = DefaultShader;
             if (Shader == look) return;
             Shader = look; Changed?.Invoke();
         }
 
         /// Sets the look without raising Changed (the saved pick, read once as the raid view starts).
-        public static void LoadShader(int saved) { Shader = saved < 0 || saved > (int)ShaderLook.Flat ? ShaderLook.Cel : (ShaderLook)saved; }
+        public static void LoadShader(int saved) { Shader = saved < 0 || saved > (int)ShaderLook.Flat ? DefaultShader : (ShaderLook)saved; }
 
         /// Parses the `look shader` word: plain, ink, cel, celall or flat.
         public static void SetShader(string word)

@@ -41,7 +41,7 @@ namespace Hardlight.Tests
         // With RulesProfile.EliteKit off the run hashed the GDD-D138 value 1281454133453509143 until the smarter mobs (now 8839178670838997334, see the note below) (HardlightEliteKitTests.TheSwitchOff_HashesAsBeforeTheKit). Level1Solo, Level3Pair and DeckJuggernaut meet no Elite and did not move.
         // All four (Level1Solo, Level3Pair, Level1SoloWithElite, DeckJuggernaut) re-recorded 2026-11-19 in the Editor (interactive, Mono) for the smarter mobs (GDD-D145..D147: drone squad and camping, walker sprint and stomp, Juggernaut hurl and drone call; kr0: no backwards compatibility). With RulesProfile.EliteKit off the Elite run now hashes 8839178670838997334.
         // Level1SoloWithElite re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 814749585292068763
-        // All three autopilot runs re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D154 (pile Perfect whiff is a Miss, PileStun 1.5 s, PileReach 1.4 to 1.8), protocol 29.
+        // All three autopilot runs re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D155 (pile Perfect whiff is a Miss, PileStun 1.5 s, PileReach 1.4 to 1.8), protocol 29.
         // Were Level1Solo 11113772017906017320, Level3Pair 16822636909462510538, Level1SoloWithElite 13990408292540651242. DeckJuggernaut (no pile) did not move.
         public const ulong Level1SoloWithElite = 13385469266263717322UL;   // re-recorded 2026-11-19 (GDD-D145..D147); was 17054728974465742296 (GDD-D142)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.

@@ -165,6 +165,10 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
 | [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
+| [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |
+| [archive/tdd-decisions-2026-11-21.md](archive/tdd-decisions-2026-11-21.md) | Metr0niks TDD decisions D32 to D42, archived 2026-11-21 (sprint start trim) |
+| [archive/tuning-history-2026-11-21.md](archive/tuning-history-2026-11-21.md) | Tuning history up to 2026-11-19, archived 2026-11-21 (the old tuning-runs README) |
+| [research/2026-11-21-branch-cleanup.md](research/2026-11-21-branch-cleanup.md) | Branch cleanup list for kr0 (merged, live, not merged by commit) |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
 | [archive/level-design-ink.md](archive/level-design-ink.md) | Metr0niks level design: the ink prototype's five zones |
@@ -197,6 +201,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/web/systemd/](tools/web/systemd/) | systemd user units for the web server, dashboard and auto deploy timer (copies of what runs in ~/.config/systemd/user) |
 | [tests/web/deploy-check.mjs](tests/web/deploy-check.mjs) | Auto deploy decisions: changed paths, retries, Editor cap, keep 3 releases, link swap |
 | [design/plans/2026-11-20-foundry-city-kit.md](design/plans/2026-11-20-foundry-city-kit.md) | Foundry Belt city kit build plan: kit meshes as a view layer over the voxel district, the performance budget for desktop and WebGL, the Blender asset pipeline, five slices (slice 1 view only), risks, questions for kr0; TDD-D52 |
+| [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md) | Campaign Crackdown proposal: one meter for the whole campaign (Risk of Rain 2 clock), tier thresholds, death, Plans and Wipe; GDD-D154 |
 | [design/plans/2026-11-18-online-play-plan.md](design/plans/2026-11-18-online-play-plan.md) | Online play plan: WebGL on Firebase Hosting, guest and Google sign-in, telemetry and heat maps, feedback tool, web versus Steam; TDD-D44 |
 | [design/plans/2026-11-16-foundry-belt-build-plan.md](design/plans/2026-11-16-foundry-belt-build-plan.md) | Foundry Belt and remaining mechanics build plan: slice order (ops and save, Foundry generator, raid kinds, Convoy, Strike, op flow, city map and Safehouse, sniper team, hazards, then campaign slices 3 to 6 and the backlog), tunables, TDD-D37 to D41, risks, open calls |
 | [design/plans/2026-11-16-foundry-belt-district.md](design/plans/2026-11-16-foundry-belt-district.md) | Foundry Belt district design (op 2): layout, hazards, Convoy, Strike, uplink raid, look |

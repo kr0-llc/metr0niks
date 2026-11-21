@@ -14,8 +14,8 @@ namespace Hardlight.Tests
     // re-apply on a flip, the building kinds' colour blocks (none government red), lamp posts off the walk lane. No rule is read.
     public class HardlightAmbienceLookTests
     {
-        [SetUp] public void On() { LookProfile.SetAll(true); TripoKit.ResetGrade(); }
-        [TearDown] public void Off() => LookProfile.SetAll(true);
+        [SetUp] public void On() { LookProfile.SetAll(true); TripoKit.ResetGrade(); LookProfile.LoadShader((int)ShaderLook.Cel); }   // the board palette and grade rules are the ink looks'; FLAT has its own (InkLookTests)
+        [TearDown] public void Off() { LookProfile.SetAll(true); LookProfile.LoadShader((int)LookProfile.DefaultShader); }
 
         static Material Mat(string name)
         {

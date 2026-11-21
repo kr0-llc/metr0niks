@@ -11,10 +11,10 @@ namespace Hardlight.Tests
     {
         const int Hz = 60;
 
-        static Raid Quiet(int level = 3, int mechs = 1)
+        static Raid Quiet(int level = 3, int mechs = 1, RulesProfile rules = null)
         {
             var l = new Loadout[mechs]; for (int i = 0; i < mechs; i++) l[i] = Loadout.Starter();
-            var r = new Raid(HlTune.Seed, mechs, false, HlTune.Seed, HlTune.MechSpeed, l, level);
+            var r = new Raid(HlTune.Seed, mechs, false, HlTune.Seed, HlTune.MechSpeed, l, level, null, rules);
             r.Dev.God = false;
             return r;
         }
@@ -518,7 +518,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARevive_WhileTheBossHolds_LeavesTheHoldAndTheThrowAlone()
         {
-            var r = Quiet(3, 2); var b = Boss(r);
+            var r = Quiet(3, 2, RaidFixtures.ReviveOn); var b = Boss(r);   // GDD-D152: the revive rule path, on
             r.Mechs[0].X = b.X + 30f; r.Mechs[0].Z = b.Z; r.Mechs[1].X = b.X + 20f; r.Mechs[1].Z = b.Z + 5f;
             r.Mechs[0].Y = r.Mechs[1].Y = b.Y; r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0f; r.Mechs[0].Scrap = 9999;
             var d = Drone(r, b, 0f, 6f);

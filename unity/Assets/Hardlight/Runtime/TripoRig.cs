@@ -27,6 +27,54 @@ namespace Hardlight.Runtime
         static readonly Vector3 ArmLRest = new Vector3(-1.05f, 0.25f, 0.05f), ArmRRest = new Vector3(1.05f, 0.25f, 0.05f);
 
         Hardlight.InkKit.Breaker b;
+        bool r5; float torYaw, tu; Vector3 torPivot, torAt;
+
+        static Material Grade(Material m) { TripoKit.GradeCrew(m); return m; }
+        // An r5 part's vertices are in torso units about its own pivot (export-unity.py): scale by tu, mirror X for the left leg.
+        static void Hang(Transform pivot, TripoAsset a, float tu, int side, Material m, string name)
+        {
+            var go = TripoKit.Mount(pivot, a, 0f, tu, Vector3.zero, Vector3.zero, m, name);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localScale = new Vector3(side < 0 ? -tu : tu, tu, tu);   // the right leg is the baked one; X is the model's right in Unity
+        }
+
+        /// The kept r5 assembly (ASSET-051, art/characters/breaker/canon/assembled-r5-4-views.jpg) in rig units. Numbers from
+        /// art/hardlight/meshes/breaker/breaker-r5.unity.json, in torso units (TU: the torso mesh is 1 tall) relative to the torso's bounds
+        /// point (0.5, 0, 0.5), with glTF's X flipped to Unity's. The legs stay centred under the rig; the torso shifts to sit on the pelvis.
+        public static class R5
+        {
+            public const float TorsoYaw = -5f;                                               // glTF +5 (the centreline fix) is -5 about Unity's Y
+            public static readonly Vector3 HipR = new Vector3(0.20941f, -0.11325f, 0.08475f), HipL = new Vector3(-0.35736f, -0.1092f, 0.08475f);
+            public const float ThighLength = 0.45f, ShinToSole = 0.45f, SoleY = -1.01325f;
+            public static readonly Vector3 TorsoBase = new Vector3(0.5f, 0f, 0.5f);
+            public const float HipY = -0.1f;                                                 // the rig's hip joints sit 0.1 under the Hips pivot
+            static Vector3 Mid => (HipR + HipL) * 0.5f;
+            public static float HalfHipWidth => (HipR.x - HipL.x) * 0.5f;
+            /// Hips-space point of the torso's bounds point (0.5, 0, 0.5): the hip midpoint stays at (0, HipY, 0).
+            public static Vector3 TorsoBaseAt(float tu) => new Vector3(0, HipY, 0) - tu * Mid;
+            public static Vector3 PelvisAt(float tu) => TorsoBaseAt(tu);                     // the pelvis is baked about the same point
+            public static float HipHeight(float tu) => -HipY - tu * (SoleY - Mid.y);         // feet on the ground
+
+            public static void SeatTorso(TripoAsset tor, float baseYaw, float scale, out float yaw, out Vector3 pivot, out Vector3 at, out float tu)
+            {
+                yaw = baseYaw + TorsoYaw; pivot = TorsoBase;
+                tu = scale * TripoKit.Oriented(tor, yaw).size.y;
+                at = TorsoBaseAt(tu) - new Vector3(0, 0.25f, 0);                             // TorsoPitch sits 0.25 above the Hips (Breaker.TorsoYaw)
+            }
+
+            /// Moves the rig's hip, knee and ankle pivots and the hip height to the r5 legs.
+            public static void Fit(Hardlight.InkKit.Breaker b, float tu)
+            {
+                b.HipHeight = HipHeight(tu);
+                foreach (var side in new[] { -1, 1 })
+                {
+                    var th = b.Hips.Find(side < 0 ? "ThighL" : "ThighR");
+                    th.localPosition = new Vector3(side * HalfHipWidth * tu, HipY, 0);
+                    var sh = th.Find("Shin"); sh.localPosition = new Vector3(0, -ThighLength * tu, 0);
+                    var ft = sh.Find("Foot"); if (ft != null) ft.localPosition = new Vector3(0, -ShinToSole * tu, 0);
+                }
+            }
+        }
         Renderer[] primitives;
         readonly List<GameObject> parts = new List<GameObject>();
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
@@ -97,7 +145,7 @@ namespace Hardlight.Runtime
             ventMat = new Material(PInk.Glow(MechSkins.Cyan, 2.6f, MechSkins.Cyan)) { name = "skin vent" };   // own copy: PInk.Glow is a shared cache
             foreach (var uvw in new[] { VentL, VentR })
             {
-                var at = TripoKit.Point(tor, yaw, TorsoScale, TorsoPivot, TorsoAt, uvw);
+                var at = TripoKit.Point(tor, yaw, TorsoScale, torPivot, torAt, uvw);
                 var v = PInk.Cyl(vents, at, VentSize, 0.08f, ventMat, new Vector3(90, 0, 0));
                 v.GetComponent<MeshRenderer>().renderingLayerMask |= Feel.HlLook.ActorLayer;   // a lamp left out of the actor mask gets inked over
             }
@@ -125,11 +173,16 @@ namespace Hardlight.Runtime
             Skin(mTor); Skin(mMini); Skin(mBun); Skin(mLeg);
             var yaw = TripoKit.Yaw;
 
-            // torso on the pitch pivot, bottom centre just under it where the pelvis plate meets the legs
-            parts.Add(TripoKit.Mount(b.TorsoPitch, tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, mTor, "tripo torso"));
-            socketL = TripoKit.Point(tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, SocketL);
-            socketR = TripoKit.Point(tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, SocketR);
-            BuildVents(tor, yaw[0]);
+            // torso on the pitch pivot, bottom centre just under it where the pelvis plate meets the legs. With the r5 pelvis and legs
+            // (R5) the torso takes the kept assembly's place instead: yawed onto its mirror plane and seated on the pelvis.
+            var pel = TripoKit.Get(TripoPart.BreakerPelvis); var thi5 = TripoKit.Get(TripoPart.BreakerR5Thigh); var shn5 = TripoKit.Get(TripoPart.BreakerR5Shin);
+            r5 = pel != null && thi5 != null && shn5 != null && b.Hips.Find("ThighL") != null && b.Hips.Find("ThighR") != null;
+            torYaw = yaw[0]; torPivot = TorsoPivot; torAt = TorsoAt;
+            if (r5) R5.SeatTorso(tor, yaw[0], TorsoScale, out torYaw, out torPivot, out torAt, out tu);
+            parts.Add(TripoKit.Mount(b.TorsoPitch, tor, torYaw, TorsoScale, torPivot, torAt, mTor, "tripo torso"));
+            socketL = TripoKit.Point(tor, torYaw, TorsoScale, torPivot, torAt, SocketL);
+            socketR = TripoKit.Point(tor, torYaw, TorsoScale, torPivot, torAt, SocketR);
+            BuildVents(tor, torYaw);
 
             // arms: a pivot at each shoulder socket that copies the rig's arm pose (recoil, wind-back), the mesh hung from its shoulder
             armL = PInk.Pivot(b.TorsoPitch, "tripo armL", socketL);
@@ -156,6 +209,25 @@ namespace Hardlight.Runtime
             thighL = b.Hips.Find("ThighL"); thighR = b.Hips.Find("ThighR");
             shinL = thighL != null ? thighL.Find("Shin") : null; shinR = thighR != null ? thighR.Find("Shin") : null;
             if (thighL == null || thighR == null || shinL == null || shinR == null) return;
+            if (r5)
+            {
+                // ASSET-051 r5 (kr0 keep 2026-11-21): the pelvis rides the hips, each thigh hangs from its hip ball and each shin from its
+                // knee ball, so the rig's walk cycle drives the kept meshes; the rig's joints move to the assembly's (R5.Fit)
+                var mPel = Skin(Grade(TripoKit.MakeMaterial(pel, net))); var mThi = Skin(Grade(TripoKit.MakeMaterial(thi5, net))); var mShn = Skin(Grade(TripoKit.MakeMaterial(shn5, net)));
+                R5.Fit(b, tu);
+                var pp = PInk.Pivot(b.Hips, "tripo pelvis", R5.PelvisAt(tu));
+                Hang(pp, pel, tu, 1, mPel, "tripo pelvis mesh");
+                foreach (var side in new[] { -1, 1 })
+                {
+                    var th = side < 0 ? thighL : thighR; var sh = side < 0 ? shinL : shinR;
+                    var hp = PInk.Pivot(th, "tripo thigh", Vector3.zero); var sp = PInk.Pivot(sh, "tripo shin", Vector3.zero);
+                    Hang(hp, thi5, tu, side, mThi, "tripo thigh mesh"); Hang(sp, shn5, tu, side, mShn, "tripo shin mesh");
+                    parts.Add(hp.gameObject); parts.Add(sp.gameObject);
+                }
+                parts.Add(pp.gameObject);
+                built = true;
+                return;
+            }
             var thi = TripoKit.Get(TripoPart.Thigh); var shn = TripoKit.Get(TripoPart.Shin);
             if (split && thi != null && shn != null)
             {
@@ -255,7 +327,7 @@ namespace Hardlight.Runtime
             // the pile: the rig drives its lance out along the arm, so the whole bunker mesh slides with it
             bunkerMesh.localPosition = bunkerAt + Vector3.forward * (b.Lance.localPosition.z - 1.15f) * 0.9f;
 
-            if (!split) { PoseLeg(legL, thighL, shinL); PoseLeg(legR, thighR, shinR); }
+            if (!split && legL != null) { PoseLeg(legL, thighL, shinL); PoseLeg(legR, thighR, shinR); }
         }
 
         // A rigid leg takes the hip swing plus half the knee bend, so the foot stays near level and the stride still reads.

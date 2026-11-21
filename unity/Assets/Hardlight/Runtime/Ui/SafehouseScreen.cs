@@ -21,26 +21,47 @@ namespace Hardlight.Runtime.Ui
     {
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
         public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
-        public const string WipeLine = "Your next mission's Crackdown climbs from time at half speed. Holds till you extract.";
-        public static string PlansLine(int unit) => $"{Stops.UnitName(unit)}: every hit does 25% more, for the rest of the campaign.";
+        public const string WipeLine = "Next mission, Crackdown climbs half as fast: tier 1 at 5:00, not 2:30. Holds till you extract.";   // GF-7: in tiers, as the GDD says it
+        // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 10, the damage, the cost, the price.
+        // The body is two short lines; a boss has one weak point of its own, so it is not "1 in 10".
+        public const string PlansCost = "Crackdown starts at tier 2 next mission, until you extract.";
+        public static string PlansTitle(int unit, int price) => $"<size=24><b>{PlansName}: {Stops.UnitName(unit).ToUpperInvariant()}</b></size>   <b>{price} scrap</b>";
+        public static string PlansLine(int unit) => unit == (int)Stops.Unit.Juggernaut || unit == (int)Stops.Unit.Warden
+            ? $"Its weak point takes x{Stops.PlansDamage:0.#} more.\n{PlansCost}"
+            : $"1 in {Stops.PlansOneIn} carry a yellow weak point: hits on it do x{Stops.PlansDamage:0.#}.\n{PlansCost}";
+        public static string PlansCard(int unit, int price) => PlansTitle(unit, price) + "\n" + PlansLine(unit);
+        /// <summary>The line over the cards while a deal is selected (the first press): what it costs and how to confirm or back out.</summary>
+        public static string PayLine(string what, int price) => $"PAY {price} SCRAP FOR {what.ToUpperInvariant()}? Press it again. Esc cancels.";
+        public const string FlaggedLine = "CRACKDOWN STARTS AT TIER 2";
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
 
         public const string BazaarPrompt = "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on.";   // LORE-WRITER
         public const string StallShut = "Dao's back. The shutter's down: no more sales this visit.";   // LORE-WRITER
+        public const string StallEmpty = "Dao has nothing you lack. Repair's still open.";   // GF-9: every good owned (LORE-WRITER may reword)
         public const string Malfunction = "MALFUNCTION";
-        public const string NetRisk = "Hot chip: 1 in 3 installs surge.";
-        /// One stall card: the good's name, its price (or SOLD), and what it does once fitted.
-        public static string GoodCard(int good, int price, bool sold)
+        /// GF-5: the risk with its cost, from the Stops tunables ("1 in 3: surge, lose 25% armour").
+        public static readonly string NetRisk = $"1 in {Stops.MalfunctionOneIn}: surge, lose {Mathf.RoundToInt(Stops.MalfunctionArmor * 100f)}% armour.";
+        public static string MalfunctionLine(int lost) => $"{Malfunction}: the install surged and burned {lost} armour.";
+        /// One stall card: the good's name, its price (or SOLD), and what it does once fitted. fitted: the pilot's fitted parts (CampaignSave.Fitted),
+        /// so a weapon card names its slot and the part it replaces (GF-4); null leaves that out.
+        public static string GoodCard(int good, int price, bool sold, string[] fitted = null)
         {
             string what = good == Stops.SupplyGood ? "Netsight power. Goes in an empty slot. " + NetRisk
                 : good == Stops.Slot3Good ? "Opens your third Netsight slot. " + NetRisk
-                : PartLine(good);
+                : PartLine(good, fitted);
             return $"<size=24><b>{Stops.GoodName(good).ToUpperInvariant()}</b></size>   <b>{(sold ? "SOLD" : price + " scrap")}</b>\n{what}";
         }
-        static string PartLine(int good)
+        static readonly string[] SlotWords = { "core", "light arm", "heavy arm", "shoulder", "legs", "reactor" };   // as the garage says them
+        /// GF-4: "Light arm: replaces your Minigun. <verb>"; the old part stays owned.
+        public static string PartLine(int good, string[] fitted)
         {
             var part = Parts.Get(Stops.BazaarWeapons[good]);
-            return (part.Verb ?? "Fitted now, the old part stays yours.");
+            string verb = string.IsNullOrEmpty(part.Verb) ? "Fitted now, the old part stays yours." : part.Verb;
+            int slot = (int)part.Slot;
+            string word = slot >= 0 && slot < SlotWords.Length ? SlotWords[slot] : "slot";
+            var old = fitted != null && slot < fitted.Length ? Parts.Get(fitted[slot]) : null;
+            string head = char.ToUpperInvariant(word[0]) + word.Substring(1) + (old != null ? $": replaces your {old.Name} (kept)." : ": fitted now.");
+            return head + " " + verb;
         }
     }
 
@@ -145,6 +166,7 @@ namespace Hardlight.Runtime.Ui
             BuildArt(root);   // the chapel fills the screen; a light shade keeps it calm behind the panel
             HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.18f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
             var p = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(PanelX, 0), new Vector2(780, 1040), new Vector2(0.5f, 0.5f)).rectTransform;
+            panel = p; panelHome = p.anchoredPosition;
             Title = HlUi.Label(p, "SAFEHOUSE", 60, HlUi.Ink0, new Vector2(0, 470), new Vector2(700, 70), TextAnchor.MiddleCenter, true);
             Sub = HlUi.Label(p, "", 24, HlUi.Ink0, new Vector2(0, 418), new Vector2(700, 36), TextAnchor.MiddleCenter);
             RouteText = HlUi.Label(p, "", 20, PInk.Hex("6a5a8a"), new Vector2(0, 372), new Vector2(720, 50), TextAnchor.MiddleCenter);
@@ -162,6 +184,7 @@ namespace Hardlight.Runtime.Ui
             Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -388), new Vector2(560, 84), PInk.Pink, () => DoContinue(), 40);
             Quit = HlUi.Button(p, "QUIT HERE", new Vector2(0, -454), new Vector2(560, 44), HlUi.Paper, () => DoQuit(), 18, false);
             codeButton = HlUi.Button(p, PlayerWords.SaveCodeCaps, new Vector2(0, -495), new Vector2(560, 34), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); msg = "Save code copied."; Msg.text = msg; } }, 16, false);
+            BuildFeel(root, p);
             foreach (var rt in new RectTransform[] { Info.rectTransform, (RectTransform)armour.Label.rectTransform.parent, Note.rectTransform, Repair.GetComponent<RectTransform>(), Msg.rectTransform, CoopLine.rectTransform, Continue.GetComponent<RectTransform>(), Quit.GetComponent<RectTransform>(), codeButton.GetComponent<RectTransform>() })
                 lower.Add((rt, rt.anchoredPosition));
         }
@@ -427,6 +450,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (scene == null) return;
             TickChapel(Time.unscaledDeltaTime);
+            TickFeel(Time.unscaledDeltaTime);
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced; float t = Time.unscaledTime;
             ChapelFeel.Drift(t, calm, out var off, out var k);
             scene.anchoredPosition = off; scene.localScale = new Vector3(k, k, 1f);
@@ -451,8 +475,9 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on)
         {
-            if (on) msg = "";
-            if (!on) { StopChapel(); visitShown = false; }   // the next visit starts its chapel afresh
+            pending = -1;
+            if (on) { msg = ""; if (!gameObject.activeSelf) StartReveal(); }   // the "?" opens once a visit, not on every Phase set
+            if (!on) { StopChapel(); visitShown = false; EndFeel(); }   // the next visit starts its chapel afresh
             gameObject.SetActive(on);
             if (on) Refresh();
         }
@@ -470,7 +495,7 @@ namespace Hardlight.Runtime.Ui
             RouteText.text = Route(op, p.Step);
             int now = c.ArmorNow(), max = c.MaxArmorNow();
             armour.Set(now, now, max, true, $"{now} / {max}");
-            Info.text = $"Checkpoint saved here.   Bank {c.Save.Bank} scrap";
+            Info.text = StopFeel.InfoLine(countT >= 0f ? countShown : c.Save.Bank);   // during a buy's count-down the line shows the counted bank
             bool safehouse = stop == StopType.Chapel;
             shown = game.StopVowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; only a solo Chapel has one (GDD-D153 (10): none in co-op)
             bool asking = shown.Length > 0;   // only a vow holds Continue back; a deal or a good never does (leaving walks on)
@@ -479,20 +504,24 @@ namespace Hardlight.Runtime.Ui
             {
                 open = c.StallOpen;
                 stock = c.StallStock();
-                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold), !sold && c.Save.Bank >= c.StallPrice(stock[i])); }
+                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted), !sold && c.Save.Bank >= c.StallPrice(stock[i])); }
                 Prompt.text = StopText.BazaarPrompt;
-                VowsLine.text = BoughtText(c, stock);
+                VowsLine.text = stock.Length == 0 ? StopText.StallEmpty : BoughtText(c, stock);   // GF-9: nothing left to sell says so plainly
+                if (stock.Length == 0) open = false;   // no cards, no buy prompt, no WALK ON: repair only
             }
             else if (stop == StopType.Defector)   // GDD-D153 (8): Wipe the file, and St0len OEM Plans while a type is left to expose
             {
                 open = c.DefectorOpen;
                 if (open)
                 {
+                    plans = c.PlansOffer();
+                    if (pending > plans.Length) pending = -1;
                     SetCard(cards++, $"<size=24><b>{StopText.WipeName}</b></size>   <b>{c.WipePrice()} scrap</b>\n{StopText.WipeLine}", c.Save.Bank >= c.WipePrice());
-                    int unit = c.PlansUnit();
-                    if (unit >= 0) SetCard(cards++, $"<size=24><b>{StopText.PlansName}</b></size>   <b>{c.PlansPrice()} scrap</b>\n{StopText.PlansLine(unit)}", c.Save.Bank >= c.PlansPrice());
+                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice()), c.Save.Bank >= c.PlansPrice());
+                    if (pending >= 0 && !Cards[pending].interactable) pending = -1;   // the bank fell short while it was selected
                 }
-                Prompt.text = StopText.DefectorPrompt;
+                else { pending = -1; plans = new int[0]; }
+                Prompt.text = pending >= 0 ? StopText.PayLine(pending == 0 ? StopText.WipeName : StopText.PlansName + " " + Stops.UnitName(plans[pending - 1]), DealPrice(pending)) : StopText.DefectorPrompt;
                 VowsLine.text = DealsText(p);
             }
             else
@@ -503,6 +532,7 @@ namespace Hardlight.Runtime.Ui
                 VowsLine.text = HeldText(c.Save.Vows);
             }
             for (int i = cards; i < Cards.Length; i++) Cards[i].gameObject.SetActive(false);
+            if (stop != StopType.Defector) pending = -1; else for (int i = 0; i < cards; i++) MarkSelected(Cards[i], i == pending);
             Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(open);
             foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
             VowsLine.gameObject.SetActive(cards == 0);
@@ -515,18 +545,18 @@ namespace Hardlight.Runtime.Ui
                 int price = bazaar ? c.StallRepairPrice(want) : c.SafehouseRepairPrice(want);
                 Repair.interactable = want > 0 && c.Save.Bank > 0 && !asking;
                 HlUi.SetText(Repair, want > 0 ? $"Repair to full ({price} scrap)" : "Armour is full");
-                Note.text = asking ? "Answer the vow first." : want > 0 && c.Save.Bank < price ? "Your bank pays for part of it: repair takes what it can." : bazaar && !open ? StopText.StallShut : "";
+                Note.text = asking ? "Answer the vow first." : want > 0 && c.Save.Bank < price ? "Your bank pays for part of it: repair takes what it can." : bazaar && !open && stock.Length > 0 ? StopText.StallShut : "";
             }
             else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
             Continue.interactable = !asking; Quit.interactable = !asking;
             Grey(Continue, PInk.Pink); Grey(Quit, HlUi.Dark); Grey(Repair, HlUi.Dark);   // a button that cannot be pressed looks it: flat grey, dim text
             Msg.text = msg;
-            HlUi.SetText(Continue, $"CONTINUE: {OpFlow.Name(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
+            HlUi.SetText(Continue, $"CONTINUE: {StopFeel.RouteName(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
             { var code = game.ResumeCode(); codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
             HlUi.SetText(Quit, "QUIT HERE (the op resumes at this stop)");
         }
 
-        /// The route as text with the current step in brackets, e.g. "Convoy > [Safehouse] > Strike".
+        /// The route as text with the current step in brackets and an Unknown step as "?", e.g. "Convoy > [?] > Sabotage > ? > Uplink raid".
         public static string Route(OpDef op, int at)
         {
             var sb = new StringBuilder();
@@ -534,7 +564,7 @@ namespace Hardlight.Runtime.Ui
             {
                 if (i > 0) sb.Append(" > ");
                 if (i == at) sb.Append('[');
-                sb.Append(OpFlow.Name(op.Route[i]));
+                sb.Append(StopFeel.RouteName(op.Route[i]));
                 if (i == at) sb.Append(']');
             }
             return sb.ToString();
@@ -556,8 +586,11 @@ namespace Hardlight.Runtime.Ui
 
         StopType stopNow = StopType.Chapel;
         int[] stock = new int[0];
+        int[] plans = new int[0];   // the Plans cards on offer (Stops.Unit types), after the Wipe card
         /// <summary>True when the last stall buy malfunctioned (the screen says MALFUNCTION; the juicer shakes it).</summary>
         public bool LastMalfunction { get; private set; }
+        /// <summary>The armour the last malfunction really burned (0 when none): the nominal 25%, or less when the mech stopped at 1.</summary>
+        public int LastMalfunctionLoss { get; private set; }
 
         /// The Bazaar met again (or shut): what this visit bought.
         static string BoughtText(Campaign c, int[] stock)
@@ -578,34 +611,174 @@ namespace Hardlight.Runtime.Ui
         /// The Defector met again (or answered): the Wipe held and the types exposed so far.
         public static string DealsText(OpProgress p)
         {
-            var sb = new StringBuilder(p.Wipe ? "FILE WIPED for the next mission · EXPOSED: " : "EXPOSED: ");
+            var sb = new StringBuilder(p.Wipe ? "FILE WIPED for the next mission · " : "");
+            if (p.Heat) sb.Append(StopText.FlaggedLine).Append(" · ");
+            sb.Append("EXPOSED: ");
             bool any = false;
             for (int u = 0; u < Stops.ExposedTypes; u++) if ((p.Exposed >> u & 1) != 0) { if (any) sb.Append(", "); sb.Append(Stops.UnitName(u)); any = true; }
             if (!any) sb.Append("none");
             return sb.ToString();
         }
 
-        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, card 1 St0len OEM Plans), a good at the Bazaar.
+        // ---- the Defector's two presses (GDD-D153 (8), kr0: "the player must clearly know before choosing"): the first press selects a deal and shows
+        // what it costs, the second on the same card pays; another card moves the selection, Esc or walking on cancels it.
+        int pending = -1;
+        /// <summary>The deal card selected by the first press (0 the Wipe, 1.. the Plans on offer), -1 none.</summary>
+        public int PendingDeal => pending;
+        /// <summary>The price the card asks (the Wipe, or any Plans: flat).</summary>
+        public int DealPrice(int card) { var c = game != null ? game.Campaign : null; return c == null ? 0 : card == 0 ? c.WipePrice() : c.PlansPrice(); }
+        /// <summary>Esc: backs out of a selected deal (nothing paid). True when a selection was cleared.</summary>
+        public bool CancelDeal() { if (pending < 0) return false; pending = -1; msg = ""; Refresh(); return true; }
+        static void MarkSelected(Button b, bool on)
+        {
+            if (b == null) return;
+            var img = b.GetComponent<Image>(); if (img != null && b.interactable) img.color = on ? Sodium : HlUi.Paper;
+        }
+
+        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, then the Plans on offer; two presses), a good at the Bazaar.
         public string DoTake(int card)
         {
             string err;
-            LastMalfunction = false;
+            int bankBefore = game != null && game.Campaign != null ? game.Campaign.Save.Bank : 0;
+            LastMalfunction = false; LastMalfunctionLoss = 0;
             if (stopNow == StopType.Bazaar)
             {
+                var cp = game.Campaign;
+                int before = System.Math.Min(cp.Progress.CarriedArmor, cp.MaxArmorNow());
                 err = game.BuyAtStall(card, out bool burnt);
                 LastMalfunction = err == null && burnt;
-                msg = err ?? (burnt ? $"{StopText.Malfunction}: the install surged and burned {game.Campaign.MalfunctionLoss()} armour." : "");
+                if (LastMalfunction) LastMalfunctionLoss = System.Math.Max(0, before - cp.Progress.CarriedArmor);   // the real loss, after the clamp to 1 (review 2026-11-20 S3)
+                msg = err ?? (LastMalfunction ? StopText.MalfunctionLine(LastMalfunctionLoss) : "");
+                if (err == null) Bought(bankBefore, LastMalfunction ? StopFeel.Malfunction : StopFeel.Sold, CardY(card), LastMalfunction);
                 Refresh(); return err;
             }
-            if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card == 1 ? game.TakePlans() : "no such deal";
+            if (stopNow == StopType.Defector)
+            {
+                if (!game.Campaign.DefectorOpen) { pending = -1; return "no deal is offered here"; }
+                if (card < 0 || card > plans.Length) return "no such deal";
+                if (game.Campaign.Save.Bank < DealPrice(card)) { msg = "not enough scrap"; Refresh(); return msg; }
+                if (pending != card) { pending = card; msg = ""; Refresh(); return null; }   // the first press only selects: the card shows its price and asks again
+                pending = -1;
+                err = card == 0 ? game.TakeWipe() : game.TakePlans(plans[card - 1]);
+            }
             else
             {
                 if (card < 0 || card >= shown.Length) return "no such vow";
                 err = game.TakeVow(shown[card].Id);
             }
-            msg = err ?? ""; Refresh(); return err;
+            msg = err ?? ""; Refresh();
+            if (err == null) Bought(bankBefore, StopFeel.Taken, VowsLine.rectTransform.anchoredPosition.y, false);   // the cards are gone: the stamp lands by the line that names what was taken
+            return err;
         }
-        public string DoWalkOn() { var err = stopNow == StopType.Bazaar ? game.WalkOnFromStall() : stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
+        // ---- the feel (juicer, GDD-D153; StopFeel holds the numbers). Views only: every beat follows a call that already succeeded.
+
+        RectTransform panel; Vector2 panelHome;
+        Text stamp; Image flash, revealCover; Text revealMark;
+        float revealT = -1f, stampT = -1f, shakeT = -1f, countT = -1f; bool revealSounded;
+        int countFrom, countTo, countShown; float lastCountTick = -99f;
+        /// <summary>The stamp on screen (SOLD, TAKEN, MALFUNCTION; null when none) and the reveal's cover alpha, for the tests.</summary>
+        public string StampShown => stamp != null && stamp.gameObject.activeSelf ? stamp.text : null;
+        public float RevealCoverShown => revealCover != null && revealCover.gameObject.activeSelf ? revealCover.color.a : 0f;
+        public float FlashShown => flash != null && flash.gameObject.activeSelf ? flash.color.a : 0f;
+        public Vector2 PanelOffset => panel != null ? panel.anchoredPosition - panelHome : Vector2.zero;
+        public bool Counting => countT >= 0f;
+
+        void BuildFeel(RectTransform root, RectTransform p)
+        {
+            stamp = HlUi.Label(p, "", 60, StopFeel.StampColour(false), Vector2.zero, new Vector2(560, 96), TextAnchor.MiddleCenter, true, 3f);
+            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, StopFeel.StampTilt); stamp.gameObject.SetActive(false);
+            flash = HlUi.Img(root, "MalfunctionFlash", null, new Color(StopFeel.StampColour(true).r, StopFeel.StampColour(true).g, StopFeel.StampColour(true).b, 0f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            Stretch(flash.rectTransform); flash.gameObject.SetActive(false);
+            revealCover = HlUi.Img(root, "Reveal", null, new Color(0.04f, 0.035f, 0.07f, 0f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            Stretch(revealCover.rectTransform);
+            revealMark = HlUi.Label(revealCover.rectTransform, StopFeel.UnknownMark, 320, PanelBack, Vector2.zero, new Vector2(600, 520), TextAnchor.MiddleCenter, true, 4f);
+            revealCover.gameObject.SetActive(false);
+        }
+
+        static void Stretch(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
+
+        // The "?" opens: the ink cover with its mark, lifting off the stop (it never blocks a click: raycasts pass through).
+        void StartReveal()
+        {
+            if (revealCover == null) return;
+            revealT = 0f; revealSounded = false;
+            revealCover.gameObject.SetActive(true); SetAlpha(revealCover, 1f); SetAlpha(revealMark, 1f); revealMark.rectTransform.localScale = Vector3.one;
+        }
+
+        void EndFeel()
+        {
+            revealT = stampT = shakeT = countT = -1f;
+            if (revealCover != null) revealCover.gameObject.SetActive(false);
+            if (stamp != null) stamp.gameObject.SetActive(false);
+            if (flash != null) flash.gameObject.SetActive(false);
+            if (panel != null) panel.anchoredPosition = panelHome;
+        }
+
+        // A buy, a deal or a vow went through (or a buy malfunctioned): the register, the stamp, the bank's count; a malfunction shakes and flashes.
+        void Bought(int bankBefore, string word, float y, bool malfunction)
+        {
+            var c = game != null ? game.Campaign : null; int bankNow = c != null ? c.Save.Bank : bankBefore;
+            if (bankNow < bankBefore) { var gfx = Hardlight.Runtime.Feel.GarageFx.Instance; if (gfx != null) gfx.Play(Hardlight.Runtime.Feel.GarageSound.Register, 0.85f, 1f); }   // Dao rings it up
+            if (bankNow != bankBefore) { countFrom = bankBefore; countTo = bankNow; countShown = bankBefore; countT = 0f; Info.text = StopFeel.InfoLine(countShown); }
+            stamp.text = word; stamp.color = StopFeel.StampColour(malfunction);
+            stamp.rectTransform.anchoredPosition = new Vector2(0f, y);
+            stamp.gameObject.SetActive(true); stampT = 0f;
+            Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.UiCues.Stamp(!malfunction));
+            if (malfunction)
+            {
+                shakeT = 0f; flash.gameObject.SetActive(true);
+                Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.BlackoutZap, 0.7f, 0.85f);   // the surge
+            }
+            TickFeel(0f);
+        }
+
+        // The card's height on the panel (a stall stamp lands on its own card).
+        float CardY(int card) => card >= 0 && card < Cards.Length ? Cards[card].GetComponent<RectTransform>().anchoredPosition.y : VowsLine.rectTransform.anchoredPosition.y;
+
+        static void SetAlpha(Graphic g, float a) { var col = g.color; if (Mathf.Abs(col.a - a) < 0.002f) return; col.a = a; g.color = col; }
+
+        /// <summary>Advances the stop's feel by dt seconds of unscaled time (Update calls it; tests call it to step the beats).</summary>
+        public void TickFeel(float dt)
+        {
+            bool reduced = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            if (revealT >= 0f && revealCover != null)
+            {
+                revealT += dt;
+                SetAlpha(revealCover, StopFeel.RevealCover(revealT, reduced)); SetAlpha(revealMark, StopFeel.RevealCover(revealT, reduced));
+                float k = StopFeel.MarkScale(revealT, reduced); revealMark.rectTransform.localScale = new Vector3(k, k, 1f);
+                if (!revealSounded && StopFeel.Revealed(revealT, reduced)) { revealSounded = true; Hardlight.Runtime.Feel.UiSfx.Play(StopFeel.RevealCue(stopNow)); }
+                if (StopFeel.Revealed(revealT, reduced)) { revealT = -1f; revealCover.gameObject.SetActive(false); }
+            }
+            if (stampT >= 0f && stamp != null)
+            {
+                stampT += dt;
+                float k = StopFeel.StampScale(stampT, reduced); stamp.rectTransform.localScale = new Vector3(k, k, 1f);
+                SetAlpha(stamp, StopFeel.StampAlpha(stampT, reduced));
+                if (stampT >= StopFeel.StampHold + StopFeel.StampFade) { stampT = -1f; stamp.gameObject.SetActive(false); }
+            }
+            if (shakeT >= 0f && panel != null)
+            {
+                shakeT += dt;
+                panel.anchoredPosition = panelHome + StopFeel.Shake(shakeT, reduced);
+                SetAlpha(flash, StopFeel.Flash(shakeT, reduced));
+                if (shakeT >= Mathf.Max(StopFeel.ShakeTime, StopFeel.FlashTime)) { shakeT = -1f; panel.anchoredPosition = panelHome; flash.gameObject.SetActive(false); }
+            }
+            if (countT >= 0f)
+            {
+                countT += dt;
+                int v = Hardlight.Runtime.Feel.GarageCues.CountShown(countFrom, countTo, countT);
+                if (v != countShown)
+                {
+                    countShown = v; Info.text = StopFeel.InfoLine(v);
+                    float progress = countFrom == countTo ? 1f : (countFrom - v) / (float)(countFrom - countTo);
+                    var tick = Hardlight.Runtime.Feel.UiCues.CountTick(progress);
+                    if (v != countTo && Time.unscaledTime - lastCountTick >= tick.Gap) { lastCountTick = Time.unscaledTime; Hardlight.Runtime.Feel.UiSfx.Play(tick); }
+                }
+                if (countT >= Hardlight.Runtime.Feel.GarageCues.CountTime) { countT = -1f; countShown = countTo; Info.text = StopFeel.InfoLine(countTo); }
+            }
+        }
+
+        public string DoWalkOn() { pending = -1; var err = stopNow == StopType.Bazaar ? game.WalkOnFromStall() : stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
 
         static readonly Color Off = new Color(0.22f, 0.22f, 0.24f, 1f), OffText = new Color(1f, 1f, 1f, 0.35f);
         static void Grey(Button b, Color live)

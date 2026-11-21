@@ -138,7 +138,24 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsSeven() => Assert.AreEqual(7, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsNine() => Assert.AreEqual(9, CampaignSave.CurrentVersion);
+
+        // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
+        [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 7; s.OpState.StopDone = 0b10; s.OpState.StallBought = 0b101; s.OpState.Exposed = 0b11;
+            s.Migrate();
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.StallBought);
+            Assert.AreEqual(0b11, s.OpState.Exposed, "the exposed types are the campaign's, kept");
+        }
+
+        // GDD-D153 (8) reworked: a version 8 save has no Heat and keeps the five exposed types
+        [Test] public void AVersion8Save_MigratesToNine_KeepingExposed_WithNoHeat()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 8; s.OpState.Exposed = 0b10101; s.OpState.Heat = true;
+            s.Migrate();
+            Assert.AreEqual(9, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsFalse(s.OpState.Heat); Assert.IsNull(s.Validate(P));
+        }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
         {

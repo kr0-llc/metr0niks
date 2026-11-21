@@ -411,7 +411,7 @@ function audioUploads(items) {
   for (const it of items) if (it.kind === 'audio' && !/^(https:|\/)/.test(it.audio.served)) {
     const f = path.join(dir, it.audio.key + '.webm');
     if (!fs.existsSync(f)) {
-      try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(ROOT, it.audio.source), '-vn', '-c:a', 'libopus', '-b:a', '96k', f]); }
+      try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-t', '120', '-i', path.join(ROOT, it.audio.source), '-vn', '-c:a', 'libopus', '-b:a', '96k', f]); }
       catch { continue; }   // no ffmpeg: the mp3 is published as a file instead
     }
     todo.push(path.relative(ROOT, f).split(path.sep).join('/'));
@@ -540,7 +540,7 @@ export function videoUploads(items, assets) {
     if (!fs.existsSync(f)) {
       const gif = /\.gif$/i.test(p);
       const sound = !gif && (() => { try { return execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', path.join(ROOT, p)]).toString().trim() !== ''; } catch { return false; } })();
-      const args = ['-v', 'error', '-y', ...(gif ? ['-ignore_loop', '0'] : []), '-i', path.join(ROOT, p), '-vf', gif ? "scale='min(1280,iw)':-2:flags=lanczos,format=yuv420p" : "scale='min(1280,iw)':-2", '-c:v', 'libvpx-vp9', '-b:v', '1.2M', '-deadline', 'good', '-cpu-used', '4', ...(sound ? ['-c:a', 'libopus', '-b:a', '96k'] : ['-an']), f];
+      const args = ['-v', 'error', '-y', '-t', '120', '-i', path.join(ROOT, p), '-vf', gif ? "scale='min(1280,iw)':-2:flags=lanczos,format=yuv420p" : "scale='min(1280,iw)':-2", '-c:v', 'libvpx-vp9', '-b:v', '1.2M', '-deadline', 'good', '-cpu-used', '4', ...(sound ? ['-c:a', 'libopus', '-b:a', '96k'] : ['-an']), f];
       try { execFileSync('ffmpeg', args); } catch { fs.rmSync(f, { force: true }); continue; }
     }
     todo.push(path.relative(ROOT, f).split(path.sep).join('/'));

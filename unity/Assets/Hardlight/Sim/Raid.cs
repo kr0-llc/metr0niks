@@ -209,6 +209,7 @@ namespace Hardlight.Sim
             Nav = new Nav(District.Grid) { BossHeight = Move.BossHeight };
             WavesOn = waves && Spec.Kind == RaidKind.Uplink;   // Strike and Convoy raids run no waves: their objectives drop their own enemies
             Stats = new RaidStats(Math.Max(1, players));
+            if (HlTune.CrackdownOn && Rules.CrackStart > 0) CrackdownPts = Math.Min(HlTune.CrackMax, Rules.CrackStart);   // GDD-D153 (8): the Plans' Heat; the first tick raises the tier and says so (updateCrackdown)
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
             float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6;
             int hist = Math.Max(1, (int)Math.Round(Rules.StillWindow / HlTune.StillSample));
@@ -914,6 +915,7 @@ namespace Hardlight.Sim
             }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
+            rollExposed(e);   // GDD-D153 (8): the St0len OEM Plans' weak-point marker (RaidCombat); a Warden's own marker is set in wardenBody
             Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
             return e;
@@ -1064,6 +1066,7 @@ namespace Hardlight.Sim
                 if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
+                if (e.Exposed) h.U(0xE805);   // GDD-D153 (8): a marked weak-point mob (only a raid under the Plans sets it)
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
