@@ -244,7 +244,7 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheCrackBytes_AreTheLastEightOfTheBody()
         {
-            s.Crackdown = 1234;
+            var s = Rich(); s.Crackdown = 1234;
             var body = new List<byte>(System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)))); body.RemoveRange(body.Count - 4, 4);
             Assert.AreEqual(8, CampaignCode.CrackBytes);
             Assert.AreEqual(1234, System.BitConverter.ToInt32(body.ToArray(), body.Count - 8), "the meter");

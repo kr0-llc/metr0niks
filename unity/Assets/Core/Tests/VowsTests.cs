@@ -138,7 +138,7 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsNine() => Assert.AreEqual(9, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsTen() => Assert.AreEqual(10, CampaignSave.CurrentVersion);   // 10: the campaign Crackdown meter (GDD-D154)
 
         // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
         [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
@@ -158,7 +158,7 @@ namespace Metr0niks.Core.Tests
         }
 
         // GDD-D154: save version 10 holds the campaign Crackdown meter; a version 9 save starts it at 0 with no retry hold (no shim)
-        [Test] public void TheSaveVersion_IsTen_AndAVersion9SaveStartsTheMeterAtZero()
+        [Test] public void AVersion9Save_StartsTheMeterAtZero_WithNoHold()
         {
             Assert.AreEqual(10, CampaignSave.CurrentVersion);
             var s = CampaignSave.NewCampaign(7); s.Version = 9; s.Crackdown = 999; s.InRaidCrack = 5; s.OpState.StepCrack = 400;
@@ -190,9 +190,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsFourteen_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsFifteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(14, CampaignCode.Version);
+            Assert.AreEqual(15, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
