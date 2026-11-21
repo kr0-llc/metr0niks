@@ -124,3 +124,52 @@ No steam is wired: `RaidSniper.cs` and `RaidGarrison.cs` match main, and no `Ven
   - The hash block and the topple term appear only once a hazard fires, and `MissionTune` hashes only when not default. The Undercity and an untouched Foundry raid hash as before.
   - The goldens and `FoundryUplink` must be run in Unity by the verifier (Mono pins).
   - Protocol is 29, and the `MissionTune` wire hash carries the new fields.
+
+## Round 2 (reviewer, 2026-11-21)
+
+Commits checked: `09a4c60e` and `bb5c52f3` (sim, tests, docs) and `8f0ba742` (juicer), with the notes on BOARD.md.
+
+**Verdict: no must-fix and no should-fix left.** Every round 1 item is fixed or has a stated reason. The fixes add three nits.
+
+### What I ran
+- `HardlightHazardTests`: 29 of 29 pass in 23 s (round 1: 65 s).
+- `HardlightStrikeTests`: 23 pass, 1 explicit test skipped.
+
+### The four compile risks the coordinator named
+I read each one against the repo; this container has no Unity. None is a compile error.
+- **`Raid.SlagHitB`** is a `public const int` on the partial `Raid` class.
+- **`District.ToppleGroup`** is an `IReadOnlyList<int>`. `ClearStack` iterates it only on the lay-down tick, so it costs no per-frame allocation.
+- **`HlDressing.OnChunkGone(int)`** is public, and `HlFeel.Dressing` has a public getter. `OnChunkGone` ends a falling root through `OnChunkLanded`, which is the path S1 needed.
+- **`runner.DistrictView.OnEvent(new HlEvent {...})`**: `HlRunner.DistrictView` is public. `OnEvent(in HlEvent)` accepts a new struct passed in, and its `ChunkBroken` branch reads only `A`.
+- **The raid-aware `FeelCues.For` overload** calls `HazardCues.IsToppleFall` before `For(e)`. HlFeel reaches it through `CueFor(e, local, raid, …)`.
+
+### Round 1 items
+- **S1, dressing: fixed.**
+  - On `ChimneyTopple` B 2, `ClearStack` runs `OnChunkGone` and a synthesized `ChunkBroken` for every group chunk that ended `Gone`.
+  - The lay-down's `ChunkFall` cues are silent, so only the boom plays.
+  - The kept smelter cells of a mixed chunk keep their skin. That is a stated hand-over, and the kit is off by default.
+- **S2, the 5 Hz click and flash: fixed in the sim and the views.**
+  - The sim restores `e.Flash`, which is not hashed, and retags this pulse's `EnemyHit` to B -2.
+  - Every reader of `EnemyHit`'s B already treats a negative value as "no mech": `PilotScope.MechOfB` with `>= 0`, `MobAiFx` with `>= 0`, `TandemFx` matching on equality, and Crackdown noise, which ignores `EnemyHit`.
+  - The credit, `LastBy` and `Dealt` are unchanged.
+- **S3, the pour misses the garrison: fixed.**
+  - `pourSide` (whole-number maths, deterministic) sends all four pools south, flush with the gallery.
+  - A test shows the posted walker burning after site 1's charge.
+- **S4, seed loops: fixed.** The loops are now seed 4, with players and alert varied instead. A `District.Break` on every immune chunk is added. The Juggernaut case is covered by the `Break` guard, since its slam goes through `Break`.
+- **S5, guards and lockstep: fixed.** `Settle` now skips immune chunks outside a charge's chain and treats them as grounded. `Break` returns at once on an immune chunk. The lockstep test also shows a topple one tick later hashing apart.
+- **S6, stale steam text: fixed.** No steam wording is left in the code; the one FoundryGen mark comment is accurate. The TDD's view reads are corrected.
+- **Nits 1 to 8: fixed.**
+  - `initHazards` runs in the constructor, so supports are immune from tick 1.
+  - The tests derive their coordinates instead of hard-coding seed 4's.
+  - The rubble-top fallback, the uncredited dev-pool kill and the Convoy heavy now have tests.
+  - Reduced effects halve the sparks, and pulses stop while paused.
+  - CRUSHED counts only slag kills.
+  - `ActorViews` is in the claims.
+  - The Undercity and an untouched Foundry raid still hash as before: the `Settle` and `Break` guards do nothing when `Immune` is empty, and the constructor-time init does nothing without Foundry marks.
+
+### New nits
+1. `HazardFx.cs` `IsToppleFall` mutes every `ChunkFall` of an `InTopple` chunk once `ToppleStep` is 2. That includes a later real fall of a mixed chunk's smelter remainder, which would drop with no sound. Fix: also require the event's tick to be the lay-down tick, for example a flag set on B 2 and cleared on the next frame.
+2. `BreakingEveryNeighbour_LeavesTheImmuneStanding` passes with or without the new `Settle` guard; my round 1 probe passed before it existed. To pin the guard, unlink one immune chunk's `Links` to ground by hand, call `Settle()`, and assert that it stays Standing.
+3. `RaidBoss.doSlam` still counts `broken++` when the `Break` guard returns, so `BossSlam`'s B can overcount. This is latent: the Foundry has no deck pillars.
+
+**Still for the verifier in Unity:** the EditMode suite (the goldens, `FoundryUplink`, `HardlightHazardFeelTests`, `DevConsoleTests`, `NetCoreTests`), and captures for game-feel of the lay-down (one boom, no floating dressing) and of a burning garrison (no click, no flash).
