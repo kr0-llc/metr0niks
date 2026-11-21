@@ -1,6 +1,6 @@
 # Campaign Crackdown: one meter for the whole campaign
 
-Proposal, 2026-11-21. Decision row: [GDD-D154](../../decisions/gdd-decisions.md) (Proposed). Source: kr0's Review Desk answer to `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2."
+Proposal, 2026-11-21. Decision row: [GDD-D154](../../decisions/gdd-decisions.md), **Accepted by kr0 2026-11-21** with these answers, which override the recommendations below: tiers every 1,250 (300, 1,550, 2,800, 4,050, 5,300); a death keeps the points; **Stolen plans** (the new name) add +2,500 with a trade-off warning before the pilot confirms; **Expunge records** (the new name for Wipe the file) takes 1,000 off. Source: kr0's Review Desk answer to `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2."
 
 ## What changes
 
