@@ -62,7 +62,7 @@ namespace Hardlight.Dev
         {
             if (i == 1)
             {
-                var all = new List<string> { "old", "new", "statefleet", "quality", "celband", "celline", "celenemy", "facadefade", "sodium", "roofvariety", "grime" };
+                var all = new List<string> { "old", "new", "statefleet", "quality", "celband", "celline", "celenemy", "facadefade", "sodium", "roofvariety", "grime", "lineweight", "kitwalls" };
                 foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) if (!all.Contains(n)) all.Add(n);
                 return all;
             }
@@ -73,6 +73,8 @@ namespace Hardlight.Dev
                 case "night": return new[] { "auto", "on", "off" };
                 case "statefleet": return new[] { "0", "1", "2" };
                 case "quality": return new[] { "low", "high" };
+                case "kitwalls": return new[] { "warm", "slate" };
+                case "lineweight": return null;
                 case "celband": case "celline": case "celenemy": case "facadefade": case "sodium": case "roofvariety": case "grime": return null;
                 default: return new[] { "on", "off" };
             }

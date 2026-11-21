@@ -59,6 +59,49 @@ namespace Hardlight.Runtime.Feel
             return clip;
         }
 
+        // The stun crackle (GDD-D159; StunFx plays it on HlEv.Stagger; not an Sfx: the cue table holds 127 of the RateGate's 128 slots).
+        // A State machine shorting out: a bright zap onset (a falling sweep), a sputtering arc (a thin, chopped 118 Hz buzz) and sparse high
+        // spark ticks thinning out; StunLen in all. Nothing like the Blackout's static (BlackoutZap) or a sniper crack.
+        public const float StunLen = 0.42f;
+        public static AudioClip StunCrackle()
+        {
+            uint keep = seed; seed = 0x57A11EDu;
+            var d = Mix(Sweep(0.07f, 2600f, 700f, 0.45f, true), Arc(StunLen, 118f, 0.6f), SparkTicks(StunLen, 0.7f));
+            seed = keep;
+            Normalise(d, 0.9f);
+            var clip = AudioClip.Create("hl stun crackle", d.Length, 1, Rate, false); clip.SetData(d, 0);
+            return clip;
+        }
+
+        // an electric arc: a square buzz plus noise, differenced (a thin, crackly high-pass), gated on and off every ~6 ms so it sputters, fading out
+        static float[] Arc(float len, float f, float amp)
+        {
+            var d = Buf(len); float gate = 1f, prev = 0f;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / len;
+                if ((i & 255) == 0) gate = Noise() > -0.3f ? 1f : 0.12f;
+                float v = (Mathf.Sin(2 * Mathf.PI * f * t) >= 0f ? 1f : -1f) * 0.6f + 0.5f * Noise();
+                float hp = v - prev; prev = v;
+                d[i] = amp * hp * gate * Mathf.Exp(-k * 3f) * Mathf.Clamp01(t * 600f);
+            }
+            return d;
+        }
+
+        // spark ticks: sub-millisecond clicks, dense at the onset and thinning out
+        static float[] SparkTicks(float len, float amp)
+        {
+            var d = Buf(len); float v = 0f;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float k = i / (float)d.Length;
+                if (Noise() > 0.9985f - 0.004f * (1 - k) * (1 - k)) v = Noise();
+                v *= 0.96f;
+                d[i] = amp * v * (1 - k);
+            }
+            return d;
+        }
+
         // one 60 ms blip from start: sine with a third harmonic (a hollow, whistled tone), a fast attack and decay, a 5 ms click on the onset
         static float[] Blip(float start, float f)
         {

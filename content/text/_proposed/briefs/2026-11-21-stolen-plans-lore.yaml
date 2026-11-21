@@ -1,0 +1,10 @@
+request_id: 2026-11-21-stolen-plans-lore
+mode: generate
+n: 5
+keep: 3
+kind: codex
+ask: "Per monster with Stolen plans, a collection page addition: a title for its Stolen plans (the stolen maker schematic as an in-world document) and 1 to 2 short lines of weak-point lore (where the flaw is, why the maker left it), in the Defector's or Dao's voice."
+count: 40
+grounding: [enemy.police-walker, enemy.bulwark, enemy.rooftop-sniper, enemy.riot-captain, enemy.juggernaut, enemy.riot-drone, enemy.tick-drone, enemy.warden, char.the-defector, char.dao-mandela, faction.government]
+context: "Monster collection page, shown the first time the pilot acquires that monster's Stolen plans (GDD-D158 (5)); kept for good."
+constraints: "One candidate per line holds both: `title` (the document name, at most 8 words) and `text` (1 to 2 sentences, at most 30 words). 8 slots x 5 = 40, the run ceiling."

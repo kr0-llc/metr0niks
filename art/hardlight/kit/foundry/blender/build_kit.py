@@ -102,20 +102,42 @@ def bay_window_pair(lod):
     return p
 
 
-@piece('bay-plated')
-def bay_plated(lod):
-    """Boarded bay: the mass is clean panel; the bolted plates (trim role, plated strip) are the bay's one accent."""
-    p = Piece('bay-plated', 4, 4, 0.3, 'bay')
-    plates = [(0.4, 2.1, 0.7, 2.7, 0.12, 0), (1.9, 3.6, 1.5, 3.7, 0.2, 1), (0.6, 1.8, 2.9, 3.7, 0.15, 2)]
+@piece('bay-window-deep')
+def bay_window_deep(lod):
+    """Round 3: bay-window with a deep reveal for the night street. The frame stands 0.4 m proud (bay-window: 0.15) with 0.24 m
+    reveals and a deep sill, so a lit instance (glass role, the implementer's per-instance Lit swap) reads as a thick warm box at
+    mech height. Glazing segment 2 (2 x 2 grid), so it never shows bay-window's pattern on a neighbour. Pending id."""
+    p = Piece('bay-window-deep', 4, 4, 0.45, 'bay')
+    wx0, wx1, wy0, wy1 = 0.8, 3.2, 1.05, 3.4
     if lod:
-        p.rect(0, 4, 0, 4, 0, 'mass', 'panel', u=('phys', 12.0))
-        for x0, x1, y0, y1, z, seg in plates[:2]:   # the two big plates, flat on the panel: the boarded read survives the swap
-            p.rect(x0, x1, y0, y1, 0.005 * (seg + 1), 'trim', 'plated', u=('fit', seg * 4.0, seg * 4.0 + 4.0))
+        mass_with_holes(p, 0, 4, 0, 4, [(wx0, wx1, wy0, wy1)], wy0, 8.0)
+        p.rect(wx0, wx1, wy0, wy1, 0, 'glass', 'glazing', u=('fit', 8.0, 12.0))
         return p
     pilasters(p, 4, 0, 4)
-    p.rect(0.25, 3.75, 0, 4, 0, 'mass', 'panel', u=('phys', 12.0))
-    for x0, x1, y0, y1, z, seg in plates:   # bolted plates over the mass, each its own relief so they overlap like patches
-        p.box(x0, x1, y0, y1, 0, z, 'trim', 'trim', faces='FTBLR', front_strip='plated', u=('fit', seg * 4.0, seg * 4.0 + 4.0))
+    mass_with_holes(p, 0.25, 3.75, 0, 4, [(wx0, wx1, wy0, wy1)], wy0, 8.0)
+    X0, X1, Y0, Y1 = p.frame(wx0, wx1, wy0, wy1, 0.24, 0.4, 'trim', 'trim', outer='LRT')
+    p.rect(X0, X1, Y0, Y1, 0, 'glass', 'glazing', u=('fit', 8.0, 12.0))
+    p.extrude_x([(0, 0.8), (0.45, 0.8), (0.45, 0.95), (0.35, 1.05), (0, 1.05)], 0.6, 3.4, 'trim', 'trim', caps=(True, True))   # deep sill
+    return p
+
+
+@piece('bay-plated')
+def bay_plated(lod):
+    """Round 4 (tech-artist change 6): plating as courses, not stickers. Two whole-bay sheets in the MASS role (the wall colour; the
+    plated strip sits a touch under the panel value, so they read one tone darker), the upper one lapped over the lower at
+    y 1.9 to 2.0 (the lap's bottom edge is a normal break, so the ink pass draws the seam), and one trim batten on the lap seam,
+    the bay's only trim. Sheet edges stop on the pilasters, so a run of plated neighbours reads as one course."""
+    p = Piece('bay-plated', 4, 4, 0.3, 'bay')
+    lap0, lap1 = 1.9, 2.0                              # the upper sheet's foot and the lower sheet's head
+    if lod:
+        p.rect(0, 4, 0, lap0, 0, 'mass', 'plated', u=('fit', 0.0, 4.0))
+        p.rect(0, 4, lap0, 4, 0, 'mass', 'plated', u=('fit', 4.0, 8.0))
+        p.rect(0, 4, lap0 - 0.04, lap1 + 0.06, 0.005, 'trim', 'trim', u=('phys', 0.0))
+        return p
+    pilasters(p, 4, 0, 4)
+    p.rect(0.25, 3.75, 0, lap1, 0, 'mass', 'plated', u=('fit', 0.0, 4.0))                                   # lower sheet
+    p.box(0.25, 3.75, lap0, 4, 0, 0.06, 'mass', 'plated', faces='FB', u=('fit', 4.0, 8.0))                  # upper sheet, lapped over
+    p.box(0.25, 3.75, lap0 - 0.04, lap1 + 0.06, 0, 0.14, 'trim', 'trim', faces='FTB', u=('phys', 0.0))      # lap batten (rivet row)
     return p
 
 
@@ -286,7 +308,8 @@ def cornice(lod):
 @piece('sawtooth-roof-segment')
 def sawtooth(lod):
     """Slope rises from z 0 to the ridge at z 7.5 (y 3); the steep glazed face drops back to z 8. The glazing is glow,
-    so a row of teeth is a row of lit north lights, the concept's sawtooth silhouette."""
+    so a row of teeth is a row of lit north lights, the concept's sawtooth silhouette. Round 3: the slope is the trim role
+    (Rust on a hall) on the rust roof strip, so the roof reads as weathered sheet, not a flat fill."""
     p = Piece('sawtooth-roof-segment', 4, 3.2, 0.0, 'roof', roof=True, depth=8.0)
     W = 4.0
     top, bot = (7.5, 3.0), (8.0, 0.0)            # (z, y) of the glazed face
@@ -295,7 +318,8 @@ def sawtooth(lod):
         z = bot[0] + (top[0] - bot[0]) * t / 3.0; y = t
         nz, ny = 3.0 / 3.0414, 0.5 / 3.0414      # outward normal of the glazed face in (z, y)
         return (z - nz * recess, y - ny * recess)
-    p.face([(0, 0, 0), (W, 0, 0), (W, 3.0, 7.5), (0, 3.0, 7.5)], 'mass', 'roof', hint=(0, 1, -0.4), axes=(0, 2))   # slope
+    # slope: round 3, the trim role (a hall's Rust; section 13: "Slate mass, Rust trim, Rust roof texture") on the rust roof strip
+    p.face([(0, 0, 0), (W, 0, 0), (W, 3.0, 7.5), (0, 3.0, 7.5)], 'trim', 'roof', hint=(0, 1, -0.4), axes=(0, 2))
     if lod:
         for t0, t1, role, strip in ((0, 0.5, 'trim', 'trim'), (0.5, 2.6, 'glow', 'glow'), (2.6, 3.0, 'trim', 'trim')):
             a, b = g(t0), g(t1)
@@ -378,6 +402,11 @@ def roof_ac(lod):
     return p
 
 
+# ---------------------------------------------------------------- round 3: clutter from the Quaternius Downtown City MegaKit (CC0)
+import pack_pieces
+pack_pieces.register(PIECES)
+
+
 # ---------------------------------------------------------------- run
 def main():
     import bpy
@@ -399,9 +428,11 @@ def main():
             if errs: errors.append('%s lod%d: %s' % (pid, lod, errs))
             name = 'kit-%s-%s-lod%d' % (kset, pid, lod)
             ob = p.to_object(name)
-            path = os.path.join(out_art, name + '.glb')
+            sub = getattr(p, 'subdir', '')                     # 'pack': the imported clutter, in a Pack/ folder beside the set
+            path = os.path.join(out_art, sub, name + '.glb')
             K.export_glb(ob, path)
-            shutil.copyfile(path, os.path.join(out_unity, name + '.glb'))
+            os.makedirs(os.path.join(out_unity, 'Pack' if sub else ''), exist_ok=True)
+            shutil.copyfile(path, os.path.join(out_unity, 'Pack' if sub else '', name + '.glb'))
             st = K.glb_stats(path)
             for a in ('COLOR_0', 'TEXCOORD_0', 'NORMAL'):
                 if a not in st['attrs']: errors.append('%s lod%d: no %s in the GLB' % (pid, lod, a))
@@ -410,6 +441,8 @@ def main():
                 row = {'w': p.w, 'h': p.h, 'relief': p.relief, 'nominal_h': p.nominal_h, 'kind': p.kind, 'tri0': 0, 'tri1': 0,
                        'budget0': b0, 'budget1': b1}
                 if p.roof: row.update({'roof': True, 'depth': p.depth})
+                if pid == 'bay-window-deep': row['pending_id'] = True
+                if getattr(p, 'subdir', ''): row.update({'dir': 'FoundryKit/Pack', 'source': 'Quaternius Downtown City MegaKit (CC0)', 'pending_id': True})
             row['tri%d' % lod] = st['tris']
             row['bounds%d' % lod] = [[round(c, 3) for c in st['min']], [round(c, 3) for c in st['max']]]
             if st['tris'] != p.tris(): errors.append('%s lod%d: GLB has %d tris, built %d' % (pid, lod, st['tris'], p.tris()))
@@ -418,6 +451,9 @@ def main():
         print('%-24s tri0 %4d  tri1 %3d  %s x %s  relief %s' % (pid, row['tri0'], row['tri1'], row['w'], row['h'], row['relief']))
     if not only:
         out = os.path.join(K.REPO, 'art', 'hardlight', 'kit', 'foundry', 'pieces.json')
+        if os.path.exists(out):                                # keep the landmark rows (build_landmarks.py, ASSET-085) and set h
+            for k, v in json.load(open(out)).items():
+                if v.get('kind') == 'landmark' or v.get('set') == 'h': table[k] = v   # and the housing rows (build_housing.py, ASSET-086)
         json.dump(table, open(out, 'w'), indent=1)
         print('wrote', os.path.relpath(out, K.REPO))
     for e in errors: print('ERROR', e)

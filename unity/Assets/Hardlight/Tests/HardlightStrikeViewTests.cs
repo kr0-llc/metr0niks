@@ -362,6 +362,79 @@ namespace Hardlight.Tests
             Assert.IsFalse(StrikeHudText.ArrowTarget(r, m, out _, out _, out _), "nothing open, no pickup yet");
         }
 
+        // ---- the kept arc (GDD-D157 (2)): StrikeHudText.KeptNear and KeptAlphaAt
+
+        // Puts site i's only support at (x, z): the kept-arc tests own the geometry.
+        static void OneLegAt(StrikeSite s, int x, int z) { int y = s.Legs[0][1]; s.Legs.Clear(); s.Legs.Add(new[] { x, y, z }); }
+
+        [Test] public void KeptNear_IsNull_WhenNoSiteKeepsProgress()
+        {
+            var r = Make(); var m = r.Mechs[0]; var s = r.Strikes[1];
+            m.X = s.LegX(0); m.Z = s.LegZ(0);
+            foreach (var t in r.Strikes) Assert.AreEqual(0f, t.Plant);
+            Assert.IsNull(StrikeHudText.KeptNear(r, m, out float kept)); Assert.AreEqual(0f, kept);
+            s.Plant = 2f;
+            Assert.AreSame(s, StrikeHudText.KeptNear(r, m, out kept));
+            Assert.AreEqual(2f / r.Tune.PlantHold, kept, 1e-4f, "kept is the site's share");
+            Assert.IsNull(StrikeHudText.KeptNear(r, null, out _), "a spectator sees no kept arc");
+        }
+
+        [Test] public void KeptNear_IsNull_ForADeadMech()
+        {
+            var r = Make(); var m = r.Mechs[0]; var s = r.Strikes[1];
+            m.X = s.LegX(0); m.Z = s.LegZ(0); s.Plant = 2f;
+            m.Dead = true;
+            Assert.IsNull(StrikeHudText.KeptNear(r, m, out float kept)); Assert.AreEqual(0f, kept);
+        }
+
+        [Test] public void KeptNear_SkipsASiteThatIsNotOpen()
+        {
+            var r = Make(); var m = r.Mechs[0]; var s = r.Strikes[1];
+            m.X = s.LegX(0); m.Z = s.LegZ(0); s.Plant = 2f;
+            s.State = StrikeSite.Planted;
+            Assert.IsNull(StrikeHudText.KeptNear(r, m, out _), "planted");
+            s.State = StrikeSite.Blown;
+            Assert.IsNull(StrikeHudText.KeptNear(r, m, out _), "blown");
+        }
+
+        [Test] public void KeptNear_TheNearestSiteWins_WithinKeptR()
+        {
+            var r = Make(); var m = r.Mechs[0]; var a = r.Strikes[1]; var b = r.Strikes[2];
+            int x = a.Legs[0][0], z = a.Legs[0][2];
+            OneLegAt(a, x, z); OneLegAt(b, x + 12, z);
+            a.Plant = 1f; b.Plant = 3f;
+            m.Z = a.LegZ(0);
+            m.X = a.LegX(0) + 3f;
+            Assert.AreSame(a, StrikeHudText.KeptNear(r, m, out float kept), "3 m from a, 9 m from b");
+            Assert.AreEqual(1f / r.Tune.PlantHold, kept, 1e-4f, "the winner's share");
+            m.X = a.LegX(0) + 8f;
+            Assert.AreSame(b, StrikeHudText.KeptNear(r, m, out kept), "8 m from a, 4 m from b");
+            Assert.AreEqual(3f / r.Tune.PlantHold, kept, 1e-4f);
+            m.X = b.LegX(0) + StrikeHudText.KeptR + 1f;
+            Assert.IsNull(StrikeHudText.KeptNear(r, m, out _), "past KeptR of every support");
+        }
+
+        [Test] public void KeptAlpha_IsSteady_WhileItHoldsOrClimbs_AndWithReducedEffects()
+        {
+            for (float t = 0f; t < 2f; t += 0.07f)
+            {
+                Assert.AreEqual(StrikeHudText.KeptAlpha, StrikeHudText.KeptAlphaAt(false, t, false), 1e-6f, "not draining");
+                Assert.AreEqual(StrikeHudText.KeptAlpha, StrikeHudText.KeptAlphaAt(true, t, true), 1e-6f, "draining, reduced effects");
+            }
+        }
+
+        [Test] public void KeptAlpha_BreathesBetween028And056_WhileItDrains()
+        {
+            float lo = 1f, hi = 0f;
+            for (float t = 0f; t < 2f; t += 0.01f)
+            {
+                float a = StrikeHudText.KeptAlphaAt(true, t, false);
+                Assert.GreaterOrEqual(a, 0.28f - 1e-4f); Assert.LessOrEqual(a, 0.56f + 1e-4f);
+                lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a);
+            }
+            Assert.Greater(hi - lo, 0.2f, "it breathes, not holds");
+        }
+
         [Test] public void TheEdgePoint_StaysInsideTheScreen_AndPointsTheWayToTurn()
         {
             var size = new Vector2(1920, 1080);

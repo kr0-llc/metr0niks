@@ -70,7 +70,7 @@ namespace Hardlight.Tests
                 var s = GarageScreen.Create(g); s.Refresh();
                 var row = s.Rows.First(b => b.name == "Row shotgun");
                 var chip = row.GetComponentsInChildren<Text>(true).First(t => t.name == "Range");
-                StringAssert.Contains("30 m", chip.text);
+                StringAssert.Contains("30 M", chip.text.ToUpperInvariant());   // the detail chip is upper case (GarageScreen)
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

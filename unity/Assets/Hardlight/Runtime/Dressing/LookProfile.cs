@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Dressing
     // Dressing reads Decals, SignRule, Kinds, Boards, Props and BoardWords at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
     public static class LookProfile
     {
-        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel", "facade", "signwords", "roofs", "kit" };
+        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel", "facade", "signwords", "roofs", "kit", "fog" };
 
         public static NightMode NightSwitch = NightMode.Auto;   // the day-to-night blend (HlLook, HlDayNight): auto = the sim's blend, a raid starts in day
         public static float FixedBlend;                          // the blend NightMode.Fixed holds
@@ -30,6 +30,8 @@ namespace Hardlight.Runtime.Dressing
         public static bool Kinds = true;        // five building kinds: one colour block, trim and roof prop each (HlDressing, BoardPalette)
         public static bool Neon = true;         // the cyberpunk lighting (HlLook): ink-pass grade, window runs, sign spill, haze, LUT, as the blend brings them in
         public static bool Rain = false;        // ambient rain at night (HlWeather); off by default (kr0 2026-11-14), `look rain on` for it
+        public static bool RainSet;             // `look rain on|off` was typed since the last look old|new: it overrides op 2's night rain (HlFogRules.RainShown)
+        public static bool Fog = true;          // op 2's street fog and sodium lamp glow (HlLookFog, Foundry kit step C); `look fog off` is the district as before
         public static bool Boards = true;       // propaganda and billboards (Billboards, HlDressing): paste-ups, wall, rooftop and pole boards, the plaza screen, the ad tower
         public static bool Props = true;        // the ASSET-032 street props (StreetProps): bollards, stencil plates, vending machines, kiosks, newspaper boxes, barrels
         public static bool BoardWords = false;  // off: boards crop the drawn lettering (text slots hold glyph blocks); on: the ASSET-042 cuts as kr0 kept them, words drawn
@@ -43,9 +45,14 @@ namespace Hardlight.Runtime.Dressing
         // metres at night, a longer ink fade); DistrictView sets it per material. signwords: the Chinglish sign words (SignWords, SignAtlas)
         // on shop neon, State tickers and megacorp faces. roofs: a second roof prop and a crown per roof, by kind (HlDressing.Props).
         public static bool Facade = true, SignWords = true, Roofs = true;
-        // The Foundry Belt building kit (TDD-D52 proposed, kit plan slice 1; DistrictView.Kit): skins on the halls and the flank shed. Off by
-        // default until the capture review of slice 2; off is today's district exactly. `look kit on|off`; `look old` and `look new` both leave it off.
-        public static bool Kit = false;
+        // The Foundry Belt building kit (TDD-D52 proposed, kit plan slice 1; DistrictView.Kit): skins on the halls and the flank shed. On by
+        // default (tech-artist s2c verdict 2026-11-20: kit on beats kit off; it mounts only on the Foundry Belt, other districts are unchanged); off is
+        // today's district exactly. `look kit on|off`; `look new` turns it on, `look old` off.
+        public static bool Kit = true;
+        // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
+        // change 2): warm (true, the stored default, kr0 2026-11-20: concept A's rust-brown greige mass and
+        // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim) or slate (false: section 13's Slate mass and Rust trim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
+        public static bool KitWarm = true;
         public const float DefaultFacadeFade = 140f, DefaultSodium = 0.8f, DefaultRoofVariety = 0.7f, DefaultGrime = 1f;
         public static float FacadeFade = DefaultFacadeFade;     // metres where the facade ink is gone (was 80 under ink v2); `look facadefade 140`, 60..220
         public static float Sodium = DefaultSodium;             // sodium street-light spill on the first 6 m of walls at night; `look sodium 0.8`, 0..1.5
@@ -129,6 +136,7 @@ namespace Hardlight.Runtime.Dressing
                 case "signwords": return SignWords;
                 case "roofs": return Roofs;
                 case "kit": return Kit;
+                case "fog": return Fog;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -137,6 +145,7 @@ namespace Hardlight.Runtime.Dressing
         public static void Set(string name, bool on)
         {
             if (Norm(name) == "night") { SetNight(on ? NightMode.Auto : NightMode.Off); return; }
+            if (Norm(name) == "rain" && !RainSet) { RainSet = true; Rain = on; Changed?.Invoke(); return; }   // the first typed rain is an override even when it matches
             if (Get(name) == on) return;
             switch (Norm(name))
             {
@@ -154,6 +163,7 @@ namespace Hardlight.Runtime.Dressing
                 case "signwords": SignWords = on; break;
                 case "roofs": Roofs = on; break;
                 case "kit": Kit = on; break;
+                case "fog": Fog = on; break;
             }
             Changed?.Invoke();
         }
@@ -201,13 +211,16 @@ namespace Hardlight.Runtime.Dressing
             LowQuality = low; Changed?.Invoke();
         }
 
-        // look old: night off, the rest off; look new: the defaults (night auto, the eight on, rain and boardwords off: each is its own switch; kit stays off either way)
+        // look old: night off, the rest off; look new: the defaults (night auto, the eight on, rain and boardwords off: each is its own switch; kit on, and the kit walls warm either way)
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || BoardWords || LowQuality || Kit;
+            // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
+            float lw = on ? DefaultLineWeight : 0f;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; BoardWords = false; LowQuality = false; Kit = false;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true;
+            Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
 
@@ -237,6 +250,33 @@ namespace Hardlight.Runtime.Dressing
                 case "roofvariety": RoofVariety = c; break;
                 case "grime": Grime = c; break;
             }
+            Changed?.Invoke();
+        }
+
+        /// The world line hierarchy (`look lineweight 0..1`, tech-artist slice 2b): writes HlLook.WorldLineWeight (the global
+        /// _HlWorldLineWeight HlInkOutline reads), clamped 0..1; 0 is the even line of ink v2; DefaultLineWeight (1) since the slice 2b
+        /// look review (tech-artist: "1 is better. Make it the default"). `look new` restores 1, `look old` 0.
+        public static float LineWeight => Feel.HlLook.WorldLineWeightClamped;
+        public const float DefaultLineWeight = 1f;
+
+        /// Parses the `look kitwalls` word: warm or slate.
+        public static void SetKitWalls(string word)
+        {
+            bool warm;
+            switch ((word ?? "").ToLowerInvariant())
+            {
+                case "warm": warm = true; break;
+                case "slate": warm = false; break;
+                default: throw new ArgumentException("look kitwalls warm|slate");
+            }
+            if (KitWarm == warm) return;
+            KitWarm = warm; Changed?.Invoke();
+        }
+
+        public static void SetLineWeight(string word)
+        {
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look lineweight <0..1>");
+            Feel.HlLook.WorldLineWeight = v < 0f ? 0f : v > 1f ? 1f : v;
             Changed?.Invoke();
         }
 
@@ -272,6 +312,8 @@ namespace Hardlight.Runtime.Dressing
               .Append(" sodium ").Append(Sodium.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" roofvariety ").Append(RoofVariety.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" grime ").Append(Grime.ToString("0.##", CultureInfo.InvariantCulture));
+            sb.Append(" lineweight ").Append(LineWeight.ToString("0.##", CultureInfo.InvariantCulture));
+            sb.Append(" kitwalls ").Append(KitWarm ? "warm" : "slate");
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             sb.Append(" shader ").Append(Shader.ToString().ToLowerInvariant())
               .Append(" flatsteps ").Append(FlatSteps.ToString("0", CultureInfo.InvariantCulture))

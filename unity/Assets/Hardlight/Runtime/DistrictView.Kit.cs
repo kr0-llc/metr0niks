@@ -9,7 +9,7 @@ using RInk = Hardlight.Gen.Ink;
 namespace Hardlight.Runtime
 {
     // The Foundry Belt building kit as a view layer (kit plan slices 1 and 2, TDD-D52 proposed; design/city-planning.md section 13): skins on the
-    // halls, flank shed, smelter, scale house and spire base, behind `look kit` (Dressing.LookProfile.Kit, off by default; off is today's district exactly).
+    // halls, flank shed, smelter, scale house and spire base, behind `look kit` (Dressing.LookProfile.Kit, on by default; `look old` is today's district exactly).
     // The sim's voxels stay the truth: nothing here writes a cell, a collider or a rule. KitPlan says which piece goes where (from the same
     // seed, on its own stream); KitMeshes writes the pieces; this file merges them into one mesh per 64 m kit chunk, per LOD, with a submesh
     // per material (the set material and the glow), and picks the LOD from the camera SetLens hands over: LOD1 is merged for every chunk at
@@ -38,15 +38,25 @@ namespace Hardlight.Runtime
         readonly HashSet<Material> fkStreet = new HashSet<Material>();
         readonly KitBuffer fkBuf = new KitBuffer();
         readonly Color32[] fkColour = new Color32[Bands * 64 * 3]; readonly bool[] fkColourSet = new bool[Bands * 64 * 3];
-        Material[] fkMats; Material[] fkMatsPlain; Texture2D fkAtlas; bool fkAtlasOwned; MeshRenderer fkProbe;
-        bool fkHidden, fkKinds, fkEyeSet; Vector3 fkEye;
+        Material[] fkMats; Texture2D fkAtlas, fkAtlasH; bool fkAtlasOwned; MeshRenderer fkProbe;
+        readonly Dictionary<int, Material[]> fkMatsBy = new Dictionary<int, Material[]>();   // a chunk's materials by the mask of its non-empty slots
+        readonly List<int> fkSlots = new List<int>();
+        bool fkHidden, fkKinds, fkWarm, fkEyeSet; Vector3 fkEye;
+
+        /// <summary>The kit's glow (furnace band, lit windows, north lights): the furnace amber (ASSET-081 round 4, proposed working hex, moved from #ffa940 to #ffb82a so its hue is 8+ degrees off Sodium #ff9a2e, lamps only;
+        /// tech-artist slice 2b change 1), in sRGB; the material converts it to linear, as the columns' _BaseColor.</summary>
+        public static readonly Color KitAmber = BoardPalette.Hex("ffb82a");
+        /// <summary>`look kitwalls warm` (coordinator's interim, kr0 to pick): a hall's wall mass and trim, warm (concept A's rust-brown
+        /// greige) instead of Slate and Rust; roofs stay the Rust texture. sRGB; the vertex colour is converted to linear (KitWarm).</summary>
+        public static readonly Color KitWarmMass = BoardPalette.Hex("94775f"), KitWarmTrim = BoardPalette.Hex("5e4536");
 
         public bool FoundryKitMounted => fkRoot != null;
         /// <summary>Instances the plan placed, and those still standing (a fallen or broken chunk drops its own).</summary>
         public int FoundryKitPlaced => fkPlan != null && fkRoot != null ? fkPlan.Instances.Count : 0;
         public int FoundryKitLive => fkRoot != null ? fkLive : 0;
         public int FoundryKitChunks => fkList.Count;
-        /// <summary>Materials the kit draws with (the set material and the glow).</summary>
+        /// <summary>Materials the kit draws with: set F, the one glow (furnace, windows, north lights, both shop-neon hues by vertex colour)
+        /// and set H (housing, slice 4b): KitBuffer's slots; a chunk's renderer carries only the slots it uses.</summary>
         public int FoundryKitMaterials => fkRoot != null && fkMats != null ? fkMats.Length : 0;
         /// <summary>Triangles of the merged LOD1 meshes (every chunk) and of the LOD0 meshes built now.</summary>
         public int FoundryKitTriangles1 { get { int n = 0; foreach (var c in fkList) n += c.Tris1; return n; } }
@@ -61,6 +71,20 @@ namespace Hardlight.Runtime
         public double FoundryKitMergeMs { get; private set; }
         /// <summary>True when the kit draws with the trim atlas asset (ASSET-081), false with the placeholder it made (and owns).</summary>
         public bool FoundryKitAtlasAsset => fkAtlas != null && !fkAtlasOwned;
+        /// <summary>True when the housing set draws with its own atlas asset (ASSET-086, `foundry-kit-h-trim`).</summary>
+        public bool FoundryKitAtlasHAsset => fkAtlasH != null && fkAtlasH != fkAtlas;
+        /// <summary>A material slot's material (KitBuffer.SetF, GlowF, SetH; tests).</summary>
+        public Material FoundryKitMaterial(int slot) => fkMats != null && slot >= 0 && slot < fkMats.Length ? fkMats[slot] : null;
+        /// <summary>The kit's set and glow materials (tests: _KitWin on the glow only).</summary>
+        public Material FoundryKitSetMaterial => fkMats != null ? fkMats[0] : null;
+        public Material FoundryKitGlowMaterial => fkMats != null && fkMats.Length > 1 ? fkMats[1] : null;
+        /// <summary>The facade kind a column material draws now (tests: kind 6 on the Foundry hall walls while the kit is mounted).</summary>
+        public int FacadeKindNow(Dressing.Band band, byte ink) => inkMats != null ? Mathf.RoundToInt(inkMats[(int)band][ink].GetFloat(FacadeKindId)) : -1;
+        /// The facade kind a column material falls back to off the Foundry halls (_FacadeParams.w; tests: the band's own kind under kind 6).
+        public int FacadeFallbackNow(Dressing.Band band, byte ink) => inkMats != null ? Mathf.RoundToInt(inkMats[(int)band][ink].GetVector(FacadeParamsId).w) : -1;
+        static readonly int KitWinId = Shader.PropertyToID("_KitWin");
+        /// <summary>HlFacade's Foundry hall kind (tech-artist slice 2b): the kit's far match on the hall walls' voxel face past the kit ring.</summary>
+        public const int FacadeKindFoundryHall = 6;
 
         static bool KitWeb => FoundryKitWeb ?? Application.platform == RuntimePlatform.WebGLPlayer;
 
@@ -71,14 +95,43 @@ namespace Hardlight.Runtime
         void OnKitLook()
         {
             if (district == null) return;
-            if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && fkKinds != LookProfile.Kinds)) MountFoundryKit();
+            if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && (fkKinds != LookProfile.Kinds || fkWarm != LookProfile.KitWarm))) MountFoundryKit();
         }
+
+        /// <summary>The `look` switch hook (OnEnable subscribes it to LookProfile.Changed; EditMode tests, which run no OnEnable, call it).</summary>
+        public void FoundryKitLookChanged() => OnKitLook();
 
         void UnmountFoundryKit()
         {
+            UnmountLandmarks();   // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
             foreach (var c in fkList) { if (c.Mesh0 != null) Gone(c.Mesh0); if (c.Mesh1 != null) Gone(c.Mesh1); }
             if (fkRoot != null) Gone(fkRoot.gameObject);
+            if (fkOverlayMat != null) { Gone(fkOverlayMat); fkOverlayMat = null; }
             fkRoot = null; fkList.Clear(); fkChunks.Clear(); fkByOwner.Clear(); fkAlive = null; fkLive = 0; fkHidden = false; fkProbe = null;
+            KitFacade();
+        }
+
+        // The hall walls' facade (HlFacade kind 6) while the kit stands, the kind's own facade otherwise. Column materials are one per band and
+        // wall byte, so kind 6 goes on the Slate material of every band a hall stands in; the shader then draws it only on the hall rects fed
+        // here (Feel.HlFacadeHalls: the strip on long faces only) and the band's own kind (_FacadeParams.w) on the shed and other Slate walls.
+        readonly List<Rect2> fkHallRects = new List<Rect2>();
+        void KitFacade()
+        {
+            if (inkMats == null) return;
+            var on = new bool[Bands];
+            fkHallRects.Clear();
+            if (fkRoot != null && fkPlan != null && LookProfile.Facade)
+                foreach (var b in fkPlan.Buildings)
+                    if (b.Kind == KitBuilding.Hall) { fkHallRects.Add(b.Rect); for (int x = b.Rect.X0; x < b.Rect.X1; x++) on[(int)BandAt(x)] = true; }
+            Feel.HlFacadeHalls.Feed(fkHallRects);
+            for (int b = 0; b < Bands; b++)
+            {
+                var m = inkMats[b] != null ? inkMats[b][RInk.Slate] : null;
+                if (m == null) continue;
+                int own = FacadeKindOf((Dressing.Band)b, RInk.Slate);
+                m.SetFloat(FacadeKindId, on[b] ? FacadeKindFoundryHall : own);
+                var fp = m.GetVector(FacadeParamsId); fp.w = own; m.SetVector(FacadeParamsId, fp);
+            }
         }
 
         void MountFoundryKit()
@@ -94,7 +147,7 @@ namespace Hardlight.Runtime
             if (fkPlan == null) { if (why != null) Debug.Log($"[kit] foundry kit seed {seed}: {why}, the voxel look stays"); return; }
             if (fkPlan.Instances.Count == 0) return;
             if (fkMats == null) BuildKitMaterials();
-            fkKinds = LookProfile.Kinds;
+            fkKinds = LookProfile.Kinds; fkWarm = LookProfile.KitWarm;
             for (int i = 0; i < fkColourSet.Length; i++) fkColourSet[i] = false;
             fkStreet.Clear();
             if (inkMats != null) foreach (var set in inkMats) foreach (var m in set) if (m != null) fkStreet.Add(m);
@@ -109,8 +162,9 @@ namespace Hardlight.Runtime
                 var it = fkPlan.Instances[i];
                 // an instance stands only while every chunk behind it stands, in this district as it is now (a view rebuilt mid-raid, or
                 // a mission layout that differs from the plan's, leaves a bare voxel face rather than a skin over a hole)
-                bool ok = it.Cells != null && it.Cells.Length > 0;
-                if (ok)
+                if (it.DesktopOnly && KitWeb) continue;
+                bool ok = it.Free || (it.Cells != null && it.Cells.Length > 0);
+                if (ok && !it.Free)
                     foreach (int cell in it.Cells)
                     {
                         int id = cell >= 0 && cell < district.ChunkOf.Length ? district.ChunkOf[cell] : 0;
@@ -137,6 +191,9 @@ namespace Hardlight.Runtime
             var sw2 = System.Diagnostics.Stopwatch.StartNew();
             foreach (var ch in fkList) MergeKit(ch, 1);       // LOD1 for every chunk at load
             FoundryKitMergeMs = sw2.Elapsed.TotalMilliseconds;
+            KitFacade();
+            MountLandmarks();     // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
+            MountFrontageOverlay();
             Debug.Log($"[kit] foundry kit seed {seed}: {fkLive} of {n} instances in {fkList.Count} chunks, layout and plan {FoundryKitPlanMs:0} ms, LOD1 merge {FoundryKitMergeMs:0} ms, {FoundryKitTriangles1} triangles at LOD1");
             KitTick(false);
         }
@@ -148,16 +205,41 @@ namespace Hardlight.Runtime
             var refs = HlMeshRefs.Instance;
             KitMeshes.SetStrips(!fkAtlasOwned && refs != null ? refs.foundryKitStrips : null);
             if (fkAtlasOwned) fkAtlas = KitMeshes.BuildAtlas();
+            // the housing atlas (ASSET-086) and its strip table (trim_layout_h.json); without it the housing draws on set F's atlas and strips
+            fkAtlasH = HlMeshRefs.Texture(KitMeshes.AtlasNameH);
+            bool hOwn = fkAtlasH != null && refs != null && refs.foundryKitStripsH != null && refs.foundryKitStripsH.Length >= 8;
+            if (!hOwn) fkAtlasH = fkAtlas;
+            KitMeshes.SetStrips(KitSet.H, hOwn ? refs.foundryKitStripsH : !fkAtlasOwned && refs != null ? refs.foundryKitStrips : null);
             var lit = Feel.HlPalette.Lit;
             var set = new Material(lit) { name = "foundry kit f", enableInstancing = true };
             set.SetColor("_BaseColor", Color.white); set.SetFloat("_UseVertexColor", 1f); set.SetTexture("_BaseMap", fkAtlas);
             set.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+            // the one glow material (budget ruling 2026-11-21, item 3; tech-artist 2b19bb38): the furnace band, lit windows, north lights and
+            // both shop-neon hues. HlInkLit _EmissionFromVertex 1: the emission is the vertex rgb (KitMeshes.GlowVertex: the linear HDR glow
+            // over the gain) times _EmissionColor, a grey gain set raw with SetVector (SetColor would convert it); the albedo the vertex hue.
+            // It binds set F's atlas: a housing piece's glow faces read F's glazing and glow rows (KitMeshes.GlowV), so no H copy.
             var glow = new Material(lit) { name = "foundry kit glow", enableInstancing = true };
-            var warm = BoardPalette.District(RInk.WinWarm, Raw(RInk.Rgb[RInk.WinWarm]), Band.Avenue);
-            glow.SetColor("_BaseColor", warm); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
-            glow.SetColor("_EmissionColor", warm * BoardPalette.Glow(RInk.WinWarm));
+            glow.SetColor("_BaseColor", Color.white); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
+            glow.SetFloat(EmissionFromVertexId, 1f);
+            glow.SetVector("_EmissionColor", new Vector4(KitMeshes.GlowGain, KitMeshes.GlowGain, KitMeshes.GlowGain, 1f));
             glow.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
-            fkMats = new[] { set, glow }; fkMatsPlain = new[] { set };
+            // the night window schedule (tech-artist slice 2b, HlInkLit _KitWin): every glow vertex carries its roll in alpha (KitMeshes.PaneGlow),
+            // 255 on the always-lit furnace band and the shop neon, so windows and north lights switch on room by room as the night comes in
+            glow.SetFloat(KitWinId, 1f);
+            // set H: the set material on the housing atlas (the warm walls switch does not reach it: KitWallColours)
+            var setH = new Material(set) { name = "foundry kit h" }; setH.SetTexture("_BaseMap", fkAtlasH);
+            fkMats = new[] { set, glow, setH };   // KitBuffer.SetF, GlowF, SetH
+            fkMatsBy.Clear();
+        }
+        static readonly int EmissionFromVertexId = Shader.PropertyToID("_EmissionFromVertex");
+
+        // The materials of a chunk whose non-empty slots are this mask, in slot order (cached: one array per mask).
+        Material[] KitMatsFor(int mask)
+        {
+            if (fkMatsBy.TryGetValue(mask, out var a)) return a;
+            var l = new List<Material>();
+            for (int k = 0; k < KitBuffer.Slots; k++) if ((mask & (1 << k)) != 0) l.Add(fkMats[k]);
+            return fkMatsBy[mask] = l.ToArray();
         }
 
         // An ink role's colour as the district draws it in that band, in three tone steps, as a vertex colour. Colour-space rule (hardlight-tdd
@@ -172,6 +254,31 @@ namespace Hardlight.Runtime
                 c.a = 1f; c = c.linear; c.a = 1f; fkColour[k] = c; fkColourSet[k] = true;
             }
             return fkColour[k];
+        }
+
+        // A warm wall colour (`look kitwalls warm`) at a tone step, as a vertex colour: the tone in sRGB, linear last, as KitColour.
+        static Color32 KitWarm(Color c, int tone)
+        {
+            int t = tone < 0 ? 0 : tone > 2 ? 2 : tone;
+            c *= 0.88f + 0.12f * t; c.a = 1f; c = c.linear; c.a = 1f;
+            return c;
+        }
+
+        /// <summary>The wall mass and trim a kit wall piece draws with (tests): the recipe's roles, a hall's warm pair under `look kitwalls
+        /// warm`; a plated bay's sheets are the mass one tone darker (tech-artist change 6), the base band shaded under the floors.</summary>
+        public void KitWallColours(in KitInstance it, out Color32 mass, out Color32 trim)
+        {
+            if (KitPlan.IsHousing(it.Kind))
+            {
+                // housing (slice 4b): the block's own mass and the recipe's trim (AwnTeal on shutters and awnings), no warm switch, no base shade
+                mass = KitColour(it.Mass, it.X, 1); trim = KitColour(it.Trim, it.X, it.Tone);
+                return;
+            }
+            bool warm = LookProfile.KitWarm && it.Kind == KitBuilding.Hall;
+            int massTone = it.Piece == KitCatalog.BayPlated ? 0 : 1;
+            mass = warm ? KitWarm(KitWarmMass, massTone) : KitColour(it.Mass, it.X, massTone);
+            trim = warm ? KitWarm(KitWarmTrim, it.Tone) : KitColour(it.Trim, it.X, it.Tone);
+            if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
         }
 
         /// <summary>The vertex colour the kit gives an ink role at world x with a tone step 0..2 (tests compare it with the column material's colour).</summary>
@@ -194,10 +301,11 @@ namespace Hardlight.Runtime
         public void ReleaseFoundryKit()
         {
             UnmountFoundryKit();
+            ReleaseLandmarks();
             if (fkMats != null) foreach (var m in fkMats) if (m != null) Gone(m);
-            fkMats = null; fkMatsPlain = null;
-            if (fkAtlas != null && fkAtlasOwned) Gone(fkAtlas);   // the asset atlas is not ours to destroy
-            fkAtlas = null;
+            fkMats = null; fkMatsBy.Clear();
+            if (fkAtlas != null && fkAtlasOwned) Gone(fkAtlas);   // the asset atlas is not ours to destroy (nor the H one, an asset or set F's)
+            fkAtlas = null; fkAtlasH = null;
             KitMeshes.ResetSources(); KitMeshes.SetStrips(null);   // the static piece cache and strip table do not outlive the kit (domain reload off)
         }
 
@@ -209,9 +317,14 @@ namespace Hardlight.Runtime
             {
                 if (!fkAlive[i]) continue;
                 var it = fkPlan.Instances[i];
-                var mass = KitColour(it.Mass, it.X, it.Zone == KitZone.Roof ? 0 : 1);   // a roof is the mass a tone darker (round 2: slate, not rust, from above)
-                if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
-                KitMeshes.Append(fkBuf, it, lod, mass, KitColour(it.Trim, it.X, it.Tone));
+                if (it.Zone == KitZone.Roof)
+                {
+                    // the roof: Rust drawn as a texture (section 13 Roofs, kr0 2026-11-20), the building's tone; the walk ring in the hall's mass or the shed's trim
+                    KitMeshes.Append(fkBuf, it, lod, KitColour(RInk.Rust, it.X, it.Tone), KitColour(it.Kind == KitBuilding.Shed ? it.Trim : it.Mass, it.X, 1));
+                    continue;
+                }
+                KitWallColours(it, out var mass, out var trim);
+                KitMeshes.Append(fkBuf, it, lod, mass, trim);
             }
             var old = lod == 0 ? ch.Mesh0 : ch.Mesh1; if (old != null) Gone(old);
             var go = lod == 0 ? ch.Go0 : ch.Go1;
@@ -229,14 +342,15 @@ namespace Hardlight.Runtime
                 }
                 mesh = new Mesh { name = go.name, indexFormat = fkBuf.V.Count > KitCatalog.IndexWideOver ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.SetVertices(fkBuf.V); mesh.SetNormals(fkBuf.N); mesh.SetColors(fkBuf.C); mesh.SetUVs(0, fkBuf.Uv);
-                bool glows = fkBuf.Glow.Count > 0;
-                mesh.subMeshCount = glows ? 2 : 1;
-                mesh.SetTriangles(fkBuf.Tri, 0, false);
-                if (glows) mesh.SetTriangles(fkBuf.Glow, 1, false);
+                // one submesh a material slot the chunk uses (set F, the glow, set H), in slot order
+                int mask = 0; fkSlots.Clear();
+                for (int k = 0; k < KitBuffer.Slots; k++) if (fkBuf.Sub[k].Count > 0) { mask |= 1 << k; fkSlots.Add(k); }
+                mesh.subMeshCount = Mathf.Max(1, fkSlots.Count);
+                for (int s = 0; s < fkSlots.Count; s++) mesh.SetTriangles(fkBuf.Sub[fkSlots[s]], s, false);
                 mesh.RecalculateBounds();
                 mesh.UploadMeshData(true);
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
-                go.GetComponent<MeshRenderer>().sharedMaterials = glows ? fkMats : fkMatsPlain;
+                go.GetComponent<MeshRenderer>().sharedMaterials = KitMatsFor(mask);
             }
             else if (go != null) { Gone(go); go = null; }
             if (lod == 0) { ch.Go0 = go; ch.Mesh0 = mesh; ch.Tris0 = fkBuf.Triangles; ch.Verts0 = fkBuf.V.Count; }
@@ -246,6 +360,7 @@ namespace Hardlight.Runtime
         /// <summary>A chunk fell or broke: the kit instances it owns are dropped and their kit chunks are merged again (KitTick, one a frame).</summary>
         void KitChunkGone(int id)
         {
+            LandmarkChunkGone(id);   // slice 3: a landmark on that chunk hides and its voxels show
             if (fkRoot == null || !fkByOwner.TryGetValue(id, out var list)) return;
             foreach (int i in list)
             {
@@ -272,6 +387,7 @@ namespace Hardlight.Runtime
         {
             if (fkRoot == null) return;
             bool hide = Override != null || ColumnsSwapped();
+            LandmarkTick(hide);   // slice 3: the landmarks hide with the kit and pick their LOD
             if (hide != fkHidden) { fkHidden = hide; fkRoot.gameObject.SetActive(!hide); }
             if (hide && !all) return;
             int merges = 0; bool web = KitWeb;

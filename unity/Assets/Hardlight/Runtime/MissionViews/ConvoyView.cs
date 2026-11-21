@@ -502,7 +502,7 @@ namespace Hardlight.Runtime.Mission
             if (wallRoot == null) return;
             if (wallRoot.activeSelf != r.BarOn) wallRoot.SetActive(r.BarOn);
             if (!r.BarOn || wallBar == null) return;
-            float share = Mathf.Clamp01(r.BarHp / Mathf.Max(1f, r.Tune.BarricadeHp));
+            float share = Mathf.Clamp01(r.BarHp / Mathf.Max(1f, r.BarricadeMax));   // the solo wall is smaller (RaidConvoy.SoloBarricadeScale): its bar starts full
             var s = wallBar.localScale; s.x = Mathf.Max(0.05f, 8f * share); wallBar.localScale = s;
         }
     }

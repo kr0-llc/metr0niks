@@ -96,14 +96,85 @@ namespace Hardlight.Tests
             Assert.AreEqual(StrikeSite.Open, r2.Strikes[0].State, "out of PlantR");
         }
 
-        [Test] public void LettingGo_StartsTheHoldOver()
+        // ---- GDD-D157 (2): each support keeps its own plant progress (built at its default, 2026-11-21)
+
+        [Test] public void ThePlantNumbers()
+        {
+            Assert.AreEqual(0.5f, Raid.PlantDecay, "kept progress drains 0.5 s a second");
+            Assert.AreEqual(4f, new MissionTune().PlantHold);
+        }
+
+        [Test] public void ShovedOffAtThreeSeconds_TwoSecondsAway_TwoMoreSecondsPlant()
         {
             var r = Make(); r.ClearEnemies(); Near(r, 0, 0);
             Run(r, 3f, i => Hold(r));
-            Run(r, 0.1f);                                    // a gap
-            Assert.AreEqual(0f, r.PlantShare(0));
+            Run(r, 2f);                                      // shoved off: 3 s drains 1 s in 2 s
+            Assert.AreEqual(0f, r.PlantShare(0), "not holding: the mech's ring is empty");
+            Assert.AreEqual(2f / r.Tune.PlantHold, r.PlantProgress(0), 0.01f, "the site keeps 2 s");
+            Run(r, 1.9f, i => Hold(r));
+            Assert.AreEqual(StrikeSite.Open, r.Strikes[0].State, "1.9 s back is not yet");
+            Assert.Greater(r.PlantShare(0), 0.9f, "the ring picks up where it was");
+            Run(r, 0.2f, i => Hold(r));
+            Assert.AreEqual(StrikeSite.Planted, r.Strikes[0].State, "2 s back plants");
+        }
+
+        [Test] public void KeptProgress_DrainsToZero_InSixSecondsIdle()
+        {
+            var r = Make(); r.ClearEnemies(); Near(r, 0, 0);
             Run(r, 3f, i => Hold(r));
-            Assert.AreEqual(StrikeSite.Open, r.Strikes[0].State, "3 s + 3 s with a break is not 4 s");
+            Run(r, 5.5f); Assert.Greater(r.PlantProgress(0), 0f, "still draining at 5.5 s");
+            Run(r, 0.6f); Assert.AreEqual(0f, r.PlantProgress(0), "gone by 6 s");
+            Assert.AreEqual(0f, r.Strikes[0].Plant);
+        }
+
+        [Test] public void EX5_KeptProgress_IsCappedAtPlantHoldLessOne()
+        {
+            var r = Make(); r.ClearEnemies(); Near(r, 0, 0);
+            Run(r, 3.9f, i => Hold(r));
+            Run(r, 1f / Hz);
+            Assert.LessOrEqual(r.Strikes[0].Plant, r.Tune.PlantHold - 1f, "let go at 3.9 s: kept at most 3 s");
+        }
+
+        [Test] public void TwoPilots_OnOneSite_DoNotStack()
+        {
+            var r = Make(4, 2); r.ClearEnemies();
+            Assert.IsTrue(Near(r, 0, 0, 0)); Assert.IsTrue(Near(r, 0, 1, 1), "the second pilot at the gallery's second leg");
+            Run(r, 2f, i => Hold(r));
+            Assert.AreEqual(StrikeSite.Open, r.Strikes[0].State, "two pilots for 2 s are not 4 s");
+            Assert.AreEqual(0.5f, r.PlantProgress(0), 0.01f, "one hold's worth");
+            Assert.AreEqual(r.PlantShare(0), r.PlantShare(1), 1e-4f, "both rings show the site's progress");
+        }
+
+        [Test] public void Sites_KeepTheirProgressApart()
+        {
+            var r = Make(4, 2); r.ClearEnemies();
+            Assert.IsTrue(Near(r, 0, 0, 0)); Assert.IsTrue(Near(r, 1, 0, 1));
+            Run(r, 2f, i => Hold(r));
+            Assert.AreEqual(0.5f, r.PlantProgress(0), 0.01f); Assert.AreEqual(0.5f, r.PlantProgress(1), 0.01f);
+            Run(r, 1f, i => new[] { new PilotInput(), Use });   // pilot 0 lets go; pilot 1 holds on
+            Assert.AreEqual(1.5f / r.Tune.PlantHold, r.PlantProgress(0), 0.01f, "site 1 drains");
+            Assert.AreEqual(3f / r.Tune.PlantHold, r.PlantProgress(1), 0.01f, "site 2 grows");
+            Assert.AreEqual(0f, r.PlantProgress(2), "site 3 untouched");
+        }
+
+        [Test] public void EX6_APlant_ADisarm_AndAGoneSupport_ClearTheProgress()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 1)); var s = r.Strikes[1];
+            Assert.AreEqual(0f, s.Plant, "a plant clears it");
+            var foe = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X, r.Mechs[0].Z);
+            foe.Stag = 1e6f; foe.Cd = 99; foe.Dropping = false; foe.Y = r.Mechs[0].Y;
+            r.Mechs[0].X -= 30f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, r.Tune.DisarmHold + 0.5f);
+            Assert.AreEqual(StrikeSite.Open, s.State); Assert.AreEqual(0f, s.Plant, "a disarm starts the plant afresh");
+
+            var g = Make(); g.ClearEnemies(); Near(g, 1, 0);
+            Run(g, 2f, i => Hold(g)); Run(g, 0.1f);
+            var gs = g.Strikes[1]; Assert.Greater(gs.Plant, 1f);
+            var c = g.District.Chunks[gs.Chunks[0]]; g.District.Damage(c.MinX, c.MinY, c.MinZ, 1e9f, 0);
+            g.Mechs[0].X -= 40f; g.Mechs[0].Y = g.FloorAt(g.Mechs[0].X, g.Mechs[0].Z, 2f, 6);
+            Run(g, 0.1f);
+            Assert.AreEqual(StrikeSite.Blown, gs.State); Assert.AreEqual(0f, gs.Plant, "a site gone from Open keeps nothing");
         }
 
         // ---- fuse and collapse

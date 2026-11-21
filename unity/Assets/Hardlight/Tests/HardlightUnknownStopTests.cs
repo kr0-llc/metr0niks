@@ -40,7 +40,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, (int)(byte)StepKind.Uplink); Assert.AreEqual(1, (int)(byte)StepKind.Strike); Assert.AreEqual(2, (int)(byte)StepKind.Convoy);
             Assert.AreEqual(3, (int)(byte)StepKind.Unknown); Assert.AreEqual(4, (int)(byte)StepKind.Hold);
-            Assert.AreEqual(29, HlBuild.Protocol, "29: the campaign Crackdown (GDD-D154); 28 the op kind byte");
+            Assert.AreEqual(32, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
         }
 
         [Test] public void ASoloDropIn_AtAnUnknownStop_StandsAtTheStop()

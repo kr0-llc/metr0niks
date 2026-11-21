@@ -41,6 +41,10 @@ Shader "Hardlight/InkOutline"
             float _HlSkyT;          // the cloud drift clock: the sim Tick / 60 (0 with no raid), so both machines show the same sky at the same tick
             float4 _HlDaySky;       // Day to night (HlLook): x how much day sky (cream sun, flat cumulus; 1 at t = 0, 0 once the dusk is past); yzw the sun direction (the key light's, fixed)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x window schedule, y facade saturation (1 day, HlNeonMath.NeonBaseSat at night), z haze amount, all 0..1 and continuous
+            // World line hierarchy (Foundry kit slice 2b, tech-artist review 2026-11-20 item 2; HlLook.WorldLineWeight, 0 = the look before it exactly):
+            // ink v2 world silhouettes keep at least HlLook.WorldSilPx (2 px at 1080p) out to 140 m and stay full ink to there; normal-only
+            // seams thin and fade between 30 and 70 m. A plain global float: no keyword, no variant, no extra taps.
+            float _HlWorldLineWeight;
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -138,33 +142,6 @@ Shader "Hardlight/InkOutline"
                     jitter = (float2(wA, wB) - 0.5) * 2.0 * _InkLine.y * 1.2 * px * (1.0 - taper);
                     pressN = InkNoise2(wsW.xz * 0.35 + wsW.y * 0.5 + 5.0);
                 }
-                float2 suv = uv + jitter;
-                float cd = EyeDepth(suv);
-                // brush pressure: the heavy line swells and thins along its length; both lines thin with distance
-                float far = lerp(max(0.72, 1.0 / (1.0 + max(0.0, cd - _HlLine.w) / 160.0)), 0.0, taper);   // look 3 kept it near full width; the taper now takes it to the 1 px floor
-                float press = lerp(1.0, v2 ? 0.8 + 0.4 * pressN : 0.45 + 1.25 * pressN, _InkLine.y * (1.0 - taper));   // v2: 0.8 to 1.2 (finding 2)
-                float2 rSil = px * max(1.0, _HlLine.x * press * far);
-                float2 rIn = px * max(0.5, _HlLine.y * lerp(1.0, far, 0.5));
-                float thr = _InkEdge.z * lerp(1.0, 2.5, taper);
-
-                float sil;
-                float inner = NormalEdge(suv, rIn) * _HlLine.z * (1.0 - smoothstep(30.0, 90.0, cd));   // no pen creases beyond about 90 m
-                if (v2)
-                {
-                    // v2 (finding 2): one-sided test, two rings (no 1.6x ring), no boiling dry brush on the world
-                    sil = max(DepthEdgeNear(suv, rSil, cd, thr), DepthEdgeNear(suv, rSil * 0.5, cd, thr));
-                }
-                else
-                {
-                    sil = max(DepthEdge(suv, rSil, cd, thr), max(DepthEdge(suv, rSil * 0.5, cd, thr), DepthEdge(suv, rSil * 1.6, cd, thr) * 0.85));
-                    // dry brush: the thick stroke breaks into bristle streaks where the pressure is light
-                    sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * (1.0 - taper) * saturate(2.0 - press));
-                    // dry-brush breaks on the fine lines only
-                    inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y * (1.0 - taper));
-                }
-                float edge = saturate(max(sil, inner) * 1.15);
-                edge *= saturate(1.6 - cd / 420.0);
-
                 // v2 (finding 1): the actor silhouette from the jump-flood field, a constant-width closed line around every
                 // actor (mechs and enemies), boiling at the ink boil rate. actorIn marks actor pixels (finding 7, 8).
                 float actorIn = 0.0, actorNear = 0.0, actorLine = 0.0;
@@ -185,6 +162,41 @@ Shader "Hardlight/InkOutline"
                         actorNear = max(actorIn, saturate(actorLine * 4.0));
                     }
                 }
+
+                float2 suv = uv + jitter;
+                float cd = EyeDepth(suv);
+                // brush pressure: the heavy line swells and thins along its length; both lines thin with distance
+                float far = lerp(max(0.72, 1.0 / (1.0 + max(0.0, cd - _HlLine.w) / 160.0)), 0.0, taper);   // look 3 kept it near full width; the taper now takes it to the 1 px floor
+                float press = lerp(1.0, v2 ? 0.8 + 0.4 * pressN : 0.45 + 1.25 * pressN, _InkLine.y * (1.0 - taper));   // v2: 0.8 to 1.2 (finding 2)
+                // world line hierarchy (_HlWorldLineWeight, ink v2 only, never on actor pixels): the silhouette ring keeps a 2 px floor at
+                // 1080p (HlLook.WorldSilPx). The outer ring's depth threshold grows with it, so the per-pixel sensitivity on oblique ground and
+                // far walls stays what it was (no new crawl); the inner ring keeps today's threshold, so no line that fired before is lost
+                float wl = v2 ? saturate(_HlWorldLineWeight) * (1.0 - actorNear) : 0.0;
+                float silPx0 = max(1.0, _HlLine.x * press * far);
+                float silPx = max(silPx0, lerp(1.0, 2.0 * max(0.6, _ScreenParams.y / 1080.0), wl));
+                float2 rSil = px * silPx;
+                float2 rIn = px * max(0.5, _HlLine.y * lerp(1.0, far, 0.5));
+                float thr = _InkEdge.z * lerp(1.0, 2.5, taper);
+                float thrOut = thr * (silPx / silPx0);
+
+                float sil;
+                // no pen creases beyond about 90 m; under the line hierarchy the seams are lighter and gone by 70 m (HlLook.WorldSeamFade)
+                float inner = NormalEdge(suv, rIn) * _HlLine.z * (1.0 - smoothstep(30.0, lerp(90.0, 70.0, wl), cd)) * lerp(1.0, 0.75, wl);
+                if (v2)
+                {
+                    // v2 (finding 2): one-sided test, two rings (no 1.6x ring), no boiling dry brush on the world
+                    sil = max(DepthEdgeNear(suv, rSil, cd, thrOut), DepthEdgeNear(suv, rSil * 0.5, cd, thr));
+                }
+                else
+                {
+                    sil = max(DepthEdge(suv, rSil, cd, thr), max(DepthEdge(suv, rSil * 0.5, cd, thr), DepthEdge(suv, rSil * 1.6, cd, thr) * 0.85));
+                    // dry brush: the thick stroke breaks into bristle streaks where the pressure is light
+                    sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * (1.0 - taper) * saturate(2.0 - press));
+                    // dry-brush breaks on the fine lines only
+                    inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y * (1.0 - taper));
+                }
+                float edge = saturate(max(sil, inner) * 1.15);
+                edge *= saturate(1.6 - cd / 420.0);
 
                 float3 col = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb;
                 if (sky)
@@ -303,7 +315,8 @@ Shader "Hardlight/InkOutline"
                 float3 lineCol = lerp(_InkLineColor.rgb, _InkNetLineColor.rgb, _InkNetsight);
                 float3 worldLineCol = lineCol;
                 // v2 (finding 8): far world lines go lighter towards the haze; actors keep full ink
-                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(40.0, 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight));
+                // (line hierarchy: a silhouette keeps full ink to 140 m, a seam lightens from 40 m as before)
+                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(lerp(40.0, 140.0, wl * step(inner, sil)), 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight));
                 col = lerp(col, worldLineCol, edge * _InkLine.w);
                 col = lerp(col, lineCol, actorLine * _InkLine.w);
 

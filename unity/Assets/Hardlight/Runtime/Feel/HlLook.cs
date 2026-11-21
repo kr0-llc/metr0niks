@@ -29,6 +29,32 @@ namespace Hardlight.Runtime.Feel
         /// The neon look (ink-pass grade, window runs, sign spill, haze, LUT) shows as the blend brings it in; LookProfile.Neon off is the ambience look exactly.
         public static bool NeonOn => LookProfile.Neon;
 
+        /// World line hierarchy (Foundry kit slice 2b, tech-artist review 2026-11-20 item 2; default 1): 0 = the ink v2 world lines as they were, 1 = world
+        /// silhouettes keep at least WorldSilPx (at 1080p) and full ink out to WorldSilInkTo metres, seams fade between 30 and WorldSeamFade metres
+        /// at 0.75 of their darkness. Fed to HlInkOutline as the global _HlWorldLineWeight every LateUpdate (clamped 0..1). The `look` A/B hook
+        /// (LookProfile) is the implementer's: set this static from it.
+        public static float WorldLineWeight = 1f;   // 1 since the slice 2b look review (LookProfile.DefaultLineWeight)
+        public const float WorldSilPx = 2f, WorldSeamFade = 70f, WorldSilInkTo = 140f;
+        public static float WorldLineWeightClamped => float.IsNaN(WorldLineWeight) ? 0f : Mathf.Clamp01(WorldLineWeight);
+        static readonly int WorldLineId = Shader.PropertyToID("_HlWorldLineWeight");
+
+        /// Foundry kit glow schedule (review item 4c): the C# twin of HlInkLit's _KitWin block, pinned by HardlightKitLookTests. A pane's
+        /// vertex alpha is its lit roll: 255 always lit (furnace band, north lights), else roll = a / 254 (KitPlan.LitRoll / 100 fits in 0..254).
+        /// Lit share rises from KitWinDayShare to KitWinNightShare with the window schedule _HlNeon.x; lit glow gains 1 to KitWinNightGain.
+        public const float KitWinDayShare = 0.16f, KitWinNightShare = 0.60f, KitWinSwitch = 0.01f, KitWinNightGain = 1.2f;
+        public const byte KitAlwaysLit = 255;
+        /// The vertex alpha for a pane whose roll is 0..99 (KitPlan.LitRoll): 0..251, so roll r reads back as r / 100 in the shader.
+        public static byte KitRollAlpha(int roll) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(roll, 0, 99) * 2.54f), 0, 254);
+        /// How lit a pane is (0..1) at window schedule wt for vertex alpha a.
+        public static float KitWindowOn(byte a, float wt)
+        {
+            if (a >= KitAlwaysLit) return 1f;
+            float r = a / 254f, share = Mathf.Lerp(KitWinDayShare, KitWinNightShare, Mathf.Clamp01(wt));
+            return Mathf.Clamp01((share - r) / KitWinSwitch);
+        }
+        /// The emission gain of a lit kit pane at window schedule wt.
+        public static float KitGlowGain(float wt) => Mathf.Lerp(1f, KitWinNightGain, Mathf.Clamp01(wt));
+
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
         [Tooltip("Ink v2: the actor silhouette, px at 1080p (the Jet Set Radio line)")]
@@ -108,6 +134,8 @@ namespace Hardlight.Runtime.Feel
         /// The day-to-night blend last applied (0 day, 1 night); HlDayNight.Blend(T) is what the look shows.
         public float T { get; private set; }
         public HlWeather Weather { get; private set; }
+        /// The Foundry street fog and lamp glow (HlLookFog; op 2 only, `look fog`).
+        public HlLookFog Fog { get; private set; }
         static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky");
 
         /// The blend this look should show now: the `look night` switch, else the sim's Raid.NightBlend (a pure function of the Tick, so every
@@ -207,7 +235,11 @@ namespace Hardlight.Runtime.Feel
         void ApplyLights(float t, bool neon, bool low)
         {
             var b = HlDayNight.BudgetFor(t, low, LookProfile.Rain);
-            if (Weather != null) Weather.SetBlend(t, b.Rain, b.Lamps);
+            // Foundry kit step C: op 2 rains at night and has the street fog; `look rain` set by hand overrides the rain anywhere (HlFogRules)
+            bool foundry = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
+            bool rain = HlFogRules.RainShown(t, low, foundry, LookProfile.RainSet, LookProfile.Rain);
+            if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
+            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain);
             if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
         }
 
@@ -291,6 +323,7 @@ namespace Hardlight.Runtime.Feel
             c.Distance = 22f; c.Height = 11.5f; c.Shoulder = 7.5f; c.MinDistance = 15f; c.WallGap = 1.2f; c.Fov = 56f; c.FovUnderDeck = 66f;
 
             Weather = gameObject.AddComponent<HlWeather>(); Weather.Init(r);
+            Fog = gameObject.AddComponent<HlLookFog>(); Fog.Init(r, Weather);
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
@@ -315,6 +348,7 @@ namespace Hardlight.Runtime.Feel
             if (jfaMat != null) CoreUtils.Destroy(jfaMat);
             if (paperTex != null) Destroy(paperTex);
             Shader.SetGlobalFloat(InkV2Id, 0f);
+            Shader.SetGlobalFloat(WorldLineId, 0f);
             Shader.SetGlobalVector(CelId, Vector4.zero);
             Shader.SetGlobalVector(FlatId, Vector4.zero);
             if (ink != null) ink.injectPass = true;
@@ -422,6 +456,7 @@ namespace Hardlight.Runtime.Feel
             InkV2 = InkV2On && !plainForced;   // Settings, Display: PLAIN is the old toon look
             float k = Screen.height / 1080f;
             Shader.SetGlobalVector(LineId, new Vector4(Silhouette * Mathf.Max(0.6f, k), Interior * Mathf.Max(0.6f, k), InteriorDarkness, ThinFrom));
+            Shader.SetGlobalFloat(WorldLineId, WorldLineWeightClamped);
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
             bool cel = CelActive;
             Shader.SetGlobalVector(CelId, CelGlobal(cel, LookProfile.CelBand, LookProfile.Shader == ShaderLook.CelAll));

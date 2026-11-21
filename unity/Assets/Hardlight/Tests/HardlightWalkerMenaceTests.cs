@@ -137,6 +137,31 @@ namespace Hardlight.Tests
             Assert.IsTrue(m.Camping); Assert.IsTrue(after, "a camper is sprinted at from any range in sight");
         }
 
+        // QA-2 (GF-7, a bug fix 2026-11-21): a camping mech just past WalkerEngage drew a sprint tell that went straight into the ram tell (two tells
+        // for one ram). Now a camper is sprinted at only past WalkerEngage + Raid.CampSprintGap (13.75 + 3 = 16.75 m).
+        static bool CampSprintTell(float dist)
+        {
+            var r = Level(god: true); var m = r.Mechs[0];
+            var w = Walker(r, -dist, (float)Math.PI / 2); w.Cd = 999;   // its ram cooling: only the sprint could start
+            bool tell = false;
+            for (int t = 0; t < Ticks(HlTune.CampAfter + 1.5f) && !tell; t++)
+            {
+                if (w.State == EState.Hunt) { w.X = m.X - dist; w.Z = m.Z; w.Vx = w.Vz = 0; }
+                r.Step(new[] { Idle(m) }); foreach (var e in r.Events) if (e.Type == HlEv.WalkerSprintTell) tell = true; r.Events.Clear();
+            }
+            Assert.IsTrue(m.Camping, "the mech camps");
+            return tell;
+        }
+
+        [Test] public void TheCampSprintGap_Is3m() => Assert.AreEqual(3f, Raid.CampSprintGap);
+
+        [Test]
+        public void ACampingMech_At14_7m_GetsNoSprintTell_At17_5mDoes()
+        {
+            Assert.IsFalse(CampSprintTell(14.7f), "14.7 m: inside WalkerEngage + CampSprintGap, the ram tell is the one tell");
+            Assert.IsTrue(CampSprintTell(17.5f), "17.5 m: a camper is sprinted at");
+        }
+
         // ---- stomp
 
         // A walker 5 m east of the mech, facing north (the mech on its left, outside its front 90 degrees). Returns the stamp's tick and the damage taken.

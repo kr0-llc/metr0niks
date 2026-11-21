@@ -267,7 +267,7 @@ namespace Hardlight.Tests
                 r.Step(new[] { PilotInput.Make(0, 0, b[0], r.Truck.Y + 2f, b[2], PilotInput.Fire) }); ev.AddRange(r.Events); r.Events.Clear(); r.Enemies.Clear();
             }
             Assert.IsFalse(r.BarOn); Assert.AreEqual(1, Count(ev, HlEv.BarricadeDown));
-            Assert.AreEqual(700f / (Hardlight.Sim.HlTune.GunDmg * Hardlight.Sim.HlTune.GunRate), r.Clock - t0, 1.5f, "about 16 s for one mech (8 s for two)");
+            Assert.AreEqual(700f * Raid.SoloBarricadeScale / (Hardlight.Sim.HlTune.GunDmg * Hardlight.Sim.HlTune.GunRate), r.Clock - t0, 1.5f, "about 9.5 s for one mech at the solo scale (8 s for two at 700)");
         }
 
         [Test]

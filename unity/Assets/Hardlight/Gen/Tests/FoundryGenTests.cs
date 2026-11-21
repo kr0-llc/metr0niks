@@ -65,8 +65,15 @@ namespace Hardlight.Gen.Tests
         // covers the stops, arcs, barricade, train, crane, lift and ambush pockets.
         // Re-recorded 2026-11-16 (convoy route review round 1): B's pod pad moved off the truck lane (paint moves voxels; draws unchanged);
         // ambush pockets 20 m out, preferring cover, with a cover flag in the digest.
-        [TestCase(4, "84b7f6b280ca0578")]
-        [TestCase(42, "f473ce7dda46be75")]
+        // Re-recorded 2026-11-20 in the Editor (interactive, Mono), cause: Foundry kit slice 4a, the structure pass (housing, fillers, roof cover,
+        // the conveyor bridge; FoundryStructureTests) writes voxels after the mission layout; draws and the mission digest below did not move.
+        // Were 84b7f6b280ca0578, f473ce7dda46be75.
+        // Re-recorded 2026-11-20 (Editor batch, Mono), cause: Foundry kit slice 4a review round 2 (integer sight lines, housing off the sight lines and sliding to 12 m lots, H6 on the free part of a slot, H2 party walls, H3 to the map edge, tanks and gates 5 m, fillers 6 m off tenements, the spur fence, flues 24 m off perches); draws and the mission digest did not move. Were a92ba8cb08127818, 0af8fe67d652ace1.
+        // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge ab5d6677 (protocol 30) and Foundry kit slice 4a review round 3 (the cooling towers' south-west fence corner left open, K14; H6 roof cover plant only, no tank, s13 H6); draws and the mission digest did not move. Were 31832920f1afe7a0, 10995985952f2275.
+        [TestCase(4, "404bdee9c0dfcb08")]
+        // Re-recorded 2026-11-21 (Editor, interactive, Mono), seed 42 only, cause: the K5 housing colour rule (architect budget ruling item 4,
+        // s13 029c26fb; mass colour only, no new draw); seed 4 and the draws did not move. Was 69cb28d6db3db67d.
+        [TestCase(42, "53b41c2facaa377d")]
         public void MatchesTheRecordedHash(int seed, string hash) =>
             Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
 

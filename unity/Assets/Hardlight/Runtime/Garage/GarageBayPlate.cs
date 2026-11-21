@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Garage
     {
         public const string PlatePath = "Ui/Garage/bay-plate";
         /// The painted turntable's top centre on the plate (from its left and its bottom, 0..1), measured on the 2752 x 1536 plate.
-        public const float PadU = 0.5105f, PadV = 0.124f;
+        public const float PadU = 0.5105f, PadV = 0.15f;   // kr0 2026-11-21: the frame a little further back, on the pad's centre
         /// The open shutter's opening on the plate (u from the left, v from the bottom), where the rain falls.
         public const float RainU0 = 0.112f, RainU1 = 0.335f, RainV0 = 0.33f, RainV1 = 0.645f;
         /// How far the plate stands behind the frame's turntable (close enough that the district below the bay never comes between).
@@ -26,6 +26,10 @@ namespace Hardlight.Runtime.Garage
         public static bool Up => current != null && current.up;
         public static GarageBayPlate Current => current;
 
+        /// kr0 2026-11-21 ("put a small kr0"): the crew tag painted on the pad's front lip, as a share of the plate (u, v from the foot)
+        /// and its letter height as a share of the plate's height.
+        public const float TagU = 0.5105f, TagV = 0.088f, TagH = 0.028f;
+        Transform tag; float tagUnit;
         Camera cam; GarageMech mech; GarageStage stage; Transform quad, rain; Material rainMat; Texture2D plate; float plateAspect = 2752f / 1536f; bool up;
         public Transform Quad => quad;
 
@@ -79,6 +83,7 @@ namespace Hardlight.Runtime.Garage
             cam = c != null ? c : cam; mech = m != null ? m : mech; stage = s != null ? s : stage;
             up = on;
             if (quad != null) quad.gameObject.SetActive(on);
+            if (tag != null) tag.gameObject.SetActive(on);
             if (stage != null) stage.ShowRoom(!on);
             if (!on && mech != null) mech.transform.localPosition = Vector3.zero;   // back on the built turntable
             if (mech != null) mech.transform.localScale = Vector3.one * (on ? MechScale : 1f);
@@ -120,6 +125,9 @@ namespace Hardlight.Runtime.Garage
                 var back = Card(quad, "bay plate depth", new Material(ink) { name = "garage bay plate depth", color = new Color(0.08f, 0.07f, 0.12f) });
                 back.localPosition = new Vector3(0f, 0f, 0.6f); back.localScale = new Vector3(1.02f, 1.02f, 1f);
             }
+            if (tag != null) { if (Application.isPlaying) Destroy(tag.gameObject); else DestroyImmediate(tag.gameObject); }
+            var tm = GarageKit.Tag(c.transform, "kr" + Brand.PinkZero, Vector3.forward * 10f, 0f, 1f, new Color(1f, 0.93f, 0.97f), FontStyle.BoldAndItalic);
+            tm.name = "kr0 tag"; tag = tm.transform; tagUnit = tag.localScale.x;
             rainMat = Unlit(RainTexture(), "garage bay rain");
             if (rainMat != null) rainMat.mainTextureScale = new Vector2(3f, 1.6f);
             rain = Card(quad, "shutter rain", rainMat);
@@ -169,6 +177,11 @@ namespace Hardlight.Runtime.Garage
             float d = Mathf.Min(PlateDist(cam), cam.farClipPlane * 0.9f);
             Layout(cam.fieldOfView, cam.aspect, plateAspect, d, out var size, out var off);
             quad.localPosition = new Vector3(off.x, off.y, d); quad.localRotation = Quaternion.identity; quad.localScale = new Vector3(size.x, size.y, 1f);
+            if (tag != null)
+            {
+                tag.localPosition = new Vector3(off.x + (TagU - 0.5f) * size.x, off.y + (TagV - 0.5f) * size.y, d - 0.8f);
+                tag.localRotation = Quaternion.identity; tag.localScale = Vector3.one * (tagUnit * TagH * size.y);
+            }
             if (mech == null) return;
             var at = cam.transform.TransformPoint(PadLocal(size, off, d)); var o = cam.transform.position; var dir = at - o;
             float floorY = (mech.transform.parent != null ? mech.transform.parent.position.y : 0f) + SoleY * MechScale;
@@ -180,6 +193,7 @@ namespace Hardlight.Runtime.Garage
         {
             if (current == this) current = null;
             if (quad != null) Destroy(quad.gameObject);
+            if (tag != null) Destroy(tag.gameObject);
         }
     }
 }

@@ -102,6 +102,7 @@ namespace Hardlight.Runtime
                     if (RInk.Glows(i)) inkMats[b][i].SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
                     Facade(inkMats[b][i], (Dressing.Band)b, i);
                 }
+            KitFacade();   // the Foundry hall kind while the kit stands (DistrictView.Kit)
         }
 
         // The band of a world x (a column's centre or a piece's origin); the avenue set when there is no level to ask.

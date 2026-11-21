@@ -79,6 +79,9 @@ MonoBehaviour:
   - name: foundry-kit-f-trim
     mesh: {fileID: 0}
     texture: {fileID: 2800000, guid: 659fba194fef4f3418e381c9c167e840, type: 3}
+  - name: foundry-kit-h-trim
+    mesh: {fileID: 0}
+    texture: {fileID: 2800000, guid: cc0ad5cea681d1b779e7700710594bf6, type: 3}
   - name: juggernaut-head
     mesh: {fileID: -780830572462372624, guid: 2e261172d8773646f8a0cb1f0f015828, type: 3}
     texture: {fileID: 2800000, guid: 33e5026a75e618f0180972074961e751, type: 3}
@@ -166,6 +169,12 @@ MonoBehaviour:
   - name: kit-f-bay-plated-lod1
     mesh: {fileID: 7442626493380918301, guid: 082b58f2968e2bb73b66c4b8f038bc9b, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-bay-window-deep-lod0
+    mesh: {fileID: -8209291510190452209, guid: f6d3a39b1b82b6199ace2c9d4508b202, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-bay-window-deep-lod1
+    mesh: {fileID: 1828004099779433521, guid: b701298487794708bb48d1e4cc488423, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-bay-window-lod0
     mesh: {fileID: 57319594298236866, guid: 40738dbb6b175c7538cf45fbd13c26a5, type: 3}
     texture: {fileID: 0}
@@ -180,6 +189,27 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-canopy-lod0
     mesh: {fileID: -1870789160937294649, guid: 7f6b892a675078b669c0a9568d2e7b80, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-canopy-post-lod0
+    mesh: {fileID: 5838780928064700458, guid: 592965af00386526499e45bb1aa81c0d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-bridge-lod0
+    mesh: {fileID: -5096438399629296070, guid: af4ce38e54412ebb38c18a4f89ca1a6d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-bridge-lod1
+    mesh: {fileID: 1934148162590483220, guid: 2abb6a8cfcedd4361ae91b7d3ad2fac0, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-bridge-lod2
+    mesh: {fileID: -6137768568709738548, guid: f3cf921f37fff9cf7923087a1b1d732d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-cooling-tower-lod0
+    mesh: {fileID: -3582700825354557633, guid: cc7014c6059062f69a89699c3326045a, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-cooling-tower-lod1
+    mesh: {fileID: 5109644331840218635, guid: 03e6b51c2c3986e96b10443e796b3b54, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-cooling-tower-lod2
+    mesh: {fileID: 4054415969549823995, guid: ffa738f5e440fa58cb8e1264129eefe9, type: 3}
     texture: {fileID: 0}
   - name: kit-f-corner-pier-2-lod0
     mesh: {fileID: 3485440900851044603, guid: 732cfff6b06d00c31a1994982330f5e3, type: 3}
@@ -205,6 +235,27 @@ MonoBehaviour:
   - name: kit-f-cornice-lod1
     mesh: {fileID: -3913191829402820801, guid: 011692e4dee94c73fb708f314356bad7, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-door-metal-side-lod0
+    mesh: {fileID: 132540436095488490, guid: 6186d4e9c56b5d84b98e7d452e4ff988, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-door-metal-side-lod1
+    mesh: {fileID: -5610808060375413554, guid: f30376d799e05e89ea8bb937b9a64d40, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-drain-lod0
+    mesh: {fileID: -6632700378251073117, guid: 6f4467047ab1750fb8195ae5678a289f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-ladle-gantry-lod0
+    mesh: {fileID: -5154645872271501050, guid: 38c2eead4eece9723a0a5be657bfb670, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-ladle-gantry-lod1
+    mesh: {fileID: -5399334894491145689, guid: f254a4caca7527d7996570ebf32afe6e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-ladle-gantry-lod2
+    mesh: {fileID: -7247312223283351762, guid: 0f0e278156b1257f88a276371c08208e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-manhole-lod0
+    mesh: {fileID: 3778074881174335940, guid: 442112b04aab3e34a9258b133cd859dd, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-parapet-lod0
     mesh: {fileID: -2555752282050622789, guid: 07aaf887a706fab6f855bb8b9e50f1e9, type: 3}
     texture: {fileID: 0}
@@ -223,6 +274,9 @@ MonoBehaviour:
   - name: kit-f-pipe-run-lod0
     mesh: {fileID: -4040641353062042767, guid: 648c76fe34a67da9db54f8494e8eeb1f, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-pipe-stack-lod0
+    mesh: {fileID: -8916576678207382818, guid: 707152eddf0ad408cae129378ce78120, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-roof-ac-cluster-lod0
     mesh: {fileID: 2551007535953282549, guid: d6b2a402558dee108b5d0afe0e9ff59e, type: 3}
     texture: {fileID: 0}
@@ -231,6 +285,114 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-sawtooth-roof-segment-lod1
     mesh: {fileID: 4476852466616772696, guid: 4b58fe57f00ed8db0bb78ec9bcd00689, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-smelter-stack-lod0
+    mesh: {fileID: -3115312888700558208, guid: 15888f768fe361008956d6a4c50e596b, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-smelter-stack-lod1
+    mesh: {fileID: 1778943734096842393, guid: fdc4c8518615cd4ae87aab585e0243c9, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-smelter-stack-lod2
+    mesh: {fileID: 550490745718292789, guid: 80d69abe40638bdaaa67a6dfa225460c, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-spire-top-lod0
+    mesh: {fileID: -3316824478092239004, guid: 306a5006114b16c019a4612abb9a1004, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-spire-top-lod1
+    mesh: {fileID: 7134864910404183689, guid: 60a297d0486d9bc008559ec175b68e15, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-spire-top-lod2
+    mesh: {fileID: -5120357322505480481, guid: 672550594abbac75885add107b4cd731, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-state-booth-lod0
+    mesh: {fileID: 8478844921672355374, guid: c42b45ca9fb214eac9e28524c520dffb, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-state-booth-lod1
+    mesh: {fileID: 3136702880389050961, guid: d310236b1eaeb811288062298371e95c, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-state-booth-lod2
+    mesh: {fileID: 472035150667390068, guid: f5dd383ec2ff11da49293df014361ca3, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-wall-ac-lod0
+    mesh: {fileID: -465163413255719284, guid: 3acc374f890d4d910b8c25afc870d7b3, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-blank-base-lod0
+    mesh: {fileID: -1233259155840001577, guid: d1ec41d3a7e8a9dfa82f460c3cc86125, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-blank-base-lod1
+    mesh: {fileID: 4663973512635587126, guid: ab4c9e9c3aa6920ee802a370eb4cca1e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-blank-lod0
+    mesh: {fileID: 3496239538254793740, guid: 52007e66822003dc0917cdb112fc2dc9, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-blank-lod1
+    mesh: {fileID: 6358202780470198446, guid: 6b21a62c199660f809bdca77349bd0d7, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-plated-lod0
+    mesh: {fileID: 6920567436056891845, guid: 6fbe06fea6d5693539a71f24fa416225, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-plated-lod1
+    mesh: {fileID: -5165237829661000826, guid: 64a71fabf7d1d6b53a5d58290782460f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-shutter-lod0
+    mesh: {fileID: -5499182876429092464, guid: 07f5671c4c423c2f2bdd55e40ab53af9, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-shutter-lod1
+    mesh: {fileID: -5683820626411567531, guid: bfa1d5ce0b6e35705a31b07efba20f26, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-window-lod0
+    mesh: {fileID: -7078785485663805903, guid: 8de6e7661c2608eff80d9a147dfafe2a, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-window-lod1
+    mesh: {fileID: 7550235495497753085, guid: cfd127739b7e91acd9b7b35cab5e57a1, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-workshop-front-lod0
+    mesh: {fileID: 1205092591346216931, guid: 5f68f4dbaca9e68b98bf596a4d288731, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-bay-workshop-front-lod1
+    mesh: {fileID: 4303896895755220267, guid: 066d1c2d83eb5be149745f71cd90c40c, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-canopy-lod0
+    mesh: {fileID: -6101570569913595055, guid: 365b2ec19bc851fa8a5b362111c51c2b, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-corner-pier-2-lod0
+    mesh: {fileID: 9190275302875995304, guid: 78ea18bba0d82f8b987a537baa44caf0, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-corner-pier-2-lod1
+    mesh: {fileID: 1312354062893435396, guid: e462fe9b4a6795599a28a4f8e3e0ea2e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-corner-pier-3-lod0
+    mesh: {fileID: -3975488419946840358, guid: 37993b227d7210c74bbb387a4ce8ec53, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-corner-pier-3-lod1
+    mesh: {fileID: -3778398266256467635, guid: f01f80b8620424ef18814a44ff60d550, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-corner-pier-4-lod0
+    mesh: {fileID: 2111849294402990046, guid: 2df0119c6a52eb520855eb14639c93ca, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-corner-pier-4-lod1
+    mesh: {fileID: -2850513477719609448, guid: cfc271dede7b0593293f5fa838be7e8e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-cornice-lod0
+    mesh: {fileID: -7034680511004253220, guid: faa43ccb50d609006a76cd52d2b20b2f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-cornice-lod1
+    mesh: {fileID: 1517986245943511878, guid: 6e1908456362bf7d8b88ed11d2024426, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-fire-escape-lod0
+    mesh: {fileID: 4394534569134938626, guid: 2228b1231c8dfdc3aaa07a9db3c11aa9, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-parapet-deck-lod0
+    mesh: {fileID: -5417743557705648847, guid: fd7954476405e96b5a8eb875ba66955c, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-parapet-deck-lod1
+    mesh: {fileID: -5939239654596006208, guid: 0baeafd992582a9d8b09461d1c8d60fd, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-parapet-lod0
+    mesh: {fileID: 1289638222829220507, guid: bf603e593a255a85f9ee7bda83bee944, type: 3}
+    texture: {fileID: 0}
+  - name: kit-h-parapet-lod1
+    mesh: {fileID: 5096070975149212170, guid: e89e7c9cf5a858bb6a84459af91b02a1, type: 3}
     texture: {fileID: 0}
   - name: police-walker
     mesh: {fileID: 3950374478700280670, guid: 5afc2971b93924d48989abe8ea0b1119, type: 3}
@@ -316,3 +478,16 @@ MonoBehaviour:
   - 0.7480469
   - 0.43945312
   - 0.5605469
+  - 0.064453125
+  - 0.18554688
+  foundryKitStripsH:
+  - 0.8144531
+  - 0.9980469
+  - 0.18945312
+  - 0.24804688
+  - 0.6894531
+  - 0.8105469
+  - 0.5644531
+  - 0.6855469
+  - 0.31445312
+  - 0.43554688
