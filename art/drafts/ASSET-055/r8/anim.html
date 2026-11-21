@@ -233,6 +233,12 @@ function ring(t, front) {
     puff(x, y, 36 + 70 * e * (0.7 + 0.5 * rnd(i + 2)), 0.5 * (1 - q) * (1 - q * 0.4), d.color);
   }
 }
+function dustLayer(t) {   // the painted landing dust from the canon panel: bursts out from the feet at impact, then settles
+  const q = t - TI; if (q < 0 || !img.dust) return;
+  const D = DUSTBOX, k = Math.min(1, q / 0.2), sc = 0.5 + 0.5 * eo(k), a = Math.min(1, q / 0.06) * (1 - 0.35 * Math.min(1, Math.max(0, (q - 0.8) / 1.4)));
+  g.save(); g.globalAlpha = a; g.translate(B.footX, B.footY); g.scale(sc, 0.6 + 0.4 * eo(k)); g.translate(-B.footX, -B.footY);
+  g.drawImage(img.dust, D.x, D.y, D.w, D.h); g.restore(); g.globalAlpha = 1;
+}
 function chips(t) {
   const q = t - TI; if (q < 0 || q > 0.9) return;
   for (let i = 0; i < 26; i++) {
@@ -260,7 +266,7 @@ function renderAt(t) {
   if (p) {
     const sa = p.fall !== undefined ? 0.55 * p.fall * p.fall : 0.42;
     g.fillStyle = `rgba(8,10,22,${sa})`; g.beginPath(); g.ellipse(B.footX, B.footY - 6, 170 * (p.fall !== undefined ? 0.5 + 0.5 * p.fall : 1), 22, 0, 0, TAU); g.fill();
-    ring(t, false);
+    ring(t, false); dustLayer(t);
     g.save(); g.translate(B.footX, B.footY + p.dy); g.scale(p.sx, p.sy); g.translate(-B.footX, -B.footY);
     if (p.fall !== undefined) for (let k = 3; k >= 1; k--) { g.globalAlpha = 0.14 * (4 - k) / 3; g.drawImage(img.breaker, B.x, B.y - k * 26, B.w, B.h); }
     g.globalAlpha = 1; g.drawImage(img.breaker, B.x, B.y, B.w, B.h);
@@ -289,7 +295,7 @@ function renderAmbient(t) { BASE = [1, 0, 0, 1, 0, 0]; g.setTransform(1, 0, 0, 1
 fetch(`game/${scene}/sequence.json`).then(r => r.json()).then(sq => {
   SEQ = sq; V = sq.variants[VARIANT]; TIMELINE = V.timeline; FALL = V.fall; TI = FALL.start + FALL.dur; window.SEQ_END = V.duration;
   buildUi();
-  return Promise.all([load('empty', `game/${scene}/background.jpg`), load('breaker', `game/${scene}/breaker.png`)]);
+  return Promise.all([load('empty', `game/${scene}/background.jpg`), load('breaker', `game/${scene}/breaker.png`), load('dust', `game/${scene}/dust.png`).catch(() => {}), fetch(`game/${scene}/dust.json`).then(r => r.json()).then(j => { window.DUSTBOX = j; }).catch(() => {})]);
 }).then(() => { B = { x: SEQ.breaker.png.x, y: SEQ.breaker.png.y, w: SEQ.breaker.png.w, h: SEQ.breaker.png.h, footX: SEQ.breaker.footPoint[0], footY: SEQ.breaker.footPoint[1] }; renderAt(0); window.READY = true; });
 window.renderAt = renderAt; window.renderAmbient = renderAmbient;
 
