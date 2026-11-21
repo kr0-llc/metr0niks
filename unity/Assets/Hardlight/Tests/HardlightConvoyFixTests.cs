@@ -18,6 +18,12 @@ namespace Hardlight.Tests
         static void Wipe(Raid r) { foreach (var m in r.Mechs) { m.Armor = 0; m.Dead = true; } }
         static void Inert(Raid d) { foreach (var e in d.Enemies) { e.Stag = 1e6f; e.Cd = 99; } }
 
+        // The Convoy tunables are static fields of Raid: every test leaves them at their defaults. The resume path is kept behind MaxResumes (0 since
+        // kr0's 2026-11-21 rule: a team wipe loses); its tests turn it on with Resumable().
+        [TearDown]
+        public void Defaults() { Raid.MaxResumes = 0; Raid.SoloBarricadeScale = 0.6f; }
+        static void Resumable() => Raid.MaxResumes = 3;
+
         // ---- code fixes
 
         [Test]
@@ -127,6 +133,7 @@ namespace Hardlight.Tests
         [Test]
         public void EX4_AWipeAtTheDockHalfClearsTheLastLoadAndItStartsAfresh()
         {
+            Resumable();
             var r = Stage(9); r.DockFill = 0.49f; r.Truck.Armor = 1e6f;
             Run(r, 16, each: d => { Follow(d); Inert(d); });
             Assert.IsTrue(r.LastLoadOn); Assert.AreEqual(2, r.Cp.Phase);
@@ -138,8 +145,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EX5_AResumeRevivesAtTheReviveShareCapsAtThreeAndNeverMendsTheTruck()
+        public void EX5_AResumeRevivesAtTheReviveShareCapsAtThreeAndNeverMendsTheTruck()   // with resumes on (MaxResumes 3)
         {
+            Resumable();
             var r = Stage(1); var c = Ctl(r, 1); Put(r, 0, c[0], c[2]); Run(r, 11); Assert.AreEqual(1, r.CheckpointNo);
             r.Truck.Armor = r.Cp.Armor * 0.4f; float low = r.Truck.Armor;
             for (int i = 1; i <= 3; i++)
@@ -176,6 +184,7 @@ namespace Hardlight.Tests
         [Test]
         public void AWipeBeforeTheFirstStopResumesOnTheRoadInActOneWithItsDrops()
         {
+            Resumable();
             var r = Make(2); r.Enemies.RemoveAll(e => e.Site < 0); LeaveDepot(r);
             Assert.AreEqual(1, r.Act); Assert.AreEqual(0, r.Cp.Next - 1, "the seed checkpoint is before stop 1");
             Wipe(r); var ev = Run(r, 0.2f);
@@ -190,6 +199,7 @@ namespace Hardlight.Tests
         [Test]
         public void AWipeMidLiftReturnsToThePlateStoreWithItsLiftsDone()
         {
+            Resumable();
             var r = Stage(5, 2); r.Truck.Armor = 1e6f;
             Run(r, 26, each: d => { Follow(d); Inert(d); }); Assert.AreEqual(1, r.Lifts); Assert.AreEqual(1, r.Cp.Phase);
             r.Enemies.Clear(); Run(r, 5, each: d => Follow(d));   // lift 2 under way
@@ -201,10 +211,38 @@ namespace Hardlight.Tests
         [Test]
         public void AWipeAfterTheRailCrossingRestoresTheBarricadeAndTheBulwark()
         {
+            Resumable();
             var r = Stage(3, 2); Put(r, 0, Ctl(r, 3)[0], Ctl(r, 3)[2]); Run(r, 31);
             Assert.AreEqual(4, r.Cp.Next);
             r.BarOn = false; r.BarHp = 0; Wipe(r); Run(r, 0.2f);
             Assert.IsTrue(r.BarOn, "the barricade stands again"); Assert.AreEqual(r.Tune.BarricadeHp, r.BarHp, 0.5f);
+        }
+
+        // ---- kr0 2026-11-21: a Convoy team wipe loses the mission (MaxResumes 0)
+
+        [Test]
+        public void TheConvoyNumbers() { Assert.AreEqual(0, Raid.MaxResumes); Assert.AreEqual(0.6f, Raid.SoloBarricadeScale); }
+
+        [Test]
+        public void TheFirstWipeBeforeTheDeliveryLosesTheRaid()
+        {
+            var r = Stage(1); var c = Ctl(r, 1); Put(r, 0, c[0], c[2]); Run(r, 11); Assert.AreEqual(1, r.CheckpointNo, "a checkpoint stands");
+            Wipe(r); var ev = Run(r, 0.1f);
+            Assert.AreEqual(RaidState.Lost, r.State, "no resume: the wipe is the loss"); Assert.AreEqual(0, r.Resumes);
+            Assert.AreEqual(0, Count(ev, HlEv.Checkpoint), "no resume event");
+        }
+
+        // ---- the solo barricade (GF-2) and EX-4
+
+        [Test]
+        public void TheSoloBarricadeIs420_AtTheStartAndAfterAResume_TwoPilots700()
+        {
+            Assert.AreEqual(420f, Make(1).BarHp, 0.01f); Assert.AreEqual(700f, Make(2).BarHp, 0.01f);
+            Resumable();
+            var r = Stage(3); Put(r, 0, Ctl(r, 3)[0], Ctl(r, 3)[2]); Run(r, 31);
+            Assert.AreEqual(4, r.Cp.Next); Assert.AreEqual(420f, r.BarricadeMax, 0.01f);
+            r.BarOn = false; r.BarHp = 0; Wipe(r); Run(r, 0.2f);
+            Assert.IsTrue(r.BarOn); Assert.AreEqual(420f, r.BarHp, 0.5f, "a solo resume (resumes on) stands it at 420 again");
         }
     }
 }

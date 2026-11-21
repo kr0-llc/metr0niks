@@ -127,7 +127,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ACrewWipeResumesAtTheLastCheckpointAndSpendsNoTruckResume()
+        public void ACrewWipeResumesAtTheLastCheckpointAndSpendsNoTruckResume()   // the resume path, kept behind Raid.MaxResumes (0 since kr0's 2026-11-21 rule)
+        {
+            Raid.MaxResumes = 3;
+            try { ACrewWipeResumes(); } finally { Raid.MaxResumes = 0; }
+        }
+
+        static void ACrewWipeResumes()
         {
             var r = Stage(1);
             var c = r.Level.Mission.Stops[1].Controls[0];

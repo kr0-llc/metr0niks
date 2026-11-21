@@ -1,0 +1,220 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-op2-fixes-build",
+  "date": "2026-11-21",
+  "mode": "build",
+  "brief": {
+    "question": "Fun gate for the 'Op 2 and smarter mobs fixes' slice: does op 2's block (2026-11-21-op2-mobs-build) lift for Convoy, Sabotage and the camping rule, graded against the plan's restated Fun criteria, on headless bot evidence with no Unity capture?",
+    "scope": [
+      "BOARD.md#op-2-and-smarter-mobs-fixes-2026-11-21",
+      "tuning-runs/2026-11-21-op2-fixes.md",
+      "feedback/synthetic/2026-11-21-op2-fixes-review.md",
+      "decisions/gdd-decisions.md#GDD-D156",
+      "decisions/gdd-decisions.md#GDD-D157",
+      "unity/Assets/Hardlight/Sim/RaidConvoy.cs",
+      "unity/Assets/Hardlight/Sim/RaidStrike.cs",
+      "unity/Assets/Hardlight/Runtime/MissionViews/StrikeHud.cs"
+    ],
+    "evidence": [
+      "tuning-runs/2026-11-21-op2-fixes.md",
+      "tuning-runs/2026-11-21-op2-fixes.jsonl",
+      "feedback/synthetic/2026-11-21-op2-fixes-review.md",
+      "BOARD.md (implementer, juicer and verifier notes, 2026-11-21)"
+    ],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": ".claude/agents/game-feel.md" },
+    { "path": ".claude/skills/game-feel/SKILL.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-op2-mobs-build.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-op2-mobs-build.json" },
+    { "path": "BOARD.md" },
+    { "path": "tuning-runs/2026-11-21-op2-fixes.md" },
+    { "path": "feedback/synthetic/2026-11-21-op2-fixes-review.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidStrike.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidSquad.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidWalker.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/MissionViews/StrikeHud.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "Op 2's block lifts. Convoy: pass (the spiral is gone, a wipe is a clean loss, and a solo ace clears act 2 in 3 of 10 seeds, at the bar). Sabotage: concerns (kept plant built but not re-swept; a shove gets visual feedback only). Camping: concerns (9 m ends the false flags on movers, but a line strafe or dash shuttle strobes the ring and tone 20 to 28 times a minute). Bots, no capture.",
+  "findings": [
+    {
+      "id": "GF-5", "severity": "high",
+      "title": "The camping flag strobes on a back-and-forth strafe and a dash shuttle: 20 to 28 ring-ons and tones a minute",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 28, "quote": "at 8, 9 and 10 the shuttle's ring turns on about 20 times a minute, for 0.25 s each, once a dash" },
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 46, "quote": "Line strafe back and forth: 8 m line 33%, 10 m 20%, 12 m 9%, 16 m 1%, with 22 to 28 ring-ons a minute" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidSquad.cs", "line": 81, "quote": "if (Dist2(p.CampHX[at], p.CampHZ[at], p.X, p.Z) > box2) break;" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidSquad.cs", "line": 66, "quote": "Emit(HlEv.Camping, p.Idx, camp ? 1 : 0, p.CampX, p.Y, p.CampZ);" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs", "line": 12, "quote": "Camping (Camping B 1/0): a dashed red ring at the anchor for every camping mech, brighter on my own, fading in and out; my own onset is one low \"marked\" tone." }
+      ],
+      "recommendation": "campSample measures from the newest sample only. When the mech is in the middle of a line, every sample is within the box, so for that one sample the whole window counts as camping. That flips Mech.Camping in the Sim, and the ring, the marked tone and the AI's camping response all blink with it, about once every 2 to 3 s. Weaving across a street is a normal human move, so this is a feedback lie at strobe rate. Fix it in the Sim so the AI stops blinking too. Turn camping on only when CampT >= CampAfter on 2 consecutive samples, or require the newest few samples to sit inside the box. Pass when an 8 to 16 m line strafe and the dash shuttle give under 1 ring-on a minute, and every stand longer than 5.5 s is still flagged 100%. This is a Sim and hash change, so it takes the full crew.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second", "beat": "strafing back and forth across a street in a wave", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I keep weaving and the red ring and the tone keep blinking at me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "line_strafe_flag_pct_at_9m": { "8m": 33, "10m": 20, "12m": 9, "16m": 1 }, "ring_ons_per_min": "20 to 28", "blink_s": 0.25 },
+        "knobs": [
+          { "param": "camping onset debounce in campSample", "file": "unity/Assets/Hardlight/Sim/RaidSquad.cs", "now": "one sample with CampT >= CampAfter turns camping on", "try": "2 consecutive samples, or the newest k samples inside the box" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-2", "severity": "medium",
+      "title": "The Convoy is fair, but only at the bar: 3 of 10, an 18-minute mission, and under D158 a loss ends the op run",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 36, "quote": "| ace | 7 of 10 | **3 of 10** (seeds 6, 7, 9; 3 of the 7 that reached it) |" },
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 37, "quote": "| camper | 7 of 10 | 0 of 10 | 0 of 7" },
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "A mission is lost when the whole team is down; a lost mission loses the op run" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 307, "quote": "After the delivery: the crew stands up (unchanged, open for kr0)." }
+      ],
+      "recommendation": "The fun criterion is met, but exactly at the bar. The bots are weaker than kr0, so 3 in 10 is a floor, not his real rate. A wipe at the fork still ends an 18-minute mission, and under D158 (Proposed) it ends the op run. No knob now. If kr0 loses the fork by hand, look at the solo act-2 drop sizes, not at resumes. On q-convoy-after-delivery-wipe, my lean is one rule (a wipe loses), because standing the crew up after the delivery is a heal nothing else in the game gives. That is kr0's call.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign", "beat": "Convoy act 2, rail crossing to the fork, solo, with no resume", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Fifteen minutes in, one bad push at the fork and the whole op is gone" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "ace_cleared_leg": "3 of 10 (3 of 7 reaching stop 3)", "ace_staged": "4 of 9", "camper": "0 of 10", "truck_at_fork_pct": "69 to 87", "leg_s": "130 to 148" },
+        "knobs": [
+          { "param": "solo act-2 drop sizes (only if kr0 loses the fork by hand)", "file": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "now": "as two-pilot", "try": "probe solo x0.75 on the act-2 newcomers" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-3", "severity": "medium",
+      "title": "Sabotage: the kept plant is the right fix, but no sweep has re-run planting under rams",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidStrike.cs", "line": 159, "quote": "if (s.Plant > 0) s.Plant = Math.Max(0f, Math.Min(s.Plant, T.PlantHold - 1f) - PlantDecay * dt);" },
+        { "path": "feedback/synthetic/game-feel/2026-11-21-op2-mobs-build.md", "line": 21, "quote": "A Sabotage plant resets to 0 on any shove. A ram moves a mech 9.4 m and PlantR is 4 m." },
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 44, "quote": "| Repro | Probe | Result | Status |" }
+      ],
+      "recommendation": "On paper it works. A ram shoves a mech 9.4 m. Walking or dashing back takes about 1.2 to 2 s, which costs 0.6 to 1 s of the 3 s cap, so a pilot rammed off at 3 s comes back to about 2 to 2.4 s and needs under 2 s more. The rule tests and the reviewer confirm it. But the tuning run has no Strike section, so whether the kiter still dies at site 1 to rams (93% before) is unmeasured, and an on-paper result cannot pass a build. Verifier: re-run the playtester's Op 2 Sabotage run (kiter and ace, the same seeds). Pass when the kiter plants site 1 on most seeds and its share of loss to rams falls below 93%.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Sabotage site 1, holding E while walkers ram", "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I keep getting rammed off and never finish the plant" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "re-run the playtester Op 2 Sabotage sweep with the kept plant", "file": "unity/Assets/Hardlight/Tests/QA/QaOpProbe.cs", "now": "not run after the fix", "try": "kiter and ace, the playtester's seeds" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "q-camp-box-dash: keep 9 (or 8). At 11 to 12 m the mover lie comes back; measure the shuttle before a new rule",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 17, "quote": "| 9 (built) | **5.6** (0-29) | 3.6 | 48.7 (30-66) | 100 | 11.0 (8-22) | 20.2 |" },
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 19, "quote": "| 11 | 12.6 (3-34) | 10.1 | 63.3 (44-82) | 100 | **85.8** (44-91) | 1.6 |" },
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 26, "quote": "Every stand longer than 5.5 s is flagged 100% of the time at every value from 8 to 12" }
+      ],
+      "recommendation": "My lean for kr0: 9 m, or 8 m if he wants the bar met to the letter. At 11 to 12 m a moving ace is flagged 12.6 to 15.4% of a raid, which is the lie we just removed. The dash shuttle has to dash every 2.5 s and pay heat to dodge the flag, which is still movement. Do not flag movers to catch it. Measure its damage taken a minute against the ace and the camper before any path-length rule. At 9 m the ace misses my 5% bar only through idle stands between fights (3.6% while moving), so it meets the bar's intent. My camper bar (80% of standing time) measured CampAfter, not the box. Restate it as 'every stand past 5.5 s is flagged', which holds at 100% from 8 to 12.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "second", "beat": "camping onset, standing vs moving vs dash-shuttling", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I was moving the whole fight and it still called me a camper" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "campbox": [8, 9, 10, 11, 12], "ace_flag_pct": [3.8, 5.6, 8.8, 12.6, 15.4], "ace_moving_flag_pct": [1.9, 3.6, 6.2, 10.1, 14.2], "shuttle_flag_pct": [9.3, 11.0, 19.3, 85.8, 86.4] },
+        "knobs": [
+          { "param": "HlTune.CampBox", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": 9, "try": "keep 9 (or 8); not 11 to 12" },
+          { "param": "probe: dash shuttle damage taken a minute vs ace and camper", "file": "unity/Assets/Hardlight/Tests/QA/QaOpProbe.cs", "now": "flag share only", "try": "add damage a minute" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-1", "severity": "low",
+      "title": "Convoy pass: a wipe is a clean loss, not a weaker retry, and the solo leg can be won",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 39, "quote": "Every ace loss is its one death (no resume), so the leg is now a clean loss, not a spiral." },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 302, "quote": "float barricadeHp() => Tune.BarricadeHp * (Mechs.Count == 1 ? SoloBarricadeScale : 1f);" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 46, "quote": "public int ResumesLeft => Math.Max(0, Math.Min(Tune.MaxResumes, MaxResumes) - Resumes);" },
+        { "path": "BOARD.md", "line": 177, "quote": "a solo pilot with no resume can clear the act-2 leg (fair 2 on op 2; the verifier's 3 in 10 seeds)" }
+      ],
+      "recommendation": "The old fair 0 (GF-1, the resume spiral) is gone. Under D156 a wipe ends the mission once, and the CHECKPOINT toast no longer promises a net (review S1). The solo barricade is 420, and its bar starts full. With no resume the ace clears the act-2 leg in 3 of 10 seeds, 130 to 148 s from stop 3 to the fork, with the truck at 69 to 87%. The criterion is met. The barricade's 9.5 s time to kill is on paper (420 / 44 a second) and was not timed. No change.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Convoy act 2, the barricade at the fork, solo", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "(fixed) I came back weaker each retry" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-4", "severity": "low",
+      "title": "Getting rammed off a plant has one channel: a dim arc, no sound, and a snap at the EX-5 cap",
+      "evidence": [
+        { "path": "BOARD.md", "line": 188, "quote": "| Shoved or walked off a part-planted charge, within 18 m | live ring gives way to a dim pink arc at the same angle (alpha 0.42), \"KEPT · HOLD E\" | none (no new voice)" },
+        { "path": "unity/Assets/Hardlight/Runtime/MissionViews/StrikeHud.cs", "line": 21, "quote": "public const float KeptAlpha = 0.42f, KeptBreath = 0.14f;" }
+      ],
+      "recommendation": "Being knocked off an objective is a significant event, and it shows only as a dim arc. There is no sound, and the arc appears only within 18 m. Above 3 s the EX-5 cap also snaps the arc back to 75% the moment you leave. Add a soft 'interrupted' cue on the existing PlantStart V -1 event (a juicer task, views only). kr0 checks whether the snap reads as 'lost some' or as 'broke'.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second", "beat": "rammed off a part-planted charge", "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I didn't notice I'd been knocked off until the ring looked dim" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "audio cue on PlantStart V -1 (let-go)", "file": "unity/Assets/Hardlight/Runtime/MissionViews/StrikeHud.cs", "now": "none", "try": "short low interrupted blip, distinct from the PlantStart beat" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7", "severity": "low",
+      "title": "Walker pass: one tell per ram at a camper",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-21-op2-fixes.md", "line": 47, "quote": "Camping: 8 ram tells, no sprint tell under 20 m; not camping: 8 ram tells (playtester: 7 vs 8). The gate is 13.75 + 3 = 16.75 m." },
+        { "path": "unity/Assets/Hardlight/Sim/RaidWalker.cs", "line": 94, "quote": "(IsCamping(p) && dist > Move.WalkerEngage + CampSprintGap)" }
+      ],
+      "recommendation": "Fixed as endorsed. Camping no longer makes a lone walker weaker, and the paw-shuffle-ram double tell is gone. No change.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second", "beat": "walker after its ram shove, camping mech", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "(fixed) which tell do I dodge?" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-8", "severity": "low",
+      "title": "The camping rule still barely bites (old GF-5): the ring now mostly tells the truth but changes little",
+      "evidence": [
+        { "path": "BOARD.md", "line": 179, "quote": "`CampFireMul` 0.6 (GF-5; changes D145's \"cooldown unchanged\", only after (2))" },
+        { "path": "feedback/synthetic/game-feel/2026-11-21-op2-mobs-build.md", "line": 17, "quote": "Rule on vs off: x0.97 to x1.31." }
+      ],
+      "recommendation": "Unchanged by this slice, which is right. The condition 'only after GF-6' is now half met: movers are no longer flagged, but the strobe (GF-5 here) remains. Adding a fire penalty to a strobing flag would punish weaving pilots in 0.25 s bursts. CampFireMul 0.6 stays kr0's call, after the strobe is fixed.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "second", "beat": "camping ring on, drones round the camper", "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It told me I was camping and nothing changed" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "HlTune.CampFireMul (new)", "file": "unity/Assets/Hardlight/Sim/RaidSquad.cs", "now": "none (1.0)", "try": "0.6, only after GF-5 is fixed" }
+        ],
+        "basis": "sweep"
+      }
+    }
+  ],
+  "not_checked": [
+    "Captures, audio and the kept arc on screen: no Unity here; StrikeHud and ConvoyView are not compiled, and the Unity EditMode, PlayMode and golden re-record are still owed on kr0-linux.",
+    "Co-op: two pilots on one plant (no stacking, checked only by the rule tests), the 700 two-pilot barricade, a pilot leaving mid-Convoy.",
+    "The barricade's time to kill under starter fire (9.5 s on paper only).",
+    "Sabotage and the Foundry Uplink after the fixes (no sweep); the Uplink probe (old GF-4) and HurlEvery (old GF-9) are still open for kr0.",
+    "The dash shuttle's damage taken a minute against the ace and the camper.",
+    "How many ring-ons a minute the ace gets in a real raid (only the flagged share is reported).",
+    "RAG queries still wanted (no Bash): lore:ask 'Foundry Belt convoy barricade', lore:ask 'Sabotage charge plant'."
+  ]
+}

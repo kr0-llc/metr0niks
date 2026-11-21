@@ -51,7 +51,7 @@ namespace Hardlight.Tests
         static void Tick(Raid r, HlInput input, int n) { for (int i = 0; i < n; i++) r.Step(new[] { input.Read(r, 0) }); }
 
         [Test]
-        public void HoldingE_NearASupport_PlantsAfterPlantHold_AndLettingGoStartsOver()
+        public void HoldingE_NearASupport_PlantsAfterPlantHold_AndLettingGoKeepsTheProgress()   // GDD-D157 (2): the site keeps its plant progress
         {
             var r = MakeStrike(); var input = NewInput();
             var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
@@ -63,11 +63,13 @@ namespace Hardlight.Tests
             Assert.Greater(r.PlantShare(0), 0.3f, "the ring is filling");
             Release(kb.eKey);
             Tick(r, input, 2);
-            Assert.AreEqual(0f, r.PlantShare(0), "letting go starts the hold over");
+            Assert.AreEqual(0f, r.PlantShare(0), "letting go: this mech holds nothing");
+            float kept = r.PlantProgress(s.Id) * r.Tune.PlantHold;
+            Assert.Greater(kept, 1f, "letting go keeps the site's progress (GDD-D157 (2))");
             Press(kb.eKey);
-            Tick(r, input, (int)((r.Tune.PlantHold + 0.3f) * 60));
+            Tick(r, input, (int)((r.Tune.PlantHold - kept + 0.3f) * 60));
             Release(kb.eKey);
-            Assert.AreEqual(StrikeSite.Planted, s.State, "PlantHold seconds of E planted it");
+            Assert.AreEqual(StrikeSite.Planted, s.State, "the second hold plants in PlantHold minus the kept progress, not PlantHold");
         }
 
         [Test]

@@ -12,6 +12,7 @@ One line per run, newest first; the record holds the detail.
 
 | Date | Run | Record |
 | --- | --- | --- |
+| 2026-11-21 | Op 2 fixes ([GDD-D156](../decisions/gdd-decisions.md), D157): camp share by CampBox 8 to 12 with a dash shuttle, the Convoy act-2 leg solo with no resume, QA-1 to 3 reruns (.NET harness) | [2026-11-21-op2-fixes.md](2026-11-21-op2-fixes.md), [2026-11-21-op2-fixes.jsonl](2026-11-21-op2-fixes.jsonl) |
 | 2026-11-19 | Smarter mobs ([GDD-D145](../decisions/gdd-decisions.md) to D147): camper and ace against main, still-pilot probes, boss phase reach | [2026-11-19-smarter-mobs.md](2026-11-19-smarter-mobs.md) |
 | 2026-11-18 | Monsters harder ([GDD-D138](../decisions/gdd-decisions.md)) | [2026-11-18-monsters-harder.md](2026-11-18-monsters-harder.md) |
 | 2026-11-16 | Foundry nav measure; board counts | [2026-11-16-foundry-nav-measure.md](2026-11-16-foundry-nav-measure.md), [2026-11-16-boards/](2026-11-16-boards) |

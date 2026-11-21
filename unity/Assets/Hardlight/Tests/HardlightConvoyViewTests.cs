@@ -245,13 +245,30 @@ namespace Hardlight.Tests
             Assert.That(v.Hud.BarkShown, Is.False, "the bark leaves after a couple of seconds");
         }
 
-        [Test] public void Toast_CheckpointShowsThenGoes()
+        [Test] public void Toast_CheckpointShowsThenGoes_WhileAWipeCanStillResume()   // the resume path behind Raid.MaxResumes
+        {
+            int before = Raid.MaxResumes; Raid.MaxResumes = 1;
+            try
+            {
+                var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+                Assert.That(r.ResumesLeft, Is.EqualTo(1));
+                var e = new HlEvent { Type = HlEv.Checkpoint, A = 1, B = 1 }; v.OnSim(e, r); v.Tick(1f / 60f, r, 0);
+                Assert.That(v.Hud.ToastText, Is.EqualTo("CHECKPOINT"));
+                for (int i = 0; i < 180; i++) v.Tick(1f / 60f, r, 0);
+                Assert.That(v.Hud.ToastText, Is.Empty);
+            }
+            finally { Raid.MaxResumes = before; }
+        }
+
+        // GDD-D156: a team wipe loses, so a checkpoint is no safety net and the HUD does not promise one; the after-delivery stand-up still says RESUMED.
+        [Test] public void Toast_NoCheckpoint_WhenAWipeLoses_ButResumedStillShows()
         {
             var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
-            var e = new HlEvent { Type = HlEv.Checkpoint, A = 1, B = 1 }; v.OnSim(e, r); v.Tick(1f / 60f, r, 0);
-            Assert.That(v.Hud.ToastText, Is.EqualTo("CHECKPOINT"));
-            for (int i = 0; i < 180; i++) v.Tick(1f / 60f, r, 0);
-            Assert.That(v.Hud.ToastText, Is.Empty);
+            Assert.That(r.ResumesLeft, Is.EqualTo(0));
+            v.OnSim(new HlEvent { Type = HlEv.Checkpoint, A = 1, B = 1 }, r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.ToastText, Is.Empty, "no CHECKPOINT toast");
+            v.OnSim(new HlEvent { Type = HlEv.Checkpoint, A = 1, B = 1, V = 1f }, r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.ToastText, Is.EqualTo("RESUMED"));
         }
 
         [Test] public void EdgePoint_LiesOnTheEdge()
