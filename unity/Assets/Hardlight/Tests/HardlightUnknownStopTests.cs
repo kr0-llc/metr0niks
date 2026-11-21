@@ -129,7 +129,7 @@ namespace Hardlight.Tests
             Assert.IsNull(sh.DoWalkOn()); Assert.AreEqual(-1, sh.PendingDeal); Assert.AreEqual(500, c.Save.Bank); Assert.IsFalse(c.Progress.Wipe);
         }
 
-        [Test] public void APlansCard_NamesTheMob_OneInThree_X15_TheTierTwoCost_AndThePrice_BeforeTheChoice()
+        [Test] public void APlansCard_NamesTheMob_OneInTen_X15_TheTierTwoCost_AndThePrice_BeforeTheChoice()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
@@ -139,7 +139,7 @@ namespace Hardlight.Tests
             {
                 var t = sh.Cards[1 + i].GetComponentInChildren<UnityEngine.UI.Text>().text;
                 StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), t); StringAssert.Contains($"{c.PlansPrice()} scrap", t);
-                bool boss = offer[i] == Stops.Unit.Juggernaut || offer[i] == Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 10"
+                bool boss = offer[i] == (int)Stops.Unit.Juggernaut || offer[i] == (int)Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 10"
                 if (boss) StringAssert.Contains("weak point", t); else StringAssert.Contains("1 in 10", t);
                 StringAssert.Contains("x1.5", t); StringAssert.Contains("tier 2", t); StringAssert.Contains("until you extract", t);
             }
