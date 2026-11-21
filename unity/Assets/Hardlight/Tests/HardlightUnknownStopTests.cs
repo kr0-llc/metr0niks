@@ -129,7 +129,7 @@ namespace Hardlight.Tests
             Assert.IsNull(sh.DoWalkOn()); Assert.AreEqual(-1, sh.PendingDeal); Assert.AreEqual(500, c.Save.Bank); Assert.IsFalse(c.Progress.Wipe);
         }
 
-        [Test] public void APlansCard_NamesTheMob_OneInThree_X15_TheTierTwoCost_AndThePrice_BeforeTheChoice()
+        [Test] public void APlansCard_NamesTheMob_OneInTen_X15_TheTierTwoCost_AndThePrice_BeforeTheChoice()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
