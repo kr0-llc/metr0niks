@@ -1,0 +1,933 @@
+{
+ "version": "ASSET-055 r11",
+ "scene": "smelter-row",
+ "canvas": {
+  "w": 1920,
+  "h": 1080,
+  "fps": 25,
+  "origin": "top-left, y down, plate pixels (the 1920x1080 frame of the canon painting)"
+ },
+ "files": {
+  "emptyPlate": "plate.png",
+  "emptyPlateNote": "2752x1536, the canon panel with the Breaker, jets, dust and chips repainted inside plate-erase-mask.png; every pixel outside the mask is the canon (compose-plate.py)",
+  "canon": "art/ui/canon/drop-splash-smelter-row-v1.jpeg",
+  "breaker": "breaker.png",
+  "dust": "dust.png",
+  "poster": "poster.jpg"
+ },
+ "plate": {
+  "sourceRect": [
+   60,
+   29,
+   2632,
+   1480.5
+  ],
+  "sourceSize": [
+   2752,
+   1536
+  ],
+  "note": "the 1920x1080 plate is sourceRect of the canon image scaled to 1920x1080 (the same frame as the canon v2 still). Import the canon at full resolution (no 2048 cap, no compression that softens it: Max Size 4096, Compression None or High Quality, Filter Bilinear, mip maps on). Plate px = (source px - sourceRect.xy) * 1920 / sourceRect.w."
+ },
+ "picture": {
+  "bottom": 955,
+  "note": "the painting has a dark band under the picture from this y down; impact fx stay above it"
+ },
+ "easings": {
+  "linear": "x",
+  "outCubic": "1-(1-x)^3",
+  "inQuad": "x*x",
+  "inCubic": "x^3",
+  "outBack": "1+2.2(x-1)^3+1.2(x-1)^2",
+  "note": "x is the clamped 0..1 progress"
+ },
+ "text": {
+  "op": "OP 2 · CONVOY",
+  "name": "FOUNDRY BELT",
+  "cards": [
+   {
+    "head": "CONTRACT · SHARED",
+    "headColor": "#ff4f9a",
+    "card": "paper",
+    "value": "Wrecking crew"
+   },
+   {
+    "head": "CONDITION",
+    "headColor": "#ffb340",
+    "card": "dark",
+    "value": "Heat wave"
+   },
+   {
+    "head": "TWIST",
+    "headColor": "#0e8fa6",
+    "card": "paper",
+    "value": "Deeper insertion"
+   }
+  ],
+  "job": "Escort the truck to the end: it moves only while you stay close.",
+  "dropButton": "DROP IN · CONVOY",
+  "missionKind": "CONVOY"
+ },
+ "breaker": {
+  "png": {
+   "x": 1043.8905775075987,
+   "y": 348.69300911854106,
+   "w": 603.2826747720364,
+   "h": 552.9483282674772
+  },
+  "source": {
+   "x": 1491,
+   "y": 507,
+   "w": 827,
+   "h": 758
+  },
+  "footPoint": [
+   1285,
+   902
+  ],
+  "lensPoint": [
+   1262,
+   521
+  ],
+  "note": "breaker.png is cut from the canon at full resolution (source px); draw it at png (plate px). It falls and squashes about footPoint"
+ },
+ "beats": {
+  "background": "the empty plate and the ambient overlays alone from 0 to fall.start",
+  "fall": {
+   "ease": "inQuad",
+   "dy": [
+    "-(footY+60)",
+    0
+   ],
+   "formula": "dy = -(footY+60) * (1 - s*s), s = (t-start)/dur clamped",
+   "stretch": {
+    "sx": 0.96,
+    "sy": 1.06
+   },
+   "afterimages": {
+    "count": 3,
+    "stepPx": 26,
+    "alpha": "0.14*(4-k)/3 for k = 3,2,1",
+    "note": "same sprite drawn k*26 px higher"
+   }
+  },
+  "contactShadow": {
+   "color": "8,10,22",
+   "rx": "170 * (0.5+0.5*s) while falling, 170 after",
+   "ry": 22,
+   "alpha": "0.55*s*s while falling, 0.42 after",
+   "at": "footPoint.y - 6"
+  },
+  "impactSquash": {
+   "about": "footPoint",
+   "phase1": {
+    "dur": 0.07,
+    "ease": "linear",
+    "sx": [
+     1,
+     1.07
+    ],
+    "sy": [
+     1,
+     0.88
+    ]
+   },
+   "phase2": "damped spring, k seconds after phase 1: w = exp(-7k)*cos(22k); sx = 1 + 0.07w; sy = 1 - 0.12w; settled by about 0.6 s"
+  },
+  "dustRing": {
+   "start": "impact",
+   "dur": 1.0,
+   "puffs": 18,
+   "color": "214,196,168",
+   "ellipseSquashY": 0.16,
+   "radiusPx": {
+    "from": 70,
+    "to": 630,
+    "ease": "outCubic",
+    "progress": "min(1, q*1.4)"
+   },
+   "puffSizePx": "36 + 70*e*(0.7..1.2)",
+   "alpha": "0.5*(1-q)*(1-0.4q), q = 0..1 over dur",
+   "risePx": "up to 50 * q",
+   "order": "back half (sin<0) drawn behind the Breaker, front half in front",
+   "clipped": true,
+   "note": "faint code puffs under the painted dust, as r8"
+  },
+  "dustPunch": {
+   "start": "impact",
+   "layer": "dust.png at dust.json (plate px), the canon's own painted dust, splash and chips",
+   "scale": {
+    "about": "footPoint",
+    "x": [
+     0.5,
+     1.0
+    ],
+    "y": [
+     0.6,
+     1.0
+    ],
+    "dur": 0.2,
+    "ease": "outCubic"
+   },
+   "alphaIn": 0.06,
+   "note": "r8b numbers (kr0: \"the cloud of dust when landing is cooler\"); it stays at full alpha until the canon takes over"
+  },
+  "debris": {
+   "chips": 26,
+   "life": 0.9,
+   "colors": [
+    "rgb(48,44,58)",
+    "ink"
+   ],
+   "waterStreaks": 10,
+   "gravityPxS2": 3000
+  },
+  "lensFlash": {
+   "start": "impact",
+   "dur": 0.4,
+   "blend": "screen",
+   "at": "lensPoint, inside the Breaker transform",
+   "curve": "f = max(0, 1 - q/0.4)^1.5",
+   "outer": {
+    "radiusPx": 110,
+    "color": "255,180,220",
+    "alpha": "0.85*f"
+   },
+   "inner": {
+    "radiusPx": 38,
+    "color": "255,255,255",
+    "alpha": "0.95*f"
+   },
+   "idleGlow": {
+    "radiusPx": 34,
+    "color": "#ff4f9a",
+    "alpha": "0.05+0.04*sin(2pi t/4)",
+    "whileFalling": 0.1
+   }
+  },
+  "plateShake": {
+   "start": "impact",
+   "dur": 0.3,
+   "ampPx": [
+    2.6,
+    2.2
+   ],
+   "formula": "k = 1 - q/0.3; ox = k*2.6*sin(90q); oy = k*2.2*cos(77q+1)",
+   "affects": "plate, ambient, Breaker and fx; not the UI",
+   "overscan": "zoom 1 + 0.004*k about the plate centre while shaking (k = 1 - q/0.3), back to exactly 1 after"
+  },
+  "canonTakeover": {
+   "start": "impact + 0.55",
+   "dur": 0.25,
+   "ease": "linear",
+   "note": "the canon painting fades in over the empty plate, the Breaker and the dust (all three are cut from it, so nothing jumps); from impact + 0.8 s the frame is the canon itself, the end frame equals the canon still"
+  }
+ },
+ "ambient": {
+  "note": "light overlays drawn over the sharp painting, under the camera: rain streaks (screen space), lamp breathing and flicker (screen blend glows at lamp points), sign flicker (pink and cyan), far headlights on the back deck, rain splashes on the street. Never a video of the plate.",
+  "lamps": [
+   [
+    430,
+    590,
+    70
+   ],
+   [
+    800,
+    640,
+    40
+   ],
+   [
+    170,
+    740,
+    150
+   ],
+   [
+    1830,
+    640,
+    170
+   ],
+   [
+    580,
+    740,
+    160
+   ],
+   [
+    1830,
+    380,
+    80
+   ]
+  ],
+  "signs": []
+ },
+ "variants": {
+  "review": {
+   "duration": 4.5,
+   "note": "the review animatic kr0 marked (r7 pacing)",
+   "fall": {
+    "start": 0.8,
+    "dur": 0.22
+   },
+   "impact": 1.02,
+   "timeline": [
+    {
+     "id": "frame",
+     "start": 1.75,
+     "dur": 0.25,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "cream frame (26 px paper + 8 px ink border) fades in"
+    },
+    {
+     "id": "op",
+     "start": 1.8,
+     "dur": 0.28,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      },
+      "x": {
+       "keys": [
+        [
+         0,
+         -520
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "amber op line slides in from the left"
+    },
+    {
+     "id": "name",
+     "start": 2.15,
+     "dur": 0.2,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.1667,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         2.4
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "inQuad"
+      },
+      "rot": {
+       "keys": [
+        [
+         0,
+         -2.5
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "inQuad"
+      }
+     },
+     "pivot": [
+      0,
+      0.6
+     ],
+     "kick": {
+      "after": 0.2,
+      "dur": 0.14,
+      "ampPx": 7,
+      "freqRad": 120,
+      "yFactor": 0.6,
+      "decay": "linear"
+     },
+     "note": "district name slams in from 2.4x, then a 0.14 s kick"
+    },
+    {
+     "id": "card1",
+     "start": 2.6,
+     "dur": 0.24,
+     "restRotDeg": -2,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.7,
+         1.1
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "linear"
+      }
+     },
+     "note": "sticker pops with overshoot"
+    },
+    {
+     "id": "card2",
+     "start": 2.75,
+     "dur": 0.24,
+     "restRotDeg": 1.5,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.7,
+         1.1
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "linear"
+      }
+     },
+     "note": "sticker pops with overshoot"
+    },
+    {
+     "id": "card3",
+     "start": 2.9,
+     "dur": 0.24,
+     "restRotDeg": -1,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.7,
+         1.1
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "linear"
+      }
+     },
+     "note": "sticker pops with overshoot"
+    },
+    {
+     "id": "job",
+     "start": 3.1,
+     "dur": 0.3,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      },
+      "y": {
+       "keys": [
+        [
+         0,
+         24
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "one-line job rises in"
+    },
+    {
+     "id": "drop",
+     "start": 3.1,
+     "dur": 0.3,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      },
+      "y": {
+       "keys": [
+        [
+         0,
+         24
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "drop button with its skip bar, together with the job line"
+    }
+   ]
+  },
+  "game": {
+   "duration": 2.5,
+   "note": "the build: the splash holds 2.5 s (DropSplash.Hold); any key skips after 1 s (SkipAfter). Everything is on screen by 1.95 s.",
+   "fall": {
+    "start": 0.45,
+    "dur": 0.15
+   },
+   "impact": 0.6,
+   "timeline": [
+    {
+     "id": "frame",
+     "start": 0.92,
+     "dur": 0.25,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "cream frame (26 px paper + 8 px ink border) fades in"
+    },
+    {
+     "id": "op",
+     "start": 0.96,
+     "dur": 0.28,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      },
+      "x": {
+       "keys": [
+        [
+         0,
+         -520
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "amber op line slides in from the left"
+    },
+    {
+     "id": "name",
+     "start": 1.14,
+     "dur": 0.2,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.1667,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         2.4
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "inQuad"
+      },
+      "rot": {
+       "keys": [
+        [
+         0,
+         -2.5
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "inQuad"
+      }
+     },
+     "pivot": [
+      0,
+      0.6
+     ],
+     "kick": {
+      "after": 0.2,
+      "dur": 0.14,
+      "ampPx": 7,
+      "freqRad": 120,
+      "yFactor": 0.6,
+      "decay": "linear"
+     },
+     "note": "district name slams in from 2.4x, then a 0.14 s kick"
+    },
+    {
+     "id": "card1",
+     "start": 1.36,
+     "dur": 0.24,
+     "restRotDeg": -2,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.7,
+         1.1
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "linear"
+      }
+     },
+     "note": "sticker pops with overshoot"
+    },
+    {
+     "id": "card2",
+     "start": 1.4600000000000002,
+     "dur": 0.24,
+     "restRotDeg": 1.5,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.7,
+         1.1
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "linear"
+      }
+     },
+     "note": "sticker pops with overshoot"
+    },
+    {
+     "id": "card3",
+     "start": 1.56,
+     "dur": 0.24,
+     "restRotDeg": -1,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "linear"
+      },
+      "scale": {
+       "keys": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.7,
+         1.1
+        ],
+        [
+         1,
+         1.0
+        ]
+       ],
+       "ease": "linear"
+      }
+     },
+     "note": "sticker pops with overshoot"
+    },
+    {
+     "id": "job",
+     "start": 1.7,
+     "dur": 0.3,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      },
+      "y": {
+       "keys": [
+        [
+         0,
+         24
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "one-line job rises in"
+    },
+    {
+     "id": "drop",
+     "start": 1.7,
+     "dur": 0.3,
+     "props": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1
+        ]
+       ],
+       "ease": "outCubic"
+      },
+      "y": {
+       "keys": [
+        [
+         0,
+         24
+        ],
+        [
+         1,
+         0
+        ]
+       ],
+       "ease": "outCubic"
+      }
+     },
+     "note": "drop button with its skip bar, together with the job line"
+    }
+   ]
+  }
+ },
+ "zOrder": [
+  "empty plate (until the takeover)",
+  "canon (fading in at the takeover)",
+  "ambient overlays",
+  "contact shadow",
+  "dust ring back",
+  "dust punch",
+  "breaker (+afterimages, lens flash)",
+  "dust ring front",
+  "debris",
+  "--- plate clip ends ---",
+  "frame",
+  "op",
+  "name",
+  "card1..3",
+  "job",
+  "drop"
+ ]
+}

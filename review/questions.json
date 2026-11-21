@@ -2546,6 +2546,33 @@
       "status": "answered",
       "answered": "2026-11-21",
       "answer": "Loses the mission like any wipe (kr0, Review Desk 2026-11-21). Not built yet: the Convoy wipe rules (GDD-D156) are being redesigned with kr0 in a separate thread, which carries this answer."
+    },
+    {
+      "id": "q-splash-r11",
+      "kind": "question",
+      "title": "Drop splash r11: smelter row and freight yard, the Breaker drops in like the Undercity",
+      "ask": "You kept r9b for the Undercity. The other two scenes now do the same: Scenario regenerated the empty street (30 CU each, 60 total), the Breaker falls in at 0.60 s, the painted dust punches out, and the last frame is the canon still. Convoy (smelter row) and Sabotage (freight yard) show their own head line, button and job line. Look at the game cuts (2.5 s). If they are good, the three scenes are ready for the build (needs your PC).",
+      "options": [
+        "Keep both, build them",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r11/game/README.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker-game-poster.jpg",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker-game.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker-game.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }
