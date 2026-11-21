@@ -2601,7 +2601,9 @@
       ],
       "from": "art-director",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "kr0 2026-11-21 on the Review Desk (sub-20261121095955-496): \"Keep both, build them\". r12 is the smelter row and freight yard splash; recorded in art/specs/ASSET-055-ui-drop-splash-mockups.md. Build needs kr0's PC."
     }
   ]
 }

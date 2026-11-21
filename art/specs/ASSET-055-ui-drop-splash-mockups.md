@@ -143,3 +143,5 @@ Flagged mismatches for the build:
 2026-11-21 08:30Z (UI thread): kr0 picked r10 for the Undercity drop ("r10 looks good"). r9b moved to `art/drafts/ASSET-055/_retired/r9b/`; its two Scenario plates stay in `r9/plates/`. Nothing deleted.
 
 2026-11-21 (thread, kr0 08:30Z): "r10 looks good". r10 (the dark reveal, drop-in) is the Undercity splash again; r9b is retired. Run r12 does the same for the smelter row and freight yard.
+
+2026-11-21 09:58Z (Review Desk, q-splash-r12): **Keep both, build them**. r12 is the smelter row (Convoy) and freight yard (Sabotage) splash; with r10 for the Undercity, all three drop splashes are final and ready to build from `art/drafts/ASSET-055/r12/game/` and r10's package (still filed under `_retired/r10/`) (the build needs kr0's PC). r11 stays as the unused lighter version.

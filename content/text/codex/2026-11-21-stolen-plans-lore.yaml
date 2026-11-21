@@ -1,3 +1,6 @@
+# Accepted by kr0 on the Review Desk, 2026-11-21 (sub-20261121095955-496). Lines stay status proposed
+# because they cite proposed entries (faction.government, enemy.bulwark, enemy.warden); flip a line to
+# canon when every id it is grounded in is canon (content/text/README.md).
 - id: "codex.stolen-plans-police-walker.1"
   slot: "police-walker"
   kind: "codex"
@@ -9,6 +12,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.965"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-police-walker.3"
   slot: "police-walker"
@@ -21,6 +25,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.985"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-police-walker.5"
   slot: "police-walker"
@@ -33,6 +38,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.975"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-bulwark.1"
   slot: "bulwark"
@@ -45,6 +51,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.955"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-bulwark.2"
   slot: "bulwark"
@@ -57,6 +64,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.995"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-bulwark.3"
   slot: "bulwark"
@@ -69,6 +77,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.975"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-rooftop-sniper.1"
   slot: "rooftop-sniper"
@@ -81,6 +90,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.935"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-rooftop-sniper.3"
   slot: "rooftop-sniper"
@@ -93,6 +103,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.975"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-rooftop-sniper.4"
   slot: "rooftop-sniper"
@@ -105,6 +116,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.945"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-riot-captain.1"
   slot: "riot-captain"
@@ -117,6 +129,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.985"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-riot-captain.3"
   slot: "riot-captain"
@@ -129,6 +142,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.955"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-riot-captain.5"
   slot: "riot-captain"
@@ -141,6 +155,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.965"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-juggernaut.1"
   slot: "juggernaut"
@@ -153,6 +168,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.975"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-juggernaut.3"
   slot: "juggernaut"
@@ -165,6 +181,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.995"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-juggernaut.4"
   slot: "juggernaut"
@@ -177,6 +194,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.905"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-riot-drone.1"
   slot: "riot-drone"
@@ -189,6 +207,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.965"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-riot-drone.3"
   slot: "riot-drone"
@@ -201,6 +220,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.975"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-riot-drone.4"
   slot: "riot-drone"
@@ -213,6 +233,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.955"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-tick-drone.2"
   slot: "tick-drone"
@@ -225,6 +246,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.955"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-tick-drone.4"
   slot: "tick-drone"
@@ -237,6 +259,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.945"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-tick-drone.5"
   slot: "tick-drone"
@@ -249,6 +272,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.985"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-warden.1"
   slot: "warden"
@@ -261,6 +285,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.985"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-warden.2"
   slot: "warden"
@@ -273,6 +298,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.955"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
 
 - id: "codex.stolen-plans-warden.5"
   slot: "warden"
@@ -285,3 +311,4 @@
   status: "proposed"
   source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
   critic: "pass 0.945"
+  accepted: "kr0, 2026-11-21, Review Desk mark accept (sub-20261121095955-496); stays proposed until its grounding entries are canon"
