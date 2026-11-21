@@ -30,7 +30,7 @@ namespace Hardlight.Tests
         static Raid Activated(List<HlEvent> ev)
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
-            r.Dev.God = true; r.Dev.Freeze = true; r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear(); r.Step(Stand(r)); r.Events.Clear();
+            r.Dev.God = true; r.Dev.Freeze = true; r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear(); r.Step(Stand(r)); r.Events.Clear();
             r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
             for (int t = 0; t < 240 && r.Phase == ExtractPhase.Approach; t++) { r.Step(Hold(r)); ev.AddRange(r.Events); r.Events.Clear(); }
             Assert.AreEqual(ExtractPhase.Boss, r.Phase);

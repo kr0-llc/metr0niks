@@ -4965,6 +4965,87 @@
       "at": "2026-11-21T01:45:15.202Z",
       "done": true,
       "done_note": "Dark reveal made the underpass splash (r9, -tilt files kept unused); question answered."
+    },
+    "q-breaker-r6-proportions": {
+      "mark": "Keep r6, put it in the game",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "b02582c9",
+      "at": "2026-11-21T02:45:31.500Z",
+      "done": false
+    },
+    "q-crack-coop": {
+      "mark": "Highest meter in the room (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "a2c9bd40",
+      "at": "2026-11-21T02:41:56.582Z",
+      "done": false
+    },
+    "q-crack-late": {
+      "mark": "Change it (say what in the note)",
+      "note": "Keep climbing like in risk of rain. It never stops.  Be smart with mob spawning and scaling. It should feel harder and harder and eventually overwhelming. But not ridiculous spam. ",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "134d33af",
+      "at": "2026-11-21T02:34:18.145Z",
+      "done": false
+    },
+    "q-crack-retry": {
+      "mark": "see-note",
+      "note": "If you lose a mission you lose the op. You lose a mission if your team wiped. Maybe crackdown should be associated with districts. You always start a district at fresh crackdown. We can a high score crackdown per district. This probably changed the balance you'll need to brainstorm this mechanic and run exploit Hunter.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "f482cbff",
+      "at": "2026-11-21T02:41:43.295Z",
+      "done": false
+    },
+    "q-crack-savecode": {
+      "mark": "see-note",
+      "note": "Campaign crackdown level is tied to the district update and five suggestions. We might want to start having saved games.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "eaf8406f",
+      "at": "2026-11-21T02:45:01.921Z",
+      "done": false
+    },
+    "q-hazard-chimney-pay": {
+      "mark": "see-note",
+      "note": "These should be special holding points that can only be destroyed by sabotage.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "a1712b73",
+      "at": "2026-11-21T02:30:22.663Z",
+      "done": false
+    },
+    "q-hazard-pool-size": {
+      "mark": "6 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "ddc4c602",
+      "at": "2026-11-21T02:30:50.616Z",
+      "done": false
+    },
+    "q-hazard-steam-guards": {
+      "mark": "see-note",
+      "note": "This is a boring use for steam vents. Let's just get rid of the mechanic completely for now we want to ship.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "cee08fed",
+      "at": "2026-11-21T02:28:40.046Z",
+      "done": false
+    },
+    "q-hazard-vent-draft": {
+      "mark": "see-note",
+      "note": "Drop steam mechanics for now",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "9325aca7",
+      "at": "2026-11-21T02:29:07.718Z",
+      "done": false
     }
   }
 }

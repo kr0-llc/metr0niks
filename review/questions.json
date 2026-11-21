@@ -2232,7 +2232,9 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Change it (kr0, Review Desk 2026-11-21): \"Keep climbing like in risk of rain. It never stops. Be smart with mob spawning and scaling. It should feel harder and harder and eventually overwhelming. But not ridiculous spam.\" Folded into GDD-D158 (Proposed).",
       "title": "Campaign Crackdown: what happens past tier 5?",
       "ask": "At a tier every 1,250, a team on pace reaches tier 5 around op 3, and then ops 4 to 6 play with the meter full: lingering, Stolen plans and the +N on the report stop meaning anything, and Expunge does nothing above 6,300 (game-feel GF-1, exploit-hunter EX-4). Recommended: keep climbing like Risk of Rain 2, tiers 6 to 8 every 1,250 more (patrols every 10, 8 and 6 s, alive caps unchanged).",
       "options": [
@@ -2251,7 +2253,9 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "See note (kr0, Review Desk 2026-11-21): \"If you lose a mission you lose the op. You lose a mission if your team wiped. Maybe crackdown should be associated with districts. You always start a district at fresh crackdown. We can a high score crackdown per district. This probably changed the balance you'll need to brainstorm this mechanic and run exploit Hunter.\" Folded into GDD-D158 (Proposed).",
       "title": "Campaign Crackdown: should a retried mission get harder each try?",
       "ask": "A death keeps the points (your call), and you replay the same mission, so every retry starts a tier or so higher: two lost missions in op 2 put its Uplink at tier 4 (game-feel GF-3, a death spiral). Recommended: the points still all count on the meter, but a retried mission sends the patrols of the tier its first try started at; the higher tier kicks in from the next mission.",
       "options": [
@@ -2269,7 +2273,9 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Highest meter in the room (kr0, Review Desk 2026-11-21). Folded into GDD-D158 (Proposed).",
       "title": "Campaign Crackdown: whose meter does a co-op room play at?",
       "ask": "Planned: the host's. The exploit-hunter found a pilot at tier 4 can join a friend's room at tier 0 and play the same op step at full pay (EX-2). Recommended: the room plays at the highest meter among its pilots; every pilot still adds the mission's points to their own.",
       "options": [
@@ -2287,7 +2293,9 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Superseded by GDD-D158 (8): the climb is one run with a fresh meter (kr0's per-district answer, 2026-11-21).",
       "title": "Campaign Crackdown: should the co-op climb count on the meter?",
       "ask": "The plan gave the climb its own meter that resets to 0 when the climb starts over. The exploit-hunter found that makes the climb a full-pay scrap farm that never costs Crackdown (EX-3). Recommended: drop the separate meter; the climb plays at and adds to the campaign meter like a Sweep.",
       "options": [
@@ -2305,13 +2313,129 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "See note (kr0, Review Desk 2026-11-21): \"Campaign crackdown level is tied to the district update and five suggestions. We might want to start having saved games.\" Folded into GDD-D158 (Proposed).",
       "title": "Campaign Crackdown: is pasting an old save code to undo a lost mission OK?",
       "ask": "The save code is the only save. Copying it before a mission and pasting it back after a death undoes that mission's Crackdown points (and, as today, its lost scrap) (EX-1). Blocking it needs the code to change mid-mission or online checks. Recommended: accept it as a single-player choice, like today; the co-op host's code can't do this to guests.",
       "options": [
         "Accept it (recommended)",
         "Hide SAVE CODE during a mission",
         "Change it (say what in the note)"
+      ]
+    },
+    {
+      "id": "q-crack-step",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-district-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-district-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-district-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "District Crackdown: how far apart are the tiers now that each op starts fresh?",
+      "ask": "Each op run now starts at 0 and has 1 to 4 missions (about 600 points for op 1, 2,500 for ops 2, 3 and 5, 3,100 for ops 4 and 6). Recommended: tier 1 at 300, then a tier every 750 without end, so a run on pace ends at tier 3 or 4 and higher tiers come from lingering, Stolen plans or chasing the record. Every 600 is harsher (op 2 ends at tier 4); every 1,250 barely moves in one op.",
+      "options": [
+        "300, then every 750 (recommended)",
+        "300, then every 600",
+        "300, then every 1,250"
+      ]
+    },
+    {
+      "id": "q-crack-quit",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-district-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-district-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-district-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "District Crackdown: what do a quit and a crash cost now that a wipe loses the op?",
+      "ask": "Recommended: quitting mid-mission is a wipe (you lose the op); a crash retries that mission once per run, at the meter and armour it started with (a second crash is a wipe), because losing a whole op to our bug is unfair. In co-op the pilot who quits loses their own run, and anyone whose mission was ended by someone else keeps their run as it stood at that mission's start. Quitting at a stop or the map keeps the run.",
+      "options": [
+        "Quit is a wipe, a crash retries once (recommended)",
+        "Both are a wipe",
+        "A quit keeps the run, as today"
+      ]
+    },
+    {
+      "id": "q-crack-scale",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-district-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-district-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-district-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "District Crackdown: how does it get overwhelming without spam?",
+      "ask": "For your \"harder and harder ... not ridiculous spam\": at most 3 units a patrol, extra budget makes them stronger (walkers, Bulwarks, Elites) instead of more; a patrol every 10 s at best; at most 8 alive; past tier 5 they hit harder, move faster and close in sooner (+8% damage, +6% health, +4% speed a tier), and from tier 7 the lead unit is Fast. The plan has a tier 1 to 12 table. Recommended: this scaling on patrols only; the waves stay the district's designed fight. Or scale wave and site units too.",
+      "options": [
+        "Patrols only (recommended)",
+        "Waves and sites too",
+        "Change it (say what in the note)"
+      ]
+    },
+    {
+      "id": "q-crack-plans2",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-district-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-district-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-district-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "District Crackdown: what do Stolen plans cost now that the meter resets each op?",
+      "ask": "The weak points last the whole campaign, but +1,250 to one op is gone at the next. Recommended: \"the State has your face\": every solo op starts +375 Crackdown higher per Plans held, for good (two Plans: every op starts at tier 1), and the weak points only show where that cost applies (never in co-op or the climb). Expunge records takes 1,000 off this op.",
+      "options": [
+        "+375 at every op's start (recommended)",
+        "+1,250 to this op only",
+        "Both"
+      ]
+    },
+    {
+      "id": "q-crack-record",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-district-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-district-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-district-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "District Crackdown: how does the district high score work?",
+      "ask": "Your per-district high score: the meter when a won op extracts at its Uplink, shown on the city map, as a BEST tick on the HUD bar and as NEW RECORD on the report. Recommended: the end value (Expunge lowers it, so it is ease against score), and to stop stalling for score (kiting the last unit of a wave for an hour under the cap of 2), the cap grows past tier 5 and lifts if no wave unit dies for 120 s. Other options: count the peak, or count only points earned after wave 4 and in Convoys and Sabotages.",
+      "options": [
+        "End value, the growing cap and the 120 s lift (recommended)",
+        "Peak value, same stalling fix",
+        "End value, only points past wave 4 count"
+      ]
+    },
+    {
+      "id": "q-saves",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-district-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-district-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-district-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Saved games: autosave, and what does a save code restore?",
+      "ask": "For your \"start having saved games\": recommended, the game autosaves to disk by default (CONTINUE on the title, slots later), and the save code is only for moving machines: a code taken mid-op resumes at that op's start, so it can never undo a lost op. Quitting at a stop no longer copies a code, and the stop screen loses its SAVE CODE button. Or a code resumes at the last stop (a kept code makes a wipe free), or keep the code only, as today.",
+      "options": [
+        "Autosave, code resumes at the op's start (recommended)",
+        "Autosave, code resumes at the last stop",
+        "The code only, as today"
       ]
     },
     {
@@ -2335,7 +2459,8 @@
       ],
       "from": "art-director (Breaker art thread)",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answer": "Keep r6, put it in the game (2026-11-21). Done: canon in art/characters/breaker/canon/assembled-r6-*, in the game via TripoRig.R5."
     },
     {
       "id": "q-splash-underpass-r9b",
