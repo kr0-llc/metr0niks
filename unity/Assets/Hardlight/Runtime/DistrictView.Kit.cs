@@ -96,6 +96,7 @@ namespace Hardlight.Runtime
         {
             if (district == null) return;
             if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && (fkKinds != LookProfile.Kinds || fkWarm != LookProfile.KitWarm))) MountFoundryKit();
+            else if (FoundryKitMounted && HeroesWanted != FoundryHeroesMounted) MountHeroes();   // `look heroes on|off` (DistrictView.Heroes.cs)
         }
 
         /// <summary>The `look` switch hook (OnEnable subscribes it to LookProfile.Changed; EditMode tests, which run no OnEnable, call it).</summary>
@@ -104,6 +105,7 @@ namespace Hardlight.Runtime
         void UnmountFoundryKit()
         {
             UnmountLandmarks();   // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
+            UnmountHeroes();      // industrial scale slice A: the heroes past the north edge (DistrictView.Heroes.cs)
             foreach (var c in fkList) { if (c.Mesh0 != null) Gone(c.Mesh0); if (c.Mesh1 != null) Gone(c.Mesh1); }
             if (fkRoot != null) Gone(fkRoot.gameObject);
             if (fkOverlayMat != null) { Gone(fkOverlayMat); fkOverlayMat = null; }
@@ -218,6 +220,7 @@ namespace Hardlight.Runtime
             FoundryKitMergeMs = sw2.Elapsed.TotalMilliseconds;
             KitFacade();
             MountLandmarks();     // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
+            MountHeroes();        // industrial scale slice A: the heroes past the north edge, view only (DistrictView.Heroes.cs)
             MountFrontageOverlay();
             Debug.Log($"[kit] foundry kit seed {seed}: {fkLive} of {n} instances in {fkList.Count} chunks, layout and plan {FoundryKitPlanMs:0} ms, LOD1 merge {FoundryKitMergeMs:0} ms, {FoundryKitTriangles1} triangles at LOD1");
             KitTick(false);

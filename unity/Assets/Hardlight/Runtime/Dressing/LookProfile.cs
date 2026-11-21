@@ -49,6 +49,9 @@ namespace Hardlight.Runtime.Dressing
         // default (tech-artist s2c verdict 2026-11-20: kit on beats kit off; it mounts only on the Foundry Belt, other districts are unchanged); off is
         // today's district exactly. `look kit on|off`; `look new` turns it on, `look old` off.
         public static bool Kit = true;
+        // The Foundry heroes past the north edge (industrial scale slice A, DistrictView.Heroes): `look heroes on|off`, on by default. They mount
+        // with the kit, so `look kit off` drops them too. Not in Names (the switch list the look tests pin); Get and Set take it by name.
+        public static bool Heroes = true;
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
         // change 2): warm (true, the stored default, kr0 2026-11-20: concept A's rust-brown greige mass and
         // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim) or slate (false: section 13's Slate mass and Rust trim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
@@ -136,6 +139,7 @@ namespace Hardlight.Runtime.Dressing
                 case "signwords": return SignWords;
                 case "roofs": return Roofs;
                 case "kit": return Kit;
+                case "heroes": return Heroes;
                 case "fog": return Fog;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
@@ -163,6 +167,7 @@ namespace Hardlight.Runtime.Dressing
                 case "signwords": SignWords = on; break;
                 case "roofs": Roofs = on; break;
                 case "kit": Kit = on; break;
+                case "heroes": Heroes = on; break;
                 case "fog": Fog = on; break;
             }
             Changed?.Invoke();
@@ -217,9 +222,9 @@ namespace Hardlight.Runtime.Dressing
             var mode = on ? NightMode.Auto : NightMode.Off;
             // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true;
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
