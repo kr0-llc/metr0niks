@@ -67,6 +67,8 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
 
 ## Known issues
 
+- Op 2 camera and perf (quick fix, branch `claude/foundry-op2-cam-perf`, 2026-11-21): the lens no longer shows the inside of my mech against walls (`MechLensHide`: shadow only within 1 m of its body); the remesh after Site 3's charge is held to 2.7 to 3.6 ms a frame (was 8.4 then 6.7 ms) by a 2.5 ms budget; the blow frame is 29 to 35 ms (was 31 to 39). Stills: `art/hardlight/playtest/2026-11-21-op2-fixes-camera-perf/`.
+- Site 3's 18 to 24 FPS did not reproduce (3.6 to 4.8 ms a frame here); what is left is sim: the blow's collapse (8 to 11 ms) and a 6 ms sim tick every 0.5 s (hardlight-tdd section 11).
 - Playtest build bff84f1f: PlayMode fails in `ShowroomPlayTests` (lab only) and `EliteKitPlayTests.SpearTell_*` x2 (EditMode spear tests pass); `RaidGenTests.Uplink_ColourRolesHold` times out with 5 Editors busy.
 - NetPlayTests: 2 report-to-garage failures.
 - Mono vs .NET 8 sim hash: only Level1Solo matches ([TDD-D36](decisions/tdd-decisions.md)).

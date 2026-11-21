@@ -188,5 +188,55 @@ namespace Hardlight.Tests
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
+            // Op 2 playthrough bug 1 (2026-11-21): against a wall the lens pulled in to LensMin, inside the mech's drawn body, and the screen was
+        // the mech's shoulder. The followed mech draws shadows only while the lens is within HidePad of its body; ShowPad clear brings it back.
+        [Test] public void TheLensInsideTheMechsBody_HidesTheMech_WithHysteresis()
+        {
+            var body = new Bounds(new Vector3(0, 3.4f, 0), new Vector3(5f, 6.8f, 5f));      // a 6.8 m mech with its guns, as measured in op 2
+            Assert.IsTrue(MechLensHide.Want(new Vector3(0, 6f, 1f), body, false), "inside the body: hidden");
+            Assert.IsTrue(MechLensHide.Want(new Vector3(0, 6.8f + MechLensHide.HidePad - 0.1f, 0), body, false), "within HidePad over the head: hidden");
+            Assert.IsFalse(MechLensHide.Want(new Vector3(0, 6.8f + MechLensHide.HidePad + 0.1f, 0), body, false), "a normal close chase 2 m and more over the head keeps the mech");
+            Assert.IsTrue(MechLensHide.Want(new Vector3(0, 6.8f + MechLensHide.ShowPad - 0.1f, 0), body, true), "once hidden it stays hidden until ShowPad clear (no flicker)");
+            Assert.IsFalse(MechLensHide.Want(new Vector3(0, 6.8f + MechLensHide.ShowPad + 0.1f, 0), body, true));
+            Assert.Less(MechLensHide.HidePad, MechLensHide.ShowPad);
+        }
+
+        [Test] public void AChaseLensPulledInByABodyBehindTheMech_HidesTheMech_AndTheOpenChaseShowsIt()
+        {
+            var go = new GameObject("lens hide test"); var camGo = new GameObject("lens hide cam"); var mech = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var hide = new MechLensHide();
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Distance = 19f; cc.Height = 4f; cc.Shoulder = 0f; cc.Yaw = 0f; cc.Pitch = 0f;   // the pivot inside the body, as in the op 2 build (feet + 4 m)
+                var feet = Vector3.zero;
+                mech.transform.position = feet + Vector3.up * 3.4f; mech.transform.localScale = new Vector3(5f, 6.8f, 5f);
+                var mr = mech.GetComponent<MeshRenderer>(); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                cc.Follow(feet, null, 1f);
+                hide.Tick(mech.transform, cc.Cam.transform.position, true);
+                Assert.IsFalse(hide.Hidden, "the open chase, 19 m back: the mech draws");
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, mr.shadowCastingMode);
+                cc.Blockers.Add(new CamBlocker { Base = feet + new Vector3(0, 0, -4f), R = 1.5f, H = 10f });   // a body right behind: the lens pulls in to LensMin
+                cc.SnapLens(); cc.Follow(feet, null, 1f);
+                Assert.Less(cc.ShownDistance, 3f, "the lens is pulled in close to the pivot");
+                hide.Tick(mech.transform, cc.Cam.transform.position, true);
+                Assert.IsTrue(hide.Hidden, "the lens inside the mech: the mech hides");
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, mr.shadowCastingMode, "its shadow stays");
+                hide.Tick(mech.transform, cc.Cam.transform.position, false);
+                Assert.IsFalse(hide.Hidden, "not allowed (photo mode, Netsight, free camera): drawn again");
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, mr.shadowCastingMode, "the old shadow mode comes back");
+            }
+            finally { hide.Restore(); Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); Object.DestroyImmediate(mech); }
+        }
+
+        // Op 2 perf pass (2026-11-21): the district remesh stops once a frame spent its budget, but always does at least one chunk.
+        [Test] public void TheRemeshBudget_StopsAfterTheBudget_ButNeverStarves()
+        {
+            Assert.IsTrue(DistrictView.RemeshMore(0, 6, 99.0, 2.5f), "the first chunk always remeshes");
+            Assert.IsTrue(DistrictView.RemeshMore(1, 6, 1.0, 2.5f));
+            Assert.IsFalse(DistrictView.RemeshMore(1, 6, 2.6, 2.5f), "past the budget: the rest wait a frame");
+            Assert.IsFalse(DistrictView.RemeshMore(6, 6, 0.0, 2.5f), "never more than RemeshPerFrame");
+            Assert.IsTrue(DistrictView.RemeshMore(5, 6, 99.0, 0f), "budget 0: the old count-only rule");
+        }
     }
 }

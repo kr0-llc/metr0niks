@@ -53,6 +53,7 @@ namespace Hardlight.Runtime
         public event Action<HlEvent> SimEvent;      // every sim event, after the plain views have seen it
         public float Alpha { get; private set; }
         public ChaseCamera Chase { get; private set; }
+        public readonly MechLensHide LensHide = new MechLensHide();
         public DistrictView DistrictView { get; private set; }
         public ActorViews Actors { get; private set; }
         public HlHud Hud { get; private set; }
@@ -261,6 +262,14 @@ namespace Hardlight.Runtime
             if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
         }
 
+        // Profiler markers (op 2 perf pass, 2026-11-21): the runner's frame in named parts, so a Profiler capture shows sim vs views.
+        static readonly Unity.Profiling.ProfilerMarker MkStep = new Unity.Profiling.ProfilerMarker("Hl.SimStep"), MkDispatch = new Unity.Profiling.ProfilerMarker("Hl.Dispatch"),
+            MkDistrict = new Unity.Profiling.ProfilerMarker("Hl.DistrictRender"), MkActors = new Unity.Profiling.ProfilerMarker("Hl.ActorsRender"), MkHud = new Unity.Profiling.ProfilerMarker("Hl.HudTick"),
+            MkCam = new Unity.Profiling.ProfilerMarker("Hl.Camera"), MkSetLens = new Unity.Profiling.ProfilerMarker("Hl.SetLens"), MkLensHide = new Unity.Profiling.ProfilerMarker("Hl.LensHide"),
+            MkNet = new Unity.Profiling.ProfilerMarker("Hl.NetsightRender"), MkPacing = new Unity.Profiling.ProfilerMarker("Hl.Pacing"), MkCapture = new Unity.Profiling.ProfilerMarker("Hl.Capture"), MkPoll = new Unity.Profiling.ProfilerMarker("Hl.InputPoll"),
+            MkRead = new Unity.Profiling.ProfilerMarker("Hl.InputRead"), MkFlags = new Unity.Profiling.ProfilerMarker("Hl.FlagsFeed"),
+            MkEvDistrict = new Unity.Profiling.ProfilerMarker("Hl.EvDistrict"), MkEvFeel = new Unity.Profiling.ProfilerMarker("Hl.EvFeel");
+
         void Update()
         {
             // A script reload during Play wipes the runner's non-serialized state (the verifier's NullReferenceException at
@@ -278,7 +287,7 @@ namespace Hardlight.Runtime
                 if (!LoopMode && Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
-            if (!Paused && !Held && !CameraFree && !InputMuted && !DevMuted) Input.Poll();   // DevMuted: keys typed into the co-op dev console never reach the mech
+            if (!Paused && !Held && !CameraFree && !InputMuted && !DevMuted) using (MkPoll.Auto()) Input.Poll();   // DevMuted: keys typed into the co-op dev console never reach the mech
             if (Input.TakeFlagEcho(out var flagPress))   // my Flag shows at once and its frame replaces it; a press the echo refuses is never sent
             {
                 bool ok = !Autopilot && !ScriptedInput.HasValue && Raid.State == RaidState.Playing && !Raid.Mechs[LocalIdx].Dead && Flags.Echo(LocalIdx, flagPress, Raid);
@@ -307,15 +316,16 @@ namespace Hardlight.Runtime
             var mv = Actors.Mechs[follow];
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
             if ((Autopilot || follow != LocalIdx) && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[follow].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
-            if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; Chase.Boxes.Clear(); if (bv != null && bv.Reach > 0f) { ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); Chase.Boxes.AddRange(bv.Parts); } } Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
-            if (Chase != null && Chase.Cam != null) DistrictView.SetLens(Chase.Cam.transform.position, Chase.Pivot, !CameraFree && Chase.Netsight <= 0f);   // falling pieces on the lens line hide (release pass)
-            DistrictView.Render(Alpha);
+            if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; Chase.Boxes.Clear(); if (bv != null && bv.Reach > 0f) { ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); Chase.Boxes.AddRange(bv.Parts); } } using (MkCam.Auto()) Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
+            if (Chase != null && Chase.Cam != null) using (MkSetLens.Auto()) DistrictView.SetLens(Chase.Cam.transform.position, Chase.Pivot, !CameraFree && Chase.Netsight <= 0f);   // falling pieces on the lens line hide (release pass)
+            using (MkDistrict.Auto()) DistrictView.Render(Alpha);
             if (Chase != null && Chase.Cam != null) EnemyView.LensAt = Chase.Cam.transform.position;   // enemy parts round the lens skip drawing (QA-2)
-            Actors.Render(Alpha);
-            Net.Render();
+            using (MkActors.Auto()) Actors.Render(Alpha);
+            if (Chase != null && Chase.Cam != null) using (MkLensHide.Auto()) LensHide.Tick(mv.Breaker ? mv.Breaker.transform : null, Chase.Cam.transform.position, !CameraFree && Chase.Netsight <= 0f && !HlPhoto.On);   // the lens never shows the inside of my mech (op 2 playthrough bug 1)
+            using (MkNet.Auto()) Net.Render();
             Hud.MapView = open;   // the street HUD hides with the map on screen, not a tick later with the sim's InMap
-            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; Hud.Tick(Raid, LocalIdx, Cam, Input.AimPoint, Autopilot, Alpha); }
-            if (!Paused && Raid.State == RaidState.Playing && !CameraFree) Pacing();
+            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; using (MkHud.Auto()) Hud.Tick(Raid, LocalIdx, Cam, Input.AimPoint, Autopilot, Alpha); }
+            if (!Paused && Raid.State == RaidState.Playing && !CameraFree) using (MkPacing.Auto()) Pacing();
             if (Raid.State != RaidState.Playing)
             {
                 if (!LoopMode) Hud.ShowEnd(Raid);
@@ -366,12 +376,12 @@ namespace Hardlight.Runtime
         public void StepOnce()
         {
             BeforeStep?.Invoke(Raid);
-            inputs[0] = ScriptedInput ?? (Autopilot ? pilot.Next(Raid) : Input.Read(Raid, 0));
+            using (MkRead.Auto()) inputs[0] = ScriptedInput ?? (Autopilot ? pilot.Next(Raid) : Input.Read(Raid, 0));
             Log.Record(inputs);
-            Raid.Step(inputs);
-            Flags.Feed(Raid.Tick, inputs, Raid);
-            Actors.Capture();
-            Dispatch();
+            using (MkStep.Auto()) Raid.Step(inputs);
+            using (MkFlags.Auto()) Flags.Feed(Raid.Tick, inputs, Raid);
+            using (MkCapture.Auto()) Actors.Capture();
+            using (MkDispatch.Auto()) Dispatch();
         }
 
         // Hands this tick's events to the views, then to SimEvent (the feel layer). The Perfect heavy that chains into a Tandem this tick
@@ -382,11 +392,11 @@ namespace Hardlight.Runtime
             Hud.TipsFor(Raid, LocalIdx);
             foreach (var e in drained)
             {
-                DistrictView.OnEvent(e);
+                using (MkEvDistrict.Auto()) DistrictView.OnEvent(e);
                 Actors.OnEvent(e);
                 Net.OnEvent(e);
                 Hud.OnEvent(e, e.Type == HlEv.Heavy && Feel.TandemCues.Chained(drained, e));
-                SimEvent?.Invoke(e);
+                using (MkEvFeel.Auto()) SimEvent?.Invoke(e);
             }
         }
 

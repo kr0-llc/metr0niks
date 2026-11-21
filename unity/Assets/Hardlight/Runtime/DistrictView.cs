@@ -23,6 +23,12 @@ namespace Hardlight.Runtime
         readonly MeshBuffers buffers = new MeshBuffers();
         public int Triangles { get; private set; }
         public int RemeshPerFrame = 6;
+        // Op 2 perf pass (2026-11-21): a charge blowing Site 3 dirtied about 11 chunks at once and their remesh (about 1.4 ms each) took
+        // 8.4 ms and 6.7 ms on the two frames after the blow, on top of the sim's own collapse. The remesh now also stops once a frame has
+        // spent RemeshBudgetMs (at least one chunk a frame, so nothing starves); the rest follow on the next frames, while the piece is
+        // still in its first few centimetres of fall. 0 turns the budget off (the old count-only rule).
+        public float RemeshBudgetMs = 2.5f;
+        public static bool RemeshMore(int done, int perFrame, double spentMs, float budgetMs) => done < perFrame && (done == 0 || budgetMs <= 0f || spentMs < budgetMs);
         public Material Override;                  // M3: when set, every column draws with it (the Netsight hologram)
         public void ApplyOverride() { foreach (var k in columns.Keys) ReMat(k); }
         void ReMat(int key)
@@ -142,21 +148,28 @@ namespace Hardlight.Runtime
         // The band of a world x (a column's centre or a piece's origin); the avenue set when there is no level to ask.
         Dressing.Band BandAt(int x) => district != null && district.Level != null ? Dressing.BuildingKinds.BandOf(district.Level, x) : Dressing.Band.Avenue;
 
+        static readonly Unity.Profiling.ProfilerMarker MkRemesh = new Unity.Profiling.ProfilerMarker("Hl.Remesh"), MkKit = new Unity.Profiling.ProfilerMarker("Hl.KitTick");
+
         void Update()
         {
             if (district == null) return;
-            var g = district.Grid; int done = 0;
-            for (int i = 0; i < g.Dirty.Length && done < RemeshPerFrame; i++)
-            {
-                if (!g.Dirty[i]) continue;
-                g.Dirty[i] = false; done++;
-                Remesh(i % g.ChunksX, i / g.ChunksX);
-            }
-            KitTick(false);
+            var g = district.Grid; int done = 0; long t0 = 0;
+            using (MkRemesh.Auto())
+                for (int i = 0; i < g.Dirty.Length && done < RemeshPerFrame; i++)
+                {
+                    if (!g.Dirty[i]) continue;
+                    if (done > 0 && !RemeshMore(done, RemeshPerFrame, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, RemeshBudgetMs)) break;   // the clock is read only between remeshes
+                    if (done == 0) t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    g.Dirty[i] = false; done++;
+                    Remesh(i % g.ChunksX, i / g.ChunksX);
+                }
+            using (MkKit.Auto()) KitTick(false);
         }
 
+        public static int RemeshCalls;   // diagnostics: chunks remeshed since the app started (perf checks read the difference)
         void Remesh(int cx, int cz)
         {
+            RemeshCalls++;
             var g = district.Grid; int key = cz * g.ChunksX + cx;
             PlazaHide(cx, cz);
             try { GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows); } finally { PlazaRestore(); }
