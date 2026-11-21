@@ -187,7 +187,7 @@ Not claimed yet; each needs a thread (the coordinator orders them with the sprin
 
 ### Campaign Crackdown: accepted, building (thread "Design campaign-wide Crackdown meter", 2026-11-21)
 
-kr0 on `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2." Proposal: [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md), [GDD-D154](decisions/gdd-decisions.md) (Proposed). One meter a campaign, rising only in missions by today's rules; tier thresholds 300 then every 2,500; a death keeps the points; Plans +1,000 for good (FLAGGED goes); Wipe -1,000; co-op at the host's meter. **Accepted 2026-11-21:** every 1,250 (300 to 5,300), death keeps points, Stolen plans +2,500 with a trade-off warning, Expunge records -1,000. Build: full crew (Sim, save, co-op); architect plan and claims follow here.
+kr0 on `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2." Proposal: [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md), [GDD-D154](decisions/gdd-decisions.md) (Proposed). One meter a campaign, rising only in missions by today's rules; tier thresholds 300 then every 2,500; a death keeps the points; Plans +1,000 for good (FLAGGED goes); Wipe -1,000; co-op at the host's meter. **Accepted 2026-11-21:** every 1,250 (300 to 5,300), death keeps points, Stolen plans +1,250 (one tier, kr0 follow-up card) with a trade-off warning, Expunge records -1,000. Build: full crew (Sim, save, co-op); architect plan and claims follow here.
 
 ### Unknown "?" stops: plan (architect, 2026-11-20; thread "Make animated Safehouse chapel art")
 
