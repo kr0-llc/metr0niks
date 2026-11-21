@@ -191,7 +191,8 @@ namespace Metr0niks.Core
         // GDD-D158 (7): a climb raid at level 1 starts the climb's clock fresh.
         public void BeginRaid(int seed, int opId, int opStep)
         {
-            Save.InRaid = true; Save.InRaidLevel = Save.Level;
+            if (Save.InRaid && Save.InRaidCoop) ResolveInterrupted();   // a held co-op mark the pilot never rejoined for: it is lost now (round 4)
+            Save.InRaid = true; Save.InRaidCoop = false; Save.InRaidLevel = Save.Level;
             Save.InRaidOp = opId; Save.InRaidStep = opStep;
             if (opId < 0 && Save.Level <= 1) Save.ClimbCrack = 0;
             if (SeedCode.IsValid(seed)) Save.ClimbSeed = seed;
@@ -215,13 +216,13 @@ namespace Metr0niks.Core
         }
 
         /// <summary>A mission's end (extract, death or quit, before the loss is applied): the meter the raid ended at (a co-op room's end meter
-        /// for every pilot whose own op is the room's op, EX-2) becomes this op's meter, or the climb's for a climb raid (opId -1). A raid of
+        /// for every pilot whose own op is the room's op, EX-2) becomes this op's meter, never lower than it was (EX-3), or the climb's for a climb raid (opId -1). A raid of
         /// another pilot's op, or one unstamped (0), touches neither. True when a meter was set.</summary>
         public bool EndCrack(int opId, int end)
         {
             end = Math.Max(0, Math.Min(CampaignSave.MaxCrack, end));
             var p = Save.OpState;
-            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = end; return true; }
+            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = Math.Max(p.Crack, end); return true; }   // EX-3: never lowers this op's meter
             if (opId < 0) { Save.ClimbCrack = end; return true; }
             return false;
         }
@@ -248,13 +249,22 @@ namespace Metr0niks.Core
             if (Save.Level < before) Save.CrateTaken = false;   // the climb is lost: the next one may carry a crate (the item itself was lost with the death)
         }
 
+        /// <summary>Marks the raid begun as a co-op raid (HlGame.StartNetDrop, after BeginRaid): a crash then waits for the host's result.</summary>
+        public void MarkCoopRaid() { if (Save.InRaid) Save.InRaidCoop = true; }
+
+        /// <summary>True while a co-op raid's mark is held after a load, waiting for the host's recorded result (OpFlow.RoomEnd).</summary>
+        public bool CoopEndPending => Save.InRaid && Save.InRaidCoop;
+
         // On load: a raid left without an end event counts as a death. A raid stamped with an op step (BeginRaid's opId > 0) is that raid
         // lost: in this pilot's own step the op is lost (GDD-D158 (4): a crash is a wipe; LoseOp), anyone else's (a guest in another pilot's op)
         // counts the death and moves nothing (LoseOp(false), EX-7). A climb or dev raid (-1) is the climb's death. A file from before
         // slice 6a (0) keeps the old rule: inside an op the op's raid, else the climb's.
-        public bool ResolveInterrupted()
+        // holdCoop (the game's load, round 4): a co-op raid's mark is kept for the host's result instead (CoopEndPending); false resolves it.
+        public bool ResolveInterrupted(bool holdCoop = false)
         {
             if (!Save.InRaid) return false;
+            if (holdCoop && Save.InRaidCoop) return false;
+            Save.InRaidCoop = false;
             var p = Save.OpState;
             if (Save.InRaidOp > 0) LoseOp(p != null && p.InOp && p.Op == Save.InRaidOp && p.Step == Save.InRaidStep);
             else if (Save.InRaidOp == 0 && p != null && p.InOp) LoseOp();
@@ -532,7 +542,7 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // ---- Meet the Defector (GDD-D153 (8), slice 2; GDD-D154): Expunge records or Stolen plans, one a visit, or walk on. Solo only: a co-op stop
+        // ---- Meet the Defector (GDD-D153 (8), slice 2; GDD-D158): Expunge records or Stolen plans, one a visit, or walk on. Solo only: a co-op stop
         // is a Chapel (GDD-D153 (10)), so every call here reads the solo draw and the Runtime never offers it in co-op.
 
         // True while this solo stop is a Defector whose choice is still open.

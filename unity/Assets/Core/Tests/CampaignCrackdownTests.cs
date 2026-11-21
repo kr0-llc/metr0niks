@@ -120,7 +120,43 @@ namespace Metr0niks.Core.Tests
             Assert.IsTrue(c.EndCrack(2, 1500)); Assert.AreEqual(1500, c.Progress.Crack);
             Assert.IsFalse(c.EndCrack(3, 9000), "another op's room"); Assert.AreEqual(1500, c.Progress.Crack);
             Assert.IsFalse(c.EndCrack(0, 9000), "unstamped"); Assert.AreEqual(1500, c.Progress.Crack);
-            Assert.IsTrue(c.EndCrack(2, -5)); Assert.AreEqual(0, c.Progress.Crack, "clamped at 0");
+            Assert.IsTrue(c.EndCrack(2, -5)); Assert.AreEqual(1500, c.Progress.Crack, "a negative end never lowers it");
+        }
+
+        [Test] public void EndCrack_NeverLowersThisOpsMeter()   // exploit-hunter EX-3: a stale PilotSet could start the room below this pilot's meter
+        {
+            var c = InOp2(); c.Progress.Crack = 2400;
+            Assert.IsTrue(c.EndCrack(2, 1800)); Assert.AreEqual(2400, c.Progress.Crack, "a lower room end keeps the pilot's own");
+            Assert.IsTrue(c.EndCrack(2, 2600)); Assert.AreEqual(2600, c.Progress.Crack);
+            c.LoseOp(); Assert.AreEqual(0, c.Progress.Crack, "only a lost op starts it over");
+        }
+
+        // ---- a co-op raid's mark held for the host's result (round 4: EX-1, EX-2)
+
+        [Test] public void ACoOpMark_IsHeldOnLoad_AndASoloMarkIsNot()
+        {
+            var c = InOp2(); c.BeginRaid(9, 2, 0); c.MarkCoopRaid(); int deaths = c.Save.Records.Deaths;
+            Assert.IsTrue(c.CoopEndPending);
+            Assert.IsFalse(c.ResolveInterrupted(true), "held for the host's result"); Assert.IsTrue(c.Save.InRaid); Assert.AreEqual(deaths, c.Save.Records.Deaths);
+            Assert.IsTrue(c.ResolveInterrupted(), "unheld, it is the crash rule"); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(deaths + 1, c.Save.Records.Deaths);
+            Assert.IsFalse(c.Save.InRaidCoop);
+            var solo = InOp2(); solo.BeginRaid(9, 2, 0);
+            Assert.IsFalse(solo.CoopEndPending); Assert.IsTrue(solo.ResolveInterrupted(true), "a solo crash is never held");
+        }
+
+        [Test] public void AHeldCoOpMark_IsLost_WhenThePilotStartsAnotherRaid()   // never rejoined: kr0, a quit or a crash is a wipe
+        {
+            var c = InOp2(); Played(c, 600); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
+            c.BeginRaid(9, 2, 2); c.MarkCoopRaid(); int run = c.Progress.Run;
+            Assert.IsFalse(c.ResolveInterrupted(true));
+            c.BeginRaid(9, 2, 0);
+            Assert.AreEqual(run + 1, c.Progress.Run, "the held mark was lost first"); Assert.AreEqual(0, c.Progress.Step);
+            Assert.IsTrue(c.Save.InRaid); Assert.IsFalse(c.Save.InRaidCoop, "the new mark is a solo one until marked");
+        }
+
+        [Test] public void AMarkOutsideARaid_IsNeverMadeCoOp()
+        {
+            var c = InOp2(); c.MarkCoopRaid(); Assert.IsFalse(c.Save.InRaidCoop); Assert.IsFalse(c.CoopEndPending);
         }
 
         [Test] public void CrackFor_CountsOnlyThisOp_OrTheClimb()   // exploit-hunter EX-2

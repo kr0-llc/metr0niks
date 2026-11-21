@@ -75,7 +75,7 @@ namespace Metr0niks.Core
         // The number of Unknown stops on a route.
         public static int CountOn(StepKind[] route) { int n = 0; if (route != null) foreach (var k in route) if (k == StepKind.Unknown) n++; return n; }
 
-        // ---- Meet the Defector (GDD-D153 (8), slice 2; GDD-D154): Expunge records or Stolen plans, pick one or walk on, paid from the bank
+        // ---- Meet the Defector (GDD-D153 (8), slice 2; GDD-D158): Expunge records or Stolen plans, pick one or walk on, paid from the bank
 
         // The eight State unit types the Stolen plans can expose, a bit each in OpProgress.Exposed and RulesProfile.WeakPoints. The order rides
         // the save and the code: never reorder. The Warden is offered only while the rules field it (Plans offer's wardenOn).

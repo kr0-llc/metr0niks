@@ -47,6 +47,10 @@ namespace Metr0niks.Core
         // The op step the in-raid mark was set for (Foundry 6a, exploit-hunter EX-7): -1 a climb or dev raid, 0 unknown (a file from before
         // 6a), else the op id with InRaidStep its route step. ResolveInterrupted loses only this pilot's own step. A missing field reads 0.
         public int InRaidOp, InRaidStep;
+        // The in-raid mark is a co-op raid's (GDD-D158 round 4, exploit-hunter EX-1 and EX-2): a crash or a drop there takes the host's
+        // recorded result when the pilot rejoins the room (OpFlow.RoomEnd); the load holds it (ResolveInterrupted(holdCoop)) and the next
+        // raid this pilot starts resolves it as lost. A JSON save without the field reads false, so no version bump (TDD-D50's bool rule).
+        public bool InRaidCoop;
         public SaveRecords Records = new SaveRecords();
         public byte[] Hand = Loadout.DefaultHand();   // the Netsight hand, three power ids (Loadout.Hand); an old save without it reads as the default
         public byte[] NetMk = { 1, 1, 1, 1, 1, 1 };   // each Netsight ability's level 1..3 by power id (1, 3, 4, 5 used); never lost on a death
