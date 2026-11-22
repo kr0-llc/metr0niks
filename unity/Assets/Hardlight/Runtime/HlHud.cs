@@ -89,6 +89,10 @@ namespace Hardlight.Runtime
         // the latched mag-winch (GDD-D168, game-feel GF-5): a fixed cyan arc over the crosshair that drains over the 3 s latch, pink pips for the
         // pulses (one after a Miss), a clutch brighten on the press, and "CLICK RMB · REEL" on the pilot's first latch this session. Nothing like the
         // timing ring: it never shrinks, sits over the crosshair as an open arc, and the ring never runs while latched.
+        Image heatRingArc, heatRingTrack;   // U3: heat on the reticle, a left arc inside the winch's ring
+        public float HeatRingFill => heatRingArc.fillAmount * 360f / ReticleHeat.Span;
+        public Color HeatRingColour => heatRingArc.color;
+        public bool HeatRingShown => heatRingArc.gameObject.activeSelf;
         Image winchArc, winchTrack; readonly Image[] winchPip = new Image[HlTune.WinchPulses]; readonly float[] pipPop = new float[HlTune.WinchPulses];
         Text winchHint; int pipsLeftShown = -1; float clutchGlow; static bool winchHintSeen;
         Image winchStun;   // GF-3 (build): a hazard ring clamped to the frame edge while a winch Perfect's stun runs on a latched enemy near or off it
@@ -241,6 +245,17 @@ namespace Hardlight.Runtime
                 }
                 winchHint = Label(crosshair, Feel.WinchCues.Hint, shout, 34, PInk.Cyan, new Vector2(0, 150), 3f); winchHint.rectTransform.sizeDelta = new Vector2(420, 50);
                 winchArc.gameObject.SetActive(false); winchTrack.gameObject.SetActive(false); winchHint.gameObject.SetActive(false);
+            }
+            {   // heat on the reticle (U3): a thin arc on the left, inside the winch's ring (230) and outside the cross and the timing ring; the bar stays
+                var band = InkUiArt.Ring(16f, 0, 6f);
+                heatRingTrack = Img(crosshair, "HeatTrack", band, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(160, 160), new Vector2(0.5f, 0.5f));
+                heatRingArc = Img(crosshair, "HeatArc", band, PInk.Cyan, Vector2.zero, new Vector2(160, 160), new Vector2(0.5f, 0.5f));
+                foreach (var im in new[] { heatRingTrack, heatRingArc })
+                {   // filled radially from the bottom, clockwise: up the left side; turned so the span is centred on nine o'clock
+                    im.type = Image.Type.Filled; im.fillMethod = Image.FillMethod.Radial360; im.fillOrigin = (int)Image.Origin360.Bottom; im.fillClockwise = true;
+                    im.rectTransform.localRotation = Quaternion.Euler(0, 0, -(ReticleHeat.Span * 0.25f));
+                }
+                heatRingTrack.fillAmount = ReticleHeat.Span / 360f; heatRingArc.fillAmount = 0f;
             }
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
@@ -732,6 +747,20 @@ namespace Hardlight.Runtime
             winchStun.rectTransform.localScale = Vector3.one * (Feel.FeelSettings.Reduced ? 1f : 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f));
         }
 
+        // U3: the reticle's heat arc. It fills with heat, warms from cyan to the bar's orange from 60%, and in the lockout (heat is 0 then) shows
+        // full and orange, blinking slowly; with reduced effects it is solid.
+        void TickHeatRing(Mech m)
+        {
+            bool on = !m.Dead && Street(m);
+            if (heatRingArc.gameObject.activeSelf != on) { heatRingArc.gameObject.SetActive(on); heatRingTrack.gameObject.SetActive(on); }
+            if (!on) return;
+            bool locked = m.Over > 0f; float h01 = m.Heat / 100f;
+            heatRingArc.fillAmount = ReticleHeat.Fill(h01, locked) * ReticleHeat.Span / 360f;
+            var c = ReticleHeat.Colour(h01, locked); c.a = ReticleHeat.Alpha(locked, Time.unscaledTime, Feel.FeelSettings.Reduced);
+            heatRingArc.color = c;
+            heatRingTrack.color = locked ? new Color(PInk.Orange.r, PInk.Orange.g, PInk.Orange.b, 0.35f) : new Color(0.08f, 0.07f, 0.12f, 0.45f);
+        }
+
         // The latched mag-winch: the arc drains with WinchT (render time between ticks), the pips count WinchLeft out of what the latch began
         // with, a spent pip pops and goes dark, the last pulse flashes them all; the clutch (a press since the latch) brightens the arc.
         void TickWinch(Mech m, float alpha, float dt)
@@ -840,6 +869,7 @@ namespace Hardlight.Runtime
             atbLabel.text = beam ? (m.BeamLock ? "PLASMA: RECHARGING" : m.Beaming ? "PLASMA: BURNING" : "PLASMA: HOLD RMB")
                 : Feel.WinchCues.Retracting(m.Retract, m.WinchOn, Feel.WinchCues.PipsTotal(m.WinchLeft, m.WinchNo)) ? "RETRACTING" : m.WinchOn != 0 ? Feel.WinchCues.Hint : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
             TickWinch(m, alpha, dt);
+            TickHeatRing(m);
             TickWinchStun(r, m, cam);
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
@@ -1579,6 +1609,19 @@ namespace Hardlight.Runtime
     }
 
     // A HUD card over the threat ahead fades (release pass 2026-11-18): pure numbers, the tests read them.
+    /// U3: heat on the reticle. Pure view maths so the tests can read it: the arc's span, its fill, its colour and its alpha.
+    public static class ReticleHeat
+    {
+        public const float Span = 120f, WarnAt = 0.6f, BlinkHz = 2.5f;   // WarnAt is where the vitals bar starts to warm too (HudText.HeatColour)
+        /// 0..1 of the arc: the heat, or full in the lockout (heat is 0 then, so the lock reads as a locked, full ring).
+        public static float Fill(float heat01, bool locked) => locked ? 1f : Mathf.Clamp01(heat01);
+        public static bool Warn(float heat01, bool locked) => locked || heat01 >= WarnAt;
+        /// Crew cyan while cool, warming to the bar's orange from WarnAt to the lock; orange in the lockout.
+        public static Color Colour(float heat01, bool locked) => locked ? PInk.Orange : Color.Lerp(PInk.Cyan, PInk.Orange, Mathf.InverseLerp(WarnAt, 1f, heat01));
+        /// Solid unless locked; the lockout blinks slowly (never above 3 Hz), and with reduced effects it stays solid.
+        public static float Alpha(bool locked, float t, bool reduced) => !locked || reduced ? 1f : 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * BlinkHz * t));
+    }
+
     public static class HudCover
     {
         public const float Faded = 0.35f, Margin = 48f, Rate = 4f;   // alpha while covering; canvas px round the card; alpha per second
