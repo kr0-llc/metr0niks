@@ -2,7 +2,7 @@
 id: ASSET-087
 name: "Breaker items in the r6 look: one piece per item, plus the Breaker wearing it"
 category: item
-status: spec
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.breaker, place.garage]
 target: concept
@@ -12,10 +12,15 @@ tool: scenario
 model: "Gemini 3.1 Flash (Scenario)"
 credit_budget: 100
 reference_images: [art/characters/breaker/canon/turnaround-v1.jpg, art/characters/breaker/canon/assembled-r6-4-views.jpg, art/hardlight/playtest/2026-11-21-breaker-quality/after-probe.jpg]
-canon: []
+canon: [art/characters/breaker/canon/items-r6/nanite-mounted.jpg, art/characters/breaker/canon/items-r6/nanite-mounted-alt.jpg, art/characters/breaker/canon/items-r6/cryo-mounted.jpg, art/characters/breaker/canon/items-r6/composite-mounted.jpg, art/characters/breaker/canon/items-r6/fusion-mounted.jpg]
 tags: [hardlight, garage, items, cards, breaker, r6, mounted, ink]
-canon_tags: []
-updated: 2026-11-21
+canon_tags:
+  - "art/characters/breaker/canon/items-r6/nanite-mounted.jpg | breaker r6 mounted item nanite repair core garage ink"
+  - "art/characters/breaker/canon/items-r6/nanite-mounted-alt.jpg | breaker r6 mounted item nanite repair core alternate garage ink"
+  - "art/characters/breaker/canon/items-r6/cryo-mounted.jpg | breaker r6 mounted item cryo vent heatsink garage ink"
+  - "art/characters/breaker/canon/items-r6/composite-mounted.jpg | breaker r6 mounted item composite frame garage ink"
+  - "art/characters/breaker/canon/items-r6/fusion-mounted.jpg | breaker r6 mounted item cold fusion cell garage ink"
+updated: 2026-11-22
 ---
 
 ## Why
@@ -67,3 +72,5 @@ Image runs are made from the cloud thread (Scenario MCP is signed in there; kr0-
 
 None yet.
 | r2 (mounted views, redo nanite and mortar; magnet dropped) | 2026-11-22 | Scenario, Gemini 3.1, 4:3 1K, same reference, 2 variants each | nanite WrWJKiVGGdSciTtGmT96W1vb, az6LnnUzpyebq48MXAwkdw3F (pick b); mortar hYqNXxYcHC7vU7jRKuPr9uK3 (three tubes, rejected), yZu2PJkKMZPUc28gEockjhg2 (pick b) (all prefixed `asset_`) | 52 | kr0 mark on the Review Desk: fix. Keep the starred (mk3, mk2, mk1, cryo, fusion, composite) and the jump-jets art; redo nanite and mortar; drop the Salvage magnet. Nanite: no window, no hatch, a mint glow in the chest seams and threads over repaired plates. Mortar: twin tubes fixed into a reinforced pauldron with a feed hose, not a ring on a post. Files `art/drafts/ASSET-087/r2/` (`nanite-mounted.jpg`, `mortar-mounted.jpg` are the picks) |
+
+**Canon (kr0 keep, Review Desk 2026-11-22):** nanite (r2 pick plus its alternate), cryo, composite and fusion mounted views moved to `art/characters/breaker/canon/items-r6/`. The other r1 and r2 mounted views stay drafts. Salvage magnet dropped from the game.
