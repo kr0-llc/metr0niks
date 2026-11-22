@@ -211,13 +211,14 @@ namespace Hardlight.Sim
             float moved = (p.X - lastX) * (p.X - lastX) + (p.Z - lastZ) * (p.Z - lastZ);
             lastX = p.X; lastZ = p.Z;
             if ((mx != 0 || mz != 0) && moved < 0.0004f) stuckT += dt; else stuckT = 0;
-            if (stuckT > 0.6f && p.JetCd <= 0) { b |= PilotInput.Jet; stuckT = 0; }
+            bool underRelay = rg != null && rg.Kind != Hardlight.Gen.RelayKind.Roof && (rg.X - p.X) * (rg.X - p.X) + (rg.Z - p.Z) * (rg.Z - p.Z) < 30f * 30f;   // GDD-D167: a jet there lands on the deck over it
+            if (stuckT > 0.6f && p.JetCd <= 0 && !underRelay) { b |= PilotInput.Jet; stuckT = 0; }
             // no progress for 4 s (rocking between two nodes): skip to the next route point
             if ((progressT += dt) > 4f)
             {
                 if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null)
                 {
-                    routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet;
+                    routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); if (!underRelay) b |= PilotInput.Jet;
                     // after wave 4 the goal is the point, not the Route, so skipping a route point changes nothing: side-step out of the snag instead
                     if (r.Phase == ExtractPhase.Approach && !r.InReach(p)) { escapeT = 1.5f; escapeSign = -escapeSign; }
                 }
@@ -232,6 +233,11 @@ namespace Hardlight.Sim
             {   // GDD-D167 (AH-7): walk (or jet) to the relay, then stand in its reach holding E, still firing
                 float cx = rg.X - p.X, cz = rg.Z - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
                 if (r.InRelayReach(p, rg)) { mx = 0; mz = 0; splicing = true; b &= unchecked((byte)~PilotInput.Dash); }
+                else if (rg.Kind != Hardlight.Gen.RelayKind.Roof && p.Grounded && p.Y > rg.Floor + 3f && cd < 30f)
+                {   // up on the deck or canopy over it: walk off the edge, away from it, and come in underneath
+                    if (cd > 0.1f) { mx = -cx / cd; mz = -cz / cd; } else { mx = 1f; mz = 0f; }
+                    b &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet));
+                }
                 else if (rg.Kind == Hardlight.Gen.RelayKind.Roof && rg.HasJet && p.Y < rg.Floor - 2f)
                 {
                     float jx = rg.JetX - p.X, jz = rg.JetZ - p.Z, jd = (float)Math.Sqrt(jx * jx + jz * jz);

@@ -393,7 +393,7 @@ namespace Hardlight.Sim
                             r.HoldBy = i; r.HoldTicks++; relaysTouched = true;
                             if (!r.Posted) postGuards(r);
                             var gs = Garrisons[r.Site];
-                            if (!gs.Alerted) { alertSite(gs, 3); gs.RespT = RelayTune.FirstResponse; }   // a splice starting wakes the site (B 3: the splice)
+                            if (!gs.Alerted) { alertSite(gs, 3); gs.RespT = RelayTune.FirstResponse; r.SiteAlerted = true; }   // a splice starting wakes the site (B 3: the splice)
                             break;
                         }
                 }
