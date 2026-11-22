@@ -248,6 +248,87 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, b.Grip); Assert.AreEqual(0, w.HeldBy); Assert.IsTrue(w.Alive && w.Dropping);
         }
 
+        [Test]
+        public void TheGrab_NeverTakesAnUnalertedGarrisonGuard_ButTakesAnAlertedOne([Values(false, true)] bool alerted)
+        {
+            var r = Quiet(); var b = Boss(r); var w = Walker(r, b, 6f, 0f);
+            w.Site = 7; w.Alerted = alerted;   // a guard of a site that is not in this raid: it only stands or fights
+            Step(r);
+            Assert.AreEqual(alerted ? w.Id : 0, b.Grip);
+        }
+
+        [Test]
+        public void AHeavyHitOnTheHeldWalker_DropsIt_ItLandsAndFightsOn()
+        {
+            var r = Quiet(); var w = HeldWalker(r, out var b);
+            r.hitEnemy(w, 1f, 0, HitKind.Heavy, Grade.Good);
+            var brk = r.Events.Find(e => e.Type == HlEv.BossGripBreak);
+            Assert.AreEqual(w.Id, brk.B); Assert.AreEqual(3f, brk.V, "V 3: a heavy hit");
+            Assert.AreEqual(0, b.Grip); Assert.AreEqual(EState.Recover, b.State); Assert.AreEqual(0, w.HeldBy);
+            Assert.IsTrue(w.Alive && w.Dropping, "it falls");
+            RunTicks(r, 3 * Hz);
+            Assert.IsTrue(w.Alive); Assert.IsFalse(w.Dropping, "it landed and fights on");
+        }
+
+        [Test]
+        public void TheBossDyingWhileHoldingAWalker_DropsIt_ItLivesAndPaysNothingExtra()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = HeldWalker(r, out var b);
+            int kills = m.Kills;
+            b.Hp = 1f; r.hitEnemy(b, 999f, 0, HitKind.Light, Grade.None);
+            Assert.IsFalse(b.Alive, "the boss is down");
+            Assert.AreEqual(0, w.HeldBy); Assert.IsTrue(w.Alive && w.Dropping, "the walker falls");
+            Assert.AreEqual(kills + 1, m.Kills, "only the boss's kill");
+            var seen = new List<HlEvent>(r.Events); r.Events.Clear();
+            for (int i = 0; i < 3 * Hz; i++) { Step(r); seen.AddRange(r.Events); r.Events.Clear(); }
+            Assert.IsTrue(w.Alive); Assert.IsFalse(w.Dropping, "it landed and fights on");
+            Assert.IsFalse(seen.Exists(e => e.Type == HlEv.EnemyKilled && e.A == w.Id), "no kill for the walker");
+            Assert.AreEqual(kills + 1, m.Kills);
+        }
+
+        // GDD-D172 (EX-5): let go over a roof, it falls at the nearest column whose floor is on the boss's floor.
+        [Test]
+        public void AWalkerDroppedOverARoof_LandsOnTheBosssFloor()
+        {
+            var r = Quiet(); var w = HeldWalker(r, out var b); var g = r.District.Grid;
+            int cx = (int)Math.Floor(w.X), cz = (int)Math.Floor(w.Z), y0 = (int)Math.Floor(b.Y), top = y0 + 10;
+            for (int y = y0; y < top; y++) g.Cells[g.Index(cx, y, cz)] = 1;   // a 10 m column right under the fist
+            Assert.Greater(r.FloorAt(w.X, w.Z, w.R, w.Y), b.Y + HlRoster.GrabWalkerHi, "staged: a roof under the walker");
+            r.hitEnemy(w, 1f, 0, HitKind.Heavy, Grade.Good);
+            Assert.IsTrue(w.Dropping);
+            RunTicks(r, 3 * Hz);
+            Assert.IsTrue(w.Alive); Assert.IsFalse(w.Dropping, "it landed");
+            Assert.That(w.Y, Is.InRange(b.Y + HlRoster.GrabWalkerLo, b.Y + HlRoster.GrabWalkerHi), "on the boss's floor, not the roof");
+        }
+
+        // GDD-D172 (EX-1, EX-2): a held unit's kill pays like a shut-off one's (GDD-D76): the normal half even on a Perfect.
+        [Test]
+        public void AHeldUnitsPerfectKill_PaysTheNormalHalf([Values(EnemyKind.Walker, EnemyKind.Drone)] EnemyKind kind)
+        {
+            var r = Quiet(); var b = Boss(r); var m = r.Mechs[0];
+            var u = kind == EnemyKind.Walker ? Walker(r, b, 6f, 0f) : Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _); r.Events.Clear();
+            Assert.AreEqual(b.Id, u.HeldBy, "held");
+            u.Hp = 1f; r.hitEnemy(u, 999f, 0, HitKind.Heavy, Grade.Perfect);
+            var k = r.Events.Find(e => e.Type == HlEv.EnemyKilled && e.A == u.Id);
+            Assert.AreEqual(HlEv.EnemyKilled, k.Type, "it died");
+            bool walker = kind == EnemyKind.Walker;
+            int lo = walker ? HlTune.WalkerScrapMin : HlTune.DroneScrapMin, hi = walker ? HlTune.WalkerScrapMax : HlTune.DroneScrapMax;
+            int Pay(int rolled, bool perfect, int combo) => ScrapPayout.Cubes(r.Rules, new ScrapPayout.Kill { Rolled = rolled, PerfectHeavy = perfect, EliteMul = 1f, Level = r.LevelNo, Combo = combo });
+            Assert.Less(Pay(hi, false, m.Combo), Pay(lo, true, 1), "staged: the bands do not overlap");
+            Assert.That((int)k.V, Is.InRange(Pay(lo, false, 1), Pay(hi, false, m.Combo)), "the normal half");
+        }
+
+        [Test]
+        public void AFreeUnitsPerfectKill_StillPaysDouble()
+        {
+            var r = Quiet(); var b = Boss(r); b.ThrowCd = 999; var m = r.Mechs[0]; var u = Walker(r, b, 6f, 0f);
+            u.Hp = 1f; r.hitEnemy(u, 999f, 0, HitKind.Heavy, Grade.Perfect);
+            var k = r.Events.Find(e => e.Type == HlEv.EnemyKilled && e.A == u.Id);
+            int Pay(int rolled, int combo) => ScrapPayout.Cubes(r.Rules, new ScrapPayout.Kill { Rolled = rolled, PerfectHeavy = true, EliteMul = 1f, Level = r.LevelNo, Combo = combo });
+            Assert.That((int)k.V, Is.InRange(Pay(HlTune.WalkerScrapMin, 1), Pay(HlTune.WalkerScrapMax, m.Combo)));
+        }
+
         // ---- the throw
 
         [Test]
@@ -277,6 +358,16 @@ namespace Hardlight.Tests
             for (int i = 0; i < 3 * Hz; i++) { Step(r); hits.AddRange(r.Events.FindAll(e => e.Type == HlEv.MechHit)); bool done = r.Events.Exists(e => e.Type == HlEv.LobImpact); r.Events.Clear(); if (done) break; }
             Assert.AreEqual(1, hits.Count); Assert.AreEqual(Math.Round(HlRoster.LobDmgNear * LevelScale.Dmg(r.Rules, 1)), hits[0].V, 1e-4f, "the drone's burst");
             Assert.AreEqual(hp, w2.Hp, "an enemy beside the burst takes nothing");
+        }
+
+        // GDD-D120: a thrown walker leaves wave 5's minors, so its room under the cap is free.
+        [Test]
+        public void AThrownWalker_FreesItsRoomUnderTheWave5Cap()
+        {
+            var r = Quiet(); var b = Boss(r); Walker(r, b, 6f, 0f);
+            int before = r.Wave5Minors();
+            RunTo(r, HlEv.BossThrow, 4 * Hz, out _);
+            Assert.AreEqual(before - 1, r.Wave5Minors());
         }
 
         // ---- co-op and determinism

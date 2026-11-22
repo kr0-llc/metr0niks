@@ -345,7 +345,8 @@ namespace Hardlight.Sim
         void killBot(Enemy b)
         {
             if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
-            if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
+            bool held = b.HeldBy != 0;   // GDD-D172 (EX-1, EX-2): a held unit's kill pays like a shut-off one's (GDD-D76: the normal half even on a Perfect)
+            if (held) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
             killedBy(b);   // GDD-D141 (kr0 2026-11-20): the last pilot to damage it files the monster in their bestiary (RaidPropaganda.cs)
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
@@ -354,7 +355,7 @@ namespace Hardlight.Sim
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
-                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && b.Vault < 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect; GDD-D166 (EX-6): a vault squad unit never doubles
+                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && !held && b.Vault < 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect (GDD-D172: so does one in the Juggernaut's fist); GDD-D166 (EX-6): a vault squad unit never doubles
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,

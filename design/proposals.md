@@ -22,6 +22,13 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Juggernaut throws: left out of GDD-D172 (2026-11-22, architect, playtest fixes plan)
+
+- Ticks, snipers or wrecks as throw ammo (D172 throws drones and plain walkers only).
+- A walker throw with its own damage (today it bursts like a thrown drone).
+- Thrown enemies hurting enemies where they land (today the burst hurts mechs only).
+- A shorter E hold for the Uplink activation.
+
 ### Foundry industrial scale follow-ups (architect, 2026-11-21, not adopted)
 
 - **Smelter skin:** reskin the in-play s12 smelter as the blast-furnace front (stove-hall cladding, curved flue pipes) so the furnace reads in play, not only past the west edge. View only on the existing voxels; needs a look pass and kr0's word.
