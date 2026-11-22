@@ -96,7 +96,7 @@ namespace Metr0niks.Core
         public static MechStats Of(Loadout l, RulesProfile rules)
         {
             var s = new MechStats { Power = 100, Armor = 100, Speed = 100, Weight = 60, Heat = 100, Gun = GunKind.Minigun, Heavy = HeavyKind.Pile };
-            float turn = 1, torso = 1, dash = 1, dashHeat = 1; bool magnet = false;
+            float turn = 1, torso = 1, dash = 1, dashHeat = 1;
             for (int i = 0; i < l.Fitted.Length; i++)
             {
                 var p = Parts.Get(l.Fitted[i]);
@@ -108,7 +108,7 @@ namespace Metr0niks.Core
                 if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Active != ActiveKind.None) { s.Active = p.Active; s.ActiveUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Nanite) s.Nanite = true; if (p.Uplink) s.Uplink = true;
-                if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true; if (p.Magnet) magnet = true;
+                if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true;
                 turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
             }
             float wf = 1f / (1f + (s.Weight - 100f) * WeightDrag);
@@ -118,7 +118,7 @@ namespace Metr0niks.Core
             s.DmgMul = s.Power / 100f; s.AtbRate = s.Power / 100f;
             s.Drain = rules.HeatDrain * Math.Max(0.4f, 1f + (100f - s.Heat) * Cool);
             s.HeatMul = 1f + (s.Heat - 100f) / (s.Heat > 100f ? 100f : 200f);
-            s.Magnet = magnet ? rules.MagnetPartRange : rules.ScrapMagnet;
+            s.Magnet = rules.ScrapMagnet;
             s.DashCooldown = rules.DashCooldown * dash; s.DashHeatMul = dashHeat;
             return s;
         }
