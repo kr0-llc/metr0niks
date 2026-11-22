@@ -466,6 +466,51 @@ MonoBehaviour:
   - name: tick-leg-lod1
     mesh: {fileID: 2427679427327107631, guid: 5ab3c5ea72d57372cb96153e758e30b4, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-Antenna-0
+    mesh: {fileID: -5857399365015559286, guid: a9371b1c36fd39ba591ac813704b0b2b, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Antenna-1
+    mesh: {fileID: -8163872693536711727, guid: 86c27d8f6dc9a8dcbba08599b958f7ea, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Counter-0
+    mesh: {fileID: 637953412447176394, guid: 0584a8feb551f767db0cf2f2e5bce2d7, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Counter-1
+    mesh: {fileID: -2842235279747169689, guid: 364cb50cef4c00e4ba9cd7f11e582041, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Dish-0
+    mesh: {fileID: 8841722154095193098, guid: ed3246a08513b0243ae9cc3b6f821e3b, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Dish-1
+    mesh: {fileID: 8471032894834988899, guid: 78790b89834fa2388b956c45ecd6adee, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Dish-2
+    mesh: {fileID: -6218010068313875169, guid: d33dac2f86275962b90ecf047d1457d7, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-Dish-3
+    mesh: {fileID: 190303329849187620, guid: f762289d519090457b7c253f3fb5ef42, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-RoofShack-0
+    mesh: {fileID: 4459007729614838139, guid: dc0378ce9edcad0fab3c0d590b337234, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-RoofShack-1
+    mesh: {fileID: -5687989962407450639, guid: 14263f693f04060b69c8ab3a2a19a79d, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-RoofShack-2
+    mesh: {fileID: 3609156780999468160, guid: 6a10694df14a3466db848e1132c321c1, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-WaterTank-0
+    mesh: {fileID: 5330738502138727216, guid: 6359de87865a5f30b8caf005d81717dd, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-WaterTank-1
+    mesh: {fileID: -1937924832163700407, guid: 03b0129c99921576c8ab71a4ad75cbc1, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-WaterTank-2
+    mesh: {fileID: 2856411676231340978, guid: 6f7a50dde2046f3368b56c4c346ca3a3, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-WaterTank-3
+    mesh: {fileID: 4842032885689359960, guid: 5ece0fac5a2368b48ba4a6db80b8e815, type: 3}
+    texture: {fileID: 0}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
     texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}

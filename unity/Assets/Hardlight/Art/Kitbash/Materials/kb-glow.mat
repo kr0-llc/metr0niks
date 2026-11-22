@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: kb-glow
+  m_Shader: {fileID: 4800000, guid: e0af1776edf3ccc4d83eb4ccf38d4efd, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GroundAtlas:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GroundMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _EmissionFromVertex: 1
+    - _FacadeKind: 0
+    - _Flash: 0
+    - _GradeAmount: 0
+    - _GradeGain: 1.15
+    - _GradeGamma: 1
+    - _GradeKeep: 0.8
+    - _GradeKeepHi: 0.42
+    - _GradeKeepLo: 0.18
+    - _Grime: 0
+    - _HatchDensity: 1
+    - _KitWin: 0
+    - _MapGamma: 1
+    - _MapSaturation: 1
+    - _SeeThrough: 1
+    - _SkinRim: 0
+    - _UseVertexColor: 1
+    - _WashScale: 0.3
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1.6, g: 1.6, b: 1.6, a: 1}
+    - _FacadeParams: {r: 140, g: 0.8, b: 1, a: 0}
+    - _FlashColor: {r: 1, g: 0.30999997, b: 0.6, a: 1}
+    - _GradeAccDark: {r: 0.29999998, g: 0.34999996, b: 0.41999996, a: 1}
+    - _GradeAccLight: {r: 0.6, g: 0.65999997, b: 0.74, a: 1}
+    - _GradeBodyDark: {r: 0.62, g: 0.35999998, b: 0.45999992, a: 1}
+    - _GradeBodyLight: {r: 0.93, g: 0.64, b: 0.74, a: 1}
+    - _GradeBone: {r: 0.91, g: 0.86, b: 0.77, a: 0}
+    - _GradeDark: {r: 0.27999997, g: 0.18999997, b: 0.19999996, a: 1}
+    - _GradeHazDark: {r: 0.41999996, g: 0.30999997, b: 0.059999965, a: 1}
+    - _GradeHazLight: {r: 1, g: 0.76, b: 0.09999997, a: 1}
+    - _GradeLight: {r: 0.96999997, g: 0.86, b: 0.7, a: 1}
+    - _GradeMid: {r: 0.78, g: 0.52, b: 0.33999997, a: 1}
+    - _GradeSplitAt: {r: 0.04, g: 0.14, b: 0, a: 0}
+    - _GradeTrimAt: {r: 0.22, g: 0.38, b: 0, a: 0.45}
+    - _GroundGov: {r: 0.878, g: 0.15699998, b: 0.23499995, a: 1}
+    - _GroundHazard: {r: 0.839, g: 0.655, b: 0.36099997, a: 1}
+    - _GroundInk: {r: 0.07799999, g: 0.07799999, b: 0.14499995, a: 1}
+    - _GroundPaint: {r: 0.886, g: 0.847, b: 0.7369999, a: 1}
+    - _GroundParams: {r: 0, g: 1, b: 55, a: 100}
+    - _GroundSteel: {r: 0.62, g: 0.64, b: 0.68, a: 1}
+    - _GroundStreet: {r: 0.35699996, g: 0.33699998, b: 0.31799996, a: 1}
+    - _GroundTile: {r: 1, g: 1, b: 1, a: 30}
+    - _GroundWater: {r: 0.09999997, g: 0.13999996, b: 0.32999998, a: 1}
+    - _NetColor: {r: 0, g: 0, b: 0, a: 0}
+    - _SkinGlow: {r: 0, g: 0, b: 0.38, a: 0.55}
+    - _SkinLight: {r: 0, g: 0, b: 0, a: 0}
+    - _SkinTag: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
