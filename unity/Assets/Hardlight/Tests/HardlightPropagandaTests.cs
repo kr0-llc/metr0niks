@@ -336,6 +336,36 @@ namespace Hardlight.Tests
             Assert.AreEqual(on, off);
         }
 
+        // Playtest B3 (kr0 web report 20261118202417-22e97478: "couldn't destroy a pole billboard with propaganda"). GDD: one hit from any weapon
+        // tears any board down. Every board of every kind (pole boards too), over seeds, torn by one ray aimed at the board's view centre from the
+        // street in front of it, through the raid's own propRay (the one call every weapon ray makes).
+        [Test] public void EveryBoardOfEveryKind_IsTornByOneRayAtItsViewCentre()
+        {
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            var kinds = new HashSet<Hardlight.Runtime.Dressing.BoardKind>();
+            foreach (int seed in new[] { 1, 4, 7, 42, HlTune.Seed })
+            {
+                var r = new Raid(seed, 1, waves: false);
+                var d = r.District;
+                var boards = Hardlight.Runtime.Dressing.Billboards.Place(d, seed, Hardlight.Runtime.Dressing.HlDressing.Place(d, seed));
+                var list = Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, seed);
+                Assert.AreEqual(boards.Count, list.Count);
+                r.SetPropaganda(list);
+                for (int i = 0; i < boards.Count; i++)
+                {
+                    var b = boards[i]; kinds.Add(b.Kind);
+                    var o = Hardlight.Runtime.Dressing.Billboards.Outward(b.Dir);
+                    // a street-level eye 8 m out in front of the face, aimed at the picture's centre
+                    float ox = b.Pos.x + o.x * 8f, oz = b.Pos.z + o.z * 8f, oy = b.StreetY + 1.5f;
+                    float dx = b.Pos.x - ox, dy = b.Pos.y - oy, dz = b.Pos.z - oz, len = (float)System.Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    r.Events.Clear();
+                    r.propRay(0, ox, oy, oz, dx / len, dy / len, dz / len, len + 0.5f);
+                    Assert.IsTrue(r.Propaganda[i].Down, $"seed {seed} board {i} ({b.Kind}) at {b.Pos} stays up after a ray at its view centre");
+                }
+            }
+            Assert.IsTrue(kinds.Contains(Hardlight.Runtime.Dressing.BoardKind.Pole), "no pole board in the sweep");
+        }
+
         // count and FNV per raid seed, recorded on kr0's Unity machine; re-record only on a deliberate placement change. Collection round 2
         // (2026-11-20) added the megacorp ads to the list: both pins are 0 until re-recorded on kr0-linux (the test is Inconclusive and logs
         // HLPROPPIN lines); the counts below are the old State-only ones, so they grow too.
