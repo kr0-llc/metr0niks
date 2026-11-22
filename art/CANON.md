@@ -113,6 +113,7 @@ Not canon yet. Do not use as reference.
 | ASSET-097 | [Foundry cranes (Blender-scripted slewing crane on a stepped plinth, portal crane, stop 5 yard gantry; jibs, frame and bridge as turning parts)](specs/ASSET-097-foundry-cranes.md) | review | `place.the-city` `faction.government` |
 | ASSET-098 | [Foundry State war-machine works (Blender-scripted limbs on cradles, plate rack, test stand, line module, frame at 3 stages, finished machine standing and lying, well wagon)](specs/ASSET-098-foundry-war-machine-works.md) | review | `place.the-city` `faction.government` |
 | ASSET-099 | [Foundry yard props (tank farm, tank car, gate, masts, clutter)](specs/ASSET-099-foundry-yard-props.md) | review | `place.the-city` `faction.government` |
+| ASSET-100 | [Undercity phase 0 concept boards (fight street, Kowloon stack and favela terrace, sign kit)](specs/ASSET-100-undercity-phase0-boards.md) | spec | `place.the-city` `faction.government` `faction.crew` |
 
 ## Retired
 
