@@ -34,7 +34,7 @@ namespace Hardlight.Runtime.Feel
         public const float GlowR = 60f, ConeR = 50f, HoldTickGap = 0.5f;
         public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;
         public const float CallLife = 3.2f, NudgeLife = 1.7f, CamDownLife = 1f, SealLife = 3f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
-        public const float EaseSide = 2.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
+        public const float EaseSide = 3.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
         public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
         /// A tick gap larger than this between two frames is a rejoin's fast-forward: taken in silently.
         public const int JumpTicks = 30;
@@ -45,6 +45,31 @@ namespace Hardlight.Runtime.Feel
 
         /// The hold prompt with the bound Use key (E by default).
         public static string Prompt(string useKey = "E") => "HOLD " + useKey + " · " + Crack;
+        /// The price chip shows from this far (plan, and within PriceDy of the door's floor) while a camera stands over a shut, unsealed door.
+        public const float PriceR = 12f, PriceDy = 6f;
+        /// While the squad card shows, edge-arrow labels under it drop to this alpha (game-feel r2 GF-1).
+        public const float UnderCardAlpha = 0.3f;
+        public const int CallFont = 34, PriceFont = 30;
+
+        /// The price chip's words: only "SQUAD n" in State red (rich text), the cameras in the chip's Bone.
+        public static string PriceChip(int standingCams) => "<color=#ff2a3c>SQUAD " + SquadSize(standingCams) + "</color> · " + standingCams + (standingCams == 1 ? " CAMERA" : " CAMERAS");
+
+        /// The vault whose price chip shows: the nearest shut vault within PriceR with a camera standing, doors unsealed; -1 none.
+        public static int PriceVault(Raid raid, Mech m)
+        {
+            if (raid == null || m == null || m.Dead || m.InMap || raid.VaultsSealed || raid.State != RaidState.Playing) return -1;
+            int best = -1; float bd = PriceR * PriceR;
+            var vs = raid.Vaults;
+            for (int i = 0; i < vs.Count; i++)
+            {
+                var v = vs[i];
+                if (v.Cracked || Mathf.Abs(m.Y - v.Floor) > PriceDy || Standing(raid, v) == 0) continue;
+                float d = (m.X - v.X) * (m.X - v.X) + (m.Z - v.Z) * (m.Z - v.Z);
+                if (d <= bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
         /// The prompt's sub-line: the squad a breach calls now and the cameras that still watch the door.
         public static string SquadLine(int standingCams) => "SQUAD " + SquadSize(standingCams) + " · " + standingCams + (standingCams == 1 ? " CAMERA" : " CAMERAS");
 
@@ -339,7 +364,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null); TickHud(dt, null); return; }
+            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null); ShowPrice(-1); TickHud(dt, null); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > VaultFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -377,7 +402,7 @@ namespace Hardlight.Runtime.Feel
                 int near = m != null ? VaultFeel.Nearest(raid, m.X, m.Z) : -1;
                 var map = Map; if (near >= 0 && map != null) map.Pulse(near, now);
             }
-            if (squadCallT >= 0f && (squadCallT -= dt) < 0f) { Call(VaultFeel.SquadText(squadCallN), HlPalette.GovGlow, VaultFeel.CallLife); SquadCalls++; }
+            if (squadCallT >= 0f && (squadCallT -= dt) < 0f) { Call(VaultFeel.SquadText(squadCallN), StatePalette.Bone, VaultFeel.CallLife, HlPalette.GovGlow); SquadCalls++; }
             TickHud(dt, raid);
         }
 
@@ -468,6 +493,8 @@ namespace Hardlight.Runtime.Feel
             int vi = VaultFeel.PromptVault(raid, m);
             bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
             ShowPrompt(live ? vi : -1, vi >= 0 ? raid.Vaults[vi] : null, raid);
+            int pv = live ? VaultFeel.PriceVault(raid, m) : -1;
+            ShowPrice(pv >= 0 ? VaultFeel.Standing(raid, raid.Vaults[pv]) : -1);
             int holding = VaultFeel.Holding(raid, local);
             EaseLens(holding >= 0 && live, dt);
             if (holding >= 0 && feel != null)

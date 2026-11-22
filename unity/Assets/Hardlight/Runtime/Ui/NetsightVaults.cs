@@ -28,6 +28,8 @@ namespace Hardlight.Runtime.Ui
 
         /// The count card's words: the vaults still shut (GDD-D166: Netsight shows the vaults left).
         public static string CountText(int left) => "VAULTS LEFT " + left;
+        /// The card as printed (game-feel r2 GF-4): Ink words, the number in a deep amber that holds on paper.
+        public static string CountRich(int left) => "VAULTS LEFT <color=#d98200>" + left + "</color>";
         /// A chevron's words: the vault and its distance in whole metres.
         public static string EdgeText(int metres) => "VAULT " + metres + " M";
 
@@ -95,6 +97,7 @@ namespace Hardlight.Runtime.Ui
         public void AddPing(Vector3 at, float now) { var p = pings[nextPing] ?? (pings[nextPing] = new Ping()); p.At = at; p.T0 = now; nextPing = (nextPing + 1) % MaxPings; }
 
         public string CountShown => countCard.gameObject.activeSelf ? countText.text : null;
+        public Color CountColour => countText.color;
         public int BoxesShown { get { int n = 0; for (int i = 0; i < boxes.Count; i++) if (boxes[i].Rt.gameObject.activeSelf) n++; return n; } }
         public int LinesShown { get { int n = 0; for (int i = 0; i < cams.Count; i++) if (cams[i].Line.gameObject.activeSelf) n++; return n; } }
         public int EdgesShown { get { int n = 0; for (int i = 0; i < edges.Count; i++) if (edges[i].Rt.gameObject.activeSelf) n++; return n; } }
@@ -105,7 +108,7 @@ namespace Hardlight.Runtime.Ui
             this.screen = screen; this.host = host;
             var card = HlUi.Img(edge, "vault count", panel, NetsightScreen.Paper, new Vector2(-40, -322), new Vector2(210, 56), new Vector2(1, 1));
             countCard = card.rectTransform;
-            countText = HlUi.Label(countCard, "", 30, NetsightScreen.Ink, Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, true);
+            countText = HlUi.Label(countCard, "", 36, NetsightScreen.Ink, Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, true);
             countText.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (shout != null) countText.font = shout;
             countCard.gameObject.SetActive(false);
@@ -118,7 +121,7 @@ namespace Hardlight.Runtime.Ui
             int nv = vs != null ? vs.Count : 0;
             if (nv == 0) { Hide(); return; }
             int left = Left(raid);
-            if (left != shownLeft) { shownLeft = left; countText.text = CountText(left); }
+            if (left != shownLeft) { shownLeft = left; countText.text = CountRich(left); }
             if (!countCard.gameObject.activeSelf) countCard.gameObject.SetActive(true);
             bool sealedAll = raid.VaultsSealed;
             var cs = raid.Cameras;

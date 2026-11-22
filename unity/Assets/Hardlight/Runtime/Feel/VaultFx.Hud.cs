@@ -6,21 +6,26 @@ using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Feel
 {
-    // VaultFx's HUD half (GDD-D166): the hold prompt round the crosshair with its squad sub-line, the one call-out card (y +200, at least 600 px),
+    // VaultFx's HUD half (GDD-D166): the hold prompt round the crosshair, the price chip under it (from 12 m: an ink chip, Bone 30 pt, only
+    // "SQUAD n" in red), the one call-out card (y +200, at least 600 px; the squad's card is filled GovGlow with Bone 34 pt and dims the pod
+    // edge-arrow labels under it to 30%),
     // the squad's 2 s edge ticks, and the chase lens ease while the local pilot holds a door. Strings are rebuilt only when what they say
     // changes (the bound key, the standing cameras); pools are fixed. Views only.
     public sealed partial class VaultFx
     {
         sealed class DropTick { public Image Img; public Vector3 At; public float Age = -1f; }
 
-        Canvas canvas; RectTransform canvasRt, prompt, call; Image ring, track, callBg; Text promptText, subText, callText; CanvasGroup callGroup;
+        Canvas canvas; RectTransform canvasRt, prompt, call, price; Image ring, track, callBg; Text promptText, callText, priceText; CanvasGroup callGroup;
+        bool callDims, dimmed; int priceCams = -1; Text[] podLabels; int podLabelCount = -1;
+        static readonly Color CallDark = new Color(0.17f, 0.16f, 0.24f, 0.92f);
         float callAge = -1f, callLife;
-        Key promptKey = Key.None; int subCams = -1;
+        Key promptKey = Key.None;
         readonly DropTick[] dropTicks = new DropTick[VaultFeel.MaxDropTicks]; int nextTick;
         float ease, easedSide, easedUp;                                   // the lens ease (0..1) and what it has added to the chase's Shoulder and Height
 
         public string PromptShown => prompt != null && prompt.gameObject.activeSelf ? promptText.text : null;
-        public string SubShown => prompt != null && prompt.gameObject.activeSelf ? subText.text : null;
+        public string PriceShown => price != null && price.gameObject.activeSelf ? priceText.text : null;
+        public bool CallDimsArrows => callDims && CallShown != null;
         public float RingFill => ring != null && prompt.gameObject.activeSelf ? ring.fillAmount : -1f;
         public string CallShown => call != null && call.gameObject.activeSelf ? callText.text : null;
         public Vector2 CallPosition => call != null ? call.anchoredPosition : VaultFeel.CallAt;
@@ -40,12 +45,15 @@ namespace Hardlight.Runtime.Feel
             ring.type = Image.Type.Filled; ring.fillMethod = Image.FillMethod.Radial360; ring.fillOrigin = (int)Image.Origin360.Top; ring.fillClockwise = true;
             promptText = HlUi.Label(prompt, "", 40, Amber, new Vector2(0, 150), new Vector2(620, 56), TextAnchor.MiddleCenter, true, 3f);
             promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            subText = HlUi.Label(prompt, "", 26, HlPalette.GovGlow, new Vector2(0, 113), new Vector2(520, 32), TextAnchor.MiddleCenter, true, 2f);   // the price, in State red
-            subText.horizontalOverflow = HorizontalWrapMode.Overflow;
             prompt.gameObject.SetActive(false);
-            callBg = HlUi.Img(canvas.transform, "VaultCall", HlUi.Panel, new Color(0.17f, 0.16f, 0.24f, 0.92f), VaultFeel.CallAt, new Vector2(VaultFeel.CallW, 60), new Vector2(0.5f, 0.5f));
+            var chip = HlUi.Img(canvas.transform, "VaultPrice", HlUi.Panel, new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.85f), new Vector2(0, 108), new Vector2(300, 42), new Vector2(0.5f, 0.5f));
+            price = chip.rectTransform;
+            priceText = HlUi.Label(price, "", VaultFeel.PriceFont, StatePalette.Bone, Vector2.zero, new Vector2(300, 40), TextAnchor.MiddleCenter, true);
+            priceText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            price.gameObject.SetActive(false);
+            callBg = HlUi.Img(canvas.transform, "VaultCall", HlUi.Panel, CallDark, VaultFeel.CallAt, new Vector2(VaultFeel.CallW, 60), new Vector2(0.5f, 0.5f));
             call = callBg.rectTransform; callGroup = callBg.gameObject.AddComponent<CanvasGroup>(); callGroup.blocksRaycasts = false; callGroup.interactable = false;
-            callText = HlUi.Label(call, "", 30, Amber, Vector2.zero, new Vector2(VaultFeel.CallW - 20, 54), TextAnchor.MiddleCenter, true, 2f);
+            callText = HlUi.Label(call, "", VaultFeel.CallFont, Amber, Vector2.zero, new Vector2(VaultFeel.CallW - 20, 54), TextAnchor.MiddleCenter, true, 2f);
             callText.horizontalOverflow = HorizontalWrapMode.Overflow;
             call.gameObject.SetActive(false);
         }
@@ -66,15 +74,30 @@ namespace Hardlight.Runtime.Feel
             if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
             var key = KeyMap.Current.Get(Act.Use);
             if (key != promptKey) { promptKey = key; promptText.text = VaultFeel.Prompt(KeyMap.KeyLabel(key).ToUpperInvariant()); }
-            int k = VaultFeel.Standing(raid, v);
-            if (k != subCams) { subCams = k; subText.text = VaultFeel.SquadLine(k); }
             ring.fillAmount = v.HoldBy >= 0 ? v.Hold : 0f;
             ring.rectTransform.localScale = Vector3.one * (FeelSettings.Reduced ? 1f : 1f + 0.06f * ring.fillAmount);
         }
 
-        void Call(string text, Color col, float life)
+        // The price chip under the prompt (k standing cameras; -1 hides it). Words rebuilt only when k changes.
+        void ShowPrice(int k)
+        {
+            bool on = k > 0;
+            if (!on) { if (price != null && price.gameObject.activeSelf) price.gameObject.SetActive(false); return; }
+            BuildHud();
+            if (k != priceCams)
+            {
+                priceCams = k; priceText.text = VaultFeel.PriceChip(k);
+                price.sizeDelta = new Vector2(priceText.preferredWidth + 36f, price.sizeDelta.y);
+                priceText.rectTransform.sizeDelta = new Vector2(price.sizeDelta.x, priceText.rectTransform.sizeDelta.y);
+            }
+            if (!price.gameObject.activeSelf) price.gameObject.SetActive(true);
+        }
+
+        // fill: the card's colour (the squad's GovGlow; null: the dark card). A filled card dims the pod edge-arrow labels under it.
+        void Call(string text, Color col, float life, Color? fill = null)
         {
             BuildHud();
+            callBg.color = fill ?? CallDark; callDims = fill.HasValue;
             callText.text = text; callText.color = col; callAge = 0f; callLife = life; callGroup.alpha = 0f;
             call.sizeDelta = new Vector2(Mathf.Max(VaultFeel.CallW, callText.preferredWidth + 48f), call.sizeDelta.y);
             callText.rectTransform.sizeDelta = new Vector2(call.sizeDelta.x - 20f, callText.rectTransform.sizeDelta.y);
@@ -103,6 +126,7 @@ namespace Hardlight.Runtime.Feel
                 callGroup.alpha = VaultFeel.CallAlpha(callAge, callLife);
                 if (callAge >= callLife) { callAge = -1f; call.gameObject.SetActive(false); }
             }
+            DimPodLabels(callDims && callAge >= 0f);
             var cam = runner != null ? runner.Cam : null;
             bool mapOpen = runner != null && runner.Net != null && runner.Net.Open;   // the map pings the drops itself
             for (int i = 0; i < dropTicks.Length; i++)
@@ -116,6 +140,28 @@ namespace Hardlight.Runtime.Feel
                 PlaceTick(t, cam);
             }
         }
+
+        // GF-1 (r2): the pod edge arrows go wherever the pods are, so while the filled squad card shows, their labels inside its rect drop to
+        // UnderCardAlpha. CanvasRenderer alpha (HlPodFx sets the colour each LateUpdate, never this), restored to 1 outside the card.
+        void DimPodLabels(bool on)
+        {
+            var hud = feel != null && feel.Pods != null ? feel.Pods.Hud : null;
+            if (hud == null || (!on && !dimmed)) return;
+            int n = hud.transform.hierarchyCount;
+            if (podLabels == null || n != podLabelCount) { podLabels = hud.GetComponentsInChildren<Text>(true); podLabelCount = n; }   // the arrows pool grows on use
+            Rect card = on ? ScreenRect(call) : default;
+            for (int i = 0; i < podLabels.Length; i++)
+            {
+                var t = podLabels[i]; if (t == null) continue;
+                bool under = on && t.isActiveAndEnabled && card.Overlaps(ScreenRect(t.rectTransform));
+                float a = under ? VaultFeel.UnderCardAlpha : 1f;
+                if (!Mathf.Approximately(t.canvasRenderer.GetAlpha(), a)) t.canvasRenderer.SetAlpha(a);
+            }
+            dimmed = on;
+        }
+
+        static readonly Vector3[] corners = new Vector3[4];
+        static Rect ScreenRect(RectTransform rt) { rt.GetWorldCorners(corners); return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y); }   // overlay canvases: world = screen px
 
         // A drop on screen: the tick hangs over it pointing down; off screen: at the edge toward it, pointing out. Fades over its life.
         void PlaceTick(DropTick t, Camera cam)

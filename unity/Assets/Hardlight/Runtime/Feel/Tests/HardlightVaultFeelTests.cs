@@ -45,10 +45,10 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, r.Vaults.Count, "three street vaults and the podium vault");
             var map = Map(out _);
             map.DrawMarkers(r, 0);
-            Assert.AreEqual("VAULTS LEFT 4", map.Vaults.CountShown);
+            Assert.AreEqual(NetsightVaults.CountRich(4), map.Vaults.CountShown);
             Crack(r, r.Vaults[1]);
             map.DrawMarkers(r, 0);
-            Assert.AreEqual("VAULTS LEFT 3", map.Vaults.CountShown);
+            Assert.AreEqual(NetsightVaults.CountRich(3), map.Vaults.CountShown);
         }
 
         [Test]
@@ -205,7 +205,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheConeThinsUpClose() { Assert.AreEqual(0.3f, VaultFeel.ConeNear(4f), 1e-4f); Assert.AreEqual(1f, VaultFeel.ConeNear(11f), 1e-4f); }
 
-        [Test] public void TheLensEase_TakesFourTenthsEachWay() { Assert.AreEqual(1f, VaultFeel.Ease(0f, true, VaultFeel.EaseTime)); Assert.AreEqual(0f, VaultFeel.Ease(1f, false, VaultFeel.EaseTime)); Assert.AreEqual(2.5f, VaultFeel.EaseSide); Assert.AreEqual(1.5f, VaultFeel.EaseUp); }
+        [Test] public void TheLensEase_TakesFourTenthsEachWay() { Assert.AreEqual(1f, VaultFeel.Ease(0f, true, VaultFeel.EaseTime)); Assert.AreEqual(0f, VaultFeel.Ease(1f, false, VaultFeel.EaseTime)); Assert.AreEqual(3.5f, VaultFeel.EaseSide); Assert.AreEqual(1.5f, VaultFeel.EaseUp); }
 
         [Test] public void AWatchLine_GoesGreyOnceTheCameraOrItsVaultIsDone() { Assert.IsTrue(NetsightVaults.LineLive(false, false, false)); Assert.IsFalse(NetsightVaults.LineLive(true, false, false)); Assert.IsFalse(NetsightVaults.LineLive(false, true, false)); Assert.IsFalse(NetsightVaults.LineLive(false, false, true)); }
 
@@ -230,6 +230,24 @@ namespace Hardlight.Tests
         }
 
         [Test] public void TheDoorGlow_ReachesSixtyMetres() { Assert.AreEqual(60f, VaultFeel.GlowR); }
+
+        [Test] public void TheCountCard_InkWordsWithAnAmberNumber() { Assert.AreEqual("VAULTS LEFT <color=#d98200>3</color>", NetsightVaults.CountRich(3)); }
+
+        [Test] public void ThePriceChip_RedsOnlyTheSquad() { Assert.AreEqual("<color=#ff2a3c>SQUAD 4</color> · 2 CAMERAS", VaultFeel.PriceChip(2)); Assert.AreEqual(30, VaultFeel.PriceFont); }
+
+        [Test]
+        public void ThePriceChip_ShowsFrom12m_WhileACameraStands()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, 1); var v = r.Vaults[1]; var m = r.Mechs[0];
+            r.DevTeleport(m, v.X, v.Z + 30f, v.Floor);
+            Assert.AreEqual(-1, VaultFeel.PriceVault(r, m), "not from 30 m");
+            m.X = v.X; m.Z = v.Z + 11f; m.Y = v.Floor;
+            Assert.AreEqual(1, VaultFeel.PriceVault(r, m), "from 12 m, outside the 4 m reach");
+        }
+
+        [Test] public void TheSquadCard_IsBone34() { Assert.AreEqual(34, VaultFeel.CallFont); Assert.AreEqual(0.3f, VaultFeel.UnderCardAlpha); }
+
+        [Test] public void TheNetsightLoadLines_AreNotAmber() { Assert.IsFalse(Hardlight.Runtime.NetsightView.LoadColour.r > 0.9f && Hardlight.Runtime.NetsightView.LoadColour.b < 0.4f, "amber on this map means a vault or an Elite"); }
 
         [Test] public void TheSquadCallout_CountsTwoDronesAndAWalkerPerStandingCamera() { Assert.AreEqual(4, VaultFeel.SquadSize(2)); Assert.AreEqual(2, VaultFeel.SquadSize(0)); Assert.AreEqual("RESPONSE SQUAD INBOUND · 4", VaultFeel.SquadText(4)); }
 
