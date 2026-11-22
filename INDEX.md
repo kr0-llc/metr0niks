@@ -178,6 +178,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-21.md](archive/board-2026-11-21.md) | Metr0niks board, full detail archived 2026-11-21 (every plan, build note and verifier note up to main dd9a7d31) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |
+| [archive/gdd-decisions-2026-11-22.md](archive/gdd-decisions-2026-11-22.md) | Metr0niks GDD decisions, archived 2026-11-22 (D173/D174 fold trim) |
 | [archive/tdd-decisions-2026-11-21.md](archive/tdd-decisions-2026-11-21.md) | Metr0niks TDD decisions D32 to D42, archived 2026-11-21 (sprint start trim) |
 | [archive/tuning-history-2026-11-21.md](archive/tuning-history-2026-11-21.md) | Tuning history up to 2026-11-19, archived 2026-11-21 (the old tuning-runs README) |
 | [research/2026-11-21-branch-cleanup.md](research/2026-11-21-branch-cleanup.md) | Branch cleanup list for kr0 (merged, live, not merged by commit) |
