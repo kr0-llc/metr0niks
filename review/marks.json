@@ -5520,7 +5520,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "fcd674d8",
       "at": "2026-11-22T03:08:11.543Z",
-      "done": false
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-ground-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-095": {
       "mark": "keep",
@@ -5529,7 +5530,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "ea37077f",
       "at": "2026-11-22T02:54:59.274Z",
-      "done": false
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-pipes-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-096": {
       "mark": "keep",
@@ -5538,7 +5540,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "ad69979b",
       "at": "2026-11-22T02:55:26.242Z",
-      "done": false
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-097": {
       "mark": "keep",
@@ -5547,7 +5550,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "e4bddbb1",
       "at": "2026-11-22T03:05:51.257Z",
-      "done": false
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-098": {
       "mark": "keep",
@@ -5556,7 +5560,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "b5aeaaee",
       "at": "2026-11-22T03:06:21.210Z",
-      "done": false
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-works-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-099": {
       "mark": "keep",
@@ -5565,7 +5570,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "df101917",
       "at": "2026-11-22T03:06:31.404Z",
-      "done": false
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-props-sheet-v1.png, spec status canon, index rebuilt"
     },
     "dec-lore-d12": {
       "mark": "accept",

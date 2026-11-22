@@ -2,7 +2,7 @@
 id: ASSET-098
 name: Foundry State war-machine works (Blender-scripted limbs on cradles, plate rack, test stand, line module, frame at 3 stages, finished machine standing and lying, well wagon)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -14,9 +14,10 @@ credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg]
 reference_approved_by: kr0   # both canon by kr0's keep (ASSET-085 2026-11-21, ASSET-079 2026-11-20) for the kit look; the machine itself has no kr0-approved 2D reference yet: the ASSET-092 and ASSET-093 r2 paintings (drafts, under review) were subject guides only
 subject_references: [art/drafts/ASSET-092/r2-ink/assembly-bay-r2.jpg, art/drafts/ASSET-093/r2-ink/key-street-r2.jpg]
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-works-sheet-v1.png]
 tags: [foundry, industrial, kit, blender, mesh, war-machine, state, assembly-line, production-line, limb, cradle, plate-rack, test-stand, gantry, well-wagon, train, hardlight]
-canon_tags: []
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-works-sheet-v1.png | foundry state war-machine works limbs cradles plate rack test stand line frame finished machine well wagon"
 updated: 2026-11-22
 ---
 
@@ -86,4 +87,4 @@ None: hand-built in Blender. The scripts are the recipe.
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22 (Review Desk, ASSET-098): keep. No note, no images starred; the preview sheet moved to canon as `art/levels/foundry-belt/canon/kit-works-sheet-v1.png`. The GLBs and build scripts stay where the kit pipeline writes them.

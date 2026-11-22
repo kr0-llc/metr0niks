@@ -2,7 +2,7 @@
 id: ASSET-097
 name: Foundry cranes (Blender-scripted slewing crane on a stepped plinth, portal crane, stop 5 yard gantry; jibs, frame and bridge as turning parts)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,9 +13,10 @@ model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/cranes/build_c
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg]
 reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-085 2026-11-21, ASSET-079 2026-11-20); the refs-industrial photos are kind-of-structure guides only
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png]
 tags: [foundry, city, kit, crane, slewing-crane, portal-crane, gantry, yard-gantry, plate-store, jib, lattice, hook, festoon, quay, blender, mesh, hardlight]
-canon_tags: []
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png | foundry kit slewing crane portal crane yard gantry"
 updated: 2026-11-22
 ---
 
@@ -71,4 +72,4 @@ The build exits 1 on a vertex outside its box, a GLB without COLOR_0, TEXCOORD_0
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22 (Review Desk, ASSET-097): keep. No note, no images starred; the preview sheet moved to canon as `art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png`. The GLBs and build scripts stay where the kit pipeline writes them.
