@@ -40,11 +40,12 @@ namespace Hardlight.Runtime.Dressing
 
         /// Sign glyphs and rings take the role colour as is; the field behind them is a dim wash of it; a shop mouth's warm glow stays
         /// under the bloom threshold (2.4 x 0.42 = 1.0) with a darker inner band; puddles and the mouth's street spill are flat halo bands.
-        public const float FieldGain = 0.6f, CoreCream = 0.6f, MouthGain = 0.42f, MouthInner = 0.24f, PuddleOuter = 0.35f, PuddleInner = 0.35f, SpillOuter = 0.3f, SpillInner = 0.22f, BulbGain = 0.9f;
-        /// The stall glow read from the chase camera (tuning round 1): a warm floor patch on the neon material (shows by day too), centred
-        /// FloorSpillOut metres out; the counter top and the awning's underside in the glow colour; the awning drawn AwningDepth deep and the
-        /// counter set back CounterBack from its placed depth.
-        public const float FloorSpillOut = 2.4f, FloorOuter = 0.42f, FloorInner = 0.6f, CounterTop = 0.5f, AwningUnder = 0.4f, AwningDepth = 0.6f, CounterBack = 0.5f;
+        public const float FieldGain = 0.6f, CoreCream = 0.6f, MouthGain = 0.42f, MouthInner = 0.24f, PuddleOuter = 0.35f, PuddleInner = 0.35f, BulbGain = 0.9f;
+        /// The stall glow read from the chase camera (tuning rounds 1 and 2): a soft additive radial pool on the halo material (no depth write,
+        /// so no outline; night only, as the halo schedule: no disc by day), anchored at the wall, SpillWide along it and up to SpillDeep out
+        /// but never past the kerb into the lane (MouthGlow's Proud carries the kerb in the view copy); the counter top and the awning's
+        /// underside in the glow colour; the awning drawn AwningDepth deep and the counter set back CounterBack from its placed depth.
+        public const float SpillWide = 3f, SpillDeep = 2.6f, SpillGain = 1.3f, CounterTop = 0.5f, AwningUnder = 0.4f, AwningDepth = 0.6f, CounterBack = 0.5f;
         /// By day the neon material keeps at least this share of its night glow while the new layer is on (bright fills in daylight).
         public const float DaySignFloor = 0.8f;
         /// Blades are drawn 5 to 8 m tall where the wall has room (bottom kept, top at most BladeHi over the street and under the wall top).
@@ -173,9 +174,10 @@ namespace Hardlight.Runtime.Dressing
                             foreach (float sx in new[] { -0.5f, 0.5f }) lit.Box(p.Pos + n * 0.08f + right * ((w * 0.5f + 0.1f) * Mathf.Sign(sx)), rot, new Vector3(0.2f, h, 0.18f), FrameInk);
                         }
                         // the warm spill on the street in front of the mouth (two flat bands, halo material)
-                        var spillAt = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * FloorSpillOut;
-                        FloorPatch(neon, spillAt, p.Dir, w * 1.15f, 3f, warm, FloorOuter, FloorInner, (byte)(p.Variant ^ 0x5A));
-                        if (!low) Puddle(halo, spillAt + Vector3.up * 0.01f, p.Dir, w * 1.1f, 2.6f, warm, SpillOuter, SpillInner, (byte)(p.Variant ^ 0x33), phase);
+                        // the pool: brightest at its middle, 0 at its rim (HlNeonHalo's falloff), centred half its depth out from the wall
+                        float deep = SpillDepth(p);
+                        if (!low && deep > 0.5f)
+                            halo.Quad(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * (deep * 0.5f), Quaternion.LookRotation(Vector3.up, n), new Vector3(SpillWide, deep, 0f), warm * SpillGain, Unit, phase);
                         break;
                     }
                 case UcShape.Counter:
@@ -217,6 +219,10 @@ namespace Hardlight.Runtime.Dressing
         }
 
         internal static readonly Rect Unit = new Rect(0, 0, 1, 1);
+
+        /// How deep a mouth's warm pool reaches out from the wall: SpillDeep, cut at the kerb (the street's edge of the 16 m lane), which
+        /// HlDressing writes into the view copy's Proud (UndercityPlan.Kerb of the bay's free run; an alley has no lane, so SpillDeep).
+        public static float SpillDepth(in UcPiece mouth) => Mathf.Min(SpillDeep, mouth.Proud);
 
         static void Body(HlDressing.MeshB lit, Mesh kit, in UcPiece p, Quaternion rot, Color c)
         {
@@ -384,29 +390,6 @@ namespace Hardlight.Runtime.Dressing
             Poly(halo, centre + Vector3.up * 0.005f, side, n, along * 0.3f, outw * 0.28f, c * inner, (byte)(variant * 7 + 3), phase);
         }
 
-        // A warm floor patch on the neon material (solid flag, opaque): two bands, one value step, lying just over the street.
-        static void FloorPatch(HlDressing.MeshB neon, Vector3 at, int dir, float along, float outw, Color c, float outer, float inner, byte variant)
-        {
-            var n = dir < 0 ? Vector3.forward : HlDressing.Outward(dir); var side = new Vector3(-n.z, 0f, n.x);
-            SolidPoly(neon, at, side, n, along * 0.5f, outw * 0.5f, c * outer, variant);
-            SolidPoly(neon, at + Vector3.up * 0.006f, side, n, along * 0.32f, outw * 0.3f, Color.Lerp(c, Cream, 0.4f) * inner, (byte)(variant * 7 + 3));   // a paler core
-        }
-
-        static void SolidPoly(HlDressing.MeshB b, Vector3 centre, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant)
-        {
-            while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero);
-            const int K = 9;
-            int i0 = b.V.Count; var lc = c.linear; lc.a = 2f; var u1 = new Vector3(0f, 0f, SignGlyphs.Decal);
-            b.V.Add(centre); b.N.Add(Vector3.up); b.C.Add(lc); b.U.Add(Vector2.zero); b.U1.Add(u1);
-            for (int i = 0; i < K; i++)
-            {
-                float a = i * Mathf.PI * 2f / K, j = 0.78f + 0.22f * (((variant * 31 + i * 17) & 15) / 15f);
-                b.V.Add(centre + ax * (Mathf.Cos(a) * rx * j) + az * (Mathf.Sin(a) * rz * j));
-                b.N.Add(Vector3.up); b.C.Add(lc); b.U.Add(Vector2.zero); b.U1.Add(u1);
-            }
-            for (int i = 0; i < K; i++) { b.T.Add(i0); b.T.Add(i0 + 1 + (i + 1) % K); b.T.Add(i0 + 1 + i); }
-        }
-
         static void Poly(HlDressing.MeshB b, Vector3 centre, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant, float phase)
         {
             while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero);
@@ -477,6 +460,7 @@ namespace Hardlight.Runtime.Dressing
             if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; }
             Uc.AddRange(ucCache);
             TallBlades(d);
+            MouthKerbs(d);
             var mouths = new List<UcPiece>();
             for (int i = 0; i < Uc.Count; i++)
             {
@@ -517,6 +501,20 @@ namespace Hardlight.Runtime.Dressing
                 if (h <= p.Size.y) continue;
                 h = Mathf.Max(h, Mathf.Min(UndercityDressing.BladeMin, h));
                 p.Size.y = h; p.Pos.y = bottom + h * 0.5f;
+                Uc[i] = p;
+            }
+        }
+
+        // Tuning round 2: a mouth's warm pool stops at the kerb. The view copy's Proud (0.03 as placed, unused by the mesh) carries the
+        // kerb in metres; an alley narrower than the lane keeps SpillDeep.
+        void MouthKerbs(District d)
+        {
+            for (int i = 0; i < Uc.Count; i++)
+            {
+                var p = Uc[i];
+                if (p.Shape != UcShape.MouthGlow) continue;
+                float kerb = UndercityPlan.Kerb(FreeRun(d.Grid, p.Cx, p.Cy, p.Cz, p.Dir));
+                p.Proud = Mathf.Min(UndercityDressing.SpillDeep, kerb);
                 Uc[i] = p;
             }
         }

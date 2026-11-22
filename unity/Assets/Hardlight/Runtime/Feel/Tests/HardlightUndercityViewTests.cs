@@ -209,7 +209,13 @@ namespace Hardlight.Tests
                 }
                 Assert.Greater(n, 0); Assert.Greater(taller, n / 3, "most blades grow toward 5 to 8 m");
                 Assert.That(UndercityDressing.AwningDepth, Is.InRange(0.5f, 0.7f));
-                Assert.That(UndercityDressing.FloorSpillOut, Is.InRange(2f, 3f));
+                foreach (var p in dr.Uc)
+                {
+                    if (p.Shape != UcShape.MouthGlow) continue;
+                    float free = HlDressing.FreeRun(D.Grid, p.Cx, p.Cy, p.Cz, p.Dir);
+                    Assert.LessOrEqual(UndercityDressing.SpillDepth(p), UndercityPlan.Kerb((int)free) + 1e-3f, "the pool never reaches into the lane");
+                    Assert.LessOrEqual(UndercityDressing.SpillDepth(p), UndercityDressing.SpillDeep);
+                }
                 Assert.That(UndercityDressing.DaySignFloor, Is.InRange(0.4f, 1f));
             }
             finally { Object.DestroyImmediate(go); }
