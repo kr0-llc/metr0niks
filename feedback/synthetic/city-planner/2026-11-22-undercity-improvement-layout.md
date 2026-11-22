@@ -25,7 +25,7 @@ Source: `Hardlight/Gen/RaidGen.cs`, Undercity loop (lines 205 to 231); the distr
 | **Megablocks** (BMS hero and mega buildings) | One fused mass with a podium base, a body with neon belts and a cap with tanks and antennas. Big simple shapes with fine trim on top. Shops tucked under an overhanging body. | Clean corporate glass. Photoreal panel noise (ink throws it away). |
 | **Kowloon walled-city stacking** | Blocks fused into one wall. The rooftop as a second street (shacks, tanks, antennas). Plank bridges between roofs. Cable webs over alleys. Narrow alley canyons with daylight from above. | 2 m slots: a mech can't use them, and they hide the enemy read. |
 | **Favela hillside terracing** | Houses stepping up a slope, each roof the next house's yard. Stairs and ramps zig-zag between them. A water tank on every roof. One lookout at the top. | A real hill: the world is flat, so the "hill" is a built mound of old concrete stumps. |
-| **Chiba/tenement buildings** (BMS 2 to 6 storey walk-ups) | Ground floor different from the floors above (shutter, awning, lanterns). Fire stairs on the outside. A billboard frame or tank cage on the roof. Duct and pipe runs down the side. A corner building that turns the corner. | Human-scale detail made bigger. The mech is 6.5 m, so a tenement is 4 to 8 floors of 3 m, not 2 floors. |
+| **Chiba/tenement buildings** (BMS 2 to 6 storey walk-ups) | Ground floor different from the floors above (shutter, awning, lanterns). Fire stairs on the outside. A billboard frame or tank cage on the roof. Duct and pipe runs down the side. A corner building that turns the corner. | Human-scale detail made bigger. The mech is 8 m (art bible), so a tenement is 4 to 8 floors of 3 m, not 2 floors. |
 | **Street kit** (crossings, bollards, metro mouth, poles, barriers) | Crossings at every street meeting, kerb lines, a metro stair mouth as a small State landmark, light and signal poles, hazard barriers. | Scaled-up bollards. Human props stay human-size dressing the mech crushes. Mech cover comes from mech-size props (section 3, phase A). |
 | **Neon signs and boards** | Vertical blade signs on steel arms. Sign stacks on a facade. Picture-only shop signs. One big sign per block as a landmark. | Any copied logo or word. Shop signs stay picture-only. |
 | **Highway modules** | Elevated legs on pillar rows, ramps and loops, decks above the slums. | Dead ends. Every line ends in a portal (city-planning section 2). |
@@ -115,7 +115,7 @@ Every phase keeps **the fixed rules**:
 
 ## 5. For the art-director (requests, not art)
 
-- A **type sheet per new type**: tenement with shop base (3 variants plus a corner), fused block, terrace mound, plank bridge, water tower plaza, neon gate arch, megablock edge wall. Each one flat cel, State palette, with an 6.5 m mech outline for scale.
+- A **type sheet per new type**: tenement with shop base (3 variants plus a corner), fused block, terrace mound, plank bridge, water tower plaza, neon gate arch, megablock edge wall. Each one flat cel, State palette, with an 8 m mech outline for scale.
 - A **sign atlas brief**: 24 picture-only shop signs (the 8 kinds x 3), 6 blade arms and 3 big landmark signs, drawn fresh. No reference images go into any model.
 - A **band-1 map board**: top-down, with the gradient, alleys, yard, landmark and bridges marked, beside today's capture.
 
