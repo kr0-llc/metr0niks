@@ -447,5 +447,33 @@ namespace Hardlight.Tests
             Assert.IsTrue(WinchCues.ClackOnRelease(WinchCues.Spent)); Assert.IsTrue(WinchCues.ClackOnRelease(WinchCues.Home));
             Assert.IsFalse(WinchCues.ClackOnRelease(WinchCues.Timeout)); Assert.IsFalse(WinchCues.ClackOnRelease(WinchCues.Off));
         }
+    
+        // GDD-D170 (8), kr0 2026-11-22: ticks thrown off a partner by a winch latch (TickShaken V 3)
+        static HlEvent Thrown() => new HlEvent { Type = HlEv.TickShaken, A = 7, B = 1, V = 3 };
+
+        [Test]
+        public void ATickThrownByTheWinch_IsNotAPointBlankShot()
+        {
+            Assert.IsTrue(WinchCues.TickPointBlank(2)); Assert.IsFalse(WinchCues.TickPointBlank(3), "no muzzle flash or red flare");
+            Assert.IsTrue(WinchCues.TickThrown(3)); Assert.IsFalse(WinchCues.TickThrown(2)); Assert.IsFalse(WinchCues.TickThrown(0));
+        }
+
+        [Test]
+        public void ATickThrownByTheWinch_IsALightKnockOff_NotTheSmash()
+        {
+            var thrown = FeelCues.For(Thrown()); var smashed = FeelCues.For(new HlEvent { Type = HlEv.TickShaken, B = 1, V = 1 });
+            Assert.AreEqual(Sfx.TickShake, thrown.Sound);
+            Assert.AreNotEqual(smashed.Pitch, thrown.Pitch, "not the smash's pitch");
+            Assert.Less(thrown.Volume, smashed.Volume);
+            Assert.AreEqual(0f, thrown.Trauma + thrown.HitStop + thrown.Flash + thrown.Punch);
+        }
+
+        [Test]
+        public void ATickThrownByTheWinch_IsNotTheRidersOwnShakeOff()
+        {
+            Assert.AreEqual(-1, PilotScope.MechOfB(Thrown()), "the rider does not own it");
+            Assert.AreEqual(1, PilotScope.MechOfB(new HlEvent { Type = HlEv.TickShaken, B = 1, V = 0 }), "a dash shake-off stays the rider's");
+            Assert.AreEqual(1, PilotScope.MechOfB(new HlEvent { Type = HlEv.TickLatched, B = 1, V = 3 }), "the latch is untouched");
+        }
     }
 }

@@ -81,6 +81,15 @@ namespace Hardlight.Runtime.Feel
         public static float ClackAt(float yankSeconds) => yankSeconds > 0.05f ? yankSeconds : 0.05f;
         public static bool ClackOnRelease(int b) => b == Spent || b == Home;
 
+        /// GDD-D170 (8), kr0 2026-11-22: a latch on a tick riding a partner throws every tick off that partner (TickShaken V 3, B the partner,
+        /// the tick's KnockBy the winch pilot). It is the winch pilot's throw, not the partner's shake-off and not a point-blank shot: no muzzle
+        /// flash or red flare, no rider-owned cue, a light knock-off in the cable's cyan (the hooked tick's WinchHook follows in the same tick).
+        public static bool TickThrown(float v) => v >= 2.5f;
+        /// The point-blank shot that shook a tick off (V 2 only): the muzzle flash and the red flare.
+        public static bool TickPointBlank(float v) => v >= 1.5f && v < 2.5f;
+        public const float ThrownVolume = 0.35f, ThrownPitch = 1.05f;
+        public const int ThrownSparks = 8;
+
         /// True when the pulse moves the pilot (a wall or a heavy enemy) rather than the target.
         public static bool MechPull(int b) => b == 2 || b == 3;
 
