@@ -5595,7 +5595,8 @@
       "submission": "sub-20261122035024-837",
       "rev": "d4ff9bc1",
       "at": "2026-11-22T03:30:17.836Z",
-      "done": false
+      "done": true,
+      "done_note": "Starred images moved to art/levels/megacity/canon/ (undercity-fight-street-v1, undercity-stack-terrace-v1, undercity-sign-kit-v1), spec status canon (art/README.md section 5); art/CANON.md rebuilt."
     }
   }
 }
