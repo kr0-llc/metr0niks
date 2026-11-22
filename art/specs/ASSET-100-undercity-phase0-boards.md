@@ -2,7 +2,7 @@
 id: ASSET-100
 name: Undercity phase 0 concept boards (fight street, Kowloon stack and favela terrace, sign kit)
 category: level
-status: spec
+status: review
 owner: art-director
 lore_ids: [place.the-city, faction.government, faction.crew]
 target: concept
@@ -52,6 +52,11 @@ One file per board in `art/prompts/`:
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
+| r1 board 1 | 2026-11-22 | Scenario, Gemini 3.1, 1K 16:9, ref `undercity-market-v1.jpg` | job_N9yvmGsxJC8SMeQSFkYDyXM8: asset_UWWn8TCnUbuz3XPfmHTTdGrx (a), asset_kgux84zC8jjHanKU1Wkcds6y (b) | 26 | Both read as a 20 m fight street with the 12 m lane clear; base, middle and top are distinct; signs sit at three heights; mech about 3 floors tall. **a fails one check:** two small plates read "2-km" and "2-4m" (real characters). **b passes:** glyph strokes only, pink tag on one shutter, cyan on the repair stall. Weak in both: cables and laundry cross close above the mech's head, and the street is drier than the prompt asked. |
+| r1 board 2 | 2026-11-22 | Scenario, Gemini 3.1, 1K 16:9, ref `undercity-stacks-v1.jpg` | job_TRbP29mC1Zfgc3PsCLEXEV9P: asset_HyZ78ZJDUSz3PiU51izvaFsv (a), asset_JmDAZBeKMJXTTEQvpTCBYVNf (b) | 26 | Fused stack with a gate street through the base, a roof street with plank bridges, and a plaster terrace mound with zig-zag ramps and a water tower. **a:** a roof shack carries a "16" (fails no numbers); the State stump with a red band is a good fixture read; the mech is a little large against the houses. **b passes:** no text, red only on the gate stripes and the tower band, mech reads 8 m against the 2 to 4 storey cubes; the ramps look narrower than a mech lane. |
+| r1 board 3 | 2026-11-22 | Scenario, Gemini 3.1, 1K 16:9, no ref | job_mb9QrVxRStWhQVXNeAXPkd9z: asset_Xu28iQo5MtfWuZFPyF17kC3f (a), asset_q5BLvaHS56DrQuZdtzs6g3kE (b) | 24 | All 8 sign shapes and the 5 pictograms in both. **a:** chunky frames, best shapes; the sheet has index numbers and a "2m" label (sheet labels, not sign faces), and a few glyphs drift toward Latin shapes (N, O, P, T). **b:** the script is pure squares, triangles and dots, the safest read, but one repeated glyph looks like a Korean syllable block and the sheet prints "2M HUMAN"; the State notice arrow is drawn lit, the prompt asked for unlit. Neither sheet is clean enough to copy glyphs from as is: pick the frame shapes from a and the script direction from a or b. |
+
+Round total 76 CU of the 100 CU budget. Files in `art/drafts/ASSET-100/r1/` with a `-web.jpg` copy of each. No BigMediumSmall image was an input.
 
 ## kr0's marks
 
