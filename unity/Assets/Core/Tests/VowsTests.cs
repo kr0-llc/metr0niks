@@ -157,6 +157,20 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsFalse(s.OpState.Heat); Assert.IsNull(s.Validate(P));
         }
 
+        // GDD-D172: a version 9 save had six ops; ops 1 and 2 keep their districts, the rest are dropped and an op past 2 in progress is left
+        [Test] public void AVersion9Save_KeepsOps1And2_AndDropsTheOldOps3To6()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 9;
+            var p = s.OpState; p.Done = 0b1101; p.Unlocked = 0b111111; p.CrateOps = 0b1001; p.InOp = true; p.Op = 4; p.Step = 2; p.Run = 1;
+            p.Paid = new byte[] { 1, 3, 7, 7, 7, 7 };
+            s.Migrate();
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version);
+            Assert.AreEqual(Ops.Bit(1), p.Done, "op 1 kept, the old ops 3 and 4 dropped"); Assert.AreEqual(Ops.Bit(1) | Ops.Bit(2), p.Unlocked);
+            Assert.AreEqual(Ops.Bit(1), p.CrateOps); Assert.IsFalse(p.InOp, "the old op 4 is left");
+            CollectionAssert.AreEqual(new byte[] { 1, 3, 0, 0 }, p.Paid);
+            Assert.IsNull(s.Validate(P));
+        }
+
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
         {
             var s = CampaignSave.NewCampaign(7); s.Version = 4; s.Vows = 0b1011; s.OpState.StopDone = 0b10;
