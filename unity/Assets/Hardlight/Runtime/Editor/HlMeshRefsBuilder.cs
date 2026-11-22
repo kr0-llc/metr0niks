@@ -52,6 +52,8 @@ namespace Hardlight.Runtime
             if (atlas != null) entries.Add(new HlMeshRefs.Entry { name = KitAtlasName, mesh = null, texture = atlas });
             var atlasH = KitAtlas(KitAtlasNameH, KitLayoutH, out stripsH);   // the housing set (ASSET-086, slice 4b)
             if (atlasH != null) entries.Add(new HlMeshRefs.Entry { name = KitAtlasNameH, mesh = null, texture = atlasH });
+            var ground = GroundAtlas();   // the Foundry floor's atlas G (ASSET-094, slice F1): linear, channel-packed
+            if (ground != null) entries.Add(new HlMeshRefs.Entry { name = GroundAtlasName, mesh = null, texture = ground });
             entries.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             var refs = AssetDatabase.LoadAssetAtPath<HlMeshRefs>(RefsPath);
             if (refs == null) { refs = ScriptableObject.CreateInstance<HlMeshRefs>(); AssetDatabase.CreateAsset(refs, RefsPath); }
@@ -67,6 +69,27 @@ namespace Hardlight.Runtime
         // copied from trim_layout.json so the code-built stand-ins sample the same strips.
         public const string KitAtlasName = "foundry-kit-f-trim", KitAtlasNameH = "foundry-kit-h-trim";
         const string KitLayout = "../art/hardlight/kit/foundry/blender/trim_layout.json", KitLayoutH = "../art/hardlight/kit/foundry/blender/trim_layout_h.json";
+
+        // ---- the Foundry floor (slice F1, look paper s5): foundry-ground.png is channel-packed data (R tone, G paint, B paint colour, A ink),
+        // so it imports LINEAR (sRGB off), mipped, bilinear, repeat, BC7 2048 desktop (CompressedHQ); tools/web/webgl-texture-sizes.py caps it at 1024 on the web.
+        public const string GroundAtlasName = "foundry-ground";
+
+        static Texture2D GroundAtlas()
+        {
+            string path = TexDir + "/" + GroundAtlasName + ".png";
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) return null;
+            bool dirty = ti.textureType != TextureImporterType.Default || ti.sRGBTexture || !ti.mipmapEnabled || ti.maxTextureSize != Size || ti.wrapMode != TextureWrapMode.Repeat
+                || ti.textureCompression != TextureImporterCompression.CompressedHQ || ti.isReadable || ti.alphaSource != TextureImporterAlphaSource.FromInput || ti.alphaIsTransparency;
+            if (dirty)
+            {
+                ti.textureType = TextureImporterType.Default; ti.sRGBTexture = false; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = false;
+                ti.mipmapEnabled = true; ti.anisoLevel = 4; ti.maxTextureSize = Size; ti.npotScale = TextureImporterNPOTScale.None; ti.wrapMode = TextureWrapMode.Repeat;
+                ti.filterMode = FilterMode.Bilinear; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.crunchedCompression = false; ti.isReadable = false;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
 
         static Texture2D KitAtlas(string atlasName, string layoutPath, out float[] strips)
         {
