@@ -5501,7 +5501,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "cdd7799e",
       "at": "2026-11-22T03:07:07.646Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted 2026-11-22; folded into design/gdd.md as Planned"
     },
     "q-foundry-industrial-huge": {
       "mark": "see-note",
@@ -5580,7 +5581,8 @@
       "submission": "sub-20261122030814-407",
       "rev": "74e92ff5",
       "at": "2026-11-22T03:07:50.337Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted 2026-11-22; status set in decisions/lore-decisions.md"
     }
   }
 }
