@@ -77,7 +77,8 @@ namespace Hardlight.Tests
             var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r, "the cutter has a rig");
             Assert.IsFalse(rig.Lance.GetChild(0).gameObject.activeSelf, "it replaces the pile-bunker's lance");
             Assert.IsTrue(rig.Barrels.GetChild(0).gameObject.activeSelf, "the Arm-R minigun keeps its barrels");
-            Assert.IsTrue(r.CellFill.IsChildOf(rig.ArmR), "the cell is on the heavy arm");
+            var foreR = Deep(rig.transform, "ForearmR"); Assert.NotNull(foreR, "the heavy forearm exists");
+            Assert.IsTrue(r.CellFill.IsChildOf(foreR), "the cell is on the heavy arm");   // r5/r6: the forearm rides the kept arm (TripoRig item anchors)
             Assert.AreEqual(1f, r.CellFill.localScale.z, 0.02f, "a full cell");
             Assert.IsFalse(Shown(r.Flame), "no flame until it is held");
             Aim(PilotInput.Heavy); run.StepTicks(120);   // 2 s of beam
@@ -122,7 +123,7 @@ namespace Hardlight.Tests
         {
             yield return Load("mortar");
             var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r.TurretYaw);
-            var body = rig.TorsoPitch.Find("Body");
+            var body = rig.TorsoPitch.Find("ItemShoulder") ?? rig.TorsoPitch.Find("Body");   // r5/r6: seated on the light-gun pauldron
             Assert.IsTrue(r.TurretYaw.IsChildOf(body));
             Assert.Greater(body.InverseTransformPoint(r.TurretYaw.position).y, 1.1f, "it sits above the shoulder, off the cockpit");
             foreach (float off in new[] { 0f, Mathf.PI, -Mathf.PI / 2 })
@@ -144,8 +145,9 @@ namespace Hardlight.Tests
             yield return Load("nanite");
             var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r.Field);
             var m = run.Raid.Mechs[0];
-            Assert.IsTrue(r.Field.IsChildOf(rig.TorsoPitch.Find("Body")), "the window is on the chest");
-            Assert.That(Mathf.Abs(rig.TorsoPitch.Find("Body").InverseTransformPoint(r.Field.position).x), Is.LessThan(0.05f), "in the middle");
+            var chest = rig.TorsoPitch.Find("ItemChest") ?? rig.TorsoPitch.Find("Body");   // r5/r6: on the torso's front
+            Assert.IsTrue(r.Field.IsChildOf(chest), "the window is on the chest");
+            Assert.That(Mathf.Abs(chest.InverseTransformPoint(r.Field.position).x), Is.LessThan(0.05f), "in the middle");
             Look(new Vector3(0.5f, 0.2f, 5.0f), new Vector3(0f, -0.1f, 0.8f), 30f);
             yield return Frames(10);
             float idleA = r.HandBase[0].localEulerAngles.z; yield return Frames(20); float idleB = r.HandBase[0].localEulerAngles.z;
@@ -160,6 +162,13 @@ namespace Hardlight.Tests
             yield return Capture("items2-nanite");
             // ItemRig: glow = 1.1 + 1.8 work + 0.3 sin(t 2.2), so full work swings 2.6 to 3.2 with the wall clock and idle never passes 1.4: test the gap, not the phase
             Assert.Greater(glowWork, 2.5f, "the field burns brighter while it works");
+        }
+
+        static Transform Deep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var f = Deep(c, name); if (f != null) return f; }
+            return null;
         }
     }
 }
