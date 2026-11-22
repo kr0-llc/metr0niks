@@ -289,9 +289,12 @@ namespace Hardlight.Runtime.Feel
             var b = HlDayNight.BudgetFor(t, low, LookProfile.Rain);
             // Foundry kit step C: op 2 rains at night and has the street fog; `look rain` set by hand overrides the rain anywhere (HlFogRules)
             bool foundry = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
-            bool rain = HlFogRules.RainShown(t, low, foundry, LookProfile.RainSet, LookProfile.Rain);
+            // the Undercity visible pass (kr0 2026-11-22, look Q4): the Undercity rains at night and has the street fog with its warm low band
+            // while `look undercity` is on; off, it is today's rule exactly (dry unless `look rain on`, no street fog)
+            bool undercity = HlFogRules.UndercityLook(runner != null ? runner.Raid : null);
+            bool rain = HlFogRules.RainShown(t, low, foundry, undercity, LookProfile.RainSet, LookProfile.Rain);
             if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
-            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain);
+            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry, undercity), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain, undercity);
             if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
         }
 

@@ -443,7 +443,9 @@ namespace Hardlight.Runtime.Dressing
         }
         void OnEnable() { LookProfile.Changed -= OnLook; LookProfile.Changed += OnLook; }
         void OnDisable() => LookProfile.Changed -= OnLook;
-        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground)) Rebuild(); }
+        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground || UndercityStale)) Rebuild(); }
+        // `look undercity` flipped, or quality low flipped while the new layer draws (it drops the puddles, lines and flicker)
+        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && builtUcLow != LookProfile.LowQuality);
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -483,8 +485,12 @@ namespace Hardlight.Runtime.Dressing
                 SpillItems.RemoveAll(it => KitCover.OnLandmark(landmarkCols, it));
                 for (int i = 0; i < Boards.Count; i++) if (KitCover.OnLandmark(landmarkCols, Boards[i])) { coveredBoards.Add(i); DroppedOnLandmarks++; }
             }
+            // the Undercity visible pass (UndercityDressing): its pieces, and today's shop neon and roof props stepping aside (view only;
+            // Items, Boards and Roofs stay as placed, so the boards' propaganda ids and the seed pins never move)
+            PlaceUndercity(d, seed);
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
+            UcRegionKeys(keys);
             foreach (var b in Boards) if (!b.Standalone) keys.Add(RegionOf(b.Pos));
             foreach (var k in keys) BuildRegion(k);
             BuildProps(d, seed);
@@ -498,15 +504,18 @@ namespace Hardlight.Runtime.Dressing
             {
                 if (lights.Count >= MaxLights) break;
                 if (it.Kind != Kind.BladeSign && it.Kind != Kind.FasciaSign) continue;
+                if (UcHides(it)) continue;
+                var tc = DrawnColour(it);
                 int cell = ((int)it.Pos.x / 40) * 100 + (int)it.Pos.z / 40;
                 if (!used.Add(cell)) continue;
                 var go = new GameObject("neon pool");
                 go.transform.SetParent(transform, false);
                 go.transform.position = it.Pos + new Vector3(DX[it.Dir], 0, DZ[it.Dir]) * 3f;
-                var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
+                var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = tc; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
                 l.enabled = false;   // day to night: HlNeonSpill switches the nearest few on as the blend brings them in (none in day)
                 lights.Add(l); lightChunks.Add(it.Chunk);
             }
+            UcPools(used);
             // the neon spill lights (SpillLayer only) colour every dressing piece, the Tripo props (AC units, dumpsters) and bridges too;
             // Emit adds the bit to region rebuilds; rubble piles that land later keep Default only
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) r.renderingLayerMask |= Feel.HlLook.SpillLayer;
@@ -528,6 +537,7 @@ namespace Hardlight.Runtime.Dressing
         {
             TickBoards(mechFeet);
             TickStreetProps(mechFeet);
+            TickUndercity(mechFeet);
             for (int i = 0; i < crates.Count; i++)
             {
                 var (t, it) = crates[i];
@@ -592,6 +602,7 @@ namespace Hardlight.Runtime.Dressing
         // tied to another chunk is left out, it snaps). Items of a gone chunk are never drawn.
         bool Draws(in Item it, int region, int chunk)
         {
+            if (UcHides(it)) return false;   // stepped aside for the Undercity pass
             if (chunk == 0) return RegionOf(it.Pos) == region && !gone.Contains(it.Chunk) && !gone.Contains(it.Chunk2);
             return it.Chunk == chunk && it.Kind != Kind.Cable && (it.Chunk2 == 0 || it.Chunk2 == chunk) && !gone.Contains(it.Chunk);
         }
@@ -600,9 +611,10 @@ namespace Hardlight.Runtime.Dressing
         {
             lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
             DrawBoards(key, chunk);
-            foreach (var it in Items)
+            foreach (var it0 in Items)
             {
-                if (!Draws(it, key, chunk)) continue;
+                if (!Draws(it0, key, chunk)) continue;
+                var it = UcTint(it0);   // an old Undercity shop sign in its shop kind's colour (UndercityDressing, round 3; off: as placed)
                 var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                 var rot = Quaternion.LookRotation(n, Vector3.up);       // local z points out of the wall
                 switch (it.Kind)
@@ -673,6 +685,7 @@ namespace Hardlight.Runtime.Dressing
                     case Kind.Cable: break;
                 }
             }
+            DrawUndercity(key, chunk);
             Emit(root, "lit", lit, litMat, true);
             Emit(root, "shutters", shut, shutterMat, true);
             Emit(root, "neon", neon, neonMat, false);

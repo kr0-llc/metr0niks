@@ -33,16 +33,16 @@ Every phase keeps: fight streets 20 m+, 12 m clear overhead (cables, laundry, si
 
 **Order I recommend.** 0 and 1 now (1 needs no concept and shows a big change cheaply), then 2, then 3 and 4 once you have marked the boards, then 5, then 6. Each phase is one crew slice with its own plan on `BOARD.md`; 2, 5 and 6 change the generator and take the full crew.
 
-## For kr0 to decide
+## Decided (kr0, 2026-11-22, project thread: "yes to all 7 but keep working in parallel"; relayed by the coordinator)
 
-1. **Flat/cel for buildings.** The bible still says ink hatching and grime for structure; "cartoony cyberpunk" means flat colour with value bands. Change the bible line? (Recommended: yes.)
-2. **Invented sign script.** Our own glyphs and pictograms replace the real-Chinese-looking signs in canon `black-market-street-v1`. (Recommended: yes.)
-3. **Favela colour.** Muted plaster blocks (terracotta, ochre, teal, cream) in the structure palette, kept under the neon? (Recommended: yes, terrace mound only.)
-4. **Rain at Undercity night by default.** Reverses your 2026-11-14 "rain off by default". (Recommended: yes for the Undercity only.)
-5. **The slope.** Does the Undercity rise toward the map edge (the favela slope)? (Recommended: yes.)
-6. **Night Bazaar.** May it stand in the district as a landmark, or stay a city-map stop only?
-7. **Highway leg** over the Undercity: now, or with the neon district later?
-8. **Start:** Phase 0 and Phase 1 next, after the vaults and relays land?
+1. **Flat/cel for Undercity buildings** replaces ink hatching and grime on structure (the bible line goes through the art-director as a proposed edit for kr0's mark).
+2. **Invented sign script** (ASSET-101 r1 rule-built glyphs as the working set) replaces real-looking scripts on signs.
+3. **Favela plaster colours** on the terrace mound only, kept under the neon.
+4. **Rain at Undercity night by default**, reversing the 2026-11-14 "rain off by default" for the Undercity only.
+5. **The slope:** the Undercity rises toward the map edge.
+6. **Night Bazaar** stays a city-map stop only for now.
+7. **Highway leg** later, with the neon district.
+8. **Start:** kr0 marked the phase 0 boards keep (ASSET-100 canon); the visible pass (BOARD "Undercity visible pass: plan") builds now in parallel with the relays; generator changes land after the relays. `look undercity on|off` stays as a dev A/B switch; the new look is the default.
 
 ## Notes
 

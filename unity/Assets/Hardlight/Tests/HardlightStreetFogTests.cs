@@ -171,6 +171,65 @@ namespace Hardlight.Tests
             StringAssert.Contains("renderPassEvent = Event;", fog); StringAssert.Contains("renderPassEvent = Event;", field);
         }
 
+        // ---- per district (the Undercity visible pass, sub-slice A; kr0 2026-11-22 look Q4 "yes": rain at Undercity night, its own warm low band)
+
+        [Test]
+        public void Rain_UndercityAtNightWithTheNewLayer_TypedOverride_NeverOnLow()
+        {
+            Assert.That(HlFogRules.RainShown(1f, false, false, true, false, false), Is.True, "the Undercity at night rains by default (look undercity on)");
+            Assert.That(HlFogRules.RainShown(1f, false, false, false, false, false), Is.False, "look undercity off: today, dry");
+            Assert.That(HlFogRules.RainShown(0.2f, false, false, true, false, false), Is.False, "never by day");
+            Assert.That(HlFogRules.RainShown(1f, false, false, true, true, false), Is.False, "a typed look rain off wins");
+            Assert.That(HlFogRules.RainShown(1f, false, false, false, true, true), Is.True, "a typed look rain on rains anywhere");
+            Assert.That(HlFogRules.RainShown(1f, true, false, true, false, false), Is.False, "quality low: dry");
+            Assert.That(HlFogRules.RainShown(1f, true, false, true, true, true), Is.False, "quality low beats the override");
+            // the per-district rule with undercity false is the old one exactly
+            foreach (float t in new[] { 0f, 0.2f, 0.31f, 0.7f, 1f })
+                foreach (bool low in new[] { false, true }) foreach (bool fo in new[] { false, true }) foreach (bool set in new[] { false, true }) foreach (bool sw in new[] { false, true })
+                    Assert.AreEqual(HlFogRules.RainShown(t, low, fo, set, sw), HlFogRules.RainShown(t, low, fo, false, set, sw));
+        }
+
+        [Test]
+        public void Fog_UndercityWithTheNewLayer_SwitchAndLowQuality()
+        {
+            Assert.IsTrue(HlFogRules.FogShown(true, false, false, true));
+            Assert.IsFalse(HlFogRules.FogShown(true, false, false, false), "look undercity off: no street fog, as today");
+            Assert.IsFalse(HlFogRules.FogShown(false, false, false, true), "look fog off");
+            Assert.IsFalse(HlFogRules.FogShown(true, true, false, true), "quality low");
+            foreach (bool fs in new[] { false, true }) foreach (bool low in new[] { false, true }) foreach (bool fo in new[] { false, true })
+                Assert.AreEqual(HlFogRules.FogShown(fs, low, fo), HlFogRules.FogShown(fs, low, fo, false));
+            Assert.IsFalse(HlFogRules.GlowShown(false, false), "the lamp glow stays op 2 only");
+        }
+
+        [Test]
+        public void UndercityLook_FollowsTheSwitchAndTheDistrict()
+        {
+            var raid = new Raid(HlTune.Seed, 1, false, HlTune.Seed);
+            Assume.That(HlFogRules.IsUndercity(raid), "level 1 is the Undercity");
+            Assert.IsTrue(HlFogRules.UndercityLook(raid));
+            LookProfile.Set("undercity", false); Assert.IsFalse(HlFogRules.UndercityLook(raid));
+            LookProfile.Set("undercity", true); Assert.IsFalse(HlFogRules.UndercityLook(null));
+            Assert.IsFalse(HlFogRules.IsFoundry(raid));
+        }
+
+        [Test]
+        public void Fog_UndercityWarmBandIsTheStallLight_LowerThanOp2_SameCover()
+        {
+            var uc = HlFogRules.At(1f, 2f, true); var op2 = HlFogRules.At(1f, 2f);
+            Assert.AreEqual(op2.Density, uc.Density); Assert.AreEqual(op2.MaxOpacity, uc.MaxOpacity); Assert.AreEqual(op2.NearCap, uc.NearCap);
+            Assert.AreEqual(op2.NearTo, uc.NearTo); Assert.AreEqual(op2.FarFrom, uc.FarFrom); Assert.AreEqual(op2.Start, uc.Start);
+            Assert.AreEqual(HlFogRules.UcWarmBelow, uc.WarmBelow); Assert.AreEqual(HlFogRules.UcCoolAbove, uc.CoolAbove);
+            Assert.Less(uc.WarmBelow, op2.WarmBelow, "a lower band, under the signs");
+            // at night the low colour leans to the stall warm (ffd08a): more green than the sodium band, still warm (red over blue)
+            Assert.Greater(uc.ColourLow.g, op2.ColourLow.g - 1e-4f); Assert.Greater(uc.ColourLow.r, uc.ColourLow.b);
+            // by day no warmth: the low colour is the high one
+            var day = HlFogRules.At(0f, 2f, true);
+            Assert.AreEqual(day.Colour.r, day.ColourLow.r, 1e-4f); Assert.AreEqual(day.Colour.b, day.ColourLow.b, 1e-4f);
+            // undercity false is At(t, baseY) exactly
+            var same = HlFogRules.At(0.6f, 3f, false); var old = HlFogRules.At(0.6f, 3f);
+            Assert.AreEqual(old.ColourLow, same.ColourLow); Assert.AreEqual(old.WarmBelow, same.WarmBelow); Assert.AreEqual(old.Density, same.Density);
+        }
+
         [Test]
         public void LookFog_IsASwitch_DefaultOn_LookOldOff()
         {
