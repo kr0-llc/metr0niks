@@ -124,7 +124,7 @@ namespace Hardlight.Gen
                 foreach (var c in pick)
                 {
                     int at = placed.FindIndex(o => o.X == c.X && o.Z == c.Z && o.Y == c.Y - 1);
-                    if (at >= 0) { placed[at].Holds[0] |= tier; continue; }
+                    if (at >= 0) { placed[at].Holds[0] |= tier; placed[at].Holds[2] = Math.Max(placed[at].Holds[2], relax); continue; }   // a cell two tiers share keeps the looser relax
                     var holds = new int[6 + 3 * Fallbacks];
                     holds[0] = tier; holds[1] = (int)c.Kind; holds[2] = relax;
                     holds[3] = holds[4] = holds[5] = -1;

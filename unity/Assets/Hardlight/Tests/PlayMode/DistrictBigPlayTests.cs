@@ -39,7 +39,7 @@ namespace Hardlight.Tests
         {
             yield return Load(true);
             run.Autopilot = true;
-            run.Raid.DevJumpWave(4);
+            run.Raid.DevSpliceRelays(); run.Raid.DevJumpWave(4);
             for (int i = 0; i < 180; i++) yield return null;   // let the drops land and the fight start
             int frames = 0; float total = 0, worst = 0; var times = new System.Collections.Generic.List<float>();
             float t0 = Time.realtimeSinceStartup;

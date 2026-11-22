@@ -565,7 +565,7 @@ namespace Hardlight.Tests
         public void TheSquad_StaysWhenTheUplinkIsActivated()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             var v = Street(r);
@@ -584,7 +584,7 @@ namespace Hardlight.Tests
         static Raid Approach()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             return r;
@@ -653,19 +653,19 @@ namespace Hardlight.Tests
 
         static int CrackAlive(Raid r) { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) n++; return n; }
 
-        // Build audit EX-2: the cap holds on the approach too (the Uplink lit, not yet activated).
+        // Build audit EX-2: the cap holds on the approach too (the Uplink lit, not yet activated). GDD-D167 (5): on the walk the pilot's cap is 6.
         [Test]
-        public void ThreeBreachesOnTheApproach_LeaveAtMostFiveAlive()
+        public void ThreeBreachesOnTheApproach_LeaveAtMostSixAlive()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             int most = 0;
             foreach (var v in r.Vaults) if (v.Street) { StandAt(r, r.Mechs[0], v, 3f); r.DevCrackVault(v.Index); most = Math.Max(most, CrackAlive(r)); }
             for (int t = 0; t < 30 * Hz; t++) { r.Step(Idle(r)); r.Events.Clear(); most = Math.Max(most, CrackAlive(r)); }
             Assert.LessOrEqual(most, VaultTune.SquadCap + 1, "6 only for a fresh first drone");
-            Assert.LessOrEqual(CrackAlive(r), VaultTune.SquadCap);
+            Assert.LessOrEqual(CrackAlive(r), HunterTune.CapWalk);
             Assert.Greater(r.SquadQueued, 0, "the rest wait, never cut");
         }
 

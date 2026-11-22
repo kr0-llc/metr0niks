@@ -14,6 +14,7 @@ namespace Hardlight.Gen.Tests
         static readonly Dictionary<int, RaidLevel> cache = new Dictionary<int, RaidLevel>();
         static RaidLevel Lv(int seed) { if (!cache.TryGetValue(seed, out var lv)) { lv = RaidGen.Generate(seed); cache[seed] = lv; } return lv; }
 
+        static int Relax(List<Mark> rs) { int r = 0; foreach (var m in rs) r = Math.Max(r, RelaySites.RelaxOf(m)); return r; }
         static float D(int ax, int az, int bx, int bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 
         [Test]
@@ -25,7 +26,7 @@ namespace Hardlight.Gen.Tests
                 {
                     var rs = RelaySites.At(Lv(seed), a);
                     if (rs.Count != RelaySites.CountOf(RelaySites.TierOf(a))) shortOnes.Add($"{seed}@{a}:{rs.Count}");
-                    if (rs.Count > 0) relax[RelaySites.RelaxOf(rs[0])]++;
+                    if (rs.Count > 0) relax[Relax(rs)]++;
                 }
             TestContext.WriteLine("relax levels (tier placements): " + string.Join(", ", relax));
             Assert.IsEmpty(shortOnes, "short tiers");
@@ -48,7 +49,7 @@ namespace Hardlight.Gen.Tests
                     var lv = Lv(seed); var rs = RelaySites.At(lv, a);
                     if (rs.Count < 2) continue;
                     total++;
-                    if (RelaySites.RelaxOf(rs[0]) >= 6) continue;   // the last relax drops the quarters
+                    if (Relax(rs) >= 6) continue;   // the last relax drops the quarters
                     int q0 = RelaySites.Quarter(lv, rs[0].X, rs[0].Z), q1 = RelaySites.Quarter(lv, rs[1].X, rs[1].Z);
                     Assert.IsTrue(q0 == 0 || q1 == 0, $"seed {seed} alert {a}: one on the insertion's quarter");
                     Assert.IsTrue(RelaySites.Neighbours(q0, q1), $"seed {seed} alert {a}: neighbouring quarters");
@@ -67,7 +68,7 @@ namespace Hardlight.Gen.Tests
                     foreach (var m in RelaySites.At(lv, a))
                     {
                         float dT = D(m.X, m.Z, lv.Extract[0], lv.Extract[2]), off = VaultSites.OffRoute(lv, m.X + 0.5f, m.Z + 0.5f);
-                        int rx = RelaySites.RelaxOf(m);
+                        int rx = Relax(RelaySites.At(lv, a));
                         Assert.That(dT, Is.InRange(rx >= 5 ? 60f : RelaySites.NearT, rx >= 5 ? 150f : RelaySites.FarT), $"seed {seed} alert {a}");
                         Assert.That(off, Is.InRange(rx >= 4 ? (float)RelaySites.FallbackOffRoute : RelaySites.OffLo, RelaySites.OffHi), $"seed {seed} alert {a}");
                     }
@@ -84,7 +85,7 @@ namespace Hardlight.Gen.Tests
                     for (int i = 0; i < rs.Count; i++)
                         for (int j = i + 1; j < rs.Count; j++)
                         {
-                            int rx = RelaySites.RelaxOf(rs[i]);
+                            int rx = Relax(rs);
                             Assert.GreaterOrEqual(D(rs[i].X, rs[i].Z, rs[j].X, rs[j].Z), rx >= 3 ? 45f : RelaySites.Apart, $"seed {seed} alert {a}");
                             if (rx < 2) Assert.AreNotEqual(RelaySites.KindOf(rs[i]), RelaySites.KindOf(rs[j]), $"seed {seed} alert {a}: one of each kind");
                         }
@@ -120,7 +121,7 @@ namespace Hardlight.Gen.Tests
                     var lv = Lv(seed); var rs = RelaySites.At(lv, a);
                     if (rs.Count < 2) continue;
                     long loop = RelaySites.LoopMetres(lv, rs);
-                    Assert.LessOrEqual(loop, RelaySites.RelaxOf(rs[0]) >= 1 ? RelaySites.LoopCapRelaxed : RelaySites.LoopCap, $"seed {seed} alert {a}");
+                    Assert.LessOrEqual(loop, Relax(rs) >= 1 ? RelaySites.LoopCapRelaxed : RelaySites.LoopCap, $"seed {seed} alert {a}");
                 }
         }
 

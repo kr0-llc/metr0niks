@@ -269,7 +269,7 @@ namespace Hardlight.Tests
         [Test] public void UnderAWipe_OnceWave4IsClear_ThePointComesEverySecond()
         {
             var r = Quiet(Wiped);
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2); Assert.IsTrue(r.CrackdownLate);
             int before = r.CrackdownPts;
             Run(r, 10 * Hz);

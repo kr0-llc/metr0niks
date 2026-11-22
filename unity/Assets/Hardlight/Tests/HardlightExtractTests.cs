@@ -46,6 +46,7 @@ namespace Hardlight.Tests
         static Raid AtApproach(int players = 1, int level = 1, int seed = HlTune.Seed, RulesProfile rules = null)
         {
             var r = new Raid(seed, players, true, seed, null, null, level, null, rules);
+            r.DevSpliceRelays();   // GDD-D167: these tests are about the terminal, the zone and wave 5; the relays have their own (HardlightRelayTests)
             r.Dev.God = true; r.Dev.Freeze = true;
             r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));

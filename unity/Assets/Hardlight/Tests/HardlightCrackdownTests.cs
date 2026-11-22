@@ -45,7 +45,7 @@ namespace Hardlight.Tests
         public void AfterWaveFour_TheClockRunsAtTheLateRate()
         {
             var r = Quiet(); r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             Assert.IsTrue(r.CrackdownLate);
@@ -116,7 +116,7 @@ namespace Hardlight.Tests
         public void TheActivation_LeavesPatrolsBe()
         {
             var r = Quiet();
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             r.CrackdownNoise(HlTune.CrackTiers[0]);
             Run(r, (int)(HlTune.CrackEvery[1] * Hz) + 2);

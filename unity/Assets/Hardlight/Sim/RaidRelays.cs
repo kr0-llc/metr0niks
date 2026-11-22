@@ -258,8 +258,8 @@ namespace Hardlight.Sim
         {
             if (k < RelayTune.Drones)
             {
-                double a = (r.Index * 1.3 + k * Math.PI);
-                x = r.X + (float)Math.Cos(a) * RelayTune.PostOff; z = r.Z + (float)Math.Sin(a) * RelayTune.PostOff;
+                float a = r.Index * 1.3f + k * (float)Math.PI;
+                x = r.X + DetMath.Cos(a) * RelayTune.PostOff; z = r.Z + DetMath.Sin(a) * RelayTune.PostOff;
                 y = FloorAt(x, z, HlTune.DroneRadius, r.Floor + 3f);
                 return;
             }
