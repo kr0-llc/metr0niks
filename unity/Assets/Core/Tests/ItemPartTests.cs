@@ -138,5 +138,18 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7); s.NewIds.Add("supply"); s.NewIds.Add("slot3"); s.NewIds.Add("rail"); Assert.IsNull(s.Validate(P));
             s.NewIds.Add("flux"); Assert.IsNotNull(s.Validate(P));
         }
+
+        [Test]
+        public void EveryPart_HasAShortPlainLineForTheGarage()
+        {
+            foreach (var p in Parts.All)
+            {
+                var line = string.IsNullOrEmpty(p.Verb) ? p.Desc : p.Verb;   // what the garage's detail panel shows
+                Assert.IsFalse(string.IsNullOrWhiteSpace(line), p.Id + " line");
+                Assert.LessOrEqual(line.Length, 115, p.Id + " line is one or two short sentences");
+                Assert.LessOrEqual(p.Desc == null ? 0 : p.Desc.Length, 125, p.Id + " description");
+                foreach (var bad in new[] { "BOSS", "raid", "Raid", "voxel", "ATB", "RMB", "loader" }) StringAssert.DoesNotContain(bad, line + p.Desc, p.Id + " player words only");
+            }
+        }
     }
 }
