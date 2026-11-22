@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Dressing
     public enum GroundZone : byte { None, Street, Convoy, WorksYard, FurnaceApron, PlantEdge, Quay, RailYard, Assembly, StateApron, Housing, Water }
     public enum GroundOverlay : byte { None = 0, Hazard = 1, BayLine = 2, Digits = 3, Stain = 4 }
     public enum GroundStripKind : byte { None = 0, AlongX = 1, AlongZ = 2, Arc = 3 }
-    public enum GroundPieceKind : byte { Plinth, Bollard, PumpStub, TrenchEnd, BufferStop }
+    public enum GroundPieceKind : byte { Plinth, Bollard, PumpStub, TrenchEnd, BufferStop, TrenchOpen, Dock }
 
     public struct GroundStrip
     {
@@ -42,7 +42,7 @@ namespace Hardlight.Runtime.Dressing
 
     public struct GroundPiece { public GroundPieceKind Kind; public float X, Z; public int Quarter; public string Name; }
 
-    public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; }
+    public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; public List<int[]> Open; }   // Open: Gen's cut spans (slice F2)
 
     public sealed class GroundPlanResult
     {
@@ -289,11 +289,12 @@ namespace Hardlight.Runtime.Dressing
 
             Rails(f, res, seed);
             Lines(f, res, lane);
+            Trenches(f, res);   // slice F2: Gen's trenches are voxel truth, so they go before the door numbers, which keep off them
             Doors(f, res, kit, seed);
-            Trenches(f, res, kit, seed);
             Hazards(f, res);
             Stains(f, res, seed);
             Pieces(f, res, seed);
+            ReliefPieces(f, res);
             return res;
         }
 

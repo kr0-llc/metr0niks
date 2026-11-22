@@ -167,64 +167,7 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        // ---- wall trenches: a 2 m grated trench 4 m off each hall face, broken at doors and anything in the way; every run is closed by a
-        // trench-end housing at both ends (never an open end), with a pump stub beside one of them
-        static bool TrenchOk(FoundryLevel f, GroundPlanResult res, float x, float z)
-        {
-            var g = f.Level.Grid; int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
-            if (ix < 0 || iz < 0 || ix >= g.W || iz >= g.D) return false;
-            if (g.Get(ix, 1, iz) != 0 || g.Get(ix, 0, iz) != Hardlight.Gen.Ink.Street) return false;
-            int cx = ix / Cell, cz = iz / Cell; var c = res.At(cx, cz);
-            return Yardish(c.Zone) && !c.Clear && c.Overlay == GroundOverlay.None && c.S1.Kind == GroundStripKind.None && (c.S0.Kind == GroundStripKind.None || c.S0.Trench);
-        }
-
-        static void Trenches(FoundryLevel f, GroundPlanResult res, KitPlanResult kit, int seed)
-        {
-            for (int hi = 0; hi < f.Halls.Count; hi++)
-            {
-                var r = f.Halls[hi];
-                for (int face = 0; face < 4; face++)
-                {
-                    bool ax = face == KitPlan.North || face == KitPlan.South;
-                    float line = face == KitPlan.North ? r.Z1 + TrenchOff : face == KitPlan.South ? r.Z0 - TrenchOff : face == KitPlan.East ? r.X1 + TrenchOff : r.X0 - TrenchOff;
-                    int a0 = (ax ? r.X0 : r.Z0) + 2, a1 = (ax ? r.X1 : r.Z1) - 2;
-                    int run0 = -1;
-                    for (int a = a0; a <= a1; a++)
-                    {
-                        bool ok = a < a1;
-                        for (int k = -2; k <= 2 && ok; k++)
-                        {
-                            float across = line + k * 0.65f;
-                            ok = TrenchOk(f, res, ax ? a + 0.5f : across, ax ? across : a + 0.5f);
-                        }
-                        if (ok) { if (run0 < 0) run0 = a; continue; }
-                        if (run0 >= 0 && a - run0 >= TrenchMin) AddTrench(res, ax, line, run0, a, hi);
-                        run0 = -1;
-                    }
-                }
-            }
-        }
-
-        static void AddTrench(GroundPlanResult res, bool ax, float line, float a0, float a1, int hall)
-        {
-            res.Trenches.Add(new GroundTrench { AlongX = ax, Line = line, A0 = a0, A1 = a1, Hall = hall });
-            var s = new GroundStrip { Kind = ax ? GroundStripKind.AlongX : GroundStripKind.AlongZ, Trench = true, Line = line, Lo = a0 + TrenchEndLen, Hi = a1 - TrenchEndLen };
-            AddStraight(res, s, TrenchHalf);
-            // the housings close both ends, their +x face (where the trench leaves) toward the run; a pump stub beside the low end
-            if (ax)
-            {
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = a0, Z = line - 1.2f, Quarter = 0 });
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = a1, Z = line + 1.2f, Quarter = 2 });
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.PumpStub, Name = PieceName(GroundPieceKind.PumpStub), X = a0 + 0.2f, Z = line + TrenchHalf + 0.25f, Quarter = 0 });
-            }
-            else
-            {
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = line + 1.2f, Z = a0, Quarter = 3 });
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = line - 1.2f, Z = a1, Quarter = 1 });
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.PumpStub, Name = PieceName(GroundPieceKind.PumpStub), X = line + TrenchHalf + 0.25f, Z = a0 + 0.2f, Quarter = 0 });
-            }
-        }
-        public const float TrenchEndLen = 1.2f;   // the trench-end housing's length along the run (ASSET-094 trench-end, 1.2 x 0.95 x 2.4)
+        // ---- wall trenches and loading docks: GroundPlan.Relief.cs (slice F2: Gen's FoundryGround decides them, the plan draws them)
 
         // ---- hazard edges: the street either side of a rail crossing (facing the track) and the State's own ground round its rects (GovRed)
         static void Hazards(FoundryLevel f, GroundPlanResult res)
@@ -308,7 +251,7 @@ namespace Hardlight.Runtime.Dressing
         public static string PieceName(GroundPieceKind k) => k switch
         {
             GroundPieceKind.Plinth => "plinth-4x4", GroundPieceKind.Bollard => "bollard", GroundPieceKind.PumpStub => "pump-stub",
-            GroundPieceKind.TrenchEnd => "trench-end", _ => "buffer-stop",
+            GroundPieceKind.TrenchEnd => "trench-end", GroundPieceKind.TrenchOpen => "trench-open", GroundPieceKind.Dock => "loading-dock", _ => "buffer-stop",
         };
         /// Each piece's footprint (x along, z across, in its own frame) and height (ground-pieces.json).
         public static void PieceSize(GroundPieceKind k, out float w, out float d, out float h)
@@ -319,6 +262,8 @@ namespace Hardlight.Runtime.Dressing
                 case GroundPieceKind.Bollard: w = 0.6f; d = 0.6f; h = 1.05f; break;
                 case GroundPieceKind.PumpStub: w = 0.8f; d = 1.2f; h = 1.1f; break;
                 case GroundPieceKind.TrenchEnd: w = 1.2f; d = 2.4f; h = 0.95f; break;
+                case GroundPieceKind.TrenchOpen: w = 1f; d = 2f; h = 0f; break;     // one open metre of a trench (slice F2): the cut, 2 m across
+                case GroundPieceKind.Dock: w = 8f; d = 4f; h = 1f; break;           // a loading dock's voxel box (slice F2), w along its face, d out
                 default: w = 2.6f; d = 1.2f; h = 0.95f; break;
             }
         }

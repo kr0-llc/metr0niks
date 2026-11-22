@@ -164,6 +164,7 @@ namespace Hardlight.Tests
                     Assert.AreEqual(2, ends, $"seed {seed}: the trench at {t.Line} ({t.A0}-{t.A1}) has a housing on each end (never open)");
                     for (float a = t.A0 + GroundPlan.TrenchEndLen; a < t.A1 - GroundPlan.TrenchEndLen; a += 1f)
                     {
+                        if (t.Open != null && t.Open.Exists(o => a + 0.5f >= o[0] && a + 0.5f < o[1])) continue;   // slice F2: an open length draws no strip (HardlightFoundryTrenchTests)
                         int x = (int)(t.AlongX ? a : t.Line), z = (int)(t.AlongX ? t.Line : a);
                         var c = r.G.At(x / 8, z / 8);
                         Assert.IsTrue(c.Zone == GroundZone.WorksYard || c.Zone == GroundZone.FurnaceApron || c.Zone == GroundZone.PlantEdge || c.Zone == GroundZone.Assembly || c.Zone == GroundZone.StateApron,
@@ -317,9 +318,10 @@ namespace Hardlight.Tests
             foreach (int seed in Seeds)
             {
                 var r = Of(seed); var p = r.F.Profile; var lane = FoundryStructure.LaneBand(p); var g = r.F.Level.Grid;
-                Assert.LessOrEqual(r.G.Pieces.Count, 160, $"seed {seed}: sparing");
+                Assert.LessOrEqual(r.G.Pieces.FindAll(q => q.Kind != GroundPieceKind.TrenchOpen && q.Kind != GroundPieceKind.Dock).Count, 160, $"seed {seed}: sparing");
                 foreach (var pc in r.G.Pieces)
                 {
+                    if (pc.Kind == GroundPieceKind.TrenchOpen || pc.Kind == GroundPieceKind.Dock) continue;   // slice F2: skins of voxel truth (HardlightFoundryTrenchTests)
                     GroundPlan.PieceSize(pc.Kind, out _, out _, out float h);
                     Assert.LessOrEqual(h, 1.2f, "under a mech's knee (the zones paper's D cap)");
                     GroundPlan.Footprint(pc, out float x0, out float z0, out float x1, out float z1);

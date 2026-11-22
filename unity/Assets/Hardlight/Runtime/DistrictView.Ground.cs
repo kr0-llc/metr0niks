@@ -10,7 +10,7 @@ namespace Hardlight.Runtime
     // The Foundry industrial floor (slice F1, view only; tech-artist look paper 2026-11-22, the zones paper; ASSET-094): GroundPlan says what
     // each 8 m cell draws, packed into a small point-filtered map texture; the street, pave, rail and water ink materials of every band bind it
     // with atlas G (HlGround.hlsl). 0 new materials, 0 draw calls: the materials and the column meshes are the ones the district already draws.
-    // The raised pieces (plinths, bollards, pump stubs, trench-end housings, the buffer stop) merge into the kit's existing chunk meshes on set
+    // The raised pieces (plinths, bollards, pump stubs, trench-end housings, the buffer stop; slice F2: open trench bottoms and dock skins) merge into the kit's existing chunk meshes on set
     // F, only in a chunk that already draws F, so no renderer or submesh is added. `look ground on|off` (on by default; off is the floor as
     // before exactly). Foundry only: the Undercity's materials keep _GroundParams.x 0.
     public sealed partial class DistrictView
@@ -150,10 +150,23 @@ namespace Hardlight.Runtime
             foreach (int i in list)
             {
                 var p = grPlan.Pieces[i];
-                if (lod > 0 && p.Kind != GroundPieceKind.Plinth) continue;
+                if (lod > 0 && p.Kind != GroundPieceKind.Plinth && p.Kind != GroundPieceKind.TrenchOpen) continue;
                 GroundPieceColours(p, out var mass, out var trim);
-                KitMeshes.AppendGround(fkBuf, "kit-g-" + p.Name + "-lod" + lod, p.X, p.Z, p.Quarter, mass, trim);
+                if (KitMeshes.AppendGround(fkBuf, "kit-g-" + p.Name + "-lod" + lod, p.X, p.Z, p.Quarter, mass, trim) < 0 && p.Kind == GroundPieceKind.TrenchOpen)
+                    AppendCutBottom(p, mass);   // slice F2's plain view until ASSET-094's trench-open skin: a dark bottom at y 0 (the cut has nothing under it)
+                // a Dock with no skin yet draws as its voxels (the district mesher's ink step)
             }
+        }
+
+        // One open trench metre's bottom: a dark quad at the cut's floor (world y 0), facing up, on set F (no new material or draw call).
+        void AppendCutBottom(in GroundPiece p, Color32 ink)
+        {
+            GroundPlan.Footprint(p, out float x0, out float z0, out float x1, out float z1);
+            int v0 = fkBuf.V.Count; const float y = 0.02f;
+            fkBuf.V.Add(new Vector3(x0, y, z0)); fkBuf.V.Add(new Vector3(x0, y, z1)); fkBuf.V.Add(new Vector3(x1, y, z1)); fkBuf.V.Add(new Vector3(x1, y, z0));
+            for (int k = 0; k < 4; k++) { fkBuf.N.Add(Vector3.up); fkBuf.C.Add(ink); fkBuf.Uv.Add(Vector2.zero); }
+            var t = fkBuf.Sub[KitBuffer.SetF];
+            t.Add(v0); t.Add(v0 + 1); t.Add(v0 + 2); t.Add(v0); t.Add(v0 + 2); t.Add(v0 + 3);
         }
 
         /// <summary>A ground piece's role colours: concrete plinths with gunmetal plates, hazard bollards and buffers, rust pumps, gunmetal housings.</summary>
@@ -165,6 +178,8 @@ namespace Hardlight.Runtime
                 case GroundPieceKind.Plinth: mass = KitColour(RInk.Stone, x, 0); trim = KitColour(RInk.Rail, x, 1); break;
                 case GroundPieceKind.Bollard: case GroundPieceKind.BufferStop: mass = KitColour(RInk.Ochre, x, 1); trim = KitColour(RInk.Rail, x, 0); break;
                 case GroundPieceKind.PumpStub: mass = KitColour(RInk.Rust, x, 1); trim = KitColour(RInk.Rail, x, 1); break;
+                case GroundPieceKind.TrenchOpen: { var k = KitColour(RInk.Street, x, 0); mass = new Color32((byte)(k.r / 3), (byte)(k.g / 3), (byte)(k.b / 3), 255); trim = KitColour(RInk.Rail, x, 0); break; }   // the cut's dark bottom
+                case GroundPieceKind.Dock: mass = KitColour(RInk.Stone, x, 0); trim = KitColour(RInk.Ochre, x, 1); break;
                 default: mass = KitColour(RInk.Rail, x, 1); trim = KitColour(RInk.Ochre, x, 0); break;
             }
         }
