@@ -36,7 +36,7 @@ Every phase keeps: fight streets 20 m+, 12 m clear overhead (cables, laundry, si
 ## Decided (kr0, 2026-11-22, project thread: "yes to all 7 but keep working in parallel"; relayed by the coordinator)
 
 1. **Flat/cel for Undercity buildings** replaces ink hatching and grime on structure (the bible line goes through the art-director as a proposed edit for kr0's mark).
-2. **Invented sign script** (ASSET-101 r1 rule-built glyphs as the working set) replaces real-looking scripts on signs.
+2. ~~Invented sign script~~ **Reversed (kr0, 2026-11-22, Review Desk mark FIX on ASSET-101: "This doesn't matter so much I rather have Chinese or English words."):** signs carry short real English and Chinese words by shop kind (no brands, no BigMediumSmall sign words, no State slogans on shop signs); ASSET-101 r2.
 3. **Favela plaster colours** on the terrace mound only, kept under the neon.
 4. **Rain at Undercity night by default**, reversing the 2026-11-14 "rain off by default" for the Undercity only.
 5. **The slope:** the Undercity rises toward the map edge.

@@ -42,4 +42,4 @@ None: no model. `python3 glyphs.py` (seed 22) writes the 24 glyphs to `candidate
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22, Review Desk (submission sub-20261122224634-639): **fix**. "This doesn't matter so much I rather have Chinese or English words." r2 replaces the invented glyphs with short real English and Chinese shop words in Noto Sans CJK.
