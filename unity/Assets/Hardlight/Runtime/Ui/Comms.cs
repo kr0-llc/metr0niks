@@ -319,7 +319,7 @@ namespace Hardlight.Runtime.Ui
                 if (r.Truck != null && !Said(CommsBeat.ConvoyStart)) return Once(CommsBeat.ConvoyStart);
                 if (r.Strikes.Count > 0 && !Said(CommsBeat.SabotageStart)) return Once(CommsBeat.SabotageStart);
             }
-            if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m)) return Once(CommsBeat.InReach);
+            if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m) && !r.RelaysLocked) return Once(CommsBeat.InReach);   // GDD-D167: never "Hold E" at a terminal that refuses
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
             if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);

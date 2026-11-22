@@ -104,6 +104,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheKrew_NeverSaysHoldE_AtTheLockedTerminal()
+        {
+            var r = New(1); ToApproach(r);
+            r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
+            var p = new CommsPicker { LocalIdx = 0 };
+            Assert.AreNotEqual(CommsBeat.InReach, p.Watch(r, r.Mechs[0]));
+            r.DevSpliceRelays();
+            Assert.AreEqual(CommsBeat.InReach, p.Watch(r, r.Mechs[0]), "open: the line comes");
+        }
+
+        [Test]
         public void TheStripKey_MovesWithASplice()
         {
             var r = New(1); ToApproach(r);

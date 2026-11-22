@@ -29,7 +29,7 @@ namespace Hardlight.Runtime.Ui
         /// GF-3: the guards a relay posts, from the drop (they stand on their posts only from 60 m): RelayTune's drones, plus a walker from alert 3.
         public static string GuardText(int level) => RelayTune.Drones + " DRONES" + (level >= RelayTune.WalkerFrom ? " + WALKER" : "");
         /// GF-4: relay chevrons sit this far inside the vault chevrons' keep-in box, so the two rows never overlap.
-        public const float EdgeInset = 58f;
+        public const float EdgeInset = 110f;
         /// GF-4: a relay this close to the keep-in box's bottom edge puts its chips above the mast (clear of the vault chevrons there).
         public const float FlipAbove = 90f;
         /// A chevron's words: the relay and its distance in whole metres.
