@@ -1,5 +1,5 @@
 {
- "glb_bytes": 759180,
+ "glb_bytes": 751060,
  "kit": [],
  "lettering_left": 0,
  "pack": "cyberpunk_tower",
@@ -31,7 +31,7 @@
    "renamed": false,
    "signs": [],
    "signs_detail": [],
-   "tris_after": 420,
+   "tris_after": 410,
    "tris_before": 232
   },
   {
@@ -71,7 +71,7 @@
    "renamed": false,
    "signs": [],
    "signs_detail": [],
-   "tris_after": 2134,
+   "tris_after": 2129,
    "tris_before": 248
   },
   {
@@ -159,32 +159,50 @@
   "faces": [
    {
     "colour": "#ffb03a",
-    "glyphs": 2,
     "picto": "bowl",
     "role": "food",
     "size": [
      1.2,
      4.4
+    ],
+    "words": [
+     {
+      "en": "SOUP",
+      "script": "zh",
+      "zh": "\u6e6f"
+     }
     ]
    },
    {
     "colour": "#38e1ff",
-    "glyphs": 2,
     "picto": "wrench",
     "role": "repair",
     "size": [
      3.0,
      1.0
+    ],
+    "words": [
+     {
+      "en": "REPAIR",
+      "script": "en",
+      "zh": "\u4fee\u7406"
+     }
     ]
    },
    {
     "colour": "#a46bff",
-    "glyphs": 2,
     "picto": null,
     "role": "bar",
     "size": [
      3.07,
      1.26
+    ],
+    "words": [
+     {
+      "en": "BEER",
+      "script": "en",
+      "zh": "\u5564\u9152"
+     }
     ]
    }
   ],
@@ -195,7 +213,7 @@
    "new roof: our twin water tank (0.7 scale) and a comms mast where the scaffold cage and crane stood, a 3.2 m bar-violet roof frame on the penthouse front"
   ]
  },
- "tris_after": 11666,
+ "tris_after": 11651,
  "tris_before": 13084,
  "unknown_materials": []
 }

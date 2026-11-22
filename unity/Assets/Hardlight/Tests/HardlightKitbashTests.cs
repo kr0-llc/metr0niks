@@ -112,6 +112,32 @@ namespace Hardlight.Tests
             }
         }
 
+        [Test]
+        public void ResignReports_SignsSayOnlyListWords_NoBmsWord_NoGlyphRunLeft()
+        {
+            // ASSET-101 r2 (kr0's fix, 2026-11-22): every kit sign face says a word of the Undercity sign list (sign-words.json), whole, and
+            // nothing else; the r1 glyph runs are gone; kr0 only as itself; no BigMediumSmall sign word in any word said
+            var font = UcSignFont.Parse(File.ReadAllText("Assets/Hardlight/Runtime/Resources/Undercity/sign-words.json"));
+            var list = new HashSet<string>();
+            foreach (var w in font.Words) list.Add(w.En + "|" + w.Zh);
+            var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "art", "hardlight", "kit", "kitbash", "report"));
+            int said = 0;
+            foreach (var f in Directory.GetFiles(dir, "*.json"))
+            {
+                var src = File.ReadAllText(f);
+                StringAssert.DoesNotContain("\"glyphs\"", src, Path.GetFileName(f) + ": an r1 glyph run is left");
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(src, "\\{\\s*\"en\":\\s*\"([^\"]*)\",\\s*\"script\":\\s*\"(\\w+)\",\\s*\"zh\":\\s*\"([^\"]*)\"\\s*\\}"))
+                {
+                    string en = System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value), zh = System.Text.RegularExpressions.Regex.Unescape(m.Groups[3].Value);
+                    Assert.IsTrue(list.Contains(en + "|" + zh), Path.GetFileName(f) + ": " + en + " / " + zh + " is not a list word");
+                    CollectionAssert.Contains(new[] { "en", "zh", "both" }, m.Groups[2].Value);
+                    Assert.IsNull(KitbashNames.Banned(en), Path.GetFileName(f) + ": a BMS word " + en);
+                    said++;
+                }
+            }
+            Assert.Greater(said, 50, "the kit's sign faces say words");
+        }
+
         // ---- the uc-kit table
 
         static Mesh M(string name) => new Mesh { name = name };

@@ -187,7 +187,7 @@ namespace Hardlight.Runtime.Dressing
                 Floor = lowest, Base = baseY, Colour = colour, Lit = true, Big = r.Big, Flicker = FlickerOf(h >> 14), Chunk = r.Chunk,
                 Cx = Mathf.FloorToInt(ex), Cy = r.Top, Cz = Mathf.FloorToInt(ez), Group = r.Label, Shop = shop
             };
-            p.Glyphs = PickGlyphs(c, p.Shape, r.Big, h >> 16);
+            PickWords(c, ref p, colour, h >> 16);
             list.Add(p);
         }
 

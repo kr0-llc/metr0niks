@@ -1,5 +1,5 @@
 {
- "glb_bytes": 1767912,
+ "glb_bytes": 1741740,
  "kit": [],
  "lettering_left": 0,
  "pack": "pack_02_mega_skyline",
@@ -97,12 +97,18 @@
       {
        "face": {
         "colour": "#ffb03a",
-        "glyphs": 3,
         "picto": null,
         "role": "food",
         "size": [
          16.26,
          5.3
+        ],
+        "words": [
+         {
+          "en": "WHOLESALE",
+          "script": "zh",
+          "zh": "\u6279\u767c"
+         }
         ]
        },
        "removed_faces": 544
@@ -110,7 +116,7 @@
      ]
     }
    ],
-   "tris_after": 1912,
+   "tris_after": 1948,
    "tris_before": 3184
   },
   {
@@ -126,12 +132,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 2,
         "picto": null,
         "role": "repair",
         "size": [
          18.93,
          7.75
+        ],
+        "words": [
+         {
+          "en": "FIRST AID",
+          "script": "zh",
+          "zh": "\u6025\u6551"
+         }
         ]
        },
        "removed_faces": 576
@@ -139,7 +151,7 @@
      ]
     }
    ],
-   "tris_after": 1964,
+   "tris_after": 2020,
    "tris_before": 3220
   },
   {
@@ -147,22 +159,34 @@
    "faces": [
     {
      "colour": "#38e1ff",
-     "glyphs": 5,
      "picto": null,
      "role": "repair",
      "size": [
       13.44,
       2.7
+     ],
+     "words": [
+      {
+       "en": "ELECTRICAL",
+       "script": "zh",
+       "zh": "\u96fb\u5668"
+      }
      ]
     },
     {
      "colour": "#a46bff",
-     "glyphs": 3,
      "picto": "eye",
      "role": "bar",
      "size": [
       2.8,
       13.0
+     ],
+     "words": [
+      {
+       "en": "BEER",
+       "script": "zh",
+       "zh": "\u5564\u9152"
+      }
      ]
     }
    ],
@@ -176,7 +200,7 @@
    "renamed": false,
    "signs": [],
    "signs_detail": [],
-   "tris_after": 8042,
+   "tris_after": 7955,
    "tris_before": 5908
   },
   {
@@ -184,22 +208,34 @@
    "faces": [
     {
      "colour": "#ffb03a",
-     "glyphs": 4,
      "picto": null,
      "role": "food",
      "size": [
       11.52,
       2.7
+     ],
+     "words": [
+      {
+       "en": "HOT FOOD",
+       "script": "zh",
+       "zh": "\u71b1\u98df"
+      }
      ]
     },
     {
      "colour": "#b6f23a",
-     "glyphs": 3,
      "picto": "wrench",
      "role": "salvage",
      "size": [
       2.8,
       13.0
+     ],
+     "words": [
+      {
+       "en": "PAWN",
+       "script": "zh",
+       "zh": "\u62bc"
+      }
      ]
     }
    ],
@@ -213,11 +249,11 @@
    "renamed": false,
    "signs": [],
    "signs_detail": [],
-   "tris_after": 5612,
+   "tris_after": 5506,
    "tris_before": 3280
   }
  ],
- "tris_after": 25498,
+ "tris_after": 25397,
  "tris_before": 23576,
  "unknown_materials": []
 }

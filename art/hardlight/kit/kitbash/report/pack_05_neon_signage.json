@@ -1,5 +1,5 @@
 {
- "glb_bytes": 2413816,
+ "glb_bytes": 2371976,
  "kit": [],
  "lettering_left": 0,
  "pack": "pack_05_neon_signage",
@@ -17,12 +17,18 @@
       {
        "face": {
         "colour": "#a46bff",
-        "glyphs": 3,
         "picto": "bar",
         "role": "bar",
         "size": [
          4.1,
          4.88
+        ],
+        "words": [
+         {
+          "en": "BEER",
+          "script": "zh",
+          "zh": "\u5564\u9152"
+         }
         ]
        },
        "removed_faces": 878
@@ -30,7 +36,7 @@
      ]
     }
    ],
-   "tris_after": 1272,
+   "tris_after": 1261,
    "tris_before": 2420
   },
   {
@@ -66,12 +72,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 3,
         "picto": null,
         "role": "repair",
         "size": [
          2.66,
          0.78
+        ],
+        "words": [
+         {
+          "en": "DOCTOR",
+          "script": "zh",
+          "zh": "\u91ab\u751f"
+         }
         ]
        },
        "removed_faces": 360
@@ -79,7 +91,7 @@
      ]
     }
    ],
-   "tris_after": 1704,
+   "tris_after": 1751,
    "tris_before": 2128
   },
   {
@@ -95,12 +107,18 @@
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 3,
         "picto": null,
         "role": "salvage",
         "size": [
          0.93,
          2.99
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "zh",
+          "zh": "\u96fb\u710a"
+         }
         ]
        },
        "removed_faces": 72
@@ -108,12 +126,18 @@
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 1,
         "picto": null,
         "role": "salvage",
         "size": [
          0.7,
          0.4
+        ],
+        "words": [
+         {
+          "en": "SECONDHAND",
+          "script": "zh",
+          "zh": "\u4e8c\u624b"
+         }
         ]
        },
        "removed_faces": 8
@@ -121,12 +145,18 @@
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 3,
         "picto": null,
         "role": "salvage",
         "size": [
          1.08,
          3.49
+        ],
+        "words": [
+         {
+          "en": "SCRAP",
+          "script": "zh",
+          "zh": "\u5ee2\u9435"
+         }
         ]
        },
        "removed_faces": 96
@@ -134,7 +164,7 @@
      ]
     }
    ],
-   "tris_after": 1380,
+   "tris_after": 1498,
    "tris_before": 1268
   },
   {
@@ -150,12 +180,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 6,
         "picto": "chip",
         "role": "repair",
         "size": [
          4.64,
          0.7
+        ],
+        "words": [
+         {
+          "en": "HERBS",
+          "script": "zh",
+          "zh": "\u4e2d\u85e5"
+         }
         ]
        },
        "removed_faces": 408
@@ -163,7 +199,7 @@
      ]
     }
    ],
-   "tris_after": 2600,
+   "tris_after": 2475,
    "tris_before": 2720
   },
   {
@@ -179,12 +215,18 @@
       {
        "face": {
         "colour": "#ffb03a",
-        "glyphs": 3,
         "picto": "bowl",
         "role": "food",
         "size": [
          6.74,
          1.8
+        ],
+        "words": [
+         {
+          "en": "NIGHT MKT",
+          "script": "zh",
+          "zh": "\u591c\u5e02"
+         }
         ]
        },
        "removed_faces": 2484
@@ -192,7 +234,7 @@
      ]
     }
    ],
-   "tris_after": 2412,
+   "tris_after": 2367,
    "tris_before": 5676
   },
   {
@@ -208,26 +250,26 @@
       {
        "face": {
         "colour": "#a46bff",
-        "glyphs": 0,
         "picto": "bar",
         "role": "bar",
         "size": [
          2.38,
          0.3
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 92
       },
       {
        "face": {
         "colour": "#a46bff",
-        "glyphs": 0,
         "picto": "bar",
         "role": "bar",
         "size": [
          4.0,
          2.98
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 788
       }
@@ -290,12 +332,18 @@
       {
        "face": {
         "colour": "#a46bff",
-        "glyphs": 2,
         "picto": "eye",
         "role": "bar",
         "size": [
          2.7,
          0.98
+        ],
+        "words": [
+         {
+          "en": "SHOWERS",
+          "script": "zh",
+          "zh": "\u6d74\u5ba4"
+         }
         ]
        },
        "removed_faces": 312
@@ -303,12 +351,18 @@
       {
        "face": {
         "colour": "#a46bff",
-        "glyphs": 2,
         "picto": "eye",
         "role": "bar",
         "size": [
          3.04,
          0.91
+        ],
+        "words": [
+         {
+          "en": "BEDSPACE",
+          "script": "zh",
+          "zh": "\u5e8a\u4f4d"
+         }
         ]
        },
        "removed_faces": 780
@@ -316,7 +370,7 @@
      ]
     }
    ],
-   "tris_after": 2648,
+   "tris_after": 2630,
    "tris_before": 3696
   },
   {
@@ -332,25 +386,31 @@
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 0,
         "picto": "eye",
         "role": "salvage",
         "size": [
          1.97,
          1.18
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 116
       },
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 2,
         "picto": null,
         "role": "salvage",
         "size": [
          1.21,
          1.21
+        ],
+        "words": [
+         {
+          "en": "PARTS",
+          "script": "both",
+          "zh": "\u96f6\u4ef6"
+         }
         ]
        },
        "removed_faces": 128
@@ -358,7 +418,7 @@
      ]
     }
    ],
-   "tris_after": 1500,
+   "tris_after": 1745,
    "tris_before": 3504
   },
   {
@@ -374,12 +434,18 @@
       {
        "face": {
         "colour": "#ffb03a",
-        "glyphs": 3,
         "picto": null,
         "role": "food",
         "size": [
          5.63,
          2.14
+        ],
+        "words": [
+         {
+          "en": "SOUP",
+          "script": "zh",
+          "zh": "\u6e6f"
+         }
         ]
        },
        "removed_faces": 1280
@@ -387,7 +453,7 @@
      ]
     }
    ],
-   "tris_after": 1500,
+   "tris_after": 1572,
    "tris_before": 3248
   },
   {
@@ -403,13 +469,13 @@
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 0,
         "picto": "wrench",
         "role": "salvage",
         "size": [
          2.41,
          1.32
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 1144
       }
@@ -432,13 +498,13 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 0,
         "picto": "cog",
         "role": "repair",
         "size": [
          1.13,
          0.77
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 96
       }
@@ -461,12 +527,18 @@
       {
        "face": {
         "colour": "#f2eeff",
-        "glyphs": 5,
         "picto": null,
         "role": "barwhite",
         "size": [
          12.6,
          2.56
+        ],
+        "words": [
+         {
+          "en": "CHEERS",
+          "script": "zh",
+          "zh": "\u4e7e\u676f"
+         }
         ]
        },
        "removed_faces": 1056
@@ -474,7 +546,7 @@
      ]
     }
    ],
-   "tris_after": 1000,
+   "tris_after": 883,
    "tris_before": 2260
   },
   {
@@ -490,12 +562,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 3,
         "picto": null,
         "role": "repair",
         "size": [
          1.5,
          6.01
+        ],
+        "words": [
+         {
+          "en": "HERBS",
+          "script": "zh",
+          "zh": "\u4e2d\u85e5"
+         }
         ]
        },
        "removed_faces": 400
@@ -503,7 +581,7 @@
      ]
     }
    ],
-   "tris_after": 2572,
+   "tris_after": 2591,
    "tris_before": 3028
   },
   {
@@ -519,12 +597,18 @@
       {
        "face": {
         "colour": "#b6f23a",
-        "glyphs": 1,
         "picto": null,
         "role": "salvage",
         "size": [
          2.94,
          5.11
+        ],
+        "words": [
+         {
+          "en": "SECONDHAND",
+          "script": "zh",
+          "zh": "\u4e8c\u624b"
+         }
         ]
        },
        "removed_faces": 184
@@ -532,11 +616,11 @@
      ]
     }
    ],
-   "tris_after": 544,
+   "tris_after": 535,
    "tris_before": 776
   }
  ],
- "tris_after": 31606,
+ "tris_after": 31782,
  "tris_before": 48896,
  "unknown_materials": []
 }

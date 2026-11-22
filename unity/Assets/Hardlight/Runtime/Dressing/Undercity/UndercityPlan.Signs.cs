@@ -43,34 +43,72 @@ namespace Hardlight.Runtime.Dressing
             return k < 70 ? UcFlicker.Steady : k < 85 ? UcFlicker.Hum : k < 95 ? UcFlicker.Stutter : UcFlicker.DeadSegment;
         }
 
-        // How many glyphs a sign face carries, by shape (min, max).
-        static Vector2Int GlyphRange(UcShape s, bool big)
+        // ---- the words (ASSET-101 r2: real English and traditional Chinese words by shop kind, kr0's mark 2026-11-22)
+
+        /// The word kind a shop's sign speaks: food signs say food or market words, repair (cyan) repair or clinic, salvage (lime) repair or pawn,
+        /// bars bar or hotel, crew-friendly shops crew words.
+        public const int FoodWords = 70, RepairWords = 65, SalvageWords = 50, BarWords = 70;
+        public static UcWordKind WordKind(UcShop s, UcColour shopColour, uint h)
         {
+            uint k = h % 100u;
             switch (s)
             {
-                case UcShape.SignBox: return new Vector2Int(2, 3);
-                case UcShape.SignPill: return new Vector2Int(2, 2);
-                case UcShape.SignRound: return new Vector2Int(1, 1);
-                case UcShape.StateNotice: return new Vector2Int(2, 2);
-                case UcShape.SignBlade: return new Vector2Int(2, 4);
-                case UcShape.SignBladeStack: return new Vector2Int(3, 3);
-                case UcShape.SignArrow: return new Vector2Int(1, 2);
-                case UcShape.SignGrille: return new Vector2Int(3, 4);
-                case UcShape.RoofFrame: return big ? new Vector2Int(4, 6) : new Vector2Int(3, 5);
-                default: return Vector2Int.zero;
+                case UcShop.Food: return k < FoodWords ? UcWordKind.Food : UcWordKind.Market;
+                case UcShop.Repair: return shopColour == UcColour.Salvage ? (k < SalvageWords ? UcWordKind.Repair : UcWordKind.Pawn) : (k < RepairWords ? UcWordKind.Repair : UcWordKind.Clinic);
+                case UcShop.Bar: return k < BarWords ? UcWordKind.Bar : UcWordKind.Hotel;
+                default: return UcWordKind.Crew;
             }
         }
 
-        static int[] PickGlyphs(Ctx c, UcShape s, bool big, uint h)
+        /// The longest English word a face sets on one line (characters); a longer word shows its Chinese line. 0: Chinese only.
+        public static int MaxEn(UcShape s)
         {
-            int n = c.Glyphs.Count;
-            var r = GlyphRange(s, big);
-            if (n == 0 || r.y == 0) return new int[0];
-            int k = r.x + (int)(h % (uint)(r.y - r.x + 1));
-            var g = new int[k];
-            uint x = h | 1u;
-            for (int i = 0; i < k; i++) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; g[i] = (int)(x % (uint)n); }
-            return g;
+            switch (s)
+            {
+                case UcShape.SignBox: return 8;
+                case UcShape.SignPill: return 7;
+                case UcShape.SignArrow: return 8;
+                case UcShape.SignGrille: case UcShape.RoofFrame: return 10;
+                default: return 0;   // the round plate and the blades: Chinese (a blade top to bottom)
+            }
+        }
+
+        /// The common signs (stall plates and blades) take only the unflagged words (no pun or colloquial form a reader may misread);
+        /// the arrows, grilles and roof frames may take any. kr0's sign is a grille's alone (its letters in the crew's pink, the 0 slashed).
+        public static bool Common(UcShape s) => s == UcShape.SignBox || s == UcShape.SignPill || s == UcShape.SignRound || s == UcShape.SignBlade || s == UcShape.SignBladeStack;
+
+        static readonly List<int> cand = new List<int>();
+
+        /// Sets p.Words and p.Script by the piece's shop (State notices carry none). One word a face, three on a blade stack.
+        static void PickWords(Ctx c, ref UcPiece p, UcColour shopColour, uint h)
+        {
+            p.Words = null; p.Script = UcScript.Zh;
+            var f = c.Font;
+            if (f.Count == 0 || p.Shape == UcShape.StateNotice) return;
+            var kind = WordKind(p.Shop, shopColour, h);
+            bool vertical = p.Shape == UcShape.SignBlade || p.Shape == UcShape.SignBladeStack, round = p.Shape == UcShape.SignRound, common = Common(p.Shape);
+            for (int pass = 0; pass < 2 && cand.Count == 0; pass++)
+                foreach (int i in f.Of(kind))
+                {
+                    var w = f.Words[i];
+                    if ((vertical || round) && w.ZhLatin) continue;
+                    if (w.Kr0 && p.Shape != UcShape.SignGrille) continue;
+                    if (pass == 0 && ((common && w.Flagged && !w.Kr0) || (round && w.Zh.Length > 2))) continue;
+                    cand.Add(i);
+                }
+            if (cand.Count == 0) return;
+            int n = p.Shape == UcShape.SignBladeStack ? 3 : 1;
+            p.Words = new int[n];
+            uint x = (h >> 7) | 1u;
+            int at = (int)(x % (uint)cand.Count);
+            for (int k = 0; k < n; k++) p.Words[k] = cand[(at + k) % cand.Count];   // a blade stack: three neighbouring words of the kind
+            var first = f.Words[p.Words[0]];
+            int maxEn = MaxEn(p.Shape);
+            if (first.Kr0) p.Script = UcScript.En;
+            else if (p.Shape == UcShape.RoofFrame && p.Big) p.Script = UcScript.Both;
+            else if (maxEn > 0 && first.En.Length <= maxEn && ((h >> 21) & 1) == 0) p.Script = UcScript.En;
+            else p.Script = UcScript.Zh;
+            cand.Clear();
         }
 
         static void Signs(Ctx c, in BayAt b, uint h, List<UcPiece> list)
@@ -84,7 +122,7 @@ namespace Hardlight.Runtime.Dressing
                     float proud = Mathf.Min(0.08f, b.Kerb);
                     var p = new UcPiece { Shape = UcShape.StateNotice, Band = UcBand.Stall, Size = new Vector3(1.2f, 1.6f, proud), Colour = UcColour.StateRed, Lit = false, Flicker = UcFlicker.Steady };
                     Hang(c, b, ref p, 2.2f + 0.8f, (((h >> 15) & 3) - 1.5f) * 0.4f);
-                    p.Glyphs = PickGlyphs(c, p.Shape, false, h >> 3);
+                    PickWords(c, ref p, p.Colour, h >> 3);
                     list.Add(p);
                 }
                 return;
@@ -134,7 +172,7 @@ namespace Hardlight.Runtime.Dressing
             float y = lo + size.y * 0.5f + ((h >> 24) & 7) / 7f * Mathf.Max(0f, hi - lo - size.y);
             var p = new UcPiece { Shape = shape, Band = UcBand.Stall, Size = size, Colour = StallColour(colour), Lit = true, Flicker = FlickerOf(h >> 7) };
             Hang(c, b, ref p, y, b.Mouth && shape == UcShape.SignRound ? 0f : InBay(along, size.x));
-            p.Glyphs = PickGlyphs(c, shape, false, h >> 5);
+            PickWords(c, ref p, colour, h >> 5);
             list.Add(p);
             Puddle(c, b, p, h >> 9, list);
             return true;
@@ -159,7 +197,7 @@ namespace Hardlight.Runtime.Dressing
             float y = BladeLo + size.y * 0.5f + ((h >> 29) & 7) / 7f * room;
             var p = new UcPiece { Shape = shape, Band = UcBand.Blade, Size = size, Colour = colour, Lit = true, Flicker = FlickerOf(h >> 11) };
             Hang(c, b, ref p, y, InBay(along, size.x));
-            p.Glyphs = PickGlyphs(c, shape, false, h >> 6);
+            PickWords(c, ref p, colour, h >> 6);
             list.Add(p);
             Puddle(c, b, p, h >> 14, list);
             return true;
