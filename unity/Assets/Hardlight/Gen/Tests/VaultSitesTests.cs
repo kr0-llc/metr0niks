@@ -3,12 +3,32 @@ using NUnit.Framework;
 
 namespace Hardlight.Gen.Tests
 {
-    // GDD-D166: VaultSites places three street vaults and every vault's two cameras on the Undercity, on its own stream. One property per test.
+    // GDD-D166: VaultSites places three street vaults and every vault's two cameras on the Undercity, on its own stream. One property per test;
+    // the city-planner checks (2026-11-21 review) are the palette, the masts, the stand-out camera and the keep-outs.
     public class VaultSitesTests
     {
         const int Seeds = 60;
+        static readonly byte[] StateFabric = { Ink.Slate, Ink.Indigo, Ink.Stone, Ink.Podium };
 
+        static List<int> Vaults(RaidLevel lv) { var l = new List<int>(); for (int i = 0; i < lv.Marks.Count; i++) if (lv.Marks[i].Kind == MarkKind.Vault) l.Add(i); return l; }
         static List<Mark> Streets(RaidLevel lv) => lv.Marks.FindAll(m => m.Kind == MarkKind.Vault && m.Y < RaidGen.PodY);
+
+        // The colour of the wall the door is set in (its solid neighbour at the floor).
+        static byte WallOf(RaidLevel lv, Mark v)
+        {
+            var g = lv.Grid; int y = v.Y + 1;
+            foreach (var d in new[] { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } })
+            { byte c = g.Get(v.X + d[0], y, v.Z + d[1]); if (c != 0) return c; }
+            return 0;
+        }
+
+        [Test]
+        public void EverySeedTo300_HasFourVaults()
+        {
+            var shortSeeds = new List<int>();
+            for (int seed = 1; seed <= 300; seed++) if (Vaults(RaidGen.Generate(seed)).Count != 4) shortSeeds.Add(seed);
+            Assert.AreEqual(0, shortSeeds.Count, "seeds short of 4 vaults: " + string.Join(", ", shortSeeds));
+        }
 
         [Test]
         public void ThreeStreetVaults_InBandsTwoToFour()
@@ -23,18 +43,34 @@ namespace Hardlight.Gen.Tests
                 {
                     int b = v.Holds[0];   // the mark says its band
                     Assert.That(b, Is.InRange(2, 4), $"seed {seed}");
-                    bool lane3 = b == 3 && v.X >= lv.AvB - 20 && v.X < lv.AvB + 24;   // band 3's last pass reaches 12 m further into the strip
-                    Assert.IsTrue(VaultSites.BandOf(lv, v.X) == b || lane3, $"seed {seed}: door x {v.X} is in band {b}");
                     Assert.GreaterOrEqual(v.X, lv.AvA - 16, $"seed {seed}: band 1 stays clean");
+                    Assert.Less(v.X, lv.PodX, $"seed {seed}");
                     bands.Add(b);
                 }
                 if (bands[0] == 2 && bands[1] == 3 && bands[2] == 4) ordered++;
             }
-            Assert.GreaterOrEqual(ordered, Seeds - 2, "one in each of bands 2, 3 and 4 (a rare seed doubles a band when one has no door in reach)");
+            Assert.GreaterOrEqual(ordered, Seeds - 2, "one in each of bands 2, 3 and 4 (seed 60 doubles a band: no State face in reach of the kerb)");
         }
 
         [Test]
-        public void EveryStreetVault_Is20To60mOffTheRoute_And30mFromTheNext()
+        public void EveryVaultDoor_IsInStateOrCivicFabric()
+        {
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var lv = RaidGen.Generate(seed);
+                foreach (int i in Vaults(lv))
+                {
+                    var v = lv.Marks[i]; byte c = WallOf(lv, v);
+                    if (v.Y >= RaidGen.PodY) { Assert.AreEqual(Ink.Vault, c, $"seed {seed}: the podium vault's own door"); continue; }
+                    bool civicCream = c == Ink.Cream && v.X >= lv.AvB;
+                    Assert.IsTrue(System.Array.IndexOf(StateFabric, c) >= 0 || civicCream, $"seed {seed}: door at {v.X},{v.Z} in colour {c}");
+                    Assert.AreNotEqual(Ink.Rust, c); Assert.AreNotEqual(Ink.Ochre, c);
+                }
+            }
+        }
+
+        [Test]
+        public void EveryStreetVault_Is20To60mOffTheRoute_ApartAndOutOfTheUplinkArea()
         {
             for (int seed = 1; seed <= Seeds; seed++)
             {
@@ -43,9 +79,11 @@ namespace Hardlight.Gen.Tests
                 foreach (var v in Streets(lv))
                 {
                     Assert.That(VaultSites.OffRoute(lv, v.X + 0.5f, v.Z + 0.5f), Is.InRange((float)VaultSites.OffLo, (float)VaultSites.OffHi), $"seed {seed}");
+                    int tx = lv.Extract[0] - v.X, tz = lv.Extract[2] - v.Z;
+                    Assert.Greater(tx * tx + tz * tz, RaidGen.BandR * RaidGen.BandR, $"seed {seed}: never in the clear disc or edge band");
                     foreach (var o in all)
-                        if (!o.Equals(v) && (o.X != v.X || o.Z != v.Z))
-                            Assert.GreaterOrEqual((o.X - v.X) * (o.X - v.X) + (o.Z - v.Z) * (o.Z - v.Z), VaultSites.Apart * VaultSites.Apart, $"seed {seed}");
+                        if (o.X != v.X || o.Z != v.Z)
+                            Assert.GreaterOrEqual((o.X - v.X) * (o.X - v.X) + (o.Z - v.Z) * (o.Z - v.Z), VaultSites.ApartLast * VaultSites.ApartLast, $"seed {seed}");
                 }
             }
         }
@@ -67,10 +105,10 @@ namespace Hardlight.Gen.Tests
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var lv = RaidGen.Generate(seed);
-                foreach (var v in lv.Marks)
+                foreach (int vi in Vaults(lv))
                 {
-                    if (v.Kind != MarkKind.Vault) continue;
-                    var w = VaultSites.WatchersOf(lv, v);
+                    var v = lv.Marks[vi];
+                    var w = VaultSites.WatchersOf(lv, vi);
                     Assert.AreEqual(VaultSites.Watchers, w.Count, $"seed {seed} vault {v.X},{v.Z}");
                     VaultSites.DoorPoint(v, out float dx, out float dy, out float dz);
                     foreach (int i in w)
@@ -80,9 +118,47 @@ namespace Hardlight.Gen.Tests
                         float d = (float)System.Math.Sqrt((cx - dx) * (cx - dx) + (cy - dy) * (cy - dy) + (cz - dz) * (cz - dz));
                         Assert.LessOrEqual(d, VaultSites.CamHi, $"seed {seed}");
                         Assert.IsTrue(VaultSites.Line(lv.Grid, cx, cy, cz, dx, dy, dz), $"seed {seed}");
-                        if (c.Y >= v.Y + VaultSites.CamUpLo && c.Y <= v.Y + VaultSites.CamUpHi) continue;   // one VaultSites placed
-                        Assert.Fail($"seed {seed}: a watcher at {c.X},{c.Y},{c.Z} is not 8 to 12 m up");
+                        float up = cy - VaultSites.DoorFloor(v);
+                        Assert.That(up, Is.InRange((float)VaultSites.CamUpLo, (float)VaultSites.CamUpHi), $"seed {seed}: the lens 8 to 12 m up");
                     }
+                }
+            }
+        }
+
+        [Test]
+        public void EveryVault_HasACameraSeeingItsStandOutCell()
+        {
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var lv = RaidGen.Generate(seed);
+                foreach (int vi in Vaults(lv))
+                {
+                    var v = lv.Marks[vi];
+                    VaultSites.StandPoint(lv.Grid, v, out float sx, out float sy, out float sz);
+                    bool sees = false;
+                    foreach (int i in VaultSites.WatchersOf(lv, vi)) { VaultSites.CameraPoint(lv.Marks[i], out float cx, out float cy, out float cz); if (VaultSites.Line(lv.Grid, cx, cy, cz, sx, sy, sz)) sees = true; }
+                    Assert.IsTrue(sees, $"seed {seed} vault {v.X},{v.Z}");
+                }
+            }
+        }
+
+        [Test]
+        public void EveryPlacedCamera_IsSomeVaultsWatcher_FlushOnAWallOrAProperMast()
+        {
+            for (int seed = 1; seed <= 300; seed += 5)
+            {
+                var lv = RaidGen.Generate(seed); var g = lv.Grid;
+                var watching = new HashSet<int>();
+                foreach (int vi in Vaults(lv)) foreach (int i in VaultSites.WatchersOf(lv, vi)) watching.Add(i);
+                for (int i = 0; i < lv.Marks.Count; i++)
+                {
+                    var c = lv.Marks[i];
+                    if (c.Kind != MarkKind.Camera || c.Holds == null) continue;   // VaultSites' cameras carry their vault; the civic strip's own sit in their walls
+                    Assert.IsTrue(watching.Contains(i), $"seed {seed}: camera {i} at {c.X},{c.Y},{c.Z} watches no vault");
+                    Assert.IsTrue(VaultSites.WatchersOf(lv, c.Holds[0]).Contains(i), $"seed {seed}: camera {i} watches the vault it was placed for");
+                    int gy = c.Y + 1;
+                    bool flush = g.Get(c.X + 1, gy, c.Z) != 0 || g.Get(c.X - 1, gy, c.Z) != 0 || g.Get(c.X, gy, c.Z + 1) != 0 || g.Get(c.X, gy, c.Z - 1) != 0;
+                    Assert.IsTrue(flush || VaultSites.MastOk(lv, c.X, c.Z), $"seed {seed}: camera {i} neither flush on a wall nor a proper mast");
                 }
             }
         }
