@@ -5495,12 +5495,12 @@
       "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, spec status canon, index rebuilt"
     },
     "dec-gdd-d169": {
-      "mark": "change",
-      "note": "i like the idea that the truck has some sort of shield generator that we activate at the start of the level and that is what sets off the state after some alarms. players then need to get some sort of energy drops from around the map and bring it back to the truck to keep it running. there should also be turrets around the level that the players can hack and then the turret works for them until destroyed. Netsight should be more useful in convoy (open to suggestions) for tracking where enemies are coming, the route of the convey, possible locations of energy. DZ33 and Dao should communicate with the user through the raid at key events. i think we should have 3 major checkpoints. ",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261122021328-046",
-      "rev": "38d9295f",
-      "at": "2026-11-22T02:10:46.383Z",
+      "submission": "sub-20261122030814-407",
+      "rev": "cdd7799e",
+      "at": "2026-11-22T03:07:07.646Z",
       "done": false
     },
     "q-foundry-industrial-huge": {
@@ -5512,6 +5512,69 @@
       "at": "2026-11-22T02:11:17.603Z",
       "done": true,
       "done_note": "Answer recorded in review/questions.json; the crew continues on its own plan (BOARD, design/plans/2026-11-22-foundry-industrial-floor.md)"
+    },
+    "art-asset-094": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "fcd674d8",
+      "at": "2026-11-22T03:08:11.543Z",
+      "done": false
+    },
+    "art-asset-095": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ea37077f",
+      "at": "2026-11-22T02:54:59.274Z",
+      "done": false
+    },
+    "art-asset-096": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ad69979b",
+      "at": "2026-11-22T02:55:26.242Z",
+      "done": false
+    },
+    "art-asset-097": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "e4bddbb1",
+      "at": "2026-11-22T03:05:51.257Z",
+      "done": false
+    },
+    "art-asset-098": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "b5aeaaee",
+      "at": "2026-11-22T03:06:21.210Z",
+      "done": false
+    },
+    "art-asset-099": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "df101917",
+      "at": "2026-11-22T03:06:31.404Z",
+      "done": false
+    },
+    "dec-lore-d12": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "74e92ff5",
+      "at": "2026-11-22T03:07:50.337Z",
+      "done": false
     }
   }
 }
