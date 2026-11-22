@@ -43,11 +43,11 @@ namespace Hardlight.Runtime.Dressing
             {
                 acMat = PropMat(ac, acMat, 1.25f);
                 var n = 0; int seen = 0, total = 0;
-                foreach (var it0 in Items) if (it0.Kind == Kind.AcUnit) total++;
+                foreach (var it0 in Items) if (it0.Kind == Kind.AcUnit && !SeatHides(it0)) total++;
                 int stride = Mathf.Max(1, Mathf.CeilToInt(total / (float)MaxAc));   // every stride-th unit, so they spread over the whole district and not just its first rows
                 foreach (var it in Items)
                 {
-                    if (it.Kind != Kind.AcUnit || n >= MaxAc || seen++ % stride != 0) continue;
+                    if (it.Kind != Kind.AcUnit || SeatHides(it) || n >= MaxAc || seen++ % stride != 0) continue;
                     var dir = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                     // a pair of units on a bracket, 2.4 m wide, back flat on the wall (the mesh faces +Z after its yaw)
                     var root = new GameObject("ac unit");

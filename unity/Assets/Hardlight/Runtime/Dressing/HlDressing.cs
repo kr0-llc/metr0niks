@@ -485,6 +485,9 @@ namespace Hardlight.Runtime.Dressing
                 SpillItems.RemoveAll(it => KitCover.OnLandmark(landmarkCols, it));
                 for (int i = 0; i < Boards.Count; i++) if (KitCover.OnLandmark(landmarkCols, Boards[i])) { coveredBoards.Add(i); DroppedOnLandmarks++; }
             }
+            // V3: AC units and trim bands seated on their wall (HlDressing.Seat.cs): one over a lower roof comes down, or is not drawn. After
+            // the boards (placed from Place's list as it was) and the kit's push, before the Undercity pass keys its hides by position
+            SeatItems(d);
             // the Undercity visible pass (UndercityDressing): its pieces, and today's shop neon and roof props stepping aside (view only;
             // Items, Boards and Roofs stay as placed, so the boards' propaganda ids and the seed pins never move)
             PlaceUndercity(d, seed);
@@ -603,6 +606,7 @@ namespace Hardlight.Runtime.Dressing
         bool Draws(in Item it, int region, int chunk)
         {
             if (UcHides(it)) return false;   // stepped aside for the Undercity pass
+            if (SeatHides(it)) return false;   // its wall cannot hold it (V3)
             if (chunk == 0) return RegionOf(it.Pos) == region && !gone.Contains(it.Chunk) && !gone.Contains(it.Chunk2);
             return it.Chunk == chunk && it.Kind != Kind.Cable && (it.Chunk2 == 0 || it.Chunk2 == chunk) && !gone.Contains(it.Chunk);
         }
