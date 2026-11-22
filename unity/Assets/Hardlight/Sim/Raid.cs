@@ -242,6 +242,7 @@ namespace Hardlight.Sim
             District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
+            initVaults();   // GDD-D166 (review R4): the watchers' lines are read off the grid before any damage
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.

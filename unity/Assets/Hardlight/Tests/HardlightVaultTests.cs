@@ -220,6 +220,35 @@ namespace Hardlight.Tests
             Assert.IsTrue(v.Cracked);
         }
 
+        static Raid Armed(string heavy, out Vault v, out Mech m, float d)
+        {
+            var l = Loadout.Starter(); l.Fitted[(int)Parts.Get(heavy).Slot] = heavy;
+            var r = Quiet(1, HlTune.Seed, 1, new[] { l }); v = Street(r); m = r.Mechs[0];
+            StandAt(r, m, v, d);
+            return r;
+        }
+
+        [Test]
+        public void AWinchHookOnTheDoor_CracksIt()
+        {
+            var r = Armed("winch", out var v, out var m, 6f);
+            Assert.AreEqual(HeavyKind.Winch, m.Stats.Heavy);
+            r.firePile(m, Grade.Good); Run(r, 1);
+            Assert.IsTrue(v.Cracked);
+        }
+
+        [Test]
+        public void ABusterShellOnTheDoor_CracksIt_AndOneFromPast12m_DoesNot()
+        {
+            var r = Armed("buster", out var v, out var m, 6f);
+            Assert.AreEqual(HeavyKind.Buster, m.Stats.Heavy);
+            r.firePile(m, Grade.Good); Run(r, 1);
+            Assert.IsTrue(v.Cracked, "from 6 m");
+            var far = Armed("buster", out var fv, out var fm, 16f);
+            far.firePile(fm, Grade.Good); Run(far, 1);
+            Assert.IsFalse(fv.Cracked, "from 16 m: the shell lands on the door, the firer is too far");
+        }
+
         [Test]
         public void AnOverheatDischarge_AtTheDoor_DoesNotCrackIt()
         {
@@ -289,7 +318,15 @@ namespace Hardlight.Tests
             Run(r, 6 * Hz);
             int wallet = r.Mechs[0].Scrap;
             Assert.AreEqual(VaultTune.StreetCubes, wallet);
-            Assert.AreEqual(6, (int)Math.Floor(wallet * RulesProfile.Default.SweepPay + 0.5f), "10 cubes bank 6 on a Sweep (60%)");
+            // the real bank: op 1 (First Light) taken once, then run again as a Sweep
+            var c = new Campaign(CampaignSave.NewCampaign(7), RulesProfile.Default);
+            RaidResult Out(int scrap) => new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = c.CurrentOp.Id, OpStep = c.Progress.Step, Kind = c.CurrentOp.Route[c.Progress.Step] };
+            Assert.IsNull(c.StartOp(1)); c.BeginRaid();
+            while (c.CurrentOp != null) Assert.IsNull(c.CompleteRaid(Out(0)));
+            Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep, "a taken op runs as a Sweep");
+            c.BeginRaid(); int bank = c.Save.Bank;
+            Assert.IsNull(c.CompleteRaid(Out(wallet)));
+            Assert.AreEqual(bank + 6, c.Save.Bank, "10 vault cubes bank 6 on a Sweep (60%)");
         }
 
         // ---- the noise and the cameras
@@ -334,6 +371,28 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, r.CamerasBroken);
         }
 
+        [Test]
+        public void AMortarShell_BreaksACameraInItsSplash()
+        {
+            var r = Quiet(); var c = r.Cameras[0];
+            int before = r.CrackdownPts;
+            r.Shells.Add(new Shell { X = c.X + 1f, Y = c.Y, Z = c.Z, T = 0.01f, By = 0, Idx = 0 });
+            Run(r, 2);
+            Assert.IsTrue(c.Broken);
+            Assert.AreEqual(VaultTune.CamNoise, r.CrackdownPts - before);
+        }
+
+        [Test]
+        public void AStrayCameraBreak_InARaidThatNeverVisitsAVault_MovesTheHash()
+        {
+            var a = Quiet(); var b = Quiet();
+            Run(a, 30); Run(b, 30);
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            var c = b.Cameras[0];
+            b.camRay(0, c.X - 20f, c.Y, c.Z, 1, 0, 0, 40f);   // a stray ray past it (the noise is 2: tier 0 holds)
+            Assert.AreNotEqual(a.StateHash(), b.StateHash(), "HashVaults writes once a camera falls: why a golden can move");
+        }
+
         // ---- the squad
 
         [Test]
@@ -359,12 +418,24 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
             StandAt(r, m, v, 3f);
-            var seen = new HashSet<int>(); var at = new List<float[]>();
-            void Note() { foreach (var e in r.Enemies) if (e.Vault == v.Index && seen.Add(e.Id)) at.Add(new[] { e.X, e.Z, (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) }); }
-            r.DevCrackVault(v.Index); Note();
-            for (int t = 0; t < 10 * Hz; t++) { r.Step(Idle(r)); r.Events.Clear(); Note(); }
-            Assert.AreEqual(4, at.Count);
-            foreach (var p in at) Assert.That((float)Math.Sqrt(p[2]), Is.InRange(VaultTune.LandLo, VaultTune.LandHi));
+            var seen = new HashSet<int>(); int landed = 0;
+            void Note()
+            {
+                foreach (var ev in r.Events)
+                {
+                    if (ev.Type != HlEv.EnemySpawn) continue;
+                    bool squad = false; foreach (var e in r.Enemies) if (e.Id == ev.A && e.Vault == v.Index) squad = true;
+                    if (!squad || !seen.Add(ev.A)) continue;
+                    landed++;
+                    float d = (float)Math.Sqrt((ev.X - m.X) * (ev.X - m.X) + (ev.Z - m.Z) * (ev.Z - m.Z));
+                    Assert.That(d, Is.InRange(VaultTune.LandLo, VaultTune.LandHi), $"unit {ev.A}");
+                    Assert.IsFalse(r.Los(m.X, m.Y + HlTune.EyeHeight, m.Z, ev.X + .5f, ev.Y + 5f, ev.Z + .5f), $"unit {ev.A} lands out of the breacher's sight");
+                }
+                r.Events.Clear();
+            }
+            r.Events.Clear(); r.DevCrackVault(v.Index); Note();
+            for (int t = 0; t < 10 * Hz; t++) { r.Step(Idle(r)); Note(); }
+            Assert.AreEqual(4, landed);
         }
 
         [Test]
@@ -697,6 +768,19 @@ namespace Hardlight.Tests
             r.Mechs[0].CrateItem = 1; r.Mechs[1].CrateItem = 2;
             r.DevCrackVault(v.Index);
             Assert.IsFalse(v.Crate);
+        }
+
+        [Test]
+        public void AnUnopenedVaultCrate_KeepsTheEliteFromDroppingASecond()
+        {
+            var r = Quiet(1, CrateSeed(), 1, new[] { Needy() }); var v = Podium(r);
+            StandAt(r, r.Mechs[0], v, 90f);   // away from the door: the crate stays unopened
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, r.Crates.Count);
+            var el = r.SpawnAt(EnemyKind.Walker, true, r.Mechs[0].X + 30f, r.Mechs[0].Z);
+            Assert.AreNotEqual(el.Id, r.CarrierId, "one pilot, one crate already owed: no carrier");
+            el.Dropping = false; r.hitEnemy(el, 1e6f, 0, HitKind.Light, Grade.None);
+            Assert.AreEqual(1, r.Crates.Count, "no phantom second crate");
         }
 
         [Test]

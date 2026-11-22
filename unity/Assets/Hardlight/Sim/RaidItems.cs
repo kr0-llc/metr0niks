@@ -389,6 +389,7 @@ namespace Hardlight.Sim
             var by = s.By >= 0 && s.By < Mechs.Count ? Mechs[s.By] : null;
             float mul = by != null ? by.Stats.DmgMul * by.Stats.ActiveUp : 1f, r = Move.MortarSplash;
             Emit(HlEv.MortarImpact, s.By, s.Idx, s.X, s.Y, s.Z, r);
+            camBlast(s.By, s.X, s.Y, s.Z, r);   // GDD-D166: any weapon breaks a camera, the mortar's splash too
             hasSrc = true; srcX = s.X; srcZ = s.Z;   // a Bulwark's shield reads a blast from where it lands, not from the mech
             foreach (var e in Enemies)
             {
@@ -437,7 +438,13 @@ namespace Hardlight.Sim
 
         bool crateWanted()
         {
-            foreach (var q in Mechs) if (!q.Dead && q.CrateItem == 0 && SalvageRules.HasItems(q.Loadout.CratePool)) return true;   // GDD-D166 (EX-8): a pilot with a crate item already wants no second
+            // GDD-D166 (EX-8, review R9): the pilots who can still take an item, less the crates already on the street and a living carrier's
+            int want = 0;
+            foreach (var q in Mechs) if (!q.Dead && q.CrateItem == 0 && SalvageRules.HasItems(q.Loadout.CratePool)) want++;
+            if (want == 0) return false;
+            int owed = Crates.Count;
+            if (CarrierId > 0) foreach (var e in Enemies) if (e.Id == CarrierId && e.Alive) { owed++; break; }
+            return want > owed;
             return false;
         }
 

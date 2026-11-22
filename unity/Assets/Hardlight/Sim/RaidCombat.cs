@@ -114,7 +114,7 @@ namespace Hardlight.Sim
                 if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
                 Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
                 propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
-            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
+                camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             }
             addHeat(p, HlTune.ShotgunHeat);
         }
@@ -195,9 +195,10 @@ namespace Hardlight.Sim
             int done = -1;
             foreach (float h in LanceHeights)
             {
-                propRay(p.Idx, p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius);   // GDD-D135: up to where the wall stops the lance
-                { float ox = p.X + ca * Move.MechRadius * .5f, oz = p.Z + sa * Move.MechRadius * .5f, pl = District.Ray(ox, p.Y + h, oz, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw2) ? pw2 : reach + Move.MechRadius;
-                  camRay(p.Idx, ox, p.Y + h, oz, ca, 0, sa, pl); vaultStrike(p.Idx, ox + ca * pl, p.Y + h, oz + sa * pl); }   // GDD-D166: the lance's end on a door, and the cameras on its way
+                float lx = p.X + ca * Move.MechRadius * .5f, lz = p.Z + sa * Move.MechRadius * .5f;
+                float pl = District.Ray(lx, p.Y + h, lz, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius;
+                propRay(p.Idx, lx, p.Y + h, lz, ca, 0, sa, pl);   // GDD-D135: up to where the wall stops the lance
+                camRay(p.Idx, lx, p.Y + h, lz, ca, 0, sa, pl); vaultStrike(p.Idx, lx + ca * pl, p.Y + h, lz + sa * pl);   // GDD-D166: the cameras on its way, its end on a door
                 if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;

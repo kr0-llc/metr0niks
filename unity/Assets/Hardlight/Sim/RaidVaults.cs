@@ -29,15 +29,23 @@ namespace Hardlight.Sim
     /// <summary>A State vault (GDD-D166). Door: the open street cell in front of its wall (X, Z centre; Floor the floor's sim height).</summary>
     public sealed class Vault
     {
-        public int Index, Mark;                  // its index in Raid.Vaults and in Level.Marks
-        public float X, Floor, Z;                // the door: centre in plan and its floor (sim units)
-        public bool Street;                      // a street vault (10 cubes, maybe a pod); false: the podium vault (25 cubes, maybe a crate)
-        public int Band;                         // the climb's band (2 to 4 for a street vault, 5 for the podium's)
-        public int[] Cams = Array.Empty<int>();  // the cameras that watch it (indices into Raid.Cameras)
-        public bool Cracked;
-        public int HoldTicks, HoldBy = -1;       // the hold so far (ticks) and the pilot holding (-1 none)
-        public int CrackedTick = -1, CrackedBy = -1, Cubes;   // when and by whom it opened, and the cubes it sprayed
-        public bool Pod, Crate;                  // what it held besides the cubes
+        // Views read; only the sim writes (review R15: internal setters).
+        public int Index { get; internal set; }
+        public int Mark { get; internal set; }                                // its index in Raid.Vaults and in Level.Marks
+        public float X { get; internal set; }
+        public float Floor { get; internal set; }
+        public float Z { get; internal set; }                                 // the door: centre in plan and its floor (sim units)
+        public bool Street { get; internal set; }                             // a street vault (10 cubes, maybe a pod); false: the podium vault (25 cubes, maybe a crate)
+        public int Band { get; internal set; }                                // the climb's band (2 to 4 for a street vault, 5 for the podium's)
+        public int[] Cams { get; internal set; } = Array.Empty<int>();        // the cameras that watch it (indices into Raid.Cameras)
+        public bool Cracked { get; internal set; }
+        public int HoldTicks { get; internal set; }
+        public int HoldBy { get; internal set; } = -1;                        // the hold so far (ticks) and the pilot holding (-1 none)
+        public int CrackedTick { get; internal set; } = -1;
+        public int CrackedBy { get; internal set; } = -1;
+        public int Cubes { get; internal set; }                               // when and by whom it opened, and the cubes it sprayed
+        public bool Pod { get; internal set; }
+        public bool Crate { get; internal set; }                              // what it held besides the cubes
         /// <summary>The hold as a 0..1 share of VaultTune.HoldTime (the ring).</summary>
         public float Hold => Math.Min(1f, HoldTicks / (VaultTune.HoldTime * FixedClock.Hz));
         public float DoorY => Floor + VaultSites.DoorMid;
@@ -46,9 +54,15 @@ namespace Hardlight.Sim
     /// <summary>A camera watching a vault door (GDD-D166). One hit from any weapon ray breaks it.</summary>
     public sealed class VaultCamera
     {
-        public int Index, Mark, Vault;           // its index in Raid.Cameras, in Level.Marks, and the (first) vault it watches
-        public float X, Y, Z;
-        public bool Broken; public int BrokenBy = -1, BrokenTick = -1;
+        public int Index { get; internal set; }
+        public int Mark { get; internal set; }
+        public int Vault { get; internal set; }                               // its index in Raid.Cameras, in Level.Marks, and the vault it was placed for
+        public float X { get; internal set; }
+        public float Y { get; internal set; }
+        public float Z { get; internal set; }
+        public bool Broken { get; internal set; }
+        public int BrokenBy { get; internal set; } = -1;
+        public int BrokenTick { get; internal set; } = -1;
     }
 
     public sealed partial class Enemy
@@ -74,9 +88,9 @@ namespace Hardlight.Sim
         float[] beamX = Array.Empty<float>(), beamY = Array.Empty<float>(), beamZ = Array.Empty<float>(); int[] beamTick = Array.Empty<int>();
 
         /// <summary>The raid's vaults (empty on a district without Vault marks). Read-only for views.</summary>
-        public IReadOnlyList<Vault> Vaults { get { initVaults(); return vaults; } }
+        public IReadOnlyList<Vault> Vaults => vaults;
         /// <summary>The cameras that watch a vault. Read-only for views.</summary>
-        public IReadOnlyList<VaultCamera> Cameras { get { initVaults(); return cameras; } }
+        public IReadOnlyList<VaultCamera> Cameras => cameras;
         /// <summary>Counters for the views (poll and compare): vaults opened, the last breach's tick, vault and pilot.</summary>
         public int VaultBreaches { get; private set; }
         public int LastBreachTick { get; private set; } = -1;
@@ -92,7 +106,7 @@ namespace Hardlight.Sim
         /// <summary>EX-1 default: +1 on the pre-Uplink patrol cap for CapBonusTime after a breach (RaidCrackdown.crackPatrol reads it).</summary>
         public int VaultCapBonus => capBumpUntil >= 0 && Tick < capBumpUntil ? 1 : 0;
         /// <summary>Vaults still shut.</summary>
-        public int VaultsLeft { get { int n = 0; foreach (var v in Vaults) if (!v.Cracked) n++; return n; } }
+        public int VaultsLeft { get { int n = 0; for (int i = 0; i < vaults.Count; i++) if (!vaults[i].Cracked) n++; return n; } }
         /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).</summary>
         public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;
 
@@ -109,7 +123,7 @@ namespace Hardlight.Sim
                 bool street = m.Y < RaidGen.PodY;
                 var v = new Vault { Index = vaults.Count, Mark = i, X = m.X + 0.5f, Z = m.Z + 0.5f, Floor = VaultSites.DoorFloor(m), Street = street,
                     Band = street ? (m.Holds != null && m.Holds.Length > 0 ? m.Holds[0] : 0) : 5 };
-                var w = VaultSites.WatchersOf(Level, m);
+                var w = VaultSites.WatchersOf(Level, i);
                 v.Cams = new int[w.Count];
                 for (int k = 0; k < w.Count; k++)
                 {
@@ -323,6 +337,7 @@ namespace Hardlight.Sim
                         if (seen) continue;
                     }
                     squadCands.Add(n);
+                    if (pass == 0 && squadCands.Count >= 64) break;   // review R7: as podNode, at most 64 sight checks that pass
                 }
                 if (squadCands.Count > 0) return squadCands[Rng.Range(0, squadCands.Count)];
             }
