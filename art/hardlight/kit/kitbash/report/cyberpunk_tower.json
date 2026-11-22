@@ -1,0 +1,200 @@
+{
+ "glb_bytes": 759180,
+ "kit": [],
+ "pack": "cyberpunk_tower",
+ "pieces": [
+  {
+   "base": "Annex_Left_Windows_And_ACs",
+   "new": "Annex_Left_Windows_And_ACs",
+   "old": "Annex_Left_Windows_And_ACs",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 320,
+   "tris_before": 320
+  },
+  {
+   "base": "Annex_Olive_Cladding",
+   "new": "Annex_Olive_Cladding",
+   "old": "Annex_Olive_Cladding",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 468,
+   "tris_before": 468
+  },
+  {
+   "base": "Cyberpunk_Neon_Signage",
+   "new": "Cyberpunk_Neon_Signage",
+   "old": "Cyberpunk_Neon_Signage",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 420,
+   "tris_before": 232
+  },
+  {
+   "base": "Fire_Escape_Stairs_And_Landings",
+   "new": "Fire_Escape_Stairs_And_Landings",
+   "old": "Fire_Escape_Stairs_And_Landings",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4360,
+   "tris_before": 4360
+  },
+  {
+   "base": "Ground_Sidewalk_Curb",
+   "new": "Ground_Sidewalk_Curb",
+   "old": "Ground_Sidewalk_Curb",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 24,
+   "tris_before": 24
+  },
+  {
+   "base": "Rooftop_Crane_Pipe_And_Antennas",
+   "new": null,
+   "old": "Rooftop_Crane_Pipe_And_Antennas",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 0,
+   "tris_before": 668
+  },
+  {
+   "base": "Rooftop_Olive_Penthouse",
+   "new": "Rooftop_Olive_Penthouse",
+   "old": "Rooftop_Olive_Penthouse",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2134,
+   "tris_before": 248
+  },
+  {
+   "base": "Rooftop_Steel_Scaffolding_Cage",
+   "new": null,
+   "old": "Rooftop_Steel_Scaffolding_Cage",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 0,
+   "tris_before": 2728
+  },
+  {
+   "base": "Storefront_Left_Awning_And_Shop",
+   "new": "Storefront_Left_Awning_And_Shop",
+   "old": "Storefront_Left_Awning_And_Shop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 616,
+   "tris_before": 616
+  },
+  {
+   "base": "Storefront_Olive_Portico",
+   "new": "Storefront_Olive_Portico",
+   "old": "Storefront_Olive_Portico",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 132,
+   "tris_before": 132
+  },
+  {
+   "base": "Storefront_Right_Stairwell",
+   "new": "Storefront_Right_Stairwell",
+   "old": "Storefront_Right_Stairwell",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 664,
+   "tris_before": 664
+  },
+  {
+   "base": "Storefront_Safety_Bollards",
+   "new": "Storefront_Safety_Bollards",
+   "old": "Storefront_Safety_Bollards",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 800,
+   "tris_before": 896
+  },
+  {
+   "base": "Tower_Concrete_Core_And_Slanted_Bays",
+   "new": "Tower_Concrete_Core_And_Slanted_Bays",
+   "old": "Tower_Concrete_Core_And_Slanted_Bays",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 780,
+   "tris_before": 780
+  },
+  {
+   "base": "Tower_HVAC_Ducts_And_Conduits",
+   "new": "Tower_HVAC_Ducts_And_Conduits",
+   "old": "Tower_HVAC_Ducts_And_Conduits",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 600,
+   "tris_before": 600
+  },
+  {
+   "base": "Tower_Satellite_Dish",
+   "new": "Tower_Satellite_Dish",
+   "old": "Tower_Satellite_Dish",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 348,
+   "tris_before": 348
+  }
+ ],
+ "tower": {
+  "faces": [
+   {
+    "colour": "#ffb03a",
+    "glyphs": 2,
+    "picto": "bowl",
+    "role": "food",
+    "size": [
+     1.2,
+     4.4
+    ]
+   },
+   {
+    "colour": "#38e1ff",
+    "glyphs": 2,
+    "picto": "wrench",
+    "role": "repair",
+    "size": [
+     3.0,
+     1.0
+    ]
+   },
+   {
+    "colour": "#a46bff",
+    "glyphs": 2,
+    "picto": null,
+    "role": "bar",
+    "size": [
+     3.07,
+     1.26
+    ]
+   }
+  ],
+  "ref": [
+   "removed Rooftop_Crane_Pipe_And_Antennas",
+   "removed Rooftop_Steel_Scaffolding_Cage",
+   "Cyberpunk_Neon_Signage: the four small shop panels went; in their place a 1.2 x 4.4 m food blade high on the right of the front and a 3 x 1 m repair stall box over the left shop",
+   "new roof: our twin water tank (0.7 scale) and a comms mast where the scaffold cage and crane stood, a 3.2 m bar-violet roof frame on the penthouse front"
+  ]
+ },
+ "tris_after": 11666,
+ "tris_before": 13084,
+ "unknown_materials": []
+}

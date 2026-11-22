@@ -1,0 +1,298 @@
+{
+ "glb_bytes": 2443532,
+ "kit": [
+  {
+   "bytes": 55372,
+   "name": "uc-kit-Dish-1",
+   "parts": [
+    "AC_Condenser_Twin_Stacked_E",
+    "AC_Condenser_Monolith_Service_G"
+   ],
+   "shape": "Dish",
+   "size": [
+    1.54,
+    2.25,
+    1.84
+   ],
+   "tris_after": 547,
+   "tris_before": 3184,
+   "variant": 1
+  }
+ ],
+ "pack": "pack_09_hvac_piping_arrays",
+ "pieces": [
+  {
+   "base": "AC_Condenser_Curved_WideGrille_D",
+   "new": "AC_Condenser_Curved_WideGrille_D",
+   "old": "AC_Condenser_Curved_WideGrille_D",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 848
+  },
+  {
+   "base": "AC_Condenser_Galv_Industrial_J",
+   "new": "AC_Condenser_Galv_Industrial_J",
+   "old": "AC_Condenser_Galv_Industrial_J",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1300
+  },
+  {
+   "base": "AC_Condenser_Louver_Hood_H",
+   "new": "AC_Condenser_Louver_Hood_H",
+   "old": "AC_Condenser_Louver_Hood_H",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 788
+  },
+  {
+   "base": "AC_Condenser_Mini_VerticalSlats_K",
+   "new": "AC_Condenser_Mini_VerticalSlats_K",
+   "old": "AC_Condenser_Mini_VerticalSlats_K",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1084
+  },
+  {
+   "base": "AC_Condenser_Monolith_Service_G",
+   "new": "AC_Condenser_Monolith_Service_G",
+   "old": "AC_Condenser_Monolith_Service_G",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 756
+  },
+  {
+   "base": "AC_Condenser_Radial_Grille_I",
+   "new": "AC_Condenser_Radial_Grille_I",
+   "old": "AC_Condenser_Radial_Grille_I",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1616
+  },
+  {
+   "base": "AC_Condenser_Single_RoundFan_A",
+   "new": "AC_Condenser_Single_RoundFan_A",
+   "old": "AC_Condenser_Single_RoundFan_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1316
+  },
+  {
+   "base": "AC_Condenser_SquareGrille_B",
+   "new": "AC_Condenser_SquareGrille_B",
+   "old": "AC_Condenser_SquareGrille_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1416
+  },
+  {
+   "base": "AC_Condenser_Tall_ExhaustTower_L",
+   "new": "AC_Condenser_Tall_ExhaustTower_L",
+   "old": "AC_Condenser_Tall_ExhaustTower_L",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 698,
+   "tris_before": 1352
+  },
+  {
+   "base": "AC_Condenser_Tall_SlimTower_C",
+   "new": "AC_Condenser_Tall_SlimTower_C",
+   "old": "AC_Condenser_Tall_SlimTower_C",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 800
+  },
+  {
+   "base": "AC_Condenser_Twin_Compact_F",
+   "new": "AC_Condenser_Twin_Compact_F",
+   "old": "AC_Condenser_Twin_Compact_F",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 698,
+   "tris_before": 2160
+  },
+  {
+   "base": "AC_Condenser_Twin_Stacked_E",
+   "new": "AC_Condenser_Twin_Stacked_E",
+   "old": "AC_Condenser_Twin_Stacked_E",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 2428
+  },
+  {
+   "base": "HVAC_Array_01_TripleOlive_L_Duct",
+   "new": "HVAC_Array_01_TripleOlive_L_Duct",
+   "old": "HVAC_Array_01_TripleOlive_L_Duct",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3332,
+   "tris_before": 3332
+  },
+  {
+   "base": "HVAC_Array_02_PerimeterFrame_DualRun",
+   "new": "HVAC_Array_02_PerimeterFrame_DualRun",
+   "old": "HVAC_Array_02_PerimeterFrame_DualRun",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 4084
+  },
+  {
+   "base": "HVAC_Array_03_Overpass_Bridge",
+   "new": "HVAC_Array_03_Overpass_Bridge",
+   "old": "HVAC_Array_03_Overpass_Bridge",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1498,
+   "tris_before": 2544
+  },
+  {
+   "base": "HVAC_Array_04_SlopedHouse_LongElbow",
+   "new": "HVAC_Array_04_SlopedHouse_LongElbow",
+   "old": "HVAC_Array_04_SlopedHouse_LongElbow",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2812,
+   "tris_before": 2812
+  },
+  {
+   "base": "HVAC_Array_05_Forked_Manifold_Sloped",
+   "new": "HVAC_Array_05_Forked_Manifold_Sloped",
+   "old": "HVAC_Array_05_Forked_Manifold_Sloped",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 3628
+  },
+  {
+   "base": "HVAC_Array_06_TwinHighway_S_Duct",
+   "new": "HVAC_Array_06_TwinHighway_S_Duct",
+   "old": "HVAC_Array_06_TwinHighway_S_Duct",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 3684
+  },
+  {
+   "base": "Wall_Conduit_Cable_Tray_Long_A",
+   "new": "Wall_Conduit_Cable_Tray_Long_A",
+   "old": "Wall_Conduit_Cable_Tray_Long_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1004,
+   "tris_before": 1004
+  },
+  {
+   "base": "Wall_Conduit_Dual_Tier_Run",
+   "new": "Wall_Conduit_Dual_Tier_Run",
+   "old": "Wall_Conduit_Dual_Tier_Run",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 788,
+   "tris_before": 788
+  },
+  {
+   "base": "Wall_Conduit_High_Voltage_Loop_Bay",
+   "new": "Wall_Conduit_High_Voltage_Loop_Bay",
+   "old": "Wall_Conduit_High_Voltage_Loop_Bay",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 980,
+   "tris_before": 980
+  },
+  {
+   "base": "Wall_Conduit_Junction_Sag_Cluster_A",
+   "new": "Wall_Conduit_Junction_Sag_Cluster_A",
+   "old": "Wall_Conduit_Junction_Sag_Cluster_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1104,
+   "tris_before": 1104
+  },
+  {
+   "base": "Wall_Conduit_Junction_Sag_Cluster_B",
+   "new": "Wall_Conduit_Junction_Sag_Cluster_B",
+   "old": "Wall_Conduit_Junction_Sag_Cluster_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1272,
+   "tris_before": 1272
+  },
+  {
+   "base": "Wall_Conduit_L_Tray_Drop",
+   "new": "Wall_Conduit_L_Tray_Drop",
+   "old": "Wall_Conduit_L_Tray_Drop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1016,
+   "tris_before": 1016
+  },
+  {
+   "base": "Wall_Conduit_Riser_L_Left",
+   "new": "Wall_Conduit_Riser_L_Left",
+   "old": "Wall_Conduit_Riser_L_Left",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1316,
+   "tris_before": 1316
+  },
+  {
+   "base": "Wall_Conduit_T_Manifold_Wall",
+   "new": "Wall_Conduit_T_Manifold_Wall",
+   "old": "Wall_Conduit_T_Manifold_Wall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1056,
+   "tris_before": 1056
+  },
+  {
+   "base": "Wall_Conduit_Vertical_Riser_Spine",
+   "new": "Wall_Conduit_Vertical_Riser_Spine",
+   "old": "Wall_Conduit_Vertical_Riser_Spine",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1204,
+   "tris_before": 1204
+  }
+ ],
+ "tris_after": 30278,
+ "tris_before": 45688,
+ "unknown_materials": []
+}

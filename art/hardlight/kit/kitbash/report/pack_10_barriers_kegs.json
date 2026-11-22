@@ -1,0 +1,310 @@
+{
+ "glb_bytes": 1770124,
+ "kit": [],
+ "pack": "pack_10_barriers_kegs",
+ "pieces": [
+  {
+   "base": "Barricade_Cones_3Pole",
+   "new": "Barricade_Cones_3Pole",
+   "old": "Barricade_Cones_3Pole",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1576
+  },
+  {
+   "base": "Bollard_Reflector_01",
+   "new": "Bollard_Reflector_01",
+   "old": "Bollard_Reflector_01",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 384,
+   "tris_before": 444
+  },
+  {
+   "base": "Bollard_Reflector_02",
+   "new": "Bollard_Reflector_02",
+   "old": "Bollard_Reflector_02",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 384,
+   "tris_before": 444
+  },
+  {
+   "base": "Bollard_Reflector_03",
+   "new": "Bollard_Reflector_03",
+   "old": "Bollard_Reflector_03",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 464,
+   "tris_before": 548
+  },
+  {
+   "base": "Fence_Construction_ChainLink",
+   "new": "Fence_Construction_ChainLink",
+   "old": "Fence_Construction_ChainLink",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1196
+  },
+  {
+   "base": "Gas_Cylinder_Blue_Cap",
+   "new": "Gas_Cylinder_Blue_Cap",
+   "old": "Gas_Cylinder_Blue_Cap",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1556
+  },
+  {
+   "base": "Gas_Cylinder_Galv_Skirt",
+   "new": "Gas_Cylinder_Galv_Skirt",
+   "old": "Gas_Cylinder_Galv_Skirt",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 2012
+  },
+  {
+   "base": "Gas_Cylinder_Galv_Tall",
+   "new": "Gas_Cylinder_Galv_Tall",
+   "old": "Gas_Cylinder_Galv_Tall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1660
+  },
+  {
+   "base": "Gas_Cylinder_Orange_Domed",
+   "new": "Gas_Cylinder_Orange_Domed",
+   "old": "Gas_Cylinder_Orange_Domed",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1734
+  },
+  {
+   "base": "Gas_Cylinder_Orange_Shroud",
+   "new": "Gas_Cylinder_Orange_Shroud",
+   "old": "Gas_Cylinder_Orange_Shroud",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1656
+  },
+  {
+   "base": "Guardrail_Narrow_WhiteGreen",
+   "new": "Guardrail_Narrow_WhiteGreen",
+   "old": "Guardrail_Narrow_WhiteGreen",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 488,
+   "tris_before": 488
+  },
+  {
+   "base": "Guardrail_Narrow_WhiteOrange",
+   "new": "Guardrail_Narrow_WhiteOrange",
+   "old": "Guardrail_Narrow_WhiteOrange",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 488,
+   "tris_before": 488
+  },
+  {
+   "base": "Guardrail_Wide_WhiteGreen",
+   "new": "Guardrail_Wide_WhiteGreen",
+   "old": "Guardrail_Wide_WhiteGreen",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 544,
+   "tris_before": 544
+  },
+  {
+   "base": "Guardrail_Wide_WhiteOrange",
+   "new": "Guardrail_Wide_WhiteOrange",
+   "old": "Guardrail_Wide_WhiteOrange",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 544,
+   "tris_before": 544
+  },
+  {
+   "base": "Hazard_Drum_Checker_RedA",
+   "new": "Hazard_Drum_Checker_RedA",
+   "old": "Hazard_Drum_Checker_RedA",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1574
+  },
+  {
+   "base": "Hazard_Drum_Checker_RedB",
+   "new": "Hazard_Drum_Checker_RedB",
+   "old": "Hazard_Drum_Checker_RedB",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1682
+  },
+  {
+   "base": "Hazard_Drum_Chevron_RedA",
+   "new": "Hazard_Drum_Chevron_RedA",
+   "old": "Hazard_Drum_Chevron_RedA",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1702
+  },
+  {
+   "base": "Hazard_Drum_Chevron_RedB",
+   "new": "Hazard_Drum_Chevron_RedB",
+   "old": "Hazard_Drum_Chevron_RedB",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1810
+  },
+  {
+   "base": "Hazard_Drum_Chevron_YellowA",
+   "new": "Hazard_Drum_Chevron_YellowA",
+   "old": "Hazard_Drum_Chevron_YellowA",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1766
+  },
+  {
+   "base": "Hazard_Drum_Chevron_YellowB",
+   "new": "Hazard_Drum_Chevron_YellowB",
+   "old": "Hazard_Drum_Chevron_YellowB",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1874
+  },
+  {
+   "base": "Hazard_Drum_Diagonal_RedA",
+   "new": "Hazard_Drum_Diagonal_RedA",
+   "old": "Hazard_Drum_Diagonal_RedA",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1638
+  },
+  {
+   "base": "Hazard_Drum_Diagonal_RedB",
+   "new": "Hazard_Drum_Diagonal_RedB",
+   "old": "Hazard_Drum_Diagonal_RedB",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1399,
+   "tris_before": 1746
+  },
+  {
+   "base": "Keg_Steel_Double_ShortStack",
+   "new": "Keg_Steel_Double_ShortStack",
+   "old": "Keg_Steel_Double_ShortStack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 3284
+  },
+  {
+   "base": "Keg_Steel_Double_TallStack",
+   "new": "Keg_Steel_Double_TallStack",
+   "old": "Keg_Steel_Double_TallStack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 3284
+  },
+  {
+   "base": "Keg_Steel_Short_Single",
+   "new": "Keg_Steel_Short_Single",
+   "old": "Keg_Steel_Short_Single",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1642
+  },
+  {
+   "base": "Keg_Steel_Tall_Single",
+   "new": "Keg_Steel_Tall_Single",
+   "old": "Keg_Steel_Tall_Single",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1642
+  },
+  {
+   "base": "WheelStop_Beveled_Concrete",
+   "new": "WheelStop_Beveled_Concrete",
+   "old": "WheelStop_Beveled_Concrete",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 88,
+   "tris_before": 92
+  },
+  {
+   "base": "WheelStop_Beveled_Tan",
+   "new": "WheelStop_Beveled_Tan",
+   "old": "WheelStop_Beveled_Tan",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 88,
+   "tris_before": 92
+  },
+  {
+   "base": "WheelStop_Block_Concrete",
+   "new": "WheelStop_Block_Concrete",
+   "old": "WheelStop_Block_Concrete",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 200,
+   "tris_before": 200
+  },
+  {
+   "base": "WheelStop_Block_Tan",
+   "new": "WheelStop_Block_Tan",
+   "old": "WheelStop_Block_Tan",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 200,
+   "tris_before": 200
+  }
+ ],
+ "tris_after": 22771,
+ "tris_before": 39118,
+ "unknown_materials": []
+}

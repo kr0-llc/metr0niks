@@ -1,0 +1,527 @@
+{
+ "glb_bytes": 2413816,
+ "kit": [],
+ "pack": "pack_05_neon_signage",
+ "pieces": [
+  {
+   "base": "Sign_22_STAR_Vertical",
+   "new": "Sign_Bar_Stack_Vertical",
+   "old": "Sign_22_STAR_Vertical",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "glyphs": 3,
+        "picto": "bar",
+        "role": "bar",
+        "size": [
+         4.1,
+         4.88
+        ]
+       },
+       "removed_faces": 878
+      }
+     ]
+    }
+   ],
+   "tris_after": 1272,
+   "tris_before": 2420
+  },
+  {
+   "base": "Sign_Amber_Labyrinth_Square",
+   "new": "Sign_Amber_Labyrinth_Square",
+   "old": "Sign_Amber_Labyrinth_Square",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 3012
+  },
+  {
+   "base": "Sign_Arrow_Corner_Blue",
+   "new": "Sign_Arrow_Corner_Blue",
+   "old": "Sign_Arrow_Corner_Blue",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 634,
+   "tris_before": 636
+  },
+  {
+   "base": "Sign_Blue_Chevron_Stack",
+   "new": "Sign_Blue_Chevron_Stack",
+   "old": "Sign_Blue_Chevron_Stack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 3,
+        "picto": null,
+        "role": "repair",
+        "size": [
+         2.66,
+         0.78
+        ]
+       },
+       "removed_faces": 360
+      }
+     ]
+    }
+   ],
+   "tris_after": 1704,
+   "tris_before": 2128
+  },
+  {
+   "base": "Sign_Cyber_Kanji_Vertical_Green",
+   "new": "Sign_Cyber_Kanji_Vertical_Green",
+   "old": "Sign_Cyber_Kanji_Vertical_Green",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 3,
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         0.93,
+         2.99
+        ]
+       },
+       "removed_faces": 72
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 1,
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         0.7,
+         0.4
+        ]
+       },
+       "removed_faces": 8
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 3,
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         1.08,
+         3.49
+        ]
+       },
+       "removed_faces": 96
+      }
+     ]
+    }
+   ],
+   "tris_after": 1380,
+   "tris_before": 1268
+  },
+  {
+   "base": "Sign_IMPLANT_Clinic",
+   "new": "Sign_Repair_Clinic",
+   "old": "Sign_IMPLANT_Clinic",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 6,
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         4.64,
+         0.7
+        ]
+       },
+       "removed_faces": 408
+      }
+     ]
+    }
+   ],
+   "tris_after": 2600,
+   "tris_before": 2720
+  },
+  {
+   "base": "Sign_MARKET_24_Horizontal",
+   "new": "Sign_Food_Market_Wide",
+   "old": "Sign_MARKET_24_Horizontal",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "glyphs": 3,
+        "picto": "bowl",
+        "role": "food",
+        "size": [
+         6.74,
+         1.8
+        ]
+       },
+       "removed_faces": 2484
+      }
+     ]
+    }
+   ],
+   "tris_after": 2412,
+   "tris_before": 5676
+  },
+  {
+   "base": "Sign_Martini_Lounge",
+   "new": "Sign_Bar_Lounge",
+   "old": "Sign_Martini_Lounge",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "glyphs": 0,
+        "picto": "bar",
+        "role": "bar",
+        "size": [
+         2.38,
+         0.3
+        ]
+       },
+       "removed_faces": 92
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "glyphs": 0,
+        "picto": "bar",
+        "role": "bar",
+        "size": [
+         4.0,
+         2.98
+        ]
+       },
+       "removed_faces": 788
+      }
+     ]
+    }
+   ],
+   "tris_after": 2832,
+   "tris_before": 3916
+  },
+  {
+   "base": "Sign_Medallion_01",
+   "new": "Sign_Medallion_01",
+   "old": "Sign_Medallion_01",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 744,
+   "tris_before": 744
+  },
+  {
+   "base": "Sign_Medallion_02",
+   "new": "Sign_Medallion_02",
+   "old": "Sign_Medallion_02",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1180,
+   "tris_before": 1180
+  },
+  {
+   "base": "Sign_Medallion_03",
+   "new": "Sign_Medallion_03",
+   "old": "Sign_Medallion_03",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1084,
+   "tris_before": 1084
+  },
+  {
+   "base": "Sign_Medallion_04",
+   "new": "Sign_Medallion_04",
+   "old": "Sign_Medallion_04",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 2308
+  },
+  {
+   "base": "Sign_OMNI_Bar",
+   "new": "Sign_OMNI_Bar",
+   "old": "Sign_OMNI_Bar",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "glyphs": 2,
+        "picto": "eye",
+        "role": "bar",
+        "size": [
+         2.7,
+         0.98
+        ]
+       },
+       "removed_faces": 312
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "glyphs": 2,
+        "picto": "eye",
+        "role": "bar",
+        "size": [
+         3.04,
+         0.91
+        ]
+       },
+       "removed_faces": 780
+      }
+     ]
+    }
+   ],
+   "tris_after": 2648,
+   "tris_before": 3696
+  },
+  {
+   "base": "Sign_Pawn_Shield",
+   "new": "Sign_Pawn_Shield",
+   "old": "Sign_Pawn_Shield",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 0,
+        "picto": "eye",
+        "role": "salvage",
+        "size": [
+         1.97,
+         1.18
+        ]
+       },
+       "removed_faces": 116
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 2,
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         1.21,
+         1.21
+        ]
+       },
+       "removed_faces": 128
+      }
+     ]
+    }
+   ],
+   "tris_after": 1500,
+   "tris_before": 3504
+  },
+  {
+   "base": "Sign_Pill_Orange_Blue",
+   "new": "Sign_Pill_Orange_Blue",
+   "old": "Sign_Pill_Orange_Blue",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "glyphs": 3,
+        "picto": null,
+        "role": "food",
+        "size": [
+         5.63,
+         2.14
+        ]
+       },
+       "removed_faces": 1280
+      }
+     ]
+    }
+   ],
+   "tris_after": 1500,
+   "tris_before": 3248
+  },
+  {
+   "base": "Sign_S1B_Square",
+   "new": "Sign_Salvage_Square",
+   "old": "Sign_S1B_Square",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 0,
+        "picto": "wrench",
+        "role": "salvage",
+        "size": [
+         2.41,
+         1.32
+        ]
+       },
+       "removed_faces": 1144
+      }
+     ]
+    }
+   ],
+   "tris_after": 1500,
+   "tris_before": 3420
+  },
+  {
+   "base": "Sign_TEK_Circle",
+   "new": "Sign_Repair_Cog",
+   "old": "Sign_TEK_Circle",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 0,
+        "picto": "cog",
+        "role": "repair",
+        "size": [
+         1.13,
+         0.77
+        ]
+       },
+       "removed_faces": 96
+      }
+     ]
+    }
+   ],
+   "tris_after": 1500,
+   "tris_before": 1872
+  },
+  {
+   "base": "Sign_UTGL_Wide",
+   "new": "Sign_Bar_Wide",
+   "old": "Sign_UTGL_Wide",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#f2eeff",
+        "glyphs": 5,
+        "picto": null,
+        "role": "barwhite",
+        "size": [
+         12.6,
+         2.56
+        ]
+       },
+       "removed_faces": 1056
+      }
+     ]
+    }
+   ],
+   "tris_after": 1000,
+   "tris_before": 2260
+  },
+  {
+   "base": "Sign_Vertical_Marquee_Blue",
+   "new": "Sign_Vertical_Marquee_Blue",
+   "old": "Sign_Vertical_Marquee_Blue",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 3,
+        "picto": null,
+        "role": "repair",
+        "size": [
+         1.5,
+         6.01
+        ]
+       },
+       "removed_faces": 400
+      }
+     ]
+    }
+   ],
+   "tris_after": 2572,
+   "tris_before": 3028
+  },
+  {
+   "base": "Sign_Vertical_Tube_Green",
+   "new": "Sign_Vertical_Tube_Green",
+   "old": "Sign_Vertical_Tube_Green",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "glyphs": 1,
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         2.94,
+         5.11
+        ]
+       },
+       "removed_faces": 184
+      }
+     ]
+    }
+   ],
+   "tris_after": 544,
+   "tris_before": 776
+  }
+ ],
+ "tris_after": 31606,
+ "tris_before": 48896,
+ "unknown_materials": []
+}

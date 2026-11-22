@@ -1,0 +1,270 @@
+{
+ "glb_bytes": 4448788,
+ "kit": [],
+ "pack": "pack_03_highways",
+ "pieces": [
+  {
+   "base": "HW_Abutment_Concrete_Base",
+   "new": "HW_Abutment_Concrete_Base",
+   "old": "HW_Abutment_Concrete_Base",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 232,
+   "tris_before": 232
+  },
+  {
+   "base": "HW_Cloverleaf_Loop_270_Left",
+   "new": "HW_Cloverleaf_Loop_270_Left",
+   "old": "HW_Cloverleaf_Loop_270_Left",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4356,
+   "tris_before": 4424
+  },
+  {
+   "base": "HW_Cloverleaf_Loop_270_Right",
+   "new": "HW_Cloverleaf_Loop_270_Right",
+   "old": "HW_Cloverleaf_Loop_270_Right",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4356,
+   "tris_before": 4424
+  },
+  {
+   "base": "HW_Curve_45_R32_2Lane_Ramp",
+   "new": "HW_Curve_45_R32_2Lane_Ramp",
+   "old": "HW_Curve_45_R32_2Lane_Ramp",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1384,
+   "tris_before": 1384
+  },
+  {
+   "base": "HW_Curve_45_R48_4Lane",
+   "new": "HW_Curve_45_R48_4Lane",
+   "old": "HW_Curve_45_R48_4Lane",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1956,
+   "tris_before": 1956
+  },
+  {
+   "base": "HW_Curve_90_R24_2Lane_Ramp",
+   "new": "HW_Curve_90_R24_2Lane_Ramp",
+   "old": "HW_Curve_90_R24_2Lane_Ramp",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2056,
+   "tris_before": 2056
+  },
+  {
+   "base": "HW_Curve_90_R32_4Lane",
+   "new": "HW_Curve_90_R32_4Lane",
+   "old": "HW_Curve_90_R32_4Lane",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2780,
+   "tris_before": 2780
+  },
+  {
+   "base": "HW_Curve_90_R48_4Lane",
+   "new": "HW_Curve_90_R48_4Lane",
+   "old": "HW_Curve_90_R48_4Lane",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3412,
+   "tris_before": 3412
+  },
+  {
+   "base": "HW_Gantry_Signage_Arch",
+   "new": "HW_Gantry_Signage_Arch",
+   "old": "HW_Gantry_Signage_Arch",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 556,
+   "tris_before": 556
+  },
+  {
+   "base": "HW_Pier_Portal_L2_Tall",
+   "new": "HW_Pier_Portal_L2_Tall",
+   "old": "HW_Pier_Portal_L2_Tall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 352,
+   "tris_before": 352
+  },
+  {
+   "base": "HW_Pier_Straddle_DoubleCol",
+   "new": "HW_Pier_Straddle_DoubleCol",
+   "old": "HW_Pier_Straddle_DoubleCol",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 332,
+   "tris_before": 332
+  },
+  {
+   "base": "HW_Pier_T_SingleDeck",
+   "new": "HW_Pier_T_SingleDeck",
+   "old": "HW_Pier_T_SingleDeck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 184,
+   "tris_before": 184
+  },
+  {
+   "base": "HW_Ramp_Merge_Left",
+   "new": "HW_Ramp_Merge_Left",
+   "old": "HW_Ramp_Merge_Left",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1674,
+   "tris_before": 1784
+  },
+  {
+   "base": "HW_Ramp_Merge_Right",
+   "new": "HW_Ramp_Merge_Right",
+   "old": "HW_Ramp_Merge_Right",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1674,
+   "tris_before": 1784
+  },
+  {
+   "base": "HW_Ramp_Slope_Ground_L1",
+   "new": "HW_Ramp_Slope_Ground_L1",
+   "old": "HW_Ramp_Slope_Ground_L1",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1432,
+   "tris_before": 1448
+  },
+  {
+   "base": "HW_Ramp_Slope_L1_L2",
+   "new": "HW_Ramp_Slope_L1_L2",
+   "old": "HW_Ramp_Slope_L1_L2",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2072,
+   "tris_before": 2072
+  },
+  {
+   "base": "HW_Ramp_Y_Split_Left",
+   "new": "HW_Ramp_Y_Split_Left",
+   "old": "HW_Ramp_Y_Split_Left",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2264,
+   "tris_before": 2380
+  },
+  {
+   "base": "HW_Ramp_Y_Split_Right",
+   "new": "HW_Ramp_Y_Split_Right",
+   "old": "HW_Ramp_Y_Split_Right",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2264,
+   "tris_before": 2380
+  },
+  {
+   "base": "HW_Straight_16m_4Lane",
+   "new": "HW_Straight_16m_4Lane",
+   "old": "HW_Straight_16m_4Lane",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 644,
+   "tris_before": 644
+  },
+  {
+   "base": "HW_Straight_16m_Gantry_LED",
+   "new": "HW_Straight_16m_Gantry_LED",
+   "old": "HW_Straight_16m_Gantry_LED",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 864,
+   "tris_before": 864
+  },
+  {
+   "base": "HW_Straight_32m_4Lane",
+   "new": "HW_Straight_32m_4Lane",
+   "old": "HW_Straight_32m_4Lane",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 976,
+   "tris_before": 976
+  },
+  {
+   "base": "HW_Straight_32m_6Lane_DoubleDeck",
+   "new": "HW_Straight_32m_6Lane_DoubleDeck",
+   "old": "HW_Straight_32m_6Lane_DoubleDeck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2040,
+   "tris_before": 2040
+  },
+  {
+   "base": "Interchange_Cloverleaf_4Loops",
+   "new": "Interchange_Cloverleaf_4Loops",
+   "old": "Interchange_Cloverleaf_4Loops",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 11568,
+   "tris_before": 11568
+  },
+  {
+   "base": "Interchange_L1_EW_Artery",
+   "new": "Interchange_L1_EW_Artery",
+   "old": "Interchange_L1_EW_Artery",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3356,
+   "tris_before": 3356
+  },
+  {
+   "base": "Interchange_L2_NS_Overpass",
+   "new": "Interchange_L2_NS_Overpass",
+   "old": "Interchange_L2_NS_Overpass",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3852,
+   "tris_before": 3852
+  },
+  {
+   "base": "Interchange_Outer_Bypasses",
+   "new": "Interchange_Outer_Bypasses",
+   "old": "Interchange_Outer_Bypasses",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 8432,
+   "tris_before": 8432
+  }
+ ],
+ "tris_after": 65068,
+ "tris_before": 65672,
+ "unknown_materials": []
+}

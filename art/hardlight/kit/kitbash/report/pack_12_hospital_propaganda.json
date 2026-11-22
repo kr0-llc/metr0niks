@@ -1,0 +1,358 @@
+{
+ "glb_bytes": 2284336,
+ "kit": [],
+ "pack": "pack_12_hospital_propaganda",
+ "pieces": [
+  {
+   "base": "Ad_Corp_Happiness_Exec",
+   "new": "Ad_Corp_Happiness_Exec",
+   "old": "Ad_Corp_Happiness_Exec",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 432,
+   "tris_before": 432
+  },
+  {
+   "base": "Ad_Corp_MetroFuel_Can",
+   "new": "Ad_Corp_MetroFuel_Can",
+   "old": "Ad_Corp_MetroFuel_Can",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 388,
+   "tris_before": 388
+  },
+  {
+   "base": "Ad_Corp_Nutrient_Plus",
+   "new": "Ad_Corp_Nutrient_Plus",
+   "old": "Ad_Corp_Nutrient_Plus",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 372,
+   "tris_before": 372
+  },
+  {
+   "base": "Ad_Corp_SafeHome_CCTV",
+   "new": "Ad_Corp_SafeHome_CCTV",
+   "old": "Ad_Corp_SafeHome_CCTV",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1156,
+   "tris_before": 1156
+  },
+  {
+   "base": "Ad_Corp_TitanFlex_Arm",
+   "new": "Ad_Corp_TitanFlex_Arm",
+   "old": "Ad_Corp_TitanFlex_Arm",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 888,
+   "tris_before": 888
+  },
+  {
+   "base": "Corp_Tech_HQ_Pyramidal_Spire",
+   "new": "Corp_Tech_HQ_Pyramidal_Spire",
+   "old": "Corp_Tech_HQ_Pyramidal_Spire",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2672,
+   "tris_before": 2672
+  },
+  {
+   "base": "Hospital_Cross_Tower_Main",
+   "new": "Hospital_Cross_Tower_Main",
+   "old": "Hospital_Cross_Tower_Main",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 6428,
+   "tris_before": 6428
+  },
+  {
+   "base": "Hospital_Holo_Doctor_Pedestal",
+   "new": "Hospital_Holo_Doctor_Pedestal",
+   "old": "Hospital_Holo_Doctor_Pedestal",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 2480
+  },
+  {
+   "base": "Hospital_MedEvac_Drone",
+   "new": "Hospital_MedEvac_Drone",
+   "old": "Hospital_MedEvac_Drone",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3884,
+   "tris_before": 3884
+  },
+  {
+   "base": "Hospital_Megacorp_Ambulance",
+   "new": "Hospital_Megacorp_Ambulance",
+   "old": "Hospital_Megacorp_Ambulance",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 484,
+   "tris_before": 484
+  },
+  {
+   "base": "Mural_Krew_Fist_In_Gear",
+   "new": "Mural_Krew_Fist_In_Gear",
+   "old": "Mural_Krew_Fist_In_Gear",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1436,
+   "tris_before": 1436
+  },
+  {
+   "base": "Prop_State_Eye_Unity",
+   "new": "Prop_State_Eye_Unity",
+   "old": "Prop_State_Eye_Unity",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "glyphs": 4,
+        "picto": "eye",
+        "role": "cream",
+        "size": [
+         4.24,
+         3.07
+        ]
+       },
+       "removed_faces": 666
+      }
+     ]
+    }
+   ],
+   "tris_after": 612,
+   "tris_before": 1404
+  },
+  {
+   "base": "Prop_State_Feeds_All",
+   "new": "Prop_State_Feeds_All",
+   "old": "Prop_State_Feeds_All",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "glyphs": 3,
+        "picto": "bowl",
+        "role": "cream",
+        "size": [
+         5.35,
+         1.4
+        ]
+       },
+       "removed_faces": 24
+      }
+     ]
+    }
+   ],
+   "tris_after": 528,
+   "tris_before": 300
+  },
+  {
+   "base": "Prop_State_Gear_Heart",
+   "new": "Prop_State_Gear_Heart",
+   "old": "Prop_State_Gear_Heart",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "glyphs": 4,
+        "picto": "cog",
+        "role": "cream",
+        "size": [
+         3.21,
+         2.51
+        ]
+       },
+       "removed_faces": 960
+      }
+     ]
+    }
+   ],
+   "tris_after": 696,
+   "tris_before": 1824
+  },
+  {
+   "base": "Prop_State_Labor_Glory",
+   "new": "Prop_State_Labor_Glory",
+   "old": "Prop_State_Labor_Glory",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "glyphs": 3,
+        "picto": "wrench",
+        "role": "cream",
+        "size": [
+         2.9,
+         3.21
+        ]
+       },
+       "removed_faces": 538
+      }
+     ]
+    }
+   ],
+   "tris_after": 468,
+   "tris_before": 1132
+  },
+  {
+   "base": "Prop_State_Officer_Drones",
+   "new": "Prop_State_Officer_Drones",
+   "old": "Prop_State_Officer_Drones",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "glyphs": 4,
+        "picto": "eye",
+        "role": "cream",
+        "size": [
+         4.08,
+         0.85
+        ]
+       },
+       "removed_faces": 38
+      }
+     ]
+    }
+   ],
+   "tris_after": 672,
+   "tris_before": 404
+  },
+  {
+   "base": "Prop_State_ReEducation_Hacked",
+   "new": "Prop_State_ReEducation_Hacked",
+   "old": "Prop_State_ReEducation_Hacked",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ff4f9a",
+        "glyphs": 2,
+        "picto": null,
+        "role": "crew",
+        "size": [
+         5.31,
+         2.46
+        ]
+       },
+       "removed_faces": 16
+      }
+     ]
+    }
+   ],
+   "tris_after": 360,
+   "tris_before": 304
+  },
+  {
+   "base": "Prop_Torn_Fist_Billboard",
+   "new": "Prop_Torn_Fist_Billboard",
+   "old": "Prop_Torn_Fist_Billboard",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1352,
+   "tris_before": 1352
+  },
+  {
+   "base": "Sign_Krew_kr0_Logo",
+   "new": "Sign_Krew_kr0_Logo",
+   "old": "Sign_Krew_kr0_Logo",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1240,
+   "tris_before": 1240
+  },
+  {
+   "base": "Sign_Underbelly_CyberClinic",
+   "new": "Sign_Underbelly_CyberClinic",
+   "old": "Sign_Underbelly_CyberClinic",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 940,
+   "tris_before": 940
+  },
+  {
+   "base": "Sign_Underbelly_VREscape",
+   "new": "Sign_Underbelly_VREscape",
+   "old": "Sign_Underbelly_VREscape",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 1520
+  },
+  {
+   "base": "State_Ministry_Ziggurat_Tower",
+   "new": "State_Ministry_Ziggurat_Tower",
+   "old": "State_Ministry_Ziggurat_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 876,
+   "tris_before": 876
+  },
+  {
+   "base": "State_Security_Bunker_Gate",
+   "new": "State_Security_Bunker_Gate",
+   "old": "State_Security_Bunker_Gate",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 212,
+   "tris_before": 212
+  },
+  {
+   "base": "State_Surveillance_Spire",
+   "new": "State_Surveillance_Spire",
+   "old": "State_Surveillance_Spire",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1228,
+   "tris_before": 1228
+  }
+ ],
+ "tris_after": 30324,
+ "tris_before": 33356,
+ "unknown_materials": []
+}

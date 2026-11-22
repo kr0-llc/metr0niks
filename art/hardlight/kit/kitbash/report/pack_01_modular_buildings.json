@@ -1,0 +1,434 @@
+{
+ "glb_bytes": 1746376,
+ "kit": [],
+ "pack": "pack_01_modular_buildings",
+ "pieces": [
+  {
+   "base": "Hero_UTGL_Megablock",
+   "faces": [
+    {
+     "colour": "#ffb03a",
+     "glyphs": 0,
+     "picto": "bowl",
+     "role": "food",
+     "size": [
+      2.2,
+      2.2
+     ]
+    },
+    {
+     "colour": "#38e1ff",
+     "glyphs": 0,
+     "picto": "wrench",
+     "role": "repair",
+     "size": [
+      2.2,
+      2.2
+     ]
+    },
+    {
+     "colour": "#ff4f9a",
+     "glyphs": 0,
+     "picto": "cog",
+     "role": "crew",
+     "size": [
+      2.2,
+      2.2
+     ]
+    },
+    {
+     "colour": "#a46bff",
+     "glyphs": 4,
+     "picto": null,
+     "role": "bar",
+     "size": [
+      8.64,
+      2.16
+     ]
+    }
+   ],
+   "new": "Hero_Stack_Megablock",
+   "old": "Hero_UTGL_Megablock",
+   "ref": [
+    "removed the roof antennas and masts (Steel_Dark above the roof): 8 faces",
+    "removed the round pink emblem and the cocktail glass in it from the front (Neon_Pink, and Neon_Cyan inside its ring): 620 faces",
+    "the UTGL lettering went; our repair-cyan chip plate and glyph run stand on its panel",
+    "new sign stack: three 2.2 m plates (bowl food, wrench repair, cog crew) down the left corner of the front, where the reference has none",
+    "new roof frame: a 9 x 2.4 m bar-violet glyph panel on legs over the right half of the roof front",
+    "new roof dressing: our water tank and dish cluster (pack 11) on the left roof, a comms mast (pack 06) at the back right"
+   ],
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 2,
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         2.44,
+         3.82
+        ]
+       },
+       "removed_faces": 24
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 1,
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         7.7,
+         3.73
+        ]
+       },
+       "removed_faces": 408
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "glyphs": 3,
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         4.06,
+         3.9
+        ]
+       },
+       "removed_faces": 24
+      }
+     ]
+    }
+   ],
+   "tris_after": 7084,
+   "tris_before": 5588
+  },
+  {
+   "base": "KitA_Cantilever_Deck_01",
+   "new": "KitA_Cantilever_Deck_01",
+   "old": "KitA_Cantilever_Deck_01",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 864,
+   "tris_before": 864
+  },
+  {
+   "base": "KitA_Cantilever_Deck_02",
+   "new": "KitA_Cantilever_Deck_02",
+   "old": "KitA_Cantilever_Deck_02",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1172,
+   "tris_before": 1172
+  },
+  {
+   "base": "KitA_Cantilever_Deck_03",
+   "new": "KitA_Cantilever_Deck_03",
+   "old": "KitA_Cantilever_Deck_03",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1068,
+   "tris_before": 1068
+  },
+  {
+   "base": "KitA_Cantilever_Deck_04",
+   "new": "KitA_Cantilever_Deck_04",
+   "old": "KitA_Cantilever_Deck_04",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1060,
+   "tris_before": 1060
+  },
+  {
+   "base": "KitA_Foundation_Island",
+   "new": "KitA_Foundation_Island",
+   "old": "KitA_Foundation_Island",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 880,
+   "tris_before": 880
+  },
+  {
+   "base": "KitA_Pod_01_IndustrialStrip",
+   "new": "KitA_Pod_01_IndustrialStrip",
+   "old": "KitA_Pod_01_IndustrialStrip",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 688,
+   "tris_before": 688
+  },
+  {
+   "base": "KitA_Pod_02_ReactorTower",
+   "new": "KitA_Pod_02_ReactorTower",
+   "old": "KitA_Pod_02_ReactorTower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 392,
+   "tris_before": 392
+  },
+  {
+   "base": "KitA_Pod_03_SteppedMega",
+   "new": "KitA_Pod_03_SteppedMega",
+   "old": "KitA_Pod_03_SteppedMega",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 752,
+   "tris_before": 752
+  },
+  {
+   "base": "KitA_Pod_04_RoundedReactor",
+   "new": "KitA_Pod_04_RoundedReactor",
+   "old": "KitA_Pod_04_RoundedReactor",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 836,
+   "tris_before": 836
+  },
+  {
+   "base": "KitA_Pod_05_TurbineTruss",
+   "new": "KitA_Pod_05_TurbineTruss",
+   "old": "KitA_Pod_05_TurbineTruss",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 796,
+   "tris_before": 812
+  },
+  {
+   "base": "KitA_Pod_06_IntakeWing",
+   "new": "KitA_Pod_06_IntakeWing",
+   "old": "KitA_Pod_06_IntakeWing",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 344,
+   "tris_before": 344
+  },
+  {
+   "base": "KitA_Rooftop_BullnoseCap",
+   "new": "KitA_Rooftop_BullnoseCap",
+   "old": "KitA_Rooftop_BullnoseCap",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 368,
+   "tris_before": 368
+  },
+  {
+   "base": "KitA_Rooftop_ConduitTrench",
+   "new": "KitA_Rooftop_ConduitTrench",
+   "old": "KitA_Rooftop_ConduitTrench",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 256,
+   "tris_before": 256
+  },
+  {
+   "base": "KitA_Rooftop_ManifoldCap",
+   "new": "KitA_Rooftop_ManifoldCap",
+   "old": "KitA_Rooftop_ManifoldCap",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 840,
+   "tris_before": 840
+  },
+  {
+   "base": "KitA_Rooftop_MechVent",
+   "new": "KitA_Rooftop_MechVent",
+   "old": "KitA_Rooftop_MechVent",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 148,
+   "tris_before": 148
+  },
+  {
+   "base": "KitA_Rooftop_Parapet_U",
+   "new": "KitA_Rooftop_Parapet_U",
+   "old": "KitA_Rooftop_Parapet_U",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 328,
+   "tris_before": 360
+  },
+  {
+   "base": "KitA_Storefront_Bay_A",
+   "new": "KitA_Storefront_Bay_A",
+   "old": "KitA_Storefront_Bay_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 640,
+   "tris_before": 672
+  },
+  {
+   "base": "KitA_Storefront_Bay_B",
+   "new": "KitA_Storefront_Bay_B",
+   "old": "KitA_Storefront_Bay_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 668,
+   "tris_before": 684
+  },
+  {
+   "base": "KitA_Storefront_Bay_C",
+   "new": "KitA_Storefront_Bay_C",
+   "old": "KitA_Storefront_Bay_C",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 956,
+   "tris_before": 956
+  },
+  {
+   "base": "KitB_BridgeDeck_L_Skybridge",
+   "new": "KitB_BridgeDeck_L_Skybridge",
+   "old": "KitB_BridgeDeck_L_Skybridge",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 328,
+   "tris_before": 328
+  },
+  {
+   "base": "KitB_BridgeDeck_L_Terrace",
+   "new": "KitB_BridgeDeck_L_Terrace",
+   "old": "KitB_BridgeDeck_L_Terrace",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 448,
+   "tris_before": 448
+  },
+  {
+   "base": "KitB_BridgeDeck_R_Manifold",
+   "new": "KitB_BridgeDeck_R_Manifold",
+   "old": "KitB_BridgeDeck_R_Manifold",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 580,
+   "tris_before": 580
+  },
+  {
+   "base": "KitB_BridgeDeck_R_TankPod",
+   "new": "KitB_BridgeDeck_R_TankPod",
+   "old": "KitB_BridgeDeck_R_TankPod",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 668,
+   "tris_before": 668
+  },
+  {
+   "base": "KitB_Glazed_Lobby",
+   "new": "KitB_Glazed_Lobby",
+   "old": "KitB_Glazed_Lobby",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 504,
+   "tris_before": 504
+  },
+  {
+   "base": "KitB_Industrial_Warehouse",
+   "new": "KitB_Industrial_Warehouse",
+   "old": "KitB_Industrial_Warehouse",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 396,
+   "tris_before": 396
+  },
+  {
+   "base": "KitB_Pod_01_CantileverL",
+   "new": "KitB_Pod_01_CantileverL",
+   "old": "KitB_Pod_01_CantileverL",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 308,
+   "tris_before": 308
+  },
+  {
+   "base": "KitB_Pod_02_TowerStepped",
+   "new": "KitB_Pod_02_TowerStepped",
+   "old": "KitB_Pod_02_TowerStepped",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 276,
+   "tris_before": 276
+  },
+  {
+   "base": "KitB_Pod_03_CyanTankTower",
+   "new": "KitB_Pod_03_CyanTankTower",
+   "old": "KitB_Pod_03_CyanTankTower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 344,
+   "tris_before": 344
+  },
+  {
+   "base": "KitB_Pod_04_CantileverR",
+   "new": "KitB_Pod_04_CantileverR",
+   "old": "KitB_Pod_04_CantileverR",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 392,
+   "tris_before": 392
+  },
+  {
+   "base": "KitB_Pod_05_EndCap",
+   "new": "KitB_Pod_05_EndCap",
+   "old": "KitB_Pod_05_EndCap",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 248,
+   "tris_before": 248
+  },
+  {
+   "base": "KitB_Sloped_Entry_Ramp",
+   "new": "KitB_Sloped_Entry_Ramp",
+   "old": "KitB_Sloped_Entry_Ramp",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 144,
+   "tris_before": 144
+  },
+  {
+   "base": "KitB_Subway_Island",
+   "new": "KitB_Subway_Island",
+   "old": "KitB_Subway_Island",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 804,
+   "tris_before": 808
+  }
+ ],
+ "tris_after": 25580,
+ "tris_before": 24184,
+ "unknown_materials": []
+}

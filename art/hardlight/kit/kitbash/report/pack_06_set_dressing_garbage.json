@@ -1,0 +1,506 @@
+{
+ "glb_bytes": 1508148,
+ "kit": [
+  {
+   "bytes": 53812,
+   "name": "uc-kit-WaterTank-0",
+   "parts": [
+    "Machinery_Tank_Skid_A"
+   ],
+   "shape": "WaterTank",
+   "size": [
+    3.48,
+    4.83,
+    2.68
+   ],
+   "tris_after": 600,
+   "tris_before": 1120,
+   "variant": 0
+  },
+  {
+   "bytes": 44016,
+   "name": "uc-kit-WaterTank-3",
+   "parts": [
+    "Machinery_Tank_Skid_B"
+   ],
+   "shape": "WaterTank",
+   "size": [
+    3.24,
+    3.48,
+    2.4
+   ],
+   "tris_after": 600,
+   "tris_before": 652,
+   "variant": 3
+  },
+  {
+   "bytes": 30816,
+   "name": "uc-kit-Antenna-0",
+   "parts": [
+    "Machinery_Comms_Tower_A"
+   ],
+   "shape": "Antenna",
+   "size": [
+    1.92,
+    6.65,
+    1.64
+   ],
+   "tris_after": 460,
+   "tris_before": 480,
+   "variant": 0
+  },
+  {
+   "bytes": 46616,
+   "name": "uc-kit-Antenna-1",
+   "parts": [
+    "Machinery_Comms_Tower_B"
+   ],
+   "shape": "Antenna",
+   "size": [
+    2.1,
+    7.25,
+    1.9
+   ],
+   "tris_after": 600,
+   "tris_before": 720,
+   "variant": 1
+  },
+  {
+   "bytes": 18808,
+   "name": "uc-kit-Dish-2",
+   "parts": [
+    "Machinery_Chiller_Louver_A"
+   ],
+   "shape": "Dish",
+   "size": [
+    2.6,
+    2.05,
+    2.2
+   ],
+   "tris_after": 252,
+   "tris_before": 252,
+   "variant": 2
+  },
+  {
+   "bytes": 28064,
+   "name": "uc-kit-Counter-0",
+   "parts": [
+    "Cardboard_Cluster_Stacked",
+    "Cardboard_Cluster_MixedPallet",
+    "Cardboard_Cluster_Crushed"
+   ],
+   "shape": "Counter",
+   "size": [
+    3.84,
+    1.08,
+    1.03
+   ],
+   "tris_after": 300,
+   "tris_before": 688,
+   "variant": 0
+  },
+  {
+   "bytes": 30312,
+   "name": "uc-kit-Counter-1",
+   "parts": [
+    "Barrel_Pair_RustHazard",
+    "Cardboard_Cluster_Stacked"
+   ],
+   "shape": "Counter",
+   "size": [
+    2.84,
+    0.94,
+    0.78
+   ],
+   "tris_after": 295,
+   "tris_before": 1296,
+   "variant": 1
+  }
+ ],
+ "pack": "pack_06_set_dressing_garbage",
+ "pieces": [
+  {
+   "base": "Barrel_Pair_RustHazard",
+   "new": "Barrel_Pair_RustHazard",
+   "old": "Barrel_Pair_RustHazard",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1024
+  },
+  {
+   "base": "Barrel_Pair_TippedLeak",
+   "new": "Barrel_Pair_TippedLeak",
+   "old": "Barrel_Pair_TippedLeak",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1068
+  },
+  {
+   "base": "Barrier_Jersey_Concrete",
+   "new": "Barrier_Jersey_Concrete",
+   "old": "Barrier_Jersey_Concrete",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 46,
+   "tris_before": 48
+  },
+  {
+   "base": "Barrier_Safety_OrangeSteel",
+   "new": "Barrier_Safety_OrangeSteel",
+   "old": "Barrier_Safety_OrangeSteel",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 348,
+   "tris_before": 348
+  },
+  {
+   "base": "Cardboard_Cluster_Crushed",
+   "new": "Cardboard_Cluster_Crushed",
+   "old": "Cardboard_Cluster_Crushed",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 104,
+   "tris_before": 104
+  },
+  {
+   "base": "Cardboard_Cluster_MixedPallet",
+   "new": "Cardboard_Cluster_MixedPallet",
+   "old": "Cardboard_Cluster_MixedPallet",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 312,
+   "tris_before": 312
+  },
+  {
+   "base": "Cardboard_Cluster_Stacked",
+   "new": "Cardboard_Cluster_Stacked",
+   "old": "Cardboard_Cluster_Stacked",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 272,
+   "tris_before": 272
+  },
+  {
+   "base": "Conduit_Manifold_Rack",
+   "new": "Conduit_Manifold_Rack",
+   "old": "Conduit_Manifold_Rack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 640,
+   "tris_before": 640
+  },
+  {
+   "base": "Conduit_Plate_L_Left",
+   "new": "Conduit_Plate_L_Left",
+   "old": "Conduit_Plate_L_Left",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 668,
+   "tris_before": 672
+  },
+  {
+   "base": "Conduit_Plate_L_Right",
+   "new": "Conduit_Plate_L_Right",
+   "old": "Conduit_Plate_L_Right",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 652,
+   "tris_before": 656
+  },
+  {
+   "base": "Conduit_Plate_Y_A",
+   "new": "Conduit_Plate_Y_A",
+   "old": "Conduit_Plate_Y_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 644,
+   "tris_before": 644
+  },
+  {
+   "base": "Conduit_Plate_Y_B",
+   "new": "Conduit_Plate_Y_B",
+   "old": "Conduit_Plate_Y_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 392,
+   "tris_before": 392
+  },
+  {
+   "base": "Curb_Scatter_Debris_Pile",
+   "new": "Curb_Scatter_Debris_Pile",
+   "old": "Curb_Scatter_Debris_Pile",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 352,
+   "tris_before": 352
+  },
+  {
+   "base": "Dumpster_Closed_Green",
+   "new": "Dumpster_Closed_Green",
+   "old": "Dumpster_Closed_Green",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 308,
+   "tris_before": 308
+  },
+  {
+   "base": "Dumpster_Open_Overflowing",
+   "new": "Dumpster_Open_Overflowing",
+   "old": "Dumpster_Open_Overflowing",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 720
+  },
+  {
+   "base": "Kiosk_Street_Noodle_Stall",
+   "new": "Kiosk_Street_Noodle_Stall",
+   "old": "Kiosk_Street_Noodle_Stall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1156,
+   "tris_before": 1156
+  },
+  {
+   "base": "Machinery_Chiller_Louver_A",
+   "new": "Machinery_Chiller_Louver_A",
+   "old": "Machinery_Chiller_Louver_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 252,
+   "tris_before": 252
+  },
+  {
+   "base": "Machinery_Comms_Tower_A",
+   "new": "Machinery_Comms_Tower_A",
+   "old": "Machinery_Comms_Tower_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 460,
+   "tris_before": 480
+  },
+  {
+   "base": "Machinery_Comms_Tower_B",
+   "new": "Machinery_Comms_Tower_B",
+   "old": "Machinery_Comms_Tower_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 690,
+   "tris_before": 720
+  },
+  {
+   "base": "Machinery_Crane_Arm_B",
+   "new": "Machinery_Crane_Arm_B",
+   "old": "Machinery_Crane_Arm_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 432,
+   "tris_before": 432
+  },
+  {
+   "base": "Machinery_Crane_Turret_A",
+   "new": "Machinery_Crane_Turret_A",
+   "old": "Machinery_Crane_Turret_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 504,
+   "tris_before": 504
+  },
+  {
+   "base": "Machinery_HVAC_Unit_B",
+   "new": "Machinery_HVAC_Unit_B",
+   "old": "Machinery_HVAC_Unit_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 524,
+   "tris_before": 524
+  },
+  {
+   "base": "Machinery_Pump_Transformer",
+   "new": "Machinery_Pump_Transformer",
+   "old": "Machinery_Pump_Transformer",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 372,
+   "tris_before": 372
+  },
+  {
+   "base": "Machinery_Tank_Skid_A",
+   "new": "Machinery_Tank_Skid_A",
+   "old": "Machinery_Tank_Skid_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1092,
+   "tris_before": 1120
+  },
+  {
+   "base": "Machinery_Tank_Skid_B",
+   "new": "Machinery_Tank_Skid_B",
+   "old": "Machinery_Tank_Skid_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 640,
+   "tris_before": 652
+  },
+  {
+   "base": "Milk_Crate_Cluster_OrangeBlue_A",
+   "new": "Milk_Crate_Cluster_OrangeBlue_A",
+   "old": "Milk_Crate_Cluster_OrangeBlue_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1008
+  },
+  {
+   "base": "Milk_Crate_Cluster_OrangeBlue_B",
+   "new": "Milk_Crate_Cluster_OrangeBlue_B",
+   "old": "Milk_Crate_Cluster_OrangeBlue_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1288
+  },
+  {
+   "base": "Monument_Pillar_Fluted",
+   "new": "Monument_Pillar_Fluted",
+   "old": "Monument_Pillar_Fluted",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 1656
+  },
+  {
+   "base": "Monument_Pillar_Totem",
+   "new": "Monument_Pillar_Totem",
+   "old": "Monument_Pillar_Totem",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 628,
+   "tris_before": 628
+  },
+  {
+   "base": "Pole_Cantilever_StreetLamp",
+   "new": "Pole_Cantilever_StreetLamp",
+   "old": "Pole_Cantilever_StreetLamp",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 248,
+   "tris_before": 248
+  },
+  {
+   "base": "Pole_GuyWire_Sensor_Mast",
+   "new": "Pole_GuyWire_Sensor_Mast",
+   "old": "Pole_GuyWire_Sensor_Mast",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 232,
+   "tris_before": 232
+  },
+  {
+   "base": "Pole_Signal_Pylon_Amber",
+   "new": "Pole_Signal_Pylon_Amber",
+   "old": "Pole_Signal_Pylon_Amber",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 184,
+   "tris_before": 184
+  },
+  {
+   "base": "Pole_Traffic_Mast_Cantilever",
+   "new": "Pole_Traffic_Mast_Cantilever",
+   "old": "Pole_Traffic_Mast_Cantilever",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 276,
+   "tris_before": 276
+  },
+  {
+   "base": "Pole_Traffic_Signal_Vertical",
+   "new": "Pole_Traffic_Signal_Vertical",
+   "old": "Pole_Traffic_Signal_Vertical",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 412,
+   "tris_before": 412
+  },
+  {
+   "base": "Pole_Utility_TBar_Neon",
+   "new": "Pole_Utility_TBar_Neon",
+   "old": "Pole_Utility_TBar_Neon",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 324,
+   "tris_before": 324
+  },
+  {
+   "base": "Trash_Bag_Pile_AlleyRow",
+   "new": "Trash_Bag_Pile_AlleyRow",
+   "old": "Trash_Bag_Pile_AlleyRow",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 660,
+   "tris_before": 660
+  },
+  {
+   "base": "Trash_Bag_Pile_LargeHeap",
+   "new": "Trash_Bag_Pile_LargeHeap",
+   "old": "Trash_Bag_Pile_LargeHeap",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 924
+  },
+  {
+   "base": "Trash_Bag_Pile_SingleCluster",
+   "new": "Trash_Bag_Pile_SingleCluster",
+   "old": "Trash_Bag_Pile_SingleCluster",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 528,
+   "tris_before": 528
+  }
+ ],
+ "tris_after": 20052,
+ "tris_before": 22140,
+ "unknown_materials": []
+}
