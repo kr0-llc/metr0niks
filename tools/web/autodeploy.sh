@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto deploy of the latest main to the local web server (see tools/web/README.md "Auto deploy"). Run by the systemd timer
 # metr0niks-autodeploy.timer every 10 minutes, or by hand: systemctl --user start metr0niks-autodeploy.service
-# Thin on purpose: the decisions (changed paths, retries, Editor cap, release pruning, link swap) live in tools/web/deploy-lib.mjs.
+# Thin on purpose: the decisions (changed paths, retries, free-memory floor, release pruning, link swap) live in tools/web/deploy-lib.mjs.
 # Env: HL_DEPLOY_CLONE (default ~/Developer/Metr0niks-web, a throwaway clone that this script resets to origin/main), HL_DEPLOY_DIR.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

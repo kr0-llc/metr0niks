@@ -1,17 +1,20 @@
 // CLI for autodeploy.sh: keeps the shell thin. All logic lives in deploy-lib.mjs.
 //   decide <deployDir> <head> <changed 0|1> <editors>   prints "build" or "skip <reason>" (exit 0); `advance` rows also move state.commit
+//                                                       reads free memory itself (/proc/meminfo); skips under MIN_FREE_GB or HL_DEPLOY_MIN_FREE_GB
 //   editors <excludeProject>                            prints the number of open Unity Editors
 //   publish <deployDir> <buildOut> <head> <seconds> <log>   release + link + swap + prune + state.json (result ok)
 //   fail <deployDir> <head> <seconds> <log>             records the failure, keeps the old release
 import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { decide, countEditors, publish, recordFailure, readState, writeState } from './deploy-lib.mjs';
+import { decide, countEditors, freeGBFromMeminfo, MIN_FREE_GB, publish, recordFailure, readState, writeState } from './deploy-lib.mjs';
 
 const [cmd, ...a] = process.argv.slice(2);
 const stateFile = d => path.join(d, 'state.json');
 const logLine = (d, s) => fs.appendFileSync(path.join(d, 'deploy.log'), `${new Date().toISOString()} ${s}\n`);
 if (cmd === 'decide') {
   const [dir, head, changed, editors] = a; const st = readState(stateFile(dir));
-  const d = decide(st, head, changed === '1', Number(editors));
+  let free = NaN; try { free = freeGBFromMeminfo(fs.readFileSync('/proc/meminfo', 'utf8')); } catch {}
+  const min = Number(process.env.HL_DEPLOY_MIN_FREE_GB) || MIN_FREE_GB;
+  const d = decide(st, head, changed === '1', Number(editors), free, min);
   if (d.advance) writeState(stateFile(dir), { ...st, commit: head, checkedAt: new Date().toISOString() });  // docs-only push: nothing to build, remember the commit
   if (d.action === 'skip' && d.reason !== 'up to date') logLine(dir, `skip ${head.slice(0, 8)}: ${d.reason}`);
   console.log(d.action === 'build' ? 'build' : 'skip ' + d.reason);
