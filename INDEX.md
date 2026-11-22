@@ -129,6 +129,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-040-ink-prototype-boards.md](art/specs/ASSET-040-ink-prototype-boards.md) | Art spec: ink prototype boards from the studio handoff (canon, tagged) |
 | [art/specs/ASSET-041-tim-o-handoff-refs.md](art/specs/ASSET-041-tim-o-handoff-refs.md) | Art spec: Tim-o handoff references, sheet, poster and hero (canon, tagged) |
 | [feedback/human/2026-11-03-handoff-art-marks.md](feedback/human/2026-11-03-handoff-art-marks.md) | kr0's marks on the handoff art and answers to the open questions |
+| [feedback/human/web/](feedback/human/web/2026-11-22-triage.md) | Player feedback pulled from the game's feedback button (web and desktop, `npm run feedback:pull`), one folder per report; triage 2026-11-22 |
 | [art/CANON.md](art/CANON.md) | Generated map of every canon art file by asset and lore id: the front door for reference art |
 | [lore/INDEX.md](lore/INDEX.md) | Generated index of every lore entry: id, name, status, summary |
 | [tools/rag/index.mjs](tools/rag/index.mjs) | `npm run index:build` regenerates `art/CANON.md` and `lore/INDEX.md`; `index:check` flags stale |
