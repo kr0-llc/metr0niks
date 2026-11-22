@@ -11,7 +11,8 @@ format: glb
 tool: hand
 model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/conveyor/build_conveyor.py) on the ASSET-081 roles and F trim atlas; no generation"
 credit_budget: 0
-reference_images: [art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg]
+reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png]
+reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-079, ASSET-085); the refs-industrial photos are kind-of-structure guides only
 canon: []
 tags: [foundry, city, kit, conveyor, gallery, trestle, transfer-tower, hopper, stair, lattice, blender, mesh, hardlight]
 canon_tags: []

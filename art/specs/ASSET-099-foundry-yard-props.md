@@ -8,10 +8,11 @@ lore_ids: [place.the-city, faction.government]
 target: mesh
 size: "11 props, 2 LODs each"
 format: glb
-tool: blender
+tool: hand
 model: "P6 Blender 5.3 bpy build, Cycles CPU and Freestyle ink preview, 0 CU"
 credit_budget: 0
-reference_images: [art/hardlight/kit/foundry/refs-industrial/ref-4-props.png]
+reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png]
+reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-079, ASSET-085); the refs-industrial photos are kind-of-structure guides only
 canon: []
 tags: [foundry, industrial, props, tank-farm, tank-car, height-gate, yard-mast, hardlight]
 canon_tags: []
@@ -57,3 +58,11 @@ Budgets: clutter 150 / 20-40, set pieces 300 / 60, large 700 / 150, masts 400 / 
 | Run | What | Result | kr0's marks |
 | --- | --- | --- | --- |
 | r1 | Blender build, 22 GLBs, day and night preview | for review | |
+
+## Prompt
+
+None: Blender-scripted geometry (no image or mesh generation). The build script is the source.
+
+## kr0's marks
+
+(none yet)
