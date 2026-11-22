@@ -5604,7 +5604,8 @@
       "submission": "sub-20261122183850-864",
       "rev": "61e62b21",
       "at": "2026-11-22T18:38:00.687Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec status canon with the 14 kitbash GLBs under unity/Assets/Hardlight/Art/Kitbash/ listed as canon (art/README.md section 5); art/CANON.md rebuilt."
     },
     "dec-gdd-d173": {
       "mark": "accept",

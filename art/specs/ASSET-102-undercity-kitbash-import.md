@@ -2,7 +2,7 @@
 id: ASSET-102
 name: Undercity kitbash import (kr0's district kitbash, re-signed and recoloured)
 category: level
-status: review
+status: canon
 owner: tech-artist
 lore_ids: [place.the-city, faction.crew, faction.government]
 target: mesh
@@ -13,9 +13,23 @@ model: "hand import: Blender 5.3 headless, art/hardlight/kit/kitbash/blender/res
 credit_budget: 0
 reference_images: [art/levels/megacity/canon/undercity-sign-kit-v1.jpg, art/levels/megacity/canon/undercity-fight-street-v1.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [unity/Assets/Hardlight/Art/Kitbash/cyberpunk_city_master/cyberpunk_city_master.glb, unity/Assets/Hardlight/Art/Kitbash/cyberpunk_tower/cyberpunk_tower.glb, unity/Assets/Hardlight/Art/Kitbash/pack_01_modular_buildings/pack_01_modular_buildings.glb, unity/Assets/Hardlight/Art/Kitbash/pack_02_mega_skyline/pack_02_mega_skyline.glb, unity/Assets/Hardlight/Art/Kitbash/pack_03_highways/pack_03_highways.glb, unity/Assets/Hardlight/Art/Kitbash/pack_04_roads_skywalks/pack_04_roads_skywalks.glb, unity/Assets/Hardlight/Art/Kitbash/pack_05_neon_signage/pack_05_neon_signage.glb, unity/Assets/Hardlight/Art/Kitbash/pack_06_set_dressing_garbage/pack_06_set_dressing_garbage.glb, unity/Assets/Hardlight/Art/Kitbash/pack_07_tokyo_shanty_buildings/pack_07_tokyo_shanty_buildings.glb, unity/Assets/Hardlight/Art/Kitbash/pack_08_retro_megablocks/pack_08_retro_megablocks.glb, unity/Assets/Hardlight/Art/Kitbash/pack_09_hvac_piping_arrays/pack_09_hvac_piping_arrays.glb, unity/Assets/Hardlight/Art/Kitbash/pack_10_barriers_kegs/pack_10_barriers_kegs.glb, unity/Assets/Hardlight/Art/Kitbash/pack_11_kowloon_favela/pack_11_kowloon_favela.glb, unity/Assets/Hardlight/Art/Kitbash/pack_12_hospital_propaganda/pack_12_hospital_propaganda.glb]
 tags: [undercity, kitbash, import, glb, roof-clutter, water-tank, roof-shack, antenna, dish, stall, signs, glyphs, pictograms, flat, cel, hardlight]
-canon_tags: []
+canon_tags:
+  - "unity/Assets/Hardlight/Art/Kitbash/cyberpunk_city_master/cyberpunk_city_master.glb | undercity kitbash cyberpunk city master flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/cyberpunk_tower/cyberpunk_tower.glb | undercity kitbash cyberpunk tower flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_01_modular_buildings/pack_01_modular_buildings.glb | undercity kitbash pack 01 modular buildings flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_02_mega_skyline/pack_02_mega_skyline.glb | undercity kitbash pack 02 mega skyline flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_03_highways/pack_03_highways.glb | undercity kitbash pack 03 highways flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_04_roads_skywalks/pack_04_roads_skywalks.glb | undercity kitbash pack 04 roads skywalks flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_05_neon_signage/pack_05_neon_signage.glb | undercity kitbash pack 05 neon signage flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_06_set_dressing_garbage/pack_06_set_dressing_garbage.glb | undercity kitbash pack 06 set dressing garbage flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_07_tokyo_shanty_buildings/pack_07_tokyo_shanty_buildings.glb | undercity kitbash pack 07 tokyo shanty buildings flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_08_retro_megablocks/pack_08_retro_megablocks.glb | undercity kitbash pack 08 retro megablocks flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_09_hvac_piping_arrays/pack_09_hvac_piping_arrays.glb | undercity kitbash pack 09 hvac piping arrays flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_10_barriers_kegs/pack_10_barriers_kegs.glb | undercity kitbash pack 10 barriers kegs flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_11_kowloon_favela/pack_11_kowloon_favela.glb | undercity kitbash pack 11 kowloon favela flat cel glyph signage"
+  - "unity/Assets/Hardlight/Art/Kitbash/pack_12_hospital_propaganda/pack_12_hospital_propaganda.glb | undercity kitbash pack 12 hospital propaganda flat cel glyph signage"
 updated: 2026-11-22
 ---
 
@@ -179,4 +193,4 @@ Each now reads as ours: our signage and palette, plus a changed sign layout and 
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22 (Review Desk, art-asset-102, submission sub-20261122183850-864): keep, no note, no images starred, so the whole kept set. The 14 imported GLBs under `unity/Assets/Hardlight/Art/Kitbash/` are canon; the source blends and previews with the old lettering stay out of git (kr0's pick).
