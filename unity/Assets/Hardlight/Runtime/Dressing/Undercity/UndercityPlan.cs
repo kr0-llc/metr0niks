@@ -27,6 +27,8 @@ namespace Hardlight.Runtime.Dressing
     //   Chunk  the district chunk the piece rides (falls with, goes when it lands or breaks); Chunk2 the second anchor of a line (0 = none).
     //   Cx, Cy, Cz  the wall cell it hangs on (x, floor y, z), or the roof cell under a roof piece (Cy = the roof's top y).
     //   Group  roof clusters and frames: the roof's id (pieces of one roof share it); lines: the first roof's. 0 for street pieces.
+    //   Variant a stable 0..255 pick per piece, so a mesh kit (kr0's, later) or placeholder boxes (now) choose a variant without a new hash.
+    //   No mesh, prefab or material is named here: Shape, Band, Size, Dir and Colour are all a mesh source needs.
     //   Shop   the shop kind a sign, mouth or puddle belongs to (its colour comes from it).
     public enum UcShape : byte
     {
@@ -64,6 +66,7 @@ namespace Hardlight.Runtime.Dressing
         public UcFlicker Flicker;
         public int Chunk, Chunk2;
         public int Cx, Cy, Cz;
+        public byte Variant;       // a placement-hash pick (0..255) for a kit with several meshes per shape: mesh = kit[Shape][Variant % count]
         public int Group;          // roof pieces: the roof they stand on (one id per roof, so a roof's clutter can merge into one mesh); 0 on the street
         public UcShop Shop;
 
@@ -136,8 +139,15 @@ namespace Hardlight.Runtime.Dressing
                     c.Perches.Add(new Vector2(m.X + 0.5f, m.Z + 0.5f));
             }
             foreach (var p in lv.Pockets) c.Perches.Add(new Vector2(p.X + 0.5f, p.Z + 0.5f));
+            int first = list.Count;
             Street(c, list);
             Roofs(c, list);
+            for (int i = first; i < list.Count; i++)
+            {
+                var p = list[i];
+                p.Variant = (byte)(H(Mathf.FloorToInt(p.Pos.x * 4f), Mathf.FloorToInt(p.Pos.y * 4f), Mathf.FloorToInt(p.Pos.z * 4f), 900 + (int)p.Shape, seed) >> 24);
+                list[i] = p;
+            }
             return c.ShopBays;
         }
 
