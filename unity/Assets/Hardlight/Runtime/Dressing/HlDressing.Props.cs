@@ -153,6 +153,7 @@ namespace Hardlight.Runtime.Dressing
         // that still stands snaps and goes).
         void PropsOf(int chunk, Transform fallInto)
         {
+            UcTake(chunk);   // the Undercity pieces on the chunk: their regions rebuild without them (UndercityDressing)
             foreach (var p in props)
             {
                 if (!p.go || (p.chunk != chunk && p.chunk2 != chunk)) continue;
@@ -287,6 +288,9 @@ namespace Hardlight.Runtime.Dressing
         {
             PlaceRoofs(d, seed, Roofs);
             if (landmarkCols != null) DroppedOnLandmarks += KitCover.DropOnLandmarks(landmarkCols, Roofs);   // fix round W (b)
+            // the Undercity pass's roof clutter stands on the Undercity roofs instead (UndercityDressing): this dressing's Roofs are the ones it
+            // draws; PlaceRoofs (pure, the seed pin) is unchanged
+            if (builtUc) SteppedAsideRoofs = Roofs.RemoveAll(r => UndercityDressing.RoofStepsAside(r, d.Level));
             var b = new MeshB();
             for (int i = 0; i < Roofs.Count;)
             {
