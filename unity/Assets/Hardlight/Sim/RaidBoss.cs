@@ -369,14 +369,19 @@ namespace Hardlight.Sim
             return best;
         }
 
-        // The drone it will grab: the nearest to the boss on the floor plan within GrabReach, GrabLo to GrabHi above its feet; alive, not dropping, not shut off, not held; ties by the lower Id.
+        // What it will grab (GDD-D172): a drone GrabLo to GrabHi above its feet or a plain walker on its floor (GrabWalkerLo to GrabWalkerHi), the nearest to the
+        // boss on the floor plan within GrabReach; alive, not dropping, not shut off, not held; ties by the lower Id. Never the Riot Captain, a Bulwark, a sniper,
+        // a tick, a boss or a Warden part, nor a walker knocked back, seated on a Warden or on a mech's mag-winch (latched, stunned or yanked: no stealing a catch).
         Enemy grabbable(Enemy b)
         {
             Enemy best = null; float bd = HlRoster.GrabReach * HlRoster.GrabReach;
             foreach (var d in Enemies)
             {
-                if (!d.Alive || d.Kind != EnemyKind.Drone || d.Dropping || d.Off > 0 || d.OffFall || d.HeldBy != 0 || d.Thrown) continue;
-                float up = d.Y - b.Y; if (up < HlRoster.GrabLo || up > HlRoster.GrabHi) continue;
+                if (!d.Alive || d.Dropping || d.Off > 0 || d.OffFall || d.HeldBy != 0 || d.Thrown) continue;
+                float up = d.Y - b.Y;
+                if (d.Kind == EnemyKind.Drone) { if (up < HlRoster.GrabLo || up > HlRoster.GrabHi) continue; }
+                else if (d.Kind != EnemyKind.Walker || d.Elite || d.KnockT > 0 || d.Climbing || d.Host != 0 || d.WinchStun || d.YankBy != 0 || winched(d)
+                         || up < HlRoster.GrabWalkerLo || up > HlRoster.GrabWalkerHi) continue;
                 float d2 = Dist2(d.X, d.Z, b.X, b.Z);
                 if (d2 > bd || (best != null && d2 >= bd)) continue;   // the list runs in Id order, so a tie keeps the lower Id
                 bd = d2; best = d;
@@ -389,8 +394,19 @@ namespace Hardlight.Sim
             var t = throwTarget(b); if (t == null) return false;
             var d = grabbable(b); if (d == null) return false;
             b.State = EState.Grab; b.T = HlRoster.GrabTime; b.Grip = d.Id; d.HeldBy = b.Id; d.Wind = 0; b.Vx = 0; b.Vz = 0;
+            if (d.Kind == EnemyKind.Walker)   // GDD-D172: a lifted walker drops its ram, sprint, stomp or tell and its pack role; if the grip breaks it lands and hunts afresh
+            {
+                d.State = EState.Hunt; d.T = 0; d.HitDone = false; d.Vx = 0; d.Vy = 0; d.Vz = 0;
+                if (d.Pk != 0) packOff(d);
+            }
             Emit(HlEv.BossGrab, b.Id, d.Id, d.X, d.Y, d.Z, HlRoster.GrabTime);
             return true;
+        }
+
+        bool winched(Enemy d)
+        {
+            foreach (var q in Mechs) if ((q.WinchOn == 1 || q.WinchOn == 3) && q.WinchId == d.Id) return true;
+            return false;
         }
 
         Enemy gripOf(Enemy b)

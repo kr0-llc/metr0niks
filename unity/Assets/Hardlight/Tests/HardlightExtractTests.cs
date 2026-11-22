@@ -575,33 +575,55 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.InReach(r.Mechs[0]));
         }
 
-        // GDD-D103, D122: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (11 s) later, linearly; ZoneGrown fires once, then.
+        // GDD-D103, D122, D171: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (8 s) later, linearly; ZoneGrown fires once, then.
         [Test]
         public void TheZone_GrowsFrom0ToFull_OverTheGrowTime()
         {
             var r = Activated(); int t0 = r.Tick;
-            Assert.AreEqual(11f, HlTune.ZoneGrowTime);
+            Assert.AreEqual(8f, HlTune.ZoneGrowTime);
             Assert.AreEqual(0f, r.ZoneR, "the activation tick: nothing yet");
-            var ev = Run(r, (int)(5.5f * Hz));
-            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 5.5 s");
+            var ev = Run(r, 4 * Hz);
+            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 4 s");
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ZoneGrown));
-            ev = Run(r, (int)(5.5f * Hz));
-            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 11 s");
+            ev = Run(r, 4 * Hz);
+            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 8 s");
             var grown = ev.FindAll(e => e.ev.Type == HlEv.ZoneGrown);
-            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 11 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
+            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 8 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
             Run(r, 2 * Hz);
             Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, "it stays full");
         }
 
-        // InZone reads the radius now: 20 m from the terminal is out while the zone is 15 m, in once it is grown.
+        // GDD-D171: the zone is full on the tick the Juggernaut lands (ZoneGrowTime = BossLandDelay), so the charge starts on a full zone; solo and pair alike.
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ZoneIsFullWhenTheJuggernautLands_SoloAndPair(int players)
+        {
+            Assert.AreEqual(HlTune.BossLandDelay, HlTune.ZoneGrowTime, "the bubble is timed to the landing");
+            var r = BossStage.Activate(BossStage.AtApproach(players));
+            int grownAt = -1;
+            Assert.Greater(r.BossLandAt, r.Tick, "the landing is staged");
+            for (int guard = 0; r.Tick < r.BossLandAt && guard < 20 * Hz; guard++)
+            {
+                Assert.AreEqual(RaidState.Playing, r.State, "still playing");
+                r.Step(BossStage.Frame(r));
+                foreach (var e in r.Events) if (e.Type == HlEv.ZoneGrown) grownAt = r.Tick;
+                r.Events.Clear();
+                if (r.Tick < r.BossLandAt) Assert.Less(r.ZoneR, HlTune.ZoneRadius, $"still growing before the landing (tick {r.Tick})");
+            }
+            Assert.AreEqual(r.BossLandAt, r.Tick);
+            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at the landing tick");
+            Assert.AreEqual(r.BossLandAt, grownAt, "ZoneGrown fires on the landing tick");
+        }
+
+        // InZone reads the radius now: 20 m from the terminal is out while the zone is 13.75 m (2 s), in once it is 34 m (5 s).
         [Test]
         public void InZone_UsesTheGrowingRadius()
         {
             var r = Activated(); ToPoint(r, 0, 20f); var m = r.Mechs[0];
+            Run(r, 2 * Hz);
+            Assert.IsFalse(r.InZone(m), "20 m out of a 13.75 m zone");
             Run(r, 3 * Hz);
-            Assert.IsFalse(r.InZone(m), "20 m out of a 15 m zone");
-            Run(r, 3 * Hz);
-            Assert.IsTrue(r.InZone(m), "20 m in the grown 30 m zone");
+            Assert.IsTrue(r.InZone(m), "20 m in the grown 34 m zone");
         }
 
         // The charge starts with the zone full, even when the boss falls before it has grown.
