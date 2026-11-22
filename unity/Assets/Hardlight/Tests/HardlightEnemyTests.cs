@@ -566,10 +566,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Roster_IsIntroducedInOrder_SniperThenTicksThenBulwarkThenBoss()
-        {
+        public void Roster_IsIntroducedInOrder_TicksThenBulwarkThenSniper()
+        {   // GDD-D171 (kr0 2026-11-22): wave 2 opens with ticks and has no sniper; the rooftop sniper is first met at the Uplink (wave 5) at level 1
             int sniper = FirstWave(3), tick = FirstWave(4), bulwark = FirstWave(5);
-            Assert.AreEqual(2, sniper, "a sniper from wave 2 at level 1"); Assert.LessOrEqual(sniper, tick); Assert.Less(tick, bulwark);
+            Assert.AreEqual(2, tick, "ticks from wave 2 at level 1"); Assert.Less(tick, bulwark); Assert.LessOrEqual(bulwark, sniper);
+            Assert.AreEqual(5, sniper, "the sniper at the Uplink");
             Assert.GreaterOrEqual(bulwark, 4, "Bulwarks from wave 4");
         }
 
@@ -581,10 +582,10 @@ namespace Hardlight.Tests
 
         [Test]
         public void LevelOne_WaveOne_HoldsRiotDronesAndOneWalker_NoRoster()
-        {   // GDD-D138: a walker joins wave 1 (was drones only); still no sniper, tick, Bulwark or Elite
+        {   // GDD-D138: a walker joins wave 1 (was drones only); still no sniper, tick, Bulwark or Elite. GDD-D171: two drones (was three)
             int drones = 0, walkers = 0;
             foreach (var k in QueueOf(1, 1)) { if (k == 0) drones++; else if (k == 1) walkers++; else Assert.Fail("only drones and walkers in wave 1, got kind " + k); }
-            Assert.AreEqual(3, drones); Assert.AreEqual(1, walkers);
+            Assert.AreEqual(2, drones); Assert.AreEqual(1, walkers);
         }
 
         // ================================================================== the autopilot against the roster

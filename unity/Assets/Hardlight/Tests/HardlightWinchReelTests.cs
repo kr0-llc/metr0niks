@@ -655,18 +655,123 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.WinchStandoff, Flat(m.X, m.Z, d.X, d.Z), 0.1f, "home at 7 m");
         }
 
-        // (2) The Perfect launch's stun clock stands still while a yank runs: a walker the mech is pulled to.
+        // (2), reversed by kr0 2026-11-22: the Perfect launch's stun runs out with time, yank or no yank: a walker the mech is pulled to.
         [Test]
-        public void D170_TheStunClockPausesWhileAYankRuns()
+        public void D170_2_TheStunRunsThroughAPullOnAWalker()
         {
             var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 30f);
             r.firePile(m, Grade.Perfect);
             Assert.AreEqual(HlTune.PileStun, w.Stag, 1e-5f);
-            Click(r);                       // two ticks of stun run (press, release)
-            Idle(r, Ticks(8f));             // the yank: none run
-            Assert.AreEqual(HlTune.PileStun - 2 * Dt, w.Stag, 1e-4f);
-            Idle(r, 6);
-            Assert.AreEqual(HlTune.PileStun - 8 * Dt, w.Stag, 1e-4f, "and runs again after it");
+            Click(r); Idle(r, Ticks(8f));
+            Assert.AreEqual(HlTune.PileStun - (2 + Ticks(8f)) * Dt, w.Stag, 1e-4f, "every tick counted");
+        }
+
+        // (2), reversed: the same for a drone yanked to the mech (a knocked body skips its own clock; the winch takes the tick off).
+        [Test]
+        public void D170_2_TheStunRunsThroughAYankOnADrone()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var d = Drone(r, 30f);
+            r.firePile(m, Grade.Perfect);
+            Assert.AreEqual(HlTune.PileStun, d.Stag, 1e-5f);
+            Click(r); Idle(r, Ticks(8f));
+            Assert.AreEqual(HlTune.PileStun - (2 + Ticks(8f)) * Dt, d.Stag, 1e-4f, "every tick counted");
+        }
+
+        // (8) Two ticks ride a partner; the cable latches one: both come off that partner, both stunned; only the latched one is reeled.
+        [Test]
+        public void D170_8_ALatchOnARidingTickKnocksEveryTickOffThePartner()
+        {
+            var r = Quiet(1, 2); var m = r.Mechs[0]; var q = r.Mechs[1];
+            float yaw = ClearYaw(r, m, 60f); Raid.Forward(yaw, out float fx, out float fz);
+            q.X = m.X + fx * 22f; q.Z = m.Z + fz * 22f; q.Y = m.Y; q.Aim = yaw + (float)Math.PI;   // facing the pilot: its riders sit on its far side, in the cable's line (mechs do not stop it)
+            var a = r.SpawnAt(EnemyKind.Tick, false, q.X, q.Z); var b = r.SpawnAt(EnemyKind.Tick, false, q.X, q.Z);
+            foreach (var t in new[] { a, b }) { t.Dropping = false; t.Hp = t.MaxHp = 1000f; t.Latch = 1; t.T = 0; }
+            r.Queue.Clear(); r.Step(new[] { In(false), PilotInput.Make(0, 0, q.X, q.Y, q.Z, 0) });   // they settle on its back
+            m.Aim = yaw; m.AimX = ax = a.X; m.AimY = ay = a.CentreY; m.AimZ = az = a.Z;
+            r.Events.Clear();
+            r.firePile(m, Grade.Good);
+            Assert.AreEqual(1, First(r, HlEv.WinchHook).B, "a tick latched");
+            var held = m.WinchId == a.Id ? a : b; var other = held == a ? b : a;
+            Assert.AreEqual(2, Count(r, HlEv.TickShaken), "both thrown off");
+            Assert.AreEqual((-1, -1), (a.Latch, b.Latch));
+            Assert.AreEqual(HlRoster.TickShakeStun, held.Stag, 1e-5f); Assert.AreEqual(HlRoster.TickShakeStun, other.Stag, 1e-5f);
+            Assert.AreEqual(0f, held.KnockT, "the latched one is not thrown"); Assert.Greater(other.KnockT, 0f, "the other is");
+            Assert.AreEqual(0, other.KnockBy, "K-4: thrown by the winch pilot");
+            foreach (var e in r.Events) if (e.Type == HlEv.TickShaken) { Assert.AreEqual(1, e.B, "B: the partner they rode"); Assert.AreEqual(3f, e.V, "V 3: a partner's mag-winch"); }
+            float ox = other.X, oz = other.Z; r.Events.Clear();
+            Step2(r, true); Step2(r, false);
+            var reel = First(r, HlEv.WinchReel);
+            Assert.AreEqual(1, reel.B); Assert.AreEqual(held.Id, m.WinchId, "only the latched one reels");
+        }
+
+        // K-1: two pilots latched to one stunned drone; one pulses: the stun loses each tick once (not twice).
+        [Test]
+        public void K1_TwoLatchesOneYank_TheStunLosesEachTickOnce()
+        {
+            var r = Quiet(1, 2); var m = r.Mechs[0]; var q = r.Mechs[1]; var d = Drone(r, 30f);
+            q.X = m.X; q.Y = m.Y; q.Z = m.Z;
+            r.firePile(m, Grade.Perfect);
+            q.WinchOn = 1; q.WinchId = d.Id; q.WinchT = 3f; q.WinchLeft = 3; q.WinchAx = d.X; q.WinchAy = d.CentreY; q.WinchAz = d.Z;   // the partner latched too
+            Step2(r, true); Step2(r, false); Idle2(r, Ticks(8f));
+            Assert.AreEqual(HlTune.PileStun - (2 + Ticks(8f)) * Dt, d.Stag, 1e-4f);
+        }
+
+        static void Idle2(Raid r, int n) { for (int i = 0; i < n; i++) Step2(r, false); }
+
+        // K-2: a yank cut short by an overheat counts the rest of its knock against the stun at once.
+        [Test]
+        public void K2_AYankCutShort_TheStunStillRunsWithTime()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var d = Drone(r, 30f);
+            r.firePile(m, Grade.Perfect);
+            Click(r); Idle(r, 4);
+            Assert.Greater(d.KnockT, 0f, "mid-yank");
+            m.Over = 1f; Step(r, false);
+            Idle(r, Ticks(8f));   // the yank runs out on its own
+            int ticks = 2 + 4 + 1 + Ticks(8f);
+            Assert.AreEqual(HlTune.PileStun - ticks * Dt, d.Stag, 1.5f * Dt, "about one tick a tick");
+        }
+
+        // K-3 (a): a Perfect on a riding tick: the hooked one has the winch stun, the others keep the shake stun.
+        [Test]
+        public void K3a_APerfectOnARidingTick_TheHookedOneHasTheWinchStun()
+        {
+            var r = RidersOnAPartner(out var a, out var b);
+            var m = r.Mechs[0];
+            r.firePile(m, Grade.Perfect);
+            var held = m.WinchId == a.Id ? a : b; var other = held == a ? b : a;
+            Assert.AreEqual(HlTune.PileStun, held.Stag, 1e-5f); Assert.IsTrue(held.WinchStun);
+            Assert.AreEqual(HlRoster.TickShakeStun, other.Stag, 1e-5f); Assert.IsFalse(other.WinchStun);
+        }
+
+        // K-3 (b): the pilot's own rider is never hooked and never thrown by its own cable (the launch smashes it, the existing heavy rule).
+        [Test]
+        public void K3b_APilotsOwnRiderIsNeverHooked()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var d = Drone(r, 25f); Freeze(d);
+            var t = r.SpawnAt(EnemyKind.Tick, false, m.X, m.Z); t.Dropping = false; t.Hp = t.MaxHp = 1000f; t.Latch = 0;
+            r.Queue.Clear(); r.Step(new[] { In(false) });
+            Raid.Muzzle(m, out float tx, out float ty, out float tz); Raid.Forward(m.Aim, out float fx, out float fz);
+            t.X = tx + fx * 3f; t.Y = ty - t.H * 0.5f; t.Z = tz + fz * 3f; t.Latch = 0;   // in the cable's line, still riding its pilot
+            r.Events.Clear();
+            r.firePile(m, Grade.Good);
+            Assert.AreEqual(d.Id, m.WinchId, "the drone behind it is hooked");
+            Assert.AreEqual(-1, t.Latch); Assert.AreEqual(0f, t.KnockT, "smashed, not thrown");
+            foreach (var e in r.Events) if (e.Type == HlEv.TickShaken) Assert.AreEqual(1f, e.V, "only the heavy's smash");
+        }
+
+        // Two ticks riding a partner 22 m down a clear line; the pilot aims at the first.
+        static Raid RidersOnAPartner(out Enemy a, out Enemy b)
+        {
+            var r = Quiet(1, 2); var m = r.Mechs[0]; var q = r.Mechs[1];
+            float yaw = ClearYaw(r, m, 60f); Raid.Forward(yaw, out float fx, out float fz);
+            q.X = m.X + fx * 22f; q.Z = m.Z + fz * 22f; q.Y = m.Y; q.Aim = yaw + (float)Math.PI;
+            a = r.SpawnAt(EnemyKind.Tick, false, q.X, q.Z); b = r.SpawnAt(EnemyKind.Tick, false, q.X, q.Z);
+            foreach (var t in new[] { a, b }) { t.Dropping = false; t.Hp = t.MaxHp = 1000f; t.Latch = 1; t.T = 0; }
+            r.Queue.Clear(); r.Step(new[] { In(false), PilotInput.Make(0, 0, q.X, q.Y, q.Z, 0) });
+            m.Aim = yaw; m.AimX = ax = a.X; m.AimY = ay = a.CentreY; m.AimZ = az = a.Z;
+            r.Events.Clear();
+            return r;
         }
 
         // (3) A pulled target already at the 7 m stop: the drum locks and the cable lets go at once (B 5).
@@ -750,7 +855,7 @@ namespace Hardlight.Tests
 
         // ================================================================== review round 1
 
-        // Review 1: only the winch's own stun pauses: a pile stagger on a walker keeps counting down while a Good latch reels the mech in.
+        // Review 1 (still holds with no pause at all): a pile stagger on a walker keeps counting down while a Good latch reels the mech in.
         [Test]
         public void Review1_AnotherStaggerKeepsRunningDuringAYank()
         {
@@ -1135,7 +1240,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, Count(r, HlEv.RingStart)); Assert.AreEqual(0, Count(r, HlEv.WinchHook)); Assert.AreEqual(-1f, m.Ring);
         }
 
-        // EX-2: a partner's pile Perfect on a winch-stunned walker takes the winch flag away: its stagger is not paused by later yanks.
+        // EX-2: a partner's pile Perfect on a winch-stunned walker takes the winch flag away (and its stagger runs on through later yanks).
         [Test]
         public void EX2_APileStaggerOverAWinchStun_ClearsTheFlag_AndIsNotPaused()
         {

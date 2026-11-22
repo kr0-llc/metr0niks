@@ -191,6 +191,8 @@ namespace Hardlight.Sim
 
         // kr0 2026-11-22 (playtest: "mobs travel very close together and stack"): which pairs keep apart. Same kind, two armoured bodies, and
         // now a tick and an armoured body (ticks ran under the walkers' feet as one blob).
+        /// <summary>Tests only (never hashed): 0 turns the spacing margin off, for a test that parks bodies closer than it on purpose.</summary>
+        internal float SpaceMul = 1f;
         internal static bool Spaces(Enemy a, Enemy b) =>
             a.Kind == b.Kind || (a.Armored && b.Armored) || (a.Kind == EnemyKind.Tick && b.Armored) || (b.Kind == EnemyKind.Tick && a.Armored);
 
@@ -202,7 +204,7 @@ namespace Hardlight.Sim
         // left, so a pack spreads out over a few ticks and walks as a loose group instead of a pile. An exact no-op past min + gap.
         void Spread(ref float ax, ref float az, ref float bx, ref float bz, float min, Enemy ea, Enemy eb)
         {
-            float gap = GapOf(ea, eb), soft = min + gap;
+            float gap = GapOf(ea, eb) * SpaceMul, soft = min + gap;
             float dx = bx - ax, dz = bz - az, d2 = dx * dx + dz * dz;
             if (d2 >= soft * soft) return;
             if (d2 < min * min) { Push(ref ax, ref az, ref bx, ref bz, min, ea, eb); return; }

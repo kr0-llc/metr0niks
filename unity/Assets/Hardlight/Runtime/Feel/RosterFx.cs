@@ -87,8 +87,15 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.TickBeep: feel.Bursts.Emit(Burst.RedFlare, at, 1, Vector3.zero, 1f); break;
                 case HlEv.TickBoom: feel.Bursts.Emit(Burst.Kill, at, 16, Vector3.zero, 0.7f); break;
                 case HlEv.TickShaken:
+                    if (WinchCues.TickThrown(e.V))
+                    {   // GDD-D170 (8): thrown off a partner by a winch latch: a small cyan spray along the throw, nothing on the rider's screen
+                        var dir = Vector3.up; var raid = runner.Raid;
+                        if (raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { var k = new Vector3(en.KVx, 0.6f, en.KVz); if (k.sqrMagnitude > 0.5f) dir = k.normalized; break; }
+                        feel.Bursts.Emit(Burst.Sparks, at + Vector3.up * 0.5f, WinchCues.ThrownSparks, dir, 0.9f, Hardlight.InkKit.Ink.Cyan);
+                        break;
+                    }
                     feel.Bursts.Emit(Burst.Sparks, at + Vector3.up * 0.5f, 14, Vector3.down, 1f);          // an arc of sparks as it is flung
-                    if (e.V >= 2f) { feel.Bursts.Emit(Burst.Muzzle, at, 1, Vector3.zero, 1f); feel.Bursts.Emit(Burst.RedFlare, at, 1, Vector3.zero, 1f); }
+                    if (WinchCues.TickPointBlank(e.V)) { feel.Bursts.Emit(Burst.Muzzle, at, 1, Vector3.zero, 1f); feel.Bursts.Emit(Burst.RedFlare, at, 1, Vector3.zero, 1f); }
                     break;
                 case HlEv.BossTell:
                     if (e.B == 2) { feel.Bursts.Floor(e.Y2 - 4f); feel.Bursts.Emit(Burst.Dust, new Vector3(e.X2, e.Y2, e.Z2), 10, Vector3.down, 2f); }   // dust sifting off the gripped pillar

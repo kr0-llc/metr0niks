@@ -27,3 +27,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | art-asset-102 | ASSET-102 Undercity kitbash import (kr0's district kitbash, re-signed and recoloured) | keep |  |  | 2026-11-22T18:38:00.687Z |
 | dec-gdd-d173 | GDD-D173 (2026-11-22) | accept |  |  | 2026-11-22T18:38:40.912Z |
 | dec-gdd-d174 | GDD-D174 (2026-11-22) | accept |  |  | 2026-11-22T18:38:41.879Z |
+| art-asset-087 | ASSET-087 Breaker items in the r6 look: one piece per item, plus the Breaker wearing it | keep | nanite-mounted.jpg, cryo-mounted.jpg, composite-mounted.jpg, fusion-mounted.jpg, nanite-a.jpg |  | 2026-11-22T22:45:57.436Z |
+| art-asset-101 | ASSET-101 Undercity sign script (24 rule-built glyphs for neon signs) | fix |  | This doesn't matter so much I rather have Chinese or English words. | 2026-11-22T22:46:29.921Z |
