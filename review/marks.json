@@ -5467,6 +5467,122 @@
       "at": "2026-11-22T00:50:00.777Z",
       "done": true,
       "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
+    },
+    "art-asset-087": {
+      "mark": "fix",
+      "note": "keep the starred one. redo nanite, mortar, and let's just drop magnet because it's a dumb item. the jet should work as is. if the art reflects that then keep that art too.",
+      "keep": [
+        "art/drafts/ASSET-087/r1/mk3-mounted.jpg",
+        "art/drafts/ASSET-087/r1/mk2-mounted.jpg",
+        "art/drafts/ASSET-087/r1/mk1-mounted.jpg",
+        "art/drafts/ASSET-087/r1/cryo-mounted.jpg",
+        "art/drafts/ASSET-087/r1/fusion-mounted.jpg",
+        "art/drafts/ASSET-087/r1/composite-mounted.jpg"
+      ],
+      "submission": "sub-20261122021328-046",
+      "rev": "82df9999",
+      "at": "2026-11-22T02:13:22.212Z",
+      "done": false
+    },
+    "art-asset-090": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e60840ff",
+      "at": "2026-11-22T02:06:35.052Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, spec status canon, index rebuilt"
+    },
+    "dec-gdd-d169": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "cdd7799e",
+      "at": "2026-11-22T03:07:07.646Z",
+      "done": true,
+      "done_note": "Accepted 2026-11-22; folded into design/gdd.md as Planned"
+    },
+    "q-foundry-industrial-huge": {
+      "mark": "see-note",
+      "note": "continue with your own recommendations until the level is complete.",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e36fe09b",
+      "at": "2026-11-22T02:11:17.603Z",
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json; the crew continues on its own plan (BOARD, design/plans/2026-11-22-foundry-industrial-floor.md)"
+    },
+    "art-asset-094": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "fcd674d8",
+      "at": "2026-11-22T03:08:11.543Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-ground-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-095": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ea37077f",
+      "at": "2026-11-22T02:54:59.274Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-pipes-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-096": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ad69979b",
+      "at": "2026-11-22T02:55:26.242Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-097": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "e4bddbb1",
+      "at": "2026-11-22T03:05:51.257Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-098": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "b5aeaaee",
+      "at": "2026-11-22T03:06:21.210Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-works-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-099": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "df101917",
+      "at": "2026-11-22T03:06:31.404Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-props-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "dec-lore-d12": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "74e92ff5",
+      "at": "2026-11-22T03:07:50.337Z",
+      "done": true,
+      "done_note": "Accepted 2026-11-22; status set in decisions/lore-decisions.md"
     }
   }
 }

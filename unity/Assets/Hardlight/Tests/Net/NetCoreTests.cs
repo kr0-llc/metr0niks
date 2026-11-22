@@ -28,6 +28,7 @@ namespace Hardlight.Tests
             public readonly Queue<PilotInput> HostDev = new Queue<PilotInput>();
             public PilotInput? GuestDev;
             public Func<byte> GuestButtons;                                  // GDD-D168: extra buttons OR'ed into the guest's next sample (the winch test's clicks)
+            public bool GuestUse;                                            // GDD-D166: the guest holds E (the Ext byte's Use bit) on every input
             public readonly Dictionary<NetPeer, int> GodAt = new Dictionary<NetPeer, int>();
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
@@ -62,6 +63,7 @@ namespace Hardlight.Tests
                 {
                     var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)((n2++ % 70 < 20 ? PilotInput.Fire : 0) | (GuestButtons != null ? GuestButtons() : 0)));
                     if (GuestFlag.Count > 0) { var fl = GuestFlag.Dequeue(); p = p.WithFlag(fl.Flag, fl.FlagId); }
+                    if (GuestUse) p = p.WithUse(true);
                     return GuestDev is PilotInput d ? p.WithDev(d.DevFlags, d.DevOp, d.DevArg) : p;
                 };
                 c.SetLocal("Guest " + token, 1, highest, lo ?? Loadout.Starter());
@@ -564,6 +566,27 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, rig.Desyncs);
         }
 
+        // GDD-D166: the guest holds E at a vault door through the wire (the Ext byte's Use bit); both machines crack it on the same tick and keep equal hashes.
+        [Test]
+        public void Frames_AGuestsHoldAtAVaultCracksItOnBothMachines()
+        {
+            var rig = new Rig { GuestUse = true }; var c = rig.Add(); rig.StartRaid();
+            Assert.Greater(rig.Raids[rig.Host].Vaults.Count, 1, "an Undercity raid has its vaults");
+            rig.Probe = r =>
+            {
+                var v = r.Vaults[1]; var m = r.Mechs[1];
+                m.X = v.X; m.Z = v.Z; m.Y = v.Floor; m.Vx = m.Vz = 0;   // the guest stands at the door after every step, on both machines
+                return v.Cracked ? 1 : 0;
+            };
+            Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Vaults[1].Cracked && rig.Raids[c].Vaults[1].Cracked, 8), "cracked on both");
+            int t0 = rig.Raids[rig.Host].Vaults[1].CrackedTick;
+            Assert.AreEqual(t0, rig.Raids[c].Vaults[1].CrackedTick, "the same tick");
+            Assert.AreEqual(1, rig.Raids[c].Vaults[1].CrackedBy, "by the guest");
+            rig.Run(2);
+            AssertSameHashesFrom(rig, rig.Host, c, t0);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
         [Test]
         public void Frames_StaySyncedWithDelayJitterAndLoss()
         {
@@ -831,7 +854,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(35, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(36, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -1016,7 +1039,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(35, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(36, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

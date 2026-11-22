@@ -1,0 +1,513 @@
+{
+ "agent": "narrative-consistency",
+ "request_id": "2026-11-22-convoy-revision-d169",
+ "date": "2026-11-22",
+ "mode": "plan",
+ "brief": {
+  "question": "Does the Convoy revision's fiction hold (generator, alarms, cells, hackable turrets, DZ33 and Dao radio, cargo) against lore, LORE-D9 and IMPOUND?",
+  "scope": [
+   "decisions/gdd-decisions.md#GDD-D169",
+   "design/plans/2026-11-21-convoy-race.md#revision-2026-11-22",
+   "lore/characters/char.dz33.md",
+   "lore/characters/char.dao-mandela.md",
+   "lore/factions/faction.crew.md",
+   "lore/terms/term.netsight.md",
+   "decisions/lore-decisions.md#LORE-D9"
+  ],
+  "budget": {
+   "max_findings": 10
+  }
+ },
+ "inputs_read": [
+  {
+   "path": "lore/style.md"
+  },
+  {
+   "path": "decisions/gdd-decisions.md"
+  },
+  {
+   "path": "design/plans/2026-11-21-convoy-race.md"
+  },
+  {
+   "path": "decisions/lore-decisions.md"
+  },
+  {
+   "path": "lore/characters/char.dz33.md"
+  },
+  {
+   "path": "lore/characters/char.dao-mandela.md"
+  },
+  {
+   "path": "lore/factions/faction.crew.md"
+  },
+  {
+   "path": "lore/terms/term.netsight.md"
+  },
+  {
+   "path": "design/gdd.md"
+  },
+  {
+   "path": "content/text/item/2026-11-06-bazaar-stall-items.yaml"
+  },
+  {
+   "path": "art/specs/ASSET-092-foundry-war-machine-assembly-bay.md"
+  }
+ ],
+ "verdict": "concerns",
+ "summary": "The revision fits the world: hacking State turrets suits the Krew and Netsight, cells suit a megacorp district, the alarm-then-IMPOUND order matches LORE-D9. Gaps: no cargo, clock lines given to Dao not Dz33, the hack vs LORE-D9's backdoor, and why the Krew trip the alarm.",
+ "findings": [
+  {
+   "id": "NC-1",
+   "severity": "medium",
+   "title": "Nothing says what the truck hauls, yet Dao's lines and IMPOUND both need it",
+   "evidence": [
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 35,
+     "quote": "a Krew truck (600 armour x the alert scale) drives a fixed route of 400 to 500 m from a depot to a dock"
+    },
+    {
+     "path": "decisions/lore-decisions.md",
+     "line": 9,
+     "quote": "The Convoy's clock is the same procedure for the truck: IMPOUND."
+    }
+   ],
+   "recommendation": "Give the cargo one lore line before the lore-writer drafts 'the last load' and 'the delivery'. It also explains why the State impounds rather than destroys the truck.",
+   "routes_to": "kr0",
+   "proposed": true,
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 35,
+     "quote": "a Krew truck (600 armour x the alert scale) drives a fixed route of 400 to 500 m from a depot to a dock",
+     "lore_id": null
+    },
+    "b": {
+     "path": "decisions/lore-decisions.md",
+     "line": 9,
+     "quote": "The Convoy's clock is the same procedure for the truck: IMPOUND.",
+     "lore_id": "faction.government"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Salvaged State mech cores from the Foundry's war-machine assembly bay (canon ASSET-092), bound for Dao's fixers: the cores Krew mechs are built around (LORE-D9); the State impounds to get its cores back (proposed)",
+     "Contraband parts for Dao's Night Bazaar stall, no questions asked (proposed)",
+     "Pirate-broadcast gear for the uplink campaign (faction.crew line 21) (proposed)"
+    ],
+    "blast_radius": {
+     "option1": [
+      "term.convoy-cargo or a fact on faction.crew (new)",
+      "place.garage",
+      "char.dao-mandela",
+      "content/text/_proposed/2026-11-22-convoy-radio.yaml"
+     ],
+     "option2": [
+      "place.night-bazaar",
+      "char.dao-mandela"
+     ],
+     "option3": [
+      "place.extraction-point",
+      "faction.crew"
+     ]
+    }
+   }
+  },
+  {
+   "id": "NC-2",
+   "severity": "medium",
+   "title": "Clock calls go to Dao, but counting seconds is Dz33's trait",
+   "evidence": [
+    {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 329,
+     "quote": "**Dao:** the clock started, checkpoint 1, checkpoint 2 with the bail-out lit (\"your call\"), the bail taken, overtime, the dock"
+    },
+    {
+     "path": "lore/characters/char.dz33.md",
+     "line": 33,
+     "quote": "Behavior: never says please; always says how many seconds are left; never panics on the radio"
+    }
+   ],
+   "recommendation": "Dz33 already has 0:30; the clock's start and overtime are the same beat. Dao 'counts everything in scrap' (char.dao-mandela line 30): give Dao the money and the cargo.",
+   "routes_to": "architect",
+   "proposed": false,
+   "details": {
+    "kind": "motive_vs_action",
+    "a": {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 329,
+     "quote": "**Dao:** the clock started, checkpoint 1, checkpoint 2 with the bail-out lit (\"your call\"), the bail taken, overtime, the dock",
+     "lore_id": "char.dao-mandela"
+    },
+    "b": {
+     "path": "lore/characters/char.dz33.md",
+     "line": 33,
+     "quote": "Behavior: never says please; always says how many seconds are left; never panics on the radio",
+     "lore_id": "char.dz33"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Move 'the clock started' and 'overtime' to Dz33; Dao keeps checkpoints, the bail-out (half pay, 'your call'), the bail taken, truck armour 25%, the dock, the last load, the delivery",
+     "Keep the split, but write Dao's clock lines in scrap terms (what the time is worth), not seconds",
+     "Both speak at overtime: Dz33 the seconds, Dao the price (one line every 3 s still holds)"
+    ],
+    "blast_radius": {
+     "option1": [
+      "design/plans/2026-11-21-convoy-race.md R.2 Krew radio",
+      "decisions/gdd-decisions.md GDD-D169 (6)"
+     ],
+     "option2": [
+      "content/text/_proposed/2026-11-22-convoy-radio.yaml"
+     ],
+     "option3": [
+      "design/plans/2026-11-21-convoy-race.md R.2",
+      "decisions/gdd-decisions.md GDD-D169 (6)",
+      "Runtime/Ui/Comms.cs"
+     ]
+    }
+   }
+  },
+  {
+   "id": "NC-3",
+   "severity": "medium",
+   "title": "A hacked State turret 'cannot be hacked back', yet LORE-D9 puts a State backdoor in every State-built core",
+   "evidence": [
+    {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 321,
+     "quote": "Enemies target a pink turret like a mech, at the same preference as the truck. It cannot be hacked back or repaired."
+    },
+    {
+     "path": "decisions/lore-decisions.md",
+     "line": 9,
+     "quote": "The kill-code is **local**: it lives in every State-built core, and Krew mechs are scrapped together around salvaged State cores, which keep the backdoor."
+    }
+   ],
+   "recommendation": "If State cores keep a backdoor the Krew cannot remove from its own mechs, a State turret the Krew hacks in 3 s should keep one too. The rule is fine; it needs a line of fiction.",
+   "routes_to": "kr0",
+   "proposed": true,
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 321,
+     "quote": "Enemies target a pink turret like a mech, at the same preference as the truck. It cannot be hacked back or repaired.",
+     "lore_id": null
+    },
+    "b": {
+     "path": "decisions/lore-decisions.md",
+     "line": 9,
+     "quote": "The kill-code is **local**: it lives in every State-built core, and Krew mechs are scrapped together around salvaged State cores, which keep the backdoor.",
+     "lore_id": "faction.government"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "The hack burns the turret's link one way, like the kill-code burns a pilot's: the State cannot reach it again, and when its armour breaks its own kill-code fires and it goes dark (proposed; 'until destroyed' becomes the kill-code)",
+     "Dz33 cuts the turret off the grid; the backdoor is local and only fires on breaking, so there is nothing to hack back (proposed)",
+     "Let the State hack it back (a rule change; not kr0's ask)"
+    ],
+    "blast_radius": {
+     "option1": [
+      "term.kill-code (to draft)",
+      "decisions/lore-decisions.md LORE-D9 fold"
+     ],
+     "option2": [
+      "char.dz33",
+      "term.netsight"
+     ],
+     "option3": [
+      "decisions/gdd-decisions.md GDD-D169 (4)",
+      "design/plans/2026-11-21-convoy-race.md R.2, R.3"
+     ]
+    }
+   }
+  },
+  {
+   "id": "NC-4",
+   "severity": "medium",
+   "title": "Why the Krew trip the alarm on purpose, and why the State ignores mechs before it",
+   "evidence": [
+    {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 299,
+     "quote": "\"Sets off the State after some alarms\": the generator start is a 10 s siren beat, then the IMPOUND clock starts and the first drops are called."
+    },
+    {
+     "path": "lore/characters/char.dz33.md",
+     "line": 31,
+     "quote": "treats a raid like an audit she is failing on purpose"
+    }
+   ],
+   "recommendation": "kr0's ask is the rule; the fiction needs a reason a Krew device alerts the State, and a reason a State district lets mechs stand at its depot until it does. Dz33's 'failing on purpose' fits a loud, chosen start.",
+   "routes_to": "kr0",
+   "proposed": true,
+   "details": {
+    "kind": "ludonarrative",
+    "a": {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 299,
+     "quote": "\"Sets off the State after some alarms\": the generator start is a 10 s siren beat, then the IMPOUND clock starts and the first drops are called.",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/characters/char.dz33.md",
+     "line": 31,
+     "quote": "treats a raid like an audit she is failing on purpose",
+     "lore_id": "char.dz33"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Dz33 loops the district's sensors to get the Krew in; the generator's draw on the grid is too loud for her loop, so the start is the moment cover ends (proposed; her generator line: the loop breaking, seconds left)",
+     "The generator is a stolen megacorp field unit whose tracker wakes when it powers up (proposed; echoes the bypassed tracker in Dao's power-cell line)",
+     "Leave it unexplained, as LORE-D9 does the lost mission"
+    ],
+    "blast_radius": {
+     "option1": [
+      "char.dz33",
+      "term.netsight",
+      "content/text/_proposed/2026-11-22-convoy-radio.yaml"
+     ],
+     "option2": [
+      "faction.megacorps",
+      "term.shield-generator (new)"
+     ],
+     "option3": []
+    }
+   }
+  },
+  {
+   "id": "NC-5",
+   "severity": "low",
+   "title": "The alarm's fiction must not make State cores call home",
+   "evidence": [
+    {
+     "path": "decisions/lore-decisions.md",
+     "line": 9,
+     "quote": "So it fires wherever a Krew frame breaks, in a Krew-held district, after an Uplink flips and under a Blackout, with no signal from the State."
+    },
+    {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 311,
+     "quote": "The generator is a lamp column on the truck bed (an art spec). The State's alarm is a district siren and red lamps on the turrets."
+    }
+   ],
+   "recommendation": "If the generator is said to run on a salvaged State core that pings the grid when started, every Krew mech (built on such cores) would ping too, against LORE-D9's 'no signal'. Pick an origin that is not a State core.",
+   "routes_to": "architect",
+   "proposed": true,
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "decisions/lore-decisions.md",
+     "line": 9,
+     "quote": "So it fires wherever a Krew frame breaks, in a Krew-held district, after an Uplink flips and under a Blackout, with no signal from the State.",
+     "lore_id": "faction.government"
+    },
+    "b": {
+     "path": "design/plans/2026-11-21-convoy-race.md",
+     "line": 311,
+     "quote": "The generator is a lamp column on the truck bed (an art spec). The State's alarm is a district siren and red lamps on the turrets.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "The generator is megacorp-made or Krew-built (see NC-4 options 1 and 2), never a State core",
+     "It is a State core, and its alarm comes from drawing on the district grid, not from the core (proposed)"
+    ],
+    "blast_radius": {
+     "option1": [
+      "art spec ASSET-0xx-convoy-generator",
+      "term.shield-generator (new)"
+     ],
+     "option2": [
+      "term.kill-code (to draft)"
+     ]
+    }
+   }
+  },
+  {
+   "id": "NC-6",
+   "severity": "low",
+   "title": "Energy cells have no lore; a drafted Dao line already gives them one",
+   "evidence": [
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "Up to 3 cells lie around the district at once, 40 to 90 m off the route: guarded by a small group (2 drones and a walker, one fewer solo)"
+    },
+    {
+     "path": "content/text/item/2026-11-06-bazaar-stall-items.yaml",
+     "line": 64,
+     "quote": "Dented magenta casing on a corporate power cell. Holds a charge, mostly. I bypassed the tracker. Just do not let security catch you with it."
+    }
+   ],
+   "recommendation": "Cells fit a State and megacorp district well. Their trackers would also explain why Netsight shows cell sites (Dz33 reads the trackers) and why security guards them.",
+   "routes_to": "kr0",
+   "proposed": true,
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "Up to 3 cells lie around the district at once, 40 to 90 m off the route: guarded by a small group (2 drones and a walker, one fewer solo)",
+     "lore_id": null
+    },
+    "b": {
+     "path": "content/text/item/2026-11-06-bazaar-stall-items.yaml",
+     "line": 64,
+     "quote": "Dented magenta casing on a corporate power cell. Holds a charge, mostly. I bypassed the tracker. Just do not let security catch you with it.",
+     "lore_id": "char.dao-mandela"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "proposed"
+    },
+    "options": [
+     "Megacorp grid cells from the Foundry switchyard (canon ASSET-088), each with a tracker Dz33 reads on Netsight (proposed)",
+     "State depot cells under guard, plain stock (proposed)"
+    ],
+    "blast_radius": {
+     "option1": [
+      "term.energy-cell (new)",
+      "faction.megacorps",
+      "char.dz33",
+      "art spec ASSET-0xx-convoy-cell"
+     ],
+     "option2": [
+      "term.energy-cell (new)",
+      "faction.government"
+     ]
+    }
+   }
+  },
+  {
+   "id": "NC-7",
+   "severity": "low",
+   "title": "Turret hack vs the 'Turret hijack' placeholder power in term.netsight",
+   "evidence": [
+    {
+     "path": "lore/terms/term.netsight.md",
+     "line": 17,
+     "quote": "First power list (placeholders): Blackout, Turret hijack, Supply drop, Ping, Decoy."
+    },
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "The remote turret hack costs 25 Bandwidth. No new power or slot."
+    }
+   ],
+   "recommendation": "The hack fits the hacker identity (faction.crew line 17: hacking as a mechanic was left open) and GDD comms already gives Dz33 'hack started'. One name, and the stale placeholder list, need settling.",
+   "routes_to": "architect",
+   "proposed": false,
+   "details": {
+    "kind": "name_collision",
+    "a": {
+     "path": "lore/terms/term.netsight.md",
+     "line": 17,
+     "quote": "First power list (placeholders): Blackout, Turret hijack, Supply drop, Ping, Decoy.",
+     "lore_id": "term.netsight"
+    },
+    "b": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "The remote turret hack costs 25 Bandwidth. No new power or slot.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "proposed",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Call it HACK everywhere (as the Uplink's HOLD E · HACK IT) and have the lore-writer drop 'Turret hijack' from term.netsight's placeholder list",
+     "Call the map action TURRET HIJACK, keeping the old name, and HACK for the hold at the turret"
+    ],
+    "blast_radius": {
+     "option1": [
+      "lore/terms/term.netsight.md",
+      "design/gdd.md Glossary (Turret)"
+     ],
+     "option2": [
+      "lore/terms/term.netsight.md",
+      "design/gdd.md Glossary",
+      "Runtime/Ui/NetsightScreen.cs"
+     ]
+    }
+   }
+  },
+  {
+   "id": "NC-8",
+   "severity": "low",
+   "title": "Who drives the truck is unstated",
+   "evidence": [
+    {
+     "path": "lore/factions/faction.crew.md",
+     "line": 23,
+     "quote": "In co-op every player pilots their own mech; nobody sits in the van (Hardlight Raid with Netsight)."
+    },
+    {
+     "path": "design/gdd.md",
+     "line": 637,
+     "quote": "the truck moves only while a pilot is within 12 m of it, never rolls back"
+    }
+   ],
+   "recommendation": "Not a contradiction yet, but the radio lines will imply a driver or none. A driverless truck that follows the pilots explains the 12 m rule.",
+   "routes_to": "kr0",
+   "proposed": true,
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "lore/factions/faction.crew.md",
+     "line": 23,
+     "quote": "In co-op every player pilots their own mech; nobody sits in the van (Hardlight Raid with Netsight).",
+     "lore_id": "faction.crew"
+    },
+    "b": {
+     "path": "design/gdd.md",
+     "line": 637,
+     "quote": "the truck moves only while a pilot is within 12 m of it, never rolls back",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "proposed",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Driverless: Dz33 rigged its autopilot to follow the pilots' links, so it stops when nobody is near (proposed; fits 'knows AI')",
+     "A Krew driver nobody names yet (needs a lore entry first, style.md)"
+    ],
+    "blast_radius": {
+     "option1": [
+      "char.dz33",
+      "term.convoy-truck (new)"
+     ],
+     "option2": [
+      "faction.crew",
+      "a new char entry"
+     ]
+    }
+   }
+  }
+ ],
+ "not_checked": [
+  "lore/bible.md and lore/README.md read only through the RAG context's world rules",
+  "Pre-alarm roaming (scouting cells and turrets before the clock): an exploit-hunter question, not lore",
+  "Dz33 'radio voice in solo raids' (char.dz33 line 21) vs co-op Convoy radio: GDD comms already uses her in every raid; not raised",
+  "Plan R.2 and the D169 row list different radio events (plan adds a cell loaded, a pink turret lost, the bail taken, truck armour 25%): a doc sync for the architect",
+  "Spooky J's absence from the Convoy radio: kr0 named only Dz33 and Dao"
+ ]
+}

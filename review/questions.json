@@ -16,7 +16,7 @@
         "art/levels/foundry-belt/canon/industrial-key-street-v1.jpg",
         "art/levels/foundry-belt/canon/industrial-nuclear-plant-v1.jpg",
         "art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg",
-        "art/drafts/ASSET-090/r2-ink/blast-furnace-r2.jpg",
+        "art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg",
         "art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg",
         "art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg",
         "art/drafts/ASSET-093/r1/ASSET-093-r1-scale-key.png",
@@ -37,7 +37,9 @@
       ],
       "from": "Foundry industrial zone, make it huge",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-22",
+      "answer": "kr0 (Review Desk 2026-11-22): \"continue with your own recommendations until the level is complete.\" Built in order: slice A tower, stack and pipe run; B nuclear plant; C blast furnace; D assembly bay (all on main). Sizes as built. Next by the crew's own plan: floor F1b, F2 walkable trenches and ramps, E pipes, conveyors and cranes in play, G war-machine works."
     },
     {
       "id": "q-garage-r3",

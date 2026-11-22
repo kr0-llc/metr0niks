@@ -251,7 +251,7 @@ namespace Hardlight.Tests
         static readonly int[] ViewSeeds = { 4242, 1, 2, 3 };
 
         [Test]
-        public void GroundPlanTrenchesAreGensRuns_NoStripOverAnOpenMetre_AndEveryOpenCellIsUnderATrenchOpenPiece()
+        public void GroundPlanTrenchesAreGensRuns_TheStripRunsOverTheOpenLengths_AndEveryOpenCellIsUnderATrenchOpenPiece()
         {
             foreach (int seed in ViewSeeds)
             {
@@ -274,9 +274,11 @@ namespace Hardlight.Tests
                             for (int b = t.Line - 1; b <= t.Line; b++) { int x = t.AlongX ? a : b, z = t.AlongX ? b : a; cut++; Assert.IsTrue(under.Contains((long)z * 10000 + x), $"seed {seed}: open cell {x},{z} under a trench-open piece"); }
                             int cx = (t.AlongX ? a : t.Line) / GroundPlan.Cell, cz = (t.AlongX ? t.Line : a) / GroundPlan.Cell;
                             var c = g.At(cx, cz);
+                            bool lip = false;   // F1b's strip runs on over the cut: its lip and edge ink land on the floor either side (the pit is the cut)
                             foreach (var st in new[] { c.S0, c.S1 })
-                                if (st.Trench && st.Line == t.Line && (st.Kind == GroundStripKind.AlongX) == t.AlongX)
-                                    Assert.IsFalse(a + 0.5f >= st.Lo && a + 0.5f < st.Hi, $"seed {seed}: a grate strip over the open metre {a} of the run at {t.Line}");
+                                if (st.Trench && st.Line == t.Line && (st.Kind == GroundStripKind.AlongX) == t.AlongX && a + 0.5f >= st.Lo && a + 0.5f < st.Hi) lip = true;
+                            Assert.IsTrue(lip, $"seed {seed}: the trench strip runs over the open metre {a} of the run at {t.Line}");
+                            for (int b = t.Line - 1; b <= t.Line; b++) Assert.AreEqual(0, f.Level.Grid.Get(t.AlongX ? a : b, 0, t.AlongX ? b : a), $"seed {seed}: the strip's pit there is the real cut");
                         }
                 Assert.AreEqual(cut, under.Count, $"seed {seed}: trench-open pieces only over cuts");
             }
@@ -302,6 +304,94 @@ namespace Hardlight.Tests
                 }
             }
             Assert.Greater(n, 0);
+        }
+
+        // ---- the view over voxel truth (finishing pass): cut bottoms in every chunk, dock edges, dock bay numbers
+
+        // Every cut cell gets a bottom in its column chunk (street ink, so the street submesh draws it: no void under a cut, kit chunk or not),
+        // and no other cell does; the Undercity, whose floor layer is whole, gets none.
+        [Test]
+        public void EveryCutCellGetsABottomInItsColumn_AndNoOtherCell()
+        {
+            foreach (int seed in ViewSeeds)
+            {
+                var f = FoundryGen.Generate(seed); var g = f.Level.Grid; var o = new MeshBuffers();
+                int cut = 0, quads = 0;
+                foreach (var t in f.Trenches) foreach (var sp in t.Open) cut += 2 * (sp[1] - sp[0]);
+                for (int cz = 0; cz < g.ChunksZ; cz++)
+                    for (int cx = 0; cx < g.ChunksX; cx++)
+                    {
+                        o.Clear(); int n = Hardlight.Runtime.DistrictView.AppendCutFloors(g, cx, cz, o); quads += n;
+                        Assert.AreEqual(n, o.Quads);
+                        for (int i = 0; i < o.Vertices; i++)
+                        {
+                            Assert.AreEqual(0f, o.Pos[i * 3 + 1], "the bottom lies at y 0"); Assert.AreEqual(1f, o.Nrm[i * 3 + 1], "facing up");
+                            Assert.AreEqual((Hardlight.Gen.Ink.Rgb[Hardlight.Gen.Ink.Street] << 8) | 0xffu, o.Col[i], "street ink: the street submesh draws it");
+                        }
+                    }
+                Assert.AreEqual(cut, quads, $"seed {seed}: one bottom a cut cell");
+            }
+            var u = RaidGen.Generate(4).Grid; var ub = new MeshBuffers(); int un = 0;
+            for (int cz = 0; cz < u.ChunksZ; cz++) for (int cx = 0; cx < u.ChunksX; cx++) un += Hardlight.Runtime.DistrictView.AppendCutFloors(u, cx, cz, ub);
+            Assert.AreEqual(0, un, "the Undercity has no cut");
+        }
+
+        // A dock's hazard edge: bands on its front and both open sides and a nosing plate along the front of its top, all on its box's faces
+        // (a hair off them), never on the hall side.
+        [Test]
+        public void EveryDockGetsAHazardEdge_OnItsFrontSidesAndNosing_InsideItsBox()
+        {
+            int docks = 0;
+            foreach (int seed in ViewSeeds)
+            {
+                var f = FoundryGen.Generate(seed); var g = GroundPlan.Build(f, seed, KitPlan.Build(f, seed));
+                foreach (var pc in g.Pieces)
+                {
+                    if (pc.Kind != GroundPieceKind.Dock) continue;
+                    docks++;
+                    var buf = new KitBuffer();
+                    int q = Hardlight.Runtime.DistrictView.AppendDockEdge(buf, pc, new UnityEngine.Color32(214, 167, 92, 255), new UnityEngine.Color32(20, 20, 37, 255));
+                    int s = (int)Math.Round(1f / Hardlight.Runtime.DistrictView.DockStripe);
+                    Assert.AreEqual(8 * s + 2 * 4 * s + 8 * s, q, $"seed {seed}: front, two sides and the nosing in {Hardlight.Runtime.DistrictView.DockStripe} m bands");
+                    Assert.AreEqual(q * 6, buf.Sub[KitBuffer.SetF].Count, "all on set F");
+                    GroundPlan.Footprint(pc, out float x0, out float z0, out float x1, out float z1);
+                    float e = Hardlight.Runtime.DistrictView.DockSkinOff + 1e-4f;
+                    int fo = pc.Quarter, ox = KitPlan.OutX[fo], oz = KitPlan.OutZ[fo];
+                    foreach (var v in buf.V)
+                    {
+                        Assert.IsTrue(v.x >= x0 - e && v.x <= x1 + e && v.z >= z0 - e && v.z <= z1 + e && v.y >= 1f - e && v.y <= 2f + e, $"seed {seed}: {v} on the dock {x0},{z0}-{x1},{z1}");
+                        float back = ox > 0 ? x0 - v.x : ox < 0 ? v.x - x1 : oz > 0 ? z0 - v.z : v.z - z1;   // beyond the hall-side face
+                        Assert.Less(back, 1e-4f, "nothing on the hall side");
+                    }
+                }
+            }
+            Assert.Greater(docks, 0);
+        }
+
+        // A dock door's bay number stands on the dock's apron (the dock is a 1 m step, so the panel cannot lie at the door), and some do.
+        [Test]
+        public void ADockDoorsBayNumberStandsOnTheDocksApron()
+        {
+            int onDock = 0;
+            foreach (int seed in ViewSeeds)
+            {
+                var f = FoundryGen.Generate(seed); var kit = KitPlan.Build(f, seed); var g = GroundPlan.Build(f, seed, kit);
+                foreach (var d in GroundPlan.DoorsOf(kit))
+                {
+                    int k = GroundPlan.DockOf(f, d); if (k < 0) continue;
+                    Assert.AreEqual(new[] { GroundPlan.NumeralDock }, GroundPlan.NumeralInsets(f, d));
+                    foreach (var n in g.Numerals)
+                    {
+                        float near = d.Ox > 0 ? n.X0 - d.Cx : d.Ox < 0 ? d.Cx - n.X1 : d.Oz > 0 ? n.Z0 - d.Cz : d.Cz - n.Z1;
+                        bool before = d.Ox != 0 ? Math.Abs((n.Z0 + n.Z1) * 0.5f - d.Cz) < 0.01f : Math.Abs((n.X0 + n.X1) * 0.5f - d.Cx) < 0.01f;
+                        if (!before || near < 0f || near > 12f) continue;
+                        Assert.AreEqual(GroundPlan.NumeralDock, near, 0.01f, $"seed {seed}: dock {f.Docks[k].Rect}'s number");
+                        Assert.IsFalse(f.Docks[k].Rect.Overlaps(new Rect2((int)Math.Floor(n.X0), (int)Math.Floor(n.Z0), (int)Math.Ceiling(n.X1), (int)Math.Ceiling(n.Z1))), "never on the step");
+                        onDock++;
+                    }
+                }
+            }
+            Assert.Greater(onDock, 0, "dock doors get numbers");
         }
 
         // Gen's face lattice is the kit's (FoundryGround.Face and the profile's GroundBay and GroundCorner against KitPlan.Face and KitCatalog).

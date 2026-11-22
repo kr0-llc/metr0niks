@@ -2,7 +2,7 @@
 id: ASSET-096
 name: Foundry conveyor set (Blender-scripted conveyor gallery, trestle, transfer tower, stair, hopper)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: mesh
@@ -13,10 +13,11 @@ model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/conveyor/build
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png]
 reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-079, ASSET-085); the refs-industrial photos are kind-of-structure guides only
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png]
 tags: [foundry, city, kit, conveyor, gallery, trestle, transfer-tower, hopper, stair, lattice, blender, mesh, hardlight]
-canon_tags: []
-updated: 2026-11-21
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png | foundry kit conveyor gallery trestle transfer tower stair hopper"
+updated: 2026-11-22
 ---
 
 ## Why
@@ -64,4 +65,4 @@ Files: `art/drafts/ASSET-096/meshes/kit-f-<id>-lod<n>.glb`, `art/hardlight/kit/f
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22 (Review Desk, ASSET-096): keep. No note, no images starred; the preview sheet moved to canon as `art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png`. The GLBs and build scripts stay where the kit pipeline writes them.

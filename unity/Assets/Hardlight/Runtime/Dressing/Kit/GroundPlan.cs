@@ -14,8 +14,8 @@ namespace Hardlight.Runtime.Dressing
     // the kit's existing chunk meshes. Pure and engine-free: it reads the layout FoundryGen drew and its grid, writes nothing, draws from its
     // own hash (never the sim's stream), so the floor on or off gives the same sim hash. Every number is a T.
     public enum GroundZone : byte { None, Street, Convoy, WorksYard, FurnaceApron, PlantEdge, Quay, RailYard, Assembly, StateApron, Housing, Water }
-    public enum GroundOverlay : byte { None = 0, Hazard = 1, BayLine = 2, Digits = 3, Stain = 4 }
-    public enum GroundStripKind : byte { None = 0, AlongX = 1, AlongZ = 2, Arc = 3 }
+    public enum GroundOverlay : byte { None = 0, Hazard = 1, BayLine = 2, Digits = 3, Stain = 4 }   // Digits: F1's cell numbers, unused since F1b (Numeral strips)
+    public enum GroundStripKind : byte { None = 0, AlongX = 1, AlongZ = 2, Arc = 3, Numeral = 4 }
     public enum GroundPieceKind : byte { Plinth, Bollard, PumpStub, TrenchEnd, BufferStop, TrenchOpen, Dock }
 
     public struct GroundStrip
@@ -24,6 +24,8 @@ namespace Hardlight.Runtime.Dressing
         public float Line;                 // AlongX: the line's world z; AlongZ: its world x
         public float Lo, Hi;               // the along range (world metres) the strip draws over
         public float Cx, Cz, R; public int Quad;   // Arc: centre (world), radius, quadrant (0 +x+z, 1 -x+z, 2 -x-z, 3 +x-z)
+                                                   // Numeral (F1b): centre (world), R the glyph height (NumeralH or NumeralHSmall), Quad the turn, Num the bay
+        public byte Num;
     }
 
     public struct GroundCell
@@ -44,6 +46,10 @@ namespace Hardlight.Runtime.Dressing
 
     public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; public List<int[]> Open; }   // Open: Gen's cut spans (slice F2)
 
+    /// A bay number painted before a loading door (F1b): two stencil glyphs of H x 0.4 H on a soot-dark panel, its world rect (the panel's
+    /// glyph box, not the panel margin), the turn whose +V edge faces the approach, the building and the zone that counts it.
+    public struct GroundNumeral { public float X0, Z0, X1, Z1, Cx, Cz, H; public byte Rot, Num; public int Building; public GroundZone Zone; }
+
     public sealed class GroundPlanResult
     {
         public int W, D;                   // cells
@@ -51,6 +57,7 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<GroundPiece> Pieces = new List<GroundPiece>();
         public readonly List<GroundTrench> Trenches = new List<GroundTrench>();
         public readonly List<GroundStrip> Rails = new List<GroundStrip>();
+        public readonly List<GroundNumeral> Numerals = new List<GroundNumeral>();
         public int Doors, Numbers;
         public ref GroundCell At(int cx, int cz) => ref Cells[cz * W + cx];
         public bool In(int cx, int cz) => cx >= 0 && cz >= 0 && cx < W && cz < D;
@@ -65,7 +72,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 U((int)c.Zone); U(c.Base); U(c.Rot); U(c.Mirror ? 1 : 0); U(c.Recolour ? 1 : 0); U((int)c.Overlay); U(c.OvRot); U(c.Sub); U(c.Gov ? 1 : 0);
                 U(c.Tone); U(c.Wear); U(c.DropJoints); U(c.Land); U(c.Clear ? 1 : 0);
-                foreach (var s in new[] { c.S0, c.S1 }) { U((int)s.Kind); U(s.Trench ? 1 : 0); F(s.Line); F(s.Lo); F(s.Hi); F(s.Cx); F(s.Cz); F(s.R); U(s.Quad); }
+                foreach (var s in new[] { c.S0, c.S1 }) { U((int)s.Kind); U(s.Trench ? 1 : 0); F(s.Line); F(s.Lo); F(s.Hi); F(s.Cx); F(s.Cz); F(s.R); U(s.Quad); U(s.Num); }
             }
             foreach (var p in Pieces) { U((int)p.Kind); F(p.X); F(p.Z); U(p.Quarter); }
             return h;
@@ -83,7 +90,13 @@ namespace Hardlight.Runtime.Dressing
         public const float PaintMax = 0.6f;              // floor paint is worn: never more than 60 % of the key colour (trim_layout_g paint_strength)
         public const float RailHalf = 1.95f, TrenchHalf = 1.35f, Gauge = 1.5f, RailR = 6f;
         public const float TrenchOff = 4f;               // a wall trench runs this far off the hall face (zones paper: 3-5 m)
-        public const int TrenchMin = 12;                 // shorter runs are not drawn
+        public const int TrenchMin = 10;                 // shorter runs are not drawn (F1b: 10, so a face broken by a numbered door keeps both runs)
+        public const float NumeralH = 6f, NumeralHSmall = 4f;   // F1b: a bay number's glyph height (the glyph is 0.4 H wide, two glyphs a number)
+        public const float NumeralIn = 1.5f;             // the glyph box starts this far off the wall (the door's ramp apron), its top toward the door
+        public const float NumeralPad = 0.35f;           // the soot-dark stencil panel round the glyphs (HlGround.hlsl HlGroundNumeral)
+        public const float NumeralOut = 5.9f;            // slice F2: past the wall trench (TrenchOff + TrenchHalf + NumeralPad + a 0.2 m gap)
+        public const float NumeralDock = 4.5f;           // slice F2: a dock door's number on the dock's apron (DockD 4 m deep, then 0.5 m)
+        public const float NumeralClear = 1.2f;          // a trench keeps this far off a numeral's panel (so the run ends in a housing before the number)
         public const float LaneLineIn = 1f;              // the bay-line overlay's walk line: 1 m in from the cell edge (atlas cell 3,1)
         public const int ToneLow = 6, ToneHigh = 3;      // FG3: a slab's tone lies in zone base -6 .. +3 (the roll is +-3; a repour takes 2-4 more steps; the neighbour bump is clamped)
         public const int DrainStep = 16;                 // a drain slab every 16 m along each kerb row
@@ -114,6 +127,8 @@ namespace Hardlight.Runtime.Dressing
             GroundOverlay.Digits => 2f * 1.6f * 4f * 0.45f,   // two stencil glyphs, about 45 % ink each
             _ => 0f,
         };
+        /// Square metres of paint a bay number lays (F1b): two 0.4 H x H glyphs, about 45 % ink each (the dark panel is soot, not paint).
+        public static float NumeralPaint(in GroundNumeral n) => 2f * 0.4f * n.H * n.H * 0.45f;
         /// Zone tone offsets in value steps off the Foundry street colour (trim_layout_g zones, inside the look paper's band).
         public static int ZoneTone(GroundZone z) => z switch
         {
@@ -291,6 +306,7 @@ namespace Hardlight.Runtime.Dressing
             Lines(f, res, lane);
             Trenches(f, res);   // slice F2: Gen's trenches are voxel truth, so they go before the door numbers, which keep off them
             Doors(f, res, kit, seed);
+            BayCorners(res, seed);
             Hazards(f, res);
             Stains(f, res, seed);
             Pieces(f, res, seed);

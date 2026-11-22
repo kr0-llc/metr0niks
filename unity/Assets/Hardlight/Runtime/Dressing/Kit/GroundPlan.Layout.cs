@@ -123,9 +123,15 @@ namespace Hardlight.Runtime.Dressing
                 }
         }
 
-        // ---- the hall doors (from the kit's plan): a two-digit bay number in the cell before each loading door, the 4 m cross slab, bay
-        // corners either side; numbers count up from 01 within a zone
+        // ---- the doors (from the kit's plan; F1b): a two-digit bay number painted before each loading door of a hall, the shed or the
+        // smelter, 2.4 x 6 m glyphs (4 m where the apron is too shallow) on a soot-dark panel, its bottom toward the approach (slice F2: inside
+        // or past the hall's wall trench, never on it; a dock door's number on the dock's apron); numbers count up
+        // from 01 within a zone. The number is placed in world metres (not on the 8 m lattice, which cut F1's numbers in half at the wall) and
+        // drawn as a strip of every cell it covers. Bay corners either side come after the trenches (BayCorners), on cells a trench left free.
         public struct Door { public int Building, Face; public float Cx, Cz; public int Ox, Oz, Ax, Az, W; }
+
+        /// The kit buildings a floor dresses like a works hall: wall trenches along their faces, numbers at their loading doors.
+        public static bool HallLike(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.Shed || k == KitBuilding.Smelter;
 
         public static List<Door> DoorsOf(KitPlanResult kit)
         {
@@ -134,7 +140,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it in kit.Instances)
             {
                 if (it.Piece != KitCatalog.BayLoadingDoor && it.Piece != KitCatalog.BayLoadingDoor4) continue;
-                if (it.Zone != KitZone.Base || it.Face < 0 || it.Face >= KitPlan.Roof || it.Kind != KitBuilding.Hall) continue;
+                if (it.Zone != KitZone.Base || it.Face < 0 || it.Face >= KitPlan.Roof || !HallLike(it.Kind)) continue;
                 int fa = it.Face;
                 o.Add(new Door { Building = it.Building, Face = fa, W = it.W, Ax = KitPlan.AlongX[fa], Az = KitPlan.AlongZ[fa], Ox = KitPlan.OutX[fa], Oz = KitPlan.OutZ[fa],
                     Cx = it.X + KitPlan.AlongX[fa] * it.W * 0.5f, Cz = it.Z + KitPlan.AlongZ[fa] * it.W * 0.5f });
@@ -144,21 +150,101 @@ namespace Hardlight.Runtime.Dressing
 
         static int SideOf(int ox, int oz) => ox > 0 ? East : ox < 0 ? West : oz > 0 ? North : South;
 
+        /// A numeral's glyph box before a door at glyph height h: two 0.4 h glyphs side by side along the wall, NumeralIn off the wall face.
+        public static void NumeralRect(in Door d, float h, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz) =>
+            NumeralRect(d, h, NumeralIn, out x0, out z0, out x1, out z1, out cx, out cz);
+
+        /// The same with the glyph box starting `inset` metres off the wall face (NumeralIn, NumeralOut past the wall trench, NumeralDock on a dock's apron).
+        public static void NumeralRect(in Door d, float h, float inset, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz)
+        {
+            float w = 0.8f * h, mid = inset + h * 0.5f;
+            cx = d.Cx + d.Ox * mid; cz = d.Cz + d.Oz * mid;
+            float hx = d.Ox != 0 ? h * 0.5f : w * 0.5f, hz = d.Ox != 0 ? w * 0.5f : h * 0.5f;
+            x0 = cx - hx; x1 = cx + hx; z0 = cz - hz; z1 = cz + hz;
+        }
+
+        // the panel (glyph box plus the pad) lies on open street floor in yard cells only, clear of gameplay marks, overlays and other strips
+        static bool NumeralFits(FoundryLevel f, GroundPlanResult res, float x0, float z0, float x1, float z1)
+        {
+            var g = f.Level.Grid; float m = NumeralPad;
+            for (float z = z0 - m + 0.25f; z < z1 + m; z += 0.5f)
+                for (float x = x0 - m + 0.25f; x < x1 + m; x += 0.5f)
+                {
+                    int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
+                    if (ix < 0 || iz < 0 || ix >= g.W || iz >= g.D) return false;
+                    if (g.Get(ix, 1, iz) != 0 || g.Get(ix, 0, iz) != Hardlight.Gen.Ink.Street) return false;
+                    var c = res.At(ix / Cell, iz / Cell);
+                    if (!Yardish(c.Zone) || c.Clear || c.Overlay != GroundOverlay.None || c.S1.Kind != GroundStripKind.None) return false;
+                    if (c.S0.Kind != GroundStripKind.None && c.S0.Kind != GroundStripKind.Numeral && !c.S0.Trench) return false;   // F2: a trench may share the cell (strip 1), never the panel
+                }
+            foreach (var n in res.Numerals)   // two doors close together: the second number never overlaps the first
+                if (x0 - m < n.X1 + m && n.X0 - m < x1 + m && z0 - m < n.Z1 + m && n.Z0 - m < z1 + m) return false;
+            foreach (var t in res.Trenches)   // slice F2: Gen's trenches are laid first; the panel keeps NumeralClear off a run and its end housings
+            {
+                float kx = t.AlongX ? NumeralClear : 0.1f, kz = t.AlongX ? 0.1f : NumeralClear;   // along the run NumeralClear, across it 0.1 m
+                float tx0 = t.AlongX ? t.A0 : t.Line - TrenchHalf, tx1 = t.AlongX ? t.A1 : t.Line + TrenchHalf;
+                float tz0 = t.AlongX ? t.Line - TrenchHalf : t.A0, tz1 = t.AlongX ? t.Line + TrenchHalf : t.A1;
+                if (tx0 - kx < x1 + m && x0 - m < tx1 + kx && tz0 - kz < z1 + m && z0 - m < tz1 + kz) return false;
+            }
+            return true;
+        }
+
+        /// The Gen loading dock a door stands on (slice F2): the dock on the same face whose box holds the door's centre a metre out, else -1.
+        public static int DockOf(FoundryLevel f, in Door d)
+        {
+            float px = d.Cx + d.Ox * 0.5f, pz = d.Cz + d.Oz * 0.5f;
+            for (int i = 0; i < f.Docks.Count; i++)
+            {
+                var r = f.Docks[i].Rect;
+                if (f.Docks[i].Face == d.Face && px > r.X0 && px < r.X1 && pz > r.Z0 && pz < r.Z1) return i;
+            }
+            return -1;
+        }
+
+        /// Where a door's number may start off the wall, nearest first: on a dock's apron (NumeralDock) for a dock door, else at the door's
+        /// own apron inside the wall trench (NumeralIn) or past it (NumeralOut).
+        public static float[] NumeralInsets(FoundryLevel f, in Door d) => DockOf(f, d) >= 0 ? new[] { NumeralDock } : new[] { NumeralIn, NumeralOut };
+
         static void Doors(FoundryLevel f, GroundPlanResult res, KitPlanResult kit, int seed)
         {
             var count = new Dictionary<GroundZone, int>();
             foreach (var d in DoorsOf(kit))
             {
-                int cx = (int)Math.Floor((d.Cx + d.Ox * 4f) / Cell), cz = (int)Math.Floor((d.Cz + d.Oz * 4f) / Cell);
-                if (!res.In(cx, cz)) continue;
-                ref var c = ref res.At(cx, cz);
-                if (!Paintable(c) || !Yardish(c.Zone) || c.Overlay != GroundOverlay.None) continue;
-                count.TryGetValue(c.Zone, out int k); k++; if (k > 99) continue; count[c.Zone] = k;
-                c.Base = SlabCross; Overlay(ref c, GroundOverlay.Digits, RotFacing(SideOf(d.Ox, d.Oz)), (byte)k);
-                res.Doors++; res.Numbers++;
+                res.Doors++;
+                float x0 = 0, z0 = 0, x1 = 0, z1 = 0, cx = 0, cz = 0, h = 0;
+                foreach (float inset in NumeralInsets(f, d))
+                {
+                    foreach (float hh in new[] { NumeralH, NumeralHSmall })
+                    {
+                        NumeralRect(d, hh, inset, out x0, out z0, out x1, out z1, out cx, out cz);
+                        if (NumeralFits(f, res, x0, z0, x1, z1)) { h = hh; break; }
+                    }
+                    if (h > 0) break;
+                }
+                if (h == 0) continue;
+                var zone = res.At((int)Math.Floor(cx) / Cell, (int)Math.Floor(cz) / Cell).Zone;
+                count.TryGetValue(zone, out int k); k++; if (k > 99) continue; count[zone] = k;
+                byte rot = RotFacing(SideOf(d.Ox, d.Oz));
+                res.Numerals.Add(new GroundNumeral { X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Cx = cx, Cz = cz, H = h, Rot = rot, Num = (byte)k, Building = d.Building, Zone = zone });
+                res.Numbers++;
+                var s = new GroundStrip { Kind = GroundStripKind.Numeral, Cx = cx, Cz = cz, R = h, Quad = rot, Num = (byte)k };
+                float m = NumeralPad;
+                for (int bz = (int)Math.Floor((z0 - m) / Cell); bz <= (int)Math.Floor((z1 + m - 1e-3f) / Cell); bz++)
+                    for (int bx = (int)Math.Floor((x0 - m) / Cell); bx <= (int)Math.Floor((x1 + m - 1e-3f) / Cell); bx++)
+                        AddStrip(res, bx, bz, s);
+            }
+        }
+
+        // bay corners (the ramp box's two L marks) along the wall either side of each number, on a free yard cell only (a trench wins)
+        static void BayCorners(GroundPlanResult res, int seed)
+        {
+            foreach (var n in res.Numerals)
+            {
+                bool alongX = n.Rot == RotFacing(North) || n.Rot == RotFacing(South);
                 foreach (int s in new[] { -1, 1 })
                 {
-                    int nx = (int)Math.Floor((d.Cx + d.Ox * 4f + d.Ax * s * Cell) / Cell), nz = (int)Math.Floor((d.Cz + d.Oz * 4f + d.Az * s * Cell) / Cell);
+                    float px = n.Cx + (alongX ? s * (n.X1 - n.X0) * 0.5f + s * 4.5f : 0f), pz = n.Cz + (alongX ? 0f : s * (n.Z1 - n.Z0) * 0.5f + s * 4.5f);
+                    int nx = (int)Math.Floor(px / Cell), nz = (int)Math.Floor(pz / Cell);
                     if (!res.In(nx, nz)) continue;
                     ref var o = ref res.At(nx, nz);
                     if (!Paintable(o) || !Yardish(o.Zone) || o.Overlay != GroundOverlay.None) continue;
@@ -204,16 +290,27 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        // ---- stains: most next to a cause (a door, the track, a trench, a drain, the truck's spot), a few in the open; per zone coverage
+        // ---- stains: most next to a cause (a door, the track, a trench, a drain, a kerb, the truck's spot), a few in the open; per zone coverage
+        static bool Roadish(GroundZone z) => z == GroundZone.Street || z == GroundZone.Convoy;
+
         public static bool NearCause(GroundPlanResult res, FoundryLevel f, int cx, int cz)
         {
+            // a kerb (F1b, the zones paper's list): a street or lane cell beside a yard, or any cell at a wall foot
+            var self = res.At(cx, cz);
+            if (self.DropJoints != 0) return true;
+            if (Roadish(self.Zone))
+                for (int s = 0; s < 4; s++)
+                {
+                    int nx = cx + (s == 0 ? 1 : s == 1 ? -1 : 0), nz = cz + (s == 2 ? 1 : s == 3 ? -1 : 0);
+                    if (res.In(nx, nz) && !Roadish(res.At(nx, nz).Zone) && res.At(nx, nz).Zone != GroundZone.Water) return true;
+                }
             for (int dz = -1; dz <= 1; dz++)
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     int nx = cx + dx, nz = cz + dz;
                     if (!res.In(nx, nz)) continue;
                     var o = res.At(nx, nz);
-                    if (o.Overlay == GroundOverlay.Digits || o.S0.Kind != GroundStripKind.None || o.Base == Drain || o.Base == Hatch) return true;
+                    if (o.S0.Kind != GroundStripKind.None || o.Base == Drain || o.Base == Hatch) return true;
                     if (o.Overlay == GroundOverlay.Hazard && !o.Gov) return true;
                 }
             foreach (var t in f.Profile.TruckAt)
@@ -379,6 +476,8 @@ namespace Hardlight.Runtime.Dressing
             if (s.Kind == GroundStripKind.None) return;
             o[i] = (byte)((int)s.Kind | (s.Trench ? 8 : 0) | ((s.Quad & 3) << 4));
             float x0 = cx * Cell, z0 = cz * Cell;
+            // a bay number: its centre (cell metres, 0.1 m), the bay; bit 6 the small (4 m) glyphs
+            if (s.Kind == GroundStripKind.Numeral) { o[i] |= (byte)(s.R < NumeralH - 0.5f ? 64 : 0); o[i + 1] = B10(s.Cx - x0); o[i + 2] = B10(s.Cz - z0); o[i + 3] = s.Num; return; }
             if (s.Kind == GroundStripKind.Arc) { o[i + 1] = B10(s.Cx - x0); o[i + 2] = B10(s.Cz - z0); o[i + 3] = B16(s.R); return; }
             bool ax = s.Kind == GroundStripKind.AlongX; float a0 = ax ? x0 : z0;
             o[i + 1] = B10(s.Line - (ax ? z0 : x0));
