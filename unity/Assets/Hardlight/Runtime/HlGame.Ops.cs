@@ -279,6 +279,10 @@ namespace Hardlight.Runtime
 
         Action pushRoomOp; bool opSpecSet;
 
+        /// Set by the dev console when `convoy` or `strike` is chosen in a co-op lobby; PushRoomOp then leaves that spec alone until the raid starts (the spec is taken then).
+        public bool DevSpecPending;
+        public static bool DevSpecWins(Hardlight.Sim.RaidSpec pending, bool devFlag) => devFlag && pending != null;
+
         // The host's room op and its step seed, pushed on every change (NetTick, every frame in the lobby; SetOp is a no-op when nothing
         // changed) and once more as the raid is set up (NetHost.BeforeRaid), so host and guests stamp the same step (review M2/M4).
         void PushRoomOp()
@@ -287,6 +291,8 @@ namespace Hardlight.Runtime
             var h = Link.Host;
             if (pushRoomOp == null) pushRoomOp = PushRoomOp;   // one delegate, not one a frame
             h.BeforeRaid = pushRoomOp;
+            if (DevSpecPending && (run == null || run.Spec == null)) DevSpecPending = false;   // the raid took the dev spec: back to the room op
+            if (DevSpecWins(run != null ? run.Spec : null, DevSpecPending)) { h.SetOp(0, 0, 0, 0); return; }   // a dev `convoy`/`strike` set in the lobby wins until that raid starts (op 2 co-op H1): it is a dev raid, no op stamp
             var s = RoomOp();
             if (s.IsOp) { run.Spec = OpFlow.SpecFor(s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }

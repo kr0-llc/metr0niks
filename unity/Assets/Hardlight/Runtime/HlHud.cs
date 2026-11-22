@@ -354,7 +354,7 @@ namespace Hardlight.Runtime
                 bannerRoot.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
-            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -192));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
+            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -ToastY(false)));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
             // the scrap count top right (UI S4, canon hud-v1): a gear (the shout font has no ⚙) and the number, outlined, no panel
             var sp = Img(combatRoot, "Scrap", null, new Color(0, 0, 0, 0), new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
             scrapRoot = sp.rectTransform;
@@ -723,6 +723,9 @@ namespace Hardlight.Runtime
             }
         }
 
+        /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line and the bail card (op 2 playtest: OVERHEATED sat on the clock).
+        public const float ToastH = 56f;
+        public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
         void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
 
         // GF-3 (build): a Perfect latch on a drone at 40 m lands at the frame edge and its halo is lost: while the winch stun runs and the
@@ -897,6 +900,7 @@ namespace Hardlight.Runtime
             if (topKey != shownWave) { shownWave = topKey; wave.text = HudText.TopLine(r, left) ?? ""; beatKey = long.MinValue; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
+            { bool clockUp = r.Truck != null && r.RaceOn && !r.Delivered; float ty = -ToastY(clockUp); if (!Mathf.Approximately(toast.rectTransform.anchoredPosition.y, ty)) toast.rectTransform.anchoredPosition = new Vector2(0, ty); }
             float udt = TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;
             TickBossBar(r, Street(m), cam);
             TickBanner(r, Street(m), udt);
