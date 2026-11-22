@@ -304,7 +304,6 @@ The garage sells 22 parts in three rarities. The four starters are free. Every o
 | Shoulder | Cryo-vent heatsink | Rare · 52 | weight +8, heat −33 | Passive cooling |
 | Shoulder | Twin-pod siege mortar | Epic · 175 | power +5, weight +24, speed −4 | Q lobs two shells onto the cursor, 16 to 57 m away, every 7 s: 30 damage at the centre, 15 at the edge of a 7 m splash, and a hole in the city. 18 heat |
 | Shoulder | Cryo flash-vent | Rare · 70 | weight +10, heat −15 | Q dumps all heat, even in a lockout, and slows enemies within 16 m to 40% for 3 s (8 damage). 10 s recharge |
-| Shoulder | Salvage magnet | Common · 35 | weight +6 | Scrap cubes fly to you from 44 m instead of 19 m |
 | Shoulder | Uplink antenna | Rare · 96 | weight +6 | Your Bandwidth gains are 50% bigger and your Netsight powers and Trace cost 20% less. No active |
 | Legs | Jump-jets (starter) | Common · free | weight +8 | Shift dashes (10 heat), Space jets |
 | Legs | Strider servo-legs | Rare · 88 | armour −10, speed +14, weight +2 | The dash recharges almost twice as fast and costs half the heat |
@@ -370,7 +369,7 @@ Pods are one-use boosts that land during a wave, and every pod is a race.
 
 ## Economy
 
-Scrap is the only currency. One cube is one scrap, and cubes must be picked up: they fly to a mech within 19 m (44 m with the Salvage magnet). Each pilot keeps their own mission wallet from the cubes they pick up.
+Scrap is the only currency. One cube is one scrap, and cubes must be picked up: they fly to a mech within 19 m. Each pilot keeps their own mission wallet from the cubes they pick up.
 
 | Source | Cubes |
 | --- | --- |

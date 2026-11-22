@@ -66,3 +66,4 @@ Image runs are made from the cloud thread (Scenario MCP is signed in there; kr0-
 ## kr0's marks
 
 None yet.
+| r2 (mounted views, redo nanite and mortar; magnet dropped) | 2026-11-22 | Scenario, Gemini 3.1, 4:3 1K, same reference, 2 variants each | nanite WrWJKiVGGdSciTtGmT96W1vb, az6LnnUzpyebq48MXAwkdw3F (pick b); mortar hYqNXxYcHC7vU7jRKuPr9uK3 (three tubes, rejected), yZu2PJkKMZPUc28gEockjhg2 (pick b) (all prefixed `asset_`) | 52 | kr0 mark on the Review Desk: fix. Keep the starred (mk3, mk2, mk1, cryo, fusion, composite) and the jump-jets art; redo nanite and mortar; drop the Salvage magnet. Nanite: no window, no hatch, a mint glow in the chest seams and threads over repaired plates. Mortar: twin tubes fixed into a reinforced pauldron with a feed hose, not a ring on a post. Files `art/drafts/ASSET-087/r2/` (`nanite-mounted.jpg`, `mortar-mounted.jpg` are the picks) |

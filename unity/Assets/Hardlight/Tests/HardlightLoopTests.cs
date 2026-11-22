@@ -349,7 +349,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheSave_RoundTrips()
         {
-            var c = Fresh(321); c.Buy("magnet"); c.Owned("magnet").Wear = 0.25f; c.Save.Level = 4; c.Save.Highest = 4;
+            var c = Fresh(321); c.Buy("composite"); c.Owned("composite").Wear = 0.25f; c.Save.Level = 4; c.Save.Highest = 4;
             var store = new HlSaveStore(TempDir());
             store.Write(c.Save);
             var back = store.Load();
