@@ -57,7 +57,7 @@ On the Review Desk unless noted.
 
 - **Play** op 2, the harder mobs and the pile bunker on the latest build, and tell us what feels off; hand test the drop splash.
 - **Convoy race:** Slice A is on main: play a Convoy (dev `convoy`, or op 2) and say how the IMPOUND clock feels; D169 revision awaits your call.
-- **Online play:** `kr0.space` still has domain.com nameservers, so `play.kr0.space` cannot work: set Cloudflare's two nameservers, or say "funnel".
+- **Online play (kr0.space):** the landing page is on main (`tools/web/landing.html`, served on the apex by serve.mjs). Still yours: finish the transfer and set nameservers `leanna.ns.cloudflare.com` and `remy.ns.cloudflare.com`; in the tunnel's routes change `play.kr0.space` from HTTPS to HTTP `localhost:8377` and add `kr0.space` and `www.kr0.space` the same way.
 - **itch:** tick "played in browser" on `web-hardlight`.
 - **Branches:** run the one `git push --delete` line in [research/2026-11-21-branch-cleanup.md](research/2026-11-21-branch-cleanup.md).
 - **Asset packs:** buy bigmediumsmall Industrial Zone (Cyberpunk only on sale, skip Chiba City).

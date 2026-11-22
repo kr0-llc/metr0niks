@@ -60,6 +60,10 @@ All POST bodies are JSON; the server adds `received`, never lets a client choose
 
 **Page events** (sent by the template before Unity loads, same-origin `fetch` with `keepalive`, every event carries `sid`, `build` from `/version` and `surface: "web"`): `page_view` (`ref` = referrer host only, never a path or query; `screen` small under 1024 px, medium under 1600, else large; `supported`), `load_start`, `load_25`, `load_50`, `load_75`, `load_done` (`ms` since the page started), `load_error` (`message` cut to 120), `page_hidden_before_load` (the tab was hidden or closed while loading; `ms`, `progress`). `sid` is random per visit in `sessionStorage`: no cookies, no fingerprint. A phone or a browser without WebGL 2 gets `page_view` with `supported: false` and the message, and loads nothing.
 
+## Landing page (kr0.space)
+
+`GET /` on `kr0.space` or `www.kr0.space` (or `HL_WEB_LANDING_HOSTS`) returns `landing.html` from beside serve.mjs: the wordmark, Play in browser (`https://play.kr0.space/`) and the itch page. Every other path and host is the build, so the page borrows `/TemplateData/` font and key art and shows `/version`. autodeploy copies `landing.html` into `deploy/bin` with the server. All three hostnames route through the one tunnel to `http://localhost:8377`.
+
 ## Data folder
 
 `HL_WEB_DATA`, default `~/.local/share/metr0niks-web` (outside the repo): `events/`, `raids/<build>/`, `feedback/<id>/`. Every post carries a `surface` (where the game ran: `web` by default; a lab or desktop build sets its own), so feedback from every surface lands in the same folder and the dashboard filters by it.
