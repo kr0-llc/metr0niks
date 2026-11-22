@@ -1,5 +1,5 @@
 {
- "glb_bytes": 2284336,
+ "glb_bytes": 2223848,
  "kit": [],
  "lettering_left": 0,
  "pack": "pack_12_hospital_propaganda",
@@ -127,20 +127,20 @@
       {
        "face": {
         "colour": "#efe6d2",
-        "glyphs": 4,
         "picto": "eye",
         "role": "cream",
         "size": [
          4.24,
          3.07
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 666
       }
      ]
     }
    ],
-   "tris_after": 612,
+   "tris_after": 420,
    "tris_before": 1404
   },
   {
@@ -156,20 +156,20 @@
       {
        "face": {
         "colour": "#efe6d2",
-        "glyphs": 3,
         "picto": "bowl",
         "role": "cream",
         "size": [
          5.35,
          1.4
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 24
       }
      ]
     }
    ],
-   "tris_after": 528,
+   "tris_after": 384,
    "tris_before": 300
   },
   {
@@ -185,20 +185,20 @@
       {
        "face": {
         "colour": "#efe6d2",
-        "glyphs": 4,
         "picto": "cog",
         "role": "cream",
         "size": [
          3.21,
          2.51
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 960
       }
      ]
     }
    ],
-   "tris_after": 696,
+   "tris_after": 504,
    "tris_before": 1824
   },
   {
@@ -214,20 +214,20 @@
       {
        "face": {
         "colour": "#efe6d2",
-        "glyphs": 3,
         "picto": "wrench",
         "role": "cream",
         "size": [
          2.9,
          3.21
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 538
       }
      ]
     }
    ],
-   "tris_after": 468,
+   "tris_after": 324,
    "tris_before": 1132
   },
   {
@@ -243,20 +243,20 @@
       {
        "face": {
         "colour": "#efe6d2",
-        "glyphs": 4,
         "picto": "eye",
         "role": "cream",
         "size": [
          4.08,
          0.85
-        ]
+        ],
+        "words": []
        },
        "removed_faces": 38
       }
      ]
     }
    ],
-   "tris_after": 672,
+   "tris_after": 480,
    "tris_before": 404
   },
   {
@@ -272,12 +272,18 @@
       {
        "face": {
         "colour": "#ff4f9a",
-        "glyphs": 2,
         "picto": null,
         "role": "crew",
         "size": [
          5.31,
          2.46
+        ],
+        "words": [
+         {
+          "en": "kr0",
+          "script": "en",
+          "zh": "kr0"
+         }
         ]
        },
        "removed_faces": 16
@@ -285,7 +291,7 @@
      ]
     }
    ],
-   "tris_after": 360,
+   "tris_after": 330,
    "tris_before": 304
   },
   {
@@ -359,7 +365,7 @@
    "tris_before": 1228
   }
  ],
- "tris_after": 30324,
+ "tris_after": 29430,
  "tris_before": 33356,
  "unknown_materials": []
 }

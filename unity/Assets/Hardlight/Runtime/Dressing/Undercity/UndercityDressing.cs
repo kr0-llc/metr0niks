@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Dressing
     // The Undercity visible pass, sub-slice A, the view half (BOARD.md "Undercity visible pass: plan", 2026-11-22; tech-artist build; ASSET-100
     // canon fight street and sign kit). UndercityPlan places the pieces (pure); this meshes them into HlDressing's 32 m regions on the
     // dressing's own three materials: the lit material (bodies, frames, awnings, counters, roof clutter, laundry), the neon material (sign
-    // fields, tube rings, ASSET-101 glyphs, shop-mouth glow, cables: the solid flag, SignGlyphs) and the halo material (sign halos, sign-lit
+    // fields, tube rings, ASSET-101 r2 sign words, shop-mouth glow, cables: the solid flag, SignGlyphs) and the halo material (sign halos, sign-lit
     // puddles, the warm spill in front of a mouth). +0 materials, +0 textures, and no new renderer outside a region that has none.
     // Each piece rides its Chunk like HlDressing's signs (falls with its wall or roof, goes when it lands or breaks); a line snaps when
     // either end goes; a counter is trampled like a crate (its region is rebuilt without it).
@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Dressing
     // An empty table (today) draws the placeholder boxes below. A kit mesh is authored in metres around its box centre, +z out of the wall
     // (+y up), and is scaled per axis to the piece's Size (roof clutter: x and z the footprint, turned 0 or 180 degrees by Variant). It must be
     // readable (Read/Write on import): it is merged into the region's lit mesh, so a kit adds no draw. Its vertex colours are kept when it has
-    // them, else it takes the piece's role colour. It replaces the body only: signs keep their glow face, ring and glyphs, MouthGlow its glow,
+    // them, else it takes the piece's role colour. It replaces the body only: signs keep their glow face, ring and words, MouthGlow its glow,
     // and lines and puddles are always procedural.
     public static class UndercityDressing
     {
@@ -62,7 +62,6 @@ namespace Hardlight.Runtime.Dressing
         public static Color RingOf(Color c) => Color.Lerp(c, Cream, CoreCream);
         static readonly float[] Halves = { -0.5f, 0.5f }, Shelves = { 0.12f, 0.3f }, Arms = { -0.36f, 0.36f }, Sides = { 1f, -1f };
         static readonly Vector3[] pts = new Vector3[8];
-        static readonly int[] one = new int[1];
         public static readonly Color BodyInk = HlPalette.Hex("1d1b2c"), FrameInk = HlPalette.Hex("2c2d42"), Cable = HlPalette.Hex("15121e"), Cream = HlPalette.Hex("f2eeff");
         static readonly string[] Plaster = { "8a6a58", "6a6a80", "7a7f9c", "a8786f", "4f6a64", "9a8fb0" };
         static readonly string[] Tanks = { "6f7da0", "5f6688", "7a5a48", "8d90a8" };
@@ -92,12 +91,12 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- meshing
 
-        internal static void Draw(in UcPiece p, UndercityPlan.UcGlyphSet glyphs, HlDressing.MeshB lit, HlDressing.MeshB neon, HlDressing.MeshB halo, bool low)
+        internal static void Draw(in UcPiece p, UcSignFont font, HlDressing.MeshB lit, HlDressing.MeshB neon, HlDressing.MeshB halo, bool low)
         {
             if (!Drawn(p, low)) return;
             var col = UndercityPlan.ColourOf(p.Colour);
             float alpha = SignGlyphs.FlickerAlpha(p.Flicker, p.Variant, low);
-            int dead = SignGlyphs.DeadIndex(p, low); float deadA = SignGlyphs.DeadAlpha(p.Variant);
+            float deadA = SignGlyphs.DeadAlpha(p.Variant);
             float phase = (p.Variant % 64) / 64f;
             var core = GlyphInk;   // round 3: dark glyphs on a lit field (the lightbox)
             var kit = KitMesh(p);
@@ -119,7 +118,7 @@ namespace Hardlight.Runtime.Dressing
                         float cut = p.Shape == UcShape.SignPill ? h * 0.34f : p.Shape == UcShape.SignRound ? w * 0.3f : 0f;
                         SignGlyphs.SolidQuad(neon, fc, right, up, n, w - 0.06f, h - 0.06f, col * FieldGain, alpha);
                         SignGlyphs.Ring(neon, fc + n * 0.01f, right, up, n, w - 0.06f, h - 0.06f, tube, cut, RingOf(col), alpha);
-                        SignGlyphs.Run(neon, glyphs, p.Glyphs, fc + n * 0.016f, right, up, n, w - 0.06f - 4f * tube - cut, h * 0.62f, false, core, alpha, dead, deadA);
+                        Say(neon, font, p, 0, fc + n * 0.016f, right, up, n, w - 0.06f - 4f * tube - cut, h * 0.62f, false, core, alpha, deadA, low);
                         halo.Quad(fc + n * 0.1f, rot, new Vector3(w + HaloGrow, h + HaloGrow, 0f), col, Unit, phase);
                         break;
                     }
@@ -129,7 +128,12 @@ namespace Hardlight.Runtime.Dressing
                         Body(lit, kit, p, rot, UndercityPlan.ColourOf(UcColour.StateRed));
                         var fc = p.Pos + n * (p.Size.z * 0.5f + 0.006f);
                         lit.Box(fc, rot, new Vector3(p.Size.x * 0.86f, p.Size.y * 0.12f, 0.01f), Cream * 0.9f);
-                        SignGlyphs.Run(lit, glyphs, p.Glyphs, fc - up * (p.Size.y * 0.12f) + n * 0.008f, right, up, n, p.Size.x * 0.8f, p.Size.y * 0.66f, true, Cream, 1f);
+                        // r2: no shop words on a State notice (the word list has none, by design): ruled lines of print under the header bar
+                        for (int i = 0; i < NoticeLines; i++)
+                        {
+                            float len = p.Size.x * (((p.Variant >> i) & 1) == 0 ? 0.74f : 0.52f), y = p.Size.y * (0.18f - i * 0.15f);
+                            lit.Box(fc + up * y - right * ((p.Size.x * 0.74f - len) * 0.5f) + n * 0.004f, rot, new Vector3(len, p.Size.y * 0.05f, 0.01f), Cream * 0.9f);
+                        }
                         break;
                     }
                 case UcShape.SignArrow:
@@ -142,7 +146,7 @@ namespace Hardlight.Runtime.Dressing
                         pts[0] = P(-x, -y * 0.55f); pts[1] = P(x - hd, -y * 0.55f); pts[2] = P(x - hd, -y); pts[3] = P(x, 0f); pts[4] = P(x - hd, y); pts[5] = P(x - hd, y * 0.55f); pts[6] = P(-x, y * 0.55f);
                         SignGlyphs.SolidQuad(neon, fc - right * (hd * 0.5f * s), right, up, n, w - hd - 0.06f, h * 0.55f, col * FieldGain, alpha);
                         for (int i = 0; i < 7; i++) SignGlyphs.Tube(neon, pts[i], pts[(i + 1) % 7], n, tube, RingOf(col), alpha);
-                        SignGlyphs.Run(neon, glyphs, p.Glyphs, fc + n * 0.016f - right * (hd * 0.5f * s), right, up, n, w - hd - 4f * tube, h * 0.42f, false, core, alpha, dead, deadA);
+                        Say(neon, font, p, 0, fc + n * 0.016f - right * (hd * 0.5f * s), right, up, n, w - hd - 4f * tube, h * 0.42f, false, core, alpha, deadA, low);
                         halo.Quad(fc + n * 0.1f, rot, new Vector3(w + HaloGrow, h + HaloGrow, 0f), col, Unit, phase);
                         break;
                     }
@@ -159,16 +163,16 @@ namespace Hardlight.Runtime.Dressing
                             lit.Box(back, rot, new Vector3(w, bar * 0.6f, d * 0.5f), FrameInk);
                         }
                         var fc = p.Pos + n * (p.Size.z * 0.5f + 0.01f);
-                        SignGlyphs.Run(neon, glyphs, p.Glyphs, fc, right, up, n, w * 0.9f, h * 0.7f, false, col, alpha, dead, deadA);
+                        Say(neon, font, p, 0, fc, right, up, n, w * 0.9f, h * 0.6f, false, col, alpha, deadA, low);
                         halo.Quad(fc + n * 0.1f, rot, new Vector3(w + HaloGrow, h + HaloGrow, 0f), col, Unit, phase);
                         break;
                     }
                 case UcShape.SignBlade:
                 case UcShape.SignBladeStack:
-                    Blade(p, kit, glyphs, lit, neon, halo, rot, col, alpha, dead, deadA, phase);
+                    Blade(p, kit, font, lit, neon, halo, rot, col, alpha, deadA, low, phase);
                     break;
                 case UcShape.RoofFrame:
-                    Frame(p, kit, glyphs, lit, neon, halo, rot, right, col, alpha, dead, deadA, phase);
+                    Frame(p, kit, font, lit, neon, halo, rot, right, col, alpha, deadA, low, phase);
                     break;
                 case UcShape.MouthGlow:
                     {
@@ -231,11 +235,29 @@ namespace Hardlight.Runtime.Dressing
         }
 
         internal static readonly Rect Unit = new Rect(0, 0, 1, 1);
-        static int[] One(int g) { one[0] = g; return one; }
 
         /// How deep a mouth's warm pool reaches out from the wall: SpillDeep, cut at the kerb (the street's edge of the 16 m lane), which
         /// HlDressing writes into the view copy's Proud (UndercityPlan.Kerb of the bay's free run; an alley has no lane, so SpillDeep).
         public static float SpillDepth(in UcPiece mouth) => Mathf.Min(SpillDeep, mouth.Proud);
+
+        /// ASSET-101 r2: ruled print lines on a State notice (no words); the Both script's Chinese line takes ZhShare of the field's height.
+        public const int NoticeLines = 3;
+        public const float ZhShare = 0.58f, EnShare = 0.3f;
+
+        // Word k of the piece on a w by h field: its English or Chinese line (Chinese top to bottom when vertical), or the Chinese over the
+        // English. A dead-segment sign dims one character of the first line (none when noDead: quality low, or another blade of a stack).
+        internal static int Say(HlDressing.MeshB b, UcSignFont font, in UcPiece p, int k, Vector3 c, Vector3 right, Vector3 up, Vector3 n,
+                                float w, float h, bool vertical, Color col, float alpha, float deadA, bool noDead)
+        {
+            if (font == null || p.Words == null || k >= p.Words.Length || p.Words[k] < 0 || p.Words[k] >= font.Count) return 0;
+            var wd = font.Words[p.Words[k]];
+            if (vertical || p.Script == UcScript.Zh)
+                return SignGlyphs.Text(b, font, wd.Zh, wd.Kr0, c, right, up, n, w, h, vertical, col, alpha, noDead ? -1 : SignGlyphs.DeadIndex(p, false, SignGlyphs.Inked(wd.Zh)), deadA);
+            if (p.Script == UcScript.En)
+                return SignGlyphs.Text(b, font, wd.En, wd.Kr0, c, right, up, n, w, h, false, col, alpha, noDead ? -1 : SignGlyphs.DeadIndex(p, false, SignGlyphs.Inked(wd.En)), deadA);
+            int a = SignGlyphs.Text(b, font, wd.Zh, wd.Kr0, c + up * (h * 0.5f - h * ZhShare * 0.5f), right, up, n, w, h * ZhShare, false, col, alpha, noDead ? -1 : SignGlyphs.DeadIndex(p, false, SignGlyphs.Inked(wd.Zh)), deadA);
+            return a + SignGlyphs.Text(b, font, wd.En, wd.Kr0, c - up * (h * 0.5f - h * EnShare * 0.5f), right, up, n, w * 0.8f, h * EnShare, false, col, alpha);
+        }
 
         static void Body(HlDressing.MeshB lit, Mesh kit, in UcPiece p, Quaternion rot, Color c)
         {
@@ -245,7 +267,7 @@ namespace Hardlight.Runtime.Dressing
 
         // A blade (or a 3-blade stack) square to the wall: two arms from the wall, the panel past them, a face, ring and vertical glyph run
         // on each side, a halo each side.
-        static void Blade(in UcPiece p, Mesh kit, UndercityPlan.UcGlyphSet glyphs, HlDressing.MeshB lit, HlDressing.MeshB neon, HlDressing.MeshB halo, Quaternion rot, Color col, float alpha, int dead, float deadA, float phase)
+        static void Blade(in UcPiece p, Mesh kit, UcSignFont font, HlDressing.MeshB lit, HlDressing.MeshB neon, HlDressing.MeshB halo, Quaternion rot, Color col, float alpha, float deadA, bool low, float phase)
         {
             var n = p.Normal; var up = Vector3.up; var side = rot * Vector3.right;
             float gap = Mathf.Min(0.25f, p.Size.z * 0.25f), depth = p.Size.z - gap, thick = Mathf.Min(p.Size.x, 0.35f);
@@ -260,8 +282,7 @@ namespace Hardlight.Runtime.Dressing
                 var c = panel + up * ((parts - 1) * 0.5f - k) * (ph + space);
                 var sz = new Vector3(thick, ph, depth);
                 if (kit != null) AppendKit(lit, kit, c, rot, sz, BodyInk); else lit.Box(c, rot, sz, BodyInk);
-                int[] ids = parts == 1 ? p.Glyphs : (p.Glyphs != null && k < p.Glyphs.Length ? One(p.Glyphs[k]) : null);
-                int dk = parts == 1 ? dead : (dead == k ? 0 : -1);
+                bool deadPart = parts == 1 || p.Variant % parts == k;   // a stack's dead segment is on one of its blades
                 float tube = Mathf.Clamp(depth * 0.07f, 0.035f, 0.07f);
                 foreach (float s in Sides)
                 {
@@ -269,14 +290,14 @@ namespace Hardlight.Runtime.Dressing
                     var fc = c + fn * (thick * 0.5f + 0.012f);
                     SignGlyphs.SolidQuad(neon, fc, fr, up, fn, depth - 0.06f, ph - 0.06f, col * FieldGain, alpha);
                     SignGlyphs.Ring(neon, fc + fn * 0.01f, fr, up, fn, depth - 0.06f, ph - 0.06f, tube, 0f, RingOf(col), alpha);
-                    SignGlyphs.Run(neon, glyphs, ids, fc + fn * 0.016f, fr, up, fn, depth - 4f * tube, ph - 4f * tube, true, GlyphInk, alpha, dk, deadA);
+                    Say(neon, font, p, k, fc + fn * 0.016f, fr, up, fn, depth - 4f * tube, ph - 4f * tube, true, GlyphInk, alpha, deadA, low || !deadPart);
                     halo.Quad(fc + fn * 0.1f, Quaternion.LookRotation(fn, up), new Vector3(depth + HaloGrow, ph + HaloGrow, 0f), col, Unit, phase);
                 }
             }
         }
 
         // A roof frame (ASSET-100 sign kit frame 8): legs and a braced rail from the roof to the panel, the panel facing the street below.
-        static void Frame(in UcPiece p, Mesh kit, UndercityPlan.UcGlyphSet glyphs, HlDressing.MeshB lit, HlDressing.MeshB neon, HlDressing.MeshB halo, Quaternion rot, Vector3 right, Color col, float alpha, int dead, float deadA, float phase)
+        static void Frame(in UcPiece p, Mesh kit, UcSignFont font, HlDressing.MeshB lit, HlDressing.MeshB neon, HlDressing.MeshB halo, Quaternion rot, Vector3 right, Color col, float alpha, float deadA, bool low, float phase)
         {
             var n = p.Normal; var up = Vector3.up; var along = rot * Vector3.right;
             float w = p.Size.x, h = p.Size.y, bottom = p.Bottom, legH = Mathf.Max(0.2f, bottom - p.Base);
@@ -317,7 +338,7 @@ namespace Hardlight.Runtime.Dressing
             float tube = Mathf.Clamp(h * 0.04f, 0.06f, 0.14f);
             SignGlyphs.SolidQuad(neon, fc, right, up, n, w - 0.1f, h - 0.1f, col * FieldGain, alpha);
             SignGlyphs.Ring(neon, fc + n * 0.01f, right, up, n, w - 0.1f, h - 0.1f, tube, 0f, RingOf(col), alpha);
-            SignGlyphs.Run(neon, glyphs, p.Glyphs, fc + n * 0.016f, right, up, n, w - 6f * tube, h * 0.6f, false, GlyphInk, alpha, dead, deadA);
+            Say(neon, font, p, 0, fc + n * 0.016f, right, up, n, w - 6f * tube, h * 0.6f, false, GlyphInk, alpha, deadA, low);
             halo.Quad(fc + n * 0.15f, rot, new Vector3(w + HaloGrow * 2f, h + HaloGrow * 2f, 0f), col, Unit, phase);
         }
 
@@ -605,9 +626,9 @@ namespace Hardlight.Runtime.Dressing
         void DrawUndercity(int region, int chunk)
         {
             if (!builtUc || Uc.Count == 0) return;
-            var set = UndercityPlan.Glyphs;
+            var font = UndercityPlan.Font;
             for (int i = 0; i < Uc.Count; i++)
-                if (UcDraws(i, region, chunk)) UndercityDressing.Draw(Uc[i], set, lit, neon, halo, builtUcLow);
+                if (UcDraws(i, region, chunk)) UndercityDressing.Draw(Uc[i], font, lit, neon, halo, builtUcLow);
         }
 
         // A chunk broke or let go: the regions holding its pieces (or a line tied to it) are rebuilt without them.

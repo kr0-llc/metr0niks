@@ -6,7 +6,7 @@ status: canon
 owner: tech-artist
 lore_ids: [place.the-city, faction.crew, faction.government]
 target: mesh
-size: "14 GLBs (47.4 MB), 15 kit meshes (0.6 MB), 14 source blends (19.4 MB)"
+size: "14 GLBs (47.2 MB), 15 kit meshes (0.6 MB), 14 source blends (19.4 MB)"
 format: glb
 tool: hand
 model: "hand import: Blender 5.3 headless, art/hardlight/kit/kitbash/blender/resign.py; Unity 6.6 glTFast 6.20; 0 CU"
@@ -45,7 +45,7 @@ kr0's district kitbash (made by another agent of kr0's, handed off at `~/.gemini
 - **Palette** (`SWATCH` in `resign.py`): concrete greys `6a6a80` `8d90a8` `7a7f9c` `3b4048`, steel ink `2c2d42`, rust `7a5a48`, olive `4f6a64` `3e5450` `5f8c76`, blue-greys `6f7da0` `5f6688` `4b4e6c`, ochre `c8a878`, terracotta `a8786f` `b07a52`, cream `cfc4ad`, lavender `9a8fb0`. Hazard red becomes terracotta: **red stays the State's** (`e0283c` only on `Mat_State_GovRed` and `Mat_Neon_State_Red`, sodium `ff9a2e` only on `Mat_Sodium_Orange`).
 - **Neon on our colour roles:** amber `ffb03a` food, cyan `38e1ff` repair (cyan and blue tubes), lime `b6f23a` salvage, violet `a46bff` bar (purple and the kit's generic pink tubes), white `f2eeff` bar, warm `ffd08a` lit windows; **crew pink `ff4f9a` only on Krew pieces** (`Mat_Krew_BrandPink`). The `kr0` sign keeps its white `kr` and its pink slashed `0`.
 - **Megacorp magenta (proposal for kr0, not used):** the kit's `Mat_Corp_Magenta` `#e23dd0` marks the Megacorp (hospital, ad boards). Our palette has no Megacorp colour yet; it is mapped to our bar violet `a46bff` until kr0 decides. Proposed wording for the art director: "Megacorp magenta `#e23dd0`, for Megacorp faces only (the hospital, corporate ads), never on the State or the Krew." The hospital (`pack_12` `Hospital_*`) stays out of the Undercity for now.
-- **Signs are ours:** no readable letters anywhere except `kr0` (pink 0). Lettering and emblems are replaced by the ASSET-101 glyph script (`Runtime/Resources/Undercity/sign-glyphs.json`) and our pictograms (wrench, bowl, chip, eye, cog after the ASSET-100 sign kit; a **bar mug** of ours where the martini glass was: the canon kit has no bar pictogram and a stemmed glass is what we replaced), drawn as 3.5 cm tubes in the shop's colour role on the same plane, on a dark plate where the letters stood on an open grid.
+- **Signs are ours:** no BigMediumSmall word anywhere. **Re-signed 2026-11-22 (run r2, ASSET-101 r2):** kr0 marked the invented glyph script fix ("I rather have Chinese or English words"), so every sign face now carries a real word from the Undercity sign list (`content/text/_proposed/2026-11-22-undercity-sign-words.json`, by the face's colour role: food or market words on amber, repair or clinic on cyan, repair or pawn on lime, bar or hotel on violet and white, crew on pink), set from the same Noto Sans CJK HK Bold outlines the game draws (`Runtime/Resources/Undercity/sign-words.json`, baked by `blender/sign_font.py`): Chinese top to bottom on a tall face, English or Chinese across a wide one, Chinese over English on a squarish one; unflagged words only; `kr0` (pink slashed 0) only on the crew board; the State boards keep their pictogram and carry no words (the list has no State slogans). The words are flat faces added after the coplanar merge and decimation. r1 had the ASSET-101 glyph script instead. Our pictograms stay (wrench, bowl, chip, eye, cog after the ASSET-100 sign kit; a **bar mug** of ours where the martini glass was: the canon kit has no bar pictogram and a stemmed glass is what we replaced), drawn as 3.5 cm tubes in the shop's colour role on the same plane, on a dark plate where the letters stood on an open grid.
 - Our collision truth is the voxel grid (TDD-D52): the kit's `UCX_` hulls are dropped on export and the UCX postprocessor (kept from the handoff, scoped to `Art/Kitbash/`) is unused by the game.
 
 ## Prompt
@@ -58,91 +58,91 @@ All 14 bundles imported (the first brief skipped pack_01, pack_02, pack_05, the 
 
 | Pack | Triangles before | Triangles after | Source GLB bytes | Our GLB bytes |
 | --- | --- | --- | --- | --- |
-| `cyberpunk_city_master` | 302254 | 260828 | 27221844 | 19118640 |
-| `cyberpunk_tower` | 13084 | 11666 | 1066472 | 759180 |
-| `pack_01_modular_buildings` | 24184 | 25580 | 2167988 | 1746376 |
-| `pack_02_mega_skyline` | 23576 | 25498 | 2082876 | 1767912 |
+| `cyberpunk_city_master` | 302254 | 261048 | 27221844 | 19023184 |
+| `cyberpunk_tower` | 13084 | 11651 | 1066472 | 751060 |
+| `pack_01_modular_buildings` | 24184 | 25664 | 2167988 | 1742464 |
+| `pack_02_mega_skyline` | 23576 | 25397 | 2082876 | 1741740 |
 | `pack_03_highways` | 65672 | 65068 | 5958172 | 4448788 |
 | `pack_04_roads_skywalks` | 21708 | 21546 | 1999260 | 1503028 |
-| `pack_05_neon_signage` | 48896 | 31606 | 4760748 | 2413816 |
+| `pack_05_neon_signage` | 48896 | 31782 | 4760748 | 2371976 |
 | `pack_06_set_dressing_garbage` | 22140 | 20052 | 2104456 | 1508148 |
-| `pack_07_tokyo_shanty_buildings` | 26768 | 26324 | 2441316 | 1798252 |
+| `pack_07_tokyo_shanty_buildings` | 26768 | 25255 | 2441316 | 1695904 |
 | `pack_08_retro_megablocks` | 26508 | 26499 | 2363156 | 1794864 |
 | `pack_09_hvac_piping_arrays` | 45688 | 30278 | 4159572 | 2443532 |
 | `pack_10_barriers_kegs` | 39118 | 22771 | 3298108 | 1770124 |
-| `pack_11_kowloon_favela` | 70572 | 49368 | 6254876 | 4057240 |
-| `pack_12_hospital_propaganda` | 33356 | 30324 | 3135720 | 2284336 |
-| **total** | **763524** | **647408** | **69014564** | **47414236** |
+| `pack_11_kowloon_favela` | 70572 | 54000 | 6254876 | 4228584 |
+| `pack_12_hospital_propaganda` | 33356 | 29430 | 3135720 | 2223848 |
+| **total** | **763524** | **650441** | **69014564** | **47247244** |
 
 Previews: 27 handoff renders as JPG (quality 85) in `art/hardlight/kit/kitbash/previews/` (2.0 MB); they show the source, BMS-style lettering included.
 
 ## Signage replaced
 
-Lettering and emblems found by connected islands of the listed materials, small against the sign face, inside a region of it (`SIGNS` in `resign.py`); islands within a gap merge into one sign face. Letters shared their material with frames and tubes on nearly every sign, so no sub-mesh could simply be dropped; signs that needed a **region** (the Blender form of a cut box) as well as materials: the hero megablock (UTGL panel), IMPLANT (its bottom plate, letters cut out of the white neon), MARKET 24, TEK (the flag), the Pawn shield (two regions), both drones (the ad band), Blue Chevron (CYR only), the Vertical Marquee (MAR only), the Tokyo bicycle shop (fascia and blade), the Kowloon tarp stall (its board), the State boards (inside the frame). The Tokyo and Kowloon kanji boards use a three-island minimum per cluster (a script is several strokes, a lamp is one). **How "no readable letters" was checked:** by eye, on front renders of every piece of every pack before and after (lettering marked red in a dry run, then the exported GLBs in vertex colour); the geometry has no automatic reader for letters. What is automatic: `resign.py` runs each piece's sign rules again on the edited piece and writes the lettering they still find as `lettering_left` in `report/<pack>.json` (0 in every pack), which `HardlightKitbashTests` pins at 0; it guards the rules against a regression, not against lettering no rule names. Kept as they were: the kr0 sign, the abstract medallions, labyrinth and arrow signs, the Megacorp ad boards (no letters), the Krew fist murals and the CyberClinic and VR signs (pictures). The State propaganda boards' faces became cream glyph runs with a pictogram (the hacked one Krew pink); the game has its own propaganda kit (`Runtime/Dressing/Billboards*`), so kr0 may drop or keep these.
+Lettering and emblems found by connected islands of the listed materials, small against the sign face, inside a region of it (`SIGNS` in `resign.py`); islands within a gap merge into one sign face. Letters shared their material with frames and tubes on nearly every sign, so no sub-mesh could simply be dropped; signs that needed a **region** (the Blender form of a cut box) as well as materials: the hero megablock (UTGL panel), IMPLANT (its bottom plate, letters cut out of the white neon), MARKET 24, TEK (the flag), the Pawn shield (two regions), both drones (the ad band), Blue Chevron (CYR only), the Vertical Marquee (MAR only), the Tokyo bicycle shop (fascia and blade), the Kowloon tarp stall (its board), the State boards (inside the frame). The Tokyo and Kowloon kanji boards use a three-island minimum per cluster (a script is several strokes, a lamp is one). **How "no readable letters" was checked:** by eye, on front renders of every piece of every pack before and after (lettering marked red in a dry run, then the exported GLBs in vertex colour); the geometry has no automatic reader for letters. What is automatic: `resign.py` runs each piece's sign rules again on the edited piece and writes the lettering they still find as `lettering_left` in `report/<pack>.json` (0 in every pack), which `HardlightKitbashTests` pins at 0; it guards the rules against a regression, not against lettering no rule names. Kept as they were: the kr0 sign, the abstract medallions, labyrinth and arrow signs, the Megacorp ad boards (no letters), the Krew fist murals and the CyberClinic and VR signs (pictures). The State propaganda boards' faces became a cream pictogram with no words since r2 (r1: cream glyph runs; the hacked one now says `kr0` in Krew pink with the slashed 0); the game has its own propaganda kit (`Runtime/Dressing/Billboards*`), so kr0 may drop or keep these.
 
 | Pack | Old name | New name | Lettering faces removed | Our sign faces |
 | --- | --- | --- | --- | --- |
-| cyberpunk_city_master | `City_Hero_UTGL_Megablock` | `City_Hero_Stack_Megablock` | 456 | repair #38e1ff + chip, 2 glyphs; repair #38e1ff + chip, 1 glyph; repair #38e1ff + chip, 3 glyphs |
-| cyberpunk_city_master | `City_Kowloon_FrontStall` | `City_Kowloon_FrontStall` | 152 | food #ffb03a, 1 glyph |
-| cyberpunk_city_master | `City_Kowloon_Hero_Compound` | `City_Kowloon_Hero_Compound` | 3708 | kept colour #38e1ff, 3 glyphs; kept colour #38e1ff, 4 glyphs; kept colour #a46bff, 3 glyphs; kept colour #a46bff, 4 glyphs; kept colour #b6f23a, 3 glyphs; kept colour #b6f23a, 4 glyphs; kept colour #ffb03a, 3 glyphs; ... |
-| cyberpunk_city_master | `City_Prop_State_Eye_Unity_Roof` | `City_Prop_State_Eye_Unity_Roof` | 666 | cream #efe6d2 + eye, 4 glyphs |
-| cyberpunk_city_master | `City_Prop_State_Feeds_All` | `City_Prop_State_Feeds_All` | 30 | cream #efe6d2 + bowl, 1 glyph |
-| cyberpunk_city_master | `City_Prop_State_Gear_Heart_Overpass` | `City_Prop_State_Gear_Heart_Overpass` | 960 | cream #efe6d2 + cog, 4 glyphs |
-| cyberpunk_city_master | `City_Prop_State_Hacked_NotOurs` | `City_Prop_State_Hacked_NotOurs` | 22 | crew #ff4f9a, 2 glyphs |
-| cyberpunk_city_master | `City_Prop_State_Labor_Glory` | `City_Prop_State_Labor_Glory` | 544 | cream #efe6d2 + wrench, 5 glyphs |
-| cyberpunk_city_master | `City_Prop_State_Officer_Drones` | `City_Prop_State_Officer_Drones` | 44 | cream #efe6d2 + eye, 6 glyphs; cream #efe6d2 + eye, 4 glyphs |
-| cyberpunk_city_master | `City_Tokyo_BicycleShop` | `City_Tokyo_BicycleShop` | 290 | repair #38e1ff, 1 glyph; repair #38e1ff, 5 glyphs; repair #38e1ff, 6 glyphs |
-| cyberpunk_city_master | `City_Tokyo_RamenShop` | `City_Tokyo_RamenShop` | 468 | food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs |
-| cyberpunk_city_master | `City_Tokyo_TwinTankDiner` | `City_Tokyo_TwinTankDiner` | 158 | food #ffb03a, 4 glyphs |
-| cyberpunk_city_master | `City_Tokyo_YellowArchTower` | `City_Tokyo_YellowArchTower` | 158 | repair #38e1ff, 3 glyphs |
-| cyberpunk_city_master | `Drone_BSTN_Turnpike.001` | `Drone_Ad_Band_A.001` | 544 | food #ffb03a, 3 glyphs |
-| cyberpunk_city_master | `Drone_XEKDO_Beacon.001` | `Drone_Ad_Band_B.001` | 576 | repair #38e1ff, 2 glyphs |
+| cyberpunk_city_master | `City_Hero_UTGL_Megablock` | `City_Hero_Stack_Megablock` | 456 | repair #38e1ff + chip, 電焊; repair #38e1ff + chip, PARTS; repair #38e1ff + chip, 電焊 |
+| cyberpunk_city_master | `City_Kowloon_FrontStall` | `City_Kowloon_FrontStall` | 152 | food #ffb03a, 檔口 |
+| cyberpunk_city_master | `City_Kowloon_Hero_Compound` | `City_Kowloon_Hero_Compound` | 3708 | kept colour #a46bff, 床位; kept colour #a46bff, 酒; kept colour #38e1ff, 急救; kept colour #38e1ff, 電器; kept colour #38e1ff, 診所; kept colour #ffb03a, 百貨; kept colour #a46bff, 通宵; ... |
+| cyberpunk_city_master | `City_Prop_State_Eye_Unity_Roof` | `City_Prop_State_Eye_Unity_Roof` | 666 | cream #efe6d2 + eye, no words |
+| cyberpunk_city_master | `City_Prop_State_Feeds_All` | `City_Prop_State_Feeds_All` | 30 | cream #efe6d2 + bowl, no words |
+| cyberpunk_city_master | `City_Prop_State_Gear_Heart_Overpass` | `City_Prop_State_Gear_Heart_Overpass` | 960 | cream #efe6d2 + cog, no words |
+| cyberpunk_city_master | `City_Prop_State_Hacked_NotOurs` | `City_Prop_State_Hacked_NotOurs` | 22 | crew #ff4f9a, kr0 |
+| cyberpunk_city_master | `City_Prop_State_Labor_Glory` | `City_Prop_State_Labor_Glory` | 544 | cream #efe6d2 + wrench, no words |
+| cyberpunk_city_master | `City_Prop_State_Officer_Drones` | `City_Prop_State_Officer_Drones` | 44 | cream #efe6d2 + eye, no words; cream #efe6d2 + eye, no words |
+| cyberpunk_city_master | `City_Tokyo_BicycleShop` | `City_Tokyo_BicycleShop` | 290 | repair #38e1ff, 修理; repair #38e1ff, WELDING; repair #38e1ff, 零件 |
+| cyberpunk_city_master | `City_Tokyo_RamenShop` | `City_Tokyo_RamenShop` | 468 | food #ffb03a, CONGEE; food #ffb03a, 雜貨; food #ffb03a, 茶 |
+| cyberpunk_city_master | `City_Tokyo_TwinTankDiner` | `City_Tokyo_TwinTankDiner` | 158 | food #ffb03a, 小食 |
+| cyberpunk_city_master | `City_Tokyo_YellowArchTower` | `City_Tokyo_YellowArchTower` | 158 | repair #38e1ff, 電線 |
+| cyberpunk_city_master | `Drone_BSTN_Turnpike.001` | `Drone_Ad_Band_A.001` | 544 | food #ffb03a, RICE |
+| cyberpunk_city_master | `Drone_XEKDO_Beacon.001` | `Drone_Ad_Band_B.001` | 576 | repair #38e1ff, X-RAY |
 | cyberpunk_city_master | `Mega_01_Cantilever_Arcology.001` | `Mega_01_Cantilever_Arcology.001` | 0 |  |
 | cyberpunk_city_master | `Mega_02_Split_Monolith.001` | `Mega_02_Split_Monolith.001` | 0 |  |
-| cyberpunk_city_master | `Sign_22_STAR_Vertical.001` | `Sign_Bar_Stack_Vertical.001` | 878 | bar #a46bff + bar, 3 glyphs |
-| cyberpunk_city_master | `Sign_Blue_Chevron_Stack.001` | `Sign_Blue_Chevron_Stack.001` | 376 | repair #38e1ff, 3 glyphs |
-| cyberpunk_city_master | `Sign_Cyber_Kanji_Vertical_Green.001` | `Sign_Cyber_Kanji_Vertical_Green.001` | 176 | salvage #b6f23a, 3 glyphs; salvage #b6f23a, 4 glyphs |
-| cyberpunk_city_master | `Sign_IMPLANT_Clinic.001` | `Sign_Repair_Clinic.001` | 408 | repair #38e1ff + chip, 6 glyphs |
-| cyberpunk_city_master | `Sign_MARKET_24_Horizontal.001` | `Sign_Food_Market_Wide.001` | 2484 | food #ffb03a + bowl, 3 glyphs |
-| cyberpunk_city_master | `Sign_OMNI_Bar.001` | `Sign_OMNI_Bar.001` | 1092 | bar #a46bff + eye, 2 glyphs; bar #a46bff + eye, 2 glyphs |
-| cyberpunk_city_master | `Sign_Pawn_Shield.001` | `Sign_Pawn_Shield.001` | 244 | salvage #b6f23a + eye, 0 glyphs; salvage #b6f23a, 2 glyphs |
-| cyberpunk_city_master | `Sign_S1B_Square.001` | `Sign_Salvage_Square.001` | 1144 | salvage #b6f23a + wrench, 0 glyphs |
-| cyberpunk_city_master | `Sign_TEK_Circle.001` | `Sign_Repair_Cog.001` | 96 | repair #38e1ff + cog, 0 glyphs |
-| pack_01_modular_buildings | `Hero_UTGL_Megablock` | `Hero_Stack_Megablock` | 456 | repair #38e1ff + chip, 2 glyphs; repair #38e1ff + chip, 1 glyph; repair #38e1ff + chip, 3 glyphs |
-| pack_02_mega_skyline | `Drone_BSTN_Turnpike` | `Drone_Ad_Band_A` | 544 | food #ffb03a, 3 glyphs |
-| pack_02_mega_skyline | `Drone_XEKDO_Beacon` | `Drone_Ad_Band_B` | 576 | repair #38e1ff, 2 glyphs |
+| cyberpunk_city_master | `Sign_22_STAR_Vertical.001` | `Sign_Bar_Stack_Vertical.001` | 878 | bar #a46bff + bar, 乾杯 |
+| cyberpunk_city_master | `Sign_Blue_Chevron_Stack.001` | `Sign_Blue_Chevron_Stack.001` | 376 | repair #38e1ff, 電焊 |
+| cyberpunk_city_master | `Sign_Cyber_Kanji_Vertical_Green.001` | `Sign_Cyber_Kanji_Vertical_Green.001` | 176 | salvage #b6f23a, 電線; salvage #b6f23a, 收購 |
+| cyberpunk_city_master | `Sign_IMPLANT_Clinic.001` | `Sign_Repair_Clinic.001` | 408 | repair #38e1ff + chip, 醫生 |
+| cyberpunk_city_master | `Sign_MARKET_24_Horizontal.001` | `Sign_Food_Market_Wide.001` | 2484 | food #ffb03a + bowl, 麵 |
+| cyberpunk_city_master | `Sign_OMNI_Bar.001` | `Sign_OMNI_Bar.001` | 1092 | bar #a46bff + eye, 通宵; bar #a46bff + eye, 夜總會 |
+| cyberpunk_city_master | `Sign_Pawn_Shield.001` | `Sign_Pawn_Shield.001` | 244 | salvage #b6f23a + eye, no words; salvage #b6f23a, 二手 / SECONDHAND |
+| cyberpunk_city_master | `Sign_S1B_Square.001` | `Sign_Salvage_Square.001` | 1144 | salvage #b6f23a + wrench, no words |
+| cyberpunk_city_master | `Sign_TEK_Circle.001` | `Sign_Repair_Cog.001` | 96 | repair #38e1ff + cog, no words |
+| pack_01_modular_buildings | `Hero_UTGL_Megablock` | `Hero_Stack_Megablock` | 456 | repair #38e1ff + chip, 零件; repair #38e1ff + chip, EYES; repair #38e1ff + chip, 醫生 |
+| pack_02_mega_skyline | `Drone_BSTN_Turnpike` | `Drone_Ad_Band_A` | 544 | food #ffb03a, 批發 |
+| pack_02_mega_skyline | `Drone_XEKDO_Beacon` | `Drone_Ad_Band_B` | 576 | repair #38e1ff, 急救 |
 | pack_02_mega_skyline | `Mega_01_Cantilever_Arcology` | `Mega_01_Cantilever_Arcology` | 0 |  |
 | pack_02_mega_skyline | `Mega_02_Split_Monolith` | `Mega_02_Split_Monolith` | 0 |  |
-| pack_05_neon_signage | `Sign_22_STAR_Vertical` | `Sign_Bar_Stack_Vertical` | 878 | bar #a46bff + bar, 3 glyphs |
-| pack_05_neon_signage | `Sign_Blue_Chevron_Stack` | `Sign_Blue_Chevron_Stack` | 360 | repair #38e1ff, 3 glyphs |
-| pack_05_neon_signage | `Sign_Cyber_Kanji_Vertical_Green` | `Sign_Cyber_Kanji_Vertical_Green` | 176 | salvage #b6f23a, 3 glyphs; salvage #b6f23a, 1 glyph; salvage #b6f23a, 3 glyphs |
-| pack_05_neon_signage | `Sign_IMPLANT_Clinic` | `Sign_Repair_Clinic` | 408 | repair #38e1ff + chip, 6 glyphs |
-| pack_05_neon_signage | `Sign_MARKET_24_Horizontal` | `Sign_Food_Market_Wide` | 2484 | food #ffb03a + bowl, 3 glyphs |
-| pack_05_neon_signage | `Sign_Martini_Lounge` | `Sign_Bar_Lounge` | 880 | bar #a46bff + bar, 0 glyphs; bar #a46bff + bar, 0 glyphs |
-| pack_05_neon_signage | `Sign_OMNI_Bar` | `Sign_OMNI_Bar` | 1092 | bar #a46bff + eye, 2 glyphs; bar #a46bff + eye, 2 glyphs |
-| pack_05_neon_signage | `Sign_Pawn_Shield` | `Sign_Pawn_Shield` | 244 | salvage #b6f23a + eye, 0 glyphs; salvage #b6f23a, 2 glyphs |
-| pack_05_neon_signage | `Sign_Pill_Orange_Blue` | `Sign_Pill_Orange_Blue` | 1280 | food #ffb03a, 3 glyphs |
-| pack_05_neon_signage | `Sign_S1B_Square` | `Sign_Salvage_Square` | 1144 | salvage #b6f23a + wrench, 0 glyphs |
-| pack_05_neon_signage | `Sign_TEK_Circle` | `Sign_Repair_Cog` | 96 | repair #38e1ff + cog, 0 glyphs |
-| pack_05_neon_signage | `Sign_UTGL_Wide` | `Sign_Bar_Wide` | 1056 | barwhite #f2eeff, 5 glyphs |
-| pack_05_neon_signage | `Sign_Vertical_Marquee_Blue` | `Sign_Vertical_Marquee_Blue` | 400 | repair #38e1ff, 3 glyphs |
-| pack_05_neon_signage | `Sign_Vertical_Tube_Green` | `Sign_Vertical_Tube_Green` | 184 | salvage #b6f23a, 1 glyph |
-| pack_07_tokyo_shanty_buildings | `Tokyo_01_Bicycle_Shop` | `Tokyo_01_Bicycle_Shop` | 290 | repair #38e1ff, 1 glyph; repair #38e1ff, 5 glyphs; repair #38e1ff, 6 glyphs |
-| pack_07_tokyo_shanty_buildings | `Tokyo_02_Yellow_Arch_Tower` | `Tokyo_02_Yellow_Arch_Tower` | 158 | repair #38e1ff, 3 glyphs |
-| pack_07_tokyo_shanty_buildings | `Tokyo_03_Purple_Corner_Shop` | `Tokyo_03_Purple_Corner_Shop` | 182 | food #ffb03a, 6 glyphs |
-| pack_07_tokyo_shanty_buildings | `Tokyo_04_Twin_Tank_Diner` | `Tokyo_04_Twin_Tank_Diner` | 158 | food #ffb03a, 4 glyphs |
-| pack_07_tokyo_shanty_buildings | `Tokyo_05_Stairway_Alley_Block` | `Tokyo_05_Stairway_Alley_Block` | 182 | bar #a46bff, 5 glyphs |
-| pack_07_tokyo_shanty_buildings | `Tokyo_07_Tall_Olive_Tenement` | `Tokyo_07_Tall_Olive_Tenement` | 316 | salvage #b6f23a, 6 glyphs |
-| pack_07_tokyo_shanty_buildings | `Tokyo_08_Narrow_Ramen_Shop` | `Tokyo_08_Narrow_Ramen_Shop` | 468 | food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs |
-| pack_11_kowloon_favela | `Kowloon_Hero_Walled_Block` | `Kowloon_Hero_Walled_Block` | 3708 | kept colour #38e1ff, 3 glyphs; kept colour #38e1ff, 4 glyphs; kept colour #a46bff, 3 glyphs; kept colour #a46bff, 4 glyphs; kept colour #b6f23a, 3 glyphs; kept colour #b6f23a, 4 glyphs; kept colour #ffb03a, 3 glyphs; ... |
-| pack_11_kowloon_favela | `Kowloon_Illegal_Sign_Cluster` | `Kowloon_Illegal_Sign_Cluster` | 594 | kept colour #38e1ff, 4 glyphs; kept colour #38e1ff, 6 glyphs; kept colour #a46bff, 1 glyph; kept colour #a46bff, 4 glyphs; kept colour #a46bff, 6 glyphs; kept colour #b6f23a, 1 glyph; kept colour #ffb03a, 2 glyphs |
-| pack_11_kowloon_favela | `Kowloon_Shack_Tarp_Stall` | `Kowloon_Shack_Tarp_Stall` | 152 | food #ffb03a, 1 glyph |
-| pack_12_hospital_propaganda | `Prop_State_Eye_Unity` | `Prop_State_Eye_Unity` | 666 | cream #efe6d2 + eye, 4 glyphs |
-| pack_12_hospital_propaganda | `Prop_State_Feeds_All` | `Prop_State_Feeds_All` | 24 | cream #efe6d2 + bowl, 3 glyphs |
-| pack_12_hospital_propaganda | `Prop_State_Gear_Heart` | `Prop_State_Gear_Heart` | 960 | cream #efe6d2 + cog, 4 glyphs |
-| pack_12_hospital_propaganda | `Prop_State_Labor_Glory` | `Prop_State_Labor_Glory` | 538 | cream #efe6d2 + wrench, 3 glyphs |
-| pack_12_hospital_propaganda | `Prop_State_Officer_Drones` | `Prop_State_Officer_Drones` | 38 | cream #efe6d2 + eye, 4 glyphs |
-| pack_12_hospital_propaganda | `Prop_State_ReEducation_Hacked` | `Prop_State_ReEducation_Hacked` | 16 | crew #ff4f9a, 2 glyphs |
+| pack_05_neon_signage | `Sign_22_STAR_Vertical` | `Sign_Bar_Stack_Vertical` | 878 | bar #a46bff + bar, 啤酒 |
+| pack_05_neon_signage | `Sign_Blue_Chevron_Stack` | `Sign_Blue_Chevron_Stack` | 360 | repair #38e1ff, 醫生 |
+| pack_05_neon_signage | `Sign_Cyber_Kanji_Vertical_Green` | `Sign_Cyber_Kanji_Vertical_Green` | 176 | salvage #b6f23a, 電焊; salvage #b6f23a, 二手; salvage #b6f23a, 廢鐵 |
+| pack_05_neon_signage | `Sign_IMPLANT_Clinic` | `Sign_Repair_Clinic` | 408 | repair #38e1ff + chip, 中藥 |
+| pack_05_neon_signage | `Sign_MARKET_24_Horizontal` | `Sign_Food_Market_Wide` | 2484 | food #ffb03a + bowl, 夜市 |
+| pack_05_neon_signage | `Sign_Martini_Lounge` | `Sign_Bar_Lounge` | 880 | bar #a46bff + bar, no words; bar #a46bff + bar, no words |
+| pack_05_neon_signage | `Sign_OMNI_Bar` | `Sign_OMNI_Bar` | 1092 | bar #a46bff + eye, 浴室; bar #a46bff + eye, 床位 |
+| pack_05_neon_signage | `Sign_Pawn_Shield` | `Sign_Pawn_Shield` | 244 | salvage #b6f23a + eye, no words; salvage #b6f23a, 零件 / PARTS |
+| pack_05_neon_signage | `Sign_Pill_Orange_Blue` | `Sign_Pill_Orange_Blue` | 1280 | food #ffb03a, 湯 |
+| pack_05_neon_signage | `Sign_S1B_Square` | `Sign_Salvage_Square` | 1144 | salvage #b6f23a + wrench, no words |
+| pack_05_neon_signage | `Sign_TEK_Circle` | `Sign_Repair_Cog` | 96 | repair #38e1ff + cog, no words |
+| pack_05_neon_signage | `Sign_UTGL_Wide` | `Sign_Bar_Wide` | 1056 | barwhite #f2eeff, 乾杯 |
+| pack_05_neon_signage | `Sign_Vertical_Marquee_Blue` | `Sign_Vertical_Marquee_Blue` | 400 | repair #38e1ff, 中藥 |
+| pack_05_neon_signage | `Sign_Vertical_Tube_Green` | `Sign_Vertical_Tube_Green` | 184 | salvage #b6f23a, 二手 |
+| pack_07_tokyo_shanty_buildings | `Tokyo_01_Bicycle_Shop` | `Tokyo_01_Bicycle_Shop` | 290 | repair #38e1ff, 廢鐵; repair #38e1ff, 電線; repair #38e1ff, X光 |
+| pack_07_tokyo_shanty_buildings | `Tokyo_02_Yellow_Arch_Tower` | `Tokyo_02_Yellow_Arch_Tower` | 158 | repair #38e1ff, PHARMACY |
+| pack_07_tokyo_shanty_buildings | `Tokyo_03_Purple_Corner_Shop` | `Tokyo_03_Purple_Corner_Shop` | 182 | food #ffb03a, SOUP |
+| pack_07_tokyo_shanty_buildings | `Tokyo_04_Twin_Tank_Diner` | `Tokyo_04_Twin_Tank_Diner` | 158 | food #ffb03a, MARKET |
+| pack_07_tokyo_shanty_buildings | `Tokyo_05_Stairway_Alley_Block` | `Tokyo_05_Stairway_Alley_Block` | 182 | bar #a46bff, BAR |
+| pack_07_tokyo_shanty_buildings | `Tokyo_07_Tall_Olive_Tenement` | `Tokyo_07_Tall_Olive_Tenement` | 316 | salvage #b6f23a, 零件 |
+| pack_07_tokyo_shanty_buildings | `Tokyo_08_Narrow_Ramen_Shop` | `Tokyo_08_Narrow_Ramen_Shop` | 468 | food #ffb03a, 口糧; food #ffb03a, 批發; food #ffb03a, 小食 |
+| pack_11_kowloon_favela | `Kowloon_Hero_Walled_Block` | `Kowloon_Hero_Walled_Block` | 3708 | kept colour #a46bff, 膠囊旅館; kept colour #a46bff, 酒吧; kept colour #38e1ff, 電焊; kept colour #38e1ff, 修理; kept colour #38e1ff, 廢鐵; kept colour #ffb03a, 雨傘; kept colour #a46bff, 客滿; ... |
+| pack_11_kowloon_favela | `Kowloon_Illegal_Sign_Cluster` | `Kowloon_Illegal_Sign_Cluster` | 594 | kept colour #38e1ff, 電焊 / WELDING; kept colour #38e1ff, 零件 / PARTS; kept colour #a46bff, 酒 / LIQUOR; kept colour #a46bff, 夜總會; kept colour #38e1ff, 藥房 / PHARMACY; kept colour #a46bff, 乾杯 / CHEERS; kept colour #38e1ff, 牙科 / DENTIST; ... |
+| pack_11_kowloon_favela | `Kowloon_Shack_Tarp_Stall` | `Kowloon_Shack_Tarp_Stall` | 152 | food #ffb03a, 小食 |
+| pack_12_hospital_propaganda | `Prop_State_Eye_Unity` | `Prop_State_Eye_Unity` | 666 | cream #efe6d2 + eye, no words |
+| pack_12_hospital_propaganda | `Prop_State_Feeds_All` | `Prop_State_Feeds_All` | 24 | cream #efe6d2 + bowl, no words |
+| pack_12_hospital_propaganda | `Prop_State_Gear_Heart` | `Prop_State_Gear_Heart` | 960 | cream #efe6d2 + cog, no words |
+| pack_12_hospital_propaganda | `Prop_State_Labor_Glory` | `Prop_State_Labor_Glory` | 538 | cream #efe6d2 + wrench, no words |
+| pack_12_hospital_propaganda | `Prop_State_Officer_Drones` | `Prop_State_Officer_Drones` | 38 | cream #efe6d2 + eye, no words |
+| pack_12_hospital_propaganda | `Prop_State_ReEducation_Hacked` | `Prop_State_ReEducation_Hacked` | 16 | crew #ff4f9a, kr0 |
 
 Renamed (every name with a sign word; the test pins none left): `Hero_UTGL_Megablock` to `Hero_Stack_Megablock`, `Sign_22_STAR_Vertical` to `Sign_Bar_Stack_Vertical`, `Sign_IMPLANT_Clinic` to `Sign_Repair_Clinic`, `Sign_MARKET_24_Horizontal` to `Sign_Food_Market_Wide`, `Sign_Martini_Lounge` to `Sign_Bar_Lounge`, `Sign_S1B_Square` to `Sign_Salvage_Square`, `Sign_TEK_Circle` to `Sign_Repair_Cog`, `Sign_UTGL_Wide` to `Sign_Bar_Wide`, `Drone_BSTN_Turnpike` to `Drone_Ad_Band_A`, `Drone_XEKDO_Beacon` to `Drone_Ad_Band_B`; in the master city also `City_Barrels_UTGL`, `City_Cardboard_UTGL`, `City_Dumpster_UTGLAlley`, `Roof_Crane_UTGL`, `Roof_HVAC_UTGL` to `...Stack...`, and the `.001` copies of the above.
 
@@ -190,6 +190,7 @@ Each now reads as ours: our signage and palette, plus a changed sign layout and 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-22 | Blender 5.3 `resign.py`; Unity glTFast 6.20, `KitbashBuilder` | `unity/Assets/Hardlight/Art/Kitbash/<pack>/<pack>.glb`, `Art/Meshes/UndercityKit/uc-kit-*.glb`, `Art/Kitbash/Prefabs/*.prefab`, `Hardlight/Lab/KitbashPreview.unity` | 0 | 14 packs, 57 pieces re-signed (24 of them the master city's copies; the 4 Mega rows in the table are layout changes only), 4 reference buildings changed (and their master copies), 15 kit meshes; triangles 763,524 to 647,408 (the sum of `report/*.json`, as the Packs table); draws at the play camera unchanged (wave-1 street 777 on / 776 off, wave-1 night 779 / 779), triangles +93k / +87k over all passes. Captures `art/hardlight/playtest/undercity-kitbash/`. Honest read: in the street poses the change is mostly the stall goods; roof clutter is seldom in frame at the chase camera. Weak: Tokyo bicycle shop's glyph row sits on the fascia's top edge; the Kowloon kanji boards break into several small glyph clusters; drone bands get a flat plate on a round band. |
+| r2 | 2026-11-22 | Blender 5.3 `resign.py` and `sign_font.py`; Unity `KitbashBuilder` (batchmode) | the 8 pack GLBs with signs (master city, tower, packs 01, 02, 05, 07, 11, 12; packs 03, 04, 06, 08, 09, 10 and the 15 kit meshes re-exported byte-equal) | 0 | Re-sign with real words (kr0's fix on ASSET-101 r1): every glyph run replaced by one word of the sign list by colour role (Signage table); the State boards keep their pictogram, no words; `kr0` only on the crew board. `lettering_left` 0 in every pack. Triangles 647,408 to 650,441 (Latin bowls at 4 curve steps, CJK at 2). Checked by eye on front renders of pack_05, pack_07 and pack_12. Not seen at the play camera (no kit sign is in an r2 capture pose). **Awaits kr0:** this spec is canon and its GLBs changed; kr0 to keep or revert r2. |
 
 ## kr0's marks
 

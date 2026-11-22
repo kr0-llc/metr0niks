@@ -155,7 +155,7 @@ namespace Hardlight.Tests
             {
                 var lv = Hardlight.Gen.RaidGen.Generate(seed, 1);
                 var g = lv.Grid;
-                foreach (var p in UndercityPlan.Place(lv, null, seed, UndercityPlan.Glyphs))
+                foreach (var p in UndercityPlan.Place(lv, null, seed, UndercityPlan.Font))
                 {
                     if (p.Shape == UcShape.RoofFrame)
                     {
@@ -298,8 +298,36 @@ namespace Hardlight.Tests
                 Assert.That(SignGlyphs.DeadAlpha(b), Is.InRange(5f, 5.999f));
                 foreach (var f in new[] { UcFlicker.Hum, UcFlicker.Stutter, UcFlicker.DeadSegment }) Assert.That(SignGlyphs.FlickerAlpha(f, b, true), Is.InRange(2f, 2.999f), "quality low: steady");
             }
-            var p = new UcPiece { Flicker = UcFlicker.DeadSegment, Glyphs = new[] { 1, 2, 3 }, Variant = 7 };
-            Assert.AreEqual(7 % 3, SignGlyphs.DeadIndex(p, false)); Assert.AreEqual(-1, SignGlyphs.DeadIndex(p, true));
+            var p = new UcPiece { Flicker = UcFlicker.DeadSegment, Words = new[] { 1 }, Variant = 7 };
+            Assert.AreEqual(7 % 3, SignGlyphs.DeadIndex(p, false, 3)); Assert.AreEqual(-1, SignGlyphs.DeadIndex(p, true, 3)); Assert.AreEqual(-1, SignGlyphs.DeadIndex(p, false, 0));
+            Assert.AreEqual(7, SignGlyphs.Inked("MECH FIX"), "spaces draw nothing");
+        }
+
+        // ---- ASSET-101 r2: the sign words as flat geometry
+
+        [Test]
+        public void Text_FitsItsField_ChineseTopToBottom_EnglishLeftToRight_Kr0ZeroPink()
+        {
+            var f = UndercityPlan.Font;
+            Assert.Greater(f.Count, 60, "the shipped words load");
+            foreach (var w in f.Words)
+            {
+                var h = SignGlyphs.Probe(f, w.En, w.Kr0, 2.4f, 0.5f, false);
+                Assert.AreEqual(SignGlyphs.Inked(w.En), h.Chars, w.En + ": every character drawn");
+                Assert.LessOrEqual(h.Max.x - h.Min.x, 2.4f + 0.02f, w.En + " fits across"); Assert.LessOrEqual(h.Max.y - h.Min.y, 0.5f + 0.02f, w.En + " fits up");
+                Assert.That((h.Min + h.Max).magnitude * 0.5f, Is.LessThan(0.02f), w.En + " centred");
+                if (w.ZhLatin) continue;
+                var v = SignGlyphs.Probe(f, w.Zh, false, 0.6f, 3f, true);
+                Assert.AreEqual(w.Zh.Length, v.Chars, w.Zh);
+                Assert.LessOrEqual(v.Max.x - v.Min.x, 0.6f + 0.02f, w.Zh + " fits the blade"); Assert.LessOrEqual(v.Max.y - v.Min.y, 3f + 0.02f, w.Zh);
+                if (w.Zh.Length > 1) Assert.Greater(v.First.y, v.Last.y + 0.2f, w.Zh + " reads top to bottom");
+                Assert.Less(v.Tris, 200 * w.Zh.Length, w.Zh + ": a character stays under 200 triangles");
+            }
+            var en = SignGlyphs.Probe(f, "NOODLES", false, 2.4f, 0.5f, false);
+            Assert.Less(en.First.x, en.Last.x - 1f, "English reads left to right"); Assert.IsFalse(en.Pink);
+            var k = SignGlyphs.Probe(f, "kr0", true, 2.4f, 0.5f, false);
+            Assert.AreEqual(3, k.Chars); Assert.IsTrue(k.Pink, "kr0's 0 is brand pink");
+            Assert.IsFalse(SignGlyphs.Probe(f, "0", false, 1f, 1f, false).Pink, "any other 0 is not");
         }
 
         [Test]

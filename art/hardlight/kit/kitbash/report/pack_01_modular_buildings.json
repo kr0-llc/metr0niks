@@ -1,5 +1,5 @@
 {
- "glb_bytes": 1746376,
+ "glb_bytes": 1742464,
  "kit": [],
  "lettering_left": 0,
  "pack": "pack_01_modular_buildings",
@@ -9,42 +9,48 @@
    "faces": [
     {
      "colour": "#ffb03a",
-     "glyphs": 0,
      "picto": "bowl",
      "role": "food",
      "size": [
       2.2,
       2.2
-     ]
+     ],
+     "words": []
     },
     {
      "colour": "#38e1ff",
-     "glyphs": 0,
      "picto": "wrench",
      "role": "repair",
      "size": [
       2.2,
       2.2
-     ]
+     ],
+     "words": []
     },
     {
      "colour": "#ff4f9a",
-     "glyphs": 0,
      "picto": "cog",
      "role": "crew",
      "size": [
       2.2,
       2.2
-     ]
+     ],
+     "words": []
     },
     {
      "colour": "#a46bff",
-     "glyphs": 4,
      "picto": null,
      "role": "bar",
      "size": [
       8.64,
       2.16
+     ],
+     "words": [
+      {
+       "en": "NO VACANCY",
+       "script": "zh",
+       "zh": "\u5ba2\u6eff"
+      }
      ]
     }
    ],
@@ -67,12 +73,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 2,
         "picto": "chip",
         "role": "repair",
         "size": [
          2.44,
          3.82
+        ],
+        "words": [
+         {
+          "en": "PARTS",
+          "script": "zh",
+          "zh": "\u96f6\u4ef6"
+         }
         ]
        },
        "removed_faces": 24
@@ -80,12 +92,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 1,
         "picto": "chip",
         "role": "repair",
         "size": [
          7.7,
          3.73
+        ],
+        "words": [
+         {
+          "en": "EYES",
+          "script": "en",
+          "zh": "\u773c\u79d1"
+         }
         ]
        },
        "removed_faces": 408
@@ -93,12 +111,18 @@
       {
        "face": {
         "colour": "#38e1ff",
-        "glyphs": 3,
         "picto": "chip",
         "role": "repair",
         "size": [
          4.06,
          3.9
+        ],
+        "words": [
+         {
+          "en": "DOCTOR",
+          "script": "zh",
+          "zh": "\u91ab\u751f"
+         }
         ]
        },
        "removed_faces": 24
@@ -106,7 +130,7 @@
      ]
     }
    ],
-   "tris_after": 7084,
+   "tris_after": 7168,
    "tris_before": 5588
   },
   {
@@ -430,7 +454,7 @@
    "tris_before": 808
   }
  ],
- "tris_after": 25580,
+ "tris_after": 25664,
  "tris_before": 24184,
  "unknown_materials": []
 }

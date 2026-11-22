@@ -22,7 +22,9 @@ namespace Hardlight.Runtime.Dressing
     //   Floor  the street floor y in front of a wall piece (Cy); for roof pieces the roof's top y + 1 (where clutter stands).
     //   Base   roof frames: the y the legs stand on (roof top + 1); the panel's bottom is Pos.y - Size.y / 2.
     //   Colour the role (UcColour); UndercityPlan.Hex gives its colour. Lit: drawn on the glow material (false: lit material, unlit State notices).
-    //   Glyphs indices into the sign glyph set (Resources/Undercity/sign-glyphs.json, ASSET-101): read left to right, or top to bottom on a blade.
+    //   Words  indices into the sign words (Resources/Undercity/sign-words.json, ASSET-101 r2: real English and traditional Chinese words by shop
+    //          kind), one per face (three on a blade stack, one a blade); none on a State notice. Script: the English line, the Chinese line
+    //          (top to bottom on a blade) or both (big roof frames, Chinese over English).
     //   Flicker steady, hum, stutter or a dead segment, by placement hash (HlNeon's _Hum); State notices and structure are Steady.
     //   Chunk  the district chunk the piece rides (falls with, goes when it lands or breaks); Chunk2 the second anchor of a line (0 = none).
     //   Cx, Cy, Cz  the wall cell it hangs on (x, floor y, z), or the roof cell under a roof piece (Cy = the roof's top y).
@@ -54,6 +56,12 @@ namespace Hardlight.Runtime.Dressing
 
     public enum UcShop : byte { Food, Repair, Bar, Crew }
 
+    /// The sign word kinds (the word list's, in its order): a shop kind's signs take words of one of these (UndercityPlan.WordKind).
+    public enum UcWordKind : byte { Food, Repair, Bar, Clinic, Pawn, Hotel, Market, Crew }
+
+    /// Which line of a word a sign shows: English, Chinese (top to bottom on a blade) or both (Chinese over English).
+    public enum UcScript : byte { En, Zh, Both }
+
     public enum UcFlicker : byte { Steady, Hum, Stutter, DeadSegment }
 
     public struct UcPiece
@@ -62,7 +70,7 @@ namespace Hardlight.Runtime.Dressing
         public Vector3 Pos, Size, End;
         public int Dir; public float Proud, Floor, Base, Sag;
         public UcColour Colour; public bool Lit, Big;
-        public int[] Glyphs;
+        public int[] Words; public UcScript Script;
         public UcFlicker Flicker;
         public int Chunk, Chunk2;
         public int Cx, Cy, Cz;
@@ -113,24 +121,24 @@ namespace Hardlight.Runtime.Dressing
 
         static uint H(int a, int b, int c, int d, int seed) => HlDressing.Hash(a, b, c, d, seed ^ Stream);
 
-        /// The district's Undercity pieces with the shipped glyph set (Resources/Undercity/sign-glyphs.json).
-        public static List<UcPiece> Place(District d, int seed) => Place(d, seed, Glyphs);
+        /// The district's Undercity pieces with the shipped sign words (Resources/Undercity/sign-words.json).
+        public static List<UcPiece> Place(District d, int seed) => Place(d, seed, Font);
 
-        public static List<UcPiece> Place(District d, int seed, UcGlyphSet glyphs) => Place(d.Level, d.ChunkOf, seed, glyphs);
+        public static List<UcPiece> Place(District d, int seed, UcSignFont font) => Place(d.Level, d.ChunkOf, seed, font);
 
         /// The same placement from a level alone (chunkOf null: every Chunk is 0), for seed sweeps that skip carving the district.
-        public static List<UcPiece> Place(RaidLevel lv, ushort[] chunkOf, int seed, UcGlyphSet glyphs)
+        public static List<UcPiece> Place(RaidLevel lv, ushort[] chunkOf, int seed, UcSignFont font)
         {
             var list = new List<UcPiece>();
-            PlaceInto(lv, chunkOf, seed, glyphs, list);
+            PlaceInto(lv, chunkOf, seed, font, list);
             return list;
         }
 
         /// Fills list and returns the number of 4 m shop bays it dressed (neon allowed, off the vault faces): what the sign density is counted against.
-        public static int PlaceInto(RaidLevel lv, ushort[] chunkOf, int seed, UcGlyphSet glyphs, List<UcPiece> list)
+        public static int PlaceInto(RaidLevel lv, ushort[] chunkOf, int seed, UcSignFont font, List<UcPiece> list)
         {
             if (lv == null || lv.Grid == null || lv.Profile != ProfileId.Undercity) return 0;   // the Foundry and the Lab arena place none
-            var c = new Ctx { Lv = lv, G = lv.Grid, ChunkOf = chunkOf, Seed = seed, Glyphs = glyphs ?? UcGlyphSet.Empty, MaxX = Mathf.Min(lv.AvA, lv.Grid.W - 1) };
+            var c = new Ctx { Lv = lv, G = lv.Grid, ChunkOf = chunkOf, Seed = seed, Font = font ?? UcSignFont.Empty, MaxX = Mathf.Min(lv.AvA, lv.Grid.W - 1) };
             foreach (var m in lv.Marks)
             {
                 if (m.Kind == MarkKind.Vault) c.Vaults.Add(new Vector2(m.X + 0.5f, m.Z + 0.5f));
@@ -153,7 +161,7 @@ namespace Hardlight.Runtime.Dressing
 
         sealed class Ctx
         {
-            public RaidLevel Lv; public VoxelGrid G; public ushort[] ChunkOf; public int Seed, MaxX, ShopBays; public UcGlyphSet Glyphs;
+            public RaidLevel Lv; public VoxelGrid G; public ushort[] ChunkOf; public int Seed, MaxX, ShopBays; public UcSignFont Font;
             public readonly List<Vector2> Vaults = new List<Vector2>(), Cameras = new List<Vector2>(), Perches = new List<Vector2>();
         }
 
@@ -172,52 +180,19 @@ namespace Hardlight.Runtime.Dressing
             return 0;
         }
 
-        // ---- the glyph set (ASSET-101): [glyph][stroke][point][x, y] on a 3 x 3 grid
-
-        public sealed class UcGlyphSet
-        {
-            public static readonly UcGlyphSet Empty = new UcGlyphSet(new List<int[][]>());
-            readonly List<int[][]> glyphs;   // per glyph, per stroke: x0, y0, x1, y1, ... grid points
-            public UcGlyphSet(List<int[][]> g) { glyphs = g; }
-            public int Count => glyphs.Count;
-            public int[][] Strokes(int i) => glyphs[i];
-
-            /// Parses the ASSET-101 candidates.json shape: an array of glyphs, each an array of strokes, each an array of [x, y] points.
-            public static UcGlyphSet Parse(string json)
-            {
-                var all = new List<int[][]>();
-                if (string.IsNullOrEmpty(json)) return new UcGlyphSet(all);
-                var strokes = new List<int[]>(); var pts = new List<int>();
-                int depth = 0, num = 0; bool inNum = false, neg = false;
-                foreach (char ch in json)
-                {
-                    if (ch >= '0' && ch <= '9') { num = num * 10 + (ch - '0'); inNum = true; continue; }
-                    if (ch == '-') { neg = true; continue; }
-                    if (inNum) { pts.Add(neg ? -num : num); num = 0; inNum = false; neg = false; }
-                    if (ch == '[') depth++;
-                    else if (ch == ']')
-                    {
-                        if (depth == 3) { strokes.Add(pts.ToArray()); pts.Clear(); }        // a stroke ends
-                        else if (depth == 2) { all.Add(strokes.ToArray()); strokes.Clear(); }   // a glyph ends
-                        depth--;
-                    }
-                }
-                return new UcGlyphSet(all);
-            }
-        }
-
-        static UcGlyphSet glyphs;
-        /// The shipped glyph set, read once from Resources/Undercity/sign-glyphs.json (swap the script by replacing the file); empty if missing.
-        public static UcGlyphSet Glyphs
+        static UcSignFont font;
+        /// The shipped sign words and their glyph outlines, read once from Resources/Undercity/sign-words.json (baked by
+        /// art/hardlight/kit/kitbash/blender/sign_font.py from the word list); empty if missing.
+        public static UcSignFont Font
         {
             get
             {
-                if (glyphs != null) return glyphs;
-                var t = Resources.Load<TextAsset>(GlyphResource);
-                glyphs = t == null ? UcGlyphSet.Empty : UcGlyphSet.Parse(t.text);
-                return glyphs;
+                if (font != null) return font;
+                var t = Resources.Load<TextAsset>(FontResource);
+                font = t == null ? UcSignFont.Empty : UcSignFont.Parse(t.text);
+                return font;
             }
         }
-        public const string GlyphResource = "Undercity/sign-glyphs";
+        public const string FontResource = "Undercity/sign-words";
     }
 }

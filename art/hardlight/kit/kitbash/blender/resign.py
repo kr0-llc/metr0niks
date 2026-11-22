@@ -12,8 +12,12 @@ What a run does, in order:
   2. Renames every object whose name carries a BigMediumSmall sign word (RENAME, then WORDS); no exported name keeps one.
   3. Signage (SIGNS): on each listed piece, the lettering and emblem geometry goes (connected islands of the listed materials that are
      small against the sign face, inside the listed region), and our sign face goes on the same plane: an optional dark backing plate,
-     an ASSET-101 glyph run (unity/Assets/Hardlight/Runtime/Resources/Undercity/sign-glyphs.json) and an optional pictogram (wrench,
-     bowl, chip, eye, cog, the bar mug), as thin tubes in the shop's colour role. No readable letters remain except "kr0" (pink 0).
+     a word from the Undercity sign list in the shop's colour role (ASSET-101 r2, kr0 2026-11-22: real English and traditional Chinese
+     words; unity/Assets/Hardlight/Runtime/Resources/Undercity/sign-words.json, baked by sign_font.py: the same outlines the game draws)
+     and an optional pictogram (wrench, bowl, chip, eye, cog, the bar mug) as thin tubes. Chinese runs top to bottom on a tall face,
+     English (or Chinese) across a wide one, Chinese over English on a squarish one; the State boards keep their pictogram and no words
+     (the list has no State slogans). The words are flat faces added after the coplanar merge and the decimation, so neither touches
+     them. No BigMediumSmall word remains; "kr0" (pink, slashed 0) only on the crew board.
   4. The three pieces built to match a reference render (pack_01 hero megablock, pack_02 Mega_01 and Mega_02, cyberpunk_tower): our
      signage plus a changed sign layout and roof dressing (REFS).
   5. Coplanar faces merge (limited dissolve, 1 degree, by material): same shapes, fewer triangles (the web budget).
@@ -35,7 +39,11 @@ BLEND_DIR = os.path.join(REPO, 'art', 'hardlight', 'kit', 'kitbash', 'blend')
 OUT_DIR = os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Art', 'Kitbash')
 KIT_DIR = os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Art', 'Meshes', 'UndercityKit')
 REPORT_DIR = os.path.join(REPO, 'art', 'hardlight', 'kit', 'kitbash', 'report')
-GLYPHS = json.load(open(os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Runtime', 'Resources', 'Undercity', 'sign-glyphs.json')))
+SIGN = json.load(open(os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Runtime', 'Resources', 'Undercity', 'sign-words.json'), encoding='utf-8'))
+GLYPH = {g['c']: g for g in SIGN['glyphs']}
+KINDS_OF = {'food': ['food', 'market'], 'repair': ['repair', 'clinic'], 'salvage': ['repair', 'pawn'], 'bar': ['bar', 'hotel'], 'barwhite': ['bar', 'hotel'],
+            'crew': ['crew'], 'warm': ['food', 'hotel'], 'sodium': ['market']}
+PENDING = {}    # mesh name -> [(verts, tris, material name)]: the words, added after dissolve and decimate
 
 # ---- names
 
@@ -284,13 +292,84 @@ def tube(bm, a, b, n, w, depth, mi):
     add_box(bm, (a + b) * 0.5 + n * depth * 0.5, d * (L * 0.5 + w * 0.5), side * w * 0.5, n * depth * 0.5, mi)
 
 
-def glyph_ids(key, k):
-    h = hashlib.sha1(key.encode()).digest()
-    return [h[i % len(h)] % len(GLYPHS) for i in range(k)]
+def pick_word(key, role, vertical, max_en=10):
+    """A word for a face of this colour role, by a hash of key: unflagged words of the role's kinds (Chinese not in Latin letters when
+    vertical); the crew role says kr0 when it lies across."""
+    hx = hashlib.sha1(key.encode()).digest()
+    kinds = KINDS_OF.get(role) or ['food']
+    if role == 'crew' and not vertical: return next(w for w in SIGN['words'] if w['en'] == 'kr0')
+    kind = kinds[hx[0] % len(kinds)]
+    cand = [w for w in SIGN['words'] if w['kind'] == kind and not w['flagged'] and not (vertical and all(ord(c) < 0x2E80 for c in w['zh']))]
+    return cand[hx[1] % len(cand)]
+
+
+def text(me, s, c, r, up, n, w, h, vertical, col, kr0=False):
+    """A line of the word s (sign-words.json outlines) as large as fits a w x h field centred at c on the face (r right, up, n out): the
+    flat triangles go to PENDING (added after the merge and decimation). Mirrors SignGlyphs.Text in the game. Returns characters drawn."""
+    gs = [GLYPH[ch] for ch in s if ch in GLYPH]
+    ink = [g for g in gs if g['t']]
+    if not ink or w <= 0 or h <= 0: return 0
+    out = PENDING.setdefault(me.name, [])
+    mat = 'Mat_KBGlow_' + col
+
+    def emit(g, o, sc, m):
+        vs = g['v']; pts = [o + r * (vs[2 * i] / 1000.0 * sc) + up * (vs[2 * i + 1] / 1000.0 * sc) for i in range(len(vs) // 2)]
+        out.append((pts, [tuple(g['t'][i:i + 3]) for i in range(0, len(g['t']), 3)], m))
+
+    def zero(g, o, sc):
+        emit(g, o, sc, 'Mat_KBGlow_' + H['crew'])
+        x0, y0, x1, y1 = [v / 1000.0 for v in g['box']]; bw, bh = x1 - x0, y1 - y0
+        a = o + r * ((x0 + bw * 0.2) * sc) + up * ((y0 + bh * 0.14) * sc) + n * 0.002
+        b = o + r * ((x1 - bw * 0.2) * sc) + up * ((y1 - bh * 0.14) * sc) + n * 0.002
+        d = (b - a); L = d.length; d = d / L; side = n.cross(d).normalized(); t = bw * 0.12 * sc * 0.5
+        e = d * (t)
+        out.append(([a - e - side * t, b + e - side * t, b + e + side * t, a - e + side * t], [(0, 1, 2), (0, 2, 3)], 'Mat_KBGlow_' + H['crew']))
+
+    if vertical:
+        colw = max((g['box'][2] - g['box'][0]) / 1000.0 for g in ink)
+        sc = min(w / max(0.5, colw), h / (len(ink) * 1.02))
+        for i, g in enumerate(ink):
+            cell = c + up * (((len(ink) - 1) * 0.5 - i) * 1.02 * sc)
+            cx = (g['box'][0] + g['box'][2]) / 2000.0; cy = (g['box'][1] + g['box'][3]) / 2000.0
+            o = cell - r * (cx * sc) - up * (cy * sc) + n * 0.0
+            zero(g, o, sc) if (kr0 and g['c'] == '0') else emit(g, o, sc, mat)
+        return len(ink)
+    pen = 0.0; x0 = y0 = 1e9; x1 = y1 = -1e9; pens = []
+    for g in gs:
+        pens.append(pen)
+        if g['t']:
+            x0 = min(x0, pen + g['box'][0] / 1000.0); x1 = max(x1, pen + g['box'][2] / 1000.0)
+            y0 = min(y0, g['box'][1] / 1000.0); y1 = max(y1, g['box'][3] / 1000.0)
+        pen += g['adv'] / 1000.0
+    sc = min(w / (x1 - x0), h / (y1 - y0))
+    start = c - r * ((x0 + x1) * 0.5 * sc) - up * ((y0 + y1) * 0.5 * sc)
+    for g, p0 in zip(gs, pens):
+        if not g['t']: continue
+        o = start + r * (p0 * sc)
+        zero(g, o, sc) if (kr0 and g['c'] == '0') else emit(g, o, sc, mat)
+    return len(ink)
+
+
+def add_pending(ob):
+    """The words drawn on ob's mesh, added as their own flat faces (after the coplanar merge and the decimation)."""
+    items = PENDING.pop(ob.data.name, None)
+    if not items: return 0
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); n = 0
+    for pts, tris, mat in items:
+        mi = mat_index(me, mat)
+        vs = [bm.verts.new(p) for p in pts]
+        for t in tris:
+            try:
+                f = bm.faces.new([vs[i] for i in t]); f.material_index = mi; n += 1
+            except ValueError:
+                pass
+    bm.to_mesh(me); bm.free(); me.update()
+    return n
 
 
 def draw_face(bm, me, centre, n, w, h, rule, key, report):
-    """Our sign face: plate, pictogram and a glyph run on the plane through centre (n out), w x h (along the viewer's right and up)."""
+    """Our sign face on the plane through centre (n out), w x h (along the viewer's right and up): plate, pictogram and a word (the
+    word's faces wait in PENDING; see text)."""
     r, up = face_frame(n)
     col = rule.get('colour') or H[rule['role']]
     gi = mat_index(me, 'Mat_KBGlow_' + col)
@@ -299,60 +378,48 @@ def draw_face(bm, me, centre, n, w, h, rule, key, report):
         add_box(bm, centre - n * 0.012, r * (w * 0.5), up * (h * 0.5), n * 0.012, mat_index(me, 'Mat_KBLit_1d1b2c'))
     mw, mh = w * 0.88, h * 0.82
     picto = rule.get('picto'); k = rule.get('glyphs')
+    role = rule['role'] if rule['role'] != 'auto' else next((nm for nm, hx in H.items() if hx == col and nm in KINDS_OF), 'food')
+    if rule['role'] == 'cream': k = 0                  # the State boards: their pictogram, no words (the list has no State slogans)
     vertical = rule.get('vertical')
     if vertical is None: vertical = mh > 1.6 * mw
     horizontal = (not vertical) and mw > 1.6 * mh
-    ids = lambda n, salt='': glyph_ids(key + salt, n)
+    front = n * (depth + 0.004)
+    said = []
 
-    def row(c, length, cell, n, along, salt=''):
-        """n glyphs of cell size centred at c, along the unit vector along."""
-        for i, g in enumerate(ids(n, salt)):
-            draw_glyph(bm, g, c + along * (cell * (i - (n - 1) * 0.5)), r, up, n_, cell * 0.74, gi, depth)
+    def say(c, fw, fh, vert, salt='', script=None):
+        wd = pick_word(key + salt, role, vert)
+        kr0 = wd['en'] == 'kr0'
+        if kr0: script = 'en'
+        if script is None:
+            script = 'zh' if vert else ('en' if kr0 or (len(wd['en']) <= 8 and hashlib.sha1((key + salt + 's').encode()).digest()[0] % 2 == 0) else 'zh')
+        if script == 'both':
+            text(me, wd['zh'], c + up * (fh * 0.5 - fh * 0.29), r, up, n, fw, fh * 0.58, False, col, kr0)
+            text(me, wd['en'], c - up * (fh * 0.5 - fh * 0.15), r, up, n, fw * 0.8, fh * 0.3, False, col, kr0)
+        else:
+            text(me, wd[script], c, r, up, n, fw, fh, vert, col, kr0)
+        said.append(dict(en=wd['en'], zh=wd['zh'], script=script))
 
-    n_ = n
-    total = 0
     if k == 0:
         if picto: draw_picto(bm, picto, centre, r, up, n, min(mw, mh), gi, depth)
     elif vertical:
         ps = mw if picto else 0.0
         if picto: draw_picto(bm, picto, centre + up * (mh * 0.5 - ps * 0.5), r, up, n, ps, gi, depth)
         span = mh - ps - (0.1 * mw if picto else 0.0)
-        if k is None: k = max(1, min(6, int(span / max(mw, 1e-3))))
-        if span > 0.05:
-            cell = min(mw, span / k)
-            row(centre + up * (mh * 0.5 - ps - (0.1 * mw if picto else 0.0) - span * 0.5), span, cell, k, -up); total = k
+        if span > 0.05: say(centre + front + up * (mh * 0.5 - ps - (0.1 * mw if picto else 0.0) - span * 0.5), mw * 0.9, span, True)
     elif horizontal:
         ps = mh if picto else 0.0
         if picto: draw_picto(bm, picto, centre - r * (mw * 0.5 - ps * 0.5), r, up, n, ps, gi, depth)
         span = mw - ps - (0.1 * mh if picto else 0.0)
-        if k is None: k = max(1, min(6, int(span / max(mh, 1e-3) + 0.35)))
-        if span > 0.05:
-            cell = min(mh, span / k)
-            row(centre + r * (mw * 0.5 - span * 0.5), span, cell, k, r); total = k
+        if span > 0.05: say(centre + front + r * (mw * 0.5 - span * 0.5), span, mh * 0.62, False)
     else:
-        # a squarish face: the pictogram over one glyph row, or two glyph rows
+        # a squarish face: the pictogram over a Chinese word, or the Chinese over the English
         if picto:
             ps = min(mw, mh * 0.6)
             draw_picto(bm, picto, centre + up * (mh * 0.5 - ps * 0.5), r, up, n, ps, gi, depth)
-            cell = min(mh * 0.3, mw / 2.0)
-            if k is None: k = max(1, min(5, int(mw / cell)))
-            cell = min(cell, mw / k)
-            row(centre - up * (mh * 0.5 - cell * 0.5), mw, cell, k, r); total = k
+            say(centre + front - up * (mh * 0.5 - mh * 0.15), mw, mh * 0.28, False, script='zh')
         else:
-            cell = min(mh * 0.45, mw / 2.0)
-            if k is None: k = max(1, min(5, int(mw / cell)))
-            cell = min(cell, mw / k)
-            row(centre + up * (cell * 0.6), mw, cell, k, r, 'a'); row(centre - up * (cell * 0.6), mw, cell, k, r, 'b'); total = 2 * k
-    k = total
-    report.append(dict(role=rule['role'] if rule['role'] != 'auto' else 'kept colour', colour='#' + col, picto=picto, glyphs=k or 0, size=[round(w, 2), round(h, 2)]))
-
-
-def draw_glyph(bm, gid, c, r, up, n, s, mi, depth):
-    u = s * 0.5; w = s * 0.22
-    P = lambda gx, gy: c + r * ((gx - 1) * u) + up * ((1 - gy) * u)
-    for st in GLYPHS[gid]:
-        if len(st) == 1: tube(bm, P(*st[0]), P(*st[0]), n, w * 1.3, depth, mi); continue
-        for a, b in zip(st, st[1:]): tube(bm, P(*a), P(*b), n, w, depth, mi)
+            say(centre + front, mw, mh * 0.8, False, script='both')
+    report.append(dict(role=rule['role'] if rule['role'] != 'auto' else 'kept colour', colour='#' + col, picto=picto, words=said, size=[round(w, 2), round(h, 2)]))
 
 
 def draw_picto(bm, name, c, r, up, n, s, mi, depth):
@@ -769,7 +836,7 @@ def main():
     build_kit(pack, mats3, unknown, report['kit'])
     live = [o for o in bpy.data.objects if o.type == 'MESH']
     for o in live:
-        dissolve(o); decimate(o, budget(o.data, base_of(o))); colourise(o, mats3, unknown)
+        dissolve(o); decimate(o, budget(o.data, base_of(o))); add_pending(o); colourise(o, mats3, unknown)
         nn = new_name(o.name); o.name = nn; o.data.name = nn + '_Mesh'
     for k, rp in reps.items():
         if k.startswith('__'): continue
@@ -783,6 +850,7 @@ def main():
         if w: raise SystemExit('ASSET-102: a name still carries ' + w + ': ' + o.name)
     out = os.path.join(OUT_DIR, pack, pack + '.glb')
     export(live, out)
+    if PENDING: raise SystemExit('ASSET-102: words drawn on meshes that did not export: ' + ', '.join(PENDING))
     report['unknown_materials'] = sorted(unknown)
     report['lettering_left'] = sum(p.get('lettering_left', 0) for p in report['pieces'])
     report['glb_bytes'] = os.path.getsize(out)
