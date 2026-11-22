@@ -60,7 +60,7 @@ namespace Hardlight.Runtime.Feel
     // when a pulled enemy arrives (ItemFx, Y2 seconds after the pulse). Proportional: the last pulse is the biggest.
     public static class WinchCues
     {
-        public enum Voice : byte { None, Clutch, Reel, ReelFinal, Arrive, Spent, Timeout, Gone, Snap, Off, DrumLock }
+        public enum Voice : byte { None, Clutch, Reel, ReelFinal, Arrive, Spent, Timeout, Gone, Snap, Off, DrumLock, LockClack }   // LockClack: the last pulse's lock, its own voice (R-7)
 
         /// Release reasons (WinchRelease B): spent, timeout, target gone, overheat or snap, dead/revived/teleported, home (the drum locks).
         public const int Spent = 0, Timeout = 1, Gone = 2, Snap = 3, Off = 4, Home = 5;
@@ -74,6 +74,12 @@ namespace Hardlight.Runtime.Feel
         public static float ReelPitch(int n) => 0.94f + 0.12f * (n - 1);
         public static float ReelVolume(int n) => 0.6f + 0.15f * (n - 1);
         public static Voice ReelVoice(float leftAfter) => Final(leftAfter) ? Voice.ReelFinal : Voice.Reel;
+
+        /// R-7 (D170 (7) review): the last pulse's lock clack lands when its yank ends, Y2 s after the pulse (a mech reeled home can run
+        /// about 1 s), not at a fixed time in the clip. A pull the sim stops early (at the stop distance) ends the latch with B 0 or B 5
+        /// first: the clack lands on that release instead, once.
+        public static float ClackAt(float yankSeconds) => yankSeconds > 0.05f ? yankSeconds : 0.05f;
+        public static bool ClackOnRelease(int b) => b == Spent || b == Home;
 
         /// True when the pulse moves the pilot (a wall or a heavy enemy) rather than the target.
         public static bool MechPull(int b) => b == 2 || b == 3;

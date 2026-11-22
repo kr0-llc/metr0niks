@@ -75,7 +75,7 @@ namespace Hardlight.Runtime.Feel
 
         // The mag-winch reel's voices (GDD-D168, D170; ItemFx plays them; not Sfx: the cue table holds 127 of the RateGate's 128 slots).
         // Clutch: a dry pawl tick on the press. Reel: a steel clank, a body thump and a ratchet run (a pulse); ReelFinal: heavier and longer,
-        // ending in a lock clack. Arrive: the dull thump of a pulled enemy landing. The six release reasons each sound different (GF-10):
+        // and its lock clack (LockClack) lands when the yank ends. Arrive: the dull thump of a pulled enemy landing. The six release reasons each sound different (GF-10):
         // Spent winds the slack in and clicks, Timeout is a slack sag and a dying magnet hum, Gone whips free, Snap twangs, Off is a soft
         // magnet click, DrumLock a heavy clunk. Seeded, so the same voice is the same clip every build.
         public static AudioClip Winch(WinchCues.Voice v)
@@ -86,13 +86,14 @@ namespace Hardlight.Runtime.Feel
             {
                 case WinchCues.Voice.Clutch: d = Mix(Metal(0.05f, 1700f, 0.35f), Thump(0.05f, 320f, 0.25f, 0.7f, 6000f)); break;
                 case WinchCues.Voice.Reel: d = Mix(Metal(0.22f, 430f, 0.6f), Thump(0.18f, 95f, 0.8f, 0.8f, 3000f), Ratchet(0.24f, 34f, 60f, 0.45f)); break;
-                case WinchCues.Voice.ReelFinal: d = Mix(Metal(0.36f, 300f, 0.7f), Thump(0.34f, 62f, 1f, 0.9f, 2500f), Ratchet(0.34f, 30f, 72f, 0.5f), Late(Metal(0.1f, 950f, 0.5f), 0.3f)); break;
+                case WinchCues.Voice.ReelFinal: d = Mix(Metal(0.36f, 300f, 0.7f), Thump(0.34f, 62f, 1f, 0.9f, 2500f), Ratchet(0.34f, 30f, 72f, 0.5f)); break;   // its lock clack is LockClack, timed to the yank's end (ItemFx, R-7)
                 case WinchCues.Voice.Arrive: d = Mix(Thump(0.22f, 72f, 0.9f, 0.6f, 1500f), NoiseBurst(0.2f, 0.25f, 1200f, 6f)); break;
                 case WinchCues.Voice.Spent: d = Mix(Ratchet(0.3f, 70f, 22f, 0.45f), Late(Metal(0.08f, 1100f, 0.45f), 0.28f)); break;
                 case WinchCues.Voice.Timeout: d = Mix(Sweep(0.5f, 220f, 70f, 0.35f, true), NoiseBurst(0.5f, 0.2f, 900f, 3f)); break;
                 case WinchCues.Voice.Gone: d = Mix(NoiseBurst(0.2f, 0.6f, 5000f, 7f), Late(Thump(0.05f, 900f, 0.3f, 1f, 8000f), 0.12f)); break;
                 case WinchCues.Voice.Snap: d = Mix(Twang(0.7f, 190f, 0.6f), Metal(0.3f, 520f, 0.45f), NoiseBurst(0.08f, 0.5f, 7000f, 10f)); break;
                 case WinchCues.Voice.Off: d = Tone(0.12f, 140f, 0.5f, 30f); break;
+                case WinchCues.Voice.LockClack: d = Mix(Metal(0.1f, 950f, 0.5f), Thump(0.06f, 180f, 0.3f, 0.8f, 6000f)); break;
                 case WinchCues.Voice.DrumLock: d = Mix(Thump(0.32f, 55f, 1f, 1f, 1800f), Metal(0.26f, 260f, 0.75f), Late(Metal(0.06f, 1500f, 0.3f), 0.02f)); break;
                 default: d = Buf(0.05f); break;
             }

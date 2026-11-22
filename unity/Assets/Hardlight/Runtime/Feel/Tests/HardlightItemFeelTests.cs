@@ -437,5 +437,15 @@ namespace Hardlight.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(hud.gameObject); UnityEngine.Object.DestroyImmediate(cam.gameObject); }
         }
+    
+        // R-7 (D170 (7) review): a mech reeled home runs up to about 1 s; the lock clack lands at the yank's end, or on an early release
+        [Test]
+        public void TheLastPulsesLockClack_LandsWhenItsYankEnds_OrOnAnEarlyRelease()
+        {
+            Assert.AreEqual(1.0f, WinchCues.ClackAt(1.0f), 1e-4f, "a 1 s reel home clacks at 1 s, not at 0.3 s");
+            Assert.AreEqual(8f / 30f, WinchCues.ClackAt(8f / 30f), 1e-4f);
+            Assert.IsTrue(WinchCues.ClackOnRelease(WinchCues.Spent)); Assert.IsTrue(WinchCues.ClackOnRelease(WinchCues.Home));
+            Assert.IsFalse(WinchCues.ClackOnRelease(WinchCues.Timeout)); Assert.IsFalse(WinchCues.ClackOnRelease(WinchCues.Off));
+        }
     }
 }
