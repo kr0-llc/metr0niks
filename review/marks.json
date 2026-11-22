@@ -5632,7 +5632,8 @@
       "submission": "sub-20261122224634-639",
       "rev": "8e7e7f4e",
       "at": "2026-11-22T22:46:29.921Z",
-      "done": false
+      "done": true,
+      "done_note": "r2 on main 28e92957: signs show real English and traditional Chinese shop words (Noto Sans CJK shapes) on the Undercity signs and the kit; back on the desk for a mark"
     }
   }
 }
