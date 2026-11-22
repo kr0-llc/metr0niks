@@ -115,6 +115,7 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-087 | [Breaker items in the r6 look: one piece per item, plus the Breaker wearing it](specs/ASSET-087-breaker-items-r6.md) | spec | `faction.crew` `frame.breaker` `place.garage` |
 | ASSET-101 | [Undercity sign script (24 rule-built glyphs for neon signs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
+| ASSET-102 | [Undercity kitbash import (kr0's district kitbash, re-signed and recoloured)](specs/ASSET-102-undercity-kitbash-import.md) | review | `place.the-city` `faction.crew` `faction.government` |
 
 ## Retired
 

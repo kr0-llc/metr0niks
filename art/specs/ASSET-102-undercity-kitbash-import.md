@@ -1,0 +1,182 @@
+---
+id: ASSET-102
+name: Undercity kitbash import (kr0's district kitbash, re-signed and recoloured)
+category: level
+status: review
+owner: tech-artist
+lore_ids: [place.the-city, faction.crew, faction.government]
+target: mesh
+size: "14 GLBs (47.4 MB), 15 kit meshes (0.6 MB), 14 source blends (19.4 MB)"
+format: glb
+tool: hand
+model: "hand import: Blender 5.3 headless, art/hardlight/kit/kitbash/blender/resign.py; Unity 6.6 glTFast 6.20; 0 CU"
+credit_budget: 0
+reference_images: [art/levels/megacity/canon/undercity-sign-kit-v1.jpg, art/levels/megacity/canon/undercity-fight-street-v1.jpg]
+reference_approved_by: kr0
+canon: []
+tags: [undercity, kitbash, import, glb, roof-clutter, water-tank, roof-shack, antenna, dish, stall, signs, glyphs, pictograms, flat, cel, hardlight]
+canon_tags: []
+updated: 2026-11-22
+---
+
+## Why
+
+kr0's district kitbash (made by another agent of kr0's, handed off at `~/.gemini/antigravity/worktrees/kr0-home/character_quality_architecture/comfyui/output/cyberpunk_kitbash_handoff/`, read only) into Metr0niks: the Undercity swap table `UndercityDressing.Kit` gets real roof clutter and stall goods, and every pack is on hand, in our look, for the generator's building types later.
+
+**Provenance (kr0, 2026-11-22, project thread):** "the pieces were inspired by bigmediumsmall but are originals. we do need to change the signage. use them and update them as required." kr0 confirmed the pieces as original works inspired by BigMediumSmall; the signage was replaced on kr0's instruction, and then "make edits directly in blender as you need." Every change is made by `resign.py` on copies of the handoff's blends; the handoff stays untouched.
+
+## Look
+
+- Our flat/cel look (kr0 accepted flat/cel for the Undercity): the kit's ~70 PBR materials become our palette as **vertex colour** (linear `COLOR_0`), on **three** materials: `KB_Lit` and `KB_Glass` (HlInkLit, vertex colour) and `KB_Glow` (HlInkLit, emission from the vertex hue). Ink outlines come from the game's ink pass as for any mesh.
+- **Palette** (`SWATCH` in `resign.py`): concrete greys `6a6a80` `8d90a8` `7a7f9c` `3b4048`, steel ink `2c2d42`, rust `7a5a48`, olive `4f6a64` `3e5450` `5f8c76`, blue-greys `6f7da0` `5f6688` `4b4e6c`, ochre `c8a878`, terracotta `a8786f` `b07a52`, cream `cfc4ad`, lavender `9a8fb0`. Hazard red becomes terracotta: **red stays the State's** (`e0283c` only on `Mat_State_GovRed` and `Mat_Neon_State_Red`, sodium `ff9a2e` only on `Mat_Sodium_Orange`).
+- **Neon on our colour roles:** amber `ffb03a` food, cyan `38e1ff` repair (cyan and blue tubes), lime `b6f23a` salvage, violet `a46bff` bar (purple and the kit's generic pink tubes), white `f2eeff` bar, warm `ffd08a` lit windows; **crew pink `ff4f9a` only on Krew pieces** (`Mat_Krew_BrandPink`). The `kr0` sign keeps its white `kr` and its pink slashed `0`.
+- **Megacorp magenta (proposal for kr0, not used):** the kit's `Mat_Corp_Magenta` `#e23dd0` marks the Megacorp (hospital, ad boards). Our palette has no Megacorp colour yet; it is mapped to our bar violet `a46bff` until kr0 decides. Proposed wording for the art director: "Megacorp magenta `#e23dd0`, for Megacorp faces only (the hospital, corporate ads), never on the State or the Krew." The hospital (`pack_12` `Hospital_*`) stays out of the Undercity for now.
+- **Signs are ours:** no readable letters anywhere except `kr0` (pink 0). Lettering and emblems are replaced by the ASSET-101 glyph script (`Runtime/Resources/Undercity/sign-glyphs.json`) and our pictograms (wrench, bowl, chip, eye, cog after the ASSET-100 sign kit; a **bar mug** of ours where the martini glass was: the canon kit has no bar pictogram and a stemmed glass is what we replaced), drawn as 3.5 cm tubes in the shop's colour role on the same plane, on a dark plate where the letters stood on an open grid.
+- Our collision truth is the voxel grid (TDD-D52): the kit's `UCX_` hulls are dropped on export and the UCX postprocessor (kept from the handoff, scoped to `Art/Kitbash/`) is unused by the game.
+
+## Prompt
+
+None: no model. The script is the record: `art/hardlight/kit/kitbash/blender/resign.py` (rules `SIGNS`, `REFS` functions, `SWATCH`, `KIT`), run by `art/hardlight/kit/kitbash/blender/run_all.sh`; per-pack reports in `art/hardlight/kit/kitbash/report/<pack>.json`. Deterministic (two runs, same bytes).
+
+## Packs
+
+All 14 bundles imported (the first brief skipped pack_01, pack_02, pack_05, the tower and the master city; kr0's scope change brought them in with the signage replaced). The master city is a preview prefab in the lab scene only, never the level. GLBs carry normals and `COLOR_0`, no UVs; triangles after coplanar merging (limited dissolve, 1 degree, by material) and a collapse budget on small dense props (largest side under 3 m: 700; under 6 m: 1500; hazard drums 1400; the Kowloon walled block 30,000). Packs 01, 02, 05, 07, 12 and the tower grow a little where our sign faces and roof dressing add geometry.
+
+| Pack | Triangles before | Triangles after | Source GLB bytes | Our GLB bytes |
+| --- | --- | --- | --- | --- |
+| `cyberpunk_city_master` | 302254 | 260828 | 27221844 | 19118640 |
+| `cyberpunk_tower` | 13084 | 11666 | 1066472 | 759180 |
+| `pack_01_modular_buildings` | 24184 | 25580 | 2167988 | 1746376 |
+| `pack_02_mega_skyline` | 23576 | 25498 | 2082876 | 1767912 |
+| `pack_03_highways` | 65672 | 65068 | 5958172 | 4448788 |
+| `pack_04_roads_skywalks` | 21708 | 21546 | 1999260 | 1503028 |
+| `pack_05_neon_signage` | 48896 | 31606 | 4760748 | 2413816 |
+| `pack_06_set_dressing_garbage` | 22140 | 20052 | 2104456 | 1508148 |
+| `pack_07_tokyo_shanty_buildings` | 26768 | 26324 | 2441316 | 1798252 |
+| `pack_08_retro_megablocks` | 26508 | 26499 | 2363156 | 1794864 |
+| `pack_09_hvac_piping_arrays` | 45688 | 30278 | 4159572 | 2443532 |
+| `pack_10_barriers_kegs` | 39118 | 22771 | 3298108 | 1770124 |
+| `pack_11_kowloon_favela` | 70572 | 49368 | 6254876 | 4057240 |
+| `pack_12_hospital_propaganda` | 33356 | 30324 | 3135720 | 2284336 |
+| **total** | **763524** | **647408** | **69014564** | **47414236** |
+
+Previews: 27 handoff renders as JPG (quality 85) in `art/hardlight/kit/kitbash/previews/` (2.0 MB); they show the source, BMS-style lettering included.
+
+## Signage replaced
+
+Lettering and emblems found by connected islands of the listed materials, small against the sign face, inside a region of it (`SIGNS` in `resign.py`); islands within a gap merge into one sign face. Letters shared their material with frames and tubes on nearly every sign, so no sub-mesh could simply be dropped; signs that needed a **region** (the Blender form of a cut box) as well as materials: the hero megablock (UTGL panel), IMPLANT (its bottom plate, letters cut out of the white neon), MARKET 24, TEK (the flag), the Pawn shield (two regions), both drones (the ad band), Blue Chevron (CYR only), the Vertical Marquee (MAR only), the Tokyo bicycle shop (fascia and blade), the Kowloon tarp stall (its board), the State boards (inside the frame). The Tokyo and Kowloon kanji boards use a three-island minimum per cluster (a script is several strokes, a lamp is one). Kept as they were: the kr0 sign, the abstract medallions, labyrinth and arrow signs, the Megacorp ad boards (no letters), the Krew fist murals and the CyberClinic and VR signs (pictures). The State propaganda boards' faces became cream glyph runs with a pictogram (the hacked one Krew pink); the game has its own propaganda kit (`Runtime/Dressing/Billboards*`), so kr0 may drop or keep these.
+
+| Pack | Old name | New name | Lettering faces removed | Our sign faces |
+| --- | --- | --- | --- | --- |
+| cyberpunk_city_master | `City_Hero_UTGL_Megablock` | `City_Hero_Stack_Megablock` | 456 | repair #38e1ff + chip, 2 glyphs; repair #38e1ff + chip, 1 glyph; repair #38e1ff + chip, 3 glyphs |
+| cyberpunk_city_master | `City_Kowloon_FrontStall` | `City_Kowloon_FrontStall` | 152 | food #ffb03a, 1 glyph |
+| cyberpunk_city_master | `City_Kowloon_Hero_Compound` | `City_Kowloon_Hero_Compound` | 3708 | kept colour #38e1ff, 3 glyphs; kept colour #38e1ff, 4 glyphs; kept colour #a46bff, 3 glyphs; kept colour #a46bff, 4 glyphs; kept colour #b6f23a, 3 glyphs; kept colour #b6f23a, 4 glyphs; kept colour #ffb03a, 3 glyphs; ... |
+| cyberpunk_city_master | `City_Prop_State_Eye_Unity_Roof` | `City_Prop_State_Eye_Unity_Roof` | 666 | cream #efe6d2 + eye, 4 glyphs |
+| cyberpunk_city_master | `City_Prop_State_Feeds_All` | `City_Prop_State_Feeds_All` | 30 | cream #efe6d2 + bowl, 1 glyph |
+| cyberpunk_city_master | `City_Prop_State_Gear_Heart_Overpass` | `City_Prop_State_Gear_Heart_Overpass` | 960 | cream #efe6d2 + cog, 4 glyphs |
+| cyberpunk_city_master | `City_Prop_State_Hacked_NotOurs` | `City_Prop_State_Hacked_NotOurs` | 22 | crew #ff4f9a, 2 glyphs |
+| cyberpunk_city_master | `City_Prop_State_Labor_Glory` | `City_Prop_State_Labor_Glory` | 544 | cream #efe6d2 + wrench, 5 glyphs |
+| cyberpunk_city_master | `City_Prop_State_Officer_Drones` | `City_Prop_State_Officer_Drones` | 44 | cream #efe6d2 + eye, 6 glyphs; cream #efe6d2 + eye, 4 glyphs |
+| cyberpunk_city_master | `City_Tokyo_BicycleShop` | `City_Tokyo_BicycleShop` | 290 | repair #38e1ff, 1 glyph; repair #38e1ff, 5 glyphs; repair #38e1ff, 6 glyphs |
+| cyberpunk_city_master | `City_Tokyo_RamenShop` | `City_Tokyo_RamenShop` | 468 | food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs |
+| cyberpunk_city_master | `City_Tokyo_TwinTankDiner` | `City_Tokyo_TwinTankDiner` | 158 | food #ffb03a, 4 glyphs |
+| cyberpunk_city_master | `City_Tokyo_YellowArchTower` | `City_Tokyo_YellowArchTower` | 158 | repair #38e1ff, 3 glyphs |
+| cyberpunk_city_master | `Drone_BSTN_Turnpike.001` | `Drone_Ad_Band_A.001` | 544 | food #ffb03a, 3 glyphs |
+| cyberpunk_city_master | `Drone_XEKDO_Beacon.001` | `Drone_Ad_Band_B.001` | 576 | repair #38e1ff, 2 glyphs |
+| cyberpunk_city_master | `Mega_01_Cantilever_Arcology.001` | `Mega_01_Cantilever_Arcology.001` | 0 |  |
+| cyberpunk_city_master | `Mega_02_Split_Monolith.001` | `Mega_02_Split_Monolith.001` | 0 |  |
+| cyberpunk_city_master | `Sign_22_STAR_Vertical.001` | `Sign_Bar_Stack_Vertical.001` | 878 | bar #a46bff + bar, 3 glyphs |
+| cyberpunk_city_master | `Sign_Blue_Chevron_Stack.001` | `Sign_Blue_Chevron_Stack.001` | 376 | repair #38e1ff, 3 glyphs |
+| cyberpunk_city_master | `Sign_Cyber_Kanji_Vertical_Green.001` | `Sign_Cyber_Kanji_Vertical_Green.001` | 176 | salvage #b6f23a, 3 glyphs; salvage #b6f23a, 4 glyphs |
+| cyberpunk_city_master | `Sign_IMPLANT_Clinic.001` | `Sign_Repair_Clinic.001` | 408 | repair #38e1ff + chip, 6 glyphs |
+| cyberpunk_city_master | `Sign_MARKET_24_Horizontal.001` | `Sign_Food_Market_Wide.001` | 2484 | food #ffb03a + bowl, 3 glyphs |
+| cyberpunk_city_master | `Sign_OMNI_Bar.001` | `Sign_OMNI_Bar.001` | 1092 | bar #a46bff + eye, 2 glyphs; bar #a46bff + eye, 2 glyphs |
+| cyberpunk_city_master | `Sign_Pawn_Shield.001` | `Sign_Pawn_Shield.001` | 244 | salvage #b6f23a + eye, 0 glyphs; salvage #b6f23a, 2 glyphs |
+| cyberpunk_city_master | `Sign_S1B_Square.001` | `Sign_Salvage_Square.001` | 1144 | salvage #b6f23a + wrench, 0 glyphs |
+| cyberpunk_city_master | `Sign_TEK_Circle.001` | `Sign_Repair_Cog.001` | 96 | repair #38e1ff + cog, 0 glyphs |
+| pack_01_modular_buildings | `Hero_UTGL_Megablock` | `Hero_Stack_Megablock` | 456 | repair #38e1ff + chip, 2 glyphs; repair #38e1ff + chip, 1 glyph; repair #38e1ff + chip, 3 glyphs |
+| pack_02_mega_skyline | `Drone_BSTN_Turnpike` | `Drone_Ad_Band_A` | 544 | food #ffb03a, 3 glyphs |
+| pack_02_mega_skyline | `Drone_XEKDO_Beacon` | `Drone_Ad_Band_B` | 576 | repair #38e1ff, 2 glyphs |
+| pack_02_mega_skyline | `Mega_01_Cantilever_Arcology` | `Mega_01_Cantilever_Arcology` | 0 |  |
+| pack_02_mega_skyline | `Mega_02_Split_Monolith` | `Mega_02_Split_Monolith` | 0 |  |
+| pack_05_neon_signage | `Sign_22_STAR_Vertical` | `Sign_Bar_Stack_Vertical` | 878 | bar #a46bff + bar, 3 glyphs |
+| pack_05_neon_signage | `Sign_Blue_Chevron_Stack` | `Sign_Blue_Chevron_Stack` | 360 | repair #38e1ff, 3 glyphs |
+| pack_05_neon_signage | `Sign_Cyber_Kanji_Vertical_Green` | `Sign_Cyber_Kanji_Vertical_Green` | 176 | salvage #b6f23a, 3 glyphs; salvage #b6f23a, 1 glyph; salvage #b6f23a, 3 glyphs |
+| pack_05_neon_signage | `Sign_IMPLANT_Clinic` | `Sign_Repair_Clinic` | 408 | repair #38e1ff + chip, 6 glyphs |
+| pack_05_neon_signage | `Sign_MARKET_24_Horizontal` | `Sign_Food_Market_Wide` | 2484 | food #ffb03a + bowl, 3 glyphs |
+| pack_05_neon_signage | `Sign_Martini_Lounge` | `Sign_Bar_Lounge` | 880 | bar #a46bff + bar, 0 glyphs; bar #a46bff + bar, 0 glyphs |
+| pack_05_neon_signage | `Sign_OMNI_Bar` | `Sign_OMNI_Bar` | 1092 | bar #a46bff + eye, 2 glyphs; bar #a46bff + eye, 2 glyphs |
+| pack_05_neon_signage | `Sign_Pawn_Shield` | `Sign_Pawn_Shield` | 244 | salvage #b6f23a + eye, 0 glyphs; salvage #b6f23a, 2 glyphs |
+| pack_05_neon_signage | `Sign_Pill_Orange_Blue` | `Sign_Pill_Orange_Blue` | 1280 | food #ffb03a, 3 glyphs |
+| pack_05_neon_signage | `Sign_S1B_Square` | `Sign_Salvage_Square` | 1144 | salvage #b6f23a + wrench, 0 glyphs |
+| pack_05_neon_signage | `Sign_TEK_Circle` | `Sign_Repair_Cog` | 96 | repair #38e1ff + cog, 0 glyphs |
+| pack_05_neon_signage | `Sign_UTGL_Wide` | `Sign_Bar_Wide` | 1056 | barwhite #f2eeff, 5 glyphs |
+| pack_05_neon_signage | `Sign_Vertical_Marquee_Blue` | `Sign_Vertical_Marquee_Blue` | 400 | repair #38e1ff, 3 glyphs |
+| pack_05_neon_signage | `Sign_Vertical_Tube_Green` | `Sign_Vertical_Tube_Green` | 184 | salvage #b6f23a, 1 glyph |
+| pack_07_tokyo_shanty_buildings | `Tokyo_01_Bicycle_Shop` | `Tokyo_01_Bicycle_Shop` | 290 | repair #38e1ff, 1 glyph; repair #38e1ff, 5 glyphs; repair #38e1ff, 6 glyphs |
+| pack_07_tokyo_shanty_buildings | `Tokyo_02_Yellow_Arch_Tower` | `Tokyo_02_Yellow_Arch_Tower` | 158 | repair #38e1ff, 3 glyphs |
+| pack_07_tokyo_shanty_buildings | `Tokyo_03_Purple_Corner_Shop` | `Tokyo_03_Purple_Corner_Shop` | 182 | food #ffb03a, 6 glyphs |
+| pack_07_tokyo_shanty_buildings | `Tokyo_04_Twin_Tank_Diner` | `Tokyo_04_Twin_Tank_Diner` | 158 | food #ffb03a, 4 glyphs |
+| pack_07_tokyo_shanty_buildings | `Tokyo_05_Stairway_Alley_Block` | `Tokyo_05_Stairway_Alley_Block` | 182 | bar #a46bff, 5 glyphs |
+| pack_07_tokyo_shanty_buildings | `Tokyo_07_Tall_Olive_Tenement` | `Tokyo_07_Tall_Olive_Tenement` | 316 | salvage #b6f23a, 6 glyphs |
+| pack_07_tokyo_shanty_buildings | `Tokyo_08_Narrow_Ramen_Shop` | `Tokyo_08_Narrow_Ramen_Shop` | 468 | food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs; food #ffb03a, 6 glyphs |
+| pack_11_kowloon_favela | `Kowloon_Hero_Walled_Block` | `Kowloon_Hero_Walled_Block` | 3708 | kept colour #38e1ff, 3 glyphs; kept colour #38e1ff, 4 glyphs; kept colour #a46bff, 3 glyphs; kept colour #a46bff, 4 glyphs; kept colour #b6f23a, 3 glyphs; kept colour #b6f23a, 4 glyphs; kept colour #ffb03a, 3 glyphs; ... |
+| pack_11_kowloon_favela | `Kowloon_Illegal_Sign_Cluster` | `Kowloon_Illegal_Sign_Cluster` | 594 | kept colour #38e1ff, 4 glyphs; kept colour #38e1ff, 6 glyphs; kept colour #a46bff, 1 glyph; kept colour #a46bff, 4 glyphs; kept colour #a46bff, 6 glyphs; kept colour #b6f23a, 1 glyph; kept colour #ffb03a, 2 glyphs |
+| pack_11_kowloon_favela | `Kowloon_Shack_Tarp_Stall` | `Kowloon_Shack_Tarp_Stall` | 152 | food #ffb03a, 1 glyph |
+| pack_12_hospital_propaganda | `Prop_State_Eye_Unity` | `Prop_State_Eye_Unity` | 666 | cream #efe6d2 + eye, 4 glyphs |
+| pack_12_hospital_propaganda | `Prop_State_Feeds_All` | `Prop_State_Feeds_All` | 24 | cream #efe6d2 + bowl, 3 glyphs |
+| pack_12_hospital_propaganda | `Prop_State_Gear_Heart` | `Prop_State_Gear_Heart` | 960 | cream #efe6d2 + cog, 4 glyphs |
+| pack_12_hospital_propaganda | `Prop_State_Labor_Glory` | `Prop_State_Labor_Glory` | 538 | cream #efe6d2 + wrench, 3 glyphs |
+| pack_12_hospital_propaganda | `Prop_State_Officer_Drones` | `Prop_State_Officer_Drones` | 38 | cream #efe6d2 + eye, 4 glyphs |
+| pack_12_hospital_propaganda | `Prop_State_ReEducation_Hacked` | `Prop_State_ReEducation_Hacked` | 16 | crew #ff4f9a, 2 glyphs |
+
+Renamed (every name with a sign word; the test pins none left): `Hero_UTGL_Megablock` to `Hero_Stack_Megablock`, `Sign_22_STAR_Vertical` to `Sign_Bar_Stack_Vertical`, `Sign_IMPLANT_Clinic` to `Sign_Repair_Clinic`, `Sign_MARKET_24_Horizontal` to `Sign_Food_Market_Wide`, `Sign_Martini_Lounge` to `Sign_Bar_Lounge`, `Sign_S1B_Square` to `Sign_Salvage_Square`, `Sign_TEK_Circle` to `Sign_Repair_Cog`, `Sign_UTGL_Wide` to `Sign_Bar_Wide`, `Drone_BSTN_Turnpike` to `Drone_Ad_Band_A`, `Drone_XEKDO_Beacon` to `Drone_Ad_Band_B`; in the master city also `City_Barrels_UTGL`, `City_Cardboard_UTGL`, `City_Dumpster_UTGLAlley`, `Roof_Crane_UTGL`, `Roof_HVAC_UTGL` to `...Stack...`, and the `.001` copies of the above.
+
+## Reference-matched buildings
+
+Each now reads as ours: our signage and palette, plus a changed sign layout and roof dressing. The pack_02 "reference e093751d" tower is not named in the files, so both megastructures were changed. The master city's copies get the same changes.
+
+- **`Hero_Stack_Megablock`** (pack_01, was `Hero_UTGL_Megablock`): UTGL letters gone, our repair-cyan chip plate and glyphs on that panel; the round pink emblem and the cocktail glass inside it removed; a new **sign stack** of three 2.2 m plates (bowl food, wrench repair, cog crew pink) down the left corner of the front, where the reference has none; a new 9 x 2.4 m bar-violet **roof frame** over the right half of the roof front; the roof antennas and masts removed and our roof dressing added: water tank and dish cluster (pack 11) on the left roof, a comms mast (pack 06) at the back right.
+- **`Mega_01_Cantilever_Arcology`** (pack_02): the red roof beacons removed (red is the State's only), the roof masts removed; a 14 m repair-cyan roof frame on the front of the top roof, a 13 m violet blade with the eye down the front at 30 m, our twin water tank and a comms mast on the back of the roof.
+- **`Mega_02_Split_Monolith`** (pack_02): the same removals; a 12 m amber roof frame, a 13 m lime blade with the wrench at 30 m, our roof shack and tank skid on the back of the roof.
+- **`cyberpunk_tower`**: the steel scaffold cage, the crane pipe and antennas removed from the roof; the four small shop panels replaced by a 1.2 x 4.4 m food blade high on the right of the front and a 3 x 1 m repair stall box over the left shop; our twin water tank (0.7 scale) and a comms mast where the cage stood, a 3.2 m violet roof frame on the penthouse front.
+
+## Undercity kit (UndercityDressing.Kit)
+
+`resign.py` exports one GLB per entry to `unity/Assets/Hardlight/Art/Meshes/UndercityKit/` (one mesh, our palette in vertex colour, glow faces as unlit dark tubes since it merges into the lit dressing mesh, centred on its box, +z out of the wall); `HlMeshRefs` holds them as `uc-kit-<Shape>-<n>`; `UndercityKitbash.Sync` fills the table before each build when `look uckit` is on (default) and the district is the Undercity. Budget: counters 300 triangles (about 130 stalls a district), roof clutter 600. A roof shack whose long side lies across its footprint turns a quarter instead of stretching. Awnings stay procedural (no awning-only mesh in any pack); signs stay ours (ASSET-101).
+
+| Mesh | Shape, variant | Kit pieces (pack) | Size x, y, z (m) | Triangles before / after | Bytes |
+| --- | --- | --- | --- | --- | --- |
+| `uc-kit-Antenna-0` | Antenna 0 | `Machinery_Comms_Tower_A` | 1.92 x 6.65 x 1.64 | 480 / 460 | 30816 |
+| `uc-kit-Antenna-1` | Antenna 1 | `Machinery_Comms_Tower_B` | 2.1 x 7.25 x 1.9 | 720 / 600 | 46616 |
+| `uc-kit-Counter-0` | Counter 0 | `Cardboard_Cluster_Stacked`, `Cardboard_Cluster_MixedPallet`, `Cardboard_Cluster_Crushed` | 3.84 x 1.08 x 1.03 | 688 / 300 | 28064 |
+| `uc-kit-Counter-1` | Counter 1 | `Barrel_Pair_RustHazard`, `Cardboard_Cluster_Stacked` | 2.84 x 0.94 x 0.78 | 1296 / 295 | 30312 |
+| `uc-kit-Dish-0` | Dish 0 | `Kowloon_Dish_Cluster` | 2.21 x 3.34 x 1.15 | 396 / 396 | 29656 |
+| `uc-kit-Dish-1` | Dish 1 | `AC_Condenser_Twin_Stacked_E`, `AC_Condenser_Monolith_Service_G` | 1.54 x 2.25 x 1.84 | 3184 / 547 | 55372 |
+| `uc-kit-Dish-2` | Dish 2 | `Machinery_Chiller_Louver_A` | 2.6 x 2.05 x 2.2 | 252 / 252 | 18808 |
+| `uc-kit-Dish-3` | Dish 3 | `Kowloon_Solar_Patch_Rack` | 2.7 x 1.99 x 1.9 | 228 / 228 | 16556 |
+| `uc-kit-RoofShack-0` | RoofShack 0 | `Kowloon_Shack_Roof_Penthouse` | 5.01 x 4.15 x 3.64 | 856 / 600 | 49904 |
+| `uc-kit-RoofShack-1` | RoofShack 1 | `Kowloon_Shack_Corrugated_2x4` | 4.36 x 3.5 x 3.5 | 1144 / 600 | 53040 |
+| `uc-kit-RoofShack-2` | RoofShack 2 | `Kowloon_Shack_Corner_Bay` | 4.85 x 4.28 x 5.47 | 1468 / 600 | 58928 |
+| `uc-kit-WaterTank-0` | WaterTank 0 | `Machinery_Tank_Skid_A` | 3.48 x 4.83 x 2.68 | 1120 / 600 | 53812 |
+| `uc-kit-WaterTank-1` | WaterTank 1 | `Kowloon_WaterTank_Rust_Barrel` | 1.32 x 2.88 x 1.47 | 512 / 512 | 34208 |
+| `uc-kit-WaterTank-2` | WaterTank 2 | `Kowloon_WaterTank_Blue_Twin` | 2.95 x 4.3 x 1.72 | 1060 / 592 | 51300 |
+| `uc-kit-WaterTank-3` | WaterTank 3 | `Machinery_Tank_Skid_B` | 3.24 x 3.48 x 2.4 | 652 / 600 | 44016 |
+
+## Pieces for the generator's building types (later sub-slice; nothing wired)
+
+- **Tenement:** `Tokyo_07_Tall_Olive_Tenement`, `Tokyo_05_Stairway_Alley_Block`, `Tokyo_02_Yellow_Arch_Tower`, `Kowloon_Shack_Twin_Stack`, `Retro_Skyscraper_Olive_A`, `Retro_Bridged_Alley_Block_A`, the pack_01 pods (`KitA_Pod_*`, `KitB_Pod_*`) and storefront bays (`KitA_Storefront_Bay_A..C`) as base and middle courses, `Kowloon_AC_Wall_Cluster` and pack 09 `Wall_Conduit_*` and `AC_Condenser_*` as wall clutter.
+- **Stack (Kowloon fused stack):** `Kowloon_Hero_Walled_Block` (hero piece), `Kowloon_Shack_Concrete_Shaft`, `Kowloon_Shack_Cantilever_Cage`, `Kowloon_Shack_Bridge_Pod`, `Kowloon_Shack_Corner_Bay`, `Kowloon_Catwalk_4m` and `_8m`, `Kowloon_Stair_ZigZag_Flight`, `Kowloon_Pipe_Ladder_Riser`, `Kowloon_Cable_Web_Span`, `Kowloon_Laundry_Cage`, `Kowloon_Alley_Gate_Arch`, the `cyberpunk_tower` parts.
+- **Terrace (favela terrace):** `Kowloon_Shack_Corrugated_2x4`, `Kowloon_Shack_Roof_Penthouse`, `Kowloon_Shack_Tarp_Stall`, `Kowloon_Street_Cart_Stall`, `Kowloon_Solar_Patch_Rack`, `Kowloon_WaterTank_*`, the Tokyo shopfronts (`Tokyo_01`, `03`, `04`, `06`, `08`) for its street edge, pack 06 `Kiosk_Street_Noodle_Stall`.
+- **Street props (StreetProps, later):** pack 10 barriers, bollards, kegs, gas cylinders and drums; pack 06 trash, cardboard, dumpsters, poles; pack 04 gantries and the subway entrance.
+- **Skyline and outskirts:** pack 02 `BG_*`, pack 08 megablocks, pack 03 highways; the hospital and State monuments (pack 12) wait for kr0's Megacorp and State calls.
+
+## Runs
+
+| Run | Date | Tool / model | Asset ids | Credits | Result |
+| --- | --- | --- | --- | --- | --- |
+| r1 | 2026-11-22 | Blender 5.3 `resign.py`; Unity glTFast 6.20, `KitbashBuilder` | `unity/Assets/Hardlight/Art/Kitbash/<pack>/<pack>.glb`, `Art/Meshes/UndercityKit/uc-kit-*.glb`, `Art/Kitbash/Prefabs/*.prefab`, `Hardlight/Lab/KitbashPreview.unity` | 0 | 14 packs, 57 pieces re-signed (24 of them the master city's copies; the 4 Mega rows in the table are layout changes only), 4 reference buildings changed (and their master copies), 15 kit meshes; triangles 763,524 to 647,502; draws at the play camera unchanged (wave-1 street 777 on / 776 off, wave-1 night 779 / 779), triangles +93k / +87k over all passes. Captures `art/hardlight/playtest/undercity-kitbash/`. Honest read: in the street poses the change is mostly the stall goods; roof clutter is seldom in frame at the chase camera. Weak: Tokyo bicycle shop's glyph row sits on the fascia's top edge; the Kowloon kanji boards break into several small glyph clusters; drone bands get a flat plate on a round band. |
+
+## kr0's marks
+
+None yet.
