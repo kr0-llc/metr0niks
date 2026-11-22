@@ -38,12 +38,12 @@ namespace Hardlight.Runtime.Feel
         {
             public LineRenderer Lr; public bool On, Clutch; public float Since, Sag = WinchCues.IdleSag, Flash; public Vector3 A, End;
             public Breaker Rig; public Transform Drum; public float DrumAt, DrumTo;
-            public int ArriveId = -1; public float ArriveT = -1f, ArriveTrauma;
+            public int ArriveId = -1; public float ArriveT = -1f, ArriveTrauma, FootT = -1f;
         }
         readonly List<Held> held = new List<Held>();
         const int CablePts = 16;
         readonly Vector3[] cableBuf = new Vector3[CablePts];
-        Material cableLit;
+        Material cableLit, heldMat, footMat;
         readonly AudioSource[] winchVoices = new AudioSource[4]; int nextWinch;
         readonly AudioClip[] winchClips = new AudioClip[(int)WinchCues.Voice.DrumLock + 1];
         Raid seenRaid;
@@ -67,6 +67,8 @@ namespace Hardlight.Runtime.Feel
             plasmaMat = InkVolumeFactory.Blob(PInk.Orange * 2.2f, 1f, 0f);
             cableMat = InkVolumeFactory.Blob(PInk.Hex("c9c6d3") * 1.6f, 1f, 0f);
             cableLit = InkVolumeFactory.Blob(PInk.Cyan * 2.4f, 1f, 0f);      // the cable on a pulse: crew cyan, one beat (never a strobe)
+            heldMat = InkVolumeFactory.Blob(PInk.Cyan * 0.9f, 1f, 0f);       // GF-7 (build): the held cable is dim cyan, not the thin pink of the aim line
+            footMat = InkVolumeFactory.Blob(PInk.Pink * 2f, 1f, 0f);         // GF-5 (build): the pilot's foot ring after a pull into a walker
             ringMat = InkVolumeFactory.Blob(PInk.Cyan * 2.2f, 1f, 0f);
             shellMat = PInk.Glow(PInk.Orange, 3f, PInk.Orange);
             crateMat = PInk.Glow(PInk.Hex("ffd34d"), 2.2f, PInk.Hex("ffd34d"));
@@ -265,6 +267,7 @@ namespace Hardlight.Runtime.Feel
             {   // the enemy flies in: its landing (Y2 s on) is the thump and the only winch shake
                 h.ArriveId = m.WinchId; h.ArriveT = Mathf.Max(0.01f, e.Y2); h.ArriveTrauma = mine ? WinchCues.ArriveTrauma(n, fin) : 0f;
             }
+            if (mine && WinchCues.FootRing(e.B)) h.FootT = Mathf.Max(0.01f, e.Y2);   // at the yank's end: where am I against the walker
         }
 
         void Release(in HlEvent e)
@@ -283,7 +286,7 @@ namespace Hardlight.Runtime.Feel
         void Stop(Held h)
         {
             if (h.Lr != null) Free(h.Lr);
-            h.Lr = null; h.On = false; h.Clutch = false;
+            h.Lr = null; h.On = false; h.Clutch = false; h.Sag = WinchCues.IdleSag;
         }
 
         void Winches(float dt)
@@ -301,6 +304,7 @@ namespace Hardlight.Runtime.Feel
                 if (rig != h.Rig) { h.Rig = rig; h.Drum = ItemMounts.WinchDrum(rig); h.DrumAt = h.DrumTo = 0f; }
                 if (h.Drum != null) { h.DrumAt = Mathf.Lerp(h.DrumAt, h.DrumTo, 1f - Mathf.Exp(-16f * dt)); h.Drum.localRotation = Quaternion.Euler(h.DrumAt, 0f, 0f); }
                 Arrive(h, raid, dt);
+                if (h.FootT >= 0f && (h.FootT -= dt) <= 0f) { h.FootT = -1f; AddRing(new Vector3(m.X, m.Y + 0.3f, m.Z), WinchCues.FootRingRadius, WinchCues.FootRingLife, footMat); }
                 bool on = m.WinchOn != 0 && !m.Dead;
                 if (!on) { if (h.On) Stop(h); continue; }
                 var a = rig != null && rig.LanceTip != null ? rig.LanceTip.position : MuzzleOf(i, Vector3.zero);
@@ -308,7 +312,7 @@ namespace Hardlight.Runtime.Feel
                 if (!h.On)
                 {
                     h.On = true; h.Since = 0f; h.Sag = WinchCues.IdleSag; h.Flash = 0f; h.End = target; h.Clutch = m.WinchHeld;
-                    h.Lr = Line(cableMat, 0.3f); h.Lr.positionCount = CablePts;
+                    h.Lr = Line(heldMat, 0.3f); h.Lr.positionCount = CablePts;
                 }
                 if (m.WinchHeld && !h.Clutch)
                 {   // the clutch goes in on the press: a dry tick, the cable creaks nearly straight
@@ -336,8 +340,10 @@ namespace Hardlight.Runtime.Feel
                 cableBuf[k] = p;
             }
             h.Lr.SetPositions(cableBuf);
-            h.Lr.sharedMaterial = h.Flash > 0.45f ? cableLit : cableMat;
-            h.Lr.widthMultiplier = 0.3f * (1f + 0.5f * h.Flash);
+            h.Lr.sharedMaterial = h.Flash > 0.45f ? cableLit : heldMat;
+            var cam = runner.Cam; float w = WinchCues.CableBase;
+            if (cam != null) w = WinchCues.CableWidth(Vector3.Distance(cam.transform.position, Vector3.Lerp(a, b, 0.5f)), cam.fieldOfView, cam.pixelHeight);
+            h.Lr.widthMultiplier = w * (1f + 0.5f * h.Flash);
         }
 
         // A pulled enemy lands at the end of its yank: a thump, dust at its feet and, for my own pull, the winch's only shake.
@@ -347,7 +353,7 @@ namespace Hardlight.Runtime.Feel
             h.ArriveT -= dt; if (h.ArriveT > 0f) return;
             h.ArriveT = -1f;
             Enemy en = null; foreach (var x in raid.Enemies) if (x.Id == h.ArriveId) { en = x; break; }
-            if (en == null || !en.Alive) return;
+            if (en == null || !WinchCues.ArriveNow(en.Alive, en.FallFrom)) return;   // a sniper carried off its ledge lands with its own cue
             var at = new Vector3(en.X, en.CentreY, en.Z);
             feel.Bursts.Floor(en.Y);
             feel.Bursts.Emit(Burst.DustRing, new Vector3(en.X, en.Y, en.Z), 12, Vector3.zero, 1.2f);

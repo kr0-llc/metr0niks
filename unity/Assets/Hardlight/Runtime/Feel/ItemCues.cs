@@ -1,5 +1,6 @@
 using Hardlight.Sim;
 using Metr0niks.Core;
+using UnityEngine;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -128,6 +129,39 @@ namespace Hardlight.Runtime.Feel
         public const float TightenRate = 18f, RelaxRate = 0.9f;
         public static float SagStep(float sag, float target, float dt) =>
             target < sag ? System.Math.Max(target, sag - TightenRate * dt) : System.Math.Min(target, sag + RelaxRate * dt);
+
+        /// GF-7 (build): the held cable reads as a latch, not the aim line: dim crew cyan, at least CableMinPx wide on screen
+        /// (CableBase metres up close). dist is the cable's middle from the camera.
+        public const float CableBase = 0.3f, CableMinPx = 2.5f;
+        public static float CableWidth(float dist, float fovDeg, float screenH) =>
+            Mathf.Max(CableBase, CableMinPx * 2f * Mathf.Max(0f, dist) * Mathf.Tan(fovDeg * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1f, screenH));
+
+        /// The arrival thump plays on a pulled enemy that is alive and not falling (GF-1 build: a sniper carried off its ledge is still in
+        /// the air at the yank's end; its landing is SniperFell's own cue).
+        public static bool ArriveNow(bool alive, float fallFrom) => alive && fallFrom <= 0f;
+
+        /// GF-5 (build): after a pull to a heavy enemy a pink ring at the pilot's feet tells the mech from the walker it is now touching.
+        public static bool FootRing(int b) => b == 3;
+        public const float FootRingRadius = 4.5f, FootRingLife = 0.6f;
+
+        /// GF-3 (build): the stun mark at the cable end shows while a winch Perfect's stun runs on the latched enemy...
+        public static bool StunMarkUp(int winchOn, bool winchStun, float stag) => (winchOn == 1 || winchOn == 3) && winchStun && stag > 0f;
+        public const float EdgeInset = 0.08f;
+        /// ...and only near or past the frame edge (the halo is on screen otherwise): vp is the anchor's viewport point; clamped is where
+        /// the mark goes, pulled inside the inset (a point behind the camera is mirrored and pushed to the edge).
+        public static bool EdgeMark(Vector3 vp, float inset, out Vector2 clamped)
+        {
+            var d = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
+            if (vp.z < 0f) d = -d;
+            float lim = 0.5f - inset;
+            bool inside = vp.z > 0f && Mathf.Abs(d.x) <= lim && Mathf.Abs(d.y) <= lim;
+            if (inside) { clamped = new Vector2(vp.x, vp.y); return false; }
+            if (d.sqrMagnitude < 1e-6f) d = Vector2.down;
+            float k = Mathf.Min(lim / Mathf.Max(1e-4f, Mathf.Abs(d.x)), lim / Mathf.Max(1e-4f, Mathf.Abs(d.y)));
+            if (vp.z > 0f) k = Mathf.Min(k, 1f);
+            clamped = new Vector2(0.5f, 0.5f) + d * k;
+            return true;
+        }
 
         /// The drum turns a notch a pulse; the last pulse winds three.
         public const float Notch = 45f;
