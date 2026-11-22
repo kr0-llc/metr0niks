@@ -5491,7 +5491,8 @@
       "submission": "sub-20261122021328-046",
       "rev": "e60840ff",
       "at": "2026-11-22T02:06:35.052Z",
-      "done": false
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, spec status canon, index rebuilt"
     },
     "dec-gdd-d169": {
       "mark": "change",
@@ -5509,7 +5510,8 @@
       "submission": "sub-20261122021328-046",
       "rev": "e36fe09b",
       "at": "2026-11-22T02:11:17.603Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json; the crew continues on its own plan (BOARD, design/plans/2026-11-22-foundry-industrial-floor.md)"
     }
   }
 }
