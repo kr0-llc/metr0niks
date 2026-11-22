@@ -23,3 +23,7 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-gdd-d169 | GDD-D169 (2026-11-22 (rewritten from the 2026-11-21 crane-gate row on kr0's "change")) | accept |  |  | 2026-11-22T03:07:07.646Z |
 | dec-lore-d12 | LORE-D12 (2026-11-22) | accept |  |  | 2026-11-22T03:07:50.337Z |
 | art-asset-100 | ASSET-100 Undercity phase 0 concept boards (fight street, Kowloon stack and favela terrace, sign kit) | keep | ASSET-100-r1-board1-b.jpg, ASSET-100-r1-board2-b.jpg, ASSET-100-r1-board3-a.jpg | marked. | 2026-11-22T03:30:17.836Z |
+| art-asset-087 | ASSET-087 Breaker items in the r6 look: one piece per item, plus the Breaker wearing it |  | nanite-a.jpg, nanite-mounted.jpg, cryo-mounted.jpg, composite-mounted.jpg, fusion-mounted.jpg |  | 2026-11-22T05:31:35.179Z |
+| art-asset-102 | ASSET-102 Undercity kitbash import (kr0's district kitbash, re-signed and recoloured) | keep |  |  | 2026-11-22T18:38:00.687Z |
+| dec-gdd-d173 | GDD-D173 (2026-11-22) | accept |  |  | 2026-11-22T18:38:40.912Z |
+| dec-gdd-d174 | GDD-D174 (2026-11-22) | accept |  |  | 2026-11-22T18:38:41.879Z |

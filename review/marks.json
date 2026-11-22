@@ -5469,19 +5469,18 @@
       "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
     },
     "art-asset-087": {
-      "mark": "fix",
-      "note": "keep the starred one. redo nanite, mortar, and let's just drop magnet because it's a dumb item. the jet should work as is. if the art reflects that then keep that art too.",
+      "mark": "",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-087/r1/mk3-mounted.jpg",
-        "art/drafts/ASSET-087/r1/mk2-mounted.jpg",
-        "art/drafts/ASSET-087/r1/mk1-mounted.jpg",
+        "art/drafts/ASSET-087/r2/nanite-a.jpg",
+        "art/drafts/ASSET-087/r2/nanite-mounted.jpg",
         "art/drafts/ASSET-087/r1/cryo-mounted.jpg",
-        "art/drafts/ASSET-087/r1/fusion-mounted.jpg",
-        "art/drafts/ASSET-087/r1/composite-mounted.jpg"
+        "art/drafts/ASSET-087/r1/composite-mounted.jpg",
+        "art/drafts/ASSET-087/r1/fusion-mounted.jpg"
       ],
-      "submission": "sub-20261122021328-046",
-      "rev": "82df9999",
-      "at": "2026-11-22T02:13:22.212Z",
+      "submission": "sub-20261122183850-864",
+      "rev": "051417a2",
+      "at": "2026-11-22T05:31:35.179Z",
       "done": false
     },
     "art-asset-090": {
@@ -5597,6 +5596,33 @@
       "at": "2026-11-22T03:30:17.836Z",
       "done": true,
       "done_note": "Starred images moved to art/levels/megacity/canon/ (undercity-fight-street-v1, undercity-stack-terrace-v1, undercity-sign-kit-v1), spec status canon (art/README.md section 5); art/CANON.md rebuilt."
+    },
+    "art-asset-102": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "61e62b21",
+      "at": "2026-11-22T18:38:00.687Z",
+      "done": false
+    },
+    "dec-gdd-d173": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "6a982884",
+      "at": "2026-11-22T18:38:40.912Z",
+      "done": false
+    },
+    "dec-gdd-d174": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "2600c9f5",
+      "at": "2026-11-22T18:38:41.879Z",
+      "done": false
     }
   }
 }
