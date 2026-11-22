@@ -5467,6 +5467,49 @@
       "at": "2026-11-22T00:50:00.777Z",
       "done": true,
       "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
+    },
+    "art-asset-087": {
+      "mark": "fix",
+      "note": "keep the starred one. redo nanite, mortar, and let's just drop magnet because it's a dumb item. the jet should work as is. if the art reflects that then keep that art too.",
+      "keep": [
+        "art/drafts/ASSET-087/r1/mk3-mounted.jpg",
+        "art/drafts/ASSET-087/r1/mk2-mounted.jpg",
+        "art/drafts/ASSET-087/r1/mk1-mounted.jpg",
+        "art/drafts/ASSET-087/r1/cryo-mounted.jpg",
+        "art/drafts/ASSET-087/r1/fusion-mounted.jpg",
+        "art/drafts/ASSET-087/r1/composite-mounted.jpg"
+      ],
+      "submission": "sub-20261122021328-046",
+      "rev": "82df9999",
+      "at": "2026-11-22T02:13:22.212Z",
+      "done": false
+    },
+    "art-asset-090": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e60840ff",
+      "at": "2026-11-22T02:06:35.052Z",
+      "done": false
+    },
+    "dec-gdd-d169": {
+      "mark": "change",
+      "note": "i like the idea that the truck has some sort of shield generator that we activate at the start of the level and that is what sets off the state after some alarms. players then need to get some sort of energy drops from around the map and bring it back to the truck to keep it running. there should also be turrets around the level that the players can hack and then the turret works for them until destroyed. Netsight should be more useful in convoy (open to suggestions) for tracking where enemies are coming, the route of the convey, possible locations of energy. DZ33 and Dao should communicate with the user through the raid at key events. i think we should have 3 major checkpoints. ",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "38d9295f",
+      "at": "2026-11-22T02:10:46.383Z",
+      "done": false
+    },
+    "q-foundry-industrial-huge": {
+      "mark": "see-note",
+      "note": "continue with your own recommendations until the level is complete.",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e36fe09b",
+      "at": "2026-11-22T02:11:17.603Z",
+      "done": false
     }
   }
 }
