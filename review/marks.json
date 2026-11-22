@@ -5460,7 +5460,8 @@
       "submission": "sub-20261122005006-263",
       "rev": "8529e6c2",
       "at": "2026-11-22T00:50:00.777Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
     }
   }
 }
