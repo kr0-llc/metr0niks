@@ -252,6 +252,16 @@ namespace Hardlight.Sim
                     if (cd > r.ZoneFull * 0.85f) b &= unchecked((byte)~PilotInput.Dash);   // a dash near the edge would leave the zone
                 }
             }
+            // GDD-D168: latched with the mag-winch, press and release RMB on alternate ticks until the pulses are spent (a light target only while it is
+            // farther than 10 m: it stops at the standoff anyway)
+            if (p.WinchOn != 0)
+            {
+                bool pulse = p.WinchLeft > 0;
+                if (pulse && p.WinchOn == 1)
+                    foreach (var e in r.Enemies) if (e.Id == p.WinchId) { pulse = (e.X - p.X) * (e.X - p.X) + (e.Z - p.Z) * (e.Z - p.Z) > 100f; break; }
+                if (pulse && !p.WinchHeld) b |= PilotInput.Heavy; else b &= unchecked((byte)~PilotInput.Heavy);
+                if (p.Heat > 85f) b &= unchecked((byte)~PilotInput.Fire);   // an overheat would drop the cable
+            }
             var inp = PilotInput.Make(mx, mz, ax, ay, az, b);
             if (r.Phase == ExtractPhase.Approach && r.InReach(p)) inp.Ext |= PilotInput.Use;   // hold E at the terminal: start the boss (GDD-D103)
             return inp;

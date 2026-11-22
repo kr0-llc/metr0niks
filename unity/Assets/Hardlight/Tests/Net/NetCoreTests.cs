@@ -27,6 +27,7 @@ namespace Hardlight.Tests
             // input carries GuestDev on every tick (a hacked guest). GodAt is the first tick each machine's raid had god on; Probe counts per tick.
             public readonly Queue<PilotInput> HostDev = new Queue<PilotInput>();
             public PilotInput? GuestDev;
+            public Func<byte> GuestButtons;                                  // GDD-D168: extra buttons OR'ed into the guest's next sample (the winch test's clicks)
             public readonly Dictionary<NetPeer, int> GodAt = new Dictionary<NetPeer, int>();
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
@@ -59,7 +60,7 @@ namespace Hardlight.Tests
                 var c = new NetClient(ct, () => T, token, "Guest " + token, build == null && math == null ? Cfg : new NetConfig { Build = build ?? Cfg.Build, MathTag = math ?? Cfg.MathTag });
                 c.LocalSampler = () =>
                 {
-                    var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
+                    var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)((n2++ % 70 < 20 ? PilotInput.Fire : 0) | (GuestButtons != null ? GuestButtons() : 0)));
                     if (GuestFlag.Count > 0) { var fl = GuestFlag.Dequeue(); p = p.WithFlag(fl.Flag, fl.FlagId); }
                     return GuestDev is PilotInput d ? p.WithDev(d.DevFlags, d.DevOp, d.DevArg) : p;
                 };
@@ -491,6 +492,52 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, rig.Desyncs);
         }
 
+        // GDD-D168: the guest winches through its own inputs: it fires the ring on a full bar (topped up on both raids on one tick), the
+        // cable latches a drone kept on its aim line, and its RMB clicks reel it. Both machines see the same latch and pulses and keep
+        // equal hashes every tick.
+        [Test]
+        public void Frames_AGuestsWinchReelKeepsTheHashesEqual()
+        {
+            var rig = new Rig(); var c = rig.Add(lo: Winch()); rig.StartRaid();
+            int t0 = Math.Max(rig.Raids[rig.Host].Tick + 20, 80);
+            bool started = false;
+            rig.GuestButtons = () =>
+            {   // the guest's own view of its mech, as a player would read the HUD
+                if (!rig.Raids.TryGetValue(c, out var gr)) return 0;
+                var g = gr.Mechs[1];
+                if (g.WinchOn != 0) return g.WinchHeld ? (byte)0 : PilotInput.Heavy;   // click, click
+                if (g.Ring >= 0) return g.Ring < 0.95f ? PilotInput.Heavy : (byte)0;   // hold to the target, release
+                if (!started && gr.Tick >= t0 && g.Atb >= gr.Rules.AtbFill) { started = true; return PilotInput.Heavy; }
+                return 0;
+            };
+            rig.Probe = r =>
+            {
+                var g = r.Mechs[1];
+                if (r.Tick == t0) g.Atb = r.Rules.AtbFill;
+                if (r.Tick >= t0 && g.WinchOn == 0 && (r.Tick == t0 || g.Ring >= 0))
+                {   // a drone 15 m down the guest's aim line, kept there until the cable flies
+                    Raid.Muzzle(g, out float tx, out float ty, out float tz);
+                    float dx = g.AimX - tx, dy = g.AimY - ty, dz = g.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    Enemy e = null; foreach (var q in r.Enemies) if (q.Alive && q.Hp == 5001) e = q;
+                    if (e == null) { e = r.SpawnAt(EnemyKind.Drone, false, tx, tz); e.Hp = e.MaxHp = 5001; }
+                    e.Dropping = false; e.X = tx + dx / d * 15f; e.Y = ty + dy / d * 15f; e.Z = tz + dz / d * 15f; e.Cd = 999; e.KnockT = 0;
+                }
+                return g.WinchOn * 10 + g.WinchLeft;
+            };
+            Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick > t0 + 240 && rig.Raids[c].Tick > t0 + 240, 12), "both raids ran past the latch");
+            bool latched = false, pulsed = false;
+            for (int t = t0; t <= t0 + 240; t++)
+            {
+                Assert.AreEqual(rig.Probes[rig.Host][t], rig.Probes[c][t], "the same winch state at tick " + t);
+                int v = rig.Probes[rig.Host][t]; if (v >= 10) latched = true; if (v >= 10 && v % 10 < HlTune.WinchPulses) pulsed = true;
+            }
+            Assert.IsTrue(latched, "the guest latched"); Assert.IsTrue(pulsed, "and reeled");
+            AssertSameHashesFrom(rig, rig.Host, c, t0);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        static Loadout Winch() { var l = Loadout.Starter(); l.Fitted[(int)Parts.Get("winch").Slot] = "winch"; return l; }
+
         // G: a Tandem and a revive on the same ticks on both machines (the same change applied to each raid as it steps, as the PlayMode
         // extract test does): the two raids keep equal hashes through both, and both see the same result.
         [Test]
@@ -784,7 +831,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(33, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(34, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -969,7 +1016,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(33, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(34, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

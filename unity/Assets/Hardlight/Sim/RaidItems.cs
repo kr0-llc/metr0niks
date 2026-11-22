@@ -129,8 +129,13 @@ namespace Hardlight.Sim
             addHeat(p, HlTune.RailHeat);
         }
 
-        // ---- mag-winch: the ATB heavy. A cable along the aim: a drone is reeled to WinchStandoff of the mech; a wall or a
-        // walker reels the mech in; a Perfect on a pillar tears it out. Damage is WinchDmg x the ring's grade and power.
+        // ---- mag-winch (GDD-D168): the ATB heavy. The ring shot launches a cable along the aim (WinchRange, WinchRangePerfect on a Perfect)
+        // and latches the first enemy or wall it meets for WinchLatch s; the launch moves nothing. The latch deals WinchDmg x the ring's grade
+        // and power; a Perfect stuns the enemy PileStun (replacing the 1 s Perfect stagger), never a boss. A Perfect on a pillar tears it out
+        // and latches nothing. While latched each RMB release is one reel pulse (updateWinch).
+
+        // Light targets are reeled to the mech; heavy ones (walkers, the Elite, Bulwarks, bosses, a Warden's parts) reel the mech to them.
+        public static bool WinchLight(Enemy e) => e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Tick || e.Kind == EnemyKind.Sniper;
 
         bool fireWinch(Mech p, Grade grade)
         {
@@ -144,21 +149,15 @@ namespace Hardlight.Sim
                 if (e.Alive && !e.Dropping && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
             if (wall) { best = wd; hit = null; }
+            float px = tx + ux * best, py = ty + uy * best, pz = tz + uz * best;
             int what = 0; bool connected = false;
             if (hit != null)
             {
                 connected = !hit.Called;                  // EX-3: a called unit pays no Perfect
-                bool drone = hit.Kind == EnemyKind.Drone;
-                float ex = p.X - hit.X, ez = p.Z - hit.Z, hd = (float)Math.Sqrt(ex * ex + ez * ez);
-                hitEnemy(hit, HlTune.WinchDmg, p.Idx, HitKind.Heavy, grade);
-                if (drone && hit.Alive && hd > 1e-3f)
-                {
-                    float pull = Math.Max(0, Math.Min(HlTune.WinchReelMax, hd - HlTune.WinchStandoff));
-                    hit.KnockT = HlTune.WinchTime; hit.KVx = ex / hd * pull / HlTune.WinchTime; hit.KVz = ez / hd * pull / HlTune.WinchTime;
-                    hit.KStruct = 0; hit.KnockBy = p.Idx;
-                    what = 1;
-                }
-                else if (!drone) { reelMech(p, hit.X - p.X, hit.Z - p.Z, hit.R + Move.MechRadius + 1f); what = 3; }
+                bool noStun = hit.Kind == EnemyKind.Boss || hit.WinchStun || hit.WinchLock > 0;   // GDD-D168: a boss is never stunned; GDD-D170 (5): nor a unit inside its winch lockout
+                hitEnemy(hit, HlTune.WinchDmg, p.Idx, HitKind.Heavy, grade, false, HlTune.PileStun, noStun, true);   // one stun of PileStun, no Tandem stagger on it (GDD-D170 (5))
+                if (perfect && !noStun && hit.Alive && staggerWritten) hit.WinchStun = true;   // only when this hit wrote the stun (review 8)
+                if (hit.Alive && !hit.Dropping && hit.HeldBy == 0) { what = WinchLight(hit) ? 1 : 3; winchLatch(p, what, hit.Id, hit.X, hit.CentreY, hit.Z, grade); }
             }
             else if (wall)
             {
@@ -168,22 +167,98 @@ namespace Hardlight.Sim
                     if (perfect && c.Kind == ChunkKind.Pillar) { District.Damage(hx, hy, hz, c.Hp + 1f, p.Idx); what = 4; }
                     else { District.Damage(hx, hy, hz, perfect ? HlTune.WinchStructPerfect : HlTune.WinchStruct, p.Idx); }
                 }
-                if (what == 0) { reelMech(p, tx + ux * best - p.X, tz + uz * best - p.Z, Move.MechRadius + 1.5f); what = 2; }
+                if (what == 0) { what = 2; winchLatch(p, 2, 0, px, py, pz, grade); p.WinchCx = hx; p.WinchCy = hy; p.WinchCz = hz; }   // review 7: the anchor cell
             }
-            Emit(HlEv.WinchHook, p.Idx, what, tx + ux * best, ty + uy * best, tz + uz * best, best, grade);
+            Emit(HlEv.WinchHook, p.Idx, what, px, py, pz, best, grade);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             addHeat(p, HlTune.PileHeat);
             return connected;                             // true only when an enemy was hooked: what a Perfect's Bandwidth reads (GDD-D102)
         }
 
-        // The mech slides toward (dx, dz) for WinchTime, stopping `stop` metres short of it, at most WinchReelMax.
-        void reelMech(Mech p, float dx, float dz, float stop)
+        void winchLatch(Mech p, int on, int id, float x, float y, float z, Grade grade)
         {
-            float l = (float)Math.Sqrt(dx * dx + dz * dz);
-            if (l < 1e-3f) return;
-            float dist = Math.Max(0, Math.Min(HlTune.WinchReelMax, l - stop));
-            if (dist <= 0) return;
-            p.ShoveT = HlTune.WinchTime; p.ShoveX = dx / l * dist / HlTune.WinchTime; p.ShoveZ = dz / l * dist / HlTune.WinchTime;
+            p.WinchOn = on; p.WinchId = id; p.WinchAx = x; p.WinchAy = y; p.WinchAz = z; p.WinchNo = 0; p.WinchCx = p.WinchCy = p.WinchCz = 0;
+            p.WinchT = HlTune.WinchLatch; p.WinchLeft = grade == Grade.Miss ? HlTune.WinchMissPulses : HlTune.WinchPulses;   // GDD-D170 (6)
+            p.WinchYankT = 0; p.WinchQueued = false; p.WinchHeld = false; p.WinchGrace = 0;
+        }
+
+        // GDD-D170 (5), after each enemy's tick: a winch stun that has run out starts the lockout, which then counts down.
+        void winchLockTick(Enemy e, float dt)
+        {
+            if (e.WinchStun && e.Stag <= 0) { e.WinchStun = false; e.WinchLock = HlTune.WinchStunLock; }
+            else if (e.WinchLock > 0) e.WinchLock = Math.Max(0, e.WinchLock - dt);
+        }
+
+        Enemy winchTarget(Mech p)
+        {
+            foreach (var e in Enemies) if (e.Id == p.WinchId) return e;
+            return null;
+        }
+
+        // One tick of a latch (from updatePile, after the mech moved). A pulse fires on the release edge of a press that began after the latch
+        // (GF-5); a release during a running yank is buffered once and fires the tick that yank ends (GF-7). A pull of the mech waits out any
+        // other shove (EX-4). No ring, no ATB, no heat, no HeavyDenied.
+        void updateWinch(Mech p, float dt, bool press, bool down)
+        {
+            bool yanking = p.WinchYankT > 0;
+            if (yanking) p.WinchYankT -= dt;
+            p.WinchT -= dt;
+            Enemy t = p.WinchOn == 2 ? null : winchTarget(p);
+            if (p.WinchOn != 2)
+            {
+                if (t == null || !t.Alive || t.Dropping || t.HeldBy != 0) { winchDrop(p, 2); return; }   // dead, lifted by the Juggernaut, or dropping in again
+                p.WinchAx = t.X; p.WinchAy = t.CentreY; p.WinchAz = t.Z;   // the cable follows it
+                // GDD-D170 (2): the stun clock pauses while a yank runs. A knocked enemy skips its stagger clock already (updateBot); a heavy one
+                // the mech is pulled to gets this tick's decrement back (the enemies step after the mechs).
+                if (yanking && p.WinchOn == 3 && t.Stag > 0 && t.WinchStun && t.Kind != EnemyKind.Boss) t.Stag += t.SlowT > 0 ? dt * HlTune.VentSlow : dt;
+            }
+            else if (!District.Solid(p.WinchCx, p.WinchCy, p.WinchCz)) { winchDrop(p, 2); return; }   // review 7: the wall it hooked is gone
+            if (p.Over > 0 || Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) > HlTune.WinchSnap * HlTune.WinchSnap) { winchDrop(p, 3); return; }
+            if (press) p.WinchHeld = true;
+            if (p.WinchHeld && !down) { p.WinchHeld = false; if (p.WinchLeft > 0) p.WinchQueued = true; }
+            if (p.WinchQueued && p.WinchYankT <= 0 && (p.WinchOn == 1 || p.ShoveT <= 0)) { p.WinchQueued = false; winchPulse(p, t); }
+            if (p.WinchLeft <= 0 && p.WinchYankT <= 0) { winchDrop(p, 0); return; }
+            if (p.WinchT <= 0) { winchDrop(p, 1); return; }
+            if (p.WinchOn == 1 && p.WinchYankT <= 0 && !p.WinchQueued && Dist2(p.X, p.Z, t.X, t.Z) <= (HlTune.WinchStandoff + 0.05f) * (HlTune.WinchStandoff + 0.05f)) winchDrop(p, 5);   // GDD-D170 (3): home, the drum locks
+        }
+
+        // One reel pulse: WinchPulseDist m at WinchPulseSpeed m/s, in whole ticks. A light enemy is knocked toward the mech, stopping at
+        // WinchStandoff (KStruct 0: it never damages a wall, EX-7); the mech is shoved toward the wall or the heavy enemy, horizontal only,
+        // stopping R + MechRadius + 1 short. A pulse with nowhere to go does nothing and spends nothing.
+        bool winchPulse(Mech p, Enemy t)
+        {
+            float dist, ux, uz;
+            if (p.WinchOn == 1)
+            {
+                float ex = p.X - t.X, ez = p.Z - t.Z, hd = (float)Math.Sqrt(ex * ex + ez * ez);
+                if (hd < 1e-3f) return false;
+                dist = p.WinchNo == HlTune.WinchPulses - 1 ? hd - HlTune.WinchStandoff : Math.Min(HlTune.WinchPulseDist, hd - HlTune.WinchStandoff); ux = ex / hd; uz = ez / hd;   // GDD-D170 (1): the third pulse reels home
+            }
+            else
+            {
+                float ex = p.WinchAx - p.X, ez = p.WinchAz - p.Z, l = (float)Math.Sqrt(ex * ex + ez * ez);
+                if (l < 1e-3f) return false;
+                dist = Math.Min(HlTune.WinchPulseDist, l - ((t != null ? t.R : 0f) + Move.MechRadius + 1f)); ux = ex / l; uz = ez / l;
+            }
+            if (dist <= 0.05f) return false;
+            int n = Math.Max(1, (int)Math.Round(dist / HlTune.WinchPulseSpeed * FixedClock.Hz));
+            float time = n * FixedClock.Dt, v = dist / time, left = time - 0.5f * FixedClock.Dt;   // exactly n ticks of motion
+            if (p.WinchOn == 1) { t.KnockT = left; t.KVx = ux * v; t.KVz = uz * v; t.KStruct = 0; t.KnockBy = p.Idx; if (t.Kind == EnemyKind.Sniper) t.YankBy = p.Idx + 1; }   // GDD-D170 (4): a yank off a perch is this pilot's fall
+            else { p.ShoveT = left; p.ShoveX = ux * v; p.ShoveZ = uz * v; p.SlamDmg = 0; p.SlamBy = 0; }   // EX-4: never a spear slam on its own pilot
+            p.WinchYankT = left; p.WinchLeft--; p.WinchNo++;
+            Emit(HlEv.WinchReel, p.Idx, p.WinchOn == 1 ? 1 : p.WinchOn == 2 ? 2 : 3, p.WinchAx, p.WinchAy, p.WinchAz, p.WinchLeft, Grade.None, dist, time, 0);
+            return true;
+        }
+
+        // The cable lets go (B: 0 spent, 1 timeout, 2 target gone, 3 overheat or snap, 4 death, revive or teleport, 5 home: GDD-D170 (3)). RMB is swallowed for
+        // WinchGrace, or as long as a Miss launch's retract still runs (GF-4). A yank already running finishes.
+        internal void winchDrop(Mech p, int why)
+        {
+            if (p.WinchOn == 0) return;
+            Emit(HlEv.WinchRelease, p.Idx, why, p.WinchAx, p.WinchAy, p.WinchAz);
+            p.WinchOn = 0; p.WinchId = 0; p.WinchLeft = 0; p.WinchNo = 0; p.WinchT = 0; p.WinchYankT = 0; p.WinchQueued = false; p.WinchHeld = false;
+            p.WinchAx = p.WinchAy = p.WinchAz = 0; p.WinchCx = p.WinchCy = p.WinchCz = 0;
+            p.WinchGrace = why == 4 ? 0 : Math.Max(HlTune.WinchGrace, p.Retract);
         }
 
         // ---- the shoulder's Q

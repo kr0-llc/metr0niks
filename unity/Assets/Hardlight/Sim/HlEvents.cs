@@ -68,7 +68,7 @@ namespace Hardlight.Sim
         AbilityDenied,   // A mech, B why (0 cooling down, 1 overheated, 2 target too close); V seconds left
         AbilityReady,    // A mech (the shoulder active is back)
         VentDump,        // A mech; X..Z; V radius of the cold burst
-        WinchHook,       // A mech, B what it caught (0 nothing, 1 drone reeled in, 2 wall or pillar reels the mech, 3 walker reels the mech, 4 pillar torn out); X..Z hook point; G grade; V cable length
+        WinchHook,       // A mech, B what it latched (GDD-D168: 0 nothing, 1 a light enemy (drone, tick, sniper), 2 a wall, 3 a heavy enemy (walker, Bulwark, boss, part), 4 a pillar torn out, no latch); X..Z hook point; G grade; V cable length. The launch moves nothing
         NaniteRepair,    // A mech, B 1 on the first tick after the delay; V armour restored since the last event
         CrateDropped,    // A crate, B 0 (the item is picked at pickup); X..Z where the Elite fell
         CratePicked,     // A mech, B item code (SalvageRules); X..Z
@@ -233,6 +233,9 @@ namespace Hardlight.Sim
         BossHurlTell,    // GDD-D147: A boss, B the target mech (-2 again at the lock, the last HlRoster.LobLock s); X..Z the aim (the ring; it follows the mech until the lock); V the tell seconds
         BossHurl,        // GDD-D147: A boss, B the target mech; X..Z the release point (its fist); X2..Z2 the aim; V flight seconds. A LobImpact with B 1 follows
         WalkerStompTell, // GDD-D146: A walker, B the target mech; X..Z its centre; V the tell seconds; X2 the ring's radius (HlTune.StompR). The stamp is a Shockwave with B 2
+        // ---- the mag-winch reel (GDD-D168, RaidItems); appended at the end, never renumber
+        WinchReel,       // GDD-D168: A mech, B 1 an enemy pulled to the mech / 2 the mech pulled to the wall / 3 the mech pulled to a heavy enemy; X..Z the target or anchor; X2 the yank's metres; Y2 its seconds; V pulses left after it
+        WinchRelease,    // GDD-D168: A mech, B 0 pulses spent / 1 timeout / 2 target gone (dead, lifted, dropping) / 3 overheat or snap / 4 mech dead, revived or teleported / 5 home: the drum locks, a pulled target is at the 7 m stop (GDD-D170); X..Z the anchor (or the target's last point)
     }
 
     public struct HlEvent

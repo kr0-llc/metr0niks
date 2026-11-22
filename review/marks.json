@@ -5407,6 +5407,66 @@
       "rev": "3a97d6f4",
       "at": "2026-11-21T12:38:48.015Z",
       "done": true
+    },
+    "art-asset-088": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "0ce3ace7",
+      "at": "2026-11-22T00:49:06.699Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-nuclear-plant-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-089": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "9c777862",
+      "at": "2026-11-22T00:49:11.891Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-091": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "0a95489b",
+      "at": "2026-11-22T00:49:20.840Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-092": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "b4b9b12d",
+      "at": "2026-11-22T00:49:24.975Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-093": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "bd1ab59c",
+      "at": "2026-11-22T00:49:30.377Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-key-street-v1.jpg, spec status canon, index rebuilt"
+    },
+    "q-garage-signoff": {
+      "mark": "Sign off",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "8529e6c2",
+      "at": "2026-11-22T00:50:00.777Z",
+      "done": true,
+      "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
     }
   }
 }

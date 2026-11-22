@@ -43,11 +43,28 @@ namespace Hardlight.Runtime
 
         // ---- mag-winch: a drum on the arm and a hook boom on the lance's slide, so the boom thrusts with the ring's strike
 
+        public const string WinchDrumName = "WinchDrum";
+
+        /// The winch's drum pivot on a mech, or null when it carries no winch. A hierarchy search: call it once per rig and keep the answer.
+        public static Transform WinchDrum(Breaker b)
+        {
+            if (b == null) return null;
+            foreach (var t in b.GetComponentsInChildren<Transform>(true)) if (t.name == WinchDrumName) return t;
+            return null;
+        }
+
         public static void Winch(Breaker b, Transform fore, Material dark, Material grey, Material cyan)
         {
             HideLance(b);
-            PInk.Cyl(fore, new Vector3(0, 0.62f, 0.5f), 0.8f, 1.0f, grey, new Vector3(0, 0, 90));                 // the drum
-            PInk.Cyl(fore, new Vector3(0, 0.62f, 0.5f), 0.86f, 0.14f, cyan, new Vector3(0, 0, 90));              // a lit band round it
+            // the drum turns on its own pivot (axis along the forearm's X): ItemFx winds it a notch a reel pulse (GDD-D168), so its bolts show the turn
+            var drum = PInk.Pivot(fore, WinchDrumName, new Vector3(0, 0.62f, 0.5f));
+            PInk.Cyl(drum, Vector3.zero, 0.8f, 1.0f, grey, new Vector3(0, 0, 90));                                // the drum
+            PInk.Cyl(drum, Vector3.zero, 0.86f, 0.14f, cyan, new Vector3(0, 0, 90));                             // a lit band round it
+            for (int i = 0; i < 4; i++)
+            {   // four dark bolts on each cheek, a quarter turn apart
+                float a = i * Mathf.PI * 0.5f; var at = new Vector3(0, Mathf.Cos(a) * 0.27f, Mathf.Sin(a) * 0.27f);
+                foreach (float x in new[] { -0.51f, 0.51f }) PInk.Box(drum, at + new Vector3(x, 0, 0), new Vector3(0.05f, 0.12f, 0.12f), dark);
+            }
             PInk.Cyl(fore, new Vector3(0, 0, 1.0f), 0.62f, 0.3f, grey, new Vector3(90, 0, 0));                   // the boom's collar
             var lance = b.Lance != null ? b.Lance : fore;
             PInk.Box(lance, new Vector3(0, 0, 0.7f), new Vector3(0.2f, 0.2f, 1.4f), dark);                        // the boom

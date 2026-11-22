@@ -63,6 +63,13 @@ namespace Hardlight.Sim
         void updatePile(Mech p, float dt, bool press, bool down)
         {
             p.PileT -= dt; p.Retract = Math.Max(0, p.Retract - dt); p.Cue -= dt;
+            if (p.WinchOn != 0) { p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo); updateWinch(p, dt, press, down); return; }   // GDD-D168: latched, RMB reels (no ring); the ATB keeps filling
+            if (p.WinchGrace > 0 && p.Ring < 0)   // GF-4: just after the cable lets go a press is swallowed (no ring, no HeavyDenied)
+            {
+                p.WinchGrace = Math.Max(0, p.WinchGrace - dt);
+                p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo);
+                return;
+            }
             if (p.Ring < 0)
             {
                 p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo);
@@ -219,8 +226,11 @@ namespace Hardlight.Sim
 
         // ---- the hit path (GDD-D48): base x power x upgrade x Overclock (GDD-D107) x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
-        public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false, float stun = HlTune.StaggerTime)
+        bool staggerWritten;   // set by the last hitEnemy when it wrote a stagger (the winch's stun flag reads it; not state, not hashed)
+
+        public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false, float stun = HlTune.StaggerTime, bool noStagger = false, bool noTandemStun = false)
         {
+            staggerWritten = false;
             if (!e.Alive) return 0;
             if (e.Kind == EnemyKind.Bulwark && shieldStops(e, by, kind, grade)) return 0;   // behind the shield: no damage, no stagger
             float d = base_;
@@ -256,9 +266,10 @@ namespace Hardlight.Sim
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
-            if (perfectHeavy && !e.Fixed && !e.Steadfast)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
+            if (perfectHeavy && !e.Fixed && !e.Steadfast && !noStagger)   // GDD-D168 (EX-6): noStagger skips the whole block (a winch Perfect on a boss); GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
             {
-                e.Stag = stun + (tandem ? Rules.TandemStagger : 0f);   // GDD-D159: the pile's Perfect passes PileStun
+                e.Stag = stun + (tandem && !noTandemStun ? Rules.TandemStagger : 0f);   // GDD-D170 (5): a winch stun takes no Tandem stagger; GDD-D159: the pile's Perfect passes PileStun
+                staggerWritten = true;
                 var was = e.State;
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D146: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
@@ -409,9 +420,10 @@ namespace Hardlight.Sim
             float dx = b.KVx * dt, dz = b.KVz * dt; bool hitWall;
             if (b.Kind != EnemyKind.Drone)
             {
-                bool g = true;
+                bool g = true; float y0 = b.Y;
                 int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, dx, dz, b.R, b.H, Move.Gravity, dt);
                 hitWall = bl != 0;
+                if (!g && b.YankBy != 0) b.FallFrom = Math.Max(b.FallFrom, y0);   // GDD-D170 (4), review 2: a yanked sniper's fall counts from its perch
             }
             else
             {

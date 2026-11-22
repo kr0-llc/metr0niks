@@ -31,6 +31,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WinchHook:
                     if (e.B == 4) return new Cue { Sound = Sfx.WinchTear, Volume = 1f, Pitch = 1f, Trauma = 0.5f, HitStop = 0.07f, Punch = -5f, Flash = 0.5f, World = true };
                     return new Cue { Sound = Sfx.WinchFire, Volume = e.B == 0 ? 0.45f : 0.85f, Pitch = e.B == 0 ? 0.8f : 1f, Trauma = e.B == 0 ? 0.04f : 0.18f, World = true };
+                case HlEv.WinchReel: return WinchCues.Reel(e);
+                case HlEv.WinchRelease: return WinchCues.Release(e);
                 case HlEv.NaniteRepair: return new Cue { Sound = Sfx.NaniteTick, Volume = e.B == 1 ? 0.45f : 0.28f, Pitch = 1f, Gap = 0.4f };
                 case HlEv.CrateDropped: return new Cue { Sound = Sfx.Land, Volume = 0.7f, Pitch = 0.8f, Trauma = 0.12f, World = true };
                 // the grab is a short thump; the reveal that follows it is the chime, higher for a Netsight item than for a part (GDD-D88)
@@ -48,5 +50,101 @@ namespace Hardlight.Runtime.Feel
                 default: return RosterCues.For(e);
             }
         }
+    }
+
+    // The mag-winch reel (GDD-D168, D170; game-feel plan review GF-5, GF-7, GF-9, GF-10). Pure, so the EditMode tests read it; ItemFx draws the
+    // held cable and plays the voices, PolishFx the cable letting go, HlHud the latched arc and pips. The sim never waits for any of it (TDD-D16).
+    // Sounds are HlSynth winch voices played by ItemFx (never Sfx: the RateGate table holds 127 of 128), so every cue here has Sound None.
+    // Camera: a mech pulled by its own cable gets a directional push and a short FOV widen, never random shake (self-motion); shake only
+    // when a pulled enemy arrives (ItemFx, Y2 seconds after the pulse). Proportional: the last pulse is the biggest.
+    public static class WinchCues
+    {
+        public enum Voice : byte { None, Clutch, Reel, ReelFinal, Arrive, Spent, Timeout, Gone, Snap, Off, DrumLock }
+
+        /// Release reasons (WinchRelease B): spent, timeout, target gone, overheat or snap, dead/revived/teleported, home (the drum locks).
+        public const int Spent = 0, Timeout = 1, Gone = 2, Snap = 3, Off = 4, Home = 5;
+
+        /// Which pulse this is, 1..WinchPulses, from V (pulses left after it): the last pulse of a latch (V 0) is always the big one, a Miss
+        /// latch's single pulse included.
+        public static int PulseNo(float leftAfter) { int n = HlTune.WinchPulses - (int)System.Math.Round(leftAfter); return n < 1 ? 1 : n > HlTune.WinchPulses ? HlTune.WinchPulses : n; }
+        public static bool Final(float leftAfter) => leftAfter < 0.5f;
+
+        /// The clank-and-ratchet climbs a step a pulse; the last one is its own heavier clip (ReelFinal) on top of the climb.
+        public static float ReelPitch(int n) => 0.94f + 0.12f * (n - 1);
+        public static float ReelVolume(int n) => 0.6f + 0.15f * (n - 1);
+        public static Voice ReelVoice(float leftAfter) => Final(leftAfter) ? Voice.ReelFinal : Voice.Reel;
+
+        /// True when the pulse moves the pilot (a wall or a heavy enemy) rather than the target.
+        public static bool MechPull(int b) => b == 2 || b == 3;
+
+        /// The mech pull's lens: a widen in degrees (positive) and a push along the pull in metres; the final pulse is the biggest.
+        public static float PullWiden(int n, bool final) => final ? 3.5f : 1.5f + 0.5f * (n - 1);
+        public static float PullPush(int n, bool final) => final ? 1.3f : 0.6f + 0.2f * (n - 1);
+
+        /// A pulled enemy landing at the end of its yank: the only winch shake. Capped well under a Perfect's 0.55.
+        public static float ArriveTrauma(int n, bool final) => final ? 0.22f : 0.1f + 0.04f * (n - 1);
+        public const float ArriveMax = 0.22f;
+
+        /// The table's cue for a pulse: silent (ItemFx plays the voice), no trauma, no hit-stop; a mech pull widens the lens.
+        public static Cue Reel(in HlEvent e)
+        {
+            int n = PulseNo(e.V); bool fin = Final(e.V);
+            return new Cue { Sound = Sfx.None, Punch = MechPull(e.B) ? PullWiden(n, fin) : 0f, World = true };
+        }
+
+        /// The table's cue for the cable letting go: silent here, no camera at all (a release is information, not an impact).
+        public static Cue Release(in HlEvent e) => new Cue { Sound = Sfx.None, World = true };
+
+        /// One voice per release reason, all different (GF-10): spent winds in, timeout fizzles slack, gone whips free, snap twangs,
+        /// off is a soft click, home is the drum-lock clunk.
+        public static Voice ReleaseVoice(int b)
+        {
+            switch (b)
+            {
+                case Spent: return Voice.Spent;
+                case Timeout: return Voice.Timeout;
+                case Gone: return Voice.Gone;
+                case Snap: return Voice.Snap;
+                case Off: return Voice.Off;
+                case Home: return Voice.DrumLock;
+                default: return Voice.None;
+            }
+        }
+        public static float ReleaseVolume(int b) => b == Off ? 0.3f : b == Timeout ? 0.5f : b == Snap || b == Home ? 0.85f : 0.65f;
+        public const float ClutchVolume = 0.4f, ArriveVolume = 0.8f;
+        /// A partner's winch is a thing in the street: its voices play at their mech, quieter.
+        public const float PartnerVolume = 0.6f;
+
+        // ---- the held cable (ItemFx)
+
+        /// The throw: the cable's end flies from the arm to the anchor over ThrowTime after the latch.
+        public const float ThrowTime = 0.09f;
+        public static float ThrowReach(float sinceLatch) => sinceLatch <= 0f ? 0f : sinceLatch >= ThrowTime ? 1f : sinceLatch / ThrowTime;
+
+        /// How slack the held cable is (a share of its length): loose while idle, nearly straight with the clutch in, taut while a yank runs.
+        public const float IdleSag = 0.22f, ClutchSag = 0.07f, TautSag = 0.008f;
+        public static float SagTarget(bool clutch, bool yanking) => yanking ? TautSag : clutch ? ClutchSag : IdleSag;
+        /// It snaps taut fast and relaxes slowly (per second).
+        public const float TightenRate = 18f, RelaxRate = 0.9f;
+        public static float SagStep(float sag, float target, float dt) =>
+            target < sag ? System.Math.Max(target, sag - TightenRate * dt) : System.Math.Min(target, sag + RelaxRate * dt);
+
+        /// The drum turns a notch a pulse; the last pulse winds three.
+        public const float Notch = 45f;
+        public static float DrumTurn(bool final) => final ? Notch * 3f : Notch;
+
+        // ---- the latched HUD (HlHud): a draining arc over the crosshair plus pips, nothing like the timing ring
+
+        public const float ArcSpan = 100f;   // degrees of the arc at a full latch
+        public static float ArcFill(float winchT) => winchT <= 0f ? 0f : winchT >= HlTune.WinchLatch ? 1f : winchT / HlTune.WinchLatch;
+        /// Pips the latch started with: 3, or 1 after a Miss launch (GDD-D170 (6)); left plus fired.
+        public static int PipsTotal(int left, int fired) => System.Math.Max(0, left + fired);
+        public const string Hint = "CLICK RMB \u00b7 REEL";
+        /// The one-time hint: a pilot's first latch this session, gone after its first pulse or the release.
+        public static bool HintUp(bool shownBefore, int winchOn, int fired) => !shownBefore && winchOn != 0 && fired == 0;
+
+        /// The Miss retract view (GF-10): after a Miss launch the heavy line reads RETRACTING from the launch until the cable lets go,
+        /// even when the sim's Retract runs out first.
+        public static bool Retracting(float retract, int winchOn, int pipsTotal) => retract > 0f || (winchOn != 0 && pipsTotal <= HlTune.WinchMissPulses);
     }
 }

@@ -2,7 +2,7 @@
 id: ASSET-093
 name: Foundry industrial zone at night, street-level scale key art (mech under the pipe run, dome and towers looming)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government, faction.crew, frame.tim-o]
 target: key-art
@@ -12,10 +12,11 @@ tool: hand
 model: "r1: Blender 5.3 bpy block-out (art/drafts/ASSET-093/r1/scale_study.py), Cycles CPU and Freestyle ink lines, 0 CU. r2: Scenario Nano Banana 2.1, 13 CU, art/drafts/<id>/r2-ink/ (2026-11-21)"
 credit_budget: 20
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/megacity/canon/power-data-v1.jpg, art/characters/tim-o/canon/turnaround-ink-v1.jpg]
-canon: []
+canon: [art/levels/foundry-belt/canon/industrial-key-street-v1.jpg]
 tags: [foundry, industrial, key-art, scale, night, nuclear, cooling-tower, chimney, pipe-run, assembly, hardlight]
-canon_tags: []
-updated: 2026-11-21
+canon_tags:
+  - "art/levels/foundry-belt/canon/industrial-key-street-v1.jpg | foundry industrial zone key art street level scale cooling tower stack furnace dome night ink"
+updated: 2026-11-22
 ---
 
 ## Why
@@ -63,4 +64,4 @@ r1 is a 0 CU scripted scale block-out, not a painting: the image generators were
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22 (Review Desk, ASSET-093): keep. No note, no images starred; the r2 ink painting moved to canon as `art/levels/foundry-belt/canon/industrial-key-street-v1.jpg`. The r1 Blender block-out stays in `art/drafts/ASSET-093/r1/` as a draft.
