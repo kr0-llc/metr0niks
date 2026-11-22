@@ -114,6 +114,7 @@ Not canon yet. Do not use as reference.
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-087 | [Breaker items in the r6 look: one piece per item, plus the Breaker wearing it](specs/ASSET-087-breaker-items-r6.md) | spec | `faction.crew` `frame.breaker` `place.garage` |
+| ASSET-101 | [Undercity sign script (24 rule-built glyphs for neon signs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
 
 ## Retired
 
