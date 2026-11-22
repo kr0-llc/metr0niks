@@ -39,12 +39,13 @@ namespace Hardlight.Tests
         public void R1_SoloStopGarrisonsCarryTheSoloResponseScaleAndCoopOne()
         {
             var solo = MakeT(1, AllOn); var duo = MakeT(2, AllOn);
-            foreach (int stop in new[] { 1, 2, 8 })
+            foreach (int stop in new[] { 1, 2 })   // GDD-D161: the race rolls past the quay gate (stop 8), so it places no garrison
             {
                 Assert.AreEqual(0.5f, solo.Garrisons[solo.StopGarrisonOf(stop)].Mul, "solo stop " + stop);
                 Assert.AreEqual(1f, duo.Garrisons[duo.StopGarrisonOf(stop)].Mul, "duo stop " + stop);
             }
             Assert.AreEqual(1f, MakeT(1, Old).Garrisons[0].Mul, "the lever off: 1");
+            Assert.AreEqual(-1, solo.StopGarrisonOf(8), "GDD-D161: no quay gate garrison");
         }
 
         [Test]

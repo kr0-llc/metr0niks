@@ -113,7 +113,7 @@ namespace Hardlight.Tests
         // H6 roof cover plant only); protocol 30. Was 7720338533805960673.
         // Re-recorded 2026-11-21 (Editor batch, Mono, verifier), cause: the main merge of d73b6d24 (GDD-D156 a Convoy team wipe loses with no
         // resumes, D157 CampBox 9 m and the walker camp gap, D159 the pile bunker Perfect); no Foundry grid change; protocol 31. Was 4950323577481171842.
-        const ulong FoundryConvoyPair = 3427804216145458051UL;
+        const ulong FoundryConvoyPair = 11213819128851692394UL;   // re-recorded 2026-11-22: the Convoy race, Slice A (GDD-D161)
 
         [Test]
         public void FoundryConvoyPairKeepsItsStateHash()

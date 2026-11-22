@@ -165,7 +165,8 @@ namespace Hardlight.Tests
         {
             var r = Make(1); var g = r.Garrisons[0]; var st = r.Level.Mission.Stops[1];
             Put(r, 0, st.Plaza.CX, st.Plaza.CZ);
-            var ev = Run(r, 300, each: d => { d.Truck.Armor = 1e6f; d.Enemies.RemoveAll(e => e.RespOf >= 0); foreach (var e in d.Enemies) { e.Cd = 99; e.Stag = 1e6f; } });
+            // GDD-D169 R1: a solo stop calls one every 30 s, so the cap takes about 4 minutes; the IMPOUND clock (GDD-D161) is held full so the truck is not impounded first
+            var ev = Run(r, 400, each: d => { d.Truck.Armor = 1e6f; if (d.RaceT < 60f) d.DevRace(240f); d.Enemies.RemoveAll(e => e.RespOf >= 0); foreach (var e in d.Enemies) { e.Cd = 99; e.Stag = 1e6f; } });
             Assert.AreEqual(8, Count(ev, HlEv.ResponseDrop));
         }
 

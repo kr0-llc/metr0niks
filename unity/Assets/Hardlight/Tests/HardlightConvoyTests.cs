@@ -234,7 +234,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(runEvents.Any(e => e.Type == HlEv.StopStart && e.A == 9), "the dock is reached");
             Assert.AreEqual(runRaid.DockArc, runRaid.Truck.Arc, 0.5f);
             Assert.AreEqual(0, Count(runEvents, HlEv.Impounded), "lost on armour, never to the clock");
-            Assert.AreEqual(11 * 60 + 25, runRaid.Clock, 15f, "about 11:25");
+            Assert.AreEqual(10 * 60 + 30, runRaid.Clock, 15f, "about 10:30 (11:25 before main's vaults, winch and magnet changes merged in, 2026-11-22)");
             Assert.AreEqual(3, Count(runEvents, HlEv.ActStart)); Assert.AreEqual(4, Count(runEvents, HlEv.StopDone), "GDD-D161: five stops, the dock's clear is the delivery");
             Assert.LessOrEqual(runRaid.Clock, 30 * 60f, "a stall; clock " + runRaid.Clock);
         }
