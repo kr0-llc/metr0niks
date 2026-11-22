@@ -5583,6 +5583,19 @@
       "at": "2026-11-22T03:07:50.337Z",
       "done": true,
       "done_note": "Accepted 2026-11-22; status set in decisions/lore-decisions.md"
+    },
+    "art-asset-100": {
+      "mark": "keep",
+      "note": "marked.",
+      "keep": [
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board1-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board2-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board3-a.jpg"
+      ],
+      "submission": "sub-20261122035024-837",
+      "rev": "d4ff9bc1",
+      "at": "2026-11-22T03:30:17.836Z",
+      "done": false
     }
   }
 }

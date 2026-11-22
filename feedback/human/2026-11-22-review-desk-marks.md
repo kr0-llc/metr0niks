@@ -22,3 +22,4 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | art-asset-099 | ASSET-099 Foundry yard props (tank farm, tank car, gate, masts, clutter) | keep |  |  | 2026-11-22T03:06:31.404Z |
 | dec-gdd-d169 | GDD-D169 (2026-11-22 (rewritten from the 2026-11-21 crane-gate row on kr0's "change")) | accept |  |  | 2026-11-22T03:07:07.646Z |
 | dec-lore-d12 | LORE-D12 (2026-11-22) | accept |  |  | 2026-11-22T03:07:50.337Z |
+| art-asset-100 | ASSET-100 Undercity phase 0 concept boards (fight street, Kowloon stack and favela terrace, sign kit) | keep | ASSET-100-r1-board1-b.jpg, ASSET-100-r1-board2-b.jpg, ASSET-100-r1-board3-a.jpg | marked. | 2026-11-22T03:30:17.836Z |
