@@ -83,6 +83,8 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 ### Content
 
+- **The drones go dark after the Ministry Core (2026-11-22, city map thread, from [LORE-D13](../decisions/lore-decisions.md)):** once op 3 is taken, State drones lose central command. A possible rule: in the Glass Quarter and on Sweeps of earlier districts, State drones wander without a target until a mech comes within 20 m, or fire half as often; megacorp drones (the Glass Quarter's paired drones) are unaffected. A rule change, so kr0's call.
+- **The Krew's goal in the Glass Quarter (2026-11-22):** kr0 named the first three districts' goals; the fourth is open. Candidates: free the megacorps' data vaults, or turn their towers' screens to the Krew's broadcast.
 - **Convoy condition:** a scrap truck crosses the map on wave 2 and pays out if stopped. Raised by the [fun pass critique](../feedback/synthetic/2026-10-28-fun-pass-critique.md) as a sector condition that changes a decision; not added.
 - **Metro Lab follow-ups (2026-11-02, architect):** after the first Metro Lab slice (BOARD.md plan), in rough order: 1 m voxels streamed near the camera with 2 m beyond; seam-face culling between chunks; chunk-level destruction (sky bridges, the tram viaduct and interchange spans as support-graph pieces, as Hardlight M1 does for Raid Lab); Netsight marks and routes for the three areas; enemy spawn zones and a drivable 8 m mech for a scale playtest; a Warden fight placed in the plaza siege; more area kinds (canal, tower-top, rail yard). None adopted.
 

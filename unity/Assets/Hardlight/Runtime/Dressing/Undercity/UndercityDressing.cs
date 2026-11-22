@@ -517,13 +517,15 @@ namespace Hardlight.Runtime.Dressing
                 if ((it.Kind == Kind.Shutter || it.Kind == Kind.Graffiti) && BuildingKinds.BandOf(lv, it.Cx) == Band.Undercity && BehindMouth(it, mouths))
                 { ucHidden.Add((it.Kind, it.Pos)); if (it.Kind == Kind.Shutter) SteppedAsideShutters++; }
             }
-            SpillItems.RemoveAll(it => ucHidden.Contains((it.Kind, it.Pos)));
-            for (int i = 0; i < SpillItems.Count; i++) SpillItems[i] = UcTint(SpillItems[i]);
+            // the Undercity's view of the spill candidates is a copy: SpillItems stays the boards layer's (Items plus the lit board faces)
+            ucSpill = new List<Item>(SpillItems);
+            ucSpill.RemoveAll(it => ucHidden.Contains((it.Kind, it.Pos)));
+            for (int i = 0; i < ucSpill.Count; i++) ucSpill[i] = UcTint(ucSpill[i]);
             foreach (var p in Uc)
             {
                 if (!p.IsSign || !p.Lit) continue;
                 bool jut = p.Shape == UcShape.SignBlade || p.Shape == UcShape.SignBladeStack;
-                SpillItems.Add(new Item { Kind = jut ? Kind.BladeSign : Kind.VerticalSign, Chunk = p.Chunk, Pos = p.Pos, Size = p.Size, Dir = p.Dir, Colour = UndercityPlan.ColourOf(p.Colour), Cx = p.Cx, Cy = p.Cy, Cz = p.Cz });
+                ucSpill.Add(new Item { Kind = jut ? Kind.BladeSign : Kind.VerticalSign, Chunk = p.Chunk, Pos = p.Pos, Size = p.Size, Dir = p.Dir, Colour = UndercityPlan.ColourOf(p.Colour), Cx = p.Cx, Cy = p.Cy, Cz = p.Cz });
             }
         }
 

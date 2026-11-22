@@ -18,7 +18,21 @@ namespace Hardlight.Runtime
     {
         public float Drop, BasePitch, BaseRoll, TorsoPitch, TorsoYaw, ArmRaise, ElbowBend, Dig, GaitMul;   // drop as a share of the height; angles in degrees
         public float ArmR, ArmL;                                                                             // GDD-D142: per-arm raise on top of ArmRaise (degrees)
-        public const float GunArm = -80f, GunYawMax = 50f;                                                   // the gun arm's raise; the most the torso turns to aim
+        public float ElbowR, ElbowL;                                                                         // kr0 2026-11-22: per-arm elbow on top of ElbowBend (negative: the forearm comes forward)
+        public const float GunArm = -40f, GunElbow = 38f, GunYawMax = 50f;                                   // firing: the upper arm comes up, the elbow opens, so the minigun points at the mech
+        // kr0 2026-11-22 ("clumsy ... needs elbows"): at a walk the Elite carries the minigun forward at the hip, elbow bent, and the spear arm crooked.
+        public const float CarryArmR = -20f, CarryElbowR = -72f, CarryArmL = -6f, CarryElbowL = -38f;
+
+        /// Every field blended: a + (b - a) * k (the view eases from one pose to the next instead of snapping).
+        public static ElitePose Lerp(in ElitePose a, in ElitePose b, float k)
+        {
+            ElitePose p;
+            p.Drop = a.Drop + (b.Drop - a.Drop) * k; p.BasePitch = a.BasePitch + (b.BasePitch - a.BasePitch) * k; p.BaseRoll = a.BaseRoll + (b.BaseRoll - a.BaseRoll) * k;
+            p.TorsoPitch = a.TorsoPitch + (b.TorsoPitch - a.TorsoPitch) * k; p.TorsoYaw = a.TorsoYaw + (b.TorsoYaw - a.TorsoYaw) * k; p.ArmRaise = a.ArmRaise + (b.ArmRaise - a.ArmRaise) * k;
+            p.ElbowBend = a.ElbowBend + (b.ElbowBend - a.ElbowBend) * k; p.Dig = a.Dig + (b.Dig - a.Dig) * k; p.GaitMul = a.GaitMul + (b.GaitMul - a.GaitMul) * k;
+            p.ArmR = a.ArmR + (b.ArmR - a.ArmR) * k; p.ArmL = a.ArmL + (b.ArmL - a.ArmL) * k; p.ElbowR = a.ElbowR + (b.ElbowR - a.ElbowR) * k; p.ElbowL = a.ElbowL + (b.ElbowL - a.ElbowL) * k;
+            return p;
+        }
 
         public static ElitePose Of(EState state, float tLeft, float stag, float off, bool locked = false)
         {
@@ -68,6 +82,9 @@ namespace Hardlight.Runtime
                 case EState.Surge: p = new ElitePose { Drop = 0.09f, BasePitch = 6f, TorsoPitch = 26f, ArmRaise = -15f, ElbowBend = -8f, Dig = 18f, GaitMul = 0f }; break;   // GDD-D142: the spear planted, both fists down
                 default: p = new ElitePose { GaitMul = 1f }; break;
             }
+            // the carry: the gun held forward and the spear arm crooked, faded out as the ram and kit poses raise both fists
+            float carry = Mathf.Clamp01(1f + p.ArmRaise / 60f);
+            p.ArmR += CarryArmR * carry; p.ElbowR += CarryElbowR * carry; p.ArmL += CarryArmL * carry; p.ElbowL += CarryElbowL * carry;
             if (locked && state != EState.Lock) { p.Drop += 0.03f; p.Dig += 8f; p.ElbowBend -= 25f; }   // the lock is up: lower and braced
             if (stag > 0f) { p.TorsoPitch -= 20f; p.ArmRaise += 25f; p.GaitMul = 0f; }
             if (off > 0f) { p = new ElitePose { Drop = 0.05f, BasePitch = 4f, TorsoPitch = 32f, ArmRaise = 12f, ElbowBend = -10f, GaitMul = 0f }; }
@@ -77,10 +94,13 @@ namespace Hardlight.Runtime
 
     public sealed class EliteView
     {
-        public const float SwingDeg = 26f, KneeDeg = 38f, ArmSwingDeg = 18f, HitKickDeg = 7f;
+        // kr0 2026-11-22 ("clumsy"): a slower, longer stride (the same ground speed, so the hooves still plant), the body dropping onto each
+        // footfall and nodding with it, the arms lagging the legs, and every pose change eased (BlendRate) instead of snapped.
+        public const float SwingDeg = 32f, KneeDeg = 46f, ArmSwingDeg = 14f, HitKickDeg = 7f, Cadence = 0.65f, ArmLag = 0.55f, FootDip = 0.032f, BlendRate = 9f;
+        public const float SpinMax = 1440f, SpinUp = 2400f, SpinDown = 700f, Recoil = 0.014f;   // the minigun: barrel deg/s, its spin-up and run-down (deg/s per s), recoil (rig units)
         readonly EliteRig rig; readonly float h; readonly EliteKitView kit;
-        float phase, heldPhase, nextTick, kick, lastFlash;
-        ElitePose held;
+        float phase, heldPhase, nextTick, kick, lastFlash, spinSpeed, spinAngle;
+        ElitePose held, cur; bool blended;
         public EliteRig Rig => rig;
         /// GDD-D142: the kit's pieces (muzzle, held and thrown spear, aim line, surge rings).
         public EliteKitView Kit => kit;
@@ -94,24 +114,26 @@ namespace Hardlight.Runtime
             return rig == null ? null : new EliteView(rig, h, EliteKitView.Build(parent, rig));
         }
 
-        public void Reset() { phase = heldPhase = 0f; nextTick = 0f; kick = 0f; lastFlash = 0f; held = default; rig.ResetPose(); }
+        public void Reset() { phase = heldPhase = 0f; nextTick = 0f; kick = 0f; lastFlash = 0f; held = cur = default; blended = false; spinSpeed = spinAngle = 0f; rig.ResetPose(); }
 
         /// One frame: e is the sim's enemy, t a per-enemy clock, now Time.time.
         public void Animate(Enemy e, float t, float now, float dt)
         {
             float speed = new Vector2(e.Vx, e.Vz).magnitude;
             if (e.State == EState.Charge) speed = HlTune.WalkerChargeSpeed;
-            phase += speed * dt * 0.8f;
+            phase += speed * dt * Cadence;
             if (e.Flash > lastFlash + 0.01f) kick = 1f;                    // a new hit: jolt back
             lastFlash = e.Flash; kick = Mathf.MoveTowards(kick, 0f, dt * 6f);
             bool tick = now >= nextTick;
             var raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;
-            if (tick)
-            {
-                nextTick = now + EnemyView.Twos; heldPhase = phase; held = ElitePose.Of(e.State, e.T, e.Stag, e.Off, e.RiotLocked);
-                if (e.GunFiring && e.Off <= 0f) { held.ArmR += ElitePose.GunArm; held.TorsoYaw += GunYaw(e, raid); }   // GDD-D142: the gun arm up and toward the mech
-            }
+            var want = ElitePose.Of(e.State, e.T, e.Stag, e.Off, e.RiotLocked);
+            bool firing = e.GunFiring && e.Off <= 0f;
+            if (firing) { want.ArmR += ElitePose.GunArm; want.ElbowR += ElitePose.GunElbow; want.TorsoYaw += GunYaw(e, raid); }   // GDD-D142: the gun up and toward the mech
+            cur = blended ? ElitePose.Lerp(cur, want, 1f - Mathf.Exp(-BlendRate * dt)) : want; blended = true;
+            if (e.Stag > 0f || kick > 0.9f) cur = ElitePose.Lerp(cur, want, 0.6f);   // a hit or a stagger lands at once (most of the way)
+            if (tick) { nextTick = now + EnemyView.Twos; heldPhase = phase; held = cur; }
             Apply(held, heldPhase, Mathf.Clamp01(speed / 2f), t, e.Stag > 0f, kick);
+            PoseGun(firing, dt);
             kit.Tick(e, raid, dt);
         }
 
@@ -126,13 +148,28 @@ namespace Hardlight.Runtime
             return Mathf.Clamp(yaw, -ElitePose.GunYawMax, ElitePose.GunYawMax);
         }
 
+        /// The minigun's barrels and recoil (the probe and tests; Animate drives it in play).
+        public void PoseGun(bool firing, float dt)
+        {
+            spinSpeed = Mathf.MoveTowards(spinSpeed, firing ? SpinMax : 0f, (firing ? SpinUp : SpinDown) * dt);
+            spinAngle = (spinAngle + spinSpeed * dt) % 360f;
+            if (rig.Gun == null) return;
+            rig.Barrels.localRotation = Quaternion.AngleAxis(spinAngle, Vector3.forward);
+            float kickBack = firing ? (0.5f + 0.5f * Mathf.Sin(Time.time * 70f)) * Recoil * rig.Mpu : 0f;
+            rig.Gun.localPosition = rig.GunRest + Vector3.up * kickBack;   // up the forearm: back toward the elbow
+        }
+        /// The barrels' spin now, degrees a second (tests read it).
+        public float BarrelSpin => spinSpeed;
+
         /// Writes a pose onto the rig (tests call it).
         public void Apply(in ElitePose p, float ph, float walk, float t, bool stag, float hit)
         {
             var P = rig.Pivots; var R = rig.Rest; var RP = rig.RestPos;
             float g = walk * p.GaitMul;
             // base: drop, bob on each footfall, pitch and roll
-            float bob = Mathf.Abs(Mathf.Sin(ph * 1.6f)) * h * 0.02f * g;
+            // the weight: the body drops onto each footfall (a diagonal pair lands twice a cycle) and lifts between, sharp down and slow up
+            float contact = Mathf.Pow(1f - Mathf.Abs(Mathf.Sin(ph * 1.6f)), 3f) * g;
+            float bob = (Mathf.Abs(Mathf.Sin(ph * 1.6f)) * 0.012f - contact * FootDip) * h;
             P[EliteRigData.Base].localPosition = RP[EliteRigData.Base] + Vector3.up * (bob - p.Drop * h);
             P[EliteRigData.Base].localRotation = Quaternion.Euler(p.BasePitch + Mathf.Cos(ph * 3.2f) * 1.5f * g, 0f, Mathf.Sin(ph * 1.6f) * 2.5f * g + p.BaseRoll) * R[EliteRigData.Base];
             // legs: diagonal pairs; a negative angle about the body's right axis swings the foot forward
@@ -148,15 +185,16 @@ namespace Hardlight.Runtime
             }
             // torso: lean, counter-sway, a hit jolt and a stagger wobble
             float wob = stag ? Mathf.Sin(t * 9f) * 6f : 0f;
-            P[EliteRigData.Torso].localRotation = Quaternion.Euler(p.TorsoPitch - hit * HitKickDeg + wob, Mathf.Sin(ph * 1.6f) * 6f * g + p.TorsoYaw, -Mathf.Sin(ph * 1.6f) * 2f * g) * R[EliteRigData.Torso];
+            P[EliteRigData.Torso].localRotation = Quaternion.Euler(p.TorsoPitch + contact * 3f - hit * HitKickDeg + wob, Mathf.Sin(ph * 1.6f - ArmLag) * 5f * g + p.TorsoYaw, -Mathf.Sin(ph * 1.6f - ArmLag) * 2.5f * g) * R[EliteRigData.Torso];
             // arms: swing against the front legs, raised for the ram; elbows bend
             for (int a = 0; a < 2; a++)
             {
                 float side = a == 0 ? 1f : -1f;
-                float swing = Mathf.Sin(ph * 1.6f) * ArmSwingDeg * g * side;
+                float swing = Mathf.Sin(ph * 1.6f - ArmLag) * ArmSwingDeg * g * side * (a == 0 ? 0.5f : 1f);   // the gun arm swings half as far: it is carrying weight
+                float follow = Mathf.Sin(ph * 1.6f - ArmLag * 2f) * ArmSwingDeg * 0.6f * g * side;           // the forearm trails the upper arm
                 int ua = EliteRigData.Arms[a], fa = EliteRigData.Forearms[a];
                 P[ua].localRotation = Quaternion.AngleAxis(p.ArmRaise + (a == 0 ? p.ArmR : p.ArmL) + swing + hit * 10f, Vector3.right) * R[ua];
-                P[fa].localRotation = Quaternion.AngleAxis(p.ElbowBend - Mathf.Max(0f, swing) * 0.6f, Quaternion.Inverse(R[ua]) * Vector3.right) * R[fa];
+                P[fa].localRotation = Quaternion.AngleAxis(p.ElbowBend + (a == 0 ? p.ElbowR : p.ElbowL) - Mathf.Abs(follow) - hit * 12f, Quaternion.Inverse(R[ua]) * Vector3.right) * R[fa];
             }
         }
     }

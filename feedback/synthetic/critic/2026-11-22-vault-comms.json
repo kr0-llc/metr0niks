@@ -1,0 +1,186 @@
+{
+  "request_id": "2026-11-22-vault-comms",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "dialogue.vault-nearby.1",
+      "slot": "VaultNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.965,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-nearby.2",
+      "slot": "VaultNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.985,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-nearby.3",
+      "slot": "VaultNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.935,
+      "kept": false
+    },
+    {
+      "id": "dialogue.vault-nearby.4",
+      "slot": "VaultNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.015,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-nearby.5",
+      "slot": "VaultNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.775,
+      "kept": false
+    },
+    {
+      "id": "dialogue.vault-cameras.1",
+      "slot": "VaultCameras",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-cameras.2",
+      "slot": "VaultCameras",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.955,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-cameras.3",
+      "slot": "VaultCameras",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.005,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-cameras.4",
+      "slot": "VaultCameras",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.885,
+      "kept": false
+    },
+    {
+      "id": "dialogue.vault-cameras.5",
+      "slot": "VaultCameras",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "dialogue.vault-cracked.1",
+      "slot": "VaultCracked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.015,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-cracked.2",
+      "slot": "VaultCracked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.005,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-cracked.3",
+      "slot": "VaultCracked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.915,
+      "kept": false
+    },
+    {
+      "id": "dialogue.vault-cracked.4",
+      "slot": "VaultCracked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "dialogue.vault-cracked.5",
+      "slot": "VaultCracked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.865,
+      "kept": false
+    },
+    {
+      "id": "bark.vault-sealed.1",
+      "slot": "VaultSealed",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.vault-sealed.2",
+      "slot": "VaultSealed",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "bark.vault-sealed.3",
+      "slot": "VaultSealed",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.vault-sealed.4",
+      "slot": "VaultSealed",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.895,
+      "kept": false
+    },
+    {
+      "id": "bark.vault-sealed.5",
+      "slot": "VaultSealed",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.905,
+      "kept": true
+    }
+  ]
+}

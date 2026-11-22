@@ -30,7 +30,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 9;   // 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 10;   // 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -153,6 +153,14 @@ namespace Metr0niks.Core
             }
             if (Version < 8) { OpState.StopDone = 0; OpState.StallBought = 0; }   // a version 7 save drew Chapels only and kept StallBought by stall slot: no choice carries over
             if (Version < 9) OpState.Heat = false;   // a version 8 save has no Heat; its Exposed bits stay (the five types keep their bits)
+            if (Version < 10)   // GDD-D172: six ops became four in story order; ops 1 and 2 keep their districts, the old ops 3 to 6 (other districts) are dropped
+            {
+                uint keep = Ops.Bit(1) | Ops.Bit(2);
+                OpState.Done &= keep; OpState.CrateOps &= keep;
+                OpState.Unlocked = (OpState.Unlocked & keep) | Ops.UnlockedBy(OpState.Done);
+                if (OpState.InOp && OpState.Op > 2) OpState.Clear();
+                for (int i = 2; i < OpState.Paid.Length; i++) OpState.Paid[i] = 0;
+            }
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

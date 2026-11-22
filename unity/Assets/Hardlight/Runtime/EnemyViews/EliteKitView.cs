@@ -42,7 +42,7 @@ namespace Hardlight.Runtime
             var kit = new GameObject("elite kit").AddComponent<EliteKitView>();
             kit.transform.SetParent(parent, false);
             float u = rig.Mpu;
-            kit.Muzzle = PInk.Pivot(rig.Pivots[EliteRigData.ForearmR], "gun muzzle", MuzzleSocket * u);
+            kit.Muzzle = rig.Muzzle != null ? rig.Muzzle : PInk.Pivot(rig.Pivots[EliteRigData.ForearmR], "gun muzzle", MuzzleSocket * u);   // kr0 2026-11-22: the minigun's barrel mouths
             var mat = PInk.Mat(Feel.HlPalette.GovRedDeep, PInk.Orange);
             int part = SpearPart();
             if (part >= 0)

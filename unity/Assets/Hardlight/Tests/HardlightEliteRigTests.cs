@@ -53,7 +53,7 @@ namespace Hardlight.Tests
             var release = ElitePose.Of(EState.Spear, 0.001f, 0f, 0f);
             Assert.Less(atLock.ArmL, -120f, "wound back at the lock");
             Assert.Greater(release.ArmL, atLock.ArmL + 80f, "whips through on the release");
-            Assert.AreEqual(0f, atLock.ArmR, "the gun arm stays");
+            Assert.AreEqual(ElitePose.CarryArmR, atLock.ArmR, "the gun arm stays carried");
             Assert.AreEqual(0f, start.GaitMul, "it stands to throw");
         }
 
@@ -117,6 +117,44 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheRiotCaptain_HasElbows_AndCarriesTheBreakerMinigun_ThatSpinsWhileItFires()
+        {
+            if (!EliteRig.Ready) Assert.Ignore("the Elite GLBs are not in HlMeshRefs");
+            if (TripoKit.Get(TripoPart.Housing) == null || TripoKit.Get(TripoPart.Barrels) == null) Assert.Ignore("the Breaker minigun meshes are not in HlMeshRefs");
+            var root = new GameObject("t").transform;
+            try
+            {
+                var v = EliteView.Build(root, HlTune.WalkerHeight * HlTune.EliteSize, a => new Material(Shader.Find("Hidden/InternalErrorShader")));
+                var rig = v.Rig;
+                Assert.IsNotNull(rig.Elbows[0]); Assert.IsNotNull(rig.Elbows[1]);
+                Assert.IsNotNull(rig.Gun); Assert.IsNotNull(rig.Barrels);
+                Assert.AreSame(rig.Muzzle, v.Kit.Muzzle, "bolts and flash leave the barrel mouths");
+                Assert.IsTrue(rig.Gun.IsChildOf(rig.Pivots[EliteRigData.ForearmR]), "the gun rides the right forearm");
+                // at a walk the gun is carried forward: the forearm bent at the elbow, the muzzle ahead of the chest
+                v.Apply(ElitePose.Of(EState.Hunt, 0f, 0f, 0f), 0f, 0f, 0f, false, 0f);
+                Assert.Greater(root.InverseTransformPoint(rig.Muzzle.position).z, root.InverseTransformPoint(rig.Torso.position).z + 0.2f * rig.Mpu, "the gun points forward");
+                var fa = rig.Pivots[EliteRigData.ForearmR];
+                Assert.Greater(Quaternion.Angle(rig.Rest[EliteRigData.ForearmR], fa.localRotation), 45f, "the elbow is bent");
+                // the barrels spin up while it fires and run down after
+                for (int i = 0; i < 30; i++) v.PoseGun(true, 0.02f);
+                Assert.Greater(v.BarrelSpin, 1000f);
+                for (int i = 0; i < 200; i++) v.PoseGun(false, 0.02f);
+                Assert.AreEqual(0f, v.BarrelSpin, 0.01f);
+            }
+            finally { Object.DestroyImmediate(root.gameObject); }
+        }
+
+        [Test]
+        public void ThePoseEases_InsteadOfSnapping()
+        {
+            var walk = ElitePose.Of(EState.Hunt, 0f, 0f, 0f); var tell = ElitePose.Of(EState.Tell, 0.01f, 0f, 0f);
+            var half = ElitePose.Lerp(walk, tell, 0.5f);
+            Assert.AreEqual((walk.ArmRaise + tell.ArmRaise) * 0.5f, half.ArmRaise, 0.001f);
+            Assert.AreEqual((walk.ElbowR + tell.ElbowR) * 0.5f, half.ElbowR, 0.001f);
+            Assert.Less(walk.ElbowR, -45f, "at a walk the gun arm is bent, carrying the gun forward");
+        }
+
+        [Test]
         public void AnEliteWithItsMeshesIsTheRiotCaptainAndWalks()
         {
             if (!EliteRig.Ready) Assert.Ignore("the Elite GLBs are not in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs)");
@@ -128,7 +166,8 @@ namespace Hardlight.Tests
                 Assert.IsNotNull(v.EliteBody);
                 Assert.IsFalse(v.HasEliteSkin, "no crest and slabs on the new body");
                 var rig = v.EliteBody.Rig;
-                Assert.AreEqual(15, rig.Root.GetComponentsInChildren<MeshRenderer>(true).Length - 1, "15 parts (the spear is one, ASSET-076) and the chest lamp");
+                int extra = (rig.Gun != null ? 2 : 0) + 4 * 2;   // kr0 2026-11-22: the minigun (housing, barrels); per arm an elbow drum, its lamp, a bicep piston and a shoulder drum
+                Assert.AreEqual(15 + extra, rig.Root.GetComponentsInChildren<MeshRenderer>(true).Length - 1, "15 parts (the spear is one, ASSET-076), the joints and gun, and the chest lamp");
                 // standing height about the sim's H
                 var b = new Bounds(); bool any = false;
                 foreach (var r in rig.Root.GetComponentsInChildren<MeshRenderer>(true)) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }

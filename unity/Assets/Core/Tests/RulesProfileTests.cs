@@ -10,7 +10,7 @@ namespace Metr0niks.Core.Tests
             var v = RulesProfile.Default.With(p => { p.RingGood = 0.4f; p.Waves[0][0] = 9; });
             Assert.AreEqual(0.4f, v.RingGood);
             Assert.AreEqual(0.31f, RulesProfile.Default.RingGood);
-            Assert.AreEqual(3, RulesProfile.Default.Waves[0][0], "the wave table is copied, not shared");
+            Assert.AreEqual(2, RulesProfile.Default.Waves[0][0], "the wave table is copied, not shared");   // GDD-D171: wave 1 has two drones
         }
 
         [Test]

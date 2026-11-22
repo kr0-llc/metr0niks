@@ -115,6 +115,9 @@ namespace Hardlight.Sim
             beginWave(n);
         }
 
+        /// <summary>Tests and the console: one living enemy dies as a normal kill (credit to its LastBy).</summary>
+        public void DevKill(Enemy e) { if (e != null && e.Alive) killBot(e); }
+
         // Every living enemy dies with kill credit to mech 0 (scrap, Bandwidth and stats as a normal kill).
         public int DevKillAll()
         {

@@ -188,8 +188,8 @@ namespace Hardlight.Tests
         public void Level1_MeetsAWalkerInWave1_AndAFourthDroneInWave2()
         {
             var P = RulesProfile.Default;
-            WaveTable.Counts(P, 1, 1, null, out int d, out int w, out int e); Assert.AreEqual((3, 1, 0), (d, w, e));
-            WaveTable.Counts(P, 2, 1, null, out d, out w, out e); Assert.AreEqual((4, 1, 0), (d, w, e));
+            WaveTable.Counts(P, 1, 1, null, out int d, out int w, out int e); Assert.AreEqual((2, 1, 0), (d, w, e));   // GDD-D171: one drone fewer
+            WaveTable.Counts(P, 2, 1, null, out d, out w, out e); Assert.AreEqual((2, 1, 0), (d, w, e));   // GDD-D171: two fewer (its tick pack opens it)
         }
 
         [Test]
@@ -209,7 +209,7 @@ namespace Hardlight.Tests
         [Test]
         public void Waves4And5_AreUnchanged()
         {
-            CollectionAssert.AreEqual(new[] { 4, 1, 0 }, RulesProfile.Default.Waves[3]);
+            CollectionAssert.AreEqual(new[] { 3, 1, 0 }, RulesProfile.Default.Waves[3]);   // GDD-D171: wave 4 one drone fewer; wave 5 unchanged
             CollectionAssert.AreEqual(new[] { 4, 1, 1 }, RulesProfile.Default.Waves[4]);
         }
 

@@ -164,19 +164,24 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Garage_PartLine_HangsInsideTheShelf_ForEveryPart()
+        public void Garage_PartLine_HangsUnderTheTiles_ForEveryPart()
         {
             var s = GarageScreen.Create(g); s.Show(true); s.Refresh();
             var line = s.Line; var rt = line.rectTransform;
+            Assert.IsTrue(line.gameObject.activeInHierarchy, "U2: the description line is on show in the detail panel");
             Assert.AreEqual(TextAnchor.UpperLeft, line.alignment, "it can only grow down");
-            float top = rt.anchoredPosition.y + rt.sizeDelta.y / 2;
-            Assert.LessOrEqual(top, GarageScreen.ColumnSize.y / 2 - 5f, "under the column's top edge");
-            var cr = s.Chips.rectTransform; Assert.Less(rt.anchoredPosition.y + rt.sizeDelta.y / 2, cr.anchoredPosition.y - cr.sizeDelta.y / 2 + 0.01f, "ASSET-082 r2 P2: under the chips (they sit beside the bars)");
+            float top = rt.anchoredPosition.y + rt.sizeDelta.y / 2, bottom = rt.anchoredPosition.y - rt.sizeDelta.y / 2;
+            Assert.LessOrEqual(top, GarageScreen.LineTop + 0.01f, "under the tile grid");
+            Assert.GreaterOrEqual(bottom, -318f + 23f, "clear of the fit button (its top is at -295)");
+            Assert.LessOrEqual(GarageScreen.LineTop, 154f - GarageScreen.ListH, "the line starts below the last visible tile row");
             foreach (var p in Parts.All)
             {
                 line.text = GarageScreen.PartLine(p, p.Slot);
                 Assert.LessOrEqual(line.preferredHeight, GarageScreen.LineH + 1f, p.Id + ": three lines at most");
+                Assert.AreEqual(string.IsNullOrEmpty(p.Verb) ? p.Desc : p.Verb, GarageScreen.PartLine(p, p.Slot), p.Id + ": the verb, or the description when there is none");
             }
+            Assert.AreEqual(Parts.Get("rail").Verb, GarageScreen.PartLine(Parts.Get("rail"), Slot.ArmR));
+            Assert.AreEqual(Parts.Get("shotgun").Desc, GarageScreen.PartLine(Parts.Get("shotgun"), Slot.ArmR));
         }
 
         // ---- N4: the dev console's Enter never presses a screen's button

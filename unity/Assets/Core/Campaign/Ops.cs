@@ -3,20 +3,21 @@ using System;
 namespace Metr0niks.Core
 {
     // What one step of an op's route is (GDD-D153): a mission (Uplink, Strike, Convoy, Hold) or an Unknown stop ("?"), the op's checkpoint,
-    // whose type (Chapel, Night Bazaar, Meet the Defector: Stops.TypeAt) shows only on arrival. The Safehouse, Bazaar stall and Salvage yard
-    // route steps are retired (D153: no known stops). A kind without its slice is not built (Ops.KindBuilt): an op whose route has one cannot
+    // whose type (Chapel, Night Bazaar, Meet the Defector: Stops.TypeAt) shows only on arrival. The Safehouse, the Bazaar stall as a known step and the
+    // Salvage yard route steps are retired (D153: no known stops). A kind without its slice is not built (Ops.KindBuilt): an op whose route has one cannot
     // be started (kr0 2026-11-18, no stand-ins). The byte values ride the co-op Lobby message (NetHost.OpKind): renumbering is a protocol bump.
     public enum StepKind : byte { Uplink, Strike, Convoy, Unknown, Hold }
 
-    // The six districts of the city map, by op id (op n is district n).
-    public enum DistrictId : byte { Undercity = 1, FoundryBelt, NightBazaar, Stacks, GlassQuarter, MinistryCore }
+    // The four districts of the city map in story order, by op id (op n is district n; GDD-D172, LORE-D13). The Night Bazaar is an Unknown
+    // stop, not a district.
+    public enum DistrictId : byte { Undercity = 1, FoundryBelt, MinistryCore, GlassQuarter }
 
     // Who waits at the uplink node (kr0 2026-11-16: "teams of snipers for now. reuse other bosses"). Named OpBoss so it never
     // clashes with a Hardlight boss type in a file that imports both namespaces.
     public enum OpBoss : byte { Juggernaut, SniperTeam, SniperTeamLarge, SniperTeamAndJuggernaut }
 
     // Each district's signature rule (campaign spec section 4). The raid reads it; Core only carries it.
-    public enum DistrictRule : byte { None, DeckSpans, FurnaceDraft, PodThieves, SniperEveryBlock, PairedDrones, EveryRule }
+    public enum DistrictRule : byte { None, DeckSpans, FurnaceDraft, SniperEveryBlock, PairedDrones }
 
     // One district's fixed op: its alert (the level scale it plays at), its route of missions and Unknown stops (always ending in the
     // uplink raid, GDD-D153 (1): routes are data), the ops that must be done before it unlocks, its boss and its signature rule. Design data: never in the save.
@@ -31,11 +32,11 @@ namespace Metr0niks.Core
         public DistrictRule Rule;
     }
 
-    // The op table (campaign spec section 4, GDD-D123/D124): one table, the one home of each op's alert and route (TDD-D41).
-    // Op ids are 1..Count; the save keeps done and unlocked ops as bitsets, op n at bit n - 1.
+    // The op table (campaign spec section 4, GDD-D123/D124, GDD-D172): one table, the one home of each op's alert and route (TDD-D41).
+    // Op ids are 1..Count in story order, each unlocking the next; the save keeps done and unlocked ops as bitsets, op n at bit n - 1.
     public static class Ops
     {
-        public const int FirstLight = 1, Count = 6;
+        public const int FirstLight = 1, Count = 4;
         public const uint AllBits = (1u << Count) - 1u;
 
         public static readonly OpDef[] All =
@@ -45,18 +46,12 @@ namespace Metr0niks.Core
             new OpDef { Id = 2, District = DistrictId.FoundryBelt, Alert = 2,
                 Route = new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink },
                 Requires = new[] { 1 }, Boss = OpBoss.SniperTeam, Rule = DistrictRule.FurnaceDraft },
-            new OpDef { Id = 3, District = DistrictId.NightBazaar, Alert = 2,
-                Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Uplink },
-                Requires = new[] { 1 }, Boss = OpBoss.Juggernaut, Rule = DistrictRule.PodThieves },
-            new OpDef { Id = 4, District = DistrictId.Stacks, Alert = 3,
-                Route = new[] { StepKind.Strike, StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink },
-                Requires = new[] { 2, 3 }, Boss = OpBoss.SniperTeamLarge, Rule = DistrictRule.SniperEveryBlock },
-            new OpDef { Id = 5, District = DistrictId.GlassQuarter, Alert = 4,
-                Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Uplink },
-                Requires = new[] { 4 }, Boss = OpBoss.Juggernaut, Rule = DistrictRule.PairedDrones },
-            new OpDef { Id = 6, District = DistrictId.MinistryCore, Alert = 5,
+            new OpDef { Id = 3, District = DistrictId.MinistryCore, Alert = 4,
                 Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Uplink },
-                Requires = new[] { 5 }, Boss = OpBoss.SniperTeamAndJuggernaut, Rule = DistrictRule.EveryRule },
+                Requires = new[] { 2 }, Boss = OpBoss.SniperTeamLarge, Rule = DistrictRule.SniperEveryBlock },
+            new OpDef { Id = 4, District = DistrictId.GlassQuarter, Alert = 5,
+                Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Uplink },
+                Requires = new[] { 3 }, Boss = OpBoss.SniperTeamAndJuggernaut, Rule = DistrictRule.PairedDrones },
         };
 
         public static OpDef Get(int id) => id >= 1 && id <= All.Length ? All[id - 1] : null;
@@ -111,7 +106,7 @@ namespace Metr0niks.Core
         // GDD-D153 (1): which districts are built. Only the Undercity and the Foundry Belt are; an op whose district is not built reads
         // NOT BUILT YET on the city map and cannot start (Startable), whatever its route. Indexed by DistrictId - 1.
         static readonly bool[] Districts = ShippedDistricts();
-        static bool[] ShippedDistricts() => new[] { true /*Undercity*/, true /*Foundry Belt*/, false /*Night Bazaar*/, false /*Stacks*/, false /*Glass Quarter*/, false /*Ministry Core*/ };
+        static bool[] ShippedDistricts() => new[] { true /*Undercity*/, true /*Foundry Belt*/, false /*Ministry Core*/, false /*Glass Quarter*/ };
         public static bool DistrictBuilt(DistrictId d) => (int)d >= 1 && (int)d <= Districts.Length && Districts[(int)d - 1];
         // Tests only (and the slice that lands a district).
         public static void SetDistrictBuilt(DistrictId d, bool built) { if ((int)d >= 1 && (int)d <= Districts.Length) Districts[(int)d - 1] = built; }

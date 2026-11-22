@@ -41,11 +41,12 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void Roster_IsIntroducedInOrder_SniperThenTicksThenBulwark()
+        public void Roster_IsIntroducedInOrder_TicksFirst_ThenTheBulwark()
         {
+            // GDD-D171 (kr0 2026-11-22): wave 2 opens with ticks and no sniper, so the rooftop sniper is first met at the Uplink (wave 5) in the default rows
             int sniper = FirstWave(P, 0), tick = FirstWave(P, 1), bulwark = FirstWave(P, 2);
             Assert.Less(sniper, int.MaxValue); Assert.Less(tick, int.MaxValue); Assert.Less(bulwark, int.MaxValue);
-            Assert.LessOrEqual(sniper, tick, "the sniper is met no later than the ticks");
+            Assert.LessOrEqual(tick, sniper, "the ticks are met no later than the sniper");
             Assert.Less(tick, bulwark, "ticks before the Bulwark");
         }
 

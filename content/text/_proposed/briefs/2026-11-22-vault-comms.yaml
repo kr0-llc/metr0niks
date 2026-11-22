@@ -1,0 +1,11 @@
+request_id: 2026-11-22-vault-comms
+mode: generate
+n: 5
+keep: 3
+kind: dialogue
+ask: "Krew radio lines for State vaults (GDD-D166): call out the first vault and send the pilot to Netsight, nudge them to shoot the cameras, react to the crack, and note the seal at Uplink activation."
+count: 20
+grounding: [char.dz33, char.dao-mandela, term.netsight, term.scrap, faction.government, faction.crew, enemy.riot-drone, enemy.police-walker, place.extraction-point]
+speaker: "Dz33 (primary); Dao Mandela allowed"
+context: "Raid comms card. kr0 playtest 2026-11-22: 'i'm not sure what is the point of opening vault. i didn't get any feedback. the krew didn't call them out. it wasn't obvious i needed to use netsight.' Slots: VaultNearby (first State vault in range), VaultCameras (vault cameras have the pilot in view), VaultCracked (vault opens), VaultSealed (Uplink activation sealed the doors; optional bark)."
+constraints: "Dialogue at most 25 words, bark at most 8. Plain, clipped radio voice. No new proper nouns; 'State vault' is a generic term (GDD-D166 glossary). VaultNearby must name the point: cubes for the Krew, but it brings a squad, and say Netsight (TAB). VaultCameras: shoot the cameras first, fewer guards come (one Police walker per standing camera, GDD-D166 (4)). VaultCracked: cubes out, bank them on extract, response squad coming. Facts to stay true to GDD-D166: hold E 3 s at the door; cubes lost on a death; squad is riot drones plus one walker per standing camera; doors seal when the Uplink is activated."

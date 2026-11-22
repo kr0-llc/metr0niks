@@ -22,7 +22,7 @@ namespace Metr0niks.Core
         public const int PlansCap = 6;                 // at most this many marked mobs alive (a boss never counts)
         public const int PlansSmallCap = 2;            // ... of which at most this many drones and ticks together
         public const int PlansCards = 2;                // the Defector offers at most this many Plans, as many cards
-        public const int PlansHeat = 300;              // Plans start the next mission's Crackdown at this many points (tier 2 = HlTune.CrackTiers[1]), until a solo extract
+        public const int PlansHeat = 1050;             // Plans start the next mission's Crackdown at this many points (tier 2 = HlTune.CrackTiers[1]), until a solo extract
         public const float WipeTimeEvery = 2f;         // under a Wipe the Crackdown meter climbs one point from time every 2 s (was 1 s)
         public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price
         public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each

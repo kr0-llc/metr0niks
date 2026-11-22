@@ -123,7 +123,7 @@ namespace Metr0niks.Core.Tests
         {
             var c = Fresh(P.MaxBank); c.Buy("rail"); c.Buy("nanite");
             ulong want = c.ToLoadout().Hash(); int bank = c.Save.Bank;
-            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":5", "\"Version\":2").Replace("\"NewIds\":[]", "\"Salvaged\":[\"nanite\"]");
+            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":" + CampaignSave.CurrentVersion, "\"Version\":2").Replace("\"NewIds\":[]", "\"Salvaged\":[\"nanite\"]");
             StringAssert.Contains("\"Salvaged\":[\"nanite\"]", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); Assert.AreEqual(2, old.Version); old.Migrate();
             Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNull(old.Validate(P));
@@ -137,6 +137,19 @@ namespace Metr0niks.Core.Tests
         {
             var s = CampaignSave.NewCampaign(7); s.NewIds.Add("supply"); s.NewIds.Add("slot3"); s.NewIds.Add("rail"); Assert.IsNull(s.Validate(P));
             s.NewIds.Add("flux"); Assert.IsNotNull(s.Validate(P));
+        }
+
+        [Test]
+        public void EveryPart_HasAShortPlainLineForTheGarage()
+        {
+            foreach (var p in Parts.All)
+            {
+                var line = string.IsNullOrEmpty(p.Verb) ? p.Desc : p.Verb;   // what the garage's detail panel shows
+                Assert.IsFalse(string.IsNullOrWhiteSpace(line), p.Id + " line");
+                Assert.LessOrEqual(line.Length, 115, p.Id + " line is one or two short sentences");
+                Assert.LessOrEqual(p.Desc == null ? 0 : p.Desc.Length, 125, p.Id + " description");
+                foreach (var bad in new[] { "BOSS", "raid", "Raid", "voxel", "ATB", "RMB", "loader" }) StringAssert.DoesNotContain(bad, line + p.Desc, p.Id + " player words only");
+            }
         }
     }
 }

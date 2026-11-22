@@ -10,6 +10,23 @@ namespace Hardlight.Runtime
     {
         public const float Reach = 260f;
 
+        // The top-down view (kr0 playtest 2026-11-22, feedback 20261122073236-c73bb887: "the reticle is stuck on the character"). Its lens sits
+        // over the mech (no shoulder) looking 40 to 68 degrees down, so the screen-centre ray met the floor 2 to 5 m past the feet: the reticle
+        // never left the mech and the player could not aim. In that view the ray starts at the pivot instead, along the camera's heading, and
+        // the mouse's pitch sets how far ahead it comes down: TopFar at the view's flattest pitch, TopNear at its steepest.
+        public const float TopFar = 40f, TopNear = 6f;
+
+        /// The top-down aim ray: from the pivot, heading yaw, sloping down to meet the feet's floor TopFar..TopNear ahead as the pitch goes
+        /// from pitchMin to pitchMax. Pure, so a test can check it.
+        public static void TopDownRay(Vector3 pivot, Vector3 feet, float yaw, float pitch, float pitchMin, float pitchMax, out Vector3 o, out Vector3 d)
+        {
+            float t = pitchMax > pitchMin ? Mathf.Clamp01((pitch - pitchMin) / (pitchMax - pitchMin)) : 0f;
+            float ahead = Mathf.Lerp(TopFar, TopNear, t);
+            float drop = Mathf.Max(0.5f, pivot.y - feet.y);
+            o = pivot;
+            d = Quaternion.Euler(Mathf.Atan2(drop, ahead) * Mathf.Rad2Deg, yaw, 0f) * Vector3.forward;
+        }
+
         /// o, d: the camera's position and forward. pivot: the chase camera's pivot over the mech. feet: the mech's feet.
         /// The ray starts at the pivot's depth, so walls between the lens and the mech never take the shot. If the grid does not
         /// report the ground (off its edge), a downward ray meets the floor at FloorAt under the point where it comes down.
