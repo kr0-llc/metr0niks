@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D172 (Proposed, kr0 web feedback I1, 2026-11-22): the Juggernaut's grab and throw takes a plain walker on its floor as well as a drone in the air.
+    // GDD-D174 (Proposed, kr0 web feedback I1, 2026-11-22): the Juggernaut's grab and throw takes a plain walker on its floor as well as a drone in the air.
     // The drone rules stay in HardlightJuggernautThrowTests. One rule per test.
     public class HardlightJuggernautWalkerThrowTests
     {
@@ -286,7 +286,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(kills + 1, m.Kills);
         }
 
-        // GDD-D172 (EX-5): let go over a roof, it falls at the nearest column whose floor is on the boss's floor.
+        // GDD-D174 (EX-5): let go over a roof, it falls at the nearest column whose floor is on the boss's floor.
         [Test]
         public void AWalkerDroppedOverARoof_LandsOnTheBosssFloor()
         {
@@ -301,7 +301,7 @@ namespace Hardlight.Tests
             Assert.That(w.Y, Is.InRange(b.Y + HlRoster.GrabWalkerLo, b.Y + HlRoster.GrabWalkerHi), "on the boss's floor, not the roof");
         }
 
-        // GDD-D172 (EX-1, EX-2): a held unit's kill pays like a shut-off one's (GDD-D76): the normal half even on a Perfect.
+        // GDD-D174 (EX-1, EX-2): a held unit's kill pays like a shut-off one's (GDD-D76): the normal half even on a Perfect.
         [Test]
         public void AHeldUnitsPerfectKill_PaysTheNormalHalf([Values(EnemyKind.Walker, EnemyKind.Drone)] EnemyKind kind)
         {

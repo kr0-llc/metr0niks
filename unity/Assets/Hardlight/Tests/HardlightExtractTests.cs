@@ -575,7 +575,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.InReach(r.Mechs[0]));
         }
 
-        // GDD-D103, D122, D171: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (8 s) later, linearly; ZoneGrown fires once, then.
+        // GDD-D103, D122, D173: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (8 s) later, linearly; ZoneGrown fires once, then.
         [Test]
         public void TheZone_GrowsFrom0ToFull_OverTheGrowTime()
         {
@@ -593,7 +593,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, "it stays full");
         }
 
-        // GDD-D171: the zone is full on the tick the Juggernaut lands (ZoneGrowTime = BossLandDelay), so the charge starts on a full zone; solo and pair alike.
+        // GDD-D173: the zone is full on the tick the Juggernaut lands (ZoneGrowTime = BossLandDelay), so the charge starts on a full zone; solo and pair alike.
         [TestCase(1)]
         [TestCase(2)]
         public void ZoneIsFullWhenTheJuggernautLands_SoloAndPair(int players)

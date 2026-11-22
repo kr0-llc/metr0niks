@@ -159,7 +159,7 @@ namespace Hardlight.Sim
             }
         }
 
-        // GDD-D172: a walker in the Juggernaut's fist is carried: it neither pushes nor is pushed (a held drone is pushed by drones as before, so no hash moves).
+        // GDD-D174: a walker in the Juggernaut's fist is carried: it neither pushes nor is pushed (a held drone is pushed by drones as before, so no hash moves).
         static bool Carried(Enemy e) => e.HeldBy != 0 && e.Kind != EnemyKind.Drone;
 
         // A walker, Bulwark or boss and each living mech within 6 m of its height push each other out (the mech only where it fits).

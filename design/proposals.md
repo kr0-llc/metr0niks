@@ -22,9 +22,9 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
-### Juggernaut throws: left out of GDD-D172 (2026-11-22, architect, playtest fixes plan)
+### Juggernaut throws: left out of GDD-D174 (2026-11-22, architect, playtest fixes plan)
 
-- Ticks, snipers or wrecks as throw ammo (D172 throws drones and plain walkers only).
+- Ticks, snipers or wrecks as throw ammo (D174 throws drones and plain walkers only).
 - A walker throw with its own damage (today it bursts like a thrown drone).
 - Thrown enemies hurting enemies where they land (today the burst hurts mechs only).
 - A shorter E hold for the Uplink activation.

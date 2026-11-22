@@ -369,7 +369,7 @@ namespace Hardlight.Sim
             return best;
         }
 
-        // What it will grab (GDD-D172): a drone GrabLo to GrabHi above its feet or a plain walker on its floor (GrabWalkerLo to GrabWalkerHi), the nearest to the
+        // What it will grab (GDD-D174): a drone GrabLo to GrabHi above its feet or a plain walker on its floor (GrabWalkerLo to GrabWalkerHi), the nearest to the
         // boss on the floor plan within GrabReach; alive, not dropping, not shut off, not held; ties by the lower Id. Never the Riot Captain, a Bulwark, a sniper,
         // a tick, a boss or a Warden part, nor an unalerted garrison guard, nor a walker knocked back, seated on a Warden or on a mech's mag-winch (latched, stunned or yanked: no stealing a catch).
         Enemy grabbable(Enemy b)
@@ -378,7 +378,7 @@ namespace Hardlight.Sim
             foreach (var d in Enemies)
             {
                 if (!d.Alive || d.Dropping || d.Off > 0 || d.OffFall || d.HeldBy != 0 || d.Thrown) continue;
-                if (d.Site >= 0 && !d.Alerted) continue;   // GDD-D172 (review item 3): a garrison guard at its post (unalerted) is never grabbed
+                if (d.Site >= 0 && !d.Alerted) continue;   // GDD-D174 (review item 3): a garrison guard at its post (unalerted) is never grabbed
                 float up = d.Y - b.Y;
                 if (d.Kind == EnemyKind.Drone) { if (up < HlRoster.GrabLo || up > HlRoster.GrabHi) continue; }
                 else if (d.Kind != EnemyKind.Walker || d.Elite || d.KnockT > 0 || d.Climbing || d.Host != 0 || d.WinchStun || d.YankBy != 0 || winched(d)
@@ -395,7 +395,7 @@ namespace Hardlight.Sim
             var t = throwTarget(b); if (t == null) return false;
             var d = grabbable(b); if (d == null) return false;
             b.State = EState.Grab; b.T = HlRoster.GrabTime; b.Grip = d.Id; d.HeldBy = b.Id; d.Wind = 0; b.Vx = 0; b.Vz = 0;
-            if (d.Kind == EnemyKind.Walker)   // GDD-D172: a lifted walker drops its ram, sprint, stomp or tell and its pack role; if the grip breaks it lands and hunts afresh
+            if (d.Kind == EnemyKind.Walker)   // GDD-D174: a lifted walker drops its ram, sprint, stomp or tell and its pack role; if the grip breaks it lands and hunts afresh
             {
                 d.State = EState.Hunt; d.T = 0; d.HitDone = false; d.Vx = 0; d.Vy = 0; d.Vz = 0;
                 if (d.Pk != 0) packOff(d);
@@ -482,7 +482,7 @@ namespace Hardlight.Sim
         }
 
         // The held drone was shot dead (killBot): the grip breaks, the boss recovers and its throw cooldown starts over. The drone then dies as usual: it pays the
-        // normal half even on a Perfect, like a shut-off unit (GDD-D172, EX-1/EX-2; killBot reads HeldBy before this clears it).
+        // normal half even on a Perfect, like a shut-off unit (GDD-D174, EX-1/EX-2; killBot reads HeldBy before this clears it).
         void gripShot(Enemy d)
         {
             Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
@@ -508,9 +508,9 @@ namespace Hardlight.Sim
             if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; gripFloor(b, d); }
         }
 
-        // GDD-D172 (EX-5): a walker let go from the fist falls from 17.75 m up and 2.2 m out, so a roof can be under it. If it would land more than GrabWalkerHi
+        // GDD-D174 (EX-5): a walker let go from the fist falls from 17.75 m up and 2.2 m out, so a roof can be under it. If it would land more than GrabWalkerHi
         // above the boss's feet, it falls at the nearest column (square rings out from where it is, rows then columns: one fixed order) whose floor lies within
-        // GrabWalkerLo..GrabWalkerHi of the boss's feet; none within GripFloorScan, at the boss's own spot. It still lands as a drop (the landing hit, D172).
+        // GrabWalkerLo..GrabWalkerHi of the boss's feet; none within GripFloorScan, at the boss's own spot. It still lands as a drop (the landing hit, D174).
         void gripFloor(Enemy b, Enemy d)
         {
             if (d.Kind == EnemyKind.Drone) return;
