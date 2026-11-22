@@ -60,6 +60,9 @@ namespace Hardlight.Runtime.Dressing
         // clutter and lines, sign-lit puddles, rain and the low warm fog at Undercity night. `look undercity on|off`, on by default; off is the
         // district as before exactly (the A/B); `look old` turns it off, `look new` on. Like heroes and ground, not in Names; Get and Set take it by name.
         public static bool Undercity = true;
+        // ASSET-102: kr0's district kitbash in the Undercity swap table (UndercityKitbash: water tanks, roof shacks, antennas, dishes, the stall
+        // goods). `look uckit on|off`, on by default; off draws the placeholder boxes (the A/B). Not in Names, like undercity.
+        public static bool UcKit = true;
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
         // change 2): warm (true, the stored default, kr0 2026-11-20: concept A's rust-brown greige mass and
         // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim) or slate (false: section 13's Slate mass and Rust trim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
@@ -150,6 +153,7 @@ namespace Hardlight.Runtime.Dressing
                 case "heroes": return Heroes;
                 case "ground": return Ground;
                 case "undercity": return Undercity;
+                case "uckit": return UcKit;
                 case "fog": return Fog;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
@@ -180,6 +184,7 @@ namespace Hardlight.Runtime.Dressing
                 case "heroes": Heroes = on; break;
                 case "ground": Ground = on; break;
                 case "undercity": Undercity = on; break;
+                case "uckit": UcKit = on; break;
                 case "fog": Fog = on; break;
             }
             Changed?.Invoke();
@@ -234,9 +239,9 @@ namespace Hardlight.Runtime.Dressing
             var mode = on ? NightMode.Auto : NightMode.Off;
             // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Ground != on || Undercity != on || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Ground != on || Undercity != on || UcKit != on || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Ground = on; Undercity = on;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Ground = on; Undercity = on; UcKit = on;
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
@@ -325,6 +330,7 @@ namespace Hardlight.Runtime.Dressing
             sb.Append(" heroes ").Append(Heroes ? "on" : "off");   // kept out of Names (the look-list tests pin it): listed by hand
             sb.Append(" ground ").Append(Ground ? "on" : "off");   // as heroes
             sb.Append(" undercity ").Append(Undercity ? "on" : "off");   // as heroes
+            sb.Append(" uckit ").Append(UcKit ? "on" : "off");   // ASSET-102, as undercity
             sb.Append(" statefleet ").Append(StateFleet);
             sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" celline ").Append(CelLine.ToString("0.#", CultureInfo.InvariantCulture))

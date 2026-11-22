@@ -327,7 +327,12 @@ namespace Hardlight.Runtime.Dressing
         {
             var yaw = Quaternion.Euler(0f, (p.Variant & 1) * 180f, 0f);
             var s = p.Size; var f = new Vector3(p.Pos.x, p.Floor, p.Pos.z); var up = Vector3.up;
-            if (kit != null) { AppendKit(lit, kit, p.Pos, yaw, s, H(Plaster[p.Variant % Plaster.Length])); return; }
+            if (kit != null)
+            {
+                // ASSET-102: a long kit shack on a footprint long the other way turns a quarter (UndercityKitbash.QuarterTurn), not stretched
+                if (UndercityKitbash.QuarterTurn(kit.bounds, s)) { yaw *= Quaternion.Euler(0f, 90f, 0f); s = new Vector3(s.z, s.y, s.x); }
+                AppendKit(lit, kit, p.Pos, yaw, s, H(Plaster[p.Variant % Plaster.Length])); return;
+            }
             var dark = FrameInk; var id = yaw;
             Vector3 L(float x, float y, float z) => f + yaw * new Vector3(x, y, z);
             switch (p.Shape)
@@ -468,7 +473,7 @@ namespace Hardlight.Runtime.Dressing
         public int SteppedAsideShutters { get; private set; }
         public int TrampledCounters => trampledUc.Count;
 
-        bool builtUc, builtUcLow;
+        bool builtUc, builtUcLow, builtUcKit;
         District ucFor; int ucSeed; List<UcPiece> ucCache;
         readonly HashSet<(Kind, Vector3)> ucHidden = new HashSet<(Kind, Vector3)>();
         readonly Dictionary<(Kind, Vector3), Color> ucTint = new Dictionary<(Kind, Vector3), Color>();
@@ -489,7 +494,8 @@ namespace Hardlight.Runtime.Dressing
         {
             Uc.Clear(); ucHidden.Clear(); ucTint.Clear(); pinkBlocks.Clear(); trampledUc.Clear(); ucCounters.Clear(); ucGroupRegion.Clear();
             OldPinkSigns = SteppedAsideRoofs = SteppedAsideShutters = 0;
-            builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality;
+            builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality; builtUcKit = LookProfile.UcKit;
+            UndercityKitbash.Sync(builtUc && builtUcKit);   // ASSET-102: kr0's kitbash in the swap table (`look uckit`)
             if (!builtUc) return;
             if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; }
             Uc.AddRange(ucCache);
