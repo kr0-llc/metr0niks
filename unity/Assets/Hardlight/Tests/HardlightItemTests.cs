@@ -330,6 +330,7 @@ namespace Hardlight.Tests
             float yaw = ClearYaw(r, m, 90f); Along(m, yaw, 30f, out float tx, out _, out float tz); float ty = m.Y + HlTune.WalkerHeight / 2;
             Along(m, yaw, 30f + HlTune.MortarSplash, out float ex, out _, out float ez); Along(m, yaw, 30f + HlTune.MortarSplash + 6f, out float fx, out _, out float fz);
             var centre = Post(r, tx, ty, tz); var edge = Post(r, ex, ty, ez); var far = Post(r, fx, ty, fz);
+            r.SpaceMul = 0f;   // GDD-D171's spacing margin would ease posts this close apart; the test measures the splash, so they hold their marks
             r.Step(new[] { At(tx, ty, tz, PilotInput.Ability) });
             for (int i = 0; i < 50; i++) r.Step(new[] { At(tx, ty, tz, 0) });   // the first shell has landed (0.8 s), the second has not (1.1 s)
             Assert.AreEqual(1000 - Math.Round(HlTune.MortarCentre * mul), centre.Hp, 0.01f, "30 x power at the centre");
