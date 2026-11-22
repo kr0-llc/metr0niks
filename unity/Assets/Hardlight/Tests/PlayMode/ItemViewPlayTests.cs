@@ -108,6 +108,35 @@ namespace Hardlight.Tests
             yield return Capture("items2-winch");
         }
 
+        // GDD-D168 (the mag-winch reel): the launch latches a drone and the cable is drawn from the arm for as long as the latch holds; a
+        // pulse plays its voice; after WinchRelease the held cable is gone (PolishFx animates it letting go).
+        [UnityTest]
+        public IEnumerator Winch_DrawsItsCableWhileLatched_AndItIsGoneAfterTheRelease()
+        {
+            yield return Load("winch");
+            var feel = Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeel>(); Assert.NotNull(feel, "the feel layer runs");
+            var raid = run.Raid; var m = raid.Mechs[0];
+            Raid.Muzzle(m, out float tx, out float ty, out float tz, raid.Move);
+            var dir = new Vector3(m.AimX - tx, m.AimY - ty, m.AimZ - tz).normalized;
+            var at = new Vector3(tx, ty, tz) + dir * 20f;   // a drone 20 m out on the launch line, frozen so it waits there
+            raid.Enemies.Add(new Enemy { Id = ++raid.EnemyIds, Kind = EnemyKind.Drone, X = at.x, Y = at.y, Z = at.z, Hp = 1000, MaxHp = 1000, R = HlTune.DroneRadius, H = 2, Cd = 999, Stag = 999f });
+            m.Atb = RulesProfile.Default.AtbFill;
+            Aim(PilotInput.Heavy); run.StepTicks(60); Aim(); run.StepTicks(1);   // a 1.0 s hold: the ring's Perfect
+            Assert.AreNotEqual(0, m.WinchOn, "the launch latched");
+            yield return Frames(6);
+            Assert.IsTrue(feel.Items.CableShown(0), "the cable is drawn while latched");
+            int plays = feel.Items.WinchPlays;
+            Aim(PilotInput.Heavy); run.StepTicks(1); Aim(); run.StepTicks(1);     // one click: a reel pulse
+            yield return Frames(3);
+            Assert.Greater(feel.Items.WinchPlays, plays, "the clutch and the pulse play their voices");
+            Assert.IsTrue(feel.Items.CableShown(0) || m.WinchOn == 0, "still drawn while the latch holds");
+            run.StepTicks(240);                                                   // past the 3 s latch
+            Assert.AreEqual(0, m.WinchOn, "the cable let go");
+            yield return Frames(3);
+            Assert.IsFalse(feel.Items.CableShown(0), "the held cable is gone after WinchRelease");
+            Assert.AreEqual(0, feel.Items.CablesShown);
+        }
+
         [UnityTest]
         public IEnumerator Rail_ReplacesTheMinigunOnTheLightArm_AndThePileBunkerStays()
         {
