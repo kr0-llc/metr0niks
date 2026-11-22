@@ -283,7 +283,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EveryDockHasItsPieceInItsBox_AndARollerDoorOnItsBaysWithItsSillOnTheDock()
+        public void EveryDockHasItsPieceInItsBox_AndARollerDoorOnItsBays()
         {
             int n = 0;
             foreach (int seed in ViewSeeds)
@@ -297,7 +297,7 @@ namespace Hardlight.Tests
                     GroundPlan.Footprint(pc, out float x0, out float z0, out float x1, out float z1);
                     Assert.AreEqual((d.Rect.X0, d.Rect.Z0, d.Rect.X1, d.Rect.Z1), ((int)Math.Round(x0), (int)Math.Round(z0), (int)Math.Round(x1), (int)Math.Round(z1)), $"seed {seed}: the dock's skin fills its voxel box");
                     KitPlan.FaceOrigin(f.Halls[d.Hall], d.Face, out _, out _, out int len); KitPlan.Face(len, out int c0, out _, out _);
-                    bool door = kit.Instances.Exists(i => i.Piece == KitCatalog.BayLoadingDoor && i.Kind == KitBuilding.Hall && i.Building == d.Hall && i.Face == d.Face && i.U == c0 + d.Bay * KitCatalog.Bay && i.W == 2 * KitCatalog.Bay && i.Y == d.H);
+                    bool door = kit.Instances.Exists(i => i.Piece == KitCatalog.BayLoadingDoor && i.Kind == KitBuilding.Hall && i.Building == d.Hall && i.Face == d.Face && i.U == c0 + d.Bay * KitCatalog.Bay && i.W == 2 * KitCatalog.Bay && i.Y == 0);
                     Assert.IsTrue(door, $"seed {seed}: hall {d.Hall} face {d.Face} bay {d.Bay}: a roller door on the dock");
                 }
             }
