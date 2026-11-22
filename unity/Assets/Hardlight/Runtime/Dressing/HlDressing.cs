@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Dressing
             public BuildingKind Bld; public long Bkey;   // the kind of its building and which building it is (sign rule)
             public bool State, Ad;                  // State red dressing (stripe, stencil, banner, plates); a megacorp ad face
             public int Word;                        // LookProfile.SignWords: SignWords.All index + 1 (0 = the abstract glyphs)
+            public bool Hidden;                     // the seat pass could not hold it on its wall (HlDressing.Seat.cs): drawn by nothing, throws no light
         }
 
         public readonly List<Item> Items = new List<Item>();
@@ -485,6 +486,9 @@ namespace Hardlight.Runtime.Dressing
                 SpillItems.RemoveAll(it => KitCover.OnLandmark(landmarkCols, it));
                 for (int i = 0; i < Boards.Count; i++) if (KitCover.OnLandmark(landmarkCols, Boards[i])) { coveredBoards.Add(i); DroppedOnLandmarks++; }
             }
+            // V3: AC units and trim bands seated on their wall (HlDressing.Seat.cs): one over a lower roof comes down, or is not drawn. After
+            // the boards (placed from Place's list as it was) and the kit's push, before the Undercity pass keys its hides by position
+            SeatItems(d);
             // the Undercity visible pass (UndercityDressing): its pieces, and today's shop neon and roof props stepping aside (view only;
             // Items, Boards and Roofs stay as placed, so the boards' propaganda ids and the seed pins never move)
             PlaceUndercity(d, seed);
@@ -505,6 +509,7 @@ namespace Hardlight.Runtime.Dressing
                 if (lights.Count >= MaxLights) break;
                 if (it.Kind != Kind.BladeSign && it.Kind != Kind.FasciaSign) continue;
                 if (UcHides(it)) continue;
+                if (SeatHides(it)) continue;   // V3: its wall could not hold it
                 var tc = DrawnColour(it);
                 int cell = ((int)it.Pos.x / 40) * 100 + (int)it.Pos.z / 40;
                 if (!used.Add(cell)) continue;
@@ -603,6 +608,7 @@ namespace Hardlight.Runtime.Dressing
         bool Draws(in Item it, int region, int chunk)
         {
             if (UcHides(it)) return false;   // stepped aside for the Undercity pass
+            if (SeatHides(it)) return false;   // its wall cannot hold it (V3)
             if (chunk == 0) return RegionOf(it.Pos) == region && !gone.Contains(it.Chunk) && !gone.Contains(it.Chunk2);
             return it.Chunk == chunk && it.Kind != Kind.Cable && (it.Chunk2 == 0 || it.Chunk2 == chunk) && !gone.Contains(it.Chunk);
         }
