@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Dressing
         District district;
         Material litMat, shutterMat, neonMat, cableMat, haloMat;
         Texture2D glyphs, stripes;
-        SignAtlas words; bool atlasWords, builtWords, builtRoofs, builtKit;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
+        SignAtlas words; bool atlasWords, builtWords, builtRoofs, builtKit, builtGround;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
         bool UseWords => atlasWords && words != null;
         public SignAtlas Words => words;
         readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
@@ -443,7 +443,7 @@ namespace Hardlight.Runtime.Dressing
         }
         void OnEnable() { LookProfile.Changed -= OnLook; LookProfile.Changed += OnLook; }
         void OnDisable() => LookProfile.Changed -= OnLook;
-        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit)) Rebuild(); }
+        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground)) Rebuild(); }
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -460,7 +460,7 @@ namespace Hardlight.Runtime.Dressing
             district = d; builtSeed = seed;
             if (litMat == null) Materials();
             else if (atlasWords != LookProfile.SignWords) SetAtlas();
-            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs; builtKit = LookProfile.Kit;
+            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs; builtKit = LookProfile.Kit; builtGround = LookProfile.Ground;
             foreach (var r in regions.Values) if (r) Kill(r);
             regions.Clear(); gone.Clear(); dirtyRegions.Clear();
             foreach (var l in lights) if (l) Kill(l.gameObject);
