@@ -1,0 +1,233 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-21-undercity-vaults",
+  "date": "2026-11-21",
+  "mode": "audit",
+  "brief": {
+    "question": "Do State vaults, cameras and the response squad (GDD-D166) and their player-facing strings fit the State lore, style.md and the Krew's motive, and is a new proper noun unbacked?",
+    "scope": [
+      "decisions/gdd-decisions.md#GDD-D166",
+      "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs",
+      "lore/factions/faction.government.md",
+      "lore/bible.md",
+      "lore/style.md"
+    ],
+    "budget": {
+      "max_findings": 4
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "lore/bible.md"
+    },
+    {
+      "path": "lore/style.md"
+    },
+    {
+      "path": "lore/factions/faction.government.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs"
+    },
+    {
+      "path": "npm run lore:check (0 errors, 22 warnings, none about vaults)"
+    },
+    {
+      "path": "npm run lore:ask (State vault government reserve)"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "The fiction holds: a Krew raid taking State scrap, with cameras and a response squad answering, breaks no canon or motive, and the rules reward what the Krew does. Gaps: State vault and response squad have no lore entry, and VAULTS SEAL AT ACTIVATION is in no code.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "medium",
+      "title": "State vault, response squad and camera are new in-world terms with no lore entry",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs",
+          "line": 41,
+          "quote": "public static string SquadText(int units) => \"RESPONSE SQUAD INBOUND · \" + units;"
+        },
+        {
+          "path": "lore/style.md",
+          "line": 9,
+          "quote": "A new proper noun needs a lore entry (proposed is fine) before it appears in any line."
+        }
+      ],
+      "recommendation": "Ask kr0 whether State vault and response squad are proper nouns or generic words; if proper, add a proposed term entry. faction.government says forces are called security until the story names them.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "uncited_fact",
+        "a": {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs",
+          "line": 38,
+          "quote": "\"STATE VAULT NEARBY · OPEN NETSIGHT (\" + netKey + \")\"",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/factions/faction.government.md",
+          "line": 17,
+          "quote": "Its forces are called \"security\" until the story names them.",
+          "lore_id": "faction.government"
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "proposed"
+        },
+        "options": [
+          {
+            "text": "Add a proposed term.state-vault entry (what the State keeps in it, why the Krew wants it) and note response squad as a security unit group",
+            "proposed": true
+          },
+          {
+            "text": "Treat both as generic words and note that in lore/style.md, so no entry is needed",
+            "proposed": true
+          },
+          {
+            "text": "Reword the strings to existing terms (SECURITY INBOUND, STATE STASH)",
+            "proposed": true
+          }
+        ],
+        "blast_radius": {
+          "option_1": [
+            "lore/_proposed/term.state-vault.md",
+            "lore/factions/faction.government.md",
+            "design/gdd.md Glossary"
+          ],
+          "option_2": [
+            "lore/style.md"
+          ],
+          "option_3": [
+            "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs",
+            "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs",
+            "their tests"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "low",
+      "title": "Vault looting is wealth, while the State's raid targets are power, surveillance and transit",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 8,
+          "quote": "optional scrap stashes off the route, paid for in Crackdown"
+        },
+        {
+          "path": "lore/factions/faction.government.md",
+          "line": 24,
+          "quote": "Raids target government districts and systems: power, surveillance, transit (Hardlight Raid concept)."
+        }
+      ],
+      "recommendation": "Not a contradiction: scrap is what the Krew builds mechs from, and cameras are surveillance. Record why the State keeps scrap in street vaults so the Krew's motive is stated once.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "motive_vs_action",
+        "a": {
+          "path": "decisions/gdd-decisions.md",
+          "line": 8,
+          "quote": "optional scrap stashes off the route, paid for in Crackdown",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/factions/faction.government.md",
+          "line": 24,
+          "quote": "Raids target government districts and systems: power, surveillance, transit (Hardlight Raid concept).",
+          "lore_id": "faction.government"
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "proposed"
+        },
+        "options": [
+          {
+            "text": "Add one fact to faction.government: the State hoards scrap and parts in street vaults, which the Krew takes to build mechs",
+            "proposed": true
+          },
+          {
+            "text": "Leave it implicit; the bible already says the Krew scraps mechs out of what the city throws away",
+            "proposed": false
+          }
+        ],
+        "blast_radius": {
+          "option_1": [
+            "faction.government",
+            "lore/bible.md The sides"
+          ],
+          "option_2": []
+        }
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "low",
+      "title": "Cameras raise a squad but no alert: the fiction says they watch, the rule says they see nothing",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 8,
+          "quote": "Cameras see nothing else (no alert)."
+        },
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 8,
+          "quote": "calls a **response squad** of 2 riot drones plus 1 Police walker per standing camera"
+        }
+      ],
+      "recommendation": "Fiction can read it as cameras that only report the vault door. Words for the Netsight legend and the Krew line should say they watch the door, not the street.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": {
+          "path": "decisions/gdd-decisions.md",
+          "line": 8,
+          "quote": "Cameras see nothing else (no alert).",
+          "lore_id": null
+        },
+        "b": {
+          "path": "decisions/gdd-decisions.md",
+          "line": 8,
+          "quote": "calls a **response squad** of 2 riot drones plus 1 Police walker per standing camera",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "not_in_bible"
+        },
+        "options": [
+          {
+            "text": "Keep the rule; word cameras as vault door eyes only (legend: red line: camera, already neutral)",
+            "proposed": false
+          },
+          {
+            "text": "Give Dz33 a line that the cameras are on a vault loop, not the city net",
+            "proposed": true
+          }
+        ],
+        "blast_radius": {
+          "option_1": [],
+          "option_2": [
+            "content/text/_proposed comms lines (VaultNearby)",
+            "lore/characters/char.dz33.md"
+          ]
+        }
+      }
+    }
+  ],
+  "not_checked": [
+    "VAULTS SEAL AT ACTIVATION: no such string found in VaultFx.cs, NetsightVaults.cs or Runtime/*.cs; only SEALED, CRACKED, HOLD E · CRACK VAULT, RESPONSE SQUAD INBOUND and STATE VAULT NEARBY exist",
+    "The Dz33 VaultNearby line: comms text lives in the lines file, not read",
+    "design/gdd.md Glossary entry for State vault: not read against the lore",
+    "Tone of HOLD E · CRACK VAULT and the other strings: all caps clipped UI, consistent with style.md voice; no finding"
+  ]
+}

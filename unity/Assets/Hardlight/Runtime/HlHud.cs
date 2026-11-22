@@ -86,6 +86,20 @@ namespace Hardlight.Runtime
         public float ComboDrainFill => comboDrain.fillAmount;
         public bool ComboStillShown => comboStill.gameObject.activeSelf;
         public Color ComboDrainColour => comboDrain.color;
+        // the latched mag-winch (GDD-D168, game-feel GF-5): a fixed cyan arc over the crosshair that drains over the 3 s latch, pink pips for the
+        // pulses (one after a Miss), a clutch brighten on the press, and "CLICK RMB · REEL" on the pilot's first latch this session. Nothing like the
+        // timing ring: it never shrinks, sits over the crosshair as an open arc, and the ring never runs while latched.
+        Image winchArc, winchTrack; readonly Image[] winchPip = new Image[HlTune.WinchPulses]; readonly float[] pipPop = new float[HlTune.WinchPulses];
+        Text winchHint; int pipsLeftShown = -1; float clutchGlow; static bool winchHintSeen;
+        Image winchStun;   // GF-3 (build): a hazard ring clamped to the frame edge while a winch Perfect's stun runs on a latched enemy near or off it
+        public bool WinchStunMarkShown => winchStun.gameObject.activeSelf;
+        public Vector2 WinchStunMarkAt => winchStun.rectTransform.anchoredPosition;
+        public string HeavyWord => atbLabel.text;
+        public bool WinchArcShown => winchArc.gameObject.activeSelf;
+        public float WinchArcFill => winchArc.fillAmount;
+        public int WinchPipsShown { get { int n = 0; foreach (var p in winchPip) if (p.gameObject.activeSelf) n++; return n; } }
+        public string WinchHintText => winchHint.gameObject.activeSelf ? winchHint.text : null;
+        public static void WinchHintReset_ForTest() => winchHintSeen = false;
         Image lockMark; float lockT; Vector3 lockAt, mechAt;   // the sniper-lock edge mark (workstream B reads it): where the laser locked, for a moment
         public const float LockMarkTime = 0.6f;
         public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
@@ -201,6 +215,7 @@ namespace Hardlight.Runtime
             }
 
             arrowsRoot = Node(combatRoot, "Arrows");
+            winchStun = Img(arrowsRoot, "WinchStun", ringPlain, Feel.StunFx.Hazard, Vector2.zero, new Vector2(70, 70), new Vector2(0.5f, 0.5f)); winchStun.gameObject.SetActive(false);
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
             crosshair = Node(combatRoot, "Crosshair");
@@ -213,6 +228,20 @@ namespace Hardlight.Runtime
             holdLabel = Label(crosshair, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
             holdLabel.gameObject.SetActive(false);
             timing = Img(crosshair, "Timing", ringPlain, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
+            {   // the latched winch: track and arc share a thick ring sprite, filled radially from the top so only an arc over the crosshair shows
+                var band = InkUiArt.Ring(16f, 0, 6f);
+                winchTrack = Img(crosshair, "WinchTrack", band, new Color(0.08f, 0.07f, 0.12f, 0.5f), Vector2.zero, new Vector2(230, 230), new Vector2(0.5f, 0.5f));
+                winchArc = Img(crosshair, "WinchArc", band, PInk.Cyan, Vector2.zero, new Vector2(230, 230), new Vector2(0.5f, 0.5f));
+                foreach (var im in new[] { winchTrack, winchArc }) { im.type = Image.Type.Filled; im.fillMethod = Image.FillMethod.Radial360; im.fillOrigin = (int)Image.Origin360.Top; im.fillClockwise = true; }
+                winchTrack.fillAmount = Feel.WinchCues.ArcSpan / 360f; winchTrack.rectTransform.localRotation = Quaternion.Euler(0, 0, Feel.WinchCues.ArcSpan * 0.5f);
+                for (int i = 0; i < winchPip.Length; i++)
+                {
+                    var pip = Img(crosshair, "WinchPip" + i, null, PInk.Pink, new Vector2((i - 1) * 30f, 82f), new Vector2(16, 16), new Vector2(0.5f, 0.5f));
+                    pip.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f); winchPip[i] = pip; pip.gameObject.SetActive(false);
+                }
+                winchHint = Label(crosshair, Feel.WinchCues.Hint, shout, 34, PInk.Cyan, new Vector2(0, 150), 3f); winchHint.rectTransform.sizeDelta = new Vector2(420, 50);
+                winchArc.gameObject.SetActive(false); winchTrack.gameObject.SetActive(false); winchHint.gameObject.SetActive(false);
+            }
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
 
@@ -399,7 +428,7 @@ namespace Hardlight.Runtime
             endRoot.gameObject.SetActive(r != null && r.State != RaidState.Playing);
             if (r == null || r.State == RaidState.Playing) return;
             bool won = r.State == RaidState.Extracted;
-            endTitle.text = won ? "EXTRACTED!" : "MECH DESTROYED";
+            endTitle.text = won ? "EXTRACTED!" : Ui.ReportScreen.DestroyedWordFor(r.Truck != null && !r.Truck.Alive);
             endTitle.color = won ? PInk.Cyan : PInk.Pink;
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             endBody.text = won
@@ -681,6 +710,65 @@ namespace Hardlight.Runtime
 
         void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
 
+        // GF-3 (build): a Perfect latch on a drone at 40 m lands at the frame edge and its halo is lost: while the winch stun runs and the
+        // cable end is near or past the edge, a hazard ring sits at the edge toward it (the same colour as the halo), gently breathing.
+        void TickWinchStun(Raid r, Mech m, Camera cam)
+        {
+            bool on = false; Vector2 at = default;
+            if (m.WinchOn != 0 && !m.Dead && Street(m) && cam != null)
+                foreach (var e in r.Enemies)
+                    if (e.Id == m.WinchId)
+                    {
+                        if (Feel.WinchCues.StunMarkUp(m.WinchOn, e.WinchStun, e.Stag) && Feel.WinchCues.EdgeMark(cam.WorldToViewportPoint(new Vector3(m.WinchAx, m.WinchAy, m.WinchAz)), Feel.WinchCues.EdgeInset, out var vp))
+                        {
+                            var size = ((RectTransform)transform).rect.size;
+                            at = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y); on = true;
+                        }
+                        break;
+                    }
+            if (winchStun.gameObject.activeSelf != on) winchStun.gameObject.SetActive(on);
+            if (!on) return;
+            winchStun.rectTransform.anchoredPosition = at;
+            winchStun.rectTransform.localScale = Vector3.one * (Feel.FeelSettings.Reduced ? 1f : 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f));
+        }
+
+        // The latched mag-winch: the arc drains with WinchT (render time between ticks), the pips count WinchLeft out of what the latch began
+        // with, a spent pip pops and goes dark, the last pulse flashes them all; the clutch (a press since the latch) brightens the arc.
+        void TickWinch(Mech m, float alpha, float dt)
+        {
+            bool on = m.WinchOn != 0 && !m.Dead && Street(m);
+            if (winchArc.gameObject.activeSelf != on) { winchArc.gameObject.SetActive(on); winchTrack.gameObject.SetActive(on); if (!on) pipsLeftShown = -1; }
+            int total = on ? Mathf.Min(winchPip.Length, Feel.WinchCues.PipsTotal(m.WinchLeft, m.WinchNo)) : 0;
+            bool hint = Feel.WinchCues.HintUp(winchHintSeen, on ? m.WinchOn : 0, m.WinchNo);
+            if (winchHint.gameObject.activeSelf != hint) { if (!hint) winchHintSeen = true; winchHint.gameObject.SetActive(hint); }   // once it has shown and gone, it is spent
+            bool calm = Feel.FeelSettings.Reduced;
+            for (int i = 0; i < winchPip.Length; i++)
+            {
+                bool shown = i < total;
+                if (winchPip[i].gameObject.activeSelf != shown) winchPip[i].gameObject.SetActive(shown);
+                pipPop[i] = Mathf.MoveTowards(pipPop[i], 0f, 4f * dt);
+            }
+            if (!on) return;
+            if (pipsLeftShown >= 0 && m.WinchLeft < pipsLeftShown)
+            {   // a pulse spent a pip: it pops; the last pulse pops them all
+                for (int i = m.WinchLeft; i < pipsLeftShown && i < winchPip.Length; i++) pipPop[i] = 1f;
+                if (m.WinchLeft == 0) for (int i = 0; i < total; i++) pipPop[i] = 1f;
+            }
+            pipsLeftShown = m.WinchLeft;
+            float wt = Mathf.Max(0f, m.WinchT - alpha * FixedClock.Dt);
+            float a = Feel.WinchCues.ArcSpan * Feel.WinchCues.ArcFill(wt);
+            winchArc.fillAmount = a / 360f; winchArc.rectTransform.localRotation = Quaternion.Euler(0, 0, a * 0.5f);   // centred over the crosshair as it drains
+            clutchGlow = Mathf.MoveTowards(clutchGlow, m.WinchHeld ? 1f : 0f, (m.WinchHeld ? 14f : 4f) * dt);
+            winchArc.color = Color.Lerp(PInk.Cyan, Color.white, clutchGlow * 0.6f);
+            winchArc.rectTransform.localScale = winchTrack.rectTransform.localScale = Vector3.one * (1f + (calm ? 0f : 0.04f * clutchGlow));
+            for (int i = 0; i < total; i++)
+            {
+                bool live = i < m.WinchLeft;
+                winchPip[i].color = Color.Lerp(live ? PInk.Pink : new Color(PInk.Ink0.r, PInk.Ink0.g, PInk.Ink0.b, 0.55f), Color.white, pipPop[i]);
+                winchPip[i].rectTransform.localScale = Vector3.one * (1f + (calm ? 0.2f : 0.7f) * pipPop[i] + (live ? 0.15f * clutchGlow : 0f));
+            }
+        }
+
         /// Shift or Space pressed on legs that cannot dash: says why, once per press. The sim also emits DashDenied B 4 for siege treads, which the HUD ignores
         /// because this line already says why. Returns whether it flashed.
         public bool KeyRefused(Loadout l, bool shiftPressed, bool spacePressed)
@@ -750,7 +838,9 @@ namespace Hardlight.Runtime
             atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / r.Rules.AtbFill;
             atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;
             atbLabel.text = beam ? (m.BeamLock ? "PLASMA: RECHARGING" : m.Beaming ? "PLASMA: BURNING" : "PLASMA: HOLD RMB")
-                : m.Retract > 0 ? "RETRACTING" : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
+                : Feel.WinchCues.Retracting(m.Retract, m.WinchOn, Feel.WinchCues.PipsTotal(m.WinchLeft, m.WinchNo)) ? "RETRACTING" : m.WinchOn != 0 ? Feel.WinchCues.Hint : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
+            TickWinch(m, alpha, dt);
+            TickWinchStun(r, m, cam);
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
             timing.enabled = charging;

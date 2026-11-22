@@ -113,7 +113,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < Boards.Count; i++)
             {
                 var b = Boards[i];
-                if (b.Standalone || tornBoards.Contains(i)) continue;
+                if (b.Standalone || tornBoards.Contains(i) || coveredBoards.Contains(i)) continue;
                 bool draw = chunk == 0 ? RegionOf(b.Pos) == key && !gone.Contains(b.Chunk) : b.Chunk == chunk && !gone.Contains(b.Chunk);
                 if (draw) DrawBoard(b, lit, FaceMesh(b), neon);
             }
@@ -234,7 +234,7 @@ namespace Hardlight.Runtime.Dressing
             for (int bi = 0; bi < Boards.Count; bi++)
             {
                 var b = Boards[bi];
-                if (!b.Standalone || tornBoards.Contains(bi)) continue;
+                if (!b.Standalone || tornBoards.Contains(bi) || coveredBoards.Contains(bi)) continue;
                 fr.Clear(); fc.Clear(); tg.Clear();
                 DrawBoard(b, fr, fc, tg);
                 var go = new GameObject(b.Kind == BoardKind.Pole ? "board pole" : "board roof"); go.transform.SetParent(root, false);

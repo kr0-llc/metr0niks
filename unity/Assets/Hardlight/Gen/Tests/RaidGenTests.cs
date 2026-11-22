@@ -59,7 +59,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
-        public void EveryDistrictHasOneInsertionVaultAndPadAndTwoUplinks()
+        public void EveryDistrictHasOneInsertionPadTwoUplinksAndFourVaults()   // GDD-D166: the podium vault and three street vaults (VaultSites)
         {
             foreach (int seed in Seeds)
             {
@@ -71,7 +71,7 @@ namespace Hardlight.Gen.Tests
                     if (m.Kind == MarkKind.Extract) pad++;
                     if (m.Kind == MarkKind.Uplink) up++;
                 }
-                Assert.AreEqual((1, 1, 1, 2), (ins, vault, pad, up), $"seed {seed}");
+                Assert.AreEqual((1, 4, 1, 2), (ins, vault, pad, up), $"seed {seed}");
             }
         }
 
@@ -539,7 +539,9 @@ namespace Hardlight.Gen.Tests
 
         // (10) Colour roles in the area (section 9, check 6): PadPaint only on the terminal's ring, Sodium (WinWarm) only on the masts, no State red and no crew
         // pink on the megacorp hospital (cyan and megacorp magenta accents instead).
-        [Test]
+        // Timeout: about 180 s in the Editor (60 districts, a NUnit assert a cell over 180 m squares); GDD-D166's VaultSites added about 5 ms a district
+        // and tipped it past NUnit's default 180 s, so it gets 360 s.
+        [Test, Timeout(360000)]
         public void Uplink_ColourRolesHold() { for (int s = 1; s <= UplinkSeeds; s++) CheckColours(RaidGen.Generate(s), s); }
         static void CheckColours(RaidLevel lv, int seed)
         {

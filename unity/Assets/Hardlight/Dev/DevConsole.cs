@@ -200,9 +200,10 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit; kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground heroes; kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
+            Add("photo", "on|off", "photo mode: the HUD off and every world guide hidden (Strike beacons and outlines, the Convoy route, the torso reticle and its line, the extract column, the build stamp); off restores them", NetPolicy.Any, a => Photo(a), false);
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
             Add("log", "state", "one JSON line of the key mission state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
@@ -211,7 +212,7 @@ namespace Hardlight.Dev
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
-            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)), taints: Taint.Campaign);
+            Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
 
@@ -298,6 +299,37 @@ namespace Hardlight.Dev
             for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
             var err = g.PickOp(id); if (err != null) throw new Exception(OpError(id, err));
             return "op " + id + ": " + g.Phase;
+        }
+        /// `op next`: a dev campaign banks no mission, so its op step never advances by playing (TDD-D50); this moves the op in progress on one
+        /// step by hand, banking nothing. A stop is left, a mission is skipped, the last step takes the op's node and ends it.
+        public string DevOpNext()
+        {
+            var g = NeedGame();
+            if (g.Phase == Phase.Raid) throw new Exception("leave the mission first");
+            if (g.Campaign == null || g.Campaign.CurrentOp == null) throw new Exception("no op in progress (`op N` starts one)");
+            EnsureSandbox();
+            MarkDevCampaign();   // TDD-D50: a hand-moved op is a dev campaign
+            string line = AdvanceOpStep(g.Campaign, out bool opDone);
+            g.Save(g.Campaign.Save);
+            if (opDone) g.ShowCityMap(); else if (g.Campaign.AtRestStop) g.ShowRestStop(); else g.ShowGarage();
+            return line;
+        }
+
+        /// The campaign side of `op next` (no scene needed): a stop is left, a mission skipped, the last step takes the op's node and ends the op.
+        /// Nothing is banked, so no scrap, wear or crate moves. A step that is a stop is checkpointed.
+        public static string AdvanceOpStep(Campaign c, out bool opDone)
+        {
+            var p = c.Progress; var op = c.CurrentOp; opDone = false;
+            if (op == null) throw new Exception("no op in progress (`op N` starts one)");
+            if (c.AtRestStop) c.LeaveRestStop(); else p.Step++;
+            if (p.Step >= op.Route.Length)
+            {
+                if (Ops.Unlockable(op.Id, p.Done) && p.IsUnlocked(op.Id)) p.Take(op.Id);
+                p.Clear(); opDone = true;
+                return "op " + op.Id + " done";
+            }
+            if (c.AtRestStop) c.ReachRestStop();
+            return "op " + op.Id + ": step " + (p.Step + 1) + " " + OpFlow.Name(op.Route[p.Step]);
         }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
         HlGame NeedGame() { var g = Ctx.Game; if (g == null) throw new Exception("needs the running game (not available here)"); return g; }
@@ -776,7 +808,7 @@ namespace Hardlight.Dev
                 }
                 else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
             }
-            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|shader plain|ink|cel|celall|flat|flatsteps 1..4|flatshadow 0.2..0.9|flatgrade 0..1|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
+            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|shader plain|ink|cel|celall|flat|flatsteps 1..4|flatshadow 0.2..0.9|flatgrade 0..1|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + "|heroes on|off|ground on|off"); }
             // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
             var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds" || wn == "boards" || wn == "props" || wn == "boardwords") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();
@@ -787,6 +819,37 @@ namespace Hardlight.Dev
             var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
             if (what == "open") run.Input.OpenNetsight(); else if (what == "close") run.Input.CloseNetsight(); else throw new Exception("netsight open|close");
             return "netsight " + what;
+        }
+
+        // photo on|off (fix round W, item c): the HUD state before `photo on` comes back with `photo off`; works with no running game (the guides only)
+        static bool photoHud = true, photoLoop = true, photoFeel = true;
+        static void PhotoRestore()
+        {
+            var run = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.HlRunner>(FindObjectsInactive.Include);
+            var loop = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Ui.LoopHud>(FindObjectsInactive.Include);
+            var feel = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeelHud>(FindObjectsInactive.Include);
+            if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(photoHud);
+            if (loop != null) loop.gameObject.SetActive(photoLoop);
+            if (feel != null) feel.gameObject.SetActive(photoFeel);
+        }
+        string Photo(string[] a)
+        {
+            if (a.Length < 2) return "photo " + (HlPhoto.On ? "on" : "off");
+            bool on = OnOff(a, 1);
+            if (!HlPhoto.Set(on)) return "photo " + (on ? "on" : "off");
+            var run = Ctx.Run;
+            var loop = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Ui.LoopHud>(FindObjectsInactive.Include);
+            var feel = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeelHud>(FindObjectsInactive.Include);
+            if (on)
+            {
+                photoHud = run != null && run.Hud != null && run.Hud.gameObject.activeSelf; photoLoop = loop != null && loop.gameObject.activeSelf; photoFeel = feel != null && feel.gameObject.activeSelf;
+                if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(false);
+                if (loop != null) loop.gameObject.SetActive(false);
+                if (feel != null) feel.gameObject.SetActive(false);   // the torso reticle (the pink diamond) and its tether
+                HlPhoto.Cleared -= PhotoRestore; HlPhoto.Cleared += PhotoRestore;   // a raid restart ends photo mode and puts the HUD back
+            }
+            else PhotoRestore();
+            return "photo " + (on ? "on" : "off");
         }
 
         string Hud(bool on)

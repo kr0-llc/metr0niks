@@ -22,6 +22,7 @@ namespace Hardlight.Runtime.Dressing
         {
             plans = new ConditionalWeakTable<RaidLevel, KitPlanResult>();
             covers = new ConditionalWeakTable<KitPlanResult, Dictionary<long, List<Vector3>>>();
+            keepOuts = new ConditionalWeakTable<KitPlanResult, List<Rect2>>();
         }
 
         /// The kit plan of a district's level: cached by the level reference, built once from the undamaged layout. Null (and why) when the
@@ -129,6 +130,72 @@ namespace Hardlight.Runtime.Dressing
             BoardCell(b, out int x, out int z);
             float r = ReliefAt(plan, x, z, b.Dir, b.W * 0.5f, b.Bottom, b.Top);
             return r > 0f ? r + KitCatalog.Skin : 0f;
+        }
+
+        // ---- the landmarks' columns (fix round W, item b; design/city-planning.md section 13 Landmarks: towers, gantry and spire carry no
+        // clutter, the smelter stack only its own pipe-run). HlDressing dresses every voxel wall, Billboards and the roofs pick every roof, so
+        // the stepped voxel drums under a cooling tower's curved shell carried AC units, pipes, signs, boards and cables that float round the
+        // GLB. With the kit on and the landmarks mounted, nothing is dressed on a landmark's columns plus Pad metres. The conveyor bridge is
+        // left out: its columns are the hall canyon's street and walls, which keep their dressing.
+
+        /// <summary>Metres round a landmark's footprint that stay bare.</summary>
+        public const int LandmarkPad = 2;
+        static ConditionalWeakTable<KitPlanResult, List<Rect2>> keepOuts = new ConditionalWeakTable<KitPlanResult, List<Rect2>>();
+
+        /// <summary>The columns no dressing may stand on: each mounted landmark's footprint grown by LandmarkPad (empty unless the kit plan
+        /// exists and DistrictView.LandmarksOn).</summary>
+        public static List<Rect2> LandmarkColumns(District d)
+        {
+            var plan = PlanFor(d);
+            if (plan == null || !DistrictView.LandmarksOn) return new List<Rect2>();
+            if (keepOuts.TryGetValue(plan, out var list)) return list;
+            list = new List<Rect2>();
+            var layout = d.Level.Foundry ?? DistrictView.FoundryLayout?.Invoke(d.Level.Seed);
+            if (layout != null)
+                foreach (var lp in FoundryLandmarks.Place(layout, d.Grid))
+                    if (lp.Kind != LandmarkKind.ConveyorBridge) list.Add(lp.Foot.Grow(LandmarkPad));
+            keepOuts.Add(plan, list);
+            return list;
+        }
+
+        static bool On(List<Rect2> cols, int x, int z) { foreach (var r in cols) if (r.Contains(x, z)) return true; return false; }
+        static bool On(List<Rect2> cols, Vector3 p) => On(cols, Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z));
+
+        /// <summary>True when a dressing item stands on a landmark's columns: a wall item by its wall cell, a cable by either end, the rest by
+        /// where it stands.</summary>
+        public static bool OnLandmark(List<Rect2> cols, in HlDressing.Item it)
+        {
+            if (cols == null || cols.Count == 0) return false;
+            if (it.Kind == HlDressing.Kind.Cable) return On(cols, it.Pos) || On(cols, it.Size);
+            if (it.Dir >= 0 && it.Dir <= 3 && On(cols, it.Cx, it.Cz)) return true;
+            return On(cols, it.Pos);
+        }
+
+        /// <summary>True when a board stands on a landmark's columns: a wall board by its wall cell, a roof or pole board by its foot or face.</summary>
+        public static bool OnLandmark(List<Rect2> cols, in Board b)
+        {
+            if (cols == null || cols.Count == 0) return false;
+            if (b.Standalone) return On(cols, b.Pos) || On(cols, b.Foot);
+            if (b.Dir >= 0 && b.Dir <= 3) { BoardCell(b, out int x, out int z); if (On(cols, x, z)) return true; }
+            return On(cols, b.Pos);
+        }
+
+        /// <summary>Drops every item on a landmark's columns; returns how many went.</summary>
+        public static int DropOnLandmarks(List<Rect2> cols, List<HlDressing.Item> items)
+        {
+            if (cols == null || cols.Count == 0) return 0;
+            int n = items.Count;
+            items.RemoveAll(it => OnLandmark(cols, it));
+            return n - items.Count;
+        }
+
+        /// <summary>Drops every roof prop standing on a landmark's columns; returns how many went.</summary>
+        public static int DropOnLandmarks(List<Rect2> cols, List<HlDressing.Roof> roofs)
+        {
+            if (cols == null || cols.Count == 0) return 0;
+            int n = roofs.Count;
+            roofs.RemoveAll(r => On(cols, r.Pos));
+            return n - roofs.Count;
         }
 
         public static int Push(KitPlanResult plan, List<Board> boards)

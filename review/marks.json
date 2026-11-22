@@ -5166,6 +5166,437 @@
       "rev": "4bed11be",
       "at": "2026-11-21T07:20:56.454Z",
       "done": false
+    },
+    "dec-gdd-d162": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "ce69a9c1",
+      "at": "2026-11-21T09:57:22.045Z",
+      "done": true
+    },
+    "dec-lore-d9": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "2a751a59",
+      "at": "2026-11-21T09:57:42.893Z",
+      "done": true
+    },
+    "lore-char-the-defector--0da8f1": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "0da8f13c",
+      "at": "2026-11-21T09:52:11.055Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--12071a": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "12071a7b",
+      "at": "2026-11-21T09:53:11.953Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--32ac82": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "32ac822f",
+      "at": "2026-11-21T09:53:03.479Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--462c16": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "462c1659",
+      "at": "2026-11-21T09:52:50.103Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--46b990": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "46b990ab",
+      "at": "2026-11-21T09:52:45.008Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--52fd1b": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "52fd1b37",
+      "at": "2026-11-21T09:52:54.082Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--598a1f": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "598a1f6b",
+      "at": "2026-11-21T09:52:56.447Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--60b6d4": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "60b6d43c",
+      "at": "2026-11-21T09:52:58.381Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--60e4b8": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "60e4b8c8",
+      "at": "2026-11-21T09:52:19.423Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--aadedd": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "aadedde8",
+      "at": "2026-11-21T09:52:35.482Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--e1bdc8": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "e1bdc8c4",
+      "at": "2026-11-21T09:53:09.304Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--f2fef9": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "f2fef932",
+      "at": "2026-11-21T09:53:17.456Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--f380a0": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "f380a00c",
+      "at": "2026-11-21T09:52:40.616Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector--fd7623": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "fd7623a6",
+      "at": "2026-11-21T09:53:06.911Z",
+      "done": true,
+      "done_note": "Canon: lore/characters/char.the-defector.md, LORE-D10 (fact accepted with the entry)"
+    },
+    "lore-char-the-defector": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "904f3ca4",
+      "at": "2026-11-21T09:53:19.247Z",
+      "done": true,
+      "done_note": "Canon: moved to lore/characters/char.the-defector.md, LORE-D10, index rebuilt"
+    },
+    "lore-enemy-riot-captain": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "f4aac935",
+      "at": "2026-11-21T09:59:40.679Z",
+      "done": true,
+      "done_note": "Canon: moved to lore/enemies/enemy.riot-captain.md, LORE-D11, index rebuilt"
+    },
+    "q-splash-r12": {
+      "mark": "Keep both, build them",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "5bb680e7",
+      "at": "2026-11-21T09:58:00.607Z",
+      "done": true,
+      "done_note": "Recorded in art/specs/ASSET-055 and answered in review/questions.json; r12 smelter row and freight yard to build (needs kr0's PC)"
+    },
+    "text-2026-11-21-stolen-plans-lore": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "79608962",
+      "at": "2026-11-21T09:59:37.573Z",
+      "done": true,
+      "done_note": "Accepted: 24 lines moved to content/text/codex/2026-11-21-stolen-plans-lore.yaml; stay status proposed until faction.government, enemy.bulwark and enemy.warden are canon"
+    },
+    "art-asset-085": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121124003-728",
+      "rev": "1d33c22b",
+      "at": "2026-11-21T12:38:24.418Z",
+      "done": true,
+      "done_note": "Sheet to canon art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-086": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121124003-728",
+      "rev": "0c59f640",
+      "at": "2026-11-21T12:38:35.856Z",
+      "done": true,
+      "done_note": "Sheet to canon art/levels/foundry-belt/canon/kit-housing-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "q-garage-panel-layout": {
+      "mark": "A Tile grid",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121124003-728",
+      "rev": "3a97d6f4",
+      "at": "2026-11-21T12:38:48.015Z",
+      "done": true
+    },
+    "art-asset-088": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "0ce3ace7",
+      "at": "2026-11-22T00:49:06.699Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-nuclear-plant-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-089": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "9c777862",
+      "at": "2026-11-22T00:49:11.891Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-091": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "0a95489b",
+      "at": "2026-11-22T00:49:20.840Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-092": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "b4b9b12d",
+      "at": "2026-11-22T00:49:24.975Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-093": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "bd1ab59c",
+      "at": "2026-11-22T00:49:30.377Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-key-street-v1.jpg, spec status canon, index rebuilt"
+    },
+    "q-garage-signoff": {
+      "mark": "Sign off",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "8529e6c2",
+      "at": "2026-11-22T00:50:00.777Z",
+      "done": true,
+      "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
+    },
+    "art-asset-087": {
+      "mark": "fix",
+      "note": "keep the starred one. redo nanite, mortar, and let's just drop magnet because it's a dumb item. the jet should work as is. if the art reflects that then keep that art too.",
+      "keep": [
+        "art/drafts/ASSET-087/r1/mk3-mounted.jpg",
+        "art/drafts/ASSET-087/r1/mk2-mounted.jpg",
+        "art/drafts/ASSET-087/r1/mk1-mounted.jpg",
+        "art/drafts/ASSET-087/r1/cryo-mounted.jpg",
+        "art/drafts/ASSET-087/r1/fusion-mounted.jpg",
+        "art/drafts/ASSET-087/r1/composite-mounted.jpg"
+      ],
+      "submission": "sub-20261122021328-046",
+      "rev": "82df9999",
+      "at": "2026-11-22T02:13:22.212Z",
+      "done": false
+    },
+    "art-asset-090": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e60840ff",
+      "at": "2026-11-22T02:06:35.052Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, spec status canon, index rebuilt"
+    },
+    "dec-gdd-d169": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "cdd7799e",
+      "at": "2026-11-22T03:07:07.646Z",
+      "done": true,
+      "done_note": "Accepted 2026-11-22; folded into design/gdd.md as Planned"
+    },
+    "q-foundry-industrial-huge": {
+      "mark": "see-note",
+      "note": "continue with your own recommendations until the level is complete.",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e36fe09b",
+      "at": "2026-11-22T02:11:17.603Z",
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json; the crew continues on its own plan (BOARD, design/plans/2026-11-22-foundry-industrial-floor.md)"
+    },
+    "art-asset-094": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "fcd674d8",
+      "at": "2026-11-22T03:08:11.543Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-ground-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-095": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ea37077f",
+      "at": "2026-11-22T02:54:59.274Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-pipes-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-096": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ad69979b",
+      "at": "2026-11-22T02:55:26.242Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-097": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "e4bddbb1",
+      "at": "2026-11-22T03:05:51.257Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-098": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "b5aeaaee",
+      "at": "2026-11-22T03:06:21.210Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-works-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-099": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "df101917",
+      "at": "2026-11-22T03:06:31.404Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-props-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "dec-lore-d12": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "74e92ff5",
+      "at": "2026-11-22T03:07:50.337Z",
+      "done": true,
+      "done_note": "Accepted 2026-11-22; status set in decisions/lore-decisions.md"
+    },
+    "art-asset-100": {
+      "mark": "keep",
+      "note": "marked.",
+      "keep": [
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board1-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board2-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board3-a.jpg"
+      ],
+      "submission": "sub-20261122035024-837",
+      "rev": "d4ff9bc1",
+      "at": "2026-11-22T03:30:17.836Z",
+      "done": true,
+      "done_note": "Starred images moved to art/levels/megacity/canon/ (undercity-fight-street-v1, undercity-stack-terrace-v1, undercity-sign-kit-v1), spec status canon (art/README.md section 5); art/CANON.md rebuilt."
     }
   }
 }

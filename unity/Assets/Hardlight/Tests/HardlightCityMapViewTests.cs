@@ -509,7 +509,7 @@ namespace Hardlight.Tests
         {
             root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = Fresh();
             var gs = GarageScreen.Create(g); gs.Refresh();
-            Assert.IsFalse(gs.Counter.interactable); Assert.AreEqual("Opens after First Light", gs.Counter.GetComponentInChildren<Text>().text);
+            Assert.IsFalse(gs.Counter.interactable); Assert.IsFalse(gs.CounterShown, "no locked 'Opens after First Light' button (kr0 2026-11-21)");
             Assert.IsFalse(GarageScreen.CounterOpen(g.Campaign));
             g.Campaign.Progress.Take(1); gs.RefreshCounter();   // a second Refresh would Destroy the rows, which edit mode refuses
             Assert.IsTrue(gs.Counter.interactable); StringAssert.Contains("CITY MAP", gs.Counter.GetComponentInChildren<Text>().text);

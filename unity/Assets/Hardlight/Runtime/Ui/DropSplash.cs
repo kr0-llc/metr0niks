@@ -1,3 +1,4 @@
+using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using UnityEngine;
@@ -7,29 +8,40 @@ using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The drop splash (ASSET-053 panels, ASSET-055 b without the route map; kr0 2026-11-03 "briefing A, drop splash"): it replaces the
-    // mission briefing. DROP IN shows the district's comic panel full-bleed, the op line (ASSET-055 r5, kr0 2026-11-20: "OP 2 · STEP 3 OF 5 ·
-    // SABOTAGE"; no alert number, the alert rises over time on its own meter, kr0 2026-11-20) and the district's real name huge top-left (UNDERCITY, FOUNDRY BELT), the contract and
-    // the condition as two stickers and the one-line job under them; after Hold seconds (unscaled) or any key after SkipAfter, HlGame.DropIn runs (it writes the in-raid
-    // mark, as before; nothing is written here). Esc goes back to the garage (HlGame.MenuInput). Solo only: co-op starts from the lobby.
+    // The drop splash (ASSET-055, kr0 2026-11-21 10:04Z "build the splash"): DROP IN plays the district's animated drop for Hold seconds
+    // (unscaled): the empty plate in the dark with its lamps lit, the Breaker falls in (stretch, afterimages, shadow), the impact (squash
+    // spring, the painted dust bursting from the feet, puffs and chips, plate shake, white and lens flash, the darkness cut away), the canon
+    // painting back under it after the landing, then the cream frame, the op line, the district's name, the contract, condition and twist
+    // cards, the one-line job for the mission type and DROP IN · <MISSION> with its skip bar. Every beat comes from the scene's sequence.json
+    // (Art/Splash/<scene>, through Resources/Ui/Splash/Scenes/<scene>.asset): Undercity r10 underpass, Foundry Belt r12 smelter-row (Convoy,
+    // Uplink raid) and freight-yard (Sabotage). Reduced effects: no shake, flash or afterimages; the layers just fade. Any key after SkipAfter
+    // shows the end state and drops in (HlGame.DropIn writes the in-raid mark, as before; nothing is written here); Esc goes back to the garage
+    // (HlGame.MenuInput). Nothing here blocks input. Solo only: co-op starts from the lobby.
     public sealed class DropSplash : MonoBehaviour
     {
         // The old per-level place names; only the pause screen's "LEVEL n · place" still reads them (the splash names the district).
         public static readonly string[] Districts = { "Underpass", "Freight Yard", "Smelter Row", "Glass Quarter", "Terminus Yard" };
-        // The comic panels per district in the game (Resources/Ui/Splash, the kept ASSET-053 panels; ASSET-055 r5). Planned districts have none
-        // (glass-quarter is not used); a district without panels shows the Undercity's.
-        public static readonly string[] UndercityPanels = { "underpass", "terminus-yard" };
+        // The animated scenes per district (Art/Splash): the Undercity plays the underpass (r10, kr0 kept it 2026-11-21); the Foundry Belt the
+        // smelter row and the freight yard (r12). Planned districts have none and show the Undercity's.
+        public static readonly string[] UndercityPanels = { "underpass" };
         public static readonly string[] FoundryPanels = { "smelter-row", "freight-yard" };
         public const float Hold = 2.5f, SkipAfter = 1f;
 
-        HlGame game; RawImage panel; AspectRatioFitter fit;
-        public Text Level { get; private set; }
-        public Text District { get; private set; }
+        HlGame game; RectTransform ui; Image barFill; string loaded;
+        public Text Level { get; private set; }                     // the op line (OP 1 · FIRST LIGHT · UPLINK RAID)
+        public Text District { get; private set; }                  // the district's name, huge
         public Text Contract { get; private set; }
         public Text Condition { get; private set; }
-        public Text Job { get; private set; }                         // the one-line job (TipText.BriefingLine), under the stickers
-        public RectTransform Root { get; private set; }             // the juicer scales this in
+        public Text Twist { get; private set; }
+        public Text Job { get; private set; }                       // the one-line job for the mission type
+        public Text DropLabel { get; private set; }                 // DROP IN · <MISSION>
+        public RectTransform Root { get; private set; }
+        public SplashStage Picture { get; private set; }
+        public SplashFrame Frame { get; private set; }
         public float T { get; private set; }
+        /// The UI layers by SplashPlayer.Layers index (frame, op, name, card1..3, job, drop).
+        public readonly RectTransform[] LayerNodes = new RectTransform[8];
+        readonly CanvasGroup[] layerGroups = new CanvasGroup[8]; readonly Vector2[] layerAt = new Vector2[8];
 
         public static DropSplash Create(HlGame g)
         {
@@ -47,52 +59,89 @@ namespace Hardlight.Runtime.Ui
 
         public static string[] PanelsOf(DistrictId d) => d == DistrictId.FoundryBelt ? FoundryPanels : UndercityPanels;
 
-        /// The panel for a raid: the district's panels in turn along the op's raid steps (Foundry Belt: Convoy smelter-row, Sabotage freight-yard,
-        /// Uplink raid smelter-row); an op with one raid (First Light) or no op picks by the seed, so a retry of the same step keeps its panel.
+        /// The scene for a raid: the Foundry Belt's by mission type (Sabotage the freight yard, Convoy and the Uplink raid the smelter row, as
+        /// the r12 animatics); the Undercity's underpass for everything else (First Light, no op).
         public static string PanelName(OpStamp s, int seed)
         {
-            var set = PanelsOf(DistrictOf(s)); var op = s.IsOp ? Ops.Get(s.OpId) : null;
-            int raids = 0, before = 0;
-            if (op != null) for (int i = 0; i < op.Route.Length; i++) if (Ops.IsRaid(op.Route[i])) { raids++; if (i < s.Step) before++; }
-            int pick = raids > 1 ? before : seed;
-            return set[((pick % set.Length) + set.Length) % set.Length];
+            var set = PanelsOf(DistrictOf(s));
+            if (set == FoundryPanels) return s.Kind == StepKind.Strike ? "freight-yard" : "smelter-row";
+            return set[((seed % set.Length) + set.Length) % set.Length];
         }
 
-        public static Texture2D Panel(string name) => Resources.Load<Texture2D>("Ui/Splash/" + name);
+        /// The scene's layers through its refs asset (null when the asset is missing).
+        public static SplashScene Scene(string name) => SplashScene.Get(name);
 
         public enum Step { Wait, Drop }
         /// The splash's clock: drop at Hold seconds, or on a key once SkipAfter has passed.
         public static Step Next(float t, bool key) => t >= Hold || (key && t >= SkipAfter) ? Step.Drop : Step.Wait;
 
+        static readonly Color Amber = PInk.Hex("ffb340"), Teal = PInk.Hex("0e8fa6");
+        public static readonly Color OpLineAmber = Amber;   // the city map's amber (CityMapScreen), the op line
+
         void Build()
         {
             Root = HlUi.Node(transform, "Splash");
-            HlUi.Img(Root, "Ink", null, HlUi.Ink0, Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
-            var go = new GameObject("Panel", typeof(RectTransform), typeof(RawImage));
-            go.transform.SetParent(Root, false);
-            var rt = (RectTransform)go.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
-            panel = go.GetComponent<RawImage>(); panel.raycastTarget = false;
-            fit = go.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = 16f / 9f;
-            // ASSET-055 r5: the op line in amber over the district's name; both shrink to fit their box (OP 2 · STEP 5 OF 5 · UPLINK RAID, FOUNDRY BELT).
-            Level = Fit(HlUi.Label(Root, "", 52, OpLineAmber, new Vector2(-200, 440), new Vector2(1500, 70), TextAnchor.MiddleLeft, true, 3f), 30);
-            District = Fit(HlUi.Label(Root, "", 170, HlUi.Paper, new Vector2(-200, 320), new Vector2(1500, 200), TextAnchor.MiddleLeft, true, 6f), 96);
-            Contract = Sticker(new Vector2(-520, -350), -3f, "CONTRACT");
-            Condition = Sticker(new Vector2(60, -360), 2.5f, "CONDITION");
-            Job = HlUi.Label(Root, TipText.BriefingLine, 36, HlUi.Paper, new Vector2(-230, -488), new Vector2(1420, 56), TextAnchor.MiddleLeft, false, 2.5f);
+            HlUi.Img(Root, "Ink", null, HlUi.Ink0, Vector2.zero, new Vector2(6000, 4000), new Vector2(0.5f, 0.5f));
+            ui = HlUi.Node(Root, "Ui"); ui.anchorMin = ui.anchorMax = ui.pivot = new Vector2(0.5f, 0.5f); ui.sizeDelta = new Vector2(SplashStage.W, SplashStage.H);
+            // frame: 26 px of paper inside an 8 px ink line (r8 cream frame)
+            var frame = Layer(0, 0, 0, SplashStage.W, SplashStage.H, new Vector2(0.5f, 0.5f));
+            Edge(frame, HlUi.Paper, 0f, 26f); Edge(frame, HlUi.Ink0, 26f, 8f);
+            var op = Layer(1, 80, 56, 1700, 60, new Vector2(0.5f, 0.5f));
+            Level = Words(op, "", 48, Amber, 0, 0, 1700, 60, TextAnchor.UpperLeft, true, 3f);
+            var nm = Layer(2, 80, 104, 1700, 190, new Vector2(0f, 0.4f));   // the sequence's pivot (0, 60% down)
+            District = Words(nm, "", 196, Color.white, 0, 0, 1700, 190, TextAnchor.UpperLeft, true, 3f);
+            District.lineSpacing = 0.92f;
+            var sh = District.gameObject.AddComponent<Shadow>(); sh.effectColor = HlUi.Ink0; sh.effectDistance = new Vector2(5f, -5f);
+            Contract = Card(3, 84, 560, 600, 120, false, "CONTRACT · SHARED", PInk.Pink);
+            Condition = Card(4, 96, 694, 600, 130, true, "CONDITION", Amber);
+            Twist = Card(5, 84, 830, 600, 130, false, "TWIST", Teal);
+            var job = Layer(6, 90, 990, 1400, 50, new Vector2(0.5f, 0.5f));
+            Job = Words(job, TipText.BriefingLine, 38, Color.white, 0, 0, 1400, 50, TextAnchor.UpperLeft, true, 2.5f);
+            var drop = Layer(7, 1440, 900, 440, 80, new Vector2(0.5f, 0.5f));
+            DropLabel = Words(drop, SplashWords.DropIn, 30, Color.white, 0, 0, 440, 40, TextAnchor.UpperRight, true, 2.5f);
+            var barBox = SplashStage.Place(drop, "Bar", 0, 44, 440, 22, new Vector2(0.5f, 0.5f));
+            Fill(barBox, HlUi.Ink0, 0, 0, 440, 22); Fill(barBox, Color.white, 4, 4, 432, 14);
+            barFill = Fill(barBox, PInk.Pink, 4, 4, 432, 14); barFill.rectTransform.pivot = new Vector2(0f, 0.5f); barFill.rectTransform.anchoredPosition = new Vector2(4, -11);
         }
 
-        public static readonly Color OpLineAmber = PInk.Hex("ffb340");   // the city map's amber (CityMapScreen), the r5 mockups' op line
-        static Text Fit(Text t, int min) { t.resizeTextForBestFit = true; t.resizeTextMinSize = min; t.resizeTextMaxSize = t.fontSize; t.verticalOverflow = VerticalWrapMode.Truncate; return t; }
-
-        Text Sticker(Vector2 pos, float tilt, string head)
+        RectTransform Layer(int i, float x, float y, float w, float h, Vector2 pivot)
         {
-            var card = HlUi.Img(Root, head, HlUi.Panel, HlUi.Paper, pos, new Vector2(560, 150), new Vector2(0.5f, 0.5f)).rectTransform;
-            card.localRotation = Quaternion.Euler(0, 0, tilt);
-            HlUi.Label(card, head, 32, PInk.Pink, new Vector2(0, 38), new Vector2(500, 44), TextAnchor.MiddleLeft, true);
-            return HlUi.Label(card, "", 44, HlUi.Ink0, new Vector2(0, -22), new Vector2(500, 70), TextAnchor.MiddleLeft, true);
+            var rt = SplashStage.Place(ui, SplashPlayer.Layers[i], x, y, w, h, pivot);
+            LayerNodes[i] = rt; layerAt[i] = rt.anchoredPosition;
+            layerGroups[i] = rt.gameObject.AddComponent<CanvasGroup>(); layerGroups[i].blocksRaycasts = false; layerGroups[i].interactable = false;
+            return rt;
         }
 
-        public void Show(bool on) { gameObject.SetActive(on); if (on) { T = 0; Refresh(); } }
+        static Image Fill(Transform parent, Color c, float x, float y, float w, float h)
+        {
+            var i = SplashStage.Place(parent, "Fill", x, y, w, h, new Vector2(0.5f, 0.5f)).gameObject.AddComponent<Image>(); i.color = c; i.raycastTarget = false; return i;
+        }
+
+        static void Edge(RectTransform f, Color c, float inset, float width)
+        {
+            float w = SplashStage.W, h = SplashStage.H;
+            Fill(f, c, inset, inset, w - 2 * inset, width); Fill(f, c, inset, h - inset - width, w - 2 * inset, width);
+            Fill(f, c, inset, inset, width, h - 2 * inset); Fill(f, c, w - inset - width, inset, width, h - 2 * inset);
+        }
+
+        static Text Words(Transform parent, string s, int size, Color c, float x, float y, float w, float h, TextAnchor align, bool shout, float outline)
+        {
+            var t = HlUi.Label(parent, s, size, c, Vector2.zero, new Vector2(w, h), align, shout, outline);
+            var rt = t.rectTransform; rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0f, 1f); rt.anchoredPosition = new Vector2(x, -y);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return t;
+        }
+
+        Text Card(int i, float x, float y, float w, float h, bool dark, string head, Color headColor)
+        {
+            var node = Layer(i, x, y, w, h, new Vector2(0.5f, 0.5f));
+            var bg = HlUi.Img(node, "Card", HlUi.Panel, dark ? HlUi.Dark : HlUi.Paper, Vector2.zero, new Vector2(w, h), new Vector2(0.5f, 0.5f));
+            bg.rectTransform.anchorMin = Vector2.zero; bg.rectTransform.anchorMax = Vector2.one; bg.rectTransform.sizeDelta = Vector2.zero; bg.rectTransform.anchoredPosition = Vector2.zero;
+            Words(node, head, 32, headColor, 20, 8, w - 40, 40, TextAnchor.UpperLeft, true, 0f);
+            return Words(node, "", 44, dark ? HlUi.Paper : HlUi.Ink0, 20, 50, w - 40, 60, TextAnchor.UpperLeft, false, 0f);
+        }
+
+        public void Show(bool on) { gameObject.SetActive(on); if (on) { T = 0; Refresh(); Apply(); } }
 
         void Refresh()
         {
@@ -101,12 +150,13 @@ namespace Hardlight.Runtime.Ui
             var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
             if (next.HasValue) { seed = next.Value.seed; lvl = next.Value.level; }
             var s = next.HasValue && next.Value.what != null ? game.NextRaidStamp() : OpStamp.None;
-            Fill(s, seed, LevelPlan.For(seed, lvl));
+            var run = game.GetComponent<HlRunner>();
+            Fill(s, seed, LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(run != null ? run.Rules : null));
         }
 
-        /// The amber line over the district (ASSET-055 r5, GDD glossary): the op, its name when it has its own (FIRST LIGHT), the step on a route
-        /// of more than one and the mission type: "OP 1 · FIRST LIGHT · UPLINK RAID", "OP 2 · STEP 3 OF 5 · SABOTAGE". No alert and no level: the
-        /// alert rises over time on its own meter (kr0 2026-11-20). Outside an op (the dev climb, a co-op climb room): empty, the district alone.
+        /// The amber line over the district (ASSET-055 r7, kr0 2026-11-20 21:57Z: no step count): the op, its name when it has its own
+        /// (FIRST LIGHT) and the mission type: "OP 1 · FIRST LIGHT · UPLINK RAID", "OP 2 · CONVOY", "OP 2 · SABOTAGE". No alert and no level
+        /// (the alert rises over time on its own meter). Outside an op (the dev climb, a co-op climb room): empty, the district alone.
         public static string OpLine(OpStamp s)
         {
             var op = s.IsOp ? Ops.Get(s.OpId) : null;
@@ -114,22 +164,55 @@ namespace Hardlight.Runtime.Ui
             string line = $"OP {s.OpId}";
             string name = OpFlow.OpName(s.OpId);
             if (name != OpFlow.Name(op.District)) line += " · " + name.ToUpperInvariant();   // the Foundry op has no name of its own: the title already says it
-            if (op.Route.Length > 1) line += $" · STEP {s.Step + 1} OF {op.Route.Length}";
             return line + " · " + PlayerWords.MissionKindCaps(s.Kind);
         }
 
-        /// Letters the splash for a raid (its op stamp and seed) and its plan.
-        public void Fill(OpStamp s, int seed, LevelPlan p)
+        /// Letters the splash for a raid (its op stamp and seed) and its plan, and loads its scene.
+        public void Fill(OpStamp s, int seed, LevelPlan p, BossKind boss = BossKind.Juggernaut)
         {
-            var tex = Panel(PanelName(s, seed));
-            panel.texture = tex; panel.color = tex != null ? Color.white : new Color(0, 0, 0, 0);
-            if (tex != null) fit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
+            Load(PanelName(s, seed));
             Level.text = OpLine(s);
             District.text = Title(s);
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";
-            Job.text = TipText.BriefingLine;
+            Twist.text = p != null ? SplashWords.TwistName(p.Twist) : "None";
+            Job.text = SplashWords.Job(s.IsOp ? s.Kind : StepKind.Uplink, boss);
+            DropLabel.text = SplashWords.DropButton(s);
         }
+
+        /// Builds the picture for a scene (once per scene change; a missing asset falls back to the underpass).
+        public void Load(string scene)
+        {
+            if (scene == loaded && Picture != null) return;
+            var sc = Scene(scene); if (sc == null || sc.Seq == null) { scene = UndercityPanels[0]; sc = Scene(scene); }
+            Picture?.Destroy();
+            Picture = SplashStage.Build(Root, sc); Picture.Stage.SetSiblingIndex(1);   // over the ink, under the UI layers
+            loaded = scene;
+        }
+
+        /// Poses the picture and the UI for the current T.
+        public void Apply()
+        {
+            var q = Picture != null ? Picture.Seq : null; if (q == null) return;
+            var f = SplashPlayer.At(q, T, FeelSettings.Reduced); Frame = f;
+            var size = Root.rect.size; float cover = Mathf.Max(size.x / SplashStage.W, size.y / SplashStage.H); if (!(cover > 0f)) cover = 1f;
+            Picture.Apply(f, cover);
+            for (int i = 0; i < LayerNodes.Length; i++)
+            {
+                var n = LayerNodes[i]; var p = f.Ui[i];
+                n.anchoredPosition = layerAt[i] + new Vector2(p.X, -p.Y);
+                n.localRotation = Quaternion.Euler(0f, 0f, -p.Rot);
+                n.localScale = new Vector3(p.Scale, p.Scale, 1f);
+                layerGroups[i].alpha = p.Opacity;
+            }
+            barFill.rectTransform.sizeDelta = new Vector2(432f * f.Bar, 14f);
+        }
+
+        /// Sets the clock (the tests and the capture tool pose a moment of the sequence).
+        public void Seek(float t) { T = Mathf.Max(0f, t); Apply(); }
+
+        /// Any key after SkipAfter: the end state, then the drop.
+        public void SkipToEnd() { T = Mathf.Max(T, Hold); Apply(); }
 
         void Update()
         {
@@ -137,7 +220,8 @@ namespace Hardlight.Runtime.Ui
             T += Time.unscaledDeltaTime;
             var k = Keyboard.current; var m = Mouse.current;
             bool key = (k != null && k.anyKey.wasPressedThisFrame && !k.escapeKey.wasPressedThisFrame) || (m != null && m.leftButton.wasPressedThisFrame);
-            if (Next(T, key) == Step.Drop) game.DropIn();
+            if (Next(T, key) == Step.Drop) { SkipToEnd(); game.DropIn(); return; }
+            Apply();
         }
     }
 }

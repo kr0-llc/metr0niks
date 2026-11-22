@@ -51,13 +51,13 @@ namespace Hardlight.Runtime.Ui
         // ==== UI S4 (kr0's 11-16 canon): every new player string sits here so a wording fix is one edit.
 
         // ---- the report: the receipt (ASSET-061 a-receipt) and the destroyed card (ASSET-061 c)
-        public const string Extracted = "EXTRACTED", ClimbComplete = "CLIMB COMPLETE", MechDestroyed = "MECH DESTROYED";
+        public const string Extracted = "EXTRACTED", ClimbComplete = "CLIMB COMPLETE", MechDestroyed = "MECH DESTROYED", TruckLost = "TRUCK LOST";
         /// The receipt's sub line (LORE-D7: never "Chop Shop"; place.garage). kr0 2026-11-17: KREW GARAGE alone.
         public const string ReceiptFrom = "KREW GARAGE";
         public const string Banked = "BANKED", Failed = "FAILED", Lost = "LOST", Kept = "KEPT";
         /// The receipt's stamp (kr0 2026-11-17: BANKED, not PAID).
         public const string ReceiptStamp = Banked;
-        public const string BackToGarage = "BACK TO THE GARAGE", ToCityMap = "ON TO THE CITY MAP", NewClimb = "NEW CLIMB";
+        public const string BackToGarage = "BACK TO THE GARAGE", ToCityMap = "ON TO THE CITY MAP", ToStop = "ON TO THE STOP", NewClimb = "NEW CLIMB";
         public static string KillsLine(int n) => $"Kills ×{n}";
         public static string SpansLine(int n) => n > 0 ? $"Spans dropped ×{n}" : Rubble;
         /// The receipt's collapse line when no span fell, only blocks (release pass: it read "Spans dropped ×0 ... 6").
@@ -67,6 +67,12 @@ namespace Hardlight.Runtime.Ui
         public const string FloorLine = "Left on the floor";
         /// Review S3: a raid whose scrap the bank did not take (a dev raid).
         public const string NotBanked = "Dev mission: not banked";
+        /// Scrap the bank took that no other line holds (a Strike's charge and quiet-bonus pay).
+        /// The destroyed card's op line: the mission is lost, the op stays at its last stop.
+        public const string OpKept = "OP KEPT";
+        /// The shortfall of a Sweep (a replayed step pays Rules.SweepPay of the scrap) on a campaign that is not dev.
+        public const string SweepShareLine = "Sweep share";
+        public const string MissionPayLine = "Charges and bonuses";
         public static string CrateLine(string item) => $"Salvage crate: {item}";
         /// NC-4: the crate item is named on the LOST line itself.
         public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} mission scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb goes back to alert {resetTo}";
@@ -101,7 +107,7 @@ namespace Hardlight.Runtime.Ui
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
 
         // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line
-        public const string FrameHead = "FRAME", YourFrame = "YOUR FRAME", NotYetAvailable = "COMING SOON";   // kr0 2026-11-20: match ASSET-082 r2 P2
+        public const string FrameHead = "FRAME", YourFrame = "YOUR FRAME", ComingSoon = "COMING SOON";   // kr0 2026-11-20: match ASSET-082 r2 P2
         public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
         public const string CollectionCaps = "COLLECTION";
         /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.

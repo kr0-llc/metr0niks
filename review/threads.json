@@ -16,7 +16,7 @@
     },
     {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqAcFGm1yFGNNoxotu3ugqLL",
-      "title": "Build Foundry Belt modular city kit",
+      "title": "Build Foundry Belt modular city kit and industrial zone",
       "match": [
         "^q-foundry-kit-",
         "^(art|canon)-asset-079$",
@@ -25,7 +25,13 @@
         "^gal-drafts-asset-08[1-3]",
         "^mesh-hardlight-kit",
         "^gal-hardlight-kit",
-        "^gal-hardlight-playtest-2026-11-20-foundry-kit"
+        "^gal-hardlight-playtest-2026-11-20-foundry-kit",
+        "^q-foundry-industrial",
+        "^(art|canon)-asset-08[5-6]$",
+        "^gal-drafts-asset-08[5-6]",
+        "^(art|canon)-asset-(08[89]|09[0-9])$",
+        "^gal-drafts-asset-(08[89]|09[0-9])",
+        "^gal-hardlight-playtest-2026-11-2[1-2]-foundry"
       ]
     },
     {

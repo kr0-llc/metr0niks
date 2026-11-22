@@ -321,6 +321,7 @@ namespace Hardlight.Runtime
             if (raid == null || Campaign == null) return false;
             var note = NothingBankedNote(raid.Dev.Used || devConvoy, IsDevCampaign, devRoom);
             if (note == null) return false;
+            LastBankedNothing = true;
             ended = true; LastWasDeath = false; LastClimbComplete = false;   // no death counted: the report is a receipt with nothing banked
             LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0; LastNothingBankedDeath = death;   // review m1: nothing from an earlier raid on it
             Campaign.Save.InRaid = false;
@@ -610,7 +611,9 @@ namespace Hardlight.Runtime
         /// The report's numbers, taken the moment the raid ends (round 2, review item 7): a teardown or a disconnect after it (LocalIdx back to
         /// 0) cannot swap in another pilot's waves.
         public Ui.ReportScreen.Snap LastReport { get; private set; }
-        void SnapReport() { if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid, run.LocalIdx); }
+        /// The last raid ended through EndBankingNothing (a dev raid, dev campaign or dev room): the receipt's shortfall is a dev mission, not a Sweep share.
+        public bool LastBankedNothing { get; private set; }
+        void SnapReport() { LastBankedNothing = false; if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid, run.LocalIdx); }
 
         void ShowPause(bool on)
         {

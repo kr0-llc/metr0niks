@@ -1,0 +1,16 @@
+request_id: 2026-11-22-undercity-vaults-build-r2
+mode: build
+question: "Round 2 fun gate for Undercity vaults and cameras (GDD-D166, main dbc9fe7b): do the juicer's fixes for round 1's GF-1, GF-2 and GF-5 (and the low ones) land in the new captures, and does the slice now meet its seven Fun criteria? Verifier flags: the squad call-out card is hard to read and sat under two REPAIR labels; an unidentified amber zig-zag band on Netsight's bottom street."
+scope:
+  - BOARD.md#undercity-vaults-and-cameras-plan
+  - unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs
+  - unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs
+  - unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs
+  - feedback/synthetic/game-feel/2026-11-21-undercity-vaults-build.md
+change_ref: dbc9fe7b
+evidence:
+  - art/hardlight/playtest/vaults/after-door.png
+  - art/hardlight/playtest/vaults/after-netsight.png
+  - art/hardlight/playtest/vaults/after-breach.png
+  - "BOARD.md verifier note 2026-11-22: scripted play check, First Light alert 1, camera shot, two 3 s hold breaches (squad 3 and 4)"
+budget: { max_findings: 12 }

@@ -40,6 +40,8 @@ namespace Hardlight.Runtime
                 case HlEv.AbilityReady:
                 case HlEv.VentDump:
                 case HlEv.WinchHook:
+                case HlEv.WinchReel:       // GDD-D168: the reel pulse and the cable letting go are the winch pilot's own
+                case HlEv.WinchRelease:
                 case HlEv.NaniteRepair:
                 case HlEv.CratePicked:
                 case HlEv.CrateOpened:

@@ -23,6 +23,12 @@ namespace Hardlight.Runtime
         readonly MeshBuffers buffers = new MeshBuffers();
         public int Triangles { get; private set; }
         public int RemeshPerFrame = 6;
+        // Op 2 perf pass (2026-11-21): a charge blowing Site 3 dirtied about 11 chunks at once and their remesh (about 1.4 ms each) took
+        // 8.4 ms and 6.7 ms on the two frames after the blow, on top of the sim's own collapse. The remesh now also stops once a frame has
+        // spent RemeshBudgetMs (at least one chunk a frame, so nothing starves); the rest follow on the next frames, while the piece is
+        // still in its first few centimetres of fall. 0 turns the budget off (the old count-only rule).
+        public float RemeshBudgetMs = 2.5f;
+        public static bool RemeshMore(int done, int perFrame, double spentMs, float budgetMs) => done < perFrame && (done == 0 || budgetMs <= 0f || spentMs < budgetMs);
         public Material Override;                  // M3: when set, every column draws with it (the Netsight hologram)
         public void ApplyOverride() { foreach (var k in columns.Keys) ReMat(k); }
         void ReMat(int key)
@@ -35,6 +41,7 @@ namespace Hardlight.Runtime
         public void Init(District d)
         {
             district = d;
+            GroundFlag();                          // the Foundry floor's concrete street colour (DistrictView.Ground.cs), before the materials are built
             if (inkMats == null) BuildMaterials();
             foreach (var c in columns.Values) { Destroy(c.mesh); Destroy(c.go); }
             columns.Clear();
@@ -47,6 +54,7 @@ namespace Hardlight.Runtime
             for (int cz = 0; cz < g.ChunksZ; cz++)
                 for (int cx = 0; cx < g.ChunksX; cx++) Remesh(cx, cz);
             for (int i = 0; i < g.Dirty.Length; i++) g.Dirty[i] = false;
+            MountGround();                         // the Foundry industrial floor (DistrictView.Ground.cs): before the kit, whose chunks take its pieces
             MountFoundryKit();                     // the Foundry Belt kit skins (DistrictView.Kit.cs), after the columns: `look kit`, off by default
         }
 
@@ -88,6 +96,9 @@ namespace Hardlight.Runtime
             m.SetVector(FacadeParamsId, new Vector4(Dressing.LookProfile.FacadeFade, Dressing.LookProfile.Sodium, Dressing.LookProfile.Grime, 0f));
         }
 
+        /// <summary>The street's colour in a band, as its ink material draws it (HlOutskirts' skirt matches it at the grid edge).</summary>
+        public static Color StreetColour(Dressing.Band band) => Dressing.BoardPalette.District(RInk.Street, Raw(RInk.Rgb[RInk.Street]), band);
+
         static Color Raw(uint k) => new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
 
         /// Re-reads every material's colour from BoardPalette (a `look kinds` flip); no remesh, the submeshes keep their materials.
@@ -103,26 +114,64 @@ namespace Hardlight.Runtime
                     Facade(inkMats[b][i], (Dressing.Band)b, i);
                 }
             KitFacade();   // the Foundry hall kind while the kit stands (DistrictView.Kit)
+            padHidden = false; ApplyPhotoPad();   // a recolour while photo mode holds keeps the ring hidden
+        }
+
+        // ---- photo mode (fix round W): the pink PadPaint ring painted on the ground around the uplink terminal is a world guide, so it goes
+        // with the rest. Its material takes the street's colour with no emission while HlPhoto.On, and Recolour-s back after (Clear included:
+        // polled every TickExtract). A view-only colour change; no voxel, no rule.
+        bool padHidden;
+        /// <summary>True while photo mode holds the terminal's pink ground ring hidden.</summary>
+        public bool PadPaintHidden => padHidden;
+        /// <summary>The PadPaint material's base colour in a band (tests read it).</summary>
+        public Color PadPaintColour(Dressing.Band band) => inkMats != null ? inkMats[(int)band][RInk.PadPaint].GetColor("_BaseColor") : default;
+
+        void ApplyPhotoPad()
+        {
+            if (inkMats == null || padHidden == HlPhoto.On) return;
+            padHidden = HlPhoto.On;
+            for (int b = 0; b < Bands; b++)
+            {
+                var m = inkMats[b][RInk.PadPaint]; if (m == null) continue;
+                var band = (Dressing.Band)b;
+                var col = Dressing.BoardPalette.District(RInk.PadPaint, Raw(RInk.Rgb[RInk.PadPaint]), band);
+                if (padHidden)
+                {
+                    var street = Dressing.BoardPalette.District(RInk.Street, Raw(RInk.Rgb[RInk.Street]), band); street.a = col.a;
+                    m.SetColor("_BaseColor", street); m.SetColor("_EmissionColor", Color.black);
+                }
+                else
+                {
+                    m.SetColor("_BaseColor", col); m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(RInk.PadPaint));
+                }
+            }
         }
 
         // The band of a world x (a column's centre or a piece's origin); the avenue set when there is no level to ask.
         Dressing.Band BandAt(int x) => district != null && district.Level != null ? Dressing.BuildingKinds.BandOf(district.Level, x) : Dressing.Band.Avenue;
 
+        static readonly Unity.Profiling.ProfilerMarker MkRemesh = new Unity.Profiling.ProfilerMarker("Hl.Remesh"), MkKit = new Unity.Profiling.ProfilerMarker("Hl.KitTick");
+
         void Update()
         {
             if (district == null) return;
-            var g = district.Grid; int done = 0;
-            for (int i = 0; i < g.Dirty.Length && done < RemeshPerFrame; i++)
-            {
-                if (!g.Dirty[i]) continue;
-                g.Dirty[i] = false; done++;
-                Remesh(i % g.ChunksX, i / g.ChunksX);
-            }
-            KitTick(false);
+            var g = district.Grid; int done = 0; long t0 = 0;
+            using (MkRemesh.Auto())
+                for (int i = 0; i < g.Dirty.Length && done < RemeshPerFrame; i++)
+                {
+                    if (!g.Dirty[i]) continue;
+                    if (done > 0 && !RemeshMore(done, RemeshPerFrame, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, RemeshBudgetMs)) break;   // the clock is read only between remeshes
+                    if (done == 0) t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    g.Dirty[i] = false; done++;
+                    Remesh(i % g.ChunksX, i / g.ChunksX);
+                }
+            using (MkKit.Auto()) KitTick(false);
         }
 
+        public static int RemeshCalls;   // diagnostics: chunks remeshed since the app started (perf checks read the difference)
         void Remesh(int cx, int cz)
         {
+            RemeshCalls++;
             var g = district.Grid; int key = cz * g.ChunksX + cx;
             PlazaHide(cx, cz);
             try { GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows); } finally { PlazaRestore(); }

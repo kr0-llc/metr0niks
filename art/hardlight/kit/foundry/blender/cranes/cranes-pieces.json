@@ -1,0 +1,819 @@
+{
+ "portal-crane": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -9,
+    0,
+    -7.2
+   ],
+   [
+    9.125,
+    16,
+    7.2
+   ]
+  ],
+  "bounds1": [
+   [
+    -9,
+    0,
+    -7.2
+   ],
+   [
+    9,
+    16,
+    7.2
+   ]
+  ],
+  "bounds2": [
+   [
+    -9,
+    0,
+    -6
+   ],
+   [
+    9,
+    16,
+    6
+   ]
+  ],
+  "box": [
+   [
+    -9.2,
+    0,
+    -7.2
+   ],
+   [
+    9.2,
+    16,
+    7.2
+   ]
+  ],
+  "budget0": 3000,
+  "budget1": 1000,
+  "budget2": 300,
+  "clear_under": 12,
+  "depth": 14.4,
+  "dir": "FoundryKit/Cranes",
+  "gauge": 16,
+  "h": 16,
+  "kind": "crane",
+  "notes": "Rails run along z at x +-8 (P1 rail-embed); the clear lane under the portal is x -7.1..7.1, 12 m high. Leg voxel columns are the bogie footprints (2 x 4). The jib piece mounts at (0, 16, 0).",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0",
+  "recipe": "Portal: Rust mass (legs, deck girders), Ochre trim (bogies, deck plate, railings, hazard, ladder), glass gunmetal (deck underside, wheels), kit amber glow (floods under the deck)",
+  "set": "f",
+  "tri0": 958,
+  "tri1": 264,
+  "tri2": 60,
+  "truth": "S",
+  "voxels": [
+   [
+    -9,
+    0,
+    -7,
+    -7,
+    12,
+    -3
+   ],
+   [
+    7,
+    0,
+    -7,
+    9,
+    12,
+    -3
+   ],
+   [
+    -9,
+    0,
+    3,
+    -7,
+    12,
+    7
+   ],
+   [
+    7,
+    0,
+    3,
+    9,
+    12,
+    7
+   ],
+   [
+    -9,
+    12,
+    -6,
+    9,
+    14,
+    6
+   ],
+   [
+    -3,
+    14,
+    -3,
+    3,
+    16,
+    3
+   ]
+  ],
+  "w": 18.4,
+  "walkable": [
+   {
+    "note": "portal deck, minus the pedestal (x, z -3..3)",
+    "rect": [
+     -9,
+     -6,
+     9,
+     6
+    ],
+    "y": 14
+   }
+  ]
+ },
+ "portal-crane-jib": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -3.3,
+    -12.062,
+    -8.6
+   ],
+   [
+    3.3,
+    14,
+    30.43
+   ]
+  ],
+  "bounds1": [
+   [
+    -3.3,
+    -12.041,
+    -8.6
+   ],
+   [
+    3.3,
+    14,
+    30.43
+   ]
+  ],
+  "bounds2": [
+   [
+    -3,
+    -11,
+    -8.5
+   ],
+   [
+    3,
+    13.55,
+    29.93
+   ]
+  ],
+  "box": [
+   [
+    -3.6,
+    -14,
+    -9
+   ],
+   [
+    3.6,
+    14,
+    31
+   ]
+  ],
+  "budget0": 2000,
+  "budget1": 800,
+  "budget2": 200,
+  "depth": 40,
+  "dir": "FoundryKit/Cranes",
+  "h": 28,
+  "kind": "crane",
+  "mount": {
+   "at": [
+    0,
+    16.0,
+    0
+   ],
+   "luff": "boom heel (0, 2.5, 2.8), 18 degrees up",
+   "parent": "portal-crane",
+   "turns": "about +Y (slew)"
+  },
+  "notes": "Top of the A-frame at y 14 (world 30). Boom 28 m luffed 18 degrees: tip at z 29.4, world y 27.2; hook block at world 6, hook to world 3.5.",
+  "pending_id": true,
+  "pivot": "see mount",
+  "recipe": "Superstructure: Rust mass (house, boom), Ochre trim (A-frame cap, cab roof, hook block, railings, hazard), glass gunmetal (vents, glass, ropes), kit amber glow",
+  "set": "f",
+  "tri0": 1004,
+  "tri1": 294,
+  "tri2": 80,
+  "truth": "D",
+  "voxels": [],
+  "voxels_rest": [
+   [
+    -3,
+    16,
+    -9,
+    3,
+    23,
+    3
+   ]
+  ],
+  "w": 7.2,
+  "walkable": [
+   {
+    "note": "house roof (world 22.3)",
+    "rect": [
+     -3,
+     -6,
+     3,
+     2.5
+    ],
+    "y": 6.3
+   }
+  ]
+ },
+ "slewing-crane": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -5,
+    0,
+    -5
+   ],
+   [
+    5,
+    12,
+    5
+   ]
+  ],
+  "bounds1": [
+   [
+    -5,
+    0,
+    -5
+   ],
+   [
+    5,
+    12,
+    5
+   ]
+  ],
+  "bounds2": [
+   [
+    -5,
+    0,
+    -5
+   ],
+   [
+    5,
+    12,
+    5
+   ]
+  ],
+  "box": [
+   [
+    -5,
+    0,
+    -5
+   ],
+   [
+    5,
+    12,
+    5
+   ]
+  ],
+  "budget0": 1400,
+  "budget1": 500,
+  "budget2": 150,
+  "depth": 10,
+  "dir": "FoundryKit/Cranes",
+  "h": 12,
+  "kind": "crane",
+  "notes": "Stair channel (x 2.4-4, z -0.4..5) and gallery (y 8, r 4.4) are view-only scale cues: the voxels fill the channel; a 6 m mech does not fit a 1.6 m stair. The jib piece mounts at (0, 12, 0).",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0",
+  "recipe": "Plinth: Slate mass (concrete, plinth strip), Ochre trim (rails, stairs, slew ring, hazard), glass gunmetal, kit amber glow",
+  "set": "f",
+  "tri0": 726,
+  "tri1": 136,
+  "tri2": 52,
+  "truth": "S",
+  "voxels": [
+   [
+    -5,
+    0,
+    -5,
+    5,
+    2,
+    5
+   ],
+   [
+    -4,
+    2,
+    -4,
+    4,
+    4,
+    4
+   ],
+   [
+    -3,
+    4,
+    -3,
+    3,
+    12,
+    3
+   ]
+  ],
+  "w": 10,
+  "walkable": [
+   {
+    "note": "tier 1 ledge round tier 2",
+    "rect": [
+     -5,
+     -5,
+     5,
+     5
+    ],
+    "y": 2
+   },
+   {
+    "note": "tier 2 round the pedestal",
+    "rect": [
+     -4,
+     -4,
+     4,
+     4
+    ],
+    "y": 4
+   }
+  ]
+ },
+ "slewing-crane-frame": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -4.2,
+    -12.712,
+    -1.4
+   ],
+   [
+    4.2,
+    0,
+    1.4
+   ]
+  ],
+  "bounds1": [
+   [
+    -4.2,
+    -12.691,
+    -1.4
+   ],
+   [
+    4.2,
+    -0.4,
+    1.4
+   ]
+  ],
+  "bounds2": [
+   [
+    -4.2,
+    -12,
+    -1.3
+   ],
+   [
+    4.2,
+    -0.2,
+    1.3
+   ]
+  ],
+  "box": [
+   [
+    -4.6,
+    -13,
+    -1.6
+   ],
+   [
+    4.6,
+    0,
+    1.6
+   ]
+  ],
+  "budget0": 400,
+  "budget1": 200,
+  "budget2": 50,
+  "depth": 3.2,
+  "dir": "FoundryKit/Cranes",
+  "h": 13,
+  "kind": "crane",
+  "mount": {
+   "at": [
+    0,
+    3.0,
+    30.0
+   ],
+   "note": "origin on the bottom chords' underside; slides along the jib z 8-40 and turns with it",
+   "parent": "slewing-crane-jib",
+   "travel_z": [
+    8.0,
+    40.0
+   ]
+  },
+  "notes": "At rest (trolley z 30) the hooks hang to world y 2.1: a scale cue at a mech's knee, dressing only.",
+  "pending_id": true,
+  "pivot": "see mount",
+  "recipe": "Lifting frame: Ochre trim (trolley, spreader, side bars, hooks), glass gunmetal (ropes, wheels), hazard on the spreader",
+  "set": "f",
+  "tri0": 269,
+  "tri1": 140,
+  "tri2": 46,
+  "truth": "D",
+  "voxels": [],
+  "w": 9.2,
+  "walkable": []
+ },
+ "slewing-crane-jib": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -3.8,
+    0,
+    -11
+   ],
+   [
+    3.8,
+    15.4,
+    45
+   ]
+  ],
+  "bounds1": [
+   [
+    -3.8,
+    0,
+    -11
+   ],
+   [
+    3.8,
+    15.4,
+    45
+   ]
+  ],
+  "bounds2": [
+   [
+    -3.5,
+    0,
+    -11
+   ],
+   [
+    3.6,
+    15.143,
+    45
+   ]
+  ],
+  "box": [
+   [
+    -4.5,
+    0,
+    -11.5
+   ],
+   [
+    4.5,
+    15.5,
+    45
+   ]
+  ],
+  "budget0": 2200,
+  "budget1": 800,
+  "budget2": 200,
+  "depth": 56.5,
+  "dir": "FoundryKit/Cranes",
+  "h": 15.5,
+  "kind": "crane",
+  "mount": {
+   "at": [
+    0,
+    12.0,
+    0
+   ],
+   "parent": "slewing-crane",
+   "turns": "about +Y through its origin (slew)"
+  },
+  "notes": "Jib 40 m: lattice from z 3 (house front) to z 43, head to z 45; the bottom chords lie flat at y 3.0 (world 15), so the trolley rides level. Festoon cable under the jib, x 1.0, z 4-28.",
+  "pending_id": true,
+  "pivot": "see mount",
+  "recipe": "Jib: Rust mass (lattice, house, counterweight), Ochre trim (cab roof, railings, hazard, jib head), glass gunmetal (vents, cab glass, festoon cable), kit amber glow (floods)",
+  "set": "f",
+  "tri0": 1456,
+  "tri1": 378,
+  "tri2": 82,
+  "truth": "D (turning part; rest-pose voxels in voxels_rest if Gen wants the house solid)",
+  "voxels": [],
+  "voxels_rest": [
+   [
+    -4,
+    12,
+    -12,
+    4,
+    20,
+    4
+   ]
+  ],
+  "w": 9.0,
+  "walkable": [
+   {
+    "note": "house roof, jib frame (world y 19.8)",
+    "rect": [
+     -3.5,
+     -8,
+     3.5,
+     3
+    ],
+    "y": 7.8
+   }
+  ]
+ },
+ "yard-gantry": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    15.175,
+    20
+   ]
+  ],
+  "bounds1": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    14.8,
+    20
+   ]
+  ],
+  "bounds2": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    14,
+    20
+   ]
+  ],
+  "box": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    15.2,
+    20
+   ]
+  ],
+  "budget0": 2000,
+  "budget1": 700,
+  "budget2": 200,
+  "depth": 40,
+  "dir": "FoundryKit/Cranes",
+  "h": 15.2,
+  "kind": "crane",
+  "notes": "Legs 1.6 x 1.6 on 2 x 2 concrete feet; the plaza under the runway stays clear to 12 m (knee braces start at 9 m inside the leg lines only).",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0",
+  "recipe": "Runway: Rust mass (legs, runway and end girders), Ochre trim (deck tops, rail, stops, railings, ladder, hazard), plinth concrete at the feet, glass gunmetal (girder undersides, festoon), kit amber glow (yard floods)",
+  "set": "f",
+  "tri0": 1328,
+  "tri1": 220,
+  "tri2": 72,
+  "truth": "S",
+  "voxels": [
+   [
+    -15,
+    0,
+    -20,
+    -13,
+    14,
+    -18
+   ],
+   [
+    13,
+    0,
+    -20,
+    15,
+    14,
+    -18
+   ],
+   [
+    -15,
+    0,
+    18,
+    -13,
+    14,
+    20
+   ],
+   [
+    13,
+    0,
+    18,
+    15,
+    14,
+    20
+   ],
+   [
+    -15,
+    12,
+    -20,
+    -13,
+    14,
+    20
+   ],
+   [
+    13,
+    12,
+    -20,
+    15,
+    14,
+    20
+   ],
+   [
+    -13,
+    12,
+    -20,
+    13,
+    14,
+    -18
+   ],
+   [
+    -13,
+    12,
+    18,
+    13,
+    14,
+    20
+   ]
+  ],
+  "w": 30,
+  "walkable": [
+   {
+    "note": "west runway (crane rail 0.2 proud on its centreline)",
+    "rect": [
+     -15,
+     -20,
+     -13,
+     20
+    ],
+    "y": 14
+   },
+   {
+    "note": "east runway",
+    "rect": [
+     13,
+     -20,
+     15,
+     20
+    ],
+    "y": 14
+   },
+   {
+    "note": "south end girder",
+    "rect": [
+     -13,
+     -20,
+     13,
+     -18
+    ],
+    "y": 14
+   },
+   {
+    "note": "north end girder",
+    "rect": [
+     -13,
+     18,
+     13,
+     20
+    ],
+    "y": 14
+   }
+  ],
+  "world": {
+   "centre": [
+    261,
+    305
+   ],
+   "legs": [
+    [
+     246,
+     285
+    ],
+    [
+     274,
+     285
+    ],
+    [
+     246,
+     323
+    ],
+    [
+     274,
+     323
+    ]
+   ],
+   "note": "leg cells 2 x 2 from those corners: centres (247, 286) .. (275, 324) = pivot +-14, +-19",
+   "stop": 5
+  }
+ },
+ "yard-gantry-bridge": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -14.9,
+    -6.396,
+    -2.4
+   ],
+   [
+    14.9,
+    4.8,
+    2.4
+   ]
+  ],
+  "bounds1": [
+   [
+    -14.9,
+    -5.6,
+    -2.4
+   ],
+   [
+    14.9,
+    4.4,
+    2.4
+   ]
+  ],
+  "bounds2": [
+   [
+    -14.9,
+    0,
+    -2.4
+   ],
+   [
+    14.9,
+    4.4,
+    2.4
+   ]
+  ],
+  "box": [
+   [
+    -15,
+    -6.5,
+    -2.6
+   ],
+   [
+    15,
+    4.8,
+    2.6
+   ]
+  ],
+  "budget0": 1000,
+  "budget1": 300,
+  "budget2": 100,
+  "depth": 5.2,
+  "dir": "FoundryKit/Cranes",
+  "h": 11.3,
+  "kind": "crane",
+  "mount": {
+   "at": [
+    0,
+    14.2,
+    0
+   ],
+   "note": "origin on the crane rails' top at x 0; travels along z",
+   "parent": "yard-gantry",
+   "travel_z": [
+    -17.0,
+    17.0
+   ]
+  },
+  "notes": "The hook beam hangs to world y 8 (14.2 - 6.2): over a mech's head, dressing only. Trolley at x 4 by default (the mesh carries it; a later view may split it).",
+  "pending_id": true,
+  "pivot": "see mount",
+  "recipe": "Bridge: Rust mass (girders), Ochre trim (end trucks, trolley, hook beam, hazard), glass gunmetal (wheels, ropes), kit amber glow",
+  "set": "f",
+  "tri0": 321,
+  "tri1": 90,
+  "tri2": 42,
+  "truth": "D",
+  "voxels": [],
+  "w": 30,
+  "walkable": []
+ }
+}

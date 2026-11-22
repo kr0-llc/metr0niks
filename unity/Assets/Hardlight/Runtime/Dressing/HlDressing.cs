@@ -29,13 +29,18 @@ namespace Hardlight.Runtime.Dressing
         }
 
         public readonly List<Item> Items = new List<Item>();
+        // fix round W (b): the landmark columns of this build (kit on), the boards they cover (kept in Boards, not drawn) and how much went
+        List<Hardlight.Gen.Rect2> landmarkCols; readonly HashSet<int> coveredBoards = new HashSet<int>();
+        public int DroppedOnLandmarks { get; private set; }
+        public bool BoardCovered(int place) => coveredBoards.Contains(place);
+        public IReadOnlyList<Hardlight.Gen.Rect2> LandmarkColumns => landmarkCols;
         public const int MaxLights = 18, Region = 32;
         public const float Headroom = 11f;          // the mech's clearance; anything jutting into a street is above this
 
         District district;
         Material litMat, shutterMat, neonMat, cableMat, haloMat;
         Texture2D glyphs, stripes;
-        SignAtlas words; bool atlasWords, builtWords, builtRoofs, builtKit;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
+        SignAtlas words; bool atlasWords, builtWords, builtRoofs, builtKit, builtGround;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
         bool UseWords => atlasWords && words != null;
         public SignAtlas Words => words;
         readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
@@ -438,7 +443,7 @@ namespace Hardlight.Runtime.Dressing
         }
         void OnEnable() { LookProfile.Changed -= OnLook; LookProfile.Changed += OnLook; }
         void OnDisable() => LookProfile.Changed -= OnLook;
-        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit)) Rebuild(); }
+        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground)) Rebuild(); }
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -455,7 +460,7 @@ namespace Hardlight.Runtime.Dressing
             district = d; builtSeed = seed;
             if (litMat == null) Materials();
             else if (atlasWords != LookProfile.SignWords) SetAtlas();
-            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs; builtKit = LookProfile.Kit;
+            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs; builtKit = LookProfile.Kit; builtGround = LookProfile.Ground;
             foreach (var r in regions.Values) if (r) Kill(r);
             regions.Clear(); gone.Clear(); dirtyRegions.Clear();
             foreach (var l in lights) if (l) Kill(l.gameObject);
@@ -468,6 +473,16 @@ namespace Hardlight.Runtime.Dressing
             PlaceBoards(d, seed);
             // `look kit`: wall dressing stands out past the Foundry kit's skins, so signs, neon and posters stay in front (KitCover)
             if (LookProfile.Kit) { var kit = KitCover.PlanFor(d); if (kit != null) { KitCover.Push(kit, Items); KitCover.Push(kit, Boards); } }
+            // `look kit` with the landmarks mounted: nothing on a landmark's columns plus 2 m (fix round W, item b). Items go after the boards
+            // were placed from them, and a board stays in Boards (its Place index is the sim's propaganda id) but is not drawn
+            coveredBoards.Clear(); DroppedOnLandmarks = 0;
+            landmarkCols = LookProfile.Kit ? KitCover.LandmarkColumns(d) : null;
+            if (landmarkCols != null && landmarkCols.Count > 0)
+            {
+                DroppedOnLandmarks += KitCover.DropOnLandmarks(landmarkCols, Items);
+                SpillItems.RemoveAll(it => KitCover.OnLandmark(landmarkCols, it));
+                for (int i = 0; i < Boards.Count; i++) if (KitCover.OnLandmark(landmarkCols, Boards[i])) { coveredBoards.Add(i); DroppedOnLandmarks++; }
+            }
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             foreach (var b in Boards) if (!b.Standalone) keys.Add(RegionOf(b.Pos));

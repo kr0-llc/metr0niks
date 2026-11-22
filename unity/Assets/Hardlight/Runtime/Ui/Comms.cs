@@ -20,6 +20,9 @@ namespace Hardlight.Runtime.Ui
         None,
         NetsightReady, Overheat, EliteInbound, CrateOpened,                      // side beats: any time, words only from the lines file
         CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
+        ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
+        SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
+        VaultNearby,                                                             // side beat (GDD-D166): First Light's vault nudge; words only from the lines file (VaultFx shows its toast without them)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
     }
 
@@ -79,6 +82,14 @@ namespace Hardlight.Runtime.Ui
         public const string CrackdownRising = "State is waking up. Keep it moving.";
         public const string CrackdownHigh = "Crackdown is climbing. Heavies are coming.";
         public const string CrackdownMax = "Full crackdown. Finish it and get out.";
+        // playtest 2026-11-21: a Convoy and a Sabotage mission had no Krew line at all, so a new pilot was told nothing but the strip's words
+        public const string ConvoyStart = "Stay close. The truck only rolls with you.";
+        public const string TruckStalled = "Truck is stalled. Get back to it.";
+        public const string ForkAhead = "Fork. Stand in lane A or B.";
+        public const string ConvoyDelivered = "Cargo is ours. Get to the exit.";
+        public const string SabotageStart = "Charge every site. Then clear out.";
+        public const string ChargeSet = "Charge is set. Back off before it blows.";
+        public const string PickupLit = "Pickup is lit. Get there and hold E.";
 
         public static string For(CommsBeat b)
         {
@@ -92,6 +103,13 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.CrackdownRising: return CrackdownRising;
                 case CommsBeat.CrackdownHigh: return CrackdownHigh;
                 case CommsBeat.CrackdownMax: return CrackdownMax;
+                case CommsBeat.ConvoyStart: return ConvoyStart;
+                case CommsBeat.TruckStalled: return TruckStalled;
+                case CommsBeat.ForkAhead: return ForkAhead;
+                case CommsBeat.ConvoyDelivered: return ConvoyDelivered;
+                case CommsBeat.SabotageStart: return SabotageStart;
+                case CommsBeat.ChargeSet: return ChargeSet;
+                case CommsBeat.PickupLit: return PickupLit;
                 default: return null;
             }
         }
@@ -106,6 +124,10 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
+                case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
+                case CommsBeat.VaultNearby: return KrewSpeaker.Dz33;                                                                                     // she reads the State's cameras (GDD-D166)
                 default: return KrewSpeaker.None;
             }
         }
@@ -254,6 +276,12 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.ConvoyStart: return Once(CommsBeat.ConvoyStart);
+                case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork ? Once(CommsBeat.ForkAhead) : CommsBeat.None;
+                case HlEv.ConvoyDelivered: return Once(CommsBeat.ConvoyDelivered);
+                case HlEv.StrikeStart: return Once(CommsBeat.SabotageStart);
+                case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);
+                case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
@@ -274,11 +302,25 @@ namespace Hardlight.Runtime.Ui
         public CommsBeat Watch(Raid r, Mech m, bool canCast = false)
         {
             if (r == null || m == null) return CommsBeat.None;
+            // the mission's opening line: watched, not fed, since the raid's first-tick events reach the card before it has met the raid
+            // (Tick clears the picker and the queue for a new raid), so a ConvoyStart or StrikeStart event alone was never said (playtest 2026-11-21)
+            if (r.State == RaidState.Playing && !m.Dead)
+            {
+                if (r.Truck != null && !Said(CommsBeat.ConvoyStart)) return Once(CommsBeat.ConvoyStart);
+                if (r.Strikes.Count > 0 && !Said(CommsBeat.SabotageStart)) return Once(CommsBeat.SabotageStart);
+            }
             if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m)) return Once(CommsBeat.InReach);
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
+            if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);
             return CommsBeat.None;
         }
+
+        /// The truck has rolled, now waits with no pilot near, and every living pilot is far from it (the strip says NO PILOT NEAR, but a pilot
+        /// chasing kills two blocks away is not looking at the strip).
+        public static bool TruckStalled(Raid r)
+            => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered && r.Truck.Alive && r.Truck.Arc > 1f
+               && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);
 
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1 << (int)b; return b; }
         public void Clear() => said = 0;

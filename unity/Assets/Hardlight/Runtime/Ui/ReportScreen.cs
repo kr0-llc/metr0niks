@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Ui
     // and no code. Co-op: my receipt (LocalSlot, from the end snapshot) and one line per partner under it. Every word is in PlayerWords.
     public sealed class ReportScreen : MonoBehaviour
     {
-        HlGame game; Text title, bank, stamp, partner, codeText, lost, kept, reached; Button cont, newClimb;
+        HlGame game; Text title, destroyedWord, bank, stamp, partner, codeText, lost, kept, reached; Button cont, newClimb;
         RectTransform stampBox, receipt, destroyed, destroyedStamp;
         readonly Text[] lineLabel = new Text[MaxLines], lineValue = new Text[MaxLines]; readonly GameObject[] lineRow = new GameObject[MaxLines]; readonly RectTransform[] leader = new RectTransform[MaxLines];
         public Button SaveCode { get; private set; }
@@ -55,7 +55,7 @@ namespace Hardlight.Runtime.Ui
         public const float StampW = 300f;
         const float RW = 620f, RH = 760f, LineTop = 172f, LineStep = 50f;
         public const int LineSize = 32; public const float LineW = 920f, LineH = 92f;   // the destroyed card's LOST and KEPT boxes
-        public Text LostText => lost; public Text KeptText => kept; public Text ReachedText => reached;
+        public Text DestroyedWord => destroyedWord; public Text LostText => lost; public Text KeptText => kept; public Text ReachedText => reached;
 
         void Build()
         {
@@ -100,7 +100,7 @@ namespace Hardlight.Runtime.Ui
             destroyed = HlUi.Img(root, "Destroyed", HlUi.Panel, PInk.Hex("faf5ea"), new Vector2(0, 20), new Vector2(1000, 740), Mid).rectTransform;
             destroyedStamp = HlUi.Img(destroyed, "DestroyedStamp", HlUi.Border, DestroyedInk, new Vector2(0, 236), new Vector2(720, 160), Mid).rectTransform;
             destroyedStamp.localRotation = Quaternion.Euler(0, 0, -3f);
-            HlUi.Label(destroyedStamp, PlayerWords.MechDestroyed, 104, DestroyedInk, Vector2.zero, new Vector2(700, 150), TextAnchor.MiddleCenter, true).name = "DestroyedWord";
+            destroyedWord = HlUi.Label(destroyedStamp, PlayerWords.MechDestroyed, 104, DestroyedInk, Vector2.zero, new Vector2(700, 150), TextAnchor.MiddleCenter, true); destroyedWord.name = "DestroyedWord";
             // review S2: LOST and KEPT each get two lines' room (a named crate item, a five-digit bank)
             lost = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, 92), new Vector2(LineW, LineH));
             kept = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, -4), new Vector2(LineW, LineH));
@@ -114,7 +114,12 @@ namespace Hardlight.Runtime.Ui
         void CopyCode() { game.CopyResumeCode(); codeText.text = "copied " + HlGame.ShortCode(game.ResumeCode()); HlUi.SetText(SaveCode, "COPIED"); }
 
         /// The receipt's title: MECH DESTROYED for a death that banked nothing (a dev raid, campaign or room), else CLIMB COMPLETE or EXTRACTED.
-        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath) => nothingBankedDeath ? PlayerWords.MechDestroyed : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+        /// The receipt's continue button names where it goes: the city map, the Unknown stop, else the garage.
+        public static string ContinueLabel(bool cityMap, bool restStop) => cityMap ? PlayerWords.ToCityMap : restStop ? PlayerWords.ToStop : PlayerWords.BackToGarage;
+
+        /// A Convoy's destroyed truck ends the raid with the mech alive: the line says the truck, not the mech (op 2 playthrough).
+        public static string DestroyedWordFor(bool truckLost) => truckLost ? PlayerWords.TruckLost : PlayerWords.MechDestroyed;
+        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath, bool truckLost = false) => nothingBankedDeath ? DestroyedWordFor(truckLost) : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
 
         public void Open(Raid r)
         {
@@ -128,9 +133,10 @@ namespace Hardlight.Runtime.Ui
             Shown.Clear();
             if (died)
             {
+                destroyedWord.text = DestroyedWordFor(snap.TruckLost);
                 var op = g.RaidOp; var prog = g.Campaign.Progress;
                 var d = op.IsOp   // release pass (run 2, finding 2): an op raid's death is not the climb's; it goes back to the op's last rest stop
-                    ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : op.Step, s.Bank)
+                    ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : op.Step, s.Bank, g.Campaign)
                     : DestroyedLines(snap, snap.Level > 0 ? snap.Level : g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);   // review S4: the raid's level (a co-op guest can play below its own)
                 lost.text = d.lost; kept.text = d.kept; reached.text = d.reached;
                 HlUi.SetText(newClimb, op.IsOp ? PlayerWords.BackToGarage : PlayerWords.NewClimb);
@@ -138,12 +144,12 @@ namespace Hardlight.Runtime.Ui
             }
             else
             {
-                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath);   // review m1: a death that banked nothing is no extract
-                HlUi.SetText(cont, g.ReportGoesToCityMap ? PlayerWords.ToCityMap : PlayerWords.BackToGarage);   // release pass: an op extract goes on to the city map, so the button says so
+                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath, snap.TruckLost);   // review m1: a death that banked nothing is no extract
+                HlUi.SetText(cont, ContinueLabel(g.ReportGoesToCityMap, g.ReportGoesToRestStop));   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
                 int fresh = g.NewPostersLastRaid;   // GDD-D140: the cuts this extract added to the collection (their bonus is in the bank)
-                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid));   // GDD-D140 note: both collections on the paper
+                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid), g.LastBankedNothing || g.IsDevCampaign);   // GDD-D140 note: both collections on the paper
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
                 for (int i = 0; i < MaxLines; i++)
@@ -197,7 +203,7 @@ namespace Hardlight.Runtime.Ui
         /// paid), Left on the floor N LOST (only when cubes stayed; never subtracted: they were never carried, GDD-D101), Salvage crate: item
         /// KEPT (only with a crate), NEW IN BESTIARY · n (GDD-D141, kr0's note on GDD-D140: only when this extract banked a monster first
         /// seen; not scrap, so it sits under the scrap lines and above the floor and crate lines). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
-        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0, int newMonsters = 0)
+        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0, int newMonsters = 0, bool devMission = true)
         {
             var r = new ReceiptData { Total = bankDelta };
             var w = s.Total ?? new WaveStats();
@@ -213,8 +219,11 @@ namespace Hardlight.Runtime.Ui
             int sum = Sum(r);
             if (sum != bankDelta)
             {   // review S3: the bank did not take the raid's scrap (a dev raid banks nothing): one line says so, so the receipt still adds up
-                int d = bankDelta - sum; r.NotBanked = true;
-                r.Lines.Add(new Line { Label = PlayerWords.NotBanked, Value = (d < 0 ? "−" : "+") + Mathf.Abs(d), Signed = d, Summed = true });
+                int d = bankDelta - sum;
+                // op 2 playthrough: a Strike's charge and quiet-bonus pay is scrap the bank took that no stats line holds; that is pay, never "not banked"
+                if (d > 0) r.Lines.Add(new Line { Label = PlayerWords.MissionPayLine, Value = "+" + d, Signed = d, Summed = true });
+                else if (devMission) { r.NotBanked = true; r.Lines.Add(new Line { Label = PlayerWords.NotBanked, Value = "−" + Mathf.Abs(d), Signed = d, Summed = true }); }
+                else r.Lines.Add(new Line { Label = PlayerWords.SweepShareLine, Value = "−" + Mathf.Abs(d), Signed = d, Summed = true });   // a Sweep pays part (Rules.SweepPay): not a dev mission
             }
             if (newMonsters > 0) r.Lines.Add(new Line { Label = NewMonstersLine(newMonsters), Value = "" });   // kr0 2026-11-20 on GDD-D140: "note this in the raid receipt"; a full receipt drops it after the floor and crate lines, never a scrap line
             if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });
@@ -319,17 +328,20 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The destroyed card for an op raid (release pass 2026-11-18): LOST says the raid's scrap and the step's progress, not the climb;
-        /// the big line says OP LOST and the step the op goes back to (Campaign.LoseRaid: the last rest stop). A wave count only for an
+        /// the big line says OP KEPT and the step the op goes back to (Campaign.LoseRaid: the last rest stop). A wave count only for an
         /// Uplink raid (a Convoy or a Strike has no waves). stepNow is the op's step after the loss.
-        public static (string lost, string kept, string reached) OpDestroyedLines(Snap s, OpStamp op, int stepNow, int bank)
+        public static (string lost, string kept, string reached) OpDestroyedLines(Snap s, OpStamp op, int stepNow, int bank, Campaign camp = null)
         {
             var def = Ops.Get(op.OpId);
             int to = def != null ? Mathf.Clamp(stepNow, 0, def.Route.Length - 1) : 0;
             string toName = def != null ? OpFlow.Name(def.Route[to]).ToUpperInvariant() : "?";
+            var prog = camp != null ? camp.Progress : null;   // op 2 playthrough: a stop already met is named by its type (Night Bazaar), never UNKNOWN
+            if (def != null && def.Route[to] == StepKind.Unknown && prog != null && prog.InOp && prog.Op == op.OpId)
+            { var t = Stops.TypeAt(prog.OpSeed, prog.Run, def.Route, to); if (t.HasValue) toName = Stops.Title(t.Value).ToUpperInvariant(); }
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
             string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate} and this {OpFlow.Name(op.Kind)}'s progress{wave}";
-            string reached = $"OP LOST · BACK TO STEP {to + 1} {toName}";
+            string reached = $"{PlayerWords.OpKept} · BACK TO STEP {to + 1} {toName}";   // the op is kept at its checkpoint (Campaign.LoseRaid, GDD-D153 (2)): only the mission is lost
             return (lost, PlayerWords.DestroyedKept(bank), reached);
         }
 
@@ -345,6 +357,7 @@ namespace Hardlight.Runtime.Ui
         {
             public int Slot; public WaveStats Total; public List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>();
             public bool ContractDone; public int ContractProgress, ContractGoal;
+            public bool TruckLost;   // a Convoy's truck was destroyed (the raid is lost with the mech alive)
             public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
         }
 
@@ -354,6 +367,7 @@ namespace Hardlight.Runtime.Ui
             var s = Snapshot(r != null ? r.Stats : null, slot);
             if (r == null) return s;
             s.ContractDone = r.ContractDone; s.ContractProgress = r.ContractProgress; s.ContractGoal = r.ContractGoal;
+            s.TruckLost = r.Truck != null && !r.Truck.Alive && r.State == RaidState.Lost;
             s.Wave = r.Wave; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
             bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)

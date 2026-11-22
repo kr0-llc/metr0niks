@@ -332,6 +332,36 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// A ground piece (ASSET-094, the GLB `kit-g-<id>-lod<n>` in Art/Meshes/FoundryKit; slice F1, GroundPlan.Pieces) standing on the street
+        /// top at world (x, z), turned q quarters (GroundPlan.QAx/QAz/QZx/QZz: its +x and +z in the world), written on set F: mass and trim by
+        /// role, glow and glass as a dark of the mass (no ground piece lights). Its own frame is the roof frame (+x along, +z across, on y = 0).
+        /// Returns the triangles written, or -1 when the GLB did not reach the runtime.
+        public static int AppendGround(KitBuffer b, string glb, float x, float z, int q, Color32 mass, Color32 trim)
+        {
+            var s = Load(glb);
+            if (s == null) return -1;
+            q &= 3;
+            var axv = new Vector3(GroundPlan.QAx[q], 0f, GroundPlan.QAz[q]); var azv = new Vector3(GroundPlan.QZx[q], 0f, GroundPlan.QZz[q]);
+            var o = new Vector3(x, 1f, z);
+            var dark = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
+            int v0 = b.V.Count; var list = b.Sub[KitBuffer.SetF];
+            for (int i = 0; i < s.V.Length; i++)
+            {
+                var v = s.V[i]; var n = s.N[i];
+                b.V.Add(o + axv * v.x + Vector3.up * v.y + azv * v.z);
+                b.N.Add((axv * n.x + Vector3.up * n.y + azv * n.z).normalized);
+                byte role = s.Role[i];
+                b.C.Add(role == RMass ? mass : role == RTrim ? trim : dark);
+                b.Uv.Add(s.Uv[i]);
+            }
+            for (int t = 0; t < s.Tri.Length; t++) list.Add(v0 + s.Tri[t]);
+            return s.Tris;
+        }
+
+        /// The authored size of a ground piece GLB (metres; the low corner is GlbLow's), or zero when it is missing.
+        public static Vector3 GroundSize(string glb) { var s = Load(glb); return s != null ? s.Size : Vector3.zero; }
+        public static Vector3 GroundLow(string glb) { var s = Load(glb); return s != null ? s.Lo : Vector3.zero; }
+
         // A wall piece's authored size in whole metres (its bounds rounded up, 5 cm of slack).
         static float Nominal(float m) => Mathf.Max(1f, Mathf.Ceil(m - 0.05f));
         // How far a roof piece rises over its tooth (the code-built cap's crest).
@@ -590,8 +620,14 @@ namespace Hardlight.Runtime.Dressing
         /// never every pane at once.
         public static Color32 PaneGlow(KitPiece p, in KitInstance it)
         {
-            var c = AmberGlow; c.a = p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll); return c;
+            var c = p.NorthLight ? NorthGlow : AmberGlow; c.a = p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll); return c;
         }
+
+        /// Look pass 2026-11-21 (sawtooth glare): every north light lights at night, and its vertical pane runs the tooth's full height, so at
+        /// the window gain a hall roof read as one yellow sheet from any raised camera. A north light's glow vertex is the amber at NorthGlowScale
+        /// (the emission scales, the albedo keeps the hue): a warm line per tooth in the grade, under the walls' windows. 1 = as before.
+        public const float NorthGlowScale = 0.35f;
+        public static Color32 NorthGlow { get { var a = AmberGlow; return new Color32((byte)Mathf.RoundToInt(a.r * NorthGlowScale), (byte)Mathf.RoundToInt(a.g * NorthGlowScale), (byte)Mathf.RoundToInt(a.b * NorthGlowScale), 255); } }
 
         // ---- the glow binds set F's atlas: a housing piece's glow faces read F's rows (budget ruling item 3: "H glazing and neon map to F's
         // glazing and flat rows"; no H-atlas glow copy). Rows from trim_layout.json and trim_layout_h.json (2048 px, y down; pinned by

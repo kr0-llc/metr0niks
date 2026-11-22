@@ -1,0 +1,1756 @@
+{
+ "giant-pipe": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 7,
+  "h": 7,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 338,
+  "budget0": 400,
+  "bounds0": [
+   [
+    -4,
+    1.4,
+    -2.6
+   ],
+   [
+    4,
+    6.844,
+    3.408
+   ]
+  ],
+  "tri1": 116,
+  "budget1": 120,
+  "bounds1": [
+   [
+    -4,
+    1.4,
+    -2.473
+   ],
+   [
+    4,
+    6.6,
+    2.473
+   ]
+  ],
+  "tri2": 28,
+  "budget2": 40,
+  "bounds2": [
+   [
+    -4,
+    1.7,
+    -2.3
+   ],
+   [
+    4,
+    6.3,
+    2.3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-lod2.glb"
+  ],
+  "recipe": "mass Rust (plated barrel), trim Ochre (flanges, hatch, side lines on the pipe strip), glass the dark bore at the ends",
+  "notes": "Axis y 4.0 along x, x -4 to 4; tiles end to end (double flange 0.6 m at each joint). Rest it on a pipe-cradle centred under the module (x 0). Side lines (D) at the same height on every module so they join; a run ends in a pipe-end-housing or an elbow. Riser: this module turned 90 degrees about z.",
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -4
+   ],
+   "size": [
+    8,
+    8,
+    8
+   ],
+   "cells": 128,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "2": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ],
+    "3": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ],
+    "4": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ],
+    "5": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 6,
+    "x": [
+     -4,
+     4
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 32
+   }
+  ]
+ },
+ "giant-pipe-bellows": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 7,
+  "h": 7.2,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 396,
+  "budget0": 400,
+  "bounds0": [
+   [
+    -4,
+    1.05,
+    -2.95
+   ],
+   [
+    4,
+    6.95,
+    3.408
+   ]
+  ],
+  "tri1": 116,
+  "budget1": 120,
+  "bounds1": [
+   [
+    -4,
+    1.05,
+    -2.806
+   ],
+   [
+    4,
+    6.95,
+    2.806
+   ]
+  ],
+  "tri2": 28,
+  "budget2": 40,
+  "bounds2": [
+   [
+    -4,
+    1.7,
+    -2.3
+   ],
+   [
+    4,
+    6.3,
+    2.3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-bellows-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-bellows-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-bellows-lod2.glb"
+  ],
+  "recipe": "mass Rust (plated barrel), trim Ochre (joint plates, bellows, tie rods, side lines)",
+  "notes": "The expansion-joint variant of giant-pipe: same axis and ends, no flanges of its own (it always sits between two plain modules, whose half flanges close the joint); two joint plates, two convolutions, two tie rods over the crown. Side lines pass through the plates.",
+  "pending_id": true,
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -4
+   ],
+   "size": [
+    8,
+    8,
+    8
+   ],
+   "cells": 128,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "2": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ],
+    "3": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ],
+    "4": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ],
+    "5": [
+     "........",
+     "........",
+     "########",
+     "########",
+     "########",
+     "########",
+     "........",
+     "........"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 6,
+    "x": [
+     -4,
+     4
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 32
+   }
+  ]
+ },
+ "giant-pipe-elbow": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 8,
+  "h": 7,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 380,
+  "budget0": 400,
+  "bounds0": [
+   [
+    -4,
+    1.4,
+    -2.6
+   ],
+   [
+    2.6,
+    6.6,
+    4
+   ]
+  ],
+  "tri1": 116,
+  "budget1": 120,
+  "bounds1": [
+   [
+    -4,
+    1.4,
+    -2.473
+   ],
+   [
+    2.473,
+    6.6,
+    4
+   ]
+  ],
+  "tri2": 32,
+  "budget2": 40,
+  "bounds2": [
+   [
+    -3.7,
+    1.7,
+    -1.992
+   ],
+   [
+    1.992,
+    6.3,
+    3.7
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-elbow-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-elbow-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-elbow-lod2.glb"
+  ],
+  "recipe": "mass Rust (plated barrel), trim Ochre (half flanges)",
+  "notes": "Horizontal 90 degree turn, centreline radius 4.0 (3.7 arc plus 0.3 flange stubs). Inlet at x -4 on the z 0 line heading +x, outlet at z +4 on the x 0 line heading +z; axis y 4.0. Mirror (scale z -1) for a left turn.",
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -4
+   ],
+   "size": [
+    8,
+    8,
+    8
+   ],
+   "cells": 104,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "2": [
+     "........",
+     "........",
+     "##......",
+     "####....",
+     "#####...",
+     "#####...",
+     "..####..",
+     "..####.."
+    ],
+    "3": [
+     "........",
+     "........",
+     "###.....",
+     "#####...",
+     "#####...",
+     "######..",
+     ".#####..",
+     "..####.."
+    ],
+    "4": [
+     "........",
+     "........",
+     "###.....",
+     "#####...",
+     "#####...",
+     "######..",
+     ".#####..",
+     "..####.."
+    ],
+    "5": [
+     "........",
+     "........",
+     "##......",
+     "####....",
+     "#####...",
+     "#####...",
+     "..####..",
+     "..####.."
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 5,
+    "x": [
+     -2,
+     -1
+    ],
+    "z": [
+     -2,
+     -1
+    ],
+    "cells": 1
+   },
+   {
+    "y": 5,
+    "x": [
+     0,
+     1
+    ],
+    "z": [
+     -1,
+     0
+    ],
+    "cells": 1
+   },
+   {
+    "y": 5,
+    "x": [
+     1,
+     2
+    ],
+    "z": [
+     1,
+     2
+    ],
+    "cells": 1
+   },
+   {
+    "y": 5,
+    "x": [
+     -3,
+     -2
+    ],
+    "z": [
+     2,
+     3
+    ],
+    "cells": 1
+   },
+   {
+    "y": 6,
+    "x": [
+     -4,
+     -2
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 8
+   },
+   {
+    "y": 6,
+    "x": [
+     -2,
+     0
+    ],
+    "z": [
+     -1,
+     4
+    ],
+    "cells": 10
+   },
+   {
+    "y": 6,
+    "x": [
+     0,
+     1
+    ],
+    "z": [
+     0,
+     4
+    ],
+    "cells": 4
+   },
+   {
+    "y": 6,
+    "x": [
+     1,
+     2
+    ],
+    "z": [
+     2,
+     4
+    ],
+    "cells": 2
+   }
+  ]
+ },
+ "giant-pipe-elbow-v": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 8,
+  "h": 8,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 380,
+  "budget0": 400,
+  "bounds0": [
+   [
+    -4,
+    1.4,
+    -2.6
+   ],
+   [
+    2.6,
+    8,
+    2.6
+   ]
+  ],
+  "tri1": 116,
+  "budget1": 120,
+  "bounds1": [
+   [
+    -4,
+    1.527,
+    -2.6
+   ],
+   [
+    2.473,
+    8,
+    2.6
+   ]
+  ],
+  "tri2": 32,
+  "budget2": 40,
+  "bounds2": [
+   [
+    -3.7,
+    2.008,
+    -2.3
+   ],
+   [
+    1.992,
+    7.7,
+    2.3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-elbow-v-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-elbow-v-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-giant-pipe-elbow-v-lod2.glb"
+  ],
+  "recipe": "mass Rust (plated barrel), trim Ochre (half flanges)",
+  "notes": "The rise: inlet at x -4 (axis y 4.0) heading +x, outlet at y 8.0 on the x 0 line heading up. A riser is giant-pipe turned 90 degrees about z; the top bend is this piece turned 180 degrees about z (enters from below at local (0, -8), leaves at (4, -4) heading +x). The S-bend of ref-3 and ASSET-091.",
+  "pending_id": true,
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -4
+   ],
+   "size": [
+    8,
+    8,
+    8
+   ],
+   "cells": 104,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "2": [
+     "........",
+     "........",
+     "##......",
+     "###.....",
+     "###.....",
+     "##......",
+     "........",
+     "........"
+    ],
+    "3": [
+     "........",
+     "........",
+     "####....",
+     "#####...",
+     "#####...",
+     "####....",
+     "........",
+     "........"
+    ],
+    "4": [
+     "........",
+     "........",
+     "#####...",
+     "#####...",
+     "#####...",
+     "#####...",
+     "........",
+     "........"
+    ],
+    "5": [
+     "........",
+     "........",
+     "#####...",
+     "######..",
+     "######..",
+     "#####...",
+     "........",
+     "........"
+    ],
+    "6": [
+     "........",
+     "........",
+     "..####..",
+     ".#####..",
+     ".#####..",
+     "..####..",
+     "........",
+     "........"
+    ],
+    "7": [
+     "........",
+     "........",
+     "..####..",
+     "..####..",
+     "..####..",
+     "..####..",
+     "........",
+     "........"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 6,
+    "x": [
+     -4,
+     -2
+    ],
+    "z": [
+     -2,
+     -1
+    ],
+    "cells": 2
+   },
+   {
+    "y": 6,
+    "x": [
+     -4,
+     -3
+    ],
+    "z": [
+     -1,
+     2
+    ],
+    "cells": 3
+   },
+   {
+    "y": 6,
+    "x": [
+     -3,
+     -2
+    ],
+    "z": [
+     1,
+     2
+    ],
+    "cells": 1
+   },
+   {
+    "y": 7,
+    "x": [
+     -3,
+     -2
+    ],
+    "z": [
+     -1,
+     1
+    ],
+    "cells": 2
+   },
+   {
+    "y": 8,
+    "x": [
+     -2,
+     2
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 16
+   }
+  ]
+ },
+ "pipe-cradle": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 3,
+  "depth": 6,
+  "h": 2.5,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 102,
+  "budget0": 150,
+  "bounds0": [
+   [
+    -1.5,
+    0,
+    -3
+   ],
+   [
+    1.5,
+    2.5,
+    3
+   ]
+  ],
+  "tri1": 30,
+  "budget1": 40,
+  "bounds1": [
+   [
+    -1.5,
+    0,
+    -3
+   ],
+   [
+    1.5,
+    2.5,
+    3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-cradle-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-cradle-lod1.glb"
+  ],
+  "recipe": "mass Stone (concrete, plinth strip), trim Slate (steel saddle plate, anchor plates)",
+  "notes": "Concrete saddle, 3 m along the pipe (x) by 6 m across (z), horns to 2.5 m; the saddle arc (radius 2.3, steel liner) seats the giant pipe at axis y 4.0. One under the centre of every giant-pipe module.",
+  "voxels": {
+   "origin": [
+    -1.5,
+    0,
+    -3
+   ],
+   "size": [
+    3,
+    3,
+    6
+   ],
+   "cells": 42,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "###",
+     "###",
+     "###",
+     "###",
+     "###",
+     "###"
+    ],
+    "1": [
+     "###",
+     "###",
+     "###",
+     "###",
+     "###",
+     "###"
+    ],
+    "2": [
+     "###",
+     "...",
+     "...",
+     "...",
+     "...",
+     "###"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 2,
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 12
+   },
+   {
+    "y": 3,
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     -3,
+     -2
+    ],
+    "cells": 3
+   },
+   {
+    "y": 3,
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     2,
+     3
+    ],
+    "cells": 3
+   }
+  ]
+ },
+ "pipe-end-housing": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 8,
+  "h": 10,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 424,
+  "budget0": 1200,
+  "bounds0": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    10,
+    4
+   ]
+  ],
+  "tri1": 110,
+  "budget1": 400,
+  "bounds1": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    10,
+    4
+   ]
+  ],
+  "tri2": 52,
+  "budget2": 120,
+  "bounds2": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    9.4,
+    4
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-end-housing-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-end-housing-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-end-housing-lod2.glb"
+  ],
+  "recipe": "mass Slate (plated housing, concrete plinth), trim Ochre (collar, bands, ribs, roof hood, door frame), glow the lamp over the door, glass the dark bore",
+  "notes": "Where a giant-pipe run ends: the pipe meets the collar on the -x face at x -4, axis y 4.0. Door with steps on +z (2.2 m: the scale cue) under an amber lamp, ribs on every face, a stepped roof with a vent stack and hood.",
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -4
+   ],
+   "size": [
+    8,
+    10,
+    8
+   ],
+   "cells": 552,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "1": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "2": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "3": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "4": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "5": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "6": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "7": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ],
+    "8": [
+     "........",
+     ".######.",
+     ".######.",
+     ".######.",
+     ".######.",
+     ".######.",
+     ".######.",
+     "........"
+    ],
+    "9": [
+     "........",
+     "........",
+     "...##...",
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 8,
+    "x": [
+     -4,
+     4
+    ],
+    "z": [
+     -4,
+     -3
+    ],
+    "cells": 8
+   },
+   {
+    "y": 8,
+    "x": [
+     -4,
+     -3
+    ],
+    "z": [
+     -3,
+     4
+    ],
+    "cells": 7
+   },
+   {
+    "y": 8,
+    "x": [
+     3,
+     4
+    ],
+    "z": [
+     -3,
+     4
+    ],
+    "cells": 7
+   },
+   {
+    "y": 8,
+    "x": [
+     -3,
+     3
+    ],
+    "z": [
+     3,
+     4
+    ],
+    "cells": 6
+   },
+   {
+    "y": 9,
+    "x": [
+     -3,
+     3
+    ],
+    "z": [
+     -3,
+     -2
+    ],
+    "cells": 6
+   },
+   {
+    "y": 9,
+    "x": [
+     -3,
+     -1
+    ],
+    "z": [
+     -2,
+     3
+    ],
+    "cells": 10
+   },
+   {
+    "y": 9,
+    "x": [
+     1,
+     3
+    ],
+    "z": [
+     -2,
+     3
+    ],
+    "cells": 10
+   },
+   {
+    "y": 9,
+    "x": [
+     -1,
+     1
+    ],
+    "z": [
+     0,
+     3
+    ],
+    "cells": 6
+   },
+   {
+    "y": 10,
+    "x": [
+     -1,
+     1
+    ],
+    "z": [
+     -2,
+     0
+    ],
+    "cells": 4
+   }
+  ]
+ },
+ "pipe-rack-2": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 6,
+  "h": 9.6,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 214,
+  "budget0": 300,
+  "bounds0": [
+   [
+    -4,
+    0,
+    -3
+   ],
+   [
+    4,
+    9.6,
+    3
+   ]
+  ],
+  "tri1": 50,
+  "budget1": 80,
+  "bounds1": [
+   [
+    -4,
+    0,
+    -3
+   ],
+   [
+    4,
+    9,
+    3
+   ]
+  ],
+  "tri2": 24,
+  "budget2": 24,
+  "bounds2": [
+   [
+    -4,
+    0,
+    -3
+   ],
+   [
+    4,
+    9,
+    3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-rack-2-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-rack-2-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-rack-2-lod2.glb"
+  ],
+  "recipe": "mass Slate (portal, stringers, deck), trim Rust (lines on the pipe strip, deck kerbs), plinth pedestals in mass",
+  "notes": "One 8 m bay, portal at x 0 (tiles every 8 m), tiers at 6 (pipe shelf) and 9 (walkable deck, top at 9.0). Lines and kerbs are D. Over a street only with 12 m clear: use pipe-rack-3 or pipe-bridge there.",
+  "pending_id": true,
+  "tiers": [
+   6,
+   9
+  ],
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -3
+   ],
+   "size": [
+    8,
+    10,
+    6
+   ],
+   "cells": 80,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "1": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "2": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "3": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "4": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "5": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "6": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "7": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "8": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 9,
+    "x": [
+     -4,
+     4
+    ],
+    "z": [
+     -3,
+     3
+    ],
+    "cells": 48
+   }
+  ]
+ },
+ "pipe-rack-3": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 8,
+  "depth": 6,
+  "h": 12.6,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 274,
+  "budget0": 300,
+  "bounds0": [
+   [
+    -4,
+    0,
+    -3
+   ],
+   [
+    4,
+    12.6,
+    3
+   ]
+  ],
+  "tri1": 68,
+  "budget1": 80,
+  "bounds1": [
+   [
+    -4,
+    0,
+    -3
+   ],
+   [
+    4,
+    12,
+    3
+   ]
+  ],
+  "tri2": 24,
+  "budget2": 24,
+  "bounds2": [
+   [
+    -4,
+    0,
+    -3
+   ],
+   [
+    4,
+    12,
+    3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-rack-3-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-rack-3-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-rack-3-lod2.glb"
+  ],
+  "recipe": "mass Slate (portal, stringers, deck), trim Rust (lines on the pipe strip, deck kerbs), plinth pedestals in mass",
+  "notes": "One 8 m bay, portal at x 0, pipe shelves at 6 and 9, walkable deck top at 12.0 (12 m clear under the deck).",
+  "pending_id": true,
+  "tiers": [
+   6,
+   9,
+   12
+  ],
+  "voxels": {
+   "origin": [
+    -4,
+    0,
+    -3
+   ],
+   "size": [
+    8,
+    13,
+    6
+   ],
+   "cells": 92,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "1": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "2": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "3": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "4": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "5": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "6": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "7": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "8": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "9": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "10": [
+     "...##...",
+     "........",
+     "........",
+     "........",
+     "........",
+     "...##..."
+    ],
+    "11": [
+     "########",
+     "########",
+     "########",
+     "########",
+     "########",
+     "########"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 12,
+    "x": [
+     -4,
+     4
+    ],
+    "z": [
+     -3,
+     3
+    ],
+    "cells": 48
+   }
+  ]
+ },
+ "pipe-bridge": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 24,
+  "depth": 6,
+  "h": 16.4,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 584,
+  "budget0": 1500,
+  "bounds0": [
+   [
+    -12,
+    0,
+    -3
+   ],
+   [
+    12,
+    16.4,
+    3
+   ]
+  ],
+  "tri1": 184,
+  "budget1": 500,
+  "bounds1": [
+   [
+    -12,
+    0,
+    -3
+   ],
+   [
+    12,
+    16.4,
+    3
+   ]
+  ],
+  "tri2": 48,
+  "budget2": 150,
+  "bounds2": [
+   [
+    -12,
+    0,
+    -3
+   ],
+   [
+    12,
+    16,
+    3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-bridge-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-bridge-lod1.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-pipe-bridge-lod2.glb"
+  ],
+  "recipe": "mass Slate (towers, deck, cross girders), trim Rust (truss chords, posts, diagonals, lines), glow two amber tower lamps",
+  "notes": "A 24 m through-truss span on two lattice towers (legs at x +-11.5, z +-2.5). Deck underside at 12.0 (12 m clear over a street), walkable deck top 13.0, top chords 15.5 to 16.0. Two lines (D) on the -z side of the deck, a 2.5 m walk on the +z side. A giant pipe can cross on two pipe-cradles on the deck (axis y 17.0).",
+  "voxels": {
+   "origin": [
+    -12,
+    0,
+    -3
+   ],
+   "size": [
+    24,
+    17,
+    6
+   ],
+   "cells": 248,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "1": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "2": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "3": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "4": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "5": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "6": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "7": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "8": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "9": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "10": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "11": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "12": [
+     "########################",
+     "########################",
+     "########################",
+     "########################",
+     "########################",
+     "########################"
+    ],
+    "13": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "14": [
+     "#......................#",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "#......................#"
+    ],
+    "15": [
+     "########################",
+     "........................",
+     "........................",
+     "........................",
+     "........................",
+     "########################"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 13,
+    "x": [
+     -11,
+     11
+    ],
+    "z": [
+     -3,
+     3
+    ],
+    "cells": 132
+   },
+   {
+    "y": 13,
+    "x": [
+     -12,
+     -11
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 4
+   },
+   {
+    "y": 13,
+    "x": [
+     11,
+     12
+    ],
+    "z": [
+     -2,
+     2
+    ],
+    "cells": 4
+   },
+   {
+    "y": 16,
+    "x": [
+     -12,
+     12
+    ],
+    "z": [
+     -3,
+     -2
+    ],
+    "cells": 24
+   },
+   {
+    "y": 16,
+    "x": [
+     -12,
+     12
+    ],
+    "z": [
+     2,
+     3
+    ],
+    "cells": 24
+   }
+  ]
+ },
+ "valve-cluster": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "D",
+  "w": 3,
+  "depth": 2,
+  "h": 2.4,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "tri0": 236,
+  "budget0": 300,
+  "bounds0": [
+   [
+    -1.5,
+    0,
+    -1
+   ],
+   [
+    1.5,
+    2.05,
+    1
+   ]
+  ],
+  "tri1": 56,
+  "budget1": 60,
+  "bounds1": [
+   [
+    -1.5,
+    0,
+    -1
+   ],
+   [
+    1.5,
+    2.05,
+    1
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/meshes/kit-f-valve-cluster-lod0.glb",
+   "art/drafts/ASSET-095/meshes/kit-f-valve-cluster-lod1.glb"
+  ],
+  "recipe": "mass Slate (skid, valve bodies), trim Ochre (header, stems, handwheels), glow the status lamp",
+  "notes": "Ground dressing beside a housing or under a rack: a header line on a skid, two gate valves with horizontal handwheels (1.1 m across, read from above) and a small amber lamp. D: no voxels; trample or walk round.",
+  "pending_id": true
+ }
+}

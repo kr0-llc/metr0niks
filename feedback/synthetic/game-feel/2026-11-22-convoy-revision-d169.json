@@ -1,0 +1,322 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-22-convoy-revision-d169",
+  "date": "2026-11-22",
+  "mode": "plan",
+  "brief": {
+    "question": "kr0's Convoy revision (generator, energy cells, hackable turrets, Netsight, DZ33 and Dao radio, three checkpoints) on top of the race (GDD-D161): fun solo and duo, does the fetch loop fight the 12 m stay-near and the IMPOUND clock, are the numbers right? Plus the architect's four questions for kr0.",
+    "scope": [
+      "decisions/gdd-decisions.md#GDD-D169",
+      "decisions/gdd-decisions.md#GDD-D161",
+      "design/plans/2026-11-21-convoy-race.md#revision-2026-11-22",
+      "feedback/human/2026-11-22-review-desk-marks.md",
+      "feedback/synthetic/game-feel/2026-11-21-convoy-race-plan.md"
+    ],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/plans/2026-11-21-convoy-race.md" },
+    { "path": "feedback/human/2026-11-22-review-desk-marks.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-convoy-race-plan.md" },
+    { "path": "design/gdd.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "tuning-runs/2026-11-21-convoy-gate-solo.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper, kr0's revision fills the Convoy's empty minutes: cells, turrets and Netsight give the escort choices. Three numbers fight it: a solo cell run parks 35 to 50 s of clock a duo never pays, act 3 is about 1:00 longer than planned, and red turrets out-damage two drones on a route you cannot leave. No block.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "The fetch loop taxes solo, not duo: each solo cell run parks the truck 35 to 50 s of clock",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 637, "quote": "the truck moves only while a pilot is within 12 m of it" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 312, "quote": "It burns 0.5 a second while the clock runs (200 s from full), and stops at the delivery." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 313, "quote": "At most 3 live at once, at sites 40 to 90 m off the route, near the truck's next 250 m." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 314, "quote": "Hold E 1 s to take it. The carrier moves at 80% speed with no jets, and can still fire." }
+      ],
+      "recommendation": "Keep energy as the only thing a cell gives (Q3). Lower the solo burn so a solo run needs 1 to 2 cells, not 2 to 3: a new EnergyBurnSolo 0.4 (250 s from full), duo stays 0.5. A duo ferries while the partner keeps the truck rolling, so its runs cost no clock; that is fine and the right co-op flavour, but solo must not pay the same count in clock.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "solo cell run on the act 2 and act 3 legs",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Every time I go for a cell the truck stops and the clock eats a minute; my partner never has this problem." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "solo_run": "out 65 m at ~7 m/s = 9 s; guards (1 drone, 1 walker) 10 to 20 s; take 1 s; back 65 to 90 m at 80% (~5.6 m/s) = 12 to 16 s; load 1 s; total 35 to 50 s parked",
+          "solo_net_energy_per_run": "+50 minus 18 to 25 burnt while parked = +25 to +32 at 0.5/s",
+          "duo_run": "0 s of clock (the escort keeps rolling at 3 m/s; the carrier closes at ~5.6 m/s)",
+          "cells_needed_solo_at_0.5": "act 1: 0, act 2: 1, act 3: 2 (with run time added)",
+          "cells_needed_solo_at_0.4": "act 1: 0, act 2: 0 to 1, act 3: 1"
+        },
+        "knobs": [
+          { "param": "EnergyBurnSolo (new)", "file": "MissionTune", "now": "0.5 (EnergyBurn, shared)", "try": "0.4" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Act 3 cannot be 4:30: 715 m at 3 m/s plus the 90 s unload is a 5:28 floor before any cell run",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 358, "quote": "Act 3 takes about 4:30 with the dock, and one or two cell runs." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 28, "quote": "the long fork-to-dock leg (715 m on branch A, 855 m on B) has no stop" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 63, "quote": "Kept as built: the 12 m stay-near, 3 m/s" }
+      ],
+      "recommendation": "Redo the act 3 pace: 238 s of rolling plus 90 s of unload is 5:28 on branch A (B: 6:15) with no fight, clamp or cell. Two solo cell runs make the dock overtime near certain and the run 13 to 14 min (the verifier's bar is 10 to 13). Take GF-1's burn first (one act 3 run), then raise the solo marker add if the verifier still sees overtime before the dock in more than 30% of solo runs.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "fork to dock (act 3)",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "I did everything right after the fork and still hit overtime 200 m short of the dock." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "clock_at_fork": "about 3:00 to 4:00 (cap)",
+          "act3_budget_solo": "fork clock + 2 x 1:00 markers = 5:00 to 6:00 before the dock add",
+          "act3_spend_solo": "3:58 rolling + 0:40 to 1:40 cell runs + drops and a clamp ~0:40 = 5:20 to 6:20",
+          "dock": "arrive near 0:00, +1:45, 90 s unload (a third while contested): overtime at the dock in most solo runs"
+        },
+        "knobs": [
+          { "param": "RaceMarkAddSolo", "file": "MissionTune", "now": "60", "try": "75 (only if the verifier needs it after EnergyBurnSolo 0.4)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "Red turrets out-damage two drones with no tell, and the 12 m escort walks past every one",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 319, "quote": "Hostile from the alarms: 8 damage a shot every 1 s at mechs within 30 m, needing a line of sight." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 318, "quote": "Six, two in each act, on plazas or low roofs 10 to 25 m off the route." },
+        { "path": "design/gdd.md", "line": 409, "quote": "holds still for a 0.45 s tell, then fires a 7-damage orb every 1.7 s" }
+      ],
+      "recommendation": "8 a second is about 2 riot drones of steady fire with no tell, and a turret 10 to 25 m off the route with 30 m reach covers the 12 m ring, so a solo escort cannot opt out. Walking in and hacking costs about 50 of a starter mech's 100 armour; two of them sit on the act 2 leg that round 1 already called a wall. Make a red turret drone-sized: 6 a shot every 1.5 s (4 a second) after a 0.5 s laser tell, and wake it only when a mech comes within 30 m (not at the alarm).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "passing a red turret on a leg, act 2 barricade leg worst",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Half my armour went to a turret I had to walk past to keep the truck moving." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "walk_in_and_hack": "26 m at ~7 m/s = 3.7 s + 3 s hold = ~6.7 s x 8 = ~54 damage",
+          "shoot_down_alert2": "300 x 1.2 = 360 armour at ~44 dps starter minigun = ~8 s x 8 = ~65 damage",
+          "at_try": "6.7 s x 4 = ~27 damage to hack"
+        },
+        "knobs": [
+          { "param": "TurretRedDmg", "file": "MissionTune", "now": "8", "try": "6" },
+          { "param": "TurretRedEvery", "file": "MissionTune", "now": "1", "try": "1.5" },
+          { "param": "TurretRedTell (new)", "file": "MissionTune", "now": "none", "try": "0.5 s aim laser" },
+          { "param": "turret wake", "file": "MissionTune", "now": "at the alarm", "try": "first mech within TurretRedR" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "A 3 s hack that resets on let-go, under turret fire and walker shoves, will reset a lot",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 415, "quote": "E 3 s within 4 m hacks it; 4.1 m does nothing; letting go resets." },
+        { "path": "decisions/gdd-decisions.md", "line": 10, "quote": "Letting go or being shoved keeps the progress; two pilots do not stack; a downed pilot cannot splice." }
+      ],
+      "recommendation": "Use the relay rule kr0 accepted in GDD-D167: progress kept on let-go or shove (decay after 10 s untouched if needed). A walker charge shoves 4 to 15 m, so a reset hack is lost to things the player could not dodge while holding E.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "holding E at a red turret",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "A walker shoved me off at 2.8 s and the hack started over." },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "turret hack progress on let-go", "file": "Sim/RaidTurret (plan R.6)", "now": "reset", "try": "kept (as relays, GDD-D167)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "A pink turret on a leg covers the truck for about 20 s; at a stop it covers the whole hold",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 318, "quote": "Six, two in each act, on plazas or low roofs 10 to 25 m off the route." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 458, "quote": "A hacked turret pays back its 3 s within a fight." },
+        { "path": "tuning-runs/2026-11-21-convoy-gate-solo.md", "line": 56, "quote": "(walker hp 63 from 14 s to the truck's death at 75 s; 998 to 1,045 melee on the truck a run)" }
+      ],
+      "recommendation": "Place one turret an act within 35 m of that act's major stop control (furnace gate console, fork ring, dock), the other on the leg. The solo gate loss is walkers ramming the truck while the pilot is at a console 37 m off; a pink turret there answers exactly that, and the hack pays back many times. On a leg the truck rolls out of its 35 m in about 20 s (~300 damage dealt), barely a payback.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "hacking a turret before a stop",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "I hacked it, it shot twice, and the truck left it behind." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": {
+          "leg": "chord of a 35 m circle at 17 m off = ~61 m / 3 m/s = ~20 s x 15 dps = ~300",
+          "stop": "40 to 90 s parked x 15 dps = 600 to 1,350, plus it draws walkers off the truck"
+        },
+        "knobs": [
+          { "param": "turret placement", "file": "plan R.6 (raid-start pick from nav nodes)", "now": "two an act, 10 to 25 m off the route", "try": "one an act within 35 m of the major stop's control" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "The first cell run lands on the hardest leg: act 1 never needs one",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 358, "quote": "Act 1 takes about 2:30 with no cell needed. Act 2 takes about 4 min with one cell run" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 335, "quote": "the rail crossing, the barricade, the first Bulwark (with two pilots), 2 turrets" }
+      ],
+      "recommendation": "Teach the loop on the easy leg: the first cell of a run spawns unguarded at 40 m in act 1, and Dz33 points at it when energy reaches 50 (about 100 s in). Loading it early wastes nothing below 50, so it is a free lesson, not a chore.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "act 1, first energy warning",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "The first time I had to fetch a cell was at the barricade with a Bulwark on me." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "first cell (new)", "file": "MissionTune", "now": "guarded like the rest", "try": "act 1's first cell unguarded at CellLo 40 m" },
+          { "param": "Dz33 cell-spotted line", "file": "Runtime/Ui/Comms.cs", "now": "once a leg", "try": "first fires at energy 50 in act 1" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Shield down is survivable on a leg, not at a stop: 1,080 armour against ~1,000 melee",
+      "evidence": [
+        { "path": "design/prototypes/hardlight.md", "line": 54, "quote": "the solo truck stays x1.25 (1,080 at alert 2)" },
+        { "path": "tuning-runs/2026-11-21-convoy-gate-solo.md", "line": 56, "quote": "(walker hp 63 from 14 s to the truck's death at 75 s; 998 to 1,045 melee on the truck a run)" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 457, "quote": "Shield down is readable and survivable for about 30 s." }
+      ],
+      "recommendation": "Keep rolling at 0 (Q1), but the drop from 40% to 100% is a 2.5x cliff, and it lands while the pilot is away (a cell run or a console): the very case where the gate sweep lost trucks. Try a brownout at 0 (truck takes 70%, not 100%) and make it loud: the shield bubble pops, the truck bar turns red-edged, Dz33's line plays. Verifier: log truck losses with energy at 0.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "energy 0 while the pilot holds a stop control",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I was at the console, the shield ran out, and the truck died before I could turn round; the op was gone." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "shield_up": "1,080 / 0.4 = 2,700 effective",
+          "shield_down": "1,080 effective",
+          "brownout_0.7": "~1,540 effective"
+        },
+        "knobs": [
+          { "param": "ShieldTakeEmpty (new)", "file": "MissionTune", "now": "1.0", "try": "0.7" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "A 3 s drop warning cannot bring back a pilot 60 m out on a cell run",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 324, "quote": "each incoming segment drop or ambush as a red marker with a direction arrow, 3 s before it lands" },
+        { "path": "design/gdd.md", "line": 282, "quote": "Top speed, 8 m/s at 100, before weight" }
+      ],
+      "recommendation": "A carrier at 80% needs 11 to 16 s to get back from 60 to 90 m; 3 s only says what already hit. 5 s lets the runner choose to drop the cell or finish. The free layer itself is the right answer to kr0's 'where enemies are coming'.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "drop lands on the parked truck during a cell run",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The arrow showed up as the walkers were already on the truck." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "DropWarn", "file": "MissionTune", "now": "3", "try": "5" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Radio density: about 35 to 40 lines in 12 min, and a FIFO 3 s queue makes them late",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 328, "quote": "the generator started, the alarms tripped, energy at 25%, energy at 0 (shield down), a cell spotted (once a leg), a cell loaded, a turret hacked, a pink turret lost, a clamp bolted" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 307, "quote": "The radio is the existing Krew comms card and its one-line-every-3-s rule." }
+      ],
+      "recommendation": "Keep the key-event lines kr0 asked for; trim the routine ones. Cut 'cell loaded' and 'pink turret lost' to the first of each per act; 'cell spotted' only when energy is under 60; Dao's checkpoint, bail, overtime and dock lines jump the queue; any other line older than 4 s is dropped, not played late.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "act 2 clamp, cell and turret in the same minute",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "Dz33 was still telling me about a cell after Dao called the checkpoint." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": {
+          "dz33_per_run": "gen 1, alarm 1, 25% ~3, 0% 0 to 2, spotted ~5, loaded ~3, hacked ~4, lost ~3, clamp ~3, 0:30 ~1 = ~25",
+          "dao_per_run": "~9 to 10",
+          "after_trim": "~20 to 24, about one every 30 to 35 s"
+        },
+        "knobs": [
+          { "param": "line expiry (new)", "file": "Runtime/Ui/Comms.cs", "now": "none (FIFO, 3 s)", "try": "4 s, Dao's act lines exempt and first in the queue" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "CHECKPOINT promises a respawn the game does not give",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 304, "quote": "each ending at a major stop, **not resume points**: a wipe still loses the mission and the op (D156, D158)." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 338, "quote": "The HUD shows CHECKPOINT n OF 3, and the route strip groups the stops by act." }
+      ],
+      "recommendation": "Chapter ends are right (Q4). In most games a checkpoint means 'you restart here'; a wipe after CHECKPOINT 2 that loses the op will read as a bug. The banner says what it gives: CHECKPOINT 2 OF 3 · +2:00 · SHIELD FULL · TRUCK +25%, and the loss report never says 'from checkpoint'. The word is kr0's to keep or change.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wipe after checkpoint 2",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I reached checkpoint 2, died, and lost the whole op?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "checkpoint banner text", "file": "Runtime/MissionViews/ConvoyRaceHud.cs", "now": "CHECKPOINT n OF 3", "try": "CHECKPOINT n OF 3 · +2:00 · SHIELD FULL" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "Does energy burn in overtime? 'While the clock runs' leaves it open",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 312, "quote": "It burns 0.5 a second while the clock runs (200 s from full), and stops at the delivery." }
+      ],
+      "recommendation": "Say it burns in overtime too (the clock is at 0, not stopped), so a shield never comes back for free at the worst moment; add it to test 4.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "overtime",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The energy bar froze in overtime and I could not tell if the shield was up." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "EnergyBurn in overtime", "file": "Sim/RaidConvoyEnergy (plan R.6)", "now": "unstated", "try": "burns" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "No play, capture or sweep (plan mode); every finding is on_paper.",
+    "Branch B (855 m last leg) beyond the act 3 floor.",
+    "Cell hoarding, duo cell ferrying during overtime, turret kill farming, generator stalling: exploit-hunter.",
+    "Generator, alarms, turrets and cells in the fiction; Dz33 and Dao voices: narrative-consistency.",
+    "Map-hack cost 25 Bandwidth against 4 to 6 casts a mission: looks right, not modelled.",
+    "Cell guard scrap and Crackdown cost of cell runs.",
+    "Shield, cell and turret feel (juicer); the fun gate is build mode after the verifier's pace runs."
+  ]
+}

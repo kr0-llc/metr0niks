@@ -2,6 +2,46 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-foundry-industrial-huge",
+      "kind": "question",
+      "title": "Foundry industrial zone: which hero next, keep or fix each painting?",
+      "ask": "Your ask: make the industrial part huge (giant war machines for the State, a nuclear plant). Six specs, each now with an r2 ink night painting (Scenario, 13 CU each, 78 CU) and an r1 Blender scale block-out (0 CU): key street ASSET-093, nuclear plant 088 (dome with a faint green glow, sawtooth turbine hall, switchyard), hero cooling tower 089, blast furnace with chimney and three stove halls 090, pipe run into a riveted filter box 091, war-machine assembly bay with gantry crane and a half-built State mech 092. Slice A (cooling tower, chimney, long pipe run, drawn past the north edge) is being built now from these. 1) Which hero structure should be built after slice A? 2) Mark keep or fix on each r2 painting and r1 block-out (ASSET-093 to 092 art items); a kept painting becomes the 2D reference for building that piece. Note on size: the specs say tower 115 m and chimney about 100 m; slice A builds 140 m and 150 m per the plan. Say which you want.",
+      "options": [
+        "Nuclear plant next",
+        "Assembly bay next",
+        "Both, plant first",
+        "Other order (say in the note)"
+      ],
+      "images": [
+        "art/levels/foundry-belt/canon/industrial-key-street-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-nuclear-plant-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg",
+        "art/drafts/ASSET-093/r1/ASSET-093-r1-scale-key.png",
+        "art/drafts/ASSET-088/r1/ASSET-088-r1-scale-nuclear.png",
+        "art/drafts/ASSET-089/r1/ASSET-089-r1-scale-cooling.png",
+        "art/drafts/ASSET-090/r1/ASSET-090-r1-scale-chimney.png",
+        "art/drafts/ASSET-091/r1/ASSET-091-r1-scale-pipes.png",
+        "art/drafts/ASSET-092/r1/ASSET-092-r1-scale-assembly.png"
+      ],
+      "links": [
+        "art/specs/ASSET-093-foundry-industrial-key-art.md",
+        "art/specs/ASSET-088-foundry-nuclear-plant.md",
+        "art/specs/ASSET-089-foundry-cooling-tower-hero.md",
+        "art/specs/ASSET-090-foundry-blast-furnace-chimney.md",
+        "art/specs/ASSET-091-foundry-pipe-run-filter.md",
+        "art/specs/ASSET-092-foundry-war-machine-assembly-bay.md",
+        "art/hardlight/kit/foundry/refs-industrial/README.md"
+      ],
+      "from": "Foundry industrial zone, make it huge",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-22",
+      "answer": "kr0 (Review Desk 2026-11-22): \"continue with your own recommendations until the level is complete.\" Built in order: slice A tower, stack and pipe run; B nuclear plant; C blast furnace; D assembly bay (all on main). Sizes as built. Next by the crew's own plan: floor F1b, F2 walkable trenches and ramps, E pipes, conveyors and cranes in play, G war-machine works."
+    },
+    {
       "id": "q-garage-r3",
       "kind": "question",
       "title": "Garage with the painted bay and webcam portraits: layout final?",
@@ -2601,7 +2641,64 @@
       ],
       "from": "art-director",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "kr0 2026-11-21 on the Review Desk (sub-20261121095955-496): \"Keep both, build them\". r12 is the smelter row and freight yard splash; recorded in art/specs/ASSET-055-ui-drop-splash-mockups.md. Build needs kr0's PC."
+    },
+    {
+      "id": "q-garage-panel-layout",
+      "kind": "question",
+      "title": "Garage right panel: three layouts to pick from",
+      "ask": "You didn't like the layout inside the right panel (36-r4). Three mockups, drawn over the live garage with the real item art and fonts, ARM R with the shotgun picked. A Tile grid: big stats on top, the slot's parts as picture tiles two across (about 4 show without scrolling). B Compare: what is on the frame next to what you picked, the stats with the change, then slim rows with a thumbnail (5 or 6 show). C Hero and strip: the picked part big on top, the three stats as large number chips, the slot's parts as a strip of thumbnails. In all three BUY or FIT and UPGRADE sit at the foot, just above DROP IN. Pick one (or mix, say what in the note) and I build it.",
+      "options": [
+        "A Tile grid",
+        "B Compare",
+        "C Hero and strip",
+        "Mix (say what in the note)"
+      ],
+      "links": [
+        "art/hardlight/garage-pass/panel-alts/",
+        "art/hardlight/garage-pass/rework/36-r4-frame-centred-kr0-tag.png"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/panel-alts/panel-alts-side-by-side.jpg",
+        "art/hardlight/garage-pass/panel-alts/panel-alt-A.jpg",
+        "art/hardlight/garage-pass/panel-alts/panel-alt-B.jpg",
+        "art/hardlight/garage-pass/panel-alts/panel-alt-C.jpg"
+      ],
+      "from": "implementer (garage thread)",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "kr0 2026-11-21 in the project thread: \"A\". Built: the slot's parts as picture tiles two across under the stats, BUY or FIT and UPGRADE at the panel's foot (art/hardlight/garage-pass/rework/38..41-r5-layout-A-*)."
+    },
+    {
+      "id": "q-garage-signoff",
+      "kind": "question",
+      "title": "New garage: sign off?",
+      "ask": "The garage is finished: layout A, the tile beats, and a sign-off pass. The Longshot reads COMING SOON everywhere. W/S picks a part, A/D the slot, Enter buys or fits (Enter used to press COLLECTION by mistake). Every label fits at 16:9, 16:10, 1280x720 and 21:9, and at 21:9 the frame keeps its size with its feet on screen. Reduced effects turns the motion off and keeps the colours. The video is 30 s of play, music off: pick, buy, W/S, slot change, fit, drag-turn, DROP IN hover. Game-feel said concerns, not block: three small polish items stay open (DROP IN is louder than the picked card, no DROP IN hover, the drag hint disc sits on the mech). The rail rifle on the mech is still a stand-in until it gets a mesh.",
+      "options": [
+        "Sign off",
+        "Changes first"
+      ],
+      "links": [
+        "feedback/synthetic/game-feel/2026-11-21-garage-signoff-build.md",
+        "art/hardlight/garage-pass/rework/"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/54-final-16x9-parts.png",
+        "art/hardlight/garage-pass/rework/51-final-16x10-parts.png",
+        "art/hardlight/garage-pass/rework/53-final-21x9-parts.png",
+        "art/hardlight/garage-pass/rework/52-final-1280x720-parts.png"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-final.mp4"
+      ],
+      "from": "implementer (garage thread)",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-22",
+      "answer": "Sign off (kr0, Review Desk 2026-11-22). The new garage (layout A, juicer pass, final checks) is accepted. Open polish items stay on BOARD; the rail rifle mesh is in the backlog."
     }
   ]
 }

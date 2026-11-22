@@ -13,6 +13,7 @@ namespace Hardlight.Sim
         public int ScrapKills, ScrapCollapse, ScrapContract;
         public int Propaganda, ScrapPropaganda;            // GDD-D135: State boards this pilot tore down (every one) and the scrap Dao paid for them (capped)
         public int ReviveSpent, Revives, Tandems;          // co-op (G): scrap this pilot paid to revive the partner and how many times; Tandem chains this pilot landed
+        public int Vaults, ScrapVault;                     // GDD-D166: State vaults this pilot cracked, and vault cubes this pilot picked up
         public float Time;
         public int Kills => KillsDrone + KillsWalker;
     }
@@ -21,7 +22,7 @@ namespace Hardlight.Sim
     public sealed class RaidStats
     {
         public readonly List<WaveStats>[] Players;
-        public const byte SrcKill = 0, SrcCollapse = 1;
+        public const byte SrcKill = 0, SrcCollapse = 1, SrcVault = 2;   // SrcVault: GDD-D166, a vault's stash
 
         public RaidStats(int players)
         {
@@ -50,6 +51,7 @@ namespace Hardlight.Sim
                 t.ScrapKills += w.ScrapKills; t.ScrapCollapse += w.ScrapCollapse; t.ScrapContract += w.ScrapContract; t.Time += w.Time;
                 t.Propaganda += w.Propaganda; t.ScrapPropaganda += w.ScrapPropaganda;
                 t.ReviveSpent += w.ReviveSpent; t.Revives += w.Revives; t.Tandems += w.Tandems;
+                t.Vaults += w.Vaults; t.ScrapVault += w.ScrapVault;
             }
             return t;
         }

@@ -1,0 +1,137 @@
+# Mag-winch play log (verifier, 2026-11-21)
+# Scene Assets/Scenes/HardlightRaid.unity, Breaker with the winch fitted, waves off, sim stepped one tick a frame with scripted
+# input (a temporary PlayMode harness, not committed). t+ is seconds after the latch tick (60 Hz). "dist" is the flat distance
+# from the mech centre to the target; "stag" the stun left; winchStun the GDD-D170 flag. Clicks are a 1-tick press and a release.
+# Each yank-end line answers "stun left when the yank ends"; the WinchRelease B 0 line is the end of the last (home) yank.
+
+== drone, Perfect launch, 39 m
+  tick 76: RingStart (rules target 1 perfect 0.086 good 0.31)
+  release of the ring after 60 ticks (1.000 s) dist 41.64 m, stag 997.667 s, winchStun False
+  t+-1.000 s: Stagger V 1.50
+  tick 136: WinchHook B 1 grade Perfect cable 36.8 m dist 41.64 m, stag 1.483 s, winchStun True
+  capture drone-perfect-39m-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input) dist 41.64 m, stag 1.333 s, winchStun True
+  t+0.167 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 2 dist 41.14 m, stag 1.333 s, winchStun True
+  t+0.433 s: yank 1 ends (WinchOn 1) dist 33.64 m, stag 1.317 s, winchStun True
+  t+0.483 s: release 2 (input) dist 33.64 m, stag 1.267 s, winchStun True
+  t+0.500 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 1 dist 33.14 m, stag 1.267 s, winchStun True
+  capture drone-perfect-39m-pulse2.png at t+0.567 s
+  capture drone-perfect-39m-pulse2-side.png at t+0.567 s
+  t+0.767 s: yank 2 ends (WinchOn 1) dist 25.64 m, stag 1.250 s, winchStun True
+  t+0.817 s: release 3 (input) dist 25.64 m, stag 1.200 s, winchStun True
+  t+0.833 s: WinchReel B 1 yank 18.6 m over 0.617 s, pulses left 0 dist 25.14 m, stag 1.200 s, winchStun True
+  capture drone-perfect-39m-after.png at t+1.333 s
+  t+1.450 s: WinchRelease B 0 dist 7.00 m, stag 1.183 s, winchStun True
+  end: WinchOn 0 dist 5.27 m, stag 0.000 s, winchStun False
+== drone, Perfect launch, 36 m
+  tick 76: RingStart (rules target 1 perfect 0.086 good 0.31)
+  release of the ring after 60 ticks (1.000 s) dist 38.64 m, stag 997.667 s, winchStun False
+  t+-1.000 s: Stagger V 1.50
+  tick 136: WinchHook B 1 grade Perfect cable 33.8 m dist 38.64 m, stag 1.483 s, winchStun True
+  capture drone-perfect-36m-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input) dist 38.64 m, stag 1.333 s, winchStun True
+  t+0.167 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 2 dist 38.14 m, stag 1.333 s, winchStun True
+  t+0.433 s: yank 1 ends (WinchOn 1) dist 30.64 m, stag 1.317 s, winchStun True
+  t+0.683 s: release 2 (input) dist 30.64 m, stag 1.067 s, winchStun True
+  t+0.700 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 1 dist 30.14 m, stag 1.067 s, winchStun True
+  capture drone-perfect-36m-pulse2.png at t+0.767 s
+  capture drone-perfect-36m-pulse2-side.png at t+0.767 s
+  t+0.967 s: yank 2 ends (WinchOn 1) dist 22.64 m, stag 1.050 s, winchStun True
+  t+1.217 s: release 3 (input) dist 22.64 m, stag 0.800 s, winchStun True
+  t+1.233 s: WinchReel B 1 yank 15.6 m over 0.517 s, pulses left 0 dist 22.14 m, stag 0.800 s, winchStun True
+  t+1.750 s: WinchRelease B 0 dist 7.00 m, stag 0.783 s, winchStun True
+  capture drone-perfect-36m-after.png at t+1.933 s
+  end: WinchOn 0 dist 1.47 m, stag 0.000 s, winchStun False
+== drone, Good launch, 37 m (past the Good reach) then 31 m
+  tick 76: RingStart (rules target 1 perfect 0.086 good 0.31)
+  tick 121: WinchHook B 0 grade Good cable 32.5 m dist 39.64 m, stag 997.900 s, winchStun False
+  Good at 37 m: WinchOn 0
+  tick 253: RingStart (rules target 1 perfect 0.086 good 0.31)
+  release of the ring after 45 ticks (0.750 s) dist 33.65 m, stag 998.084 s, winchStun False
+  tick 298: WinchHook B 1 grade Good cable 28.9 m dist 33.65 m, stag 998.067 s, winchStun False
+  capture drone-good-31m-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input) dist 33.62 m, stag 0.000 s, winchStun False
+  t+0.167 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 2 dist 33.12 m, stag 0.000 s, winchStun False
+  t+0.433 s: yank 1 ends (WinchOn 1) dist 25.62 m, stag 0.000 s, winchStun False
+  t+0.483 s: release 2 (input) dist 25.67 m, stag 0.000 s, winchStun False
+  t+0.500 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 1 dist 25.17 m, stag 0.000 s, winchStun False
+  capture drone-good-31m-pulse2.png at t+0.567 s
+  capture drone-good-31m-pulse2-side.png at t+0.567 s
+  t+0.767 s: yank 2 ends (WinchOn 1) dist 17.70 m, stag 0.000 s, winchStun False
+  t+0.817 s: release 3 (input) dist 17.81 m, stag 0.000 s, winchStun False
+  t+0.833 s: WinchReel B 1 yank 10.8 m over 0.367 s, pulses left 0 dist 17.32 m, stag 0.000 s, winchStun False
+  t+1.200 s: WinchRelease B 0 dist 7.05 m, stag 0.000 s, winchStun False
+  capture drone-good-31m-after.png at t+1.333 s
+  end: WinchOn 0 dist 5.39 m, stag 0.000 s, winchStun False
+== walker, Perfect launch, 22 m
+  tick 76: RingStart (rules target 1 perfect 0.086 good 0.31)
+  release of the ring after 60 ticks (1.000 s) dist 24.67 m, stag 0.000 s, winchStun False
+  t+-1.000 s: Stagger V 1.50
+  tick 136: WinchHook B 3 grade Perfect cable 18.6 m dist 24.67 m, stag 1.483 s, winchStun True
+  capture walker-perfect-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input) dist 24.67 m, stag 1.333 s, winchStun True
+  t+0.167 s: WinchReel B 3 yank 8.0 m over 0.267 s, pulses left 2 dist 24.67 m, stag 1.317 s, winchStun True
+  t+0.433 s: yank 1 ends (WinchOn 3) dist 16.67 m, stag 1.317 s, winchStun True
+  t+0.483 s: release 2 (input) dist 16.31 m, stag 1.267 s, winchStun True
+  t+0.500 s: WinchReel B 3 yank 8.0 m over 0.267 s, pulses left 1 dist 16.21 m, stag 1.250 s, winchStun True
+  capture walker-perfect-pulse2.png at t+0.567 s
+  capture walker-perfect-pulse2-side.png at t+0.567 s
+  t+0.767 s: yank 2 ends (WinchOn 3) dist 8.21 m, stag 1.250 s, winchStun True
+  t+0.817 s: release 3 (input) dist 7.85 m, stag 1.200 s, winchStun True
+  t+0.833 s: WinchReel B 3 yank 2.6 m over 0.083 s, pulses left 0 dist 7.75 m, stag 1.183 s, winchStun True
+  t+0.917 s: WinchRelease B 0 dist 5.16 m, stag 1.183 s, winchStun True
+  capture walker-perfect-after.png at t+1.333 s
+  end: WinchOn 0 dist 4.16 m, stag 0.000 s, winchStun False
+== wall at street height, Good launch
+  wall Block at 22.3 m, mech feet 1.0
+  tick 176: RingStart (rules target 1 perfect 0.086 good 0.31)
+  release of the ring after 45 ticks (0.750 s)
+  tick 221: WinchHook B 2 grade Good cable 22.5 m
+  capture wall-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input)
+  t+0.167 s: WinchReel B 2 yank 8.0 m over 0.267 s, pulses left 2
+  t+0.433 s: yank 1 ends (WinchOn 2)
+  t+0.483 s: release 2 (input)
+  t+0.500 s: WinchReel B 2 yank 8.0 m over 0.267 s, pulses left 1
+  capture wall-pulse2.png at t+0.567 s
+  capture wall-pulse2-side.png at t+0.567 s
+  t+0.767 s: yank 2 ends (WinchOn 2)
+  t+0.817 s: release 3 (input)
+  t+0.833 s: WinchReel B 2 yank 5.6 m over 0.183 s, pulses left 0
+  t+1.017 s: WinchRelease B 0
+  capture wall-after.png at t+1.333 s
+  end: WinchOn 0
+  mech moved 23.54 m toward the wall
+== perched sniper
+  sniper perch top 16.0 m, mech feet 1.0
+  tick 146: RingStart (rules target 1 perfect 0.086 good 0.31)
+  tick 206: WinchHook B 2 grade Perfect cable 6.3 m dist 20.00 m, stag 0.000 s, winchStun False
+  the real launch did not latch the sniper (WinchOn 2: the roof edge is in the line); latched by hand as the EditMode test does
+  capture sniper-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input) dist 20.00 m, stag 0.000 s, winchStun False
+  t+0.167 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 2 dist 19.50 m, stag 0.000 s, winchStun False
+  capture sniper-yank1.png at t+0.333 s
+  capture sniper-yank1-side.png at t+0.333 s
+  t+0.433 s: yank 1 ends (WinchOn 1) dist 12.00 m, stag 0.000 s, winchStun False
+  t+0.683 s: release 2 (input) dist 12.00 m, stag 0.000 s, winchStun False
+  t+0.700 s: WinchReel B 1 yank 5.0 m over 0.167 s, pulses left 1 dist 11.50 m, stag 0.000 s, winchStun False
+  t+0.867 s: WinchRelease B 5 dist 7.00 m, stag 0.000 s, winchStun False
+  capture sniper-after.png at t+1.700 s
+  end: sniper y 16.0, hp 1000, YankBy 0, WinchOn 0
+
+== earlier run of the same harness: perched sniper on a 12 m roof (a different perch from the scene's spawn) (its captures were overwritten by the run above; this one fell)
+  sniper perch top 12.0 m, mech feet 1.0
+  tick 146: RingStart (rules target 1 perfect 0.086 good 0.31)
+  tick 206: WinchHook B 2 grade Perfect cable 14.8 m dist 20.00 m, stag 0.000 s, winchStun False
+  the real launch did not latch the sniper (WinchOn 2: the roof edge is in the line); latched by hand as the EditMode test does
+  capture sniper-latched.png at t+0.133 s
+  t+0.150 s: release 1 (input) dist 20.00 m, stag 0.000 s, winchStun False
+  t+0.167 s: WinchReel B 1 yank 8.0 m over 0.267 s, pulses left 2 dist 19.50 m, stag 0.000 s, winchStun False
+  capture sniper-yank1.png at t+0.333 s
+  t+0.433 s: yank 1 ends (WinchOn 1) dist 12.00 m, stag 0.000 s, winchStun False
+  t+0.683 s: release 2 (input) dist 12.00 m, stag 0.000 s, winchStun False
+  t+0.700 s: WinchReel B 1 yank 5.0 m over 0.167 s, pulses left 1 dist 11.50 m, stag 0.000 s, winchStun False
+  t+0.867 s: WinchRelease B 5 dist 7.00 m, stag 0.000 s, winchStun False
+  t+1.150 s: SniperFell A 1 dist 7.00 m, stag 2.000 s, winchStun False
+  capture sniper-after.png at t+1.700 s
+  end: sniper y 1.0, hp 940, YankBy 0, WinchOn 0

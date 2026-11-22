@@ -163,7 +163,14 @@ namespace Hardlight.Sim
         // The cutter is a held beam on the heavy arm: PlasmaCap seconds of beam from full, then a lockout until the meter has refilled at PlasmaRecharge seconds of beam a second (~2.7 s from empty).
         public const float PlasmaCap = 4f, PlasmaRecharge = 1.5f;
         public const float RailEvery = 1.1f, RailDmg = 34f, RailRange = 31f * Len, RailHeat = 24f, RailVoxels = 3, RailStructVoxel = 30f, RailStructCap = 60f;
-        public const float WinchDmg = 20f, WinchRange = 8f * Len, WinchRangePerfect = 10f * Len, WinchStandoff = 7f, WinchReelMax = 36f, WinchTime = 0.3f;
+        public const float WinchDmg = 20f, WinchRange = 8f * Len, WinchRangePerfect = 10f * Len, WinchStandoff = 7f;
+        // GDD-D168, the reel: the launch latches for WinchLatch s; each RMB release is one pulse that yanks WinchPulseDist m at WinchPulseSpeed m/s
+        // (a light enemy toward the mech, the mech toward a wall or a heavy enemy), WinchPulses a latch. The cable snaps past WinchSnap m (a Perfect's
+        // reach plus one pulse: a build fact, hardlight.md). WinchGrace: RMB presses swallowed after the cable lets go (GF-4).
+        public const float WinchLatch = 3f, WinchPulseDist = 8f, WinchPulseSpeed = 30f, WinchSnap = 49f, WinchGrace = 0.5f;
+        public const int WinchPulses = 3, WinchMissPulses = 1;   // GDD-D170 (6): a Miss launch latches with one pulse
+        public const float WinchLedgeDrop = 2.5f, WinchLedgeNear = 6f;   // GF-1 (build): the launch ray skips a perched sniper's own ledge (cells this close under and beside its feet)
+        public const float WinchStunLock = 1.5f;                 // GDD-D170 (5): no winch stun again for this long after one ends
         public const float WinchStruct = 20f, WinchStructPerfect = 120f;   // a Perfect on a pillar tears it out whatever its health
         public const float MortarCd = 7f, MortarMin = 4f * Len, MortarMax = 14f * Len, MortarSplash = 1.7f * Len, MortarCentre = 30f, MortarEdge = 15f, MortarFlight = 0.8f, MortarGap = 0.3f, MortarHeat = 18f, MortarStruct = 80f;
         public const float VentCd = 10f, VentRadius = 4f * Len, VentSlow = 0.4f, VentTime = 3f, VentDmg = 8f;

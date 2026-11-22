@@ -44,6 +44,13 @@ namespace Hardlight.Sim
         public float[] HistX, HistZ; public int HistAt;   // GDD-D97: positions sampled every StillSample over the StillWindow (a ring; HistAt the newest)
         public float SlamDmg; public int SlamBy;          // GDD-D142: a spear shove's pending wall slam (0 none) and the Elite that threw it; hashed only when set
         public float SpearImmT;                           // GDD-D142 (review): seconds a spear does not shove this mech (after a wall slam); hashed only when set
+        // GDD-D168 (RaidItems, the mag-winch reel): WinchOn 0 none / 1 a light enemy (drone, tick, sniper) / 2 a wall anchor / 3 a heavy enemy;
+        // WinchId the latched enemy; WinchAx..Az the wall anchor; WinchT seconds left on the latch; WinchLeft pulses left; WinchYankT the running
+        // yank's seconds; WinchQueued one release buffered behind it; WinchHeld a press began after the latch (the clutch, what a release needs);
+        // WinchGrace seconds after a release in which RMB presses are swallowed (GF-4); WinchNo pulses fired this latch (GDD-D170: the third reels home).
+        // Hashed only while latched or in the grace.
+        public int WinchOn, WinchId, WinchLeft, WinchNo, WinchCx, WinchCy, WinchCz;   // WinchCx..Cz: a wall latch's hooked cell (review 7)
+        public float WinchAx, WinchAy, WinchAz, WinchT, WinchYankT, WinchGrace; public bool WinchQueued, WinchHeld;
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
 
@@ -78,6 +85,10 @@ namespace Hardlight.Sim
         public float JumpIn, FallFrom, Aux, Retry;             // sniper: seconds to its next hop, the height it began falling from, the hop's destination height; boss: slam timer
         public int Hops; public float Idle, Away; public bool Street;   // sniper: leaps since its last shot, seconds as one of the last enemies since its last shot, committed to the street (QA-1)
         public int Latch = -1;                            // tick: the mech it rides (-1 free); its T counts the seconds latched toward the fuse
+        // GDD-D170 (5), the mag-winch: WinchStun while its current stagger is a winch Perfect's stun; WinchLock the seconds after that stun ended in
+        // which no winch Perfect stuns it again; YankBy the winch pilot + 1 whose pulse may have yanked it off a perch (its fall credit, GDD-D170 (4)).
+        // All hashed only when set.
+        public bool WinchStun; public float WinchLock; public int YankBy;
         public bool Climbing; public int Nx, Nz;          // tick (GDD-D104): on a wall face; Nx, Nz the face's outward normal (a grid axis). Hashed only while climbing
         public bool ClimbUp; public float StuckY;         // tick (GDD-D104): going up the face (else down); the height unstick measures a climber from. Hashed only while climbing
         public float Crouch, FinX, FinY, FinZ;            // sniper: seconds left in the crouch before a leap; where the whole relocation ends (a long one is several leaps)
@@ -231,6 +242,7 @@ namespace Hardlight.Sim
             District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
+            initVaults();   // GDD-D166 (review R4): the watchers' lines are read off the grid before any damage
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -255,11 +267,13 @@ namespace Hardlight.Sim
             updatePods(dt);
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
+            updateVaults(inputs);   // GDD-D166 (RaidVaults): this tick's heavies on a door, the holds, the response squad's queue
             for (int i = 0; i < Enemies.Count; i++)
             {
                 if (!Enemies[i].Alive) continue;
                 if (Dev.Freeze && !Enemies[i].Dropping) Enemies[i].Flash -= dt;   // frozen, but a hit flash still clears (view only, not hashed)
                 else updateBot(Enemies[i], dt);
+                winchLockTick(Enemies[i], dt);   // GDD-D170 (5)
             }
             Separate(); SeparateMechs();
             updateOrbs(dt); if (Spears.Count > 0) updateSpears(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
@@ -288,7 +302,7 @@ namespace Hardlight.Sim
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
-            if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); }
+            if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability | PilotInput.Heavy)); }   // EX-1 (mag-winch build): a click in the map fires no heavy and no pulse
             p.PingCd = Math.Max(0, p.PingCd - dt);
             if (p.LandCd > 0) p.LandCd = Math.Max(0, p.LandCd - dt);
             if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
@@ -404,7 +418,7 @@ namespace Hardlight.Sim
             Emit(HlEv.Combo, p.Idx, n);
         }
 
-        void hitMech(Mech q, float dmg, int how, float x, float y, float z)
+        internal void hitMech(Mech q, float dmg, int how, float x, float y, float z)
         {
             if (q == TruckMech) { hitTruck(dmg, -1, x, y, z); return; }   // the Convoy truck as a hunt target
             if (q.Dead || dmg <= 0 || Dev.God) return;
@@ -413,7 +427,7 @@ namespace Hardlight.Sim
             float took = Math.Min(dmg, q.Armor);
             q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Wave).Taken += took;
             Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);
-            if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }
+            if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; winchDrop(q, 4); Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }   // GDD-D168 (EX-3): the cable lets go
         }
 
         // ---- M3 powers: a press spends the shared meter, else PowerDenied; Blackout shuts a circle of enemies off
@@ -1052,6 +1066,8 @@ namespace Hardlight.Sim
                 h.B(p.Still); h.U((ulong)p.HistAt); for (int k = 0; k < p.HistX.Length; k++) { h.F(p.HistX[k]); h.F(p.HistZ[k]); }
                 if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
                 if (p.SlamDmg > 0) { h.U(0x51A3); h.F(p.SlamDmg); h.U((ulong)p.SlamBy); } if (p.SpearImmT > 0) { h.U(0x5B1); h.F(p.SpearImmT); }   // GDD-D142
+                if (p.WinchOn != 0) { h.U(0x3C4); h.U((ulong)p.WinchOn); h.U((ulong)p.WinchId); h.U((ulong)p.WinchLeft); h.F(p.WinchAx); h.F(p.WinchAy); h.F(p.WinchAz); h.F(p.WinchT); h.F(p.WinchYankT); h.B(p.WinchQueued); h.B(p.WinchHeld); h.U((ulong)p.WinchNo); h.U((ulong)p.WinchCx); h.U((ulong)p.WinchCy); h.U((ulong)p.WinchCz); }   // GDD-D168
+                if (p.WinchGrace > 0) { h.U(0x3C5); h.F(p.WinchGrace); }
                 HashSquadMech(ref h, p);   // GDD-D145: the camping window and the fire turn
                 HashPackMech(ref h, p);    // GDD-D149: the ram beat and the pack's call clock
             }
@@ -1063,6 +1079,7 @@ namespace Hardlight.Sim
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
+                if (e.WinchStun || e.WinchLock > 0 || e.YankBy != 0) { h.U(0x3C6); h.B(e.WinchStun); h.F(e.WinchLock); h.U((ulong)e.YankBy); }   // GDD-D170
                 if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
@@ -1095,6 +1112,7 @@ namespace Hardlight.Sim
             Spec.Hash(ref h);   // the spec and a changed MissionTune; nothing for the Uplink / Undercity spec with the default tune
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
+            HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
             h.U(District.Hash());
             return h.Value;
         }

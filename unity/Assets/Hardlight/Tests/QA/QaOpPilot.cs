@@ -198,6 +198,21 @@ namespace Hardlight.Tests.QA
             if (style == QaStyle.Ace) opt = new OptimizerPolicy(idx, true) { CastGate = SafeToBrace };
         }
         public QaMover Mover => mv;
+        public static bool NoTruckFirst = Environment.GetEnvironmentVariable("PT_NOTRUCKFIRST") == "1";   // the old pilot, for a before/after
+
+        /// <summary>The enemy on the Convoy truck: the living, landed one nearest the truck within TruckR + 6 m (a walker ramming it, a Bulwark bashing it), or null.</summary>
+        public static Enemy TruckThreat(Raid r)
+        {
+            var t = r.Truck; if (t == null || !t.Alive) return null;
+            float lim = r.Spec.Tune.TruckR + 6f, bd = lim * lim; Enemy best = null;
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || e.Dropping || e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Sniper) continue;   // drones and snipers shoot from range: not on the truck
+                float d2 = (e.X - t.X) * (e.X - t.X) + (e.Z - t.Z) * (e.Z - t.Z);
+                if (d2 < bd) { bd = d2; best = e; }
+            }
+            return best;
+        }
 
         static bool SafeToBrace(Raid r, Mech p)
         {
@@ -217,6 +232,11 @@ namespace Hardlight.Tests.QA
             if (p.Dead) return default;
             if (r.Choosing) return PilotInput.Make(0, 0, p.AimX, p.AimY, p.AimZ, PilotInput.Extract);
             var g = QaObjective.For(r, p, ref stopSeen, ref stopClock);
+            // Convoy (gate re-plan Step A, 2026-11-21): the enemy hitting the truck comes first. The objective (a crane console, a valve) waits while
+            // something is on the truck: go to it (inside 10 m, so a short gun reaches), aim at it and fire. Before this a pilot held the furnace
+            // gate's console 37 m off and fired a 30 m shotgun at the guard walker ramming the truck until the truck died.
+            var th = r.Spec.Kind == RaidKind.Convoy && !NoTruckFirst ? TruckThreat(r) : null;
+            if (th != null) g = new QaGoal { Has = true, X = th.X, Z = th.Z, Leash = 10f, Aim = true, Ax = th.X, Ay = th.CentreY, Az = th.Z };
             var a = ap.Next(r);                                // the autopilot: aim, fire, and (Uplink) the route
             float gd = g.Has ? (float)Math.Sqrt((g.X - p.X) * (g.X - p.X) + (g.Z - p.Z) * (g.Z - p.Z)) : 0f;
             float fmx, fmz; byte b;

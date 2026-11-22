@@ -59,7 +59,79 @@ namespace Hardlight.Runtime.Feel
         /// Pass events after BeforeRenderingPostProcessing (the ink pass): the fog at + FogEvent, the extract field at + FieldEvent, so the
         /// objective is never fogged whatever order the two subscribed in (reviewer round 1 should-fix 1). Plain ints: tests read them
         /// without the URP assembly.
-        public const int FogEvent = 1, FieldEvent = 2;
+        public const int FogEvent = 1, FieldEvent = 2, BeaconEvent = 3;
+
+        // ---- fog from above (fix round W, item d; walkthrough 2026-11-21: high views washed pink and lavender, roofs lost their edges).
+        // One ease of the camera's height over the street, HighEase: 0 up to HighFrom metres (eye height 6 to 12 m is untouched, pinned by
+        // HardlightStreetFogTests), 1 from HighFull. At full ease: the street fog covers HighFogKeep of today (its max opacity and near cap),
+        // its high colour moves HighIndigo of the way from the lavender horizon to the night sky's indigo (by the night blend: day keeps
+        // its colour); the linear fog's distances stretch by HighFogStretch; the ink pass's neon haze is cut by HighHazeCut and its colour
+        // goes HighIndigo toward the sky top; far world lines lose HighLineCut less ink. Foundry only; HighEaseOn is the A/B (off: today).
+        public const float HighFrom = 20f, HighFull = 80f, HighFogKeep = 0.5f, HighIndigo = 0.7f, HighFogStretch = 2f, HighHazeCut = 0.6f, HighLineCut = 0.5f;
+        public static bool HighEaseOn = true;
+        /// The ease at a camera height over the street (metres): smoothstep(HighFrom, HighFull); 0 for NaN.
+        public static float HighEase(float camH) => float.IsNaN(camH) ? 0f : HlDayNight.Smooth(HighFrom, HighFull, camH);
+        /// The linear fog's distance stretch at ease e (1 at the street).
+        public static float FogStretch(float e) => Mathf.Lerp(1f, HighFogStretch, Mathf.Clamp01(e));
+        /// _HlHighFog for HlInkOutline at ease e: x the share of the neon haze cut, y how far its colour goes to the sky top, z the share of the
+        /// far world line fade cut. Zero at the street (and the global's default when no look runs).
+        /// The sky skyline's drop (HlInkOutline, _HlHighFog.w; fix pass 2026-11-21, playtest s7): from SkyDropFrom metres over the street
+        /// the painted skyline sinks by the camera's extra height over SkyDropDist (a city that far out), so its foot stays under the far
+        /// ground's horizon from the high orbit. 0 at eye height and for NaN.
+        public const float SkyDropFrom = 20f, SkyDropDist = 900f;
+        public static float SkyDrop(float camH) => float.IsNaN(camH) ? 0f : Mathf.Max(0f, camH - SkyDropFrom) / SkyDropDist;
+        public static Vector4 HighGlobal(float e) { e = float.IsNaN(e) ? 0f : Mathf.Clamp01(e); return new Vector4(HighHazeCut * e, HighIndigo * e, HighLineCut * e, 0f); }
+
+        /// The street fog seen from a camera camH metres over the street at blend t: the cover eases to HighFogKeep and the high colour
+        /// toward the night sky's indigo. Equal to p below HighFrom.
+        public static FogParams AtHeight(FogParams p, float t, float camH)
+        {
+            float e = HighEaseOn ? HighEase(camH) : 0f;
+            if (e <= 0f) return p;
+            float keep = Mathf.Lerp(1f, HighFogKeep, e);
+            p.MaxOpacity *= keep; p.NearCap *= keep;
+            t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
+            var top = HlDayNight.Blend(t, true).SkyTop;
+            var indigo = new Color(top.r * FogValue, top.g * FogValue, top.b * FogValue, 1f);
+            p.Colour = Color.Lerp(p.Colour, indigo, HighIndigo * e * t); p.Colour.a = 1f;
+            return p;
+        }
+
+        /// The night look's total far cover at a pixel (tests: the roof-contrast and street pins): the street fog (AtHeight), the linear
+        /// fog (HlLook.Night's start and end, stretched), and the ink pass's neon haze (HlNeonMath.HazeWeight, cut), stacked as
+        /// 1 - (1 - a)(1 - b)(1 - c). Eye depth is taken as the distance. Heights are over the street.
+        public static float TotalCoverNight(float camH, float sampleH, float dist, bool ease = true)
+        {
+            float e = ease ? HighEase(camH) : 0f;
+            var p = At(1f, 0f); if (ease) p = AtHeight(p, 1f, camH);
+            float a = CoverAt(p, camH, sampleH, dist);
+            float k = FogStretch(e), n0 = HlLook.Night.FogStart * k, n1 = HlLook.Night.FogEnd * k;
+            float b = Mathf.Clamp01((dist - n0) / (n1 - n0));
+            float c = HlNeonMath.HazeWeight(dist, sampleH) * (1f - HighGlobal(e).x);
+            return 1f - (1f - a) * (1f - b) * (1f - c);
+        }
+
+        // ---- the map edge (fix round W, item f): past the grid's rect the fog thickens over EdgeSpan metres to EdgeMax of a pixel (at night;
+        // EdgeDayShare of that by day), so the outskirts (HlOutskirts) sink into haze and no height shows where the city stops.
+        public const float EdgeSpan = 300f, EdgeMax = 0.75f, EdgeDayShare = 0.6f;
+        /// The edge term at a world point (x, z) outside the rect [0, l] x [0, d], at blend t (the shader's twin).
+        public static float EdgeCover(float x, float z, float l, float d, float t)
+        {
+            float ox = Mathf.Max(Mathf.Max(-x, x - l), 0f), oz = Mathf.Max(Mathf.Max(-z, z - d), 0f);
+            float u = Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) / EdgeSpan);
+            return EdgeMax * Mathf.Lerp(EdgeDayShare, 1f, Mathf.Clamp01(t)) * u * u * (3f - 2f * u);
+        }
+
+        /// The warm low share past the edge (slice C fix pass, 2026-11-21; the capture set read a "warm maroon fog tint when heroes are on":
+        /// not a material or global leak from the hero mesh (it adds none and writes no global), but the warm low layer (WarmAt) over the
+        /// bare skirt ground the old sight corridor left in front of the works, under the edge term's full cover; with the heroes off,
+        /// cards stood there and the fog sampled them high and cool). The lamps are only in the grid, so past its rect the warmth fades over
+        /// EdgeSpan with the edge term's own distance (the shader's twin).
+        public static float WarmPastEdge(float warm, float x, float z, float l, float d)
+        {
+            float ox = Mathf.Max(Mathf.Max(-x, x - l), 0f), oz = Mathf.Max(Mathf.Max(-z, z - d), 0f);
+            return warm * (1f - Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) / EdgeSpan));
+        }
 
         public static bool IsFoundry(Hardlight.Sim.Raid raid) => raid != null && raid.Spec != null && raid.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt;
 
@@ -122,7 +194,7 @@ namespace Hardlight.Runtime.Feel
         public static FogParams At(float t, float baseY)
         {
             t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
-            var sky = HlDayNight.Blend(t).SkyBottom;
+            var sky = HlDayNight.Blend(t, true).SkyBottom;   // op 2 only: the Foundry's day key (fix round W)
             var high = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f);
             var low = Color.Lerp(high, WarmHex * FogValue, WarmMix * HlDayNight.Lamps(t)); low.a = 1f;
             return Clamp(new FogParams
@@ -159,6 +231,11 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlLookFog : MonoBehaviour
     {
         HlRunner runner; HlWeather weather; Material mat; HlLookFogPass pass; bool hooked;
+        float lastT, heightAt = float.NaN;
+        /// The map-edge skyline (fix round W, item f), mounted here.
+        public HlOutskirts Outskirts { get; private set; }
+        /// The street fog as the raid camera sees it now (Params eased by its height: HlFogRules.AtHeight).
+        public HlFogRules.FogParams Seen { get; private set; }
         /// The fog (pass 0) shows.
         public bool Shown { get; private set; }
         /// The lamp glow (pass 1) shows: op 2, not quality low, lamps lit (it draws once HlWeather has built the glow mesh).
@@ -169,7 +246,8 @@ namespace Hardlight.Runtime.Feel
         public Material Material => mat;
         static readonly int FogA = Shader.PropertyToID("_HlFogA"), FogB = Shader.PropertyToID("_HlFogB"), FogCol = Shader.PropertyToID("_HlFogColor"),
             GlowA = Shader.PropertyToID("_HlGlowA"), GlowB = Shader.PropertyToID("_HlGlowB"), GlowC = Shader.PropertyToID("_HlGlowC"), GlowCol = Shader.PropertyToID("_HlGlowColor"),
-            FogC = Shader.PropertyToID("_HlFogC"), FogColLow = Shader.PropertyToID("_HlFogColorLow"), GlowD = Shader.PropertyToID("_HlGlowD"), GlowE = Shader.PropertyToID("_HlGlowE");
+            FogC = Shader.PropertyToID("_HlFogC"), FogColLow = Shader.PropertyToID("_HlFogColorLow"), GlowD = Shader.PropertyToID("_HlGlowD"), GlowE = Shader.PropertyToID("_HlGlowE"),
+            FogD = Shader.PropertyToID("_HlFogD"), FogE = Shader.PropertyToID("_HlFogE");
 
         public void Init(HlRunner r, HlWeather w)
         {
@@ -177,6 +255,7 @@ namespace Hardlight.Runtime.Feel
             var sh = HlShaderRefs.Find("Hardlight/StreetFog");
             if (sh != null) mat = CoreUtils.CreateEngineMaterial(sh);
             pass = new HlLookFogPass { Material = mat };
+            Outskirts = gameObject.AddComponent<HlOutskirts>(); Outskirts.Init(r, w);
             if (Application.isPlaying && mat != null) { RenderPipelineManager.beginCameraRendering += Enqueue; hooked = true; }
         }
 
@@ -187,7 +266,7 @@ namespace Hardlight.Runtime.Feel
             Shown = shown && mat != null;
             GlowShown = glow && mat != null && lampLevel > 0.001f;
             var p = HlFogRules.At(t, weather != null ? weather.StreetY : 0f);
-            Params = p;
+            Params = p; Seen = p; lastT = t; heightAt = float.NaN;
             if (mat == null) return;
             bool web = HlFogRules.Web;
             var fc = p.Colour.linear;
@@ -202,6 +281,10 @@ namespace Hardlight.Runtime.Feel
             mat.SetVector(GlowD, new Vector4(HlFogRules.PoolLong * 0.5f, HlFogRules.PoolShort * 0.5f, HlFogRules.PoolGain, HlFogRules.PoolDepth));
             mat.SetVector(GlowE, new Vector4(HlFogRules.HaloCover, HlFogRules.ConeCover, HlWeather.LampHeight, HlFogRules.PoolCover));
             mat.SetColor(GlowCol, HlWeather.Sodium.linear);
+            // the map edge: the grid's rect and the thickening past it (HlFogRules.EdgeCover)
+            var g = runner != null && runner.Raid != null && runner.Raid.District != null ? runner.Raid.District.Grid : null;
+            mat.SetVector(FogD, g != null ? new Vector4(0f, 0f, g.W, g.D) : Vector4.zero);
+            mat.SetVector(FogE, g != null ? new Vector4(HlFogRules.EdgeSpan, HlFogRules.EdgeMax * Mathf.Lerp(HlFogRules.EdgeDayShare, 1f, Mathf.Clamp01(t)), 0f, 0f) : Vector4.zero);
             pass.FogOn = Shown;
             pass.GlowOn = glow && lampLevel > 0.001f;
         }
@@ -213,7 +296,22 @@ namespace Hardlight.Runtime.Feel
             pass.Glow = weather != null ? weather.GlowMesh : null;
             float y = weather != null ? weather.StreetY : 0f;   // the lamps may be built after the last Apply (a new raid): follow the street
             if (y != Params.Base) { var p = Params; p.Base = HlFogRules.Clamp(new HlFogRules.FogParams { Base = y, Density = p.Density, Falloff = p.Falloff, Start = p.Start, MaxOpacity = p.MaxOpacity, Extinction = p.Extinction }).Base; Params = p; mat.SetVector(FogB, new Vector4(p.Base, p.Extinction, p.WarmBelow, p.CoolAbove)); }
+            Height(cam.transform.position.y - Params.Base);
             cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(pass);
+        }
+
+        /// Fog from above (fix round W, item d): the cover and the high colour at the camera's height over the street; writes only when
+        /// the eased values move (a held camera costs nothing).
+        void Height(float camH)
+        {
+            float e = HlFogRules.HighEaseOn ? HlFogRules.HighEase(camH) : 0f;
+            if (e == heightAt) return;
+            heightAt = e;
+            var p = HlFogRules.AtHeight(Params, lastT, camH);
+            Seen = p;
+            mat.SetVector(FogA, new Vector4(p.Density, p.Falloff, p.Start, p.MaxOpacity));
+            mat.SetVector(FogC, new Vector4(p.NearCap, p.NearTo, p.FarFrom, 0f));
+            mat.SetColor(FogCol, p.Colour.linear);
         }
 
         void OnDestroy()

@@ -1,0 +1,152 @@
+{
+  "_how": "Snapshot of the project's threads for the Project status dashboard. Threads live in the Claude project, which the repo cannot read, so a thread or the refresh routine rewrites this file from the project's thread list. state: working | needs_you | review_ready | done. waits_on: one line, who or what the thread waits on. asks: what kr0 has to do for it (each becomes a row in 'Waiting on you'). See tools/status/README.md.",
+  "taken": "2026-11-21T13:10:00Z",
+  "project": "https://claude.ai/code/project/chan_017NvcCSaUMDz5BccNGz4Rjq",
+  "threads": [
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqES1LXeXh7nqS8icYEptqci",
+      "title": "Expand first district and Uplink exploration",
+      "state": "working",
+      "last": "2026-11-21T13:03:19Z",
+      "waits_on": "Vaults (GDD-D166) building on kr0-linux; relays (GDD-D167) next"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqAcFGm1yFGNNoxotu3ugqLL",
+      "title": "Build Foundry Belt modular city kit",
+      "state": "review_ready",
+      "last": "2026-11-21T13:03:12Z",
+      "waits_on": "Fix round W on main; slice 2 Blender set next"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqXtkSPfPbM8vnHFWMXATSrk",
+      "title": "Finish the garage experience",
+      "state": "review_ready",
+      "last": "2026-11-21T13:03:15Z",
+      "waits_on": "Layout A on main; juicer pass next"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4Rjq47pkquqsawMdRBLKWiWwdv",
+      "title": "Design Safehouse chapel and ? stops",
+      "state": "review_ready",
+      "last": "2026-11-21T13:03:17Z",
+      "waits_on": "Slices 1 to 3 on main; compile check and reviews of 2 and 3 owed"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqMhNaFQnfF5rxZHMWmRJ3Dc",
+      "title": "Build Breaker items overview sheet",
+      "state": "review_ready",
+      "last": "2026-11-21T13:03:14Z",
+      "waits_on": "kr0 notes transcribed; mesh spec next"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqS41DeY6RL8UT2xKew8qaCw",
+      "title": "Add Foundry Belt hazards",
+      "state": "review_ready",
+      "last": "2026-11-21T13:03:16Z",
+      "waits_on": "Parked on its branch: Unity compile on kr0-linux, then merge"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqA5TRAHtQTwGeT7TMcp54jg",
+      "title": "Design campaign-wide Crackdown meter",
+      "state": "review_ready",
+      "last": "2026-11-21T13:03:14Z",
+      "waits_on": "Parked on its branch: Unity compile on kr0-linux, then merge"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqLnJSSzjMT6NXMgjKgQchML",
+      "title": "Design a fun Convoy and revive rules",
+      "state": "needs_you",
+      "last": "2026-11-21T12:28:07Z",
+      "waits_on": "Parked: your \"go\" to compile the Convoy race branch",
+      "asks": [
+        "Write \"go\" to compile and merge the Convoy race"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4Rjq5QqCG1NAG4pcNnaEzAjyLa",
+      "title": "Review bigmediumsmall city asset packs",
+      "state": "needs_you",
+      "last": "2026-11-21T10:11:09Z",
+      "waits_on": "Your buy call on Industrial Zone",
+      "asks": [
+        "Buy bigmediumsmall Industrial Zone"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqF9VReandU58W9i4Lkvq1pU",
+      "title": "Release latest build to itch and web",
+      "state": "review_ready",
+      "last": "2026-11-21T12:04:52Z",
+      "waits_on": "Released 3231134e; next build once the goal items land",
+      "asks": [
+        "Tick \"played in browser\" on web-hardlight"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqWNBnj73yVba8QRvLonbhVB",
+      "title": "Rework pile bunker perfect hits",
+      "state": "review_ready",
+      "last": "2026-11-21T06:31:46Z",
+      "waits_on": "On main (GDD-D159); numbers to confirm in play"
+    }
+  ],
+  "parked": [
+    {
+      "branch": "claude/project-thread-6b4tfn",
+      "what": "Convoy race and the Relink spike (GDD-D161, D162, LORE-D9)",
+      "waits_on": "kr0's \"go\" in its thread, then a Unity compile on kr0-linux"
+    },
+    {
+      "branch": "claude/project-thread-u0zl01",
+      "what": "Op Crackdown per-op clock (GDD-D158)",
+      "waits_on": "Merge main, Unity compile on kr0-linux, then land"
+    },
+    {
+      "branch": "claude/project-thread-6jrx0u",
+      "what": "Foundry hazards: slag vats and pools, Sabotage-only supports (steam dropped)",
+      "waits_on": "Unity compile on kr0-linux, then merge"
+    }
+  ],
+  "builds": [
+    {
+      "name": "On itch now",
+      "build": "2026-11-18.642678da",
+      "note": "Windows; predates op 2 and the smarter mobs",
+      "path": "release/hardlight-2026-11-18-ready.md"
+    },
+    {
+      "name": "Release in progress",
+      "build": "main 3231134e",
+      "note": "Windows and Linux rebuilding; web channel next",
+      "path": ""
+    },
+    {
+      "name": "Latest playtest build",
+      "build": "2026-11-21 bff84f1f",
+      "note": "Linux player on kr0-linux; EditMode 4,056/4,109",
+      "path": ""
+    }
+  ],
+  "extra_asks": [
+    {
+      "ask": "Point kr0.space at Cloudflare's nameservers (or say \"funnel\") so play.kr0.space can go live",
+      "where": "BOARD: Open for kr0"
+    },
+    {
+      "ask": "Play op 2, the harder mobs and the pile bunker on the latest build; hand test the drop splash",
+      "where": "BOARD: Open for kr0"
+    },
+    {
+      "ask": "Run the branch-delete line in research/2026-11-21-branch-cleanup.md",
+      "where": "BOARD: Open for kr0"
+    },
+    {
+      "ask": "Web page: keep or drop the header tagline and the DEV BUILD badge",
+      "where": "BOARD: Open for kr0"
+    },
+    {
+      "ask": "UPLINK READY auto-extracts after 6 s: keep or drop",
+      "where": "BOARD: Open for kr0"
+    }
+  ]
+}

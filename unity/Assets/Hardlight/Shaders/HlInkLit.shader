@@ -43,6 +43,17 @@ Shader "Hardlight/InkLit"
         _FacadeParams ("Facade: x ink fade metres, y sodium spill, z grime, w the band kind off the Foundry halls (kind 6 only)", Vector) = (140,0.8,1,0)
         _KitWin ("Kit glow: the night window schedule on the vertex alpha roll (0 = off, the glow always lit)", Float) = 0
         _EmissionFromVertex ("Glow hue from vertex colour: emission = vertex rgb x _EmissionColor (the gain), albedo = the vertex hue (0 = off)", Float) = 0
+        _GroundAtlas ("Foundry ground atlas G (linear, channel-packed; DistrictView.Ground binds it)", 2D) = "grey" {}
+        _GroundMap ("Foundry ground cell map (GroundPlan.Pack, point)", 2D) = "black" {}
+        _GroundParams ("Ground: x mode (0 off, 1 street, 2 flagged cells, 3 water), y floor height, z,w line fade start and end (m)", Vector) = (0,1,55,100)
+        _GroundTile ("Ground: x,y map cells, z overlays on, w tone and paint fade beyond the line fade (m)", Vector) = (1,1,1,30)
+        _GroundStreet ("Ground: the Foundry street colour", Color) = (0.357,0.337,0.318,1)
+        _GroundPaint ("Ground: bone paint", Color) = (0.886,0.847,0.737,1)
+        _GroundHazard ("Ground: hazard paint", Color) = (0.839,0.655,0.361,1)
+        _GroundGov ("Ground: GovRed (hazard on State ground)", Color) = (0.878,0.157,0.235,1)
+        _GroundInk ("Ground: joint ink", Color) = (0.078,0.078,0.145,1)
+        _GroundWater ("Ground: deep water", Color) = (0.1,0.14,0.33,1)
+        _GroundSteel ("Ground: rail steel", Color) = (0.62,0.64,0.68,1)
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -75,8 +86,11 @@ Shader "Hardlight/InkLit"
             float _FacadeKind; float4 _FacadeParams;
             float _KitWin;
             float _EmissionFromVertex;
+            float4 _GroundParams; float4 _GroundTile; half4 _GroundStreet; half4 _GroundPaint; half4 _GroundHazard; half4 _GroundGov; half4 _GroundInk; half4 _GroundWater; half4 _GroundSteel;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_GroundAtlas); SAMPLER(sampler_GroundAtlas);
+        TEXTURE2D(_GroundMap);
         ENDHLSL
 
         Pass
@@ -97,6 +111,7 @@ Shader "Hardlight/InkLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
             #include "HlFacade.hlsl"
+            #include "HlGround.hlsl"
 
             float _InkWash;
             float _InkHatch;
@@ -167,6 +182,7 @@ Shader "Hardlight/InkLit"
             half4 frag (Varyings i) : SV_Target
             {
                 float3 ws = i.positionWS;
+                float2 gwx = ddx(ws.xz), gwy = ddy(ws.xz);   // the Foundry floor's gradients, taken before any branch (HlGround.hlsl)
                 if (_SeeThrough > 0.5) HlClipColour(ws, i.positionCS.xy);
                 float3 n = normalize(i.normalWS);
                 // cel look: mechs, bosses and enemies (HlLook.ActorLayer bit 8, EnemyLayer bit 9) get flat two-band shading; the world keeps the ink v2 wash
@@ -242,11 +258,17 @@ Shader "Hardlight/InkLit"
                 if (_KitWin > 0.5)
                 {
                     float kr = i.color.a >= 0.998 ? -1.0 : i.color.a * (255.0 / 254.0);
+                    // fix round W and the look pass: an upward or sloped glow face is the sawtooth north light (KitMeshes.Cap; from above it outshone
+                    // the street, then read as one yellow sheet at night): a fifth of the glow, a darker lit albedo; amber vs shop neon by the vertex hue
+                    float kAmber = step(i.color.b * 6.0, i.color.r);
+                    float kUp = step(0.1, n.y) * kAmber;
                     float kShare = lerp(0.16, 0.60, saturate(_HlNeon.x));
                     float kOn = saturate((kShare - kr) / 0.01);
                     float3 kWarm = lerp(float3(1, 1, 1), float3(1.0, 0.8, 0.6), step(0.7, frac(kr * 7.31)) * step(0.0, kr));   // some rooms a warmer lamp
-                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm, kOn);
-                    kitE = kWarm * (kOn * lerp(1.0, 1.2, saturate(_HlNeon.x)));
+                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm * lerp(1.0, 0.3, kUp), kOn);
+                    // by day a lit window glows at 0.3 and the furnace band at 0.5 (fix round W: the day pass read as lit windows), shop neon whole
+                    float kDay = kr >= 0.0 ? 0.3 : lerp(1.0, 0.5, kAmber);
+                    kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.2, kUp));
                 }
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
@@ -296,7 +318,9 @@ Shader "Hardlight/InkLit"
                         float3 glassCol = lerp(albedo * fo.glass, fo.glass * 0.55, 0.45);
                         albedo = lerp(albedo, glassCol, fo.win * fade * 0.85);
                         float k7f = frac(cr * 7.3);
-                        winGlow += fo.win * fade * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        // day cells on walls only (_SeeThrough 1), as the night rooms below: HlOutskirts' slabs (_SeeThrough 0) carry their own
+                        // scheduled window ribbons, so their facade no longer lights pink and cyan cells by day and none at night (look pass 2026-11-21)
+                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                         if (_HlNeon.x > 0.001)
                             winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
                         albedo = lerp(albedo, ink, saturate(fo.lines * fade));
@@ -367,6 +391,10 @@ Shader "Hardlight/InkLit"
                     albedo = lerp(albedo, albedo * float3(0.78, 0.8, 0.92), step(md, 0.78) * step(0.62, mh) * gfade);
                     albedo = lerp(albedo, ink, saturate((seam + crack * 0.9 + manhole * 0.8) * gfade));
                 }
+
+                // the Foundry industrial floor (slice F1, HlGround.hlsl): slabs, joints, trenches, rails, paint and stains from atlas G per 8 m cell
+                if (_GroundParams.x > 0.5 && _UseVertexColor < 0.5 && n.y > 0.7 && abs(ws.y - _GroundParams.y) < 0.2)
+                    albedo = HlGround(albedo, ws, distC, gwx, gwy);
 
                 // dry-brush wash: long soft streaks on every surface, so flat blocks read hand-painted
                 {

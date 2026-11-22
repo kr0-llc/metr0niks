@@ -132,6 +132,46 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 9, (int)EnemyKind.Boss)), "no raid to look the boss up in: say nothing");
         }
 
+        // playtest 2026-11-21: Convoy and Sabotage had no Krew line; each now says its job once, in the Krew's words or the fallback
+        [Test]
+        public void TheConvoyAndSabotageBeats_ComeFromTheirEvents_OncePerRaid()
+        {
+            var p = new CommsPicker { LocalIdx = 0 };
+            Assert.AreEqual(CommsBeat.ConvoyStart, p.Note(Ev(HlEv.ConvoyStart)));
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.ConvoyStart)), "once");
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.StopStart, 0, (int)Hardlight.Gen.StopKind.Capture)), "a plain stop says nothing");
+            Assert.AreEqual(CommsBeat.ForkAhead, p.Note(Ev(HlEv.StopStart, 3, (int)Hardlight.Gen.StopKind.Fork)));
+            Assert.AreEqual(CommsBeat.ConvoyDelivered, p.Note(Ev(HlEv.ConvoyDelivered)));
+            Assert.AreEqual(CommsBeat.SabotageStart, p.Note(Ev(HlEv.StrikeStart)));
+            Assert.AreEqual(CommsBeat.ChargeSet, p.Note(Ev(HlEv.ChargePlanted)));
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.ChargePlanted)), "only the first charge");
+            Assert.AreEqual(CommsBeat.PickupLit, p.Note(Ev(HlEv.PickupLit)));
+            foreach (var b in new[] { CommsBeat.ConvoyStart, CommsBeat.TruckStalled, CommsBeat.ForkAhead, CommsBeat.ConvoyDelivered, CommsBeat.SabotageStart, CommsBeat.ChargeSet, CommsBeat.PickupLit })
+            {
+                Assert.IsTrue(CommsQueue.Side(b), b + " is a side beat: it waits its turn, never drops an Uplink beat");
+                Assert.IsNotNull(KrewLines.Load().Line(b, 4), b + " has words");
+                Assert.AreNotEqual(KrewSpeaker.None, KrewLines.Load().Speaker(b), b + " has a speaker");
+                Assert.LessOrEqual(CommsLines.For(b).Split(' ').Length, 8, "a fallback bark is at most 8 words: " + b);
+            }
+        }
+
+        [Test]
+        public void AStalledTruck_WithEveryPilotFar_IsSaidOnce()
+        {
+            var r = ConvoyFixtures.Make(); var m = r.Mechs[0];
+            var p = new CommsPicker { LocalIdx = 0 };
+            r.Truck.Arc = 0f; r.Truck.Rolling = false; r.Truck.Why = 0; m.X = r.Truck.X + 80f; m.Z = r.Truck.Z;
+            Assert.AreEqual(CommsBeat.ConvoyStart, p.Watch(r, m), "the opening line is watched: the first-tick event comes before the card meets the raid");
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "the truck has not rolled yet: the start line covers it");
+            r.Truck.Arc = 40f; m.X = r.Truck.X + 5f;
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "a pilot is with it");
+            m.X = r.Truck.X + 80f; r.Truck.Why = 1;
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "held by stop work, not by nobody");
+            r.Truck.Why = 0;
+            Assert.AreEqual(CommsBeat.TruckStalled, p.Watch(r, m));
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "once");
+        }
+
         [Test]
         public void TheJuggernautLanding_IsItsOwnBeat()
         {

@@ -51,7 +51,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 | `tools/` | `rag/` (`npm run lore:ask`, `lore:get`, `lore:check`, `art:find` for reference sheets and approved concept art) and `schemas/` | implementer |
 | `feedback/human/` | kr0's verdicts | kr0 (agents transcribe) |
 | `feedback/synthetic/` | Reviewer and specialist reports | reviewer, specialists |
-| `research/` | Research notes | anyone |
+| `research/` | Research notes; map, district, kit and camera work reads `2026-11-21-mech-map-camera-guide.md` | anyone |
 | `level-concepts/` | Level concepts (sibling of research/) | architect |
 | `tuning-runs/` | Sweep records (`*.jsonl`) and `README.md`, the tuning history | verifier |
 | `art/` | All art, checked in. `art/characters/<name>/reference.html` is that character's one clean reference | anyone making art |

@@ -81,6 +81,90 @@ namespace Hardlight.Tests
             }
         }
 
+        // Look pass 3 (tech-artist, 2026-11-21): the bridge mesh replaces the whole landing lip (body and deck course) and draws it as a
+        // landing; `LipPlate` off leaves the lip's voxels as Gen draws them.
+        [Test]
+        public void TheBridgeReplacesTheWholeLip_AndOffLeavesItsVoxels()
+        {
+            int seed = 0; FoundryLevel f = null;
+            for (int s = 1; s <= Seeds && seed == 0; s++) { var t = FoundryGen.Generate(s); if (t.Bridge.Built && t.Bridge.Lip.W > 0) { seed = s; f = t; } }
+            if (seed == 0) Assert.Inconclusive("no seed of 1 to 60 has a landing lip");
+            var g = f.Level.Grid; var b = f.Bridge; int G = FoundryLandmarks.G;
+            bool old = FoundryLandmarks.LipPlate;
+            try
+            {
+                FoundryLandmarks.LipPlate = true;
+                var br = FoundryLandmarks.Place(f, g).Find(l => l.Kind == LandmarkKind.ConveyorBridge);
+                var cells = new HashSet<int>(FoundryLandmarks.Cells(br, g));
+                int n = 0;
+                foreach (int i in LipVoxels(g, b)) { Assert.IsTrue(cells.Contains(i), $"seed {seed}: lip cell {i} is replaced"); n++; }
+                Assert.Greater(n, 0, "the lip has voxels");
+                Assert.IsTrue(br.Foot.Contains(b.Lip.X0, b.Lip.Z0) && br.Foot.Contains(b.Lip.X1 - 1, b.Lip.Z1 - 1), "the footprint takes the lip in");
+                FoundryLandmarks.LipPlate = false;
+                var br0 = FoundryLandmarks.Place(f, g).Find(l => l.Kind == LandmarkKind.ConveyorBridge);
+                Assert.AreEqual(0, br0.Lip.W, "off: no landing drawn");
+                foreach (int i in FoundryLandmarks.Cells(br0, g)) { int x = i % g.W, z = (i / g.W) % g.D; Assert.IsFalse(b.Lip.Contains(x, z), "off: the lip's voxels as before"); }
+            }
+            finally { FoundryLandmarks.LipPlate = old; }
+        }
+
+        // the lip's voxels, read from the grid alone: over each lip column, the top solid run (the street slab and anything standing on the
+        // street under the lip are below the air gap)
+        static List<int> LipVoxels(VoxelGrid g, ConveyorBridge b)
+        {
+            var o = new List<int>();
+            for (int z = b.Lip.Z0; z < b.Lip.Z1; z++)
+                for (int x = b.Lip.X0; x < b.Lip.X1; x++)
+                {
+                    int y = g.H - 1; while (y >= 0 && g.Get(x, y, z) == 0) y--;
+                    for (; y >= 0 && g.Get(x, y, z) != 0; y--) o.Add(g.Index(x, y, z));
+                }
+            return o;
+        }
+
+        // Fix round W pass 3: the landing plate sits exactly on the lip's voxels (x, z and its top row flush with the deck), and the drawn
+        // bridge spans bridge, joint and lip and nothing more. Seed 4242 as the Strike raid builds it (its district, the one in the captures,
+        // art/hardlight/playtest/2026-11-21-foundry-wfix/look-pass/lip-fixed-*.jpg) and the first lip seed of 1 to 60 that is another district.
+        [Test]
+        public void TheLipPlate_MatchesTheLipVoxelBounds_Strike4242_AndAnotherLipSeed()
+        {
+            var strike = new Raid(RaidSpec.Strike(1), 4242).District;
+            District other = null;
+            for (int s = 1; s <= Seeds && other == null; s++)
+                if (s != strike.Level.Seed) { var t = FoundryGen.Generate(s); if (t.Bridge.Built && t.Bridge.Lip.W > 0) other = new District(s, new List<HlEvent>(), ProfileId.FoundryBelt); }
+            Assert.IsNotNull(other, "a second lip seed in 1 to 60");
+            foreach (var d in new[] { strike, other })
+            {
+                var f = d.Level.Foundry; var b = f.Bridge; var g = d.Grid; string at = $"district seed {d.Level.Seed}: bridge {b.Rect}, lip {b.Lip}";
+                Assert.IsTrue(b.Built && b.Lip.W > 0, at + ": has a lip");
+                int x0 = int.MaxValue, y0 = int.MaxValue, z0 = int.MaxValue, x1 = -1, y1 = -1, z1 = -1;
+                foreach (int i in LipVoxels(g, b))
+                {
+                    int x = i % g.W, z = (i / g.W) % g.D, y = i / (g.W * g.D);
+                    x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x + 1); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y + 1); z0 = Mathf.Min(z0, z); z1 = Mathf.Max(z1, z + 1);
+                }
+                var br = FoundryLandmarks.Place(f, g).Find(l => l.Kind == LandmarkKind.ConveyorBridge);
+                Assert.AreEqual(new[] { x0, y0, z0, x1, y1, z1 }, new[] { br.Lip.X0, br.LipY0, br.Lip.Z0, br.Lip.X1, br.LipY1, br.Lip.Z1 }, at + ": the plate box is the lip's voxel box");
+                Assert.AreEqual(FoundryLandmarks.G + b.Top, br.LipY1, at + ": the plate's top is the deck top");
+                Assert.AreEqual(b.Rect.X0, br.Lip.X0, at); Assert.AreEqual(b.Rect.X1, br.Lip.X1, at + ": in line with the deck's x and width");
+                Assert.AreEqual(b.HeldSouth ? b.Lip.Z1 : b.Lip.Z0, br.LipWallZ, at + ": the brackets meet the far hall's wall");
+                var dv = View(d, true);
+                try
+                {
+                    int k = -1; for (int i = 0; i < dv.FoundryLandmarksPlaced; i++) if (dv.FoundryLandmarkPlace(i).Kind == LandmarkKind.ConveyorBridge) k = i;
+                    Assert.GreaterOrEqual(k, 0, at + ": the bridge is mounted");
+                    for (int lod = 0; lod < 3; lod++)
+                    {
+                        var mf = dv.FoundryLandmarkRenderer(k, lod).GetComponent<MeshFilter>(); var bb = mf.sharedMesh.bounds;
+                        var want = new Bounds(); want.SetMinMax(new Vector3(b.Rect.X0, FoundryLandmarks.G + b.Bottom, Mathf.Min(b.Rect.Z0, b.Lip.Z0)), new Vector3(b.Rect.X1, FoundryLandmarks.G + b.Top, Mathf.Max(b.Rect.Z1, b.Lip.Z1)));
+                        Assert.Less((bb.min - want.min).magnitude + (bb.max - want.max).magnitude, 0.01f, $"{at}, lod {lod}: drawn {bb.min}-{bb.max}, voxels {want.min}-{want.max}");
+                    }
+                    foreach (int i in LipVoxels(g, b)) Assert.IsTrue(dv.FoundryLandmarkHides(i), at + ": every lip voxel is left out of the columns");
+                }
+                finally { Drop(dv); }
+            }
+        }
+
         static bool Inside(Rect2 a, Rect2 b) => a.X0 >= b.X0 && a.Z0 >= b.Z0 && a.X1 <= b.X1 && a.Z1 <= b.Z1;
 
         // ---- the meshes

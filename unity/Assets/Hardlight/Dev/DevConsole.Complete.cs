@@ -62,7 +62,7 @@ namespace Hardlight.Dev
         {
             if (i == 1)
             {
-                var all = new List<string> { "old", "new", "statefleet", "quality", "celband", "celline", "celenemy", "facadefade", "sodium", "roofvariety", "grime", "lineweight", "kitwalls" };
+                var all = new List<string> { "old", "new", "statefleet", "quality", "celband", "celline", "celenemy", "facadefade", "sodium", "roofvariety", "grime", "lineweight", "kitwalls", "heroes", "ground" };
                 foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) if (!all.Contains(n)) all.Add(n);
                 return all;
             }

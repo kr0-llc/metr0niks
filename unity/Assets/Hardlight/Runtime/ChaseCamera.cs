@@ -209,8 +209,13 @@ namespace Hardlight.Runtime
             return false;
         }
 
+        /// <summary>The live gameplay lens, one source for the runtime and the frame tests (Foundry heroes K25): HlRunner.InkGrade ("look 3")
+        /// sets these on every raid camera, overriding the field defaults below and HlLook.Init's; HlRunner.Restart rests the pitch at
+        /// RestPitch (degrees down), and HlFeel starts each new raid at HlLook.StartPitch (5) until the mouse takes it.</summary>
+        public const float PlayDistance = 19f, PlayMinDistance = 13f, PlayHeight = 7.5f, PlayShoulder = 7f, PlayFov = 60f, PlayFovUnderDeck = 68f, RestPitch = 12f;
+
         public Camera Cam;
-        public float Yaw = 90f, Pitch = 12f;
+        public float Yaw = 90f, Pitch = RestPitch;
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)

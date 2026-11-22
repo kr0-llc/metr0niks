@@ -1,0 +1,335 @@
+{
+ "atlas": "foundry-kit-g-ground.png",
+ "atlas_view": "foundry-kit-g-ground.jpg",
+ "set": "g",
+ "asset": "ASSET-094",
+ "contract": "design/plans/2026-11-22-foundry-industrial-floor-look.md section 5 (the look paper wins over the main plan's row P1)",
+ "unity_target": "unity/Assets/Hardlight/Art/Meshes/Tex/foundry-ground.png (the integrator copies foundry-kit-g-ground.png there)",
+ "import": "linear (sRGB off), mipmaps on, bilinear, wrap repeat; BC7 2048 desktop, DXT5 1024 web (add a 1024 row to tools/web/webgl-texture-sizes.py); sample with SAMPLE_TEXTURE2D_GRAD, gradient clamped to mip 4",
+ "size_px": 2048,
+ "grid": [
+  4,
+  4
+ ],
+ "cell_px": 512,
+ "tile_px": 480,
+ "gutter_px": 16,
+ "tile_m": 8,
+ "px_per_m": 60,
+ "uv_note": "y_px counts down from the image top. Tile rect of cell (row, col): x = col*512+16, y = row*512+16, 480 x 480. UV (v up): u0 = (col*512+16)/2048, u1 = u0 + 480/2048, v1 = 1 - (row*512+16)/2048, v0 = v1 - 480/2048. The gutter is the tile's own opposite edge (wrapped).",
+ "axes": "U = image x (right), V = image y (down). Axis tiles (trench, rail band) run along U at the tile's centre line V 240 px; rotate 90 degrees to run along V.",
+ "channels": {
+  "R": "tone around the street colour, 0.5 = the street; albedo *= lerp(0.72, 1.18, R)",
+  "G": "paint coverage (worn, never a flood); albedo = lerp(albedo, paint, G * wear * paint_strength)",
+  "B": "paint colour: 0 bone, 1 hazard (GovRed is a per-cell tint of hazard on State ground, not a key)",
+  "A": "ink line (joints, trench and hatch rims, grate frames, seams, stencil outlines); albedo = lerp(albedo, _GroundInk, A * lineFade * edgeMask)"
+ },
+ "keys": {
+  "bone": "#e2d8bc",
+  "hazard": "#d6a75c",
+  "ink": "#141425"
+ },
+ "colours": {
+  "street": "#5b5651",
+  "street_alt": "#625a52",
+  "bone": "#e2d8bc",
+  "hazard": "#d6a75c",
+  "govred": "#e0283c",
+  "ink": "#141425"
+ },
+ "paint_strength": 0.6,
+ "ink_px": 6,
+ "joint": "8 m sawn joint on the tile border: 3 px ink each side (6 px = 0.1 m ink line where two tiles meet) inside a 7.5 px darker groove each side (0.25 m joint) and a 3 px lighter arris. Base tiles only; overlays carry no joint. Trench and rail tiles break the joint where the trench or ballast crosses the border.",
+ "far_fade": "lines out 55-100 m desktop, 40-80 m web; tone and paint out by +30 m (look paper section 6)",
+ "digits": {
+  "cell": [
+   3,
+   2
+  ],
+  "sub_px": [
+   96,
+   240
+  ],
+  "sub_m": [
+   1.6,
+   4.0
+  ],
+  "layout": "5 x 2: 0 1 2 3 4 on the top row, 5 6 7 8 9 below",
+  "glyph_px": [
+   74,
+   196
+  ],
+  "bridge_px": 8
+ },
+ "stains": {
+  "cell": [
+   3,
+   3
+  ],
+  "quadrants": [
+   "oil",
+   "rust",
+   "tyre",
+   "puddle"
+  ],
+  "quad_px": 240
+ },
+ "zones": {
+  "street": {
+   "hex": "#57524d",
+   "tiles": "slab-a/b by hash, drain-slab every 16 m at the kerb, tarmac-patched on housing streets",
+   "overlays": "ov-baybox-walk (Convoy lane edge lines only), ov-stains tyre smear in wheel tracks",
+   "repour": "1 in 6, tone -2..-4 steps",
+   "hsv": [
+    30.0,
+    0.115,
+    0.341
+   ]
+  },
+  "works-yard": {
+   "hex": "#5d5852",
+   "tiles": "slab-a/b, slab-cross within 8 m of hall doors, trench-run/corner/t along hall faces (3-5 m off the wall)",
+   "overlays": "ov-baybox-walk laydown bays, ov-digits bay numbers, ov-hazard-edge at ramp sides and trench ends, ov-stains oil",
+   "repour": "1 in 4",
+   "hsv": [
+    32.7,
+    0.118,
+    0.365
+   ]
+  },
+  "furnace-apron": {
+   "hex": "#5f5954",
+   "tiles": "scorched-slab, chequer-plate as heat plates (30-50 % within 24 m of the smelter), slab-a/b",
+   "overlays": "ov-hazard-edge on pit rims, ov-stains rust",
+   "repour": "1 in 6",
+   "hsv": [
+    27.3,
+    0.116,
+    0.373
+   ]
+  },
+  "plant-edge": {
+   "hex": "#66615a",
+   "tiles": "slab-a/b (cleaner), trench-run under the pipe farm, hatch-slab",
+   "overlays": "ov-baybox-walk walkway edges, ov-stains rust under pipes",
+   "repour": "1 in 10",
+   "hsv": [
+    35.0,
+    0.118,
+    0.4
+   ]
+  },
+  "quay": {
+   "hex": "#4e4a46",
+   "tiles": "chequer-plate on the 4 m edge strip, drain-slab every 16 m, slab-a/b wet",
+   "overlays": "ov-hazard-edge on every edge over water, ov-digits berth numbers, ov-stains puddle and rust",
+   "repour": "1 in 6",
+   "hsv": [
+    30.0,
+    0.103,
+    0.306
+   ]
+  },
+  "rail-yard": {
+   "hex": "#55504b",
+   "tiles": "rail-band along each track, chequer-plate at crossings",
+   "overlays": "ov-hazard-edge at buffer stops and crossing gates, ov-stains oil",
+   "repour": "1 in 6",
+   "hsv": [
+    30.0,
+    0.118,
+    0.333
+   ]
+  },
+  "state-apron": {
+   "hex": "#67635e",
+   "tiles": "slab-a/b clean, slab-cross",
+   "overlays": "ov-hazard-edge in GovRed (State marks only)",
+   "repour": "1 in 10",
+   "hsv": [
+    33.3,
+    0.087,
+    0.404
+   ]
+  }
+ },
+ "zones_note": "Proposed per-zone street colours inside the look paper's constraints (hue 25-40 degrees, saturation at most 0.12, value 0.30-0.40); the look paper has one Foundry street colour, so per-zone tone is the integrator's call (tile-map wear byte as a tone offset, or one colour). Repours are a per-cell tone offset, not a tile.",
+ "cells": [
+  {
+   "row": 0,
+   "col": 0,
+   "name": "slab-a",
+   "kind": "base",
+   "x_px": 16,
+   "y_px": 16,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Slab A, plain: quiet, two faint stains; alternates with slab B by hash"
+  },
+  {
+   "row": 0,
+   "col": 1,
+   "name": "slab-b",
+   "kind": "base",
+   "x_px": 528,
+   "y_px": 16,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Slab B, plain: a tread darkening, a dusty patch, a spalled corner at the joint"
+  },
+  {
+   "row": 0,
+   "col": 2,
+   "name": "slab-cross",
+   "kind": "base",
+   "x_px": 1040,
+   "y_px": 16,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Slab with a 4 m control-joint cross (6 px ink, fainter groove): the finer bay grid near hall doors"
+  },
+  {
+   "row": 0,
+   "col": 3,
+   "name": "tarmac-patched",
+   "kind": "base",
+   "x_px": 1552,
+   "y_px": 16,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Patched tarmac for housing streets: darker, two inked repair patches"
+  },
+  {
+   "row": 1,
+   "col": 0,
+   "name": "trench-run",
+   "kind": "base",
+   "x_px": 16,
+   "y_px": 528,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "2 m trench along the tile centre line (axis U): 0.25 m steel lips, dark pit, lit far wall, 3 pipes, grating over U 0-4 m, open 4-8 m; tiles along U"
+  },
+  {
+   "row": 1,
+   "col": 1,
+   "name": "trench-corner",
+   "kind": "base",
+   "x_px": 528,
+   "y_px": 528,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Trench L: enters from the -U edge, turns to the +V (image bottom) edge; grating on the V leg"
+  },
+  {
+   "row": 1,
+   "col": 2,
+   "name": "trench-t",
+   "kind": "base",
+   "x_px": 1040,
+   "y_px": 528,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Trench T: a run along U with a branch to the +V edge; grating on half the run and the branch foot"
+  },
+  {
+   "row": 1,
+   "col": 3,
+   "name": "hatch-slab",
+   "kind": "base",
+   "x_px": 1552,
+   "y_px": 528,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Two 1.5 m service hatches with tread, hinges and lift slots, a bone pump stencil (ring and outflow arrow)"
+  },
+  {
+   "row": 2,
+   "col": 0,
+   "name": "chequer-plate",
+   "kind": "base",
+   "x_px": 16,
+   "y_px": 1040,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Chequer plate: lozenges at 0.33 m (tone only), 2 m weld seams in ink with beads, rust at seams, bolt rows"
+  },
+  {
+   "row": 2,
+   "col": 1,
+   "name": "rail-band",
+   "kind": "base",
+   "x_px": 528,
+   "y_px": 1040,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Rail band (axis U): 3.6 m ballast bed, sleepers every 0.8 m, 2.6 m long, tie plates on the two rail lines (V 195 and 285 px = gauge 1.5 m), an oil strip between; no rails (the Rail voxel byte)"
+  },
+  {
+   "row": 2,
+   "col": 2,
+   "name": "scorched-slab",
+   "kind": "base",
+   "x_px": 1040,
+   "y_px": 1040,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Scorched slab: two burn patches with a lighter edge, two burn rings under 1.2 m radius, slag spatter with glints, cooled drips"
+  },
+  {
+   "row": 2,
+   "col": 3,
+   "name": "drain-slab",
+   "kind": "base",
+   "x_px": 1552,
+   "y_px": 1040,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Drain slab: a 1.3 m manhole, a 0.4 m channel to a 1 m slotted grate, a darker wet fall"
+  },
+  {
+   "row": 3,
+   "col": 0,
+   "name": "ov-hazard-edge",
+   "kind": "overlay",
+   "x_px": 16,
+   "y_px": 1552,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Overlay: a 1 m chevron band (0.4 m stripes, hazard and dark) along the +V edge, ink on its inner edge; rotation picks the edge. State cells tint hazard to GovRed (shader colour, not a key)"
+  },
+  {
+   "row": 3,
+   "col": 1,
+   "name": "ov-baybox-walk",
+   "kind": "overlay",
+   "x_px": 528,
+   "y_px": 1552,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Overlay: a bone L corner (0.3 m lines, 3 m arms, 0.85 m in from the -U/-V corner) and a 0.3 m walk line 1 m in from the +V edge"
+  },
+  {
+   "row": 3,
+   "col": 2,
+   "name": "ov-digits",
+   "kind": "overlay",
+   "x_px": 1040,
+   "y_px": 1552,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Overlay: stencil digits 0-9 in a 5 x 2 grid of 96 x 240 px sub-cells (1.6 x 4 m each), bone, with stencil bridges; sub_index picks one"
+  },
+  {
+   "row": 3,
+   "col": 3,
+   "name": "ov-stains",
+   "kind": "overlay",
+   "x_px": 1552,
+   "y_px": 1552,
+   "w_px": 480,
+   "h_px": 480,
+   "content": "Overlay: four 4 m quadrants (sub_index 0 oil splat -U-V, 1 rust bloom +U-V, 2 tyre smear -U+V, 3 puddle +U+V)"
+  }
+ ]
+}

@@ -1,0 +1,886 @@
+{
+ "war-machine-finished": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 42,
+  "h": 61.6,
+  "depth": 24,
+  "tri0": 1912,
+  "budget0": 6000,
+  "bounds0": [
+   [
+    0.43,
+    0,
+    0.21
+   ],
+   [
+    41.57,
+    61.6,
+    23.75
+   ]
+  ],
+  "tri1": 832,
+  "budget1": 2000,
+  "bounds1": [
+   [
+    0.43,
+    0,
+    0.21
+   ],
+   [
+    41.57,
+    61.6,
+    22.1
+   ]
+  ],
+  "tri2": 560,
+  "budget2": 600,
+  "bounds2": [
+   [
+    0.43,
+    0,
+    0.65
+   ],
+   [
+    41.57,
+    61.6,
+    22.1
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Gunmetal-light armour (Slate in the preview)",
+   "trim": "GovRed (State bands only)",
+   "glow": "GovRed lamps (always lit)",
+   "glass": "dark Gunmetal (frame, feet, joints, fists)"
+  },
+  "pivot": "footprint lower-left on the ground; the machine faces +Z; design axis (a, f) = (0, 0) at x 21, z 10",
+  "world": "past the edge (slice D bay, the line, the test stand): view only, merged into the hero mesh (F + glow)"
+ },
+ "war-machine-lying": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 62,
+  "h": 24,
+  "depth": 42,
+  "tri0": 1912,
+  "budget0": 6000,
+  "bounds0": [
+   [
+    0,
+    0,
+    0.43
+   ],
+   [
+    61.6,
+    23.54,
+    41.57
+   ]
+  ],
+  "tri1": 832,
+  "budget1": 2000,
+  "bounds1": [
+   [
+    0,
+    0,
+    0.43
+   ],
+   [
+    61.6,
+    21.89,
+    41.57
+   ]
+  ],
+  "tri2": 560,
+  "budget2": 600,
+  "bounds2": [
+   [
+    0,
+    0.44,
+    0.43
+   ],
+   [
+    61.6,
+    21.89,
+    41.57
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Gunmetal-light armour (Slate in the preview)",
+   "trim": "GovRed (State bands only)",
+   "glow": "GovRed lamps (always lit)",
+   "glass": "dark Gunmetal (frame, feet, joints, fists)"
+  },
+  "pivot": "lower-left on the load bed; the head toward +X (sole at x 0, collar at x 61.6), the front up, the back pack on y 0",
+  "world": "the finished machine on its back for the rail load: 61.6 m long, so it rides a rake of three well wagons (78 m) or the train sim box grows (open, plan item 2 row 4)"
+ },
+ "war-machine-stage-1": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 42,
+  "h": 61.6,
+  "depth": 24,
+  "tri0": 604,
+  "budget0": 6000,
+  "bounds0": [
+   [
+    7.8,
+    0,
+    5.6
+   ],
+   [
+    34.2,
+    50.05,
+    23.75
+   ]
+  ],
+  "tri1": 276,
+  "budget1": 2000,
+  "bounds1": [
+   [
+    8.389,
+    0,
+    5.6
+   ],
+   [
+    33.611,
+    50.05,
+    22.1
+   ]
+  ],
+  "tri2": 168,
+  "budget2": 600,
+  "bounds2": [
+   [
+    8.68,
+    0,
+    5.6
+   ],
+   [
+    33.32,
+    49.5,
+    22.1
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Gunmetal-light armour (Slate in the preview)",
+   "trim": "GovRed (State bands only)",
+   "glow": "GovRed lamps (always lit)",
+   "glass": "dark Gunmetal (frame, feet, joints, fists)"
+  },
+  "pivot": "footprint lower-left on the ground; the machine faces +Z; design axis (a, f) = (0, 0) at x 21, z 10",
+  "world": "past the edge (slice D bay, the line, the test stand): view only, merged into the hero mesh (F + glow)"
+ },
+ "war-machine-stage-2": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 42,
+  "h": 61.6,
+  "depth": 24,
+  "tri0": 1108,
+  "budget0": 6000,
+  "bounds0": [
+   [
+    7.36,
+    0,
+    2.19
+   ],
+   [
+    34.64,
+    61.6,
+    23.75
+   ]
+  ],
+  "tri1": 564,
+  "budget1": 2000,
+  "bounds1": [
+   [
+    7.36,
+    0,
+    2.19
+   ],
+   [
+    34.64,
+    61.6,
+    22.1
+   ]
+  ],
+  "tri2": 348,
+  "budget2": 600,
+  "bounds2": [
+   [
+    7.36,
+    0,
+    2.19
+   ],
+   [
+    34.64,
+    61.6,
+    22.1
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Gunmetal-light armour (Slate in the preview)",
+   "trim": "GovRed (State bands only)",
+   "glow": "GovRed lamps (always lit)",
+   "glass": "dark Gunmetal (frame, feet, joints, fists)"
+  },
+  "pivot": "footprint lower-left on the ground; the machine faces +Z; design axis (a, f) = (0, 0) at x 21, z 10",
+  "world": "past the edge (slice D bay, the line, the test stand): view only, merged into the hero mesh (F + glow)"
+ },
+ "war-machine-stage-3": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 42,
+  "h": 61.6,
+  "depth": 24,
+  "tri0": 1494,
+  "budget0": 6000,
+  "bounds0": [
+   [
+    4.5,
+    0,
+    2.19
+   ],
+   [
+    41.35,
+    61.6,
+    23.75
+   ]
+  ],
+  "tri1": 702,
+  "budget1": 2000,
+  "bounds1": [
+   [
+    4.5,
+    0,
+    2.19
+   ],
+   [
+    40.761,
+    61.6,
+    22.1
+   ]
+  ],
+  "tri2": 460,
+  "budget2": 600,
+  "bounds2": [
+   [
+    4.5,
+    0,
+    2.19
+   ],
+   [
+    40.47,
+    61.6,
+    22.1
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Gunmetal-light armour (Slate in the preview)",
+   "trim": "GovRed (State bands only)",
+   "glow": "GovRed lamps (always lit)",
+   "glass": "dark Gunmetal (frame, feet, joints, fists)"
+  },
+  "pivot": "footprint lower-left on the ground; the machine faces +Z; design axis (a, f) = (0, 0) at x 21, z 10",
+  "world": "past the edge (slice D bay, the line, the test stand): view only, merged into the hero mesh (F + glow)"
+ },
+ "limb-cradle-thigh": {
+  "kind": "works",
+  "set": "f",
+  "truth": "S",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 14,
+  "h": 7,
+  "depth": 8,
+  "tri0": 292,
+  "budget0": 1200,
+  "bounds0": [
+   [
+    0,
+    0,
+    0.3
+   ],
+   [
+    14,
+    7,
+    7.7
+   ]
+  ],
+  "tri1": 192,
+  "budget1": 400,
+  "bounds1": [
+   [
+    0,
+    0,
+    0.3
+   ],
+   [
+    14,
+    7,
+    7.7
+   ]
+  ],
+  "tri2": 108,
+  "budget2": 120,
+  "bounds2": [
+   [
+    0.6,
+    0,
+    0.3
+   ],
+   [
+    14,
+    7,
+    7.7
+   ]
+  ],
+  "voxel_boxes": [
+   [
+    0,
+    1,
+    0,
+    14,
+    7,
+    8
+   ],
+   [
+    5,
+    0,
+    0,
+    7,
+    4,
+    8
+   ],
+   [
+    9,
+    0,
+    0,
+    11,
+    4,
+    8
+   ]
+  ],
+  "walkable": [
+   {
+    "x0": 0,
+    "x1": 14,
+    "z0": 0,
+    "z1": 8,
+    "y": 7,
+    "mesh": "the thigh top, x 4-11.6, z 1.3-6.7 (hip ball and clevis below it)"
+   }
+  ],
+  "recipe": {
+   "mass": "Gunmetal-light armour",
+   "trim": "GovRed (the State band only)",
+   "glow": "(none)",
+   "glass": "dark Gunmetal (cradles, joints)"
+  },
+  "pivot": "footprint lower-left on the ground; the limb along +X",
+  "world": "parts yard: plate store (stop 5) and the second east hall apron (S cover); also past the edge on the bay quay (view)"
+ },
+ "limb-cradle-shin": {
+  "kind": "works",
+  "set": "f",
+  "truth": "S",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 12,
+  "h": 7,
+  "depth": 8,
+  "tri0": 280,
+  "budget0": 1200,
+  "bounds0": [
+   [
+    0,
+    0,
+    0.3
+   ],
+   [
+    12,
+    7,
+    7.7
+   ]
+  ],
+  "tri1": 180,
+  "budget1": 400,
+  "bounds1": [
+   [
+    0,
+    0,
+    0.3
+   ],
+   [
+    12,
+    7,
+    7.7
+   ]
+  ],
+  "tri2": 96,
+  "budget2": 120,
+  "bounds2": [
+   [
+    0.56,
+    0,
+    0.3
+   ],
+   [
+    12,
+    7,
+    7.7
+   ]
+  ],
+  "voxel_boxes": [
+   [
+    0,
+    1,
+    0,
+    12,
+    7,
+    8
+   ],
+   [
+    3,
+    0,
+    0,
+    5,
+    4,
+    8
+   ],
+   [
+    7,
+    0,
+    0,
+    9,
+    4,
+    8
+   ]
+  ],
+  "walkable": [
+   {
+    "x0": 0,
+    "x1": 12,
+    "z0": 0,
+    "z1": 8,
+    "y": 7,
+    "mesh": "the shin top, x 2.5-10, z 1.3-6.7"
+   }
+  ],
+  "recipe": {
+   "mass": "Gunmetal-light armour",
+   "trim": "GovRed (the State band only)",
+   "glow": "(none)",
+   "glass": "dark Gunmetal (cradles, joints)"
+  },
+  "pivot": "footprint lower-left on the ground; the limb along +X",
+  "world": "parts yard: plate store (stop 5) and the second east hall apron (S cover); also past the edge on the bay quay (view)"
+ },
+ "limb-cradle-forearm": {
+  "kind": "works",
+  "set": "f",
+  "truth": "S",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 9,
+  "h": 6,
+  "depth": 7,
+  "tri0": 240,
+  "budget0": 1200,
+  "bounds0": [
+   [
+    0,
+    0,
+    0.3
+   ],
+   [
+    9,
+    6,
+    6.7
+   ]
+  ],
+  "tri1": 156,
+  "budget1": 400,
+  "bounds1": [
+   [
+    0,
+    0,
+    0.3
+   ],
+   [
+    9,
+    6,
+    6.7
+   ]
+  ],
+  "tri2": 72,
+  "budget2": 120,
+  "bounds2": [
+   [
+    0.46,
+    0,
+    0.3
+   ],
+   [
+    9,
+    6,
+    6.7
+   ]
+  ],
+  "voxel_boxes": [
+   [
+    0,
+    1,
+    0,
+    9,
+    6,
+    7
+   ],
+   [
+    2,
+    0,
+    0,
+    4,
+    3,
+    7
+   ],
+   [
+    6,
+    0,
+    0,
+    8,
+    3,
+    7
+   ]
+  ],
+  "walkable": [
+   {
+    "x0": 0,
+    "x1": 9,
+    "z0": 0,
+    "z1": 7,
+    "y": 6,
+    "mesh": "the forearm top, x 2-7.2, z 1.3-5.7"
+   }
+  ],
+  "recipe": {
+   "mass": "Gunmetal-light armour",
+   "trim": "GovRed (the State band only)",
+   "glow": "(none)",
+   "glass": "dark Gunmetal (cradles, joints)"
+  },
+  "pivot": "footprint lower-left on the ground; the limb along +X",
+  "world": "parts yard: plate store (stop 5) and the second east hall apron (S cover); also past the edge on the bay quay (view)"
+ },
+ "plate-rack": {
+  "kind": "works",
+  "set": "f",
+  "truth": "S",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 8,
+  "h": 6,
+  "depth": 4,
+  "tri0": 198,
+  "budget0": 600,
+  "bounds0": [
+   [
+    0,
+    0,
+    0.15
+   ],
+   [
+    8,
+    6,
+    3.85
+   ]
+  ],
+  "tri1": 144,
+  "budget1": 200,
+  "bounds1": [
+   [
+    0,
+    0,
+    0.15
+   ],
+   [
+    8,
+    6,
+    3.85
+   ]
+  ],
+  "tri2": 54,
+  "budget2": 60,
+  "bounds2": [
+   [
+    0,
+    0,
+    0.15
+   ],
+   [
+    8,
+    6,
+    3.85
+   ]
+  ],
+  "voxel_boxes": [
+   [
+    0,
+    0,
+    0,
+    8,
+    4,
+    4
+   ],
+   [
+    0,
+    4,
+    1,
+    8,
+    6,
+    3
+   ]
+  ],
+  "walkable": [
+   {
+    "x0": 0,
+    "x1": 8,
+    "z0": 1,
+    "z1": 3,
+    "y": 6,
+    "mesh": "the ridge beam, 0.5 wide at y 6; the y 4 ledges are voxel steps under the sloped plates"
+   }
+  ],
+  "recipe": {
+   "mass": "Gunmetal-light armour plates",
+   "trim": "GovRed (one State band per plate side)",
+   "glow": "(none)",
+   "glass": "dark Gunmetal (A-frames, skids, ridge)"
+  },
+  "pivot": "footprint lower-left on the ground; the ridge along +X",
+  "world": "parts yard: plate store (stop 5) and the second east hall apron (S cover); past the edge on the bay quay (view)"
+ },
+ "test-stand": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 20,
+  "h": 40,
+  "depth": 20,
+  "tri0": 1344,
+  "budget0": 2500,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    40,
+    20
+   ]
+  ],
+  "tri1": 776,
+  "budget1": 900,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    40,
+    20
+   ]
+  ],
+  "tri2": 228,
+  "budget2": 250,
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    20,
+    40,
+    20
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Slate (legs, girders, decks)",
+   "trim": "Ochre (hazard bands on the front girder, the stair)",
+   "glow": "GovRed (State beacons and the clamp lamps)",
+   "glass": "dark Gunmetal (bracing, clamps, cable looms)"
+  },
+  "pivot": "footprint lower-left on the ground; the open front (+Z) clamps the machine",
+  "world": "past the edge beside the assembly bay (slice D site, x 640-830): view only. Place war-machine-finished with its z 0 at the stand z 18.6 and its x 21 on the stand x 10: the clamps close on its pelvis back"
+ },
+ "line-module": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 16,
+  "h": 72,
+  "depth": 28,
+  "tri0": 412,
+  "budget0": 1500,
+  "bounds0": [
+   [
+    0,
+    0,
+    1.15
+   ],
+   [
+    16,
+    72,
+    26.85
+   ]
+  ],
+  "tri1": 316,
+  "budget1": 500,
+  "bounds1": [
+   [
+    0,
+    0,
+    1.15
+   ],
+   [
+    16,
+    72,
+    26.85
+   ]
+  ],
+  "tri2": 100,
+  "budget2": 150,
+  "bounds2": [
+   [
+    0,
+    0,
+    1.75
+   ],
+   [
+    16,
+    72,
+    26.25
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Slate (track beds, girder, hoist)",
+   "trim": "Ochre (hazard edges, hoist bands)",
+   "glow": "Sodium (the line work lights)",
+   "glass": "dark Gunmetal (rails, flange, trolley, hangers, festoon)"
+  },
+  "pivot": "footprint lower-left on the bay floor; the track along +X, 16 m a module; the overhead line hangs from the bay truss at y 72",
+  "world": "inside the slice D bay along its axis (eave 73): view only, merged into the hero mesh. A frame stands on the two beds (its feet at z 5.75 and 22.25): turn war-machine-stage-n 90 degrees so it faces down the line (+X) and put its design axis (its x 21, z 10) on the line centre z 14 at the station, 0.4 up on the beds; stations every 32 m (two modules)"
+ },
+ "well-wagon": {
+  "kind": "works",
+  "set": "f",
+  "truth": "view",
+  "roof": true,
+  "dir": "FoundryKit/Works",
+  "asset": "ASSET-098",
+  "w": 26,
+  "h": 2,
+  "depth": 4,
+  "tri0": 388,
+  "budget0": 600,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    26,
+    1.8,
+    4
+   ]
+  ],
+  "tri1": 132,
+  "budget1": 200,
+  "bounds1": [
+   [
+    0,
+    0.35,
+    0
+   ],
+   [
+    26,
+    1.8,
+    4
+   ]
+  ],
+  "tri2": 60,
+  "budget2": 60,
+  "bounds2": [
+   [
+    0.5,
+    0.35,
+    0
+   ],
+   [
+    25.5,
+    1.8,
+    4
+   ]
+  ],
+  "voxel_boxes": [],
+  "walkable": [],
+  "recipe": {
+   "mass": "Slate (decks, well girders, saddles)",
+   "trim": "Ochre (hazard buffer beams)",
+   "glow": "GovRed (State marker lamps)",
+   "glass": "dark Gunmetal (bogies, wheels, well floor, buffers)"
+  },
+  "pivot": "footprint lower-left on the rail head; +X along the track; couple wagons end to end at 26 m",
+  "world": "the spur train at stop 3 (dressing on the sim train view, never hashed) and a second train past the south edge; war-machine-lying spans three wagons (saddles at x 10 and 16 of each)"
+ }
+}

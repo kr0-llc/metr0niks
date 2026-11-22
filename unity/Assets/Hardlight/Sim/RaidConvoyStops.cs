@@ -43,6 +43,7 @@ namespace Hardlight.Sim
         {
             var st = Level.Mission.Stops[stop];
             var g = AddGarrison(st.Plaza.CX, st.Plaza.CZ);
+            if (Mechs.Count == 1) g.Mul = Tune.SoloStopRespMul;   // R1 (GDD-D169 tuning): a solo stop calls its response slower and fewer at once; co-op stays 1
             WaveTable.Counts(Rules, wave, LevelNo, null, out int dr, out int wk, out int el);
             if (Mechs.Count == 1) share *= Tune.SoloGarrisonScale;   // a solo pilot's garrison is smaller
             dr = (int)Math.Round(dr * share); wk = (int)Math.Round(wk * share);
@@ -224,6 +225,7 @@ namespace Hardlight.Sim
                 }
             }
             if (garrisonAlive(CurStop)) { StopWhy = 5; return; }
+            if (st.Kind == StopKind.CraneGate && Mechs.Count == 1 && Tune.SoloGateRespEnd > 0f) endGateResponse(CurStop);
             StopWhy = 1;
             bool hold = false;
             for (int i = 0; i < Mechs.Count; i++)
@@ -232,6 +234,13 @@ namespace Hardlight.Sim
             gateT = hold ? gateT + dt : 0f; StopT = gateT;
             Emit(HlEv.StopProgress, CurStop, 1, c[0], c[1], c[2], Math.Min(1f, gateT / Tune.GateHold));
             if (gateT >= Tune.GateHold) stopDone(CurStop);
+        }
+
+        // R3 (GDD-D169 tuning, solo only): the gate has fallen, so its site calls no more help (the drones already in stay).
+        void endGateResponse(int stop)
+        {
+            int gi = stopGarr[stop]; if (gi < 0) return;
+            var g = Garrisons[gi]; if (g.RespCount < Tune.ResponseMax) g.RespCount = Tune.ResponseMax;
         }
 
         // The rail crossing: the signal box's ring held ControlHold s while two half-waves come off the spur's ends StopWaveStagger apart; then the train is shunted.
@@ -274,6 +283,20 @@ namespace Hardlight.Sim
         }
 
         // The plate store: LoadLifts crane lifts; a lift runs only while a mech is within ConvoyNearR of the truck, the next starts when the last lift's wave is dead.
+        /// The plate store's lift wave still alive after a lift has filled (the stop waits for it): how many, and the nearest to (x, z).
+        /// A read for the HUD (playtest 2026-11-21: "DEFEND THE LIFT" over a full bar never said that the wave, a rooftop sniper too, must die). Not hashed.
+        public int LiftWaveLeft(float x, float z, out Enemy nearest)
+        {
+            nearest = null; int n = 0; float bd = float.MaxValue;
+            if (Truck == null || CurStop < 0 || liftPhase != 2 || Level.Mission.Stops[CurStop].Kind != StopKind.PlateStore) return 0;
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Id <= liftLo || e.Id > liftHi) continue;
+                n++; float d = Dist2(e.X, e.Z, x, z); if (d < bd) { bd = d; nearest = e; }
+            }
+            return n;
+        }
+
         void plate(float dt)
         {
             var pk = Level.Mission.LiftPockets;
