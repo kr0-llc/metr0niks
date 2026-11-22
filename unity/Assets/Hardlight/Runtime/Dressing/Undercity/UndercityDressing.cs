@@ -40,7 +40,15 @@ namespace Hardlight.Runtime.Dressing
 
         /// Sign glyphs and rings take the role colour as is; the field behind them is a dim wash of it; a shop mouth's warm glow stays
         /// under the bloom threshold (2.4 x 0.42 = 1.0) with a darker inner band; puddles and the mouth's street spill are flat halo bands.
-        public const float FieldGain = 0.3f, CoreCream = 0.35f, MouthGain = 0.42f, MouthInner = 0.24f, PuddleOuter = 0.35f, PuddleInner = 0.35f, SpillOuter = 0.3f, SpillInner = 0.22f, BulbGain = 0.9f;
+        public const float FieldGain = 0.6f, CoreCream = 0.6f, MouthGain = 0.42f, MouthInner = 0.24f, PuddleOuter = 0.35f, PuddleInner = 0.35f, SpillOuter = 0.3f, SpillInner = 0.22f, BulbGain = 0.9f;
+        /// The stall glow read from the chase camera (tuning round 1): a warm floor patch on the neon material (shows by day too), centred
+        /// FloorSpillOut metres out; the counter top and the awning's underside in the glow colour; the awning drawn AwningDepth deep and the
+        /// counter set back CounterBack from its placed depth.
+        public const float FloorSpillOut = 2.4f, FloorOuter = 0.42f, FloorInner = 0.6f, CounterTop = 0.5f, AwningUnder = 0.4f, AwningDepth = 0.6f, CounterBack = 0.5f;
+        /// By day the neon material keeps at least this share of its night glow while the new layer is on (bright fills in daylight).
+        public const float DaySignFloor = 0.8f;
+        /// Blades are drawn 5 to 8 m tall where the wall has room (bottom kept, top at most BladeHi over the street and under the wall top).
+        public const float BladeMin = 5f, BladeMax = 8f;
         public const float HaloGrow = 1.6f, Lift = 0.04f;
         public static readonly Color BodyInk = HlPalette.Hex("1d1b2c"), FrameInk = HlPalette.Hex("2c2d42"), Cable = HlPalette.Hex("15121e"), Cream = HlPalette.Hex("f2eeff");
         static readonly string[] Plaster = { "8a6a58", "6a6a80", "7a7f9c", "a8786f", "4f6a64", "9a8fb0" };
@@ -55,8 +63,11 @@ namespace Hardlight.Runtime.Dressing
         public static bool On(District d) => LookProfile.Undercity && d != null && d.Level != null && d.Level.Profile == ProfileId.Undercity;
 
         /// Today's Undercity shop neon (blade, fascia and vertical signs; not a megacorp face) steps aside for the new signs.
+        /// Tuning round 1 (orchestrator, 2026-11-22: "on" must beat "off" at the play camera, more and bigger neon, not less): today's big
+        /// Undercity shop neon stays (KeepOldNeon); only the roof props and a shutter over an open mouth step aside.
+        public const bool KeepOldNeon = true;
         public static bool StepsAside(in HlDressing.Item it, RaidLevel lv)
-            => lv != null && (it.Kind == HlDressing.Kind.BladeSign || it.Kind == HlDressing.Kind.FasciaSign || (it.Kind == HlDressing.Kind.VerticalSign && !it.Ad))
+            => !KeepOldNeon && lv != null && (it.Kind == HlDressing.Kind.BladeSign || it.Kind == HlDressing.Kind.FasciaSign || (it.Kind == HlDressing.Kind.VerticalSign && !it.Ad))
                && BuildingKinds.BandOf(lv, it.Cx) == Band.Undercity;
 
         /// Today's Undercity roof props step aside for the new roof clutter.
@@ -162,19 +173,24 @@ namespace Hardlight.Runtime.Dressing
                             foreach (float sx in new[] { -0.5f, 0.5f }) lit.Box(p.Pos + n * 0.08f + right * ((w * 0.5f + 0.1f) * Mathf.Sign(sx)), rot, new Vector3(0.2f, h, 0.18f), FrameInk);
                         }
                         // the warm spill on the street in front of the mouth (two flat bands, halo material)
-                        if (!low) Puddle(halo, new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.6f, p.Dir, w * 1.1f, 2.6f, warm, SpillOuter, SpillInner, (byte)(p.Variant ^ 0x5A), phase);
+                        var spillAt = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * FloorSpillOut;
+                        FloorPatch(neon, spillAt, p.Dir, w * 1.15f, 3f, warm, FloorOuter, FloorInner, (byte)(p.Variant ^ 0x5A));
+                        if (!low) Puddle(halo, spillAt + Vector3.up * 0.01f, p.Dir, w * 1.1f, 2.6f, warm, SpillOuter, SpillInner, (byte)(p.Variant ^ 0x33), phase);
                         break;
                     }
                 case UcShape.Counter:
                     {
                         if (kit != null) { Body(lit, kit, p, rot, UndercityPlan.ColourOf(p.Colour)); break; }
-                        lit.Box(p.Pos, rot, p.Size, H("4b3f3a"));
-                        lit.Box(p.Pos + up * (p.Size.y * 0.5f + 0.03f), rot, new Vector3(p.Size.x + 0.1f, 0.06f, p.Size.z + 0.1f), H("6f5a4a"));
+                        // set back: CounterBack shallower than placed, against the wall
+                        float dz = Mathf.Max(0.4f, p.Size.z - CounterBack);
+                        var cp = p.Pos - n * ((p.Size.z - dz) * 0.5f); var cs = new Vector3(p.Size.x, p.Size.y, dz);
+                        lit.Box(cp, rot, cs, H("8a6a58"));
+                        SignGlyphs.SolidQuad(neon, cp + up * (cs.y * 0.5f + 0.035f), right, -n, up, cs.x + 0.1f, cs.z + 0.1f, UndercityPlan.ColourOf(UcColour.Warm) * CounterTop, 2f);   // the lit counter top
                         int k = 3 + (p.Variant & 1);
                         for (int i = 0; i < k; i++)
                         {
                             float gx = (i + 0.5f) / k - 0.5f, gh = 0.25f + ((p.Variant >> (i + 1)) & 3) * 0.12f;
-                            lit.Box(p.Pos + right * (gx * p.Size.x * 0.85f) + up * (p.Size.y * 0.5f + 0.06f + gh * 0.5f), rot, new Vector3(p.Size.x / k * 0.7f, gh, p.Size.z * 0.6f), H(Goods[(p.Variant + i) % Goods.Length]));
+                            lit.Box(cp + right * (gx * cs.x * 0.85f) + up * (cs.y * 0.5f + 0.07f + gh * 0.5f), rot, new Vector3(cs.x / k * 0.7f, gh, cs.z * 0.6f), H(Goods[(p.Variant + i) % Goods.Length]));
                         }
                         break;
                     }
@@ -182,16 +198,19 @@ namespace Hardlight.Runtime.Dressing
                     {
                         var tilt = rot * Quaternion.Euler(14f, 0f, 0f);
                         var c = UndercityPlan.ColourOf(p.Colour);
-                        if (kit != null) { Body(lit, kit, p, tilt, c); break; }
-                        lit.Box(p.Pos, tilt, p.Size, c);
+                        // drawn AwningDepth deep against the wall (tuning round 1: the stall's glow reads past it from the chase camera)
+                        var aw = p; aw.Size.z = Mathf.Min(p.Size.z, AwningDepth); aw.Pos = p.Pos - n * ((p.Size.z - aw.Size.z) * 0.5f);
+                        if (kit != null) { Body(lit, kit, aw, tilt, c); break; }
+                        lit.Box(aw.Pos, tilt, aw.Size, c);
+                        SignGlyphs.SolidQuad(neon, aw.Pos - tilt * new Vector3(0f, aw.Size.y * 0.5f + 0.02f, 0f), tilt * Vector3.right, tilt * Vector3.forward, -(tilt * Vector3.up), aw.Size.x, aw.Size.z, UndercityPlan.ColourOf(UcColour.Warm) * AwningUnder, 2f);   // the lit underside
                         // a valance on the front edge and darker stripes
-                        var tip = p.Pos + tilt * new Vector3(0f, 0f, p.Size.z * 0.5f);
+                        var tip = aw.Pos + tilt * new Vector3(0f, 0f, aw.Size.z * 0.5f);
                         lit.Box(tip - up * 0.16f, rot, new Vector3(p.Size.x, 0.32f, 0.05f), c * 0.8f);
                         // three warm bulbs under the front edge (the stall's light, read from the play camera over the awning; ASSET-100 fight street)
                         var bulbCol = UndercityPlan.ColourOf(UcColour.Warm) * BulbGain;
                         for (int i = 0; i < 3; i++)
                             SignGlyphs.SolidBox(neon, tip - up * 0.45f - n * 0.12f + right * ((i - 1) * p.Size.x * 0.3f), rot, new Vector3(0.2f, 0.2f, 0.2f), bulbCol, 2f, SignGlyphs.Solid);
-                        for (int i = 0; i < 4; i++) lit.Box(p.Pos + tilt * new Vector3(((i + 0.5f) / 4f - 0.5f) * p.Size.x, p.Size.y * 0.5f + 0.005f, 0f), tilt, new Vector3(p.Size.x / 8f, 0.01f, p.Size.z), c * 0.72f);
+                        for (int i = 0; i < 4; i++) lit.Box(aw.Pos + tilt * new Vector3(((i + 0.5f) / 4f - 0.5f) * aw.Size.x, aw.Size.y * 0.5f + 0.005f, 0f), tilt, new Vector3(aw.Size.x / 8f, 0.01f, aw.Size.z), c * 0.72f);
                         break;
                     }
             }
@@ -365,6 +384,29 @@ namespace Hardlight.Runtime.Dressing
             Poly(halo, centre + Vector3.up * 0.005f, side, n, along * 0.3f, outw * 0.28f, c * inner, (byte)(variant * 7 + 3), phase);
         }
 
+        // A warm floor patch on the neon material (solid flag, opaque): two bands, one value step, lying just over the street.
+        static void FloorPatch(HlDressing.MeshB neon, Vector3 at, int dir, float along, float outw, Color c, float outer, float inner, byte variant)
+        {
+            var n = dir < 0 ? Vector3.forward : HlDressing.Outward(dir); var side = new Vector3(-n.z, 0f, n.x);
+            SolidPoly(neon, at, side, n, along * 0.5f, outw * 0.5f, c * outer, variant);
+            SolidPoly(neon, at + Vector3.up * 0.006f, side, n, along * 0.32f, outw * 0.3f, Color.Lerp(c, Cream, 0.4f) * inner, (byte)(variant * 7 + 3));   // a paler core
+        }
+
+        static void SolidPoly(HlDressing.MeshB b, Vector3 centre, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant)
+        {
+            while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero);
+            const int K = 9;
+            int i0 = b.V.Count; var lc = c.linear; lc.a = 2f; var u1 = new Vector3(0f, 0f, SignGlyphs.Decal);
+            b.V.Add(centre); b.N.Add(Vector3.up); b.C.Add(lc); b.U.Add(Vector2.zero); b.U1.Add(u1);
+            for (int i = 0; i < K; i++)
+            {
+                float a = i * Mathf.PI * 2f / K, j = 0.78f + 0.22f * (((variant * 31 + i * 17) & 15) / 15f);
+                b.V.Add(centre + ax * (Mathf.Cos(a) * rx * j) + az * (Mathf.Sin(a) * rz * j));
+                b.N.Add(Vector3.up); b.C.Add(lc); b.U.Add(Vector2.zero); b.U1.Add(u1);
+            }
+            for (int i = 0; i < K; i++) { b.T.Add(i0); b.T.Add(i0 + 1 + (i + 1) % K); b.T.Add(i0 + 1 + i); }
+        }
+
         static void Poly(HlDressing.MeshB b, Vector3 centre, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant, float phase)
         {
             while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero);
@@ -434,6 +476,7 @@ namespace Hardlight.Runtime.Dressing
             if (!builtUc) return;
             if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; }
             Uc.AddRange(ucCache);
+            TallBlades(d);
             var mouths = new List<UcPiece>();
             for (int i = 0; i < Uc.Count; i++)
             {
@@ -456,6 +499,25 @@ namespace Hardlight.Runtime.Dressing
                 if (!p.IsSign || !p.Lit) continue;
                 bool jut = p.Shape == UcShape.SignBlade || p.Shape == UcShape.SignBladeStack;
                 SpillItems.Add(new Item { Kind = jut ? Kind.BladeSign : Kind.VerticalSign, Chunk = p.Chunk, Pos = p.Pos, Size = p.Size, Dir = p.Dir, Colour = UndercityPlan.ColourOf(p.Colour), Cx = p.Cx, Cy = p.Cy, Cz = p.Cz });
+            }
+        }
+
+        // Tuning round 1: blades drawn BladeMin to BladeMax tall (the old 6 to 10 m signs' scale), bottom kept, top under BladeHi over the street
+        // and under the wall's top. A view copy of the piece: UndercityPlan's list (and its tests) are unchanged.
+        void TallBlades(District d)
+        {
+            var g = d.Grid;
+            for (int i = 0; i < Uc.Count; i++)
+            {
+                var p = Uc[i];
+                if (p.Shape != UcShape.SignBlade && p.Shape != UcShape.SignBladeStack) continue;
+                int wall = 0; while (p.Cy + wall < g.H && g.Get(p.Cx, p.Cy + wall, p.Cz) != 0) wall++;
+                float bottom = p.Bottom, top = Mathf.Min(p.Floor + UndercityPlan.BladeHi, p.Floor + wall - 0.3f, bottom + UndercityDressing.BladeMax);
+                float h = top - bottom;
+                if (h <= p.Size.y) continue;
+                h = Mathf.Max(h, Mathf.Min(UndercityDressing.BladeMin, h));
+                p.Size.y = h; p.Pos.y = bottom + h * 0.5f;
+                Uc[i] = p;
             }
         }
 

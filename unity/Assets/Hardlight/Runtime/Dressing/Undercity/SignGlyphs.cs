@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     {
         /// uv1.z flags read by HlNeon.shader: Solid lights the vertex colour with no mask texture; Line is solid too, fogged like a backing,
         /// and drops out of the depth prepass past LineFar metres (dithered from LineFadeFrom), so the ink pass draws no outline on a thin line far off.
-        public const float Solid = -1f, Line = -2f;
+        public const float Solid = -1f, Line = -2f, Decal = -3f;   // Decal: solid, fogged, never in the depth prepass (no outline): a glow painted on the street
         public const float LineFadeFrom = 45f, LineFar = 60f;
         /// Stroke width over the glyph's box (glyphs.py draws 13 px on a 76 px glyph, 0.17; thicker here so a stall sign reads at the play camera), dot size over the stroke width.
         public const float StrokeShare = 0.22f, DotShare = 1.3f;

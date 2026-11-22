@@ -435,9 +435,12 @@ namespace Hardlight.Runtime.Dressing
         public IReadOnlyList<Light> PoolLights => lights;
         /// Day to night (HlNeonSpill.SetBlend): the signs' glow as a share of their night glow (neon intensity 2.4) and the halo's intensity
         /// share (0.55), driven from the blend; the materials are shared, so one write dims every sign. No-op before the materials exist.
+        float lastGlow = -1f, lastHalo;
         public void SetSignLevel(float glow, float halo)
         {
-            if (neonMat != null) neonMat.SetFloat("_Intensity", 2.4f * Mathf.Clamp01(glow));
+            lastGlow = glow; lastHalo = halo;
+            // the Undercity pass keeps bright fills by day (UndercityDressing.DaySignFloor; off: today exactly)
+            if (neonMat != null) neonMat.SetFloat("_Intensity", 2.4f * (builtUc ? Mathf.Max(Mathf.Clamp01(glow), UndercityDressing.DaySignFloor) : Mathf.Clamp01(glow)));
             if (haloMat != null) haloMat.SetFloat("_Intensity", 0.55f * Mathf.Clamp01(halo));
             SetBoardGlow(halo);   // lit board faces follow the sign schedule (none in day); posters never glow
         }
@@ -488,6 +491,7 @@ namespace Hardlight.Runtime.Dressing
             // the Undercity visible pass (UndercityDressing): its pieces, and today's shop neon and roof props stepping aside (view only;
             // Items, Boards and Roofs stay as placed, so the boards' propaganda ids and the seed pins never move)
             PlaceUndercity(d, seed);
+            if (lastGlow >= 0f) SetSignLevel(lastGlow, lastHalo);   // the day floor follows `look undercity` at once
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             UcRegionKeys(keys);

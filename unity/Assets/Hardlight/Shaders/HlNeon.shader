@@ -4,7 +4,7 @@
 // The Undercity pass (UndercityDressing, SignGlyphs; 2026-11-22) adds, without a keyword or a property: uv1.z = -1 (Solid) lights the
 // vertex colour with no mask (glyph strokes, tube rings, sign fields, shop-mouth glow), uv1.z = -2 (Line) is solid, fogged like a backing
 // and leaves the depth prepass past 60 m (dithered from 45 m) so the ink pass draws no outline on a thin far line; vertex alpha 2 and up
-// picks a flicker state: 2 + phase steady, 3 + phase hum, 4 + phase stutter, 5 + phase a dead segment. Alpha under 2 is the old hum.
+// picks a flicker state (uv1.z = -3, Decal: solid, fogged, never in the depth prepass: the stall glow painted on the street); 2 + phase steady, 3 + phase hum, 4 + phase stutter, 5 + phase a dead segment. Alpha under 2 is the old hum.
 Shader "Hardlight/Neon"
 {
     Properties
@@ -47,6 +47,7 @@ Shader "Hardlight/Neon"
         void HlLineDepthClip(float flag, float3 ws, float2 pixel)
         {
             if (flag > -1.5) return;
+            if (flag < -2.5) { clip(-1); return; }                 // Decal (-3): a floor patch never enters the prepass, so no ink outline rings it
             float f = smoothstep(45.0, 60.0, distance(ws, _WorldSpaceCameraPos));
             clip(HlBayer(pixel) - f - 1e-4);
         }

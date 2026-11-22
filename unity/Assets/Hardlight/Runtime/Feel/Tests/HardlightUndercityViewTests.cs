@@ -93,7 +93,7 @@ namespace Hardlight.Tests
             try
             {
                 Assert.IsTrue(on.UndercityOn);
-                Assert.Greater(on.SteppedAsideSigns, 0, "today's Undercity shop neon steps aside");
+                Assert.AreEqual(0, on.SteppedAsideSigns, "tuning round 1: today's big Undercity neon stays (KeepOldNeon)");
                 Assert.Greater(on.SteppedAsideRoofs, 0, "today's Undercity roof props step aside");
                 // Items and the boards stay as placed (the seed pins and the propaganda ids never move); Roofs drops the stepped-aside roofs (it is what this dressing draws)
                 Assert.AreEqual(HlDressing.Place(D, Seed).Count, on.Items.Count);
@@ -113,7 +113,7 @@ namespace Hardlight.Tests
             var civic = new HlDressing.Item { Kind = HlDressing.Kind.BladeSign, Cx = lv.AvB + 1 };
             Assert.IsFalse(UndercityDressing.StepsAside(ad, lv));
             Assert.IsFalse(UndercityDressing.StepsAside(plate, lv));
-            Assert.IsTrue(UndercityDressing.StepsAside(blade, lv));
+            Assert.AreEqual(!UndercityDressing.KeepOldNeon, UndercityDressing.StepsAside(blade, lv), "kept while KeepOldNeon");
             Assert.IsFalse(UndercityDressing.StepsAside(civic, lv), "the civic band keeps its signs");
         }
 
@@ -186,6 +186,33 @@ namespace Hardlight.Tests
                 Assert.IsNull(UndercityDressing.KitMesh(kitted.Uc.Find(q => q.Shape == UcShape.Puddle)), "puddles stay procedural");
             }
             finally { Object.DestroyImmediate(b); Object.DestroyImmediate(cube); }
+        }
+
+        [Test]
+        public void Tuning_BladesDrawnTallerInsideTheirBand_StallGlowValues()
+        {
+            var dr = Built(true, out var go);
+            try
+            {
+                var placed = UndercityPlan.Place(D, Seed);
+                int taller = 0, n = 0;
+                for (int i = 0; i < dr.Uc.Count; i++)
+                {
+                    var p = dr.Uc[i];
+                    if (p.Shape != UcShape.SignBlade && p.Shape != UcShape.SignBladeStack) continue;
+                    n++;
+                    Assert.AreEqual(placed[i].Bottom, p.Bottom, 1e-3f, "bottom kept");
+                    Assert.LessOrEqual(p.Top, p.Floor + UndercityPlan.BladeHi + 1e-3f, "inside the blade band");
+                    Assert.LessOrEqual(p.Size.y, UndercityDressing.BladeMax + 1e-3f);
+                    Assert.AreEqual(placed[i].Proud, p.Proud, "never further into the lane");
+                    if (p.Size.y > placed[i].Size.y + 0.5f) taller++;
+                }
+                Assert.Greater(n, 0); Assert.Greater(taller, n / 3, "most blades grow toward 5 to 8 m");
+                Assert.That(UndercityDressing.AwningDepth, Is.InRange(0.5f, 0.7f));
+                Assert.That(UndercityDressing.FloorSpillOut, Is.InRange(2f, 3f));
+                Assert.That(UndercityDressing.DaySignFloor, Is.InRange(0.4f, 1f));
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         // ---- flicker, quality low
