@@ -107,6 +107,12 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-087 | [Breaker items in the r6 look: one piece per item, plus the Breaker wearing it](specs/ASSET-087-breaker-items-r6.md) | spec | `faction.crew` `frame.breaker` `place.garage` |
 | ASSET-090 | [Foundry blast furnace with 100 m chimney, three stove halls and curved flues (hero structure)](specs/ASSET-090-foundry-blast-furnace-chimney.md) | review | `place.the-city` `faction.government` |
+| ASSET-094 | [Foundry ground, set g (channel-packed ground atlas of 8 m tiles, raised ground pieces, the loading-ramp skin)](specs/ASSET-094-foundry-ground-atlas-and-pieces.md) | review | `place.the-city` `faction.government` |
+| ASSET-095 | [Foundry giant pipe set (giant pipe module, bellows, elbows, cradle, end housing, pipe racks, pipe bridge, valve cluster)](specs/ASSET-095-foundry-giant-pipes-racks.md) | review | `place.the-city` |
+| ASSET-096 | [Foundry conveyor set (Blender-scripted conveyor gallery, trestle, transfer tower, stair, hopper)](specs/ASSET-096-foundry-conveyor-gallery.md) | review | `place.the-city` |
+| ASSET-097 | [Foundry cranes (Blender-scripted slewing crane on a stepped plinth, portal crane, stop 5 yard gantry; jibs, frame and bridge as turning parts)](specs/ASSET-097-foundry-cranes.md) | review | `place.the-city` `faction.government` |
+| ASSET-098 | [Foundry State war-machine works (Blender-scripted limbs on cradles, plate rack, test stand, line module, frame at 3 stages, finished machine standing and lying, well wagon)](specs/ASSET-098-foundry-war-machine-works.md) | review | `place.the-city` `faction.government` |
+| ASSET-099 | [Foundry yard props (tank farm, tank car, gate, masts, clutter)](specs/ASSET-099-foundry-yard-props.md) | review | `place.the-city` `faction.government` |
 
 ## Retired
 

@@ -5,13 +5,14 @@ category: level
 status: review
 owner: art-director
 lore_ids: [place.the-city, faction.government]
-target: texture and mesh
+target: mesh
 size: "one 2048 RGBA ground atlas (4 x 4 cells of 512 px, 480 px tiles of 8 m); 8 ground pieces, 50 to 220 tris"
 format: png (atlas), glb (pieces)
 tool: hand
 model: "numpy and PIL painter (art/hardlight/kit/foundry/blender/ground/paint_atlas_g.py), Blender 5.3 bpy (build_ground.py, preview_ground.py)"
 credit_budget: 0
-reference_images: [art/hardlight/kit/foundry/refs-industrial/ref-5-floor-trenches.jpg, art/levels/foundry-belt/canon/kit-f-overview-sheet-v1.png]
+reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg]
+reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-079); the refs-industrial photos are kind-of-structure guides only
 canon: []
 tags: [foundry, ground, floor, atlas, slab, joint, trench, grate, chequer, rail, sleeper, scorch, drain, hatch, hazard, stencil, digits, plinth, bollard, ramp, blender, hardlight]
 canon_tags: []
