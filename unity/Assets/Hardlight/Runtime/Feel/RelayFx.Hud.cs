@@ -8,7 +8,7 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Feel
 {
     // RelayFx's HUD half (GDD-D167): the splice prompt over a notched ring round the crosshair; the call-out card (paper, ink words, a colour tab;
-    // y +200, or y +132 under the vault's card when that one is up); the one-time Netsight tip under it; the lock's objective card laid over the
+    // y +180, clear of the Uplink strip, or y +112 under the vault's card when that one is up); the one-time Netsight tip under it; the lock's objective card laid over the
     // Uplink strip while the relays lock it ("SPLICE RELAYS n OF N" / "NEXT RELAY n M"); and the relay markers: the next relay always while
     // locked, every relay still needed for 3 s after E at the locked terminal (a slow ring), at the screen edge with an arrow and metres when
     // off screen. Strings are rebuilt only when what they say changes; the pools are fixed. Views only.
@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Feel
 
         /// The keep-in box for the markers on the 1920 x 1080 HUD: clear of the vitals, the Uplink strip (to y 330 from the top) and the cast bar.
         public const float EdgeX = 110f, EdgeBottom = 200f, EdgeTop = 350f;
-        public static readonly Vector2 CallAt = new Vector2(0f, 200f), CallUnder = new Vector2(0f, 132f);
+        public static readonly Vector2 CallAt = new Vector2(0f, 180f), CallUnder = new Vector2(0f, 112f);   // clear of the Uplink strip's bottom edge (y +214)
 
         Canvas canvas; RectTransform canvasRt, prompt, call, cover, tip; Image ring, track, callTab; Text promptText, callText, coverText, coverSub, tipText; CanvasGroup callGroup, tipGroup;
         readonly Image[] notches = new Image[RelayFeel.NotchCount];

@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const string Word = "RELAY", SplicedWord = "SPLICED";
         public const string LegendWords = "RELAY  ·  splice to unlock";
-        public const float PulseTime = 8f, IconSize = 42f, LineWidth = 3f, LinkPulse = 1.6f, FreshSplice = 10f, MovedTime = 2f;
+        public const float PulseTime = 8f, IconSize = 42f, LineWidth = 4f, LinkPulse = 1.6f, FreshSplice = 10f, MovedTime = 2f;
         public static readonly Color Cyan = NetsightScreen.PodCyan, Grey = new Color(0.62f, 0.6f, 0.58f);
 
         /// The count card: relays spliced of the relays the lock asks for (GDD-D167: any 2 of 3 from alert 3).
@@ -118,7 +118,7 @@ namespace Hardlight.Runtime.Ui
                     bool solid = LinkSolid(r.Spliced);
                     if (solid) { if (ic.Line.sprite != null) { ic.Line.sprite = null; ic.Line.type = Image.Type.Simple; } }
                     else if (ic.Line.sprite == null) { ic.Line.sprite = HlUi.Dashes; ic.Line.type = Image.Type.Tiled; }
-                    ic.Line.color = new Color(Cyan.r, Cyan.g, Cyan.b, solid ? 0.9f : 0.55f);
+                    ic.Line.color = new Color(Cyan.r, Cyan.g, Cyan.b, solid ? 1f : 0.75f);
                 }
                 if (!on) continue;
                 ic.Rt.anchoredPosition = p;
@@ -209,6 +209,7 @@ namespace Hardlight.Runtime.Ui
             var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = Vector2.zero; rt.sizeDelta = Vector2.zero;
             var moved = HlUi.Img(rt, "moved", HlUi.Ring, Cyan, Vector2.zero, Vector2.one * IconSize * 1.4f, new Vector2(0.5f, 0.5f));
             var ring = HlUi.Img(rt, "pulse", HlUi.Ring, Cyan, Vector2.zero, Vector2.one * IconSize * 1.7f, new Vector2(0.5f, 0.5f));
+            HlUi.Img(rt, "backing", NetsightArt.Disc(), new Color(NetsightScreen.Ink.r, NetsightScreen.Ink.g, NetsightScreen.Ink.b, 0.85f), Vector2.zero, Vector2.one * IconSize * 1.25f, new Vector2(0.5f, 0.5f));   // cyan on the cyan hologram needs an ink plate
             var mast = HlUi.Img(rt, "mast", NetsightArt.Beacon(), Cyan, Vector2.zero, Vector2.one * IconSize, new Vector2(0.5f, 0.5f));
             mast.gameObject.AddComponent<Outline>().effectColor = NetsightScreen.Ink;
             var glyph = HlUi.Img(rt, "kind", null, Cyan, Vector2.zero, new Vector2(10, 10), new Vector2(0.5f, 0.5f));

@@ -298,7 +298,7 @@ namespace Hardlight.Runtime.Feel
                 bodyMat = Lit("relay gunmetal", Gunmetal, Color.black);
                 notchOff = Lit("relay notch off", Dark, Color.black);
                 notchOn = Lit("relay notch on", Cyan, Cyan * 2.2f);
-                segOff = Lit("relay segment off", RelayFeel.LockedBeacon * 0.7f, RelayFeel.LockedBeacon * 0.25f);
+                segOff = Lit("relay segment off", Dark, RelayFeel.LockedBeacon * 0.15f);   // an empty dark slot on the grey-red column
                 segOn = Lit("relay segment on", Cyan, Cyan * 2.6f);
             }
             var rs = raid.Relays;
