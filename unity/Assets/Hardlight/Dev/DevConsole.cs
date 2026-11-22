@@ -75,7 +75,7 @@ namespace Hardlight.Dev
         {
             { "starter",    new string[] { null, "minigun", "pile", null, "jets", "mk1" } },
             { "tank",       new string[] { "slag", "shotgun", "buster", "cryo", "treads", "mk3" } },
-            { "sniper",     new string[] { "composite", "rail", "winch", "strider", "fusion" } },
+            { "sniper",     new string[] { "composite", "rail", "winch", "uplink", "strider", "fusion" } },
             { "demolition", new string[] { "slag", "minigun", "plasma", "mortar", "treads", "mk3" } },
             { "runner",     new string[] { "composite", "minigun", "pile", "vent", "strider", "fusion" } },
             { "brawler",    new string[] { "nanite", "shotgun", "buster", "cryo", "strider", "mk2" } },
