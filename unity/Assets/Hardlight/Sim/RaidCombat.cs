@@ -374,6 +374,7 @@ namespace Hardlight.Sim
             if (b.Kind >= EnemyKind.Sniper) rosterDown(b);
             for (int k = 0; k < count; k++)
                 Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6, Worth = 1, Source = RaidStats.SrcKill });
+            if (KillWave && b.Kind != EnemyKind.Boss) WaveKills++;   // GDD-D171: any mob killed counts toward the wave (a boss and its parts do not)
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);

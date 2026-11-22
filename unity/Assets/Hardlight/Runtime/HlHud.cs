@@ -1521,7 +1521,11 @@ namespace Hardlight.Runtime
         public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward orange near the lock (armour is the pink)
 
         /// Enemies still to beat in this wave: alive plus queued.
-        public static int Left(Raid r) { int n = r.Unlanded; foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) n++; return n; }
+        public static int Left(Raid r)
+        {
+            if (r.KillWave) return r.KillsLeft;   // GDD-D171: kills still needed, any mob
+            int n = r.Unlanded; foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) n++; return n;
+        }
 
         /// The waves the line counts: 1 to 4 (the fifth is the boss's: the beats and the banner say it).
         public static int Counted(RulesProfile rules) => Mathf.Max(1, rules.Waves.Length - 1);

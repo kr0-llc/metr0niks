@@ -22,6 +22,7 @@ namespace Hardlight.Runtime.Ui
         CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
         ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
         SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
+        TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack and the first tick on the local hull: dash them off; fallback words
         VaultNearby,                                                             // side beat (GDD-D166): First Light's vault nudge; words only from the lines file (VaultFx shows its toast without them)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
     }
@@ -90,6 +91,9 @@ namespace Hardlight.Runtime.Ui
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
         public const string PickupLit = "Pickup is lit. Get there and hold E.";
+        // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
+        public const string TicksInbound = "Ticks on the street. Dash to shake them off you.";
+        public const string TickLatched = "Tick on your hull. Dash. Now.";
 
         public static string For(CommsBeat b)
         {
@@ -110,6 +114,8 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.SabotageStart: return SabotageStart;
                 case CommsBeat.ChargeSet: return ChargeSet;
                 case CommsBeat.PickupLit: return PickupLit;
+                case CommsBeat.TicksInbound: return TicksInbound;
+                case CommsBeat.TickLatched: return TickLatched;
                 default: return null;
             }
         }
@@ -125,7 +131,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
-                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: return KrewSpeaker.Dz33;                                                                                     // she reads the State's cameras (GDD-D166)
                 default: return KrewSpeaker.None;
@@ -283,7 +289,9 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);
                 case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
+                case HlEv.TickLatched: return LocalIdx < 0 || e.B == LocalIdx ? Once(CommsBeat.TickLatched) : CommsBeat.None;   // GDD-D171
                 case HlEv.EnemySpawn:
+                    if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;

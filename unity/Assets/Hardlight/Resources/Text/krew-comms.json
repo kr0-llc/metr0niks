@@ -187,6 +187,32 @@
         "faction.government",
         "place.extraction-point"
       ]
+    },
+    {
+      "event": "TicksInbound",
+      "speaker": "spooky-j",
+      "variants": [
+        "Ticks on the street. Dash to shake them off you.",
+        "Tick pack. They latch on. Dash and they fly.",
+        "Little crawlers inbound. Dash if one grabs you."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.tick-drone"
+      ]
+    },
+    {
+      "event": "TickLatched",
+      "speaker": "spooky-j",
+      "variants": [
+        "Tick on your hull. Dash. Now.",
+        "One is on you. Dash, shake it.",
+        "You are wearing a tick. Dash it off."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.tick-drone"
+      ]
     }
   ]
 }

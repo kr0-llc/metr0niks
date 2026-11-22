@@ -112,21 +112,21 @@ namespace Hardlight.Sim
                 for (int j = i + 1; j < Enemies.Count && !aStill; j++)
                 {
                     var b = Enemies[j];
-                    if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
+                    if (!b.Alive || b.Dropping || !Spaces(a, b)) continue;
                     if (b.Latch >= 0 || b.Climbing || b.Fixed) continue;   // Fixed: GDD-D133, the Warden and its parts
-                    Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
+                    Spread(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
                 }
                 if (a.Armored && !a.Fixed) PushMechs(a);   // GDD-D133: mechs walk under the Warden
             }
         }
 
         // The same pass with the pair loop limited to the grid's candidates. Why no pair the brute force pushes is missed:
-        // - Push is an exact no-op when the pair does not overlap (it returns before writing), so skipping such a pair changes nothing.
+        // - Spread is an exact no-op when the pair is past its spacing margin (it returns before writing), so skipping such a pair changes nothing.
         // - The pair (i, j) moves only Enemies[i] and Enemies[j]. So when the loop reaches (i, j), b = Enemies[j] (j > i) has not moved
         //   since the start of iteration i, and every earlier move of b (as the second body of some (i', j), i' < i) re-bucketed it.
         //   The grid therefore holds b where it is now. a may have moved earlier in iteration i: whenever a's cell changes, the
         //   candidates still to come (j greater than the last one visited) are gathered again around a's new cell.
-        // - A pair Push moves is closer than a.R + b.R <= 2 maxR < the cell size (2 maxR + 1 m), so b's cell is a's or a neighbour
+        // - A pair Spread moves is closer than a.R + b.R + gap <= 2 maxR + MaxGap < the cell size (2 maxR + MaxGap + 1 m), so b's cell is a's or a neighbour
         //   (SepGrid.Axis keeps that with clamping and float rounding), and the 3 x 3 gather finds it.
         // - The candidates are visited in ascending j with the brute force's filter, so the pushes that act run in the same order on
         //   the same floats. The pushes of a body that has had its turn as a (index < i) are never needed again: a gather takes j > i only.
@@ -145,10 +145,10 @@ namespace Hardlight.Sim
                     {
                         int j = g.Cand[at++];
                         var b = Enemies[j];
-                        if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
+                        if (!b.Alive || b.Dropping || !Spaces(a, b)) continue;
                         if (b.Latch >= 0 || b.Climbing || b.Fixed) continue;   // Fixed: GDD-D133, the Warden and its parts
                         float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
-                        Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
+                        Spread(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
                         if (b.X != bx || b.Z != bz) g.Move(j, b.X, b.Z);
                         if (a.X == ax && a.Z == az) continue;
                         int now = g.CellOf(a.X, a.Z);
@@ -184,6 +184,30 @@ namespace Hardlight.Sim
                     if (!Blocked(ax, az, a.Y, Move.MechRadius, Move.MechHeight)) { a.X = ax; a.Z = az; }
                     if (!Blocked(bx, bz, b.Y, Move.MechRadius, Move.MechHeight)) { b.X = bx; b.Z = bz; }
                 }
+        }
+
+        // kr0 2026-11-22 (playtest: "mobs travel very close together and stack"): which pairs keep apart. Same kind, two armoured bodies, and
+        // now a tick and an armoured body (ticks ran under the walkers' feet as one blob).
+        internal static bool Spaces(Enemy a, Enemy b) =>
+            a.Kind == b.Kind || (a.Armored && b.Armored) || (a.Kind == EnemyKind.Tick && b.Armored) || (b.Kind == EnemyKind.Tick && a.Armored);
+
+        /// <summary>The spacing margin a pair keeps on top of touching (HlTune.SpaceGap*): the larger of the two bodies' margins.</summary>
+        internal static float GapOf(Enemy a, Enemy b) => Math.Max(GapOf(a), GapOf(b));
+        internal static float GapOf(Enemy e) => e.Kind == EnemyKind.Tick ? HlTune.SpaceGapTick : e.Kind == EnemyKind.Drone ? HlTune.SpaceGapDrone : HlTune.SpaceGapBody;
+
+        // Two enemies: an overlap is pushed out in full (Push); inside the spacing margin past touching, each tick pushes SpaceK of what is
+        // left, so a pack spreads out over a few ticks and walks as a loose group instead of a pile. An exact no-op past min + gap.
+        void Spread(ref float ax, ref float az, ref float bx, ref float bz, float min, Enemy ea, Enemy eb)
+        {
+            float gap = GapOf(ea, eb), soft = min + gap;
+            float dx = bx - ax, dz = bz - az, d2 = dx * dx + dz * dz;
+            if (d2 >= soft * soft) return;
+            if (d2 < min * min) { Push(ref ax, ref az, ref bx, ref bz, min, ea, eb); return; }
+            float d = (float)Math.Sqrt(d2);
+            float over = (soft - d) * 0.5f * HlTune.SpaceK, ux = dx / d, uz = dz / d;
+            float nax = ax - ux * over, naz = az - uz * over, nbx = bx + ux * over, nbz = bz + uz * over;
+            if (ea.Kind == EnemyKind.Drone || !Blocked(nax, naz, ea.Y, ea.R, ea.H)) { ax = nax; az = naz; }
+            if (eb.Kind == EnemyKind.Drone || !Blocked(nbx, nbz, eb.Y, eb.R, eb.H)) { bx = nbx; bz = nbz; }
         }
 
         void Push(ref float ax, ref float az, ref float bx, ref float bz, float min, Enemy ea, Enemy eb)
@@ -283,7 +307,8 @@ namespace Hardlight.Sim
     {
         const int MaxSide = 256;      // cells a side at most
         const float Far = 16384f;     // a position this far out, or not a number, runs the brute force (the cell maths below needs it)
-        const float MaxR = 16f;       // so does a radius above this (the 1 m slack must beat the rounding; the largest body is 3.7 m)
+        const float MaxR = 16f;
+        static readonly float MaxGap = Math.Max(HlTune.SpaceGapBody, Math.Max(HlTune.SpaceGapTick, HlTune.SpaceGapDrone));       // so does a radius above this (the 1 m slack must beat the rounding; the largest body is 3.7 m)
         int[] head = new int[64 * 64];
         int[] next = new int[512], prev = new int[512], cellOf = new int[512];
         /// <summary>The candidates of the last Gather, ascending, in [0, its count).</summary>
@@ -315,7 +340,7 @@ namespace Hardlight.Sim
                 if (e.Z > z1) z1 = e.Z;
             }
             if (live == 0 || live < minCount) return false;
-            inv = 1f / (2 * maxR + 1f);
+            inv = 1f / (2 * maxR + MaxGap + 1f);   // the reach of a pair now includes the spacing margin (Spread)
             ox = (int)Math.Floor(x0 * inv) - 1; oz = (int)Math.Floor(z0 * inv) - 1;
             cols = Math.Max(1, Math.Min(MaxSide, (int)Math.Floor(x1 * inv) - ox + 2));
             rows = Math.Max(1, Math.Min(MaxSide, (int)Math.Floor(z1 * inv) - oz + 2));

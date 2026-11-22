@@ -30,6 +30,7 @@ One row per goal item, in kr0's order. "Parked" means built on a branch and wait
 
 | Thread | Owns files | Status |
 | --- | --- | --- |
+| First level pacing and Elite rework | `Sim/{Raid,RaidCombat,RaidWorld,RaidDev,HlTune}.cs` (wave count, spacing lines only), `Core/Profile/RulesProfile.cs` (wave rows), `Runtime/Ui/Comms.cs`, `Runtime/EnemyViews/Elite*.cs`, `Runtime/ActorViews.cs` (Elite bolt look), `Runtime/Editor/EliteProbe.cs` | [GDD-D171](decisions/gdd-decisions.md) built; Elite elbows, minigun and tracers next |
 | Expand first district and Uplink exploration | Vaults claims released (Done 2026-11-22); relays plan claims next | Vaults on main; relays next |
 | Build Foundry Belt modular city kit | `art/specs/ASSET-079-*`, `art/drafts/ASSET-079/`, the kit views; `Gen/` only for kit slices | Fix round W on main; slice 2 Blender set next; slices 3 and 4 wait on `q-foundry-kit-*`; [TDD-D52](decisions/tdd-decisions.md) Proposed |
 | Finish the garage experience | none (files released) | Sign-off pass on main 2026-11-21; waits on kr0's `q-garage-signoff` |
