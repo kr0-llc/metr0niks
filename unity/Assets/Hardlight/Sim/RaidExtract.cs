@@ -419,7 +419,7 @@ namespace Hardlight.Sim
                 int node = charge ? pickOutside(HlTune.TrickleLo, HlTune.TrickleHi, w) : pickTrickle();
                 if (node < 0 || (!charge && HunterRoomAt(Nav.NX[node], Nav.NZ[node]) <= 0)) break;   // GDD-D167 (5): never onto a full pilot
                 var e = dropIn(w ? EnemyKind.Walker : EnemyKind.Drone, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
-                e.Trickle = true; living++;
+                e.Trickle = true; living++; chargeHunter(e);   // relays build audit EX-2
             }
         }
 

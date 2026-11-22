@@ -1135,6 +1135,7 @@ namespace Hardlight.Sim
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
             HashRelays(ref h);       // GDD-D167: nothing until a relay is posted, held, moved or found unreachable
+            HashHunters(ref h);      // GDD-D167 (relays build audit EX-2): nothing until a downed pilot's hunters lift off
             h.U(District.Hash());
             return h.Value;
         }

@@ -184,6 +184,29 @@ namespace Hardlight.Gen.Tests
             }
         }
 
+        // AH-12 and relays build audit EX-5: with every deck span and prop down, how many relays lose their spot and all three fallbacks (the chain
+        // would count them spliced). Fallbacks prefer the street (Ground) and then a building or the podium, so this stays near zero.
+        [Test, Timeout(1200000)]
+        public void EverySpanDown_CutsAlmostNoChain()
+        {
+            int relays = 0, cut = 0; var cutAt = new List<string>();
+            for (int seed = 1; seed <= 1000; seed++)
+            {
+                var lv = RaidGen.Generate(seed);
+                foreach (var m in lv.Marks)
+                {
+                    if (m.Kind != MarkKind.Relay) continue;
+                    relays++;
+                    bool gone = RelaySites.FloorClass(lv, m.X, RelaySites.Floor(m), m.Z) == 2;
+                    for (int k = 0; k < RelaySites.Fallbacks && gone; k++)
+                        if (RelaySites.Fallback(m, k, out int x, out int y, out int z) && RelaySites.FloorClass(lv, x, y, z) != 2) gone = false;
+                    if (gone) { cut++; cutAt.Add($"{seed}:{m.X},{m.Z}"); }
+                }
+            }
+            TestContext.WriteLine($"{cut} of {relays} relays fully cut with every span and prop down: " + string.Join(" ", cutAt));
+            Assert.LessOrEqual(cut, relays / 200, "at most 1 in 200");
+        }
+
         [Test]
         public void TheFoundry_HasNoRelays()
         {

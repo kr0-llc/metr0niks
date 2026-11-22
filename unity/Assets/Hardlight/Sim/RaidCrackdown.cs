@@ -114,7 +114,7 @@ namespace Hardlight.Sim
                 int node = el ? pickEliteNear() : pickNear(walker);
                 if (node < 0 || HunterRoomAt(Nav.NX[node], Nav.NZ[node]) <= 0) break;   // GDD-D167 (5): the pilot it would hunt is full: it does not land
                 var e = dropIn(walker ? EnemyKind.Walker : EnemyKind.Drone, el, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
-                e.Trickle = true; e.Crack = true;
+                e.Trickle = true; e.Crack = true; chargeHunter(e);   // relays build audit EX-2
                 if (el) elite = true;
                 Emit(HlEv.CrackdownDrop, e.Id, tier, e.X, Nav.NY[node], e.Z);
             }

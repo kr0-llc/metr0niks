@@ -278,8 +278,8 @@ namespace Hardlight.Sim
             }
             // the response squad: 2 drones, then a walker per standing camera; the first drone at once (EX-3, EX-4), the rest queued
             var b = by >= 0 && by < Mechs.Count ? by : 0;
-            if (squadRoom(v.Index, b) >= (Phase == ExtractPhase.Approach ? 1 : 0)) landSquad(v.Index, b, false);   // build audit EX-3: at once only while that makes 6 or fewer (GDD-D167 (5): the breacher's own cap, 5 then 6)
-            else squadQ.Insert(0, v.Index * 8 + b * 2);                             // ... else at the head of the queue (no unit is cut)
+            int first = Phase == ExtractPhase.Approach ? 1 : 0;   // build audit EX-3: at once only while that makes 6 or fewer (GDD-D167 (5): 5 then 6 a pilot)
+            if (squadRoom(v.Index, b) < first || !landSquad(v.Index, b, false, first)) squadQ.Insert(0, v.Index * 8 + b * 2);   // ... else at the head of the queue (no unit is cut)
             for (int k = 1; k < VaultTune.SquadDrones; k++) squadQ.Add(v.Index * 8 + b * 2);
             for (int k = 0; k < intact * VaultTune.SquadWalkersPerCam; k++) squadQ.Add(v.Index * 8 + b * 2 + 1);
             if (squadQ.Count > 0 && squadNext < 0) squadNext = Tick + Ticks(VaultTune.QueueGap);
@@ -301,21 +301,25 @@ namespace Hardlight.Sim
             if (squadQ.Count == 0 || squadNext < 0 || Tick < squadNext || Dev.Freeze) return;
             int q = squadQ[0];
             if (squadRoom(q / 8, (q % 8) / 2) <= 0) return;   // waits for room, then lands at once
+            if (!landSquad(q / 8, (q % 8) / 2, (q & 1) != 0, 1)) return;   // relays build audit EX-3: the pilot nearest the landing node is full: wait
             squadQ.RemoveAt(0);
-            landSquad(q / 8, (q % 8) / 2, (q & 1) != 0);
             squadNext = squadQ.Count > 0 ? Tick + Ticks(VaultTune.QueueGap) : -1;
         }
 
-        void landSquad(int vault, int by, bool walker)
+        // Lands one squad unit round the breacher; false (nothing dropped) when the pilot nearest the landing node has less than need room under its
+        // hunter cap (GDD-D167 (5), relays build audit EX-3: the squad is counted where it lands, not on the breacher).
+        internal bool landSquad(int vault, int by, bool walker, int need = 0)
         {
             var v = vaults[vault];
             var m = by < Mechs.Count && !Mechs[by].Dead ? Mechs[by] : null;
             float ax = m != null ? m.X : v.X, az = m != null ? m.Z : v.Z;
             int node = pickSquad(ax, az, walker);
-            if (node < 0) return;
+            if (node < 0) return true;
+            if (HunterRoomAt(Nav.NX[node], Nav.NZ[node]) < need) return false;
             var e = dropIn(walker ? EnemyKind.Walker : EnemyKind.Drone, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
             e.Trickle = true; e.Crack = true; e.Vault = vault; e.SquadAt = Tick;
             SquadLanded++; LastSquadTick = Tick;
+            return true;
         }
 
         readonly List<int> squadCands = new List<int>();

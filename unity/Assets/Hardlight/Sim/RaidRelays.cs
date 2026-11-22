@@ -198,6 +198,7 @@ namespace Hardlight.Sim
 
         void updateRelays(PilotInput[] inputs)
         {
+            hunterShed();   // relays build audit EX-2 (RaidHunters)
             initRelays();
             if (relays.Count == 0 || Phase >= ExtractPhase.Boss || Choosing) return;   // AH-5: no relay work from the activation on
             relayFlowTick = -1;
@@ -363,7 +364,7 @@ namespace Hardlight.Sim
                     var ev = Events[i];
                     if (ev.Type == HlEv.ResponseDrop && ev.B == gs.Id)
                     {
-                        foreach (var e in Enemies) if (e.Id == ev.A) { e.Trickle = true; e.Relay = true; e.RelayOf = r.Index; r.Responses++; relaysTouched = true; break; }   // EX-4
+                        foreach (var e in Enemies) if (e.Id == ev.A) { e.Trickle = true; e.Relay = true; e.RelayOf = r.Index; r.Responses++; relaysTouched = true; chargeHunter(e); break; }   // EX-4
                     }
                     else if (ev.Type == HlEv.SiteAlert && ev.A == gs.Id) { gs.RespT = RelayTune.FirstResponse; relaysTouched = true; }   // EX-2: the first response ~5 s after the alert
                 }

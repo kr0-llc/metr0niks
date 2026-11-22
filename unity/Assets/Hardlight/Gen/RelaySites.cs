@@ -355,10 +355,32 @@ namespace Hardlight.Gen
                 }
                 var pool = ring.Count > 0 ? ring : any;
                 if (pool.Count == 0) continue;
+                // relays build audit EX-5: Ground first (the street, which takes no damage), then a floor on no deck span or prop, then any
+                for (int cls = 0; cls < 2; cls++)
+                {
+                    var best = pool.FindAll(n => FloorClass(lv, w.X[n], w.Y[n], w.Z[n]) == cls);
+                    if (best.Count > 0) { pool = best; break; }
+                }
                 got.Add(pool[R.Range(0, pool.Count)]);
                 lo = FallbackR[k];
             }
             return got;
+        }
+
+        /// <summary>What a feet cell stands on: 0 Ground (the street, grid y 0, never damaged), 1 a block (a building or the podium), 2 a deck (span, cap or
+        /// pillar) or a breakable prop of the uplink area: the floors a collapse or a few shots can take away.</summary>
+        public static int FloorClass(RaidLevel lv, int x, int feetY, int z)
+        {
+            int fy = feetY - 1;
+            if (fy <= 0) return 0;
+            foreach (var dk in lv.Decks)
+            {
+                int u = dk.AlongX ? x : z, a = dk.AlongX ? z : x;
+                if (a >= dk.A0 && a < dk.A0 + dk.W && u >= dk.L0 && u < dk.L1 && fy >= 1 + dk.Top - 2 && fy <= dk.Top + 1) return 2;
+            }
+            foreach (var p in lv.Props)
+                if (x >= p.X && x < p.X + p.W && z >= p.Z && z < p.Z + p.D && fy >= 1 + p.Y && fy < 1 + p.Y + p.H) return 2;
+            return 1;
         }
 
         // ================= the walk graph: the runtime nav's rules (Sim/Nav.cs: 2 m columns, a node needs NavClear 11 of air and a 5 x 5 foot,

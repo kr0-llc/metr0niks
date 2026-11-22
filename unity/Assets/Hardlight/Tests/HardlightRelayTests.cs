@@ -433,6 +433,69 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(most, HunterTune.CapWalk);
         }
 
+        // ---- the relays build audit (exploit-hunter 2026-11-22, coordinator's calls)
+
+        [Test]
+        public void EX1_PostedGuardsNearAPilot_TakeItsRoomForLandings()
+        {
+            var r = New(1, 1, HlTune.Seed, false); var g = r.Relays[0]; var m = r.Mechs[0];
+            r.DevTeleport(m, g.X + 40f, g.Z); Run(r, 1);   // posted, out of their sight
+            int posted = r.PostedGuardsNear(m);
+            Assert.GreaterOrEqual(posted, 2, "this relay's two drones (the other site may stand within 60 m too)");
+            for (int k = 0; k < 3; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, m.X + 3f * k, m.Z + 20f); e.Dropping = false; e.Crack = true; e.Trickle = true; }
+            Assert.AreEqual(3, r.Hunters(m), "the guards on post are not hunting");
+            Assert.AreEqual(HunterTune.CapEarly - 3 - posted, r.HunterRoom(m), "the cap less the hunters less the guards on post");
+            Assert.LessOrEqual(r.HunterRoom(m), 0);
+        }
+
+        [Test]
+        public void EX1_ASoloPilotOnTheWalkAtAlert3_NeverPassesSix_PlusTheGuardsNearIt()
+        {
+            var r = New(3); ToApproach(r, God); var m = r.Mechs[0]; var g = r.Relays[0];
+            r.DevTeleport(m, g.X + 10f, g.Z);
+            r.DevCrackdown(HlTune.CrackTiers[HlTune.CrackTiers.Length - 1]);
+            int worst = int.MinValue;
+            for (int t = 0; t < 90 * Hz; t++)
+            {
+                r.Step(In(r, God));
+                int guards = 0; foreach (var e in r.Enemies) if (e.Alive && e.Relay && e.Site >= 0 && e.RespOf < 0 && (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) <= 60f * 60f) guards++;
+                worst = Math.Max(worst, r.Hunters(m) - guards);
+            }
+            Assert.LessOrEqual(worst, HunterTune.CapWalk);
+        }
+
+        [Test]
+        public void EX2_WhenAPilotGoesDown_TheSurvivorShedsTheExtraHuntersToSix()
+        {
+            var r = New(1, 2); ToApproach(r, GodFreeze);
+            var a = r.Mechs[0]; var b = r.Mechs[1]; var w = r.Level.Route[r.Level.Route.Length - 5];
+            r.DevTeleport(a, w[0], w[2]); AtTerminal(r, 1);
+            foreach (var q in new[] { a, b })
+                for (int k = 0; k < HunterTune.CapWalk; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, q.X + 15f + 2f * k, q.Z); e.Dropping = false; e.Crack = true; e.Trickle = true; r.chargeHunter(e); }
+            Assert.AreEqual(HunterTune.CapWalk, r.Hunters(a)); Assert.AreEqual(HunterTune.CapWalk, r.Hunters(b));
+            b.Dead = true;
+            Assert.AreEqual(2 * HunterTune.CapWalk, r.Hunters(a), "the downed pilot's hunters now count on the survivor");
+            Run(r, 2 * Hz, GodFreeze);
+            Assert.LessOrEqual(r.Hunters(a), HunterTune.CapWalk, "lifted off to the cap");
+            Assert.AreEqual(HunterTune.CapWalk, r.Hunters(a), "its own stay");
+        }
+
+        [Test]
+        public void EX3_AVaultSquadUnit_LandsOnlyWhereThePilotItWouldHuntHasRoom()
+        {
+            var r = New(1, 2, HlTune.Seed, false); var a = r.Mechs[0]; var b = r.Mechs[1]; var v = r.Vaults[0];
+            r.DevTeleport(a, v.X, v.Z, v.Floor); r.DevTeleport(b, v.X + 45f, v.Z);
+            for (int k = 0; k < HunterTune.CapEarly; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, b.X + 2f * k, b.Z + 10f); e.Dropping = false; e.Crack = true; e.Trickle = true; }
+            Assert.AreEqual(0, r.HunterRoom(b));
+            int landed = 0;
+            for (int k = 0; k < 40; k++)
+                if (r.landSquad(v.Index, 0, false, 1))
+                    foreach (var e in r.Enemies) if (e.Vault == v.Index && e.Alive) { Assert.AreSame(a, r.HuntedAt(e.X, e.Z), "never onto the full pilot"); }
+            foreach (var e in r.Enemies) if (e.Vault == v.Index) landed++;
+            Assert.AreEqual(0, r.HunterRoom(b) > 0 ? -1 : 0);
+            Assert.Greater(landed, 0, "it lands near the pilot with room");
+        }
+
         // ---- the fail-safe (EX-5, EX-7, AH-1 to AH-4)
 
         [Test]
