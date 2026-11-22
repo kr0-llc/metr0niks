@@ -268,6 +268,7 @@ namespace Hardlight.Sim
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
             updateObjective(dt, inputs);   // the kind's own rules: the Uplink's waves and extraction, the Strike's charges, the Convoy's truck
             if (Garrisons.Count > 0) updateGarrisons(dt);
+            updateRelays(inputs);   // GDD-D167 (RaidRelays): the guards' posts and sites, the fail-safe, the splices
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             squadTick();   // GDD-D145 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
@@ -919,7 +920,7 @@ namespace Hardlight.Sim
 
         // Lab hook: removes every living enemy at once with no scrap, no kill credit, no stats and no event (there is no
         // despawn event; views follow the Enemies list). Orbs already in flight keep flying. A replay cannot reproduce it.
-        public void ClearEnemies() => Enemies.Clear();
+        public void ClearEnemies() { Enemies.Clear(); relaysDevReset(); }   // GDD-D167 (AH-10): the relays post their guards again
 
         Enemy dropIn(EnemyKind kind, bool elite, float x, float z, float floorY)
         {
@@ -1133,6 +1134,7 @@ namespace Hardlight.Sim
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
+            HashRelays(ref h);       // GDD-D167: nothing until a relay is posted, held, moved or found unreachable
             h.U(District.Hash());
             return h.Value;
         }

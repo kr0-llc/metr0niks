@@ -225,7 +225,7 @@ namespace Hardlight.Sim
             var q = Mechs[i];
             if (q.Dead) return false;
             var inp = inputs != null && i < inputs.Length ? inputs[i] : default;
-            if (inp.Using && Dist2(q.X, q.Z, v.X, v.Z) <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy) return true;
+            if (inp.Using && Dist2(q.X, q.Z, v.X, v.Z) <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy && holdIs(i, inputs, HoldVault, v.Index)) return true;   // GDD-D167 (AH-9): the nearest hold target wins
             if (!q.Beaming || i >= beamTick.Length || Tick - beamTick[i] > (int)Math.Ceiling(FixedClock.Hz / HlTune.PlasmaRate) + 1) return false;
             float dx = beamX[i] - v.X, dy = beamY[i] - v.DoorY, dz = beamZ[i] - v.Z;
             return dx * dx + dy * dy + dz * dz <= VaultTune.HeavyR * VaultTune.HeavyR && firerSees(v, q);
@@ -278,7 +278,7 @@ namespace Hardlight.Sim
             }
             // the response squad: 2 drones, then a walker per standing camera; the first drone at once (EX-3, EX-4), the rest queued
             var b = by >= 0 && by < Mechs.Count ? by : 0;
-            if (crackAlive() <= VaultTune.SquadCap) landSquad(v.Index, b, false);   // build audit EX-3: at once only while that makes 6 or fewer
+            if (squadRoom(v.Index, b) >= (Phase == ExtractPhase.Approach ? 1 : 0)) landSquad(v.Index, b, false);   // build audit EX-3: at once only while that makes 6 or fewer (GDD-D167 (5): the breacher's own cap, 5 then 6)
             else squadQ.Insert(0, v.Index * 8 + b * 2);                             // ... else at the head of the queue (no unit is cut)
             for (int k = 1; k < VaultTune.SquadDrones; k++) squadQ.Add(v.Index * 8 + b * 2);
             for (int k = 0; k < intact * VaultTune.SquadWalkersPerCam; k++) squadQ.Add(v.Index * 8 + b * 2 + 1);
@@ -287,17 +287,21 @@ namespace Hardlight.Sim
 
         int crackAlive() { int n = 0; foreach (var e in Enemies) if (e.Alive && e.Crack) n++; return n; }
 
-        // The room a queued squad unit may land in now: SquadCap patrol and squad units alive (a squad only lands before the activation).
-        int squadRoom()
+        // The room a queued squad unit may land in now: GDD-D167 (5) replaces GDD-D166's team cap of 5 with the hunted pilot's own cap (5, then 6 on the
+        // walk; the breacher, or the living mech nearest the vault when the breacher is down). A squad only lands before the activation.
+        int squadRoom(int vault, int by)
         {
-            return VaultTune.SquadCap - crackAlive();   // build audit EX-2: before the activation (the Uplink lit or not); after it the doors are sealed and the queue gone
+            var m = by >= 0 && by < Mechs.Count && !Mechs[by].Dead ? Mechs[by] : HuntedAt(vaults[vault].X, vaults[vault].Z);
+            int room = HunterRoom(m);
+            return room == int.MaxValue ? VaultTune.SquadCap - crackAlive() : room;   // build audit EX-2: before the activation (the Uplink lit or not); after it the doors are sealed and the queue gone
         }
 
         void releaseSquad()
         {
             if (squadQ.Count == 0 || squadNext < 0 || Tick < squadNext || Dev.Freeze) return;
-            if (squadRoom() <= 0) return;   // waits for room, then lands at once
-            int q = squadQ[0]; squadQ.RemoveAt(0);
+            int q = squadQ[0];
+            if (squadRoom(q / 8, (q % 8) / 2) <= 0) return;   // waits for room, then lands at once
+            squadQ.RemoveAt(0);
             landSquad(q / 8, (q % 8) / 2, (q & 1) != 0);
             squadNext = squadQ.Count > 0 ? Tick + Ticks(VaultTune.QueueGap) : -1;
         }

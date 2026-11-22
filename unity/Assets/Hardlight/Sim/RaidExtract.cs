@@ -197,6 +197,21 @@ namespace Hardlight.Sim
             var route = Level.Route;
             routeProject(m.X, m.Z, out float sm, out _, out _);
             float arc = 0;
+            if (RelaysLocked)
+            {   // GDD-D167 (6): the same cubes (one draw per waypoint ahead, as below), laid in legs through the relays still needed (RaidRelays)
+                int total = 0;
+                for (int i = 0; i < route.Length - 1; i++)
+                {
+                    if (i > 0) arc += (float)Math.Sqrt(Dist2(route[i - 1][0], route[i - 1][2], route[i][0], route[i][2]));
+                    if (arc < sm) continue;
+                    int n = HlTune.TrailLo + Rng.Range(0, HlTune.TrailHi - HlTune.TrailLo + 1);
+                    for (int k = 0; k < n; k++) { Rng.Float(); Rng.Float(); }   // today's draws, so the total is today's to the cube
+                    total += n;
+                }
+                relayTrail(total);
+                return;
+            }
+            relayTrail(0);   // no relay needed: today's trail; the views' trail goal is the terminal
             for (int i = 0; i < route.Length - 1; i++)
             {
                 if (i > 0) arc += (float)Math.Sqrt(Dist2(route[i - 1][0], route[i - 1][2], route[i][0], route[i][2]));
@@ -218,7 +233,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < Mechs.Count; i++)
             {
                 var q = Mechs[i];
-                bool use = !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InReach(q);
+                bool use = !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InReach(q) && HoldTarget(i, inputs, out _) == HoldTerminal && !relaysRefuse(i);   // GDD-D167: the nearest hold target wins; locked until the relays are spliced
                 if (use)
                 {
                     bool first = q.ActivateT <= 0;
@@ -237,6 +252,7 @@ namespace Hardlight.Sim
             foreach (var m in Mechs) m.ActivateT = 0;
             TrickleFrom = -1; trickleStep = 0;
             recallTrickle();
+            relaysActivated();   // GDD-D167 (AH-5): the relay sites go quiet and call nothing more
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
             stageLanding();
@@ -248,7 +264,7 @@ namespace Hardlight.Sim
             foreach (var e in Enemies)
             {
                 if (!e.Alive || !e.Trickle || e.Crack) continue;   // GDD-D137: a Crackdown patrol stays: the meter never clears
-                e.Alive = false; e.Hp = 0;
+                e.Alive = false; e.Hp = 0; e.GuardHp = 0;   // EX-3: a recalled relay guard is no hit, so no quiet site wakes
                 Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
             }
         }
@@ -342,6 +358,7 @@ namespace Hardlight.Sim
         {
             int el = Tick - PhaseTick - Ticks(Rules.ApproachGrace);
             if (el < 0 || el % Ticks(Rules.ApproachEvery) != 0) return;
+            if (HunterRoom(RelaysPlaced > 0 ? trickleTarget() : nearestPlayer(ExtractX, ExtractZ)) <= 0) return;   // GDD-D167 (5): a full pilot gets no trickle drone
             dropTrickle(false, 1, Rules.ApproachCap, false);
         }
 
@@ -394,13 +411,13 @@ namespace Hardlight.Sim
         void dropTrickle(bool charge, int n, int cap, bool walker)
         {
             int living = 0;
-            foreach (var e in Enemies) if (e.Alive && e.Trickle && !e.Crack) living++;   // GDD-D137: Crackdown patrols have their own cap
+            foreach (var e in Enemies) if (e.Alive && e.Trickle && !e.Crack && !e.Relay) living++;   // GDD-D137: Crackdown patrols have their own cap; GDD-D167 (EX-1): so do relay guards and responses
             int room = charge ? Wave5Room : int.MaxValue;   // GDD-D120: the charge trickle fills only wave 5's room
             for (int k = 0; k < n && living < cap && room > 0; k++, room--)
             {
                 bool w = walker && k == 0;
                 int node = charge ? pickOutside(HlTune.TrickleLo, HlTune.TrickleHi, w) : pickTrickle();
-                if (node < 0) break;
+                if (node < 0 || (!charge && HunterRoomAt(Nav.NX[node], Nav.NZ[node]) <= 0)) break;   // GDD-D167 (5): never onto a full pilot
                 var e = dropIn(w ? EnemyKind.Walker : EnemyKind.Drone, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
                 e.Trickle = true; living++;
             }
@@ -446,8 +463,9 @@ namespace Hardlight.Sim
         // it lands AroundLo to AroundHi around the terminal.
         internal int pickTrickle()
         {
-            var m = nearestPlayer(ExtractX, ExtractZ);
+            var m = RelaysPlaced > 0 ? trickleTarget() : nearestPlayer(ExtractX, ExtractZ);   // GDD-D167 (EX-11): the pilot with the most room under the cap
             if (m == null) return -1;
+            if (RelaysLocked) { int a = pickTrickleAhead(m); if (a >= 0) return a; }   // ... landing ahead of it toward its next relay
             routeProject(m.X, m.Z, out float sm, out _, out _);
             cands.Clear();
             for (int n = 0; n < Nav.Count; n++)
@@ -461,6 +479,28 @@ namespace Hardlight.Sim
             }
             if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
             return pickOutside(HlTune.AroundLo, HlTune.AroundHi, false);
+        }
+
+        // GDD-D167 (6): ApproachLo to ApproachHi from the mech, within 45 degrees of the line to its next goal (the nearest unspliced relay), near the
+        // mech's floor, never within AroundLo of the terminal. -1 when none (the Route rule then picks).
+        int pickTrickleAhead(Mech m)
+        {
+            Relay goal = null; float gd = float.MaxValue;
+            foreach (var r in Relays) if (!r.Spliced) { float d = Dist2(m.X, m.Z, r.X, r.Z); if (d < gd) { gd = d; goal = r; } }
+            if (goal == null) return -1;
+            float ux = goal.X - m.X, uz = goal.Z - m.Z, ul = (float)Math.Sqrt(ux * ux + uz * uz);
+            if (ul < 1f) return -1;
+            ux /= ul; uz /= ul;
+            cands.Clear();
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - m.Y) > HlTune.AroundFloor) continue;
+                float dx = Nav.NX[n] - m.X, dz = Nav.NZ[n] - m.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d < HlTune.ApproachLo || d > HlTune.ApproachHi || (dx * ux + dz * uz) < 0.7071f * d) continue;
+                if (Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo) continue;
+                cands.Add(n);
+            }
+            return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : -1;
         }
 
         /// <summary>Projects (x, z) on the Route: arc metres from the insertion, distance off the Route, and the Route's floor height there.</summary>

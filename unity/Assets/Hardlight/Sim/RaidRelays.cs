@@ -1,0 +1,539 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // GDD-D167 (accepted 2026-11-21). The numbers live here, not in HlTune or MissionTune (held by other branches); tune them here.
+    public static class RelayTune
+    {
+        public const float HoldTime = 3f;          // seconds of E a splice takes (kept on a let-go)
+        public const float Reach = 4f;             // a splicing mech within this of the relay in plan ...
+        public const float ReachDy = 2f;           // ... its feet within this of the relay's floor, with a clear line from its chest to the splice box (EX-6)
+        public const float PostR = 60f;            // the guards take their posts when a living mech first comes this close (plan): a raid that never nears a relay hashes as before
+        public const float PostOff = 6f;           // the drone posts stand this far from the relay
+        public const int Drones = 2, WalkerFrom = 3;   // 2 riot drones on posts, plus 1 Police walker from alert 3
+        public const float Mul = 0.5f;             // Garrison.Mul: a response every 30 s, at most 2 alive
+        public const float FirstResponse = 5f;     // EX-2: the first response drone comes this long after the alert
+        public const float AwakeR = 25f;           // EX-2: the site stays awake while a splice is held or a living mech stands this close
+        public const int ResponseRaid = 4;         // EX-4: response drones one relay site calls in a whole raid
+        public const float CheckEvery = 2f;        // the fail-safe's reachability check
+        public const float Unreach = 3f;           // ... a relay unreachable this long re-seats (an integer tick count, AH-8)
+        public const float JetMargin = 2f;         // AH-3: a Roof relay needs a rise this much under the raid's own jet peak
+        public const int Required = 2;             // the lock asks for min(placed, 2)
+    }
+
+    /// <summary>An Uplink relay (GDD-D167). Views poll it; only the sim writes it.</summary>
+    public sealed class Relay
+    {
+        public int Index { get; internal set; }
+        public int Mark { get; internal set; }                                // its index in Raid.Relays and in Level.Marks
+        public RelayKind Kind { get; internal set; }                          // where it stands now (Street after a re-seat)
+        public RelayKind HomeKind { get; internal set; }                      // where Gen placed it
+        public float X { get; internal set; }
+        public float Floor { get; internal set; }
+        public float Z { get; internal set; }                                 // the spot: centre in plan and its floor (sim units, the feet height)
+        public float BoxY => Floor + RelaySites.RelayMid;                     // the splice box (the chest line's end)
+        public bool HasJet { get; internal set; }
+        public float JetX { get; internal set; }
+        public float JetY { get; internal set; }
+        public float JetZ { get; internal set; }                              // a Roof relay's jet cell (centre and feet height)
+        public bool Spliced { get; internal set; }
+        public bool Cut { get; internal set; }                                // counted as spliced by the fail-safe (its whole chain was cut)
+        public int SplicedTick { get; internal set; } = -1;
+        public int SplicedBy { get; internal set; } = -1;
+        public int HoldTicks { get; internal set; }                           // the kept progress (ticks)
+        public int HoldBy { get; internal set; } = -1;                        // the pilot holding E on it now (-1 none)
+        /// <summary>The kept progress, 0..1 of RelayTune.HoldTime (the notched ring).</summary>
+        public float Hold => Math.Min(1f, HoldTicks / (float)Raid.RelayHoldTicks);
+        public int Site { get; internal set; } = -1;                          // its guard site (Raid.Garrisons index; -1 until the guards take their posts)
+        public bool Posted { get; internal set; }                             // its guards are on their posts
+        public bool SiteAlerted { get; internal set; }                        // its site is awake
+        public int Responses { get; internal set; }                           // response drones its site has called this raid (EX-4: at most 4)
+        public int Moves { get; internal set; }                               // re-seats so far
+        public int MovedTick { get; internal set; } = -1;
+        public float OldX { get; internal set; }
+        public float OldFloor { get; internal set; }
+        public float OldZ { get; internal set; }                              // where it stood before the last re-seat (the ghost glow)
+        public int Chain { get; internal set; }                               // the next fallback of its chain to try (0 to 3)
+        public int UnreachSince { get; internal set; } = -1;                  // the tick the fail-safe first found it unreachable (-1: reachable)
+        internal int[] Fall = Array.Empty<int>();                             // the fallback chain: x, feet y, z per cell (metres, AH-2)
+        internal int[] Guards = Array.Empty<int>();                           // its guards' enemy ids
+    }
+
+    public sealed partial class Enemy
+    {
+        /// <summary>GDD-D167: a relay's guard or response drone (also Trickle: never the wave, never marked, half scrap; no Perfect double; recalled at the
+        /// activation). RelayOf: the relay's index. Hashed only when set.</summary>
+        public bool Relay; public int RelayOf = -1;
+    }
+
+    // GDD-D167: Uplink relays. A district's Relay marks for this alert are its relays (RelaySites places them on the Undercity; the Foundry has none,
+    // so the rule is inert there and its terminal stays open). Until min(placed, 2) are spliced the Uplink terminal refuses the activation hold.
+    // A splice: a living mech in reach (4 m in plan, feet within 2 m of the relay's floor, a clear line from its chest to the box) holds E 3 s; a
+    // let-go keeps the progress, two pilots never stack, a downed pilot cannot splice, the nearest of a relay, a vault door and the terminal takes
+    // the hold (holdTarget). Each relay is a small guard site (RaidGarrison, through its API): the guards take their posts when a mech first comes
+    // within 60 m; a splice starting, sight or gunfire wakes it; the first response drone ~5 s after the alert, then one every 30 s, at most 2
+    // alive and 4 a raid; it stays awake while a splice is held or a mech stands within 25 m. The fail-safe: every 2 s each unspliced relay is
+    // checked for a walk from the terminal or a living mech into its reach (a Roof relay: a jet from its standing jet cell); unreachable for 3 s
+    // (or its floor gone: at once) it re-seats on the next reachable fallback of its chain with its site and unalerted guards and its progress;
+    // a chain with none left counts it spliced. At the activation the sites are quieted and pinned (AH-5); no relay work after it.
+    // Every draw is the raid Rng in tick order (the guards' drop-in, the trail's jitter); nothing is drawn or hashed until a relay is touched
+    // (posted, held, re-seated or found unreachable), so a raid that never nears one plays and hashes as before. No new HlEv: views poll Relays.
+    public sealed partial class Raid
+    {
+        List<Relay> relays;
+        bool relaysTouched;
+        int trailBank, trailLegs;   // the trail's cubes still to lay and the legs left (EX-6 of the trail: today's total split across the legs)
+        readonly Nav.Field relayFlow = new Nav.Field(); int relayFlowTick = -1;
+        readonly Nav.Field trailFlow = new Nav.Field();
+        readonly List<int> relaySeeds = new List<int>(), trailPath = new List<int>(), trailGoal1 = new List<int>(1);
+
+        internal static int RelayHoldTicks => (int)Math.Round(RelayTune.HoldTime * FixedClock.Hz);
+
+        /// <summary>This raid's relays (empty without Relay marks for its alert, or outside an Uplink raid). Read-only for views.</summary>
+        public IReadOnlyList<Relay> Relays { get { initRelays(); return relays; } }
+        /// <summary>Relays placed (the HUD's N).</summary>
+        public int RelaysPlaced => Relays.Count;
+        /// <summary>Relays the lock asks for: min(placed, 2).</summary>
+        public int RelaysRequired => Math.Min(RelaysPlaced, RelayTune.Required);
+        /// <summary>Relays spliced so far (a cut chain counts).</summary>
+        public int RelaysSpliced { get { int n = 0; foreach (var r in Relays) if (r.Spliced) n++; return n; } }
+        /// <summary>Splices still needed before the terminal opens (0: open).</summary>
+        public int RelaysNeeded => Math.Max(0, RelaysRequired - RelaysSpliced);
+        /// <summary>The Uplink terminal refuses the activation hold.</summary>
+        public bool RelaysLocked => RelaysNeeded > 0;
+        /// <summary>The trail's goal now (the views' guide): a relay's index, or -1 for the terminal; and where it stands.</summary>
+        public int TrailGoalRelay { get; private set; } = -1;
+        public float TrailGoalX { get; private set; }
+        public float TrailGoalY { get; private set; }
+        public float TrailGoalZ { get; private set; }
+        /// <summary>The last tick a living pilot held E at the locked terminal, and who (GF-4: the HUD pulses the relays left).</summary>
+        public int LockedPressTick { get; private set; } = -1;
+        public int LockedPressBy { get; private set; } = -1;
+        /// <summary>Counters for the views (poll and compare): the last splice, the last re-seat and chains cut.</summary>
+        public int LastSpliceTick { get; private set; } = -1;
+        public int LastSpliceRelay { get; private set; } = -1;
+        public int LastMoveTick { get; private set; } = -1;
+        public int LastMoveRelay { get; private set; } = -1;
+        public int RelaysCut { get; private set; }
+
+        void initRelays()
+        {
+            if (relays != null) return;
+            relays = new List<Relay>();
+            if (Spec.Kind != RaidKind.Uplink) return;
+            var marks = Level.Marks;
+            for (int i = 0; i < marks.Count; i++)
+            {
+                var m = marks[i];
+                if (!RelaySites.InTier(m, LevelNo)) continue;
+                var r = new Relay { Index = relays.Count, Mark = i, Kind = RelaySites.KindOf(m), HomeKind = RelaySites.KindOf(m), X = m.X + 0.5f, Floor = RelaySites.Floor(m), Z = m.Z + 0.5f };
+                if (RelaySites.HasJet(m, out int jx, out int jy, out int jz)) { r.HasJet = true; r.JetX = jx + 0.5f; r.JetY = jy; r.JetZ = jz + 0.5f; }
+                var fb = new List<int>();
+                for (int k = 0; k < RelaySites.Fallbacks; k++) if (RelaySites.Fallback(m, k, out int fx, out int fy, out int fz)) { fb.Add(fx); fb.Add(fy); fb.Add(fz); }
+                r.Fall = fb.ToArray();
+                relays.Add(r);
+            }
+        }
+
+        // ---- the reach rule (AH-1: one predicate for the splice and the fail-safe)
+
+        /// <summary>EX-6: feet at (x, y, z) splice relay r: within Reach in plan, within ReachDy of its floor, a clear line from the chest to the box.</summary>
+        internal bool relayReach(Relay r, float x, float y, float z)
+        {
+            if (Dist2(x, z, r.X, r.Z) > RelayTune.Reach * RelayTune.Reach || Math.Abs(y - r.Floor) > RelayTune.ReachDy) return false;
+            return Los(x, y + Move.ChestY, z, r.X, r.BoxY, r.Z);
+        }
+
+        /// <summary>A living mech in reach of relay r.</summary>
+        public bool InRelayReach(Mech q, Relay r) => !q.Dead && relayReach(r, q.X, q.Y, q.Z);
+
+        // ---- the hold's target (AH-9, EX-10): one arbitration for vaults, relays and the terminal; the nearest in plan wins
+
+        public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3;
+        int[] htTick = Array.Empty<int>(), htKind = Array.Empty<int>(), htIdx = Array.Empty<int>();
+
+        /// <summary>What pilot i's E hold works on this tick: HoldVault, HoldRelay or HoldTerminal and its index (the nearest of those in reach), or HoldNone.</summary>
+        public int HoldTarget(int i, PilotInput[] inputs, out int idx)
+        {
+            idx = -1;
+            if (i < 0 || i >= Mechs.Count) return HoldNone;
+            if (htTick.Length < Mechs.Count) { Array.Resize(ref htTick, Mechs.Count); Array.Resize(ref htKind, Mechs.Count); Array.Resize(ref htIdx, Mechs.Count); for (int k = 0; k < htTick.Length; k++) if (htTick[k] == 0) htTick[k] = -1; }
+            if (htTick[i] == Tick) { idx = htIdx[i]; return htKind[i]; }
+            int kind = HoldNone; float best = float.MaxValue;
+            var q = Mechs[i];
+            bool using_ = inputs != null && i < inputs.Length && inputs[i].Using;
+            if (!q.Dead && using_)
+            {
+                initVaults();
+                if (!VaultsSealed)
+                    foreach (var v in vaults)
+                    {
+                        if (v.Cracked) continue;
+                        float d = Dist2(q.X, q.Z, v.X, v.Z);
+                        if (d <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy && d < best) { best = d; kind = HoldVault; idx = v.Index; }
+                    }
+                if (Phase < ExtractPhase.Boss)
+                    foreach (var r in Relays)
+                    {
+                        if (r.Spliced || !relayReach(r, q.X, q.Y, q.Z)) continue;
+                        float d = Dist2(q.X, q.Z, r.X, r.Z);
+                        if (d < best) { best = d; kind = HoldRelay; idx = r.Index; }
+                    }
+                if (Phase == ExtractPhase.Approach && InReach(q))
+                {
+                    float d = Dist2(q.X, q.Z, ExtractX, ExtractZ);
+                    if (d < best) { best = d; kind = HoldTerminal; idx = 0; }
+                }
+            }
+            htTick[i] = Tick; htKind[i] = kind; htIdx[i] = idx;
+            return kind;
+        }
+
+        internal bool holdIs(int i, PilotInput[] inputs, int kind, int index) => HoldTarget(i, inputs, out int idx) == kind && idx == index;
+
+        // ---- once a tick (Step, right after the garrisons)
+
+        void updateRelays(PilotInput[] inputs)
+        {
+            initRelays();
+            if (relays.Count == 0 || Phase >= ExtractPhase.Boss || Choosing) return;   // AH-5: no relay work from the activation on
+            relayFlowTick = -1;
+            var g = District.Grid;
+            // AH-3: a relay whose floor is gone is unreachable at once
+            foreach (var r in relays)
+                if (!r.Spliced && g.Get((int)Math.Floor(r.X), (int)r.Floor - 1, (int)Math.Floor(r.Z)) == 0) reseat(r);
+            // the guards take their posts when a living mech first comes near
+            foreach (var r in relays)
+                if (!r.Posted && !r.Spliced && mechWithin(r.X, r.Z, RelayTune.PostR)) postGuards(r);
+            // the fail-safe: every CheckEvery, and Unreach after the first miss (whole ticks, AH-8)
+            int every = (int)Math.Round(RelayTune.CheckEvery * FixedClock.Hz), late = (int)Math.Round(RelayTune.Unreach * FixedClock.Hz);
+            foreach (var r in relays)
+            {
+                if (r.Spliced) continue;
+                bool due = Tick % every == 0 || (r.UnreachSince >= 0 && Tick - r.UnreachSince >= late);
+                if (!due || !relayField()) continue;
+                if (relayReachable(r)) { if (r.UnreachSince >= 0) { r.UnreachSince = -1; relaysTouched = true; } continue; }
+                if (r.UnreachSince < 0) { r.UnreachSince = Tick; relaysTouched = true; }
+                else if (Tick - r.UnreachSince >= late) reseat(r);
+            }
+            updateRelaySites();
+            updateSplices(inputs);
+        }
+
+        bool mechWithin(float x, float z, float d)
+        {
+            foreach (var q in Mechs) if (!q.Dead && Dist2(q.X, q.Z, x, z) <= d * d) return true;
+            return false;
+        }
+
+        // Two riot drones on posts PostOff out (on a Roof relay they hover over the roof or the street beside it), plus a Police walker from alert 3
+        // on the reachable node nearest the relay (a Roof relay: its jet cell). AH-6: Trickle and Relay are set in the same call as AddGuard.
+        void postGuards(Relay r)
+        {
+            Garrison gs;
+            if (r.Site < 0) { gs = AddGarrison(r.X, r.Z); gs.Mul = RelayTune.Mul; r.Site = gs.Id; }
+            else { gs = Garrisons[r.Site]; gs.X = r.X; gs.Z = r.Z; }
+            var ids = new List<int>();
+            for (int k = 0; k < RelayTune.Drones; k++)
+            {
+                postSpot(r, k, out float px, out float py, out float pz);
+                var e = AddGuard(gs, EnemyKind.Drone, false, px, py, pz, k); e.Trickle = true; e.Relay = true; e.RelayOf = r.Index;
+                ids.Add(e.Id);
+            }
+            if (LevelNo >= RelayTune.WalkerFrom)
+            {
+                postSpot(r, RelayTune.Drones, out float px, out float py, out float pz);
+                var e = AddGuard(gs, EnemyKind.Walker, false, px, py, pz, RelayTune.Drones); e.Trickle = true; e.Relay = true; e.RelayOf = r.Index;
+                ids.Add(e.Id);
+            }
+            r.Guards = ids.ToArray(); r.Posted = true; relaysTouched = true;
+        }
+
+        // Post k of relay r: the drones PostOff out on opposite sides (the side from the relay's index, no draw), standing on the floor under that
+        // spot; the walker on the reachable node nearest the relay (its jet cell on a Roof).
+        void postSpot(Relay r, int k, out float x, out float y, out float z)
+        {
+            if (k < RelayTune.Drones)
+            {
+                double a = (r.Index * 1.3 + k * Math.PI);
+                x = r.X + (float)Math.Cos(a) * RelayTune.PostOff; z = r.Z + (float)Math.Sin(a) * RelayTune.PostOff;
+                y = FloorAt(x, z, HlTune.DroneRadius, r.Floor + 3f);
+                return;
+            }
+            if (r.Kind == RelayKind.Roof && r.HasJet) { x = r.JetX; y = r.JetY; z = r.JetZ; return; }
+            int n = Nav.NodeAt(r.X, r.Floor, r.Z);
+            if (n >= 0 && Nav.Alive[n]) { x = Nav.NX[n] + 0.5f; y = Nav.NY[n]; z = Nav.NZ[n] + 0.5f; return; }
+            x = r.X; y = r.Floor; z = r.Z;
+        }
+
+        // The walk field from the terminal and every living mech (AH-4): Nav.Flow grows from its goals along each node's steps (up 2, down 6), so a
+        // finite distance at a node means a walk from a seed to it, the mech's own direction. No living mech: no check (never a splice on a dead seed).
+        bool relayField()
+        {
+            if (relayFlowTick == Tick) return relaySeeds.Count > 0;
+            relayFlowTick = Tick;
+            relaySeeds.Clear();
+            bool alive = false;
+            foreach (var q in Mechs) if (!q.Dead) { alive = true; int n = Nav.NodeAt(q.X, q.Y, q.Z); if (n >= 0 && Nav.Alive[n]) relaySeeds.Add(n); }
+            if (!alive) { relaySeeds.Clear(); return false; }
+            int t = Nav.NodeAt(ExtractX, ExtractY + 1, ExtractZ);
+            if (t >= 0 && Nav.Alive[t] && Math.Abs(Nav.NY[t] - (ExtractY + 1)) <= 2) relaySeeds.Add(t);
+            if (relaySeeds.Count == 0) return false;
+            Nav.Flow(relayFlow, relaySeeds);
+            return true;
+        }
+
+        bool relayReached(int n) => n >= 0 && n < relayFlow.Dist.Length && Nav.Alive[n] && relayFlow.Dist[n] != int.MaxValue;
+
+        // A walk reaches a node in the relay's reach (AH-1: the splice predicate on every node within Reach), or, for a Roof relay, its jet cell
+        // stands, is reached, and a jet from it rises to the relay under the raid's own jet peak less JetMargin with a clear column and line (AH-3).
+        bool relayReachable(Relay r)
+        {
+            var g = District.Grid;
+            int bx = (int)Math.Floor(r.X), bz = (int)Math.Floor(r.Z);
+            if (g.Get(bx, (int)r.Floor - 1, bz) == 0) return false;                                       // the floor is gone
+            if (g.Get(bx, (int)r.Floor, bz) != 0 || g.Get(bx, (int)Math.Floor(r.BoxY), bz) != 0) return false;   // buried
+            if (reachNodes(r)) return true;
+            if (!r.HasJet || r.Kind != RelayKind.Roof) return false;
+            int j = Nav.NodeAt(r.JetX, r.JetY, r.JetZ);
+            if (!relayReached(j) || Math.Abs(Nav.NY[j] - r.JetY) > 1 || Math.Abs(Nav.NX[j] + 0.5f - r.JetX) > 1.5f || Math.Abs(Nav.NZ[j] + 0.5f - r.JetZ) > 1.5f) return false;
+            float rise = r.Floor - Nav.NY[j];
+            if (rise > RelaySites.JetPeak(Move.JetVy, Move.JetTime, Move.JetGravity, Move.Gravity) - RelayTune.JetMargin) return false;
+            return RelaySites.JetClear(g, Nav.NX[j], Nav.NY[j], Nav.NZ[j], bx, (int)r.Floor, bz);
+        }
+
+        bool reachNodes(Relay r)
+        {
+            int c0 = (int)Math.Floor((r.X - RelayTune.Reach) / Nav.S), c1 = (int)Math.Floor((r.X + RelayTune.Reach) / Nav.S);
+            int r0 = (int)Math.Floor((r.Z - RelayTune.Reach) / Nav.S), r1 = (int)Math.Floor((r.Z + RelayTune.Reach) / Nav.S);
+            for (int cz = Math.Max(0, r0); cz <= Math.Min(Nav.ND - 1, r1); cz++)
+                for (int cx = Math.Max(0, c0); cx <= Math.Min(Nav.NW - 1, c1); cx++)
+                    foreach (int n in Nav.Cols[cz * Nav.NW + cx])
+                        if (relayReached(n) && relayReach(r, Nav.NX[n] + 0.5f, Nav.NY[n], Nav.NZ[n] + 0.5f)) return true;
+            return false;
+        }
+
+        // The fail-safe's move (EX-5, EX-7): the next fallback of the chain whose floor stands and that a walk reaches; the site's centre and its
+        // unalerted guards move with it (AH-6: never a new guard), the progress stays. None left: it counts as spliced (Cut).
+        void reseat(Relay r)
+        {
+            if (!relayField()) return;   // AH-4: no living mech, no move and never a splice on a dead seed
+            relaysTouched = true;
+            const bool field = true;
+            float ox = r.X, of = r.Floor, oz = r.Z;
+            var kind = r.Kind; bool jet = r.HasJet;
+            while (r.Chain * 3 + 2 < r.Fall.Length)
+            {
+                int k = r.Chain++;
+                r.X = r.Fall[3 * k] + 0.5f; r.Floor = r.Fall[3 * k + 1]; r.Z = r.Fall[3 * k + 2] + 0.5f; r.Kind = RelayKind.Street; r.HasJet = false;
+                if (field && relayReachable(r))
+                {
+                    r.OldX = ox; r.OldFloor = of; r.OldZ = oz; r.Moves++; r.MovedTick = Tick; r.UnreachSince = -1;
+                    LastMoveTick = Tick; LastMoveRelay = r.Index;
+                    if (r.Site >= 0) { var gs = Garrisons[r.Site]; gs.X = r.X; gs.Z = r.Z; }
+                    foreach (var e in Enemies)
+                    {
+                        if (!e.Alive || !e.Relay || e.RelayOf != r.Index || e.RespOf >= 0 || e.Alerted) continue;
+                        postSpot(r, e.Post, out float px, out float py, out float pz);
+                        e.X = px; e.Z = pz; e.Y = py + (e.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0f); e.Vx = e.Vy = e.Vz = 0;
+                    }
+                    if (TrailGoalRelay == r.Index) setTrailGoal();
+                    return;
+                }
+            }
+            r.X = ox; r.Floor = of; r.Z = oz; r.Kind = kind; r.HasJet = jet;   // the chain is spent: it stays where it was and counts as spliced
+            r.Cut = true; RelaysCut++;
+            splice(r, -1);
+        }
+
+        // ---- the guard sites (after updateGarrisons ran this tick)
+
+        void updateRelaySites()
+        {
+            var T = Tune;
+            foreach (var r in relays)
+            {
+                if (r.Site < 0) continue;
+                var gs = Garrisons[r.Site];
+                for (int i = garrEv; i < Events.Count; i++)
+                {
+                    var ev = Events[i];
+                    if (ev.Type == HlEv.ResponseDrop && ev.B == gs.Id)
+                    {
+                        foreach (var e in Enemies) if (e.Id == ev.A) { e.Trickle = true; e.Relay = true; e.RelayOf = r.Index; r.Responses++; relaysTouched = true; break; }   // EX-4
+                    }
+                    else if (ev.Type == HlEv.SiteAlert && ev.A == gs.Id) { gs.RespT = RelayTune.FirstResponse; relaysTouched = true; }   // EX-2: the first response ~5 s after the alert
+                }
+                if (gs.Alerted && !r.Spliced && (r.HoldBy >= 0 || mechWithin(gs.X, gs.Z, RelayTune.AwakeR))) gs.Calm = 0;   // EX-2: awake while held or a mech is close
+                bool done = r.Responses >= RelayTune.ResponseRaid || (r.Spliced && !gs.Alerted);
+                gs.RespCount = done ? T.ResponseMax : T.ResponseMax - (RelayTune.ResponseRaid - r.Responses);   // EX-4: 4 a raid; a new alert never resets it
+                if (gs.Alerted && HunterRoomAt(gs.X, gs.Z) <= 0) gs.RespT = Math.Max(gs.RespT, 2f * FixedClock.Dt);   // GDD-D167 (5): the clock waits while the pilot it would hunt is full
+                if (r.SiteAlerted != gs.Alerted) { r.SiteAlerted = gs.Alerted; relaysTouched = true; }
+            }
+        }
+
+        // ---- the splice
+
+        void updateSplices(PilotInput[] inputs)
+        {
+            int need = RelayHoldTicks;
+            foreach (var r in relays)
+            {
+                if (r.Spliced) continue;
+                if (r.HoldBy >= 0 && holdIs(r.HoldBy, inputs, HoldRelay, r.Index)) r.HoldTicks++;
+                else
+                {
+                    r.HoldBy = -1;
+                    for (int i = 0; i < Mechs.Count; i++)
+                        if (holdIs(i, inputs, HoldRelay, r.Index))
+                        {
+                            r.HoldBy = i; r.HoldTicks++; relaysTouched = true;
+                            if (!r.Posted) postGuards(r);
+                            var gs = Garrisons[r.Site];
+                            if (!gs.Alerted) { alertSite(gs, 3); gs.RespT = RelayTune.FirstResponse; }   // a splice starting wakes the site (B 3: the splice)
+                            break;
+                        }
+                }
+                if (r.HoldTicks >= need) splice(r, r.HoldBy);
+            }
+        }
+
+        void splice(Relay r, int by)
+        {
+            r.Spliced = true; r.SplicedTick = Tick; r.SplicedBy = by; r.HoldBy = -1; if (!r.Cut) r.HoldTicks = Math.Max(r.HoldTicks, RelayHoldTicks);
+            relaysTouched = true;
+            LastSpliceTick = Tick; LastSpliceRelay = r.Index;
+            if (Phase == ExtractPhase.Approach && trailLegs > 0) layTrailLeg();
+            else if (Phase == ExtractPhase.Approach) setTrailGoal();
+        }
+
+        // ---- the activation (RaidExtract.activate, after recallTrickle): every relay site goes quiet and calls nothing more (AH-5)
+
+        internal void relaysActivated()
+        {
+            initRelays();
+            foreach (var r in relays)
+            {
+                r.HoldBy = -1;
+                if (r.Site < 0) continue;
+                var gs = Garrisons[r.Site];
+                if (gs.Alerted) quietSite(gs);
+                gs.RespCount = Tune.ResponseMax; gs.RespT = Tune.ResponseEvery; r.SiteAlerted = false;
+            }
+        }
+
+        // ---- the trail (RaidExtract.scrapTrail hands over when relays are needed at the wave-4 clear)
+
+        /// <summary>At the wave-4 clear with relays still needed: today's cube total (the same draw per Route waypoint ahead), laid in legs: to the
+        /// nearest unspliced relay now, the next at each splice, the last to the terminal. Returns false when no relay is needed (today's trail).</summary>
+        internal bool relayTrail(int total)
+        {
+            initRelays();
+            if (!RelaysLocked) { setTrailGoal(); return false; }
+            trailBank = total; trailLegs = RelaysNeeded + 1;
+            relaysTouched = true;
+            layTrailLeg();
+            return true;
+        }
+
+        // The goal now: the unspliced relay nearest any living mech while any is needed (plan distance), else the terminal.
+        void setTrailGoal()
+        {
+            TrailGoalRelay = -1; TrailGoalX = ExtractX; TrailGoalY = ExtractY; TrailGoalZ = ExtractZ;
+            if (!RelaysLocked) return;
+            float bd = float.MaxValue;
+            foreach (var r in Relays)
+            {
+                if (r.Spliced) continue;
+                foreach (var q in Mechs)
+                {
+                    if (q.Dead) continue;
+                    float d = Dist2(q.X, q.Z, r.X, r.Z);
+                    if (d < bd) { bd = d; TrailGoalRelay = r.Index; }
+                }
+            }
+            if (TrailGoalRelay < 0) return;
+            var g = relays[TrailGoalRelay];
+            TrailGoalX = g.HasJet && g.Kind == RelayKind.Roof ? g.JetX : g.X; TrailGoalY = g.HasJet && g.Kind == RelayKind.Roof ? g.JetY : g.Floor; TrailGoalZ = g.HasJet && g.Kind == RelayKind.Roof ? g.JetZ : g.Z;
+        }
+
+        // One leg: bank / legs cubes along the nav walk from the mech nearest the goal to it (a Roof relay's leg ends at its jet cell).
+        void layTrailLeg()
+        {
+            setTrailGoal();
+            if (trailLegs <= 0) return;
+            int n = trailLegs == 1 ? trailBank : trailBank / trailLegs;
+            trailBank -= n; trailLegs--;
+            var m = nearestPlayer(TrailGoalX, TrailGoalZ);
+            if (m == null || n <= 0) return;
+            int goal = Nav.NodeAt(TrailGoalX, TrailGoalY + 1, TrailGoalZ), from = Nav.NodeAt(m.X, m.Y, m.Z);
+            trailPath.Clear();
+            if (goal >= 0 && from >= 0)
+            {
+                trailGoal1.Clear(); trailGoal1.Add(goal);
+                Nav.Flow(trailFlow, trailGoal1);
+                for (int at = from, k = 0; at >= 0 && k < 600; k++) { trailPath.Add(at); at = Nav.Downhill(trailFlow, at); }
+            }
+            if (trailPath.Count < 2) { trailPath.Clear(); if (goal >= 0) trailPath.Add(goal); else return; }
+            for (int k = 0; k < n; k++)
+            {
+                int at = trailPath[Math.Min(trailPath.Count - 1, (k + 1) * trailPath.Count / (n + 1))];
+                float x = Nav.NX[at] + 0.5f + (Rng.Float() - 0.5f) * 6f, z = Nav.NZ[at] + 0.5f + (Rng.Float() - 0.5f) * 6f;
+                Scraps.Add(new ScrapCube { X = x, Y = Nav.NY[at] + 1.5f, Z = z, Worth = 1, Source = RaidStats.SrcKill });
+            }
+            Emit(HlEv.ScrapDropped, n, 1, TrailGoalX, TrailGoalY + 1.5f, TrailGoalZ);
+        }
+
+        // ---- the gate (RaidExtract.updateActivation): a pilot holding E at the locked terminal is refused and the views are told
+
+        internal bool relaysRefuse(int i)
+        {
+            initRelays();
+            if (!RelaysLocked) return false;
+            LockedPressTick = Tick; LockedPressBy = i;
+            return true;
+        }
+
+        // ---- dev (AH-10): a wave jump, a kill-all or a clear wipes the guards; each unspliced relay forgets them and posts again when a mech comes near
+
+        internal void relaysDevReset()
+        {
+            if (relays == null) return;
+            foreach (var r in relays)
+            {
+                if (r.Spliced || !r.Posted) continue;
+                r.Posted = false; r.Guards = Array.Empty<int>(); r.HoldBy = -1;
+                foreach (var e in Enemies) if (e.Relay && e.RelayOf == r.Index) e.GuardHp = 0;   // a kill-all's corpses are no hit: the site stays quiet
+                if (r.Site >= 0) { var gs = Garrisons[r.Site]; gs.Alerted = false; gs.Calm = 0; r.SiteAlerted = false; }
+                relaysTouched = true;
+            }
+        }
+
+        /// <summary>Dev and test hook: splices relay i now (by -1: no pilot). No-op when spliced or after the activation.</summary>
+        public void DevSpliceRelay(int i, int by = -1)
+        {
+            initRelays();
+            if (i < 0 || i >= relays.Count || relays[i].Spliced || Phase >= ExtractPhase.Boss) return;
+            splice(relays[i], by);
+        }
+
+        /// <summary>Dev and test hook: splices every relay (the terminal opens).</summary>
+        public void DevSpliceRelays() { initRelays(); for (int i = 0; i < relays.Count; i++) DevSpliceRelay(i); }
+
+        void HashRelays(ref StateHasher h)
+        {
+            if (!relaysTouched) return;   // a raid that never nears a relay hashes as before GDD-D167
+            h.U(0x2E1AUL); h.U((ulong)trailBank); h.U((ulong)trailLegs);
+            foreach (var r in relays)
+            {
+                h.F(r.X); h.F(r.Floor); h.F(r.Z); h.U((ulong)r.Kind); h.B(r.HasJet); h.B(r.Spliced); h.B(r.Cut); h.U((ulong)(r.SplicedTick + 1));
+                h.U((ulong)r.HoldTicks); h.U((ulong)(r.HoldBy + 1)); h.U((ulong)(r.Site + 1)); h.B(r.Posted); h.U((ulong)r.Responses);
+                h.U((ulong)r.Moves); h.U((ulong)r.Chain); h.U((ulong)(r.UnreachSince + 1));
+            }
+            foreach (var e in Enemies) if (e.Relay) { h.U((ulong)e.Id); h.U((ulong)(e.RelayOf + 1)); }
+        }
+    }
+}

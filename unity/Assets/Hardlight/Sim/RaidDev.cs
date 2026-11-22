@@ -113,6 +113,7 @@ namespace Hardlight.Sim
             resetExtract(n);
             clearPods();
             beginWave(n);
+            relaysDevReset();   // GDD-D167 (AH-10): the relays post their guards again when a mech comes near
         }
 
         /// <summary>Tests and the console: one living enemy dies as a normal kill (credit to its LastBy).</summary>
@@ -127,6 +128,7 @@ namespace Hardlight.Sim
                 if (!e.Alive) continue;
                 e.LastBy = 0; e.LastKind = HitKind.Light; e.LastGrade = Grade.None; killBot(e); n++;
             }
+            relaysDevReset();   // GDD-D167 (AH-10)
             return n;
         }
 

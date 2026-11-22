@@ -358,7 +358,7 @@ namespace Hardlight.Sim
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
-                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && !held && b.Vault < 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect (GDD-D174: so does one in the Juggernaut's fist); GDD-D166 (EX-6): a vault squad unit never doubles
+                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && !held && b.Vault < 0 && !b.Relay,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect (GDD-D174: so does one in the Juggernaut's fist); GDD-D166 (EX-6): a vault squad unit never doubles; GDD-D167: nor a relay unit
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
