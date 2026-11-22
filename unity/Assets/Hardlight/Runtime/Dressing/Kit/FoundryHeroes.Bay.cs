@@ -66,8 +66,9 @@ namespace Hardlight.Runtime.Dressing
         public const float WaterX0 = 600f, WaterX1 = BayQuayX0, WaterZ0 = -120f, WaterZ1 = 480f, WaterY = 0.06f;
         public const int WaterStrips = 4;
         /// <summary>The water's shade over the ink's dark tone (one of Shades: deep water, not a lit blue floor; the orbit capture read the plain
-        /// tone as a saturated stripe).</summary>
-        public const float WaterShade = ShadowShade;
+        /// tone as a saturated stripe). Foundry floor F1 (2026-11-22): the shadow shade under the grime shade, as the dock's in-grid water
+        /// (DistrictView.GroundWater) now draws it: the before captures read the 0.45 water as a flat royal-blue band beside the dock.</summary>
+        public const float WaterShade = ShadowShade * GrimeShade;
         /// <summary>The water's footprint (world xz): HlOutskirts keeps its cards out of it.</summary>
         public static Rect[] WaterFootprints() => new[] { Rect.MinMaxRect(WaterX0, WaterZ0, WaterX1, WaterZ1) };
         static Vector3 WaterTop() => new Vector3((WaterX0 + WaterX1) * 0.5f, Ground + WaterY, (WaterZ0 + WaterZ1) * 0.5f);

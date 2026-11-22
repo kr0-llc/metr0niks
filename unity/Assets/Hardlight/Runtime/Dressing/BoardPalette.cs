@@ -13,8 +13,16 @@ namespace Hardlight.Runtime.Dressing
     // stays the only saturated light (art/style/hardlight-ink.md); the five kinds sit 25 degrees of hue or 0.15 of value apart. Government red lives on the State annex's stripe (BuildingKinds.StateRed), never on a block.
     public static class BoardPalette
     {
+        /// The Foundry industrial floor's concrete (slice F1, look paper s4: warm grey, hue 25-40, saturation under 0.12, value 0.30-0.40;
+        /// trim_layout_g `street`, the art-director's starting point, kr0 to confirm). Every look draws it while FoundryGround holds.
+        public static readonly Color FoundryStreet = Hex("5b5651");
+        /// True while a Foundry level draws its industrial floor (DistrictView.Ground sets it at Init and on `look ground`): the street ink
+        /// is the Foundry concrete, so the street materials, StreetColour and the outskirts' skirt follow. False everywhere else.
+        public static bool FoundryGround;
+
         public static Color District(byte i, Color raw, Band band)
         {
+            if (FoundryGround && i == RInk.Street) return FoundryStreet;
             if (LookProfile.Flat)
             {
                 if (LookProfile.Kinds && FlatBlock(BuildingKinds.Of(band, i), i, out var fb)) return fb;

@@ -41,6 +41,7 @@ namespace Hardlight.Runtime
         public void Init(District d)
         {
             district = d;
+            GroundFlag();                          // the Foundry floor's concrete street colour (DistrictView.Ground.cs), before the materials are built
             if (inkMats == null) BuildMaterials();
             foreach (var c in columns.Values) { Destroy(c.mesh); Destroy(c.go); }
             columns.Clear();
@@ -53,6 +54,7 @@ namespace Hardlight.Runtime
             for (int cz = 0; cz < g.ChunksZ; cz++)
                 for (int cx = 0; cx < g.ChunksX; cx++) Remesh(cx, cz);
             for (int i = 0; i < g.Dirty.Length; i++) g.Dirty[i] = false;
+            MountGround();                         // the Foundry industrial floor (DistrictView.Ground.cs): before the kit, whose chunks take its pieces
             MountFoundryKit();                     // the Foundry Belt kit skins (DistrictView.Kit.cs), after the columns: `look kit`, off by default
         }
 

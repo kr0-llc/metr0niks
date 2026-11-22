@@ -51,6 +51,10 @@ namespace Hardlight.Runtime.Dressing
         }
         public const float PatchSteps = 0.05f, PuddleSteps = 0.058f;
 
+        /// True when this district's Foundry floor really draws (DistrictView.GroundWantedFor: the look, GroundPlan.On, atlas G present, layout built):
+        /// PlaceGround leaves the road marks off only then.
+        public static bool FoundryFloor(District d) => DistrictView.GroundWantedFor(d);
+
         public static void PlaceGround(District d, int seed, List<Decal> decals, List<Pile> rubble)
         {
             decals.Clear(); rubble.Clear();
@@ -67,6 +71,10 @@ namespace Hardlight.Runtime.Dressing
                 foreach (var st in fp.Streets) paintOn.Add(st.Area);
             }
             bool Painted(int x, int z) { if (paintOn == null) return true; foreach (var q in paintOn) if (q.Contains(x, z)) return true; return false; }
+            // the Foundry industrial floor (slice F1, `look ground`, DistrictView.Ground): the Undercity road marks are off on the Foundry (the grime
+            // blots that read as blue rhombi, tone patches, crack strokes and the scattered lane dashes); the lane lines are the floor's own now.
+            // Puddles at wall feet, kerb ink, litter and rubble stay. Off (or any other district): today's decals exactly.
+            bool works = paintOn != null && FoundryFloor(d);
             var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
             var paint = HlPalette.Hex("e2d8bc");
             var rubbleCells = new HashSet<int>();
@@ -88,7 +96,8 @@ namespace Hardlight.Runtime.Dressing
                         float jx = ((h >> 10) & 255) / 255f - 0.5f, jz = ((h >> 18) & 255) / 255f - 0.5f;
                         if (c == InkStreet || c == InkDeck)
                         {
-                            if (r < 28) Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime, DecalKind.Grime);
+                            if (works && (r < 40 || (r >= 47 && r < 58))) { }   // the works floor: no grime blot, tone patch or crack (the wall-foot puddles stay)
+                            else if (r < 28) Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime, DecalKind.Grime);
                             else if (r < 40)
                             {
                                 // new: a patch only in a grime pool and near a wall, lane-aligned, within 5 value steps of the road
@@ -115,7 +124,7 @@ namespace Hardlight.Runtime.Dressing
                                     yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
                                 }
                             }
-                            else if (r < 78 && c == InkStreet) { if (Painted(x, z)) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint, DecalKind.Paint); }   // a worn lane dash
+                            else if (r < 78 && c == InkStreet) { if (!works && Painted(x, z)) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint, DecalKind.Paint); }   // a worn lane dash
                             else if (nu && r < 84 && NearWall(g, x, y, z, 3) && litterCells.Add(((long)(x / PoolCell) * 1000 + z / PoolCell) * 100 + y))
                             {
                                 // drawn litter: one group a 12 m cell, 1 to 3 pieces, the surface's hue, at most 6 value steps off it
