@@ -160,13 +160,21 @@ namespace Hardlight.Sim
             float y0 = b.Y; bool g = true;
             MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, 0, 0, b.R, b.H, Move.Gravity, dt);
             if (!g) { b.FallFrom = Math.Max(b.FallFrom, y0); return; }
-            if (b.FallFrom <= 0) return;
+            if (b.FallFrom <= 0) { b.YankBy = 0; return; }   // GDD-D170 (4): a yank that left it on its feet is no fall
             float drop = b.FallFrom - b.Y; b.FallFrom = 0;
             bool rider = b.Slot >= 0; b.Slot = -1;   // GDD-D133: an unseated Warden rider takes the flat fall (no stun bonus on its own fall)
             int credit = b.Perch >= 0 && b.Perch < District.Chunks.Count ? District.Chunks[b.Perch].LastBy : -1;
+            int yank = b.YankBy - 1; b.YankBy = 0;   // GDD-D170 (4): yanked off by a mag-winch pulse: a flat fall, the winch pilot's
             b.Perch = -1; b.Wind = 0; b.JumpIn = HlRoster.SniperRetry;
             if (drop < HlRoster.SniperFallMin) return;
             Emit(HlEv.SniperFell, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperFallDmg);
+            if (yank >= 0)
+            {
+                float stag = b.Stag; b.Stag = 0;   // no stun multiplier on the fall, even inside the winch's own stun
+                hitEnemy(b, HlRoster.SniperFallDmg, yank, HitKind.Collapse, Metr0niks.Core.Grade.None);
+                b.Stag = Math.Max(stag, HlRoster.SniperStun);
+                return;
+            }
             if (!rider) b.Stag = HlRoster.SniperStun;
             hitEnemy(b, HlRoster.SniperFallDmg, credit, HitKind.Collapse, Metr0niks.Core.Grade.None);
             if (rider) b.Stag = HlRoster.SniperStun;
