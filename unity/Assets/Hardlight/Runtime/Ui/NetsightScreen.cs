@@ -179,6 +179,7 @@ namespace Hardlight.Runtime.Ui
             compassN.GetComponent<Text>().color = PInk.Pink;
             BuildLegend(flapRight);
             vaults = new NetsightVaults(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D166: the vault boxes, camera lines and VAULTS n OF 4
+            relays = new NetsightRelays(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D167: the relay masts, links to the terminal and RELAYS n OF N
             legendCap = Box(flapRight, "legend cap", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(210, 56), paper, panel).rectTransform;
             Words(legendCap, PlayerWords.LegendCap, letter, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, false);
             // the reticle, the cost chips and the denied text
@@ -195,10 +196,12 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the legend: only what is on the map now (UI build S3, kr0 2026-11-03: no permanent eight rows)
 
-        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128, Vault = 256, Camera = 512 }
-        public const int LegendRows = 10;
-        const int DashRow = 7, VaultRow = 8, CameraRow = 9;
-        NetsightVaults vaults;
+        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128, Vault = 256, Camera = 512, Relay = 1024 }
+        public const int LegendRows = 11;
+        const int DashRow = 7, VaultRow = 8, CameraRow = 9, RelayRow = 10;
+        NetsightVaults vaults; NetsightRelays relays;
+        /// GDD-D167: the Uplink relays on the map (First Light's pulse and a re-seat's old spot are set through it).
+        public NetsightRelays Relays => relays;
         /// GDD-D166: the State vaults on the map (the nudge's pulse is set through it).
         public NetsightVaults Vaults => vaults;
         RectTransform legendCard; readonly RectTransform[] legendLines = new RectTransform[LegendRows];
@@ -257,6 +260,10 @@ namespace Hardlight.Runtime.Ui
             Box(camRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(18, 18), EnemyRed, NetsightArt.Disc());
             Words(camRow, NetsightVaults.CameraLegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
             legendLines[CameraRow] = camRow;   // GDD-D166, GF-5: the price of a standing camera
+            var relayRow = Node(legendCard, "row relay"); relayRow.anchorMin = relayRow.anchorMax = new Vector2(0, 1); relayRow.pivot = new Vector2(0, 0.5f); relayRow.sizeDelta = new Vector2(300, 36);
+            Box(relayRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), PodCyan, NetsightArt.Beacon());
+            Words(relayRow, NetsightRelays.LegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            legendLines[RelayRow] = relayRow;   // GDD-D167
             ShowLegend(LegendRow.None);
         }
 
@@ -516,7 +523,8 @@ namespace Hardlight.Runtime.Ui
             Trim(holos, k);
             int pings = DrawFlags(now);
             vaults.Draw(raid, localIdx, now);
-            ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid));
+            relays.Draw(raid, localIdx, now);
+            ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid) | NetsightRelays.LegendFor(raid));
         }
 
         // The crew Flags (GDD-D91; FlagView hides its world markers while the map is open): the same inked diamond, in the owner's colour,

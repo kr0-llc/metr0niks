@@ -105,6 +105,7 @@ namespace Hardlight.Runtime
             }
             FeelLayer = gameObject.AddComponent<Feel.HlFeel>();   // juicer hook: the feel layer (Runtime/Feel) subscribes to SimEvent
             gameObject.AddComponent<Feel.VaultFx>().Init(this);   // GDD-D166: State vaults and cameras in the street, the hold prompt, the breach and the nudge (views only)
+            gameObject.AddComponent<Feel.RelayFx>().Init(this);   // GDD-D167: Uplink relay masts, the splice prompt, the locked beacon and objective, the beats (views only)
             InkGrade();
             if (LoopMode)
             {

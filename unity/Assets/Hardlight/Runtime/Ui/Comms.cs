@@ -24,6 +24,7 @@ namespace Hardlight.Runtime.Ui
         SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
         TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack and the first tick on the local hull: dash them off; fallback words
         VaultNearby,                                                             // side beat (GDD-D166): First Light's vault nudge; words only from the lines file (VaultFx shows its toast without them)
+        RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
     }
 
@@ -134,6 +135,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: return KrewSpeaker.Dz33;                                                                                     // she reads the State's cameras (GDD-D166)
+                case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 default: return KrewSpeaker.None;
             }
         }
