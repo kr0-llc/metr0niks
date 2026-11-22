@@ -26,10 +26,13 @@ namespace Hardlight.Runtime.Garage
         public static bool Up => current != null && current.up;
         public static GarageBayPlate Current => current;
 
-        /// kr0 2026-11-21 ("put a small kr0"): the crew tag painted on the pad's front lip, as a share of the plate (u, v from the foot)
-        /// and its letter height as a share of the plate's height.
-        public const float TagU = 0.5105f, TagV = 0.088f, TagH = 0.028f;
-        Transform tag; float tagUnit;
+        /// Feedback I2 (kr0 2026-11-22, "kr0 as graffiti somewhere in the garage background, an easter egg"): KR0 sprayed on the tagged wall
+        /// beside the shutter (with the Krew's gear and triangle), its 0 brand pink with the slash behind it. It replaces the tag on the pad's front lip (2026-11-21). The decal's centre
+        /// on the plate (u from the left, v from the foot), its width as a share of the plate's width, and how much of its paint shows.
+        public const string GraffitiPath = "Ui/Garage/graffiti-kr0";
+        public const float GraffitiU = 0.385f, GraffitiV = 0.605f, GraffitiW = 0.08f, GraffitiAlpha = 0.8f;
+        Transform graffiti;
+        public Transform Graffiti => graffiti;
         Camera cam; GarageMech mech; GarageStage stage; Transform quad, rain; Material rainMat; Texture2D plate; float plateAspect = 2752f / 1536f; bool up;
         public Transform Quad => quad;
 
@@ -83,17 +86,19 @@ namespace Hardlight.Runtime.Garage
             cam = c != null ? c : cam; mech = m != null ? m : mech; stage = s != null ? s : stage;
             up = on;
             if (quad != null) quad.gameObject.SetActive(on);
-            if (tag != null) tag.gameObject.SetActive(on);
             if (stage != null) stage.ShowRoom(!on);
             if (!on && mech != null) mech.transform.localPosition = Vector3.zero;   // back on the built turntable
             if (mech != null) mech.transform.localScale = Vector3.one * (on ? MechScale : 1f);
             if (on) Place();
         }
 
+        /// The shader the plate, its rain and the graffiti draw with. The built-in Unlit/Transparent Cutout they used was stripped from
+        /// the player build, so the web garage had no background (feedback B2, 2026-11-22).
+        public const string CardShader = "Hardlight/Card";
+
         static Material Unlit(Texture tex, string name)
         {
-            var sh = HlShaderRefs.Find("Unlit/Transparent Cutout");   // the standees' shader: an unlit card, its own ink is the shading
-            if (sh == null) sh = HlShaderRefs.Find("Unlit/Texture");
+            var sh = HlShaderRefs.Find(CardShader);   // an unlit card, its own ink is the shading (in HlShaderRefs, so the web build has it: B2)
             if (sh == null) return null;
             var m = new Material(sh) { name = name, mainTexture = tex };
             if (m.HasProperty("_Cutoff")) m.SetFloat("_Cutoff", 0.5f);
@@ -125,9 +130,18 @@ namespace Hardlight.Runtime.Garage
                 var back = Card(quad, "bay plate depth", new Material(ink) { name = "garage bay plate depth", color = new Color(0.08f, 0.07f, 0.12f) });
                 back.localPosition = new Vector3(0f, 0f, 0.6f); back.localScale = new Vector3(1.02f, 1.02f, 1f);
             }
-            if (tag != null) { if (Application.isPlaying) Destroy(tag.gameObject); else DestroyImmediate(tag.gameObject); }
-            var tm = GarageKit.Tag(c.transform, "kr" + Brand.PinkZero, Vector3.forward * 10f, 0f, 1f, new Color(1f, 0.93f, 0.97f), FontStyle.BoldAndItalic);
-            tm.name = "kr0 tag"; tag = tm.transform; tagUnit = tag.localScale.x;
+            // I2: the kr0 graffiti, a soft decal on the plate (alpha blended, no depth write, so the ink outline never rings it)
+            var gtex = Resources.Load<Texture2D>(GraffitiPath);
+            var gm = gtex != null ? Unlit(gtex, "garage kr0 graffiti") : null;
+            if (gm != null)
+            {
+                gm.SetFloat("_Cutoff", 0.01f); gm.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                gm.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); gm.SetFloat("_ZWrite", 0f);
+                gm.color = new Color(1f, 1f, 1f, GraffitiAlpha); gm.renderQueue = 3000;
+                graffiti = Card(quad, "kr0 graffiti", gm);
+                float gw = GraffitiW, gh = GraffitiW * plateAspect * gtex.height / Mathf.Max(1f, gtex.width);   // a share of the plate's height
+                graffiti.localPosition = new Vector3(GraffitiU - 0.5f, GraffitiV - 0.5f, -0.05f); graffiti.localScale = new Vector3(gw, gh, 1f);
+            }
             rainMat = Unlit(RainTexture(), "garage bay rain");
             if (rainMat != null) rainMat.mainTextureScale = new Vector2(3f, 1.6f);
             rain = Card(quad, "shutter rain", rainMat);
@@ -177,11 +191,6 @@ namespace Hardlight.Runtime.Garage
             float d = Mathf.Min(PlateDist(cam), cam.farClipPlane * 0.9f);
             Layout(cam.fieldOfView, cam.aspect, plateAspect, d, out var size, out var off);
             quad.localPosition = new Vector3(off.x, off.y, d); quad.localRotation = Quaternion.identity; quad.localScale = new Vector3(size.x, size.y, 1f);
-            if (tag != null)
-            {
-                tag.localPosition = new Vector3(off.x + (TagU - 0.5f) * size.x, off.y + (TagV - 0.5f) * size.y, d - 0.8f);
-                tag.localRotation = Quaternion.identity; tag.localScale = Vector3.one * (tagUnit * TagH * size.y);
-            }
             if (mech == null) return;
             var at = cam.transform.TransformPoint(PadLocal(size, off, d)); var o = cam.transform.position; var dir = at - o;
             float floorY = (mech.transform.parent != null ? mech.transform.parent.position.y : 0f) + SoleY * MechScale;
@@ -193,7 +202,6 @@ namespace Hardlight.Runtime.Garage
         {
             if (current == this) current = null;
             if (quad != null) Destroy(quad.gameObject);
-            if (tag != null) Destroy(tag.gameObject);
         }
     }
 }

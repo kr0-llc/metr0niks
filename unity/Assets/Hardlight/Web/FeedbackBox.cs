@@ -37,6 +37,32 @@ namespace Hardlight.Web
             if (w <= MaxWidth || w <= 0) { outW = w; outH = h; return; }
             outW = MaxWidth; outH = Math.Max(1, (int)Math.Round(h * (double)MaxWidth / w));
         }
+
+        /// A box-filter downscale of tightly packed RGBA bytes (row 0 first), done on the bytes as stored. Feedback V1 (2026-11-22): the
+        /// GPU blit it replaces passed the frame through a colour-space conversion and encoded it twice, so every Editor screenshot wider
+        /// than MaxWidth came out washed out (DROP IN's 255,126,219 arrived as 255,186,238). Averaging the stored values keeps them.
+        public static byte[] Downscale(byte[] src, int w, int h, int outW, int outH)
+        {
+            if (src == null || w <= 0 || h <= 0 || outW <= 0 || outH <= 0 || src.Length < w * h * 4) return null;
+            var dst = new byte[outW * outH * 4];
+            for (int y = 0; y < outH; y++)
+            {
+                int y0 = (int)((long)y * h / outH), y1 = Math.Max(y0 + 1, (int)((long)(y + 1) * h / outH));
+                for (int x = 0; x < outW; x++)
+                {
+                    int x0 = (int)((long)x * w / outW), x1 = Math.Max(x0 + 1, (int)((long)(x + 1) * w / outW));
+                    int r = 0, g = 0, b = 0, a = 0, n = 0;
+                    for (int sy = y0; sy < y1; sy++)
+                    {
+                        int row = sy * w * 4;
+                        for (int sx = x0; sx < x1; sx++) { int i = row + sx * 4; r += src[i]; g += src[i + 1]; b += src[i + 2]; a += src[i + 3]; n++; }
+                    }
+                    int o = (y * outW + x) * 4;
+                    dst[o] = (byte)((r + n / 2) / n); dst[o + 1] = (byte)((g + n / 2) / n); dst[o + 2] = (byte)((b + n / 2) / n); dst[o + 3] = (byte)((a + n / 2) / n);
+                }
+            }
+            return dst;
+        }
     }
 }
 

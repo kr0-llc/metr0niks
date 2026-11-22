@@ -157,6 +157,8 @@ namespace Hardlight.Runtime.Ui
         /// The slot rail: x centre, width, the first tile's y, the step, the tile height.
         public const float RailX = -760f, RailW = 300f, RailTop = 107f, RailStep = 182f, TileH = 172f, TileW = 156f, TileGap = 10f;   // kr0 2026-11-21: slots slightly bigger, the item art whole   // kr0 2026-11-20: match ASSET-082 r2 P2 (a 3 x 2 grid of dark tiles)
         public const float TopY = 476f;
+        /// The announcement line's centre and width (feedback U1, 2026-11-22): top centre, clear of the scrap chip and the crew feeds.
+        public const float HintX = -30f, HintY = TopY, HintW = 520f;
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.55f), HoloRim = PInk.Hex("44e0ff");
         public const float CardPad = 12f; public const int CardName = 24, CardStateSize = 26;   // the card's inner margin and its two text sizes (verifier F2)
@@ -235,13 +237,13 @@ namespace Hardlight.Runtime.Ui
             frames = GarageFrames.Build(root);   // the FRAME portraits over the slot rail
             BuildBrackets(root);   // C: the target brackets round the frame
 
-            // the first-visit tip, top centre over the bay
             // r4: the loadout keys, under the rail on PARTS
             keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(-290, -500), new Vector2(700, 30), TextAnchor.MiddleCenter, false, 1.5f);   // r4 pass 2: on every tab, under the bay
             keyLine.name = "KeyLine"; keyLine.horizontalOverflow = HorizontalWrapMode.Overflow;
             { var kr = keyLine.rectTransform; kr.anchorMin = kr.anchorMax = new Vector2(0.5f, 0f); kr.anchoredPosition = new Vector2(KeyLineX(1920f), KeyLineFoot); }   // sign-off pass: on the screen's foot, so at 16:10 it clears the kr0 tag on the pad (same place at 16:9)
-            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-190, 470), new Vector2(600, 48), Mid);
-            hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(580, 44), TextAnchor.MiddleCenter, false, 0f);
+            // the announcement line, top centre where the State mark was (U1): the first-visit tip today, other notices later
+            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(HintX, HintY), new Vector2(HintW, 48), Mid);
+            hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(HintW - 16f, 44), TextAnchor.MiddleCenter, false, 0f);
             ApplyTab();
         }
 
@@ -281,12 +283,8 @@ namespace Hardlight.Runtime.Ui
             var glowCol = new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.35f);
             Bar("LineTop", new Vector2(0, 1), new Vector2(1, 1), new Vector2(-2 * Bezel, 2), glowCol); ((RectTransform)Terminal.Find("LineTop")).anchoredPosition = new Vector2(0, -Bezel);
             Bar("LineBottom", new Vector2(0, 0), new Vector2(1, 0), new Vector2(-2 * Bezel, 2), glowCol); ((RectTransform)Terminal.Find("LineBottom")).anchoredPosition = new Vector2(0, Bezel);
-            // the State's mark on the top edge, taped over and sprayed pink (the Krew stole the terminal)
-            var plateImg = HlUi.Img(Terminal, "StateMark", HlUi.Panel, TermMetal, new Vector2(0, 0), new Vector2(150, 40), Mid); var pr = plateImg.rectTransform;
-            pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 1f); pr.pivot = new Vector2(0.5f, 1f); pr.anchoredPosition = Vector2.zero; plateImg.raycastTarget = false;
-            HlUi.Img(pr, "Eye", HlUi.Ring, StateRed, new Vector2(0, -18), new Vector2(26, 26), Mid).raycastTarget = false;
-            var tape = HlUi.Img(pr, "Tape", null, new Color(0.86f, 0.82f, 0.7f, 0.9f), new Vector2(0, -18), new Vector2(70, 10), Mid); tape.rectTransform.localRotation = Quaternion.Euler(0, 0, -18f); tape.raycastTarget = false;
-            var spray = HlUi.Img(pr, "Spray", HlUi.SoftCorner, new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, 0.55f), new Vector2(8, -16), new Vector2(64, 40), Mid); spray.raycastTarget = false;
+            // feedback U1 (kr0 2026-11-22, "this looks bad. just remove it. preserve that top space for announcements or hints"): the
+            // taped-over State mark that sat on the top edge is gone; the top centre is the garage's announcement line (HintPanel)
         }
 
         static readonly int CelGlobalId = Shader.PropertyToID("_HlCel");
