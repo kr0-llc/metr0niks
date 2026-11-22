@@ -283,6 +283,7 @@ namespace Hardlight.Tests
                             Assert.AreEqual(GroundOverlay.Hazard, c.Overlay);
                         }
                     }
+                foreach (var n in r.G.Numerals) { area.TryGetValue(n.Zone, out float a); area[n.Zone] = a + GroundPlan.NumeralPaint(n); }   // F1b: numbers are strips
                 foreach (var kv in area)
                 {
                     if (cells[kv.Key] < 20 || kv.Key == GroundZone.Water) continue;
@@ -388,26 +389,81 @@ namespace Hardlight.Tests
             }
         }
 
+        static bool Yardish(GroundZone z) => z == GroundZone.WorksYard || z == GroundZone.FurnaceApron || z == GroundZone.PlantEdge || z == GroundZone.Assembly || z == GroundZone.StateApron;
+
+        // F1b: the numbers are 2.4 x 6 m glyphs placed in world metres before their door (F1's 1.6 x 4 m cell digits were cut by the wall and
+        // read only from overhead), facing the approach, drawn as a strip by every cell the panel covers, never crossed by a trench
         [Test]
-        public void FG5_BayNumbersLieOnlyInYardsAndPlazas_AreUniqueInAZone_AndNeverOnAStreetOrTheLane()
+        public void FG5_BayNumbers_Are2p4x6mBeforeTheirDoor_FacingTheApproach_InYardsOnly_UniqueInAZone()
         {
-            int total = 0;
+            int total = 0, big = 0;
             foreach (int seed in Seeds)
             {
-                var g = Of(seed).G; var seen = new HashSet<(GroundZone, int)>();
-                for (int cz = 0; cz < g.D; cz++)
-                    for (int cx = 0; cx < g.W; cx++)
+                var r = Of(seed); var g = r.G; var ds = GroundPlan.DoorsOf(r.Kit); var seen = new HashSet<(GroundZone, int)>();
+                Assert.AreEqual(g.Numbers, g.Numerals.Count, $"seed {seed}: the plan counts its numbers");
+                Assert.AreEqual(0, CountDigits(g), $"seed {seed}: F1's cell digits are gone");
+                foreach (var n in g.Numerals)
+                {
+                    total++; if (n.H == GroundPlan.NumeralH) big++;
+                    Assert.IsTrue(n.H == GroundPlan.NumeralH || n.H == GroundPlan.NumeralHSmall, $"seed {seed}: glyph height {n.H}");
+                    Assert.IsTrue(Yardish(n.Zone), $"seed {seed}: a bay number in {n.Zone}");
+                    Assert.IsTrue(seen.Add((n.Zone, n.Num)), $"seed {seed}: bay {n.Num} twice in {n.Zone}");
+                    bool found = false;
+                    foreach (var d in ds)
                     {
-                        var c = g.At(cx, cz); if (c.Overlay != GroundOverlay.Digits) continue;
-                        total++;
-                        Assert.IsTrue(c.Zone == GroundZone.WorksYard || c.Zone == GroundZone.FurnaceApron || c.Zone == GroundZone.PlantEdge || c.Zone == GroundZone.Assembly || c.Zone == GroundZone.StateApron,
-                            $"seed {seed}: a bay number in {c.Zone} at {cx},{cz}");
-                        Assert.IsTrue(seen.Add((c.Zone, c.Sub)), $"seed {seed}: bay {c.Sub} twice in {c.Zone}");
+                        GroundPlan.NumeralRect(d, n.H, out float x0, out float z0, out float x1, out float z1, out _, out _);
+                        if (Math.Abs(x0 - n.X0) > 0.01f || Math.Abs(z0 - n.Z0) > 0.01f) continue;
+                        found = true;
+                        int side = d.Ox > 0 ? GroundPlan.East : d.Ox < 0 ? GroundPlan.West : d.Oz > 0 ? GroundPlan.North : GroundPlan.South;
+                        Assert.AreEqual(GroundPlan.RotFacing(side), n.Rot, $"seed {seed}: bay {n.Num} reads from the approach (its bottom away from the door)");
+                        float along = d.Ox != 0 ? n.Z1 - n.Z0 : n.X1 - n.X0, deep = d.Ox != 0 ? n.X1 - n.X0 : n.Z1 - n.Z0;
+                        Assert.AreEqual(0.8f * n.H, along, 0.01f, "two 0.4 H glyphs along the wall"); Assert.AreEqual(n.H, deep, 0.01f);
+                        float near = d.Ox > 0 ? n.X0 - d.Cx : d.Ox < 0 ? d.Cx - n.X1 : d.Oz > 0 ? n.Z0 - d.Cz : d.Cz - n.Z1;
+                        Assert.AreEqual(GroundPlan.NumeralIn, near, 0.01f, "the glyph box starts at the door's apron");
                     }
-                Assert.AreEqual(g.Numbers, CountDigits(g), $"seed {seed}: the plan counts its numbers");
+                    Assert.IsTrue(found, $"seed {seed}: bay {n.Num} stands before a loading door");
+                    float m = GroundPlan.NumeralPad;
+                    for (float z = n.Z0 - m + 0.25f; z < n.Z1 + m; z += 0.5f)
+                        for (float x = n.X0 - m + 0.25f; x < n.X1 + m; x += 0.5f)
+                        {
+                            var c = g.At((int)x / 8, (int)z / 8);
+                            bool drawn = (c.S0.Kind == GroundStripKind.Numeral && c.S0.Num == n.Num && c.S0.Cx == n.Cx) || (c.S1.Kind == GroundStripKind.Numeral && c.S1.Num == n.Num && c.S1.Cx == n.Cx);
+                            Assert.IsTrue(drawn, $"seed {seed}: the cell under bay {n.Num}'s panel at {x},{z} draws it");
+                            Assert.IsFalse(c.Clear, $"seed {seed}: bay {n.Num} near a gameplay mark");
+                        }
+                    foreach (var t in g.Trenches)
+                    {
+                        float tx0 = t.AlongX ? t.A0 : t.Line - GroundPlan.TrenchHalf, tx1 = t.AlongX ? t.A1 : t.Line + GroundPlan.TrenchHalf;
+                        float tz0 = t.AlongX ? t.Line - GroundPlan.TrenchHalf : t.A0, tz1 = t.AlongX ? t.Line + GroundPlan.TrenchHalf : t.A1;
+                        Assert.IsFalse(tx0 < n.X1 + m && n.X0 - m < tx1 && tz0 < n.Z1 + m && n.Z0 - m < tz1, $"seed {seed}: a trench crosses bay {n.Num}");
+                    }
+                }
             }
-            Assert.Greater(total, 0, "some halls have a numbered door");
+            Assert.Greater(total, Seeds.Length * 10, "most loading doors get a number");
+            Assert.GreaterOrEqual(big * 100 / total, 80, "most numbers are the full 2.4 x 6 m glyphs");
         }
+
+        // F1b: trenches run along the halls, the shed and the smelter (the works yard and the apron the poses look along), often enough to be seen
+        [Test]
+        public void F1b_WallTrenchesRunAlongTheHallsShedAndSmelter_OnEverySeed()
+        {
+            foreach (int seed in Seeds)
+            {
+                var r = Of(seed);
+                Assert.GreaterOrEqual(r.G.Trenches.Count, 25, $"seed {seed}: wall trenches (F1 had 8 to 12)");
+                var kinds = new List<KitBuilding>(); foreach (var b in r.Kit.Buildings) if (GroundPlan.HallLike(b.Kind)) kinds.Add(b.Kind);
+                Assert.AreEqual(kinds.Count, GroundPlan.TrenchFaces(r.F, r.Kit).Count);
+                var per = new Dictionary<int, int>();
+                foreach (var t in r.G.Trenches) { per.TryGetValue(t.Hall, out int n); per[t.Hall] = n + 1; }
+                for (int i = 0; i < kinds.Count; i++)
+                    if (kinds[i] == KitBuilding.Hall) Assert.GreaterOrEqual(per.TryGetValue(i, out int n) ? n : 0, 1, $"seed {seed}: hall {i} has a wall trench");
+            }
+            var v = Of(ViewSeed); bool shed = false, smelter = false; int k = 0;
+            var vk = new List<KitBuilding>(); foreach (var b in v.Kit.Buildings) if (GroundPlan.HallLike(b.Kind)) vk.Add(b.Kind);
+            foreach (var t in v.G.Trenches) { shed |= vk[t.Hall] == KitBuilding.Shed; smelter |= vk[t.Hall] == KitBuilding.Smelter; k++; }
+            Assert.IsTrue(shed && smelter, $"seed {ViewSeed}: the shed and the smelter get trenches too ({k} runs)");
+        }
+
         static int CountDigits(GroundPlanResult g) { int n = 0; foreach (var c in g.Cells) if (c.Overlay == GroundOverlay.Digits) n++; return n; }
 
         [Test]
@@ -466,6 +522,12 @@ namespace Hardlight.Tests
                     Assert.AreEqual(c.Tone, (b[i + 3] - 128) / 8); Assert.AreEqual(c.DropJoints, b[i + 4]); Assert.AreEqual(c.Land, b[i + 6]);
                     if (c.S0.Kind == GroundStripKind.AlongX || c.S0.Kind == GroundStripKind.AlongZ)
                         Assert.AreEqual(c.S0.Line - (c.S0.Kind == GroundStripKind.AlongX ? cz * 8 : cx * 8), b[i + 9] / 10f - 8f, 0.051f, "the strip's line");
+                    if (c.S0.Kind == GroundStripKind.Numeral)
+                    {
+                        Assert.AreEqual(4, b[i + 8] & 7, "a numeral strip"); Assert.AreEqual(c.S0.Quad, (b[i + 8] >> 4) & 3, "its turn");
+                        Assert.AreEqual(c.S0.R < GroundPlan.NumeralH - 0.5f, (b[i + 8] & 64) != 0, "the small glyph bit");
+                        Assert.AreEqual(c.S0.Cx - cx * 8, b[i + 9] / 10f - 8f, 0.051f); Assert.AreEqual(c.S0.Cz - cz * 8, b[i + 10] / 10f - 8f, 0.051f); Assert.AreEqual(c.S0.Num, b[i + 11], "the bay");
+                    }
                 }
         }
 

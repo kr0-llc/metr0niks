@@ -217,16 +217,17 @@ def trench(t, segs, grates, pipes_r=(11, 8), pipes_o=(-16, 18)):
     # grates: lit bars across the run over the dark pit, ink frame, a panel end every 2 m
     for g in grates:
         gm = t.rect(*g) & inner
+        # F1b: chunky bars, 0.23 m on a 0.6 m pitch (they read at 19 m; F1's 0.15 m on 0.4 m merged into grey)
         if g[1] - g[0] >= g[3] - g[2]:          # run along x: bars across (vertical in the image)
-            bars = (np.abs(wd(X - 4) % 24 - 12) < 4.5)
+            bars = (np.abs(wd(X - 4) % 36 - 18) < 7)
             ends = np.abs(wd(t.Xw - g[0]) % 120) < 3
         else:
-            bars = (np.abs(wd(Y - 4) % 24 - 12) < 4.5)
+            bars = (np.abs(wd(Y - 4) % 36 - 18) < 7)
             ends = np.abs(wd(t.Yw - g[2]) % 120) < 3
         t.T[gm] *= 0.55
-        t.T[gm & bars] = 0.56; pit &= ~(gm & bars)
+        t.T[gm & bars] = 0.70; pit &= ~(gm & bars)
         t.ink(outline(gm) & dilate(inner, 3) | (gm & ends))
-    t.ink(outline(outer) | outline(inner) | pit)
+    t.ink(outline(outer, 12) | outline(inner) | pit)    # F1b: the outer edge in thick ink (12 px, 0.2 m)
     return outer
 
 
@@ -409,22 +410,23 @@ def overlay_digits():
 
 def overlay_stains():
     t = Tile(9434); t.T[:] = 0.5
-    t.stain(120, 120, 80, 62, -0.18, -0.27, 111, rough=0.6)              # oil splat
+    # F1b: about twice F1's depth, so a stain reads under the FLAT look at 19 m (the shader's HlGroundStain maps R to tone and hue)
+    t.stain(120, 120, 80, 62, -0.26, -0.36, 111, rough=0.6)              # oil splat
     for k in range(3):
-        t.stain(70 + 45 * k, 190, 9, 26, -0.15, -0.15, 112 + k, rough=0.2)
-    t.stain(360, 120, 78, 78, -0.07, -0.12, 121, rough=0.7)              # rust bloom
-    t.stain(360, 190, 14, 40, -0.08, -0.1, 122, rough=0.3)
+        t.stain(70 + 45 * k, 190, 9, 26, -0.24, -0.24, 112 + k, rough=0.2)
+    t.stain(360, 120, 78, 78, -0.17, -0.27, 121, rough=0.7)              # rust bloom
+    t.stain(360, 190, 14, 40, -0.17, -0.22, 122, rough=0.3)
     yy = Y - 240; xx = X                                                  # tyre smear: two curved strips 1.8 m apart
     for off in (300, 408):
         cxv = off + 0.0016 * (yy - 120) ** 2 - 24
         m = (np.abs(X - cxv) < 11) & (Y > 260) & (Y < 460) & (X < 240)
-        t.T[m & (noise(t.seed + off, 18) > -0.6)] -= 0.07
+        t.T[m & (noise(t.seed + off, 18) > -0.6)] -= 0.15
     for off in (52, 160):
         cxv = off + 0.0016 * (Y - 360) ** 2
         m = (np.abs(X - cxv) < 11) & (Y > 260) & (Y < 460)
-        t.T[m & (noise(t.seed + off, 18) > -0.6)] -= 0.07
+        t.T[m & (noise(t.seed + off, 18) > -0.6)] -= 0.15
     pud = t.dist(360, 360) + 18 * noise(t.seed + 131, 30)
-    t.T[pud < 85] -= 0.11
+    t.T[pud < 85] -= 0.2
     t.T[(pud < 85) & (pud > 76) & (Y < 360)] += 0.06                     # the far rim catches the sky
     return t
 

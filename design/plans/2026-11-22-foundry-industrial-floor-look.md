@@ -147,3 +147,19 @@ Also from kr0's PC: frame debugger draw calls kit on minus off (expect +0), GPU 
 2. Bay numbers: two-digit stencils counted along each hall row (proposed), or none.
 3. Is the 8 m slab the right module, or should halls get the 4 m bay grid everywhere near them (cell 0,2)?
 4. If the after captures read too gridded, spend the one material on (b) free decals?
+
+## 10. Slice F1b: make the marks read at the gameplay camera (tech-artist, 2026-11-22)
+
+**Ask.** F1's after captures (`art/hardlight/playtest/2026-11-22-foundry-floor-after/`) showed the slab grid and lanes reading, but trenches, bay numbers and stains barely showed at the 7 poses (HUD on, pitch 12 and 35). F1b is view only and keeps F1's budget: 0 draw calls, 0 materials, no keyword, property or sampler; protocol, pins and goldens unchanged. Captures: `art/hardlight/playtest/2026-11-22-foundry-floor-f1b/` (same 28 poses, lenses matched, 3-way compares before | F1 | F1b).
+
+| Layer | Why it did not read in F1 | F1b change | Cost |
+| --- | --- | --- | --- |
+| Trenches, placement | Only along `FoundryLevel.Halls`, and every numbered door broke the run into pieces under the 12 m minimum (24 m of overlay cells: corner, number, corner); 11 runs on seed 4242 | Along the faces of the halls, the shed and the smelter (`GroundPlan.TrenchFaces`); a run breaks only 1.2 m short of a number's panel and may share a cell with it; minimum run 10 m; bay corners after the trenches; a pump stub only on runs of 20 m or more. Seed 4242: 36 runs, 116 pieces planned (cap 160) | Pieces merge into existing set F chunk meshes: +0 draws (renderers 1,169, submeshes 2,095, materials 47 on and off, as F1); drawn pieces 100 (F1 39-42), trench ends 116 and pump stubs 110 triangles at LOD0 only, so about +7k LOD0 triangles |
+| Trenches, look | The atlas's 6 px rims and 0.15 m bars mip to grey past 15 m; the pit's tone sat inside the floor's 0.76-1.24 range | Shader: the pit x 0.62, a lit steel lip, a 0.14 m ink edge kept at 2.4 px or more by screen gradients; atlas: 0.23 m bars on a 0.6 m pitch at tone 0.70, a 12 px outer ink | About 12 ALU on trench pixels |
+| Bay numbers | 1.6 x 4 m glyphs in the 8 m cell holding the point 4 m out: on the lattice that cell is often half under the wall, so the glyphs were cut; paint at 35-50 % of bone on a mid floor | 2.4 x 6 m glyphs (4 m on a shallow apron) placed in world metres 1.5 m off the wall before each loading door of a hall, the shed and the smelter, bottom toward the approach; a soot-dark panel (x 0.6) 0.35 m round them; bone at 0.68 (value about 0.67, under the zones paper's 0.72 = Dust - 0.10) | One glyph sample and about 20 ALU on panel pixels; a `Numeral` strip in the map |
+| Stains | The stain sheet's R was mapped through the floor's tone curve: an oil core was 11 % darker, so under FLAT (no wash, no grime) it vanished | The sheet painted about twice as deep; `HlGroundStain` maps R to tone at 0.9 gain (rim about -7 steps, core about -12) with a hue by kind (oil brown-black, rust warm, puddle cool); a kerb (a street cell beside a yard, a wall foot) counts as a cause, so street and lane coverage reaches the zones paper's 2-3 % | About 8 ALU on stain pixels |
+| Dock bollards, buffer stop | Their chunks draw no set F, so a draw would be added | Not brought back (the brief allowed it only at 0 draws) | - |
+
+**For the art-director (proposed wording, not a style change):** "Floor stencils may reach 0.68 of the bone key when they sit on a soot-dark stencil panel; elsewhere the 60 % worn cap stands." The zones paper's oil band (-6 to -10 steps) is met at a stain's rim; the core goes a little past it so the stain reads under FLAT.
+
+**Still owed (kr0's PC):** GPU ms with `look ground on|off` at poses 2 and 5 and one web frame; the trench's lack of parallax in a low photo shot; whether 6 m numbers are too loud next to the Convoy route line.

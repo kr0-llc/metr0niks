@@ -5,6 +5,10 @@
 // a material float (_GroundParams.x) switches it, so every other material is unchanged. Cost on floor pixels only: 2 atlas samples (3 in an
 // overlay cell, +1 a strip), about 40 ALU. Included by HlInkLit's ForwardLit pass, inside the frag (after HlInkLit's CBUFFER).
 // Bytes are unpacked with float maths only (no uint or int casts): the GLSL translation of uint-to-int bitcasts failed on GLCore.
+// F1b (2026-11-22): trenches get a darker pit, a lit lip and thick screen-safe edge ink; stains map R to tone and hue (they read under FLAT);
+// bay numbers are a Numeral strip (2.4 x 6 m glyphs on a soot panel, placed in world metres before the door). +about 25 ALU on trench,
+// numeral and stain pixels only, no new sample but the numeral's one glyph read. A vector ?: on && of compares also tripped GetBitcastOp:
+// write selects as lerp/step here.
 #ifndef HL_GROUND_INCLUDED
 #define HL_GROUND_INCLUDED
 
@@ -39,10 +43,49 @@ float3 HlGroundMix(float3 a, float4 s, float wear, float lineK, float toneK, flo
     return lerp(a, _GroundInk.rgb, saturate(s.a * lineK * edgeK));
 }
 
+// F1b: a stain quarter, read at the gameplay camera under FLAT: a stronger tone (R 0.5 the street, the oil core about 0.7 of it, the zones
+// paper's -6 to -10 steps at the rim, a little past it in the core) and a hue by kind (oil and tyre brown-black, rust warm, a puddle cool), so it no longer needs wash or grime to show
+float3 HlGroundStain(float3 a, float4 s, float kind, float toneK)
+{
+    float d = saturate((0.5 - s.r) * 0.9);
+    float rust = step(0.5, kind) * step(kind, 1.5), pud = step(2.5, kind);
+    float3 tint = lerp(lerp(float3(0.95, 0.85, 0.74), float3(1.0, 0.66, 0.45), rust), float3(0.78, 0.86, 1.0), pud);
+    float3 st = a * lerp(float3(1.0, 1.0, 1.0), tint, saturate(d * 2.5)) * (1.0 - d);
+    return lerp(a, st, toneK);
+}
+
+// F1b: a bay number before a loading door (GroundPlan.Doors, a Numeral strip): two stencil glyphs of 0.4 H x H (H 6 m, or 4 m on a
+// shallow apron) from the digits cell, worn bone at full stencil strength on a soot-dark panel 0.35 m round them, the glyphs' bottom toward
+// the approach. Paint value stays under the zones paper's 0.72 (Dust - 0.10): bone at 0.68 over the panel's 0.6 x street.
+float3 HlGroundNumeral(float3 o, float4 sb, float2 l, float2 gx, float2 gy, float toneK)
+{
+    float rot = HlBits(sb.r, 4.0, 2.0);
+    float H = HlBits(sb.r, 6.0, 1.0) > 0.5 ? 4.0 : 6.0, W = H * 0.8;
+    float2 cc = float2(sb.g, sb.b) / 10.0 - 8.0;
+    float2 q = HlGRot(l - cc, rot);
+    float2 t = float2(q.x, -q.y) + float2(W, H) * 0.5;      // numeral metres: u along the wall, v down toward the approach
+    float2 tx = HlTileD(gx, rot, false), ty = HlTileD(gy, rot, false);
+    float aa = max(length(float2(tx.x, ty.x)) + length(float2(tx.y, ty.y)), 0.004);
+    float2 dp = abs(t - float2(W, H) * 0.5) - (float2(W, H) * 0.5 + 0.35);
+    float pad = 1.0 - smoothstep(0.0, aa, max(dp.x, dp.y));
+    if (pad <= 0.0) return o;
+    o *= lerp(1.0, 0.6, pad * toneK);
+    if (t.x < 0.0 || t.y < 0.0 || t.x >= W || t.y >= H) return o;
+    bool tens = t.x < W * 0.5;
+    float n = sb.a, tn = floor(n / 10.0 + 0.001);
+    float dg = tens ? tn : n - tn * 10.0;
+    float dr = floor(dg / 5.0 + 0.001), dc = dg - dr * 5.0;
+    float k = 4.0 / H;                                     // the atlas glyph is 1.6 x 4 tile metres
+    float2 st = float2(dc * 1.6 + (t.x - (tens ? 0.0 : W * 0.5)) * k, dr * 4.0 + t.y * k);
+    float4 s = HlGA(14.0, st, tx * k, ty * k);
+    return lerp(o, _GroundPaint.rgb, saturate(s.g) * 0.68 * toneK);
+}
+
 // a strip through the cell: a rail track (the rail-band tile on its centreline, two steel heads at the 1.5 m gauge) or a wall trench
 float3 HlGroundStrip(float3 a, float3 street, float4 sb, float2 l, float2 gx, float2 gy, float lineK, float toneK, float wear)
 {
     float kind = HlBits(sb.r, 0.0, 3.0); bool trench = HlBits(sb.r, 3.0, 1.0) > 0.5;
+    if (kind > 3.5) return HlGroundNumeral(a, sb, l, gx, gy, toneK);
     float along, across; float2 ga, gc;   // screen gradients (d/dx, d/dy) of along and across
     if (kind < 2.5)
     {
@@ -71,7 +114,20 @@ float3 HlGroundStrip(float3 a, float3 street, float4 sb, float2 l, float2 gx, fl
     float2 t = float2(frac(along / 8.0) * 8.0, 4.0 + across);
     float4 s = HlGA(trench ? 4.0 : 9.0, t, float2(ga.x, gc.x), float2(ga.y, gc.y));
     float3 m = HlGroundMix(street, s, wear, lineK, toneK, 1.0, _GroundHazard.rgb);
-    if (!trench)
+    if (trench)
+    {
+        // F1b: the recess reads at 19 m and under FLAT: the pit (inside the 0.75 m inner lip) darker again, a lit steel lip, and thick ink on
+        // the outer edges (0.14 m, never under about 2.4 px) that holds past the atlas's mips
+        float ac = abs(across);
+        float pit = 1.0 - smoothstep(0.75 - aa, 0.75, ac);
+        float wl = max(0.07, aa * 0.8);
+        float lip = (1.0 - pit) * (1.0 - smoothstep(1.0 - wl - aa, 1.0 - wl, ac));
+        m *= lerp(1.0, 0.62, pit * toneK);
+        m = lerp(m, _GroundSteel.rgb * 0.8, lip * 0.35 * toneK);
+        float edge = 1.0 - smoothstep(wl, wl + aa, abs(ac - 1.0));
+        m = lerp(m, _GroundInk.rgb, edge * max(lineK, 0.6));
+    }
+    else
     {
         float dr = abs(abs(across) - 0.75);
         float groove = 1.0 - smoothstep(0.13, 0.13 + aa, dr), head = 1.0 - smoothstep(0.06, 0.06 + aa, dr);
@@ -137,8 +193,8 @@ float3 HlGround(float3 a, float3 ws, float distC, float2 gx, float2 gy)
         float2 ot = HlTileOf(l, orot, false), st = ot;
         float cell = 12.0; bool inWin = true;
         if (ok > 1.5 && ok < 2.5) { cell = 13.0; inWin = sub < 0.5 ? ot.y > 6.2 : (sub < 1.5 ? (ot.x < 4.0 && ot.y < 4.0) : true); }
-        else if (ok > 2.5 && ok < 3.5)
-        {
+        else if (ok > 2.5 && ok < 3.5)   // F1's cell digits: no plan emits them since F1b (Numeral strips); kept, as dropping the branch
+        {                                // tripped the GLCore translator's GetBitcastOp error on this shader
             cell = 14.0; bool tens = ot.x < 4.0;
             float tn = floor(sub / 10.0 + 0.001);
             float dg = tens ? tn : sub - tn * 10.0;
@@ -153,7 +209,12 @@ float3 HlGround(float3 a, float3 ws, float distC, float2 gx, float2 gy)
             inWin = ot.x >= qo.x && ot.y >= qo.y && ot.x < qo.x + 4.0 && ot.y < qo.y + 4.0;
             st = ot - qo + so;
         }
-        if (inWin) o = HlGroundMix(o, HlGA(cell, st, HlTileD(gx, orot, false), HlTileD(gy, orot, false)), wear, lineK, toneK, 1.0, HlBits(t0.g, 5.0, 1.0) > 0.5 ? _GroundGov.rgb : _GroundHazard.rgb);
+        if (inWin)
+        {
+            float4 os = HlGA(cell, st, HlTileD(gx, orot, false), HlTileD(gy, orot, false));
+            if (ok > 3.5) o = HlGroundStain(o, os, HlBits(sub, 0.0, 2.0), toneK);   // F1b: stains by tone and hue (HlGroundStain)
+            else o = HlGroundMix(o, os, wear, lineK, toneK, 1.0, HlBits(t0.g, 5.0, 1.0) > 0.5 ? _GroundGov.rgb : _GroundHazard.rgb);
+        }
     }
     float4 s0 = HlGB(c, 2);
     if (s0.r > 0.5) o = HlGroundStrip(o, street, s0, l, gx, gy, lineK, toneK, wear);
