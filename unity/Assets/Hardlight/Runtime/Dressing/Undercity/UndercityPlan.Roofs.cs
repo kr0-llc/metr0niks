@@ -11,12 +11,12 @@ namespace Hardlight.Runtime.Dressing
     public static partial class UndercityPlan
     {
         public const int MinRoof = 24, MaxClusters = 4, MinClusters = 2;
-        public const int FrameShare = 30, LineShare = 80;
+        public const int FrameShare = 30, LineShare = 100;   // round 3 (city-planner item 6): every pair that clears 12 m gets a line
         public const float FrameLegsMax = 12f;
 
         sealed class RoofAt
         {
-            public int Label, Top, Area, X0, Z0, X1, Z1, Block; public bool Big; public int Chunk;   // X1, Z1 exclusive
+            public int Label, Top, Area, X0, Z0, X1, Z1, Block; public bool Big, StateOrInfra; public int Chunk;   // X1, Z1 exclusive
             public readonly List<Rect> Taken = new List<Rect>();
         }
 
@@ -75,16 +75,18 @@ namespace Hardlight.Runtime.Dressing
                 if (tb == RInk.Garden || tb == RInk.Deck || tb == RInk.Podium || tb == RInk.Pave || tb == RInk.Street || tb == RInk.Lane || tb == RInk.Pillar || tb == RInk.Rail) continue;
                 int mx = (r.X0 + r.X1) / 2, mz = (r.Z0 + r.Z1) / 2;
                 r.Chunk = ChunkAt(c, mx, ty, mz);
+                r.StateOrInfra = StateOrInfra(tb) || StateOrInfra(g.Get(i % W, ty - 1, i / W));
                 roofs.Add(r);
             }
             // the biggest roof of each block carries the big frame
             var best = new Dictionary<int, RoofAt>();
-            foreach (var r in roofs) if (r.Block != 0 && (!best.TryGetValue(r.Block, out var b0) || r.Area > b0.Area)) best[r.Block] = r;
+            foreach (var r in roofs) if (r.Block != 0 && !r.StateOrInfra && (!best.TryGetValue(r.Block, out var b0) || r.Area > b0.Area)) best[r.Block] = r;   // round 3: the big frame goes on the block's biggest shop roof
             foreach (var r in best.Values) r.Big = true;
             foreach (var r in roofs)
             {
                 uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
-                if (r.Big || (h % 100u) < FrameShare) Frame(c, r, lab, W, h, list);
+                // no commerce frame on State or Infra fabric (city-planner round 3 item 1; s4: shop neon on shop lots only); clusters stay, unlit
+                if (!r.StateOrInfra && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
                 Clusters(c, r, lab, W, h, list);
             }
             Lines(c, roofs, lab, top, W, list);
@@ -177,12 +179,13 @@ namespace Hardlight.Runtime.Dressing
             var foot = dir < 2 ? new Rect(ex - depth * 0.5f, cz - w * 0.5f, depth, w) : new Rect(cx - w * 0.5f, ez - depth * 0.5f, w, depth);   // the panel's plan, its back SetBack in
             if (!Fits(c, r, lab, W, foot)) return;
             r.Taken.Add(foot);
-            var colour = ShopColour((UcShop)((h >> 10) % 4u), h >> 12);
+            var shop = ShopOf(h >> 10);
+            var colour = ShopColour(shop, h >> 12);
             var p = new UcPiece
             {
                 Shape = UcShape.RoofFrame, Band = UcBand.Roof, Pos = new Vector3(ex, baseY + legs + ht * 0.5f, ez), Size = new Vector3(w, ht, depth), Dir = dir, Proud = 0f,
                 Floor = lowest, Base = baseY, Colour = colour, Lit = true, Big = r.Big, Flicker = FlickerOf(h >> 14), Chunk = r.Chunk,
-                Cx = Mathf.FloorToInt(ex), Cy = r.Top, Cz = Mathf.FloorToInt(ez), Group = r.Label, Shop = (UcShop)((h >> 10) % 4u)
+                Cx = Mathf.FloorToInt(ex), Cy = r.Top, Cz = Mathf.FloorToInt(ez), Group = r.Label, Shop = shop
             };
             p.Glyphs = PickGlyphs(c, p.Shape, r.Big, h >> 16);
             list.Add(p);

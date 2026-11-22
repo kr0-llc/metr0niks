@@ -83,7 +83,7 @@ namespace Hardlight.Runtime.Dressing
         public const float LaneWidth = HlDressing.LaneWidth;   // the fight lane down a street's middle (16 m)
         public const float StallLo = 2f, StallHi = 4f, BladeLo = 4f, BladeHi = 10f, RoofLo = 12f;
         public const float StallProud = 0.6f, BladeProud = 1.2f;
-        public const float LineClear = 12f, LineGauge = 0.15f, SetBack = 2f;
+        public const float LineClear = 12f, LineGauge = 0.3f, SetBack = 2f;   // gauge 0.3 m (round 3, city-planner item 6: 0.15 m is under a pixel at the play camera)
         public const int Bay = 4;                          // shop bays along a ground floor
         public const int MouthShare = 50;                  // percent of street-facing shop bays that open (40 to 60)
         public const float VaultKeep = 8f, CameraKeep = 4f, PerchKeep = 6f;

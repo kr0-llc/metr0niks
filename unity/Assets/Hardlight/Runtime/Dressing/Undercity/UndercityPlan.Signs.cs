@@ -12,6 +12,20 @@ namespace Hardlight.Runtime.Dressing
     {
         public const int ExtraShare = 25, NoticeShare = 18;
 
+        /// The shop kinds by share (orchestrator round 3): food 35, repair 25, bar 30, crew-friendly 10 percent of fronts.
+        public const int FoodShare = 35, RepairShare = 25, BarShare = 30, CrewShare = 10;
+        public static UcShop ShopOf(uint h)
+        {
+            uint k = h % 100u;
+            return k < FoodShare ? UcShop.Food : k < FoodShare + RepairShare ? UcShop.Repair : k < FoodShare + RepairShare + BarShare ? UcShop.Bar : UcShop.Crew;
+        }
+        /// State fabric (State notices go only here): Slate and Stone. Indigo is Infra and Stacks (city-planning s4), not State.
+        public static bool StateFabric(byte b) => b == Hardlight.Gen.Ink.Slate || b == Hardlight.Gen.Ink.Stone;
+        /// No commerce frame on a roof of State or Infra fabric.
+        public static bool StateOrInfra(byte b) => StateFabric(b) || b == Hardlight.Gen.Ink.Indigo;
+        /// Crew pink only in the blade and roof bands: a crew shop's stall sign is white (round 3).
+        public static UcColour StallColour(UcColour c) => c == UcColour.Crew ? UcColour.BarWhite : c;
+
         public static UcColour ShopColour(UcShop s, uint h)
         {
             switch (s)
@@ -64,7 +78,8 @@ namespace Hardlight.Runtime.Dressing
             if (!b.Neon)
             {
                 // a State notice on a wall no shop owns: white on red, unlit, at stall height
-                if (b.Wall >= 5 && !b.Mouth && ((h >> 13) % 100u) < (b.StateFabric ? NoticeShare * 2 : NoticeShare))
+                // round 3 (city-planner item 2): only on State fabric
+                if (b.StateFabric && b.Wall >= 5 && !b.Mouth && ((h >> 13) % 100u) < NoticeShare * 2)
                 {
                     float proud = Mathf.Min(0.08f, b.Kerb);
                     var p = new UcPiece { Shape = UcShape.StateNotice, Band = UcBand.Stall, Size = new Vector3(1.2f, 1.6f, proud), Colour = UcColour.StateRed, Lit = false, Flicker = UcFlicker.Steady };
@@ -117,7 +132,7 @@ namespace Hardlight.Runtime.Dressing
             size.z = Mathf.Min(size.z, cap);
             float lo = b.Mouth ? 3.3f : StallLo + 0.2f, hi = StallHi;
             float y = lo + size.y * 0.5f + ((h >> 24) & 7) / 7f * Mathf.Max(0f, hi - lo - size.y);
-            var p = new UcPiece { Shape = shape, Band = UcBand.Stall, Size = size, Colour = colour, Lit = true, Flicker = FlickerOf(h >> 7) };
+            var p = new UcPiece { Shape = shape, Band = UcBand.Stall, Size = size, Colour = StallColour(colour), Lit = true, Flicker = FlickerOf(h >> 7) };
             Hang(c, b, ref p, y, b.Mouth && shape == UcShape.SignRound ? 0f : InBay(along, size.x));
             p.Glyphs = PickGlyphs(c, shape, false, h >> 5);
             list.Add(p);

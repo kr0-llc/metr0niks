@@ -17,8 +17,8 @@ namespace Hardlight.Tests
         static District district;
         static District D => district ??= new District(Seed, new List<HlEvent>());
 
-        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityDressing.Kit.Clear(); }
-        [TearDown] public void Down() { LookProfile.SetAll(true); UndercityDressing.Kit.Clear(); }
+        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityDressing.ClearKit(); }
+        [TearDown] public void Down() { LookProfile.SetAll(true); UndercityDressing.ClearKit(); }
 
         static HlDressing Built(bool undercity, out GameObject go)
         {
@@ -72,7 +72,7 @@ namespace Hardlight.Tests
                 var fresh = new HashSet<string>(on.RegionNames); fresh.ExceptWith(off.RegionNames);
                 Assert.LessOrEqual(on.Renderers, off.Renderers + 3 * fresh.Count, "a new renderer only in a region that had none (lit, neon, halo)");
                 Assert.Greater(on.SolidVerts, 0, "glyphs and glow on the neon material with the solid flag");
-                TestContext.WriteLine($"renderers off {off.Renderers} on {on.Renderers}; materials off {off.Materials} on {on.Materials}; regions off {off.Regions} on {on.Regions} (new {fresh.Count}); pieces {dr.Uc.Count}; stepped aside signs {dr.SteppedAsideSigns} roofs {dr.SteppedAsideRoofs} shutters {dr.SteppedAsideShutters}");
+                TestContext.WriteLine($"renderers off {off.Renderers} on {on.Renderers}; materials off {off.Materials} on {on.Materials}; regions off {off.Regions} on {on.Regions} (new {fresh.Count}); pieces {dr.Uc.Count}; recoloured old signs {dr.RecolouredSigns} roofs {dr.SteppedAsideRoofs} shutters {dr.SteppedAsideShutters}");
             }
             finally { Object.DestroyImmediate(b); }
         }
@@ -80,25 +80,34 @@ namespace Hardlight.Tests
         // ---- what steps aside
 
         [Test]
-        public void StepAside_OldShopNeonAndRoofPropsGoWhenOn_StayWhenOff()
+        public void StepAside_OnRecoloursOldNeonByShopAndDropsRoofProps_OffIsToday()
         {
             var off = Built(false, out var a);
             try
             {
                 Assert.AreEqual(0, off.Uc.Count); Assert.IsFalse(off.UndercityOn);
-                Assert.AreEqual(0, off.SteppedAsideSigns); Assert.AreEqual(0, off.SteppedAsideRoofs); Assert.AreEqual(0, off.SteppedAsideShutters);
+                Assert.AreEqual(0, off.RecolouredSigns); Assert.AreEqual(0, off.SteppedAsideRoofs); Assert.AreEqual(0, off.SteppedAsideShutters);
+                foreach (var it in off.Items) Assert.AreEqual(it.Colour, off.DrawnColour(it), "off: every item in its placed colour");
             }
             finally { Object.DestroyImmediate(a); }
             var on = Built(true, out var b);
             try
             {
                 Assert.IsTrue(on.UndercityOn);
-                Assert.AreEqual(0, on.SteppedAsideSigns, "tuning round 1: today's big Undercity neon stays (KeepOldNeon)");
+                Assert.Greater(on.RecolouredSigns, 0, "today's big Undercity neon stays, in its shop kind's colour");
                 Assert.Greater(on.SteppedAsideRoofs, 0, "today's Undercity roof props step aside");
-                // Items and the boards stay as placed (the seed pins and the propaganda ids never move); Roofs drops the stepped-aside roofs (it is what this dressing draws)
-                Assert.AreEqual(HlDressing.Place(D, Seed).Count, on.Items.Count);
+                Assert.AreEqual(HlDressing.Place(D, Seed).Count, on.Items.Count, "Items stay as placed (seed pins, propaganda ids)");
+                var pink = UndercityPlan.ColourOf(UcColour.Crew); var blocks = new Dictionary<long, int>();
                 foreach (var it in on.Items)
-                    if (UndercityDressing.StepsAside(it, D.Level)) Assert.AreEqual(Band.Undercity, BuildingKinds.BandOf(D.Level, it.Cx), "only the Undercity band");
+                {
+                    if (!UndercityDressing.OldShopNeon(it, D.Level)) { Assert.AreEqual(it.Colour, on.DrawnColour(it), "other items keep their colour"); continue; }
+                    Assert.AreEqual(Band.Undercity, BuildingKinds.BandOf(D.Level, it.Cx));
+                    if (on.DrawnColour(it) != pink) continue;
+                    long k = ((long)(it.Cx / HlDressing.PinkBlock) << 32) | (uint)(it.Cz / HlDressing.PinkBlock);
+                    blocks.TryGetValue(k, out int c); blocks[k] = c + 1;
+                }
+                foreach (var kv in blocks) Assert.LessOrEqual(kv.Value, 1, "at most one old pink sign a block");
+                Assert.AreEqual(on.OldPinkSigns, blocks.Count);
             }
             finally { Object.DestroyImmediate(b); }
         }
@@ -107,14 +116,65 @@ namespace Hardlight.Tests
         public void StepAside_KeepsMegacorpFacesStatePlatesAndOtherBands()
         {
             var lv = D.Level;
-            var ad = new HlDressing.Item { Kind = HlDressing.Kind.VerticalSign, Ad = true, Cx = 2 };
-            var plate = new HlDressing.Item { Kind = HlDressing.Kind.Trim, State = true, Cx = 2 };
-            var blade = new HlDressing.Item { Kind = HlDressing.Kind.BladeSign, Cx = 2 };
-            var civic = new HlDressing.Item { Kind = HlDressing.Kind.BladeSign, Cx = lv.AvB + 1 };
-            Assert.IsFalse(UndercityDressing.StepsAside(ad, lv));
-            Assert.IsFalse(UndercityDressing.StepsAside(plate, lv));
-            Assert.AreEqual(!UndercityDressing.KeepOldNeon, UndercityDressing.StepsAside(blade, lv), "kept while KeepOldNeon");
-            Assert.IsFalse(UndercityDressing.StepsAside(civic, lv), "the civic band keeps its signs");
+            Assert.IsFalse(UndercityDressing.OldShopNeon(new HlDressing.Item { Kind = HlDressing.Kind.VerticalSign, Ad = true, Cx = 2 }, lv), "a megacorp face is not shop neon");
+            Assert.IsFalse(UndercityDressing.OldShopNeon(new HlDressing.Item { Kind = HlDressing.Kind.Trim, State = true, Cx = 2 }, lv));
+            Assert.IsTrue(UndercityDressing.OldShopNeon(new HlDressing.Item { Kind = HlDressing.Kind.BladeSign, Cx = 2 }, lv));
+            Assert.IsFalse(UndercityDressing.OldShopNeon(new HlDressing.Item { Kind = HlDressing.Kind.BladeSign, Cx = lv.AvB + 1 }, lv), "the civic band keeps its colours");
+        }
+
+        // ---- the neon material's level: 2.4 x glow exactly, look on or off (round 3: no map-wide day floor)
+
+        [Test]
+        public void SignLevel_IsTodaysExactlyWithTheLookOnOrOff()
+        {
+            foreach (bool on in new[] { true, false })
+            {
+                var dr = Built(on, out var go);
+                try
+                {
+                    Material neonMat = null;
+                    foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "neon") { neonMat = r.sharedMaterial; break; }
+                    Assert.IsNotNull(neonMat);
+                    foreach (float g in new[] { 0f, 0.25f, 0.6f, 1f })
+                    {
+                        dr.SetSignLevel(g, g);
+                        Assert.AreEqual(2.4f * g, neonMat.GetFloat("_Intensity"), 1e-6f, "look undercity " + on + ", glow " + g);
+                    }
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+        }
+
+        // ---- round 3 colour roles (city-planner items 1 to 3)
+
+        [Test]
+        public void Roles_NoFrameOnStateOrInfra_NoticesOnStateFabric_NoPinkStall_ShopShares()
+        {
+            int crew = 0, all = 0, frames = 0;
+            foreach (int seed in new[] { 1, 2, 3, 4, 5, 6, 7, 8 })
+            {
+                var lv = Hardlight.Gen.RaidGen.Generate(seed, 1);
+                var g = lv.Grid;
+                foreach (var p in UndercityPlan.Place(lv, null, seed, UndercityPlan.Glyphs))
+                {
+                    if (p.Shape == UcShape.RoofFrame)
+                    {
+                        frames++;
+                        Assert.IsFalse(UndercityPlan.StateOrInfra(g.Get(p.Cx, p.Cy, p.Cz)) && UndercityPlan.StateOrInfra(g.Get(p.Cx, p.Cy - 1, p.Cz)), "a frame on State or Infra fabric, seed " + seed);
+                    }
+                    if (p.Shape == UcShape.StateNotice)
+                    {
+                        int wall = 0; while (g.Get(p.Cx, p.Cy + wall, p.Cz) != 0) wall++;
+                        Assert.IsTrue(UndercityPlan.StateFabric(BuildingKinds.WallByte(g, p.Cx, p.Cy, p.Cz, wall)), "a State notice off State fabric, seed " + seed);
+                    }
+                    if (p.Band == UcBand.Stall) Assert.AreNotEqual(UcColour.Crew, p.Colour, "crew pink never in the stall band");
+                }
+            }
+            Assert.Greater(frames, 0);
+            for (uint h = 0; h < 10000; h++) { all++; if (UndercityPlan.ShopOf(h * 2654435761u) == UcShop.Crew) crew++; }
+            Assert.That(crew / (float)all, Is.InRange(0.07f, 0.13f), "crew fronts about 10 percent");
+            Assert.IsFalse(UndercityPlan.StateFabric(Hardlight.Gen.Ink.Indigo), "Indigo is Infra and Stacks, not State");
+            Assert.IsTrue(UndercityPlan.StateOrInfra(Hardlight.Gen.Ink.Indigo));
         }
 
         // ---- the chunk ride and the counters
@@ -174,7 +234,7 @@ namespace Hardlight.Tests
             var cube = new Mesh { name = "kit test cube" };
             cube.SetVertices(new List<Vector3> { new Vector3(-1, -1, -1), new Vector3(1, -1, -1), new Vector3(1, 1, -1), new Vector3(-1, 1, -1) });
             cube.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0); cube.RecalculateNormals(); cube.RecalculateBounds();
-            UndercityDressing.Kit[UcShape.WaterTank] = new[] { cube };
+            UndercityDressing.SetKit(UcShape.WaterTank, new[] { cube });
             var kitted = Built(true, out var b);
             try
             {
@@ -189,7 +249,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Tuning_BladesDrawnTallerInsideTheirBand_StallGlowValues()
+        public void Tuning_Blades6To9mUnderTheWallTop_PoolsInsideTheKerb()
         {
             var dr = Built(true, out var go);
             try
@@ -202,7 +262,8 @@ namespace Hardlight.Tests
                     if (p.Shape != UcShape.SignBlade && p.Shape != UcShape.SignBladeStack) continue;
                     n++;
                     Assert.AreEqual(placed[i].Bottom, p.Bottom, 1e-3f, "bottom kept");
-                    Assert.LessOrEqual(p.Top, p.Floor + UndercityPlan.BladeHi + 1e-3f, "inside the blade band");
+                    int wall = 0; while (D.Grid.Get(p.Cx, p.Cy + wall, p.Cz) != 0) wall++;
+                    Assert.LessOrEqual(p.Top, p.Floor + wall, "under the wall's top");
                     Assert.LessOrEqual(p.Size.y, UndercityDressing.BladeMax + 1e-3f);
                     Assert.AreEqual(placed[i].Proud, p.Proud, "never further into the lane");
                     if (p.Size.y > placed[i].Size.y + 0.5f) taller++;
@@ -216,7 +277,8 @@ namespace Hardlight.Tests
                     Assert.LessOrEqual(UndercityDressing.SpillDepth(p), UndercityPlan.Kerb((int)free) + 1e-3f, "the pool never reaches into the lane");
                     Assert.LessOrEqual(UndercityDressing.SpillDepth(p), UndercityDressing.SpillDeep);
                 }
-                Assert.That(UndercityDressing.DaySignFloor, Is.InRange(0.4f, 1f));
+                Assert.AreEqual(6f, UndercityDressing.BladeMin); Assert.AreEqual(9f, UndercityDressing.BladeMax);
+                Assert.AreEqual(0.6f, UndercityDressing.MouthGain);
             }
             finally { Object.DestroyImmediate(go); }
         }

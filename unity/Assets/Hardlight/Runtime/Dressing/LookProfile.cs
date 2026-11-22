@@ -319,7 +319,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 sb.Append(' ').Append(n).Append(' ');
                 if (n == "night") sb.Append(NightSwitch == NightMode.Fixed ? FixedBlend.ToString("0.##", CultureInfo.InvariantCulture) : NightSwitch.ToString().ToLowerInvariant());
-                else if (n == "rain" && !RainSet) { var w = UnityEngine.Object.FindFirstObjectByType<Feel.HlWeather>(); sb.Append(w == null ? "auto (op 2 at night)" : w.RainShown ? "auto (on)" : "auto (off)"); }   // nothing typed: the district and the night decide (HlFogRules.RainShown); report what shows
+                else if (n == "rain" && !RainSet) { var w = UnityEngine.Object.FindFirstObjectByType<Feel.HlWeather>(); sb.Append(w == null ? (Undercity ? "auto (op 2 and the Undercity at night)" : "auto (op 2 at night)") : w.RainShown ? "auto (on)" : "auto (off)"); }   // nothing typed: the district and the night decide (HlFogRules.RainShown); report what shows
                 else sb.Append(Get(n) ? "on" : "off");
             }
             sb.Append(" heroes ").Append(Heroes ? "on" : "off");   // kept out of Names (the look-list tests pin it): listed by hand

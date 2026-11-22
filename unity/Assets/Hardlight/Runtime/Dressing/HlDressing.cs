@@ -435,12 +435,9 @@ namespace Hardlight.Runtime.Dressing
         public IReadOnlyList<Light> PoolLights => lights;
         /// Day to night (HlNeonSpill.SetBlend): the signs' glow as a share of their night glow (neon intensity 2.4) and the halo's intensity
         /// share (0.55), driven from the blend; the materials are shared, so one write dims every sign. No-op before the materials exist.
-        float lastGlow = -1f, lastHalo;
         public void SetSignLevel(float glow, float halo)
         {
-            lastGlow = glow; lastHalo = halo;
-            // the Undercity pass keeps bright fills by day (UndercityDressing.DaySignFloor; off: today exactly)
-            if (neonMat != null) neonMat.SetFloat("_Intensity", 2.4f * (builtUc ? Mathf.Max(Mathf.Clamp01(glow), UndercityDressing.DaySignFloor) : Mathf.Clamp01(glow)));
+            if (neonMat != null) neonMat.SetFloat("_Intensity", 2.4f * Mathf.Clamp01(glow));
             if (haloMat != null) haloMat.SetFloat("_Intensity", 0.55f * Mathf.Clamp01(halo));
             SetBoardGlow(halo);   // lit board faces follow the sign schedule (none in day); posters never glow
         }
@@ -491,7 +488,6 @@ namespace Hardlight.Runtime.Dressing
             // the Undercity visible pass (UndercityDressing): its pieces, and today's shop neon and roof props stepping aside (view only;
             // Items, Boards and Roofs stay as placed, so the boards' propaganda ids and the seed pins never move)
             PlaceUndercity(d, seed);
-            if (lastGlow >= 0f) SetSignLevel(lastGlow, lastHalo);   // the day floor follows `look undercity` at once
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             UcRegionKeys(keys);
@@ -509,12 +505,13 @@ namespace Hardlight.Runtime.Dressing
                 if (lights.Count >= MaxLights) break;
                 if (it.Kind != Kind.BladeSign && it.Kind != Kind.FasciaSign) continue;
                 if (UcHides(it)) continue;
+                var tc = DrawnColour(it);
                 int cell = ((int)it.Pos.x / 40) * 100 + (int)it.Pos.z / 40;
                 if (!used.Add(cell)) continue;
                 var go = new GameObject("neon pool");
                 go.transform.SetParent(transform, false);
                 go.transform.position = it.Pos + new Vector3(DX[it.Dir], 0, DZ[it.Dir]) * 3f;
-                var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
+                var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = tc; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
                 l.enabled = false;   // day to night: HlNeonSpill switches the nearest few on as the blend brings them in (none in day)
                 lights.Add(l); lightChunks.Add(it.Chunk);
             }
@@ -614,9 +611,10 @@ namespace Hardlight.Runtime.Dressing
         {
             lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
             DrawBoards(key, chunk);
-            foreach (var it in Items)
+            foreach (var it0 in Items)
             {
-                if (!Draws(it, key, chunk)) continue;
+                if (!Draws(it0, key, chunk)) continue;
+                var it = UcTint(it0);   // an old Undercity shop sign in its shop kind's colour (UndercityDressing, round 3; off: as placed)
                 var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                 var rot = Quaternion.LookRotation(n, Vector3.up);       // local z points out of the wall
                 switch (it.Kind)

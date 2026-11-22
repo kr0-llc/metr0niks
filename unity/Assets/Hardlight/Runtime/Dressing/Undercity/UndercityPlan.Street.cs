@@ -67,9 +67,9 @@ namespace Hardlight.Runtime.Dressing
             var f0 = l[s];
             var bk = BuildingKinds.Of(Band.Undercity, f0.Byte);
             bool neon = BuildingKinds.NeonAllowed(Band.Undercity, bk);
-            bool stateFabric = f0.Byte == RInk.Slate || f0.Byte == RInk.Stone || f0.Byte == RInk.Indigo;
+            bool stateFabric = StateFabric(f0.Byte);   // Slate or Stone (round 3: Indigo is Infra and Stacks, not State)
             uint fh = H(f0.X, f0.Y, f0.Z, 100 + f0.Dir, c.Seed);
-            var shop = (UcShop)(fh % 4u);
+            var shop = ShopOf(fh);
             int bays = len / Bay, off = (len % Bay) / 2;
             for (int b = 0; b < bays; b++)
             {

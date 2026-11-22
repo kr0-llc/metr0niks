@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     {
         /// uv1.z flags read by HlNeon.shader: Solid lights the vertex colour with no mask texture; Line is solid too, fogged like a backing,
         /// and drops out of the depth prepass past LineFar metres (dithered from LineFadeFrom), so the ink pass draws no outline on a thin line far off.
-        public const float Solid = -1f, Line = -2f, Decal = -3f;   // Decal: solid, fogged, never in the depth prepass (no outline): a glow painted on the street
+        public const float Solid = -1f, Line = -2f;
         public const float LineFadeFrom = 45f, LineFar = 60f;
         /// Stroke width over the glyph's box (glyphs.py draws 13 px on a 76 px glyph, 0.17; thicker here so a stall sign reads at the play camera), dot size over the stroke width.
         public const float StrokeShare = 0.22f, DotShare = 1.3f;
@@ -116,6 +116,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// A tube ring just inside a w by h panel (a chamfer on each corner when cut > 0: the pill and the round plate).
+        static readonly Vector3[] ring = new Vector3[8];   // no allocation on a region rebuild (round 3)
         internal static void Ring(HlDressing.MeshB b, Vector3 centre, Vector3 right, Vector3 up, Vector3 n, float w, float h, float width, float cut, Color col, float alpha)
         {
             float x = w * 0.5f - width, y = h * 0.5f - width; cut = Mathf.Clamp(cut, 0f, Mathf.Min(x, y));
@@ -126,8 +127,8 @@ namespace Hardlight.Runtime.Dressing
                 Tube(b, P(x, y), P(-x, y), n, width, col, alpha); Tube(b, P(-x, y), P(-x, -y), n, width, col, alpha);
                 return;
             }
-            var pts = new[] { P(-x + cut, -y), P(x - cut, -y), P(x, -y + cut), P(x, y - cut), P(x - cut, y), P(-x + cut, y), P(-x, y - cut), P(-x, -y + cut) };
-            for (int i = 0; i < pts.Length; i++) Tube(b, pts[i], pts[(i + 1) % pts.Length], n, width, col, alpha);
+            ring[0] = P(-x + cut, -y); ring[1] = P(x - cut, -y); ring[2] = P(x, -y + cut); ring[3] = P(x, y - cut); ring[4] = P(x - cut, y); ring[5] = P(-x + cut, y); ring[6] = P(-x, y - cut); ring[7] = P(-x, -y + cut);
+            for (int i = 0; i < 8; i++) Tube(b, ring[i], ring[(i + 1) % 8], n, width, col, alpha);
         }
     }
 }
