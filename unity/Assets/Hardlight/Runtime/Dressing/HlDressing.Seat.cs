@@ -67,14 +67,16 @@ namespace Hardlight.Runtime.Dressing
             return Supported(g, it);
         }
 
-        /// True when a seated piece lands on a wall board of the same face (half a metre round it).
-        public static bool OnBoard(in Item it, IReadOnlyList<Board> boards)
+        /// True when a seated piece lands on a wall board of the same face (half a metre round it). A State plate's own picture (placed from
+        /// the plate as it was, `placed`) moves with it and does not count.
+        public static bool OnBoard(in Item it, IReadOnlyList<Board> boards) => OnBoard(it, it, boards);
+        public static bool OnBoard(in Item it, in Item placed, IReadOnlyList<Board> boards)
         {
             float half = DrawHalf(it), w = it.Size.x * 0.5f;
             float al = it.Dir < 2 ? it.Pos.z : it.Pos.x, plane = it.Dir < 2 ? it.Pos.x : it.Pos.z;
             foreach (var b in boards)
             {
-                if (b.Standalone || b.Dir != it.Dir) continue;
+                if (b.Standalone || b.Dir != it.Dir || FieldOf(b, placed)) continue;
                 float bp = b.Dir < 2 ? b.Pos.x : b.Pos.z, ba = b.Dir < 2 ? b.Pos.z : b.Pos.x;
                 if (Mathf.Abs(bp - plane) > 3.5f) continue;
                 if (al + w + 0.5f <= ba - b.W * 0.5f || al - w - 0.5f >= ba + b.W * 0.5f) continue;
@@ -88,32 +90,64 @@ namespace Hardlight.Runtime.Dressing
         public static bool Seats(Kind k) => k == Kind.AcUnit || k == Kind.Trim;
 
         /// Seats the AC units and trim bands of items in place: the list keeps its order and count (the Undercity pass and the spill list key
-        /// on it). A piece that cannot be held keeps its place in the list and goes into hidden (drawn by nothing). Returns how many were hidden;
-        /// lowered counts the pieces brought down onto their wall.
-        public static int SeatAll(CityLabGrid g, List<Item> items, IReadOnlyList<Board> boards, HashSet<(Kind, Vector3)> hidden, out int lowered)
+        /// on it). A piece that cannot be held keeps its place in the list with its Hidden flag set (drawn by nothing, throws no light; the flag
+        /// rides the piece itself, so no other piece can be mistaken for it). Returns how many were hidden; lowered counts the pieces brought down.
+        public static int SeatAll(CityLabGrid g, List<Item> items, IReadOnlyList<Board> boards, out int lowered)
         {
             int gone = 0; lowered = 0;
             for (int i = 0; i < items.Count; i++)
             {
                 var it = items[i];
                 if (!Seats(it.Kind)) continue;
-                if (Seat(g, ref it, out bool down) && !(down && boards != null && OnBoard(it, boards))) { if (down) { items[i] = it; lowered++; } continue; }
-                hidden?.Add((it.Kind, items[i].Pos)); gone++;
+                if (Seat(g, ref it, out bool down) && !(down && boards != null && OnBoard(it, items[i], boards))) { if (down) { items[i] = it; lowered++; } continue; }
+                it = items[i]; it.Hidden = true; items[i] = it; gone++;
             }
             return gone;
         }
 
-        // the pieces this build's seat pass could not hold (by kind and placed position, like the Undercity pass's hides)
-        readonly HashSet<(Kind, Vector3)> seatHidden = new HashSet<(Kind, Vector3)>();
         /// True when the seat pass left this piece undrawn (its wall cannot hold it).
-        public bool SeatHides(in Item it) => seatHidden.Count > 0 && seatHidden.Contains((it.Kind, it.Pos));
+        public static bool SeatHides(in Item it) => it.Hidden;
 
-        // Build's step: Items and the spill list's copy of them seated alike (both lists keep their order and count).
+        /// True when b is the State picture Billboards.Fields put in this State plate or banner's inset field (as the plate was placed).
+        public static bool FieldOf(in Board b, in Item plate)
+        {
+            if (b.Kind != BoardKind.Field || b.Dir != plate.Dir || b.Chunk != plate.Chunk || !plate.State || plate.Glyph < 40) return false;
+            float ih = plate.Size.y * 0.56f, ph = ih * 0.7f;
+            float along = plate.Dir < 2 ? plate.Pos.z : plate.Pos.x, bAlong = b.Dir < 2 ? b.Pos.z : b.Pos.x;
+            return Mathf.Abs(along - bAlong) < 0.05f && Mathf.Abs(b.Pos.y - (plate.Pos.y + ih * 0.5f - ph * 0.5f)) < 0.05f;
+        }
+
+        /// Moves the State pictures of the seated plates with them (view only: the board keeps its index, so the propaganda id the sim reads is
+        /// unchanged); a picture whose plate is hidden is covered (not drawn), like a board on a landmark. Returns how many boards moved.
+        public static int FollowPlates(IReadOnlyList<Item> before, IReadOnlyList<Item> after, List<Board> boards, HashSet<int> covered)
+        {
+            int moved = 0;
+            for (int i = 0; i < after.Count; i++)
+            {
+                var a = after[i]; var o = before[i];
+                if (a.Kind != Kind.Trim || !a.State || a.Glyph < 40 || (!a.Hidden && a.Pos.y == o.Pos.y)) continue;
+                for (int k = 0; k < boards.Count; k++)
+                {
+                    if (!FieldOf(boards[k], o)) continue;
+                    if (a.Hidden) { covered?.Add(k); continue; }
+                    var b = boards[k]; var dy = Vector3.up * (a.Pos.y - o.Pos.y);
+                    b.Pos += dy; b.Lo += dy; b.Hi += dy; b.PanelLo += dy; b.PanelHi += dy; b.Foot += dy;
+                    boards[k] = b; moved++;
+                }
+            }
+            return moved;
+        }
+
+        public int SeatBoardsMoved { get; private set; }
+
+        // Build's step: Items and the spill list's copy of them seated alike (both lists keep their order and count; hidden copies throw no
+        // light, HlNeonSpill skips them), and the State pictures of the seated plates follow them.
         void SeatItems(District d)
         {
-            seatHidden.Clear();
-            SeatDropped = SeatAll(d.Grid, Items, Boards, seatHidden, out int lowered); SeatLowered = lowered;
-            SeatAll(d.Grid, SpillItems, Boards, null, out _);
+            var before = new List<Item>(Items);
+            SeatDropped = SeatAll(d.Grid, Items, Boards, out int lowered); SeatLowered = lowered;
+            SeatAll(d.Grid, SpillItems, Boards, out _);
+            SeatBoardsMoved = FollowPlates(before, Items, Boards, coveredBoards);
         }
     }
 }

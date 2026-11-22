@@ -203,7 +203,7 @@ namespace Hardlight.Runtime.Feel
             for (int k = 0; k < items.Count; k++)
             {
                 var it = items[k];
-                if (!IsSign(it.Kind) || (gone != null && gone(it.Chunk))) continue;
+                if (!IsSign(it.Kind) || it.Hidden || (gone != null && gone(it.Chunk))) continue;   // V3: a hidden piece throws no light
                 if (cull && Vector3.Dot(it.Pos - near, facing) < -Behind) continue;
                 float d = (it.Pos - near).sqrMagnitude;
                 if (n == cap && d >= dist[n - 1]) continue;

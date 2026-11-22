@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Dressing
             public BuildingKind Bld; public long Bkey;   // the kind of its building and which building it is (sign rule)
             public bool State, Ad;                  // State red dressing (stripe, stencil, banner, plates); a megacorp ad face
             public int Word;                        // LookProfile.SignWords: SignWords.All index + 1 (0 = the abstract glyphs)
+            public bool Hidden;                     // the seat pass could not hold it on its wall (HlDressing.Seat.cs): drawn by nothing, throws no light
         }
 
         public readonly List<Item> Items = new List<Item>();
@@ -508,6 +509,7 @@ namespace Hardlight.Runtime.Dressing
                 if (lights.Count >= MaxLights) break;
                 if (it.Kind != Kind.BladeSign && it.Kind != Kind.FasciaSign) continue;
                 if (UcHides(it)) continue;
+                if (SeatHides(it)) continue;   // V3: its wall could not hold it
                 var tc = DrawnColour(it);
                 int cell = ((int)it.Pos.x / 40) * 100 + (int)it.Pos.z / 40;
                 if (!used.Add(cell)) continue;
