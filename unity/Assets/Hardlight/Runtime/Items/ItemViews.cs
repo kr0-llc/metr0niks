@@ -47,7 +47,6 @@ namespace Hardlight.Runtime
                     case "shotgun": if (foreL != null) { ItemMounts.Shotgun(b, foreL, dark, grey, pinkG); lightArm = true; } break;
                     case "buster": if (foreR != null) { ItemMounts.Buster(b, foreR, dark, grey, cream); heavyArm = true; } break;
                     case "cryo": if (shoulder != null) ItemMounts.Cryo(shoulder, dark, grey, cyanG); break;
-                    case "magnet": if (shoulder != null) ItemMounts.Magnet(shoulder, dark, grey, pinkG); break;
                     case "uplink": if (shoulder != null) ItemMounts.Uplink(shoulder, dark, grey, cyanG); break;
                     case "strider": ItemMounts.Strider(b, dark, cyanG); break;
                     case "treads": ItemMounts.Treads(b, dark, grey); break;

@@ -41,7 +41,7 @@ namespace Metr0niks.Core
 
         // ---- scrap (kr0 2026-11-02: a normal kill pays half; a Perfect heavy kill pays what a Perfect kill paid before)
         public float NormalKillScrap = 0.5f, PerfectKillScrap = 2f, CollapseKillBonus = 0.15f;
-        public float ScrapMagnet = 18.75f, MagnetPartRange = 44f;
+        public float ScrapMagnet = 18.75f;
         public float ScrapStormMul = 1.3f;   // (OvertimeScrap retired by GDD-D102)
 
         // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)

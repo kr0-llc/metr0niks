@@ -160,14 +160,6 @@ namespace Hardlight.Runtime
             PInk.Box(body, new Vector3(-0.95f, 0.78f, -0.02f), new Vector3(0.6f, 0.08f, 0.9f), dark);
         }
 
-        // salvage magnet: a ring coil on a post over the light-gun shoulder, facing forward
-        public static void Magnet(Transform body, Material dark, Material grey, Material pink)
-        {
-            PInk.Cyl(body, new Vector3(-1.0f, 1.1f, -0.1f), 0.22f, 0.5f, dark);
-            PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.1f), 1.0f, 0.12f, grey, new Vector3(90, 0, 0));
-            PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.04f), 0.62f, 0.1f, pink, new Vector3(90, 0, 0));
-        }
-
         // Uplink antenna (GDD Parts list): a clamp plate on the light-gun shoulder, a two-section mast with a collar, a tilted
         // parabolic dish on a yoke with a three-leg feed arm and a cyan feed lamp, and a thin whip beside it. The dish pivot
         // idles in a slow sweep (UplinkDish, views only; still under reduced effects).

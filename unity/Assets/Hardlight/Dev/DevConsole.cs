@@ -75,7 +75,7 @@ namespace Hardlight.Dev
         {
             { "starter",    new string[] { null, "minigun", "pile", null, "jets", "mk1" } },
             { "tank",       new string[] { "slag", "shotgun", "buster", "cryo", "treads", "mk3" } },
-            { "sniper",     new string[] { "composite", "rail", "winch", "magnet", "strider", "fusion" } },
+            { "sniper",     new string[] { "composite", "rail", "winch", "strider", "fusion" } },
             { "demolition", new string[] { "slag", "minigun", "plasma", "mortar", "treads", "mk3" } },
             { "runner",     new string[] { "composite", "minigun", "pile", "vent", "strider", "fusion" } },
             { "brawler",    new string[] { "nanite", "shotgun", "buster", "cryo", "strider", "mk2" } },
@@ -180,7 +180,7 @@ namespace Hardlight.Dev
             Add("heat", "N", "set the mech's heat 0..100", NetPolicy.Off, a => Heat(Num(a, 1)), taints: Taint.SoloRaid);
             Add("armor", "N", "set the mech's armour (above the max raises the max)", NetPolicy.Off, a => Armor(Num(a, 1)), taints: Taint.SoloRaid);
             Add("atb", "full|empty", "fill or empty the heavy's ATB", NetPolicy.Off, a => Atb(Arg(a, 1)), taints: Taint.SoloRaid);
-            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)), taints: Taint.Campaign);
+            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)), taints: Taint.Campaign);
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)), taints: Taint.Campaign);
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)), taints: Taint.Campaign);
             Add("hand", "P1 P2 [P3]", "set the Netsight powers in the slots: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a), taints: Taint.Campaign);

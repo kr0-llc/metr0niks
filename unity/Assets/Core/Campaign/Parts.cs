@@ -20,7 +20,7 @@ namespace Metr0niks.Core
         public string Id, Name, Desc, Verb; public Slot Slot; public Rarity Rarity; public int Cost;
         public float Power, Armor, Speed, Weight, Heat;
         public GunKind? Gun; public HeavyKind? Heavy; public ActiveKind Active;
-        public bool NoDash, Immune, Magnet, Nanite, Uplink;   // Uplink: the Netsight antenna (Bandwidth gains x1.5, ability costs -20%)
+        public bool NoDash, Immune, Nanite, Uplink;   // Uplink: the Netsight antenna (Bandwidth gains x1.5, ability costs -20%)
         public float Turn = 1, Torso = 1, DashMul = 1, DashHeat = 1;
         public Lanes Lanes;
         public bool IsWeapon => Gun.HasValue || Heavy.HasValue || Active != ActiveKind.None;
@@ -40,7 +40,6 @@ namespace Metr0niks.Core
             new PartDef { Id = "cryo", Name = "Cryo-vent heatsink", Slot = Slot.Shoulder, Rarity = Rarity.Rare, Cost = 30, Weight = 8, Heat = -33, Lanes = Lanes.Heat, Desc = "Passive cooling: heat drains about 50% faster." },
             new PartDef { Id = "mortar", Name = "Twin-pod siege mortar", Slot = Slot.Shoulder, Rarity = Rarity.Epic, Cost = 100, Power = 5, Weight = 24, Speed = -4, Active = ActiveKind.Mortar, Lanes = Lanes.City | Lanes.Swarm, Verb = "Q: two shells on the cursor, then take the street down", Desc = "Q lobs two shells onto the cursor every 7 s: 30 damage at the centre falling to 15 at the edge of the splash, and each blasts a 3x3x3 hole. Range 4 to 14 m; 18 heat." },
             new PartDef { Id = "vent", Name = "Cryo flash-vent", Slot = Slot.Shoulder, Rarity = Rarity.Rare, Cost = 40, Weight = 10, Heat = -15, Active = ActiveKind.FlashVent, Lanes = Lanes.Heat | Lanes.Swarm, Verb = "Q: dump all heat, even in a lockout, and freeze the crowd around you", Desc = "Q dumps all heat, even in a lockout, and slows enemies within 4 m to 40% speed for 3 s (8 damage). 10 s recharge; no passive weapon." },
-            new PartDef { Id = "magnet", Name = "Salvage magnet", Slot = Slot.Shoulder, Rarity = Rarity.Common, Cost = 20, Weight = 6, Magnet = true, Desc = "Pulls scrap cubes in from 44 m." },
             new PartDef { Id = "jets", Name = "Jump-jets", Slot = Slot.Legs, Rarity = Rarity.Common, Cost = 0, Weight = 8, Desc = "Shift dashes, Space jets. Each adds heat." },
             new PartDef { Id = "strider", Name = "Strider servo-legs", Slot = Slot.Legs, Rarity = Rarity.Rare, Cost = 50, Armor = -10, Speed = 14, Weight = 2, DashMul = 0.55f, DashHeat = 0.5f, Desc = "Fast, light legs. The dash is back in 0.7 s for half the heat. Thinner armour." },
             new PartDef { Id = "treads", Name = "Siege treads", Slot = Slot.Legs, Rarity = Rarity.Rare, Cost = 70, Armor = 25, Speed = -8, Weight = 38, NoDash = true, Immune = true, Turn = 0.5f, Desc = "No dash or jet. Walkers can't shove you. Turns 2x slower, more armour." },
@@ -52,7 +51,7 @@ namespace Metr0niks.Core
             new PartDef { Id = "mk3", Name = "Reactor Mk3", Slot = Slot.Reactor, Rarity = Rarity.Epic, Cost = 120, Power = 30, Speed = 12, Weight = 14, Heat = 22, Lanes = Lanes.Heat, Desc = "Top power and speed. Heavy, and it runs hot." },
             new PartDef { Id = "fusion", Name = "Cold-fusion cell", Slot = Slot.Reactor, Rarity = Rarity.Epic, Cost = 140, Power = 20, Speed = 6, Weight = 10, Heat = -12, Lanes = Lanes.Heat, Desc = "Nearly Mk3 power that runs cool." },
             // Appended last so every part index (codes, the sim's crate item) keeps its place. GDD Parts list: shoulder, Rare 55, weight +6, passive, no active.
-            new PartDef { Id = "uplink", Name = "Uplink antenna", Slot = Slot.Shoulder, Rarity = Rarity.Rare, Cost = 55, Weight = 6, Uplink = true, Lanes = Lanes.Netsight, Verb = "Your Bandwidth gains are 50% bigger and Netsight abilities cost 20% less", Desc = "Passive: Bandwidth gains are 50% bigger and Netsight abilities cost 20% less (after upgrades, rounded). No active, so it costs you the mortar, flash-vent or magnet." },
+            new PartDef { Id = "uplink", Name = "Uplink antenna", Slot = Slot.Shoulder, Rarity = Rarity.Rare, Cost = 55, Weight = 6, Uplink = true, Lanes = Lanes.Netsight, Verb = "Your Bandwidth gains are 50% bigger and Netsight abilities cost 20% less", Desc = "Passive: Bandwidth gains are 50% bigger and Netsight abilities cost 20% less (after upgrades, rounded). No active, so it costs you the mortar or flash-vent." },
         };
 
         static Dictionary<string, PartDef> byId;
