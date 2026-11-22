@@ -269,7 +269,7 @@ namespace Hardlight.Sim
             if (perfectHeavy && !e.Fixed && !e.Steadfast && !noStagger)   // GDD-D168 (EX-6): noStagger skips the whole block (a winch Perfect on a boss); GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
             {
                 e.Stag = stun + (tandem && !noTandemStun ? Rules.TandemStagger : 0f);   // GDD-D170 (5): a winch stun takes no Tandem stagger; GDD-D159: the pile's Perfect passes PileStun
-                staggerWritten = true;
+                staggerWritten = true; if (e.WinchStun) { e.WinchStun = false; e.WinchLock = HlTune.WinchStunLock; }   // R3-2: the winch stun it replaced ends here, so its lockout starts   // EX-2 (build): any stagger written here is not a winch stun (fireWinch sets the flag again after its own)
                 var was = e.State;
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D146: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
@@ -409,7 +409,7 @@ namespace Hardlight.Sim
                 float nx = ux * c0 - uz * s0, nz = ux * s0 + uz * c0; ux = nx; uz = nz;
             }
             b.KnockT = HlTune.KnockTime; b.KVx = ux * dist / HlTune.KnockTime; b.KVz = uz * dist / HlTune.KnockTime;
-            b.KStruct = structural; b.KnockBy = by;
+            b.KStruct = structural; b.KnockBy = by; b.YankBy = 0;   // EX-4 (build): a knock that is not a winch yank takes the yank's fall credit away
             Emit(HlEv.Knock, b.Id, by, b.X, b.CentreY, b.Z, dist, Grade.None, ux, 0, uz);
         }
 

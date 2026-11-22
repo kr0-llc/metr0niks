@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Feel
     public sealed class PolishFx : MonoBehaviour
     {
         HlRunner runner; HlFeel feel;
-        Material shimmerMat, cableMat, flameMat, coreMat;
+        Material shimmerMat, cableMat, flameMat, coreMat, letMat;
         readonly Stack<LineRenderer> pool = new Stack<LineRenderer>();
         readonly List<Shimmer> shimmers = new List<Shimmer>();
         readonly List<Cable> cables = new List<Cable>();
@@ -53,7 +53,7 @@ namespace Hardlight.Runtime.Feel
         public void LetGo(int mech, Vector3 a, Vector3 b, int why, float sag0)
         {
             float life = LetGoLife(why); if (life <= 0f) return;
-            var lr = Line(cableMat, 0.3f, 14);
+            var lr = Line(letMat, 0.3f, 14);
             cables.Add(new Cable { Lr = lr, A = a, B = b, T = life, Life = life, Snap = why == WinchCues.Snap, Mech = mech, Let = why, Sag0 = sag0 });
             if (why == WinchCues.Snap) feel.Bursts.Emit(Burst.Sparks, Vector3.Lerp(a, b, 0.5f), 18, Vector3.up, 1.4f);   // it breaks in the middle; no shake (GF-7: self, not an impact)
         }
@@ -63,6 +63,7 @@ namespace Hardlight.Runtime.Feel
             runner = r; feel = f;
             shimmerMat = InkVolumeFactory.Blob(PInk.Orange * 1.6f, 1f, 0f);
             cableMat = InkVolumeFactory.Blob(PInk.Hex("c9c6d3") * 1.8f, 1f, 0f);
+            letMat = InkVolumeFactory.Blob(PInk.Cyan * 0.9f, 1f, 0f);   // the held cable's dim cyan (ItemFx, GF-7 build), so it lets go as itself
             flameMat = InkVolumeFactory.Blob(Pink * 2.4f, 1f, 0f);
             coreMat = PInk.Glow(PInk.Hex("fff0d0"), 3f, PInk.Cyan);
             sphere = PrimitiveMeshes.Get(PrimitiveType.Sphere);

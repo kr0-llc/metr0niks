@@ -516,7 +516,7 @@ namespace Hardlight.Tests
 
         // A perched sniper (wave 3's) with the mech on the street past its nearest roof edge, the cable latched on it by hand (the launch's
         // line of sight is not under test).
-        static Raid PerchedSniperLatched(out Enemy s)
+        static Raid PerchedSniperLatched(out Enemy s, bool close = false, bool latch = true)
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { With("winch") }, 1);
             r.Spawn(3); s = r.Enemies[0];
@@ -530,14 +530,18 @@ namespace Hardlight.Tests
             for (int pass = 0; pass < 4 && !placed; pass++)
             {
                 int k = 0; for (int j = 1; j < 4; j++) if (gaps[j] < gaps[k]) k = j;
-                float far = Math.Max(HlTune.WinchStandoff + gaps[k] + s.R + 4f, 20f);
-                float mx = s.X + ux[k] * far, mz = s.Z + uz[k] * far, my = r.FloorAt(mx, mz, HlTune.MechRadius, 1.5f);
-                gaps[k] = 9999f;
-                if (my > 2f || r.Blocked(mx, mz, my, HlTune.MechRadius, HlTune.MechHeight)) continue;
-                m.X = mx; m.Y = my; m.Z = mz; placed = true;
+                float g = gaps[k]; gaps[k] = 9999f;
+                for (int step = 0; step < (close ? 12 : 1) && !placed; step++)
+                {   // close: the nearest free street spot under the edge (inside 7 m on the flat), else the old 20 m+ spot
+                    float far = close ? g + s.R + HlTune.MechRadius + 0.5f + step * 0.5f : Math.Max(HlTune.WinchStandoff + g + s.R + 4f, 20f);
+                    if (close && far > HlTune.WinchStandoff) break;
+                    float mx = s.X + ux[k] * far, mz = s.Z + uz[k] * far, my = r.FloorAt(mx, mz, HlTune.MechRadius, 1.5f);
+                    if (my > 2f || r.Blocked(mx, mz, my, HlTune.MechRadius, HlTune.MechHeight)) continue;
+                    m.X = mx; m.Y = my; m.Z = mz; placed = true;
+                }
             }
             Assert.IsTrue(placed, "a street spot past a roof edge");
-            m.WinchOn = 1; m.WinchId = s.Id; m.WinchT = 99f; m.WinchLeft = 3; m.WinchAx = s.X; m.WinchAz = s.Z;
+            if (latch) { m.WinchOn = 1; m.WinchId = s.Id; m.WinchT = 99f; m.WinchLeft = 3; m.WinchAx = s.X; m.WinchAz = s.Z; }
             ax = s.X; ay = s.CentreY; az = s.Z;
             r.Events.Clear();
             return r;
@@ -860,6 +864,162 @@ namespace Hardlight.Tests
             m.WinchYankT = 1f; m.WinchQueued = true; m.WinchHeld = true; m.WinchGrace = 1f;
             r.firePile(m, Grade.Good);
             Assert.AreEqual((0f, false, false, 0f), (m.WinchYankT, m.WinchQueued, m.WinchHeld, m.WinchGrace));
+        }
+
+        // ================================================================== build follow-ups (game-feel and exploit-hunter build audits)
+
+        // GF-1: aimed low at a perched sniper from the street, the cable latches the sniper, not its own roof edge.
+        [Test]
+        public void GF1b_TheLaunchLatchesAPerchedSniper_NotItsRoofEdge()
+        {
+            var r = PerchedSniperLatched(out var s, latch: false); var m = r.Mechs[0];
+            m.Aim = (float)Math.Atan2(s.X - m.X, s.Z - m.Z);
+            m.AimX = ax = s.X; m.AimY = ay = s.Y + 0.3f; m.AimZ = az = s.Z;   // at its feet: the line grazes the roof
+            Raid.Muzzle(m, out float tx, out float ty, out float tz);
+            float dx = ax - tx, dy = ay - ty, dz = az - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            Assert.IsTrue(r.District.Ray(tx, ty, tz, dx / d, dy / d, dz / d, d + 1f, out _, out _, out _, out float wd) && wd < d, "the line bites the roof first (the case under test)");
+            r.District.Ray(tx, ty, tz, dx / d, dy / d, dz / d, d + 1f, out int hx, out int hy, out int hz, out _);
+            var pc = r.District.Chunks[s.Perch]; var hc = r.District.ChunkAtCell(hx, hy, hz);
+            string why = $"wd {wd:0.0} d {d:0.0} hit chunk {hc?.Id} kind {hc?.Kind} hy {hy} perch {pc.Id} maxY {pc.MaxY} sY {s.Y} R {s.R}";
+            r.firePile(m, Grade.Good);
+            Assert.AreEqual(1, First(r, HlEv.WinchHook).B, "the sniper latched: " + why); Assert.AreEqual(s.Id, m.WinchId);
+        }
+
+        // GF-1: a perched sniper is never "home" on its ledge; with the mech under the roof, the pulses carry it off and it falls.
+        [Test]
+        public void GF1c_APerchedSniperIsNotHomeOnItsLedge_ThePullCarriesItOff()
+        {
+            var r = PerchedSniperLatched(out var s, close: true); float y0 = s.Y;
+            var mm = r.Mechs[0]; string why = $"hd {Flat(mm.X, mm.Z, s.X, s.Z):0.00} dy {s.Y - mm.Y:0.0} R {s.R} ";
+            bool fell = false, homeOnLedge = false;
+            for (int k = 0; k < 3 && !fell; k++)
+            {
+                Click(r);
+                for (int i = 0; i < 90 && !fell; i++)
+                {
+                    Step(r, false);
+                    foreach (var e in r.Events) { if (e.Type == HlEv.SniperFell && e.A == s.Id) fell = true; if (e.Type == HlEv.WinchRelease && e.B == 5 && s.Perch >= 0) homeOnLedge = true; if (e.Type == HlEv.WinchReel || e.Type == HlEv.WinchRelease) why += e.Type + " B" + e.B + " X2 " + e.X2 + "; "; }
+                    r.Events.Clear();
+                }
+            }
+            Assert.IsFalse(homeOnLedge, "no drum lock while it stands on its roof");
+            Assert.IsTrue(fell, "it fell: y " + s.Y + " from " + y0 + " " + why);
+        }
+
+        // GF-6: the reeled drone keeps none of its speed once the drum locks.
+        [Test]
+        public void GF6_AReeledTargetStopsWhenTheCableLetsGo()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var d = Drone(r, 12f); Freeze(d);
+            d.Vx = 20f; d.Vz = -20f;   // momentum from before the latch
+            r.firePile(m, Grade.Good);
+            Click(r); Idle(r, Ticks(8f) + 1);
+            Assert.AreEqual(0, m.WinchOn, "home");
+            Assert.AreEqual((0f, 0f, 0f, 0f), (d.Vx, d.Vz, d.KVx, d.KVz));
+        }
+
+        static PilotInput InMap(bool heavy) => PilotInput.Make(0, 0, ax, ay, az, (byte)(PilotInput.Netsight | (heavy ? PilotInput.Heavy : 0)));
+
+        // EX-1: clicks in the open map pulse nothing (a press held into the map and released there neither); the latch keeps its clock.
+        [Test]
+        public void EX1b_InTheMapAClickPulsesNothing_TheLatchKeepsItsClock()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var d = Drone(r, 30f); Freeze(d);
+            r.firePile(m, Grade.Good); r.Events.Clear();
+            Step(r, true);                                   // the clutch in, then Tab
+            float t0 = m.WinchT;
+            for (int i = 0; i < 6; i++) { r.Queue.Clear(); r.Step(new[] { InMap(i % 2 == 0) }); }
+            Assert.AreEqual(0, Count(r, HlEv.WinchReel)); Assert.AreEqual(HlTune.WinchPulses, m.WinchLeft);
+            Assert.AreEqual(t0 - 6 * Dt, m.WinchT, 1e-4f, "its clock ran"); Assert.AreEqual(1, m.WinchOn);
+        }
+
+        // EX-1: with a full bar, a click in the open map starts no ring (no Miss heavy follows).
+        [Test]
+        public void EX1c_InTheMapAClickStartsNoRing()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; Along(m, ClearYaw(r, m, 60f), 20f, out _, out _, out _);
+            m.Atb = r.Rules.AtbFill;
+            r.Queue.Clear(); r.Step(new[] { InMap(true) }); r.Step(new[] { InMap(false) }); r.Step(new[] { InMap(false) });
+            Assert.AreEqual(0, Count(r, HlEv.RingStart)); Assert.AreEqual(0, Count(r, HlEv.WinchHook)); Assert.AreEqual(-1f, m.Ring);
+        }
+
+        // EX-2: a partner's pile Perfect on a winch-stunned walker takes the winch flag away: its stagger is not paused by later yanks.
+        [Test]
+        public void EX2_APileStaggerOverAWinchStun_ClearsTheFlag_AndIsNotPaused()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 30f);
+            r.firePile(m, Grade.Perfect);
+            Assert.IsTrue(w.WinchStun);
+            r.hitEnemy(w, 1f, 0, HitKind.Heavy, Grade.Perfect, false, HlTune.PileStun);   // the pile's Perfect writes a new stagger
+            Assert.IsFalse(w.WinchStun);
+            float stag = w.Stag;
+            Click(r); Idle(r, Ticks(8f));
+            Assert.AreEqual(stag - (2 + Ticks(8f)) * Dt, w.Stag, 1e-4f, "it ran through the yank");
+        }
+
+        // EX-4: a knock that is not the winch's takes the yank's fall credit away.
+        [Test]
+        public void EX4b_AKnockClearsTheYankCredit()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            var s = r.SpawnAt(EnemyKind.Sniper, false, m.X + 20f, m.Z); s.Dropping = false; s.YankBy = 1;
+            r.knockBot(s, 1f, 0f, 6f, 0f, 0);
+            Assert.AreEqual(0, s.YankBy);
+        }
+
+        // ================================================================== review round 3
+
+        // R3-1: a wall taller than a perched sniper's feet, 3 m in front of it, is cover: the cable latches the wall, never the sniper.
+        [Test]
+        public void R3_1_CoverInFrontOfAPerchedSniperIsNotSkipped()
+        {
+            var r = PerchedSniperLatched(out var s, latch: false); var m = r.Mechs[0];
+            m.Aim = (float)Math.Atan2(s.X - m.X, s.Z - m.Z);
+            m.AimX = ax = s.X; m.AimY = ay = s.CentreY; m.AimZ = az = s.Z;
+            Raid.Muzzle(m, out float tx, out float ty, out float tz);
+            float dx = s.X - tx, dz = s.Z - tz, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            float wx = s.X - dx / l * 3f, wz = s.Z - dz / l * 3f;   // 3 m in front of it, on the line
+            for (int x = (int)wx - 1; x <= (int)wx + 1; x++)
+                for (int z = (int)wz - 1; z <= (int)wz + 1; z++)
+                    for (int y = (int)s.Y - 1; y <= (int)(s.Y + s.H + 2); y++) r.District.Grid.Set(x, y, z, 1);
+            r.firePile(m, Grade.Good);
+            Assert.AreNotEqual(1, First(r, HlEv.WinchHook).B, "the cover stops the cable");
+            Assert.AreNotEqual(s.Id, m.WinchId);
+        }
+
+        // R3-2: a pile stagger over a winch stun starts the winch lockout: a winch Perfect inside it stuns nothing.
+        [Test]
+        public void R3_2_APileOverAWinchStunStartsTheLockout()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 25f);
+            r.firePile(m, Grade.Perfect);
+            Assert.IsTrue(w.WinchStun);
+            r.hitEnemy(w, 1f, 0, HitKind.Heavy, Grade.Perfect, false, HlTune.PileStun);   // the pile's Perfect
+            Assert.IsFalse(w.WinchStun); Assert.AreEqual(HlTune.WinchStunLock, w.WinchLock, 1e-5f, "the lockout starts");
+            m.WinchOn = 0; r.Events.Clear();
+            r.firePile(m, Grade.Perfect);
+            Assert.AreEqual(3, First(r, HlEv.WinchHook).B);
+            Assert.AreEqual(0, Count(r, HlEv.Stagger), "no new winch stun"); Assert.IsFalse(w.WinchStun);
+        }
+
+        // R3-3: opening the map cancels a held reel press: released in the map, or held through it and released after, it fires nothing.
+        [Test]
+        public void R3_3_OpeningTheMapCancelsAHeldPress()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var d = Drone(r, 30f); Freeze(d);
+            r.firePile(m, Grade.Good); r.Events.Clear();
+            Step(r, true);                                                          // the clutch in
+            r.Queue.Clear(); r.Step(new[] { InMap(true) });                         // Tab, still holding
+            Assert.IsFalse(m.WinchHeld, "the map cancels it");
+            r.Step(new[] { InMap(false) });                                         // released in the map: nothing
+            Step(r, false);                                                         // the map closed
+            Step(r, true);                                                          // a fresh press, the clutch in again
+            r.Queue.Clear(); r.Step(new[] { InMap(true) });                         // held into the map
+            Step(r, true); Step(r, false);                                          // held out of it, released after: nothing
+            Assert.AreEqual(0, Count(r, HlEv.WinchReel), "nothing fired");
+            Assert.AreEqual(HlTune.WinchPulses, m.WinchLeft);
+            Click(r);
+            Assert.AreEqual(1, Count(r, HlEv.WinchReel), "a clean click after the map still pulses");
         }
 
         // ================================================================== determinism

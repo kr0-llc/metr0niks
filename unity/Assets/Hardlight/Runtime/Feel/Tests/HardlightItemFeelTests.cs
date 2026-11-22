@@ -354,5 +354,88 @@ namespace Hardlight.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(hud.gameObject); UnityEngine.Object.DestroyImmediate(cam.gameObject); HlHud.WinchHintReset_ForTest(); }
         }
+    
+        // ---- the mag-winch build review (feedback/synthetic/game-feel/2026-11-21-mag-winch-reel-build.md)
+
+        [Test]
+        public void TheHeldCable_IsAtLeastTwoAndAHalfPixelsWide_AtAnyDistance()
+        {
+            Assert.AreEqual(WinchCues.CableBase, WinchCues.CableWidth(5f, 58f, 1080f), 1e-4f, "up close it keeps its base width");
+            float far = 120f, w = WinchCues.CableWidth(far, 58f, 1080f);
+            float px = w / (2f * far * Mathf.Tan(29f * Mathf.Deg2Rad)) * 1080f;
+            Assert.GreaterOrEqual(px, WinchCues.CableMinPx - 1e-3f);
+        }
+
+        [Test]
+        public void ASniperCarriedOffItsLedge_GetsNoArrivalThump_WhileItFalls()
+        {
+            Assert.IsFalse(WinchCues.ArriveNow(true, 16f), "still falling: SniperFell lands it");
+            Assert.IsTrue(WinchCues.ArriveNow(true, 0f)); Assert.IsFalse(WinchCues.ArriveNow(false, 0f));
+        }
+
+        [Test]
+        public void OnlyAPullIntoAHeavyEnemy_DrawsTheFootRing()
+        {
+            Assert.IsTrue(WinchCues.FootRing(3)); Assert.IsFalse(WinchCues.FootRing(2)); Assert.IsFalse(WinchCues.FootRing(1));
+        }
+
+        [Test]
+        public void TheStunMark_ShowsOnlyWhileAWinchStunRunsOnALatchedEnemy()
+        {
+            Assert.IsTrue(WinchCues.StunMarkUp(1, true, 1f)); Assert.IsTrue(WinchCues.StunMarkUp(3, true, 1f));
+            Assert.IsFalse(WinchCues.StunMarkUp(2, true, 1f), "a wall is never stunned"); Assert.IsFalse(WinchCues.StunMarkUp(1, false, 1f), "not a winch stun");
+            Assert.IsFalse(WinchCues.StunMarkUp(1, true, 0f), "the stun is over");
+        }
+
+        [Test]
+        public void TheStunMark_IsClampedInsideTheFrameEdge_AndHiddenNearTheMiddle()
+        {
+            Assert.IsFalse(WinchCues.EdgeMark(new Vector3(0.5f, 0.5f, 30f), WinchCues.EdgeInset, out _), "on screen the halo shows itself");
+            Assert.IsTrue(WinchCues.EdgeMark(new Vector3(0.97f, 0.5f, 30f), WinchCues.EdgeInset, out var near), "near the edge");
+            Assert.AreEqual(1f - WinchCues.EdgeInset, near.x, 1e-4f);
+            Assert.IsTrue(WinchCues.EdgeMark(new Vector3(-0.6f, 0.5f, 30f), WinchCues.EdgeInset, out var off));
+            Assert.AreEqual(WinchCues.EdgeInset, off.x, 1e-4f, "off the left edge: on the left inset");
+            Assert.IsTrue(WinchCues.EdgeMark(new Vector3(0.7f, 0.5f, -10f), WinchCues.EdgeInset, out var behind), "behind the camera");
+            Assert.AreEqual(WinchCues.EdgeInset, behind.x, 1e-4f, "mirrored to the edge it is really toward");
+        }
+
+        [Test]
+        public void TheHud_SaysOneReelPrompt_OnTheHintAndTheHeavyLine()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
+            var hud = HlHud.Create(); var cam = new GameObject("hud test cam").AddComponent<Camera>();
+            try
+            {
+                HlHud.WinchHintReset_ForTest();
+                var m = r.Mechs[0]; m.WinchOn = 2; m.WinchT = HlTune.WinchLatch; m.WinchLeft = 3; m.WinchNo = 0;
+                hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.AreEqual(hud.WinchHintText, hud.HeavyWord);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(hud.gameObject); UnityEngine.Object.DestroyImmediate(cam.gameObject); HlHud.WinchHintReset_ForTest(); }
+        }
+
+        [Test]
+        public void TheHud_ShowsTheStunMarkForAStunnedTargetOffScreen_NotForOneInView()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
+            var hud = HlHud.Create(); var cam = new GameObject("hud test cam").AddComponent<Camera>();
+            try
+            {
+                var m = r.Mechs[0];
+                cam.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); cam.transform.LookAt(new Vector3(m.X, m.Y, m.Z));
+                var e = new Enemy { Id = ++r.EnemyIds, Kind = EnemyKind.Drone, X = m.X, Y = m.Y + 2f, Z = m.Z, Hp = 100, MaxHp = 100, R = HlTune.DroneRadius, H = 2, Stag = 1f, WinchStun = true };
+                r.Enemies.Add(e);
+                m.WinchOn = 1; m.WinchId = e.Id; m.WinchT = HlTune.WinchLatch; m.WinchLeft = 3; m.WinchAx = e.X; m.WinchAy = e.CentreY; m.WinchAz = e.Z;
+                hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.IsFalse(hud.WinchStunMarkShown, "in the middle of the frame the halo is enough");
+                m.WinchAx = m.X - 400f;
+                hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.IsTrue(hud.WinchStunMarkShown, "off the left edge: the mark shows");
+                Assert.Less(hud.WinchStunMarkAt.x, 0f, "on the left side");
+                e.Stag = 0f; hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.IsFalse(hud.WinchStunMarkShown, "gone with the stun");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(hud.gameObject); UnityEngine.Object.DestroyImmediate(cam.gameObject); }
+        }
     }
 }
