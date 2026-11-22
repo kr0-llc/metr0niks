@@ -51,8 +51,9 @@ namespace Hardlight.Runtime.Dressing
         }
         public const float PatchSteps = 0.05f, PuddleSteps = 0.058f;
 
-        /// True when the Foundry draws its industrial floor (`look ground` and the GroundPlan.On A/B): PlaceGround leaves the road marks off it.
-        public static bool FoundryFloor => LookProfile.Ground && GroundPlan.On;
+        /// True when this district's Foundry floor really draws (DistrictView.GroundWantedFor: the look, GroundPlan.On, atlas G present, layout built):
+        /// PlaceGround leaves the road marks off only then.
+        public static bool FoundryFloor(District d) => DistrictView.GroundWantedFor(d);
 
         public static void PlaceGround(District d, int seed, List<Decal> decals, List<Pile> rubble)
         {
@@ -73,7 +74,7 @@ namespace Hardlight.Runtime.Dressing
             // the Foundry industrial floor (slice F1, `look ground`, DistrictView.Ground): the Undercity road marks are off on the Foundry (the grime
             // blots that read as blue rhombi, tone patches, crack strokes and the scattered lane dashes); the lane lines are the floor's own now.
             // Puddles at wall feet, kerb ink, litter and rubble stay. Off (or any other district): today's decals exactly.
-            bool works = paintOn != null && FoundryFloor;
+            bool works = paintOn != null && FoundryFloor(d);
             var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
             var paint = HlPalette.Hex("e2d8bc");
             var rubbleCells = new HashSet<int>();

@@ -344,13 +344,107 @@ namespace Hardlight.Tests
                 var size = KitMeshes.GroundSize(name); var lo = KitMeshes.GroundLow(name);
                 GroundPlan.PieceSize(k, out float w, out float d, out float h);
                 Assert.Greater(size.y, 0f, name + " is in HlMeshRefs");
-                Assert.LessOrEqual(size.y, Math.Max(h, 1.1f) + 0.02f, name + " height"); Assert.LessOrEqual(size.x, w + 0.02f, name + " along"); Assert.LessOrEqual(size.z, d + 0.02f, name + " across");
+                Assert.AreEqual(GlbHeight(GroundPlan.PieceName(k)), size.y, 0.02f, name + " height is ground-pieces.json's");
+                Assert.LessOrEqual(size.y, h + 0.02f, name + " is no taller than its PieceSize");
+                Assert.LessOrEqual(size.y, 1.2f, name + " under the D cap"); Assert.LessOrEqual(size.x, w + 0.02f, name + " along"); Assert.LessOrEqual(size.z, d + 0.02f, name + " across");
                 Assert.GreaterOrEqual(lo.x, -0.02f, name + " on +x"); Assert.GreaterOrEqual(lo.z, -0.02f, name + " on +z"); Assert.GreaterOrEqual(lo.y, -0.02f, name + " on the ground");
             }
             var atlas = HlMeshRefs.Texture(DistrictView.GroundAtlasName);
             Assert.IsNotNull(atlas, "atlas G is in HlMeshRefs");
             Assert.IsFalse(atlas.isDataSRGB, "atlas G is data: imported linear");
-            Assert.AreEqual(2048, atlas.width);
+            Assert.IsTrue(atlas.width == 2048 || atlas.width == 1024, $"atlas G is 2048 (1024 under the WebGL override), got {atlas.width}");
+        }
+
+        // The piece's real mesh height from art/hardlight/kit/foundry/blender/ground/ground-pieces.json (bounds0, the top y).
+        static float GlbHeight(string key)
+        {
+            string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../art/hardlight/kit/foundry/blender/ground/ground-pieces.json"));
+            string t = System.IO.File.ReadAllText(path);
+            int i = t.IndexOf("\"" + key + "\"", StringComparison.Ordinal); Assert.GreaterOrEqual(i, 0, key + " is in ground-pieces.json");
+            i = t.IndexOf("\"bounds0\"", i, StringComparison.Ordinal) + 9;   // past the name (its own 0 is no number)
+            var m = System.Text.RegularExpressions.Regex.Matches(t.Substring(i, 200), @"-?\d+(\.\d+)?");
+            return float.Parse(m[4].Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        // ---- FG3 tone, FG5 numbers, FG6 quay edge, FG8 drains
+
+        [Test]
+        public void FG3_EverySlabsToneLiesInItsZonesBand_AndNeighboursMostlyDiffer()
+        {
+            foreach (int seed in Seeds)
+            {
+                var g = Of(seed).G; int pairs = 0, same = 0;
+                for (int cz = 0; cz < g.D; cz++)
+                    for (int cx = 0; cx < g.W; cx++)
+                    {
+                        var c = g.At(cx, cz); if (c.Zone == GroundZone.Water || c.Zone == GroundZone.None) continue;
+                        int zt = GroundPlan.ZoneTone(c.Zone);
+                        Assert.GreaterOrEqual(c.Tone, zt - GroundPlan.ToneLow, $"seed {seed}: cell {cx},{cz} ({c.Zone}) tone");
+                        Assert.LessOrEqual(c.Tone, zt + GroundPlan.ToneHigh, $"seed {seed}: cell {cx},{cz} ({c.Zone}) tone");
+                        foreach (var (nx, nz) in new[] { (cx - 1, cz), (cx, cz - 1) })
+                            if (g.In(nx, nz) && g.At(nx, nz).Zone != GroundZone.Water) { pairs++; if (g.At(nx, nz).Tone == c.Tone) same++; }
+                    }
+                Assert.LessOrEqual(same, pairs / 20, $"seed {seed}: {same} of {pairs} neighbour pairs share a tone (the bump keeps it under 5 %)");
+            }
+        }
+
+        [Test]
+        public void FG5_BayNumbersLieOnlyInYardsAndPlazas_AreUniqueInAZone_AndNeverOnAStreetOrTheLane()
+        {
+            int total = 0;
+            foreach (int seed in Seeds)
+            {
+                var g = Of(seed).G; var seen = new HashSet<(GroundZone, int)>();
+                for (int cz = 0; cz < g.D; cz++)
+                    for (int cx = 0; cx < g.W; cx++)
+                    {
+                        var c = g.At(cx, cz); if (c.Overlay != GroundOverlay.Digits) continue;
+                        total++;
+                        Assert.IsTrue(c.Zone == GroundZone.WorksYard || c.Zone == GroundZone.FurnaceApron || c.Zone == GroundZone.PlantEdge || c.Zone == GroundZone.Assembly || c.Zone == GroundZone.StateApron,
+                            $"seed {seed}: a bay number in {c.Zone} at {cx},{cz}");
+                        Assert.IsTrue(seen.Add((c.Zone, c.Sub)), $"seed {seed}: bay {c.Sub} twice in {c.Zone}");
+                    }
+                Assert.AreEqual(g.Numbers, CountDigits(g), $"seed {seed}: the plan counts its numbers");
+            }
+            Assert.Greater(total, 0, "some halls have a numbered door");
+        }
+        static int CountDigits(GroundPlanResult g) { int n = 0; foreach (var c in g.Cells) if (c.Overlay == GroundOverlay.Digits) n++; return n; }
+
+        [Test]
+        public void FG6_EveryQuayCellOverWater_IsBandedUnlessAMarkIsNear()
+        {
+            int edge = 0;
+            foreach (int seed in Seeds)
+            {
+                var g = Of(seed).G;
+                for (int cz = 0; cz < g.D; cz++)
+                    for (int cx = 0; cx < g.W; cx++)
+                    {
+                        if (g.At(cx, cz).Zone != GroundZone.Water) continue;
+                        foreach (var (nx, nz) in new[] { (cx + 1, cz), (cx - 1, cz), (cx, cz + 1), (cx, cz - 1) })
+                        {
+                            if (!g.In(nx, nz)) continue; var o = g.At(nx, nz); if (o.Zone == GroundZone.Water) continue;
+                            edge++;
+                            Assert.AreEqual(GroundPlan.Chequer, o.Base, $"seed {seed}: the quay edge {nx},{nz} is a plate");
+                            if (!o.Clear) Assert.AreEqual(GroundOverlay.Hazard, o.Overlay, $"seed {seed}: the quay edge {nx},{nz} over water is banded");
+                        }
+                    }
+            }
+            Assert.Greater(edge, 0, "the dock has a quay edge");
+        }
+
+        [Test]
+        public void FG8_DrainsLieOnlyOnTheQuay_NeverInTheConvoyLaneOrAStreet()
+        {
+            // F1 builds the quay drains only (a random tenth of the quay cells); the every-16 m kerb drain row is F2's, with the real kerbs.
+            int drains = 0;
+            foreach (int seed in Seeds)
+            {
+                var g = Of(seed).G;
+                foreach (var c in g.Cells)
+                    if (c.Base == GroundPlan.Drain) { drains++; Assert.AreEqual(GroundZone.Quay, c.Zone, $"seed {seed}: a drain outside the quay"); }
+            }
+            Assert.Greater(drains, 0, "the quay has drains");
         }
 
         // ---- determinism and packing
@@ -449,6 +543,69 @@ namespace Hardlight.Tests
                 Assert.Greater(Count(off, k), 0, $"`look ground off` brings the {k} decals back");
             }
             Assert.AreEqual(Count(off, HlDressing.DecalKind.Kerb), Count(on, HlDressing.DecalKind.Kerb), "kerb ink stays");
+        }
+
+        [Test]
+        public void TheRoadMarks_GoOnlyWhereTheFloorReallyDraws_AtlasPresentOrNot()
+        {
+            Assert.IsTrue(DistrictView.GroundWantedFor(D), "the Foundry with the atlas and the look wants the floor");
+            Assert.IsTrue(HlDressing.FoundryFloor(D));
+            Assert.IsFalse(DistrictView.GroundWantedFor(new District(HlTune.Seed, null)), "not the Undercity");
+            int Marks(District d) { var l = new List<HlDressing.Decal>(); HlDressing.PlaceGround(d, 7, l, new List<HlDressing.Pile>()); int n = 0; foreach (var x in l) if (x.Kind == HlDressing.DecalKind.Paint || x.Kind == HlDressing.DecalKind.Crack) n++; return n; }
+            Assert.AreEqual(0, Marks(D), "floor drawn: marks off");
+            GroundPlan.On = false;
+            Assert.IsFalse(HlDressing.FoundryFloor(D)); Assert.Greater(Marks(D), 0, "GroundPlan.On off: the marks are back");
+            GroundPlan.On = true;
+            var field = typeof(HlMeshRefs).GetField("cached", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            var real = field.GetValue(null); var empty = ScriptableObject.CreateInstance<HlMeshRefs>();
+            try
+            {
+                field.SetValue(null, empty);
+                Assert.IsFalse(DistrictView.GroundWantedFor(D), "no atlas: no floor");
+                Assert.IsFalse(HlDressing.FoundryFloor(D));
+                Assert.Greater(Marks(D), 0, "no atlas: the road marks stay, so the Foundry is never a bare slab");
+            }
+            finally { field.SetValue(null, real); Object.DestroyImmediate(empty); }
+            Assert.IsTrue(HlDressing.FoundryFloor(D), "the atlas is back");
+        }
+
+        [Test]
+        public void TheKeptDecals_StillFollowTheirChunk_WithTheFloorOn()
+        {
+            var on = new List<HlDressing.Decal>(); var off = new List<HlDressing.Decal>(); var pr = new List<HlDressing.Pile>();
+            LookProfile.Ground = true; HlDressing.PlaceGround(D, 7, on, pr);
+            LookProfile.Ground = false; HlDressing.PlaceGround(D, 7, off, pr);
+            LookProfile.Ground = true;
+            var chunk = new Dictionary<(HlDressing.DecalKind, Vector3), int>();
+            foreach (var d in off) chunk[(d.Kind, d.Pos)] = d.Chunk;
+            Assert.Greater(on.Count, 0, "puddles, kerb ink and litter stay");
+            int moving = 0;
+            foreach (var d in on)
+            {
+                Assert.IsTrue(chunk.TryGetValue((d.Kind, d.Pos), out int c), $"a kept {d.Kind} decal is one of today's");
+                Assert.AreEqual(c, d.Chunk, $"a kept {d.Kind} decal keeps its falling chunk");
+                if (d.Chunk != 0) moving++;
+            }
+            Assert.Greater(moving, 0, "some kept decals belong to a chunk that can fall");
+        }
+
+        [Test]
+        public void PhotoMode_KeepsTheFloor_AndTheRoadMarksStayOff()
+        {
+            DistrictView dv = null;
+            try
+            {
+                dv = View(D, true);
+                Assert.IsTrue(dv.GroundMounted);
+                float mode = dv.GroundModeOf(Band.Avenue, RInk.Street); int merged = dv.GroundPiecesMerged;
+                HlPhoto.On = true; dv.FoundryKitTick();
+                Assert.IsTrue(dv.GroundMounted, "photo mode keeps the floor");
+                Assert.AreEqual(mode, dv.GroundModeOf(Band.Avenue, RInk.Street), "the street ink is still the floor's");
+                Assert.AreEqual(merged, dv.GroundPiecesMerged, "the raised pieces stay");
+                var l = new List<HlDressing.Decal>(); HlDressing.PlaceGround(D, 7, l, new List<HlDressing.Pile>());
+                foreach (var d in l) Assert.IsFalse(d.Kind == HlDressing.DecalKind.Paint || d.Kind == HlDressing.DecalKind.Crack, "no road marks in photo mode either");
+            }
+            finally { HlPhoto.On = false; Drop(dv); }
         }
 
         [Test]

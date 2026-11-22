@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Hardlight.Gen;
 using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
 using UnityEngine;
 using RInk = Hardlight.Gen.Ink;
 
@@ -41,10 +42,17 @@ namespace Hardlight.Runtime
         /// recolours: the dock, the depot, the rail band), 3 the water (water cells). Pure: tests read it.</summary>
         public static int GroundModeFor(byte ink) => ink == RInk.Street ? 1 : ink == RInk.Pave || ink == RInk.Rail ? 2 : ink == RInk.Indigo ? 3 : 0;
 
-        bool GroundWanted()
+        bool GroundWanted() => GroundWantedFor(district);
+
+        /// <summary>The one gate for the floor: `look ground` and GroundPlan.On, a Foundry district, atlas G in HlMeshRefs and a layout whose grid matches.
+        /// MountGround and HlDressing.FoundryFloor both read it, so the road marks go only where the floor really draws.</summary>
+        public static bool GroundWantedFor(District d)
         {
-            if (!LookProfile.Ground || !GroundPlan.On || district == null || district.Level == null || district.Level.Profile != ProfileId.FoundryBelt) return false;
-            return HlMeshRefs.Texture(GroundAtlasName) != null;
+            if (!LookProfile.Ground || !GroundPlan.On || d == null || d.Level == null || d.Level.Profile != ProfileId.FoundryBelt) return false;
+            if (HlMeshRefs.Texture(GroundAtlasName) == null) return false;
+            var layout = d.Level.Foundry ?? FoundryLayout?.Invoke(d.Level.Seed);
+            var g = d.Grid;
+            return layout != null && layout.Level != null && layout.Level.Grid != null && g != null && layout.Level.Grid.W == g.W && layout.Level.Grid.D == g.D;
         }
 
         // Init: before the materials are built, so the street ink takes the Foundry concrete (or drops it) from the start.

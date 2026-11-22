@@ -85,6 +85,7 @@ namespace Hardlight.Runtime.Dressing
         public const float TrenchOff = 4f;               // a wall trench runs this far off the hall face (zones paper: 3-5 m)
         public const int TrenchMin = 12;                 // shorter runs are not drawn
         public const float LaneLineIn = 1f;              // the bay-line overlay's walk line: 1 m in from the cell edge (atlas cell 3,1)
+        public const int ToneLow = 6, ToneHigh = 3;      // FG3: a slab's tone lies in zone base -6 .. +3 (the roll is +-3; a repour takes 2-4 more steps; the neighbour bump is clamped)
         public const int DrainStep = 16;                 // a drain slab every 16 m along each kerb row
         public static readonly Rect2 TestYard = new Rect2(436, 136, 504, 168);   // D5 (city-planning s13): the assembly test yard
 
@@ -227,6 +228,7 @@ namespace Hardlight.Runtime.Dressing
                         }
                     int t = ZoneTone(c.Zone) + (int)((h2 >> 8) % 7) - 3;
                     if ((int)((h2 >> 12) % (uint)RepourIn(c.Zone)) == 0) t -= 2 + (int)((h2 >> 16) % 3);   // a repour: whole slab, 2-4 steps darker
+                    t = Math.Max(ZoneTone(c.Zone) - ToneLow, Math.Min(ZoneTone(c.Zone) + ToneHigh, t));   // FG3: the zone band
                     c.Tone = (sbyte)t;
                 }
             // neighbours differ by at least one step (FG3): bump a slab that matches its west or south neighbour
@@ -238,7 +240,7 @@ namespace Hardlight.Runtime.Dressing
                     {
                         bool same = (cx > 0 && res.At(cx - 1, cz).Tone == c.Tone) || (cz > 0 && res.At(cx, cz - 1).Tone == c.Tone);
                         if (!same) break;
-                        c.Tone = (sbyte)(c.Tone + (k == 1 ? -2 : 1));
+                        c.Tone = (sbyte)Math.Max(ZoneTone(c.Zone) - ToneLow, Math.Min(ZoneTone(c.Zone) + ToneHigh, c.Tone + (k == 1 ? -2 : 1)));
                     }
                 }
 
