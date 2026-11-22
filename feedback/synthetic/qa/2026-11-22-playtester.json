@@ -1,0 +1,297 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-22-playtester",
+ "date": "2026-11-22",
+ "runs_read": [
+  "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-02-op2-depot-clock-running-no-pilot-near.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-07-stop-clear-no-add-pop-3m51.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-09-furnace-gate-overheat-toast-on-clock.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-10-truck-lost-report.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-12-clamper-lands-no-tell.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-13-clamped-no-clamp-on-truck.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-16-bail-card-no-pickup-marker.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-17-bail-lit-stalled-line-contradicts.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-18-bail-report-says-extracted.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-21-dock-arrival-drone-wall.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-24-delivered-report-no-pay-lines.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-26-overtime-hidden-by-toast.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-27-impound-says-mech-destroyed.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-28-netsight-no-route-no-clock.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-15-fork.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-08-furnace-gate-new-monster-card.jpg",
+  "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-03-dev-restart-drops-an-uplink.jpg"
+ ],
+ "other_inputs_read": [
+  "design/gdd.md",
+  "design/prototypes/hardlight.md",
+  "design/plans/2026-11-21-convoy-race.md",
+  "research/2026-11-20-terminology-audit.md",
+  "feedback/synthetic/qa/2026-11-22-convoy-race-anomaly-audit.md",
+  "unity/Assets/Hardlight/Sim/RaidConvoyRace.cs",
+  "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs",
+  "unity/Assets/Hardlight/Sim/MissionTune.cs",
+  "unity/Assets/Hardlight/Runtime/MissionHud.cs",
+  "unity/Assets/Hardlight/Runtime/Ui/ReportScreen.cs",
+  "unity/Assets/Hardlight/Runtime/Ui/Comms.cs",
+  "unity/Assets/Hardlight/Tests/QA/QaOpPilot.cs"
+ ],
+ "verdict": {
+  "fun": 2,
+  "clarity": 2,
+  "overall": "block",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "Solo Convoy race, alerts 1-2: 0/5 honest ace runs reached the fork alive (truck or mech lost at the furnace gate or the fork). With god on the truck reached the dock in overtime and was impounded at 14.6 min. Clock sits at the 4:00 cap through acts 1-2, then act 3 plus the dock cannot beat it. Impound reads MECH DESTROYED; bail has no world marker; clamps have no tell. No-go.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "Solo Convoy cannot be finished at alert 1 or 2",
+   "repro": [
+    "QaOpPilot ace + clamp/clamper rules, convoy seeds 4-7 alert 2 and seed 4 alert 1",
+    "truck lost at the furnace gate (A1) or the fork (A2); mech dead at the gate or the fork (A3-A5)"
+   ],
+   "expected": "A good solo pilot clears the furnace gate most tries and reaches the dock",
+   "actual": "0 of 5 runs reach the fork alive; truck takes 930-1,403 a run (drone orbs 461-975, bashes 238-1,069)",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+     "quote": "A2 ace, alert 2, seed 5 -> TRUCK LOST at the fork, 321 s"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Act 3 and the dock lose to the clock even with god on",
+   "repro": [
+    "convoy 4 at alert 2, god on, ace pilot, full route",
+    "arrive at the dock in overtime, unload contested, impounded"
+   ],
+   "expected": "A clean run delivers with time left",
+   "actual": "Adds lost to the 4:00 cap in acts 1-2 (35 s), fork-to-dock leg 5:48, overtime at 11:28, impounded at the dock at about 14:36",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+     "quote": "711.5 dock arrival +105, overtime ends (36.2 budget left) T105 | 816.5 OVERTIME again"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-3",
+   "severity": "high",
+   "title": "An impound loss reads MECH DESTROYED on the report",
+   "repro": [
+    "convoy 5; god on; stop 3",
+    "pilot never shoots the clamp and stays over 12 m from the truck at 0:00",
+    "report title MECH DESTROYED with mech 100/100"
+   ],
+   "expected": "TRUCK IMPOUNDED (GDD Convoy clock)",
+   "actual": "MECH DESTROYED; ReportScreen.cs:370 sets TruckLost only when the truck is dead",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-27-impound-says-mech-destroyed.jpg",
+     "quote": "receipt titled MECH DESTROYED, Contract: Bring it down FAILED, Banked 0"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-4",
+   "severity": "high",
+   "title": "Bail pickup has no ring, beam, edge arrow or hold ring in the world",
+   "repro": [
+    "convoy 4; god on; stop 4; tp 215 112",
+    "clear the fork: only a HUD text card appears; the edge arrow points at the REPAIR pod"
+   ],
+   "expected": "A visible Krew pickup ring 20 m off the truck",
+   "actual": "No Convoy view reads BailX/BailZ",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-16-bail-card-no-pickup-marker.jpg",
+     "quote": "BAIL OUT · HALF PAY · ALL HOLD E 30S (0/1) / PUSH ON · FULL PAY + TIME LEFT, no ring on screen"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-5",
+   "severity": "high",
+   "title": "Clamper and clamp have no tell; 5 of 6 clampers bolted under an aiming pilot",
+   "repro": [
+    "convoy 4, alert 2, god on, ace pilot that chases ClamperId",
+    "6 ClamperDrop, 5 ClampOn"
+   ],
+   "expected": "A readable 2 s bolt wind-up a moving pilot can stop",
+   "actual": "Clamper looks like any walker; no clamp prop, bolt ring or clamp armour bar; chip only",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-13-clamped-no-clamp-on-truck.jpg",
+     "quote": "chip CLAMPED · SHOOT IT OFF, nothing on the truck"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-6",
+   "severity": "medium",
+   "title": "Overheat and refusal toasts cover the IMPOUND clock and OVERTIME",
+   "repro": [
+    "any Convoy fight at high heat"
+   ],
+   "expected": "The clock is always readable",
+   "actual": "Overhea 0:08 no jets; Overhea OVERTIME s locked",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-26-overtime-hidden-by-toast.jpg",
+     "quote": "Overheated, guns locked toast drawn over OVERTIME"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-7",
+   "severity": "low",
+   "title": "Dev restart and level N in a Convoy drop an Uplink raid",
+   "repro": [
+    "convoy 4; restart (or level 2)",
+    "an Undercity Uplink raid starts: WAVE 1/4"
+   ],
+   "expected": "The same Convoy restarts",
+   "actual": "Mission kind resets to Uplink",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-03-dev-restart-drops-an-uplink.jpg",
+     "quote": "WAVE 1/4 · 3 LEFT after restart from a Convoy"
+    }
+   ],
+   "routes_to": "implementer"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "IMPOUND clock",
+   "what": "Nothing says what happens at 0:00; adds land with no +time pop and no MAX for time lost to the cap",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-07-stop-clear-no-add-pop-3m51.jpg",
+     "quote": "clock jumps to 3:51 under IMPOUND, no pop"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Krew comms",
+   "what": "No line for clock start, stop clear, clamper, clamp, 0:30, overtime, bail, markers, dock, impound; Spooky J says get back to the truck while the bail is lit",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-17-bail-lit-stalled-line-contradicts.jpg",
+     "quote": "Spooky J: Truck is stalled. Get back to it. while BAIL OUT card shows"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "report",
+   "what": "Delivery and bail both read EXTRACTED with no delivery, time-left or half-pay line",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-24-delivered-report-no-pay-lines.jpg",
+     "quote": "EXTRACTED, Kills x15 27, Contract FAILED, no delivery line"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "HUD pop-ups",
+   "what": "Contract toast covers the stop box at the fork; NEW MONSTER card covers the truck ring mid-fight",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-15-fork.jpg",
+     "quote": "CONTRACT · Wrecking crew: 1 of 400 blocks over STAND IN A LANE · A OR B"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-08-furnace-gate-new-monster-card.jpg",
+     "quote": "NEW MONSTER: POLICE WALKER over the gate ring"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Netsight in a Convoy",
+   "what": "No route, stops, clock, clamper or pickup on the map (D169 layer not built)",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-28-netsight-no-route-no-clock.jpg",
+     "quote": "truck, ring and YOU only; no route line"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "Stop guidance: the chip names the errand and the metres (GATE SHUT · CLEAR THE GUARDS · CONSOLE 52 M), the ring fills, the fork lane is painted on the road",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-08-furnace-gate-new-monster-card.jpg",
+    "quote": "GATE SHUT · CLEAR THE GUARDS · CONSOLE 52 M"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "Dock reached in overtime behind a drone wall, the toast on the clock, then MECH DESTROYED with full armour",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-21-dock-arrival-drone-wall.jpg",
+    "quote": "11 drones in a line, Overheated guns locked over 1:42"
+   },
+   {
+    "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-27-impound-says-mech-destroyed.jpg",
+    "quote": "MECH DESTROYED"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Re-pace the race solo: RaceCap 300, dock add 150, DockUnload 70 and DockContestFill 0.5, SoloTruckArmor 1.5, TruckAggro 1.0, LastLoadDropsCap 2",
+   "why": "Acts 1-2 waste time at the cap, act 3 and the dock cannot be won, the truck dies at the gate",
+   "routes_to": "architect",
+   "refs": [
+    "QA-1",
+    "QA-2"
+   ]
+  },
+  {
+   "fix": "Say the race: report TRUCK IMPOUNDED, bail ring with edge arrow and hold ring, clamper and clamp props with a bolt ring and armour bar, +time pop and MAX, toasts off the clock",
+   "why": "The player cannot read the clock, find the bail, see the clamp or learn why they lost",
+   "routes_to": "juicer",
+   "refs": [
+    "QA-3",
+    "QA-4",
+    "QA-5",
+    "QA-6",
+    "UX-1"
+   ]
+  },
+  {
+   "fix": "Krew lines for the race beats (clock start, clamper inbound, clamp on, 0:30, overtime, bail lit, dock, impound) and receipt lines for delivery, time pay and bail",
+   "why": "Comms are silent on every race event; the report hides what the clock paid",
+   "routes_to": "implementer",
+   "refs": [
+    "UX-2",
+    "UX-3"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Co-op (separate report)",
+  "Audio and ambience (muted run)",
+  "Human real-time input: hands are the QA ace pilot with clamp rules, so feel is judged from captures",
+  "Branch B after the fork",
+  "Alerts 3 to 5",
+  "Op 2 garage and briefing card for the Convoy step (op 2 dropped straight into the raid)"
+ ]
+}
