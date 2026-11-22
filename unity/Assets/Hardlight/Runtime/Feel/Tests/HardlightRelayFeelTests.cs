@@ -1,3 +1,4 @@
+using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
@@ -71,6 +72,44 @@ namespace Hardlight.Tests
             Assert.IsTrue(RelayFeel.BeaconLocked(r));
             r.DevSpliceRelays();
             Assert.IsFalse(RelayFeel.BeaconLocked(r));
+        }
+
+        // ---- the Uplink strip while locked (HlHud, ExtractHud.Locked)
+
+        [Test]
+        public void TheUplinkStrip_ReadsTheRelayObjective_WhileLocked()
+        {
+            var r = New(1); ToApproach(r);
+            Assert.AreEqual("SPLICE RELAYS 0 OF 2", ExtractHud.Strip(r, r.Mechs[0]));
+            StringAssert.StartsWith("NEXT RELAY ", ExtractHud.Sub(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void TheTerminalArrow_IsHidden_WhileLocked()
+        {
+            var r = New(1); ToApproach(r);
+            Assert.IsFalse(ExtractHud.ArrowShown(r, r.Mechs[0]));
+            r.DevSpliceRelays();
+            Assert.IsTrue(ExtractHud.ArrowShown(r, r.Mechs[0]), "open: the arrow points at the terminal again");
+        }
+
+        [Test]
+        public void NoHoldRing_AtTheLockedTerminal()
+        {
+            var r = New(1); ToApproach(r);
+            r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
+            Assert.IsTrue(r.InReach(r.Mechs[0]));
+            Assert.IsFalse(ExtractHud.HoldShown(r, r.Mechs[0]));
+            Assert.AreEqual("SPLICE RELAYS 0 OF 2", ExtractHud.Strip(r, r.Mechs[0]), "never HOLD E · HACK IT while it refuses");
+        }
+
+        [Test]
+        public void TheStripKey_MovesWithASplice()
+        {
+            var r = New(1); ToApproach(r);
+            long k = ExtractHud.Key(r, r.Mechs[0]);
+            r.DevSpliceRelay(0);
+            Assert.AreNotEqual(k, ExtractHud.Key(r, r.Mechs[0]));
         }
 
         // ---- the locked beacon's segments
@@ -259,6 +298,38 @@ namespace Hardlight.Tests
         [Test] public void TheHudPulse_IsSlowerThan1Hz() { Assert.Less(RelayFeel.PulseScale(0.5f, false), RelayFeel.PulseScale(1.0f, false), "one slow ring a 1.25 s, no strobe"); }
 
         // ---- Netsight
+
+        [Test] public void TheSegments_AreWideAndTall_ToReadAtRange() { Assert.GreaterOrEqual(RelayFeel.SegmentWiden, 2f); Assert.GreaterOrEqual(RelayFeel.SegmentHeight, 8f); }
+
+        [Test] public void TheGuardChip_SaysTwoDronesAtAlert1() { Assert.AreEqual("2 DRONES", NetsightRelays.GuardText(1)); }
+
+        [Test] public void TheGuardChip_AddsTheWalkerFromAlert3() { Assert.AreEqual("2 DRONES + WALKER", NetsightRelays.GuardText(3)); }
+
+        [Test]
+        public void TheNetsightMap_PricesEveryRelayFromTheDrop()
+        {
+            var r = New(3);
+            var map = Map();
+            map.DrawMarkers(r, 0);
+            for (int i = 0; i < r.RelaysPlaced; i++) if (map.Relays.ChipShown(i) != null) Assert.AreEqual("2 DRONES + WALKER", map.Relays.GuardShown(i), "relay " + i + ", guards not yet posted");
+        }
+
+        [Test]
+        public void ASplicedRelay_DropsItsGuardChip()
+        {
+            var r = New(1);
+            var map = Map();
+            r.DevSpliceRelay(0);
+            map.DrawMarkers(r, 0);
+            Assert.IsNull(map.Relays.GuardShown(0));
+        }
+
+        [Test]
+        public void TheRelayChips_DrawOverTheEnemyIcons()
+        {
+            var map = Map();
+            Assert.IsTrue(map.Relays.ChipsOverEnemies);
+        }
 
         [Test] public void TheCountCard_SaysRelaysNOfN() { Assert.AreEqual("RELAYS 1 OF 2", NetsightRelays.CountText(1, 2)); }
 

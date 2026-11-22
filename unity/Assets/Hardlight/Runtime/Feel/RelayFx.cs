@@ -20,7 +20,7 @@ namespace Hardlight.Runtime.Feel
     //   the splice   a cyan spark burst and the lock-in click at the mast, a hair of shake for its pilot, "RELAY SPLICED · n OF N"; the beacon
     //                lights one more tower segment; the last one needed in the approach: "UPLINK OPEN" and the beacon turns back to cyan
     //   the lock     from wave 4's clear while relays are needed the beacon column is grey-red with one tower segment per needed relay (lit per
-    //                splice), the Uplink strip reads "SPLICE RELAYS n OF N" with "NEXT RELAY n M" (RelayFx.Hud covers it), a cyan marker over
+    //                splice), the Uplink strip reads "SPLICE RELAYS n OF N" with "NEXT RELAY n M" (HlHud, ExtractHud.Locked: no terminal arrow, no hold ring), a cyan marker over
     //                the next relay; "LOCKED · RELAYS n OF N" at the clear; E at the locked terminal: "LOCKED · RELAYS n OF N · NEXT n M" and a
     //                3 s pulse on every relay still needed (on screen or at the edge with metres)
     //   the re-seat  "RELAY MOVED", the mast stands at its new spot at once, a 2 s cyan ghost column fades at the old one
@@ -36,6 +36,8 @@ namespace Hardlight.Runtime.Feel
         public const float GlowR = 60f, HoldTickGap = 0.5f, SpliceTrauma = 0.05f, NearR = 12f, FarR = 80f;
         public const float CallLife = 2.6f, LockLife = 3.4f, OpenLife = 3.2f, MovedLife = 2.2f, NudgeLife = 3f, PressLife = 2.4f;
         public const float GhostLife = 2f, PressPulse = 3f, FlashLife = 1.2f;
+        /// GF-5: the locked beacon's segments: 10 m bands from 12 m up, 4 m apart, 2.4 times the column's width (it widens with distance).
+        public const float SegmentBase = 12f, SegmentHeight = 10f, SegmentGap = 4f, SegmentWiden = 2.4f;
         public const int NotchCount = 12, SpliceSparks = 14, SpliceDust = 6, GuardDust = 5, GuardSparks = 3, MaxBurst = 40, MaxMarkers = 4;
         /// A tick gap larger than this between two frames is a rejoin's fast-forward: taken in silently.
         public const int JumpTicks = 30;
@@ -233,7 +235,7 @@ namespace Hardlight.Runtime.Feel
         readonly List<Mast> masts = new List<Mast>();
         readonly RelayNudge nudge = new RelayNudge();
         readonly LockedPress press = new LockedPress();
-        Transform world; Material bodyMat, notchOn, notchOff, segOff, segOn; Texture2D soft;
+        Transform world; Material bodyMat, notchOn, notchOff, segOff, segOn, inkMat; Texture2D soft;
         Transform segRoot; Renderer[] segs = new Renderer[0]; Renderer beaconR; MaterialPropertyBlock mpb; bool tinted; float segFlash = -1f;
         int lastSpliceTick = -1, lastMoveTick = -1, lastTick = -1, lastHold = -1, lastLitSeg = -1;
         float holdTickT;
@@ -299,7 +301,8 @@ namespace Hardlight.Runtime.Feel
                 notchOff = Lit("relay notch off", Dark, Color.black);
                 notchOn = Lit("relay notch on", Cyan, Cyan * 2.2f);
                 segOff = Lit("relay segment off", Dark, RelayFeel.LockedBeacon * 0.15f);   // an empty dark slot on the grey-red column
-                segOn = Lit("relay segment on", Cyan, Cyan * 2.6f);
+                inkMat = Lit("relay segment ink", HlPalette.Hex("14121c"), Color.black);
+                segOn = Lit("relay segment on", Color.Lerp(Cyan, Color.white, 0.35f), Cyan * 4.5f);   // GF-5: white-hot cyan, reads at 150 m
             }
             var rs = raid.Relays;
             for (int i = 0; i < rs.Count; i++) masts.Add(MakeMast(rs[i]));
@@ -531,7 +534,7 @@ namespace Hardlight.Runtime.Feel
             if (!segRoot.gameObject.activeSelf) segRoot.gameObject.SetActive(true);
             var p = new Vector3(raid.ExtractX, raid.ExtractY, raid.ExtractZ);
             var cam = runner.Cam;
-            float w = DistrictView.WidthAt(cam != null ? Vector3.Distance(cam.transform.position, p) : 0f) * 1.6f;
+            float w = DistrictView.WidthAt(cam != null ? Vector3.Distance(cam.transform.position, p) : 0f) * RelayFeel.SegmentWiden;
             segRoot.position = p; segRoot.localScale = new Vector3(w, 1f, w);
             int lit = RelayFeel.LitSegments(raid.RelaysSpliced, raid.RelaysRequired);
             if (segFlash >= 0f)
@@ -555,7 +558,13 @@ namespace Hardlight.Runtime.Feel
             segRoot = new GameObject("relay beacon segments").transform; segRoot.SetParent(world, false);
             segs = new Renderer[n]; lastLitSeg = -1;
             for (int i = 0; i < n; i++)   // from the bottom: the first splice lights the lowest segment
-                segs[i] = Piece(segRoot, PrimitiveType.Cylinder, new Vector3(0f, 14f + i * 11f, 0f), new Vector3(1f, 4f, 1f), segOff, "segment " + i).GetComponent<Renderer>();
+            {
+                float y = RelayFeel.SegmentBase + i * (RelayFeel.SegmentHeight + RelayFeel.SegmentGap);
+                segs[i] = Piece(segRoot, PrimitiveType.Cylinder, new Vector3(0f, y + RelayFeel.SegmentHeight * 0.5f, 0f), new Vector3(1f, RelayFeel.SegmentHeight * 0.5f, 1f), segOff, "segment " + i).GetComponent<Renderer>();
+                // GF-5: ink collars top and bottom, a touch wider, so each segment reads as its own drawn band against the column
+                Piece(segRoot, PrimitiveType.Cylinder, new Vector3(0f, y, 0f), new Vector3(1.1f, 0.45f, 1.1f), inkMat, "collar low " + i);
+                Piece(segRoot, PrimitiveType.Cylinder, new Vector3(0f, y + RelayFeel.SegmentHeight, 0f), new Vector3(1.1f, 0.45f, 1.1f), inkMat, "collar high " + i);
+            }
         }
 
         void Untint()
@@ -651,7 +660,7 @@ namespace Hardlight.Runtime.Feel
         {
             Untint();
             for (int i = 0; i < masts.Count; i++) { Kill(masts[i].Lamp); Kill(masts[i].Screen); Kill(masts[i].SpillMat); Kill(masts[i].GhostMat); }
-            Kill(bodyMat); Kill(notchOn); Kill(notchOff); Kill(segOff); Kill(segOn); Kill(soft);
+            Kill(bodyMat); Kill(notchOn); Kill(notchOff); Kill(segOff); Kill(segOn); Kill(inkMat); Kill(soft);
         }
     }
 }

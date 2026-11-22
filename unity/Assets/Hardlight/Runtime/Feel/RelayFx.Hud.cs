@@ -8,8 +8,8 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Feel
 {
     // RelayFx's HUD half (GDD-D167): the splice prompt over a notched ring round the crosshair; the call-out card (paper, ink words, a colour tab;
-    // y +180, clear of the Uplink strip, or y +112 under the vault's card when that one is up); the one-time Netsight tip under it; the lock's objective card laid over the
-    // Uplink strip while the relays lock it ("SPLICE RELAYS n OF N" / "NEXT RELAY n M"); and the relay markers: the next relay always while
+    // y +180, clear of the Uplink strip, or y +112 under the vault's card when that one is up); the one-time Netsight tip under it; and the relay markers
+    // (the lock's objective is HlHud's own Uplink strip, ExtractHud.Locked): the next relay always while
     // locked, every relay still needed for 3 s after E at the locked terminal (a slow ring), at the screen edge with an arrow and metres when
     // off screen. Strings are rebuilt only when what they say changes; the pools are fixed. Views only.
     public sealed partial class RelayFx
@@ -20,11 +20,10 @@ namespace Hardlight.Runtime.Feel
         public const float EdgeX = 110f, EdgeBottom = 200f, EdgeTop = 350f;
         public static readonly Vector2 CallAt = new Vector2(0f, 180f), CallUnder = new Vector2(0f, 112f);   // clear of the Uplink strip's bottom edge (y +214)
 
-        Canvas canvas; RectTransform canvasRt, prompt, call, cover, tip; Image ring, track, callTab; Text promptText, callText, coverText, coverSub, tipText; CanvasGroup callGroup, tipGroup;
+        Canvas canvas; RectTransform canvasRt, prompt, call, tip; Image ring, track, callTab; Text promptText, callText, tipText; CanvasGroup callGroup, tipGroup;
         readonly Image[] notches = new Image[RelayFeel.NotchCount];
         float callAge = -1f, callLife, tipAge = -1f, pulseStart = -99f;
         Key promptKey = Key.None; int promptPct = -1; bool promptHeld;
-        int coverSpliced = -1, coverReq = -1, coverMetres = int.MinValue;
         readonly Marker[] markers = new Marker[RelayFeel.MaxMarkers];
         VaultFx vaultFx; bool vaultLooked;
 
@@ -32,8 +31,6 @@ namespace Hardlight.Runtime.Feel
         public float RingFill => ring != null && prompt.gameObject.activeSelf ? ring.fillAmount : -1f;
         public string CallShown => call != null && call.gameObject.activeSelf ? callText.text : null;
         public string TipShown => tip != null && tip.gameObject.activeSelf ? tipText.text : null;
-        public string ObjectiveShown => cover != null && cover.gameObject.activeSelf ? coverText.text : null;
-        public string ObjectiveSubShown => cover != null && cover.gameObject.activeSelf ? coverSub.text : null;
         public int MarkersShown { get { int n = 0; for (int i = 0; i < markers.Length; i++) if (markers[i] != null && markers[i].Rt.gameObject.activeSelf) n++; return n; } }
         public bool PulseLive(float now) => now - pulseStart >= 0f && now - pulseStart < RelayFeel.PressPulse;
 
@@ -71,13 +68,6 @@ namespace Hardlight.Runtime.Feel
             tipText = HlUi.Label(tip, "", 24, HlUi.Ink0, Vector2.zero, new Vector2(400, 36), TextAnchor.MiddleCenter, false, 0f);
             tipText.horizontalOverflow = HorizontalWrapMode.Overflow;
             tip.gameObject.SetActive(false);
-            // the lock's objective: laid exactly over the Uplink strip (HlHud's card, top centre) while the relays lock the terminal
-            var cv = HlUi.Img(canvas.transform, "RelayObjective", HlUi.Panel, HlUi.Paper, new Vector2(0, -HlHud.ExtractTop), new Vector2(HlHud.ExtractW, HlHud.ExtractH), new Vector2(0.5f, 1f));
-            cover = cv.rectTransform;
-            HlUi.Img(cover, "Lock", null, RelayFeel.LockedBeacon, new Vector2(26, 0), new Vector2(14, HlHud.ExtractH - 30), new Vector2(0f, 0.5f));
-            coverText = HlUi.Label(cover, "", 40, HlUi.Ink0, new Vector2(0, 20), new Vector2(HlHud.ExtractW - 40f, 50), TextAnchor.MiddleCenter, true, 0f);
-            coverSub = HlUi.Label(cover, "", 30, HlHud.SubCyan, new Vector2(0, -22), new Vector2(HlHud.ExtractW - 40f, 38), TextAnchor.MiddleCenter, true, 0f);
-            cover.gameObject.SetActive(false);
         }
 
         void ClearHud()
@@ -85,9 +75,7 @@ namespace Hardlight.Runtime.Feel
             callAge = -1f; tipAge = -1f; pulseStart = -99f;
             if (call != null) call.gameObject.SetActive(false);
             if (tip != null) tip.gameObject.SetActive(false);
-            if (cover != null) cover.gameObject.SetActive(false);
             for (int i = 0; i < markers.Length; i++) if (markers[i] != null) markers[i].Rt.gameObject.SetActive(false);
-            coverSpliced = coverReq = -1; coverMetres = int.MinValue;
         }
 
         // The prompt over the crosshair and the notched ring (Relay.Hold: the kept progress, live while anyone holds it).
@@ -149,21 +137,7 @@ namespace Hardlight.Runtime.Feel
             var hud = runner != null ? runner.Hud : null;
             bool street = hud != null && hud.StreetShown && (runner.Game == null || runner.Game.Phase == Phase.Raid);
             bool locked = raid != null && m != null && street && RelayFeel.BeaconLocked(raid);
-            Cover(raid, m, locked && hud.StripText != null && !hud.StripOnTop);
             Markers(raid, m, locked, now);
-        }
-
-        // The objective card over the Uplink strip while the relays lock the terminal: what to do and how far the next relay is.
-        void Cover(Raid raid, Mech m, bool on)
-        {
-            if (!on) { if (cover != null && cover.gameObject.activeSelf) cover.gameObject.SetActive(false); return; }
-            BuildHud();
-            if (!cover.gameObject.activeSelf) cover.gameObject.SetActive(true);
-            int sp = raid.RelaysSpliced, req = raid.RelaysRequired;
-            int next = RelayFeel.NextRelay(raid, m.X, m.Z);
-            int metres = next >= 0 ? RelayFeel.Metres(raid.Relays[next], m.X, m.Z) : -1;
-            if (sp != coverSpliced || req != coverReq) { coverSpliced = sp; coverReq = req; coverText.text = RelayFeel.Objective(sp, req); }
-            if (metres != coverMetres) { coverMetres = metres; coverSub.text = metres >= 0 ? RelayFeel.NextRelay(metres) : ""; }
         }
 
         // The relay markers: the next relay while locked; every relay still needed while the press pulse runs. Hidden under the map.

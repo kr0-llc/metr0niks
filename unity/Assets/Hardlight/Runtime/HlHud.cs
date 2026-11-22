@@ -1427,9 +1427,15 @@ namespace Hardlight.Runtime
 
         /// Everything the strip and the sub line say, as one number: phase, whole metres (approach), percent (charge), who is in the zone,
         /// how many live, whether this mech is in it or dead. Same key, same strings, so the HUD builds them only when it changes.
+        /// GDD-D167: Uplink relays lock the terminal (in the approach, until min(placed, 2) are spliced): the strip names the relays
+        /// (RelayFeel.Objective, NEXT RELAY n M), the edge arrow and the hold ring stay off, so nothing points at a terminal that refuses.
+        public static bool Locked(Raid r) => r.Phase == ExtractPhase.Approach && r.RelaysLocked;
+        /// Whole metres in plan to the relay the guide points at (the sim's trail goal), -1 none.
+        public static int NextRelayMetres(Raid r, Mech m) { int i = Feel.RelayFeel.NextRelay(r, m.X, m.Z); return i >= 0 ? Feel.RelayFeel.Metres(r.Relays[i], m.X, m.Z) : -1; }
+
         public static long Key(Raid r, Mech m)
         {
-            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Charging;
+            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Charging, locked = Locked(r);
             long k = (long)r.Phase;
             k = k * 2 + (r.Choosing ? 1 : 0);
             k = k * 2 + (r.Phase == ExtractPhase.Boss && BossStrip(r) == DropElite ? 1 : 0);
@@ -1440,7 +1446,9 @@ namespace Hardlight.Runtime
             k = k * 16 + (charge ? Mathf.Min(15, r.InsideCount()) : 0);
             k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
             k = k * 101 + (charge ? Percent(r.Charge) : 0);
-            k = k * 100000 + (approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
+            k = k * 2 + (locked ? 1 : 0);
+            k = k * 4 + (locked ? Mathf.Min(3, r.RelaysSpliced) : 0);
+            k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
             k = k * 10 + Mathf.Min(9, Feel.IncomingFeel.Whole(r.BossIncomingT));       // GDD-D116: the INCOMING countdown's whole seconds
             return k;
         }
@@ -1457,7 +1465,7 @@ namespace Hardlight.Runtime
             if (r.Choosing) return Ready;
             switch (r.Phase)
             {
-                case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : GetTo;
+                case ExtractPhase.Approach: return Locked(r) ? Feel.RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired) : !m.Dead && r.InReach(m) ? HoldText : GetTo;
                 case ExtractPhase.Boss: if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT); return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedFor(r)) : BossBeat(r);   // the card and the map keep the full charged line
                 case ExtractPhase.Charge:
                     {
@@ -1477,7 +1485,9 @@ namespace Hardlight.Runtime
             if (r.Choosing) return ExtractEnter;
             switch (r.Phase)
             {
-                case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? ZoneOpens : Ahead + WholeMetres(r, m) + " M";
+                case ExtractPhase.Approach:
+                    if (Locked(r)) { int n = NextRelayMetres(r, m); return n >= 0 ? Feel.RelayFeel.NextRelay(n) : null; }
+                    return !m.Dead && r.InReach(m) ? ZoneOpens : Ahead + WholeMetres(r, m) + " M";
                 case ExtractPhase.Boss: return r.ChargedHold ? null : ThenHold;   // full: the beat alone says it (GDD-D112)
                 case ExtractPhase.Charge:
                     {
@@ -1493,7 +1503,7 @@ namespace Hardlight.Runtime
         }
 
         /// The hold ring and the prompt: before the activation, while the local mech is in the terminal's reach (GDD-D103).
-        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m);
+        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m) && !r.RelaysLocked;
 
         /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.
         public static string HoldLabel(bool locked) => locked ? LockedPrompt : HoldPrompt;
@@ -1503,7 +1513,7 @@ namespace Hardlight.Runtime
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Charging && !r.InZone(m));
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : r.Charging && !r.InZone(m));
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)

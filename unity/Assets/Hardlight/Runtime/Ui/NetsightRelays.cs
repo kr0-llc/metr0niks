@@ -26,6 +26,12 @@ namespace Hardlight.Runtime.Ui
         public static string KindWord(RelayKind k) => k == RelayKind.Under ? "UNDER DECK" : k == RelayKind.Roof ? "ROOF" : k == RelayKind.Pocket ? "POCKET" : "STREET";
         /// The chip's words: RELAY · ROOF, or SPLICED once done.
         public static string ChipText(RelayKind k, bool spliced) => spliced ? SplicedWord : Word + " · " + KindWord(k);
+        /// GF-3: the guards a relay posts, from the drop (they stand on their posts only from 60 m): RelayTune's drones, plus a walker from alert 3.
+        public static string GuardText(int level) => RelayTune.Drones + " DRONES" + (level >= RelayTune.WalkerFrom ? " + WALKER" : "");
+        /// GF-4: relay chevrons sit this far inside the vault chevrons' keep-in box, so the two rows never overlap.
+        public const float EdgeInset = 58f;
+        /// GF-4: a relay this close to the keep-in box's bottom edge puts its chips above the mast (clear of the vault chevrons there).
+        public const float FlipAbove = 90f;
         /// A chevron's words: the relay and its distance in whole metres.
         public static string EdgeText(int metres) => Word + " " + metres + " M";
         /// The link line reads solid once the relay is spliced; dashed while it waits.
@@ -35,11 +41,11 @@ namespace Hardlight.Runtime.Ui
         /// The RELAY legend row whenever the district has relays (NetsightScreen ORs it in).
         public static NetsightScreen.LegendRow LegendFor(Raid raid) => raid != null && raid.RelaysPlaced > 0 ? NetsightScreen.LegendRow.Relay : NetsightScreen.LegendRow.None;
 
-        sealed class Icon { public RectTransform Rt; public Image Mast, Glyph, Ring, Chip, Tick, Tick2, Moved; public Text Label; public Image Line; public RelayKind Kind = (RelayKind)255; public int State = -1; public float SeenSplice = -99f; public bool WasSpliced; }
+        sealed class Icon { public RectTransform Rt, Lab; public Image Guard; public Text GuardLabel; public int GuardLevel = -1; public bool Above; public Image Mast, Glyph, Ring, Chip, Tick, Tick2, Moved; public Text Label; public Image Line; public RelayKind Kind = (RelayKind)255; public int State = -1; public float SeenSplice = -99f; public bool WasSpliced; }
         sealed class Edge { public RectTransform Rt; public Image Arrow; public Text Label; public int Metres = -1; }
 
         readonly NetsightScreen screen;
-        readonly RectTransform host;
+        readonly RectTransform host, labels;   // labels: the chips, on their own layer over the enemy pictograms (GF-4)
         readonly RectTransform countCard; readonly Text countText;
         readonly List<Icon> icons = new List<Icon>();
         readonly List<Edge> edges = new List<Edge>();
@@ -60,6 +66,9 @@ namespace Hardlight.Runtime.Ui
         public int LinksShown { get { int n = 0; for (int i = 0; i < icons.Count; i++) if (icons[i].Line.gameObject.activeSelf) n++; return n; } }
         public int SolidLinks { get { int n = 0; for (int i = 0; i < icons.Count; i++) if (icons[i].Line.gameObject.activeSelf && icons[i].Line.sprite == null) n++; return n; } }
         public int EdgesShown { get { int n = 0; for (int i = 0; i < edges.Count; i++) if (edges[i].Rt.gameObject.activeSelf) n++; return n; } }
+        public string GuardShown(int relay) => relay >= 0 && relay < icons.Count && icons[relay].Lab.gameObject.activeSelf && icons[relay].Guard.gameObject.activeSelf ? icons[relay].GuardLabel.text : null;
+        /// The relay's chips sit on the layer over the enemy pictograms (GF-4).
+        public bool ChipsOverEnemies => labels.GetSiblingIndex() > host.parent.Find("markers").GetSiblingIndex();
         public bool TickShown(int relay) => relay >= 0 && relay < icons.Count && icons[relay].Tick.gameObject.activeInHierarchy;
         public string ChipShown(int relay) => relay >= 0 && relay < icons.Count && icons[relay].Rt.gameObject.activeSelf ? icons[relay].Label.text : null;
         public bool Pulsing(int relay) => relay >= 0 && relay < icons.Count && icons[relay].Ring.gameObject.activeSelf;
@@ -67,6 +76,7 @@ namespace Hardlight.Runtime.Ui
         public NetsightRelays(NetsightScreen screen, RectTransform host, RectTransform edge, Font letter, Font shout, Sprite panel)
         {
             this.screen = screen; this.host = host;
+            labels = HlUi.Node(host.parent, "relay labels");   // made after the markers layer, so it draws over the drone and walker icons
             // beside VAULTS LEFT (right edge, -40, -322, 210 wide): to its left
             var card = HlUi.Img(edge, "relay count", panel, NetsightScreen.Paper, new Vector2(-262, -322), new Vector2(230, 56), new Vector2(1, 1));
             countCard = card.rectTransform;
@@ -120,8 +130,19 @@ namespace Hardlight.Runtime.Ui
                     else if (ic.Line.sprite == null) { ic.Line.sprite = HlUi.Dashes; ic.Line.type = Image.Type.Tiled; }
                     ic.Line.color = new Color(Cyan.r, Cyan.g, Cyan.b, solid ? 1f : 0.75f);
                 }
+                Set(ic.Lab.gameObject, on);
                 if (!on) continue;
-                ic.Rt.anchoredPosition = p;
+                ic.Rt.anchoredPosition = p; ic.Lab.anchoredPosition = p;
+                bool above = p.y < NetsightVaults.EdgeBottom + FlipAbove;
+                Set(ic.Guard.gameObject, !r.Spliced);
+                if (raid.LevelNo != ic.GuardLevel) { ic.GuardLevel = raid.LevelNo; ic.GuardLabel.text = GuardText(raid.LevelNo); ic.Guard.rectTransform.sizeDelta = new Vector2(ic.GuardLabel.preferredWidth + 40f, 26f); }
+                if (above != ic.Above || ic.State < 0)
+                {
+                    ic.Above = above;
+                    float y0 = IconSize * 0.5f + 20f;
+                    ic.Chip.rectTransform.anchoredPosition = new Vector2(0, above ? y0 + 30f : -y0);
+                    ic.Guard.rectTransform.anchoredPosition = new Vector2(0, above ? y0 : -y0 - 30f);
+                }
                 int state = (r.Spliced ? 1 : 0) + 2 * (int)r.Kind;
                 if (state != ic.State)
                 {
@@ -154,7 +175,7 @@ namespace Hardlight.Runtime.Ui
                     var mc = Cyan; mc.a = 0.7f * (1f - ma / MovedTime); ic.Moved.color = mc;
                 }
             }
-            for (int i = n; i < icons.Count; i++) { Set(icons[i].Rt.gameObject, false); Set(icons[i].Line.gameObject, false); }
+            for (int i = n; i < icons.Count; i++) { Set(icons[i].Rt.gameObject, false); Set(icons[i].Lab.gameObject, false); Set(icons[i].Line.gameObject, false); }
             for (int i = n; i < edges.Count; i++) Set(edges[i].Rt.gameObject, false);
         }
 
@@ -166,7 +187,8 @@ namespace Hardlight.Runtime.Ui
             var sp = screen.ScreenPointOf(Point(r));
             var p = new Vector2(sp.x, sp.y) / screen.CanvasScale;
             if (sp.z < 0f) p = size - p;
-            e.Rt.anchoredPosition = NetsightVaults.EdgePoint(p, size);
+            var at = NetsightVaults.EdgePoint(p, size);
+            e.Rt.anchoredPosition = at + (size * 0.5f - at).normalized * EdgeInset;   // GF-4: one row inside the vault chevrons
             var d = p - size * 0.5f;
             e.Arrow.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
             e.Arrow.rectTransform.anchoredPosition = d.normalized * 14f;
@@ -179,7 +201,7 @@ namespace Hardlight.Runtime.Ui
         public void Hide()
         {
             if (countCard.gameObject.activeSelf) countCard.gameObject.SetActive(false);
-            for (int i = 0; i < icons.Count; i++) { Set(icons[i].Rt.gameObject, false); Set(icons[i].Line.gameObject, false); }
+            for (int i = 0; i < icons.Count; i++) { Set(icons[i].Rt.gameObject, false); Set(icons[i].Lab.gameObject, false); Set(icons[i].Line.gameObject, false); }
             for (int i = 0; i < edges.Count; i++) Set(edges[i].Rt.gameObject, false);
         }
 
@@ -214,7 +236,13 @@ namespace Hardlight.Runtime.Ui
             mast.gameObject.AddComponent<Outline>().effectColor = NetsightScreen.Ink;
             var glyph = HlUi.Img(rt, "kind", null, Cyan, Vector2.zero, new Vector2(10, 10), new Vector2(0.5f, 0.5f));
             glyph.gameObject.AddComponent<Outline>().effectColor = NetsightScreen.Ink;
-            var chip = HlUi.Img(rt, "chip", HlUi.Panel, NetsightScreen.Paper, new Vector2(0, -IconSize * 0.5f - 20f), new Vector2(150, 30), new Vector2(0.5f, 0.5f));
+            var lab = HlUi.Node(labels, "relay chips"); lab.anchorMin = lab.anchorMax = Vector2.zero; lab.sizeDelta = Vector2.zero;
+            var guardChip = HlUi.Img(lab, "guards", HlUi.Panel, NetsightScreen.Paper, new Vector2(0, -IconSize * 0.5f - 50f), new Vector2(150, 26), new Vector2(0.5f, 0.5f));
+            HlUi.Img(guardChip.rectTransform, "dot", NetsightArt.Disc(), NetsightScreen.EnemyRed, new Vector2(12, 0), new Vector2(12, 12), new Vector2(0f, 0.5f));   // red on paper, never on the dark map
+            var guardLabel = HlUi.Label(guardChip.rectTransform, "", 18, NetsightScreen.Ink, new Vector2(8, 0), new Vector2(200, 24), TextAnchor.MiddleCenter, false, 0f);
+            guardLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            lab.gameObject.SetActive(false);
+            var chip = HlUi.Img(lab, "chip", HlUi.Panel, NetsightScreen.Paper, new Vector2(0, -IconSize * 0.5f - 20f), new Vector2(150, 30), new Vector2(0.5f, 0.5f));
             var label = HlUi.Label(chip.rectTransform, Word, 21, NetsightScreen.Ink, Vector2.zero, new Vector2(200, 28), TextAnchor.MiddleCenter, false, 0f);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             // the SPLICED tick: two short ink strokes at the chip's left
@@ -225,7 +253,7 @@ namespace Hardlight.Runtime.Ui
             tick2.rectTransform.localRotation = Quaternion.Euler(0, 0, -35f);
             ring.gameObject.SetActive(false); moved.gameObject.SetActive(false); glyph.gameObject.SetActive(false);
             tick.gameObject.SetActive(false); tick2.gameObject.SetActive(false);
-            return new Icon { Rt = rt, Mast = mast, Glyph = glyph, Ring = ring, Chip = chip, Tick = tick, Tick2 = tick2, Moved = moved, Label = label, Line = line };
+            return new Icon { Rt = rt, Lab = lab, Guard = guardChip, GuardLabel = guardLabel, Mast = mast, Glyph = glyph, Ring = ring, Chip = chip, Tick = tick, Tick2 = tick2, Moved = moved, Label = label, Line = line };
         }
 
         Edge MakeEdge()
