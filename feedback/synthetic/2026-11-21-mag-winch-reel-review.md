@@ -59,3 +59,27 @@ New, low:
 - **N3, `staggerWritten`:** a field on `Raid` that is not state. It is safe as long as nothing between the stagger write and the winch's read calls `hitEnemy` again (`gunStop`/`eliteCancelled` do not today). The comment says so; keep it that way.
 
 Round 2 of 3. Determinism is unchanged and still fine: the new fields are hashed while set and cleared on release, there are no clock or Unity reads, and the input path is the same.
+
+## Round 3: build-audit follow-up (2026-11-21)
+
+Scope: the uncommitted diff on top of a8071eb4. Sim: `HlTune` (`WinchLedgeDrop` 2.5, `WinchLedgeNear` 6), `Raid.cs` (brace), `RaidCombat.cs` (EX-2, EX-4), `RaidItems.cs` (GF-1, GF-6, EX-1). Views: `HlHud`, `ItemFx`, `PolishFx`, `ItemCues`. Tests: the new `HardlightWinchReelTests` (GF1b, GF1c, GF6, EX1b, EX1c, EX2, EX4b) and feel tests. I ran no tests. **Verdict: concerns; one medium new item (R3-1), nothing that breaks lockstep.**
+
+**Resolved**
+- **GF-1 (game-feel build), the GDD Parts promise "yanks a sniper off its perch":** the launch skips the perched sniper's own ledge. A sniper on its ledge is never "home" (no B 5 while `Perch >= 0`). The pull stops 7 m away in 3D and is at least long enough to clear the perch: capped at 8 m on pulses 1 and 2, uncapped on the third (reel home, D170 (1)). Pulses 1 and 2 stay within D168's 8 m. GF1b and GF1c cover it.
+- **GF-6:** `winchDrop` zeroes a light target's `Vx`/`Vz`, and `KV` when no yank is still running (the running yank finishes, as before). GF6 covers it.
+- **EX-1:** Heavy is now stripped from `pressed` while braced (`Raid.cs:303`), and `updateWinch` freezes the clutch in the map. The only consumers of `pressed & Heavy` are `updatePile` and `updateBeam` (`Raid.cs:331-332`), so no other Netsight input changes. The plasma beam and the ring already lose `down` while braced. EX1b and EX1c cover it.
+- **EX-4 (exploit build):** `knockBot` clears `YankBy`. The winch's own pulse sets `KnockT` directly and sets `YankBy` after it, so its credit stays. EX4b covers it.
+- **EX-2 (exploit build), the pause half:** any stagger `hitEnemy` writes clears `WinchStun`, and `fireWinch` sets it again after its own. The pile's stagger is no longer paused. EX2 covers it.
+- **Round 2 leftover, item 10:** the PlayMode `ForearmR` assert now has `Assert.NotNull` (on main).
+- **Determinism:** no new state fields, only two `HlTune` constants. The ledge test reads only sim data (`District.Ray` cells, `hit.Y`, `Perch`, `District.Chunks`), with no float-order or Unity input. `ledgeClear` is pure. Nothing new needs hashing.
+- **Views:** no `Runtime/` file assigns sim state. Only the feel tests set `Mech`/`Enemy` fields on a test raid. `Time.unscaledTime` drives only the HUD stun-mark breathing.
+
+**New**
+- **R3-1, medium, rule and exploit, `RaidItems.cs` `fireWinch` ledge skip:** the skip has no upper bound and does not check which chunk the cell belongs to. `hy + 1 >= hit.Y - WinchLedgeDrop` holds for any cell whose top is above the sniper's feet, so a parapet, a taller neighbouring wall or any cover within 6 m of a perched sniper is skipped too. The cable then latches the sniper through cover. **Fix:** skip only cells of the perch chunk (`District.ChunkAtCell(hx, hy, hz) == District.Chunks[hit.Perch]`), or at least bound the cell top to `hit.Y + 0.5`. **Test:** a perched sniper with a taller wall 3 m in front of it; the launch latches the wall (B 2) or nothing, never the sniper.
+- **R3-2, low, D170 (5), `RaidCombat.cs:272`:** the EX-2 clear drops `WinchStun` without starting `WinchLock`, so a winch, then a pile Perfect, then a winch chain skips the 1.5 s lockout that D170 (5) puts after every winch stun. **Fix:** when this write clears a set `WinchStun`, also set `e.WinchLock = HlTune.WinchStunLock` (the winch stun ended by being overwritten). **Test:** winch Perfect, pile Perfect, then a winch Perfect within 1.5 s: no new winch stun.
+- **R3-3, low, `RaidItems.cs` `updateWinch` brace:** `down = p.WinchHeld` keeps a press that was held into the map. If RMB is released inside the map, the release fires as a pulse on the first tick after Tab closes. This is not an exploit, since the mech is no longer braced by then. Decide whether it is intended: either clear `WinchHeld` on brace (opening the map cancels the clutch) or keep the behaviour and add a test that pins it. EX1b does not cover closing the map.
+- **R3-4, low, docs:** `design/prototypes/hardlight.md` (the build-facts row for the winch) and `hardlight-tdd.md` section 4 do not mention the ledge skip (`WinchLedgeDrop`, `WinchLedgeNear`), the 3D stop for a perched sniper, the no-home-on-ledge rule, the braced map rule or the GF-6 velocity zero. Add these at land. If kr0 wants it spelled out, the gdd-keeper can note that the "7 m stop" is measured in 3D for a perched sniper.
+
+**Still open, not built and correctly held for kr0:** exploit EX-3 (only the stunner's own yanks pause the stun), EX-5 (whether a winch latch unseats a tick riding a partner), and the mech-pull reel home and drum lock (round 1, item 6). The gdd-keeper's D170 fold, if it has not landed yet, follows from round 1, item 11.
+
+This was round 3 of 3. After this round, the architect lists R3-1 to R3-3 under Open questions on BOARD.md for kr0, unless the implementer closes them in this same round.

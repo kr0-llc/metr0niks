@@ -148,6 +148,20 @@ namespace Hardlight.Sim
             foreach (var e in Enemies)
                 if (e.Alive && !e.Dropping && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
+            if (wall && hit != null && hit.Kind == EnemyKind.Sniper && hit.Perch >= 0)
+            {   // GF-1 (build): aimed at a perched sniper, the cable does not bite its own roof edge (ledgeCell). It walks on past ledge cells in
+                // quarter-metre steps (R3-1: the first real wall behind them, such as cover standing above its feet, still stops it)
+                int sx = hx, sy = hy, sz = hz; float at = wd;
+                for (int k = 0; k < 400 && wall && ledgeCell(hit, hx, hy, hz); k++)
+                {
+                    at += 0.25f;
+                    if (at >= best) { wall = false; break; }
+                    if (!District.Ray(tx + ux * at, ty + uy * at, tz + uz * at, ux, uy, uz, best - at, out int nx, out int ny, out int nz, out float nd)) { wall = false; break; }
+                    if (nx == sx && ny == sy && nz == sz) continue;   // still inside the skipped cell
+                    hx = sx = nx; hy = sy = ny; hz = sz = nz; wd = at + nd; at = wd;
+                    if (wd >= best) wall = false;
+                }
+            }
             if (wall) { best = wd; hit = null; }
             float px = tx + ux * best, py = ty + uy * best, pz = tz + uz * best;
             int what = 0; bool connected = false;
@@ -189,6 +203,27 @@ namespace Hardlight.Sim
             else if (e.WinchLock > 0) e.WinchLock = Math.Max(0, e.WinchLock - dt);
         }
 
+        // GF-1 (build), R3-1: a wall cell that is a perched sniper's own ledge: its top within WinchLedgeDrop under the sniper's feet and no
+        // higher than 0.5 m over them, within WinchLedgeNear of it on the flat.
+        static bool ledgeCell(Enemy s, int hx, int hy, int hz)
+        {
+            float wx = hx + .5f - s.X, wz = hz + .5f - s.Z;
+            return hy + 1 >= s.Y - HlTune.WinchLedgeDrop && hy + 1 <= s.Y + 0.5f && wx * wx + wz * wz <= HlTune.WinchLedgeNear * HlTune.WinchLedgeNear;
+        }
+
+        // GF-1 (build): a sniper still standing on its perch.
+        static bool onLedge(Enemy e) => e.Kind == EnemyKind.Sniper && e.Perch >= 0;
+
+        // GF-1 (build): how far the sniper is from its perch chunk's edge along (ux, uz) on the flat (0 if it has no perch chunk).
+        float ledgeClear(Enemy e, float ux, float uz)
+        {
+            if (e.Perch < 0 || e.Perch >= District.Chunks.Count) return 0f;
+            var c = District.Chunks[e.Perch];
+            float tx = ux > 1e-4f ? (c.MaxX + 1 - e.X) / ux : ux < -1e-4f ? (c.MinX - e.X) / ux : float.MaxValue;
+            float tz = uz > 1e-4f ? (c.MaxZ + 1 - e.Z) / uz : uz < -1e-4f ? (c.MinZ - e.Z) / uz : float.MaxValue;
+            return Math.Max(0f, Math.Min(tx, tz));
+        }
+
         Enemy winchTarget(Mech p)
         {
             foreach (var e in Enemies) if (e.Id == p.WinchId) return e;
@@ -203,6 +238,7 @@ namespace Hardlight.Sim
             bool yanking = p.WinchYankT > 0;
             if (yanking) p.WinchYankT -= dt;
             p.WinchT -= dt;
+            if (p.Braced) { press = false; p.WinchHeld = false; }   // EX-1 (build), R3-3: an open map keeps the latch and its clock, pulses nothing and cancels a held press
             Enemy t = p.WinchOn == 2 ? null : winchTarget(p);
             if (p.WinchOn != 2)
             {
@@ -219,7 +255,7 @@ namespace Hardlight.Sim
             if (p.WinchQueued && p.WinchYankT <= 0 && (p.WinchOn == 1 || p.ShoveT <= 0)) { p.WinchQueued = false; winchPulse(p, t); }
             if (p.WinchLeft <= 0 && p.WinchYankT <= 0) { winchDrop(p, 0); return; }
             if (p.WinchT <= 0) { winchDrop(p, 1); return; }
-            if (p.WinchOn == 1 && p.WinchYankT <= 0 && !p.WinchQueued && Dist2(p.X, p.Z, t.X, t.Z) <= (HlTune.WinchStandoff + 0.05f) * (HlTune.WinchStandoff + 0.05f)) winchDrop(p, 5);   // GDD-D170 (3): home, the drum locks
+            if (p.WinchOn == 1 && p.WinchYankT <= 0 && !p.WinchQueued && !onLedge(t) && Dist2(p.X, p.Z, t.X, t.Z) <= (HlTune.WinchStandoff + 0.05f) * (HlTune.WinchStandoff + 0.05f)) winchDrop(p, 5);   // GDD-D170 (3): home, the drum locks (GF-1 build: never while a sniper is still on its ledge)
         }
 
         // One reel pulse: WinchPulseDist m at WinchPulseSpeed m/s, in whole ticks. A light enemy is knocked toward the mech, stopping at
@@ -232,7 +268,20 @@ namespace Hardlight.Sim
             {
                 float ex = p.X - t.X, ez = p.Z - t.Z, hd = (float)Math.Sqrt(ex * ex + ez * ez);
                 if (hd < 1e-3f) return false;
-                dist = p.WinchNo == HlTune.WinchPulses - 1 ? hd - HlTune.WinchStandoff : Math.Min(HlTune.WinchPulseDist, hd - HlTune.WinchStandoff); ux = ex / hd; uz = ez / hd;   // GDD-D170 (1): the third pulse reels home
+                float stop = HlTune.WinchStandoff;
+                if (onLedge(t))
+                {   // GF-1 (build): a sniper on its perch stops 7 m away in 3D, not on the flat, so a pull from the street carries it off the roof
+                    float dy = t.Y - p.Y;
+                    stop = Math.Max((float)Math.Sqrt(Math.Max(0f, HlTune.WinchStandoff * HlTune.WinchStandoff - dy * dy)), t.R + Move.MechRadius + 1f);
+                }
+                ux = ex / hd; uz = ez / hd;
+                bool last = p.WinchNo == HlTune.WinchPulses - 1;
+                dist = last ? hd - stop : Math.Min(HlTune.WinchPulseDist, hd - stop);   // GDD-D170 (1): the third pulse reels home
+                if (onLedge(t))
+                {   // GF-1 (build): a pull on a sniper still on its roof always carries it toward the edge: at least to clear its perch (all the way on the third)
+                    float clear = ledgeClear(t, ux, uz) + t.R + 0.5f;
+                    dist = Math.Max(dist, last ? clear : Math.Min(HlTune.WinchPulseDist, clear));
+                }
             }
             else
             {
@@ -255,6 +304,11 @@ namespace Hardlight.Sim
         internal void winchDrop(Mech p, int why)
         {
             if (p.WinchOn == 0) return;
+            if (p.WinchOn == 1)
+            {   // GF-6 (build): a reeled target keeps none of the yank's speed once the cable lets go (a yank still running finishes)
+                var t = winchTarget(p);
+                if (t != null && t.Alive) { t.Vx = t.Vz = 0; if (t.KnockT <= 0) { t.KVx = t.KVz = 0; } }
+            }
             Emit(HlEv.WinchRelease, p.Idx, why, p.WinchAx, p.WinchAy, p.WinchAz);
             p.WinchOn = 0; p.WinchId = 0; p.WinchLeft = 0; p.WinchNo = 0; p.WinchT = 0; p.WinchYankT = 0; p.WinchQueued = false; p.WinchHeld = false;
             p.WinchAx = p.WinchAy = p.WinchAz = 0; p.WinchCx = p.WinchCy = p.WinchCz = 0;
