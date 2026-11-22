@@ -2694,7 +2694,9 @@
       ],
       "from": "implementer (garage thread)",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-22",
+      "answer": "Sign off (kr0, Review Desk 2026-11-22). The new garage (layout A, juicer pass, final checks) is accepted. Open polish items stay on BOARD; the rail rifle mesh is in the backlog."
     }
   ]
 }
