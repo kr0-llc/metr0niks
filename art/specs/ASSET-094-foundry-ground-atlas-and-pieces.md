@@ -2,7 +2,7 @@
 id: ASSET-094
 name: Foundry ground, set g (channel-packed ground atlas of 8 m tiles, raised ground pieces, the loading-ramp skin)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,9 +13,10 @@ model: "numpy and PIL painter (art/hardlight/kit/foundry/blender/ground/paint_at
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg]
 reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-079); the refs-industrial photos are kind-of-structure guides only
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-ground-sheet-v1.png]
 tags: [foundry, ground, floor, atlas, slab, joint, trench, grate, chequer, rail, sleeper, scorch, drain, hatch, hazard, stencil, digits, plinth, bollard, ramp, blender, hardlight]
-canon_tags: []
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-ground-sheet-v1.png | foundry kit ground set g 8 m tiles slabs trenches rails bay numerals loading ramp pieces"
 updated: 2026-11-22
 ---
 
@@ -45,4 +46,4 @@ None: scripted, no model. `paint_atlas_g.py` (atlas), `trim_layout_g.json` (cell
 
 ## kr0's marks
 
-None yet.
+- 2026-11-22 (Review Desk, ASSET-094): keep. No note, no images starred; the preview sheet moved to canon as `art/levels/foundry-belt/canon/kit-ground-sheet-v1.png`. The GLBs and build scripts stay where the kit pipeline writes them.

@@ -242,6 +242,7 @@ namespace Hardlight.Sim
             District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
+            initVaults();   // GDD-D166 (review R4): the watchers' lines are read off the grid before any damage
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -266,6 +267,7 @@ namespace Hardlight.Sim
             updatePods(dt);
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
+            updateVaults(inputs);   // GDD-D166 (RaidVaults): this tick's heavies on a door, the holds, the response squad's queue
             for (int i = 0; i < Enemies.Count; i++)
             {
                 if (!Enemies[i].Alive) continue;
@@ -1110,6 +1112,7 @@ namespace Hardlight.Sim
             Spec.Hash(ref h);   // the spec and a changed MissionTune; nothing for the Uplink / Undercity spec with the default tune
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
+            HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
             h.U(District.Hash());
             return h.Value;
         }

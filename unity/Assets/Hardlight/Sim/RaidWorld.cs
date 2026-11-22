@@ -250,7 +250,7 @@ namespace Hardlight.Sim
                 if (near != null && nd < HlTune.ScrapPick + Move.MechRadius)
                 {
                     near.Scrap += s.Worth; Scraps.RemoveAt(i);
-                    var cs = Stats.At(near.Idx, Wave); if (s.Source == RaidStats.SrcCollapse) cs.ScrapCollapse += s.Worth; else cs.ScrapKills += s.Worth;
+                    var cs = Stats.At(near.Idx, Wave); if (s.Source == RaidStats.SrcCollapse) cs.ScrapCollapse += s.Worth; else if (s.Source == RaidStats.SrcVault) cs.ScrapVault += s.Worth; else cs.ScrapKills += s.Worth;
                     Emit(HlEv.ScrapCollected, near.Idx, near.Scrap, s.X, s.Y, s.Z);
                     continue;
                 }

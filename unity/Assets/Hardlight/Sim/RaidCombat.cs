@@ -42,6 +42,7 @@ namespace Hardlight.Sim
             if (hit != null) { kind = 1; hitEnemy(hit, Move.GunDmg, p.Idx, HitKind.Light, Grade.None); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 0, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             addHeat(p, Move.GunHeat);
         }
 
@@ -113,6 +114,7 @@ namespace Hardlight.Sim
                 if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
                 Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
                 propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+                camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             }
             addHeat(p, HlTune.ShotgunHeat);
         }
@@ -137,7 +139,9 @@ namespace Hardlight.Sim
             if (wall) { best = wd; hit = null; }
             float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
+            vaultStrike(p.Idx, bx, by, bz); camBlast(p.Idx, bx, by, bz, HlTune.BusterBlast);   // GDD-D166: the shell on a door; the blast takes cameras
             bool connected = false;
             if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !hit.Called; }   // EX-3: a called unit pays no Perfect
             foreach (var e in Enemies)
@@ -191,7 +195,10 @@ namespace Hardlight.Sim
             int done = -1;
             foreach (float h in LanceHeights)
             {
-                propRay(p.Idx, p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius);   // GDD-D135: up to where the wall stops the lance
+                float lx = p.X + ca * Move.MechRadius * .5f, lz = p.Z + sa * Move.MechRadius * .5f;
+                float pl = District.Ray(lx, p.Y + h, lz, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius;
+                propRay(p.Idx, lx, p.Y + h, lz, ca, 0, sa, pl);   // GDD-D135: up to where the wall stops the lance
+                camRay(p.Idx, lx, p.Y + h, lz, ca, 0, sa, pl); vaultStrike(p.Idx, lx + ca * pl, p.Y + h, lz + sa * pl);   // GDD-D166: the cameras on its way, its end on a door
                 if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;
@@ -347,7 +354,7 @@ namespace Hardlight.Sim
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
-                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
+                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && b.Vault < 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect; GDD-D166 (EX-6): a vault squad unit never doubles
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,

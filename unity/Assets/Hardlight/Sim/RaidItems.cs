@@ -80,6 +80,8 @@ namespace Hardlight.Sim
             if (hit != null) { kind = 1; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 2, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
+            vaultBeam(p.Idx, tx + ux * best, ty + uy * best, tz + uz * best);   // GDD-D166: a beam held on a door is the hold
             addHeat(p, HlTune.PlasmaHeat);
         }
 
@@ -126,6 +128,7 @@ namespace Hardlight.Sim
             }
             Emit(HlEv.Shot, p.Idx, pierced > 0 ? 1 : voxels > 0 ? 2 : 0, tx, ty, tz, 3, Grade.None, tx + ux * end, ty + uy * end, tz + uz * end);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, end);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, end);    // GDD-D166
             addHeat(p, HlTune.RailHeat);
         }
 
@@ -185,6 +188,8 @@ namespace Hardlight.Sim
             }
             Emit(HlEv.WinchHook, p.Idx, what, px, py, pz, best, grade);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
+            vaultStrike(p.Idx, tx + ux * best, ty + uy * best, tz + uz * best);   // GDD-D166: the hook on a door
             addHeat(p, HlTune.PileHeat);
             return connected;                             // true only when an enemy was hooked: what a Perfect's Bandwidth reads (GDD-D102)
         }
@@ -384,6 +389,7 @@ namespace Hardlight.Sim
             var by = s.By >= 0 && s.By < Mechs.Count ? Mechs[s.By] : null;
             float mul = by != null ? by.Stats.DmgMul * by.Stats.ActiveUp : 1f, r = Move.MortarSplash;
             Emit(HlEv.MortarImpact, s.By, s.Idx, s.X, s.Y, s.Z, r);
+            camBlast(s.By, s.X, s.Y, s.Z, r);   // GDD-D166: any weapon breaks a camera, the mortar's splash too
             hasSrc = true; srcX = s.X; srcZ = s.Z;   // a Bulwark's shield reads a blast from where it lands, not from the mech
             foreach (var e in Enemies)
             {
@@ -427,12 +433,18 @@ namespace Hardlight.Sim
 
         // ---- the Elite's salvage crate (GDD-D88): the first Elite (or the boss in an Elite's slot) carries it from its spawn, if any living pilot lacks
         // an item. Where it falls, the nearest living mech that lacks an item and is within PodTake takes it, and the item is picked then, for
-        // that pilot, from SalvageRules.Pick (its own stream: raid seed, pilot, crate number; the raid's Rng is never drawn). The item reaches
+        // that pilot, from SalvageRules.Pick (its own stream: raid seed, pilot, and 1: one roll a pilot a raid, GDD-D166; the raid's Rng is never drawn). The item reaches
         // the save when the pilot extracts (CampaignExtensions.Advance); a death loses it with the scrap. Untouched at extract: CrateLost.
 
         bool crateWanted()
         {
-            foreach (var q in Mechs) if (!q.Dead && SalvageRules.HasItems(q.Loadout.CratePool)) return true;
+            // GDD-D166 (EX-8, review R9): the pilots who can still take an item, less the crates already on the street and a living carrier's
+            int want = 0;
+            foreach (var q in Mechs) if (!q.Dead && q.CrateItem == 0 && SalvageRules.HasItems(q.Loadout.CratePool)) want++;
+            if (want == 0) return false;
+            int owed = Crates.Count;
+            if (CarrierId > 0) foreach (var e in Enemies) if (e.Id == CarrierId && e.Alive) { owed++; break; }
+            return want > owed;
             return false;
         }
 
@@ -453,12 +465,12 @@ namespace Hardlight.Sim
                 var c = Crates[i]; Mech taker = null; float best = HlTune.PodTake * HlTune.PodTake;
                 foreach (var q in Mechs)
                 {
-                    if (q.Dead || !SalvageRules.HasItems(q.Loadout.CratePool) || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it
+                    if (q.Dead || q.CrateItem != 0 || !SalvageRules.HasItems(q.Loadout.CratePool) || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it; GDD-D166: nor one already carrying a crate item
                     float d = Dist2(q.X, q.Z, c.X, c.Z);
                     if (d <= best) { best = d; taker = q; }
                 }
                 if (taker == null) continue;
-                int item = SalvageRules.Pick(taker.Loadout.CratePool, Seed, taker.Idx, c.Id);
+                int item = SalvageRules.Pick(taker.Loadout.CratePool, Seed, taker.Idx, 1);   // GDD-D166 (build audit EX-5): one roll a pilot a raid, whichever crate it opens (was c.Id: two crates were two rolls)
                 Crates.RemoveAt(i);
                 if (item == SalvageRules.NoItem) continue;
                 taker.CrateItem = item;

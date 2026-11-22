@@ -1,0 +1,22 @@
+request_id: 2026-11-21-undercity-vaults-build
+mode: build
+question: "Does the Undercity vaults and cameras slice (GDD-D166, doors seal at activation) meet its Fun criteria: vault found on Netsight in under 10 s, detour 10 to 20 s, cameras read as a choice, breach the loudest non-combat beat, the squad never buries a solo alert-1 pilot nor melts away, First Light teaches in order, skipping vaults not punished?"
+scope:
+  - BOARD.md#undercity-vaults-and-cameras-plan
+  - decisions/gdd-decisions.md#GDD-D166
+  - unity/Assets/Hardlight/Sim/RaidVaults.cs
+  - unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs
+  - design/gdd.md#the-mission
+  - design/gdd.md#netsight
+change_ref: BOARD.md#undercity-vaults-and-cameras-plan
+evidence:
+  - art/hardlight/playtest/vaults/before-street.png
+  - art/hardlight/playtest/vaults/before-door.png
+  - art/hardlight/playtest/vaults/before-netsight.png
+  - art/hardlight/playtest/vaults/after-street.png
+  - art/hardlight/playtest/vaults/after-door.png
+  - art/hardlight/playtest/vaults/after-hold.png
+  - art/hardlight/playtest/vaults/after-breach.png
+  - art/hardlight/playtest/vaults/after-cracked.png
+  - art/hardlight/playtest/vaults/after-netsight.png
+budget: { max_findings: 12 }

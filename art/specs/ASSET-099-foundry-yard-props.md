@@ -2,7 +2,7 @@
 id: ASSET-099
 name: Foundry yard props (tank farm, tank car, gate, masts, clutter)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,10 +13,11 @@ model: "P6 Blender 5.3 bpy build, Cycles CPU and Freestyle ink preview, 0 CU"
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png]
 reference_approved_by: kr0   # both references are canon by kr0's keep (ASSET-079, ASSET-085); the refs-industrial photos are kind-of-structure guides only
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-props-sheet-v1.png]
 tags: [foundry, industrial, props, tank-farm, tank-car, height-gate, yard-mast, hardlight]
-canon_tags: []
-updated: 2026-11-21
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-props-sheet-v1.png | foundry yard props tank farm tank car gate masts transformer clutter"
+updated: 2026-11-22
 ---
 
 ## Why
@@ -65,4 +66,4 @@ None: Blender-scripted geometry (no image or mesh generation). The build script 
 
 ## kr0's marks
 
-(none yet)
+- 2026-11-22 (Review Desk, ASSET-099): keep. No note, no images starred; the preview sheet moved to canon as `art/levels/foundry-belt/canon/kit-props-sheet-v1.png`. The GLBs and build scripts stay where the kit pipeline writes them.
