@@ -85,7 +85,7 @@ namespace Hardlight.Sim
         SniperHop,       // A enemy; X..Z where it leaps from; X2..Z2 the new perch; V seconds in the air
         SniperFell,      // A enemy; X..Z; V fall damage (its perch broke under it)
         TickLatched,     // A enemy, B mech; X..Z
-        TickShaken,      // A enemy, B mech, V 0 flung off by a dash, jet or vent / 1 smashed by a heavy or the beam starting / 2 shot point-blank; X..Z
+        TickShaken,      // A enemy, B mech, V 0 flung off by a dash, jet or vent / 1 smashed by a heavy or the beam starting / 2 shot point-blank / 3 thrown off B's mech by a partner's mag-winch (GDD-D170 (8); the tick's KnockBy is the winch pilot); X..Z
         ShieldBlock,     // A Bulwark, B mech (-1 none); X..Z
         ShieldBreak,     // A Bulwark; V seconds down
         ShieldUp,        // A Bulwark (the shield is back)

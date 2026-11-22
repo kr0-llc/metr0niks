@@ -137,7 +137,7 @@ namespace Hardlight.Sim
         // and power; a Perfect stuns the enemy PileStun (replacing the 1 s Perfect stagger), never a boss. A Perfect on a pillar tears it out
         // and latches nothing. While latched each RMB release is one reel pulse (updateWinch).
 
-        // Light targets are reeled to the mech; heavy ones (walkers, the Elite, Bulwarks, bosses, a Warden's parts) reel the mech to them.
+        // Light targets are reeled to the mech; walkers (in code the heavy kinds: walkers, the Elite, Bulwarks, bosses, a Warden's parts) reel the mech to them.
         public static bool WinchLight(Enemy e) => e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Tick || e.Kind == EnemyKind.Sniper;
 
         bool fireWinch(Mech p, Grade grade)
@@ -149,7 +149,7 @@ namespace Hardlight.Sim
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             float ux = dx / d, uy = dy / d, uz = dz / d, best = range; Enemy hit = null;
             foreach (var e in Enemies)
-                if (e.Alive && !e.Dropping && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
+                if (e.Alive && !e.Dropping && !ownRiders.Contains(e.Id) && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }   // K-3: the cable passes its own pilot's riders
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
             if (wall && hit != null && hit.Kind == EnemyKind.Sniper && hit.Perch >= 0)
             {   // GF-1 (build): aimed at a perched sniper, the cable does not bite its own roof edge (ledgeCell). It walks on past ledge cells in
@@ -171,6 +171,12 @@ namespace Hardlight.Sim
             if (hit != null)
             {
                 connected = !hit.Called;                  // EX-3: a called unit pays no Perfect
+                if (hit.Kind == EnemyKind.Tick && hit.Latch >= 0 && hit.Latch < Mechs.Count && hit.Latch != p.Idx)
+                {   // GDD-D170 (8): a tick riding a partner: every tick comes off that partner, thrown and stunned (shakeTicks, TickShakeStun), and only
+                    // the latched one stays to be reeled (its throw is cancelled; a Perfect's stun below replaces its shake stun)
+                    shakeTicks(Mechs[hit.Latch], 3, Grade.None, p.Idx);   // K-4: V 3, each credited to the winch pilot (KnockBy); B stays the partner
+                    hit.KnockT = 0; hit.KVx = hit.KVz = 0;
+                }
                 bool noStun = hit.Kind == EnemyKind.Boss || hit.WinchStun || hit.WinchLock > 0;   // GDD-D168: a boss is never stunned; GDD-D170 (5): nor a unit inside its winch lockout
                 hitEnemy(hit, HlTune.WinchDmg, p.Idx, HitKind.Heavy, grade, false, HlTune.PileStun, noStun, true);   // one stun of PileStun, no Tandem stagger on it (GDD-D170 (5))
                 if (perfect && !noStun && hit.Alive && staggerWritten) hit.WinchStun = true;   // only when this hit wrote the stun (review 8)
@@ -256,15 +262,15 @@ namespace Hardlight.Sim
                 {   // review R-2: an enemy walking into the pull: the yank ends once the mech is at its stop (never into it, never past it)
                     p.ShoveT = 0; p.WinchYankT = 0; p.ShoveX = p.ShoveZ = 0;
                 }
-                // GDD-D170 (2): the stun clock pauses while a yank runs. A knocked enemy skips its stagger clock already (updateBot); a heavy one
-                // the mech is pulled to gets this tick's decrement back (the enemies step after the mechs).
-                if (yanking && p.WinchOn == 3 && t.Stag > 0 && t.WinchStun && t.Kind != EnemyKind.Boss) t.Stag += t.SlowT > 0 ? dt * HlTune.VentSlow : dt;
             }
             else if (!District.Solid(p.WinchCx, p.WinchCy, p.WinchCz)) { winchDrop(p, 2); return; }   // review 7: the wall it hooked is gone
             if (p.Over > 0 || Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) > HlTune.WinchSnap * HlTune.WinchSnap) { winchDrop(p, 3); return; }
             if (press) p.WinchHeld = true;
             if (p.WinchHeld && !down) { p.WinchHeld = false; if (p.WinchLeft > 0) p.WinchQueued = true; }
             if (p.WinchQueued && p.WinchYankT <= 0 && p.WinchT > 0 && (p.WinchOn == 1 || p.ShoveT <= 0)) { p.WinchQueued = false; winchPulse(p, t); }   // N-1: no new pulse after the 3 s
+            // GDD-D170 (2), reversed by kr0 2026-11-22: the stun just runs out with time. A knocked enemy skips its own stagger clock this tick
+            // (updateBot steps the knock instead), so a yanked one has the tick taken off here (the mechs step before the enemies).
+            if (p.WinchOn == 1 && t.KnockT > 0 && t.KnockBy == p.Idx && p.WinchYankT > 0 && t.Stag > 0) t.Stag = Math.Max(0, t.Stag - (t.SlowT > 0 ? dt * HlTune.VentSlow : dt));   // K-1: only this pilot's own running yank
             if (yanking && p.WinchOn != 1 && p.WinchYankT <= 0 && p.ShoveT <= 0) { p.Vx = p.Vz = 0; }   // review R-6: a mech pull ends where it stops (no slide into the stop's 1 m), unless a chained pulse goes on
             if (p.WinchLeft <= 0 && p.WinchYankT <= 0) { winchDrop(p, 0); return; }
             if (p.WinchT <= 0 && p.WinchYankT <= 0) { winchDrop(p, 1); return; }   // review N-1: a running yank finishes inside the latch (a late third pulse ends B 0)
@@ -323,6 +329,7 @@ namespace Hardlight.Sim
             {   // GF-6 (build): a reeled target keeps none of the yank's speed once the cable lets go (a yank still running finishes)
                 var t = winchTarget(p);
                 if (t != null && t.Alive) { t.Vx = t.Vz = 0; if (t.KnockT <= 0) { t.KVx = t.KVz = 0; } }
+                if (t != null && t.Alive && p.WinchYankT > 0 && t.KnockT > 0 && t.KnockBy == p.Idx) t.Stag = Math.Max(0, t.Stag - t.KnockT);   // K-2: a yank cut short (B 3, B 4) counts its rest against the stun now (approximate under a Cryo slow)
             }
             else if (p.WinchYankT > 0) { p.ShoveT = 0; p.ShoveX = p.ShoveZ = 0; p.Vx = p.Vz = 0; }   // review N-1: a mech pull cut short (overheat, snap, death, target gone) stops the push with it
             Emit(HlEv.WinchRelease, p.Idx, why, p.WinchAx, p.WinchAy, p.WinchAz);

@@ -166,6 +166,8 @@ namespace Hardlight.Sim
             return connected;
         }
 
+        readonly List<int> ownRiders = new List<int>();   // the ticks riding the winch pilot as its launch fires (filled per launch, no garbage)
+
         internal void firePile(Mech p, Grade grade)
         {
             var release = grade;   // GDD-D159: the release grade still sets the lance's struct damage into walls
@@ -175,6 +177,7 @@ namespace Hardlight.Sim
             if (perfect) setCombo(p, Combo.AfterPerfect(Rules, p.Combo));   // the +BwPerfect Bandwidth waits for the heavy to connect (GDD-D77)
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
+            if (p.Stats.Heavy == HeavyKind.Winch) { ownRiders.Clear(); foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == p.Idx) ownRiders.Add(e.Id); }   // GDD-D170 (8), K-3: never hooked by its own pilot's cable
             shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
             if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(p, perfect, fireBuster(p, grade)); return; }
             if (p.Stats.Heavy == HeavyKind.Winch) { perfectPays(p, perfect, fireWinch(p, grade)); return; }
