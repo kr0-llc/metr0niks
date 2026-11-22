@@ -1,6 +1,7 @@
 {
  "glb_bytes": 1746376,
  "kit": [],
+ "lettering_left": 0,
  "pack": "pack_01_modular_buildings",
  "pieces": [
   {
@@ -47,6 +48,7 @@
      ]
     }
    ],
+   "lettering_left": 0,
    "new": "Hero_Stack_Megablock",
    "old": "Hero_UTGL_Megablock",
    "ref": [

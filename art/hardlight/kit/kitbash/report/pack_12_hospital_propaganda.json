@@ -1,6 +1,7 @@
 {
  "glb_bytes": 2284336,
  "kit": [],
+ "lettering_left": 0,
  "pack": "pack_12_hospital_propaganda",
  "pieces": [
   {
@@ -115,6 +116,7 @@
   },
   {
    "base": "Prop_State_Eye_Unity",
+   "lettering_left": 0,
    "new": "Prop_State_Eye_Unity",
    "old": "Prop_State_Eye_Unity",
    "renamed": false,
@@ -143,6 +145,7 @@
   },
   {
    "base": "Prop_State_Feeds_All",
+   "lettering_left": 0,
    "new": "Prop_State_Feeds_All",
    "old": "Prop_State_Feeds_All",
    "renamed": false,
@@ -171,6 +174,7 @@
   },
   {
    "base": "Prop_State_Gear_Heart",
+   "lettering_left": 0,
    "new": "Prop_State_Gear_Heart",
    "old": "Prop_State_Gear_Heart",
    "renamed": false,
@@ -199,6 +203,7 @@
   },
   {
    "base": "Prop_State_Labor_Glory",
+   "lettering_left": 0,
    "new": "Prop_State_Labor_Glory",
    "old": "Prop_State_Labor_Glory",
    "renamed": false,
@@ -227,6 +232,7 @@
   },
   {
    "base": "Prop_State_Officer_Drones",
+   "lettering_left": 0,
    "new": "Prop_State_Officer_Drones",
    "old": "Prop_State_Officer_Drones",
    "renamed": false,
@@ -255,6 +261,7 @@
   },
   {
    "base": "Prop_State_ReEducation_Hacked",
+   "lettering_left": 0,
    "new": "Prop_State_ReEducation_Hacked",
    "old": "Prop_State_ReEducation_Hacked",
    "renamed": false,

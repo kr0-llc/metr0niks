@@ -1,6 +1,7 @@
 {
  "glb_bytes": 1767912,
  "kit": [],
+ "lettering_left": 0,
  "pack": "pack_02_mega_skyline",
  "pieces": [
   {
@@ -85,6 +86,7 @@
   },
   {
    "base": "Drone_BSTN_Turnpike",
+   "lettering_left": 0,
    "new": "Drone_Ad_Band_A",
    "old": "Drone_BSTN_Turnpike",
    "renamed": true,
@@ -113,6 +115,7 @@
   },
   {
    "base": "Drone_XEKDO_Beacon",
+   "lettering_left": 0,
    "new": "Drone_Ad_Band_B",
    "old": "Drone_XEKDO_Beacon",
    "renamed": true,

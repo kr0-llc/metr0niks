@@ -13,27 +13,6 @@ namespace Hardlight.Runtime.Dressing
     {
         public const string Prefix = "uc-kit-";
 
-        /// The BigMediumSmall sign words no imported name may carry (kr0, 2026-11-22: originals, but the signage changes).
-        public static readonly string[] BannedWords = { "UTGL", "JTGL", "IMPLANT", "22 STAR", "MARKET 24", "TEK", "S1B", "XEKDO", "BSTN", "LPSN", "ONNEET", "DWNTN", "MOMETRO", "BURNER", "MARTINI" };
-
-        /// The banned word a name carries (as a whole word, with _ - . and spaces as separators), or null.
-        public static string Banned(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return null;
-            var u = " " + System.Text.RegularExpressions.Regex.Replace(name.ToUpperInvariant(), "[\\s_\\-.]+", " ") + " ";
-            foreach (var w in BannedWords)
-            {
-                int i = u.IndexOf(w, StringComparison.Ordinal);
-                while (i >= 0)
-                {
-                    bool before = i == 0 || !char.IsLetterOrDigit(u[i - 1]), after = i + w.Length >= u.Length || !char.IsLetterOrDigit(u[i + w.Length]);
-                    if (before && after) return w;
-                    i = u.IndexOf(w, i + 1, StringComparison.Ordinal);
-                }
-            }
-            return null;
-        }
-
         /// uc-kit-WaterTank-2 -> (WaterTank, 2); false for any other name.
         public static bool Parse(string name, out UcShape shape, out int variant)
         {
@@ -67,10 +46,10 @@ namespace Hardlight.Runtime.Dressing
             get
             {
                 if (shipped != null) return shipped;
-                var list = new List<KeyValuePair<string, Mesh>>();
                 var refs = HlMeshRefs.Instance;
-                if (refs != null && refs.entries != null)
-                    foreach (var e in refs.entries) if (e != null && e.mesh != null) list.Add(new KeyValuePair<string, Mesh>(e.name, e.mesh));
+                if (refs == null || refs.entries == null) return Table(new List<KeyValuePair<string, Mesh>>());   // not cached: the refs may load later
+                var list = new List<KeyValuePair<string, Mesh>>();
+                foreach (var e in refs.entries) if (e != null && e.mesh != null) list.Add(new KeyValuePair<string, Mesh>(e.name, e.mesh));
                 return shipped = Table(list);
             }
         }

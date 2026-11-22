@@ -1,6 +1,7 @@
 {
  "glb_bytes": 19118640,
  "kit": [],
+ "lettering_left": 0,
  "pack": "cyberpunk_city_master",
  "pieces": [
   {
@@ -377,6 +378,7 @@
      ]
     }
    ],
+   "lettering_left": 0,
    "new": "City_Hero_Stack_Megablock",
    "old": "City_Hero_UTGL_Megablock",
    "ref": [
@@ -549,6 +551,7 @@
   },
   {
    "base": "Kowloon_Shack_Tarp_Stall",
+   "lettering_left": 0,
    "new": "City_Kowloon_FrontStall",
    "old": "City_Kowloon_FrontStall",
    "renamed": false,
@@ -577,6 +580,7 @@
   },
   {
    "base": "Kowloon_Hero_Walled_Block",
+   "lettering_left": 0,
    "new": "City_Kowloon_Hero_Compound",
    "old": "City_Kowloon_Hero_Compound",
    "renamed": false,
@@ -798,6 +802,7 @@
   },
   {
    "base": "Prop_State_Eye_Unity",
+   "lettering_left": 0,
    "new": "City_Prop_State_Eye_Unity_Roof",
    "old": "City_Prop_State_Eye_Unity_Roof",
    "renamed": false,
@@ -826,6 +831,7 @@
   },
   {
    "base": "Prop_State_Feeds_All",
+   "lettering_left": 0,
    "new": "City_Prop_State_Feeds_All",
    "old": "City_Prop_State_Feeds_All",
    "renamed": false,
@@ -854,6 +860,7 @@
   },
   {
    "base": "Prop_State_Gear_Heart",
+   "lettering_left": 0,
    "new": "City_Prop_State_Gear_Heart_Overpass",
    "old": "City_Prop_State_Gear_Heart_Overpass",
    "renamed": false,
@@ -882,6 +889,7 @@
   },
   {
    "base": "Prop_State_ReEducation_Hacked",
+   "lettering_left": 0,
    "new": "City_Prop_State_Hacked_NotOurs",
    "old": "City_Prop_State_Hacked_NotOurs",
    "renamed": false,
@@ -910,6 +918,7 @@
   },
   {
    "base": "Prop_State_Labor_Glory",
+   "lettering_left": 0,
    "new": "City_Prop_State_Labor_Glory",
    "old": "City_Prop_State_Labor_Glory",
    "renamed": false,
@@ -938,6 +947,7 @@
   },
   {
    "base": "Prop_State_Officer_Drones",
+   "lettering_left": 0,
    "new": "City_Prop_State_Officer_Drones",
    "old": "City_Prop_State_Officer_Drones",
    "renamed": false,
@@ -1069,6 +1079,7 @@
   },
   {
    "base": "Tokyo_01_Bicycle_Shop",
+   "lettering_left": 0,
    "new": "City_Tokyo_BicycleShop",
    "old": "City_Tokyo_BicycleShop",
    "renamed": false,
@@ -1123,6 +1134,7 @@
   },
   {
    "base": "Tokyo_06_Curved_Izakaya",
+   "lettering_left": 0,
    "new": "City_Tokyo_CurvedIzakaya",
    "old": "City_Tokyo_CurvedIzakaya",
    "renamed": false,
@@ -1137,6 +1149,7 @@
   },
   {
    "base": "Tokyo_08_Narrow_Ramen_Shop",
+   "lettering_left": 0,
    "new": "City_Tokyo_RamenShop",
    "old": "City_Tokyo_RamenShop",
    "renamed": false,
@@ -1191,6 +1204,7 @@
   },
   {
    "base": "Tokyo_04_Twin_Tank_Diner",
+   "lettering_left": 0,
    "new": "City_Tokyo_TwinTankDiner",
    "old": "City_Tokyo_TwinTankDiner",
    "renamed": false,
@@ -1219,6 +1233,7 @@
   },
   {
    "base": "Tokyo_02_Yellow_Arch_Tower",
+   "lettering_left": 0,
    "new": "City_Tokyo_YellowArchTower",
    "old": "City_Tokyo_YellowArchTower",
    "renamed": false,
@@ -1487,6 +1502,7 @@
   },
   {
    "base": "Drone_BSTN_Turnpike",
+   "lettering_left": 0,
    "new": "Drone_Ad_Band_A.001",
    "old": "Drone_BSTN_Turnpike.001",
    "renamed": true,
@@ -1515,6 +1531,7 @@
   },
   {
    "base": "Drone_XEKDO_Beacon",
+   "lettering_left": 0,
    "new": "Drone_Ad_Band_B.001",
    "old": "Drone_XEKDO_Beacon.001",
    "renamed": true,
@@ -1997,6 +2014,7 @@
   },
   {
    "base": "Sign_22_STAR_Vertical",
+   "lettering_left": 0,
    "new": "Sign_Bar_Stack_Vertical.001",
    "old": "Sign_22_STAR_Vertical.001",
    "renamed": true,
@@ -2025,6 +2043,7 @@
   },
   {
    "base": "Sign_Blue_Chevron_Stack",
+   "lettering_left": 0,
    "new": "Sign_Blue_Chevron_Stack.001",
    "old": "Sign_Blue_Chevron_Stack.001",
    "renamed": false,
@@ -2053,6 +2072,7 @@
   },
   {
    "base": "Sign_Cyber_Kanji_Vertical_Green",
+   "lettering_left": 0,
    "new": "Sign_Cyber_Kanji_Vertical_Green.001",
    "old": "Sign_Cyber_Kanji_Vertical_Green.001",
    "renamed": false,
@@ -2094,6 +2114,7 @@
   },
   {
    "base": "Sign_IMPLANT_Clinic",
+   "lettering_left": 0,
    "new": "Sign_Repair_Clinic.001",
    "old": "Sign_IMPLANT_Clinic.001",
    "renamed": true,
@@ -2122,6 +2143,7 @@
   },
   {
    "base": "Sign_MARKET_24_Horizontal",
+   "lettering_left": 0,
    "new": "Sign_Food_Market_Wide.001",
    "old": "Sign_MARKET_24_Horizontal.001",
    "renamed": true,
@@ -2150,6 +2172,7 @@
   },
   {
    "base": "Sign_OMNI_Bar",
+   "lettering_left": 0,
    "new": "Sign_OMNI_Bar.001",
    "old": "Sign_OMNI_Bar.001",
    "renamed": false,
@@ -2191,6 +2214,7 @@
   },
   {
    "base": "Sign_Pawn_Shield",
+   "lettering_left": 0,
    "new": "Sign_Pawn_Shield.001",
    "old": "Sign_Pawn_Shield.001",
    "renamed": false,
@@ -2232,6 +2256,7 @@
   },
   {
    "base": "Sign_S1B_Square",
+   "lettering_left": 0,
    "new": "Sign_Salvage_Square.001",
    "old": "Sign_S1B_Square.001",
    "renamed": true,
@@ -2260,6 +2285,7 @@
   },
   {
    "base": "Sign_TEK_Circle",
+   "lettering_left": 0,
    "new": "Sign_Repair_Cog.001",
    "old": "Sign_TEK_Circle.001",
    "renamed": true,

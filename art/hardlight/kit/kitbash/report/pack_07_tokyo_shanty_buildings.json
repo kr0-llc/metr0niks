@@ -1,10 +1,12 @@
 {
  "glb_bytes": 1798252,
  "kit": [],
+ "lettering_left": 0,
  "pack": "pack_07_tokyo_shanty_buildings",
  "pieces": [
   {
    "base": "Tokyo_01_Bicycle_Shop",
+   "lettering_left": 0,
    "new": "Tokyo_01_Bicycle_Shop",
    "old": "Tokyo_01_Bicycle_Shop",
    "renamed": false,
@@ -59,6 +61,7 @@
   },
   {
    "base": "Tokyo_02_Yellow_Arch_Tower",
+   "lettering_left": 0,
    "new": "Tokyo_02_Yellow_Arch_Tower",
    "old": "Tokyo_02_Yellow_Arch_Tower",
    "renamed": false,
@@ -87,6 +90,7 @@
   },
   {
    "base": "Tokyo_03_Purple_Corner_Shop",
+   "lettering_left": 0,
    "new": "Tokyo_03_Purple_Corner_Shop",
    "old": "Tokyo_03_Purple_Corner_Shop",
    "renamed": false,
@@ -115,6 +119,7 @@
   },
   {
    "base": "Tokyo_04_Twin_Tank_Diner",
+   "lettering_left": 0,
    "new": "Tokyo_04_Twin_Tank_Diner",
    "old": "Tokyo_04_Twin_Tank_Diner",
    "renamed": false,
@@ -143,6 +148,7 @@
   },
   {
    "base": "Tokyo_05_Stairway_Alley_Block",
+   "lettering_left": 0,
    "new": "Tokyo_05_Stairway_Alley_Block",
    "old": "Tokyo_05_Stairway_Alley_Block",
    "renamed": false,
@@ -171,6 +177,7 @@
   },
   {
    "base": "Tokyo_06_Curved_Izakaya",
+   "lettering_left": 0,
    "new": "Tokyo_06_Curved_Izakaya",
    "old": "Tokyo_06_Curved_Izakaya",
    "renamed": false,
@@ -185,6 +192,7 @@
   },
   {
    "base": "Tokyo_07_Tall_Olive_Tenement",
+   "lettering_left": 0,
    "new": "Tokyo_07_Tall_Olive_Tenement",
    "old": "Tokyo_07_Tall_Olive_Tenement",
    "renamed": false,
@@ -213,6 +221,7 @@
   },
   {
    "base": "Tokyo_08_Narrow_Ramen_Shop",
+   "lettering_left": 0,
    "new": "Tokyo_08_Narrow_Ramen_Shop",
    "old": "Tokyo_08_Narrow_Ramen_Shop",
    "renamed": false,

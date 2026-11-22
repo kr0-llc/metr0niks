@@ -114,6 +114,7 @@
    "variant": 3
   }
  ],
+ "lettering_left": 0,
  "pack": "pack_11_kowloon_favela",
  "pieces": [
   {
@@ -178,6 +179,7 @@
   },
   {
    "base": "Kowloon_Hero_Walled_Block",
+   "lettering_left": 0,
    "new": "Kowloon_Hero_Walled_Block",
    "old": "Kowloon_Hero_Walled_Block",
    "renamed": false,
@@ -349,6 +351,7 @@
   },
   {
    "base": "Kowloon_Illegal_Sign_Cluster",
+   "lettering_left": 0,
    "new": "Kowloon_Illegal_Sign_Cluster",
    "old": "Kowloon_Illegal_Sign_Cluster",
    "renamed": false,
@@ -600,6 +603,7 @@
   },
   {
    "base": "Kowloon_Shack_Tarp_Stall",
+   "lettering_left": 0,
    "new": "Kowloon_Shack_Tarp_Stall",
    "old": "Kowloon_Shack_Tarp_Stall",
    "renamed": false,

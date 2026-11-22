@@ -52,14 +52,14 @@ namespace Hardlight.Tests
         [Test]
         public void Banned_MatchesWholeWordsOnly()
         {
-            Assert.AreEqual("UTGL", UndercityKitbash.Banned("Hero_UTGL_Megablock"));
-            Assert.AreEqual("UTGL", UndercityKitbash.Banned("City_Barrels_UTGL.001"));
-            Assert.AreEqual("22 STAR", UndercityKitbash.Banned("Sign_22_STAR_Vertical"));
-            Assert.AreEqual("MARKET 24", UndercityKitbash.Banned("Sign_MARKET_24_Horizontal"));
-            Assert.AreEqual("TEK", UndercityKitbash.Banned("Sign_TEK_Circle"));
-            Assert.AreEqual("MARTINI", UndercityKitbash.Banned("Sign_Martini_Lounge"));
-            Assert.IsNull(UndercityKitbash.Banned("Tekton_Stack"));
-            Assert.IsNull(UndercityKitbash.Banned("Sign_Bar_Lounge"));
+            Assert.AreEqual("UTGL", KitbashNames.Banned("Hero_UTGL_Megablock"));
+            Assert.AreEqual("UTGL", KitbashNames.Banned("City_Barrels_UTGL.001"));
+            Assert.AreEqual("22 STAR", KitbashNames.Banned("Sign_22_STAR_Vertical"));
+            Assert.AreEqual("MARKET 24", KitbashNames.Banned("Sign_MARKET_24_Horizontal"));
+            Assert.AreEqual("TEK", KitbashNames.Banned("Sign_TEK_Circle"));
+            Assert.AreEqual("MARTINI", KitbashNames.Banned("Sign_Martini_Lounge"));
+            Assert.IsNull(KitbashNames.Banned("Tekton_Stack"));
+            Assert.IsNull(KitbashNames.Banned("Sign_Bar_Lounge"));
         }
 
         static IEnumerable<string> Assets(string folder, string ext)
@@ -94,7 +94,22 @@ namespace Hardlight.Tests
                         names.Add(Path.GetFileNameWithoutExtension(p)); NamesOf(go, names); files++;
                     }
             Assert.GreaterOrEqual(files, 14 + 15, "the 14 kitbash GLBs and the 15 kit meshes are imported");
-            foreach (var n in names) Assert.IsNull(UndercityKitbash.Banned(n), "a name keeps a BMS sign word: " + n);
+            foreach (var n in names) Assert.IsNull(KitbashNames.Banned(n), "a name keeps a BMS sign word: " + n);
+        }
+
+        [Test]
+        public void ResignReports_NoLetteringLeft_InEveryPack()
+        {
+            // resign.py runs each piece's sign rules again on the edited piece and writes what they still find (ASSET-102 spec, Signage replaced)
+            var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "art", "hardlight", "kit", "kitbash", "report"));
+            var files = Directory.GetFiles(dir, "*.json");
+            Assert.AreEqual(14, files.Length, "a report per pack");
+            foreach (var f in files)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(f), "\"lettering_left\":\\s*(\\d+)\\s*,\\s*\"pack\"");
+                Assert.IsTrue(m.Success, Path.GetFileName(f) + " carries the pack's lettering_left");
+                Assert.AreEqual("0", m.Groups[1].Value, Path.GetFileName(f) + ": lettering left behind");
+            }
         }
 
         // ---- the uc-kit table
@@ -145,7 +160,8 @@ namespace Hardlight.Tests
                 {
                     Assert.IsTrue(m.isReadable, m.name + " is merged on the CPU");
                     Assert.AreEqual(m.vertexCount, m.colors.Length, m.name + " carries our palette as vertex colour");
-                    Assert.LessOrEqual(m.triangles.Length / 3, 900, m.name + " within the kit budget");
+                    int cap = kv.Key == UcShape.Counter ? 300 : 600;   // resign.py KIT_TRIS: counters 300 (about 130 stalls a district), roof clutter 600
+                    Assert.LessOrEqual(m.triangles.Length / 3, cap, m.name + " within the kit budget");
                     Assert.Less(m.bounds.center.magnitude, 0.05f, m.name + " is centred on its box");
                 }
             }

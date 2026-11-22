@@ -1,10 +1,12 @@
 {
  "glb_bytes": 2413816,
  "kit": [],
+ "lettering_left": 0,
  "pack": "pack_05_neon_signage",
  "pieces": [
   {
    "base": "Sign_22_STAR_Vertical",
+   "lettering_left": 0,
    "new": "Sign_Bar_Stack_Vertical",
    "old": "Sign_22_STAR_Vertical",
    "renamed": true,
@@ -53,6 +55,7 @@
   },
   {
    "base": "Sign_Blue_Chevron_Stack",
+   "lettering_left": 0,
    "new": "Sign_Blue_Chevron_Stack",
    "old": "Sign_Blue_Chevron_Stack",
    "renamed": false,
@@ -81,6 +84,7 @@
   },
   {
    "base": "Sign_Cyber_Kanji_Vertical_Green",
+   "lettering_left": 0,
    "new": "Sign_Cyber_Kanji_Vertical_Green",
    "old": "Sign_Cyber_Kanji_Vertical_Green",
    "renamed": false,
@@ -135,6 +139,7 @@
   },
   {
    "base": "Sign_IMPLANT_Clinic",
+   "lettering_left": 0,
    "new": "Sign_Repair_Clinic",
    "old": "Sign_IMPLANT_Clinic",
    "renamed": true,
@@ -163,6 +168,7 @@
   },
   {
    "base": "Sign_MARKET_24_Horizontal",
+   "lettering_left": 0,
    "new": "Sign_Food_Market_Wide",
    "old": "Sign_MARKET_24_Horizontal",
    "renamed": true,
@@ -191,6 +197,7 @@
   },
   {
    "base": "Sign_Martini_Lounge",
+   "lettering_left": 0,
    "new": "Sign_Bar_Lounge",
    "old": "Sign_Martini_Lounge",
    "renamed": true,
@@ -272,6 +279,7 @@
   },
   {
    "base": "Sign_OMNI_Bar",
+   "lettering_left": 0,
    "new": "Sign_OMNI_Bar",
    "old": "Sign_OMNI_Bar",
    "renamed": false,
@@ -313,6 +321,7 @@
   },
   {
    "base": "Sign_Pawn_Shield",
+   "lettering_left": 0,
    "new": "Sign_Pawn_Shield",
    "old": "Sign_Pawn_Shield",
    "renamed": false,
@@ -354,6 +363,7 @@
   },
   {
    "base": "Sign_Pill_Orange_Blue",
+   "lettering_left": 0,
    "new": "Sign_Pill_Orange_Blue",
    "old": "Sign_Pill_Orange_Blue",
    "renamed": false,
@@ -382,6 +392,7 @@
   },
   {
    "base": "Sign_S1B_Square",
+   "lettering_left": 0,
    "new": "Sign_Salvage_Square",
    "old": "Sign_S1B_Square",
    "renamed": true,
@@ -410,6 +421,7 @@
   },
   {
    "base": "Sign_TEK_Circle",
+   "lettering_left": 0,
    "new": "Sign_Repair_Cog",
    "old": "Sign_TEK_Circle",
    "renamed": true,
@@ -438,6 +450,7 @@
   },
   {
    "base": "Sign_UTGL_Wide",
+   "lettering_left": 0,
    "new": "Sign_Bar_Wide",
    "old": "Sign_UTGL_Wide",
    "renamed": true,
@@ -466,6 +479,7 @@
   },
   {
    "base": "Sign_Vertical_Marquee_Blue",
+   "lettering_left": 0,
    "new": "Sign_Vertical_Marquee_Blue",
    "old": "Sign_Vertical_Marquee_Blue",
    "renamed": false,
@@ -494,6 +508,7 @@
   },
   {
    "base": "Sign_Vertical_Tube_Green",
+   "lettering_left": 0,
    "new": "Sign_Vertical_Tube_Green",
    "old": "Sign_Vertical_Tube_Green",
    "renamed": false,

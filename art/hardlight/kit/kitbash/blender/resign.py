@@ -23,7 +23,8 @@ What a run does, in order:
      that hold them, the Undercity kit meshes (KIT) to unity/Assets/Hardlight/Art/Meshes/UndercityKit/uc-kit-<Shape>-<n>.glb: one
      mesh each, centred on its box, +Z out of the wall (Blender -Y), one material, glow faces as dark tubes, at most KIT_TRIS triangles
      (counters 300, roof clutter 600: measured at the play camera, see the spec).
-  8. Writes art/hardlight/kit/kitbash/report/<pack>.json: triangles before and after per piece, renames, signs replaced, REFS changes.
+  8. Writes art/hardlight/kit/kitbash/report/<pack>.json: triangles before and after per piece, renames, signs replaced, REFS changes,
+     and lettering_left: the same sign rules run again on each edited piece (the lettering they still find; HardlightKitbashTests pins 0).
 """
 import bpy, bmesh, sys, os, json, math, re, hashlib
 from mathutils import Vector, Matrix
@@ -364,7 +365,7 @@ def draw_picto(bm, name, c, r, up, n, s, mi, depth):
 # ---- signage
 
 
-def resign(ob, rules, mark, report):
+def resign(ob, rules, mark, report, dry=False):
     me = ob.data
     bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
     names = [(m.name.split('.')[0] if m else '') for m in me.materials]
@@ -438,6 +439,8 @@ def resign(ob, rules, mark, report):
                 top = Counter(names[f.material_index] for f in c[2]).most_common(1)[0][0]
                 rr = dict(rule, colour=swatch(top, set())[1])
             out.append((rr, centre, n, max(us) - min(us), max(vs) - min(vs), len(c[2]), '%d.%d' % (ri, k)))
+    if dry:                                         # count only: the lettering a rule still finds (0 after the real pass)
+        bm.free(); return out
     if mark:
         mi = mat_index(me, 'Mat_KBGlow_ff0000')
         for f in kill_all: f.material_index = mi
@@ -754,7 +757,10 @@ def main():
         return
     for o in sorted(list(bpy.data.objects), key=lambda o: o.name):
         b = base_of(o); rp = reps[o.name]
-        if b in SIGNS: resign(o, SIGNS[b], False, rp['signs_detail'])
+        if b in SIGNS:
+            resign(o, SIGNS[b], False, rp['signs_detail'])
+            # the check: run the same rules again on the edited piece; any cluster they still find is lettering left behind
+            rp['lettering_left'] = len(resign(o, SIGNS[b], False, [], dry=True))
         if b == 'Hero_UTGL_Megablock': ref_hero_megablock(o, rp)
         if b == 'Mega_01_Cantilever_Arcology': ref_mega(o, rp, 1)
         if b == 'Mega_02_Split_Monolith': ref_mega(o, rp, 2)
@@ -778,6 +784,7 @@ def main():
     out = os.path.join(OUT_DIR, pack, pack + '.glb')
     export(live, out)
     report['unknown_materials'] = sorted(unknown)
+    report['lettering_left'] = sum(p.get('lettering_left', 0) for p in report['pieces'])
     report['glb_bytes'] = os.path.getsize(out)
     report['tris_before'] = sum(p['tris_before'] for p in report['pieces'] if isinstance(p, dict) and 'tris_before' in p)
     report['tris_after'] = sum(p['tris_after'] for p in report['pieces'] if isinstance(p, dict) and 'tris_after' in p)
