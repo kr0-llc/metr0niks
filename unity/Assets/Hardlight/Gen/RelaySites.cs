@@ -1,0 +1,512 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hardlight.Gen
+{
+    /// <summary>GDD-D167: a relay's kind. Street is never placed: it is what a relay becomes when the fail-safe re-seats it on a fallback cell.</summary>
+    public enum RelayKind : byte { Pocket, Under, Roof, Street }
+
+    // GDD-D167 (accepted 2026-11-21): the Undercity's Uplink relays, placed after VaultSites on their own stream (seed ^ 0x2E1A): the layout stream,
+    // the grid bytes and every RaidGen and VaultSites pin stay as they were. No voxel is written: a relay is a Relay mark on a cell, the views draw
+    // the mast. The district is the same at every alert, so the marks carry the alert tiers they belong to (Holds[0]): tier 1 (alert 1) and tier 2
+    // (alert 2) place 2 relays, both required; tier 4 (alert 3 on) places 3, any 2 required.
+    //
+    // Where: 70 to 130 m from the terminal (in plan), 25 to 70 m off the Route, 60 m apart; 70 m or more from the podium vault's door and 12 m or more
+    // from any vault door. Kinds, one of each at most: Pocket (a reachable cell in a spawn pocket), Under (a reachable cell with a deck or a canopy
+    // over it: the station, the hospital's queue canopy, the colonnade) and Roof (a perch the feet cannot walk to but a single jet reaches from a
+    // reachable cell beside it; never at tier 1). Tiers 1 and 2: the two stand on neighbouring quarters seen from the terminal, one on the
+    // insertion's (west) quarter. Loop cap: the walk from the podium's top (where the climb reaches wave 4's band) through the required relays to
+    // the terminal is at most the direct walk + 250 m (tier 4: the best pair). Reachability uses the runtime nav's rules (2 m columns, NavClear 11,
+    // NavFoot 2, up 2 and down 6 a step), walked forward from the terminal.
+    //
+    // Shortfall (EX-12): a tier that cannot place its relays relaxes, in order: the loop cap to + 330 m, kinds may repeat, spacing 60 to 45 m,
+    // off-route 25 to 15 m, distance 60 to 150 m, and last the quarter rule; never the Roof ban at tier 1. Each relay records the level it took
+    // (Holds[2]). A tier with fewer relays than asked places what it found; the lock asks for min(placed, 2).
+    //
+    // Each relay carries a chain of 3 fallback street cells (within 30, 45 and 60 m), each reachable on foot from the terminal, open to the sky,
+    // 75 m or more from the terminal (outside the wave-5 drop ring), 12 m or more from any vault door and 15 m or more off the Route (AH-9).
+    // Everything is stored in metres (AH-2): the sim looks cells up on every check.
+    //
+    // Holds: [0] tier mask, [1] kind, [2] relax level, [3..5] the jet cell's x, feet y, z (Roof; else -1), then 3 fallbacks as x, feet y, z
+    // (-1 when missing). A relay's own feet y is Mark.Y + 1 (a mark's Y is metres above the street top, as a vault's).
+    public static class RelaySites
+    {
+        public const int Stream = 0x2E1A;
+        public const int Tier1 = 1, Tier2 = 2, Tier3 = 4;
+        public const int NearT = 70, FarT = 130;            // metres from the terminal (plan)
+        public const int OffLo = 25, OffHi = 70;            // metres off the Route
+        public const int Apart = 60;                        // metres between two relays
+        public const int PodVaultApart = 70, VaultApart = 12;
+        public const int LoopCap = 250, LoopCapRelaxed = 330;
+        public const int FallbackFromT = 75;                // = HlTune.AroundLo (the wave-5 drop ring): no fallback inside it
+        public const int FallbackOffRoute = 15;
+        public static readonly int[] FallbackR = { 30, 45, 60 };
+        public const int Fallbacks = 3;
+        public const float RelayMid = 3f;                    // the splice box above the relay's floor (what the chest line looks at)
+        public const int RiseLo = 5;                         // a Roof perch is at least this far above its jet cell
+        public const float GenMargin = 3f;                   // Gen keeps this far under the default jet peak (AH-3)
+        public const int JetReach = 8;                       // metres in plan from the jet cell to the relay
+        public const int UnderLo = 8, UnderHi = 24;          // a cover this far over the feet makes a cell Under
+        public const int Relaxes = 6;                        // relax levels after the strict one
+
+        /// <summary>The default jet's peak over the take-off floor (HlTune JetVy 20, JetTime 0.6, JetGravity 6, Gravity 30): about 15.4 m.</summary>
+        public static float JetPeak(float vy = 20f, float t = 0.6f, float gj = 6f, float g = 30f)
+        {
+            float rise = vy * t - 0.5f * gj * t * t, v1 = vy - gj * t;
+            return rise + (v1 > 0 ? v1 * v1 / (2f * g) : 0f);
+        }
+
+        /// <summary>The tier an alert places: 1 at alert 1, 2 at alert 2, 4 from alert 3.</summary>
+        public static int TierOf(int alert) => alert <= 1 ? Tier1 : alert == 2 ? Tier2 : Tier3;
+        /// <summary>Relays a tier places when nothing runs short.</summary>
+        public static int CountOf(int tier) => tier == Tier3 ? 3 : 2;
+
+        public static bool InTier(Mark m, int alert) => m.Kind == MarkKind.Relay && m.Holds != null && m.Holds.Length > 0 && (m.Holds[0] & TierOf(alert)) != 0;
+        public static RelayKind KindOf(Mark m) => (RelayKind)m.Holds[1];
+        public static int RelaxOf(Mark m) => m.Holds[2];
+        public static int Floor(Mark m) => m.Y + 1;
+        public static bool HasJet(Mark m, out int x, out int y, out int z) { x = m.Holds[3]; y = m.Holds[4]; z = m.Holds[5]; return x >= 0; }
+        /// <summary>Fallback k (0 to 2) of a relay mark: false when the chain is shorter.</summary>
+        public static bool Fallback(Mark m, int k, out int x, out int y, out int z)
+        {
+            int at = 6 + 3 * k;
+            x = y = z = -1;
+            if (k < 0 || k >= Fallbacks || m.Holds.Length < at + 3 || m.Holds[at] < 0) return false;
+            x = m.Holds[at]; y = m.Holds[at + 1]; z = m.Holds[at + 2];
+            return true;
+        }
+
+        /// <summary>The relays a level places at an alert (in mark order).</summary>
+        public static List<Mark> At(RaidLevel lv, int alert)
+        {
+            var l = new List<Mark>();
+            foreach (var m in lv.Marks) if (InTier(m, alert)) l.Add(m);
+            return l;
+        }
+
+        /// <summary>The quarter a point stands in, seen from the terminal: 0 west (the insertion's), 1 +z, 2 east, 3 -z.</summary>
+        public static int Quarter(RaidLevel lv, float x, float z)
+        {
+            float dx = x - lv.Extract[0], dz = z - lv.Extract[2];
+            if (-dx >= Math.Abs(dz)) return 0;
+            if (dx >= Math.Abs(dz)) return 2;
+            return dz > 0 ? 1 : 3;
+        }
+
+        public static bool Neighbours(int qa, int qb) { int d = ((qa - qb) % 4 + 4) % 4; return d == 1 || d == 3; }
+
+        // ================= placement
+
+        sealed class Cand { public int Node, X, Y, Z, Q; public RelayKind Kind; public float DT, Off; public int Jet = -1, JetRise; }
+
+        /// <summary>Places the relays of every tier on an Undercity level (RaidGen.Generate's last step, after VaultSites).</summary>
+        public static void Place(RaidLevel lv)
+        {
+            if (lv.Profile != ProfileId.Undercity || lv.Route == null || lv.Grid == null || lv.VoxPerM != 1 || lv.Extract == null) return;
+            var w = new Walk(lv.Grid, Math.Max(0, lv.Extract[0] - 220));
+            int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
+            if (tNode < 0) return;
+            var fromT = w.Dijkstra(tNode);
+            var pod = lv.Route[Math.Min(7, lv.Route.Length - 1)];   // the podium's top (podX + 2, PodY, pc): where the climb reaches wave 4's band
+            int sNode = w.NodeNear(pod[0], pod[1] + 1, pod[2]);
+            var fromS = sNode >= 0 ? w.Dijkstra(sNode) : null;
+
+            var doors = new List<int[]>(); int[] podDoor = null;
+            foreach (var m in lv.Marks)
+                if (m.Kind == MarkKind.Vault) { doors.Add(new[] { m.X, m.Z }); if (m.Y >= RaidGen.PodY) podDoor = new[] { m.X, m.Z }; }
+
+            var all = Candidates(lv, w, fromT, doors, podDoor);
+            var placed = new List<Mark>();
+            foreach (int tier in new[] { Tier1, Tier2, Tier3 })
+            {
+                var R = new Rng(unchecked((lv.Seed ^ Stream) * 31 + tier));
+                var pick = Choose(lv, w, all, fromS, fromT, tNode, sNode, tier, ref R, out int relax);
+                foreach (var c in pick)
+                {
+                    int at = placed.FindIndex(o => o.X == c.X && o.Z == c.Z && o.Y == c.Y - 1);
+                    if (at >= 0) { placed[at].Holds[0] |= tier; continue; }
+                    var holds = new int[6 + 3 * Fallbacks];
+                    holds[0] = tier; holds[1] = (int)c.Kind; holds[2] = relax;
+                    holds[3] = holds[4] = holds[5] = -1;
+                    if (c.Jet >= 0) { holds[3] = w.X[c.Jet]; holds[4] = w.Y[c.Jet]; holds[5] = w.Z[c.Jet]; }
+                    for (int k = 6; k < holds.Length; k++) holds[k] = -1;
+                    var fb = Chain(lv, w, fromT, doors, c, ref R);
+                    for (int k = 0; k < fb.Count; k++) { holds[6 + 3 * k] = w.X[fb[k]]; holds[7 + 3 * k] = w.Y[fb[k]]; holds[8 + 3 * k] = w.Z[fb[k]]; }
+                    placed.Add(new Mark(MarkKind.Relay, c.X, c.Y - 1, c.Z, holds));
+                }
+            }
+            lv.Marks.AddRange(placed);
+        }
+
+        static float Dist(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+
+        static bool Covered(VoxelGrid g, int x, int y, int z)
+        {
+            for (int k = UnderLo; k <= UnderHi; k++) if (g.Get(x, y + k, z) != 0) return true;
+            return false;
+        }
+
+        static bool OpenSky(VoxelGrid g, int x, int y, int z)
+        {
+            for (int k = RaidGen.Clear; k < g.H - y; k++) if (g.Get(x, y + k, z) != 0) return false;
+            return true;
+        }
+
+        static bool VaultOk(int x, int z, List<int[]> doors, int[] podDoor, int apart)
+        {
+            foreach (var d in doors) if ((d[0] - x) * (d[0] - x) + (d[1] - z) * (d[1] - z) < VaultApart * VaultApart) return false;
+            if (podDoor != null && (podDoor[0] - x) * (podDoor[0] - x) + (podDoor[1] - z) * (podDoor[1] - z) < apart * apart) return false;
+            return true;
+        }
+
+        // Every relay cell in the widest ring (60 to 150 m, 15 to 70 m off the Route); Choose filters them by relax level.
+        static List<Cand> Candidates(RaidLevel lv, Walk w, int[] fromT, List<int[]> doors, int[] podDoor)
+        {
+            var g = lv.Grid; var list = new List<Cand>();
+            int tx = lv.Extract[0], tz = lv.Extract[2];
+            for (int n = 0; n < w.Count; n++)
+            {
+                if (fromT[n] == int.MaxValue) continue;
+                int x = w.X[n], y = w.Y[n], z = w.Z[n];
+                float dT = Dist(x, z, tx, tz);
+                if (dT < 60 || dT > 150) continue;
+                float off = VaultSites.OffRoute(lv, x + 0.5f, z + 0.5f);
+                if (off < FallbackOffRoute || off > OffHi) continue;
+                if (!VaultOk(x, z, doors, podDoor, PodVaultApart)) continue;
+                RelayKind k;
+                if (lv.PocketAt(x + 0.5f, z + 0.5f) >= 0) k = RelayKind.Pocket;
+                else if (Covered(g, x, y, z)) k = RelayKind.Under;
+                else continue;
+                list.Add(new Cand { Node = n, X = x, Y = y, Z = z, Kind = k, DT = dT, Off = off, Q = Quarter(lv, x, z) });
+            }
+            // Roof perches: a lattice cell with a 3 x 3 floor and 8 m of air over it that no reachable node stands on, a single jet up from a
+            // reachable node within JetReach (rise RiseLo to the peak less GenMargin), a clear column over the jet cell and a clear line across.
+            float maxRise = JetPeak() - GenMargin;
+            for (int cz = 1; cz < w.ND - 1; cz++)
+                for (int cx = w.C0; cx < w.NW - 1; cx++)
+                {
+                    int x = cx * Walk.S + 1, z = cz * Walk.S + 1;
+                    float dT = Dist(x, z, tx, tz);
+                    if (dT < 60 || dT > 150) continue;
+                    for (int y = 2; y < g.H - 10; y++)
+                    {
+                        if (g.Get(x, y - 1, z) == 0 || g.Get(x, y, z) != 0) continue;
+                        if (!Perch(g, x, y, z)) continue;
+                        if (w.ReachedNear(fromT, x, y, z)) continue;   // the feet walk there: not a roof
+                        float off = VaultSites.OffRoute(lv, x + 0.5f, z + 0.5f);
+                        if (off < FallbackOffRoute || off > OffHi || !VaultOk(x, z, doors, podDoor, PodVaultApart)) continue;
+                        int best = -1, bestRise = 0; float bd = float.MaxValue;
+                        foreach (int j in w.Around(x, z, JetReach))
+                        {
+                            if (fromT[j] == int.MaxValue) continue;
+                            int rise = y - w.Y[j];
+                            if (rise < RiseLo || rise > maxRise) continue;
+                            float d = Dist(w.X[j], w.Z[j], x, z);
+                            if (d >= bd || !JetClear(g, w.X[j], w.Y[j], w.Z[j], x, y, z)) continue;
+                            bd = d; best = j; bestRise = rise;
+                        }
+                        if (best < 0) continue;
+                        list.Add(new Cand { Node = best, X = x, Y = y, Z = z, Kind = RelayKind.Roof, DT = dT, Off = off, Q = Quarter(lv, x, z), Jet = best, JetRise = bestRise });
+                    }
+                }
+            return list;
+        }
+
+        // A mech stands here: the floor under a 3 x 3 cell patch and 8 m of air over it.
+        static bool Perch(VoxelGrid g, int x, int y, int z)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (g.Get(x + dx, y - 1, z + dz) == 0) return false;
+                    for (int k = 0; k < 8; k++) if (g.Get(x + dx, y + k, z + dz) != 0) return false;
+                }
+            return true;
+        }
+
+        /// <summary>A jet from the cell (jx, jy, jz) reaches the perch (x, y, z): the column over the jet cell is clear to the perch's floor + 8 m, and a
+        /// line at the perch's chest height runs clear from over the jet cell to the relay's splice box.</summary>
+        public static bool JetClear(VoxelGrid g, int jx, int jy, int jz, int x, int y, int z)
+        {
+            for (int k = jy; k <= y + 8; k++) if (g.Get(jx, k, jz) != 0) return false;
+            return VaultSites.Line(g, jx + 0.5f, y + 4f, jz + 0.5f, x + 0.5f, y + RelayMid, z + 0.5f);
+        }
+
+        static bool Allowed(Cand c, int tier, int relax, List<Cand> have)
+        {
+            int nearLo = relax >= 5 ? 60 : NearT, farHi = relax >= 5 ? 150 : FarT;
+            if (c.DT < nearLo || c.DT > farHi) return false;
+            if (c.Off < (relax >= 4 ? FallbackOffRoute : OffLo)) return false;
+            if (c.Kind == RelayKind.Roof && tier == Tier1) return false;   // GF-5: never relaxed
+            int apart = relax >= 3 ? 45 : Apart;
+            foreach (var o in have)
+            {
+                if ((o.X - c.X) * (o.X - c.X) + (o.Z - c.Z) * (o.Z - c.Z) < apart * apart) return false;
+                if (relax < 2 && o.Kind == c.Kind) return false;
+            }
+            return true;
+        }
+
+        // The walk from the podium's top through a and b (either order) to the terminal, less the direct walk (metres; int.MaxValue when a leg breaks).
+        static long Loop(Walk w, int[] fromS, int[] fromT, int sNode, int tNode, Cand a, Cand b, Dictionary<int, int[]> fields)
+        {
+            if (fromS == null) return 0;
+            long direct = fromS[tNode];
+            if (direct == int.MaxValue) return 0;
+            long best = long.MaxValue;
+            foreach (var pair in new[] { new[] { a, b }, new[] { b, a } })
+            {
+                var p = pair[0]; var q = pair[1];
+                long s = fromS[p.Node]; if (s == int.MaxValue) continue;
+                if (!fields.TryGetValue(p.Node, out var fp)) { fp = w.Dijkstra(p.Node); fields[p.Node] = fp; }
+                long pq = fp[q.Node]; if (pq == int.MaxValue) continue;
+                long qt = fromT[q.Node]; if (qt == int.MaxValue) continue;   // the terminal's field read backwards: the street is near symmetric
+                long total = s + pq + qt + 10L * (p.JetRise + q.JetRise);
+                best = Math.Min(best, total);
+            }
+            if (best == long.MaxValue) return long.MaxValue;
+            return (best - direct) * Walk.S / 10;   // field units (10 a 2 m step) to metres
+        }
+
+        static List<Cand> Choose(RaidLevel lv, Walk w, List<Cand> all, int[] fromS, int[] fromT, int tNode, int sNode, int tier, ref Rng R, out int relaxUsed)
+        {
+            int want = CountOf(tier);
+            var fields = new Dictionary<int, int[]>();
+            var bestPartial = new List<Cand>(); relaxUsed = Relaxes;
+            for (int relax = 0; relax <= Relaxes; relax++)
+            {
+                int cap = relax >= 1 ? LoopCapRelaxed : LoopCap;
+                bool quarters = tier != Tier3 && relax < 6;
+                var pool = all.FindAll(c => Allowed(c, tier, relax, new List<Cand>()));
+                if (pool.Count == 0) continue;
+                for (int tries = 0; tries < 80; tries++)
+                {
+                    var have = new List<Cand>();
+                    // tiers 1 and 2: the first on the insertion's quarter
+                    var first = quarters ? pool.FindAll(c => c.Q == 0) : pool;
+                    if (first.Count == 0) break;
+                    have.Add(first[R.Range(0, first.Count)]);
+                    bool ok = true;
+                    while (have.Count < want && ok)
+                    {
+                        var next = pool.FindAll(c => Allowed(c, tier, relax, have) && (!quarters || Neighbours(c.Q, have[0].Q)));
+                        if (next.Count == 0) { ok = false; break; }
+                        have.Add(next[R.Range(0, next.Count)]);
+                    }
+                    if (have.Count > bestPartial.Count) bestPartial = new List<Cand>(have);
+                    if (!ok) continue;
+                    // the loop cap: the pair (tier 4: the best pair of the three)
+                    long loop = long.MaxValue;
+                    for (int i = 0; i < have.Count; i++)
+                        for (int j = i + 1; j < have.Count; j++)
+                            loop = Math.Min(loop, Loop(w, fromS, fromT, sNode, tNode, have[i], have[j], fields));
+                    if (loop > cap) continue;
+                    relaxUsed = relax;
+                    return have;
+                }
+            }
+            return bestPartial;   // a short tier: the lock asks for what stands
+        }
+
+        /// <summary>For tests and tuning: the shortest walk from the podium's top through the best pair of these relays to the terminal, less the
+        /// direct walk (metres; long.MaxValue when a leg breaks). A Roof relay counts its jet cell plus the rise.</summary>
+        public static long LoopMetres(RaidLevel lv, IList<Mark> relays)
+        {
+            var w = new Walk(lv.Grid, Math.Max(0, lv.Extract[0] - 220));
+            int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
+            var pod = lv.Route[Math.Min(7, lv.Route.Length - 1)];
+            int sNode = w.NodeNear(pod[0], pod[1] + 1, pod[2]);
+            var fromT = w.Dijkstra(tNode); var fromS = w.Dijkstra(sNode);
+            var cs = new List<Cand>();
+            foreach (var m in relays)
+            {
+                var c = new Cand { X = m.X, Y = Floor(m), Z = m.Z, Kind = KindOf(m) };
+                if (HasJet(m, out int jx, out int jy, out int jz)) { c.Node = w.NodeNear(jx, jy, jz); c.Jet = c.Node; c.JetRise = c.Y - jy; }
+                else c.Node = w.NodeNear(m.X, c.Y, m.Z);
+                cs.Add(c);
+            }
+            var fields = new Dictionary<int, int[]>(); long best = long.MaxValue;
+            for (int i = 0; i < cs.Count; i++) for (int j = i + 1; j < cs.Count; j++) best = Math.Min(best, Loop(w, fromS, fromT, sNode, tNode, cs[i], cs[j], fields));
+            return best;
+        }
+
+        // Three fallback street cells round a relay: ring k within FallbackR[k] (beyond the last ring), each reachable, open to the sky, outside the
+        // wave-5 drop ring, clear of vault doors and the Route, 8 m or more from the relay and from one another.
+        static List<int> Chain(RaidLevel lv, Walk w, int[] fromT, List<int[]> doors, Cand c, ref Rng R)
+        {
+            var got = new List<int>(); var g = lv.Grid;
+            int tx = lv.Extract[0], tz = lv.Extract[2];
+            float lo = 8f;
+            for (int k = 0; k < Fallbacks; k++)
+            {
+                var ring = new List<int>(); var any = new List<int>();
+                foreach (int n in w.Around(c.X, c.Z, FallbackR[k]))
+                {
+                    if (fromT[n] == int.MaxValue) continue;
+                    int x = w.X[n], y = w.Y[n], z = w.Z[n];
+                    float d = Dist(x, z, c.X, c.Z);
+                    if (d < 8f || Dist(x, z, tx, tz) < FallbackFromT || !OpenSky(g, x, y, z)) continue;
+                    if (!VaultOk(x, z, doors, null, 0) || VaultSites.OffRoute(lv, x + 0.5f, z + 0.5f) < FallbackOffRoute) continue;
+                    bool far = true;
+                    foreach (int o in got) if (Dist(x, z, w.X[o], w.Z[o]) < 8f) { far = false; break; }
+                    if (!far) continue;
+                    any.Add(n);
+                    if (d > lo) ring.Add(n);
+                }
+                var pool = ring.Count > 0 ? ring : any;
+                if (pool.Count == 0) continue;
+                got.Add(pool[R.Range(0, pool.Count)]);
+                lo = FallbackR[k];
+            }
+            return got;
+        }
+
+        // ================= the walk graph: the runtime nav's rules (Sim/Nav.cs: 2 m columns, a node needs NavClear 11 of air and a 5 x 5 foot,
+        // a step goes up 2 or down 6, no corner cutting) on the columns east of x0. Gen cannot see the sim; RelaySitesNav tests check it agrees.
+
+        /// <summary>A walk graph over the grid's columns from x0 east, with the runtime nav's stand and step rules.</summary>
+        public sealed class Walk
+        {
+            public const int S = 2, Clear = RaidGen.Clear, Foot = RaidGen.Foot, MaxUp = 2, MaxDrop = RaidGen.MaxDrop;
+            public readonly int NW, ND, C0;
+            readonly VoxelGrid g;
+            public readonly List<int>[] Cols;
+            public readonly List<int> X = new List<int>(), Y = new List<int>(), Z = new List<int>();
+            public int Count => X.Count;
+            int[] nb;
+
+            public Walk(VoxelGrid grid, int x0)
+            {
+                g = grid; NW = g.W / S; ND = g.D / S; C0 = Math.Max(0, x0 / S);
+                Cols = new List<int>[NW * ND];
+                for (int cz = 0; cz < ND; cz++)
+                    for (int cx = 0; cx < NW; cx++)
+                    {
+                        var col = Cols[cz * NW + cx] = new List<int>(2);
+                        if (cx < C0) continue;
+                        int x = cx * S + 1, z = cz * S + 1;
+                        for (int y = 1; y < g.H - 1; y++)
+                        {
+                            if (g.Get(x, y - 1, z) == 0 || g.Get(x, y, z) != 0 || !Stand(x, y, z)) continue;
+                            col.Add(X.Count); X.Add(x); Y.Add(y); Z.Add(z);
+                        }
+                    }
+                nb = new int[Count * 8];
+                for (int n = 0; n < Count; n++) for (int k = 0; k < 4; k++) nb[n * 8 + k] = Find(n, k);
+                for (int n = 0; n < Count; n++)
+                    for (int k = 4; k < 8; k++)
+                    {
+                        int m = Find(n, k);
+                        if (m >= 0 && (nb[n * 8 + (DX[k] > 0 ? 0 : 1)] < 0 || nb[n * 8 + (DZ[k] > 0 ? 2 : 3)] < 0)) m = -1;
+                        nb[n * 8 + k] = m;
+                    }
+            }
+
+            bool Stand(int x, int y, int z)
+            {
+                if (y < 1 || g.Get(x, y - 1, z) == 0) return false;
+                for (int k = 0; k < Clear; k++) if (g.Get(x, y + k, z) != 0) return false;
+                for (int dz = -Foot; dz <= Foot; dz++)
+                    for (int dx = -Foot; dx <= Foot; dx++)
+                    {
+                        int cx = x + dx, cz = z + dz;
+                        if (cx < 0 || cz < 0 || cx >= g.W || cz >= g.D) return false;
+                        for (int k = 1; k < Clear; k++) if (g.Get(cx, y + k, cz) != 0) return false;
+                    }
+                return true;
+            }
+
+            static readonly int[] DX = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ = { 0, 0, 1, -1, 1, -1, 1, -1 }, Cost = { 10, 10, 10, 10, 14, 14, 14, 14 };
+
+            int Find(int n, int dir)
+            {
+                int cx = X[n] / S + DX[dir], cz = Z[n] / S + DZ[dir];
+                if (cx < C0 || cz < 0 || cx >= NW || cz >= ND) return -1;
+                int best = -1, bd = int.MaxValue, y = Y[n];
+                foreach (int m in Cols[cz * NW + cx])
+                {
+                    int dy = Y[m] - y;
+                    if (dy > MaxUp || dy < -MaxDrop) continue;
+                    if (Math.Abs(dy) < bd) { bd = Math.Abs(dy); best = m; }
+                }
+                return best;
+            }
+
+            /// <summary>The node in the point's column (or a neighbour's) closest in height, at or below y + 2 first.</summary>
+            public int NodeNear(float x, float y, float z)
+            {
+                int best = -1; float bd = float.MaxValue;
+                int cx = (int)Math.Floor(x / S), cz = (int)Math.Floor(z / S);
+                for (int r = 0; r <= 2 && best < 0; r++)
+                    for (int dz = -r; dz <= r; dz++)
+                        for (int dx = -r; dx <= r; dx++)
+                        {
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != r) continue;
+                            int ax = cx + dx, az = cz + dz;
+                            if (ax < 0 || az < 0 || ax >= NW || az >= ND) continue;
+                            foreach (int n in Cols[az * NW + ax])
+                            {
+                                float dy = y - Y[n], d = Math.Abs(dy) + (dy < -2 ? 20 : 0) + r * 2;
+                                if (d < bd) { bd = d; best = n; }
+                            }
+                        }
+                return best;
+            }
+
+            /// <summary>A reached node stands within 2 cells and 2 m of height of (x, y, z).</summary>
+            public bool ReachedNear(int[] field, int x, int y, int z)
+            {
+                int cx = x / S, cz = z / S;
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int ax = cx + dx, az = cz + dz;
+                        if (ax < 0 || az < 0 || ax >= NW || az >= ND) continue;
+                        foreach (int n in Cols[az * NW + ax]) if (field[n] != int.MaxValue && Math.Abs(Y[n] - y) <= 2) return true;
+                    }
+                return false;
+            }
+
+            /// <summary>Nodes whose column centre is within r metres (plan) of (x, z), in column order.</summary>
+            public IEnumerable<int> Around(int x, int z, int r)
+            {
+                int c0 = Math.Max(C0, (x - r) / S), c1 = Math.Min(NW - 1, (x + r) / S), r0 = Math.Max(0, (z - r) / S), r1 = Math.Min(ND - 1, (z + r) / S);
+                for (int cz = r0; cz <= r1; cz++)
+                    for (int cx = c0; cx <= c1; cx++)
+                    {
+                        int px = cx * S + 1, pz = cz * S + 1;
+                        if ((px - x) * (px - x) + (pz - z) * (pz - z) > r * r) continue;
+                        foreach (int n in Cols[cz * NW + cx]) yield return n;
+                    }
+            }
+
+            /// <summary>Walk costs from one node outward (10 a straight 2 m step, 14 a diagonal): int.MaxValue where the feet never get.</summary>
+            public int[] Dijkstra(int from)
+            {
+                var dist = new int[Count];
+                for (int i = 0; i < dist.Length; i++) dist[i] = int.MaxValue;
+                if (from < 0) return dist;
+                var buckets = new List<int>[15]; for (int i = 0; i < 15; i++) buckets[i] = new List<int>();
+                dist[from] = 0; buckets[0].Add(from); int pending = 1;
+                for (int d = 0; pending > 0; d++)
+                {
+                    var b = buckets[d % 15];
+                    for (int i = 0; i < b.Count; i++)
+                    {
+                        int n = b[i]; pending--;
+                        if (dist[n] != d) continue;
+                        for (int k = 0; k < 8; k++)
+                        {
+                            int m = nb[n * 8 + k];
+                            if (m < 0) continue;
+                            int nd = d + Cost[k];
+                            if (nd < dist[m]) { dist[m] = nd; buckets[nd % 15].Add(m); pending++; }
+                        }
+                    }
+                    b.Clear();
+                }
+                return dist;
+            }
+        }
+    }
+}
