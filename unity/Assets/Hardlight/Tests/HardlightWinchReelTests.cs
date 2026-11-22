@@ -79,21 +79,21 @@ namespace Hardlight.Tests
         }
 
         // A standing chunk the muzzle line meets between 15 and 30 m out, with the mech on open floor; the aim point on it. False if none.
-        static bool FaceAWall(Raid r, out float wallDist)
+        static bool FaceAWall(Raid r, out float wallDist, float min = 15f, float max = 30f)
         {
             var m = r.Mechs[0]; wallDist = 0;
             foreach (var c in r.District.Chunks)
             {
                 if (c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Pillar || c.MinY > 3) continue;
-                for (int a = 0; a < 24; a++)
+                for (int a = 0; a < 72; a++)
                 {
-                    double ang = a * Math.PI / 12; float d = 22f;
+                    double ang = (a % 24) * Math.PI / 12; float d = a < 24 ? 22f : a < 48 ? 30f : 36f;
                     float x = c.CentreX + (float)Math.Sin(ang) * d, z = c.CentreZ + (float)Math.Cos(ang) * d, y = r.FloorAt(x, z, HlTune.MechRadius, 1.5f);
                     if (y > 2.5f || r.Blocked(x, z, y, HlTune.MechRadius, HlTune.MechHeight)) continue;
                     m.X = x; m.Y = y; m.Z = z; m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
                     float yaw = (float)Math.Atan2(c.CentreX - x, c.CentreZ - z); m.Aim = yaw;
                     Raid.Muzzle(m, out float tx, out float ty, out float tz); Raid.Forward(yaw, out float fx, out float fz);
-                    if (!r.District.Ray(tx, ty, tz, fx, 0, fz, 40f, out int hx, out int hy, out int hz, out float wd) || wd < 15f || wd > 30f) continue;
+                    if (!r.District.Ray(tx, ty, tz, fx, 0, fz, 40f, out int hx, out int hy, out int hz, out float wd) || wd < min || wd > max) continue;
                     if (r.District.ChunkAtCell(hx, hy, hz)?.Kind == ChunkKind.Ground) continue;
                     if (r.District.Ray(m.X, m.Y + 1.5f, m.Z, fx, 0, fz, wd - 6f, out _, out _, out _, out _)) continue;   // the mech's own path is clear
                     m.AimX = ax = tx + fx * (wd + 1f); m.AimY = ay = ty; m.AimZ = az = tz + fz * (wd + 1f);
@@ -842,9 +842,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(2, First(r, HlEv.WinchRelease).B);
         }
 
-        // Review 10: a pulse on a wall the mech already stands at spends nothing (no event, no pulse used).
+        // GDD-D170 (7) (replaces the review-10 dead-pulse pin): a wall latch with the mech already at its stop lets go at once, the drum lock (B 5).
         [Test]
-        public void Review10_ADeadPulseOnAWallSpendsNothing()
+        public void D170_7_AtItsStopOnAWall_TheDrumLocks_B5()
         {
             var r = Quiet(); var m = r.Mechs[0];
             Assert.IsTrue(FaceAWall(r, out _));
@@ -853,7 +853,199 @@ namespace Hardlight.Tests
             m.X = m.WinchAx + ex / l * stop; m.Z = m.WinchAz + ez / l * stop;   // already at the stop
             r.Events.Clear();
             Click(r);
-            Assert.AreEqual(0, Count(r, HlEv.WinchReel)); Assert.AreEqual(HlTune.WinchPulses, m.WinchLeft); Assert.LessOrEqual(m.ShoveT, 0f);
+            Assert.AreEqual(0, Count(r, HlEv.WinchReel)); Assert.AreEqual(5, First(r, HlEv.WinchRelease).B); Assert.AreEqual(0, m.WinchOn);
+        }
+
+        // GDD-D170 (7): the same at a walker.
+        [Test]
+        public void D170_7_AtItsStopOnAWalker_TheDrumLocks_B5()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 20f);
+            r.firePile(m, Grade.Good);
+            Assert.AreEqual(3, m.WinchOn);
+            float ex = m.X - w.X, ez = m.Z - w.Z, l = (float)Math.Sqrt(ex * ex + ez * ez), stop = w.R + r.Move.MechRadius + 1f;
+            m.X = w.X + ex / l * stop; m.Z = w.Z + ez / l * stop;
+            r.Events.Clear();
+            Click(r);
+            Assert.AreEqual(0, Count(r, HlEv.WinchReel)); Assert.AreEqual(5, First(r, HlEv.WinchRelease).B);
+        }
+
+        // GDD-D170 (7): the third pulse on a wall reels the mech all the way to its stop.
+        [Test]
+        public void D170_7_TheThirdPulseOnAWallReelsTheMechHome()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.IsTrue(FaceAWall(r, out _));
+            r.firePile(m, Grade.Good);
+            float axw = m.WinchAx, azw = m.WinchAz;
+            m.WinchLeft = 1; m.WinchNo = 2;   // the third pulse is next
+            r.Events.Clear();
+            Click(r);
+            float x2 = First(r, HlEv.WinchReel).X2;
+            Idle(r, (int)Math.Round(First(r, HlEv.WinchReel).Y2 * FixedClock.Hz));
+            Assert.Greater(x2, HlTune.WinchPulseDist, "longer than a pulse");
+            Assert.AreEqual(r.Move.MechRadius + 1f, Flat(m.X, m.Z, axw, azw), 0.3f, "home at the wall's stop");
+            Assert.AreEqual(0, First(r, HlEv.WinchRelease).B, "spent");
+        }
+
+        // GDD-D170 (7): the third pulse on a walker reels the mech to its stop.
+        [Test]
+        public void D170_7_TheThirdPulseOnAWalkerReelsTheMechHome()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 30f);
+            r.firePile(m, Grade.Good);
+            m.WinchLeft = 1; m.WinchNo = 2;
+            r.Events.Clear();
+            Click(r);
+            Idle(r, (int)Math.Round(First(r, HlEv.WinchReel).Y2 * FixedClock.Hz));
+            Assert.AreEqual(w.R + r.Move.MechRadius + 1f, Flat(m.X, m.Z, w.X, w.Z), 0.3f, "home at the walker's stop");
+        }
+
+        // GDD-D170 (7), review R-1: only the third pulse reels home: a Miss latch's single pulse on a wall pulls 8 m.
+        [Test]
+        public void D170_7_AMissLatchsOnePulseOnAWallPulls8Metres()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.IsTrue(FaceAWall(r, out _, 20f));
+            r.firePile(m, Grade.Miss);
+            Assert.AreEqual(2, m.WinchOn); Assert.AreEqual(1, m.WinchLeft);
+            float x0 = m.X, z0 = m.Z;
+            r.Events.Clear();
+            Click(r);
+            Assert.AreEqual(HlTune.WinchPulseDist, First(r, HlEv.WinchReel).X2, 1e-4f);
+            Idle(r, Ticks(8f));
+            Assert.AreEqual(HlTune.WinchPulseDist, Flat(x0, z0, m.X, m.Z), 0.3f);
+        }
+
+        // Review R-2: a walker walking into a reel home: the mech stops at the walker's stop, never in it, never past it.
+        [Test]
+        public void R2_AWalkerWalkingIntoTheReelIsNeverOverrun()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 30f);
+            r.firePile(m, Grade.Good);
+            m.WinchLeft = 1; m.WinchNo = 2;               // the reel home is next
+            float ux = w.X - m.X, uz = w.Z - m.Z, l0 = (float)Math.Sqrt(ux * ux + uz * uz); ux /= l0; uz /= l0;
+            float wx0 = w.X, wz0 = w.Z;
+            r.Events.Clear();
+            Click(r);
+            for (int i = 0; i < 90; i++)
+            {
+                if (i < 40) { w.X -= ux * 10f * Dt; w.Z -= uz * 10f * Dt; }   // it walks at the mech at 10 m/s (moved by hand: its AI is not under test)
+                Step(r, false);
+                float dx = w.X - m.X, dz = w.Z - m.Z;
+                Assert.GreaterOrEqual((float)Math.Sqrt(dx * dx + dz * dz), w.R + r.Move.MechRadius - 0.01f, "never into it, tick " + i);
+                Assert.Greater(dx * ux + dz * uz, 0f, "never past it, tick " + i);
+            }
+            Assert.Greater(Flat(wx0, wz0, w.X, w.Z), 1f, "the walker did walk in");
+        }
+
+        // Review N-1: a third pulse late in the 3 s finishes its yank and ends B 0 (never a mid-reel timeout), and never overruns a walker walking in.
+        [Test]
+        public void N1_ALateThirdPulseFinishesInsideTheLatch_B0()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 30f);
+            r.firePile(m, Grade.Good);
+            m.WinchLeft = 1; m.WinchNo = 2; m.WinchT = 0.3f;   // the reel home is next, with 0.3 s of latch left
+            float ux = w.X - m.X, uz = w.Z - m.Z, l0 = (float)Math.Sqrt(ux * ux + uz * uz); ux /= l0; uz /= l0;
+            r.Events.Clear();
+            Click(r);
+            int why = -1;
+            for (int i = 0; i < 90; i++)
+            {
+                if (i < 40) { w.X -= ux * 10f * Dt; w.Z -= uz * 10f * Dt; }
+                Step(r, false);
+                foreach (var e in r.Events) if (e.Type == HlEv.WinchRelease && why < 0) why = e.B;
+                Assert.GreaterOrEqual(Flat(m.X, m.Z, w.X, w.Z), w.R + r.Move.MechRadius - 0.01f, "never into it, tick " + i);
+            }
+            Assert.AreEqual(0, why, "spent, not a timeout");
+        }
+
+        // Review N-1: an overheat mid-yank lets go (B 3) and stops the push at once.
+        [Test]
+        public void N1_AnOverheatMidYankStopsThePush()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var w = Walker(r, 30f);
+            r.firePile(m, Grade.Good);
+            Click(r); Idle(r, 4);
+            Assert.Greater(m.ShoveT, 0f, "mid-yank");
+            m.Over = 1f; r.Events.Clear();
+            Step(r, false);
+            Assert.AreEqual(3, First(r, HlEv.WinchRelease).B);
+            Assert.LessOrEqual(m.ShoveT, 0f); Assert.AreEqual(0f, m.Speed, 1e-4f);
+            float x0 = m.X, z0 = m.Z; Idle(r, 10);
+            Assert.Less(Flat(x0, z0, m.X, m.Z), 0.5f, "no push after the drop");
+        }
+
+        // Review R-4: no drum lock while a pulse's own yank runs: a pulse landing at the stop keeps the latch until it ends, then B 5 with pulses left.
+        [Test]
+        public void R4_NoDrumLockDuringTheYank_ThenB5WithPulsesLeft()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.IsTrue(FaceAWall(r, out _));
+            r.firePile(m, Grade.Good);
+            float ex = m.X - m.WinchAx, ez = m.Z - m.WinchAz, l = (float)Math.Sqrt(ex * ex + ez * ez), stop = r.Move.MechRadius + 1f;
+            m.X = m.WinchAx + ex / l * (stop + 5f); m.Z = m.WinchAz + ez / l * (stop + 5f);   // 5 m of room: pulse 1 lands on the stop
+            r.Events.Clear();
+            Click(r);
+            int n = Ticks(5f);
+            Idle(r, n - 1);
+            Assert.AreEqual(2, m.WinchOn, "still latched while the yank runs"); Assert.AreEqual(0, Count(r, HlEv.WinchRelease));
+            Idle(r, 1);
+            Assert.AreEqual(5, First(r, HlEv.WinchRelease).B); Assert.AreEqual(0, m.WinchOn);
+        }
+
+        // Review R-4: no drum lock while an outside shove runs.
+        [Test]
+        public void R4_NoDrumLockDuringAnOutsideShove()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.IsTrue(FaceAWall(r, out _));
+            r.firePile(m, Grade.Good);
+            float ex = m.X - m.WinchAx, ez = m.Z - m.WinchAz, l = (float)Math.Sqrt(ex * ex + ez * ez), stop = r.Move.MechRadius + 1f;
+            m.X = m.WinchAx + ex / l * stop; m.Z = m.WinchAz + ez / l * stop;
+            m.ShoveT = 0.3f; m.ShoveX = m.ShoveZ = 0;   // a walker's shove, standing still
+            r.Events.Clear();
+            Idle(r, 10);
+            Assert.AreEqual(2, m.WinchOn, "held while the shove runs");
+            Idle(r, 12);
+            Assert.AreEqual(5, First(r, HlEv.WinchRelease).B);
+        }
+
+        // Review R-5: on a wall 25 m+ out, pulses 1 and 2 pull 8 m each and the third reels the rest of the way.
+        [Test]
+        public void R5_AFarWall_Pulses8And8ThenHome()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.IsTrue(FaceAWall(r, out _, 25f, 32f), "a wall 25-32 m out");
+            r.firePile(m, Grade.Good);
+            float axw = m.WinchAx, azw = m.WinchAz;
+            r.Events.Clear();
+            Click(r); Idle(r, Ticks(8f)); Click(r); Idle(r, Ticks(8f)); Click(r);
+            var reels = new System.Collections.Generic.List<HlEvent>(); foreach (var e in r.Events) if (e.Type == HlEv.WinchReel) reels.Add(e);
+            Assert.AreEqual(3, reels.Count);
+            Assert.AreEqual(HlTune.WinchPulseDist, reels[0].X2, 1e-4f); Assert.AreEqual(HlTune.WinchPulseDist, reels[1].X2, 1e-4f);
+            Assert.Greater(reels[2].X2, HlTune.WinchPulseDist * 0.5f, "the rest of the way");
+            Idle(r, (int)Math.Round(reels[2].Y2 * FixedClock.Hz));
+            Assert.AreEqual(r.Move.MechRadius + 1f, Flat(m.X, m.Z, axw, azw), 0.3f);
+        }
+
+        // Review R-6: a mech pull ends dead at its stop: no slide into the 1 m clearance afterwards.
+        [Test]
+        public void R6_TheMechStopsWhereThePullEnds()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.IsTrue(FaceAWall(r, out _));
+            r.firePile(m, Grade.Good);
+            float axw = m.WinchAx, azw = m.WinchAz;
+            m.WinchLeft = 1; m.WinchNo = 2;
+            r.Events.Clear();
+            Click(r);
+            Idle(r, (int)Math.Round(First(r, HlEv.WinchReel).Y2 * FixedClock.Hz));
+            Assert.AreEqual(0f, m.Speed, 1e-4f, "stopped");
+            float d0 = Flat(m.X, m.Z, axw, azw);
+            Idle(r, 30);
+            Assert.AreEqual(d0, Flat(m.X, m.Z, axw, azw), 0.05f, "and stays there");
+            Assert.AreEqual(r.Move.MechRadius + 1f, d0, 0.3f);
         }
 
         // Review 3: a fresh latch starts clean (no yank, buffer, clutch or grace carried over).

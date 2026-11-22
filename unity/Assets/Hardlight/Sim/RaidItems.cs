@@ -216,6 +216,9 @@ namespace Hardlight.Sim
             return hy + 1 >= s.Y - HlTune.WinchLedgeDrop && hy + 1 <= s.Y + 0.5f && wx * wx + wz * wz <= HlTune.WinchLedgeNear * HlTune.WinchLedgeNear;
         }
 
+        // GDD-D170 (7): how far short of a wall anchor or a heavy enemy a mech pull stops (on the flat).
+        float mechStop(Enemy t) => (t != null ? t.R : 0f) + Move.MechRadius + 1f;
+
         // GF-1 (build): a sniper still standing on its perch.
         static bool onLedge(Enemy e) => e.Kind == EnemyKind.Sniper && e.Perch >= 0;
 
@@ -249,6 +252,10 @@ namespace Hardlight.Sim
             {
                 if (t == null || !t.Alive || t.Dropping || t.HeldBy != 0) { winchDrop(p, 2); return; }   // dead, lifted by the Juggernaut, or dropping in again
                 p.WinchAx = t.X; p.WinchAy = t.CentreY; p.WinchAz = t.Z;   // the cable follows it
+                if (p.WinchOn == 3 && p.WinchYankT > 0 && Dist2(p.X, p.Z, t.X, t.Z) <= mechStop(t) * mechStop(t))
+                {   // review R-2: an enemy walking into the pull: the yank ends once the mech is at its stop (never into it, never past it)
+                    p.ShoveT = 0; p.WinchYankT = 0; p.ShoveX = p.ShoveZ = 0;
+                }
                 // GDD-D170 (2): the stun clock pauses while a yank runs. A knocked enemy skips its stagger clock already (updateBot); a heavy one
                 // the mech is pulled to gets this tick's decrement back (the enemies step after the mechs).
                 if (yanking && p.WinchOn == 3 && t.Stag > 0 && t.WinchStun && t.Kind != EnemyKind.Boss) t.Stag += t.SlowT > 0 ? dt * HlTune.VentSlow : dt;
@@ -257,10 +264,12 @@ namespace Hardlight.Sim
             if (p.Over > 0 || Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) > HlTune.WinchSnap * HlTune.WinchSnap) { winchDrop(p, 3); return; }
             if (press) p.WinchHeld = true;
             if (p.WinchHeld && !down) { p.WinchHeld = false; if (p.WinchLeft > 0) p.WinchQueued = true; }
-            if (p.WinchQueued && p.WinchYankT <= 0 && (p.WinchOn == 1 || p.ShoveT <= 0)) { p.WinchQueued = false; winchPulse(p, t); }
+            if (p.WinchQueued && p.WinchYankT <= 0 && p.WinchT > 0 && (p.WinchOn == 1 || p.ShoveT <= 0)) { p.WinchQueued = false; winchPulse(p, t); }   // N-1: no new pulse after the 3 s
+            if (yanking && p.WinchOn != 1 && p.WinchYankT <= 0 && p.ShoveT <= 0) { p.Vx = p.Vz = 0; }   // review R-6: a mech pull ends where it stops (no slide into the stop's 1 m), unless a chained pulse goes on
             if (p.WinchLeft <= 0 && p.WinchYankT <= 0) { winchDrop(p, 0); return; }
-            if (p.WinchT <= 0) { winchDrop(p, 1); return; }
+            if (p.WinchT <= 0 && p.WinchYankT <= 0) { winchDrop(p, 1); return; }   // review N-1: a running yank finishes inside the latch (a late third pulse ends B 0)
             if (p.WinchOn == 1 && p.WinchYankT <= 0 && !p.WinchQueued && !onLedge(t) && Dist2(p.X, p.Z, t.X, t.Z) <= (HlTune.WinchStandoff + 0.05f) * (HlTune.WinchStandoff + 0.05f)) winchDrop(p, 5);   // GDD-D170 (3): home, the drum locks (GF-1 build: never while a sniper is still on its ledge)
+            else if (p.WinchOn != 1 && p.WinchYankT <= 0 && p.ShoveT <= 0 && !p.WinchQueued && Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) <= (mechStop(t) + 0.05f) * (mechStop(t) + 0.05f)) winchDrop(p, 5);   // GDD-D170 (7): the mech is home at its wall or enemy
         }
 
         // One reel pulse: WinchPulseDist m at WinchPulseSpeed m/s, in whole ticks. A light enemy is knocked toward the mech, stopping at
@@ -292,7 +301,8 @@ namespace Hardlight.Sim
             {
                 float ex = p.WinchAx - p.X, ez = p.WinchAz - p.Z, l = (float)Math.Sqrt(ex * ex + ez * ez);
                 if (l < 1e-3f) return false;
-                dist = Math.Min(HlTune.WinchPulseDist, l - ((t != null ? t.R : 0f) + Move.MechRadius + 1f)); ux = ex / l; uz = ez / l;
+                float room = l - mechStop(t);
+                dist = p.WinchNo == HlTune.WinchPulses - 1 ? room : Math.Min(HlTune.WinchPulseDist, room); ux = ex / l; uz = ez / l;   // GDD-D170 (7): the third pulse reels the mech home (a Miss latch's one pulse pulls 8 m)
             }
             if (dist <= 0.05f) return false;
             int n = Math.Max(1, (int)Math.Round(dist / HlTune.WinchPulseSpeed * FixedClock.Hz));
@@ -305,7 +315,7 @@ namespace Hardlight.Sim
         }
 
         // The cable lets go (B: 0 spent, 1 timeout, 2 target gone, 3 overheat or snap, 4 death, revive or teleport, 5 home: GDD-D170 (3)). RMB is swallowed for
-        // WinchGrace, or as long as a Miss launch's retract still runs (GF-4). A yank already running finishes.
+        // WinchGrace, or as long as a Miss launch's retract still runs (GF-4). A light target's running yank finishes; a mech pull's stops (N-1).
         internal void winchDrop(Mech p, int why)
         {
             if (p.WinchOn == 0) return;
@@ -314,6 +324,7 @@ namespace Hardlight.Sim
                 var t = winchTarget(p);
                 if (t != null && t.Alive) { t.Vx = t.Vz = 0; if (t.KnockT <= 0) { t.KVx = t.KVz = 0; } }
             }
+            else if (p.WinchYankT > 0) { p.ShoveT = 0; p.ShoveX = p.ShoveZ = 0; p.Vx = p.Vz = 0; }   // review N-1: a mech pull cut short (overheat, snap, death, target gone) stops the push with it
             Emit(HlEv.WinchRelease, p.Idx, why, p.WinchAx, p.WinchAy, p.WinchAz);
             p.WinchOn = 0; p.WinchId = 0; p.WinchLeft = 0; p.WinchNo = 0; p.WinchT = 0; p.WinchYankT = 0; p.WinchQueued = false; p.WinchHeld = false;
             p.WinchAx = p.WinchAy = p.WinchAz = 0; p.WinchCx = p.WinchCy = p.WinchCz = 0;
