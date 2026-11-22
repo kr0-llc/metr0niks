@@ -368,7 +368,7 @@ namespace Hardlight.Sim
             if (b.Called) count = 0;                             // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
             if (pl != null && !b.Called)
             {
-                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
+                pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

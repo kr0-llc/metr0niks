@@ -299,6 +299,22 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ARelayKill_PaysNoBandwidth()   // kr0 2026-11-22: "3 none"
+        {
+            float Bw(bool relay)
+            {
+                var r = New(1, 1, HlTune.Seed, false); var m = r.Mechs[0];
+                var e = r.SpawnAt(EnemyKind.Drone, false, m.X + 20f, m.Z);
+                e.Dropping = false; e.Trickle = true; e.Relay = relay; e.RelayOf = relay ? 0 : -1;
+                float before = m.Bw.Value;
+                r.hitEnemy(e, 100000f, 0, HitKind.Light, Grade.None);
+                return m.Bw.Value - before;
+            }
+            Assert.Greater(Bw(false), 0f, "a trickle drone pays Bandwidth");
+            Assert.AreEqual(0f, Bw(true), "a relay unit pays none");
+        }
+
+        [Test]
         public void TheActivation_RecallsRelayUnits_WakesNoQuietSite_AndAddsNoCrackdown()
         {
             var r = New(1); ToApproach(r);
@@ -638,17 +654,53 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ARelayTouched_MovesTheHash_AnUntouchedRaidDoesNot()
+        public void AnUntouchedRaid_HashesAsTheSameRaidWithNoRelays_ATouchedOneDoesNot()   // review R6
         {
             var a = New(1, 1, HlTune.Seed, false); var b = New(1, 1, HlTune.Seed, false);
-            Run(a, Hz); Run(b, Hz);
-            Assert.AreEqual(a.StateHash(), b.StateHash());
+            b.Level.Marks.RemoveAll(m => m.Kind == MarkKind.Relay);   // b is the district before GDD-D167 (no relay at all)
+            Assert.AreEqual(0, b.RelaysPlaced); Assert.AreEqual(2, a.RelaysPlaced);
+            Run(a, 10 * Hz); Run(b, 10 * Hz);
             Assert.AreEqual(0, a.Garrisons.Count, "no site until a mech nears");
-            a.Relays[0].HoldTicks = 0; b.DevSpliceRelay(1);
-            Assert.AreNotEqual(a.StateHash(), b.StateHash());
+            Assert.AreEqual(b.StateHash(), a.StateHash(), "relays nobody nears move no hash");
+            a.DevSpliceRelay(1);
+            Assert.AreNotEqual(b.StateHash(), a.StateHash(), "a touched relay does");
+        }
+
+        [Test]
+        public void R3_AResponseDrone_NeverStaysOnAFullPartner()
+        {
+            var r = New(1, 2, HlTune.Seed, false); var a = r.Mechs[0]; var b = r.Mechs[1]; var g = r.Relays[0];
+            At(r, 0, g); r.DevTeleport(b, g.X + 55f, g.Z);
+            for (int k = 0; k < HunterTune.CapEarly; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, b.X + 2f * k, b.Z + 8f); e.Dropping = false; e.Crack = true; e.Trickle = true; }
+            Run(r, 1, GodFreeze, 0);   // the splice wakes the site; A at the relay has room, so the clock runs
+            Assert.IsTrue(g.SiteAlerted);
+            int responses = 0;
+            for (int t = 0; t < 100 * Hz; t++)
+            {
+                r.Step(In(r, GodFreeze));
+                foreach (var e in r.Enemies) if (e.Alive && e.Relay && e.RespOf >= 0) Assert.AreSame(a, r.HuntedAt(e.X, e.Z), "a living response hunts the pilot with room");
+                responses = g.Responses;
+            }
+            Assert.Greater(responses, 0, "responses still came");
         }
 
         // ---- the autopilot (AH-7)
+
+        // Review R7: from the wave-4 clear the autopilot splices what it needs and activates within 240 s, 20 seeds at each alert.
+        [Test, Category("Slow"), Timeout(3600000)]
+        public void TheAutopilot_ActivatesWithin240s_Over20SeedsAtEachAlert()
+        {
+            var late = new List<string>();
+            foreach (int alert in new[] { 1, 2, 3 })
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    var r = New(alert, 1, seed); ToApproach(r, God);
+                    var ap = new HlAutopilot(0); int ticks = 0;
+                    while (r.Phase == ExtractPhase.Approach && r.State == RaidState.Playing && ticks++ < 240 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
+                    if (r.Phase < ExtractPhase.Boss) late.Add($"{seed}@{alert} (needs {r.RelaysNeeded})");
+                }
+            Assert.IsEmpty(late, "not activated within 240 s: " + string.Join(", ", late));
+        }
 
         [Test]
         public void TheAutopilot_SplicesTheRelays_ThenActivates()

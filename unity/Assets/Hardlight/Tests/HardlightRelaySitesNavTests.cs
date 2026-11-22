@@ -30,7 +30,24 @@ namespace Hardlight.Tests
             return false;
         }
 
-        [Test, Timeout(1800000)]
+        // Review R5: the raid built for a seed and an alert asks for min(N, 2) splices; a district with no Relay marks leaves the terminal open.
+        [Test]
+        public void TheRaid_AsksForMinOfPlacedAndTwo_AndOpensWithNone()
+        {
+            foreach (int seed in new[] { 1, 7, 26 })
+                foreach (int alert in new[] { 1, 2, 3 })
+                {
+                    int n = RelaySites.At(RaidGen.Generate(seed), alert).Count;
+                    var r = new Raid(seed, 1, false, seed, null, null, alert);
+                    Assert.AreEqual(n, r.RelaysPlaced, $"seed {seed} alert {alert}");
+                    Assert.AreEqual(Math.Min(n, 2), r.RelaysRequired, $"seed {seed} alert {alert}");
+                }
+            var none = new Raid(5, 1, false, 5, null, null, 3);
+            none.Level.Marks.RemoveAll(m => m.Kind == MarkKind.Relay);   // before the lazy init reads them
+            Assert.AreEqual(0, none.RelaysPlaced); Assert.AreEqual(0, none.RelaysRequired); Assert.IsFalse(none.RelaysLocked, "N = 0: the terminal is open");
+        }
+
+        [Test, Category("Slow"), Timeout(1800000)]
         public void ThousandSeeds_EveryRelayAndFallback_IsReachedOnTheRuntimeNav()
         {
             var bad = new List<string>(); var shortTiers = new List<string>(); var relax = new int[RelaySites.Relaxes + 1];
@@ -46,7 +63,6 @@ namespace Hardlight.Tests
                     var rs = RelaySites.At(lv, alert);
                     int want = RelaySites.CountOf(RelaySites.TierOf(alert));
                     if (rs.Count != want) shortTiers.Add($"{seed}@{alert}:{rs.Count}");
-                    Assert.AreEqual(Math.Min(rs.Count, RelayTune.Required), Math.Min(rs.Count, 2));
                     if (rs.Count > 0) relax[RelaySites.RelaxOf(rs[0])]++;
                     foreach (var m in rs)
                     {

@@ -186,7 +186,7 @@ namespace Hardlight.Gen.Tests
 
         // AH-12 and relays build audit EX-5: with every deck span and prop down, how many relays lose their spot and all three fallbacks (the chain
         // would count them spliced). Fallbacks prefer the street (Ground) and then a building or the podium, so this stays near zero.
-        [Test, Timeout(1200000)]
+        [Test, Category("Slow"), Timeout(1200000)]
         public void EverySpanDown_CutsAlmostNoChain()
         {
             int relays = 0, cut = 0; var cutAt = new List<string>();

@@ -364,7 +364,12 @@ namespace Hardlight.Sim
                     var ev = Events[i];
                     if (ev.Type == HlEv.ResponseDrop && ev.B == gs.Id)
                     {
-                        foreach (var e in Enemies) if (e.Id == ev.A) { e.Trickle = true; e.Relay = true; e.RelayOf = r.Index; r.Responses++; relaysTouched = true; chargeHunter(e); break; }   // EX-4
+                        foreach (var e in Enemies) if (e.Id == ev.A)
+                        {
+                            e.Trickle = true; e.Relay = true; e.RelayOf = r.Index; r.Responses++; relaysTouched = true; chargeHunter(e);   // EX-4
+                            if (HunterRoomAt(e.X, e.Z) < 0) { e.Alive = false; e.Hp = 0; Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z); }   // review R3: never onto a full partner (it lifts off; the site's count is spent)
+                            break;
+                        }
                     }
                     else if (ev.Type == HlEv.SiteAlert && ev.A == gs.Id) { gs.RespT = RelayTune.FirstResponse; relaysTouched = true; }   // EX-2: the first response ~5 s after the alert
                 }

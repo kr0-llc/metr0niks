@@ -254,7 +254,7 @@ namespace Hardlight.Sim
                 {
                     Steer(r, p, rg.X, rg.Floor + 1, rg.Z, out float sx, out float sz);
                     if (sx != 0 || sz != 0) { mx = sx; mz = sz; }
-                    if ((mx == 0 && mz == 0 || cd < 8f) && cd > 0.1f) { mx = cx / cd; mz = cz / cd; }
+                    else if (cd > 0.1f) { mx = cx / cd; mz = cz / cd; }   // review R7 soak: the nav walk to the last node (a straight line can run into a barricade by the relay)
                     if (cd < 12f) b &= unchecked((byte)~PilotInput.Dash);
                 }
             }
