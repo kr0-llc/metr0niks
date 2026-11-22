@@ -127,8 +127,6 @@ namespace Hardlight.Runtime
             switch (d)
             {
                 case DistrictId.FoundryBelt: return "Foundry Belt";
-                case DistrictId.NightBazaar: return "Night Bazaar";
-                case DistrictId.Stacks: return "Stacks";
                 case DistrictId.GlassQuarter: return "Glass Quarter";
                 case DistrictId.MinistryCore: return "Ministry Core";
                 default: return "Undercity";

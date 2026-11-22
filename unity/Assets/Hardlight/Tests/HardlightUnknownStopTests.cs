@@ -224,17 +224,17 @@ namespace Hardlight.Tests
         [Test] public void AnOpInProgressInAnUnbuiltDistrict_GoesToTheMap_AndPickOpRefusesIt()
         {
             Ops.BuildEverything();
-            var c = new Campaign(CampaignSave.NewCampaign(11)); c.Progress.Take(1); Assert.IsNull(c.StartOp(3, 7));
+            var c = new Campaign(CampaignSave.NewCampaign(11)); c.Progress.Take(1); c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7));
             Ops.ResetBuilt();
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
             var g = Game(c);
-            Assert.AreEqual("not built yet (the Night Bazaar district)", g.PickOp(3));
+            Assert.AreEqual("not built yet (the Ministry Core district)", g.PickOp(3));
             Assert.AreEqual(0, c.Progress.Step); Assert.IsFalse(c.Save.InRaid, "no mission began");
         }
 
         [Test] public void AnOpWhoseDistrictIsNotBuilt_ReadsNotBuiltYet_ByDistrict()
         {
-            Assert.AreEqual("not built yet (the Stacks district)", OpFlow.NotBuiltLine(4));
+            Assert.AreEqual("not built yet (the Glass Quarter district)", OpFlow.NotBuiltLine(4));
             Assert.IsFalse(OpFlow.Playable(4)); Assert.IsTrue(OpFlow.Playable(2));
         }
     }
