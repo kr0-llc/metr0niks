@@ -509,9 +509,9 @@ namespace Hardlight.Tests
         public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()
         {
             BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.MinistryCore, true);
-            var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT · ALERT 1", GarageScreen.StatusLine(c));
+            var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT", GarageScreen.StatusLine(c));
             c.Progress.Take(1); Assert.AreEqual("1 OF 4 NODES TAKEN", GarageScreen.StatusLine(c));
-            c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6 · ALERT 4", GarageScreen.StatusLine(c));
+            c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6", GarageScreen.StatusLine(c));
         }
 
         [Test]

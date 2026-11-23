@@ -876,7 +876,7 @@ namespace Hardlight.Tests
             // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
             var next = g.NextRaidPreview();
             Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "First Light plays at alert 1"); StringAssert.StartsWith("OP 1 FIRST LIGHT", next.Value.what);
-            Assert.AreEqual("ALERT 1", s.NoteLevel.text, "the card shows First Light's level");
+            Assert.AreEqual("NEXT RAID", s.NoteLevel.text, "the card shows First Light's level");
             Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
             var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);

@@ -101,7 +101,7 @@ namespace Hardlight.Runtime.Ui
         /// The holo's hint (kr0 2026-11-23, 3fcfcd51: the slots are on the left, so: pick a slot, then a power): the slot count from the open slots (NC-7).
         public static string PowersHoloHint(int openSlots) => Loc.T(openSlots >= 3 ? "pw.holo3" : "pw.holo2");
         /// NC-11: the NEXT RAID card opens with the level.
-        public static string NextRaidLevel(int level) => $"ALERT {level}";
+        public static string NextRaidLevel(int level) => "NEXT RAID";   // GDD-D191: no alert number; the level argument stays for callers
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
 
         // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line

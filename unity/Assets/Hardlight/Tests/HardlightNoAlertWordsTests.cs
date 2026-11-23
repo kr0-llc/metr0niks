@@ -51,6 +51,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheGarageCardAndStatusLine_SayNoAlert()
+        {
+            None(PlayerWords.NextRaidLevel(4), "next raid card head");
+            None(GarageScreen.StatusLine(new Campaign(CampaignSave.NewCampaign(11))), "status line");
+        }
+
+        [Test]
         public void TheKrewLinesAndTheBestiary_SayNoAlert()
         {
             foreach (var name in new[] { "Text/krew-comms", "Text/bestiary" })

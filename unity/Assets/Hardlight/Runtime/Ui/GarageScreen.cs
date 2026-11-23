@@ -746,9 +746,9 @@ namespace Hardlight.Runtime.Ui
             if (p.InOp)
             {
                 var op = Ops.Get(p.Op);
-                return $"OP {p.Op} {OpFlow.OpName(p.Op).ToUpperInvariant()} · STEP {p.Step + 1}/{op.Route.Length} · ALERT {op.Alert}{(p.Sweep ? " · SWEEP" : "")}";
+                return $"OP {p.Op} {OpFlow.OpName(p.Op).ToUpperInvariant()} · STEP {p.Step + 1}/{op.Route.Length}{(p.Sweep ? " · SWEEP" : "")}";
             }
-            if (!p.IsDone(Ops.FirstLight)) return $"NEXT: FIRST LIGHT · ALERT {Ops.Get(Ops.FirstLight).Alert}";
+            if (!p.IsDone(Ops.FirstLight)) return $"NEXT: FIRST LIGHT";
             int n = 0; for (int id = 1; id <= Ops.Count; id++) if (p.IsDone(id)) n++;
             return $"{n} OF {Ops.Count} NODES TAKEN";
         }
