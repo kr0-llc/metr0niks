@@ -19,6 +19,8 @@ The self-hosted build on kr0-linux (`tools/web/`, TDD-D51) keeps running; this f
 
 ## Deploy
 
+Automatic: after every successful web build of main, `tools/web/autodeploy.sh` stages the new release and deploys it here (kr0, 2026-11-23; at most one build per 45 minutes; `HL_FIREBASE_DEPLOY=0` turns it off; a line per deploy in `deploy.log`). Players see an **UPDATE** button in the header when `/version` names a newer build (checked every 2 minutes and when the tab comes back); it reloads the page, asking first once the game runs. By hand:
+
 ```bash
 node webapp/stage.mjs                 # from the live self-hosted release; or: node webapp/stage.mjs unity/Builds/Hardlight-WebGL
 cd webapp && npx firebase-tools deploy --only hosting,firestore:rules

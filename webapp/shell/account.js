@@ -208,6 +208,35 @@ function notice(text) {
   clearTimeout(note._t); note._t = setTimeout(() => { note.hidden = true; }, 8000);
 }
 
+// ---- update button: when /version names a newer build than the one this page loaded, an UPDATE button appears in the
+// header. Pressing it reloads the page (index.html is no-cache and the Build files are hashed, so the new build loads).
+// A signed-in player's save is already in the cloud after every save point; a raid in progress is lost, so it asks first.
+const UPDATE_EVERY_MS = 120000;
+let myBuild = null, upd = null;
+async function checkUpdate() {
+  let v = null;
+  try { const r = await fetch("/version", { cache: "no-store" }); if (r.ok) v = await r.json(); } catch (e) {}
+  if (!v || !v.buildId) return;
+  if (myBuild === null) { myBuild = v.buildId; return; }
+  if (v.buildId !== myBuild) showUpdate(v.buildId);
+}
+function showUpdate(id) {
+  if (!upd) {
+    const top = document.querySelector("header.top"); if (!top) return;
+    upd = document.createElement("button"); upd.type = "button"; upd.className = "acct-update";
+    upd.onclick = () => {
+      if (gameStarted && !confirm("Load the new version now? A raid in progress will be lost.")) return;
+      location.reload();
+    };
+    top.insertBefore(upd, top.querySelector(".acct") || top.querySelector(".badge"));
+    notice("A new version of Metr0niks is ready. Press UPDATE when you are done with this raid.");
+  }
+  upd.textContent = "UPDATE"; upd.title = "New build " + id + ": reload to play it";
+}
+checkUpdate();
+setInterval(checkUpdate, UPDATE_EVERY_MS);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+
 const HlAccount = {
   ready: null, pending: null,
   state, loadSave, writeSave, signIn, signOut,
