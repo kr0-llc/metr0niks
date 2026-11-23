@@ -27,9 +27,9 @@ namespace Hardlight.Tests
             yield return null; yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
             game.NewCampaign(); game.ShowGarage(); game.DropIn(); yield return null;
-            run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true;
+            run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true; Time.timeScale = 0f;   // the sim stands still: a long batch frame would run the raid into its loss and quit
             for (int i = 0; i < 20; i++) yield return null;
-            var cam = run.Cam; var root = GameObject.Find(UndercityLandmark.RootName); Assert.NotNull(root, "the Undercity mounts the landmark");
+            Debug.Log("S9 ready frame " + Time.frameCount + " t " + Time.realtimeSinceStartup); var cam = run.Cam; var root = GameObject.Find(UndercityLandmark.RootName); Assert.NotNull(root, "the Undercity mounts the landmark");
             foreach (var s in UndercityLandmark.PlanScreens(run.Raid.District)) Debug.Log($"S9 screen look {s.Look} market {s.Market} mast {s.Mast} pos {s.Pos} n {s.N} {s.W}x{s.H}");
             LookProfile.SetNight(night ? NightMode.On : NightMode.Off); LookProfile.Rain = night;
             for (int i = 0; i < 20; i++) yield return null;
@@ -39,11 +39,12 @@ namespace Hardlight.Tests
             IEnumerator Shot(string name, bool landmark, Vector3 pos, Vector3 look, float fov)
             {
                 if (want != null && !want.Contains(name)) yield break;
+                Debug.Log($"S9 begin {name} frame {Time.frameCount} t {Time.realtimeSinceStartup:0.0}");
                 root.SetActive(landmark);
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos)); cam.fieldOfView = fov;
                 for (int i = 0; i < 3; i++) yield return null;
-                yield return new WaitForEndOfFrame();
-                var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render();
+                // no WaitForEndOfFrame: it never fires in batch mode; the camera renders itself into the texture below
+                Debug.Log("S9 eof frame " + Time.frameCount); var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render();
                 int dc = UnityEditor.UnityStats.drawCalls, tr = UnityEditor.UnityStats.triangles;
                 var old = RenderTexture.active; RenderTexture.active = rt;
                 var tex = new Texture2D(1600, 900, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0); tex.Apply(); RenderTexture.active = old;
@@ -64,9 +65,9 @@ namespace Hardlight.Tests
             yield return Shot("podium", true, new Vector3(640, 24, 250), new Vector3(672, 60, 262), 60f);
             yield return Shot("podium", false, new Vector3(640, 24, 250), new Vector3(672, 60, 262), 60f);
             yield return Shot("podium-far", true, new Vector3(540, 30, 230), new Vector3(672, 60, 262), 60f);
-            yield return Shot("street440", true, new Vector3(440, 6, 120), new Vector3(440, 18, 200), 62f);
+            yield return Shot("street440", true, new Vector3(452, 5, 100), new Vector3(452, 14, 180), 62f);
             yield return Shot("market", true, new Vector3(150, 5, 205), new Vector3(120, 12, 205), 62f);
-            rt.Release(); HlGame.SaveDirOverride = null;
+            rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
         }
     }
 }

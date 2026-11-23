@@ -1,10 +1,13 @@
-# S9 signs and landmark: notes
+# S9 signs and landmark
 
-State: code and tests written; the captures were NOT obtained (two batch capture runs and one more were closed by the memory sentinel; see the report). No images in this folder.
+What changed: a fixed State hologram over the Undercity plaza (672, 34..114, 262; Undercity only, no Uplink logic), five warm megablock ad screens on the x 440 street, three free-standing ad masts at the market square edge (22 m from (140, 205), no wall face matched there; view only, no collision), `Shaders/Holo/HlHolo.shader`.
 
-Placeholders (replace with lore-writer text): hologram plaza slogan "UNITY IS MANDATORY" (SignWords id unity-mandatory, on the plinth in UndercityLandmark.HoloSlogan). Screen words come from the sign font by kind (UndercityLandmark.ScreenWords/WordOf): MARKET 市場, CLINIC 診所, HOSTEL 旅館, BAR 酒吧, NOODLES 麵, REPAIR 修理, NIGHT MKT 夜市, PHARMACY 藥房, GUESTHOUSE 賓館.
-Hologram is a fixed plaza landmark at (672, 34..114, 262), built whenever the district is the Undercity; nothing reads the Uplink, the mission or the terminal.
-Hook: one line in Runtime/Feel/HlFeel.cs after Dressing.Build (not claimed by another stream).
-Holo shader registered in HlShaderRefs (Required + Resources/HlShaderRefs.asset).
-S3 note: the shader reads global _HlNightBlend; the hologram colour is State red/white, no pink or cyan.
-Plan found 5 street screens (x 440 street) and 0 market screens; the market square (140, 205) found no wall face, open item.
+Captures (day, and `-night` with look night on and rain; `-before` = landmark off; `-view` = camera level so the 80 m figure is in frame): 01, 05, 14, C1, 01-view, 05-view, 14-view, C1-view, podium (inside 60 m, the figure is dimmed to ~7%: only a faint ghost in the sky), podium-far (130 m, full strength, reads as the State worker with a star and the slogan), street440, market. Harness: `Tests/PlayMode/UndercityLandmarkCapture.cs` ([Explicit]).
+
+Seen: the figure reads as a figure (worker, arms up, star, sunburst, plinth text) from C1 and from slum level at level pitch; from the tour's chase cameras (looking down 40 degrees) it is out of frame, so 01/05/14 plain show no figure.
+
+Numbers: the landmark is 2 renderers, 2 materials (figure, screens), 2 draws, no collider. UnityStats draw and triangle counts printed by the harness were stale, so no before/after draws or triangles are claimed.
+
+Placeholders: plinth "UNITY IS MANDATORY" (UndercityLandmark.HoloSlogan, SignWords unity-mandatory); screen words by sign-font kind (WordOf): MARKET 市場, CLINIC 診所, HOSTEL 旅館, BAR 酒吧, NOODLES 麵, REPAIR 修理, NIGHT MKT 夜市, PHARMACY 藥房, GUESTHOUSE 賓館.
+Palette: State red/white on the figure; screens sodium amber, orange and warm white (no pink, magenta, cyan).
+Open: the sky dome and clouds in every frame are not mine; S3's pools do not read the hologram colour yet.
