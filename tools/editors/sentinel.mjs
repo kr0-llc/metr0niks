@@ -6,7 +6,7 @@
 // oldest batch runs first, then idle interactive Editors. Never kr0's checkout (HL_IDLE_KEEP) or a project with Temp/hl-keep-open.
 // Log: ~/.local/share/metr0niks-editors/sentinel.log (HL_IDLE_DIR); a line only when it acts or the machine is under pressure.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { plan, pressure, staleShm, IDLE_CPU, KEEP_FILE, HUNG_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
+import { plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
 import { editors, mem, shm, load1, cores, limits, sleep, mainCheckout } from './probe.mjs';
 
 const dry = process.argv.includes('--dry-run');
@@ -48,6 +48,9 @@ const eds = editors().map(e => {
   next[e.pid] = { t, cpu };
   return { ...e, orphan: e.ppid === 1 || pcomm === 'systemd', keep: keep.has(e.project) || (e.project && fs.existsSync(path.join(e.project, KEEP_FILE))), idle };
 });
+// Editors stuck on a modal dialog (scene backup, safe mode, crash reporter) for two runs in a row: nobody is there to click it.
+let wins = []; try { wins = windows(execFileSync('wmctrl', ['-lp'], { encoding: 'utf8', timeout: 10000, env: { ...process.env, DISPLAY: process.env.DISPLAY || ':1' } })); } catch {}
+const dlg = stuckOnDialog(eds, wins, state._dialogs || {}); next._dialogs = dlg.seen;
 fs.writeFileSync(stateFile, JSON.stringify(next));
 
 const L = limits(); const m = mem(); const s = shm();
@@ -55,6 +58,13 @@ const sys = { availGB: m.availGB, swapUsedShare: m.swapUsedShare, shmShare: s.sh
 const th = { cap: L.cap, warnFreeGB: env('HL_SENTINEL_WARN_GB', WARN_FREE_GB), critFreeGB: env('HL_SENTINEL_CRIT_GB', CRIT_FREE_GB), hungMin: env('HL_SENTINEL_HUNG_MIN', HUNG_MIN), orphanMin: env('HL_SENTINEL_ORPHAN_MIN', ORPHAN_MIN) };
 const p = pressure(sys, eds.length, th);
 const close = plan(eds, p.level, th);
+for (const d of dlg.stuck) {
+  const e = eds.find(x => x.pid === d.pid);
+  // Only kr0's checkout is spared: Temp/hl-keep-open guards against idle and pressure closes, but an Editor on a modal does no work,
+  // and a crash leaves that file behind in Temp (a clean close wipes it).
+  if (keep.has(e.project)) { acts.push(`kr0's Editor ${d.project} (pid ${d.pid}) is stuck on "${d.title}"; left alone`); continue; }
+  if (!close.some(c => c.pid === d.pid)) close.push({ pid: d.pid, project: d.project, batch: false, modal: true, why: `stuck on dialog "${d.title}"` });
+}
 const head = `${eds.length}/${L.cap} Editors, ${m.availGB.toFixed(1)} GB free, swap ${Math.round(m.swapUsedShare * 100)}%, /dev/shm ${s.usedGB.toFixed(1)} GB, load ${sys.load1.toFixed(1)}`;
 if (p.level || close.length || acts.length) log(`${dry ? '[dry] ' : ''}${head}${p.why.length ? ' | pressure ' + p.level + ': ' + p.why.join('; ') : ''}`);
 for (const a of acts) log(`  ${a}`);
@@ -66,9 +76,23 @@ const term = [];
 for (const c of close) {
   const what = `${c.batch ? 'batch' : 'interactive'} ${c.project} (pid ${c.pid}): ${c.why}`;
   if (dry) { log(`  would close ${what}`); continue; }
-  if (c.batch) { const all = [c.pid, ...kids(c.pid)]; all.forEach(x => signal(x, 'SIGTERM')); term.push(...all); log(`  closed ${what}`); continue; }
+  if (c.batch || c.modal) { const all = [c.pid, ...kids(c.pid)]; all.forEach(x => signal(x, 'SIGTERM')); term.push(...all); log(`  closed ${what}`); continue; }
   try { execFileSync('unity', ['close', c.project, '--timeout', '60', '--force', '--no-banner', '--non-interactive'], { stdio: 'pipe', timeout: 90000 }); log(`  closed ${what}`); }
   catch (err) { signal(c.pid, 'SIGTERM'); term.push(c.pid); log(`  unity close failed (${String(err.stderr || err.message).trim().split('\n').pop()}); sent TERM to ${what}`); }
 }
 if (term.length) { await sleep(20000); const left = term.filter(alive); left.forEach(x => signal(x, 'SIGKILL')); if (left.length) log(`  killed ${left.length} process(es) that ignored TERM`); }
+
+// Scene backups (Temp/__Backupscenes) left by a crash or a kill make the next interactive start ask "Scene Backup Detected" and wait.
+// For every project no Editor has open, move them to scene-backups/ (kept, never deleted). kr0's checkout is left alone.
+const open = new Set(editors().map(e => e.project)); const dev = path.join(os.homedir(), 'Developer');
+const roots = []; const add = d => { const u = path.join(d, 'unity'); if (fs.existsSync(path.join(u, 'Temp/__Backupscenes'))) roots.push(u); };
+try { for (const n of fs.readdirSync(dev)) add(path.join(dev, n)); } catch {}
+try { const wt = path.join(dev, 'Metr0niks/.claude/worktrees'); for (const n of fs.readdirSync(wt)) add(path.join(wt, n)); } catch {}
+for (const u of roots) {
+  if (open.has(u) || keep.has(u)) continue;
+  const to = path.join(dir, 'scene-backups', `${u.replace(/^\/+/, '').replace(/[^A-Za-z0-9._-]+/g, '_')}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+  if (dry) { log(`  would move scene backups of ${u} to ${to}`); continue; }
+  try { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(path.join(u, 'Temp/__Backupscenes'), to); log(`  moved scene backups of ${u} to ${to} (so its next start does not stop on "Scene Backup Detected")`); }
+  catch (err) { log(`  could not move scene backups of ${u}: ${err.message}`); }
+}
 if (!p.level && !close.length && !acts.length) console.log(`ok: ${head}`);

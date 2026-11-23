@@ -88,3 +88,37 @@ export function staleShm(files, held, alive, staleMin = SHM_STALE_MIN) {
     const m = f.name.match(/^mono\.(\d+)$/); return !!m && !alive(+m[1]);
   }).map(f => f.name);
 }
+
+// Unattended Editors (kr0, 2026-11-23: an Editor sat on "Scene Backup Detected" while kr0 was away). Window titles of modal dialogs
+// that block an interactive Editor at start or after a crash; nobody is there to click them.
+export const BLOCKING_DIALOGS = [
+  /^Scene Backup Detected$/i,        // Temp/__Backupscenes left by a crash or a kill
+  /safe mode/i,                      // "Enter Safe Mode?" on compile errors at start
+  /^(Unity )?(Bug Reporter|Crash)/i, // Unity Bug Reporter, crash handler windows
+  /^Opening Project in Non-Matching Editor/i,
+  /^Script Updating Consent$/i,
+  /^(Unity )?Package Manager Error/i,
+  /^(Failed to|Error|Fatal Error)/i,
+];
+export const isBlockingDialog = title => BLOCKING_DIALOGS.some(r => r.test(String(title).trim()));
+
+// `wmctrl -lp` text -> [{ id, pid, title }].
+export function windows(text) {
+  const out = [];
+  for (const line of String(text).split('\n')) {
+    const m = line.match(/^(0x[0-9a-f]+)\s+-?\d+\s+(\d+)\s+\S+\s?(.*)$/i); if (m) out.push({ id: m[1], pid: +m[2], title: m[3] });
+  }
+  return out;
+}
+
+// Editors stuck on a blocking dialog: the same dialog window seen on this run and the last one (state.dialogs: { [windowId]: pid }).
+// eds: listAll() rows. Returns { stuck: [{ pid, project, title }], seen: { [windowId]: pid } } for the next run.
+export function stuckOnDialog(eds, wins, lastSeen = {}) {
+  const byPid = new Map(eds.map(e => [e.pid, e])); const seen = {}; const stuck = [];
+  for (const w of wins) {
+    const e = byPid.get(w.pid); if (!e || !isBlockingDialog(w.title)) continue;
+    seen[w.id] = w.pid;
+    if (lastSeen[w.id] === w.pid && !stuck.some(s => s.pid === e.pid)) stuck.push({ pid: e.pid, project: e.project, title: w.title });
+  }
+  return { stuck, seen };
+}
