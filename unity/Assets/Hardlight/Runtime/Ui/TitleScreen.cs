@@ -80,12 +80,12 @@ namespace Hardlight.Runtime.Ui
                 (Loc.T("tt.goon"), PInk.Pink, () => Go()),
                 (Loc.T("tt.back"), HlUi.Dark, () => CancelAsk()));
             copy = Ask.Buttons[0];
+            if (!built) Loc.Follow(this, Relabel);
             built = true;
         }
 
         // GDD-D192: the words follow the language at once (an open title re-reads them when Settings switches it)
-        void OnEnable() { Loc.Changed += Relabel; Relabel(); }
-        void OnDisable() { Loc.Changed -= Relabel; }
+        void OnEnable() { Relabel(); }   // the switch itself reaches it through Loc.Follow (set at build)
 
         public void Relabel()
         {

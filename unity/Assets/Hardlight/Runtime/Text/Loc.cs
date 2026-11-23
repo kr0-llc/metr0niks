@@ -78,6 +78,16 @@ namespace Hardlight.Runtime
             if (logged.Add(key)) Debug.LogWarning("[Hardlight] Loc: \"" + key + "\" " + why);
         }
 
+        /// Calls `onChange` on each switch while `owner` is active and enabled, and drops itself once the owner is destroyed. A subscription
+        /// made at build time, not in OnEnable: Edit Mode never calls OnEnable on a plain MonoBehaviour, so the EditMode tests of an open
+        /// screen saw no switch (final pass 2026-11-23, LangTests). A screen hidden at the switch re-reads its words in its own OnEnable.
+        public static void Follow(Behaviour owner, Action onChange)
+        {
+            Action h = null;
+            h = () => { if (owner == null) { Changed -= h; return; } if (owner.enabled && owner.gameObject.activeInHierarchy) onChange(); };   // not isActiveAndEnabled: Edit Mode keeps it false without OnEnable
+            Changed += h;
+        }
+
         /// Switches the language and tells every open screen. Kept in PlayerPrefs by LangSettings.
         public static void Set(Lang l)
         {
