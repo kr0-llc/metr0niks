@@ -13,6 +13,14 @@ namespace Hardlight.Tests
     {
         // 2026-11-23 (GDD-D196): the default Tune builds pass C's kit buildings; these rules are pass B's (tenements, walled block, mound), so they run
         // the pass B builder (UndercityGen.Tune.Kit = false) explicitly instead of whatever RaidGen.Generate(seed) falls into.
+        // For the tests that build a District or a Raid (they take the authored map by default): no "undercity" map source and the pass B tune, restored after.
+        static System.IDisposable PassB() => new PassBScope();
+        sealed class PassBScope : System.IDisposable
+        {
+            readonly System.Func<string, string> src = Hardlight.Gen.Maps.AuthoredMap.Source; readonly bool kit = UndercityGen.Default.Kit;
+            public PassBScope() { Hardlight.Gen.Maps.AuthoredMap.Source = n => n == "undercity" ? null : src(n); UndercityGen.Default.Kit = false; }
+            public void Dispose() { Hardlight.Gen.Maps.AuthoredMap.Source = src; UndercityGen.Default.Kit = kit; }
+        }
         static RaidLevel Pb(int seed) => RaidGen.Generate(seed, 1, null, new UndercityGen.Tune { Kit = false });
         static readonly int[] Quick = { 1, 2, 3, 4, 5, 7, 42, 99, 151, 218 };
         const int Clear = 12;
@@ -132,6 +140,7 @@ namespace Hardlight.Tests
         [Test]
         public void M4_TheGateMassFallsWhenBothEndsLoseSupport()
         {
+            using var pb = PassB();
             var d = new District(4, new List<HlEvent>()); var w = d.Level.Under.Walled; var g = d.Grid;
             var mass = d.ChunkAtCell(w.GateX + w.GateW / 2, 1 + w.MassY0 + 1, w.MassZ + w.MassD / 2);
             Assert.IsNotNull(mass); Assert.AreEqual(ChunkKind.Block, mass.Kind);
@@ -213,6 +222,7 @@ namespace Hardlight.Tests
         [Test]
         public void M5_ATwoWalkerPackReachesAMechOnTheTopWithin20s()
         {
+            using var pb = PassB();
             var r = new Raid(4, 1, false, 4, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
             r.Dev.God = true; r.WavesOn = false;
             var t = r.Level.Under.Terrace; var top = t.Treads[t.Treads.Count - 1]; var m = r.Mechs[0];
