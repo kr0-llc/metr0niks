@@ -14,13 +14,14 @@ namespace Hardlight.Gen.Tests
         RaidLevel M; MapSpec spec;
 
         // The grid hash of AuthoredMap.Build(foundry.json). Cause lines, newest first:
+        // 2026-11-23 the city-planner's edit 5: a 2 m Ochre step at the plate gantry's north hop (262,12,359); was 3173950810595103783.
         // 2026-11-23 the city-planner's map edits: H1 narrowed to 28 m, the H2 lot at 8,252 to 22 m, a roof plank between them, a plank from the bay roof to the catwalk relay, a 12 m gate with a lintel in the smelter yard's north wall; was 15006618792196287047.
         // 2026-11-23 game-feel GF-6: an 8 x 8 m Deck landing pad by the furnace catwalk's Roof relay (x 206-214, z 36-44, y 8); was 8437849932365106503.
         // 2026-11-23 the furnace read (Foundry thread): two tenements lowered to open the works' sight lines (64,200 h22 to 19; 8,156 h25 to 19) and their roof pieces with them; was 14408648338874616855.
         // M4b: the Convoy thread's playtest asks: the 10 m pinch on the avenue (two toothed blocks), cover at m310, m436, m516 (was m490) and m766 with their niches, the furnace bay's flank catwalk and slag spout, H8's crane mast in the A1 pocket; was 4135874058978322051.
         // M4 fix round (coordinator's Unity check): three wall trenches by the lane walls grated shut (no open spans); was 17728065397935742257.
         // M4: the Convoy lane: 24 m walled streets, 16 m chokes, pockets, the bund wall, the toothed bay roof, the H1 to H6 props, the spur's buffer and the quay yard track (GDD-D194).
-        const ulong GridHash = 3173950810595103783UL;
+        const ulong GridHash = 12099671870508324903UL;
 
         [OneTimeSetUp]
         public void Load()

@@ -690,6 +690,32 @@ namespace Hardlight.Tests
         // 65 s; open at 138 s, activated at 203 s (was 265 s), 1,505 m walked.
         static Raid Foundry(int alert = 2) => new Raid(RaidSpec.Uplink(alert).With(s => s.Profile = ProfileId.FoundryBelt), 77, 1, true, 4242);
 
+        // GDD-D199 (kr0 2026-11-23, "Make relay spots unbreakable"; exploit EX-1/EX-2): sustained fire on the chunk under each Foundry relay
+        // (the furnace catwalk) and on every chunk over it (the plate gantry's slab) brings none of them down, and no
+        // relay is cut: each still has to be spliced.
+        [Test]
+        public void TheFoundrysRelaySpots_SurviveSustainedFire_AndNoRelayIsCut()
+        {
+            var r = Foundry(); Run(r, 2, GodFreeze);
+            var d = r.District; int hit = 0;
+            foreach (var g in r.Relays)
+            {
+                int cx = (int)Math.Floor(g.X), cz = (int)Math.Floor(g.Z);
+                for (int y = Math.Max(1, (int)g.Floor - 1); y < d.Grid.H; y++)
+                {
+                    var c = d.ChunkAtCell(cx, y, cz);
+                    if (c == null || c.Kind == ChunkKind.Ground) continue;
+                    for (int k = 0; k < 20; k++) { int i = c.Cells[0], W = d.Grid.W, D = d.Grid.D; d.Damage(i % W, i / (W * D), (i / W) % D, c.MaxHp + 1f, 0); }
+                    d.Break(c); hit++;
+                    Assert.AreEqual(ChunkState.Standing, c.State, $"relay {g.Index} ({g.Kind}): the chunk at y {y} stands");
+                }
+            }
+            Assert.Greater(hit, 1, "the catwalk under the roof relay and the gantry slab over the under relay were hit");
+            Run(r, 5 * Hz, GodFreeze);
+            Assert.AreEqual(0, r.RelaysCut, "no relay cut (counted spliced)");
+            foreach (var g in r.Relays) Assert.IsFalse(g.Spliced, $"relay {g.Index} still needs its splice");
+        }
+
         [Test]
         public void TheAutopilot_SplicesAFoundryRelay_Within90s()
         {

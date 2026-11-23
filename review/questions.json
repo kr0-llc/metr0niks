@@ -2931,6 +2931,89 @@
       "status": "answered",
       "answered": "2026-11-23",
       "answer": "kr0 (Review Desk 2026-11-23): \"Monsters follow posters too\". Built: a monster joins the pilot's bestiary at the kill and stays through a death, a lost raid or a quit; monsters carry no bonus, so nothing is owed; co-op files each machine's own pilot; dev raids file nothing; an ADDED TO BESTIARY card (name, n OF 7) stacks above the ADDED TO COLLECTION card. The poster bonus stays as built (D177)."
+    },
+    {
+      "id": "q-gdd-convoy-sabotage-tags",
+      "kind": "question",
+      "title": "GDD: drop the Convoy's In progress and Sabotage's Planned tags?",
+      "ask": "Both mission kinds are marked built on main and op 2 plays them. The GDD (and its Glossary's Mission type row) still tags the Convoy In progress and Sabotage Planned. Which Convoy rules actually play on main (the shield generator, energy cells, turrets, the impound clock)? There is no turret code in Sim/, so the GDD may describe rules that are not built.",
+      "options": [
+        "Drop both tags; keep only what plays",
+        "Keep the tags until a land pass",
+        "Tell me which Convoy rules to keep"
+      ],
+      "links": [
+        "design/gdd.md",
+        "unity/Assets/Core/Campaign/Ops.cs"
+      ],
+      "from": "gdd-keeper (via the Foundry worker)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-gdd-sabotage-as-built",
+      "kind": "question",
+      "title": "Write down Sabotage's rules as built?",
+      "ask": "The GDD's Sabotage text is one line (plant charges at several guarded sites). Main plays three guarded sites, charges, supports that only a charge drops, slag pours and the pickup. Accept a decision row that records Sabotage's rules as built (sites, charges, counts)?",
+      "options": [
+        "Yes, write the as-built row",
+        "No, keep it short"
+      ],
+      "links": [
+        "design/gdd.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "gdd-keeper (via the Foundry worker)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-backlog-slum-spike",
+      "kind": "question",
+      "title": "Drop the backlog row 'Slum district spike (Slice 4)'?",
+      "ask": "The row is about the map generator. Districts are hand-made maps now (no generated maps), so it may be moot.",
+      "options": [
+        "Drop it",
+        "Keep it"
+      ],
+      "links": [
+        "design/backlog.md"
+      ],
+      "from": "gdd-keeper (via the Foundry worker)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-gdd-intro-date",
+      "kind": "question",
+      "title": "GDD intro: 'as of 2026-11-20'",
+      "ask": "The intro says everything untagged plays on main 'as of 2026-11-20' while the header says Updated Nov 23. Should the date follow the Updated line, or come out?",
+      "options": [
+        "Follow the Updated line",
+        "Remove the date"
+      ],
+      "links": [
+        "design/gdd.md"
+      ],
+      "from": "gdd-keeper (via the Foundry worker)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-gdd-first-light-after-op2",
+      "kind": "question",
+      "title": "First Light lines once op 2 plays",
+      "ask": "The Glossary's First Light row says a solo pilot redoes it 'until op 2 plays', and the city map text says it is redone 'until the next op plays'. Op 2 plays now. Should these lines say what happens to First Light once op 2 is unlocked?",
+      "options": [
+        "Yes, say it",
+        "Leave them"
+      ],
+      "links": [
+        "design/gdd.md"
+      ],
+      "from": "gdd-keeper (via the Foundry worker)",
+      "added": "2026-11-23",
+      "status": "open"
     }
   ]
 }
