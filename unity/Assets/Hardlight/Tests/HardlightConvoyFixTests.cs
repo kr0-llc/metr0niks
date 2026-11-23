@@ -78,8 +78,10 @@ namespace Hardlight.Tests
         [Test]
         public void TheDepotNeedsTheCabWithinConsoleR()
         {
-            var r = Make(); r.Enemies.Clear(); Put(r, 0, r.Truck.X - 8, r.Truck.Z); Run(r, 5, use: true); Assert.AreEqual(0, r.CurStop, "8 m: too far");
-            Put(r, 0, r.Truck.X - 5, r.Truck.Z); Run(r, 2.5f, use: true); Assert.AreEqual(-1, r.CurStop, "5 m: the truck starts");
+            // Protocol 54: the reach is UseGap from the truck's box, not from its centre (8 m along the truck is under 2 m from its end).
+            float far = ConvoyTruck.HalfW + ConvoyTruck.UseGap + 2f, near = ConvoyTruck.HalfW + HlTune.MechRadius + 0.5f;
+            var r = Make(); r.Enemies.Clear(); Put(r, 0, r.Truck.X, r.Truck.Z + far); Run(r, 5, use: true); Assert.AreEqual(0, r.CurStop, "2 m past the cab's reach: too far");
+            Put(r, 0, r.Truck.X, r.Truck.Z + near); Run(r, 2.5f, use: true); Assert.AreEqual(-1, r.CurStop, "beside the cab: the truck starts");
         }
 
         [Test]

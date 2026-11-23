@@ -71,7 +71,8 @@ namespace Hardlight.Tests
             WaveTable.Counts(r.Rules, 1, r.LevelNo, r.Plan, out int w1d, out int w1w, out _);   // GDD-D138: wave 1 holds a walker now, so read the table (was a literal 2)
             int half(int c) => c <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling(c * r.Tune.GarrisonShare - 1e-4f));
             Assert.AreEqual(half(w1d) + half(w1w), n[0], "site 1: half of wave 1, no sniper"); Assert.IsFalse(r.Enemies.Any(e => e.Site == 0 && e.Kind == EnemyKind.Sniper));
-            Assert.AreEqual(2, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Bulwark), "site 3 has the Bulwark pair");
+            Assert.AreEqual(0, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Bulwark), "GDD-D190: no Bulwark pair while Bulwarks are off");
+            RaidFixtures.WithBulwarks(() => Assert.AreEqual(2, Make().Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Bulwark), "site 3 has the Bulwark pair with the switch on"));
             Assert.AreEqual(1, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Sniper), "and a roof sniper");
             Assert.AreEqual(1, Count(r, HlEv.StrikeStart));
         }
