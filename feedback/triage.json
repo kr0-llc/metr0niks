@@ -1,0 +1,372 @@
+{
+ "updated": "2026-11-23",
+ "summary": "40 reports since 2026-11-18, all from kr0's own playthroughs (web builds d5701b06 and d139e8a5, plus the Editor). Blockers first: aim lost after a dev console scenario, garage background missing on web, clipping through a building, a pause-screen click error, and no dev console toggle on web. The biggest themes are garage UX (frames and Netsight as slot lists, the mech view, Esc, the Dao menu) and in-raid HUD clutter (objective and contract cards, Crackdown and scrap placement, repair markers). Rule changes only kr0 can make: Overclock, Bulwark, the alert concept, the wordmark 0.",
+ "items": {
+  "20261118195443-ec951a58": {
+   "severity": "note",
+   "theme": "Visuals",
+   "title": "Report with no text (box on the mech)",
+   "route": "",
+   "note": "Probably a test of the feedback button"
+  },
+  "20261118202128-ef6d39ef": {
+   "severity": "ux",
+   "theme": "Visuals",
+   "title": "Props float in the air; buildings should be coherent; floor monotone and messy",
+   "route": "District / relays",
+   "note": "Nov 18 build: re-check on current main"
+  },
+  "20261118202246-2c72adfe": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Heat indicator directly on the reticle",
+   "route": "Breaker winch / items",
+   "note": "The crosshair group now holds the winch arc and pips"
+  },
+  "20261118202417-22e97478": {
+   "severity": "bug",
+   "theme": "Bugs",
+   "title": "Couldn't destroy a pole billboard with propaganda",
+   "route": "District / relays",
+   "note": "GDD: one hit tears any board down. Re-check on current main"
+  },
+  "20261118203236-54a55595": {
+   "severity": "idea",
+   "theme": "Feel and rules",
+   "title": "Overclock: ignore heat while on, forced overheat at the end, Krew warns on first use",
+   "route": "kr0 decides",
+   "note": "GDD rule change (now 1.5x fire rate, +25% damage, 1.5x heat)"
+  },
+  "20261118203337-917da70f": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Say \"added to collection\" when a new poster is torn down",
+   "route": "District / relays",
+   "note": ""
+  },
+  "20261118203907-20767627": {
+   "severity": "feel",
+   "theme": "Feel and rules",
+   "title": "Uplink bubble should open a little faster",
+   "route": "Foundry",
+   "note": "Tuning"
+  },
+  "20261118204053-da474f19": {
+   "severity": "idea",
+   "theme": "Feel and rules",
+   "title": "Collection unlocks kept once earned, even if the pilot dies",
+   "route": "District / relays",
+   "note": "Rule: when does a collection entry land?"
+  },
+  "20261122071105-3c29279d": {
+   "severity": "idea",
+   "theme": "Ideas",
+   "title": "Juggernaut should throw walkers too; anything pick-up-able should be throwable",
+   "route": "Foundry",
+   "note": ""
+  },
+  "20261122071915-97bd3210": {
+   "severity": "blocker",
+   "theme": "Bugs",
+   "title": "Garage background not showing (web)",
+   "route": "Garage",
+   "note": "Shot shows the title screen; likely web-only"
+  },
+  "20261122071958-3f4016ba": {
+   "severity": "ux",
+   "theme": "Visuals",
+   "title": "Title wordmark's 0 doesn't read as a 0; slash should sit behind",
+   "route": "kr0 decides",
+   "note": "Changes the slashed-zero style"
+  },
+  "20261122072022-dcd550ac": {
+   "severity": "idea",
+   "theme": "Co-op and settings",
+   "title": "Language switcher in Settings",
+   "route": "kr0 decides",
+   "note": "New scope, no localisation yet"
+  },
+  "20261122073236-c73bb887": {
+   "severity": "blocker",
+   "theme": "Bugs",
+   "title": "After a dev console scenario the reticle sticks on the mech; cannot aim",
+   "route": "Convoy / dev console",
+   "note": "Editor, Convoy Depot, raid seed 1"
+  },
+  "20261122073355-6fb912f1": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Need a place to read a short item description",
+   "route": "Garage",
+   "note": "Text can come from the Breaker items sheet"
+  },
+  "20261122073422-2942c47c": {
+   "severity": "ux",
+   "theme": "Visuals",
+   "title": "Garage looks washed out; colours and mech lighting off",
+   "route": "Garage",
+   "note": "Same screen as the missing-background report",
+   "dupOf": "20261122071915-97bd3210"
+  },
+  "20261122073532-d57950d0": {
+   "severity": "idea",
+   "theme": "Ideas",
+   "title": "kr0 graffiti somewhere in the garage background, an easter egg",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261122073559-d2448a11": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Remove the small bar at the top centre; keep the space for announcements and hints",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261122080116-e3a36a52": {
+   "severity": "ux",
+   "theme": "Co-op and settings",
+   "title": "Co-op mission screen: \"format this\"",
+   "route": "Co-op / settings",
+   "note": "Same screen as the co-op layout report",
+   "dupOf": "20261123021730-5f64499d"
+  },
+  "20261123014503-f112ddaa": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Remove the bubble thing and the cyan corner brackets around the frame",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261123014545-17921464": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Show more of the mech; no default sway; let the player rotate it; keep facing when changing menus",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261123014616-994d1d2f": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Esc in the garage should open Settings",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261123014713-fc37fec1": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Title button should just say \"Continue\" (no alert)",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261123014918-3979c72b": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Frames should work like the other slots: pick the frame slot, scroll frames in the right panel",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261123015128-3fcfcd51": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Netsight powers: left panel with slots 1, 2, 3, R; right panel lists powers with descriptions",
+   "route": "Garage",
+   "note": "Descriptions are missing today"
+  },
+  "20261123015350-fc5e7577": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "What are the Dao menus for? Should show mission info and a district pick?",
+   "route": "Garage",
+   "note": ""
+  },
+  "20261123021150-9fa3f32a": {
+   "severity": "ux",
+   "theme": "Garage",
+   "title": "Dao menu = buy and sell; Spooky J = inventory; Drop In then goes to the city map",
+   "route": "Garage",
+   "note": "kr0 proposal answering the Dao question",
+   "dupOf": "20261123015350-fc5e7577"
+  },
+  "20261123015857-9009a32b": {
+   "severity": "feel",
+   "theme": "Feel and rules",
+   "title": "Bulwark is dumb: remove it for now",
+   "route": "kr0 decides",
+   "note": "GDD rule change"
+  },
+  "20261123020022-ee8d4dcf": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Main objective card takes too much of the centre; fix the layout",
+   "route": "Foundry",
+   "note": "One HUD declutter pass with the next three"
+  },
+  "20261123020041-1fd59c3a": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Lots of noise from the REPAIR markers and triangles on the mech",
+   "route": "Foundry",
+   "note": ""
+  },
+  "20261123020154-c60ded21": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Crackdown meter and scrap to top right, scrap under crackdown; make the meter easy to read (Risk of Rain 2, GTA)",
+   "route": "Foundry",
+   "note": ""
+  },
+  "20261123020245-6697a057": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Contract card is noisy: remove from the HUD; progress is under Esc",
+   "route": "Foundry",
+   "note": "",
+   "dupOf": "20261123020022-ee8d4dcf"
+  },
+  "20261123020311-a806c888": {
+   "severity": "bug",
+   "theme": "Visuals",
+   "title": "Car is missing colours and looks anachronistic",
+   "route": "District / relays",
+   "note": ""
+  },
+  "20261123020452-0d531f7f": {
+   "severity": "feel",
+   "theme": "Feel and rules",
+   "title": "Relays were too close together; they should push players to other parts of the map",
+   "route": "District / relays",
+   "note": ""
+  },
+  "20261123020529-c90e851d": {
+   "severity": "blocker",
+   "theme": "Bugs",
+   "title": "Clipped through a building at mech 373.9, 90.3 (level 1)",
+   "route": "District / relays",
+   "note": ""
+  },
+  "20261123021308-ae7fd045": {
+   "severity": "bug",
+   "theme": "Bugs",
+   "title": "Dark oval in the centre of the Netsight view",
+   "route": "Foundry",
+   "note": ""
+  },
+  "20261123021423-d491c8da": {
+   "severity": "ux",
+   "theme": "HUD",
+   "title": "Netsight: move with WASD, but also give it a cursor",
+   "route": "Foundry",
+   "note": ""
+  },
+  "20261123021456-aafefde2": {
+   "severity": "blocker",
+   "theme": "Bugs",
+   "title": "Clicking on the pause screen caused an error (TIPS RESET label also drawn doubled)",
+   "route": "kr0 decides",
+   "note": "Small quick fix; reproduce first"
+  },
+  "20261123021616-3f159e94": {
+   "severity": "blocker",
+   "theme": "Bugs",
+   "title": "Cannot toggle the dev console (web)",
+   "route": "Convoy / dev console",
+   "note": ""
+  },
+  "20261123021730-5f64499d": {
+   "severity": "ux",
+   "theme": "Co-op and settings",
+   "title": "Co-op screen: remove Copy invite; Copy code as an icon button; what is an \"alert\"? Drop it?",
+   "route": "kr0 decides",
+   "note": "Alert vs Crackdown naming"
+  },
+  "20261123021819-dc82955c": {
+   "severity": "ux",
+   "theme": "Co-op and settings",
+   "title": "Slider looks odd: make it a thin slider with no buttons",
+   "route": "Co-op / settings",
+   "note": ""
+  }
+ },
+ "routing": [
+  {
+   "workstream": "",
+   "items": [
+    "20261118195443-ec951a58"
+   ]
+  },
+  {
+   "workstream": "Breaker winch / items",
+   "items": [
+    "20261118202246-2c72adfe"
+   ]
+  },
+  {
+   "workstream": "Co-op / settings",
+   "items": [
+    "20261122080116-e3a36a52",
+    "20261123021819-dc82955c"
+   ]
+  },
+  {
+   "workstream": "Convoy / dev console",
+   "items": [
+    "20261122073236-c73bb887",
+    "20261123021616-3f159e94"
+   ]
+  },
+  {
+   "workstream": "District / relays",
+   "items": [
+    "20261118202128-ef6d39ef",
+    "20261118202417-22e97478",
+    "20261118203337-917da70f",
+    "20261118204053-da474f19",
+    "20261123020311-a806c888",
+    "20261123020452-0d531f7f",
+    "20261123020529-c90e851d"
+   ]
+  },
+  {
+   "workstream": "Foundry",
+   "items": [
+    "20261118203907-20767627",
+    "20261122071105-3c29279d",
+    "20261123020022-ee8d4dcf",
+    "20261123020041-1fd59c3a",
+    "20261123020154-c60ded21",
+    "20261123020245-6697a057",
+    "20261123021308-ae7fd045",
+    "20261123021423-d491c8da"
+   ]
+  },
+  {
+   "workstream": "Garage",
+   "items": [
+    "20261122071915-97bd3210",
+    "20261122073355-6fb912f1",
+    "20261122073422-2942c47c",
+    "20261122073532-d57950d0",
+    "20261122073559-d2448a11",
+    "20261123014503-f112ddaa",
+    "20261123014545-17921464",
+    "20261123014616-994d1d2f",
+    "20261123014713-fc37fec1",
+    "20261123014918-3979c72b",
+    "20261123015128-3fcfcd51",
+    "20261123015350-fc5e7577",
+    "20261123021150-9fa3f32a"
+   ]
+  },
+  {
+   "workstream": "kr0 decides",
+   "items": [
+    "20261118203236-54a55595",
+    "20261122071958-3f4016ba",
+    "20261122072022-dcd550ac",
+    "20261123015857-9009a32b",
+    "20261123021456-aafefde2",
+    "20261123021730-5f64499d"
+   ]
+  }
+ ]
+}
