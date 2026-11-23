@@ -18,7 +18,9 @@ instead of having the frame choices on the left menu. let's make it so it works 
 
 ## Screenshot
 
-![screenshot](shot.png)
+![screenshot with the player's box](shot-boxed.png)
+
+Clean: [shot.png](shot.png)
 
 ## System
 

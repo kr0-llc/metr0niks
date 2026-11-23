@@ -18,7 +18,9 @@ for netsight powers menu, let's include  left panel with all the power slots 1,2
 
 ## Screenshot
 
-![screenshot](shot.png)
+![screenshot with the player's box](shot-boxed.png)
+
+Clean: [shot.png](shot.png)
 
 ## System
 

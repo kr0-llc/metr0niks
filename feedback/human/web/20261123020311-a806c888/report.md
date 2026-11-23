@@ -18,7 +18,9 @@ missing colors. this car looks weird and anachronistic.
 
 ## Screenshot
 
-![screenshot](shot.png)
+![screenshot with the player's box](shot-boxed.png)
+
+Clean: [shot.png](shot.png)
 
 ## System
 

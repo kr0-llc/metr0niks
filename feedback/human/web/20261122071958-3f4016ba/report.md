@@ -18,7 +18,9 @@ this doesn't look like a 0. the slash should be behind.
 
 ## Screenshot
 
-![screenshot](shot.png)
+![screenshot with the player's box](shot-boxed.png)
+
+Clean: [shot.png](shot.png)
 
 ## System
 

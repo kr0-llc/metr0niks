@@ -18,7 +18,9 @@ kr0 should be graffiti somewhere in the background scene its an easter egg.
 
 ## Screenshot
 
-![screenshot](shot.png)
+![screenshot with the player's box](shot-boxed.png)
+
+Clean: [shot.png](shot.png)
 
 ## System
 

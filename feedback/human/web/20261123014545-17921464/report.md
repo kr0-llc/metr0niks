@@ -18,7 +18,9 @@ i want to see more of the mech. it also don't have to sway by default. allow for
 
 ## Screenshot
 
-![screenshot](shot.png)
+![screenshot with the player's box](shot-boxed.png)
+
+Clean: [shot.png](shot.png)
 
 ## System
 

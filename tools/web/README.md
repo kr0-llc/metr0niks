@@ -77,7 +77,7 @@ Look: the Metr0niks look (ink, cream panels, hot pink, halftone, the display fon
 
 ## feedback:pull
 
-`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with text, level, build, surface, tick, box and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
+`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with text, level, build, surface, tick, box and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. When the player drew a box, it also writes `shot-boxed.png` (the same shot with the box drawn in pink, `png-box.mjs`, no dependencies) and the report's Screenshot section shows that one, with a link to the clean shot; `npm run feedback:pull -- --box-existing` adds it to reports pulled before. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
 
 ## feedback:push and feedback:route
 
