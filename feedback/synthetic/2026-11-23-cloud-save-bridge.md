@@ -30,3 +30,29 @@ Reviewer, round 1 of 3. Newest problem first. Labels: must-fix / should-fix / no
 ## Verdict
 
 Not ready to merge: items 1 and 2 must be fixed or decided by kr0 first. Round 2 after the implementer answers.
+
+---
+
+# Round 2 (diff 41a0ad1c..2dbf2b32)
+
+Verdict: items 1 and 2 from round 1 are closed. One should-fix and notes remain; no must-fix.
+
+Trace, signed-in player in a shipped WebGL build (`Start` leaves `PersistCampaign` false, `Campaign` null, title up):
+- No local, no cloud: `CloudTick` sees state 2 and `Campaign == null`, sets `PersistCampaign = true`, `TryAdoptCloud` returns Nothing (decided, `decidedUid` stored), `Load()` finds no file and returns null, `LoadError` null (`Load` resets `LastError`). Title stays empty. The first `Save` passes the flag, `Write` runs, `CanPush` is true, push goes out. Closed.
+- Local only: `PushLocal` pushes the file; `Load()` then adopts it as the campaign and refreshes the title. Closed.
+- Cloud only: `UseCloud` writes the file, returns the save, toast only when it replaced a local one. Closed.
+- Both: `Decide` (identical content gives Nothing, then `Load()`); newer cloud backs up the local first. Closed.
+- Guest, or state 2 signed in after a guest decision: `decidedSigned` false so `CanPush` false; `PersistCampaign` untouched. Round 1 item 2 closed, and a uid change also blocks pushes.
+
+Questions asked:
+- Can `CloudTick` throw away a campaign the player made? No. State 2 with `Campaign != null` sets `cloudSkipped` and returns before touching anything; once the phase leaves Title it is skipped too. State 1 never sets persist, so the fall-through `Load()` runs only when `PersistCampaign` was already true, which means a dev-sandboxed store with no sink. Fine.
+- Signed in, then signs out: `State()` is 1, `CanPush` is false, `PersistCampaign` stays true, so writes go to disk only. Correct. Signing in again as the same uid mid-session resumes pushes of the session's campaign (last write wins, same as two tabs); a different uid stays blocked.
+
+Findings:
+1. **should-fix. A corrupt or invalid local file is trusted over a valid cloud save** (`HlSaveStore.cs` `TryAdoptCloud`, `PushLocal`/`UseLocal` branches). `Decide` looks only at mtimes. If the local file is newer but fails `Validate`, `UseLocal` keeps it, `Load()` fails, the title shows "The save can't be loaded" with reset, and the valid cloud save is ignored (and a later reset or new campaign overwrites it). With no cloud save, `PushLocal` pushes the corrupt file as-is. Do: parse the local file with the same `Parse` used for the cloud JSON before `Decide`; treat an invalid local as absent for the choice (UseCloud when the cloud is valid), and never push an invalid file. Add a test for each.
+2. **should-fix (small). `CloudTick` loses `LastError` and does not redraw the title on failure.** `Load()` resets `LastError`, so "the cloud save is bad" or "can't be written" from `TryAdoptCloud` never reaches `LoadError`. When `s == null` after a failed local `Load`, `ShowTitle()` is not called, so a `LoadError` set there does not show until something else redraws. With a bad cloud save and no local file, the first write overwrites the bad cloud JSON silently (no loss of a good save, but no signal). Do: keep `st.CloudBad` in the log (already) and call `ShowTitle()` whenever `LoadError` changed.
+3. **note. Signed-in player who pasted a resume code (or started a campaign) before the page was ready gets neither disk save nor cloud for the session** (`Campaign != null` skip). Safe, but silent. A one-line toast, or leaving it, is kr0's call.
+4. **note. No `CloudTick` test**, as stated (needs a scene). The glue I traced above (flag, `Load()` fallback, skip rules) is therefore verified by reading only. Verifier must play: signed-in with no local and no cloud, local only, cloud only, then sign out and keep playing.
+5. **note. jslib.** `HlAccountUid` follows the same malloc pattern as `HlAccountPendingJson`; it runs on every `Write` (through `CanPush`), the marshaller frees each string, no growth. `State()` is also called every write; cheap.
+6. **note. Clock window.** Documented in `HlCloud.cs`, no sidecar, with the identical-content short-circuit. Accepted as decided; the IDBFS mtime check stays with the verifier.
+7. **note. Docs.** `hardlight-tdd.md` and TDD-D53 were updated in this round. The `PersistCampaign` comment now records the signed-in exception. Confirm kr0 accepts that exception (it narrows the 2026-11-18 choice); the orchestrator says the instruction came from "google login should allow us to save state".
