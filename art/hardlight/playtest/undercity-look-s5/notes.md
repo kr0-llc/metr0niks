@@ -32,3 +32,10 @@ Night captures: `LookProfile.SetNight(NightMode.On)` (what `look night on` does)
 ## Shader looks
 All the required captures (day, night, on/off, motion strip) are in FLAT, the shipped default. The hook sits before the `!cel && !flatLook` wash line and is not gated by the look, so it works in every look; its streaks and panels are hard-edged value steps, not wash. `litMat._Grime` is 0, so INK has no double grime.
 Look comparison (evidence only, nothing ranked, default unchanged): `look-compare.jpg` rows FLAT, CEL ALL, INK; columns D1 day, D1 night, C1 day, C1 night, all with the kit floats on, same cameras. Single frames in `looks/`, plus `looks-PLAIN-CEL-D1-day.jpg` (PLAIN left, CEL right). Seen so far: the kit shading shows in every look, nothing breaks, actors unchanged; INK keeps its own wash blotches on top. No per-look gating was needed.
+
+## Lead's pick (2026-11-23, from the FLAT captures)
+Shipped defaults on `kitMat`: palette 0.85, grime 0.6, panels 0.5, streaks 0 (off), windows 0 (off).
+- Palette and grime stay: greens and teals go gunmetal and grey, bases darken in crisp steps (compare-all-off-vs-on-C1, -D1).
+- Streaks off: they read as soft wash blotches on the flat walls (compare-streaks-off-vs-on-12).
+- Windows off: slots land on sign boards, awnings and thin parts (compare-windows-off-vs-on-night-D1). Redo with a wall mask in the night tuning pass after S3.
+- The capture frames in this folder were shot with every float at 1, before this pick; the shipped values were not re-shot.

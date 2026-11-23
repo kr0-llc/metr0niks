@@ -392,7 +392,7 @@ namespace Hardlight.Runtime.Dressing
 
         // The kit buildings' own material (Undercity look S5): a copy of litMat with the InkKitShade floats on, so props, signs and decals keep litMat
         // as it was. 0 on a float turns that part off (the A/B, `look`-style tuning from the dev console or a test). Rebuilt when litMat is.
-        public static float KitShadePalette = 1f, KitShadeGrime = 1f, KitShadeStreaks = 1f, KitShadePanels = 1f, KitShadeWindows = 1f;
+        public static float KitShadePalette = 0.85f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 0f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash and window slots land on signs and awnings, so both are off until the night tuning pass
         Material kitMat, kitMatSrc;
         Material KitMat()
         {
