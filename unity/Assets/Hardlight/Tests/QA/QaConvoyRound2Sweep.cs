@@ -27,9 +27,9 @@ namespace Hardlight.Tests.QA
             var outp = Path.Combine(root, "tuning-runs", "2026-11-23-convoy-r2-sweep.jsonl");
             File.WriteAllText(outp, "");
             for (int seed = 4; seed <= 13; seed++)
-                foreach (var who in new[] { "ace-hands", "ace-hands-9c", "ace-hands-w075", "ace-hands-w050", "pair" })
+                foreach (var who in new[] { "solo-base", "solo-arm15", "solo-pod", "solo-arm15-pod", "uplink-op1" })
                 {
-                    var o = Run(who, seed, 2);
+                    var o = who == "uplink-op1" ? Opening(seed) : Run(who, seed, 2);
                     var line = QaJson.Write(o).Replace("\n", " ").Replace("  ", "").Trim();
                     File.AppendAllText(outp, line + "\n");
                     TestContext.Out.WriteLine(line); UnityEngine.Debug.Log("[r2sweep] " + line);   // keeps the Editor log moving (the sentinel closed a quiet 21 min run as hung)
@@ -81,16 +81,37 @@ namespace Hardlight.Tests.QA
             return false;
         }
 
+        // Undercity op 1 (the Uplink, level 1) solo opening for comparison: the ace's first 3 minutes, walkers spawned, rams and shots landed per minute.
+        static JObj Opening(int seed)
+        {
+            var r = new Raid(seed, 1, true, seed, null, new[] { QaOpRun.LoadoutFor(QaStyle.Ace, seed, 1) });
+            var pilot = new QaOpPilot(0, seed, QaStyle.Ace);
+            var wsp = new int[3]; var rams = new int[3]; var shots = new int[3]; float deathT = -1f;
+            while (r.State == RaidState.Playing && r.Tick < 180 * 60)
+            {
+                r.Step(new[] { pilot.Next(r) }); float t = r.Tick * FixedClock.Dt;
+                foreach (var ev in r.Events)
+                {
+                    if (t >= 180f) break;
+                    if (ev.Type == HlEv.EnemySpawn && ev.B == (int)EnemyKind.Walker) wsp[(int)(t / 60f)]++;
+                    if (ev.Type == HlEv.MechHit && ev.A == 0) { if (ev.B == 1) rams[(int)(t / 60f)]++; else if (ev.B == 0) shots[(int)(t / 60f)]++; }
+                    if (ev.Type == HlEv.MechDead && deathT < 0f) deathT = t;
+                }
+                r.Events.Clear();
+            }
+            return new JObj().Put("who", "uplink-op1").Put("seed", seed).Put("kind", r.Spec.Kind.ToString()).Put("deathT", R1(deathT)).Put("walkersPerMin", string.Join(",", wsp)).Put("ramsPerMin", string.Join(",", rams)).Put("shotsPerMin", string.Join(",", shots)).Put("armourEnd", R1(r.Mechs[0].Armor));
+        }
+
         static JObj Run(string who, int seed, int alert)
         {
             var sw = Stopwatch.StartNew();
             Raid r; QaOpPilot pilot = null; ConvoyBot bot = null;
-            bool hands = who.StartsWith("ace-hands");
+            bool hands = who.StartsWith("ace-hands") || who.StartsWith("solo");
             if (who == "pair") { r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = MissionTune.Default.With(t => { })), seed, 2, true, seed); bot = new ConvoyBot(r); }
             else
             {
                 // each run builds its own tune (a switch set on the shared MissionTune.Default leaked into every later run, 2026-11-23)
-                var tune = MissionTune.Default.With(t => { if (who.EndsWith("-9c")) t.TruckRunPeel = 0f; if (who.EndsWith("-w075")) t.SoloLegWalkerScale = 0.75f; if (who.EndsWith("-w050")) t.SoloLegWalkerScale = 0.5f; });   // GDD-D195 (9c), Proposed: runners peel only on a hit
+                var tune = MissionTune.Default.With(t => { if (who.EndsWith("-9c")) t.TruckRunPeel = 0f; if (who.EndsWith("-w075")) t.SoloLegWalkerScale = 0.75f; if (who.EndsWith("-w050")) t.SoloLegWalkerScale = 0.5f; if (who.Contains("arm15")) t.SoloPilotArmor = 1.5f; if (who.EndsWith("-pod")) t.MarkerPilotPod = 1; });   // GDD-D195 (9c), Proposed: runners peel only on a hit
                 r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = tune), seed, 1, true, seed, null, new[] { QaOpRun.LoadoutFor(QaStyle.Ace, seed, 2) });
                 pilot = new QaOpPilot(0, seed, QaStyle.Ace);
             }
@@ -106,6 +127,7 @@ namespace Hardlight.Tests.QA
             bool cp2 = false, cp2Clear = false; float dockClock = -1, deliveredAt = -1, clockAtDock = -1, truckMin = 1f, truckEnd = 1f; int deaths = 0, killsAll = 0, killsHaz = 0, handsTrips = 0;
             float truckDmg = 0, truckRunner = 0, truckOther = 0, truckNoSrc = 0; int truckHitsRunner = 0, truckHitsOther = 0; string exc = null;
             int lastHitId = -1, lastHitHaz = -1; bool lastMechHitHaz = false;
+            var wsp = new int[3]; var rams = new int[3]; var shots = new int[3]; float deathT = -1f;
             try
             {
                 while (r.State == RaidState.Playing && r.Tick < cap)
@@ -120,7 +142,8 @@ namespace Hardlight.Tests.QA
                             var hz = r.Hazards[i]; if (hz.State != HazardState.Armed) continue;
                             var rc = hz.Rec; if (D(m.X, m.Z, rc.CX, rc.CZ) > HandsRange) continue;
                             int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Kind != EnemyKind.Part && e.Host == 0 && In(r, rc, e.X, e.Y, e.Z, 0f)) n++;
-                            if (n < 3) continue;
+                            int runIn = 0; foreach (var e in r.Enemies) if (e.Alive && e.Runner && In(r, rc, e.X, e.Y, e.Z, 0f)) runIn++;
+                            if (n < 3 && runIn == 0) continue;   // a pilot protecting the truck trips on one runner too (coordinator 2026-11-23)
                             if (In(r, rc, m.X, m.Y, m.Z, 2f)) { acc[i].HandsSkippedInside++; continue; }
                             if (r.DevTripHazard(i, 0)) { acc[i].HandsTripped = true; handsTrips++; }
                         }
@@ -171,8 +194,10 @@ namespace Hardlight.Tests.QA
                                     lastHitId = -1; lastHitHaz = -1;
                                     break;
                                 }
+                            case HlEv.EnemySpawn: if (t < 180f && ev.B == (int)EnemyKind.Walker) wsp[(int)(t / 60f)]++; break;
                             case HlEv.MechHit:
                                 {
+                                    if (t < 180f && ev.A == 0) { if (ev.B == 1) rams[(int)(t / 60f)]++; else if (ev.B == 0) shots[(int)(t / 60f)]++; }
                                     int hi = -1;
                                     if (ev.B == Raid.HazardHitB) hi = cur;
                                     else if (ev.B == 8) for (int i = 0; i < nh; i++) { var hz = r.Hazards[i]; if (hz.Rec.Kind == HazardKind.Pour && hz.State == HazardState.Live && In(r, hz.Rec, ev.X, ev.Y, ev.Z, 1f)) { hi = i; break; } }
@@ -181,7 +206,7 @@ namespace Hardlight.Tests.QA
                                     lastHitHazMech = hi;
                                     break;
                                 }
-                            case HlEv.MechDead: deaths++; if (lastMechHitHaz && lastHitHazMech >= 0) acc[lastHitHazMech].PilotDeaths++; break;
+                            case HlEv.MechDead: if (deathT < 0f) deathT = t; deaths++; if (lastMechHitHaz && lastHitHazMech >= 0) acc[lastHitHazMech].PilotDeaths++; break;
                             case HlEv.TruckHit:
                                 {
                                     truckDmg += ev.V; bool run = false;
@@ -218,7 +243,7 @@ namespace Hardlight.Tests.QA
             }
             var o = new JObj().Put("who", who).Put("seed", seed).Put("alert", alert).Put("outcome", outcome).Put("delivered", r.Delivered).Put("reachedCp2", cp2).Put("clearedCp2", cp2Clear)
                 .Put("seconds", R1(sec)).Put("runMin", R1((deliveredAt > 0 ? deliveredAt : sec) / 60f)).Put("clockAtDock", R1(clockAtDock)).Put("dockClock", R1(dockClock)).Put("pilotDeaths", deaths)
-                .Put("truckMin", R3(truckMin)).Put("truckEnd", R3(truckEnd)).Put("truckDmg", R1(truckDmg)).Put("truckDmgRunner", R1(truckRunner)).Put("truckDmgOther", R1(truckOther + truckNoSrc))
+                .Put("deathT", R1(deathT)).Put("walkersPerMin", string.Join(",", wsp)).Put("ramsPerMin", string.Join(",", rams)).Put("shotsPerMin", string.Join(",", shots)).Put("truckMin", R3(truckMin)).Put("truckEnd", R3(truckEnd)).Put("truckDmg", R1(truckDmg)).Put("truckDmgRunner", R1(truckRunner)).Put("truckDmgOther", R1(truckOther + truckNoSrc))
                 .Put("truckHitsRunner", truckHitsRunner).Put("truckHitsOther", truckHitsOther).Put("runnersSeen", runnerIds.Count)
                 .Put("kills", killsAll).Put("hazardKills", killsHaz).Put("handsTrips", handsTrips).Put("hazardsFired", r.HazardGroupsFired).Put("hazardGroups", r.HazardGroups)
                 .Put("hazards", hl).Put("cpuMs", (int)sw.ElapsedMilliseconds);

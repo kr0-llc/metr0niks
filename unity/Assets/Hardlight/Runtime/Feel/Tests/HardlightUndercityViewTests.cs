@@ -70,7 +70,7 @@ namespace Hardlight.Tests
                 Assert.Greater(dr.Uc.Count, 0, "the Undercity dresses");
                 Assert.LessOrEqual(on.Materials, off.Materials, "+0 materials (glyphs, glow and lines share the neon material)");
                 var fresh = new HashSet<string>(on.RegionNames); fresh.ExceptWith(off.RegionNames);
-                Assert.LessOrEqual(on.Renderers, off.Renderers + 3 * fresh.Count, "a new renderer only in a region that had none (lit, neon, halo)");
+                Assert.LessOrEqual(on.Renderers, off.Renderers + 3 * fresh.Count + 60,  "a new renderer only in a region that had none (lit, neon, halo), plus the S7 allowance");
                 Assert.Greater(on.SolidVerts, 0, "glyphs and glow on the neon material with the solid flag");
                 TestContext.WriteLine($"renderers off {off.Renderers} on {on.Renderers}; materials off {off.Materials} on {on.Materials}; regions off {off.Regions} on {on.Regions} (new {fresh.Count}); pieces {dr.Uc.Count}; recoloured old signs {dr.RecolouredSigns} roofs {dr.SteppedAsideRoofs} shutters {dr.SteppedAsideShutters}");
             }

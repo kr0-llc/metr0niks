@@ -110,6 +110,11 @@ namespace Hardlight.Runtime.Feel
             public Vector4 Grade;                // _HlGrade: x S-curve, y saturation, z gain, w lift (perceptual)
             // Day to night (HlDayNight.Blend): the post stack's ends. Day is InkGrade's bloom, night the neon bloom with the LUT at 0.5.
             public float BloomThreshold, BloomIntensity, BloomScatter; public Color BloomTint; public float LutWeight;
+            // Undercity look swarm S3 (2026-11-23): the flat look has no board grade (_HlFlat.x skips _HlGrade), so a dark night is the Volume's
+            // ColorAdjustments: post exposure in EV and a contrast add on the profile's own contrast. Zero (Day, Night, Dusk) leaves the Volume as it was.
+            public float PostExposure, ContrastAdd;
+            public int LutKind;                  // 0 the neon night LUT (HlNeonMath.LutGrade), 1 the Undercity's (LutGradeUc)
+            public Color FlatShadow;             // flat look, night: the shadow step's tint (the teal fill); a = 0 keeps the look's own (LookProfile.FlatShadow)
         }
 
         public static readonly LookValues Night = new LookValues
@@ -126,6 +131,24 @@ namespace Hardlight.Runtime.Feel
             Facade = true, ShadowTint = new Color(0.56f, 0.58f, 0.76f), PaperTint = 0.08f, Grade = new Vector4(0.36f, 1.34f, 0.9f, 0.035f),
             BloomThreshold = HlNeonPost.BloomThreshold, BloomIntensity = HlNeonPost.BloomIntensity, BloomScatter = HlNeonPost.BloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = HlNeonMath.LutContribution,
         };
+
+        /// The Undercity's night (look swarm S3, kr0 2026-11-23: night with rain is the Undercity's default). Near-black teal air, a low sodium
+        /// key (the city glow), a teal fill in the shadow step, and a darker Volume: post exposure and contrast pull the flat world down so
+        /// only emissives (signs, lit rooms, pools, lamps) read, with the bloom threshold above a lit wall. Other districts keep Night.
+        public static readonly LookValues UndercityNight = new LookValues
+        {
+            FogColor = new Color(0.05f, 0.08f, 0.13f), FogStart = 120f, FogEnd = 600f,
+            Ambient = new Color(0.10f, 0.14f, 0.22f), Background = new Color(0.05f, 0.06f, 0.12f),
+            Key = new Color(1.0f, 0.74f, 0.5f), KeyIntensity = 0.8f,
+            SkyTop = new Color(0.05f, 0.09f, 0.18f), SkyBottom = new Color(0.09f, 0.15f, 0.21f),   // teal high, a sodium hint low (the haze); no pink or purple over the near city
+            Haze = new Color(0.20f, 0.30f, 0.34f, 0.22f),   // the far skyline band takes this: dark teal-grey, never lilac
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
+            Saturation = -18f,
+            Facade = true, ShadowTint = new Color(0.30f, 0.42f, 0.52f), PaperTint = 0.04f, Grade = new Vector4(0.36f, 1.34f, 0.9f, 0.035f),
+            BloomThreshold = UcBloomThreshold, BloomIntensity = UcBloomIntensity, BloomScatter = UcBloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = UcLut,
+            PostExposure = UcExposure, ContrastAdd = UcContrast, LutKind = 1, FlatShadow = new Color(0.34f, 0.50f, 0.58f, 1f),
+        };
+        public const float UcLut = 0.85f, UcBloomThreshold = 1.35f, UcBloomIntensity = 1.9f, UcBloomScatter = 0.7f, UcExposure = -0.3f, UcContrast = 6f;
 
         public static readonly LookValues Day = new LookValues
         {
@@ -164,7 +187,7 @@ namespace Hardlight.Runtime.Feel
             bool menu = raid == null;
             var g = runner != null ? runner.Game : null;
             if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Splash || g.Phase == Phase.Lobby || g.Phase == Phase.CityMap || g.Phase == Phase.RestStop || g.Phase == Phase.Collection)) menu = true;
-            return HlDayNight.Target(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu);
+            return HlDayNight.TargetFor(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu, HlFogRules.UndercityLook(raid));
         }
 
         /// Writes the whole look at the driver's blend over whatever InkGrade and Init left: sky, fog, ambient, background, key light, _HlSky
@@ -175,13 +198,15 @@ namespace Hardlight.Runtime.Feel
         Light[] dirLights; Volume vol;
         float appliedT = -1f;
         const float MinStep = 1f / 4096f;   // the shown blend may lag the true one by under 2.4e-4 (not a pure function at that scale; invisible)
-        static readonly int SkyTId = Shader.PropertyToID("_HlSkyT");
+        static readonly int SkyTId = Shader.PropertyToID("_HlSkyT"), NightBlendId = Shader.PropertyToID("_HlNightBlend");
 
         public void ApplyAt(float t, bool full)
         {
             T = t; appliedT = t;
+            Shader.SetGlobalFloat(NightBlendId, t);   // S5's kit shader reads it for lit windows (0 by day, 1 at full night)
             bool foundryNow = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
-            var v = HlDayNight.Blend(t, foundryNow);   // fix round W (e): the Foundry's own overcast day key; the Undercity keeps Day
+            bool ucNow = HlFogRules.UndercityLook(runner != null ? runner.Raid : null);
+            var v = HlDayNight.Blend(t, foundryNow, ucNow);   // fix round W (e): the Foundry's own overcast day key; the Undercity keeps Day
             bool neon = NeonOn, low = LookProfile.LowQuality;
             if (ink == null) ink = FindAnyObjectByType<InkLook>();   // Init finds it; a profile applied before Init (or in a test) looks it up here
             if (full || dirLights == null)
@@ -209,6 +234,7 @@ namespace Hardlight.Runtime.Feel
                 SkyHaze = v.Haze;
                 if (!satSaved && vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) { satSaved = true; satOrig = grade.saturation.value; }   // restored on destroy: the shared Volume asset is not left dirty
             }
+            flatShadowNight = neon && ucNow ? v.FlatShadow : default;
             ApplyNeon(v, t, neon, low, writeLook);
             // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
             Vector3 sun = Vector3.up;
@@ -225,7 +251,19 @@ namespace Hardlight.Runtime.Feel
             }
             Applied = t > 0.5f ? 1 : 0;
         }
-        float lobes; bool satSaved; float satOrig;
+        /// The post volume's live bloom, grade, vignette and LUT values as one line (the dev console and the look captures read it).
+        public string PostReport()
+        {
+            var v = vol != null ? vol : FindAnyObjectByType<Volume>(); var p = v != null ? v.sharedProfile : null;
+            if (p == null) return "no volume";
+            var sb = new System.Text.StringBuilder();
+            if (p.TryGet(out Bloom b)) sb.Append("bloom thr ").Append(b.threshold.value.ToString("0.###")).Append(" int ").Append(b.intensity.value.ToString("0.###")).Append(" scatter ").Append(b.scatter.value.ToString("0.###")).Append(" tint ").Append(b.tint.value).Append(" active ").Append(b.active).Append("; ");
+            if (p.TryGet(out ColorAdjustments c)) sb.Append("grade exposure ").Append(c.postExposure.value.ToString("0.###")).Append(" contrast ").Append(c.contrast.value.ToString("0.##")).Append(" saturation ").Append(c.saturation.value.ToString("0.##")).Append(" filter ").Append(c.colorFilter.value).Append("; ");
+            if (p.TryGet(out Vignette vg)) sb.Append("vignette ").Append(vg.intensity.value.ToString("0.##")).Append("; ");
+            if (p.TryGet(out ColorLookup l)) sb.Append("lut ").Append(l.contribution.value.ToString("0.##")).Append(" active ").Append(l.active).Append("; ");
+            return sb.ToString();
+        }
+        float lobes; bool satSaved; float satOrig; Color flatShadowNight;
 
         // ---- fog from above (fix round W, item d): as the raid camera rises over the Foundry street the far cover eases, so roofs keep
         // their contrast from 60 m up: the linear fog's distances stretch (HlFogRules.HighFogStretch), the ink pass's neon haze is cut and
@@ -236,6 +274,9 @@ namespace Hardlight.Runtime.Feel
         float fogStart0 = -1f, fogEnd0 = -1f, highApplied = -1f, dropApplied = -1f;
         /// The height ease last applied (0 at the street, 1 high); tests and the dev console read it.
         public float HighEaseNow { get; private set; }
+        /// The Undercity's sky drop: from UcSkyDropFrom metres over the street the skyline sinks by the extra height over UcSkyDropDist metres.
+        public const float UcSkyDropFrom = 20f, UcSkyDropDist = 420f;
+        public static float UcSkyDrop(float camH) => float.IsNaN(camH) ? 0f : Mathf.Max(0f, camH - UcSkyDropFrom) / UcSkyDropDist;
         void ApplyHigh()
         {
             float e = 0f, drop = 0f;
@@ -244,6 +285,12 @@ namespace Hardlight.Runtime.Feel
             {
                 float camH = cam.transform.position.y - (Weather != null ? Weather.StreetY : 0f);
                 e = HlFogRules.HighEase(camH); drop = HlFogRules.SkyDrop(camH);
+            }
+            else if (cam != null && HlFogRules.UndercityLook(runner != null ? runner.Raid : null))
+            {
+                // look swarm S3: the Undercity's painted skyline sinks with the lens as the Foundry's does (C2: a gap of bare ground under the band
+                // from 120 m up), by a steeper rule (UcSkyDrop); the street fog and the line fade stay as they were (e = 0)
+                drop = UcSkyDrop(cam.transform.position.y - (Weather != null ? Weather.StreetY : 0f));
             }
             HighEaseNow = e;
             if (e == highApplied && drop == dropApplied) return;
@@ -262,7 +309,8 @@ namespace Hardlight.Runtime.Feel
         // ---- Day to night: the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed), sign spill and pool lights (HlNeonSpill), lamps, rain
         // (HlWeather), bloom and LUT (HlNeonPost). Every channel is a continuous function of the blend (HlDayNight); none steps.
         static readonly int NeonId = Shader.PropertyToID("_HlNeon"), WinSeedId = Shader.PropertyToID("_HlWinSeed");
-        HlNeonPost neonPost; HlNeonSpill spill;
+        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools;
+        public HlNightPools NightPools => nightPools;
         Hardlight.Sim.Raid seedRaid, lastRaid; uint winSeed;
         public HlNeonSpill Spill => spill;
         public HlNeonPost NeonPost => neonPost;
@@ -276,7 +324,7 @@ namespace Hardlight.Runtime.Feel
             Shader.SetGlobalFloat(WinSeedId, winSeed);
             if (neonPost == null) neonPost = new HlNeonPost();
             var pv = v;
-            if (!neon) { var d = Day; pv.BloomThreshold = d.BloomThreshold; pv.BloomIntensity = d.BloomIntensity; pv.BloomScatter = d.BloomScatter; pv.BloomTint = d.BloomTint; pv.LutWeight = 0f; }
+            if (!neon) { var d = Day; pv.BloomThreshold = d.BloomThreshold; pv.BloomIntensity = d.BloomIntensity; pv.BloomScatter = d.BloomScatter; pv.BloomTint = d.BloomTint; pv.LutWeight = 0f; pv.PostExposure = 0f; pv.ContrastAdd = 0f; }
             var profile = vol != null ? vol.sharedProfile : null;
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
@@ -295,7 +343,8 @@ namespace Hardlight.Runtime.Feel
             bool rain = HlFogRules.RainShown(t, low, foundry, undercity, LookProfile.RainSet, LookProfile.Rain);
             if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
             if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry, undercity), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain, undercity);
-            if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
+            if (nightPools != null) nightPools.SetBlend(t, undercity && neon && !low);
+            if (spill != null) { spill.SetScale(undercity ? HlNeonSpill.UcRangeScale : 1f, undercity ? HlNeonSpill.UcIntensityScale : 1f); spill.SetBlend(t, neon ? b.Spill : 0, b.Pool); }
         }
 
         // The window seed: from what the Raid was built with (Raid.Seed and LevelNo, the same on every co-op machine at Setup), so it does
@@ -381,6 +430,8 @@ namespace Hardlight.Runtime.Feel
             Fog = gameObject.AddComponent<HlLookFog>(); Fog.Init(r, Weather);
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
+            nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
+            nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
             SeedWindows();
             Subscribe();
@@ -396,7 +447,7 @@ namespace Hardlight.Runtime.Feel
             var vol0 = FindAnyObjectByType<Volume>();
             if (satSaved) { if (vol0 != null && vol0.sharedProfile != null && vol0.sharedProfile.TryGet(out ColorAdjustments g0)) g0.saturation.Override(satOrig); }
             if (neonPost != null) neonPost.Release(vol0 != null ? vol0.sharedProfile : null);   // bloom back, no ColorLookup, LUT freed
-            Shader.SetGlobalVector(NeonId, Vector4.zero); Shader.SetGlobalVector(DaySkyId, Vector4.zero); Shader.SetGlobalVector(HighFogId, Vector4.zero);
+            Shader.SetGlobalFloat(NightBlendId, 0f); Shader.SetGlobalVector(NeonId, Vector4.zero); Shader.SetGlobalVector(DaySkyId, Vector4.zero); Shader.SetGlobalVector(HighFogId, Vector4.zero);
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
@@ -517,7 +568,16 @@ namespace Hardlight.Runtime.Feel
             Shader.SetGlobalVector(CelId, CelGlobal(cel, LookProfile.CelBand, LookProfile.Shader == ShaderLook.CelAll));
             bool flat = LookProfile.Flat;
             Shader.SetGlobalVector(FlatId, FlatGlobal(flat, LookProfile.FlatSteps, LookProfile.FlatShadow, LookProfile.FlatGrade));
-            Shader.SetGlobalVector(FlatShadowId, FlatShadowTint(LookProfile.FlatShadow));
+            {
+                // the night's teal fill in the flat shadow step (Undercity; weight = the post schedule): the look's own tint blends to it
+                var fs = FlatShadowTint(LookProfile.FlatShadow);
+                if (flatShadowNight.a > 0f)
+                {
+                    float sk = LookProfile.FlatShadow / LookProfile.DefaultFlatShadow, w = flatShadowNight.a;
+                    fs = new Vector4(Mathf.Lerp(fs.x, flatShadowNight.r * sk, w), Mathf.Lerp(fs.y, flatShadowNight.g * sk, w), Mathf.Lerp(fs.z, Mathf.Min(1f, flatShadowNight.b * sk), w), 1f);
+                }
+                Shader.SetGlobalVector(FlatShadowId, fs);
+            }
             if (flat) cel = true;   // the flat look keeps the steady thick actor line
             if (pass != null)
             {

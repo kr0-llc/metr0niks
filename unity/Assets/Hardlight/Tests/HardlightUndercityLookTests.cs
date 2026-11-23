@@ -22,14 +22,14 @@ namespace Hardlight.Tests
         sealed class Sweep
         {
             public readonly Dictionary<string, List<string>> Fails = new Dictionary<string, List<string>>();
-            public int Signs, ShopBays, Pieces, Frames, Clusters, Lines, Mouths;
+            public int Signs, ShopBays, Pieces, Frames, Clusters, Lines, Mouths, Overhead, Stacked, Piles;
             public void Fail(string rule, int seed, string what)
             {
                 if (!Fails.TryGetValue(rule, out var l)) Fails[rule] = l = new List<string>();
                 if (l.Count < 6) l.Add("seed " + seed + ": " + what);
                 else if (l.Count == 6) l.Add("...");
             }
-            public void Pass(string rule) { if (Fails.TryGetValue(rule, out var l) && l.Count > 0) Assert.Fail(rule + "\n" + string.Join("\n", l)); }
+            public void Pass(string rule) { if (Fails.TryGetValue(rule, out var l) && l.Count > 0) { Assert.Fail(rule + "\n" + string.Join("\n", l)); } }
         }
 
         static Sweep sweep;
@@ -52,6 +52,31 @@ namespace Hardlight.Tests
             return sweep = s;
         }
 
+        // S7 overhead layer: 9.5 m or more over the floor (a tarp's cloth included), both ends in a wall voxel, nothing solid along the sag.
+        static void CheckOverhead(Sweep s, int seed, VoxelGrid g, in UcPiece p)
+        {
+            float lowest = float.MaxValue;
+            for (int k = 0; k <= 20; k++)
+            {
+                var q = UndercityDressing.LineAt(p, k / 20f);
+                lowest = Mathf.Min(lowest, q.y - p.Size.y * 1.1f);
+                if ((p.End - p.Pos).magnitude * Mathf.Min(k, 20 - k) / 20f > 1.2f && g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)) != 0) s.Fail("overhead", seed, "line through a solid at " + q);
+            }
+            if (lowest < UndercityPlan.HangLow - 1e-3f) s.Fail("overhead", seed, "overhead piece down to " + lowest + " m");
+            foreach (var e in new[] { p.Pos, p.End })
+            {
+                bool tied = false;
+                int ex = Mathf.FloorToInt(e.x), ey = Mathf.FloorToInt(e.y), ez = Mathf.FloorToInt(e.z);
+                for (int dx = -1; dx <= 1 && !tied; dx++) for (int dy = -1; dy <= 1 && !tied; dy++) for (int dz = -1; dz <= 1 && !tied; dz++)
+                {
+                    if (g.Get(ex + dx, ey + dy, ez + dz) == 0) continue;
+                    float ox = Mathf.Max(ex + dx - e.x, 0f, e.x - (ex + dx + 1)), oy = Mathf.Max(ey + dy - e.y, 0f, e.y - (ey + dy + 1)), oz = Mathf.Max(ez + dz - e.z, 0f, e.z - (ez + dz + 1));
+                    if (ox * ox + oy * oy + oz * oz <= 0.35f * 0.35f) tied = true;
+                }
+                if (!tied) s.Fail("overhead", seed, "end at " + e + " is not tied to a wall voxel (0.35 m)");
+            }
+        }
+
         static float D2(Vector2 a, float x, float z) => Mathf.Sqrt((a.x - x) * (a.x - x) + (a.y - z) * (a.y - z));
 
         static void Check(Sweep s, int seed, RaidLevel lv, List<UcPiece> list)
@@ -72,14 +97,16 @@ namespace Hardlight.Tests
                 if (p.Band == UcBand.Stall) stall = true;
                 if (p.Band == UcBand.Blade) blade = true;
                 if (p.Band == UcBand.Roof) { roof = true; s.Frames++; }
-                if (p.Band == UcBand.Stall || p.Band == UcBand.Blade) s.Signs++;
+                if ((p.Band == UcBand.Stall || p.Band == UcBand.Blade) && !(p.Band == UcBand.Blade && p.Big)) s.Signs++;   // S7: a corner stack's blades (Big) are counted by their own rule
                 if (p.Band == UcBand.RoofClutter) { s.Clusters++; perRoof[p.Group] = perRoof.TryGetValue(p.Group, out var n) ? n + 1 : 1; }
                 if (p.Band == UcBand.Line) s.Lines++;
+                if (UndercityPlan.IsOverhead(p)) { s.Overhead++; CheckOverhead(s, seed, g, p); }
+                if (p.Band == UcBand.Blade && p.Big) { s.Stacked++; if (p.Bottom - p.Floor < UndercityPlan.BladeLo - 1e-3f) s.Fail("stack", seed, "stack blade from " + (p.Bottom - p.Floor) + " m"); }
 
                 // each sign inside its height band
                 float lo = p.Bottom - p.Floor, hi = p.Top - p.Floor;
                 if (p.Band == UcBand.Stall && (lo < UndercityPlan.StallLo - 1e-3f || hi > UndercityPlan.StallHi + 1e-3f)) s.Fail("heights", seed, p.Shape + " stall " + lo + ".." + hi);
-                if (p.Band == UcBand.Blade && (lo < UndercityPlan.BladeLo - 1e-3f || hi > UndercityPlan.BladeHi + 1e-3f)) s.Fail("heights", seed, p.Shape + " blade " + lo + ".." + hi);
+                if (p.Band == UcBand.Blade && !p.Big && (lo < UndercityPlan.BladeLo - 1e-3f || hi > UndercityPlan.BladeHi + 1e-3f)) s.Fail("heights", seed, p.Shape + " blade " + lo + ".." + hi);
                 if (p.Band == UcBand.Roof && lo < UndercityPlan.RoofLo - 1e-3f) s.Fail("heights", seed, "roof frame " + lo + " over the street");
 
                 // proud caps and the 16 m lane: a wall piece's tip stays in the kerb outside the lane
@@ -128,17 +155,18 @@ namespace Hardlight.Tests
                 {
                     float hx = p.Band == UcBand.Roof && p.Dir >= 2 ? p.Size.x * 0.5f : p.Band == UcBand.Roof ? p.Size.z * 0.5f : p.Size.x * 0.5f;
                     float hz = p.Band == UcBand.Roof && p.Dir >= 2 ? p.Size.z * 0.5f : p.Band == UcBand.Roof ? p.Size.x * 0.5f : p.Size.z * 0.5f;
-                    int x0 = Mathf.FloorToInt(p.Pos.x - hx - UndercityPlan.SetBack + 1e-3f), x1 = Mathf.CeilToInt(p.Pos.x + hx + UndercityPlan.SetBack - 1e-3f);
-                    int z0 = Mathf.FloorToInt(p.Pos.z - hz - UndercityPlan.SetBack + 1e-3f), z1 = Mathf.CeilToInt(p.Pos.z + hz + UndercityPlan.SetBack - 1e-3f);
+                    float sb = p.Group >= UndercityPlan.KitGroup ? UndercityPlan.KitSetBack : UndercityPlan.SetBack;   // S7: a slum kit roof's flat is 3 to 5 m across, its pieces keep half a metre back
+                    int x0 = Mathf.FloorToInt(p.Pos.x - hx - sb + 1e-3f), x1 = Mathf.CeilToInt(p.Pos.x + hx + sb - 1e-3f);
+                    int z0 = Mathf.FloorToInt(p.Pos.z - hz - sb + 1e-3f), z1 = Mathf.CeilToInt(p.Pos.z + hz + sb - 1e-3f);
                     bool inside = true;
                     for (int z = z0; z < z1 && inside; z++)
                         for (int x = x0; x < x1 && inside; x++)
                             if (g.Get(x, p.Cy, z) == 0 || g.Get(x, p.Cy + 1, z) != 0) inside = false;
-                    if (!inside) s.Fail("roofs", seed, p.Shape + " at " + p.Pos + " not 2 m inside its roof");
+                    if (!inside) s.Fail("roofs", seed, p.Shape + " at " + p.Pos + " not " + sb + " m inside its roof");
                 }
 
                 // nothing over a street below 12 m but wall signs: lines keep 12 m over everything under their sag
-                if (p.Band == UcBand.Line)
+                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p))
                 {
                     float low = Mathf.Min(p.Pos.y, p.End.y) - p.Sag;
                     if (p.Size.x < UndercityPlan.LineGauge - 1e-4f) s.Fail("over", seed, "line gauge " + p.Size.x);
@@ -155,7 +183,7 @@ namespace Hardlight.Tests
                 }
             }
             if (!stall || !blade || !roof) s.Fail("threebands", seed, "stall " + stall + " blade " + blade + " roof " + roof);
-            foreach (var kv in perRoof) if (kv.Value < UndercityPlan.MinClusters || kv.Value > UndercityPlan.MaxClusters) s.Fail("roofcount", seed, "roof " + kv.Key + " has " + kv.Value + " clusters");
+            foreach (var kv in perRoof) if (kv.Value < (kv.Key >= UndercityPlan.KitGroup ? 1 : UndercityPlan.MinClusters) || kv.Value > UndercityPlan.MaxClusters) s.Fail("roofcount", seed, "roof " + kv.Key + " has " + kv.Value + " clusters");
         }
 
         static void CheckWords(Sweep s, int seed, in UcPiece p)
@@ -190,6 +218,8 @@ namespace Hardlight.Tests
         [Test] public void Roofs_TwoToFourClustersARoof() => Run().Pass("roofcount");
         [Test] public void Lines_NothingOverAStreetBelow12mButWallSigns() { var s = Run(); s.Pass("over"); Assert.Greater(s.Lines, 0, "some roofs are strung"); }
         [Test] public void Band_OnlyTheUndercityIsDressed() => Run().Pass("band");
+        [Test] public void Overhead_CablesLaundryTarpsAndLightsHangAbove95mTiedToWallsThroughNoSolid() { var s = Run(); s.Pass("overhead"); Assert.Greater(s.Overhead, Seeds * 80, "the slum streets are strung"); }
+        [Test] public void Stacks_TwoToFourBladesHighOnTheCornersFromFourMetresUp() { var s = Run(); s.Pass("stack"); Assert.Greater(s.Stacked, Seeds * 20); }
 
         [Test]
         public void Signs_TwoToThreePer8mOfShopFrontage()

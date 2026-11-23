@@ -12,11 +12,11 @@ namespace Hardlight.Runtime.Dressing
     {
         public const int MinRoof = 24, MaxClusters = 4, MinClusters = 2;
         public const int FrameShare = 30, LineShare = 100;   // round 3 (city-planner item 6): every pair that clears 12 m gets a line
-        public const float FrameLegsMax = 12f;
+        public const float FrameLegsMax = 12f, RoofAnchor = 1.25f;   // RoofAnchor: a roof line's end, metres over the top voxel's floor
 
         sealed class RoofAt
         {
-            public int Label, Top, Area, X0, Z0, X1, Z1, Block; public bool Big, StateOrInfra; public int Chunk;   // X1, Z1 exclusive
+            public int Label, Top, Area, X0, Z0, X1, Z1, Block; public bool Big, StateOrInfra, Kit; public int Chunk;   // Kit (S7): a slum kit building's roof: clutter and lines, no frame sign   // X1, Z1 exclusive
             public readonly List<Rect> Taken = new List<Rect>();
         }
 
@@ -25,11 +25,13 @@ namespace Hardlight.Runtime.Dressing
             var g = c.G; int W = c.MaxX, D = g.D;
             if (W <= 2) return;
             var top = new short[W * D];
+            var noRoof = NoRoofKit(c, W, D);
+            var slumKit = c.Lv.Under != null ? SlumMask(c, W, D) : new bool[W * D];   // the exact footprints, so a neighbour's corner is not a kit roof
             for (int z = 0; z < D; z++)
                 for (int x = 0; x < W; x++)
                 {
                     int y = g.H - 1; while (y >= 0 && g.Get(x, y, z) == 0) y--;
-                    if (c.InKit(x, z)) y = -1;   // Undercity pass C: no roof clutter on a kit building
+                    if (noRoof[z * W + x]) y = -1;   // Undercity pass C: no roof clutter on a megablock, podium or hospital kit building (S7: the slum kit lots, bands 1 and 2, carry roof life)
                     top[z * W + x] = (short)y;
                 }
             // blocks: the connected ground-floor footprint (solid at 2 m), so each block's biggest roof can carry the big frame
@@ -68,7 +70,7 @@ namespace Hardlight.Runtime.Dressing
                         int px = qx + DX[k], pz = qz + DZ[k];
                         if (px < 0 || pz < 0 || px >= W || pz >= D) continue;
                         int n = pz * W + px;
-                        if (lab[n] == 0 && top[n] == ty) { lab[n] = next; stack.Push(n); }
+                        if (lab[n] == 0 && top[n] == ty && slumKit[n] == slumKit[i]) { lab[n] = next; stack.Push(n); }   // S7: a kit roof and a plain roof at one height stay two roofs
                     }
                 }
                 if (r.Area < MinRoof || r.X1 - r.X0 > 90 || r.Z1 - r.Z0 > 90) continue;   // a scrap of ledge, or a plaza or deck
@@ -77,20 +79,104 @@ namespace Hardlight.Runtime.Dressing
                 int mx = (r.X0 + r.X1) / 2, mz = (r.Z0 + r.Z1) / 2;
                 r.Chunk = ChunkAt(c, mx, ty, mz);
                 r.StateOrInfra = StateOrInfra(tb) || StateOrInfra(g.Get(i % W, ty - 1, i / W));
+                r.Kit = slumKit[i];
                 roofs.Add(r);
             }
             // the biggest roof of each block carries the big frame
             var best = new Dictionary<int, RoofAt>();
-            foreach (var r in roofs) if (r.Block != 0 && !r.StateOrInfra && (!best.TryGetValue(r.Block, out var b0) || r.Area > b0.Area)) best[r.Block] = r;   // round 3: the big frame goes on the block's biggest shop roof
+            foreach (var r in roofs) if (r.Block != 0 && !r.StateOrInfra && !r.Kit && (!best.TryGetValue(r.Block, out var b0) || r.Area > b0.Area)) best[r.Block] = r;   // round 3: the big frame goes on the block's biggest shop roof
             foreach (var r in best.Values) r.Big = true;
             foreach (var r in roofs)
             {
                 uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
                 // no commerce frame on State or Infra fabric (city-planner round 3 item 1; s4: shop neon on shop lots only); clusters stay, unlit
-                if (!r.StateOrInfra && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
-                Clusters(c, r, lab, W, h, list);
+                if (!r.StateOrInfra && !r.Kit && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
+                if (!r.Kit && !KerbRoof(c, r)) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
             }
+            KitRoofs(c, list);
             Lines(c, roofs, lab, top, W, list);
+        }
+
+        /// A plain roof on the avenue's kerb strip: its drawn roof stands 3 to 6 m over its voxels, so nothing is seated on it or strung from it (S1's float lint).
+        static bool KerbRoof(Ctx c, RoofAt r) => !r.Kit && c.Lv.Under != null && r.X1 > c.Lv.Under.Kerb - 22;
+
+        public const int KitGroup = 1 << 20;     // Group of a slum kit roof's pieces: KitGroup + the lot's index
+        public const float KitSetBack = 0.5f;    // a kit roof's flat is only 3 to 5 m across: its pieces keep half a metre back, not two
+
+        /// S7: roof life on every slum kit lot (bands 1 and 2). Kit voxel roofs are spiky, so the roof is the highest level that holds a flat
+        /// 3 x 3 m; one or two small pieces (an AC bank, a mast, a tank, a shack, a dish) hug a corner of that flat, half a metre back, standing
+        /// on its voxels. A lot a mech may land on (a perch, a roof edge or a pocket within 6 m of it) keeps only one piece.
+        static void KitRoofs(Ctx c, List<UcPiece> list)
+        {
+            var u = c.Lv.Under; if (u == null) return;
+            var g = c.G;
+            for (int li = 0; li < u.Lots.Count; li++)
+            {
+                var l = u.Lots[li];
+                if (l.Kind != Hardlight.Gen.UcLotKind.Kit || (l.Band != 1 && l.Band != 2) || l.KW < 3 || l.KD < 3) continue;
+                int w = l.KW, d = l.KD, ox = l.KX, oz = l.KZ;
+                if (ox < 1 || oz < 1 || ox + w >= c.MaxX || oz + d >= g.D - 1) continue;
+                var top = new int[w * d]; int maxTop = 0;
+                for (int z = 0; z < d; z++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int y = g.H - 1; while (y >= 0 && g.Get(ox + x, y, oz + z) == 0) y--;
+                        top[z * w + x] = y; maxTop = Mathf.Max(maxTop, y);
+                    }
+                int T = -1;
+                for (int t = maxTop; t >= 6 && T < 0; t--)
+                    for (int z0 = 0; z0 + 3 <= d && T < 0; z0++)
+                        for (int x0 = 0; x0 + 3 <= w && T < 0; x0++)
+                        {
+                            bool ok = true;
+                            for (int z = z0; z < z0 + 3 && ok; z++) for (int x = x0; x < x0 + 3 && ok; x++) if (top[z * w + x] != t) ok = false;
+                            if (ok) T = t;
+                        }
+                if (T < 6) continue;
+                int bx0 = w, bx1 = -1, bz0 = d, bz1 = -1, area = 0;
+                for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) if (top[z * w + x] == T) { area++; bx0 = Mathf.Min(bx0, x); bx1 = Mathf.Max(bx1, x); bz0 = Mathf.Min(bz0, z); bz1 = Mathf.Max(bz1, z); }
+                // the kit mesh's roof sits 0 to 1.1 m under the voxel top (the bake rounds up; Izakaya and Ramen by a metre), so the pieces stand sunk by that
+                var ks = Hardlight.Runtime.Dressing.UndercityKitView.ShapeOf(l);
+                float sink = ks != null && ks.Key != null && (ks.Key.Contains("Izakaya") || ks.Key.Contains("Ramen")) ? 1.1f : 0.6f;
+                bool route = Near(c.Perches, ox + w * 0.5f, oz + d * 0.5f, Mathf.Max(w, d) * 0.5f + PerchKeep);
+                uint h = H(ox, T, oz, 740, c.Seed);
+                int want = route ? 1 : area >= 16 ? 2 + (int)(h % 2u) : 1;
+                var taken = new List<Rect>();
+                for (int t = 0; t < 20 && taken.Count < want; t++)
+                {
+                    uint k = H(ox + t, T, oz, 741, c.Seed);
+                    uint roll = k % 100u;
+                    UcShape shape; Vector3 size;
+                    if (roll < 28) { shape = UcShape.Dish; size = new Vector3(2.6f + ((k >> 4) & 3) * 0.3f, 1.5f, 1.7f); }
+                    else if (roll < 54) { shape = UcShape.Antenna; size = new Vector3(1.5f, 6f + ((k >> 4) & 3), 1.5f); }
+                    else if (roll < 74) { shape = UcShape.WaterTank; size = new Vector3(2.4f, 4.4f, 2.4f); }
+                    else if (roll < 88) { shape = UcShape.RoofShack; size = ((k >> 6) & 1) == 0 ? new Vector3(3.6f, 2.8f, 2.8f) : new Vector3(2.8f, 2.8f, 3.6f); }
+                    else { shape = UcShape.Dish; size = new Vector3(2.2f, 2.6f, 2.2f); }
+                    float fx0 = ox + bx0 + KitSetBack, fx1 = ox + bx1 + 1f - KitSetBack - size.x, fz0 = oz + bz0 + KitSetBack, fz1 = oz + bz1 + 1f - KitSetBack - size.z;
+                    if (fx1 < fx0 || fz1 < fz0) continue;
+                    bool east = (k & 0x1000) != 0, north = (k & 0x2000) != 0, slideX = (k & 0x4000) != 0;
+                    float slide = ((k >> 15) & 1023) / 1023f * 0.5f;
+                    float x0 = east ? fx1 - (slideX ? slide * (fx1 - fx0) : 0f) : fx0 + (slideX ? slide * (fx1 - fx0) : 0f);
+                    float z0 = north ? fz1 - (!slideX ? slide * (fz1 - fz0) : 0f) : fz0 + (!slideX ? slide * (fz1 - fz0) : 0f);
+                    var f = new Rect(Mathf.Round(x0 * 2f) / 2f, Mathf.Round(z0 * 2f) / 2f, size.x, size.z);
+                    // every cell the piece and its half-metre margin touch is this roof's level, with nothing above it
+                    int ax = Mathf.FloorToInt(f.xMin - KitSetBack + 1e-3f), az = Mathf.FloorToInt(f.yMin - KitSetBack + 1e-3f), bx = Mathf.CeilToInt(f.xMax + KitSetBack - 1e-3f), bz = Mathf.CeilToInt(f.yMax + KitSetBack - 1e-3f);
+                    bool fits = true;
+                    for (int z = az; z < bz && fits; z++)
+                        for (int x = ax; x < bx && fits; x++)
+                            if (x - ox < 0 || z - oz < 0 || x - ox >= w || z - oz >= d || top[(z - oz) * w + (x - ox)] != T || g.Get(x, T + 1, z) != 0) fits = false;
+                    if (!fits) continue;
+                    foreach (var q in taken) if (q.Overlaps(new Rect(f.x - 1f, f.y - 1f, f.width + 2f, f.height + 2f))) fits = false;
+                    if (!fits) continue;
+                    taken.Add(f);
+                    int cx = Mathf.FloorToInt(f.center.x), cz = Mathf.FloorToInt(f.center.y);
+                    list.Add(new UcPiece
+                    {
+                        Shape = shape, Band = UcBand.RoofClutter, Pos = new Vector3(f.center.x, T + 1f - sink + size.y * 0.5f, f.center.y), Size = size, Dir = -1, Floor = T + 1f, Base = T + 1f - sink,
+                        Colour = UcColour.Structure, Lit = false, Chunk = ChunkAt(c, cx, T, cz), Cx = cx, Cy = T, Cz = cz, Group = KitGroup + li
+                    });
+                }
+            }
         }
 
         // True when every cell of the footprint (x0..x1, z0..z1 exclusive, metres) grown by the set-back is this roof's, and it keeps clear of
@@ -104,6 +190,21 @@ namespace Hardlight.Runtime.Dressing
             if (Near(c.Perches, f.center.x, f.center.y, PerchKeep + Mathf.Max(f.width, f.height) * 0.5f)) return false;
             foreach (var t in r.Taken) if (t.Overlaps(new Rect(f.x - 1f, f.y - 1f, f.width + 2f, f.height + 2f))) return false;
             return true;
+        }
+
+        /// Columns of the kit buildings that stay bare on top: every pass C kit lot outside the slum bands (1 low slum, 2 tall slum), with the
+        /// 1 m ring pass A skips round a kit building. The slum kit lots (S7) dress their roofs like any roof.
+        static bool[] NoRoofKit(Ctx c, int W, int D)
+        {
+            var r = new bool[W * D];
+            var u = c.Lv.Under; if (u == null) return r;
+            foreach (var l in u.Lots)
+            {
+                if (l.Kind != Hardlight.Gen.UcLotKind.Kit || l.Band == 1 || l.Band == 2) continue;
+                for (int z = Mathf.Max(0, l.KZ - 1); z < Mathf.Min(D, l.KZ + l.KD + 1); z++)
+                    for (int x = Mathf.Max(0, l.KX - 1); x < Mathf.Min(W, l.KX + l.KW + 1); x++) r[z * W + x] = true;
+            }
+            return r;
         }
 
         static void Clusters(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list)
@@ -125,7 +226,7 @@ namespace Hardlight.Runtime.Dressing
                             break;
                         }
                     case UcShape.Antenna: size = new Vector3(1.6f, 6f + ((k >> 4) & 3), 1.6f); break;
-                    default: size = new Vector3(2.2f, 2.6f, 2.2f); break;
+                    default: size = ((k >> 3) & 1) == 0 ? new Vector3(2.6f + ((k >> 4) & 3) * 0.4f, 1.5f, 1.7f) : new Vector3(2.2f, 2.6f, 2.2f); break;   // S7: half the dishes are AC banks (a Dish under 2 m high)
                 }
                 float sx = r.X1 - r.X0 - 2f * SetBack - size.x, sz = r.Z1 - r.Z0 - 2f * SetBack - size.z;
                 if (sx < 0f || sz < 0f) continue;
@@ -217,9 +318,10 @@ namespace Hardlight.Runtime.Dressing
                         if (l != 0 && byLabel.TryGetValue(l, out var o)) { other = o; break; }
                         if (top[bz * W + bx] >= r.Top - 1) break;   // a higher wall in the way
                     }
+                    if (other != null && ((KerbRoof(c, r)) || KerbRoof(c, other))) continue;   // a kerb-strip roof ends no wire
                     if (other == null || s < 4 || s > 25 || Mathf.Abs(other.Top - r.Top) > 6) continue;
-                    var a = new Vector3(ax + 0.5f, r.Top + 2.5f, az + 0.5f);
-                    var b = new Vector3(bx + 0.5f, other.Top + 2.5f, bz + 0.5f);
+                    var a = new Vector3(ax + 0.5f, r.Top + RoofAnchor, az + 0.5f);   // S7: the wire starts on the roof's own top (a voxel under it), not in the air
+                    var b = new Vector3(bx + 0.5f, other.Top + RoofAnchor, bz + 0.5f);
                     float sag = 0.4f + s * 0.04f;
                     // the highest solid under the span, from the first gap cell to the last
                     int under = 0;

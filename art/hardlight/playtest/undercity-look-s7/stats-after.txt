@@ -1,0 +1,10 @@
+03-narrow-lane day: cam (47.00, 24.54, 141.71) rot (40.00, 0.00, 0.00) fov 52 renderers 107 draws 111 tris 207131 unitystats draws 440 setpass 66 tris 790973
+06-slum-plaza day: cam (64.00, 24.54, 306.71) rot (40.00, 0.00, 0.00) fov 52 renderers 101 draws 101 tris 175883 unitystats draws 393 setpass 59 tris 666797
+08-roof-route-1-roof day: cam (219.71, 54.54, 394.00) rot (40.00, 90.00, 0.00) fov 52 renderers 406 draws 524 tris 370088 unitystats draws 1255 setpass 77 tris 1025942
+02-low-slum-street day: cam (6.71, 24.54, 97.00) rot (40.00, 90.00, 0.00) fov 52 renderers 129 draws 130 tris 295824 unitystats draws 448 setpass 64 tris 861999
+D8 day: cam (30.00, 30.00, 120.00) rot (23.36, 41.63, 0.00) fov 52 renderers 2204 draws 2920 tris 880107 unitystats draws 5976 setpass 110 tris 1672770
+03-narrow-lane night: cam (47.00, 24.54, 141.71) rot (40.00, 0.00, 0.00) fov 52 renderers 107 draws 111 tris 207131 unitystats draws 441 setpass 68 tris 786286
+06-slum-plaza night: cam (64.00, 24.54, 306.71) rot (40.00, 0.00, 0.00) fov 52 renderers 101 draws 101 tris 175883 unitystats draws 395 setpass 61 tris 668069
+08-roof-route-1-roof night: cam (219.71, 54.54, 394.00) rot (40.00, 90.00, 0.00) fov 52 renderers 406 draws 524 tris 370088 unitystats draws 1257 setpass 78 tris 1027214
+02-low-slum-street night: cam (6.71, 24.54, 97.00) rot (40.00, 90.00, 0.00) fov 52 renderers 129 draws 130 tris 295824 unitystats draws 450 setpass 66 tris 863271
+D8 night: cam (30.00, 30.00, 120.00) rot (23.36, 41.63, 0.00) fov 52 renderers 2204 draws 2920 tris 880107 unitystats draws 5978 setpass 111 tris 1674042
