@@ -59,3 +59,15 @@ import('../../tools/editors/cap-lib.mjs').then(({ isBlockingDialog, windows, stu
   ok2(!stuckOnDialog(eds, [w[1]], r1.seen).stuck.length, 'dialog answered: not stuck');
   console.log(`editors-dialog-check: ${k} checks pass`);
 });
+
+// Hung batch runs: a log that stopped growing
+import('../../tools/editors/cap-lib.mjs').then(({ plan, listAll }) => {
+  let k = 0; const ok3 = (c, m) => { assert.ok(c, m); k++; };
+  const r = listAll(' 7 1 60 /x/Editor/Unity -batchmode -projectPath /p/unity -runTests -logFile /c/shard1.log');
+  ok3(r[0].logFile === '/c/shard1.log', 'the -logFile path is read');
+  const b = (pid, o) => ({ pid, project: '/p' + pid, batch: true, ageSec: 3600, orphan: false, keep: false, idle: false, ...o });
+  ok3(plan([b(1, { logIdleSec: 25 * 60 })], 0).length === 1, 'log silent 25 min: hung, closed with no pressure');
+  ok3(plan([b(1, { logIdleSec: 5 * 60 })], 0).length === 0 && plan([b(1, { logIdleSec: NaN })], 0).length === 0, 'log written 5 min ago, or no log: left running');
+  ok3(plan([b(1, { logIdleSec: 25 * 60 })], 0, { silentMin: 30 }).length === 0, 'the silence limit can be raised');
+  console.log(`editors-silent-check: ${k} checks pass`);
+});
