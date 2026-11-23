@@ -71,3 +71,12 @@ import('../../tools/editors/cap-lib.mjs').then(({ plan, listAll }) => {
   ok3(plan([b(1, { logIdleSec: 25 * 60 })], 0, { silentMin: 30 }).length === 0, 'the silence limit can be raised');
   console.log(`editors-silent-check: ${k} checks pass`);
 });
+
+// Slot reservations: which still count
+import('../../tools/editors/reserve.mjs').then(({ pending }) => {
+  let k = 0; const ok4 = (c, m) => { assert.ok(c, m); k++; };
+  const now = 1e9; const rs = [{ project: '/a', holder: 0, at: now - 60000 }, { project: '/b', holder: 0, at: now - 5 * 60000 }, { project: '/c', holder: 42, at: now }, { project: '/d', holder: 43, at: now }];
+  const live = pending(rs, new Set(['/a']), now, (pid) => pid === 43).map((r) => r.project);
+  ok4(live.join() === '/d', 'a reservation ends when its Editor runs, after 3 min, or when its holder exits');
+  console.log(`editors-reserve-check: ${k} checks pass`);
+});

@@ -112,6 +112,7 @@ namespace Hardlight.Runtime.Mission
         Transform clampProp, chevron, clampBar, clampTrack; Renderer clampLamp;
         float boltTime = -1f;                       // the bolt's seconds from ClampTell B 0 (V), -1 when no bolt runs
         ConvoyLevelDressing dressing;
+        RunnerTells runnerTells;                    // round 2 (GDD-D195 (9)): a red chevron and a line to the truck over each truck runner
         ConvoyHazardTells tells;                    // round 2 (GDD-D195): hazard tells and spawn doors, built once the raid has records
         readonly PodTell[] podTells = new PodTell[ConvoyRaceText.PodTells];
         float gateK;                                // the chase lens's gate pull-back (ChaseCamera.GateK), eased
@@ -126,6 +127,7 @@ namespace Hardlight.Runtime.Mission
         public bool RingCalling { get; private set; }
         public ConvoyLevelDressing Dressing => dressing;
         public ConvoyHazardTells Tells => tells;
+        public RunnerTells RunnerMarks => runnerTells;
         public float GateK => gateK;
         public int PodTellsShown { get { int n = 0; foreach (var p in podTells) if (p != null && p.Root.gameObject.activeSelf) n++; return n; } }
         public string PodLabel(int i) => podTells[i] != null && podTells[i].Root.gameObject.activeSelf ? podTells[i].Label.text : "";
@@ -152,6 +154,7 @@ namespace Hardlight.Runtime.Mission
             clampBar = Box(world, "clamp bar", Vector3.zero, new Vector3(BarW, 0.3f, 0.25f), Mat(ConvoyLook.Red, true)); clampBar.gameObject.SetActive(false);
             if (r.Level.Foundry != null) dressing = ConvoyLevelDressing.Build(world, r, Mat);
             tells = ConvoyHazardTells.Build(world, r, Mat, feel, runner);
+            runnerTells = new RunnerTells(world, Mat);
             radio.Reset(); cues.Reset(); gateK = 0f;
         }
 
@@ -161,6 +164,7 @@ namespace Hardlight.Runtime.Mission
             boltRing = null; clampProp = chevron = clampBar = clampTrack = useMark = null; clampLamp = null; clampBeam = null; useFrame = null; boltTime = -1f;
             dressing?.Release(); dressing = null; BoltFill = 0f; ClampOnTruck = RingCalling = false;
             tells?.Destroy(); tells = null;
+            runnerTells?.Destroy(); runnerTells = null;
             for (int i = 0; i < podTells.Length; i++) { if (podTells[i] != null) podTells[i].Ring.Destroy(); podTells[i] = null; }
             gateK = 0f; if (runner != null && runner.Chase != null) runner.Chase.GateK = 0f;
         }
@@ -244,6 +248,7 @@ namespace Hardlight.Runtime.Mission
             if (tells == null && (r.Hazards.Count > 0 || r.Doors.Count > 0)) tells = ConvoyHazardTells.Build(world, r, Mat, feel, runner);
             var cam0 = runner != null ? runner.Cam : null;
             tells?.Tick(dt, r, lm, cam0, reduced);
+            runnerTells?.Tick(dt, r, cam0, reduced);
             TickPods(r, lm, clock, reduced, cam0);
             // the chase lens at a gate (deep playtest 2026-11-23: it sat in a Captain's legs or at ground level): eased in while a stop is worked near my mech
             gateK = Mathf.MoveTowards(gateK, ConvoyRaceText.GateCam(r, lm) ? 1f : 0f, dt * 1.5f);

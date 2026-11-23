@@ -90,8 +90,17 @@ namespace Hardlight.Sim
                 if (h.Clears != null) { var c = new int[h.Clears.Length / 6][]; for (int k = 0; k < c.Length; k++) { c[k] = new int[6]; Array.Copy(h.Clears, 6 * k, c[k], 0, 6); } rec.Clears = c; }
                 if (rec.Kind == HazardKind.Sweep && h.Pivot != null)
                 {
-                    rec.PX = h.Pivot[0]; rec.PZ = h.Pivot[2]; rec.PY = r.FloorAt(h.Pivot[0], h.Pivot[2], 0.5f, h.Pivot[1] + 3f);
+                    rec.PX = h.Pivot[0]; rec.PZ = h.Pivot[2];
                     rec.Arm = h.Arm; rec.From = h.From; rec.To = h.To; rec.Height = h.Height; rec.Width = h.Width;
+                    // The floor the arm sweeps: the lowest floor under it, sampled every 30 degrees at 0.4 and 0.8 of the arm (H8's pivot stands on the
+                    // crane's own base at y 5; the street under the load is y 1, so the pivot's floor made the band miss every ground enemy).
+                    float fy = float.MaxValue;
+                    for (int a = 0; a <= 6; a++)
+                    {
+                        float deg = rec.From + (rec.To - rec.From) * a / 6f, rad = deg * (float)(Math.PI / 180.0), cx = DetMath.Cos(rad), cz = DetMath.Sin(rad);
+                        foreach (float k in new[] { 0.4f, 0.8f }) fy = Math.Min(fy, r.FloorAt(rec.PX + cx * rec.Arm * k, rec.PZ + cz * rec.Arm * k, 0.5f, h.Pivot[1] + 3f));
+                    }
+                    rec.PY = fy;
                 }
                 hz.Add(rec);
             }
@@ -199,6 +208,7 @@ namespace Hardlight.Sim
         }
 
         // A runner gives the truck up once a living pilot stands within TruckRunPeel of it (a pilot's hit does the same, in hitEnemy). Once a tick.
+        const float RunPeelDy = 4f;   // the peel's height band: the same floor, a step or a low ledge
         internal void peelRunners()
         {
             if (Doors.Count == 0) return;
@@ -207,7 +217,7 @@ namespace Hardlight.Sim
             {
                 if (!e.Runner) continue;
                 if (!e.Alive) { e.Runner = false; continue; }
-                foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2) { e.Runner = false; break; }
+                foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2 && Math.Abs(m.Y - e.Y) <= RunPeelDy) { e.Runner = false; break; }   // review: a pilot on a roof or the crane deck does not peel the street below
             }
         }
 

@@ -183,6 +183,69 @@ namespace Hardlight.Tests
             Assert.AreEqual(101f, tip.z, 1e-3f);
         }
 
+        [Test] public void SweepHook_ShowsAGroundBand_AndATrailThatFadesWithinASecond()
+        {
+            var r = WithRecords(HazardKind.Pour); var v = NewView(r); var piv = new Vector3(270f, 0f, 91f);
+            for (int a = 0; a <= 60; a += 6) v.Tells.Sweep(8, piv, 10f, a, 6f, 3f);
+            Assert.IsTrue(v.Tells.SweepBandShown(8), "the band lies under the arm");
+            Assert.Greater(v.Tells.SweepTrailShown(8), 5, "the swept arc stays behind");
+            v.Tells.Tick(0.6f, r, null, null, false);
+            Assert.Greater(v.Tells.SweepTrailShown(8), 0, "still fading at 0.6 s");
+            v.Tells.Tick(0.6f, r, null, null, false);
+            Assert.AreEqual(0, v.Tells.SweepTrailShown(8), "gone after 1 s");
+            Assert.IsFalse(v.Tells.SweepBandShown(8), "no standing band once the swing stops");
+        }
+
+        // ---- the truck runner's tell (GDD-D195 (9))
+
+        static Enemy AddWalker(Raid r, int id, float dx, bool runner)
+        {
+            var e = new Enemy { Id = id, Kind = EnemyKind.Walker, Alive = true, Hp = 10f, MaxHp = 10f, H = 3f, X = r.Truck.X + dx, Y = r.Truck.Y, Z = r.Truck.Z, Runner = runner };
+            r.Enemies.Add(e); return e;
+        }
+
+        [Test] public void RunnerTell_ShowsForARunner_NotForAPlainWalker()
+        {
+            var r = Make(); var v = NewView(r);
+            AddWalker(r, 901, 20f, true); AddWalker(r, 902, 25f, false);
+            v.RunnerMarks.Tick(0.016f, r, null, false);
+            Assert.AreEqual(1, v.RunnerMarks.Shown);
+            Assert.AreEqual(901, v.RunnerMarks.IdAt(0));
+        }
+
+        [Test] public void RunnerTell_ClearsWithTheFlag_AndWhenItDies()
+        {
+            var r = Make(); var v = NewView(r); var e = AddWalker(r, 901, 20f, true);
+            v.RunnerMarks.Tick(0.016f, r, null, false); Assert.AreEqual(1, v.RunnerMarks.Shown);
+            e.Runner = false; v.RunnerMarks.Tick(0.016f, r, null, false);
+            Assert.AreEqual(0, v.RunnerMarks.Shown, "a peeled runner loses its chevron");
+            Assert.AreEqual(-1, v.RunnerMarks.IdAt(0));
+            e.Runner = true; v.RunnerMarks.Tick(0.016f, r, null, false); Assert.AreEqual(1, v.RunnerMarks.Shown);
+            e.Alive = false; v.RunnerMarks.Tick(0.016f, r, null, false);
+            Assert.AreEqual(0, v.RunnerMarks.Shown, "a dead runner loses it");
+        }
+
+        [Test] public void RunnerTell_LineToTheTruck_OnlyWithin60m()
+        {
+            var r = Make(); var v = NewView(r); AddWalker(r, 901, 30f, true); AddWalker(r, 902, 90f, true);
+            v.RunnerMarks.Tick(0.016f, r, null, false);
+            Assert.AreEqual(2, v.RunnerMarks.Shown);
+            Assert.IsTrue(v.RunnerMarks.LineShown(0), "30 m out: the pointer shows");
+            Assert.IsFalse(v.RunnerMarks.LineShown(1), "90 m out: the chevron alone");
+            Assert.IsTrue(RunnerFeel.LineDue(60f)); Assert.IsFalse(RunnerFeel.LineDue(60.5f));
+        }
+
+        [Test] public void Radio_AFirstRunner_IsDz33sCall_Once()
+        {
+            var r = Make(); var p = new RacePicker();
+            Assert.AreNotEqual(RaceBeat.RunnerSeen, p.Watch(0.1f, r), "no runner, no call");
+            AddWalker(r, 901, 20f, true);
+            RaceBeat got = RaceBeat.None; for (int i = 0; i < 20 && got != RaceBeat.RunnerSeen; i++) got = p.Watch(0.1f, r);
+            Assert.AreEqual(RaceBeat.RunnerSeen, got);
+            for (int i = 0; i < 6; i++) Assert.AreNotEqual(RaceBeat.RunnerSeen, p.Watch(0.1f, r), "once a raid");
+            Assert.AreEqual(KrewSpeaker.Dz33, RaceLines.Speaker(RaceBeat.RunnerSeen));
+        }
+
         // ---- the radio
 
         [Test] public void Radio_ASealedDoor_IsDz33sCall()

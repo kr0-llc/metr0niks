@@ -179,7 +179,7 @@ namespace Hardlight.Tests
         }
 
         // s13 K7 (fix round W): a mech walks from the bridge deck over the lip's 1-3 m joint onto the lip, on foot, no jet, and never drops.
-        [Test]
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void AMechWalksFromTheDeckOverTheLipJoint_WithoutTheJet()
         {
             int seed = LipSeed();
@@ -206,7 +206,7 @@ namespace Hardlight.Tests
         }
 
         // s13 K7 (fix round W): the lip is the far hall's: shooting out the far hall's chunks behind it drops the lip and leaves the bridge.
-        [Test]
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void ShootingOutTheFarHall_DropsTheLip_AndLeavesTheBridge()
         {
             int seed = LipSeed();

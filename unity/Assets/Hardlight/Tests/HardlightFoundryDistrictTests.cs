@@ -16,7 +16,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(ProfileId.FoundryBelt, d.Level.Profile);
             Assert.IsNotNull(d.Level.Mission);
             Assert.Greater(d.Chunks.Count, 2);
-            Assert.AreEqual(FoundryGen.Generate(DistrictProfile.FoundrySeed).Level.Grid.Hash(), d.Level.Grid.Hash(), "built from FoundryGen's grid on the pinned seed (M0)");
+            // M2: op 2 builds the authored foundry.json (FoundryGen on the pinned seed only baked its first version)
+            var map = Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.Parse(Hardlight.Gen.Maps.AuthoredMap.FileSource("foundry")), new Hardlight.Gen.Maps.FoundryKitShapes(), DistrictProfile.FoundrySeed);
+            Assert.AreEqual(map.Grid.Hash(), d.Level.Grid.Hash(), "built from the authored foundry.json (M2)");
             var nav = new Nav(d.Grid);
             Assert.Greater(nav.LiveCount, 0);
             int goal = nav.NodeAt(d.Level.Extract[0], d.Level.Extract[1], d.Level.Extract[2]);
