@@ -290,10 +290,13 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.HazardTripped:
                     Play(e, at);
                     break;
+                case HlEv.HazardSweep:   // the sim's arm angle each tick (H8)
+                    Sweep(e.A, at, e.X2, e.V, e.Y2);
+                    break;
                 case HlEv.HazardFire:
                     {
                         Play(e, at);
-                        var v = Find(e.A); if (v == null) break;
+                        var v = Find(e.A); if (v == null || e.B == (int)HazardKind.Sweep) break;   // a sweep draws through HazardSweep
                         if (e.B == (int)HazardKind.Drop)
                         {
                             dropOpen = e.A; dropKills = 0;

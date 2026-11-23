@@ -79,7 +79,9 @@ namespace Hardlight.Tests
         }
 
         // A standing chunk the muzzle line meets between 15 and 30 m out, with the mech on open floor; the aim point on it. False if none.
-        static bool FaceAWall(Raid r, out float wallDist, float min = 15f, float max = 30f)
+        // room > 0: the floor from the cable's stop out to the stop + room is clear and level with the mech (a test that sets the mech down
+        // there needs it; Undercity pass C: authored map, where a ledge can stand in front of the first wall found).
+        static bool FaceAWall(Raid r, out float wallDist, float min = 15f, float max = 30f, float room = 0f)
         {
             var m = r.Mechs[0]; wallDist = 0;
             foreach (var c in r.District.Chunks)
@@ -96,11 +98,23 @@ namespace Hardlight.Tests
                     if (!r.District.Ray(tx, ty, tz, fx, 0, fz, 40f, out int hx, out int hy, out int hz, out float wd) || wd < min || wd > max) continue;
                     if (r.District.ChunkAtCell(hx, hy, hz)?.Kind == ChunkKind.Ground) continue;
                     if (r.District.Ray(m.X, m.Y + 1.5f, m.Z, fx, 0, fz, wd - 6f, out _, out _, out _, out _)) continue;   // the mech's own path is clear
+                    if (room > 0f && !RoomBeforeTheWall(r, tx + fx * wd, tz + fz * wd, fx, fz, y, room)) continue;
                     m.AimX = ax = tx + fx * (wd + 1f); m.AimY = ay = ty; m.AimZ = az = tz + fz * (wd + 1f);
                     wallDist = wd; return true;
                 }
             }
             return false;
+        }
+
+        static bool RoomBeforeTheWall(Raid r, float hx, float hz, float fx, float fz, float y, float room)
+        {
+            float stop = r.Move.MechRadius + 1f;
+            for (float s = stop; s <= stop + room + 0.01f; s += 0.5f)
+            {
+                float x = hx - fx * s, z = hz - fz * s, fy = r.FloorAt(x, z, HlTune.MechRadius, y + 1.5f);
+                if (Math.Abs(fy - y) > 0.5f || r.Blocked(x, z, y, HlTune.MechRadius, HlTune.MechHeight)) return false;
+            }
+            return true;
         }
 
         // ================================================================== the launch
@@ -1086,7 +1100,7 @@ namespace Hardlight.Tests
         public void R4_NoDrumLockDuringTheYank_ThenB5WithPulsesLeft()
         {
             var r = Quiet(); var m = r.Mechs[0];
-            Assert.IsTrue(FaceAWall(r, out _));
+            Assert.IsTrue(FaceAWall(r, out _, room: 5f), "a wall with 5 m of level floor before its stop");
             r.firePile(m, Grade.Good);
             float ex = m.X - m.WinchAx, ez = m.Z - m.WinchAz, l = (float)Math.Sqrt(ex * ex + ez * ez), stop = r.Move.MechRadius + 1f;
             m.X = m.WinchAx + ex / l * (stop + 5f); m.Z = m.WinchAz + ez / l * (stop + 5f);   // 5 m of room: pulse 1 lands on the stop
