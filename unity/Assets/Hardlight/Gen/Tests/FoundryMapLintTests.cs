@@ -8,9 +8,10 @@ namespace Hardlight.Gen.Tests
 {
     // Slice M3 of design/plans/2026-11-23-foundry-authored-map.md: map lint. The Foundry is one file, Resources/Maps/foundry.json; these are
     // the generator's rule tests (F2 to F15 and the K rules of design/city-planning.md s12 and s13) and the plan's section 2 rules, run on
-    // AuthoredMap.Build of that file: no generator, no seed sweep. One rule per test. Rules the lane edits of slice M4 will satisfy (24 m
-    // streets, 16 m chokes, at most 3 side openings a leg, 40 x 40 pockets, nothing standable over the band) carry [Ignore("M4: ...")] with
-    // the value measured on today's map; M4 removes the attribute when its edit makes the rule hold.
+    // AuthoredMap.Build of that file: no generator, no seed sweep. One rule per test. Slice M4 (design/plans/2026-11-23-foundry-m4-lane-edits.md,
+    // the Convoy lane) walled the lane: 24 m streets, 16 m chokes, at most 3 side openings a leg, 40 x 40 pockets, nothing standable over
+    // the band now hold, with its L11 to L17 and the city-planner's rail rules R1 to R6 (feedback/synthetic/city-planner/2026-11-23-m4-walled-spur.md).
+    // The lane's walls, openings, chokes and pockets are the plan's data in M4Lane below; the rules measure them on the grid.
     // Street rects, the route polyline and the stop plazas the older rules read are DistrictProfile.Foundry's numbers (the file's route and
     // stops are asserted equal to them in TheFilesRouteAndStopsAreTheProfiles): when M4 moves one, it changes the profile line as well.
     public class FoundryMapLintTests
@@ -124,6 +125,7 @@ namespace Hardlight.Gen.Tests
                             int x = s.AlongX ? u : w, z = s.AlongX ? w : u;
                             if (g.Get(x, 0, z) == 0) Assert.Fail($"seed {f.Level.Seed}: {s.Name} has no floor at {x},{z}");
                             if (ConvoyLevel.Covers(f, x, z)) continue;   // GDD-D183: the Convoy level's bay, dock walls, deck and cover stand on streets by design (ConvoyLevel tests)
+                            if (M4Lane.InFixture(x, z)) continue;          // slice M4: the chokes' and gates' posts stand in the street by design (L2)
                             for (int y = 1; y <= p.Headroom; y++)
                                 if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: {s.Name} blocked at {x},{y},{z}");
                         }
@@ -185,9 +187,10 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual(m.ConvoyLen, m.Stops[m.Stops.Length - 1].Arc, 1, "the dock ends the route");
         }
 
-        // The spur is crossed exactly twice: the run at the rail crossing (the train there), then the avenue (plain); B adds none.
+        // R1 (city-planner, 2026-11-23; was "crossed twice"): the spur ends at its buffer in the O3 pocket, so each branch crosses it exactly
+        // once, on the run at the rail crossing, with the train there.
         [Test]
-        public void F3_TheSpurIsCrossedTwiceTheTrainAtTheRun()
+        public void F3_TheSpurIsCrossedOnceTheTrainAtTheRun()
         {
             var p = P; var m = F.Mission; var band = FoundryGen.RailBand(p);
             foreach (var r in new[] { p.ConvoyRoute, FoundryGen.BranchB(p) })
@@ -199,10 +202,9 @@ namespace Hardlight.Gen.Tests
                     if (now && !inside) cross.Add(pt);
                     inside = now;
                 }
-                Assert.AreEqual(2, cross.Count, "spur crossings");
+                Assert.AreEqual(1, cross.Count, "spur crossings");
                 int rail = Array.IndexOf(p.StopKinds, StopKind.RailCrossing);
-                Assert.AreEqual(p.TruckAt[rail][1], cross[0][1], "the first crossing is the run at the rail crossing");
-                Assert.AreEqual(p.ConvoyRoute[p.ForkAt][1], cross[1][1], "the second is the avenue");
+                Assert.AreEqual(p.TruckAt[rail][1], cross[0][1], "the crossing is the run at the rail crossing");
                 Assert.IsTrue(m.Stops[rail].Plaza.Contains(m.Train[0], m.Train[2]), "the train stands at the rail crossing");
                 Assert.IsTrue(band.Exists(b => b.Contains(m.Train[0], m.Train[2])), "the train is on the spur");
             }
@@ -263,6 +265,7 @@ namespace Hardlight.Gen.Tests
                     for (int z = pt[1] - h; z < pt[1] + h; z++)
                         for (int x = pt[0] - h; x < pt[0] + h; x++)
                         {
+                            if (M4Lane.StubBackWall.Contains(x, z)) continue;   // slice M4: B's old road through the stub is the stub pocket's back wall (D4); the truck takes A only (GDD-D183)
                             if (g.Get(x, 0, z) == 0) Assert.Fail($"seed {f.Level.Seed}: no floor in the lane at {x},{z}");
                             for (int y = 1; y <= p.LaneClearH; y++) if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: lane blocked at {x},{y},{z}");
                         }
@@ -341,6 +344,9 @@ namespace Hardlight.Gen.Tests
             var k = p.StopKinds[stop];
             if (k == StopKind.Capture) o.Add(p.ScaleHouse);
             if (k == StopKind.PlateStore) foreach (var l in p.GantryLegs) o.Add(new Rect2(l[0], l[1], l[0] + p.GantryLeg, l[1] + p.GantryLeg));
+            // slice M4: the chokes' posts in a plaza, and the furnace bay's east wall and the run's wall stub beside it (the plaza runs to x 236 to hold the crane's container)
+            foreach (var r in M4Lane.Fixtures()) if (r.Overlaps(p.StopPlaza[stop])) o.Add(r);
+            if (k == StopKind.CraneGate) { o.Add(new Rect2(230, 42, 232, 54)); o.Add(new Rect2(232, 52, 236, 54)); }
             return o;
         }
 
@@ -922,14 +928,16 @@ namespace Hardlight.Gen.Tests
 
         // ---- F12 line ends
 
-        // The spur ends at the quay buffer or the edge; every street end meets another street, a plaza, a key spot or the map edge.
+        // The spur starts at the edge and ends at its buffer (R2); every street end meets another street, a plaza, a key spot, a back street
+        // or the map edge, and never a wall: an end met only past it needs that cell open (R6).
         [Test]
         public void F12_EveryLineEndMeetsSomething()
         {
-            var p = P; var rail = p.Rail; int[] a = rail[0], b = rail[rail.Length - 1];
+            var p = P; var rail = p.Rail; int[] a = rail[0];
             Assert.IsTrue(a[0] == 0 || a[1] == 0 || a[0] == p.L || a[1] == p.D, "the spur's west end is at the edge");
-            Assert.IsTrue(p.Zones[5].Area.Contains(b[0], b[1]), "the spur ends in its buffer at the quay");
+            var g = F.Level.Grid;
             var meet = new List<Rect2> { p.InsertPad, p.Depot, p.Dock, p.QuayBerth, p.Pickup, p.YardApron };   // 1b: the avenue and dock road end on the quay berth
+            meet.AddRange(M4Lane.BackStreets);                                                                  // slice M4: the west road ends on the gallery apron
             meet.AddRange(p.StopPlaza);
             for (int i = 0; i < p.Streets.Length; i++)
             {
@@ -938,9 +946,11 @@ namespace Hardlight.Gen.Tests
                 foreach (var e in ends)
                 {
                     int bx = e[0] + e[2], bz = e[1] + e[3];
-                    bool ok = bx < 0 || bz < 0 || bx >= p.L || bz >= p.D;
-                    for (int j = 0; j < p.Streets.Length && !ok; j++) if (j != i && (p.Streets[j].Area.Contains(e[0], e[1]) || p.Streets[j].Area.Contains(bx, bz))) ok = true;
-                    foreach (var mr in meet) if (mr.Contains(e[0], e[1]) || mr.Contains(bx, bz)) ok = true;
+                    bool ok = bx < 0 || bz < 0 || bx >= p.L || bz >= p.D, past = false;
+                    for (int j = 0; j < p.Streets.Length; j++) if (j != i) { ok |= p.Streets[j].Area.Contains(e[0], e[1]); past |= p.Streets[j].Area.Contains(bx, bz); }
+                    foreach (var mr in meet) { ok |= mr.Contains(e[0], e[1]); past |= mr.Contains(bx, bz); }
+                    bool open = !(bx >= 0 && bz >= 0 && bx < p.L && bz < p.D) || g.Get(bx, 1, bz) == 0;
+                    ok |= past && open;                                                                                 // R6: a wall past the end is no meeting
                     Assert.IsTrue(ok, $"{s.Name} end at {e[0]},{e[1]} meets nothing");
                 }
             }
@@ -1073,6 +1083,17 @@ namespace Hardlight.Gen.Tests
                 for (int i = 1; i + 1 < m.Stops.Length; i++)
                 {
                     Assert.AreEqual(p.StopPosts, m.Stops[i].Posts.Length, $"seed {seed} {m.Stops[i].Name} posts");
+                    if (Array.IndexOf(M4Lane.SkippedStops, i) >= 0)
+                    {
+                        // slice M4: a skipped stop's posts (no garrison there, MissionTune.ConvoySkip) stand in its street strip, on open floor:
+                        // a 24 m street has no room for a post's 7 m square off the 16 m band
+                        foreach (var q in m.Stops[i].Posts)
+                        {
+                            Assert.IsTrue(m.Stops[i].Plaza.Contains(q[0], q[2]), $"seed {seed} {m.Stops[i].Name} post inside");
+                            Assert.IsTrue(FoundryGen.FreeSquare(g, q[0], q[2], 0, p.PostClear), $"seed {seed} {m.Stops[i].Name} post on open floor");
+                        }
+                        continue;
+                    }
                     foreach (var q in m.Stops[i].Posts)
                     {
                         Assert.IsTrue(m.Stops[i].Plaza.Contains(q[0], q[2]), $"seed {seed} {m.Stops[i].Name} post inside");
@@ -1168,86 +1189,123 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // Slice M4 target: every lane street 24 m wall to wall (section 2, "Rules the lint checks").
-        [Test, Ignore("M4: lane edits. Today the lane streets are 32 m (and the north street 56 m with the cooling zone): 24 m comes with the walls of M4")]
+        // L1 (slice M4): every lane street 24 m wall to wall, sampled every 4 m off the fillets and plazas. A side whose reach runs past the
+        // wall band (more than 18 m) is a side opening (L5 checks those); in a cover niche the side is 16 m (the street 28 m there).
+        [Test]
         public void EveryLaneStreetIs24mWallToWall()
         {
-            int over = 0, n = 0, max = 0; string first = null;
+            int over = 0, n = 0, max = 0; string first = ""; var g = F.Level.Grid;
             foreach (var s in LaneStreetSamples())
             {
-                n++; int w = StreetWidth(F.Level.Grid, s.x, s.z, s.alongX, P.Headroom);
-                if (w > 24) { over++; max = Math.Max(max, w); if (first == null) first = $"{s.x},{s.z} is {w} m"; }
+                if (M4Lane.InStopBayLine(s.x, s.z, s.alongX)) continue;
+                n++; int w = 1;
+                foreach (int side in new[] { 1, -1 })
+                {
+                    int dx = s.alongX ? 0 : side, dz = s.alongX ? side : 0;
+                    int r = Reach(g, s.x, s.z, dx, dz, P.Headroom, 80);
+                    int half = side > 0 ? 11 : 12;                                                           // the centre cell is the low half's first
+                    if (r > M4Lane.OpenReach) r = half;                                                      // an opening: L5's
+                    else if (r <= 16 && M4Lane.InNiche(s.x + dx * 14, s.z + dz * 14)) r = Math.Min(r, half);   // a cover niche
+                    w += r;
+                }
+                if (w > 24) { over++; max = Math.Max(max, w); if (over <= 8) first += $" {s.x},{s.z} is {w} m;"; }
             }
-            Assert.AreEqual(0, over, $"{over} of {n} street samples wider than 24 m (widest {max} m), first at {first}");
+            Assert.Greater(n, 100, "street samples");
+            Assert.AreEqual(0, over, $"{over} of {n} street samples wider than 24 m (widest {max} m):{first}");
         }
 
-        // Slice M4 target: every choke is 16 m. A choke today is a stop's Gate mark: the open width across the route at it.
-        [Test, Ignore("M4: lane edits. Chokes (16 m gates) are not in the file yet; today the stop gates open onto 32 m streets")]
+        // L2 (slice M4): every choke is a 16 m gate: the open cells between its two posts, both posts solid to 8 m.
+        [Test]
         public void EveryChokeGateIs16m()
         {
-            int n = 0; var bad = new List<string>();
-            foreach (var mk in F.Mission.Marks)
+            var g = F.Level.Grid; var bad = new List<string>();
+            foreach (var c in M4Lane.Chokes)
             {
-                if (mk.Kind != FoundryMarkKind.Gate) continue;
-                n++; var r = FileRoute(); bool alongX = true; int bestD = int.MaxValue;
-                for (int i = 0; i + 1 < r.Count; i++)
-                {
-                    bool ax = r[i][1] == r[i + 1][1];
-                    int d = ax ? Math.Abs(mk.Z - r[i][1]) + Math.Max(0, Math.Max(Math.Min(r[i][0], r[i + 1][0]) - mk.X, mk.X - Math.Max(r[i][0], r[i + 1][0])))
-                               : Math.Abs(mk.X - r[i][0]) + Math.Max(0, Math.Max(Math.Min(r[i][1], r[i + 1][1]) - mk.Z, mk.Z - Math.Max(r[i][1], r[i + 1][1])));
-                    if (d < bestD) { bestD = d; alongX = ax; }
-                }
-                int w = StreetWidth(F.Level.Grid, mk.X, mk.Z, alongX, P.Headroom);
-                if (w != 16) bad.Add($"{mk.X},{mk.Z}: {w} m");
+                bool acrossZ = c.A.Z1 <= c.B.Z0;   // the posts stand either side along z (the street runs along x), else along x
+                int along = acrossZ ? c.A.CX : c.A.CZ, lo = acrossZ ? c.A.Z1 : c.A.X1, hi = acrossZ ? c.B.Z0 : c.B.X0, open = 0;
+                for (int u = lo; u < hi; u++) { int x = acrossZ ? along : u, z = acrossZ ? u : along; if (g.Get(x, 0, z) != 0 && g.Get(x, 1, z) == 0 && g.Get(x, 7, z) == 0) open++; }
+                foreach (var r in new[] { c.A, c.B })
+                    for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++) for (int y = 1; y <= 7; y++) if (g.Get(x, y, z) == 0) { bad.Add($"{c.Id} post open at {x},{y},{z}"); goto next; }
+                next:
+                if (open != 16 || hi - lo != 16) bad.Add($"{c.Id}: {open} m open of {hi - lo}");
             }
-            Assert.Greater(n, 0, "gate marks");
-            Assert.AreEqual(0, bad.Count, "chokes not 16 m wide: " + string.Join("; ", bad));
+            Assert.AreEqual(0, bad.Count, "chokes: " + string.Join("; ", bad));
         }
 
-        // Slice M4 target: at most 3 side openings a leg, each 8 or 16 m. A side opening is a run along the leg where the open reach to one
-        // side exceeds the street's own half width by more than 1 m (a hall row gap, a yard, a connector, the open zone).
-        [Test, Ignore("M4: lane edits. Today the legs have gaps between every hall pair and open zones; M4 walls them to at most 3 openings of 8 or 16 m")]
+        // L5 (slice M4): at most 3 side openings a leg (stop to stop), each 8 or 16 m. Measured: along every lane street (off the fillets,
+        // plazas and stop bays) a side whose open reach runs past the wall band is an opening; each run must be one of the plan's openings,
+        // whose wall gap is 8 or 16 m of open cells with wall at both ends.
+        [Test]
         public void EveryLegHasAtMost3SideOpenings_Each8Or16m()
         {
-            var r = FileRoute(); var g = F.Level.Grid; int worst = 0; var bad = new List<string>(); var widths = new SortedSet<int>();
+            var g = F.Level.Grid; var bad = new List<string>(); var r = FileRoute();
             for (int i = 0; i + 1 < r.Count; i++)
             {
                 int[] a = r[i], b = r[i + 1]; bool alongX = a[1] == b[1];
-                int len = Math.Abs(b[0] - a[0]) + Math.Abs(b[1] - a[1]), sx = Math.Sign(b[0] - a[0]), sz = Math.Sign(b[1] - a[1]), count = 0;
-                foreach (int side in new[] { 1, -1 })
+                int len = Math.Abs(b[0] - a[0]) + Math.Abs(b[1] - a[1]), sx = Math.Sign(b[0] - a[0]), sz = Math.Sign(b[1] - a[1]);
+                for (int u = P.FilletR; u <= len - P.FilletR; u++)
                 {
-                    int run = 0;
-                    for (int u = 0; u <= len; u++)
+                    int x = a[0] + sx * u, z = a[1] + sz * u; bool inPlaza = false;
+                    foreach (var st in F.Mission.Stops) inPlaza |= st.Plaza.Contains(x, z);
+                    if (inPlaza || M4Lane.InStopBayLine(x, z, alongX)) continue;
+                    foreach (int side in new[] { 1, -1 })
                     {
-                        int x = a[0] + sx * u, z = a[1] + sz * u;
-                        int reach = Reach(g, x, z, alongX ? 0 : side, alongX ? side : 0, P.Headroom, 80);
-                        bool open = reach > 12 + 1 + 4;   // beyond the 24 m street's half width, the lane's own 4 m strip included
-                        if (open) run++;
-                        if ((!open || u == len) && run > 0) { count++; widths.Add(run); if (run != 8 && run != 16 && run > 2) bad.Add($"leg {i} side {side}: opening {run} m"); run = 0; }
+                        int dx = alongX ? 0 : side, dz = alongX ? side : 0;
+                        if (Reach(g, x, z, dx, dz, P.Headroom, 80) <= M4Lane.OpenReach) continue;
+                        int wx = x + dx * 13, wz = z + dz * 13; bool known = false;   // the wall band's cell on this side
+                        foreach (var o in M4Lane.Openings) known |= o.Gap.Grow(1).Contains(wx, wz);
+                        if (!known) { bad.Add($"undeclared opening at {wx},{wz}"); break; }
                     }
+                    if (bad.Count > 6) break;
                 }
-                worst = Math.Max(worst, count);
-                if (count > 3) bad.Add($"leg {i}: {count} side openings");
             }
-            Assert.AreEqual(0, bad.Count, $"most openings on a leg {worst}: " + string.Join("; ", bad));
+            for (int leg = 0; leg + 1 < P.StopKinds.Length; leg++)
+            {
+                int c = 0; foreach (var o in M4Lane.Openings) if (o.Leg == leg) c++;
+                if (c > 3) bad.Add($"leg {leg}: {c} openings");
+            }
+            foreach (var o in M4Lane.Openings)
+            {
+                var q = o.Gap; bool alongX = q.W > q.D; int w = alongX ? q.W : q.D, open = 0;
+                for (int z = q.Z0; z < q.Z1; z++) for (int x = q.X0; x < q.X1; x++) if (g.Get(x, 0, z) != 0 && g.Get(x, 1, z) == 0 && g.Get(x, 6, z) == 0) open++;
+                if (w != 8 && w != 16) bad.Add($"{o.Id} is {w} m");
+                if (open != q.W * q.D) bad.Add($"{o.Id}: {q.W * q.D - open} cells shut");
+                // a wall or a post at each end (within 4 m across the gap's line: O2's ends are the rail crossing's posts, between two stop bays)
+                bool End(int ex, int ez) { for (int k = -4; k <= 4; k++) if (g.Get(alongX ? ex : ex + k, 1, alongX ? ez + k : ez) != 0) return true; return false; }
+                if (!End(alongX ? q.X0 - 1 : q.CX, alongX ? q.CZ : q.Z0 - 1) || !End(alongX ? q.X1 : q.CX, alongX ? q.CZ : q.Z1)) bad.Add($"{o.Id}: no wall at both ends");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
         }
 
-        // Slice M4 target: every pocket (a stop's plaza) is 40 x 40 m or less.
-        [Test, Ignore("M4: lane edits. Today checkpoint 2's plaza is 64 x 40 and the others up to 64 x 40: M4 walls each to 40 x 40")]
-        public void EveryStopPocketIs40By40OrLess()
+        // L8 (slice M4): every spawn pocket is 40 x 40 m or less and walled all round but for its opening(s): the cells just outside its rect
+        // are solid at 1 to 6 m except in its opening's gap. (Back streets, the gallery apron, west stub, east lane and alcove strip, are not pockets.)
+        [Test]
+        public void EveryPocketIs40By40OrLess_AndWalledButForItsOpening()
         {
-            var bad = new List<string>();
-            for (int i = 1; i + 1 < F.Mission.Stops.Length; i++)
+            var g = F.Level.Grid; var bad = new List<string>();
+            foreach (var pk in M4Lane.Pockets)
             {
-                var pl = F.Mission.Stops[i].Plaza;
-                if (pl.W > 40 || pl.D > 40) bad.Add($"{F.Mission.Stops[i].Name} {pl.W} x {pl.D}");
+                var r = pk.Area;
+                if (r.W > 40 || r.D > 40) bad.Add($"{pk.Id} {r.W} x {r.D}");
+                var ring = r.Grow(1);
+                for (int z = ring.Z0; z < ring.Z1; z++)
+                    for (int x = ring.X0; x < ring.X1; x++)
+                    {
+                        if (r.Contains(x, z) || ((x == ring.X0 || x == ring.X1 - 1) && (z == ring.Z0 || z == ring.Z1 - 1))) continue;   // inside, or a corner (no 4-way way out)
+                        bool gap = false; foreach (var o in M4Lane.Openings) if (o.Pocket == pk.Id) gap |= o.Gap.Contains(x, z);
+                        if (gap) continue;
+                        bool wall = true; for (int y = 1; y <= 6 && wall; y++) wall = g.Get(x, y, z) != 0;
+                        if (!wall) { bad.Add($"{pk.Id} open at {x},{z}"); goto nextPocket; }
+                    }
+                nextPocket:;
             }
-            Assert.AreEqual(0, bad.Count, "pockets over 40 x 40: " + string.Join("; ", bad));
+            Assert.AreEqual(0, bad.Count, "pockets: " + string.Join("; ", bad));
         }
 
         // Nothing standable in the 16 m band over the Convoy lane (a surface a mech can stand on above the floor: a 3 x 3 top with 4 m of air),
         // but the dock crane's deck, which stays over the truck (GDD-D195).
-        [Test, Ignore("M4: lane edits. Today the furnace gate's bay roof (12 to 13 m) is standable over the truck: M4 teeth it so no mech stands on it")]
+        // L3: the furnace bay's roof is toothed (2 m teeth at a 4 m pitch, slice M4) so no 3 x 3 top is left over the truck.
+        [Test]
         public void NothingIsStandableOverTheLaneBand_ButTheDockCraneDeck()
         {
             var g = F.Level.Grid; var seen = new HashSet<int>(); var bad = new List<string>(); var ds = F.DeckSpot;
@@ -1283,20 +1341,18 @@ namespace Hardlight.Gen.Tests
         // ---- hazards: pools and fall boxes stay off the lane band and every control ring (section 2; K3)
 
         // Today's hazard footprints are the chimney's fall, the crane container's drop, the slag spill's crust and every vat's and pit's spill square;
-        // M5's ext "hazards" records (rect [x0, z0, x1, z1] or disc [x, z, r], a stop index "stop") join them when they exist.
+        // M4's ext "hazards" records (rects x0, z0, x1, z1 each, or a disc x, z, r) join them.
         List<(string, Rect2)> HazardBoxes()
         {
             var o = new List<(string, Rect2)> { ("chimney fall", F.ChimneyFall), ("crane drop", P.CraneDrop), ("spill crust", P.SpillCrust) };
             foreach (var mk in F.Marks)
                 if (mk.Kind == FoundryMarkKind.Vat || mk.Kind == FoundryMarkKind.Pit)
                 { int s = (mk.Kind == FoundryMarkKind.Pit ? P.PitSize : P.VatSize) / 2 + P.VatSize; o.Add((mk.Kind + " spill", new Rect2(mk.X - s, mk.Z - s, mk.X + s, mk.Z + s))); }
-            if (spec.Ext.TryGetValue("hazards", out var hz))
-                foreach (var h in hz)
-                {
-                    var r = h.Arr("rect"); var d = h.Arr("disc"); string id = h.Str("id", "hazard");
-                    if (r != null) o.Add((id, new Rect2(r[0], r[1], r[2], r[3])));
-                    else if (d != null) o.Add((id, new Rect2(d[0] - d[2], d[1] - d[2], d[0] + d[2], d[1] + d[2])));
-                }
+            foreach (var h in FoundryMapMissions.Hazards(spec))
+            {
+                for (int i = 0; i + 3 < h.Rects.Length; i += 4) o.Add((h.Id, new Rect2(h.Rects[i], h.Rects[i + 1], h.Rects[i + 2], h.Rects[i + 3])));
+                if (h.Disc != null) o.Add((h.Id, new Rect2(h.Disc[0] - h.Disc[2], h.Disc[1] - h.Disc[2], h.Disc[0] + h.Disc[2], h.Disc[1] + h.Disc[2])));
+            }
             return o;
         }
 
@@ -1418,6 +1474,7 @@ namespace Hardlight.Gen.Tests
             {
                 Assert.Greater(near.Count, 0, name + " pieces on the file");
                 var pockets = Pockets(g, buf, near, p.WalkClear);
+                pockets.RemoveWhere(c => M4Lane.InNiche(c % W, c / W));   // slice M4: behind a lane cover block, in its niche, a mech hides by design (GDD-D183's cover; the niche makes room for it)
                 string at = null; foreach (var c in pockets) { at = $"{c % W},{c / W}"; break; }
                 if (pockets.Count > 0) msg.AppendLine($"{name}: {pockets.Count} walker-proof ground pocket cells (one at {at})");
             }
@@ -1806,17 +1863,16 @@ namespace Hardlight.Gen.Tests
             foreach (var pc in F.Works) if (pc.Group == "W4" && pc.Solid) Assert.IsTrue(p.TestYard.Contains(pc.Rect.X0, pc.Rect.Z0) && p.TestYard.Contains(pc.Rect.X1 - 1, pc.Rect.Z1 - 1), $"{pc.Kind} in the test yard");
         }
 
-        // W5: two tank cars and two flatcars between two buffer stops, the turnout reaching the spur's rail band.
+        // W5: two tank cars and two flatcars between two buffer stops, the turnout reaching the quay yard track (R3: the spur ends in the O3 pocket since slice M4).
         [Test]
-        public void W5_TheSidingIsTwoTankCarsAndTwoFlatcarsBetweenBufferStops_JoinedToTheSpur()
+        public void W5_TheSidingIsTwoTankCarsAndTwoFlatcarsBetweenBufferStops_JoinedToTheQuayTrack()
         {
             var p = F.Profile; var w5 = F.Works.FindAll(pc => pc.Group == "W5" && pc.Solid);
             var kinds = new List<WorksKind>(); foreach (var pc in w5) kinds.Add(pc.Kind);
             CollectionAssert.AreEqual(new[] { WorksKind.BufferStop, WorksKind.TankCar, WorksKind.TankCar, WorksKind.FlatcarThigh, WorksKind.TorsoCar, WorksKind.BufferStop }, kinds);
             for (int i = 1; i < w5.Count; i++) Assert.Greater(w5[i].Rect.X0, w5[i - 1].Rect.X1 - 1, "in order along the track");
             var to = F.Works.Find(pc => pc.Kind == WorksKind.Turnout);
-            bool joins = false; foreach (var rb in FoundryGen.RailBand(p)) if (rb.Overlaps(to.Rect.Grow(1))) joins = true;
-            Assert.IsTrue(joins, "the turnout reaches the spur");
+            Assert.IsTrue(p.QuayTrack.Overlaps(to.Rect.Grow(1)), "the turnout reaches the quay track");
             foreach (var pc in w5) Assert.LessOrEqual(pc.Top, p.IndSolidMax);
         }
 
@@ -1836,5 +1892,371 @@ namespace Hardlight.Gen.Tests
             foreach (var r in FoundryStructure.LaneBand(p)) Assert.IsFalse(ld.Rect.Overlaps(r), "the load never hangs over the lane");
         }
 
+
+        // ================= slice M4: the Convoy lane (design/plans/2026-11-23-foundry-m4-lane-edits.md) and the city-planner's rail ruling
+
+        // The plan's lane as data (sections 3 to 8): what the walls leave open and what stands in the street on purpose. The rules above and
+        // below measure each item on the grid; moving a wall in foundry.json means moving its line here.
+        internal static class M4Lane
+        {
+            public struct Choke { public string Id; public Rect2 A, B; public int Beat; public bool Before; }
+            public struct Opening { public string Id; public Rect2 Gap; public int Leg; public string Door, Pocket; }
+            public struct Pocket { public string Id; public Rect2 Area; }
+
+            // An open reach past this from the centreline (the 12 m half street and a 4 m niche) is a side opening.
+            public const int OpenReach = 16;
+            // GDD-D183's skipped stops (MissionTune.ConvoySkip: plate store, refuel, slag spill, quay gate): no garrison, posts in the street strip.
+            public static readonly int[] SkippedStops = { 5, 6, 7, 8 };
+            // Beat: the stop index the choke follows (C4: the barricade, which it stands before).
+            public static readonly Choke[] Chokes =
+            {
+                new Choke { Id = "C1", A = new Rect2(168, 48, 184, 58), B = new Rect2(168, 74, 184, 78), Beat = 1 },     // the scale house is the south post
+                new Choke { Id = "C2", A = new Rect2(218, 54, 222, 58), B = new Rect2(218, 74, 222, 78), Beat = 2 },
+                new Choke { Id = "C3a", A = new Rect2(338, 54, 342, 58), B = new Rect2(338, 74, 342, 78), Beat = 3 },
+                new Choke { Id = "C3b", A = new Rect2(358, 54, 362, 58), B = new Rect2(358, 74, 362, 78), Beat = 3 },
+                new Choke { Id = "C4", A = new Rect2(404, 88, 408, 92), B = new Rect2(424, 88, 428, 92), Beat = -1, Before = true },
+                new Choke { Id = "C5", A = new Rect2(188, 136, 192, 140), B = new Rect2(208, 136, 212, 140), Beat = 4 },   // the plan's z 132-136, x 209-213 left 17 m and stood in P3's band (L14)
+                new Choke { Id = "C6", A = new Rect2(276, 293, 280, 297), B = new Rect2(276, 313, 280, 317), Beat = 5 },
+                new Choke { Id = "C7", A = new Rect2(404, 250, 408, 254), B = new Rect2(424, 250, 428, 254), Beat = 7 },
+                new Choke { Id = "C8", A = new Rect2(484, 172, 488, 176), B = new Rect2(484, 192, 488, 196), Beat = 8 },
+            };
+            // The gaps in the lane walls (the wall's own cells), the leg (stop to stop) each opens on, its door and what lies behind it.
+            public static readonly Opening[] Openings =
+            {
+                new Opening { Id = "O1", Gap = new Rect2(222, 78, 238, 80), Leg = 2, Door = "D1", Pocket = "gallery apron" },
+                new Opening { Id = "O2", Gap = new Rect2(342, 52, 358, 54), Leg = 3, Door = null, Pocket = "spur south" },   // the train's path: no door
+                new Opening { Id = "O3", Gap = new Rect2(342, 78, 358, 80), Leg = 3, Door = "D2", Pocket = "spur" },
+                new Opening { Id = "O4", Gap = new Rect2(258, 102, 266, 104), Leg = 3, Door = "D3", Pocket = "A1" },
+                new Opening { Id = "O5", Gap = new Rect2(184, 108, 188, 124), Leg = 4, Door = "D4", Pocket = "stub" },
+                new Opening { Id = "O6", Gap = new Rect2(186, 236, 188, 244), Leg = 4, Door = "D5", Pocket = "alley" },
+                new Opening { Id = "O7", Gap = new Rect2(184, 297, 188, 313), Leg = 4, Door = "D6", Pocket = "west stub" },
+                new Opening { Id = "O8", Gap = new Rect2(256, 317, 272, 319), Leg = 5, Door = "D7", Pocket = "plate" },
+                new Opening { Id = "O10", Gap = new Rect2(264, 291, 272, 293), Leg = 5, Door = "D8", Pocket = "S5" },
+                new Opening { Id = "O9", Gap = new Rect2(376, 317, 392, 319), Leg = 6, Door = "D9", Pocket = "east lane" },
+                new Opening { Id = "O11", Gap = new Rect2(428, 226, 430, 242), Leg = 7, Door = "D10", Pocket = "margin" },
+                new Opening { Id = "O12", Gap = new Rect2(460, 196, 476, 198), Leg = 7, Door = "D11", Pocket = "alcove" },
+            };
+            public static readonly Pocket[] Pockets =
+            {
+                new Pocket { Id = "spur", Area = new Rect2(342, 80, 358, 102) }, new Pocket { Id = "A1", Area = new Rect2(252, 80, 288, 102) },
+                new Pocket { Id = "stub", Area = new Rect2(148, 104, 184, 128) }, new Pocket { Id = "alley", Area = new Rect2(148, 226, 186, 254) },
+                new Pocket { Id = "plate", Area = new Rect2(248, 319, 288, 357) }, new Pocket { Id = "S5", Area = new Rect2(260, 271, 285, 291) },
+                new Pocket { Id = "margin", Area = new Rect2(430, 210, 444, 250) },
+            };
+            // Back streets: open ground behind an opening that meets a real street (gallery apron: the west road; west stub; alcove strip).
+            public static readonly Rect2[] BackStreets = { new Rect2(118, 80, 250, 102), new Rect2(118, 293, 188, 317), new Rect2(432, 198, 508, 206) };
+            // Stop bays (lint exceptions: neither an opening nor a pocket): weigh-gate, furnace, rail crossing, the signal box ring, checkpoint 2.
+            public static readonly Rect2[] StopBays = { new Rect2(128, 40, 168, 54), new Rect2(190, 40, 230, 54), new Rect2(326, 40, 342, 54), new Rect2(358, 38, 378, 54), new Rect2(213, 128, 252, 140) };
+            // The recess behind each lane cover block (the wall steps out 4 m for 16 m, plan section 1).
+            public static readonly Rect2[] Niches =
+            {
+                new Rect2(180, 78, 196, 82), new Rect2(280, 48, 296, 54), new Rect2(234, 98, 250, 104), new Rect2(308, 128, 324, 132),
+                new Rect2(182, 138, 188, 154), new Rect2(212, 208, 216, 224), new Rect2(228, 317, 246, 321), new Rect2(308, 287, 324, 293),
+                new Rect2(368, 287, 384, 293), new Rect2(398, 258, 404, 274), new Rect2(442, 196, 458, 200),
+            };
+            // B's old road ran west through the stub: the stub pocket's back wall now stands on it.
+            public static readonly Rect2 StubBackWall = new Rect2(146, 102, 148, 130);
+
+            public static IEnumerable<Rect2> Fixtures()
+            {
+                foreach (var c in Chokes) { yield return c.A; yield return c.B; }
+                yield return new Rect2(184, 104, 188, 108); yield return new Rect2(184, 124, 188, 128);   // O5's posts
+                yield return new Rect2(184, 293, 188, 297); yield return new Rect2(184, 313, 188, 317);   // O7's posts
+                yield return new Rect2(372, 317, 376, 319); yield return new Rect2(392, 317, 396, 319);   // O9's posts
+            }
+            public static bool InFixture(int x, int z) { foreach (var r in Fixtures()) if (r.Contains(x, z)) return true; return false; }
+            public static bool InNiche(int x, int z)
+            {
+                foreach (var r in Niches)
+                {
+                    // the niche and the 8 m in front of it, up to the cover block's back (the mech's hiding place)
+                    if (r.Grow(0).Contains(x, z)) return true;
+                    bool alongX = r.W > r.D; var front = alongX ? new Rect2(r.X0, r.Z0 - 8, r.X1, r.Z1 + 8) : new Rect2(r.X0 - 8, r.Z0, r.X1 + 8, r.Z1);
+                    if (front.Contains(x, z)) return true;
+                }
+                return false;
+            }
+            // A sample whose cross line runs into a stop bay (the line at the sample, either side, within 20 m).
+            public static bool InStopBayLine(int x, int z, bool alongX)
+            {
+                foreach (var b in StopBays)
+                    if (alongX ? x >= b.X0 && x < b.X1 && Math.Abs(b.CZ - z) <= 26 : z >= b.Z0 && z < b.Z1 && Math.Abs(b.CX - x) <= 26) return true;
+                return false;
+            }
+        }
+
+        // The filleted arc of (x, z): its nearest point on the file's route polyline, then FloatArc (the polyline less the fillets passed).
+        double ArcOf(int x, int z)
+        {
+            var r = FileRoute().ToArray(); double best = double.MaxValue; int bx = 0, bz = 0;
+            for (int i = 0; i + 1 < r.Length; i++)
+            {
+                int x0 = Math.Min(r[i][0], r[i + 1][0]), x1 = Math.Max(r[i][0], r[i + 1][0]), z0 = Math.Min(r[i][1], r[i + 1][1]), z1 = Math.Max(r[i][1], r[i + 1][1]);
+                int px = Math.Max(x0, Math.Min(x1, x)), pz = Math.Max(z0, Math.Min(z1, z)); double d = Sq(px - x) + Sq(pz - z);
+                if (d < best) { best = d; bx = px; bz = pz; }
+            }
+            return FloatArc(r, P.FilletR, bx, bz);
+        }
+
+        // A voxel sight line: every 0.25 m from a to b, no solid cell (grid row 1 + y) but within skip m of b (the prop the latch is on).
+        static bool Los(VoxelGrid g, double ax, double ay, double az, double bx, double by, double bz, double skip)
+        {
+            double dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.Sqrt(dx * dx + dy * dy + dz * dz); int n = (int)(len / 0.25);
+            for (int k = 1; k < n; k++)
+            {
+                double t = (double)k / n, x = ax + dx * t, y = ay + dy * t, z = az + dz * t;
+                if (Math.Sqrt(Sq(x - bx) + Sq(y - by) + Sq(z - bz)) < skip) break;
+                if (g.Get((int)Math.Floor(x), 1 + (int)Math.Floor(y), (int)Math.Floor(z)) != 0) return false;
+            }
+            return true;
+        }
+
+        // L11 (K5): a 16 m choke within 0 to 40 m past each beat (stop arcs on the filleted route); C4 stands before the barricade (the fillets
+        // leave no room after it), 45 m or less.
+        [Test]
+        public void L11_EveryBeatHasA16mChokeWithin40mPastIt()
+        {
+            var m = F.Mission; var bad = new List<string>();
+            foreach (var c in M4Lane.Chokes)
+            {
+                bool acrossZ = c.A.Z1 <= c.B.Z0;
+                double a0 = acrossZ ? ArcOf(c.A.X0, (c.A.Z1 + c.B.Z0) / 2) : ArcOf((c.A.X1 + c.B.X0) / 2, c.A.Z0);
+                double a1 = acrossZ ? ArcOf(c.A.X1, (c.A.Z1 + c.B.Z0) / 2) : ArcOf((c.A.X1 + c.B.X0) / 2, c.A.Z1);
+                double near = Math.Min(a0, a1), far = Math.Max(a0, a1);
+                if (c.Before) { double gap = m.BarricadeArc - far; if (gap < 0 || gap > 45) bad.Add($"{c.Id} {gap:0} m before the barricade"); }
+                else { double gap = near - m.Stops[c.Beat].Arc; if (gap < 0 || gap > 40) bad.Add($"{c.Id} {gap:0} m past {m.Stops[c.Beat].Name}"); }
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // L12: one door per opening (O2, the train's, has none), on a free floor cell, its mouth all walkable floor, its routeM within 2 m of
+        // the filleted arc of its opening.
+        [Test]
+        public void L12_EveryOpeningHasItsDoor_OnFreeFloor_WithAWalkableMouth_AtItsArc()
+        {
+            var g = F.Level.Grid; var p = P; var doors = FoundryMapMissions.Doors(spec); var bad = new List<string>();
+            Assert.AreEqual(M4Lane.Openings.Length - 1, doors.Count, "doors");
+            foreach (var o in M4Lane.Openings)
+            {
+                var ds = doors.FindAll(d => d.Id == o.Door);
+                if (o.Door == null) { Assert.AreEqual(0, ds.Count); continue; }
+                if (ds.Count != 1) { bad.Add($"{o.Id}: {ds.Count} doors {o.Door}"); continue; }
+                var d = ds[0];
+                bool free = g.Get(d.Pos[0], 0, d.Pos[2]) != 0; for (int y = 1; y <= p.WalkClear && free; y++) free = g.Get(d.Pos[0], y, d.Pos[2]) == 0;
+                if (!free) bad.Add($"{d.Id} pos {d.Pos[0]},{d.Pos[2]} not free");
+                for (int z = d.Mouth[1]; z < d.Mouth[3]; z++)
+                    for (int x = d.Mouth[0]; x < d.Mouth[2]; x++)
+                    {
+                        bool ok = g.Get(x, 0, z) != 0; for (int y = 1; y <= p.WalkClear && ok; y++) ok = g.Get(x, y, z) == 0;
+                        if (!ok) { bad.Add($"{d.Id} mouth cell {x},{z} shut"); goto nextDoor; }
+                    }
+                double arc = ArcOf(o.Gap.CX, o.Gap.CZ);
+                if (Math.Abs(arc - d.RouteM) > 2) bad.Add($"{d.Id} routeM {d.RouteM} vs {o.Id} at {arc:0}");
+                nextDoor:;
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // L13: every hazard a pour or a drop whose trigger a pilot in the lane band sees (from 4 m up); a drop's door exists and its rubble
+        // seals that door's way to its opening (a walker's walk); a drop with no door seals no door.
+        [Test, Timeout(900000)]
+        public void L13_EveryHazardTriggerIsSeenFromTheLane_AndADropSealsOnlyItsDoor()
+        {
+            var g = F.Level.Grid; var p = P; var hz = FoundryMapMissions.Hazards(spec); var doors = FoundryMapMissions.Doors(spec); var bad = new List<string>();
+            Assert.AreEqual(7, hz.Count, "H1, H2a, H2b, H3, H4, H5, H6");
+            var lane = FileSamples();
+            foreach (var h in hz)
+            {
+                if (h.Kind != "pour" && h.Kind != "drop") bad.Add($"{h.Id} kind {h.Kind}");
+                double tx = h.Trigger[0] + 0.5, ty = h.Trigger[1] + 0.5, tz = h.Trigger[2] + 0.5; bool seen = false;
+                for (int i = 0; i < lane.Count && !seen; i += 2)
+                {
+                    var s = lane[i]; if (Sq(s[0] - tx) + Sq(s[1] - tz) > 100 * 100) continue;
+                    for (int off = -6; off <= 6 && !seen; off += 3)
+                        foreach (var (ox, oz) in new[] { (off, 0), (0, off) })
+                            if (!seen && Los(g, s[0] + ox + 0.5, 4.5, s[1] + oz + 0.5, tx, ty, tz, 1.5)) seen = true;
+                }
+                if (!seen) bad.Add($"{h.Id} trigger not seen from the lane");
+                if (h.Kind != "drop") continue;
+                var sealedDoors = new List<string>();
+                foreach (var d in doors)
+                {
+                    var o = Array.Find(M4Lane.Openings, q => q.Door == d.Id);
+                    var fresh = Fresh().GetEnumerator(); fresh.MoveNext(); var fg = fresh.Current.Level.Grid;
+                    if (h.Blocks != null) for (int i = 0; i + 5 < h.Blocks.Length; i += 6) fg.FillBox(h.Blocks[i], 1 + h.Blocks[i + 1], h.Blocks[i + 2], h.Blocks[i + 0] + h.Blocks[i + 3], 1 + h.Blocks[i + 1] + h.Blocks[i + 4], h.Blocks[i + 2] + h.Blocks[i + 5], Ink.Rust);
+                    if (!o.Gap.Grow(48).Contains(h.Rects[0], h.Rects[1])) continue;   // only the doors near the drop
+                    var seenW = FoundryGen.Walk(fg, new[] { (d.Mouth[0] + d.Mouth[2]) / 2, 0, (d.Mouth[1] + d.Mouth[3]) / 2 }, p.WalkClear, 2, p.MaxDrop, null);
+                    if (!ReachesRect(fg, seenW, o.Gap)) sealedDoors.Add(d.Id);
+                }
+                string want = h.Door ?? ""; string got = string.Join(",", sealedDoors);
+                if (got != want) bad.Add($"{h.Id} seals [{got}], wants [{want}]");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // L14: the inner-corner chamfers: no voxel 1 to LaneClearH m up within 8 m of the filleted path at any of the six fillets.
+        [Test]
+        public void L14_EveryFilletKeepsItsBandClear()
+        {
+            var g = F.Level.Grid; var r = FileRoute(); int R = P.FilletR, h = P.ConvoyLaneW / 2, n = 0; var bad = new List<string>();
+            for (int i = 1; i + 1 < r.Count; i++)
+            {
+                int d1x = Math.Sign(r[i][0] - r[i - 1][0]), d1z = Math.Sign(r[i][1] - r[i - 1][1]), d2x = Math.Sign(r[i + 1][0] - r[i][0]), d2z = Math.Sign(r[i + 1][1] - r[i][1]);
+                double cx = r[i][0] - d1x * R + d2x * R, cz = r[i][1] - d1z * R + d2z * R; n++;
+                for (int z = (int)cz - R - h - 1; z <= cz + R + h + 1; z++)
+                    for (int x = (int)cx - R - h - 1; x <= cx + R + h + 1; x++)
+                    {
+                        double px = x + 0.5 - cx, pz = z + 0.5 - cz, dist = Math.Sqrt(px * px + pz * pz);
+                        if (dist < R - h || dist > R + h) continue;
+                        if (-(px * d2x + pz * d2z) < 0 || px * d1x + pz * d1z < 0) continue;   // the quarter the arc sweeps
+                        for (int y = 1; y <= P.LaneClearH; y++) if (g.Get(x, y, z) != 0) { bad.Add($"fillet {i} at {x},{y},{z}"); break; }
+                    }
+            }
+            Assert.AreEqual(6, n, "fillets");
+            Assert.AreEqual(0, bad.Count, $"{bad.Count} cells: " + string.Join("; ", bad.GetRange(0, Math.Min(6, bad.Count))));
+        }
+
+        // L15: the route, the stop spots and their arcs are 1b's (the profile's, within 2 m), and the filleted route is ConvoyLenLo to ConvoyLenHi.
+        [Test]
+        public void L15_TheRouteStopsAndArcsAre1bs_AndTheLengthIsInRange()
+        {
+            var m = F.Mission;
+            Assert.That(m.ConvoyLen, Is.InRange(P.ConvoyLenLo, P.ConvoyLenHi));
+            for (int i = 0; i < m.Stops.Length; i++)
+            {
+                Assert.LessOrEqual(Math.Abs(m.Stops[i].X - P.TruckAt[i][0]) + Math.Abs(m.Stops[i].Z - P.TruckAt[i][1]), 2, m.Stops[i].Name);
+                Assert.AreEqual(TableArc[i], m.Stops[i].Arc, 2, m.Stops[i].Name + " arc");
+            }
+        }
+
+        // L16: the checkpoint 2 sniper keeps its sight line to the ring (1b): over the canyon's 3 m low wall, north of the H3 stack.
+        [Test]
+        public void L16_TheCheckpointSniperSeesTheRing()
+        {
+            var g = F.Level.Grid; var m = F.Mission; var st = m.Stops[Array.IndexOf(P.StopKinds, StopKind.Checkpoint)];
+            var sn = F.Marks.Find(k => k.Kind == FoundryMarkKind.SniperSpot && k.Ref == 0);
+            Assert.IsTrue(Los(g, sn.X + 0.5, sn.Y + 1.5, sn.Z + 0.5, st.Controls[0][0] + 0.5, 2.5, st.Controls[0][2] + 0.5, 0), $"sniper {sn.X},{sn.Y},{sn.Z} to the ring");
+        }
+
+        // L17 (the spawn picker): every door's mouth is reached by a walker's walk from the insertion (no door opens into a sealed dead space).
+        [Test, Timeout(900000)]
+        public void L17_EveryDoorsMouthIsReachedByTheWalkFromTheInsertion()
+        {
+            var g = F.Level.Grid; var p = P; var seen = FoundryGen.Walk(g, F.Level.Route[0], p.WalkClear, 2, p.MaxDrop, null); var bad = new List<string>();
+            foreach (var d in FoundryMapMissions.Doors(spec))
+                if (!ReachesRect(g, seen, new Rect2(d.Mouth[0], d.Mouth[1], d.Mouth[2], d.Mouth[3]))) bad.Add(d.Id);
+            Assert.AreEqual(0, bad.Count, "doors whose mouth the walk misses: " + string.Join(", ", bad));
+        }
+
+        // Coordinator 2026-11-23: spawnAhead falls back to route points without doors, so the route's filleted centreline is open floor with
+        // LaneClearH of air at every half metre (the straights between the tangent points and the six arcs).
+        [Test]
+        public void TheFilletedCentrelineIsOpenEverywhere()
+        {
+            var g = F.Level.Grid; var r = FileRoute(); int R = P.FilletR; var bad = new List<string>(); int n = 0;
+            void Probe(double x, double z)
+            {
+                int cx = (int)Math.Floor(x), cz = (int)Math.Floor(z); n++;
+                bool ok = g.Get(cx, 0, cz) != 0; for (int y = 1; y <= P.LaneClearH && ok; y++) ok = g.Get(cx, y, cz) == 0;
+                if (!ok && bad.Count < 6) bad.Add($"{cx},{cz}");
+            }
+            for (int i = 0; i + 1 < r.Count; i++)
+            {
+                int dx = Math.Sign(r[i + 1][0] - r[i][0]), dz = Math.Sign(r[i + 1][1] - r[i][1]), len = Math.Abs(r[i + 1][0] - r[i][0]) + Math.Abs(r[i + 1][1] - r[i][1]);
+                int a = i == 0 ? 0 : R, b = i + 2 == r.Count ? len : len - R;
+                for (double u = a; u <= b; u += 0.5) Probe(r[i][0] + dx * u + 0.5 * (1 - Math.Abs(dx)) * 0, r[i][1] + dz * u);
+                if (i + 2 < r.Count)
+                {
+                    int ex = Math.Sign(r[i + 2][0] - r[i + 1][0]), ez = Math.Sign(r[i + 2][1] - r[i + 1][1]);
+                    double cx = r[i + 1][0] - dx * R + ex * R, cz = r[i + 1][1] - dz * R + ez * R;
+                    for (int k = 0; k <= 76; k++)
+                    {
+                        double t = k * Math.PI / 2 / 76, ux = -ex * Math.Cos(t) + dx * Math.Sin(t), uz = -ez * Math.Cos(t) + dz * Math.Sin(t);
+                        Probe(cx + R * ux, cz + R * uz);
+                    }
+                }
+            }
+            Assert.Greater(n, 2000);
+            Assert.AreEqual(0, bad.Count, "centreline shut at " + string.Join("; ", bad));
+        }
+
+        // Coordinator 2026-11-23: the Warden lands at GDD-D116's staged marker 30 m from the terminal (HlWarden.LandFrom, mirrored) and walks
+        // inside the clear disc: the disc holds the landing ring and its stomp (HlWarden.LandStompR 16), and no prim of the file (walls, set
+        // pieces) stands in it.
+        [Test]
+        public void TheUplinkDiscHoldsTheWardensLandingRing_AndNoWallStandsInIt()
+        {
+            const int LandFrom = 30, LandStompR = 16;
+            var p = P; int r = p.ExtractR + p.DiscMargin, tx = p.T[0], tz = p.T[1];
+            Assert.GreaterOrEqual(r, LandFrom + LandStompR, "the disc holds the staged marker's stomp");
+            foreach (var q in spec.Prims)
+            {
+                if (q.Y + q.H <= 0) continue;   // floor paint
+                int nx = Math.Max(q.X, Math.Min(tx, q.X + q.W - 1)), nz = Math.Max(q.Z, Math.Min(tz, q.Z + q.D - 1));
+                Assert.Greater(Sq(nx - tx) + Sq(nz - tz), (double)r * r, $"prim {q.Ink} {q.X},{q.Y},{q.Z} in the Uplink disc");
+            }
+        }
+
+        // ---- R2 to R5 (city-planner ruling 2026-11-23, feedback/synthetic/city-planner/2026-11-23-m4-walled-spur.md)
+
+        bool RailPaint(int x, int z) => F.Level.Grid.Get(x, 0, z) == Ink.Rail;
+        static bool SolidBox(VoxelGrid g, Rect2 r, int h) { for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++) for (int y = 1; y <= h; y++) if (g.Get(x, y, z) == 0) return false; return true; }
+
+        // R2: the spur ends at (350, 98) in its buffer stop (16 x 2, 2 m tall); no rail paint past it on the old north leg or the old east leg.
+        [Test]
+        public void R2_TheSpurEndsInItsBufferStop_AndNoPaintRunsPastIt()
+        {
+            var p = P; var last = p.Rail[p.Rail.Length - 1]; var g = F.Level.Grid;
+            CollectionAssert.AreEqual(new[] { 350, 98 }, last, "the spur's end");
+            var buf = p.RailBuffers[0];
+            Assert.IsTrue(buf.Grow(2).Contains(last[0], last[1]), "the buffer at the spur's end");
+            Assert.IsTrue(SolidBox(g, buf, p.RailBufferH), "the spur's buffer stop is solid, 2 m tall");
+            for (int z = 101; z < p.D; z++) for (int x = 342; x < 358; x++) Assert.IsFalse(RailPaint(x, z), $"spur paint at {x},{z}");
+            for (int z = 152; z < 168; z++) for (int x = 350; x < 508; x++) Assert.IsFalse(RailPaint(x, z), $"east leg paint at {x},{z}");
+        }
+
+        // R3: the quay yard track: rail paint along it and a buffer stop at each end.
+        [Test]
+        public void R3_TheQuayYardTrackHasABufferStopAtEachEnd()
+        {
+            var p = P; var q = p.QuayTrack; var g = F.Level.Grid; int paint = 0;
+            for (int z = q.Z0; z < q.Z1; z++) for (int x = q.X0; x < q.X1; x++) if (RailPaint(x, z)) paint++;
+            Assert.Greater(paint, 2 * (q.W - 4), "two rails along the track");
+            Assert.IsTrue(q.Contains(p.RailBuffers[1].X0, p.RailBuffers[1].Z0) && p.RailBuffers[1].X0 == q.X0, "the west buffer at x 508");
+            Assert.IsTrue(q.Contains(p.RailBuffers[2].X1 - 1, p.RailBuffers[2].Z0) && p.RailBuffers[2].X1 == q.X1, "the east buffer at x 536");
+            for (int b = 1; b <= 2; b++) Assert.IsTrue(SolidBox(g, p.RailBuffers[b], p.RailBufferH), $"buffer {b} solid");
+        }
+
+        // R4: every rail-paint cell lies in the spur's band or the quay track, and every band end is the edge or a buffer stop (2 m).
+        [Test]
+        public void R4_EveryRailEndIsABufferOrTheEdge_AndNoPaintStraysOffTheBands()
+        {
+            var p = P; var g = F.Level.Grid; var bands = FoundryGen.RailBand(p); bands.Add(p.QuayTrack); int stray = 0; string first = null;
+            for (int z = 0; z < p.D; z++)
+                for (int x = 0; x < p.L; x++)
+                    if (RailPaint(x, z) && !bands.Exists(b => b.Contains(x, z))) { stray++; if (first == null) first = $"{x},{z}"; }
+            Assert.AreEqual(0, stray, $"rail paint off the bands, first at {first}");
+            var ends = new List<int[]> { p.Rail[0], p.Rail[p.Rail.Length - 1], new[] { p.QuayTrack.X0, p.QuayTrack.CZ }, new[] { p.QuayTrack.X1 - 1, p.QuayTrack.CZ } };
+            foreach (var e in ends)
+            {
+                bool edge = e[0] <= 0 || e[1] <= 0 || e[0] >= p.L - 1 || e[1] >= p.D - 1, buffer = false;
+                foreach (var b in p.RailBuffers) buffer |= b.Grow(2).Contains(e[0], e[1]);
+                Assert.IsTrue(edge || buffer, $"rail end {e[0]},{e[1]} is a buffer or the edge");
+            }
+        }
+
+        // R5: no wall, post, prop or building stands on rail paint, but the buffer stops (the train and rail cars are the sim's and the view's).
+        [Test]
+        public void R5_NothingStandsOnRailPaint_ButTheBufferStops()
+        {
+            var p = P; var g = F.Level.Grid; var bad = new List<string>();
+            for (int z = 0; z < p.D; z++)
+                for (int x = 0; x < p.L; x++)
+                {
+                    if (!RailPaint(x, z) || Array.Exists(p.RailBuffers, b => b.Contains(x, z))) continue;
+                    for (int y = 1; y < g.H; y++) if (g.Get(x, y, z) != 0) { if (bad.Count < 6) bad.Add($"{x},{y},{z}"); break; }
+                }
+            Assert.AreEqual(0, bad.Count, "solid over rail paint at " + string.Join("; ", bad));
+        }
     }
 }
