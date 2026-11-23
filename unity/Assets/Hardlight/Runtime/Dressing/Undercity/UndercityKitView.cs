@@ -81,9 +81,12 @@ namespace Hardlight.Runtime.Dressing
         public struct Vol { public int X0, Z0, X1, Z1, Y0, Y1; public int Kinds; }   // Kinds: bit per ChunkKind allowed, 0 any
 
         public const string DeckMesh = "uc-kit-hw-Straight16", PierMesh = "uc-kit-hw-Pier", GateMesh = "uc-kit-sky-Conduit";
-        public const float DeckPieceW = 16.2f, DeckPieceL = 16f, PierW = 19.4f, PierH = 10.22f, PierD = 11.4f, GateL = 28f, GateH = 9.6f, GateD = 4.4f;
+        public const float DeckPieceW = 16.2f, DeckPieceL = 16f, PierW = 19.4f, PierH = 10.22f, PierD = 11.4f, GateL = 28f, GateH = 9.6f, GateBodyH = 5.5f, GateD = 4.4f;   // GateBodyH: the skywalk's body top (its mast reaches GateH)
         /// `look ucbldg` on draws the deck, pier and gateway skins too (push 2); a test may turn them off.
         public static bool DeckSkins = true, GateSkins = true;
+
+        /// A map prim that is a gateway: a box 12 m up over a slum alley, 8 to 20 m across (city-planning s14 gateways, undercity_compose.py).
+        public static bool IsGate(int[] b, RaidLevel lv) => b[1] == 12 && b[0] < lv.AvA && b[3] >= 8 && b[3] <= 20;
 
         /// Every instance of a district's kit view and the hide volumes, in a fixed order.
         public static List<Inst> Instances(District d, List<Vol> vols = null)
@@ -131,12 +134,12 @@ namespace Hardlight.Runtime.Dressing
                 foreach (var b in u.Prims)
                 {
                     int x = b[0], y = b[1], z = b[2], w = b[3], h = b[4], dd = b[5];
-                    if (y != 12 || x >= lv.AvA || w < 8 || w > 20) continue;
+                    if (!IsGate(b, lv)) continue;
                     int n = Mathf.Max(1, Mathf.RoundToInt(dd / GateD)); float step = dd / (float)n;
                     for (int k = 0; k < n; k++)
                     {
                         var at = new Vector3(x + w * 0.5f, 1f + y, z + step * (k + 0.5f));
-                        list.Add(new Inst { Near = gateM, M = Matrix4x4.TRS(at, Quaternion.identity, new Vector3(w / GateL, h / GateH, step / GateD)),
+                        list.Add(new Inst { Near = gateM, M = Matrix4x4.TRS(at, Quaternion.identity, new Vector3(w / GateL, h / GateBodyH, step / GateD)),   // the body fills the box to its top (05-fade: a box top showed over the skin)
                             Axis = new Vector3(x + w * 0.5f, 1f + y, z + dd * 0.5f), X0 = x, Z0 = z, X1 = x + w, Z1 = z + dd, Y0 = 1 + y, Y1 = 1 + y + h, Name = GateMesh });
                     }
                     vols?.Add(new Vol { X0 = x, Z0 = z, X1 = x + w, Z1 = z + dd, Y0 = 1 + y, Y1 = 1 + y + h });
@@ -320,6 +323,16 @@ namespace Hardlight.Runtime.Dressing
             foreach (var l in lots)
                 if (l.Kind == UcLotKind.Kit && p.x > l.X - 1.5f && p.x < l.X + l.W + 1.5f && p.z > l.Z - 1.5f && p.z < l.Z + l.D + 1.5f
                     && UndercityKitView.MeshOf(UndercityKitView.ShapeOf(l)) != null) return true;
+            return OnGate(p);
+        }
+
+        /// True when world point p stands on a skinned gateway (its roof or faces, from 1 m under its underside): no old dressing there (a
+        /// roof prop stood over the skywalk in 04-push2).
+        bool OnGate(Vector3 p)
+        {
+            if (!builtUcBldg || !UndercityKitView.GateSkins || UndercityKitView.MeshNamed(UndercityKitView.GateMesh) == null || district?.Level?.Under == null) return false;
+            foreach (var b in district.Level.Under.Prims)
+                if (UndercityKitView.IsGate(b, district.Level) && p.x > b[0] - 1.5f && p.x < b[0] + b[3] + 1.5f && p.z > b[2] - 1.5f && p.z < b[2] + b[5] + 1.5f && p.y > b[1] - 1f) return true;
             return false;
         }
 
