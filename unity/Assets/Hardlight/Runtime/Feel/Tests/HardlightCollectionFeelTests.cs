@@ -49,7 +49,7 @@ namespace Hardlight.Tests
         }
         [Test] public void TheAddedCardSitsUnderTheMonsterCardAndOnScreen()
         {
-            Assert.Less(PropagandaFeel.AddedAt.y + PropagandaFeel.AddedSize.y / 2, PropagandaFeel.MonsterAt.y - 32f, "clear of the 64 px monster card");
+            Assert.Less(PropagandaFeel.AddedAt.y + PropagandaFeel.AddedSize.y / 2, PropagandaFeel.MonsterAt.y - PropagandaFeel.MonsterSize.y / 2, "stacked under the bestiary card, no overlap");
             Assert.Greater(PropagandaFeel.AddedAt.y - PropagandaFeel.AddedSize.y / 2, 60f, "off the crosshair");
             Assert.Less(PropagandaFeel.AddedSize.x / 2, 960f);
         }
@@ -74,7 +74,20 @@ namespace Hardlight.Tests
         }
         [Test] public void TheMonsterCardSitsInsideTheHudAndOffTheCrosshair()
         {
-            Assert.Greater(PropagandaFeel.MonsterAt.y, 150f); Assert.Less(PropagandaFeel.MonsterAt.y + 32f, 540f - 120f, "under the top bars");
+            Assert.Greater(PropagandaFeel.MonsterAt.y, 150f); Assert.Less(PropagandaFeel.MonsterAt.y + PropagandaFeel.MonsterSize.y / 2, 540f - 120f, "under the top bars");
+        }
+        [Test] public void TheBestiaryCardNamesTheMonsterAndTheCount()
+        {
+            Assert.AreEqual("ADDED TO BESTIARY", PropagandaFeel.BestiaryText);
+            Assert.AreEqual(CollectionScreen.MonsterName(Collection.Walker).ToUpperInvariant() + " · 3 OF " + Collection.Monsters,
+                PropagandaFeel.BestiaryLine(Collection.Walker, (1 << Collection.Walker) | (1 << Collection.Drone) | (1 << Collection.Tick)));
+        }
+        [Test] public void AMonsterFiledThisRaidIsStillAnnouncedOnce()   // the kill files it into the save at once; the card compares with the bestiary at the drop
+        {
+            int atDrop = 0, shown = 0;
+            Assert.AreEqual(1 << Collection.Walker, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, atDrop, shown, true));
+            shown |= 1 << Collection.Walker;
+            Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, atDrop, shown, true), "never twice");
         }
 
         // ---- the report
