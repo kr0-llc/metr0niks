@@ -592,7 +592,7 @@ namespace Hardlight.Tests
             {
                 var cd = rig.Hud.Crackdown;
                 Assert.GreaterOrEqual(CrackdownStrip.Gap, 8f, "clear of the scrap count, so it does not read as \"0 CRACKDOWN\"");
-                Assert.AreEqual("CRACKDOWN · TIER 0", cd.LabelText.text); Assert.AreEqual("CRACKDOWN · MAX", CrackdownStrip.Label(HlTune.CrackTiers.Length));
+                Assert.AreEqual("CRACKDOWN · TIER 0", cd.LabelText.text); Assert.AreEqual("CRACKDOWN · TIER 9", CrackdownStrip.Label(9));   // GDD-D158: no MAX (implementer compile fix)
                 Assert.GreaterOrEqual(cd.LabelText.fontSize, 28, "kr0 2026-11-20: more visible");
                 Assert.GreaterOrEqual(cd.Bar.sizeDelta.y, 18f, "the meter is at least 18 px at 1080");
             }

@@ -51,9 +51,10 @@ namespace Hardlight.Netplay
 
         // ---- the host's own pilot and the lobby
 
-        public void SetLocal(string name, int level, int highest, Loadout loadout)
+        public void SetLocal(string name, int level, int highest, Loadout loadout, int crackOp = 0, int crack = 0)
         {
             var p = PilotList[0]; p.Name = PilotNames.ForSlot(name, 0); p.Level = level; p.Highest = highest; p.Loadout = loadout; p.Summary = Summary(loadout);
+            p.CrackOp = crackOp; p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack));   // GDD-D158: the host's op and its meter (PushRoomOp sets the room's)
             if (HostLevel > highest) HostLevel = highest;
             dirty = true;
         }
@@ -72,6 +73,29 @@ namespace Hardlight.Netplay
 
         /// TDD-D50 (c): a room with a connected dev pilot is a dev room: its raid banks nothing on any machine.
         public bool DevRoomNow { get { foreach (var p in PilotList) if (p.Connected && p.Dev) return true; return false; } }
+
+        /// <summary>GDD-D158 (7), exploit-hunter EX-2: the meter a co-op raid starts at. An op room: the highest meter among the connected pilots
+        /// whose own op is the room's op (a pilot from another op does not count). A climb room (OpId 0): the host's climb clock alone. The one
+        /// place the rule lives.</summary>
+        public int RoomCrack()
+        {
+            int m = 0;
+            foreach (var p in PilotList)
+            {
+                if (p.Slot != 0 && !p.Connected) continue;
+                if (OpId > 0 ? p.CrackOp == OpId : p.Slot == 0) m = Math.Max(m, p.Crack);
+            }
+            return Math.Max(0, Math.Min(CampaignSave.MaxCrack, m));
+        }
+
+        /// <summary>GDD-D158: the host's own meter for the room's op (or its climb clock, op -1), kept fresh with the room's op (HlGame.PushRoomOp,
+        /// every lobby frame and at the start).</summary>
+        public void SetLocalCrack(int op, int crack)
+        {
+            var p = PilotList[0]; int c = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack));
+            if (p.CrackOp == op && p.Crack == c) return;
+            p.CrackOp = op; p.Crack = c; dirty = true;
+        }
 
         public void SetLevel(int level) { HostLevel = Math.Max(1, Math.Min(PilotList[0].Highest, level)); dirty = true; }
 
@@ -122,11 +146,15 @@ namespace Hardlight.Netplay
             foreach (var p in conn) { p.Slot = PilotList.Count; p.Ready = false; AddSlot(p); }
             foreach (var kv in peers) foreach (var p in PilotList) if (p.Token == TokenOfPeer(kv.Key)) slotOf[kv.Key] = p.Slot;
             Players = PilotList.Count;
+            raidTokens.Clear();
+            foreach (var p in PilotList) if (p.Slot != 0 && p.Token != "") { endOf.Remove(p.Token); raidTokens.Add(p.Token); }   // round 4: a pilot in this raid takes this raid's result, never an older one
+            raidOp = OpId; raidStep = OpStep;
             int lvl = EffectiveLevel;
             var loadouts = new Loadout[Players];
             for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
             setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RaidSetup.WireRules(RulesSource?.Invoke()), Spec = SpecSource?.Invoke() };
             setup.DevRoom = DevRoomNow || DevSetup(setup);   // TDD-D50 (c): Setup bit 16; round 2 (EX-1): the host's dev tune or rules switch too
+            setup.CrackStart = RoomCrack();   // GDD-D158: the room's meter
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
@@ -157,6 +185,26 @@ namespace Hardlight.Netplay
             for (int i = 0; i < PilotList.Count; i++) { PilotList[i].Slot = i; PilotList[i].Ready = false; pending[i].Clear(); last[i] = default; }
             Players = PilotList.Count; Quiet = false; dirty = true;
         }
+
+        // ---- how the room's last raid ended, per pilot (GDD-D158 round 4; exploit-hunter EX-1, EX-2): a pilot who dropped or crashed mid-mission
+        // and rejoins this room (or its next lobby) takes the host's result for that raid, sent on its Welcome. Keyed by the pilot's token (its
+        // slot's identity across a reconnect and a restart); a raid the pilot plays again replaces it (BeginRaid clears it).
+        public const byte EndNone = 0, EndExtracted = 1, EndLost = 2;
+        public struct RoomEnd { public byte End; public int Op, Step, Crack; }   // Crack: the raid's end meter (round 5)
+        readonly Dictionary<string, RoomEnd> endOf = new Dictionary<string, RoomEnd>();
+        int raidOp, raidStep;
+        readonly List<string> raidTokens = new List<string>();   // the raid's guests at its start (a dropped slot's token is blanked after its 60 s)
+
+        /// <summary>The host's raid ended (HlGame: an extract, EndExtracted; a team wipe, EndLost), called on the end tick before EndRaid drops
+        /// the pilots who left, with the raid's end meter (Raid.CrackdownPts): every guest slot of the raid, connected or dropped, gets the result with the raid's op step (0, 0 a climb room).
+        /// A host who quits closes the room instead (a mission the host ended keeps the guest's op).</summary>
+        public void RecordEnd(byte end, int crack = 0)
+        {
+            if (Phase != NetPhase.Raid || (end != EndExtracted && end != EndLost)) return;
+            foreach (var t in raidTokens) endOf[t] = new RoomEnd { End = end, Op = raidOp, Step = raidStep, Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)) };
+        }
+        /// <summary>The recorded result for a pilot token (End 0: none).</summary>
+        public RoomEnd EndFor(string token) => token != null && endOf.TryGetValue(token, out var e) ? e : default;
 
         string TokenOfPeer(int peer) => tokenOf.TryGetValue(peer, out var t) ? t : "";
         readonly Dictionary<int, string> tokenOf = new Dictionary<int, string>();
@@ -402,6 +450,8 @@ namespace Hardlight.Netplay
                 case MsgKind.PilotSet:
                     p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
                     p.Dev = r.More && r.B() != 0;   // TDD-D50 (c): the trailing dev byte; a guest without it is clean
+                    if (r.More) { p.CrackOp = r.I(); p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, r.I())); } else { p.CrackOp = 0; p.Crack = 0; }   // GDD-D158 (protocol 32): the guest's op and its meter
+                    if (p.CrackOp < 0 || p.CrackOp > Ops.Count) { p.CrackOp = 0; p.Crack = 0; }   // only the host's own pilot speaks for the climb (-1)
                     if (!p.Ready) CountdownLeft = -1;
                     dirty = true; break;
                 case MsgKind.Cancel: p.Ready = false; CountdownLeft = -1; dirty = true; break;
@@ -454,7 +504,8 @@ namespace Hardlight.Netplay
             if (slot < 0) { slot = PilotList.Count; AddSlot(new PilotInfo { Slot = slot, Name = PilotNames.ForSlot(name, slot), Token = token, Connected = true }); }
             else PilotList[slot].Connected = true;
             slotOf[peer] = slot; tokenOf[peer] = token; dirty = true; CountdownLeft = -1;
-            Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).Done());
+            var e = EndFor(token);   // protocol 33 (round 4): how this pilot's last raid in the room ended, for a pilot who missed its end
+            Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).B(e.End).I(e.Op).I(e.Step).I(e.Crack).Done());
         }
 
         // ---- hashes (plan 2.5)

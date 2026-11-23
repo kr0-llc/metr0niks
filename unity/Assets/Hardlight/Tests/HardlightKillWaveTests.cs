@@ -55,7 +55,7 @@ namespace Hardlight.Tests
             var r = AtWave(2);
             Step(r, 2);
             // a Crackdown patrol drone (not the wave) still counts toward the wave
-            r.DevCrackdown(HlTune.CrackTiers[0]);
+            r.DevCrackdown(HlTune.CrackTierAt(1));
             Step(r, (int)(HlTune.CrackEvery[1] + 5) * Hz);
             Enemy patrol = null; foreach (var x in r.Enemies) if (x.Alive && x.Crack) { patrol = x; break; }
             Assume.That(patrol != null, "a patrol landed on this seed");
@@ -154,7 +154,7 @@ namespace Hardlight.Tests
             float Hp(int tier, EnemyKind kind)
             {
                 var r = AtWave(1); r.Enemies.Clear();
-                if (tier > 0) r.DevCrackdown(HlTune.CrackTiers[tier - 1]);
+                if (tier > 0) r.DevCrackdown(HlTune.CrackTierAt(tier));
                 var m = r.Mechs[0];
                 var e = r.SpawnAt(kind, false, m.X + 30f, m.Z);
                 return e != null ? e.MaxHp : -1f;
@@ -171,8 +171,8 @@ namespace Hardlight.Tests
         [Test]
         public void Crackdown_Tier1At300_ThenEvery750()
         {
-            Assert.AreEqual(300, HlTune.CrackTiers[0]);
-            for (int i = 1; i < HlTune.CrackTiers.Length; i++) Assert.AreEqual(750, HlTune.CrackTiers[i] - HlTune.CrackTiers[i - 1]);
+            Assert.AreEqual(300, HlTune.CrackTierAt(1));
+            for (int i = 2; i <= 12; i++) Assert.AreEqual(750, HlTune.CrackTierAt(i) - HlTune.CrackTierAt(i - 1));
         }
     }
 }

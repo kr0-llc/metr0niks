@@ -138,7 +138,7 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsTen() => Assert.AreEqual(10, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsEleven() => Assert.AreEqual(11, CampaignSave.CurrentVersion);   // 11: the op Crackdown (GDD-D158)
 
         // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
         [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
@@ -146,15 +146,15 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7); s.Version = 7; s.OpState.StopDone = 0b10; s.OpState.StallBought = 0b101; s.OpState.Exposed = 0b11;
             s.Migrate();
             Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.StallBought);
-            Assert.AreEqual(0b11, s.OpState.Exposed, "the exposed types are the campaign's, kept");
+            Assert.AreEqual(0, s.OpState.Exposed, "GDD-D158 (5): outside an op no Stolen plans are kept");
         }
 
-        // GDD-D153 (8) reworked: a version 8 save has no Heat and keeps the five exposed types
-        [Test] public void AVersion8Save_MigratesToCurrent_KeepingExposed_WithNoHeat()
+        // GDD-D158 (5): a version 8 save outside an op drops its exposed types (they belong to an op now)
+        [Test] public void AVersion8Save_OutsideAnOp_DropsExposed()
         {
-            var s = CampaignSave.NewCampaign(7); s.Version = 8; s.OpState.Exposed = 0b10101; s.OpState.Heat = true;
+            var s = CampaignSave.NewCampaign(7); s.Version = 8; s.OpState.Exposed = 0b10101;
             s.Migrate();
-            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsFalse(s.OpState.Heat); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.OpState.Exposed); Assert.IsNull(s.Validate(P));
         }
 
         // GDD-D172: a version 9 save had six ops; ops 1 and 2 keep their districts, the rest are dropped and an op past 2 in progress is left
@@ -169,6 +169,15 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(Ops.Bit(1), p.CrateOps); Assert.IsFalse(p.InOp, "the old op 4 is left");
             CollectionAssert.AreEqual(new byte[] { 1, 3, 0, 0 }, p.Paid);
             Assert.IsNull(s.Validate(P));
+        }
+
+        // GDD-D158: save version 11 holds the op and climb meters and the Stolen plans lore; a version 10 save starts them at 0 (no shim)
+        [Test] public void AVersion10Save_StartsTheMetersAtZero_AndDropsStolenPlansOutsideAnOp()
+        {
+            Assert.AreEqual(11, CampaignSave.CurrentVersion);
+            var s = CampaignSave.NewCampaign(7); s.Version = 10; s.ClimbCrack = 999; s.OpState.Crack = 400; s.OpState.Exposed = 0b11; s.Records.PlansLore = 1;
+            s.Migrate();
+            Assert.AreEqual(11, s.Version); Assert.AreEqual(0, s.ClimbCrack); Assert.AreEqual(0, s.OpState.Crack); Assert.AreEqual(0, s.OpState.Exposed); Assert.AreEqual(0, s.Records.PlansLore); Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
@@ -195,9 +204,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsFifteen_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsSixteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(15, CampaignCode.Version);
+            Assert.AreEqual(16, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
@@ -292,7 +301,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void AVowIsKept_AcrossOpsALostRaidAndTheRestOfTheCampaign()
         {
             var c = AtSafehouse(); var o = c.VowOffer(); Assert.IsNull(c.TakeVow(o[0].Id)); int mask = c.Save.Vows;
-            Assert.IsNull(c.LeaveRestStop()); c.LoseRaid(); Assert.AreEqual(mask, c.Save.Vows, "a death keeps the vow");
+            Assert.IsNull(c.LeaveRestStop()); c.LoseOp(); Assert.AreEqual(mask, c.Save.Vows, "a lost op keeps the vow");
             Assert.IsNull(c.LeaveOp()); Assert.AreEqual(mask, c.Save.Vows, "leaving the op keeps it");
         }
         [Test] public void ANewCampaign_ClearsTheVows()

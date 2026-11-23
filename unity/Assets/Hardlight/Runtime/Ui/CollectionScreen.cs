@@ -99,6 +99,37 @@ namespace Hardlight.Runtime.Ui
                 return bestiary;
             }
         }
+        // ---- the Stolen plans' weak-point lore (GDD-D158 (5), juicer 2026-11-21): once Records.PlansLore has a type, its monster card wears a
+        // hazard-yellow STOLEN PLANS chip and its line becomes the plans' page (title, then the weak-point text). Keys lore.plans.<unit>
+        // (Collection.PlansLoreKey). PLACEHOLDER until kr0 picks: each key shows the first kept candidate of
+        // content/text/_proposed/2026-11-21-stolen-plans-lore.yaml (proposed, not canon; its ids in the comments). The Riot Captain has no
+        // monster card yet, so its page waits for one.
+        public static readonly Dictionary<string, (string title, string text)> PlansLorePlaceholder = new Dictionary<string, (string, string)>
+        {
+            ["lore.plans.police-walker"] = ("Walker Leg Reset, Service Bulletin (Restricted)", "The flaw sits where the back strip meets the hips. A fix meant a slower charge, and nobody signs for slower."),   // codex.stolen-plans-police-walker.1
+            ["lore.plans.bulwark"] = ("Shield Arm Mount, Torque Table", "The shield hangs on one mount beside the spine. It turns slow because the mount was rated for the shield, not the turn."),   // codex.stolen-plans-bulwark.1
+            ["lore.plans.rooftop-sniper"] = ("Sniper Perch Clamp, Field Manual", "The perch clamp bites the roof edge with one jaw. Hopping is fast because the jaw is thin. Thin breaks."),   // codex.stolen-plans-rooftop-sniper.1
+            ["lore.plans.riot-captain"] = ("Riot Gun Forearm, Thermal Annex", "The heat vent on the gun arm opens after every burst. Officers asked for more bolts, not a cooler. The vent stayed."),   // codex.stolen-plans-riot-captain.1
+            ["lore.plans.juggernaut"] = ("Juggernaut Chest Core, Factory Drawing", "The core has to breathe, so the chest opens after every block. The factory chose power over a lid. These plans show the seam."),   // codex.stolen-plans-juggernaut.1
+            ["lore.plans.riot-drone"] = ("Riot Drone Rotor Duct, Bulk Order", "Four rotors, one shared power ring under the hull. Built to be replaced, so nobody shielded the ring."),   // codex.stolen-plans-riot-drone.1
+            ["lore.plans.tick-drone"] = ("Crawler Latch Mechanism, Parts List", "Latch on the belly, charge on the back, nothing between. Nobody pays to protect a bomb."),   // codex.stolen-plans-tick-drone.2
+            ["lore.plans.warden"] = ("Command Walker Platform Mounts, Restricted", "Each rider platform hangs on a mount bolted through the body. The riders were the armour. The mounts were not."),   // codex.stolen-plans-warden.1
+        };
+        /// <summary>The Stops.Unit whose plans belong on monster card i (Collection.MonsterIds order: drone, walker, sniper, tick, bulwark, juggernaut, warden).</summary>
+        public static readonly int[] PlansUnitOfMonster = { (int)Stops.Unit.Drone, (int)Stops.Unit.Walker, (int)Stops.Unit.Sniper, (int)Stops.Unit.Tick, (int)Stops.Unit.Bulwark, (int)Stops.Unit.Juggernaut, (int)Stops.Unit.Warden };
+        public const string PlansChip = "STOLEN PLANS";
+        public const int LineSize = 22, PlansLineSize = 15;
+        public const float LineY = -141f, LineH = 96f, PlansLineY = -145f, PlansLineH = 110f;   // the plans page takes the card's foot down to its edge
+        public static readonly Color PlansChipColour = HlHud.Hazard;   // weak-point yellow, as the weak-point diamond in a fight
+        /// <summary>A unit's plans page (title, text) by its lore key; null when the key has no text yet.</summary>
+        public static (string title, string text)? PlansLore(int unit)
+        {
+            var key = Collection.PlansLoreKey(unit);
+            return key != null && PlansLorePlaceholder.TryGetValue(key, out var v) ? v : ((string, string)?)null;
+        }
+        /// <summary>The card's plans section: the document's title in bold, then the weak-point text; "" when there is none.</summary>
+        public static string PlansSection(int unit) { var l = PlansLore(unit); return l.HasValue ? $"<b>{l.Value.title}</b>\n{l.Value.text}" : ""; }
+
         /// The monster's name as its card prints it (the lore entry's name).
         public static string MonsterName(int bit) => bit >= 0 && bit < Collection.Monsters ? Bestiary[bit].name : "";
 
@@ -141,7 +172,7 @@ namespace Hardlight.Runtime.Ui
 
         sealed class Tile
         {
-            public RectTransform Rt; public CanvasGroup Group; public RawImage Pic; public Text Mark, Name, Line, Kind; public Image Card, Sticker; public float Rot;
+            public RectTransform Rt; public CanvasGroup Group; public RawImage Pic; public Text Mark, Name, Line, Kind; public Image Card, Sticker, Plans; public float Rot;
         }
         readonly Tile[] tiles = new Tile[Collection.PosterCuts];
         readonly Tile[] cards = new Tile[Collection.Monsters];
@@ -155,6 +186,9 @@ namespace Hardlight.Runtime.Ui
         public string CardName(int i) => cards[i].Name.text;
         public string CardLine(int i) => cards[i].Line.text;
         public bool CardIsNew(int i) => cards[i].Sticker.gameObject.activeSelf;
+        /// Tests: whether monster card i shows its Stolen plans section (chip and page).
+        public bool CardShowsPlans(int i) => cards[i].Plans.gameObject.activeSelf;
+        public Text CardLineText(int i) => cards[i].Line;
         public RectTransform TileRect(int i) => tiles[i].Rt;
         public RectTransform CardRect(int i) => cards[i].Rt;
         public int TileCount => tiles.Length;
@@ -267,9 +301,14 @@ namespace Hardlight.Runtime.Ui
             t.Pic = Raw(t.Rt, "Portrait", new Vector2(0, 72), new Vector2(Portrait, Portrait));
             t.Mark = HlUi.Label(t.Rt, "", 130, HlUi.Paper, new Vector2(0, 72), new Vector2(Portrait, Portrait), TextAnchor.MiddleCenter, true, 3f);
             t.Name = HlUi.Label(t.Rt, "", 34, HlUi.Ink0, new Vector2(0, -68), new Vector2(CardW - 30, 44), TextAnchor.MiddleCenter, true);
-            t.Line = HlUi.Label(t.Rt, "", 22, HlUi.Ink0, new Vector2(0, -141), new Vector2(CardW - 36, 96), TextAnchor.UpperCenter);
+            t.Line = HlUi.Label(t.Rt, "", LineSize, HlUi.Ink0, new Vector2(0, LineY), new Vector2(CardW - 36, LineH), TextAnchor.UpperCenter);
             t.Line.verticalOverflow = VerticalWrapMode.Truncate;
             t.Sticker = Sticker(t.Rt, new Vector2(CardW / 2 - 40, CardH / 2 - 30));
+            // GDD-D158 (5): the STOLEN PLANS chip, top left, hazard yellow with ink letters, tilted the other way from NEW
+            t.Plans = HlUi.Img(t.Rt, "Plans", HlUi.Panel, PlansChipColour, new Vector2(-CardW / 2 + 92, CardH / 2 - 30), new Vector2(170, 40), new Vector2(0.5f, 0.5f));
+            t.Plans.rectTransform.localRotation = Quaternion.Euler(0, 0, 6f);
+            HlUi.Label(t.Plans.rectTransform, PlansChip, 22, HlUi.Ink0, Vector2.zero, new Vector2(164, 36), TextAnchor.MiddleCenter, true);
+            t.Plans.gameObject.SetActive(false);
             return t;
         }
 
@@ -309,7 +348,7 @@ namespace Hardlight.Runtime.Ui
         {
             var rec = game != null && game.Campaign != null ? game.Campaign.Save.Records : null;
             int posters = rec != null ? rec.Posters : 0, beasts = rec != null ? rec.Bestiary : 0;
-            int vowsSeen = rec != null ? rec.VowsSeen : 0, chapelsSeen = rec != null ? rec.Chapels : 0;
+            int vowsSeen = rec != null ? rec.VowsSeen : 0, chapelsSeen = rec != null ? rec.Chapels : 0, plansLore = rec != null ? rec.PlansLore : 0;
             int newPosters = game != null ? game.UnseenPosters : 0, newBeasts = game != null ? game.UnseenMonsters : 0;
             HlUi.SetText(PostersTab, TabLabel(Tab.Posters, posters));
             HlUi.SetText(MonstersTab, TabLabel(Tab.Monsters, beasts));
@@ -344,7 +383,11 @@ namespace Hardlight.Runtime.Ui
                 t.Card.color = seen ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = seen ? "" : "?";
                 t.Name.text = seen ? (e.name ?? "").ToUpperInvariant() : UnknownName;
-                t.Line.text = seen ? e.line ?? "" : Hint;
+                int unit = PlansUnitOfMonster[i]; bool plans = Collection.Has(plansLore, unit) && PlansLore(unit).HasValue;   // the plans page outranks the bestiary line (the pilot read the plans, killed or not)
+                t.Line.text = plans ? PlansSection(unit) : seen ? e.line ?? "" : Hint;
+                t.Line.fontSize = plans ? PlansLineSize : LineSize;
+                t.Line.rectTransform.anchoredPosition = new Vector2(0, plans ? PlansLineY : LineY); t.Line.rectTransform.sizeDelta = new Vector2(CardW - 36, plans ? PlansLineH : LineH);
+                t.Plans.gameObject.SetActive(plans);
                 t.Sticker.gameObject.SetActive(seen && Collection.Has(newBeasts, i));
             }
             for (int i = 0; i < chapels.Length; i++)

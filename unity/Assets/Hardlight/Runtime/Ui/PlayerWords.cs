@@ -69,7 +69,7 @@ namespace Hardlight.Runtime.Ui
         public const string NotBanked = "Dev mission: not banked";
         /// Scrap the bank took that no other line holds (a Strike's charge and quiet-bonus pay).
         /// The destroyed card's op line: the mission is lost, the op stays at its last stop.
-        public const string OpKept = "OP KEPT";
+        public const string OpLost = "OP LOST";   // GDD-D158: a wipe, quit or crash loses the op (it starts over at step 1)
         /// The shortfall of a Sweep (a replayed step pays Rules.SweepPay of the scrap) on a campaign that is not dev.
         public const string SweepShareLine = "Sweep share";
         public const string MissionPayLine = "Charges and bonuses";

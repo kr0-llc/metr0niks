@@ -128,7 +128,7 @@ namespace Hardlight.Tests
             var r = Wave4();
             r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
             var hold = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X + 30, r.Mechs[0].Z); hold.Hp = hold.MaxHp = 1e9f;   // a wave unit that keeps wave 4 open
-            r.CrackdownNoise(HlTune.CrackMax);
+            r.CrackdownNoise(HlTune.CrackTierAt(HlTune.CrackTableTop));   // GDD-D158: the table's top row (the meter has no top; past it only the stat scale grows)
             int most = 0;
             for (int s = 0; s < 120; s++)
             {

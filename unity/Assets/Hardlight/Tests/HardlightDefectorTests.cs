@@ -7,10 +7,11 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // GDD-D153 (8), Unknown stops slice 2: Meet the Defector. The deals (Campaign.TakeWipe, TakePlans, WalkOnFromDefector), their prices, the
-    // Wipe's life (a death keeps it, an extract or leaving the op drops it), the Plans' draw and cap, the rules a solo raid plays under
-    // (Campaign.StopRules), and the sim rules they switch on: RaidCrackdown's half-speed clock and its start points (the Plans' Heat), the weak-point marker (RaidCombat.rollExposed) and hitEnemy's x1.5 on a marked mob after Trace.
-    // EditMode, no scene, one rule per test.
+    // GDD-D153 (8), Unknown stops slice 2: Meet the Defector; GDD-D154 (kr0 2026-11-21): its two deals work on the campaign's one Crackdown
+    // meter. Expunge records (Campaign.TakeExpunge, was Wipe the file) takes 1,000 off it; Stolen plans (Campaign.TakePlans, was St0len OEM
+    // Plans) expose a State unit type for good and add 1,250 to it. Their prices, one deal a visit, the Plans' draw and cap, the rules a solo
+    // raid plays under (Campaign.StopRules: the exposed types, the meter as the start), the weak-point marker (RaidCombat.rollExposed) and
+    // hitEnemy's x1.5 on a marked mob after Trace. EditMode, no scene, one rule per test.
     public sealed class HardlightDefectorTests
     {
         const int Hz = FixedClock.Hz;
@@ -26,23 +27,23 @@ namespace Hardlight.Tests
             return c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = armourEnd, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] });
         }
 
-        // op 2 (alert 2) at its first stop, a Defector, with a bank
-        static Campaign AtDefector(int bank = 500)
+        // op 2 (alert 2) at its first stop, a Defector, with a bank and the op's Crackdown meter (GDD-D158: set after StartOp, which zeroes it)
+        static Campaign AtDefector(int bank = 500, int crack = 3000)
         {
             var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1);
             Assert.IsNull(c.StartOp(2, 77)); Assert.IsNull(Extract(c));
-            Assert.AreEqual(StopType.Defector, c.CurrentStop); c.Save.Bank = bank; return c;
+            Assert.AreEqual(StopType.Defector, c.CurrentStop); c.Save.Bank = bank; c.Progress.Crack = crack; return c;
         }
 
         // ---- the prices (40 and 60 x the alert's scrap scale)
 
-        [Test] public void WipeTheFile_Costs40xTheScrapScale_48To72()
+        [Test] public void ExpungeRecords_Costs40xTheScrapScale_48To72()
         {
             Assert.AreEqual(new[] { 40, 48, 56, 64, 72 }, new[] { Stops.WipePrice(P, 1), Stops.WipePrice(P, 2), Stops.WipePrice(P, 3), Stops.WipePrice(P, 4), Stops.WipePrice(P, 5) });
             Assert.AreEqual(48, AtDefector().WipePrice(), "op 2 runs at alert 2");
         }
 
-        [Test] public void StolenOemPlans_Cost60xTheScrapScale_72To108()
+        [Test] public void StolenPlans_Cost60xTheScrapScale_72To108()
         {
             Assert.AreEqual(new[] { 60, 72, 84, 96, 108 }, new[] { Stops.PlansPrice(P, 1), Stops.PlansPrice(P, 2), Stops.PlansPrice(P, 3), Stops.PlansPrice(P, 4), Stops.PlansPrice(P, 5) });
             Assert.AreEqual(72, AtDefector().PlansPrice(), "flat: the same for every type");
@@ -50,20 +51,28 @@ namespace Hardlight.Tests
 
         // ---- the deals
 
-        [Test] public void TakeWipe_PaysAndHoldsTheWipe_AndAnswersTheStop()
+        [Test] public void TakeExpunge_Pays_Takes1000OffTheMeter_AndAnswersTheStop()
         {
             var c = AtDefector();
-            Assert.IsNull(c.TakeWipe());
-            Assert.AreEqual(500 - 48, c.Save.Bank); Assert.IsTrue(c.Progress.Wipe); Assert.IsTrue(c.Progress.StopAnswered(1));
+            Assert.IsNull(c.TakeExpunge());
+            Assert.AreEqual(500 - 48, c.Save.Bank); Assert.AreEqual(2000, c.Progress.Crack); Assert.IsTrue(c.Progress.StopAnswered(1));
         }
 
-        [Test] public void TakePlans_PaysAndExposesThePickedType_ForGood_AndHoldsTheHeat()
+        [Test] public void TakePlans_PaysAndExposesThePickedType_ForThisOp_AndAdds1250ToItsMeter()
         {
             var c = AtDefector(); var offer = c.PlansOffer(); int unit = offer[1];
             Assert.AreEqual(2, offer.Length); Assert.AreNotEqual(offer[0], offer[1]);
             Assert.IsNull(c.TakePlans(unit));
-            Assert.AreEqual(500 - 72, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.IsTrue(c.Progress.StopAnswered(1)); Assert.IsTrue(c.Progress.Heat);
-            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(1 << unit, c.Progress.Exposed, "the exposed types outlive the op");
+            Assert.AreEqual(500 - 72, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.IsTrue(c.Progress.StopAnswered(1)); Assert.AreEqual(4250, c.Progress.Crack);
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the plans' lore page is the pilot's for good");
+            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(0, c.Progress.Exposed, "GDD-D158 (EX-5): the exposed types end with the op"); Assert.AreEqual(0, c.Progress.Crack, "and so does its meter");
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the lore stays");
+        }
+
+        [Test] public void ThePlansJump_AlwaysCrossesAtLeastOneTier()
+        {
+            Assert.AreEqual(1250, Stops.PlansCrack); Assert.AreEqual(1000, Stops.ExpungeCrack);
+            for (int m = 0; m <= 20000; m += 50) Assert.GreaterOrEqual(HlTune.CrackTierOf(m + Stops.PlansCrack), HlTune.CrackTierOf(m) + 1, "from " + m);
         }
 
         [Test] public void APlansCardThatIsNotOnOffer_IsRefused_AndChangesNothing()
@@ -72,73 +81,56 @@ namespace Hardlight.Tests
             for (int u = 0; u < Stops.ExposedTypes - 1; u++) if (System.Array.IndexOf(offer, u) < 0) { other = u; break; }
             Assert.GreaterOrEqual(other, 0);
             Assert.IsNotNull(c.TakePlans(other)); Assert.IsNotNull(c.TakePlans(-1)); Assert.IsNotNull(c.TakePlans((int)Stops.Unit.Warden));
-            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.IsFalse(c.Progress.Heat); Assert.IsTrue(c.DefectorOpen);
+            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(3000, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen);
         }
 
         [Test] public void OneDealAVisit_TheOtherIsRefusedAfter()
         {
             var c = AtDefector();
-            Assert.IsNull(c.TakeWipe()); int bank = c.Save.Bank;
-            Assert.IsNotNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(0, c.Progress.Exposed); Assert.IsFalse(c.Progress.Heat); Assert.AreEqual(bank, c.Save.Bank);
+            Assert.IsNull(c.TakeExpunge()); int bank = c.Save.Bank;
+            Assert.IsNotNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(2000, c.Progress.Crack); Assert.AreEqual(bank, c.Save.Bank);
         }
 
         [Test] public void ADealTheBankCannotPay_IsRefused_AndChangesNothing()
         {
             var c = AtDefector(47);
-            Assert.AreEqual("not enough scrap", c.TakeWipe()); Assert.AreEqual("not enough scrap", c.TakePlans(c.PlansOffer()[0]));
-            Assert.AreEqual(47, c.Save.Bank); Assert.IsFalse(c.Progress.Wipe); Assert.IsFalse(c.Progress.Heat); Assert.IsTrue(c.DefectorOpen, "still open: walk on or come back richer");
+            Assert.AreEqual("not enough scrap", c.TakeExpunge()); Assert.AreEqual("not enough scrap", c.TakePlans(c.PlansOffer()[0]));
+            Assert.AreEqual(47, c.Save.Bank); Assert.AreEqual(3000, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen, "still open: walk on or come back richer");
+        }
+
+        [Test] public void ExpungeRecords_AtAMeterOf0_IsRefused_ThePlansStillOffered()
+        {
+            var c = AtDefector(500, 0);
+            Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank); Assert.IsTrue(c.DefectorOpen);
+            Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(1250, c.Progress.Crack);
         }
 
         [Test] public void WalkingOn_AnswersTheStop_WithNoDeal()
         {
             var c = AtDefector();
             Assert.IsNull(c.WalkOnFromDefector());
-            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeWipe()); Assert.AreEqual(500, c.Save.Bank);
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(3000, c.Progress.Crack);
         }
 
         [Test] public void NoDealIsOffered_AtAChapelOrAMission()
         {
             Stops.ChapelOnly();
             var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1); c.Save.Bank = 500;
-            Assert.IsNull(c.StartOp(2, 77)); Assert.IsNotNull(c.TakeWipe(), "a mission step");
+            Assert.IsNull(c.StartOp(2, 77)); c.Progress.Crack = 3000; Assert.IsNotNull(c.TakeExpunge(), "a mission step");
             Assert.IsNull(Extract(c)); Assert.AreEqual(StopType.Chapel, c.CurrentStop);
-            Assert.IsNotNull(c.TakeWipe()); Assert.IsNotNull(c.TakePlans(0)); Assert.AreEqual(0, c.PlansOffer().Length); Assert.AreEqual(500, c.Save.Bank);
+            Assert.IsNotNull(c.TakeExpunge()); Assert.IsNotNull(c.TakePlans(0)); Assert.AreEqual(0, c.PlansOffer().Length); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(3000, c.Progress.Crack);
         }
 
-        [Test] public void ADeathBackToTheDefector_ShowsTheSamePlans_AndRepeatsNoChoice()
+        [Test] public void AQuitAtTheDefector_KeepsThePlans_ADeathAfterLosesThemWithTheOp()
         {
-            var c = AtDefector(); var offer = c.PlansOffer();
+            var c = AtDefector(); var offer = c.PlansOffer(); int run = c.Progress.Run;
             Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(2), "resume");
             CollectionAssert.AreEqual(offer, c.PlansOffer(), "a quit never rerolls the Plans");
-            Assert.IsNull(c.TakePlans(offer[0])); Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step); Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeWipe());
-        }
-
-        // ---- the Wipe's life (GDD-D153 (8)): until the next mission is extracted; a death keeps it, leaving the op drops it
-
-        [Test] public void TheWipe_SurvivesADeathInTheNextMission()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); Assert.IsNull(c.LeaveRestStop());
-            c.BeginRaid(); c.LoseRaid();
-            Assert.IsTrue(c.Progress.Wipe); Assert.IsNull(c.Save.Validate(P));
-        }
-
-        [Test] public void TheWipe_DropsWhenTheNextMissionIsExtracted()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); Assert.IsNull(c.LeaveRestStop());
-            Assert.IsNull(Extract(c)); Assert.IsFalse(c.Progress.Wipe);
-        }
-
-        [Test] public void TheWipe_DropsWhenTheOpIsLeft()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakeWipe());
-            Assert.IsNull(c.LeaveOp()); Assert.IsFalse(c.Progress.Wipe);
-        }
-
-        [Test] public void AWipeWithNoStopReached_IsRefusedByValidate()
-        {
-            var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 77));
-            c.Progress.Wipe = true; Assert.IsNotNull(c.Save.Validate(P));
+            Assert.AreEqual(3000, c.Progress.Crack, "a quit at a stop keeps the op and its meter");
+            Assert.IsNull(c.TakePlans(offer[0])); Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "GDD-D158: the death loses the op"); Assert.AreEqual(run + 1, c.Progress.Run);
+            Assert.AreEqual(0, c.Progress.Exposed, "the plans go with the lost op"); Assert.AreEqual(0, c.Progress.Crack, "and the meter");
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, offer[0]), "the lore stays");
         }
 
         // ---- the Plans' offer and cap (at most 8 a campaign, 7 while the rules field no Warden)
@@ -162,7 +154,7 @@ namespace Hardlight.Tests
             var c = AtDefector(); c.Progress.Exposed = 0b01111111;
             Assert.AreEqual(0, c.PlansOffer().Length); Assert.AreEqual(0, Stops.PlansOffer(1, 1, 1, 0b01111111, false).Length);
             Assert.IsNotNull(c.TakePlans(0)); Assert.AreEqual(500, c.Save.Bank);
-            Assert.IsNull(c.TakeWipe(), "the Wipe is still on offer");
+            Assert.IsNull(c.TakeExpunge(), "Expunge records is still on offer");
         }
 
         [Test] public void WithAWardenInTheRules_TheEighthTypeIsOffered()
@@ -180,71 +172,29 @@ namespace Hardlight.Tests
                 new[] { Stops.UnitName(0), Stops.UnitName(1), Stops.UnitName(2), Stops.UnitName(3), Stops.UnitName(4), Stops.UnitName(5), Stops.UnitName(6), Stops.UnitName(7) });
         }
 
-        // ---- the Plans' Heat (the cost): the next solo raid starts at Crackdown tier 2, until a solo extract
+        // ---- the solo raid's rules (Campaign.StopRules): the exposed types and the campaign meter as the start
 
-        [Test] public void TheHeat_IsTier2OfTheCrackdown()
+        [Test] public void NoDeal_AndAMeterAt0_LeavesTheRulesAsTheyWere()
         {
-            Assert.AreEqual(HlTune.CrackTiers[1], Stops.PlansHeat);
-        }
-
-        [Test] public void TheHeat_SurvivesADeath_AndLeavingTheOp()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.IsNull(c.LeaveRestStop());
-            c.BeginRaid(); c.LoseRaid();
-            Assert.IsTrue(c.Progress.Heat, "a death keeps it"); Assert.IsNull(c.Save.Validate(P));
-            Assert.IsNull(c.LeaveOp()); Assert.IsTrue(c.Progress.Heat, "leaving the op is no exit"); Assert.IsNull(c.Save.Validate(P));
-            Assert.AreEqual(Stops.PlansHeat, c.StopRules(P).CrackStart, "outside an op too: any solo raid");
-        }
-
-        [Test] public void TheHeat_ClearsOnASoloExtract_ButNotACoOpOne()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.IsNull(c.LeaveRestStop());
-            var op = c.CurrentOp;
-            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step], Coop = true }));
-            Assert.IsTrue(c.Progress.Heat, "a co-op raid never played under it");
-            Assert.IsNull(c.LeaveRestStop());
-            Assert.IsNull(Extract(c)); Assert.IsFalse(c.Progress.Heat, "the next solo extract spends it");
-        }
-
-        [Test] public void TheHeat_ClearsOnASoloExtractThatIsNotTheOpsOwnStep()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
-            StringAssert.Contains("Sweep pay", c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = 3, OpStep = 0, Kind = StepKind.Convoy }));
-            Assert.IsFalse(c.Progress.Heat);
-        }
-
-        [Test] public void TheHeat_DoesNotStack_AndRidesWithAWipe()
-        {
-            var c = AtDefector(); c.Progress.Heat = true;
-            Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.IsTrue(c.Progress.Heat);
-            var r = c.StopRules(P); Assert.AreEqual(Stops.PlansHeat, r.CrackStart, "one 300, never 600");
-            c.Progress.Wipe = true; r = c.StopRules(P);
-            Assert.AreEqual(2, r.CrackTimeEvery); Assert.AreEqual(Stops.PlansHeat, r.CrackStart); Assert.AreEqual(0, P.CrackStart, "Default is never edited");
-        }
-
-        // ---- the solo raid's rules (Campaign.StopRules)
-
-        [Test] public void NoDeal_LeavesTheRulesAsTheyWere()
-        {
-            var c = AtDefector();
+            var c = AtDefector(500, 0);
             Assert.AreSame(P, c.StopRules(P)); Assert.AreSame(c.Rules, c.StopRules(null));
         }
 
-        [Test] public void AWipe_SlowsTheCrackdownClock_AndThePlans_SetTheWeakPoints()
+        [Test] public void ThePlans_SetTheWeakPoints_AndTheMeterIsTheStart()
         {
-            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); c.Progress.Exposed = 0b00101; c.Progress.Heat = true;
+            var c = AtDefector(); c.Progress.Exposed = 0b00101;
             var r = c.StopRules(P);
-            Assert.AreEqual(2, r.CrackTimeEvery); Assert.AreEqual(0b00101, r.WeakPoints); Assert.AreEqual(Stops.PlansHeat, r.CrackStart);
-            Assert.AreEqual(1, P.CrackTimeEvery, "Default is never edited"); Assert.AreEqual(0, P.WeakPoints); Assert.AreEqual(0, P.CrackStart);
+            Assert.AreEqual(0b00101, r.WeakPoints); Assert.AreEqual(3000, r.CrackStart);
+            Assert.AreEqual(0, P.WeakPoints, "Default is never edited"); Assert.AreEqual(0, P.CrackStart);
         }
 
-        [Test] public void OutsideAnOp_OnlyTheExposedTypesApply()
+        [Test] public void OutsideAnOp_NeitherTheExposedTypesNorTheOpsMeterApply()
         {
             var c = AtDefector(); c.Progress.Exposed = 1; Assert.IsNull(c.LeaveOp());
-            var r = c.StopRules(P); Assert.AreEqual(1, r.CrackTimeEvery); Assert.AreEqual(1, r.WeakPoints); Assert.AreEqual(0, r.CrackStart, "no Plans taken: no Heat");
+            Assert.AreSame(P, c.StopRules(P), "GDD-D158: both belong to the op; a climb raid at level 1 starts at 0");
         }
 
-        // ---- the sim: Wipe the file (RaidCrackdown)
+        // ---- the sim helpers
 
         static Raid Quiet(RulesProfile rules)
         {
@@ -254,35 +204,8 @@ namespace Hardlight.Tests
             return r;
         }
         static void Run(Raid r, int ticks) { var inp = new PilotInput[r.Mechs.Count]; for (int t = 0; t < ticks && r.State == RaidState.Playing; t++) { r.Step(inp); r.Events.Clear(); } }
-        static RulesProfile Wiped => P.With(p => p.CrackTimeEvery = 2);
 
-        [Test] public void UnderAWipe_TimeAloneReachesTier1At10Minutes_Not5()
-        {
-            // GDD-D171 (D158 (2)): tier 1 at 300 points, so the plain clock reaches it at 5:00 and the Wipe at 10:00
-            var plain = Quiet(P); var wiped = Quiet(Wiped);
-            Run(plain, 300 * Hz); Run(wiped, 300 * Hz);
-            Assert.AreEqual(1, plain.CrackdownTier, "5:00 reaches tier 1 on the plain clock");
-            Assert.AreEqual(0, wiped.CrackdownTier); Assert.AreEqual(plain.CrackdownPts - 150, wiped.CrackdownPts, "150 time points, not 300 (any noise is the same in both)");
-            Assert.AreEqual(HlTune.CrackTiers[0], 600 / Wiped.CrackTimeEvery * HlTune.CrackPerSecond, "so tier 1 waits for 10:00 (600 s at a point every 2 s)");
-        }
-
-        [Test] public void UnderAWipe_OnceWave4IsClear_ThePointComesEverySecond()
-        {
-            var r = Quiet(Wiped);
-            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
-            Run(r, 2); Assert.IsTrue(r.CrackdownLate);
-            int before = r.CrackdownPts;
-            Run(r, 10 * Hz);
-            Assert.AreEqual(before + 10 * HlTune.CrackPerSecond, r.CrackdownPts, "half the plain late rate (2 a second)");
-        }
-
-        [Test] public void AWipe_LeavesNoiseUnchanged()
-        {
-            var r = Quiet(Wiped); int before = r.CrackdownPts;
-            r.CrackdownNoise(HlTune.CrackSpan); Assert.AreEqual(before + HlTune.CrackSpan, r.CrackdownPts);
-        }
-
-        // ---- the sim: the weak-point marker and St0len OEM Plans (RaidCombat)
+        // ---- the sim: the weak-point marker and Stolen plans (RaidCombat)
 
         static Enemy Walker(Raid r) { var m = r.Mechs[0]; var e = r.SpawnAt(EnemyKind.Walker, false, m.X + 12f, m.Z); e.Hp = e.MaxHp = 100000f; return e; }
         static RulesProfile Walkers => P.With(p => p.WeakPoints = 1 << (int)Stops.Unit.Walker);
@@ -404,41 +327,34 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Part }));
         }
 
-        // ---- the sim: the Plans' Heat (RaidCrackdown, RulesProfile.CrackStart)
+        // ---- the sim: the op's meter as the start (RaidCrackdown, RulesProfile.CrackStart)
 
-        [Test] public void CrackStart300_StartsTier2_WithOneTierEvent_AndClimbsOn()
+        [Test] public void CrackStart_StartsAtItsTier_Silently_AndClimbsOn()
         {
-            var r = Quiet(P.With(p => p.CrackStart = Stops.PlansHeat));
-            Assert.AreEqual(Stops.PlansHeat, r.CrackdownPts, "the meter starts at 300"); Assert.AreEqual(0, r.CrackdownTier, "the first tick raises the tier");
+            var r = Quiet(P.With(p => p.CrackStart = 4250));
+            Assert.AreEqual(4250, r.CrackdownPts, "the meter starts at the op's"); Assert.AreEqual(0, r.CrackdownTier, "the first tick sets the tier");
             r.Step(new PilotInput[1]);
-            int tiers = 0, at = 0; foreach (var ev in r.Events) if (ev.Type == HlEv.CrackdownTier) { tiers++; at = ev.A; }
-            Assert.AreEqual(1, tiers, "one CrackdownTier event, as a climb emits it"); Assert.AreEqual(2, at); Assert.AreEqual(2, r.CrackdownTier);
+            int tiers = 0; foreach (var ev in r.Events) if (ev.Type == HlEv.CrackdownTier) tiers++;
+            Assert.AreEqual(0, tiers, "no CrackdownTier event: the drop is not a climb (GF-5)"); Assert.AreEqual(6, r.CrackdownTier, "4,250 is tier 6 (1 + 3,950 / 750)");
             r.Events.Clear(); Run(r, 30 * Hz);
-            Assert.AreEqual(Stops.PlansHeat + 30 * HlTune.CrackPerSecond, r.CrackdownPts, "it climbs on from 300");
-        }
-
-        [Test] public void CrackStart_UnderAWipe_ClimbsAtHalfSpeedFrom300()
-        {
-            var r = Quiet(P.With(p => { p.CrackStart = Stops.PlansHeat; p.CrackTimeEvery = 2; }));
-            Run(r, 10 * Hz);
-            Assert.AreEqual(Stops.PlansHeat + 5 * HlTune.CrackPerSecond, r.CrackdownPts);
+            Assert.AreEqual(4250 + 31 * HlTune.CrackPerSecond, r.CrackdownPts, 1, "it climbs on from the start");
         }
 
         [Test] public void CrackStart_NeverPassesTheMeterCap_AndANormalRaidStartsAtZero()
         {
-            Assert.AreEqual(HlTune.CrackMax, Quiet(P.With(p => p.CrackStart = 99999)).CrackdownPts);
+            Assert.AreEqual(99999, Quiet(P.With(p => p.CrackStart = 99999)).CrackdownPts, "no top tier: a high meter starts where it is");
+            Assert.AreEqual(HlTune.CrackMax, Quiet(P.With(p => p.CrackStart = int.MaxValue)).CrackdownPts);
             Assert.AreEqual(0, Quiet(P).CrackdownPts);
         }
 
-        // ---- the hash: the defaults hash nothing (every golden stays); a deal hashes its field
+        // ---- the hash: the defaults hash nothing (every golden stays); a set field hashes
 
-        [Test] public void TheDefaults_HashAsBefore_AndADealHashesItsField()
+        [Test] public void TheDefaults_HashAsBefore_AndASetFieldHashes()
         {
             ulong plain = new Raid(HlTune.Seed, 1, true, HlTune.Seed).StateHash();
-            Assert.AreEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => { p.CrackTimeEvery = 1; p.WeakPoints = 0; p.CrackStart = 0; })).StateHash());
-            Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, Wiped).StateHash());
+            Assert.AreEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => { p.WeakPoints = 0; p.CrackStart = 0; })).StateHash());
             Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => p.WeakPoints = 1)).StateHash());
-            Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => p.CrackStart = Stops.PlansHeat)).StateHash());
+            Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => p.CrackStart = 1250)).StateHash());
         }
 
         [Test] public void AMarkedMob_HashesItsMarker_AnUnmarkedOneHashesAsBefore()
@@ -454,17 +370,19 @@ namespace Hardlight.Tests
             var c = AtDefector(); root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c;
             g.ArriveAtStop(true);
             Assert.AreEqual(StopType.Chapel, g.CurrentStop);
-            Assert.IsNotNull(g.TakeWipe()); Assert.IsNotNull(g.TakePlans(0)); Assert.IsNotNull(g.WalkOnFromDefector());
-            Assert.AreEqual(500, c.Save.Bank); Assert.IsFalse(c.Progress.Wipe); Assert.IsFalse(c.Progress.Heat);
+            Assert.IsNotNull(g.TakeExpunge()); Assert.IsNotNull(g.TakePlans(0)); Assert.IsNotNull(g.WalkOnFromDefector());
+            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(3000, c.Progress.Crack);
         }
 
         // exploit-hunter 2026-11-20 EX-1: a co-op visit closes the stop's solo choice, so a later solo return never reopens the deals
         [Test] public void ACoOpLeave_ClosesTheStopsSoloChoice()
         {
             var c = AtDefector();
-            Assert.IsNull(c.LeaveRestStop(true)); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step, "back at the stop");
-            Assert.IsFalse(c.DefectorOpen, "the co-op visit used the stop: back solo, no deal"); Assert.IsNotNull(c.TakeWipe()); Assert.AreEqual(500, c.Save.Bank);
+            Assert.IsNull(c.LeaveRestStop(true));
+            Assert.IsTrue(c.Progress.StopAnswered(1), "the co-op visit used the stop's solo choice");
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank);
+            c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "GDD-D158: a death after loses the op"); Assert.AreEqual(0, c.Progress.StopDone, "a new run's stops are fresh");
             Assert.IsNull(c.Save.Validate(P));
         }
 
@@ -498,62 +416,51 @@ namespace Hardlight.Tests
             g.ArriveAtStop(false); Assert.IsFalse(c.DefectorOpen, "solo again at the same stop: nothing to take");
         }
 
-        // exploit-hunter 2026-11-20 EX-6: only a solo extract spends the Wipe (a co-op raid never played under it)
-        [Test] public void ACoOpExtract_KeepsTheWipe_ASoloExtractSpendsIt()
-        {
-            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); Assert.IsNull(c.LeaveRestStop());
-            var op = c.CurrentOp;
-            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step], Coop = true }));
-            Assert.IsTrue(c.Progress.Wipe, "the co-op extract kept it"); Assert.IsNull(c.Save.Validate(P));
-            Assert.IsNull(c.LeaveRestStop());
-            Assert.IsNull(Extract(c)); Assert.IsFalse(c.Progress.Wipe, "the next solo extract spends it");
-        }
-
         // ---- HlGame.SoloRaidRules (review 2026-11-20 S2): what DropIn hands the solo raid
 
         HlGame GameOn(Campaign c) { root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c; return g; }
 
-        [Test] public void SoloRaidRules_VowsAndAWipe_BothApply()
+        [Test] public void SoloRaidRules_VowsAndTheMeter_BothApply()
         {
-            var c = AtDefector(); c.Save.Vows = 1 << 0; Assert.IsNull(c.TakeWipe());   // Gardener: the pod heals more
+            var c = AtDefector(); c.Save.Vows = 1 << 0;   // Gardener: the pod heals more
             var r = GameOn(c).SoloRaidRules(null);
-            Assert.IsNotNull(r); Assert.AreEqual((int)System.Math.Round(Stops.WipeTimeEvery), r.CrackTimeEvery, "the Wipe");
+            Assert.IsNotNull(r); Assert.AreEqual(3000, r.CrackStart, "the campaign meter");
             Assert.AreEqual(Vows.GardenerPodHeal, r.PodHeal, "the vow"); Assert.AreNotEqual(P.PodHeal, r.PodHeal);
             Assert.AreEqual(0, r.WeakPoints, "nothing exposed");
-            Assert.AreEqual(1, c.VowedRules.CrackTimeEvery, "the campaign's own vowed rules are untouched");
+            Assert.AreEqual(0, c.VowedRules.CrackStart, "the campaign's own vowed rules are untouched");
         }
 
-        [Test] public void SoloRaidRules_NoVowNoDeal_IsNull_SoTheRaidKeepsItsDefault()
+        [Test] public void SoloRaidRules_NoVowNoDealAMeterAt0_IsNull_SoTheRaidKeepsItsDefault()
         {
-            var c = AtDefector(); Assert.AreEqual(0, c.Save.Vows);
+            var c = AtDefector(500, 0); Assert.AreEqual(0, c.Save.Vows);
             var g = GameOn(c);
-            Assert.IsNull(g.SoloRaidRules(null), "no vow, no deal: the run's own default");
-            Assert.AreSame(P, g.SoloRaidRules(P), "a dev profile with no vow or deal comes back as itself");
+            Assert.IsNull(g.SoloRaidRules(null), "no vow, no deal, no meter: the run's own default");
+            Assert.AreSame(P, g.SoloRaidRules(P), "a dev profile with none of them comes back as itself");
         }
 
-        [Test] public void SoloRaidRules_PlansAlone_ExposeOverTheDefault()
+        [Test] public void SoloRaidRules_PlansAlone_ExposeOverTheDefault_AndStartAtTheJump()
         {
-            var c = AtDefector(); int unit = c.PlansOffer()[0]; Assert.IsNull(c.TakePlans(unit));
+            var c = AtDefector(500, 0); int unit = c.PlansOffer()[0]; Assert.IsNull(c.TakePlans(unit));
             var r = GameOn(c).SoloRaidRules(null);
-            Assert.IsNotNull(r); Assert.AreEqual(1 << unit, r.WeakPoints); Assert.AreEqual(1, r.CrackTimeEvery, "no Wipe"); Assert.AreEqual(Stops.PlansHeat, r.CrackStart, "the Heat");
+            Assert.IsNotNull(r); Assert.AreEqual(1 << unit, r.WeakPoints); Assert.AreEqual(Stops.PlansCrack, r.CrackStart, "the 1,250 jump is the next raid's start");
         }
 
-        [Test] public void ACoOpHostStart_CarriesNoDeal_OnTheWire()
+        [Test] public void ACoOpHostStart_CarriesNoDealInItsWireRules()
         {
-            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); c.Progress.Exposed = Stops.ExposedMaskAll; c.Progress.Heat = true;
+            var c = AtDefector(); c.Progress.Exposed = Stops.ExposedMaskAll;
             var solo = GameOn(c).SoloRaidRules(null);
-            Assert.AreEqual(Stops.ExposedMaskAll, solo.WeakPoints, "the solo raid has them"); Assert.AreEqual(Stops.PlansHeat, solo.CrackStart, "and the Heat");
-            Assert.IsNull(Hardlight.Netplay.RaidSetup.WireRules(solo), "the room's Setup normalises them away (WeakPoints and CrackStart): a co-op raid plays the default");
+            Assert.AreEqual(Stops.ExposedMaskAll, solo.WeakPoints, "the solo raid has them"); Assert.AreEqual(3000, solo.CrackStart, "and the meter");
+            Assert.IsNull(Hardlight.Netplay.RaidSetup.WireRules(solo), "the room's Setup normalises them away: the meter rides as RaidSetup.CrackStart, the exposed types not at all");
             Assert.IsNull(Hardlight.Netplay.RaidSetup.WireRules(null), "the host's run keeps its own rules (null) for a co-op start");
         }
 
-        // GDD-D153 (8): the exposed types are never carried to a new campaign (review 2026-11-20 S6)
-        [Test] public void ANewCampaign_StartsWithNothingExposed()
+        // GDD-D153 (8), GDD-D154 (1): the exposed types and the meter are never carried to a new campaign (review 2026-11-20 S6)
+        [Test] public void ANewCampaign_StartsWithNothingExposed_AndTheMeterAt0()
         {
             var c = AtDefector(); Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreNotEqual(0, c.Progress.Exposed);
             var g = GameOn(c);
             g.NewCampaign();
-            Assert.AreNotSame(c, g.Campaign); Assert.AreEqual(0, g.Campaign.Progress.Exposed); Assert.IsFalse(g.Campaign.Progress.Wipe); Assert.IsFalse(g.Campaign.Progress.Heat);
+            Assert.AreNotSame(c, g.Campaign); Assert.AreEqual(0, g.Campaign.Progress.Exposed); Assert.AreEqual(0, g.Campaign.Progress.Crack);
             Assert.AreEqual(0, CampaignSave.NewCampaign(11).OpState.Exposed);
         }
     }

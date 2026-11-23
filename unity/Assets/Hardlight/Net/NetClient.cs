@@ -31,9 +31,24 @@ namespace Hardlight.Netplay
             Token = token; Name = name; Phase = NetPhase.Lobby; LastRecv = Clock(); LocalSlot = -1;
         }
 
-        public void SetLocal(string name, int level, int highest, Loadout loadout)
+        /// <summary>GDD-D158: the op this pilot has in progress (0 none) and its meter there, sent as PilotSet's two trailing int32 (the room plays
+        /// at the highest meter among the pilots whose op is the room's, NetHost.RoomCrack).</summary>
+        public int CrackOp, Crack;
+
+        // GDD-D158 round 4 (EX-1, EX-2): the host's recorded result of this pilot's last raid in the room, from the Welcome of a rejoin.
+        byte roomEnd; int roomEndOp, roomEndStep, roomEndCrack;
+        /// <summary>Takes the host's recorded result once (end NetHost.EndExtracted or EndLost; op 0 a climb room; crack the raid's end meter).
+        /// False when none came.</summary>
+        public bool TakeRoomEnd(out byte end, out int op, out int step, out int crack)
         {
-            Name = name; Level = level; Highest = highest; Loadout = loadout; SendSet();
+            end = roomEnd; op = roomEndOp; step = roomEndStep; crack = roomEndCrack; roomEnd = 0;
+            return end != 0;
+        }
+
+        public void SetLocal(string name, int level, int highest, Loadout loadout, int crackOp = 0, int crack = 0)
+        {
+            Name = name; Level = level; Highest = highest; Loadout = loadout;
+            CrackOp = Math.Max(0, crackOp); Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)); SendSet();
         }
 
         public void SetReady(bool ready) { Ready = ready; SendSet(); }
@@ -45,7 +60,7 @@ namespace Hardlight.Netplay
         {
             if (!Welcomed || Phase != NetPhase.Lobby) return;
             Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Metr0niks.Core.Loadout.Starter())
-                .B((byte)(Dev ? 1 : 0)).Done());   // TDD-D50 (c): the trailing dev byte
+                .B((byte)(Dev ? 1 : 0)).I(CrackOp).I(Crack).Done());   // TDD-D50 (c): the trailing dev byte; GDD-D158: then the op and its meter
         }
 
         public void CancelReady() { Ready = false; if (Welcomed) Send(0, new W(MsgKind.Cancel).Done()); }
@@ -86,7 +101,9 @@ namespace Hardlight.Netplay
                     Rejected = (NetErr)r.I(); RejectedBuild = r.Str();
                     Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break;
                 case MsgKind.Welcome:
-                    LocalSlot = r.I(); r.Str(); Welcomed = true; SendSet(); break;
+                    LocalSlot = r.I(); r.Str(); Welcomed = true; roomEnd = 0;   // round 5: every Welcome replaces the last one's result, so none outlives it
+                    if (r.More) { byte e = r.B(); int op = r.I(), step = r.I(), crack = r.More ? r.I() : 0; if (e == NetHost.EndExtracted || e == NetHost.EndLost) { roomEnd = e; roomEndOp = op; roomEndStep = step; roomEndCrack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)); } }   // protocol 33 (round 4, the meter round 5)
+                    SendSet(); break;
                 case MsgKind.Lobby:
                     HostInLobby = true;
                     if (Phase == NetPhase.Raid)

@@ -231,13 +231,13 @@ namespace Hardlight.Tests
             Assert.IsNull(c.StallRepair(10));
         }
 
-        [Test] public void ADeathBackToTheStall_ShowsWhatWasBought_AndSellsNoMore()
+        [Test] public void ADeathAfterTheStall_LosesTheOp_ButKeepsWhatWasBought()
         {
-            var c = AtBazaar(); var stock = c.StallStock();
-            Assert.IsNull(c.BuyAtStall(0)); Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(StopType.Bazaar, c.CurrentStop); Assert.IsFalse(c.StallOpen, "Continue walked on");
-            CollectionAssert.AreEqual(stock, c.StallStock()); Assert.IsTrue(c.StallSold(stock[0]));
-            Assert.IsNotNull(c.BuyAtStall(1));
+            var c = AtBazaar();
+            Assert.IsNull(c.BuyAtStall(0)); int owned = c.Save.Owned.Count, bank = c.Save.Bank;
+            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "GDD-D158: a lost mission loses the op"); Assert.AreEqual(0, c.Progress.StallBought, "the new run's stall is fresh");
+            Assert.AreEqual(owned, c.Save.Owned.Count, "what was bought is owned for good"); Assert.AreEqual(bank, c.Save.Bank);
         }
 
         [Test] public void ANewStop_StartsWithNothingBought()
