@@ -130,6 +130,17 @@ namespace Hardlight.Tests
                 Assert.IsFalse(Pinkish(HlPalette.Hex(h)), h);
         }
 
+        [Test] public void ThePodiumBuildingRoles_HaveNoPinkOrCyan()
+        {
+            int n = 0;
+            for (byte i = 1; i < Hardlight.Gen.Ink.Rgb.Length; i++)
+            {
+                var hex = UndercityState.PodiumRole(i); if (hex == null) continue; n++;
+                Assert.IsFalse(Pinkish(HlPalette.Hex(hex)), i + " " + hex);
+            }
+            Assert.That(n, Is.GreaterThanOrEqualTo(8));
+        }
+
         [Test] public void TheKitMeshes_CarryNoPinkOrCyan()
         {
             var refs = UcStateRefs.Instance;
