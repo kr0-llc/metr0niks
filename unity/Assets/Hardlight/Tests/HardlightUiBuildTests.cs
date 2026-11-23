@@ -1010,7 +1010,7 @@ namespace Hardlight.Tests
             for (int pass = 0; pass < 2; pass++)
             {
                 if (pass == 1) { g.Campaign.Save.Bank = 50; s.Refresh(); }
-                Assert.AreEqual(pass == 0, s.HintUp, pass == 0 ? "first visit: the tip" : "after: no tip");
+                Assert.IsFalse(s.HintUp, "no tip bar on any visit");
                 var pieces = new List<RectTransform> { (RectTransform)s.Scrap.transform.parent, s.StatusPanel, s.Frames.Strip, (RectTransform)s.CollectionButton.transform,
                     (RectTransform)s.SaveCodeButton.transform, (RectTransform)s.BackButton.transform, s.Panel, (RectTransform)s.DropButton.transform };
                 foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab))) pieces.Add((RectTransform)s.TabButton(t).transform);

@@ -36,7 +36,7 @@ namespace Hardlight.Runtime.Ui
         HlGame game;
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
-        HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
+        HlUi.Bar[] bars; Text[] signs; Text bank, hint, dropNote, msg, line, noteName, noteLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
         Button action, upgrade, repair, drop, back, saveCode, counter; Text netMsg, opStatus; Image opStatusBack;
         readonly Button[] crewTabs = new Button[3];
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
@@ -231,7 +231,9 @@ namespace Hardlight.Runtime.Ui
             BuildRail(root);       // A: the slot tiles and their leader lines
             BuildShelf(root);      // the data column on PARTS
             // DROP IN, big and pink, under the column
-            drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);   // co-op: back to the lobby, where Ready sends the loadout
+            drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);
+            dropNote = HlUi.Label(root, "", MinText, PInk.Pink, new Vector2(ColX, DropY + DropH / 2 + 18f), new Vector2(ColW - 20f, 30), TextAnchor.MiddleCenter, false, 0f);   // cfc7b895: why DROP IN did not go
+            dropNote.name = "DropNote"; dropNote.horizontalOverflow = HorizontalWrapMode.Overflow;   // co-op: back to the lobby, where Ready sends the loadout
             BuildHolo(root);
             BuildNote(root);
             frames = GarageFrames.Build(root);   // the FRAME tile above the slot rail and its list in the column (3979c72b)
@@ -699,9 +701,15 @@ namespace Hardlight.Runtime.Ui
         /// splash promised a level 1 raid that never started); BACK TO LOBBY in the co-op garage.
         public static string DropLabel(bool coop, bool raidNext, bool restStop) => coop ? "BACK TO LOBBY" : raidNext ? "DROP IN" : restStop ? PlayerWords.RestStopCaps : PlayerWords.CityMapCaps;
 
+        /// Set by the garage opening: the words for what must be done before DROP IN (null or empty = free to go).
+        public Func<string> DropBlocker;
+        public Text DropNote => dropNote;
+
         void DropPressed()
         {
             if (game.InCoop) { game.ReturnToLobby(); return; }
+            string held = DropBlocker?.Invoke();   // cfc7b895: DROP IN always answers; a held drop says what is missing
+            if (!string.IsNullOrEmpty(held)) { dropNote.text = held; return; }
             if (game.DropOpensMap()) { game.ShowCityMap(); return; }   // GDD-D181 (kr0 2026-11-23): with no op in progress DROP IN opens the city map; the op is picked there
             if (game.NextRaidPreview().HasValue) game.ShowSplash();
             else game.DropIn();   // no raid is next: DropIn's PrepareSoloDrop opens the city map or the rest stop, with no splash first
@@ -781,7 +789,7 @@ namespace Hardlight.Runtime.Ui
         public void OpenTab(Tab t)
         {
             bool changed = t != Current;
-            Current = t; msg.text = ""; netMsg.text = "";
+            Current = t; msg.text = ""; netMsg.text = ""; if (dropNote != null) dropNote.text = "";
             ApplyTab();
             if (t == Tab.Powers) ShowHand();
             if (t == Tab.NextRaid) ShowPlan();
@@ -905,7 +913,7 @@ namespace Hardlight.Runtime.Ui
             bank.text = PlayerWords.ScrapChip(s.Bank);
             if (copied && game.ResumeCode() != HlGame.LastCopied) ResetCode();   // a buy, fit or upgrade changed the code: copy it again (S3 review S2)
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
-            hint.text = first ? "Nothing to buy yet: drop in, extract, spend the scrap here." : "";
+            hint.text = "";   // feedback e7c09bdd (kr0 asked twice, U1 2026-11-22): no first-visit tip bar; the top centre stays free for real announcements
             hintBack.gameObject.SetActive(hint.text.Length > 0);
             counter.gameObject.SetActive(ShowCounter(game != null && game.InCoop, HintUp, CounterOpen(game != null ? game.Campaign : null)));   // the tip and the counter never overlap
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);

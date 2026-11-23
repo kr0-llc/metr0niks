@@ -125,6 +125,7 @@ namespace Hardlight.Runtime
             HlUi.Label(daoCard, "DAO'S STALL", 40, HlUi.Ink0, new Vector2(0, 80), new Vector2(460, 50), TextAnchor.MiddleCenter, true);
             HlUi.Label(daoCard, "UNDER CONSTRUCTION", 34, PInk.Pink, new Vector2(0, 20), new Vector2(460, 44), TextAnchor.MiddleCenter, true);
             HlUi.Label(daoCard, "Buying and selling with Dao is coming.", 20, HlUi.Ink0, new Vector2(0, -50), new Vector2(460, 60), TextAnchor.MiddleCenter);
+            g.DropBlocker = DropHeld;
             g.AfterRefresh += Restyle;
             g.OnTab += OnTab;
             for (int i = 0; i < 2; i++) { int k = i; g.PowerSlotTile(k).onClick.AddListener(() => Calibrate(k)); }
@@ -144,6 +145,14 @@ namespace Hardlight.Runtime
                 game.Transmission.Say(KrewSpeaker.SpookyJ, HlGame.OpeningLines.NoMech, () => { C.MarkOpening(Opening.GarageMet); game.SaveCampaignNow(); });
             }
             Restyle();
+        }
+
+        /// What still holds DROP IN in the opening, in a short line; null once the garage beats are done (or outside the solo opening).
+        string DropHeld()
+        {
+            if (!Solo || C.OpeningGarageDone) return null;
+            if (!C.OpeningHas(Opening.FrameEquipped)) return "Pick a frame and press EQUIP first.";
+            return "Open POWERS and click all three Netsight powers first.";
         }
 
         void PressEquip()
@@ -182,7 +191,7 @@ namespace Hardlight.Runtime
             if (done) { equip.gameObject.SetActive(false); calCard.gameObject.SetActive(false); pulsePowers = false; g.PowersLink.transform.localScale = Vector3.one; return; }   // past the opening: the garage's own rules
             equip.gameObject.SetActive(!framed && g.Current == GarageScreen.Tab.Parts);
             g.DropButton.gameObject.SetActive(framed);
-            g.DropButton.interactable = false;
+            g.DropButton.interactable = true;   // cfc7b895: never a dead button; DropBlocker says what is missing
             if (game.GarageMech != null) game.GarageMech.gameObject.SetActive(framed);
             if (g.Rail != null && !framed) g.Rail.gameObject.SetActive(false);   // no mech yet: no parts on the rail, only the FRAME tile
             else if (g.Rail != null) g.Rail.gameObject.SetActive(g.Current == GarageScreen.Tab.Parts);

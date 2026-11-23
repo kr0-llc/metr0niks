@@ -431,7 +431,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
                 else if (Phase == Phase.CityMap) ShowGarage();
-                else if (Phase == Phase.Collection) CloseCollection();
+                else if (Phase == Phase.Collection) { if (!collection.CloseDetail()) CloseCollection(); }   // a6026d0a: Esc closes the large poster first
                 else if (Phase == Phase.RestStop) safehouse.CancelDeal();   // GDD-D153 (8): Esc backs out of a selected Defector deal
             }
         }

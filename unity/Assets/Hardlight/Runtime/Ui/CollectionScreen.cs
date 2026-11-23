@@ -206,7 +206,44 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < cards.Length; i++) cards[i] = BuildCard(i);
             for (int i = 0; i < chapels.Length; i++) chapels[i] = BuildChapel(i);
             for (int i = 0; i < vowCards.Length; i++) vowCards[i] = BuildVow(i);
+            BuildDetail(root);
         }
+
+        // feedback a6026d0a: click a collected poster for a large view (full picture, its number, click or Esc to close). Built last so it sits on top.
+        RectTransform detail; RawImage detailPic; Text detailName;
+        public bool DetailOpen => detail != null && detail.gameObject.activeSelf;
+        public Text DetailName => detailName;
+        void BuildDetail(RectTransform root)
+        {
+            var back = HlUi.Img(root, "Detail", null, new Color(0.02f, 0.015f, 0.05f, 0.92f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            detail = back.rectTransform; back.raycastTarget = true;
+            var b = back.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => CloseDetail());
+            var pic = new GameObject("DetailPicture", typeof(RectTransform), typeof(RawImage)); pic.transform.SetParent(detail, false);
+            var rt = (RectTransform)pic.transform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(0, 30);
+            detailPic = pic.GetComponent<RawImage>(); detailPic.raycastTarget = false;
+            detailName = HlUi.Label(detail, "", 44, Color.white, new Vector2(0, -490), new Vector2(900, 60), TextAnchor.MiddleCenter, true, 2f);
+            HlUi.Label(detail, "CLICK OR ESC TO CLOSE", 22, Caption, new Vector2(0, -535), new Vector2(900, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            detail.gameObject.SetActive(false);
+        }
+
+        /// Opens poster i large; false when it is not collected yet (a shadow has nothing to show).
+        public bool OpenDetail(int i)
+        {
+            if (i < 0 || i >= tiles.Length || tiles[i].Mark.text.Length != 0 || tiles[i].Pic.texture == null) return false;
+            var refs = BoardRefs.Load(); string id = Collection.PosterIds[i];
+            int cut = Array.FindIndex(BoardRefs.Cuts, c => c.Id == id);
+            float aspect = cut >= 0 ? BoardRefs.Cuts[cut].PicAspect : PicW / PicH;
+            detailPic.texture = tiles[i].Pic.texture; detailPic.uvRect = PictureUv(refs, i, aspect); detailPic.color = Color.white;
+            const float maxW = 1300f, maxH = 880f;
+            float w = Mathf.Min(maxW, maxH * aspect), h = w / aspect;
+            detailPic.rectTransform.sizeDelta = new Vector2(w, h);
+            detailName.text = tiles[i].Name.text;
+            detail.gameObject.SetActive(true);
+            return true;
+        }
+
+        /// Closes the large view; true if one was open (Esc uses it to close this before leaving the collection).
+        public bool CloseDetail() { bool was = DetailOpen; if (was) detail.gameObject.SetActive(false); return was; }
 
         Tile BuildChapel(int i)
         {
@@ -252,6 +289,7 @@ namespace Hardlight.Runtime.Ui
             var t = new Tile { Rt = card.rectTransform, Card = card, Rot = Tilt(i) };
             t.Group = card.gameObject.AddComponent<CanvasGroup>();
             t.Pic = Raw(t.Rt, "Picture", new Vector2(0, 22), new Vector2(PicW, PicH));
+            { var tb = card.gameObject.AddComponent<Button>(); tb.transition = Selectable.Transition.None; tb.navigation = new Navigation { mode = Navigation.Mode.None }; int k = i; tb.onClick.AddListener(() => OpenDetail(k)); }
             HlUi.Img(t.Rt, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, TileH / 2 - 14), new Vector2(22, 22), new Vector2(0.5f, 0.5f));
             t.Mark = HlUi.Label(t.Rt, "", 110, HlUi.Paper, new Vector2(0, 22), new Vector2(PicW, PicH), TextAnchor.MiddleCenter, true, 3f);
             t.Name = HlUi.Label(t.Rt, "", 20, Caption, new Vector2(0, -TileH / 2 + 22), new Vector2(TileW - 20, 30));
@@ -295,6 +333,7 @@ namespace Hardlight.Runtime.Ui
         {
             bool was = gameObject.activeSelf;
             gameObject.SetActive(on);
+            if (!on) CloseDetail();
             if (on && !was) { Current = Tab.Posters; Refresh(); UiSfx.Play(Sfx.Whoosh, 0.25f, 1.5f); }   // a paper slide in, as the garage's tabs
         }
 
