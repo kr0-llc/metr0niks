@@ -27,7 +27,7 @@ namespace Hardlight.Runtime.Ui
         {
             switch (k)
             {
-                case MechEffect.Overclock: return "+" + Mathf.RoundToInt((r.OverclockMul - 1f) * 100f) + "% FIRE, +" + Mathf.RoundToInt((r.OverclockDmg - 1f) * 100f) + "% DMG, HEAT x" + r.OverclockHeat.ToString("0.0#");
+                case MechEffect.Overclock: return "+" + Mathf.RoundToInt((r.OverclockMul - 1f) * 100f) + "% FIRE, +" + Mathf.RoundToInt((r.OverclockDmg - 1f) * 100f) + "% DMG, NO HEAT · OVERHEATS AT END";
                 default: return "";
             }
         }

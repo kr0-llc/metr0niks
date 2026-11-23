@@ -9,7 +9,15 @@ namespace Metr0niks.Core.Tests
         static readonly RulesProfile P = RulesProfile.Default;
         static StepKind[] Route(int op) => Ops.Get(op).Route;
 
-        [SetUp] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
+        [SetUp] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); Collection.BulwarksOn = true; }   // the plan tests below count all 8 types; the shipping state (off) has its own test
+        [TearDown] public void BulwarksBackOff() { Collection.BulwarksOn = false; }
+        [Test] public void GDD_D190_TheDefectorNeverOffersTheBulwark_AndSevenAreOfferable()
+        {
+            Collection.BulwarksOn = false;
+            for (int run = 1; run <= 400; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(31, run, 1, 0, true), (int)Stops.Unit.Bulwark);
+            Assert.AreEqual(6, Stops.Offerable(false)); Assert.AreEqual(7, Stops.Offerable(true));
+            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255 & ~(1 << (int)Stops.Unit.Bulwark), true).Length, "everything else exposed: nothing left to offer");
+        }
         [TearDown] public void PutTheTablesBack() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         static void BuildAllTypes() { Stops.SetBuilt(StopType.Chapel, true); Stops.SetBuilt(StopType.Bazaar, true); Stops.SetBuilt(StopType.Defector, true); }

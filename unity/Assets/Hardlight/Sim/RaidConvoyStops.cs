@@ -51,7 +51,7 @@ namespace Hardlight.Sim
             var kinds = new List<EnemyKind>();
             for (int i = 0; i < dr; i++) kinds.Add(EnemyKind.Drone);
             for (int i = 0; i < wk; i++) kinds.Add(EnemyKind.Walker);
-            if (bulwark) kinds.Add(EnemyKind.Bulwark);
+            if (bulwark && HlRoster.BulwarksOn) kinds.Add(EnemyKind.Bulwark);
             if (kinds.Count == 0) kinds.Add(EnemyKind.Drone);
             for (int k = 0; k < kinds.Count; k++)
             {

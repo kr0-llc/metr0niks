@@ -390,7 +390,7 @@ namespace Hardlight.Sim
             }
             // the newcomers (GF-4): the first Bulwark stands in the avenue ahead on the stop 3 to 4 leg
             // GDD-D161 (GF-2): not solo unless SoloLeg3Bulwark (a solo pilot meets it in the act 3 drops)
-            if (leg == 3 && !bulwarkSpawned && at >= 0.20f) { bulwarkSpawned = true; if (Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0) spawnAhead(EnemyKind.Bulwark, false, 50f, 0f); }
+            if (HlRoster.BulwarksOn && leg == 3 && !bulwarkSpawned && at >= 0.20f) { bulwarkSpawned = true; if (Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0) spawnAhead(EnemyKind.Bulwark, false, 50f, 0f); }
             // branch A is the heavy ambush: roof snipers both sides
             if (leg == 4 && Branch == 1 && (legFired[leg] & 4) == 0 && at >= 0.45f)
             {
@@ -423,7 +423,7 @@ namespace Hardlight.Sim
             int n = Tune.SegDropSize + Math.Max(0, Mechs.Count - 1);
             var kinds = new List<EnemyKind>();
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
-            if (Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
+            if (HlRoster.BulwarksOn && Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
             bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)
             if (clamp && kinds.Count > 1) kinds.RemoveAt(0);   // it lands on its own, ahead of the truck on the route (dropClamper); the rest as ever
@@ -487,7 +487,7 @@ namespace Hardlight.Sim
         // The six recipes (GF-6). Newcomers a recipe wants but the raid has not reached yet drop as their predecessors.
         void ambush(int recipe, int leg)
         {
-            int act = Math.Max(1, Act); bool bul = lastDone >= 3 && (leg != 3 || Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0), sn = reached >= 4, tk = ticksOn;   // GDD-D161 (GF-2): no Bulwark on the solo stop 3 to 4 leg
+            int act = Math.Max(1, Act); bool bul = HlRoster.BulwarksOn && lastDone >= 3 && (leg != 3 || Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0), sn = reached >= 4, tk = ticksOn;   // GDD-D161 (GF-2): no Bulwark on the solo stop 3 to 4 leg
             int extra = Math.Max(0, Mechs.Count - 1);
             int pk = leg == 4 && Branch == 2 ? 9 : leg;
             float sx = Truck.X, sz = Truck.Z;

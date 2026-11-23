@@ -38,7 +38,7 @@ namespace Hardlight.Tests
         [Test]
         public void Overclock_TheRulesAreItsNamedNumbers()
         {
-            Assert.AreEqual(1.5f, P.OverclockMul); Assert.AreEqual(1.25f, P.OverclockDmg); Assert.AreEqual(1.5f, P.OverclockHeat); Assert.AreEqual(15f, P.OverclockTime);
+            Assert.AreEqual(1.5f, P.OverclockMul); Assert.AreEqual(1.25f, P.OverclockDmg); Assert.AreEqual(1f, P.OverclockEndLockMul); Assert.AreEqual(15f, P.OverclockTime);
             Assert.AreEqual(2f, P.EnemyOverclockMul);
         }
 
@@ -63,12 +63,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Overclock_BuildsHeatOneAndAHalfTimesAsFast()
+        public void Overclock_BuildsNoHeat_GDD_D189()
         {
             float Heat(bool oc) { var r = Quiet(); if (oc) r.Mechs[0].Overclock = P.OverclockTime; Run(r, 1, PilotInput.Fire); return r.Mechs[0].Heat; }
-            float plain = Heat(false);
-            Assert.That(plain, Is.GreaterThan(0f));
-            Assert.AreEqual(plain * P.OverclockHeat, Heat(true), 1e-3f);
+            Assert.That(Heat(false), Is.GreaterThan(0f));
+            Assert.AreEqual(0f, Heat(true));
         }
 
         [Test]
@@ -130,7 +129,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(P.OverclockTime, m.Overclock, 0.05f, "refreshed to 15 s, not 25");
             m.Heat = 0; m.Cool = 0;
             ev.AddRange(Run(r, 1, PilotInput.Fire));
-            Assert.AreEqual(HeatOneShot(false) * P.OverclockHeat, m.Heat, 1e-3f, "the same multiplier, not squared");
+            Assert.AreEqual(0f, m.Heat, 1e-3f, "no heat under the refreshed Overclock either");
             ev.AddRange(Run(r, (int)(P.OverclockTime * FixedClock.Hz) + 1));
             Assert.AreEqual(1, ev.FindAll(e => e.Type == HlEv.OverclockEnd).Count, "OverclockEnd once");
         }

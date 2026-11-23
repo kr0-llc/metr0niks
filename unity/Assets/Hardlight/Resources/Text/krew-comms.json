@@ -122,6 +122,18 @@
       ]
     },
     {
+      "event": "OverclockFirst",
+      "speaker": "spooky-j",
+      "variants": [
+        "Careful overclocking you'll end up overheated!"
+      ],
+      "lore": [
+        "char.spooky-j",
+        "frame.breaker",
+        "faction.crew"
+      ]
+    },
+    {
       "event": "EliteInbound",
       "speaker": "dao-mandela",
       "variants": [

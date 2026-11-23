@@ -760,6 +760,13 @@ namespace Hardlight.Runtime
             if (heatRingArc.gameObject.activeSelf != on) { heatRingArc.gameObject.SetActive(on); heatRingTrack.gameObject.SetActive(on); }
             if (!on) return;
             bool locked = m.Over > 0f; float h01 = m.Heat / 100f;
+            if (m.Overclock > 0f)
+            {   // GDD-D189: an Overclock builds no heat: the arc reads OVERCLOCK (full, pink) and blinks for the last ReticleHeat.CountdownS seconds before the forced overheat
+                heatRingArc.fillAmount = ReticleHeat.Span / 360f;
+                var oc = PInk.Pink; oc.a = ReticleHeat.OverclockAlpha(m.Overclock, Time.unscaledTime, Feel.FeelSettings.Reduced);
+                heatRingArc.color = oc; heatRingTrack.color = new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, 0.3f);
+                return;
+            }
             heatRingArc.fillAmount = ReticleHeat.Fill(h01, locked) * ReticleHeat.Span / 360f;
             var c = ReticleHeat.Colour(h01, locked); c.a = ReticleHeat.Alpha(locked, Time.unscaledTime, Feel.FeelSettings.Reduced);
             heatRingArc.color = c;
@@ -1639,6 +1646,9 @@ namespace Hardlight.Runtime
         /// Crew cyan while cool, warming to the bar's orange from WarnAt to the lock; orange in the lockout.
         public static Color Colour(float heat01, bool locked) => locked ? PInk.Orange : Color.Lerp(PInk.Cyan, PInk.Orange, Mathf.InverseLerp(WarnAt, 1f, heat01));
         /// Solid unless locked; the lockout blinks slowly (never above 3 Hz), and with reduced effects it stays solid.
+        public const float CountdownS = 3f;
+        /// GDD-D189: solid while an Overclock has more than CountdownS left, then a blink (solid with reduced effects, the arc is still pink).
+        public static float OverclockAlpha(float left, float t, bool reduced) => reduced || left > CountdownS ? 1f : 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * BlinkHz * t));
         public static float Alpha(bool locked, float t, bool reduced) => !locked || reduced ? 1f : 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * BlinkHz * t));
     }
 

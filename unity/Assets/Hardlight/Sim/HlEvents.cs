@@ -24,7 +24,7 @@ namespace Hardlight.Sim
         RingStart,       // A mech
         HeavyDenied,     // A mech (not charged, overheated or retracting)
         Combo,           // A mech, B new combo
-        Overheat,        // A mech
+        Overheat,        // A mech; B 1 the forced overheat when an Overclock runs out (GDD-D189)
         Cooled,          // A mech
         Dash,            // A mech
         Jet,             // A mech

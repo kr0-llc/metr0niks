@@ -62,7 +62,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(8, r.DroneCap); Assert.AreEqual(0.7f, r.NormalKillScrap);
         }
         [Test] public void Hunted_ChangesOnlyTheTrickles() { var r = Vows.Apply(P, 1 << 6); Assert.AreEqual(Set("ApproachCap", "TrickleCap", "TrickleScrap"), Changed(P, r)); Assert.AreEqual(4, r.ApproachCap); Assert.AreEqual(6, r.TrickleCap); Assert.AreEqual(1f, r.TrickleScrap); }
-        [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockHeat"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockHeat); }
+        [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockEndLockMul"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockEndLockMul); }
         [Test] public void Iron_ChangesOnlyEnemyDamageGrowthAndThePerfectPay() { var r = Vows.Apply(P, 1 << 8); Assert.AreEqual(Set("LvDmg", "PerfectKillScrap"), Changed(P, r)); Assert.AreEqual(0.12f, r.LvDmg); Assert.AreEqual(2.6f, r.PerfectKillScrap); }
         [Test] public void QuickFeet_ChangesOnlyTheDashAndArmour() { var r = Vows.Apply(P, 1 << 9); Assert.AreEqual(Set("DashCooldown", "MechArmor"), Changed(P, r)); Assert.AreEqual(1.0f, r.DashCooldown); Assert.AreEqual(90f, r.MechArmor, 1e-4f); }
 
