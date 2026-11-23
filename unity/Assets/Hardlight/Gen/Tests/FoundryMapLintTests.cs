@@ -1119,11 +1119,12 @@ namespace Hardlight.Gen.Tests
             Assert.AreSame(f.Mission, lv.Mission);
             // every FoundryMark (layout, then mission) is on Level.Marks by name, in order, after the standard marks
             var all = new List<FoundryMark>(f.Marks); all.AddRange(f.Mission.Marks);
-            int std = lv.Marks.Count - all.Count;
+            int spots = lv.Marks.FindAll(m => m.Kind == MarkKind.Relay || m.Kind == MarkKind.Vault || m.Kind == MarkKind.Camera).Count;   // M7b: the map's relays come last (SpotMarks)
+            int std = lv.Marks.Count - all.Count - spots;
             Assert.GreaterOrEqual(std, 3);
             for (int i = 0; i < all.Count; i++)
             {
-                var a = all[i]; var b = lv.Marks[std + i];
+                var a = all[i]; var b = lv.Marks[std + i];   // (the relays follow these)
                 Assert.AreEqual(a.Kind.ToString(), b.Kind.ToString(), $"mark {i}");
                 Assert.AreEqual((a.X, a.Y, a.Z), (b.X, b.Y, b.Z), $"mark {i}");
             }
@@ -1395,7 +1396,10 @@ namespace Hardlight.Gen.Tests
             Assert.IsTrue(RaidGen.Reaches(g, seen, lv.Extract, 4), "the terminal");
             foreach (var mk in lv.Marks)
                 if (mk.Kind == MarkKind.Vault || mk.Kind == MarkKind.Relay)
-                    Assert.IsTrue(RaidGen.Reaches(g, seen, new[] { mk.X, mk.Y, mk.Z }, 4), $"{mk.Kind} at {mk.X},{mk.Y},{mk.Z}");
+                {
+                    bool jet = mk.Kind == MarkKind.Relay && RelaySites.KindOf(mk) == RelayKind.Roof && RelaySites.HasJet(mk, out int jx, out int jy, out int jz) && RaidGen.Reaches(g, seen, new[] { jx, jy, jz }, 4);   // a Roof relay: one jet from a walked cell (GDD-D197)
+                    Assert.IsTrue(jet || RaidGen.Reaches(g, seen, new[] { mk.X, mk.Y, mk.Z }, 4), $"{mk.Kind} at {mk.X},{mk.Y},{mk.Z}");
+                }
             for (int i = 0; i < m.Strike.Length; i++) Assert.IsTrue(ReachesRect(g, seen, Interior(P, m, i)), $"Strike site {i + 1}");
         }
 
@@ -2377,14 +2381,43 @@ namespace Hardlight.Gen.Tests
             for (int i = 0; i < a.Length; i++) Assert.AreEqual((a[i][0], a[i][1]), (r[i][0], r[i][2]), "point " + i);
         }
 
-        // M7 (3), GDD (vaults: "The Foundry Belt has no vaults"; relays: "A district with no relays (the Foundry Belt) keeps an open
-        // terminal"): the file lists no vault and no relay, and the level carries no Vault, Camera or Relay mark. Adding either is a rule
-        // change for kr0; SpotMarks reads them the day the file lists them.
-        [Test]
-        public void M7_TheFoundryHasNoVaultsOrRelays_AsTheGddSays()
+        // M7b, GDD-D197 (kr0 2026-11-23: "Every uplink missions has relays. It's part of the uplink def."; and the relays spread across the
+        // whole map to pull the Krew across it): the file places N relays by hand and the build places all of them (RaidLevel.RelaysAuthored,
+        // every one needed): each reached (on foot, or one jet from a walked cell for a roof, from the insertion; and RelaySites'
+        // AuthoredViolations clean: from the terminal, outside the clear disc, off the edges), off the Convoy lane's street (12 m or more from
+        // its centreline), one per zone of the district, at least 90 m apart (the Undercity's six keep 90), and at least one Roof and one Under.
+        [Test, Timeout(900000)]
+        public void M7b_TheFoundryHasItsNAuthoredRelays_AllReachable_SpreadAcrossZones()
         {
-            Assert.AreEqual((0, 0), (spec.Vaults.Count, spec.Relays.Count), "vaults and relays in foundry.json");
-            foreach (var mk in F.Level.Marks) Assert.IsFalse(mk.Kind == MarkKind.Vault || mk.Kind == MarkKind.Camera || mk.Kind == MarkKind.Relay, $"{mk.Kind} mark at {mk.X},{mk.Z}");
+            var lv = F.Level; var g = lv.Grid; var p = P; var seen = Walk(F, lv.Route[0]); var bad = new List<string>();
+            var rel = lv.Marks.FindAll(mk => mk.Kind == MarkKind.Relay);
+            Assert.AreEqual(spec.Relays.Count, rel.Count, "every relay of the file is placed");
+            Assert.GreaterOrEqual(rel.Count, 3, "N relays (GDD-D197)");
+            Assert.IsTrue(lv.RelaysAuthored, "the lock asks for all of them");
+            foreach (var v in RelaySites.AuthoredViolations(lv)) bad.Add(v);
+            var zones = new Dictionary<string, int>(); var kinds = new HashSet<RelayKind>(); var lane = FileSamples();
+            foreach (var m in rel)
+            {
+                string at = $"relay {m.X},{m.Y},{m.Z}"; var kind = RelaySites.KindOf(m); kinds.Add(kind);
+                bool walked = RaidGen.Reaches(g, seen, new[] { m.X, m.Y, m.Z }, 4);
+                if (!walked && !(RelaySites.HasJet(m, out int jx, out int jy, out int jz) && RaidGen.Reaches(g, seen, new[] { jx, jy, jz }, 4))) bad.Add($"{at}: not reached on foot or one jet from the insertion");
+                double near = double.MaxValue; foreach (var s in lane) near = Math.Min(near, Math.Max(Math.Abs(s[0] - m.X), Math.Abs(s[1] - m.Z)));
+                if (near < 12) bad.Add($"{at}: {near} m from the lane's centreline (in the street)");
+                string zone = null; foreach (var z in p.Zones) if (z.Area.Contains(m.X, m.Z)) { zone = z.Name; break; }
+                if (zone == null) bad.Add($"{at}: in no zone");
+                else if (zones.ContainsKey(zone)) bad.Add($"{at}: a second relay in the {zone}"); else zones[zone] = 1;
+                foreach (var o in rel) if ((o.X != m.X || o.Z != m.Z || o.Y != m.Y) && Sq(o.X - m.X) + Sq(o.Z - m.Z) < 90 * 90) { bad.Add($"{at}: under 90 m from {o.X},{o.Z}"); break; }
+            }
+            if (!kinds.Contains(RelayKind.Roof) || !kinds.Contains(RelayKind.Under)) bad.Add("kinds: " + string.Join(", ", kinds) + " (a Roof and an Under wanted)");
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // Vaults stay none: the GDD ("The Foundry Belt has no vaults").
+        [Test]
+        public void M7b_TheFoundryHasNoVaults()
+        {
+            Assert.AreEqual(0, spec.Vaults.Count, "vaults in foundry.json");
+            foreach (var mk in F.Level.Marks) Assert.IsFalse(mk.Kind == MarkKind.Vault || mk.Kind == MarkKind.Camera, $"{mk.Kind} mark at {mk.X},{mk.Z}");
         }
 
         // ================= slice M4b: the Convoy thread's playtest asks (kr0's go, 2026-11-23)
