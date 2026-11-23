@@ -82,6 +82,27 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void NoKitbashPrefabOrPreviewScene_CarriesAStateSloganBoard()   // kr0 2026-11-22: our own propaganda kit covers them
+        {
+            int files = 0;
+            foreach (var p in Assets(KitbashBuilder.PrefabDir, ".prefab"))
+            {
+                var go = AssetDatabase.LoadAssetAtPath<GameObject>(p); Assert.IsNotNull(go, p); files++;
+                foreach (var t in go.GetComponentsInChildren<Transform>(true)) Assert.IsFalse(KitbashNames.Dropped(t.name), p + " keeps " + t.name);
+            }
+            Assert.GreaterOrEqual(files, 13);
+            foreach (var dep in AssetDatabase.GetDependencies(KitbashBuilder.Scene, false))
+                if (dep.EndsWith(".prefab")) Assert.IsTrue(dep.StartsWith(KitbashBuilder.PrefabDir + "/", System.StringComparison.Ordinal), "the preview scene holds the built prefabs only: " + dep);
+        }
+
+        [Test]
+        public void Dropped_MatchesThePackAndMasterStateBoards_Only()
+        {
+            Assert.IsTrue(KitbashNames.Dropped("Prop_State_Eye_Unity")); Assert.IsTrue(KitbashNames.Dropped("City_Prop_State_Feeds_All"));
+            Assert.IsFalse(KitbashNames.Dropped("Prop_Hospital_Sign")); Assert.IsFalse(KitbashNames.Dropped("State_Cream")); Assert.IsFalse(KitbashNames.Dropped(null));
+        }
+
+        [Test]
         public void NoImportedNodeMeshMaterialOrPrefabCarriesABmsSignWord()
         {
             var names = new List<string>(); int files = 0;

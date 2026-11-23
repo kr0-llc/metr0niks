@@ -91,11 +91,39 @@ namespace Hardlight.Kitbash
                     for (int i = 0; i < sm.Length; i++) sm[i] = mats[RoleOf(sm[i])];
                     r.sharedMaterials = sm;
                 }
+                DropPieces(inst);
                 var path = PrefabDir + "/" + inst.name + ".prefab";
                 outp.Add(PrefabUtility.SaveAsPrefabAsset(inst, path));
                 Object.DestroyImmediate(inst);
             }
             return outp;
+        }
+
+        /// Destroys every node KitbashNames.Dropped names (the State slogan boards) under root; returns how many went.
+        public static int DropPieces(GameObject root)
+        {
+            var gone = new List<GameObject>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t != root.transform && KitbashNames.Dropped(t.name) && (t.parent == null || !KitbashNames.Dropped(t.parent.name))) gone.Add(t.gameObject);
+            foreach (var g in gone) Object.DestroyImmediate(g);
+            return gone.Count;
+        }
+
+        /// Drops the State slogan boards from the prefabs already built, in place (no rebuild, so the other pieces keep their file ids). The
+        /// preview scene holds prefab instances, so it follows. Batch: -executeMethod Hardlight.Kitbash.KitbashBuilder.DropStatePieces
+        [MenuItem("Hardlight/Build/Kitbash: drop the State boards")]
+        public static void DropStatePieces()
+        {
+            int n = 0;
+            foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { PrefabDir }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(g);
+                var root = PrefabUtility.LoadPrefabContents(path);
+                try { int k = DropPieces(root); if (k > 0) { PrefabUtility.SaveAsPrefabAsset(root, path); n += k; Debug.Log("KITBASH dropped " + k + " from " + path); } }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("KITBASH dropped " + n + " State boards");
         }
 
         static Bounds BoundsOf(GameObject go)
