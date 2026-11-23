@@ -101,6 +101,7 @@ namespace Hardlight.Gen
                 }
                 foreach (var l in U.Lots) Faces(l);
                 Towers(si);
+                foreach (var l in U.Lots) TrimParapet(l);
                 return U;
             }
 
@@ -137,7 +138,7 @@ namespace Hardlight.Gen
                 l.BaseInk = kerb ? Pick(Ink.Slate, Ink.Stone) : Pick(Ink.Rust, Ink.Ochre);
                 l.WallInk = kerb ? Pick(Ink.Cream, Ink.Slate, Ink.Stone) : Pick(Ink.Cream, Ink.Cream, Ink.Rust, Ink.Ochre);
                 if (l.WallInk == l.BaseInk) l.WallInk = Ink.Cream;
-                l.RoofInk = Pick(Ink.Slate, Ink.Rust);
+                l.RoofInk = kerb ? Ink.Slate : Pick(Ink.Rust, Ink.AwnTeal);   // slum roofs Rust or teal tar (pass A reads Slate as State: no shop frame there)
                 int cap = Cap(l, mr), nfMin = (T.HMin - l.Base - 2 + 2) / 3, nfMax = (cap - l.Base - 2) / 3;
                 l.Floors = Math.Max(nfMin, nfMax - Range(0, 2));   // its cap or one floor under: the gradient reads
                 Draw(l);
@@ -160,6 +161,24 @@ namespace Hardlight.Gen
             {
                 Box(x, y, z, w, 1, 1, c); Box(x, y, z + d - 1, w, 1, 1, c);
                 Box(x, y, z, 1, 1, d, c); Box(x + w - 1, y, z, 1, 1, d, c);
+            }
+
+            // A parapet cell against a taller wall (a neighbour lot, the walled block, the tower's shaft) goes: a 1 m ledge there reads as a floor to
+            // the dressing (a pole board stood on one) and frames nothing.
+            void TrimParapet(UcLot l)
+            {
+                int gy = 1 + l.Roof * v;
+                for (int z = l.Z; z < l.Z + l.D; z++)
+                    for (int x = l.X; x < l.X + l.W; x++)
+                    {
+                        if (x != l.X && x != l.X + l.W - 1 && z != l.Z && z != l.Z + l.D - 1) continue;
+                        if (G.Get(x * v, gy, z * v) == 0) continue;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                            if (G.Get(nx * v, gy, nz * v) != 0 && G.Get(nx * v, gy + v, nz * v) != 0) { Box(x, l.Roof, z, 1, 1, 1, 0); break; }
+                        }
+                    }
             }
 
             // 2 m tall windows a metre over each floor line, 2 m wide on the 4 m bays, on all four faces; LitPct of them lit (the rest stay wall).
@@ -218,7 +237,7 @@ namespace Hardlight.Gen
                 if (w1 + Gate + w2 < 56 && w1 + Gate + w2 + Lattice <= maxLen) w2 += Lattice;   // 56 m or more where the band allows
                 int b = Range(6, 9), nfLo = (T.WalledLo - b - 2 + 2) / 3, nfHi = (T.WalledHi - b - 2) / 3;
                 int nf = Range(nfLo, nfHi + 1);
-                byte baseInk = Pick(Ink.Rust, Ink.Ochre), wall = Pick(Ink.Cream, Ink.Ochre, Ink.Rust), roof = Pick(Ink.Slate, Ink.Rust);
+                byte baseInk = Pick(Ink.Rust, Ink.Ochre), wall = Pick(Ink.Cream, Ink.Ochre, Ink.Rust), roof = Pick(Ink.Rust, Ink.AwnTeal);
                 if (wall == baseInk) wall = Ink.Cream;
                 var W = new UcWalled { Row = row, X = 0, Z = z0, W = w1 + Gate + w2, D = d, GateX = w1, GateW = Gate };
                 W.West = new UcLot { Kind = UcLotKind.WalledHalf, Row = row, X = 0, Z = z0, W = w1, D = d, Base = b, Floors = nf, BaseInk = baseInk, WallInk = wall, RoofInk = roof };

@@ -86,7 +86,8 @@ namespace Hardlight.Tests
                     continue;
                 }
                 if (g.Get(l.X + 1, l.Roof, l.Z + 1) != l.RoofInk) return $"{l.Kind} {l.X},{l.Z}: no roof slab";
-                if (g.Get(l.X, l.Roof + 1, l.Z + l.D / 2) == 0 || g.Get(l.X + 2, l.Roof + 1, l.Z + l.D / 2) != 0) return $"{l.Kind} {l.X},{l.Z}: parapet";
+                bool ring = g.Get(l.X, l.Roof + 1, l.Z + l.D / 2) != 0 || g.Get(l.X + l.W - 1, l.Roof + 1, l.Z + l.D / 2) != 0 || g.Get(l.X + l.W / 2, l.Roof + 1, l.Z) != 0 || g.Get(l.X + l.W / 2, l.Roof + 1, l.Z + l.D - 1) != 0;
+                if (!ring || g.Get(l.X + 2, l.Roof + 1, l.Z + l.D / 2) != 0) return $"{l.Kind} {l.X},{l.Z}: parapet";   // the ring, trimmed where a taller wall stands
                 if (l.Floors < 1) return $"lot {l.X},{l.Z}: no middle";
                 if (l.Top < 12 || l.Top > 36) return $"lot {l.X},{l.Z}: height {l.Top}";
                 if (l.NearMound && l.Top > 24) return $"lot {l.X},{l.Z} beside the mound: {l.Top}";

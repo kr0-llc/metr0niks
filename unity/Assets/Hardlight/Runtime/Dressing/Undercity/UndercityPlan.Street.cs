@@ -28,6 +28,7 @@ namespace Hardlight.Runtime.Dressing
                         for (int y = 1; y < g.H - 12; y++)
                         {
                             if (g.Get(x, y, z) == 0 || g.Get(nx, y, nz) != 0 || g.Get(nx, y - 1, nz) == 0) continue;
+                            if (y > 1 && c.Lv.Under != null) continue;   // Undercity pass B: shop fronts on the street floor only (not the mound's treads, the tower's base roof or a roof ledge)
                             bool clear = true;
                             for (int k = 0; k < (int)HlDressing.Headroom && clear; k++) if (g.Get(nx, y + k, nz) != 0) clear = false;
                             if (!clear) continue;
