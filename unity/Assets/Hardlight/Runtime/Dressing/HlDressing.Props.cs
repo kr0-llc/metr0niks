@@ -132,15 +132,23 @@ namespace Hardlight.Runtime.Dressing
 
         // A dumpster-and-crates stack in place of a crate box now and then (about one in four, capped); the footprint grows
         // so the mech tramples it like any crate.
+        public const float DumpsterWidth = 2.6f;
+        /// True for a crate the dumpster takes over (one in eight by position; MaxDumpsters caps the build), with its tilt in 3 degree steps.
+        public static bool DumpsterPick(in Item it, out int tilt)
+        {
+            uint h = Hash((int)(it.Pos.x * 4), (int)it.Pos.y, (int)(it.Pos.z * 4), 31, 5);
+            tilt = (int)(h >> 4) % 11 - 5;
+            return h % 8 == 0;
+        }
+
         bool TryDumpster(GameObject go, in Item it, Vector3 n, out Item big)
         {
             big = it;
             var a = TripoKit.Get(TripoPart.Dumpster);
             if (a == null || dumpsters >= MaxDumpsters) return false;
-            uint h = Hash((int)(it.Pos.x * 4), (int)it.Pos.y, (int)(it.Pos.z * 4), 31, 5);
-            if (h % 8 != 0) return false;
+            if (!DumpsterPick(it, out int tilt)) return false;
             dumpMat = PropMat(a, dumpMat, 1.25f);
-            float width = 2.6f; int tilt = (int)(h >> 4) % 11 - 5;
+            float width = DumpsterWidth;
             big.Size = new Vector3(width, 1.6f, width * 0.85f);
             big.Pos = it.Pos + n * (width * 0.4f - it.Size.z * 0.5f);
             go.transform.SetPositionAndRotation(big.Pos, Quaternion.Euler(0, Quaternion.LookRotation(n, Vector3.up).eulerAngles.y + tilt * 3f, 0));

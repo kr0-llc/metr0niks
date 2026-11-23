@@ -446,7 +446,7 @@ namespace Hardlight.Runtime.Dressing
         void OnDisable() => LookProfile.Changed -= OnLook;
         void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground || UndercityStale)) Rebuild(); }
         // `look undercity` flipped, or quality low flipped while the new layer draws (it drops the puddles, lines and flicker)
-        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && (builtUcLow != LookProfile.LowQuality || builtUcKit != LookProfile.UcKit));
+        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && (builtUcLow != LookProfile.LowQuality || builtUcKit != LookProfile.UcKit || builtUcFloor != LookProfile.UcFloor));
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -562,7 +562,7 @@ namespace Hardlight.Runtime.Dressing
             var b = new MeshB();
             foreach (var it in Items)
             {
-                if (it.Kind != Kind.Crate) continue;
+                if (it.Kind != Kind.Crate || it.Hidden) continue;   // V3: a crate over an edge is not drawn (HlDressing.Seat.cs)
                 if (!crateMeshes.TryGetValue((it.Size, it.Colour), out var mesh))
                 {
                     b.Clear(); b.Box(Vector3.zero, Quaternion.identity, it.Size, it.Colour);

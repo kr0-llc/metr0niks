@@ -139,6 +139,124 @@ namespace Hardlight.Runtime.Dressing
         }
 
         public int SeatBoardsMoved { get; private set; }
+        public int SeatRaised { get; private set; }
+        public int CratesDropped { get; private set; }
+
+        // ---- V3 round 2 (2026-11-22): sunk wall pieces and crates over an edge. Seeds 1 to 50 of the Undercity (HardlightPropsGroundedTests):
+        // about 170 trim bands and 70 AC units a raid had their bottom sunk into a ledge or a lower roof standing in front of their wall (a
+        // setback, a podium step, a neighbour's roof), up to fully inside it; and about 6 crates a raid hung a corner over a step or a pit,
+        // or stood into a jutting wall. A sunk piece comes up to sit on the ledge (still under its wall top, off the boards) or is not drawn;
+        // a crate that does not stand on the floor under its whole footprint (the dumpster it may become included) is not drawn.
+
+        public const float RestTol = 0.3f;   // a piece within this of a surface rests on it
+        /// Captures only (the before frame): false skips GroundAll and the street props' footprint check at the next build.
+        public static bool GroundPass = true;
+
+        /// The top of the ledge in front of a wall piece at its bottom (solid in front of the wall face at the piece's bottom, up to the first
+        /// open voxel; the highest across its width at three points), or float.MinValue when the air in front of its bottom is open. A piece
+        /// whose bottom is more than RestTol under this is sunk into a ledge.
+        public static float FrontLedge(CityLabGrid g, in Item it)
+        {
+            var n = Outward(it.Dir); var side = new Vector3(-n.z, 0f, n.x);
+            float bottom = it.Pos.y - DrawHalf(it);
+            var front = it.Pos - n * (it.Size.z * 0.5f) + n * 0.5f;   // half a metre out from the piece's back (the wall face)
+            float best = float.MinValue, w = Mathf.Max(0f, it.Size.x * 0.5f - 0.15f);
+            for (int k = -1; k <= 1; k++)
+            {
+                var p = front + side * (w * k);
+                int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z);
+                int y = Mathf.FloorToInt(bottom + 0.01f);
+                if (g.Get(x, y, z) == 0) continue;
+                while (y < g.H && g.Get(x, y, z) != 0) y++;
+                best = Mathf.Max(best, y);
+            }
+            return best;
+        }
+
+        /// True when a box of half size (x, z) turned by yaw, its bottom at bottom, stands on the solid under its centre and its four corners
+        /// (inset 0.15 m) with no solid within RestTol over its bottom there.
+        public static bool StandsOn(CityLabGrid g, Vector3 centre, Vector2 half, float yaw, float bottom)
+        {
+            var rot = Quaternion.Euler(0f, yaw, 0f);
+            bool At(Vector3 p) => g.Get(Mathf.FloorToInt(p.x), Mathf.FloorToInt(bottom - RestTol), Mathf.FloorToInt(p.z)) != 0 && g.Get(Mathf.FloorToInt(p.x), Mathf.FloorToInt(bottom + RestTol), Mathf.FloorToInt(p.z)) == 0;
+            if (!At(centre)) return false;
+            float hx = Mathf.Max(0f, half.x - 0.15f), hz = Mathf.Max(0f, half.y - 0.15f);
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                    if (!At(centre + rot * new Vector3(sx * hx, 0f, sz * hz))) return false;
+            return true;
+        }
+
+        /// The footprint a crate draws at: its own box turned a few degrees, or the dumpster it becomes (bigger, set out from the wall).
+        public static void CrateFoot(in Item it, out Vector3 centre, out Vector2 half, out float yaw)
+        {
+            var n = Outward(it.Dir); float face = Quaternion.LookRotation(n, Vector3.up).eulerAngles.y;
+            if (DumpsterPick(it, out int tilt))
+            {
+                centre = it.Pos + n * (DumpsterWidth * 0.4f - it.Size.z * 0.5f); half = new Vector2(DumpsterWidth * 0.5f, DumpsterWidth * 0.85f * 0.5f); yaw = face + tilt * 3f;
+                return;
+            }
+            centre = it.Pos; half = new Vector2(it.Size.x * 0.5f, it.Size.z * 0.5f); yaw = face + (it.Glyph % 9 - 4) * 3f;
+        }
+
+        /// Raises the sunk AC units and trim bands of items onto the ledge in front of them, or hides them (the list keeps its order and
+        /// count); hides the crates that do not stand under their whole footprint. Returns how many were hidden; raised counts the lifted.
+        public static int GroundAll(CityLabGrid g, List<Item> items, IReadOnlyList<Board> boards, out int raised, out int crates)
+        {
+            int gone = 0; raised = 0; crates = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                if (it.Hidden) continue;
+                if (it.Kind == Kind.Crate)
+                {
+                    CrateFoot(it, out var c, out var h, out float yaw);
+                    if (StandsOn(g, c, h, yaw, it.Pos.y - it.Size.y * 0.5f)) continue;
+                    it.Hidden = true; items[i] = it; gone++; crates++;
+                    continue;
+                }
+                if (it.Kind == Kind.Shutter || it.Kind == Kind.VerticalSign || it.Kind == Kind.FasciaSign)
+                {
+                    // flat on the wall where Place put them by rule: one standing into a stair, a ledge or a jutting wall is not drawn
+                    float l = FrontLedge(g, it);
+                    if (l != float.MinValue && l - (it.Pos.y - DrawHalf(it)) > RestTol) { it.Hidden = true; items[i] = it; gone++; }
+                    continue;
+                }
+                if (!Seats(it.Kind)) continue;
+                float ledge = FrontLedge(g, it), half = DrawHalf(it);
+                if (ledge == float.MinValue || ledge - (it.Pos.y - half) <= RestTol) continue;
+                var up = it; up.Pos.y = ledge + half + 0.02f;
+                if (Supported(g, up) && FrontLedge(g, up) - (up.Pos.y - half) <= RestTol && !(boards != null && OnBoard(up, items[i], boards))) { items[i] = up; raised++; continue; }
+                it.Hidden = true; items[i] = it; gone++;
+            }
+            // a tag is painted 0.38 m out, on its shutter's face: one with no drawn shutter under it goes onto the wall itself
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                if (it.Kind != Kind.Graffiti || it.Hidden || OnShutter(items, it)) continue;
+                it.Pos -= Outward(it.Dir) * TagOut;
+                float l = FrontLedge(g, it);
+                if (l != float.MinValue && l - (it.Pos.y - DrawHalf(it)) > RestTol) { it.Hidden = true; gone++; }   // into a jutting wall or a step
+                items[i] = it;
+            }
+            return gone;
+        }
+
+        public const float TagOut = 0.36f;   // a tag on a bare wall sits 0.02 m off it (Place puts it 0.38 m out, on a shutter's face)
+
+        /// True when a drawn shutter on the same wall face covers the tag's centre.
+        public static bool OnShutter(IReadOnlyList<Item> items, in Item tag)
+        {
+            float plane = tag.Dir < 2 ? tag.Pos.x : tag.Pos.z, along = tag.Dir < 2 ? tag.Pos.z : tag.Pos.x;
+            foreach (var s in items)
+            {
+                if (s.Kind != Kind.Shutter || s.Hidden || s.Dir != tag.Dir) continue;
+                float sp = s.Dir < 2 ? s.Pos.x : s.Pos.z, sa = s.Dir < 2 ? s.Pos.z : s.Pos.x;
+                if (Mathf.Abs(sp - plane) > 0.6f || Mathf.Abs(sa - along) > s.Size.x * 0.5f || Mathf.Abs(s.Pos.y - tag.Pos.y) > s.Size.y * 0.5f) continue;
+                return true;
+            }
+            return false;
+        }
 
         // Build's step: Items and the spill list's copy of them seated alike (both lists keep their order and count; hidden copies throw no
         // light, HlNeonSpill skips them), and the State pictures of the seated plates follow them.
@@ -147,6 +265,12 @@ namespace Hardlight.Runtime.Dressing
             var before = new List<Item>(Items);
             SeatDropped = SeatAll(d.Grid, Items, Boards, out int lowered); SeatLowered = lowered;
             SeatAll(d.Grid, SpillItems, Boards, out _);
+            SeatRaised = CratesDropped = 0;
+            if (GroundPass)
+            {
+                SeatDropped += GroundAll(d.Grid, Items, Boards, out int raised, out int crates); SeatRaised = raised; CratesDropped = crates;
+                GroundAll(d.Grid, SpillItems, Boards, out _, out _);
+            }
             SeatBoardsMoved = FollowPlates(before, Items, Boards, coveredBoards);
         }
     }
