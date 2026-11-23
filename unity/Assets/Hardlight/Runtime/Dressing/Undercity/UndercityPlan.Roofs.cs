@@ -70,7 +70,7 @@ namespace Hardlight.Runtime.Dressing
                         int px = qx + DX[k], pz = qz + DZ[k];
                         if (px < 0 || pz < 0 || px >= W || pz >= D) continue;
                         int n = pz * W + px;
-                        if (lab[n] == 0 && top[n] == ty) { lab[n] = next; stack.Push(n); }
+                        if (lab[n] == 0 && top[n] == ty && slumKit[n] == slumKit[i]) { lab[n] = next; stack.Push(n); }   // S7: a kit roof and a plain roof at one height stay two roofs
                     }
                 }
                 if (r.Area < MinRoof || r.X1 - r.X0 > 90 || r.Z1 - r.Z0 > 90) continue;   // a scrap of ledge, or a plaza or deck
@@ -134,7 +134,7 @@ namespace Hardlight.Runtime.Dressing
                 for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) if (top[z * w + x] == T) { area++; bx0 = Mathf.Min(bx0, x); bx1 = Mathf.Max(bx1, x); bz0 = Mathf.Min(bz0, z); bz1 = Mathf.Max(bz1, z); }
                 // the kit mesh's roof sits 0 to 1.1 m under the voxel top (the bake rounds up; Izakaya and Ramen by a metre), so the pieces stand sunk by that
                 var ks = Hardlight.Runtime.Dressing.UndercityKitView.ShapeOf(l);
-                float sink = ks != null && ks.Key != null && (ks.Key.Contains("Izakaya") || ks.Key.Contains("Ramen")) ? 1.0f : 0.4f;
+                float sink = ks != null && ks.Key != null && (ks.Key.Contains("Izakaya") || ks.Key.Contains("Ramen")) ? 1.1f : 0.6f;
                 bool route = Near(c.Perches, ox + w * 0.5f, oz + d * 0.5f, Mathf.Max(w, d) * 0.5f + PerchKeep);
                 uint h = H(ox, T, oz, 740, c.Seed);
                 int want = route ? 1 : area >= 36 ? 1 + (int)(h % 3u) : area >= 16 ? 1 + (int)(h % 2u) : 1;

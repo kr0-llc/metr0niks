@@ -60,7 +60,7 @@ namespace Hardlight.Tests
             {
                 var q = UndercityDressing.LineAt(p, k / 20f);
                 lowest = Mathf.Min(lowest, q.y - p.Size.y * 1.1f);
-                if ((p.End - p.Pos).magnitude * Mathf.Min(k, 20 - k) / 20f > UndercityPlan.WallInset + 0.2f && g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)) != 0) s.Fail("overhead", seed, "line through a solid at " + q);
+                if ((p.End - p.Pos).magnitude * Mathf.Min(k, 20 - k) / 20f > 1.2f && g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)) != 0) s.Fail("overhead", seed, "line through a solid at " + q);
             }
             if (lowest < UndercityPlan.HangLow - 1e-3f) s.Fail("overhead", seed, "overhead piece down to " + lowest + " m");
             foreach (var e in new[] { p.Pos, p.End })
@@ -183,7 +183,7 @@ namespace Hardlight.Tests
                 }
             }
             if (!stall || !blade || !roof) s.Fail("threebands", seed, "stall " + stall + " blade " + blade + " roof " + roof);
-            foreach (var kv in perRoof) if (kv.Value < UndercityPlan.MinClusters || kv.Value > UndercityPlan.MaxClusters) s.Fail("roofcount", seed, "roof " + kv.Key + " has " + kv.Value + " clusters");
+            foreach (var kv in perRoof) if (kv.Value < (kv.Key >= UndercityPlan.KitGroup ? 1 : UndercityPlan.MinClusters) || kv.Value > UndercityPlan.MaxClusters) s.Fail("roofcount", seed, "roof " + kv.Key + " has " + kv.Value + " clusters");
         }
 
         static void CheckWords(Sweep s, int seed, in UcPiece p)

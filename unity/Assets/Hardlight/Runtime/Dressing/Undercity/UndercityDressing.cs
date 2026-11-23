@@ -277,6 +277,8 @@ namespace Hardlight.Runtime.Dressing
             foreach (float sy in Arms)
                 lit.Box(wallAt + n * (gap * 0.5f + 0.15f) + up * (p.Size.y * sy), rot, new Vector3(0.12f, 0.12f, gap + 0.3f), FrameInk);
             int parts = p.Shape == UcShape.SignBladeStack ? 3 : 1;
+            // S7: an unlit blade is a painted board: field and glyphs on the lit material in a dimmed role colour, no glow, ring or halo
+            bool painted = !p.Lit; var fieldB = painted ? lit : neon; if (painted) { col *= 0.72f; alpha = 1f; }
             float space = 0.18f, ph = (p.Size.y - space * (parts - 1)) / parts;
             for (int k = 0; k < parts; k++)
             {
@@ -289,10 +291,10 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var fn = side * s; var fr = SignGlyphs.RightOf(fn);
                     var fc = c + fn * (thick * 0.5f + 0.012f);
-                    SignGlyphs.SolidQuad(neon, fc, fr, up, fn, depth - 0.06f, ph - 0.06f, col * FieldGain, alpha);
-                    SignGlyphs.Ring(neon, fc + fn * 0.01f, fr, up, fn, depth - 0.06f, ph - 0.06f, tube, 0f, RingOf(col), alpha);
-                    Say(neon, font, p, k, fc + fn * 0.016f, fr, up, fn, depth - 4f * tube, ph - 4f * tube, true, GlyphInk, alpha, deadA, low || !deadPart);
-                    halo.Quad(fc + fn * 0.1f, Quaternion.LookRotation(fn, up), new Vector3(depth + HaloGrow, ph + HaloGrow, 0f), col, Unit, phase);
+                    SignGlyphs.SolidQuad(fieldB, fc, fr, up, fn, depth - 0.06f, ph - 0.06f, painted ? col : col * FieldGain, alpha);
+                    if (!painted) SignGlyphs.Ring(neon, fc + fn * 0.01f, fr, up, fn, depth - 0.06f, ph - 0.06f, tube, 0f, RingOf(col), alpha);
+                    Say(fieldB, font, p, k, fc + fn * 0.016f, fr, up, fn, depth - 4f * tube, ph - 4f * tube, true, GlyphInk, alpha, deadA, low || !deadPart);
+                    if (!painted) halo.Quad(fc + fn * 0.1f, Quaternion.LookRotation(fn, up), new Vector3(depth + HaloGrow, ph + HaloGrow, 0f), col, Unit, phase);
                 }
             }
         }
@@ -476,12 +478,45 @@ namespace Hardlight.Runtime.Dressing
         public static Vector3 LineAt(in UcPiece p, float t)
         {
             var at = Vector3.Lerp(p.Pos, p.End, t) + Vector3.down * (p.Sag * 4f * t * (1f - t));
-            if (p.Dir >= 0 && p.Proud > 0f) at += HlDressing.Outward(p.Dir) * (p.Proud * 4f * t * (1f - t));   // S7: a swag along a wall bows out from it (Proud metres at the middle)
+            if (p.Dir >= 0 && p.Proud > 0f && !UndercityPlan.IsSail(p)) at += HlDressing.Outward(p.Dir) * (p.Proud * 4f * t * (1f - t));   // S7: a swag along a wall bows out from it (Proud metres at the middle)
             return at;
         }
 
         // A cable or laundry line between two roofs: the wire on the neon material with the Line flag (gauge at least 0.15 m; no outline
         // past SignGlyphs.LineFar), and on a laundry line, cloths hanging every metre or so on the lit material.
+        public const float StringGain = 1.7f;   // string-light bulbs glow harder than a shop bulb, so they read at night and under bloom
+        static readonly string[] Laundry = { "cfc4ad", "e6e1d6", "8d90a8", "a8786f", "c8a878", "9aa0a8" };   // muted: off-white, grey, faded red, ochre; no pink or cyan
+
+        // A plaza sail: a sloping canvas panel from the wall edge out to Proud metres and down SailDrop, two poles from its outer corners to the
+        // floor, and a string of lights along the outer edge.
+        static void Sail(in UcPiece p, HlDressing.MeshB lit, HlDressing.MeshB neon)
+        {
+            var n = HlDressing.Outward(p.Dir); float reach = p.Proud, drop = p.Size.y;
+            var a = p.Pos; var b = p.End; var ao = a + n * reach - Vector3.up * drop; var bo = b + n * reach - Vector3.up * drop;
+            var cloth = H(Tarps[p.Variant % Tarps.Length]);
+            int segs = Mathf.Clamp(Mathf.CeilToInt((b - a).magnitude / 2f), 3, 8);
+            for (int i = 0; i < segs; i++)
+            {
+                float t0 = i / (float)segs, t1 = (i + 1f) / segs;
+                var w0 = Vector3.Lerp(a, b, t0); var w1 = Vector3.Lerp(a, b, t1);
+                var o0 = Vector3.Lerp(ao, bo, t0); var o1 = Vector3.Lerp(ao, bo, t1);
+                var mid = (w0 + w1 + o0 + o1) * 0.25f; var slope = ((o0 + o1) - (w0 + w1)) * 0.5f;
+                float len = slope.magnitude; var along = (w1 - w0);
+                lit.Box(mid, Quaternion.LookRotation(slope / len, Vector3.up), new Vector3(along.magnitude + 0.02f, 0.06f, len), i % 2 == 0 ? cloth : cloth * 0.9f);
+            }
+            var pole = FrameInk;
+            foreach (var o in new[] { ao, bo })
+            {
+                float h = o.y - p.Floor;
+                lit.Box(new Vector3(o.x, p.Floor + h * 0.5f, o.z), Quaternion.identity, new Vector3(0.16f, h, 0.16f), pole);
+            }
+            float span = (bo - ao).magnitude; int k = Mathf.Clamp(Mathf.FloorToInt(span / p.Size.z), 3, 14);
+            lit.Box((ao + bo) * 0.5f - Vector3.up * 0.05f, Quaternion.LookRotation((bo - ao) / span, Vector3.up), new Vector3(0.06f, 0.06f, span), Cable);
+            var bulb = UndercityPlan.ColourOf(UcColour.Warm) * StringGain;
+            for (int i = 0; i <= k; i++)
+                SignGlyphs.SolidBox(neon, Vector3.Lerp(ao, bo, i / (float)k) - Vector3.up * 0.22f, Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
+        }
+
         static readonly string[] Tarps = { "5f6688", "7a5a48", "4f6a64", "8d6a3a", "6f7da0", "a8786f", "8a6a58" };
 
         static void Line(in UcPiece p, HlDressing.MeshB lit, HlDressing.MeshB neon)
@@ -490,6 +525,7 @@ namespace Hardlight.Runtime.Dressing
             float span3 = (p.End - p.Pos).magnitude;
             int segs = Mathf.Clamp(Mathf.CeilToInt(span3 / 2.5f), 4, LineSegments);   // S7: a short span needs fewer boxes
             bool tarp = UndercityPlan.IsTarp(p), lights = UndercityPlan.IsLights(p);
+            if (UndercityPlan.IsSail(p)) { Sail(p, lit, neon); return; }
             for (int i = 0; i < segs; i++)
             {
                 var a = LineAt(p, i / (float)segs); var b = LineAt(p, (i + 1f) / segs);
@@ -505,24 +541,24 @@ namespace Hardlight.Runtime.Dressing
             {
                 // string lights: a warm bulb every Size.z metres on the neon material (fading with the wire's distance)
                 int k = Mathf.Clamp(Mathf.FloorToInt(span3 / p.Size.z), 2, 24);
-                var bulb = UndercityPlan.ColourOf(UcColour.Warm) * BulbGain;
+                var bulb = UndercityPlan.ColourOf(UcColour.Warm) * StringGain;
                 for (int i = 1; i <= k; i++)
                 {
-                    var at = LineAt(p, i / (k + 1f)) - Vector3.up * (g * 0.5f + 0.12f);
-                    SignGlyphs.SolidBox(neon, at, Quaternion.identity, new Vector3(0.24f, 0.24f, 0.24f), bulb, 2f, SignGlyphs.Line);
+                    var at = LineAt(p, i / (k + 1f)) - Vector3.up * (g * 0.5f + 0.15f);
+                    SignGlyphs.SolidBox(neon, at, Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
                 }
             }
             if (p.Shape != UcShape.LaundryLine) return;
             var flat = p.End - p.Pos; flat.y = 0f; float span = flat.magnitude; if (span < 2f) return;
             var rot = Quaternion.LookRotation(Vector3.Cross(flat / span, Vector3.up), Vector3.up);   // a cloth faces across the line
-            int ck = Mathf.Clamp(Mathf.FloorToInt(span / 1.1f) - 1, 1, 24);
+            int ck = Mathf.Clamp(Mathf.FloorToInt(span / 1.7f) - 1, 1, 16);
             for (int i = 1; i <= ck; i++)
             {
                 uint h = HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 77);
                 if ((h & 3) == 0) continue;   // a gap now and then
-                float t = i / (ck + 1f), cw = 0.5f + ((h >> 2) & 3) * 0.12f, ch = 0.55f + ((h >> 4) & 3) * 0.14f;
+                float t = i / (ck + 1f), cw = 0.95f + ((h >> 2) & 3) * 0.2f, ch = 1.1f + ((h >> 4) & 3) * 0.25f;   // S7: cloth you can read from the chase camera
                 var at = LineAt(p, t);
-                lit.Box(at - Vector3.up * (ch * 0.5f + g * 0.5f), rot * Quaternion.Euler(0f, 90f, 0f), new Vector3(cw, ch, 0.04f), H(Cloth[(h >> 6) % (uint)Cloth.Length]));
+                lit.Box(at - Vector3.up * (ch * 0.5f + g * 0.5f), rot * Quaternion.Euler(0f, 90f, 0f), new Vector3(cw, ch, 0.04f), H(Laundry[(h >> 6) % (uint)Laundry.Length]));
             }
         }
 
