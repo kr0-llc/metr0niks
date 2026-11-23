@@ -27,7 +27,7 @@ namespace Hardlight.Tests.QA
             var outp = Path.Combine(root, "tuning-runs", "2026-11-23-convoy-r2-sweep.jsonl");
             File.WriteAllText(outp, "");
             for (int seed = 4; seed <= 13; seed++)
-                foreach (var who in new[] { "ace-hands", "ace-nohands", "pair" })
+                foreach (var who in new[] { "ace-hands", "ace-nohands", "ace-hands-9c", "pair" })
                 {
                     var o = Run(who, seed, 2);
                     var line = QaJson.Write(o).Replace("\n", " ").Replace("  ", "").Trim();
@@ -85,12 +85,13 @@ namespace Hardlight.Tests.QA
         {
             var sw = Stopwatch.StartNew();
             Raid r; QaOpPilot pilot = null; ConvoyBot bot = null;
-            bool hands = who == "ace-hands";
+            bool hands = who.StartsWith("ace-hands");
             if (who == "pair") { r = new Raid(RaidSpec.Convoy(alert), seed, 2, true, seed); bot = new ConvoyBot(r); }
             else
             {
                 r = new Raid(RaidSpec.Convoy(alert), seed, 1, true, seed, null, new[] { QaOpRun.LoadoutFor(QaStyle.Ace, seed, 2) });
                 pilot = new QaOpPilot(0, seed, QaStyle.Ace);
+                if (who.EndsWith("-9c")) r.Tune.TruckRunPeel = 0f;   // GDD-D195 (9c), Proposed: runners peel only on a hit
             }
             float dt = FixedClock.Dt; int cap = (int)(1500f * FixedClock.Hz); var inp1 = new PilotInput[1];
             int nh = r.Hazards.Count; var acc = new Acc[nh]; for (int i = 0; i < nh; i++) acc[i] = new Acc();
