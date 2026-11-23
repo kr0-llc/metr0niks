@@ -31,6 +31,7 @@ Shader "Hardlight/StreetFog"
         _HlFogC ("Fog: near cap, near to m, full cap from m", Vector) = (0.25, 100, 180, 0)
         _HlFogD ("Map edge: grid rect x0, z0, x1, z1 (m)", Vector) = (0, 0, 0, 0)
         _HlFogE ("Map edge: span m, max cover", Vector) = (300, 0, 0, 0)
+        _HlFogF ("Haze (Undercity): max cover, start m, density per m", Vector) = (0, 140, 0.0028, 0)
         _HlFogColor ("Fog colour high (linear)", Color) = (0.2, 0.16, 0.34, 1)
         _HlFogColorLow ("Fog colour low (linear)", Color) = (0.32, 0.18, 0.2, 1)
         _HlGlowA ("Glow: intensity, halo range, cone range, near fade", Vector) = (1, 160, 100, 6)
@@ -49,7 +50,7 @@ Shader "Hardlight/StreetFog"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _HlFogA, _HlFogB, _HlFogC, _HlFogD, _HlFogE, _HlFogColor, _HlFogColorLow, _HlGlowA, _HlGlowB, _HlGlowC, _HlGlowD, _HlGlowE, _HlGlowColor;
+            float4 _HlFogA, _HlFogB, _HlFogC, _HlFogD, _HlFogE, _HlFogF, _HlFogColor, _HlFogColorLow, _HlGlowA, _HlGlowB, _HlGlowC, _HlGlowD, _HlGlowE, _HlGlowColor;
         CBUFFER_END
         ENDHLSL
 
@@ -89,6 +90,9 @@ Shader "Hardlight/StreetFog"
                 float od = _HlFogA.x * exp(-k * y0) * shape * max(d - _HlFogA.z, 0.0);
                 float cap = lerp(_HlFogC.x, _HlFogA.w, saturate((d - _HlFogC.y) / max(_HlFogC.z - _HlFogC.y, 1.0)));
                 float a = min((1.0 - exp(-od)) * _HlFogA.w, cap);
+                // the height-free distance haze (Undercity, look swarm S4; HlFogRules.HazeAt): layers the far city whatever the camera height
+                float hz = _HlFogF.x * (1.0 - exp(-_HlFogF.z * max(d - _HlFogF.y, 0.0)));
+                a = 1.0 - (1.0 - a) * (1.0 - hz);
                 // past the map edge the haze thickens (HlFogRules.EdgeCover): the outskirts sink into it
                 float2 ex = max(max(_HlFogD.xy - wp.xz, wp.xz - _HlFogD.zw), 0.0);
                 float eu = saturate(length(ex) / max(_HlFogE.x, 1.0));

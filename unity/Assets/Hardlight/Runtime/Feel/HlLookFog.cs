@@ -171,6 +171,25 @@ namespace Hardlight.Runtime.Feel
         public const float UcWarmMix = 0.42f, UcWarmBelow = 5f, UcCoolAbove = 18f;
         public static readonly Color UcWarmHex = HlPalette.Hex("ffd08a");
 
+        // ---- Undercity haze and distance (look swarm S4; critique "Look at distance"): the city goes on past the map and dissolves in
+        // layers. The street fog keeps the Foundry's density, start and near cap (a fight at 60 m reads as before), but its height falloff is
+        // gentler (UcFalloff, half every 14 m, so a 40 m tower still sits in it), it may cover UcMaxOpacity, and its high colour leans UcTealMix
+        // toward teal at night (sodium low, teal high). A height-free distance haze (UcHaze*) rises from UcHazeStart metres, so the city ring's
+        // three rows (60 to 500 m past the edge) stack as separate layers even from a 120 m camera, and the map edge's thickening runs over
+        // UcEdgeSpan to UcEdgeMax. Day keeps UcDayShare of the haze and of the edge. Looks only: no rule reads any of it.
+        public const float UcFalloff = 0.05f, UcMaxOpacity = 0.88f, UcTealMix = 0.45f, UcDayShare = 0.6f;
+        public const float UcHazeMax = 0.78f, UcHazeStart = 140f, UcHazeDensity = 0.0028f;
+        public const float UcEdgeSpan = 700f, UcEdgeMax = 0.88f;
+        public static readonly Color UcTealHex = HlPalette.Hex("2f7a86");
+        /// The haze's cover at a distance in metres (no height): 0 to UcHazeStart, then rising to Max (the shader's twin).
+        public static float HazeAt(FogParams p, float dist) => p.HazeMax <= 0f ? 0f : p.HazeMax * (1f - Mathf.Exp(-p.HazeDensity * Mathf.Max(dist - p.HazeStart, 0f)));
+        /// The map-edge span and cap for a district (the Undercity's are wider, so the city ring thickens in layers).
+        public static Vector2 EdgeFor(float t, bool undercity)
+        {
+            t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
+            return undercity ? new Vector2(UcEdgeSpan, UcEdgeMax * Mathf.Lerp(UcDayShare, 1f, t)) : new Vector2(EdgeSpan, EdgeMax * Mathf.Lerp(EdgeDayShare, 1f, t));
+        }
+
         /// The fog at blend t over a street at baseY in a district: the Undercity takes its own day key (HlDayNight.Blend(t, false)) and
         /// its warm low band; any other district is At(t, baseY).
         public static FogParams At(float t, float baseY, bool undercity)
@@ -179,12 +198,14 @@ namespace Hardlight.Runtime.Feel
             t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
             var sky = HlDayNight.Blend(t, false).SkyBottom;
             var high = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f);
+            high = Color.Lerp(high, UcTealHex * FogValue, UcTealMix * t); high.a = 1f;   // teal high at night (none by day)
             var low = Color.Lerp(high, UcWarmHex * FogValue, UcWarmMix * HlDayNight.Lamps(t)); low.a = 1f;
             return Clamp(new FogParams
             {
-                Density = Density * Mathf.Lerp(DayShare, 1f, t), Falloff = Falloff, Start = Start, MaxOpacity = MaxOpacity, Base = baseY, Extinction = Extinction,
+                Density = Density * Mathf.Lerp(DayShare, 1f, t), Falloff = UcFalloff, Start = Start, MaxOpacity = UcMaxOpacity, Base = baseY, Extinction = Extinction,
                 NearCap = NearCap, NearTo = NearTo, FarFrom = FarFrom, WarmBelow = UcWarmBelow, CoolAbove = UcCoolAbove,
                 Colour = high, ColourLow = low,
+                HazeMax = UcHazeMax * Mathf.Lerp(UcDayShare, 1f, t), HazeStart = UcHazeStart, HazeDensity = UcHazeDensity,
             });
         }
         /// The lamp glow (halos, cones, pools): op 2 only, never on quality low; `look fog` does not touch it.
@@ -211,6 +232,7 @@ namespace Hardlight.Runtime.Feel
             public float NearCap, NearTo, FarFrom, WarmBelow, CoolAbove;
             public Color Colour;      // sRGB, high (CoolAbove and up)
             public Color ColourLow;   // sRGB, low (WarmBelow and down)
+            public float HazeMax, HazeStart, HazeDensity;   // the height-free distance haze (Undercity only; 0 = none)
         }
 
         static float C(float v, float lo, float hi, float nan) => float.IsNaN(v) ? nan : v < lo ? lo : v > hi ? hi : v;
@@ -229,6 +251,7 @@ namespace Hardlight.Runtime.Feel
             p.FarFrom = C(p.FarFrom, p.NearTo + 1f, 800f, Mathf.Max(FarFrom, p.NearTo + 1f));
             p.WarmBelow = C(p.WarmBelow, 0f, 100f, WarmBelow);
             p.CoolAbove = C(p.CoolAbove, p.WarmBelow + 0.5f, 200f, Mathf.Max(CoolAbove, p.WarmBelow + 0.5f));
+            p.HazeMax = C(p.HazeMax, 0f, 0.95f, 0f); p.HazeStart = C(p.HazeStart, 0f, 1000f, 0f); p.HazeDensity = C(p.HazeDensity, 0f, 0.05f, 0f);
             return p;
         }
 
@@ -257,7 +280,9 @@ namespace Hardlight.Runtime.Feel
             float shape = Mathf.Abs(kd) > 0.001f ? (1f - Mathf.Exp(-kd)) / kd : 1f - 0.5f * kd;
             float od = p.Density * Mathf.Exp(-k * y0) * shape * Mathf.Max(dist - p.Start, 0f);
             float cap = Mathf.Lerp(p.NearCap, p.MaxOpacity, Mathf.Clamp01((dist - p.NearTo) / (p.FarFrom - p.NearTo)));
-            return Mathf.Min((1f - Mathf.Exp(-od)) * p.MaxOpacity, cap);
+            float street = Mathf.Min((1f - Mathf.Exp(-od)) * p.MaxOpacity, cap);
+            float haze = HazeAt(p, dist);
+            return haze <= 0f ? street : 1f - (1f - street) * (1f - haze);
         }
 
         /// How warm the fog is at a sample height over the base: 1 at WarmBelow and under, 0 at CoolAbove and over (smoothstep between).
@@ -292,7 +317,7 @@ namespace Hardlight.Runtime.Feel
         static readonly int FogA = Shader.PropertyToID("_HlFogA"), FogB = Shader.PropertyToID("_HlFogB"), FogCol = Shader.PropertyToID("_HlFogColor"),
             GlowA = Shader.PropertyToID("_HlGlowA"), GlowB = Shader.PropertyToID("_HlGlowB"), GlowC = Shader.PropertyToID("_HlGlowC"), GlowCol = Shader.PropertyToID("_HlGlowColor"),
             FogC = Shader.PropertyToID("_HlFogC"), FogColLow = Shader.PropertyToID("_HlFogColorLow"), GlowD = Shader.PropertyToID("_HlGlowD"), GlowE = Shader.PropertyToID("_HlGlowE"),
-            FogD = Shader.PropertyToID("_HlFogD"), FogE = Shader.PropertyToID("_HlFogE");
+            FogD = Shader.PropertyToID("_HlFogD"), FogE = Shader.PropertyToID("_HlFogE"), FogF = Shader.PropertyToID("_HlFogF");
 
         public void Init(HlRunner r, HlWeather w)
         {
@@ -333,7 +358,9 @@ namespace Hardlight.Runtime.Feel
             // the map edge: the grid's rect and the thickening past it (HlFogRules.EdgeCover)
             var g = runner != null && runner.Raid != null && runner.Raid.District != null ? runner.Raid.District.Grid : null;
             mat.SetVector(FogD, g != null ? new Vector4(0f, 0f, g.W, g.D) : Vector4.zero);
-            mat.SetVector(FogE, g != null ? new Vector4(HlFogRules.EdgeSpan, HlFogRules.EdgeMax * Mathf.Lerp(HlFogRules.EdgeDayShare, 1f, Mathf.Clamp01(t)), 0f, 0f) : Vector4.zero);
+            var edge = HlFogRules.EdgeFor(t, undercity);
+            mat.SetVector(FogE, g != null ? new Vector4(edge.x, edge.y, 0f, 0f) : Vector4.zero);
+            mat.SetVector(FogF, new Vector4(p.HazeMax, p.HazeStart, p.HazeDensity, 0f));
             pass.FogOn = Shown;
             pass.GlowOn = glow && lampLevel > 0.001f;
         }
