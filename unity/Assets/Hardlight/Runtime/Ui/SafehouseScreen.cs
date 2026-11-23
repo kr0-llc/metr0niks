@@ -709,6 +709,8 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True while the stop is still fading in (the panel is not yet fully there).</summary>
         public bool Introducing => introT >= 0f;
         public float PanelAlphaShown => panelGroup != null ? panelGroup.alpha : 1f;
+        /// <summary>True when the panel's buttons take input (false while the stop fades in, and on the frame a Space skipped it).</summary>
+        public bool PanelLive => panelGroup == null || panelGroup.interactable;
         public float VeilShown => veil != null && veil.gameObject.activeSelf ? veil.color.a : 0f;
 
         void StartIntro()

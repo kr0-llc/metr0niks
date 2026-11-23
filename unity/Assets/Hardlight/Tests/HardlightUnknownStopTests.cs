@@ -30,6 +30,33 @@ namespace Hardlight.Tests
 
         HlGame Game(Campaign c) { root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c; return g; }
 
+        // ---- the slow intro (kr0 2026-11-23): the picture rises out of black, then the panel; Space brings the panel, never also pressing a button
+
+        [Test] public void TheIntro_HidesThePanel_UntilThePictureIsUp_ThenFadesItIn()
+        {
+            var g = Game(AtFirstStop()); var sh = SafehouseScreen.Create(g); sh.ForceIntro = true; sh.Show(true);
+            Assert.IsTrue(sh.Introducing); Assert.AreEqual(0f, sh.PanelAlphaShown); Assert.AreEqual(1f, sh.VeilShown, 1e-3f, "black first"); Assert.IsFalse(sh.PanelLive);
+            for (int i = 0; i < 15; i++) sh.TickIntro(0.1f);   // 1.5 s
+            Assert.AreEqual(0f, sh.PanelAlphaShown, "the panel waits"); Assert.Less(sh.VeilShown, 0.9f); Assert.Greater(sh.VeilShown, 0.1f, "the picture is half up");
+            while (sh.Introducing && sh.PanelAlphaShown < 1f) sh.TickIntro(0.1f);
+            Assert.AreEqual(1f, sh.PanelAlphaShown); Assert.AreEqual(0f, sh.VeilShown, 0.02f);
+        }
+
+        [Test] public void Space_BringsThePanelAtOnce_ButTheSkipFrameTakesNoPress()
+        {
+            var g = Game(AtFirstStop()); var sh = SafehouseScreen.Create(g); sh.ForceIntro = true; sh.Show(true);
+            sh.TickIntro(0.5f); sh.SkipIntro(); sh.TickIntro(StopFeel.PanelFade);
+            Assert.AreEqual(1f, sh.PanelAlphaShown, "the panel is up after its short fade, not after the full wait");
+            Assert.IsFalse(sh.PanelLive, "the frame Space skipped on presses nothing (CONTINUE stays shut)");
+        }
+
+        [Test] public void InBatchMode_TheStopOpensWithoutTheIntro_UnlessForced()
+        {
+            if (!Application.isBatchMode) Assert.Ignore("batch mode only (the Editor's Test Runner plays the intro)");
+            var g = Game(AtFirstStop()); var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.IsFalse(sh.Introducing); Assert.AreEqual(1f, sh.PanelAlphaShown); Assert.IsTrue(sh.PanelLive);
+        }
+
         [Test] public void TheUnknownStep_IsNamedUnknown_OnTheRouteAndInCaps()
         {
             Assert.AreEqual("Unknown", OpFlow.Name(StepKind.Unknown));

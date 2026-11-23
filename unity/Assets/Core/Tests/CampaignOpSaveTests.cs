@@ -363,12 +363,12 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(100, c.Save.Bank);
         }
 
-        [Test] public void ChapelRepair_IsRefusedWithoutScrap_OrAwayFromAChapel()
+        [Test] public void ChapelRepair_IsFreeEvenWithAnEmptyBank_ButRefusedAwayFromAChapel()
         {
             var c = WithTaken(1); c.StartOp(2);
             Assert.IsNotNull(c.SafehouseRepair(4), "the Convoy is not a Chapel");
             Extract(c, 0, Full / 2); c.Save.Bank = 0;
-            Assert.IsNotNull(c.SafehouseRepair(4)); Assert.AreEqual(Full / 2, c.ArmorNow());
+            Assert.IsNull(c.SafehouseRepair(4), "kr0 2026-11-23: the Chapel repairs free"); Assert.AreEqual(Full / 2 + 4, c.ArmorNow()); Assert.AreEqual(0, c.Save.Bank);
             // a stop that draws the Defector (slice 2's type, built here for the test) is no Chapel: no repair, no vows
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var d = WithTaken(1); d.StartOp(2); Extract(d, 0, 10); d.Save.Bank = 100;

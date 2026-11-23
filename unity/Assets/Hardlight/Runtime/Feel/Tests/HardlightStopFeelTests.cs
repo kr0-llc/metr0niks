@@ -50,6 +50,19 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheIntro_ThePictureRisesOver3s_ThePanelWaitsTill32_ThenFadesIn()
+        {
+            Assert.AreEqual(1f, StopFeel.SceneVeil(0f, false)); Assert.AreEqual(0f, StopFeel.SceneVeil(StopFeel.SceneFade, false), 1e-4f);
+            Assert.AreEqual(0.5f, StopFeel.SceneVeil(StopFeel.SceneFade * 0.5f, false), 1e-4f, "smooth, half way at half time");
+            float last = 1f; for (float t = 0f; t <= StopFeel.SceneFade; t += 0.05f) { float v = StopFeel.SceneVeil(t, false); Assert.LessOrEqual(v, last + 1e-5f); last = v; }
+            Assert.AreEqual(0f, StopFeel.PanelAlpha(StopFeel.PanelAt - 0.01f, false), "the panel waits for the picture");
+            Assert.GreaterOrEqual(StopFeel.PanelAt, StopFeel.SceneFade);
+            Assert.AreEqual(1f, StopFeel.PanelAlpha(StopFeel.PanelAt + StopFeel.PanelFade, false));
+            Assert.AreEqual(StopFeel.PanelAt + StopFeel.PanelFade, StopFeel.IntroEnd(false), 1e-5f);
+            Assert.LessOrEqual(StopFeel.IntroEnd(true), 0.6f, "reduced effects: never a wait"); Assert.AreEqual(0f, StopFeel.SceneVeil(StopFeel.ReducedSceneFade, true), 1e-4f);
+        }
+
+        [Test]
         public void ReducedEffects_TheRevealIsAShortFade_WithNoSwell()
         {
             Assert.AreEqual(0.5f, StopFeel.RevealCover(StopFeel.ReducedReveal * 0.5f, true), 1e-4f);
