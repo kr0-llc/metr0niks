@@ -34,7 +34,7 @@ namespace Hardlight.LabTests
 
         static LabSession Session() => new LabSession { Arena = false, WavesOn = true, God = false, Level = 3 };
 
-        [Test]
+        [Test, Timeout(600000)]   // two 300-tick raids per Live knob: past NUnit's 180 s on a loaded machine
         public void LiveKnob_EqualsRebuild()
         {
             var bad = new List<string>();

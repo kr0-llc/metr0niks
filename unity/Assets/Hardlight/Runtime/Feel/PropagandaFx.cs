@@ -292,6 +292,7 @@ namespace Hardlight.Runtime.Feel
             var atlas = CollectionScreen.AtlasOf(refs, cut);
             addedPic.texture = atlas; addedPic.enabled = atlas != null;
             if (atlas != null) addedPic.uvRect = CollectionScreen.PictureUv(refs, cut, 1f);
+            { int sgCut = System.Array.FindIndex(Dressing.BoardRefs.Cuts, x => x.Id == Metr0niks.Core.Collection.PosterIds[cut]); addedPic.rectTransform.sizeDelta = sgCut >= 0 && Dressing.BoardRefs.Cuts[sgCut].Slogan ? Dressing.BoardRefs.Contain(Dressing.BoardRefs.Cuts[sgCut], new Vector2(84, 84)) : new Vector2(84, 84); }
             addedLine.text = PropagandaFeel.AddedLine(cut, collected);
             addedAge = 0f; addedGroup.alpha = 0f; addedCard.gameObject.SetActive(true); AddedCards++;
         }

@@ -404,7 +404,7 @@ namespace Hardlight.Tests
         {
             foreach (var c in BoardRefs.Cuts)
             {
-                foreach (var band in c.Bands) Assert.IsFalse(Overlaps(c.Pic, band), c.Id);
+                if (!c.Slogan) foreach (var band in c.Bands) Assert.IsFalse(Overlaps(c.Pic, band), c.Id);   // a Slogan cut keeps its clean lettering inside Pic (below)
                 if (c.Words) Assert.Greater(c.Bands.Length, 0, c.Id + " has words, so it names their bands");
             }
         }
@@ -418,8 +418,45 @@ namespace Hardlight.Tests
                     var pic = HlDressing.PictureFrac(b); var c = BoardRefs.Cuts[b.Cut];
                     Assert.GreaterOrEqual(pic.xMin, c.Pic.xMin - 1e-4f, c.Id); Assert.LessOrEqual(pic.xMax, c.Pic.xMax + 1e-4f, c.Id);
                     Assert.GreaterOrEqual(pic.yMin, c.Pic.yMin - 1e-4f, c.Id); Assert.LessOrEqual(pic.yMax, c.Pic.yMax + 1e-4f, c.Id);
-                    foreach (var band in c.Bands) Assert.IsFalse(Overlaps(pic, band), c.Id);
+                    if (!c.Slogan) foreach (var band in c.Bands) Assert.IsFalse(Overlaps(pic, band), c.Id);
                 }
+        }
+
+        // kr0 feedback a6026d0a (2026-11-23): the State posters and the readable megacorp ads show their whole slogan. These ten cuts are the ones
+        // whose canon lettering is clean; the garbled ones (f-eye-truss, b-exec-smile) and the wordless ones stay as they were.
+        static readonly string[] SloganIds = { "a-eye-crowd", "a-brick-hands", "a-many-hands", "a-gear-heart", "a-labor-tower", "a-officer-drones", "a-feeds-all", "b-umbrella-family", "b-grin", "b-helper-bot" };
+
+        [Test]
+        public void Slogans_EverySloganCutKeepsAllItsLetteringInsideThePicture()
+        {
+            var refs = BoardRefs.Load(); var found = new HashSet<string>();
+            foreach (var c in BoardRefs.Cuts)
+            {
+                if (!c.Slogan) continue;
+                found.Add(c.Id);
+                float top = 1f - c.Pic.yMax, bottom = 1f - c.Pic.yMin;
+                Assert.Greater(c.Pic.width, 0.9f, c.Id + ": the whole poster width, so no word is cut at the side");
+                foreach (var r in refs.Json.rects)
+                    if (r.id == c.Id && r.ink != null)
+                        foreach (var l in r.ink) Assert.IsTrue(top <= l.a - 0.004f && l.b + 0.004f <= bottom, c.Id + ": the picture rows " + top.ToString("0.000") + " to " + bottom.ToString("0.000") + " must hold the text line at " + l.a + " to " + l.b);
+            }
+            CollectionAssert.AreEquivalent(SloganIds, found);
+        }
+
+        [Test]
+        public void Slogans_ContainKeepsThePosterAspect_AndFitReturnsTheWholePic()
+        {
+            foreach (var c in BoardRefs.Cuts)
+            {
+                if (!c.Slogan) continue;
+                Assert.AreEqual(c.Pic, BoardRefs.Fit(c, 16f / 9f), c.Id + ": a slogan cut is never cropped to a face");
+                foreach (var box in new[] { new Vector2(7f, 3.5f), new Vector2(3f, 4f), new Vector2(166f, 200f) })
+                {
+                    var sz = BoardRefs.Contain(c, box);
+                    Assert.AreEqual(c.PicAspect, sz.x / sz.y, 1e-3f, c.Id);
+                    Assert.LessOrEqual(sz.x, box.x + 1e-3f); Assert.LessOrEqual(sz.y, box.y + 1e-3f);
+                }
+            }
         }
 
         // The text lines the packer found in each cut's pixels (boards-v0.json "ink"), independent of the hand-written Bands.
@@ -429,6 +466,7 @@ namespace Hardlight.Tests
             var refs = BoardRefs.Load();
             foreach (var c in BoardRefs.Cuts)
             {
+                if (c.Slogan) continue;
                 float top = 1f - c.Pic.yMax, bottom = 1f - c.Pic.yMin;
                 foreach (var r in refs.Json.rects)
                     if (r.id == c.Id && r.ink != null)
@@ -487,7 +525,7 @@ namespace Hardlight.Tests
                 {
                     if (r.family != fam) continue;
                     BoardCut cut = default; bool found = false; foreach (var c in BoardRefs.Cuts) if (c.Id == r.id) { cut = c; found = true; }
-                    if (!found) continue;
+                    if (!found || cut.Slogan) continue;
                     int full = TextLines(px, tex.width, tex.height, r.x, r.y, r.w, r.h, r.w, r.h, out _);
                     int inkLines = r.ink == null ? 0 : r.ink.Length;
                     if (inkLines > 0) Assert.Greater(full, 0, r.id + ": the finder sees the lettering in the whole cut");

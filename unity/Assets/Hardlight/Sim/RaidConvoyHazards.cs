@@ -22,6 +22,13 @@ namespace Hardlight.Sim
     public sealed class ConvoyHazardRec
     {
         public int Id, Stop = -1, Door = -1;
+        /// <summary>The map's id ("H2a"); records that share the id before its letter (H2a, H2b) are one hazard for the "N of M fire" count.</summary>
+        public string Name = "";
+        /// <summary>Voxel boxes (x, y, z, w, h, d) that must clear when the hazard fires (the 40 m H3 stack); read and hashed, the District clear is the kit thread's.</summary>
+        public int[][] Clears = new int[0][];
+        /// <summary>The record's `seconds` (a pour's length); 0 or missing: HazPourTime. Same field as Life.</summary>
+        public float Seconds { get => Life; set => Life = value; }
+        public string Group { get { var n = Name ?? ""; int k = n.Length; while (k > 1 && char.IsLower(n[k - 1])) k--; return n.Length == 0 ? "#" + Id : n.Substring(0, k); } }
         public HazardKind Kind;
         public float TX, TY, TZ, TW, TH, TD, Life;
         public HazardRect[] Rects = new HazardRect[0];
@@ -49,6 +56,10 @@ namespace Hardlight.Sim
     {
         /// <summary>The map's hazards, in record order (empty: none).</summary>
         public readonly List<ConvoyHazard> Hazards = new List<ConvoyHazard>();
+        /// <summary>Hazards that have fired, counted once per group (H2a and H2b are one): the fun criterion's "N of M fire".</summary>
+        public int HazardGroupsFired { get { var g = new HashSet<string>(); foreach (var h in Hazards) if (h.State == HazardState.Live || h.State == HazardState.Spent) g.Add(h.Rec.Group); return g.Count; } }
+        /// <summary>The number of hazard groups on the map (the M of "N of M").</summary>
+        public int HazardGroups { get { var g = new HashSet<string>(); foreach (var h in Hazards) g.Add(h.Rec.Group); return g.Count; } }
         bool hazTripped;
         /// <summary>MechHit's B for a drop hazard's blow.</summary>
         public const int HazardHitB = 9;
@@ -222,6 +233,7 @@ namespace Hardlight.Sim
             {
                 var r = hz.Rec;
                 h.U((ulong)(uint)r.Id); h.U((ulong)r.Kind); h.F(r.TX); h.F(r.TY); h.F(r.TZ); h.F(r.TW); h.F(r.TH); h.F(r.TD); h.F(r.Life); h.U((ulong)(r.Door + 1)); h.B(r.Blocks);
+                if (r.Clears != null) foreach (var c in r.Clears) if (c != null) foreach (int v in c) h.U((ulong)(uint)v);
                 foreach (var a in r.Rects) { h.U((ulong)(uint)a.X0); h.U((ulong)(uint)a.Z0); h.U((ulong)(uint)a.X1); h.U((ulong)(uint)a.Z1); h.F(a.Y); }
                 h.U((ulong)hz.State); h.F(hz.Hit); h.U((ulong)(hz.By + 1)); h.U((ulong)hz.T); h.U((ulong)hz.TellTicks);
                 foreach (int p in hz.PoolIds) h.U((ulong)p);

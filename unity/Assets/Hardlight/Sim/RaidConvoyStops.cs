@@ -70,6 +70,28 @@ namespace Hardlight.Sim
             return false;
         }
 
+        // GDD-D195 (8), deep playtest round 1: a gate cleared while two Riot Captains stood on its plaza. They were Crackdown patrol Elites, not the gate's
+        // garrison (the furnace gate's garrison is wave 1, no Elite), and garrisonAlive counts only the stop's own Site. Any living ground enemy (walker,
+        // Elite, Bulwark, boss; not a drone, tick or sniper) on the plaza, padded StopAreaPad, now holds the console as a guard does, and so does any living
+        // Elite within StopEliteHold (15 m) of the console.
+        internal bool strayInStop(int stop)
+        {
+            var st = Level.Mission.Stops;
+            if (stop < 0 || stop >= st.Length) return false;
+            var a = st[stop].Plaza; float pad = Tune.StopAreaPad;
+            var c = st[stop].Controls != null && st[stop].Controls.Length > 0 ? st[stop].Controls[0] : null;
+            float eh = Tune.StopEliteHold;
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Dropping) continue;
+                if (e.Elite && c != null && Dist2(e.X, e.Z, c[0], c[2]) <= eh * eh) return true;   // a Captain within StopEliteHold of the console
+                if (e.RespOf >= 0 || a.W <= 0 || a.D <= 0) continue;
+                if (e.Kind != EnemyKind.Walker && e.Kind != EnemyKind.Bulwark && e.Kind != EnemyKind.Boss) continue;
+                if (e.X >= a.X0 - pad && e.X < a.X1 + pad && e.Z >= a.Z0 - pad && e.Z < a.Z1 + pad) return true;
+            }
+            return false;
+        }
+
         float holdScale => Mechs.Count == 1 ? Tune.SoloHoldScale : 1f;
         /// <summary>Fun round 1: the dock's unload seconds and the last load's drops, by pilots in the mission (EX-2).</summary>
         public float DockUnloadTime => Mechs.Count == 1 ? Tune.DockUnloadSolo : Tune.DockUnload;
@@ -112,7 +134,8 @@ namespace Hardlight.Sim
             var kind = Level.Mission.Stops[i].Kind;
             if (kind == StopKind.Dock) { deliver(); return; }
             int pay = (int)Math.Round(Tune.StopPay * scrapScale);
-            payAll(pay); repairTruck(Tune.RaceStopRepair);   // GDD-D161 (plan R3): 0.25 in the race
+            payAll(pay); repairTruck(Tune.RaceStopRepair);   // GDD-D161 (plan R3); GDD-D195 (8): a third of 0.25
+            if (Tune.StopPilotPod != 0) layTruckPod(Truck.X - Truck.Dz * Tune.StopPodSide, Truck.Z + Truck.Dx * Tune.StopPodSide, 0f);   // GDD-D195 (8): a field repair for the pilots, none for the truck
             Emit(HlEv.StopDone, i, pay, Truck.X, Truck.Y, Truck.Z);
             lastDone = i; NextStop = nextLiveStop(i + 1); CurStop = -1; Calm = Math.Max(Calm, Tune.StopLull);   // GDD-D161: the truck rolls past a skipped stop
             if (i == Tune.ActStart1) { shuntPend = true; restT = 0; startAct(2); }   // the shunt calm starts on a clear field or after RestClearAfter
@@ -229,7 +252,7 @@ namespace Hardlight.Sim
                     foreach (var e in Enemies) if (e.Alive && e.X >= r.X0 && e.X <= r.X1 && e.Z >= r.Z0 && e.Z <= r.Z1) hitEnemy(e, Tune.CraneDropDmg, by, HitKind.Collapse, Grade.None);
                 }
             }
-            if (garrisonAlive(CurStop)) { StopWhy = 5; return; }
+            if (garrisonAlive(CurStop) || strayInStop(CurStop)) { StopWhy = 5; return; }   // GDD-D195 (8): a Captain or stray walker on the plaza holds the console too
             if (st.Kind == StopKind.CraneGate && Mechs.Count == 1 && Tune.SoloGateRespEnd > 0f) endGateResponse(CurStop);
             StopWhy = 1;
             bool hold = false;

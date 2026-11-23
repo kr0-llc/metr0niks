@@ -143,6 +143,14 @@ namespace Hardlight.Runtime.Dressing
                 float a = cut.Aspect, w = b.W, h = w / a; if (h > total) { h = total; w = h * a; }
                 face.Sheet(mid + n * 0.01f, n, w, h, Color.white, BoardUv(b, a, true));
             }
+            else if (cut.Slogan)
+            {
+                // a poster with its slogan: the whole Pic, letterboxed (never stretched or cropped through a word) in the picture and slot area; the slot's glyph blocks stay off
+                bool paste = b.Kind == BoardKind.PasteUp;
+                var sz = BoardRefs.Contain(cut, new Vector2(b.W, paste ? b.H : total));
+                int tear = b.Torn ? (int)((b.Hash >> 3) & 3) : -1;
+                face.Sheet((paste ? b.Pos : mid) + n * 0.01f, n, sz.x, sz.y, b.Torn ? new Color(0.9f, 0.88f, 0.86f) : Color.white, BoardUv(b, sz.x / sz.y, false), tear, 0.25f + ((b.Hash >> 6) & 3) * 0.06f);
+            }
             else
             {
                 int tear = b.Torn ? (int)((b.Hash >> 3) & 3) : -1;

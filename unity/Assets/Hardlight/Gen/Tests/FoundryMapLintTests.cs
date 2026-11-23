@@ -2382,8 +2382,8 @@ namespace Hardlight.Gen.Tests
         }
 
         // M7b, GDD-D197 (kr0 2026-11-23: "Every uplink missions has relays. It's part of the uplink def."; and the relays spread across the
-        // whole map to pull the Krew across it): the file places N relays by hand and the build places all of them (RaidLevel.RelaysAuthored,
-        // every one needed): each reached (on foot, or one jet from a walked cell for a roof, from the insertion; and RelaySites'
+        // whole map to pull the Krew across it): the file places N relays by hand and the build places all of them (every one
+        // at every alert, every one needed): each reached (on foot, or one jet from a walked cell for a roof, from the insertion; and RelaySites'
         // AuthoredViolations clean: from the terminal, outside the clear disc, off the edges), off the Convoy lane's street (12 m or more from
         // its centreline), one per zone of the district, at least 90 m apart (the Undercity's six keep 90), and at least one Roof and one Under.
         [Test, Timeout(900000)]
@@ -2393,7 +2393,7 @@ namespace Hardlight.Gen.Tests
             var rel = lv.Marks.FindAll(mk => mk.Kind == MarkKind.Relay);
             Assert.AreEqual(spec.Relays.Count, rel.Count, "every relay of the file is placed");
             Assert.GreaterOrEqual(rel.Count, 3, "N relays (GDD-D197)");
-            Assert.IsTrue(lv.RelaysAuthored, "the lock asks for all of them");
+            foreach (var mk in rel) Assert.AreEqual(RelaySites.Tier1 | RelaySites.Tier2 | RelaySites.Tier3, mk.Holds[0], "every relay stands at every alert (no tiers: the lock asks for all of them)");
             foreach (var v in RelaySites.AuthoredViolations(lv)) bad.Add(v);
             var zones = new Dictionary<string, int>(); var kinds = new HashSet<RelayKind>(); var lane = FileSamples();
             foreach (var m in rel)

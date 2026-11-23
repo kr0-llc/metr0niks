@@ -172,7 +172,7 @@ namespace Hardlight.Sim
         public float SoloBarricadeScale = 0.5f;          // the barricade's armour x this for a solo pilot (700 to 350; was a Raid static at 0.6)
         public float ClampAhead = 40f;                   // a segment drop's clamper lands this far ahead of the truck on the route, in the lane (the truck drives into it)
         public float RaceForkPod = 0.3f;                 // R3: the fork's clear lays a repair pod on its plaza that mends this share of the truck's armour when a pilot takes it (0: none)
-        public float RaceStopRepair = 0.25f;             // the truck's armour share a cleared stop mends in the race (R3: the refuel's +30% is gone; replaces StopRepair 0.15 for the Convoy)
+        public float RaceStopRepair = 0.25f / 3f;        // the truck's armour share a cleared stop mends in the race (GDD-D195 (8): a third of R3's 0.25, the deep playtest's truck never fell under 987/1200; replaces StopRepair 0.15 for the Convoy)
         public float ClampLeash = 45f, ClampLeashT = 4f; // a carrying clamper farther than this from the truck for this long is recalled and lands ahead again
         // ---- Convoy fun round 1 (design/plans/2026-11-23-convoy-fun-rounds.md, GDD-D176 Proposed): every size key reads Mechs.Count (pilots in the mission, EX-2)
         public float DuoTruckArmor = 1.15f;              // a two-pilot truck has this much more armour (SoloTruckArmor for one; D169's shield replaces it later)
@@ -191,6 +191,11 @@ namespace Hardlight.Sim
         public float HazDropEnemy = 600f, HazDropMech = 60f, HazDropShove = 8f;   // a drop: to each ground enemy, to a mech, and the metres a mech is shoved out
         public float HazDropDroneY = 20f;                // a drone flying lower than this over a drop's rect is crushed outright (D194, "hazards crush drones")
         public float HazDropReachY = 6f;                 // a ground body is hit when its feet are within this over the rect's floor (a sniper on a roof over it is not)
+        // ---- GDD-D195 (8), the deep playtest round 1 findings
+        public int StopPilotPod = 1;                     // 1: a cleared stop also lays one field-repair pod for the pilots beside the truck (mech armour comes back); 0 off
+        public float StopPodSide = 7f;                   // metres off the truck's left side, level with its centre, where that pod lands
+        public float StopAreaPad = 4f;                   // a gate's console waits while a ground enemy stands within this of the stop's plaza (Captains and strays, not only its garrison)
+        public float StopEliteHold = 15f;                // ... and while any living Riot Captain (Elite) is within this many metres of the console (deep playtest: no hold progress near a Captain)
         // ==== end of the Convoy race block ====
     }
 }

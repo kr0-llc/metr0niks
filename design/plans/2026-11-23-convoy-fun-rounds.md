@@ -615,3 +615,11 @@ Authored maps for the Foundry's Sabotage and Uplink and removing the Convoy rout
 | Slag channel and bridge | 32 m channel walls with cooled crust floor and glow seams; a 20 m steel deck bridge with 1 m parapets and a head gate tower | ASSET-090, ASSET-095 `pipe-bridge` | Missing |
 | Conveyor tunnel | `conveyor-gallery` as a 40 m covered underpass with portal frames at both ends | ASSET-096 | Gallery exists; portal frame missing |
 | Corridor chamfer bay | A 45 degree 8 m corner bay for set f halls (camera guide 3.3) | ASSET-081 | Missing |
+
+### Round 2, step 4b: deep playtest round 1 findings (GDD-D195 (8), Proposed, 2026-11-23)
+
+The coordinator relayed three findings from the deep agent playtest's Convoy round 1: the truck never fell below 987 of 1200 because every stop repairs it; the pilot died instead, since mech armour never comes back; a stop cleared while the player ran past two Captains and held E. Built in the sim:
+- `MissionTune.RaceStopRepair` 0.25 to a third (0.0833); the depot start stays full.
+- `StopPilotPod` 1: `stopDone` lays one field-repair pod (`layTruckPod`, `TruckShare` 0) `StopPodSide` 7 m off the truck's left side, so pilot armour can come back.
+- `strayInStop`: a gate's console holds (`StopWhy` 5) while any living ground enemy (walker, Captain, Bulwark, boss; not response drones) stands on the stop's plaza padded `StopAreaPad` 4 m, or any living Elite is within `StopEliteHold` 15 m of the console. Cause found: the Captains were Crackdown patrol Elites, and `garrisonAlive` counted only the stop's own garrison.
+- Tests: `HardlightConvoyDeepPlaytestTests`.
