@@ -21,6 +21,11 @@ namespace Hardlight.Runtime.Feel
     //   NEW MONSTER   GDD-D141 (kr0 2026-11-20: a kill discovers): the frame the local pilot first kills a kind the bestiary lacks, one grey "NEW MONSTER: <name>" card
     //                 eases in over the HUD (upper middle, off the crosshair and the top bars) and fades; once per kind per raid, no hit-stop,
     //                 no sound beyond a soft paper tick. Polled from Raid.KilledMask(LocalIdx) (HlEv.EnemyKilled fires the same tick).
+    //   ADDED TO COLLECTION  U4 (kr0's web report; I3 files the cut at the tear): a tear of a cut the local pilot's collection lacks (not in the save's
+    //                 Records.Posters when the raid dropped in, not torn earlier this raid) shows one small dark card on the HUD under the NEW MONSTER
+    //                 spot: the cut's picture from the board atlas, "ADDED TO COLLECTION" and "STATE POSTER" or "MEGACORP AD" with the count. Never
+    //                 for a repeat, never in a raid that files nothing (HlGame.CollectsNothing). Eases in and fades like the monster card; a second
+    //                 new cut while it is up takes the card over.
     // Pooled: at most MaxChips world chips (the oldest is reused), no allocation after the pool has been touched. Never strobes: one soft rise and fade, no flash.
 
     /// Pure numbers and the cue behind the tear; the EditMode tests read them.
@@ -40,6 +45,20 @@ namespace Hardlight.Runtime.Feel
         /// GDD-D140, EX-5: is this tear's cut new to the local pilot? cut is PropTarget.Cut (255: not a collection cut), saved the save's
         /// Records.Posters, before the cuts this pilot tore earlier this raid (read before this tear's bit is set).
         public static bool IsNewPoster(int cut, int saved, int before) => cut >= 0 && cut < Collection.PosterCuts && !Collection.Has(saved | before, cut);
+
+        /// I3: the pay chip's "new": the cut's bonus is still to bank. posters and owed are the save's Records.Posters and .PostersOwed when the
+        /// raid dropped in (a cut filed in a lost raid is collected but still owed, so its tear shows NEW POSTER +10 again), before as IsNewPoster.
+        public static bool PaysNewBonus(int cut, int posters, int owed, int before) => IsNewPoster(cut, posters & ~owed, before);
+
+        /// U4: does this tear add the cut to the collection? entries is Records.Posters when the raid dropped in, before as IsNewPoster.
+        public static bool AddsToCollection(int cut, int entries, int before) => IsNewPoster(cut, entries, before);
+
+        public const string AddedText = "ADDED TO COLLECTION", StateKind = "STATE POSTER", AdKind = "MEGACORP AD";
+        /// Where the ADDED TO COLLECTION card sits on the 1920 x 1080 HUD canvas (under the NEW MONSTER card, above the crosshair) and its size.
+        public static readonly Vector2 AddedAt = new Vector2(0, 150), AddedSize = new Vector2(560, 104);
+
+        /// The card's second line: the cut's family and where the collection stands with it, e.g. "STATE POSTER · 3 OF 14".
+        public static string AddedLine(int cut, int collected) => (cut >= Collection.StateCuts ? AdKind : StateKind) + " · " + Collection.Count(collected & Collection.PosterMaskAll) + " OF " + Collection.PosterCuts;
 
         /// The NEW chip's text: the whole new-poster pay (PropNewPay) when the tear paid its +1, else only the bonus (past the cap).
         public static string NewPayText(float v) => NewPosterText + (v >= 1f ? HlTune.PropNewPay : Collection.NewPosterBonus);
@@ -83,6 +102,8 @@ namespace Hardlight.Runtime.Feel
         public int Torn { get; private set; }
         public int NewPosterChips { get; private set; }
         public int NewMonsterCards { get; private set; }
+        public int AddedCards { get; private set; }
+        RectTransform addedCard; Text addedLine; RawImage addedPic; CanvasGroup addedGroup; float addedAge = -1f;
         int raidCuts, monstersShown;                                  // this raid: the cuts the local pilot tore (seen through the events), the NEW MONSTER kinds shown
         RectTransform monsterCard; Text monsterText; CanvasGroup monsterGroup; float monsterAge = -1f;
         public int ChipsShown { get; private set; }
@@ -95,12 +116,16 @@ namespace Hardlight.Runtime.Feel
         void Start() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }
         void OnDisable() { if (runner != null) runner.SimEvent -= OnSim; }
 
-        public void Clear() { for (int i = 0; i < chips.Length; i++) Off(chips[i]); capShown = false; next = 0; raidCuts = 0; monstersShown = 0; monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); }
+        public void Clear() { for (int i = 0; i < chips.Length; i++) Off(chips[i]); capShown = false; next = 0; raidCuts = 0; monstersShown = 0; monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); addedAge = -1f; if (addedCard != null) addedCard.gameObject.SetActive(false); }
 
         /// The local pilot's save masks (0 with no game or campaign: an EditMode test, a lab scene).
         int SavedPosters => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Posters : 0;
         int SavedBestiary => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Bestiary : 0;
         bool HasSave => runner != null && runner.Game != null && runner.Game.Campaign != null;
+        // the masks when the raid dropped in (HlGame.SyncCollection): I3 files a cut into the save at the tear, so the live mask may already hold this one
+        int PostersAtDrop => HasSave && runner.Game.PostersBefore >= 0 ? runner.Game.PostersBefore : SavedPosters;
+        int OwedAtDrop => HasSave ? (runner.Game.OwedBefore >= 0 ? runner.Game.OwedBefore : runner.Game.Campaign.Save.Records.PostersOwed) : 0;
+        bool Files(Raid raid) => HasSave && !HlGame.CollectsNothing(raid, runner.Game.RaidOp.IsOp, runner.Game.IsDevCampaign, runner.Game.RaidDevRoom);
 
         static void Off(Chip c) { if (c == null) return; c.On = false; if (c.Tm != null) c.Tm.gameObject.SetActive(false); }
 
@@ -123,7 +148,9 @@ namespace Hardlight.Runtime.Feel
             int cut = e.A >= 0 && e.A < raid.Propaganda.Count ? raid.Propaganda[e.A].Cut : 255;
             int bit = cut < Collection.PosterCuts ? 1 << cut : 0;
             int before = (raid.PropagandaCuts(e.B) & ~bit) | raidCuts;   // EX-5: the raid's own tears, without this tear's bit (the sim set it this tick)
-            bool fresh = HasSave && !raid.Dev.Any && !raid.Dev.Used && PropagandaFeel.IsNewPoster(cut, SavedPosters, before);
+            bool files = Files(raid);
+            bool fresh = files && PropagandaFeel.PaysNewBonus(cut, PostersAtDrop, OwedAtDrop, before);
+            if (files && PropagandaFeel.AddsToCollection(cut, PostersAtDrop, before)) ShowAdded(cut, PostersAtDrop | before | bit);
             raidCuts |= bit;
             string pay = PropagandaFeel.PayText(e.V);
             if (fresh)
@@ -181,6 +208,12 @@ namespace Hardlight.Runtime.Feel
         {
             if (runner != null && runner.Raid != null && !ReferenceEquals(seen, runner.Raid)) { seen = runner.Raid; Clear(); Torn = 0; }
             AnnounceMonsters();
+            if (addedAge >= 0f)
+            {
+                addedAge += Time.unscaledDeltaTime;
+                if (addedGroup != null) addedGroup.alpha = PropagandaFeel.MonsterAlpha(addedAge);
+                if (addedAge >= PropagandaFeel.MonsterLife) { addedAge = -1f; if (addedCard != null) addedCard.gameObject.SetActive(false); }
+            }
             for (int i = 0; i < chips.Length; i++)
             {
                 var c = chips[i]; if (c == null || !c.On) continue;
@@ -220,6 +253,28 @@ namespace Hardlight.Runtime.Feel
             }
             monsterText.text = text; monsterAge = 0f; monsterGroup.alpha = 0f; monsterCard.gameObject.SetActive(true);
             UiSfx.Play(Sfx.UiClick, 0.35f, 0.85f);                                   // a soft paper tick: a note, not an alarm
+        }
+
+        // U4: the ADDED TO COLLECTION card (one, reused): the cut's picture, the words, the family and the count. collected holds the cut.
+        void ShowAdded(int cut, int collected)
+        {
+            if (addedCard == null)
+            {
+                var c = HlUi.Canvas("HlAddedToCollection", 26); c.transform.SetParent(transform, false);
+                var img = HlUi.Img(c.transform, "AddedToCollection", HlUi.Panel, PInk_(0x2c2a3e, 0.92f), PropagandaFeel.AddedAt, PropagandaFeel.AddedSize, new Vector2(0.5f, 0.5f));
+                addedCard = img.rectTransform; addedGroup = img.gameObject.AddComponent<CanvasGroup>(); addedGroup.blocksRaycasts = false; addedGroup.interactable = false;
+                var picGo = new GameObject("Thumb", typeof(RectTransform), typeof(RawImage)); picGo.transform.SetParent(addedCard, false);
+                var prt = (RectTransform)picGo.transform; prt.sizeDelta = new Vector2(84, 84); prt.anchoredPosition = new Vector2(-PropagandaFeel.AddedSize.x / 2 + 52, 0);
+                addedPic = picGo.GetComponent<RawImage>(); addedPic.raycastTarget = false;
+                HlUi.Label(addedCard, PropagandaFeel.AddedText, 32, Pink, new Vector2(48, 18), new Vector2(440, 44), TextAnchor.MiddleLeft, true, 2f);
+                addedLine = HlUi.Label(addedCard, "", 24, PaidOut, new Vector2(48, -24), new Vector2(440, 34), TextAnchor.MiddleLeft, true, 1f);
+            }
+            var refs = BoardRefs.Load();
+            var atlas = CollectionScreen.AtlasOf(refs, cut);
+            addedPic.texture = atlas; addedPic.enabled = atlas != null;
+            if (atlas != null) addedPic.uvRect = CollectionScreen.PictureUv(refs, cut, 1f);
+            addedLine.text = PropagandaFeel.AddedLine(cut, collected);
+            addedAge = 0f; addedGroup.alpha = 0f; addedCard.gameObject.SetActive(true); AddedCards++;
         }
 
         static Color PInk_(int rgb, float a) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
