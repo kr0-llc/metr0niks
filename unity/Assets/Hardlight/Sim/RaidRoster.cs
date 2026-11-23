@@ -132,12 +132,13 @@ namespace Hardlight.Sim
         {
             if (atPoint() && ChargeBossId == 0 && BossLandNode >= 0) return BossLandNode;   // GDD-D116: the spot fixed (and marked) at the activation
             if (atPoint()) { int pn = pickPointLanding(HlRoster.BossRadius, Move.BossHeight); if (pn >= 0) return pn; }   // GDD-D105: wave 5's boss lands by the terminal, never on it
-            int first = -1;
+            int first = -1, clear = -1;   // clear: the first draw whose body fits even if the boss's flow does not reach it (better than a wall)
             for (int tries = 0; tries < 12; tries++)
             {
                 int n = pickSpawn(BandOf(Wave), true);
                 if (n < 0) continue;
                 if (first < 0) first = n;
+                if (clear < 0 && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight)) clear = n;
                 if (BossTrace != null) BossTrace($"draw {tries} node {n} at {Nav.NX[n]},{Nav.NY[n]},{Nav.NZ[n]} blocked {Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight)} route {BossRouteOk(n)} tick {Tick} goals {goals.Count} navN {Nav.Count}");
                 if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
             }
@@ -149,8 +150,8 @@ namespace Hardlight.Sim
                     int n = (first + i) % Nav.Count;
                     if (Nav.Alive[n] && InBand(BandOf(Wave), n) && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) { BossTrace?.Invoke($"scan picked {n} at {Nav.NX[n]},{Nav.NY[n]},{Nav.NZ[n]}"); return n; }
                 }
-            BossTrace?.Invoke($"no fit: first {first}");
-            return first;
+            BossTrace?.Invoke($"no fit: first {first} clear {clear}");
+            return clear >= 0 ? clear : first;
         }
 
         // The boss dropped in again close to a mech (the straggler recall): a node pickNear finds whose footprint and full height are clear.
