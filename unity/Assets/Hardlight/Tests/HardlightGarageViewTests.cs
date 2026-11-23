@@ -170,6 +170,20 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheStoreRows_ShowThePrice_AndOnHoverTheBlurb()
+        {
+            WithGarage((g, s) =>
+            {
+                s.OpenTab(GarageScreen.Tab.NextRaid); var d = s.Dao;
+                int rail = Parts.Price(Parts.Get("rail"), g.Campaign.Rules);
+                StringAssert.Contains(rail.ToString(), d.StoreState("rail"), "a row short of scrap still names its price");
+                StringAssert.Contains(PlayerWords.NeedMoreFor(rail - 60, rail), d.StoreState("rail"));
+                d.ShowBlurb("rail");
+                StringAssert.Contains(Parts.Get("rail").Name, d.Message); StringAssert.Contains(GarageScreen.PartLine(Parts.Get("rail"), Slot.ArmR), d.Message);
+            }, 60);
+        }
+
+        [Test]
         public void DaosTab_BuildsTheInventoryLeft_AndTheStoreRight()
         {
             WithGarage((g, s) =>
@@ -184,7 +198,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(17, sale.Count); Assert.IsFalse(sale.Exists(p => Parts.IsStarter(p.Id)), "starter parts are not sold");
                 int shotgun = Parts.Price(Parts.Get("shotgun"), c.Rules), rail = Parts.Price(Parts.Get("rail"), c.Rules);
                 Assert.AreEqual(PlayerWords.BuyFor(shotgun), d.StoreState("shotgun"));
-                Assert.AreEqual(PlayerWords.NeedMore(rail - 60), d.StoreState("rail"));
+                Assert.AreEqual(PlayerWords.NeedMoreFor(rail - 60, rail), d.StoreState("rail"));
                 foreach (var t in new[] { GarageScreen.Tab.Parts, GarageScreen.Tab.Powers }) { s.OpenTab(t); Assert.IsFalse(d.Inventory.gameObject.activeSelf, t.ToString()); Assert.IsFalse(d.Store.gameObject.activeSelf, t.ToString()); }
             }, 60);
         }
@@ -346,6 +360,27 @@ namespace Hardlight.Tests
                 Assert.IsFalse(s.HintUp, "0 scrap, no extract: no tip bar (feedback e7c09bdd)");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
+        }
+
+        [Test]
+        public void TheStatLine_ShowsTheRealPowerAndWeight_WithTheChangeVersusTheFittedPart()
+        {
+            var now = Loadout.Starter().Derive(RulesProfile.Default);
+            Assert.AreEqual($"POWER {now.Power:0}   WEIGHT {now.Weight:0}", GarageScreen.StatLine(now, now), "no change, no sign");
+            var shotgun = Loadout.Starter(); shotgun.Fitted[(int)Slot.ArmR] = "shotgun";
+            var after = shotgun.Derive(RulesProfile.Default);
+            Assert.AreEqual($"POWER {after.Power:0} +10   WEIGHT {after.Weight:0} +4", GarageScreen.StatLine(now, after));
+            var empty = Loadout.Starter(); empty.Fitted[(int)Slot.ArmR] = null;
+            StringAssert.Contains(" -14", GarageScreen.StatLine(now, empty.Derive(RulesProfile.Default)), "an EMPTY slot sheds the minigun's weight");
+        }
+
+        [Test]
+        public void ThePartsTab_ShowsTheStatLineForTheSelectedPart()
+        {
+            WithGarage((g, s) =>
+            {
+                Assert.IsTrue(s.Chips.text.StartsWith("POWER ") && s.Chips.text.Contains("WEIGHT "), s.Chips.text);
+            }, 200);
         }
 
         [Test]

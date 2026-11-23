@@ -73,8 +73,8 @@ namespace Hardlight.Runtime.Ui
             Store = HlUi.Img(root, "Store", HlUi.Panel, GarageScreen.TermPanel, new Vector2(GarageScreen.ColX, GarageScreen.ColY), new Vector2(w, h), Mid).rectTransform;
             HlUi.Img(Store, "Rim", HlUi.Border, GarageScreen.TermCyan, Vector2.zero, new Vector2(w, h), Mid).raycastTarget = false;
             HlUi.Label(Store, PlayerWords.StoreHead, 34, HlUi.Paper, new Vector2(0, h / 2 - 36), new Vector2(w - 40, 44), TextAnchor.MiddleLeft, true, 1.5f).name = "Head";
-            msg = HlUi.Label(Store, "", GarageScreen.MinText, HlUi.Done, new Vector2(0, -h / 2 + 30), new Vector2(w - 40, 32), TextAnchor.MiddleLeft, false, 1f);
-            msg.name = "Message"; msg.horizontalOverflow = HorizontalWrapMode.Overflow;
+            msg = HlUi.Label(Store, "", GarageScreen.MinText, HlUi.Done, new Vector2(0, -h / 2 + 36), new Vector2(w - 40, 56), TextAnchor.MiddleLeft, false, 1f);
+            msg.name = "Message"; msg.verticalOverflow = VerticalWrapMode.Overflow;   // the line under the list: a buy's answer, else the hovered or selected row's blurb
             storeContent = List(Store, w, h - 76f - 64f, h / 2 - 66f);
             BuildStore(w);
         }
@@ -117,7 +117,10 @@ namespace Hardlight.Runtime.Ui
                     y += HeadH + 4f;
                 }
                 string id = p.Id;
-                storeRows.Add(MakeRow(storeContent, id, p.Name, w - 60, 200f, y, () => PressBuy(id)));
+                var sr = MakeRow(storeContent, id, p.Name, w - 60, 215f, y, () => PressBuy(id));
+                var hv = sr.Button.transform.parent.gameObject.AddComponent<RowHover>(); hv.On = () => ShowBlurb(id);   // pointer over the row, or the keyboard on its button
+                sr.Button.gameObject.AddComponent<RowHover>().On = hv.On;
+                storeRows.Add(sr);
                 y += RowStep;
             }
             storeContent.sizeDelta = new Vector2(0, y + 4f);
@@ -141,11 +144,30 @@ namespace Hardlight.Runtime.Ui
             return row;
         }
 
+        /// Pointer or keyboard focus on a store row.
+        sealed class RowHover : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler
+        {
+            public Action On;
+            public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) { On?.Invoke(); }
+            public void OnSelect(UnityEngine.EventSystems.BaseEventData e) { On?.Invoke(); }
+        }
+
+        string blurbId; bool blurbOn;
+        /// The words for a store row's blurb: the part's name, then its one line (its verb, or its description).
+        public static string BlurbFor(PartDef p) => p == null ? "" : p.Name + ": " + GarageScreen.PartLine(p, p.Slot);
+        /// Shows the row's blurb on the line under the list, unless a buy's answer or the between-ops note is on it.
+        public void ShowBlurb(string id)
+        {
+            blurbId = id;
+            if (msg.text.Length > 0 && !blurbOn) return;
+            msg.text = BlurbFor(Parts.Get(id)); msg.color = GarageScreen.TermCyanSoft; blurbOn = true;
+        }
+
         public void Show(bool on)
         {
             if (Inventory == null) return;
             Inventory.gameObject.SetActive(on); Store.gameObject.SetActive(on);
-            if (!on) { ResetConfirm(); msg.text = ""; }
+            if (!on) { ResetConfirm(); msg.text = ""; blurbOn = false; }
         }
 
         /// Any press but the confirm takes a waiting sale back to SELL · n.
@@ -153,12 +175,12 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the words (static, so tests read them without a screen)
 
-        /// The store's button: OWNED, NEED n MORE, or BUY · n.
+        /// The store's button: OWNED, NEED n MORE · price, or BUY · price.
         public static string StoreLabel(Campaign c, PartDef p)
         {
             if (c.Owns(p.Id)) return PlayerWords.Owned;
             int price = Parts.Price(p, c.Rules);
-            return c.Save.Bank >= price ? PlayerWords.BuyFor(price) : PlayerWords.NeedMore(price - c.Save.Bank);
+            return c.Save.Bank >= price ? PlayerWords.BuyFor(price) : PlayerWords.NeedMoreFor(price - c.Save.Bank, price);
         }
 
         /// The inventory's button: FITTED on the mech, STARTER for a starter part off it (never sold), else SELL · n, or CONFIRM · n once pressed.
@@ -200,7 +222,7 @@ namespace Hardlight.Runtime.Ui
 
         void Said(string err, string ok)
         {
-            msg.text = err ?? ok ?? "";
+            msg.text = err ?? ok ?? ""; blurbOn = false;
             msg.color = err == null ? HlUi.Done : PInk.Pink;
         }
 
@@ -220,8 +242,9 @@ namespace Hardlight.Runtime.Ui
             bankText.text = PlayerWords.ScrapChip(c.Save.Bank);
             bool open = c.CanRefit();   // GDD-D184 (2): Dao trades between ops (and before an op's first mission)
             if (pending != null && (!open || !c.CanSell(pending))) pending = null;
-            if (!open) { msg.text = PlayerWords.DaoBetweenOps; msg.color = PInk.Pink; }
+            if (!open) { msg.text = PlayerWords.DaoBetweenOps; msg.color = PInk.Pink; blurbOn = false; }
             else if (msg.text == PlayerWords.DaoBetweenOps) msg.text = "";
+            if (open && blurbOn && blurbId != null) msg.text = BlurbFor(Parts.Get(blurbId));   // the blurb follows its row
 
             // the inventory: rebuilt when the owned set changes, updated in place otherwise
             var ids = OwnedInOrder(c);
