@@ -86,6 +86,9 @@ namespace Hardlight.Sim
         List<Relay> relays;
         bool relaysTouched;
         int trailBank, trailLegs;   // the trail's cubes still to lay and the legs left (EX-6 of the trail: today's total split across the legs)
+        // GF-4 and GF-5 (game-feel 2026-11-23, the Foundry relay tour): the order the trail walks the relays (the shortest whole tour from the
+        // wave-4 clear to the terminal, plan metres) and each leg's share of the same cube total by its length (no cube added)
+        readonly List<int> trailOrder = new List<int>(4); int[] trailShares = new int[0]; int trailLeg;
         readonly Nav.Field relayFlow = new Nav.Field(); int relayFlowTick = -1;
         readonly Nav.Field trailFlow = new Nav.Field();
         readonly List<int> relaySeeds = new List<int>(), trailPath = new List<int>(), trailGoal1 = new List<int>(1);
@@ -441,8 +444,44 @@ namespace Hardlight.Sim
             if (!RelaysLocked) { setTrailGoal(); return false; }
             trailBank = total; trailLegs = RelaysNeeded + 1;
             relaysTouched = true;
+            planTrail(total);
             layTrailLeg();
             return true;
+        }
+
+        // GF-4: every order of the unspliced relays (at most 4, so 24 tries), from the first living mech (slot 0's
+        // when alive), the order whose whole plan walk to the terminal is shortest (the first found on a tie); GF-5: the total split by leg.
+        void planTrail(int total)
+        {
+            trailOrder.Clear(); trailLeg = 0;
+            var open = new List<int>(); foreach (var r in relays) if (!r.Spliced) open.Add(r.Index);
+            Mech from = null; foreach (var q in Mechs) if (!q.Dead) { from = q; break; }
+            if (from == null || open.Count == 0 || open.Count > 4) { trailShares = new int[0]; return; }
+            var best = new List<int>(open); float bestLen = float.MaxValue; var perm = new List<int>(open);
+            void Try(int k)
+            {
+                if (k == perm.Count) { float l = TourLen(from.X, from.Z, perm); if (l < bestLen) { bestLen = l; best.Clear(); best.AddRange(perm); } return; }
+                for (int j = k; j < perm.Count; j++) { (perm[k], perm[j]) = (perm[j], perm[k]); Try(k + 1); (perm[k], perm[j]) = (perm[j], perm[k]); }
+            }
+            Try(0);
+            trailOrder.AddRange(best);
+            // the legs' lengths, start to each relay in order, then the last to the terminal
+            var legs = new float[trailOrder.Count + 1]; float x = from.X, z = from.Z, sum = 0f;
+            for (int k = 0; k <= trailOrder.Count; k++)
+            {
+                float nx = k < trailOrder.Count ? relays[trailOrder[k]].X : ExtractX, nz = k < trailOrder.Count ? relays[trailOrder[k]].Z : ExtractZ;
+                legs[k] = (float)Math.Sqrt(Dist2(x, z, nx, nz)); sum += legs[k]; x = nx; z = nz;
+            }
+            trailShares = new int[legs.Length]; int given = 0;
+            for (int k = 0; k < legs.Length; k++) { trailShares[k] = sum > 0f ? (int)(total * legs[k] / sum) : total / legs.Length; given += trailShares[k]; }
+            trailShares[legs.Length - 1] += total - given;   // the rounding's rest to the last leg: the total is today's
+        }
+
+        float TourLen(float x, float z, List<int> order)
+        {
+            float l = 0f;
+            foreach (int i in order) { var r = relays[i]; l += (float)Math.Sqrt(Dist2(x, z, r.X, r.Z)); x = r.X; z = r.Z; }
+            return l + (float)Math.Sqrt(Dist2(x, z, ExtractX, ExtractZ));
         }
 
         // The goal now: the unspliced relay nearest any living mech while any is needed (plan distance), else the terminal.
@@ -450,7 +489,8 @@ namespace Hardlight.Sim
         {
             TrailGoalRelay = -1; TrailGoalX = ExtractX; TrailGoalY = ExtractY; TrailGoalZ = ExtractZ;
             if (!RelaysLocked) return;
-            float bd = float.MaxValue;
+            foreach (int i in trailOrder) if (!relays[i].Spliced) { TrailGoalRelay = i; break; }   // GF-4: the planned order first
+            float bd = TrailGoalRelay >= 0 ? -1f : float.MaxValue;
             foreach (var r in Relays)
             {
                 if (r.Spliced) continue;
@@ -471,8 +511,8 @@ namespace Hardlight.Sim
         {
             setTrailGoal();
             if (trailLegs <= 0) return;
-            int n = trailLegs == 1 ? trailBank : trailBank / trailLegs;
-            trailBank -= n; trailLegs--;
+            int n = trailLegs == 1 ? trailBank : trailLeg < trailShares.Length ? Math.Min(trailBank, trailShares[trailLeg]) : trailBank / trailLegs;   // GF-5: by leg length
+            trailBank -= n; trailLegs--; trailLeg++;
             var m = nearestPlayer(TrailGoalX, TrailGoalZ);
             if (m == null || n <= 0) return;
             int goal = Nav.NodeAt(TrailGoalX, TrailGoalY + 1, TrailGoalZ), from = Nav.NodeAt(m.X, m.Y, m.Z);

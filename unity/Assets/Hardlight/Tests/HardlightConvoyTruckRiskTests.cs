@@ -60,7 +60,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ARunnerAPilotWalksUpTo_Peels_At10m()
+        public void ARunnerAPilotWalksUpTo_DoesNotPeel_UnderNineC()   // GDD-D195 (9c), Proposed: only a hit peels (TruckRunPeel 0)
+        {
+            var r = Drop(); var e = Runner(r); r.Tune.TruckRunPeel = 0f;
+            Put(r, 0, e.X + 2f, e.Z); r.Mechs[0].Y = e.Y; r.peelRunners(); Assert.IsTrue(e.Runner, "2 m on its floor, no hit: still running for the truck");
+        }
+
+        [Test]
+        public void WithTheAcceptedPeel_ARunnerAPilotWalksUpTo_Peels_At10m_OnItsLevel()   // (9) and (9b) as kr0 accepted them: TruckRunPeel 10, the one-line revert
         {
             var r = Drop(); var e = Runner(r);
             Put(r, 0, e.X + 10.5f, e.Z); r.peelRunners(); Assert.IsTrue(e.Runner, "10.5 m: still running");
@@ -102,7 +109,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheNewKnobs_RideTheWire()
         {
-            var t = MissionTune.Default; Assert.AreEqual(0.5f, t.TruckRunShare); Assert.AreEqual(10f, t.TruckRunPeel);
+            var t = MissionTune.Default; Assert.AreEqual(0.5f, t.TruckRunShare); Assert.AreEqual(10f, t.TruckRunPeel, "GDD-D195 (9)/(9b) as accepted; (9c) would set 0");
             var back = MissionTune.FromArray(t.With(x => x.TruckRunShare = 1f).ToArray());
             Assert.AreEqual(1f, back.TruckRunShare);
         }

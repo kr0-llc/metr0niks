@@ -114,9 +114,11 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>Builds the merged hero mesh data. colour(ink, tone, x) is the kit's vertex colour of a role (DistrictView.KitColour); lamp
         /// the Sodium glow vertex; glowSub false puts the lamps on the set list (the web gate).</summary>
-        public static HeroMesh Build(System.Func<byte, int, float, Color32> colour, Color32 lamp, bool glowSub, Vector2 uv, Vector2 glowUv)
+        /// worksPalette (kr0 2026-11-23, "Soot rust and gunmetal", the tech-artist's option B): the blast furnace works take their own colours
+        /// by role (WorksRole) instead of the kit's district map; off, the works use colour() as before (tests and pins built without it).
+        public static HeroMesh Build(System.Func<byte, int, float, Color32> colour, Color32 lamp, bool glowSub, Vector2 uv, Vector2 glowUv, bool worksPalette = false)
         {
-            var m = new HeroMesh(colour, lamp, glowSub, uv, glowUv);
+            var m = new HeroMesh(colour, lamp, glowSub, uv, glowUv) { WorksPalette = worksPalette };
             m.Begin(HeroPart.Tower); Tower(m); m.End();
             m.Begin(HeroPart.Stack); Stack(m); m.End();
             m.Begin(HeroPart.PipeRun); PipeRun(m); m.End();
@@ -417,6 +419,10 @@ namespace Hardlight.Runtime.Dressing
         { this.colour = colour; this.lamp = lamp; this.glowSub = glowSub; this.uv = uv; this.glowUv = glowUv; }
 
         public Color32 Col(byte ink, int tone, float x) => colour(ink, tone, x);
+        /// <summary>The works' own palette is on (FoundryHeroes.Build's worksPalette).</summary>
+        public bool WorksPalette;
+        /// <summary>A works colour by role: the role's fixed colour with the works' palette on, else the kit's colour(ink, tone, x).</summary>
+        public Color32 Works(WorksRole role, byte ink, int tone, float x) => WorksPalette ? FoundryHeroes.WorksColour(role) : colour(ink, tone, x);
 
         public void Begin(HeroPart p) { part = (int)p; t0 = Set.Count + Glow.Count; vStart = V.Count; }
         public void End()
