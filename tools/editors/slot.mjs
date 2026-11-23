@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Editor cap gate (README.md, "Cap and sentinel"). Run it before you start any Unity Editor (`unity open`, a batchmode run, a build):
-//   npm run editor:slot              waits until fewer than the cap are open and enough memory is free, then exits 0
+//   npm run editor:slot              waits until fewer than the cap are open or starting and enough memory is free, reserves a slot, exits 0
 //   npm run editor:slot -- status    prints the count, the cap and free memory (exit 0 if a slot is free now, 1 if not)
 //   --timeout <min>                  give up after this many minutes (default 60; exit 3)
 //   --project <unity dir>            also move that project's Temp/__Backupscenes aside (if no Editor has it open), so the
@@ -8,7 +8,8 @@
 // Env: HL_EDITOR_CAP (6), HL_EDITOR_START_FREE_GB (12).
 import { slot } from './cap-lib.mjs';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { editors, mem, limits, sleep } from './probe.mjs';
+import { editors, mem, limits } from './probe.mjs';
+import { reserve } from './reserve.mjs';
 
 const argv = process.argv.slice(2);
 const ti = argv.indexOf('--timeout'); const timeoutMin = ti >= 0 ? Number(argv[ti + 1]) : 60;
@@ -29,11 +30,9 @@ if (pi >= 0) {
     fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(b, to); console.log(`moved scene backups to ${to}`);
   }
 }
-const until = Date.now() + timeoutMin * 60000; let said = '';
-for (;;) {
-  const { r } = check();
-  if (r.ok) { console.log(`editor slot free: ${r.reason}`); process.exit(0); }
-  if (Date.now() > until) { console.error(`no Editor slot in ${timeoutMin} min: ${r.reason}`); process.exit(3); }
-  if (r.reason !== said) { console.log(`waiting for an Editor slot: ${r.reason}`); said = r.reason; }
-  await sleep(15000);
-}
+// Take a reservation under the machine-wide lock (reserve.mjs), so two starts checking at once cannot both pass. It counts as an open
+// Editor until this project's Editor shows up in ps (or for 3 minutes), so open the Editor right after this exits.
+const project = pi >= 0 ? path.resolve(argv[pi + 1]) : process.cwd();
+const r = await reserve(project, {}, timeoutMin, (why) => console.log(`waiting for an Editor slot: ${why}`));
+if (r.ok) { console.log(`editor slot reserved for ${project} (3 min to start it): ${r.reason}`); process.exit(0); }
+console.error(`no Editor slot in ${timeoutMin} min: ${r.reason}`); process.exit(3);

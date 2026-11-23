@@ -542,17 +542,26 @@ namespace Hardlight.Sim
         }
 
         // The node `n` when a walker fits on it; else the nearest alive node within 12 m of (cx, cz) it does fit on (the group's centre side first); else `n`. No draw.
-        int openNodeNear(int n, float cx, float cz)
+        int openNodeNear(int n, float cx, float cz, float r = HlTune.WalkerRadius, float h = HlTune.WalkerHeight)
         {
-            if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlTune.WalkerRadius, HlTune.WalkerHeight)) return n;
-            int best = -1; float bd = 144f;
+            if (bodyFits(n, r, h)) return n;
+            float lane = Truck != null ? Truck.Y : Nav.NY[n];
+            int best = -1; float bd = 30f * 30f;   // review: 12 m left some M4 spots with no fit (the blocked node was kept); 30 m, same level
             for (int k = 0; k < Nav.Count; k++)
             {
-                if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - Nav.NY[n]) > 3f) continue;
+                if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - lane) > 3f) continue;   // the lane's level (the first node may sit on a roof over it)
                 float d = Dist2(Nav.NX[k], Nav.NZ[k], cx, cz);
-                if (d < bd && !Blocked(Nav.NX[k], Nav.NZ[k], Nav.NY[k], HlTune.WalkerRadius, HlTune.WalkerHeight)) { bd = d; best = k; }
+                if (d < bd && bodyFits(k, r, h)) { bd = d; best = k; }
             }
             return best >= 0 ? best : n;
+        }
+
+        // A body (r, h) stands on node k on the lane's floor: its feet found from the truck's floor (a ledge over a kerb is not the lane), within 3 m of it, its box clear.
+        bool bodyFits(int k, float r, float h)
+        {
+            float lane = Truck != null ? Truck.Y : Nav.NY[k];
+            float feet = FloorAt(Nav.NX[k], Nav.NZ[k], r, lane + 0.5f);
+            return Math.Abs(feet - lane) <= 3f && !Blocked(Nav.NX[k], Nav.NZ[k], feet, r, h);
         }
 
         // The group lands round a centre in a sunflower spiral, 4 m apart (a node under each, the centre's when there is none).
@@ -566,7 +575,7 @@ namespace Hardlight.Sim
                 int n = Nav.NodeAt(x, cy, z);
                 if (n < 0 || !Nav.Alive[n] || Math.Abs(Nav.NY[n] - cy) > 3f || Dist2(Nav.NX[n], Nav.NZ[n], cx, cz) > 100f) n = Nav.NodeAt(cx, cy, cz);
                 if (n < 0) continue;
-                if (kinds[i] != EnemyKind.Drone) n = openNodeNear(n, cx, cz);   // M4 lane: a body that would stand inside a wall takes the nearest node it fits on
+                if (kinds[i] != EnemyKind.Drone) { BodyOf(kinds[i], elite && i == 0 && kinds[i] == EnemyKind.Walker, out float br, out float bh); n = openNodeNear(n, cx, cz, br, bh); }   // M4 lane: a body that would stand inside a wall takes the nearest node it fits on
                 made.Add(dropIn(kinds[i], elite && i == 0 && kinds[i] == EnemyKind.Walker, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
             }
             return made;
@@ -581,7 +590,7 @@ namespace Hardlight.Sim
             int n = Nav.NodeAt(x, Truck.Y, z);
             if (n < 0 || !Nav.Alive[n] || Dist2(Nav.NX[n], Nav.NZ[n], x, z) > 144f) n = pickAroundTruck(Math.Abs(ahead) * 0.6f, Math.Abs(ahead) * 1.4f + 10f, kind != EnemyKind.Drone, false);
             if (n < 0) return;
-            if (kind != EnemyKind.Drone) n = openNodeNear(n, x, z);   // M4 lane: never a body inside a wall
+            if (kind != EnemyKind.Drone) { BodyOf(kind, elite, out float br, out float bh); n = openNodeNear(n, x, z, br, bh); }   // M4 lane: never a body inside a wall
             if (kind == EnemyKind.Tick) { dropIn(kind, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]); return; }
             dropIn(kind, elite, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
         }
