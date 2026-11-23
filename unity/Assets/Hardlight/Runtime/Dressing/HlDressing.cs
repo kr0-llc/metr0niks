@@ -287,10 +287,16 @@ namespace Hardlight.Runtime.Dressing
             if (wall >= 7 && ((h >> 7) & 255) < 150 && Slot(9, 2))
                 list.Add(Mk(new Item { Kind = Kind.Trim, Chunk = At(y + 5.5f + ((h >> 20) & 1) * 4f), Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = Trim1(h >> 3) * 0.8f }));
             // the State annex: a red stripe two floors up and a cream stencil block now and then (government red lives here and nowhere else)
-            if (ctx.Kinds && bk == BuildingKind.StateAnnex && wall >= 12)
+            // S1: the authored map's civic band has no Indigo walls; its State fabric (Slate and Stone) of 12 m and over is the annex quarter and carries the
+            // stripe too (a stripe is the annex's, whatever the wall byte says), one per 4 m cell
+            bool annexWall = bk == BuildingKind.StateAnnex || (band == Band.Civic && UndercityPlan.StateFabric(wb));
+            if (ctx.Kinds && annexWall && wall >= 12)
             {
-                if (Slot(10, 2))
-                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 8.5f), Pos = face + n * 0.1f + Vector3.up * 8.5f, Size = new Vector3(2.2f, 0.55f, 0.3f), Dir = dir, Colour = BuildingKinds.StateRed }));
+                if (Slot(10, bk == BuildingKind.StateAnnex ? 2 : 4))
+                {
+                    var stripe = Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 8.5f), Pos = face + n * 0.1f + Vector3.up * 8.5f, Size = new Vector3(2.2f, 0.55f, 0.3f), Dir = dir, Colour = BuildingKinds.StateRed });
+                    stripe.Bld = BuildingKind.StateAnnex; list.Add(stripe);
+                }
                 if (((h >> 12) & 255) < 60 && Slot(11, 16))
                     list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 11.5f), Pos = face + n * 0.1f + Vector3.up * 11.5f, Size = new Vector3(2.2f, 1.3f, 0.26f), Dir = dir, Colour = BuildingKinds.StateCream }));
             }
