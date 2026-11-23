@@ -275,7 +275,8 @@ namespace Hardlight.Tests
         {
             var r = WithSweep(out var h);
             var w = new Enemy { Id = ++r.EnemyIds, Kind = EnemyKind.Walker, X = h.PX, Y = h.PY, Z = h.PZ + 6f, Hp = 100000, MaxHp = 100000, R = 2.6f, H = 7, Cd = 99 }; r.Enemies.Add(w);   // at 90 degrees
-            var low = Drone(r, 0f); var high = Drone(r, 0f);
+            var low = RaidFixtures.Drone(++r.EnemyIds, h.PX - 6f, h.PY + 5f, h.PZ + 0.5f); r.Enemies.Add(low);   // the sweep record has no Rects: place by the pivot
+            var high = RaidFixtures.Drone(++r.EnemyIds, h.PX - 6f, h.PY + 9f, h.PZ + 0.5f); r.Enemies.Add(high);
             r.DevTripHazard(0); float hp = w.Hp; var angles = new List<float>();
             Steps(r, Tell + 4 * 60 + 2, d =>
             {
