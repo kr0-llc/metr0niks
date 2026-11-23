@@ -179,7 +179,7 @@ namespace Hardlight.Sim
         public float RaceDockAdd = 150f;                 // reaching the dock adds this, any team (it used the stop add)
         public float DockUnloadSolo = 70f;               // DockUnload for a solo pilot
         public int LastLoadDropsCapSolo = 2;             // LastLoadDropsCap for a solo pilot
-        public float ForkSplitMax = 10f;                 // retired 1b (GDD-D180: no fork); unread, kept in place for the wire's field set
+        public float ForkSplitMax = 10f;                 // retired 1b (GDD-D181: no fork); unread, kept in place for the wire's field set
         // ==== end of the Convoy race block ====
     }
 }

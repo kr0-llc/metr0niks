@@ -169,7 +169,7 @@ namespace Hardlight.Tests
             var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r);
             Assert.That(v.RouteDashes, Is.GreaterThan(100), "a dash every 4 m along the whole route");
             Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f), "to the dock");
-            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(1), "GDD-D180: one route, branch A from the start (the branch B rebuild is retired with the fork)");
+            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(1), "GDD-D181: one route, branch A from the start (the branch B rebuild is retired with the fork)");
             Assert.That(v.Built, Is.True);
             Assert.That(endA, Is.GreaterThan(0f));
         }

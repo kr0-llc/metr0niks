@@ -3,14 +3,14 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen
 {
-    // One cover block beside the Convoy's lane (GDD-D180 (6)): its footprint, the route metres of its centre (straight legs from the depot), the side
+    // One cover block beside the Convoy's lane (GDD-D181 (6)): its footprint, the route metres of its centre (straight legs from the depot), the side
     // (+1 left of travel, -1 right), and whether the scan skipped a window before it (a blocked or excluded stretch, so the gap before it may pass CoverHi).
     public struct ConvoyCover
     {
         public Rect2 Area; public int RouteM, Side; public bool AfterSkip, Plaza;
     }
 
-    // The Convoy level (GDD-D180, plan design/plans/2026-11-23-convoy-fun-rounds.md round 1b): the furnace gate's covered bay, the dock's walled bay with
+    // The Convoy level (GDD-D181, plan design/plans/2026-11-23-convoy-fun-rounds.md round 1b): the furnace gate's covered bay, the dock's walled bay with
     // two gates and a crane deck, and cover every 60 to 80 m along the route, as voxels. Fixed geometry from the profile, no draws: it runs after the
     // layout and before the mission layout, so posts and ambush pockets see it. DistrictProfile.ConvoyLevelParts picks the parts (bay 1, dock 2, cover 4).
     public static class ConvoyLevel

@@ -117,7 +117,7 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: Convoy fun round 1 (GDD-D176 Proposed): the default MissionTune changed (duo truck x1.15, RaceCap 300,
         // stop add 115, dock add 150, marker add 60 duo, dock unload 80, contest 0.5) and the race hash gained the clamper's carry clock, the Away and Left masks and the fork split;
         // protocol 44; no other golden moved. Was 7094014502230376162 (the Convoy race, Slice A, GDD-D161).
-        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: 1b: Foundry Convoy level (GDD-D180), protocol 45 (no fork, checkpoint 2 and its garrison, the moved dock and ConvoyLevel voxels, the 1b clock). Was 3180273275273002120 (round 1). Level1Solo, Level1SoloWithElite, Level3Pair and DeckJuggernaut did not move.
+        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: 1b: Foundry Convoy level (GDD-D181), protocol 45 (no fork, checkpoint 2 and its garrison, the moved dock and ConvoyLevel voxels, the 1b clock). Was 3180273275273002120 (round 1). Level1Solo, Level1SoloWithElite, Level3Pair and DeckJuggernaut did not move.
         // Re-recorded 2026-11-23 (Editor, Mono, implementer) after merging main, cause: main's GDD-D179 (mobs at 70-90% health below Crackdown tier 3, a smaller wave 5; 17607563775371302650 on main) on top of Convoy fun rounds 1 and 1b; protocol 46. Was 4921760114151803777 on this branch.
         const ulong FoundryConvoyPair = 3259786944200775057UL;
 

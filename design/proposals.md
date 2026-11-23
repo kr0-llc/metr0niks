@@ -56,7 +56,7 @@ From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-i
 
 - **An idle partner vetoes the bail.** The bail needs every living pilot in the ring holding E (GDD-D161), so a connected partner who wanders off or never presses E blocks it for the whole 30 s. Round 1 only stops a *dropped* partner from blocking it (`Away`). Idea: once every other living pilot has held E in the ring for 5 s, the host (or any holder) may bail alone, and the absent pilot is left behind with no pay. That changes a rule, so it needs kr0's word. Plan: [design/plans/2026-11-23-convoy-fun-rounds.md](plans/2026-11-23-convoy-fun-rounds.md).
 
-### Convoy round 1b level: left out (2026-11-23, architect, GDD-D180)
+### Convoy round 1b level: left out (2026-11-23, architect, GDD-D181)
 
 - **Dock gates that close:** a pilot holds E 3 s at a gate to drop a shutter that a Bulwark can break, so a solo pilot can seal one side for a while.
 - **The crane drops a container:** from the dock's crane perch a pilot drops a container onto one gate, as the furnace gate's crane does onto its guards.

@@ -9,7 +9,7 @@ using static Hardlight.Tests.ConvoyFixtures;
 
 namespace Hardlight.Tests
 {
-    // Convoy fun round 1b (GDD-D180, plan design/plans/2026-11-23-convoy-fun-rounds.md round 1b): no fork, checkpoint 2, the shorter act 3, the
+    // Convoy fun round 1b (GDD-D181, plan design/plans/2026-11-23-convoy-fun-rounds.md round 1b): no fork, checkpoint 2, the shorter act 3, the
     // furnace gate's covered bay, the walled dock with two gates and a crane deck, cover along the route, the dock gate picker and the perch rule,
     // the 1b clock, and GDD-D175's tests. Generated districts and scripted frames; one rule per test.
     public sealed class HardlightConvoyFunR1bTests
