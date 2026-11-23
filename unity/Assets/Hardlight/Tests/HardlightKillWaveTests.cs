@@ -148,6 +148,27 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void MobsLandLighter_AtALowCrackdown_FullFromTier3_NeverTheBoss()
+        {
+            // GDD-D179 (kr0 2026-11-23): 70% of their health at tier 0, 80% at 1, 90% at 2, full from 3
+            float Hp(int tier, EnemyKind kind)
+            {
+                var r = AtWave(1); r.Enemies.Clear();
+                if (tier > 0) r.DevCrackdown(HlTune.CrackTiers[tier - 1]);
+                var m = r.Mechs[0];
+                var e = r.SpawnAt(kind, false, m.X + 30f, m.Z);
+                return e != null ? e.MaxHp : -1f;
+            }
+            float full = Hp(3, EnemyKind.Drone);
+            Assert.Greater(full, 0f);
+            Assert.AreEqual(full * 0.7f, Hp(0, EnemyKind.Drone), 0.01f);
+            Assert.AreEqual(full * 0.8f, Hp(1, EnemyKind.Drone), 0.01f);
+            Assert.AreEqual(full * 0.9f, Hp(2, EnemyKind.Drone), 0.01f);
+            Assert.AreEqual(full, Hp(5, EnemyKind.Drone), 0.01f);
+            Assert.AreEqual(Hp(3, EnemyKind.Boss), Hp(0, EnemyKind.Boss), 0.01f, "the boss keeps its health");
+        }
+
+        [Test]
         public void Crackdown_Tier1At300_ThenEvery750()
         {
             Assert.AreEqual(300, HlTune.CrackTiers[0]);

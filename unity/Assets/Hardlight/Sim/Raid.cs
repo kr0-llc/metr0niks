@@ -946,6 +946,7 @@ namespace Hardlight.Sim
                 e.Hp = Move.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
+            if (HlTune.CrackdownOn && kind != EnemyKind.Boss) e.Hp *= HlTune.CrackHpMul[Math.Min(CrackdownTier, HlTune.CrackHpMul.Length - 1)];   // GDD-D179: lighter mobs at a low Crackdown
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             rollExposed(e);   // GDD-D153 (8): the St0len OEM Plans' weak-point marker (RaidCombat); a Warden's own marker is set in wardenBody

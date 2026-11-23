@@ -214,6 +214,9 @@ namespace Hardlight.Sim
         public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
         public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
         public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
+        // GDD-D179 (kr0 2026-11-23: "mobs should have less health in lower crackdown levels"): every mob but a boss lands with this share of its health,
+        // by the Crackdown tier at its landing (tier 0 to 5); full health from tier 3. D158's growth from tier 5 comes on top when it is built.
+        public static readonly float[] CrackHpMul = { 0.7f, 0.8f, 0.9f, 1f, 1f, 1f };
         public const int CrackMax = 9999;           // the meter stops here (GDD-D158: no top in play; this only bounds the integer)
         // GDD-D158 (2), built 2026-11-22 for kr0's "gets hard really fast": tier 1 at 300, then every 750 (time alone: 5:00, 17:30, 30:00, ...). Were 150 apart (2:30, 5:00, ...).
         public static readonly int[] CrackTiers = { 300, 1050, 1800, 2550, 3300 };
