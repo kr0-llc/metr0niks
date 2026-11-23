@@ -1,8 +1,8 @@
 // Disk, git and process side of utest. Everything here touches the machine; core.mjs does not.
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
-import { homedir, hostname } from 'node:os';
+import { homedir, hostname, tmpdir } from 'node:os';
 import { sha, median, cacheKey, parseResults, discover } from './core.mjs';
 
 export const HOME = homedir();
@@ -53,12 +53,19 @@ export function changedFiles(root, since) {
 }
 
 export function liveCacheKey(root) {
+  // The key is the content of unity/{Assets,Packages,ProjectSettings} as git would commit it right now: a temporary index
+  // (HEAD plus every tracked change and untracked, not ignored, file there) written as a tree. So an uncommitted run and the
+  // same change committed later share a key, and a docs-only commit keeps it.
   const dirs = ['unity/Assets', 'unity/Packages', 'unity/ProjectSettings'];
-  const trees = dirs.map((d) => { try { return git(root, ['rev-parse', `HEAD:${d}`]).trim(); } catch { return 'none'; } });
-  const diffSha = sha(git(root, ['diff', 'HEAD', '--', ...dirs]));
-  const untracked = git(root, ['ls-files', '-o', '--exclude-standard', '--', ...dirs]).split('\n').filter(Boolean)
-    .map((p) => ({ path: p, content: readFileSync(join(root, p)) }));
-  return cacheKey({ trees, diffSha, untracked });
+  const idx = join(tmpdir(), `utest-index-${process.pid}-${Date.now()}`);
+  const env = { ...process.env, GIT_INDEX_FILE: idx };
+  try {
+    execFileSync('git', ['-C', root, 'read-tree', 'HEAD'], { env, stdio: 'pipe' });
+    execFileSync('git', ['-C', root, 'add', '-A', '--', ...dirs], { env, stdio: 'pipe' });
+    const tree = execFileSync('git', ['-C', root, 'write-tree'], { env, encoding: 'utf8' }).trim();
+    const trees = dirs.map((d) => { try { return git(root, ['rev-parse', `${tree}:${d}`]).trim(); } catch { return 'none'; } });
+    return cacheKey({ trees, diffSha: '', untracked: [] });
+  } finally { try { rmSync(idx, { force: true }); } catch {} }
 }
 
 // ---- durations

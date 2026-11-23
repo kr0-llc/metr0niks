@@ -16,7 +16,7 @@ The plan and the implementer's note on `BOARD.md`: the **Player moment**, the **
 2. Feedback is driven by sim events and sim state read-only (TDD-D16). The sim never pauses, slows or waits for an effect; hit-stop is faked in the client.
 3. Proportional: trivial actions quiet, big ones loud. Cap shake and flashes, pool particles, respect a reduced-effects setting, never strobe.
 4. Build in `unity/Assets/Metr0niks/Runtime` and `Shaders` only. Add an EditMode test for any logic the effect has (an effect cap, an event-to-cue map), one rule per test.
-5. Run from inside `unity/`: `unity recompile` (zero errors), then `unity command test run --mode EditMode --filter Metr0niks`.
+5. Run from inside `unity/`: `unity recompile` (zero errors), then `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel; `--final` only at the last slice of a set).
 6. Write a **Feedback map** (action or event, visual, audio, motion, timing in ms) in your note on `BOARD.md`, for the game feel agent to grade.
 
 ## Hard limits
