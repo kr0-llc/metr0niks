@@ -826,6 +826,7 @@ namespace Hardlight.Sim
                 for (int n = 0; n < Nav.Count; n++)
                 {
                     if (!Nav.Alive[n] || !InBand(band, n) || nearZone(n)) continue;
+                    if (first && !firstWaveOk(n)) continue;
                     if (!first && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath) continue;
                     if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;   // a walker must be able to reach a mech (N6)
                     bool near = false, seen = false;
@@ -841,6 +842,7 @@ namespace Hardlight.Sim
                 }
                 if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
             }
+            bool firstWave = band == 1 && Wave <= 1;
             for (int pass = 0; pass < 4; pass++)
             {
                 cands.Clear();
@@ -848,6 +850,7 @@ namespace Hardlight.Sim
                 {
                     if (!Nav.Alive[n] || nearZone(n)) continue;
                     if (pass < 3 && !InBand(band, n)) continue;
+                    if (firstWave && !firstWaveOk(n)) continue;
                     float near = float.MaxValue;
                     foreach (var q in Mechs) if (!q.Dead) near = Math.Min(near, Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
                     near = (float)Math.Sqrt(near);
@@ -861,6 +864,21 @@ namespace Hardlight.Sim
             }
             if (Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, 1000f, walks); if (a >= 0) return a; }
             return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
+        }
+
+        // Undercity pass B (CP-7, EX-2; BOARD "Undercity pass B: plan" Round 2): wave 1 lands, in the Undercity only, on the street floor under open
+        // sky: never on the terrace mound, never under the walled block's gate mass and never within 8 m of its gate. The mound and gate rects come
+        // from the seed (RaidLevel.Under, UndercityGen), so every peer builds the same ones. InBand stays as it was (pods, the Elite pick, the Foundry).
+        public const int FirstWaveGatePad = 8;
+        bool firstWaveOk(int n)
+        {
+            var u = Level.Under;
+            if (u == null || Level.Profile != ProfileId.Undercity) return true;
+            int x = Nav.NX[n], y = Nav.NY[n], z = Nav.NZ[n];
+            if (y != 1 || u.InMound(x, z) || u.NearGate(x, z, FirstWaveGatePad)) return false;
+            var g = Level.Grid;
+            for (int k = y; k < g.H; k++) if (g.Get(x, k, z) != 0) return false;
+            return true;
         }
 
         // The band is far from the mechs (the district is 400 x 336 m, QA run 3: first walker contact after ~100 s): inside it, drop on the nearest quarter of the

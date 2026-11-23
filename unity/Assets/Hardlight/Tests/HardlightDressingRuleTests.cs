@@ -14,7 +14,7 @@ namespace Hardlight.Tests
     public class HardlightDressingRuleTests
     {
         // PIN42 re-recorded 2026-11-14 (GDD-D109): the 94 m pad reserve moves seed 42's towers (seed 4's did not move). Was 2528 and 4598304.9.
-        const int PIN4C = 3569, PIN42C = 2866; const double PIN4S = 5735739.8, PIN42S = 4532540.2;   // re-pinned 2026-11-18 (buildings pass): seed 42's megacorp ad face is megacorp cyan/magenta under sign words, never crew pink (colour only; count and positions unchanged). Was 4532541.6   // re-recorded 2026-11-16 (plaza merge): the 480 m district (GDD-D121) has more buildings; no dressing rule changed
+        const int PIN4C = 3245, PIN42C = 3889; const double PIN4S = 5216946.8, PIN42S = 5988899.9;   // re-pinned 2026-11-23 (Undercity pass B): the Undercity's new massing (no dressing rule changed); were 3569, 2866, 5735739.8, 4532540.2.   // re-pinned 2026-11-18 (buildings pass): seed 42's megacorp ad face is megacorp cyan/magenta under sign words, never crew pink (colour only; count and positions unchanged). Was 4532541.6   // re-recorded 2026-11-16 (plaza merge): the 480 m district (GDD-D121) has more buildings; no dressing rule changed
         static readonly int[] Seeds8 = { 1, 2, 3, 4, 5, 6, 7, 8 };
         static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
         static readonly Dictionary<int, List<HlDressing.Item>> items = new Dictionary<int, List<HlDressing.Item>>();

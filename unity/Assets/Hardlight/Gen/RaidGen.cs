@@ -43,6 +43,7 @@ namespace Hardlight.Gen
         public int Seed, VoxPerM;
         public ProfileId Profile = ProfileId.Undercity;   // which district this is (the Undercity unless FoundryGen drew it)
         public MissionLayout Mission;                     // the raids' spots: null for the Undercity, set by FoundryGen
+        public UndercityLayout Under;                     // the Undercity's lots, walled block and terrace mound (UndercityGen, Undercity pass B; null elsewhere). Not hashed; read by the views and by pickSpawn's first wave (seed-derived rects): a rule that reads it must hash what it reads
         public FoundryLevel Foundry;                      // the Foundry Belt's layout (FoundryGen; null elsewhere). Not hashed; read by the views and the hazard rules: a rule that reads it must hash what it reads (hardlight-tdd.md, Foundry kit slice 2)
         public VoxelGrid Grid;
         public readonly List<Mark> Marks = new List<Mark>();
@@ -109,20 +110,24 @@ namespace Hardlight.Gen
         public const int MinPocketCells = 12;        // ... and its landing cells (counted up to this many)
 
         /// <param name="radii">The pad radii to try, largest first (default ExtractRFallbacks); the first whose square fits the podium and clears the plaza's cover is taken.</param>
-        public static RaidLevel Generate(int seed, int v = 1, int[] radii = null)
+        public static RaidLevel Generate(int seed, int v = 1, int[] radii = null) => Generate(seed, v, radii, null);
+
+        /// <param name="under">The Undercity's tunables (null: UndercityGen.Default). A test passes its own (M12: they move nothing east of the avenue).</param>
+        public static RaidLevel Generate(int seed, int v, int[] radii, UndercityGen.Tune under)
         {
             if (v < 1) throw new ArgumentException("voxels per metre must be 1 or more");
-            var b = new B(seed, v) { Radii = radii ?? ExtractRFallbacks };
+            var b = new B(seed, v) { Radii = radii ?? ExtractRFallbacks, Under = under };
             b.Build();
             b.G.MarkAllDirty();
             VaultSites.Place(b.Lv);   // GDD-D166: the street vaults and every vault's cameras, on their own stream (no voxel, no layout draw)
             RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
+            UndercityGen.MarkVaultFaces(b.Lv);   // Undercity pass B: the lots a street vault's door is set in (the views leave them bare)
             return b.Lv;
         }
 
         sealed class B
         {
-            public readonly VoxelGrid G; public readonly RaidLevel Lv = new RaidLevel(); public int[] Radii;
+            public readonly VoxelGrid G; public readonly RaidLevel Lv = new RaidLevel(); public int[] Radii; public UndercityGen.Tune Under;
             readonly int v; Rng R;   // never readonly: Rng is a mutable struct
             readonly List<int[]> reserved = new List<int[]>();
 
@@ -204,33 +209,10 @@ namespace Hardlight.Gen
                 Lv.AvA = avA; Lv.DeckX = deckX; Lv.DeckW = deckW; Lv.AvB = avB; Lv.PodX = podX; Lv.StairSt = stairSt;
                 Lv.Streets = streets.ToArray(); Lv.PlazaSt = plazaSt; Lv.InsertSt = insertSt; Lv.RampX = rampX;
 
-                // ---- Undercity: fewer, bigger shacks, two deep on every row, awnings and neon on the street faces. An empty lot or
-                // a 14 to 24 m yard between neighbours is an alley a mech can use; no 3 m gaps, no slots a mech cannot enter.
-                byte[] shackWalls = { Ink.Cream, Ink.Rust, Ink.Ochre, Ink.Slate, Ink.Cream };
-                foreach (var row in rows)
-                {
-                    int z0 = row[0], z1 = row[1], mid = (z0 + z1) >> 1;
-                    int[][] halves = z1 - z0 >= 20 ? new[] { new[] { z0, mid, -1 }, new[] { mid, z1, 1 } } : new[] { new[] { z0, z1, 0 } };
-                    foreach (var hv in halves)
-                    {
-                        int a = hv[0], bb = hv[1], face = hv[2]; bool edge = face < 0 && a == 0 || face > 0 && bb == D;   // the half that backs onto the map edge
-                        for (int x = 0; x < avA - 4 - 16;)                     // a 4 m kerb is left along the avenue
-                        {
-                            int w = Math.Min(Range(18, 33), avA - 4 - x), h = Range(7, 21);
-                            if (!edge && Pct(25)) { x += w; continue; }        // an empty lot (never on the map-edge wall: it would be a closed courtyard)
-                            byte wall = shackWalls[Range(0, shackWalls.Length)];
-                            Box(x, 0, a, w, h, bb - a, wall);
-                            Box(x, h, a, w, 1, bb - a, Pick(Ink.Slate, Ink.Slate, Ink.Rust, Ink.AwnTeal));
-                            Windows(x, 0, a, w, bb - a, h, Ink.WinWarm, 30);
-                            int fz = face < 0 ? a - 2 : bb;
-                            bool streetSide = face < 0 ? a > 0 : face > 0 && bb < D;
-                            if (streetSide && Pct(30)) Box(x + 1, 4, fz, w - 2, 1, 2, Pick(Ink.AwnRed, Ink.AwnTeal));
-                            if (streetSide && Pct(20)) { int sz = face < 0 ? a - 1 : bb, sh = Range(4, 9); Box(x + w - 1, 7, sz, 1, sh, 1, Pick(Ink.NeonPink, Ink.NeonCyan)); }
-                            if (Pct(30)) Box(x + 1, h + 1, a + 1, 3, 3, 3, Pick(Ink.Rail, Ink.Rust));   // tank or AC unit
-                            x += w + (!edge && Pct(30) ? Range(14, 25) : 0);
-                        }
-                    }
-                }
+                // ---- Undercity (pass B, 2026-11-23): coherent tenements, the walled block and the terrace mound on the Undercity's own stream
+                // (UndercityGen, seed ^ UndercityGen.Stream). Nothing in it draws from this stream, so x >= AvA never moves for an Undercity change.
+                // The rows, the streets, the insertion street, AvA and the 4 m avenue kerb are this stream's, drawn above as before.
+                Lv.Under = UndercityGen.Build(G, v, Lv.Seed, rows, Lv.Streets, insertSt, avA, Under);
 
                 // ---- The avenue and the transit deck on paired pillars every 16 m; each pair holds the spans either side.
                 for (int z = 0; z < D; z += 8) Paint(dmid, z, 1, 4, Ink.Lane);

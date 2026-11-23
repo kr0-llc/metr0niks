@@ -105,7 +105,7 @@ namespace Hardlight.Tests
             return h ^ (ulong)list.Count;
         }
 
-        static readonly Dictionary<int, ulong> Pins = new Dictionary<int, ulong> { { 1, 5547535757507686240UL }, { 4, 11783253493537882643UL }, { 42, 7289809936341495307UL } };   // re-record only on a deliberate placement change. Re-recorded 2026-11-16 (plaza merge): the 480 m district and the uplink area moved every building and the vault (GDD-D121); no placement rule changed.
+        static readonly Dictionary<int, ulong> Pins = new Dictionary<int, ulong> { { 1, 5515398214882310717UL }, { 4, 3667430219354904760UL }, { 42, 12342698033555078270UL } };   // re-record only on a deliberate placement change. Re-recorded 2026-11-23 (Undercity pass B): the Undercity's new massing moved its walls and roofs; no placement rule changed (were 5547535757507686240, 11783253493537882643, 7289809936341495307). Re-recorded 2026-11-16 (plaza merge): the 480 m district and the uplink area moved every building and the vault (GDD-D121); no placement rule changed.
 
         [Test]
         public void Place_BoardListHashIsPinnedForSeeds1_4And42()

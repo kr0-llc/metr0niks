@@ -173,7 +173,7 @@ namespace Hardlight.Gen.Tests
                 Assert.Greater(first, 10, $"seed {seed}: after RaidGen's own marks");
                 for (int i = first; i < lv.Marks.Count; i++) Assert.IsTrue(lv.Marks[i].Kind == MarkKind.Vault || lv.Marks[i].Kind == MarkKind.Camera || lv.Marks[i].Kind == MarkKind.Relay, $"seed {seed} mark {i}");   // GDD-D167: RelaySites appends its Relay marks after
             }
-            Assert.AreEqual("0125509836082f11", RaidGen.Generate(1).Grid.Hash().ToString("x16"), "RaidGenTests' pin: no voxel is written");
+            Assert.AreEqual("865bc4e03960f25e", RaidGen.Generate(1).Grid.Hash().ToString("x16"), "RaidGenTests' pin: no voxel is written");   // re-recorded 2026-11-23 with RaidGenTests (Undercity pass B)
         }
 
         [Test]
