@@ -242,14 +242,19 @@ CUT = DIAG + PAVE + PLAZAS + LANES + ROUTE_RECTS
 lots[:] = [o for o in lots if not any(o['x'] < r_['x'] + r_['w'] and r_['x'] < o['x'] + o['_w'] and o['z'] < r_['z'] + r_['d'] and r_['z'] < o['z'] + o['_d'] for r_ in CUT)
            or o['_p'] == WB]
 PLATES, STEPS, COVER = [], [], []
+def rim(x, y, z, w, d):   # a roof deck's 1-cell edge in the darker Rail ink, in the deck's own layer (flush: nothing to trip on)
+    return [dict(kind='box', ink='Rail', x=x, y=y, z=z, w=w, h=1, d=1), dict(kind='box', ink='Rail', x=x, y=y, z=z + d - 1, w=w, h=1, d=1),
+            dict(kind='box', ink='Rail', x=x, y=y, z=z + 1, w=1, h=1, d=d - 2), dict(kind='box', ink='Rail', x=x + w - 1, y=y, z=z + 1, w=1, h=1, d=d - 2)]
 for ri, rt in enumerate(ROUTES):
     for k, (piece, q, x_, z_, face) in enumerate(rt):
         put(piece, x_, z_, face, f'roof route {ri + 1}', q)
         w, d = fp(piece, face, q); S = mode(piece, q)
         PLATES.append(dict(kind='box', ink='Slate', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))
+        PLATES.extend(rim(x_, S - 1, z_, w, d))
         STEPS.append(dict(kind='roofstep', x=x_, y=S, z=z_, w=w, d=d, r=ri + 1))
     if ri == 2:   # the walled block's north-east piece is R3's last step: a plate at its commonest roof height
         S = mode(WB, 100); PLATES.append(dict(kind='box', ink='Slate', x=254, y=S - 1, z=wr1 - fp(WB, 2)[1], w=30, h=1, d=fp(WB, 2)[1]))
+        PLATES.extend(rim(254, S - 1, wr1 - fp(WB, 2)[1], 30, fp(WB, 2)[1]))
         STEPS.append(dict(kind='roofstep', x=254, y=S, z=wr1 - fp(WB, 2)[1], w=30, d=fp(WB, 2)[1], r=3))
     # cover on the route's last roof: two 4 x 2 x 2 crates
     last = STEPS[-1]
