@@ -177,7 +177,7 @@ namespace Hardlight.Sim
             StopT += dt;
             bool hold = false;
             for (int i = 0; i < Mechs.Count; i++)
-                if (!Mechs[i].Dead && inputs != null && i < inputs.Length && inputs[i].Using && Dist2(Mechs[i].X, Mechs[i].Z, Truck.X, Truck.Z) <= Tune.ConsoleR * Tune.ConsoleR) hold = true;
+                if (!Mechs[i].Dead && inputs != null && i < inputs.Length && inputs[i].Using && TruckGap(Mechs[i].X, Mechs[i].Z) <= ConvoyTruck.UseGap) hold = true;   // the cab's reach from the truck's box (web feedback 2026-11-23: the box keeps a mech out of ConsoleR of the centre)
             gateT = hold ? gateT + dt : 0f;
             if (gateT >= Tune.DepotHold || StopT >= Tune.LoadOutWait) { CurStop = -1; NextStop = 1; startAct(1); raceStart(); }   // GDD-D161: the IMPOUND clock starts as the truck leaves
         }

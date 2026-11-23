@@ -13,6 +13,13 @@ namespace Hardlight.Sim
         public float Armor, MaxArmor, Shield;    // Shield: seconds of no damage left (solo: the TruckShield when a stop's timer starts)
         public bool Alive = true, Loaded, Rolling;
         public byte Why;                         // while not Rolling: why (HlEv.TruckMove): 0 no pilot near, 1 stop work, 2 blocked, 3 contested, 4 spill, 5 waiting at a gate
+
+        /// The truck's solid footprint (web feedback 2026-11-23, 308a8877 and da200013: mechs and enemies clipped into it): a box on the ground, HalfW across
+        /// and HalfL along its heading (Dx, Dz) about (X, Z), BoxH tall. It matches the drawn truck (ConvoyLook.TruckScale x its parts, wheels included).
+        /// UseGap: the cab's use reach for the depot's E, metres from the box's side (the box keeps a mech's centre MechRadius out).
+        public const float HalfW = 3.6f, HalfL = 6.2f, BoxH = 4.8f, UseGap = 4f;
+        /// The clamp's hit centre over the truck's floor (the view's clamp straddles the bed there).
+        public const float ClampY = 3f;
     }
 
     /// <summary>A checkpoint (every cleared stop, each lift, the dock at 50%): what a resume restores. Phase 0 the stop Next-1 is cleared; 1 the plate store's lift Lifts is done; 2 the dock is half unloaded.</summary>
@@ -206,6 +213,74 @@ namespace Hardlight.Sim
             }
         }
 
+        // ---- the truck as a body (web feedback 2026-11-23): a box that mechs and ground enemies are pushed out of every tick, after Separate
+
+        /// Plan distance from (x, z) to the truck's box: 0 on or inside it.
+        public float TruckGap(float x, float z)
+        {
+            if (Truck == null) return float.MaxValue;
+            float dx = x - Truck.X, dz = z - Truck.Z;
+            float f = Math.Abs(dx * Truck.Dx + dz * Truck.Dz) - ConvoyTruck.HalfL, s = Math.Abs(dx * Truck.Dz - dz * Truck.Dx) - ConvoyTruck.HalfW;
+            if (f <= 0f && s <= 0f) return 0f;
+            f = Math.Max(0f, f); s = Math.Max(0f, s);
+            return (float)Math.Sqrt(f * f + s * s);
+        }
+
+        /// The point of the truck's box nearest to (x, z) in plan (the point itself when inside).
+        public void TruckNearest(float x, float z, out float nx, out float nz)
+        {
+            float dx = x - Truck.X, dz = z - Truck.Z;
+            float f = Math.Max(-ConvoyTruck.HalfL, Math.Min(ConvoyTruck.HalfL, dx * Truck.Dx + dz * Truck.Dz));
+            float s = Math.Max(-ConvoyTruck.HalfW, Math.Min(ConvoyTruck.HalfW, dx * Truck.Dz - dz * Truck.Dx));
+            nx = Truck.X + Truck.Dx * f + Truck.Dz * s; nz = Truck.Z + Truck.Dz * f - Truck.Dx * s;
+        }
+
+        // A body of radius r inside the box grown by r is pushed out along the shallower of the two axes (the other one if that spot is walled). False: not inside.
+        bool truckPushOut(ref float x, ref float z, float y, float r, float h)
+        {
+            float dx = x - Truck.X, dz = z - Truck.Z;
+            float f = dx * Truck.Dx + dz * Truck.Dz, s = dx * Truck.Dz - dz * Truck.Dx;
+            float hl = ConvoyTruck.HalfL + r, hw = ConvoyTruck.HalfW + r;
+            if (Math.Abs(f) >= hl || Math.Abs(s) >= hw) return false;
+            float pf = hl - Math.Abs(f), ps = hw - Math.Abs(s);
+            float fx = Truck.X + Truck.Dx * (f >= 0f ? hl : -hl) + Truck.Dz * s, fz = Truck.Z + Truck.Dz * (f >= 0f ? hl : -hl) - Truck.Dx * s;   // out the nearer end
+            float sx = Truck.X + Truck.Dx * f + Truck.Dz * (s >= 0f ? hw : -hw), sz = Truck.Z + Truck.Dz * f - Truck.Dx * (s >= 0f ? hw : -hw);   // out the nearer side
+            bool sideFirst = ps <= pf;
+            float ax = sideFirst ? sx : fx, az = sideFirst ? sz : fz, bx = sideFirst ? fx : sx, bz = sideFirst ? fz : sz;
+            if (!Blocked(ax, az, y, r, h)) { x = ax; z = az; return true; }
+            if (!Blocked(bx, bz, y, r, h)) { x = bx; z = bz; return true; }
+            return false;   // walled in both ways: leave it (the truck rolls on and frees it)
+        }
+
+        // Every living mech and grounded enemy within the truck's height band is pushed out of its box. Drones fly over it; snipers perch; latched,
+        // climbing, fixed, carried and dropping bodies are not pushed (as Separate).
+        void truckSolid()
+        {
+            if (Truck == null) return;
+            float y0 = Truck.Y - 1f, y1 = Truck.Y + ConvoyTruck.BoxH;
+            foreach (var m in Mechs)
+            {
+                if (m.Dead || m.Y >= y1 || m.Y + Move.MechHeight <= y0) continue;
+                truckPushOut(ref m.X, ref m.Z, m.Y, Move.MechRadius, Move.MechHeight);
+            }
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Dropping || e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Boss || e.Fixed || e.Latch >= 0 || e.Climbing || Carried(e)) continue;
+                if (e.Y >= y1 || e.Y + e.H <= y0) continue;
+                truckPushOut(ref e.X, ref e.Z, e.Y, e.R, e.H);
+            }
+        }
+
+        // The truck as a hunt target stands at the box point nearest the enemy about to think, so a ram, a bash or an orb is ranged to the truck's side,
+        // not its centre (which the footprint keeps out of reach). Put back on the centre after the enemies have moved.
+        void truckFace(Enemy b)
+        {
+            if (TruckMech == null || Truck == null) return;
+            TruckNearest(b.X, b.Z, out TruckMech.X, out TruckMech.Z); TruckMech.Y = Truck.Y;
+        }
+
+        void truckCentre() { if (TruckMech != null && Truck != null) { TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; } }
+
         // ---- the truck as a target
 
         // The enemy's hunted body: the nearest living mech, or the truck while it is no more than TruckAggro times farther (the stay-near anchor soaks for it). Any other raid: the nearest mech.
@@ -237,7 +312,7 @@ namespace Hardlight.Sim
 
         bool orbHitsTruck(Orb o)
         {
-            if (Truck == null || !Truck.Alive || Dist2(o.X, o.Z, Truck.X, Truck.Z) > Tune.TruckR * Tune.TruckR || o.Y < Truck.Y - 1f || o.Y > Truck.Y + Tune.TruckH) return false;
+            if (Truck == null || !Truck.Alive || TruckGap(o.X, o.Z) > 0.5f || o.Y < Truck.Y - 1f || o.Y > Truck.Y + Tune.TruckH) return false;   // the box (web feedback 2026-11-23), was the TruckR cylinder
             hitTruck(o.Dmg, o.From, o.X, o.Y, o.Z);
             return true;
         }
@@ -246,8 +321,8 @@ namespace Hardlight.Sim
         void bashTruck(Enemy b)
         {
             if (Truck == null || !Truck.Alive) return;
-            float dx = Truck.X - b.X, dz = Truck.Z - b.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
-            if (d <= HlRoster.BashHitR + Tune.TruckR && InFront(b, Truck.X, Truck.Z)) hitTruck(HlRoster.BashDmg * b.DmgMul, b.Id, Truck.X, Truck.Y + 2f, Truck.Z);
+            TruckNearest(b.X, b.Z, out float nx, out float nz);   // reach to the box's side (web feedback 2026-11-23), was BashHitR + TruckR from the centre
+            if (TruckGap(b.X, b.Z) <= HlRoster.BashHitR && InFront(b, nx, nz)) hitTruck(HlRoster.BashDmg * b.DmgMul, b.Id, Truck.X, Truck.Y + 2f, Truck.Z);
         }
 
         void repairTruck(float share)

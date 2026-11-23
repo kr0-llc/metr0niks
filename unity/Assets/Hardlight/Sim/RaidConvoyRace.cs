@@ -290,7 +290,7 @@ namespace Hardlight.Sim
                 }
             }
             if (!ClampOn) return;
-            ClampHp -= shotAt(Truck.X, Truck.Y + 2f, Truck.Z, Tune.ClampHitR, dt, out int by);
+            ClampHp -= shotAt(Truck.X, Truck.Y + ConvoyTruck.ClampY, Truck.Z, Tune.ClampHitR, dt, out int by);
             if (ClampHp > 0f) return;
             ClampHp = 0f; ClampOn = false;
             Emit(HlEv.ClampOff, by, 0, Truck.X, Truck.Y, Truck.Z);

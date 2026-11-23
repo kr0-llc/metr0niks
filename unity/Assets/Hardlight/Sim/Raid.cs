@@ -282,10 +282,12 @@ namespace Hardlight.Sim
             {
                 if (!Enemies[i].Alive) continue;
                 if (Dev.Freeze && !Enemies[i].Dropping) Enemies[i].Flash -= dt;   // frozen, but a hit flash still clears (view only, not hashed)
-                else updateBot(Enemies[i], dt);
+                else { if (Truck != null) truckFace(Enemies[i]); updateBot(Enemies[i], dt); }   // the Convoy truck is ranged to its box's side (RaidConvoy.truckFace)
                 winchLockTick(Enemies[i], dt);   // GDD-D170 (5)
             }
+            if (Truck != null) truckCentre();
             Separate(); SeparateMechs();
+            if (Truck != null) truckSolid();   // the Convoy truck's footprint (web feedback 2026-11-23): mechs and ground enemies are pushed out of its box
             updateOrbs(dt); if (Spears.Count > 0) updateSpears(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
             updateScrap(dt);
             updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
