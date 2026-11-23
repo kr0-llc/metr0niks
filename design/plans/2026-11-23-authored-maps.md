@@ -19,7 +19,7 @@ kr0, 2026-11-23: "for maps. we don't need to support multiple different maps or 
 | `ramps` | `x, z, w, l, y0, y1, dir` (0 +x, 1 −x, 2 +z, 3 −z), optional `ink` |
 | `landmarks` | `kind` (hospital, metro, terminal, extract, podium, monument ...) with a box `x, y, z, w, d, h` or a point; `r` for the extraction zone |
 | `vaults` | Door `x, y, z`, `dir` (the face), `band`, `cams[]` (2 points) |
-| `relays` | `x, y, z, alert`: the lowest alert tier that uses the spot |
+| `relays` | `x, y, z, alert`: the alert whose relay set holds the spot (1, 2, or 3 for alert 3 on; list a spot once per set), optional `id` (a unique label; added 2026-11-23, not a format bump). When the list is not empty Build places exactly these (`RelaySites.PlaceAuthored`, fallback chains computed) and `RelaySites.Violations` checks GDD-D180 in the map test |
 | `pockets` | `x, y, z, r, band`, optional `waves[]` (empty means every wave of its band) |
 | `prims` | Voxel-only pieces that are not kit pieces: `kind` box or ramp, `ink` (a name from `Gen/Ink.cs`), `x, y, z, w, h, d, dir` |
 

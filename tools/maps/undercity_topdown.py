@@ -52,8 +52,11 @@ for r in M['streets']:
     if r['kind'] == 'street' and r['x'] == 0 and r['w'] == L: rect(dr, 0, r['z'], avA - 4, r['d'], fill=KIND['street'])
     elif r['kind'] == 'street' and r['d'] == D: rect(dr, r['x'], 0, r['w'], D, fill=KIND['street']) if r['x'] < avA else rect(dr, r['x'], 0, r['w'], D, fill=(70, 70, 84, 150))
     else: rect(dr, r['x'], r['z'], r['w'], r['d'], fill=KIND.get(r['kind'], KIND['yard']))
+INKC = {'Ochre': (214, 167, 92), 'AwnTeal': (79, 143, 138), 'Indigo': (90, 95, 138), 'Cream': (241, 230, 208), 'Slate': (138, 147, 163), 'Stone': (217, 214, 208)}
 for p in M.get('prims', []):
-    rect(dr, p['x'], p['z'], p['w'], p['d'], fill=(110, 120, 140, 255))   # the kerb lots (State)
+    if p['y'] == 12 and p['x'] < avA - 20: continue
+    if p['x'] >= avB: rect(dr, p['x'], p['z'], p['w'], p['d'], fill=INKC.get(p['ink'], (150, 150, 150)) + (255,))   # containers and cars
+    else: rect(dr, p['x'], p['z'], p['w'], p['d'], fill=(110, 120, 140, 255))   # the kerb lots (State)
 
 ROLE = {'Shanty': (214, 167, 92), 'Tenement': (196, 120, 84), 'Tower': (90, 200, 190), 'Walled': (170, 110, 160), 'Megablock': (130, 145, 175)}
 for l in M['lots']:
@@ -63,6 +66,8 @@ for l in M['lots']:
     c = ROLE[role]; k = 0.45 + 0.55 * min(1.0, h / 80.0)
     rect(dr, l['x'], l['z'], w, d, fill=tuple(int(v * k) for v in c) + (255,), outline=(20, 20, 24, 255))
 
+for p in M.get('prims', []):
+    if p['y'] == 12 and p['x'] < avA - 20: rect(dr, p['x'], p['z'], p['w'], p['d'], fill=(250, 240, 220, 200), outline=(255, 255, 255, 255), width=3)   # gateways
 def label(x, z, text, col=(255, 255, 255), big=False, dx=6, dy=-14):
     X, Y = px(x, z); fnt = F if big else f
     dr.text((X + dx + 2, Y + dy + 2), text, font=fnt, fill=(0, 0, 0, 220)); dr.text((X + dx, Y + dy), text, font=fnt, fill=col)
@@ -72,8 +77,8 @@ def dot(x, z, col, r=9):
 # landmarks from the map
 mk = next(r for r in M['streets'] if r['kind'] == 'plaza')
 label(mk['x'] + 2, mk['z'] + mk['d'] // 2, 'MARKET SQUARE', (255, 230, 160), True, 0, -12)
-gate = [r for r in M['streets'] if r['kind'] == 'street' and r['x'] > 0 and r['d'] < D]
-if gate: label(gate[0]['x'] - 30, gate[0]['z'] + gate[0]['d'] // 2, 'WALLED BLOCK', (240, 190, 240), True, 0, -12)
+gate = [r for r in M['streets'] if r['kind'] == 'street' and r['x'] == 234]
+if gate: label(gate[0]['x'] - 24, gate[0]['z'] + gate[0]['d'] // 2 + 6, 'WALLED BLOCK', (240, 190, 240), True, 0, -12)
 label(avA + 16, D - 10, 'OVERPASS (deck 14 m)', (200, 210, 255), True, 0, 0)
 for r in M.get('ramps', []): label(r['x'], r['z'] + 20, 'west ramp', (200, 210, 255), False, -8, 0)
 label(20, D - 4, 'BAND 1  low slum', (230, 230, 230), False, 0, 0); label(slumMid + 4, D - 4, 'BAND 2  tall slum', (230, 230, 230), False, 0, 0)
@@ -91,11 +96,18 @@ if level:
         elif m['k'] == 'Extract': dot(m['x'], m['z'], (255, 79, 154), 12); label(m['x'], m['z'], 'UPLINK (terminal)', (255, 140, 190), True)
         elif m['k'] == 'Vault':
             b = m['h'] if m['h'] > 0 else 5; dot(m['x'], m['z'], (255, 50, 50)); label(m['x'], m['z'], f'VAULT b{b}' if b < 5 else 'VAULT uplink', (255, 120, 120), False)
-        elif m['k'] == 'Relay':
-            t = '/'.join(str(i + 1) for i in range(3) if m['h'] >> i & 1)
-            key = (m['x'] // 8, m['z'] // 8)
+        elif m['k'] == 'Relay' and not M.get('relays'):
             dot(m['x'], m['z'], (68, 224, 255), 7)
-            if key not in tiers: tiers[key] = 1; label(m['x'], m['z'], f'relay a{t}', (140, 235, 255), False, 8, 4)
+
+for r_ in M.get('relays', []):
+    t_ = 'relay ' + r_.get('id', f"a{r_['alert']}")
+    dot(r_['x'], r_['z'], (68, 224, 255), 9); label(r_['x'], r_['z'], t_, (140, 235, 255), False, 10 if r_['x'] < 680 else -int(dr.textlength(t_, font=f)) - 14, 2)
+gates = [p for p in M.get('prims', []) if p['y'] == 12 and p['x'] < avA - 20]
+if gates: label(gates[0]['x'], gates[0]['z'], 'gateway', (255, 250, 235), False, 0, -22)
+diag = [r for r in M['streets'] if r['kind'] == 'street' and r['d'] == 4]
+if diag: d_ = diag[len(diag) // 4]; label(d_['x'] + 2, d_['z'], 'MARKET CUT', (230, 230, 255), True, 0, 0)
+fr = [r for r in M['streets'] if r['kind'] == 'yard' and r['x'] >= avB]
+for r in fr[:1]: label(r['x'] + 4, r['z'] + r['d'] // 2, 'freight yard', (255, 230, 160), False, 0, 0)
 
 # scale bar and legend
 y0 = D * S + 20
@@ -103,8 +115,9 @@ dr.rectangle([30, y0, 30 + 100 * S, y0 + 14], fill=(240, 240, 240)); dr.rectangl
 dr.text((30, y0 + 20), '0', font=f, fill=(240, 240, 240)); dr.text((30 + 50 * S - 10, y0 + 20), '50', font=f, fill=(240, 240, 240)); dr.text((30 + 100 * S - 30, y0 + 20), '100 m', font=f, fill=(240, 240, 240))
 x = 30 + 100 * S + 60
 for name, c in [('shop', ROLE['Shanty']), ('tenement', ROLE['Tenement']), ('tower', ROLE['Tower']), ('walled', ROLE['Walled']), ('megablock', ROLE['Megablock']),
-                ('street', KIND['street'][:3]), ('plaza', KIND['plaza'][:3]), ('yard', KIND['yard'][:3]), ('alley', KIND['alley'][:3]), ('kerb lot', (110, 120, 140))]:
+                ('street', KIND['street'][:3]), ('plaza', KIND['plaza'][:3]), ('yard', KIND['yard'][:3]), ('alley', KIND['alley'][:3]), ('kerb lot', (110, 120, 140)), ('gateway', (250, 240, 220))]:
     dr.rectangle([x, y0, x + 24, y0 + 24], fill=c, outline=(0, 0, 0)); dr.text((x + 30, y0 + 2), name, font=f, fill=(230, 230, 230)); x += 30 + int(dr.textlength(name, font=f)) + 24
-dr.text((30, y0 + 46), f'Undercity, pass C: {L} x {D} m, {len(M["lots"])} whole kit buildings (brighter = taller). North is up.', font=f, fill=(200, 200, 200))
+dr.text((30, y0 + 46), f'Undercity, pass C: {L} x {D} m, {len(M["lots"])} whole kit buildings (brighter = taller; down from 372 at 1:1 because the slum went to 2x), '
+        f'{len(gates)} gateways, {sum(1 for p in M.get("prims", []) if p["x"] >= avB)} containers and cars in band 4. North is up.', font=f, fill=(200, 200, 200))
 img.save(out)
 print(out, img.size)
