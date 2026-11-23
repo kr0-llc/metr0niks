@@ -32,3 +32,14 @@ It reads only from two street ends that look west: the depot (01, 02) and the no
 5. **Smoke at night:** tint the plumes lighter (lit by the city and the flare) when the night blend is past 0.5, so they still cut the sky.
 
 1 and 5 are look-only (juicer or tech-artist, `Runtime/Dressing/Kit/FoundryHeroes*.cs`, `FoundrySmoke.cs`). 2 is a map edit. 3 is a K25 rule call for kr0 (city-planning s13), and 4 is an art-bible call.
+
+## After: fixes 1, 2 and 5, and the taller furnace (`after/`, same names and cameras)
+
+Main 7f9183f7 (protocol 80): the flare on the head frame's deck, the cast house monitor 2.5 times brighter, the plume's ember 2.4 times stronger at night and the smoke lifted past night 0.5 (0d8ad146). The tenement on the Uplink's x 130 leg is lowered 22 to 19 m (the lowest K8 allows) and the one in the depot view 25 to 19 m (0d8ad146). The shaft and head frame are 7 m taller in design, about 14 degrees from the west street points, kr0's K25 exception (56bd804b).
+
+- **Depot (01, 02):** the head frame now stands clear over the lowered block, beside the stoves and the chimney. At night the chimney's plume burns orange at its base and the smoke reads lighter against the indigo. The flare is a small warm point on top: visible, but not yet a beacon.
+- **Uplink x 130 leg (03, 04):** the tenement is one storey lower and the plume and head frame tip show over it. It still hides the furnace body: K8's 19 m floor allows only one storey. Moving the route's look point, or the block, would open it fully.
+- **Furnace gate (05):** unchanged; the ladle crane and halls frame it out. That's by design: you're at the gate.
+- **North street (06, 07):** the works read as a group, with the head frame taller than the stoves and the lit plume over them.
+
+Left for kr0: fix 4 (darker shells, the domes off the kit's teal). A bigger flare is a cheap next step if one warm point should read from every street at night.

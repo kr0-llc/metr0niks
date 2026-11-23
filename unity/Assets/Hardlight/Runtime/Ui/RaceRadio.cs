@@ -18,6 +18,7 @@ namespace Hardlight.Runtime.Ui
         DockGateWest, DockGateEast, CraneDeck, QuayApproach,              // Dz33, round 1b: the dock's gates, the crane deck, the quay approach
         Depot, Armour25, Dock, LastLoad,                                    // Dao: the job and the pay (GDD-D182: the bail lines are gone)
         HazardNear, HazardPour, HazardCrush, DoorAhead, DoorSealed,       // Dz33, round 2 (GDD-D195): the first armed hazard in reach, a pour, a drop's kills, the first door, a sealed door
+        RunnerSeen,                                                       // Dz33, round 2 (GDD-D195 (9)): the first truck runner of a raid
     }
 
     public static class RaceLines
@@ -48,6 +49,7 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.HazardCrush: return new[] { "Flattened. Good trade.", "That landed on them. Clean." };
                 case RaceBeat.DoorAhead: return new[] { "Door ahead, red lamp. They come out there.", "Red lamp is a door. Watch it." };
                 case RaceBeat.DoorSealed: return new[] { "Door sealed. One less way in.", "That door is shut for good." };
+                case RaceBeat.RunnerSeen: return new[] { "They're going for the truck!", "Runner! Truck's the target!" };
                 default: return null;
             }
         }
@@ -210,12 +212,21 @@ namespace Hardlight.Runtime.Ui
             else if (!Said(RaceBeat.Armour25) && t.Alive && !r.Delivered && t.MaxArmor > 0f && t.Armor <= t.MaxArmor * 0.25f) b = Once(RaceBeat.Armour25);
             else if (!Said(RaceBeat.CraneDeck) && Said(RaceBeat.Dock) && r.Level?.Foundry?.DeckSpot != null && r.CurStop >= 0 && stops != null && stops[r.CurStop].Kind == StopKind.Dock) b = Once(RaceBeat.CraneDeck);
             else if (!Said(RaceBeat.HazardNear) && HazardInReach(r)) b = Once(RaceBeat.HazardNear);
+            else if (!Said(RaceBeat.RunnerSeen) && RunnerAlive(r)) b = Once(RaceBeat.RunnerSeen);
             else if (!Said(RaceBeat.QuayApproach) && stops != null && prevArc >= 0f)
             {
                 for (int i = 0; i < stops.Length; i++) if (stops[i].Kind == StopKind.QuayGate && prevArc < stops[i].Arc && t.Arc >= stops[i].Arc) { b = Once(RaceBeat.QuayApproach); break; }
             }
             prevRace = r.RaceOn && !r.Overtime ? r.RaceT : -1f; prevArc = t.Arc;
             return b;
+        }
+
+        /// A living truck runner (Enemy.Runner, GDD-D195 (9)) is on the field: the first time, Dz33 calls it.
+        public static bool RunnerAlive(Raid r)
+        {
+            if (r == null) return false;
+            foreach (var e in r.Enemies) if (e.Alive && e.Runner) return true;
+            return false;
         }
 
         /// A pilot within ConvoyHazardFeel.FootR of an armed hazard's trigger (the footprint shows): the first time, Dz33 says what the lamp is.
