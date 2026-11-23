@@ -85,6 +85,7 @@ namespace Hardlight.Tests
             foreach (var l in u.Lots)
             {
                 if (l.Kind == UcLotKind.WalledHalf) continue;
+                if (l.X >= u.Kerb) continue;   // 2026-11-23 (pass C): the civic strip's kit megablocks (RaidGen StampKit) join Under.Lots with no base or floors; the rule is about the Undercity band
                 if (l.Base < 6 || l.Base > 8) return $"lot {l.X},{l.Z}: base {l.Base}";
                 bool k = l.Kind == UcLotKind.Kerb;
                 if (k != (l.BaseInk == Ink.Slate || l.BaseInk == Ink.Stone)) return $"lot {l.X},{l.Z}: base ink {l.BaseInk} (kerb {k})";
