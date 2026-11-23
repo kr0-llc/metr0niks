@@ -118,6 +118,12 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
 
 ## Plans
 
+### Foundry authored map and tight Convoy lane: plan (architect, 2026-11-23; [GDD-D194](decisions/gdd-decisions.md) Proposed)
+
+- **Plan:** [design/plans/2026-11-23-foundry-authored-map.md](design/plans/2026-11-23-foundry-authored-map.md). Op 2 becomes one fixed map: pin the best seed (M0), bake it into `Resources/Maps/foundry.json` in the Undercity thread's shared format with our `FoundryKitShapes` (M1, M2), gen rules become map lint (M3), then hand-edit a 24 m Convoy lane with 16 m chokes and walled pockets (M4, city-planner review a must), six crew-fired hazards (M5, after kr0 accepts D194), E and G kit placements from the file (M6), mission spots re-seated (M7).
+- **Claims:** per slice in the plan, section 3; M1 waits on `Gen/Maps/AuthoredMap.cs` (Undercity thread, `design/plans/2026-11-23-authored-maps.md`: reconcile the schema); M5 appends to the Convoy thread's `Sim/RaidConvoy*`/`MissionTune` after its round lands.
+- **Open for kr0:** D194 (fixed map, 24 m lane, six hazards; drones crushed under 20 m?); the dock perch moves off the truck (recommended) or stays over it.
+
 ### Op Crackdown (GDD-D158): Built, on main 2026-11-23 (fast path, kr0's speed rule)
 
 - **What landed:** branch `claude/project-thread-u0zl01` (cedfeef4) ported onto main as one change. Main won on numbers: GDD-D171's tiers (300, then every 750) and waves, and GDD-D179's lighter mobs below tier 3 (`HlTune.CrackLowHp`, folded into `CrackHpMul` with D158's +8% health and +6% damage a tier past 4). Main also won on the smaller wave 5 and on the meter at the top right (now 8 pips; pips 5 to 8 taller). The branch won on structure: the meter per op, the climb clock, `LoseOp` (OP LOST replaces OP KEPT), the host's recorded result for cut-off guests, Stolen plans +1,250 to this op only, Expunge records -1,000 and the PlansLore bits. **D158 (5) beats D171:** Stolen plans add +1,250 to this op's meter, and `Stops.PlansHeat` (the tier-2 start) and the Wipe are gone. Versions: save 13, code 18, protocol 55 (main took save 12, code 17 and protocols to 54 while it landed). GDD: the gdd-keeper dropped D158's In progress tags.
