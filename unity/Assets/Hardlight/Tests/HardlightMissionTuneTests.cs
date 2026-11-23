@@ -20,7 +20,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3f, t.GateHold); Assert.AreEqual(2, t.AmbushesPerLeg); Assert.AreEqual(6, t.AmbushRecipes);
             Assert.AreEqual(0, t.ActStart0); Assert.AreEqual(3, t.ActStart1); Assert.AreEqual(7, t.ActStart2);
             Assert.AreEqual(40f, t.SegmentDrop0); Assert.AreEqual(35f, t.SegmentDrop1); Assert.AreEqual(30f, t.SegmentDrop2); Assert.AreEqual(20f, t.StopLull);
-            Assert.AreEqual(0.7f, t.Stop1GarrisonShare); Assert.AreEqual(143f, t.BarricadeAt);
+            Assert.AreEqual(0.7f, t.Stop1GarrisonShare); Assert.AreEqual(211f, t.BarricadeAt);
             Assert.AreEqual(30f, t.LoadOutWait); Assert.AreEqual(0, t.UplinkSnipers, "GDD-D143: no extra snipers unless an Uplink spec sets them");
             Assert.AreEqual(12f, t.CaptureR); Assert.AreEqual(15f, t.CaptureTime);
             Assert.AreEqual(8f, t.ControlR); Assert.AreEqual(30f, t.ControlHold); Assert.AreEqual(25f, t.ShuntCalm);

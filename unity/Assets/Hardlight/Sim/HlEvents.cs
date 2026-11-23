@@ -265,6 +265,7 @@ namespace Hardlight.Sim
         HazardEnd,       // A hazard id, B kind; X..Z the trigger's centre: the pour's pools cooled, or the drop landed (same tick as its fire). Spent for good
         DoorOpen,        // A door id, B 0 walkers out of the mouth / 1 drones out of the hatch; X..Z the mouth's centre on its floor (B 1: the hatch); V how many
         DoorShut,        // A door id, B the drop hazard's id that shut it; X..Z the door. Shut for the rest of the mission
+        HazardSweep,     // every tick a sweep's arm swings (M4b's H8): A hazard id; X..Z the pivot on its floor; V the arm's angle (degrees, 0 along +x, 90 along +z); X2 the arm's length, Y2 the load's height over the floor, Z2 its band width
     }
 
     public struct HlEvent

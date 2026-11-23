@@ -21,7 +21,7 @@ namespace Hardlight.Sim
         public float SegmentDrop0 = 40f, SegmentDrop1 = 35f, SegmentDrop2 = 30f;   // seconds between segment drops, per act
         public float StopLull = 20f;                     // the rest after a cleared stop
         public float Stop1GarrisonShare = 0.7f;          // of wave 1
-        public float BarricadeAt = 143f, BarricadeHp = 700f;   // metres into the stop 3 to 4 leg; BarricadeHp is about 8 s of two mechs' minigun fire (2 x GunDmg x GunRate = 88 a second; measured in slice 4: the first draft's 1600 took 18 s)
+        public float BarricadeAt = 211f, BarricadeHp = 700f;   // metres into the stop 3 to 4 leg (M4b: 211, the 10 m pinch at x 320; unread: the map places it, DistrictProfile.BarricadeAt and ext convoy barricadeArc); BarricadeHp is about 8 s of two mechs' minigun fire (2 x GunDmg x GunRate = 88 a second; measured in slice 4: the first draft's 1600 took 18 s)
         public float LoadOutWait = 30f;                  // the truck starts on E held 2 s, or after this
         public float CaptureR = 12f, CaptureTime = 15f;
         public float ControlR = 8f, ControlHold = 30f, ShuntCalm = 25f;
