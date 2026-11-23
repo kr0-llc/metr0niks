@@ -301,6 +301,25 @@ namespace Hardlight.Gen.Tests
             CollectionAssert.AreEqual(new[] { 246, 124, 254, 128 }, dr[0].Mouth);
         }
 
+        // Slice M4 (coordinator ruling 2026-11-23): a hazard's optional seconds (a pour's life; 0 the sim's own) and clears (boxes x, y, z, w,
+        // h, d a drop clears when it falls: H3's standing stack). Absent: 0 and null.
+        [Test]
+        public void AHazardsSecondsAndClears_ReadAsData_AbsentIsNone()
+        {
+            var none = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand))[0];
+            Assert.AreEqual(0, none.Seconds); Assert.IsNull(none.Clears);
+            var h = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", "\"blocks\": [140,0,104,48,3,8], \"seconds\": 12, \"clears\": [164,0,130,8,40,8]")))[0];
+            Assert.AreEqual(12, h.Seconds);
+            CollectionAssert.AreEqual(new[] { 164, 0, 130, 8, 40, 8 }, h.Clears);
+        }
+
+        [Test]
+        public void AHazardsClearsNotInSixes_IsRefused()
+        {
+            var h = AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", "\"blocks\": [140,0,104,48,3,8], \"clears\": [164,0,130,8,40]"));
+            Assert.Throws<FormatException>(() => FoundryMapMissions.Hazards(h));
+        }
+
         [Test]
         public void AHazardOfAnUnknownKind_IsRefused()
         {

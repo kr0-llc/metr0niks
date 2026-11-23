@@ -5,13 +5,14 @@ namespace Hardlight.Gen.Maps
 {
     // A Convoy hazard as data (design/plans/2026-11-23-foundry-authored-map.md section 2, H1 to H6; the Convoy thread owns what it does):
     // its id, kind ("pour" or "drop"), the stop it serves, the trigger spot and its armour, the pool or fall rects (x0, z0, x1, z1 each),
-    // an optional disc (x, z, r), the spawn door it covers (optional), the cells a drop leaves (optional, x, y, z, w, h, d each) and the
-    // missions that arm it. Read from ext "hazards"; nothing here fires it.
+    // an optional disc (x, z, r), the spawn door it covers (optional), the cells a drop leaves (optional, x, y, z, w, h, d each), the
+    // missions that arm it, a pour's seconds (optional, 0: the sim's own) and the boxes a drop clears when it falls (optional, x, y, z, w,
+    // h, d each: the standing prop, as H3's stack). Read from ext "hazards"; nothing here fires it.
     public struct MapHazard
     {
         public string Id, Kind, Door, Missions;
-        public int Stop, Armour;
-        public int[] Trigger, Rects, Disc, Blocks;
+        public int Stop, Armour, Seconds;
+        public int[] Trigger, Rects, Disc, Blocks, Clears;
     }
 
     // A spawn door (plan M4: one at each side opening): id, the spot (x, y, z), the way it faces (0 +x, 1 -x, 2 +z, 3 -z), its mouth on
@@ -158,11 +159,14 @@ namespace Hardlight.Gen.Maps
                 string kind = e.Str("kind");
                 if (kind != "pour" && kind != "drop") throw new FormatException("hazard '" + e.Str("id") + "': kind is pour or drop");
                 var h = new MapHazard { Id = e.Str("id"), Kind = kind, Stop = e.Int("stop", -1), Trigger = e.Arr("trigger"), Armour = e.Int("armour", 0),
-                    Rects = e.Arr("rects") ?? new int[0], Disc = e.Arr("disc"), Door = e.Str("door"), Blocks = e.Arr("blocks"), Missions = e.Str("missions", "convoy") };
+                    Rects = e.Arr("rects") ?? new int[0], Disc = e.Arr("disc"), Door = e.Str("door"), Blocks = e.Arr("blocks"), Missions = e.Str("missions", "convoy"),
+                    Seconds = e.Int("seconds", 0), Clears = e.Arr("clears") };
                 if (h.Trigger == null || h.Trigger.Length != 3) throw new FormatException("hazard '" + h.Id + "': trigger is x, y, z");
                 if (h.Rects.Length % 4 != 0) throw new FormatException("hazard '" + h.Id + "': rects are x0, z0, x1, z1 each");
                 if (h.Disc != null && h.Disc.Length != 3) throw new FormatException("hazard '" + h.Id + "': disc is x, z, r");
                 if (h.Blocks != null && h.Blocks.Length % 6 != 0) throw new FormatException("hazard '" + h.Id + "': blocks are x, y, z, w, h, d each");
+                if (h.Clears != null && h.Clears.Length % 6 != 0) throw new FormatException("hazard '" + h.Id + "': clears are x, y, z, w, h, d each");
+                if (h.Seconds < 0) throw new FormatException("hazard '" + h.Id + "': seconds is 0 or more");
                 o.Add(h);
             }
             return o;
