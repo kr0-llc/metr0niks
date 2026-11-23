@@ -28,6 +28,8 @@ namespace Hardlight.Runtime.Ui
         public Button Reduced { get; private set; }
         public Button Back { get; private set; }
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
+        /// GDD-D192: the two language chips (ENGLISH, ESPAÑOL), in Lang order.
+        public readonly Button[] LangChips = new Button[2];
         // the DISPLAY page and the bug report form
         public Button DisplayTab { get; private set; }
         public Button GameTab { get; private set; }
@@ -69,43 +71,45 @@ namespace Hardlight.Runtime.Ui
             Shade = HlUi.Img(root, "Shade", null, SettingsModal.Dim, Vector2.zero, new Vector2(4000, 3000), Mid); Shade.raycastTarget = true;
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(1300, 940), Mid).rectTransform;
             Card = card;
-            HlUi.Label(card, "SETTINGS", 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true);
+            LocBind.Bind(HlUi.Label(card, Loc.T("set.title"), 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true), "set.title");
 
             gamePage = HlUi.Node(card, "Game"); displayPage = HlUi.Node(card, "Display"); reportPage = HlUi.Node(card, "Report");
             BuildDisplay(displayPage); BuildReport(reportPage);
-            DisplayTab = HlUi.Button(card, "DISPLAY ›", new Vector2(430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Display), 34);
-            GameTab = HlUi.Button(card, "‹ GAME", new Vector2(-430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Game), 34);
+            DisplayTab = LocBind.Bind(HlUi.Button(card, Loc.T("set.display"), new Vector2(430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Display), 34), "set.display");
+            GameTab = LocBind.Bind(HlUi.Button(card, Loc.T("set.game"), new Vector2(-430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Game), 34), "set.game");
             var frame = card; card = gamePage;
-            float y = 290;
-            Row(card, "Camera view", y);
-            for (int i = 0; i < Cameras.Length; i++) { int k = i; Cameras[i] = HlUi.Button(card, CameraViews.Names[i].ToUpperInvariant(), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetCamera(k), 28); }
-            y -= 90; Row(card, "Master volume", y); Master = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetMaster((int)v)); masterV = Value(card, y);
-            y -= 80; Row(card, "Music volume", y); MusicVol = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetMusic((int)v)); musicV = Value(card, y);
-            y -= 80; Row(card, "Effects volume", y); EffectsVol = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetEffects((int)v)); effectsV = Value(card, y);
-            y -= 80; Row(card, "Mouse", y); Mouse = HlUi.Slider(card, new Vector2(140, y), 680, MouseMin, MouseMax, v => SetMouse((int)v)); mouseV = Value(card, y);
-            y -= 84; Row(card, "Invert Y", y); Invert = Chip(card, y, () => SetInvert(!game.InvertY));
-            y -= 80; Row(card, "Show tips", y); Tips = Chip(card, y, () => SetTips(!TipSettings.Show));
-            y -= 80; Row(card, "Reduced effects", y); Reduced = Chip(card, y, () => SetReduced(!FeelSettings.Reduced));
-            HlUi.Label(card, "also F8 in a mission", 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft);
-            Back = HlUi.Button(frame, "BACK", new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44);
+            float y = 300;
+            Row(card, "set.language", y);   // GDD-D192: English or Spanish, live
+            for (int i = 0; i < LangChips.Length; i++) { var l = (Lang)i; LangChips[i] = HlUi.Button(card, Loc.Native(l), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 60), HlUi.Dark, () => SetLanguage(l), 28); }
+            y -= 76; Row(card, "set.camera", y);
+            for (int i = 0; i < Cameras.Length; i++) { int k = i; Cameras[i] = HlUi.Button(card, Loc.T("set.cam" + i), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 60), HlUi.Dark, () => SetCamera(k), 28); }
+            y -= 72; Row(card, "set.master", y); Master = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetMaster((int)v)); masterV = Value(card, y);
+            y -= 68; Row(card, "set.music", y); MusicVol = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetMusic((int)v)); musicV = Value(card, y);
+            y -= 68; Row(card, "set.effects", y); EffectsVol = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetEffects((int)v)); effectsV = Value(card, y);
+            y -= 68; Row(card, "set.mouse", y); Mouse = HlUi.Slider(card, new Vector2(140, y), 680, MouseMin, MouseMax, v => SetMouse((int)v)); mouseV = Value(card, y);
+            y -= 72; Row(card, "set.invert", y); Invert = Chip(card, y, () => SetInvert(!game.InvertY));
+            y -= 68; Row(card, "set.tips", y); Tips = Chip(card, y, () => SetTips(!TipSettings.Show));
+            y -= 68; Row(card, "set.reduced", y); Reduced = Chip(card, y, () => SetReduced(!FeelSettings.Reduced));
+            LocBind.Bind(HlUi.Label(card, Loc.T("set.f8"), 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft), "set.f8");
+            Back = LocBind.Bind(HlUi.Button(frame, Loc.T("set.back"), new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44), "set.back");
             ShowPage(Page.Game); built = true;
         }
 
         void BuildDisplay(Transform card)
         {
             float y = 290;
-            Row(card, "VSync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
-            y -= 85; Row(card, "Render scale", y);
+            Row(card, "set.vsync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
+            y -= 85; Row(card, "set.scale", y);
             for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetScale(k), 28); }
-            y -= 75; Row(card, "Shader", y);
+            y -= 75; Row(card, "set.shader", y);
             for (int i = 0; i < Shaders.Length; i++) { int k = i; Shaders[i] = HlUi.Button(card, LookProfile.ShaderNames[i], new Vector2(CtrlX + 75 + i * 162, y), new Vector2(152, 60), HlUi.Dark, () => SetShader(k), 24); }
-            HlUi.Label(card, "DIAGNOSTICS", 40, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1200, 60), TextAnchor.MiddleCenter, true);
-            y -= 135; Row(card, "FPS monitor", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
-            y -= 70; Row(card, "Performance log", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1200, 60), TextAnchor.MiddleCenter, true), "set.diag");
+            y -= 135; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
+            y -= 70; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
             HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 65), new Vector2(1100, 70), TextAnchor.MiddleLeft);
             y -= 140;   // verifier F4: the saved path box sat on the GAME and BACK buttons
-            ReportBug = HlUi.Button(card, "REPORT A BUG", new Vector2(-230, y), new Vector2(420, 76), HlUi.Dark, BeginReport, 34);
-            OpenLogs = HlUi.Button(card, "OPEN LOGS FOLDER", new Vector2(230, y), new Vector2(420, 76), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
+            ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 76), HlUi.Dark, BeginReport, 34);
+            OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 76), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
             statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 58), new Vector2(1100, 40), TextAnchor.MiddleLeft);
             statusPath = HlUi.Field(card, "", new Vector2(0, y - 100), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
             statusPath.gameObject.SetActive(false);
@@ -180,15 +184,15 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        static void Row(Transform card, string label, float y) => HlUi.Label(card, label, 38, HlUi.Ink0, new Vector2(LabelX, y), new Vector2(380, 60), TextAnchor.MiddleLeft);
+        static void Row(Transform card, string key, float y) => LocBind.Bind(HlUi.Label(card, Loc.T(key), 38, HlUi.Ink0, new Vector2(LabelX, y), new Vector2(380, 60), TextAnchor.MiddleLeft), key);
         static Text Value(Transform card, float y) => HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(560, y), new Vector2(150, 60), TextAnchor.MiddleRight, true);
-        static Button Chip(Transform card, float y, System.Action click) => HlUi.Button(card, "OFF", new Vector2(CtrlX + 95, y), new Vector2(190, 64), HlUi.Dark, click, 30);
+        static Button Chip(Transform card, float y, System.Action click) => HlUi.Button(card, Loc.T("set.off"), new Vector2(CtrlX + 95, y), new Vector2(190, 64), HlUi.Dark, click, 30);
 
         // ---- the words on the rows
 
         public static string Percent(int pct) => Mathf.Clamp(pct, 0, 999) + "%";
-        public static string MusicWord(int pct) => pct <= 0 ? "OFF" : Percent(pct);
-        public static string OnOff(bool on) => on ? "ON" : "OFF";
+        public static string MusicWord(int pct) => pct <= 0 ? Loc.T("set.off") : Percent(pct);
+        public static string OnOff(bool on) => Loc.T(on ? "set.on" : "set.off");
         public static int ToPercent(float v01) => Mathf.RoundToInt(Mathf.Clamp01(v01) * 100f);
         public static int MousePercent(float sens) => Mathf.Clamp(Mathf.RoundToInt(sens / HlGame.MouseDefault * 100f), MouseMin, MouseMax);
 
@@ -220,7 +224,8 @@ namespace Hardlight.Runtime.Ui
             if (game == null) return;
             filling = true;
             int cam = Mathf.Clamp(game.CameraIndex, 0, Cameras.Length - 1);
-            for (int i = 0; i < Cameras.Length; i++) Cameras[i].GetComponent<Image>().color = i == cam ? PInk.Pink : HlUi.Dark;
+            for (int i = 0; i < Cameras.Length; i++) { Cameras[i].GetComponent<Image>().color = i == cam ? PInk.Pink : HlUi.Dark; HlUi.SetText(Cameras[i], Loc.T("set.cam" + i)); }
+            for (int i = 0; i < LangChips.Length; i++) LangChips[i].GetComponent<Image>().color = i == (int)Loc.Current ? PInk.Pink : HlUi.Dark;
             Master.SetValueWithoutNotify(ToPercent(game.Volume)); masterV.text = Percent(ToPercent(game.Volume));
             MusicVol.SetValueWithoutNotify(ToPercent(game.Music)); musicV.text = MusicWord(ToPercent(game.Music));
             EffectsVol.SetValueWithoutNotify(ToPercent(game.Effects)); effectsV.text = Percent(ToPercent(game.Effects));
@@ -232,6 +237,10 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Shaders.Length; i++) Shaders[i].GetComponent<Image>().color = i == (int)LookProfile.Shader ? PInk.Pink : HlUi.Dark;
             filling = false;
         }
+
+        void OnEnable() { Loc.Changed += OnLang; }
+        void OnDisable() { Loc.Changed -= OnLang; }
+        void OnLang() { if (built) Refresh(); }   // the static words follow through LocBind; the chips and values re-read here
 
         bool shownReduced;
         void Update()
@@ -245,6 +254,8 @@ namespace Hardlight.Runtime.Ui
 
         // ---- each row writes its key at once (flushed on close)
 
+        /// GDD-D192: the Language chip. Every open screen re-reads its words in Loc.Changed; the choice is kept on this device.
+        public void SetLanguage(Lang l) { LangSettings.Choose(l); Refresh(); }
         public void SetCamera(int i) { game.CameraIndex = Mathf.Clamp(i, 0, Cameras.Length - 1); CameraViews.Save(game.CameraIndex); Refresh(); }
         public void SetMaster(int pct) { if (filling) return; game.Volume = Mathf.Clamp(pct, 0, 100) / 100f; PlayerPrefs.SetFloat(HlGame.VolumeKey, game.Volume); Refresh(); }
         public void SetMusic(int pct) { if (filling) return; game.Music = Mathf.Clamp(pct, 0, 100) / 100f; PlayerPrefs.SetFloat(HlMusic.Key, game.Music); Refresh(); }

@@ -82,6 +82,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last mission was left mid-way: it counts as a death."; }
             }
+            LangSettings.Apply();   // GDD-D192: the saved language (or the system's on a first start) before any screen reads a word
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); collection = CollectionScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);

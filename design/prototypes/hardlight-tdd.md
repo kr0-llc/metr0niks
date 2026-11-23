@@ -238,6 +238,15 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 
 - **Mag-winch views (juicer, GDD-D168, D170).** `Runtime/Feel/ItemCues.cs` `WinchCues` is the pure map (voices per pulse and per `WinchRelease` reason, pulse pitch and volume, camera push and FOV widen for a mech pull, shake only on an enemy's arrival); `ItemFx` draws the held cable from the heavy muzzle and plays the winch voices from a pooled set of HlSynth voices (never an Sfx: the RateGate table holds 127 of 128); `PolishFx.LetGo` draws the cable letting go, a different end per reason; `HlHud` draws the latched arc, the pips, the clutch glow, the one-time "CLICK RMB · REEL" hint and an edge-clamped stun mark while a winch Perfect's stun runs on a latched enemy near or off the frame; `ItemMounts` turns the Winch drum a notch a pulse; `PilotScope` lists the two new events. All read `Mech.Winch*` and the events; none writes sim state.
 
+### Text and language (GDD-D192)
+
+- **Tables.** Our own, no Unity Localization package (open question L1, default): `Resources/Text/lang/{en,es}.json`, one flat `"key": "value"` object, one key per line, `{0}` placeholders for numbers and names, keys starting `_` are notes. `Runtime/Text/Loc.cs`: `Loc.T(key)` and `Loc.T(key, args)` (culture-free `string.Format`), `Loc.Current`, `Loc.Set`, `Loc.Changed`. Spanish falls back to English for a missing key with one `Debug.LogWarning` per key (never per frame); a key in neither table reads as the key. Keys are grouped by screen: `set.` Settings, `tt.` title, `pz.` pause, `sp.` drop splash words, `pw.` PlayerWords (report, garage, HUD, map).
+- **Language choice.** `Runtime/Text/LangSettings.cs`: PlayerPrefs `hl.lang` (0 English, 1 Spanish); with no saved value the first start reads `Application.systemLanguage` (Spanish only for Spanish). Batchmode and the Test Runner read English unless `HL_LANG` is set, so a tester's choice never changes a test's words. The Settings GAME page has the Language row (ENGLISH, ESPAÑOL chips); the choice saves at once.
+- **Live switch.** `Loc.Set` raises `Changed`. Static labels are bound with `LocBind.Bind(text or button, key)` (re-read on `Changed` and on enabling a hidden screen); a screen that fills its own text (title, pause, Settings values) re-reads in its own `Changed` handler. Nothing needs a restart.
+- **Names stay English** (L2): districts, ops, crew, frames, Netsight, Uplink; item, power and contract text from `Core` (`Parts`, `LevelPlan`, `Ops`) stays English until C2 looks it up by key in Runtime (no `Core` or `Sim` change, no protocol bump).
+- **Spanish text** is a proposed first draft (`es.json` `_note`), to be read by the lore-writer, the critic and a Spanish reader; lengths follow `lore/style.md`.
+- **Tests.** `Tests/HardlightLangTests.cs` (keys, placeholders, fallback and one log, parser, saved choice, live switch on Settings, title and pause, both fonts have the Spanish letters, the first screens' Spanish words fit their boxes); `tests/hardlight/lang-check.mjs` in `npm test` (same keys and placeholders, every `Loc.T("key")` in `Runtime` exists in `en.json`).
+
 ## 7. Netcode
 
 | Item | As built |

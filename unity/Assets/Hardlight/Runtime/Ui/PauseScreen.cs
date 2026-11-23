@@ -44,6 +44,11 @@ namespace Hardlight.Runtime.Ui
 
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
+        // GDD-D192: a language switch rebuilds the key rows at the next Fill; the static words follow through LocBind
+        void OnEnable() { Loc.Changed += OnLang; }
+        void OnDisable() { Loc.Changed -= OnLang; }
+        void OnLang() { shownLoadout = null; if (TipsToggle != null) RefreshTips(); }
+
         void Build()
         {
             var root = HlUi.Node(transform, "Pause");
@@ -52,21 +57,21 @@ namespace Hardlight.Runtime.Ui
 
             // left: the menu
             var menu = HlUi.Img(Root, "Menu", HlUi.Panel, HlUi.Paper, new Vector2(-600, 70), new Vector2(560, 700), Mid).rectTransform;
-            HlUi.Label(menu, "PAUSED", 110, HlUi.Ink0, new Vector2(0, 250), new Vector2(520, 130), TextAnchor.MiddleCenter, true);
+            LocBind.Bind(HlUi.Label(menu, Loc.T("pz.paused"), 110, HlUi.Ink0, new Vector2(0, 250), new Vector2(520, 130), TextAnchor.MiddleCenter, true), "pz.paused");
             NetLine = HlUi.Label(menu, "", 26, PInk.Pink, new Vector2(0, 172), new Vector2(520, 36), TextAnchor.MiddleCenter, true);
-            resume = HlUi.Button(menu, "RESUME", new Vector2(0, 90), new Vector2(440, 96), PInk.Pink, () => game?.SetPaused(false), 52);
-            settings = HlUi.Button(menu, "SETTINGS", new Vector2(0, -26), new Vector2(440, 84), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 44);
-            abandon = HlUi.Button(menu, "ABANDON MISSION", new Vector2(0, -136), new Vector2(440, 84), HlUi.Dark, () => SetConfirm(true), 44);
-            Warning = HlUi.Label(menu, "Counts as a death: this mission's scrap is lost.", 30, HlUi.Ink0, new Vector2(0, -40), new Vector2(480, 120));
-            confirm = HlUi.Button(menu, "ABANDON", new Vector2(-112, -150), new Vector2(210, 72), PInk.Pink, () => game?.Abandon(), 32);
-            keep = HlUi.Button(menu, "KEEP FIGHTING", new Vector2(112, -150), new Vector2(210, 72), HlUi.Dark, () => SetConfirm(false), 26);
+            resume = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.resume"), new Vector2(0, 90), new Vector2(440, 96), PInk.Pink, () => game?.SetPaused(false), 52), "pz.resume");
+            settings = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.settings"), new Vector2(0, -26), new Vector2(440, 84), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 44), "pz.settings");
+            abandon = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.abandon"), new Vector2(0, -136), new Vector2(440, 84), HlUi.Dark, () => SetConfirm(true), 44), "pz.abandon");
+            Warning = LocBind.Bind(HlUi.Label(menu, Loc.T("pz.warning"), 30, HlUi.Ink0, new Vector2(0, -40), new Vector2(480, 120)), "pz.warning");
+            confirm = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.abandonyes"), new Vector2(-112, -150), new Vector2(210, 72), PInk.Pink, () => game?.Abandon(), 32), "pz.abandonyes");
+            keep = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.keep"), new Vector2(112, -150), new Vector2(210, 72), HlUi.Dark, () => SetConfirm(false), 26), "pz.keep");
             // Teaching (GDD-D90): "Show tips" switches the moment tips; "Reset tips" lets the seen ones show again
             TipsToggle = HlUi.Word(menu, "", new Vector2(-110, -262), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
-            TipsReset = HlUi.Word(menu, "RESET TIPS", new Vector2(120, -262), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
+            TipsReset = HlUi.Word(menu, Loc.T("pz.tipsreset"), new Vector2(120, -262), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
 
             // middle: the contract note and the save code
             Card = HlUi.Img(Root, "Contract", HlUi.Panel, HlUi.Note, new Vector2(20, 205), new Vector2(580, 430), Mid).rectTransform;
-            HlUi.Label(Card, "CONTRACT", 40, PInk.Pink, new Vector2(-110, 168), new Vector2(320, 50), TextAnchor.MiddleLeft, true);
+            LocBind.Bind(HlUi.Label(Card, Loc.T("pz.contract"), 40, PInk.Pink, new Vector2(-110, 168), new Vector2(320, 50), TextAnchor.MiddleLeft, true), "pz.contract");
             ContractStatus = HlUi.Label(Card, "", 40, PInk.Pink, new Vector2(150, 168), new Vector2(220, 50), TextAnchor.MiddleRight, true);
             ContractName = HlUi.Label(Card, "", 46, HlUi.Ink0, new Vector2(0, 112), new Vector2(530, 60), TextAnchor.MiddleLeft, true);
             ContractDesc = HlUi.Label(Card, "", 28, HlUi.Ink0, new Vector2(0, 46), new Vector2(530, 76), TextAnchor.UpperLeft);
@@ -76,15 +81,15 @@ namespace Hardlight.Runtime.Ui
             Reward = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -112), new Vector2(530, 44), TextAnchor.MiddleLeft);
             LevelLine = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -170), new Vector2(530, 70), TextAnchor.UpperLeft);
             Modifiers = HlUi.Img(Root, "Modifiers", HlUi.Panel, HlUi.Paper, new Vector2(20, -128), new Vector2(580, 236), Mid).rectTransform;
-            ModRow(Modifiers, "ConditionRow", "CONDITION", 62, out ConditionName, out ConditionDesc);
-            ModRow(Modifiers, "TwistRow", "TWIST", -56, out TwistName, out TwistDesc);
+            ModRow(Modifiers, "ConditionRow", "pz.condition", 62, out ConditionName, out ConditionDesc);
+            ModRow(Modifiers, "TwistRow", "pz.twist", -56, out TwistName, out TwistDesc);
             var code = HlUi.Img(Root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(20, -334), new Vector2(580, 150), Mid).rectTransform;
-            SaveCode = HlUi.Button(code, "SAVE CODE", new Vector2(0, 22), new Vector2(360, 72), PInk.Pink, CopyCode, 40);
+            SaveCode = HlUi.Button(code, Loc.T("pz.savecode"), new Vector2(0, 22), new Vector2(360, 72), PInk.Pink, CopyCode, 40);
             CodeLine = HlUi.Label(code, "", 24, PInk.Cyan, new Vector2(0, -42), new Vector2(540, 36));
 
             // right: the keys
             var keys = HlUi.Img(Root, "Controls", HlUi.Panel, HlUi.Paper, new Vector2(600, 70), new Vector2(560, 700), Mid).rectTransform;
-            HlUi.Label(keys, "CONTROLS", 56, HlUi.Ink0, new Vector2(-40, 290), new Vector2(440, 70), TextAnchor.MiddleLeft, true);
+            LocBind.Bind(HlUi.Label(keys, Loc.T("pz.controls"), 56, HlUi.Ink0, new Vector2(-40, 290), new Vector2(440, 70), TextAnchor.MiddleLeft, true), "pz.controls");
             keysList = HlUi.Node(keys, "Keys"); keysList.offsetMin = new Vector2(36, 30); keysList.offsetMax = new Vector2(-30, -110);
             var col = keysList.gameObject.AddComponent<VerticalLayoutGroup>(); col.spacing = 10; col.childAlignment = TextAnchor.UpperLeft;
             col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
@@ -92,38 +97,38 @@ namespace Hardlight.Runtime.Ui
         }
 
         // One modifier row: a pink header, the name beside it, and the line under (up to two lines).
-        static void ModRow(RectTransform panel, string id, string head, float y, out Text name, out Text desc)
+        static void ModRow(RectTransform panel, string id, string headKey, float y, out Text name, out Text desc)
         {
             var row = HlUi.Node(panel, id); row.anchorMin = row.anchorMax = Mid; row.pivot = Mid; row.anchoredPosition = new Vector2(0, y); row.sizeDelta = new Vector2(560, 110);
-            HlUi.Label(row, head, 24, PInk.Pink, new Vector2(-170, 40), new Vector2(200, 34), TextAnchor.MiddleLeft, true);
+            LocBind.Bind(HlUi.Label(row, Loc.T(headKey), 24, PInk.Pink, new Vector2(-170, 40), new Vector2(200, 34), TextAnchor.MiddleLeft, true), headKey);
             name = HlUi.Label(row, "", 38, HlUi.Ink0, new Vector2(90, 40), new Vector2(360, 44), TextAnchor.MiddleLeft, true);
             desc = HlUi.Label(row, "", 26, HlUi.Ink0, new Vector2(0, -18), new Vector2(530, 64), TextAnchor.UpperLeft);
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
         /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).
-        public static string NetLineFor(string pausedBy) => string.IsNullOrEmpty(pausedBy) ? "" : "PAUSED BY " + pausedBy;
+        public static string NetLineFor(string pausedBy) => string.IsNullOrEmpty(pausedBy) ? "" : Loc.T("pz.pausedby", pausedBy);
 
-        public static string TipsLabel(bool on) => on ? "SHOW TIPS: ON" : "SHOW TIPS: OFF";
+        public static string TipsLabel(bool on) => Loc.T(on ? "pz.tipson" : "pz.tipsoff");
 
         void RefreshTips(bool reset = false)
         {
             HlUi.SetText(TipsToggle, TipsLabel(TipSettings.Show)); HlUi.FitWord(TipsToggle);
-            HlUi.SetText(TipsReset, reset ? "TIPS RESET" : "RESET TIPS"); HlUi.FitWord(TipsReset);
+            HlUi.SetText(TipsReset, Loc.T(reset ? "pz.tipsdone" : "pz.tipsreset")); HlUi.FitWord(TipsReset);
         }
 
         void CopyCode()
         {
             if (game == null) return;
             game.CopyResumeCode();
-            CodeLine.text = "copied " + HlGame.ShortCode(game.ResumeCode());
-            HlUi.SetText(SaveCode, "COPIED");
+            CodeLine.text = Loc.T("pz.copiedline", HlGame.ShortCode(game.ResumeCode()));
+            HlUi.SetText(SaveCode, Loc.T("pz.copied"));
         }
 
         public void Show(bool on)
         {
             if (on) RefreshTips();
-            if (on && !gameObject.activeSelf) { SetConfirm(false); CodeLine.text = ""; HlUi.SetText(SaveCode, "SAVE CODE"); }
+            if (on && !gameObject.activeSelf) { SetConfirm(false); CodeLine.text = ""; HlUi.SetText(SaveCode, Loc.T("pz.savecode")); }
             gameObject.SetActive(on);
         }
 
@@ -144,28 +149,28 @@ namespace Hardlight.Runtime.Ui
             var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
-            NetLine.text = net ? $"The mission keeps running · armour {r.Mechs[me].Armor:0}" : NetLineFor(pausedBy);
+            NetLine.text = net ? Loc.T("pz.keepsrunning", r.Mechs[me].Armor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : NetLineFor(pausedBy);
             string where = WhereLine(r, game != null ? game.RaidOp : OpStamp.None);   // canon pause-v1: no seed
             if (r.Plan != null)
             {
                 var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
                 ContractName.text = LevelPlan.Name(c);
                 ContractDesc.text = LevelPlan.Desc(rules, c);
-                ContractStatus.text = r.ContractDone ? "DONE" : ContractFailed(r) ? "FAILED" : "";
+                ContractStatus.text = r.ContractDone ? Loc.T("pz.done") : ContractFailed(r) ? Loc.T("pz.failed") : "";
                 ContractStatus.color = r.ContractDone ? HlUi.Done : PInk.Pink;
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
                 int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
-                Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your mission scrap" : r.ContractDone ? "Done: paid to the pilots who were standing" : $"Reward: +{pay} scrap, kept only if you extract";
+                Reward.text = r.ContractDone && paidMe > 0 ? Loc.T("pz.paid", paidMe) : r.ContractDone ? Loc.T("pz.paidall") : Loc.T("pz.reward", pay);
                 LevelLine.text = where;
                 ConditionName.text = LevelPlan.Name(r.Plan.Condition); ConditionDesc.text = SplashWords.ConditionLine(r.Plan);
                 TwistName.text = SplashWords.TwistName(r.Plan.Twist); TwistDesc.text = SplashWords.TwistLine(r.Plan);
             }
             else
             {
-                ContractName.text = "No contract"; ContractDesc.text = "This mission carries no contract."; ContractStatus.text = ""; Reward.text = "";
+                ContractName.text = Loc.T("pz.nocontract"); ContractDesc.text = Loc.T("pz.nocontractdesc"); ContractStatus.text = ""; Reward.text = "";
                 Progress.Set(0, 0, 1, true, "");
                 LevelLine.text = where;
-                ConditionName.text = "None"; ConditionDesc.text = ""; TwistName.text = "None"; TwistDesc.text = "";
+                ConditionName.text = Loc.T("pz.none"); ConditionDesc.text = ""; TwistName.text = Loc.T("pz.none"); TwistDesc.text = "";
             }
             // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown (a climb or no op is an Uplink raid)
             var stamp = game != null ? game.RaidOp : OpStamp.None;
@@ -212,15 +217,15 @@ namespace Hardlight.Runtime.Ui
             void Row(params (string, string)[] pairs) => rows.Add(new List<(string, string)>(pairs));
             var gun = Parts.Get(l.Fitted[(int)Slot.ArmR]); var heavy = Parts.Get(l.Fitted[(int)Slot.ArmL]);
             var sh = Parts.Get(l.Fitted[(int)Slot.Shoulder]); var legs = Parts.Get(l.Fitted[(int)Slot.Legs]);
-            Row(("WASD", "walk"));
+            Row(("WASD", Loc.T("pz.walk")));
             if (gun != null) Row(("LMB", gun.Name));
-            if (heavy != null) Row(("RMB", heavy.Name + (heavy.Heavy == HeavyKind.Plasma ? " (hold)" : " on the ring")));
+            if (heavy != null) Row(("RMB", heavy.Name + Loc.T(heavy.Heavy == HeavyKind.Plasma ? "pz.hold" : "pz.onring")));
             if (sh != null && sh.Active != ActiveKind.None) Row(("Q", sh.Name));
-            if (legs != null && legs.NoDash) Row((null, "no dash or jets on " + legs.Name));
-            else Row(("SHIFT", "dash"), ("SPACE", "jets"));
-            Row(("TAB", "Netsight"), (PlayerWords.CastCap(castSlots), "cast"));
-            Row(("R", "Trace"), (null, PlayerWords.Ping));   // the crew Ping is taught here and in the map legend (S3 review S1)
-            Row(("E", "use"), ("ESC", "resume"));
+            if (legs != null && legs.NoDash) Row((null, Loc.T("pz.nodash", legs.Name)));
+            else Row(("SHIFT", Loc.T("pz.dash")), ("SPACE", Loc.T("pz.jets")));
+            Row(("TAB", Loc.T("pz.netsight")), (PlayerWords.CastCap(castSlots), Loc.T("pz.cast")));
+            Row(("R", Loc.T("pz.trace")), (null, PlayerWords.Ping));   // the crew Ping is taught here and in the map legend (S3 review S1)
+            Row(("E", Loc.T("pz.use")), ("ESC", Loc.T("pz.resumekey")));
             return rows;
         }
 
