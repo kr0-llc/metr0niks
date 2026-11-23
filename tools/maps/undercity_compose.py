@@ -108,7 +108,7 @@ def resolve_all(seq, pct):
             if isinstance(t, str): prev = t
     return out
 
-SETBACK = [0, 2, 0, 3, 1, 0, 2, 0, 1]   # metres back from the street line, cycled: the street wall is never ruler-straight
+SETBACK = [0, 1, 0, 2, 0, 1, 0, 2, 0]   # metres back from the street line, cycled: the street wall is never ruler-straight
 # Wide fight streets (deep playtest 2026-11-23: walls in the 20 m streets hid the mech and its attackers; open intersections played well):
 # every slum frontage on an east-west street stands WIDEN m back from the 20 m street, so wall to wall is 30 to 33 m, and the Market Cut
 # is 38 m along x (about 31 m square to its line).
@@ -221,9 +221,8 @@ def block(row, x0, x1, z0, z1, south=True, north=True, west=True, east=True, inn
 
 # A good mix (kr0 2026-11-23: "Narrow streets are cyberpunk though ... Have good mix"): the insertion street, the spine and the Market Cut stay
 # 30 m wide; the z 87 street east of x 90 and the z 301 street west of x 180 keep their 20 m (20 to 23 m wall to wall, buildings at the kerb).
-def wid(zst, x0):
-    if zst == EW[0] and x0 >= 90: return 0
-    if zst == EW[2] and x0 < 180: return 0
+def wid(zst, x0):   # S6 (lead 2026-11-23: the slum streets stay wide and empty): 30 m only on the insertion street and the spine; 20 m elsewhere
+    if zst in (EW[0], EW[2]): return 0
     return WIDEN
 for row, (rz0, rz1) in enumerate(ROWS):
     X1, X2 = X1R[row], X2R[row]
@@ -264,7 +263,13 @@ for z, x, side in PLAZA_SPOTS:
     PLAZAS.append(dict(kind='plaza', x=x, z=pz, w=20, d=18))
 # Narrow lanes (12 to 16 m) cutting through blocks from street to street: real routes between tall buildings, signs for the view to hang.
 LANES = [dict(kind='alley', x=140, z=ROWS[0][0] + 8, w=14, d=ROWS[0][1] - 8), dict(kind='alley', x=40, z=ROWS[1][0], w=14, d=ROWS[1][1] - ROWS[1][0]),
-         dict(kind='alley', x=138, z=ROWS[3][0], w=14, d=ROWS[3][1] - ROWS[3][0]), dict(kind='alley', x=238, z=ROWS[4][0], w=14, d=ROWS[4][1] - 8 - ROWS[4][0])]
+         dict(kind='alley', x=138, z=ROWS[3][0], w=14, d=ROWS[3][1] - ROWS[3][0]), dict(kind='alley', x=238, z=ROWS[4][0], w=14, d=ROWS[4][1] - 8 - ROWS[4][0]),
+         # S6: more 14 to 16 m lanes through the blocks (street to street), so a block is two or three clusters, not one island
+         dict(kind='alley', x=60, z=ROWS[0][0] + 8, w=16, d=ROWS[0][1] - 8), dict(kind='alley', x=236, z=ROWS[0][0] + 8, w=14, d=ROWS[0][1] - 8),
+         dict(kind='alley', x=120, z=ROWS[1][0], w=14, d=ROWS[1][1] - ROWS[1][0]),
+         dict(kind='alley', x=124, z=ROWS[2][0], w=14, d=ROWS[2][1] - ROWS[2][0]),
+         dict(kind='alley', x=60, z=ROWS[3][0], w=16, d=ROWS[3][1] - ROWS[3][0]), dict(kind='alley', x=222, z=ROWS[3][0], w=14, d=ROWS[3][1] - ROWS[3][0]),
+         dict(kind='alley', x=112, z=ROWS[4][0], w=16, d=ROWS[4][1] - 8 - ROWS[4][0])]
 
 # ---- roof routes (kr0: "We'd expect to jump on roofs too"): chains of roofs a mech climbs one jet at a time (RelaySites.JetPeak 15.4 m less
 # GenMargin 3: every rise 12 m or less, the first from the street), each gap 6 m or less; a roof plate at each piece's commonest roof height
@@ -670,8 +675,8 @@ def stack_on(base, tier, seed):
             if w > bw - 4 or d > bd - 4 or yb + top(piece, q) > 64 or top(piece, q) < 6: continue
             return put(piece, base['x'] + (bw - w) // 2, base['z'] + (bd - d) // 2, face, f'stack {tier}', q, y=yb), lots[-1]
     return None, None
-eligible = [o for o in lots if o['_p'] in SHOPS + TENS and not o['_fixed'] and not o.get('y') and o['x'] >= 40 and o['x'] + o['_w'] <= KERB - 32 and o['_pct'] >= 150
-            and o['_w'] >= 14 and o['_d'] >= 14]
+eligible = [o for o in lots if o['_p'] in SHOPS + TENS and not o['_fixed'] and not o.get('y') and o['x'] >= 40 and o['x'] + o['_w'] <= KERB - 32 and o['_pct'] >= 100
+            and o['_w'] >= 12 and o['_d'] >= 12]
 nstack = 0
 for o in sorted(eligible, key=lambda o: (o['z'], o['x'])):
     seed = (o['x'] * 7 + o['z'] * 13) // 3
