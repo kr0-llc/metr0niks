@@ -318,7 +318,7 @@ namespace Hardlight.Gen
             ValveAt = new[] { new[] { 434, 214 }, new[] { 434, 230 }, new[] { 434, 246 } }, SpillCrust = new Rect2(412, 218, 420, 242),   // slice M4: the valves inside the margin pocket
             // the architect's barricade (2026-11-16): on the avenue at x 388, past the spine corner's fillet (x 392) and 30 m clear of the
             // spur band (x 358); 143 m of route after the rail crossing's truck spot (the build plan's 150 put it at x 381, 23 m from the band)
-            BarricadeStop = 3, BarricadeAt = 143, BarricadeClear = 30,
+            BarricadeStop = 3, BarricadeAt = 211, BarricadeClear = 30,   // slice M4b: the barricade in the 10 m pinch at x 320 (was x 388, 143 m)
             ConvoyLevelParts = ConvoyLevelPartsDefault, QuayBerth = new Rect2(528, 80, 576, 128), DockQuayMouth = new Rect2(556, 172, 600, 196),
             BayLen = 24, BayRoofT = 2, BayWallH = 8, BayWallOff = 10, BayPost = 2,
             DockWallH = 6, DockWallT = 2, DockGateW = 16, DeckTop = 14, DeckHalfX = 8, DeckHalfZ = 11,
