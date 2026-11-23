@@ -190,6 +190,18 @@ MonoBehaviour:
   - name: kit-f-bay-window-pair-lod1
     mesh: {fileID: -4182517538229982438, guid: ea4c06b43a96b92178f2d676f1a509fe, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-bottle-rack-lod0
+    mesh: {fileID: 2135502930913305590, guid: 36463780cf0b4adf8254000f14bd307d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-bottle-rack-lod1
+    mesh: {fileID: -8934182931073748866, guid: d834c711e28a4f1c8db89c6d01e6fc3e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-bund-wall-lod0
+    mesh: {fileID: -1495139404951433636, guid: e2391afd6b56403a8b6e67b3d391b923, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-bund-wall-lod1
+    mesh: {fileID: -9208476762040702337, guid: d0fbe5a9b6464cb1a67988a3f231c58b, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-canopy-lod0
     mesh: {fileID: -1870789160937294649, guid: 7f6b892a675078b669c0a9568d2e7b80, type: 3}
     texture: {fileID: 0}
@@ -204,6 +216,24 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-conveyor-bridge-lod2
     mesh: {fileID: -6137768568709738548, guid: f3cf921f37fff9cf7923087a1b1d732d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-gallery-lod0
+    mesh: {fileID: 807172784265667055, guid: 313b75dc4cbf4e5eb78402513799330f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-gallery-lod1
+    mesh: {fileID: -2720082197569104111, guid: f36d97e3049644dbba9a3173a7a89fc8, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-gallery-lod2
+    mesh: {fileID: 8504350147874156075, guid: fe0481dcf4214a8981fae9a4e0fdb974, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-trestle-lod0
+    mesh: {fileID: 7361406179306028959, guid: cdb0c4a0fb7943b7b6d170f50bdd1c74, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-trestle-lod1
+    mesh: {fileID: -7958535854362432812, guid: 65381d99f4674a35a1f25cf056503f30, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-trestle-lod2
+    mesh: {fileID: 9187684955256923373, guid: 89dc5f78c43743d6ab02edfc77f35a64, type: 3}
     texture: {fileID: 0}
   - name: kit-f-cooling-tower-lod0
     mesh: {fileID: -3582700825354557633, guid: cc7014c6059062f69a89699c3326045a, type: 3}
@@ -247,6 +277,66 @@ MonoBehaviour:
   - name: kit-f-drain-lod0
     mesh: {fileID: -6632700378251073117, guid: 6f4467047ab1750fb8195ae5678a289f, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-fan-unit-lod0
+    mesh: {fileID: -1534198019961571360, guid: f888aee7c79244639854654b5efc77e6, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-fan-unit-lod1
+    mesh: {fileID: -6612868450151573358, guid: 838b8b996a694ef595ee64c49bb1d8b0, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-giant-pipe-bellows-lod0
+    mesh: {fileID: -92341835968244594, guid: d5f20aa8e8ce4dc29cce76d6e4fea96d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-giant-pipe-bellows-lod1
+    mesh: {fileID: -2561410848350361111, guid: 798532278fd74eb59f6a25adf15d5e08, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-giant-pipe-bellows-lod2
+    mesh: {fileID: -6900681016902294429, guid: b741e5defae64abba1b38448de720c36, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-giant-pipe-lod0
+    mesh: {fileID: -552572954653478613, guid: 0b595bf5a8ac45bda30c56b89922c317, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-giant-pipe-lod1
+    mesh: {fileID: -3427062536360704217, guid: 0fb5e732495c43f98dd21aceb71ad819, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-giant-pipe-lod2
+    mesh: {fileID: 1243923457590560615, guid: 46b4c2f490eb4b43bc77e56f525dfdff, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-beam-4-lod0
+    mesh: {fileID: -7903636357751383620, guid: 723f29ec0d614a5aa4b3eb143004674f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-beam-4-lod1
+    mesh: {fileID: 740390325277452115, guid: 9542538011374d3faf5d45f775812138, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-beam-4-lod2
+    mesh: {fileID: 3405512616096420180, guid: 622cedb5c64b4eeb8c3a845fc160758f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-beam-end-lod0
+    mesh: {fileID: -7919256636183692089, guid: 6294a1068d7342a5912a289811ccc9b8, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-beam-end-lod1
+    mesh: {fileID: -4904867628921654894, guid: d14f9ed059574537bd6b0eba17e07b6d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-beam-end-lod2
+    mesh: {fileID: -7909507449696886094, guid: ddc6a68bbd95408aaba2b39d0847371e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-post-lod0
+    mesh: {fileID: -1425588739674495868, guid: 6b6a4ac4507748e18e879827bcad8490, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-post-lod1
+    mesh: {fileID: 4419039956166526195, guid: ad8b487618614f59a2018ae6d4c04552, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-height-gate-post-lod2
+    mesh: {fileID: 1459709963032159346, guid: e3deb05d2b384611bbeea1184396bbc2, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-hopper-lod0
+    mesh: {fileID: 7176833487078766956, guid: 99afb8e858734bc48873d055182f9041, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-hopper-lod1
+    mesh: {fileID: 4463689920634881043, guid: 35fff23f65434af6bb18c31d9c49868f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-hopper-lod2
+    mesh: {fileID: -8159494137748599366, guid: 1ee8ae369555407791239d018a24cc7e, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-ladle-gantry-lod0
     mesh: {fileID: -5154645872271501050, guid: 38c2eead4eece9723a0a5be657bfb670, type: 3}
     texture: {fileID: 0}
@@ -271,6 +361,48 @@ MonoBehaviour:
   - name: kit-f-pier-buttress-lod1
     mesh: {fileID: -7866385948203326035, guid: 0adfbf92e8272d13798e7fb5e9355dea, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-pipe-bridge-tower-lod0
+    mesh: {fileID: 2150257941847342835, guid: c6ec7b22aa82449d805efd04e4a70d62, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-bridge-tower-lod1
+    mesh: {fileID: 7199025940654491754, guid: 7637fb2b74154658963f538d5ca9f0f6, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-bridge-tower-lod2
+    mesh: {fileID: 6030179274977279283, guid: 623b9e3965ae4444acf821aa1e7f8f0d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-bridge-truss-8-lod0
+    mesh: {fileID: -1849167855716103840, guid: 0bd808dda5ad49b49713491ee22d0c80, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-bridge-truss-8-lod1
+    mesh: {fileID: -2076684509912597717, guid: 94fca4a78b124fcbbaf144f30c989cdc, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-bridge-truss-8-lod2
+    mesh: {fileID: 6984622881958126230, guid: feb607165748461b86cc6aa4182e86a9, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-cradle-lod0
+    mesh: {fileID: 3481729199856742754, guid: f6986555bb0a4be1ad040917db370be7, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-cradle-lod1
+    mesh: {fileID: -7213883166478298739, guid: 45865953c58a4d219aa230f829cef2c2, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-end-housing-lod0
+    mesh: {fileID: -9125557891146639149, guid: 9d9badbc81224c9c8e807066b17cf009, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-end-housing-lod1
+    mesh: {fileID: -8367407431116879254, guid: ad305f0775844896a07eed02565a6a06, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-end-housing-lod2
+    mesh: {fileID: -1920620900206491755, guid: 24de0ea5ccb54dd4a467e5f8e50845cf, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-rack-3-lod0
+    mesh: {fileID: 886149304360575444, guid: 616c0a7d4d8641648a0548b3f3178be5, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-rack-3-lod1
+    mesh: {fileID: 1201624797296313405, guid: 9e3819f5c6dc49449ceb2df9478ea72f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-pipe-rack-3-lod2
+    mesh: {fileID: -190674814412135338, guid: 3be1aedbd0b941ed8a9bfe29b2448653, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-pipe-run-h-lod0
     mesh: {fileID: 2969126996464820619, guid: 91da5385392e1dafe8a128e1363ffca1, type: 3}
     texture: {fileID: 0}
@@ -280,6 +412,24 @@ MonoBehaviour:
   - name: kit-f-pipe-stack-lod0
     mesh: {fileID: -8916576678207382818, guid: 707152eddf0ad408cae129378ce78120, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-portal-crane-jib-lod0
+    mesh: {fileID: -1660430812657825220, guid: e59be164123643b1b6d3175120ff9e67, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-portal-crane-jib-lod1
+    mesh: {fileID: 3712754183812196265, guid: 35f1b5407779421a93f5840bd35d5661, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-portal-crane-jib-lod2
+    mesh: {fileID: 5616484487846951399, guid: 97371b603c974e2086c31d46b8f1f4e5, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-portal-crane-lod0
+    mesh: {fileID: 2092723405168120641, guid: 804518d4db4947fc92c046359580dbd1, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-portal-crane-lod1
+    mesh: {fileID: 3663887922518376467, guid: 2a8185afd3a74e91a0d710dbba555096, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-portal-crane-lod2
+    mesh: {fileID: -2177772637576252583, guid: de4a48b67b0e42fd9b948e89fc51dfae, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-roof-ac-cluster-lod0
     mesh: {fileID: 2551007535953282549, guid: d6b2a402558dee108b5d0afe0e9ff59e, type: 3}
     texture: {fileID: 0}
@@ -288,6 +438,33 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-sawtooth-roof-segment-lod1
     mesh: {fileID: 4476852466616772696, guid: 4b58fe57f00ed8db0bb78ec9bcd00689, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-frame-lod0
+    mesh: {fileID: -1447428264225556094, guid: 567581a100f04141a9e506c85ccb478b, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-frame-lod1
+    mesh: {fileID: -5434162634173788381, guid: 9bf4374a830d49c9ab52ecbf3a39f328, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-frame-lod2
+    mesh: {fileID: -2872453335444632698, guid: 2d350179a3584cb1b3058fd62f628e33, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-jib-lod0
+    mesh: {fileID: 5607725978572223086, guid: e46653308e8d45fcb052e439ba3abd86, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-jib-lod1
+    mesh: {fileID: -540079683511952916, guid: fe263cda6fd5473c8d0a415368127748, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-jib-lod2
+    mesh: {fileID: 3713199699485975184, guid: 406c9ef46ddc4c37b725fa683b0e2fde, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-lod0
+    mesh: {fileID: 8696720858128126414, guid: 5a38e541a0a149e6a8b6c930458a14df, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-lod1
+    mesh: {fileID: 3146550567017017599, guid: 49b2b6bbc5584fdfb372a2de2382a034, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-slewing-crane-lod2
+    mesh: {fileID: -4173855582457853537, guid: 53d4f82a1a6140afb0af21b07acc2032, type: 3}
     texture: {fileID: 0}
   - name: kit-f-smelter-stack-lod0
     mesh: {fileID: -3115312888700558208, guid: 15888f768fe361008956d6a4c50e596b, type: 3}
@@ -316,8 +493,74 @@ MonoBehaviour:
   - name: kit-f-state-booth-lod2
     mesh: {fileID: 472035150667390068, guid: f5dd383ec2ff11da49293df014361ca3, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-tank-farm-tank-12-lod0
+    mesh: {fileID: 5547572030338501344, guid: 12cff1308bd442f594dc12c4b92780f4, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-tank-farm-tank-12-lod1
+    mesh: {fileID: 4091852312072500168, guid: a986b174cb6a4d72bb3a4e22d7ae40fb, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transfer-tower-4way-lod0
+    mesh: {fileID: -2440956423386509227, guid: 085215584df6412f9d0296e803754b03, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transfer-tower-4way-lod1
+    mesh: {fileID: -2405038762614292571, guid: c543758e9900436d8cdd26d47a6c9bdb, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transfer-tower-4way-lod2
+    mesh: {fileID: 2419111026008414489, guid: 9b7602ba02364a018bb32700ecb8da41, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transfer-tower-lod0
+    mesh: {fileID: -3635965985267818864, guid: baa3b43cd1a8465a8e0acaa0b286e6a8, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transfer-tower-lod1
+    mesh: {fileID: 7880027596048029216, guid: 1503ae7de9a14e67b3720f91577994fa, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transfer-tower-lod2
+    mesh: {fileID: 6234515985753211451, guid: d1aa9a24400c48ab9c1eee75433b701b, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transformer-lod0
+    mesh: {fileID: -7505924266098048157, guid: 57862aa72eb24afa909a81940c94faba, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-transformer-lod1
+    mesh: {fileID: 2803843024910853041, guid: 7f1154301e1b4e03921ad345fae83e69, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-valve-cluster-lod0
+    mesh: {fileID: -1434335731498644998, guid: 7c0a8403eff5402eb9c770681dc7e3a2, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-valve-cluster-lod1
+    mesh: {fileID: -7136984663064170501, guid: a5a8a9a8a1bf485eacb1ffaa13d625c3, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-wall-ac-lod0
     mesh: {fileID: -465163413255719284, guid: 3acc374f890d4d910b8c25afc870d7b3, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-gantry-bridge-parked-lod0
+    mesh: {fileID: -7344684519696794481, guid: 90ea693980484bb6b0848df1bb628c6a, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-gantry-bridge-parked-lod1
+    mesh: {fileID: 3198381623795198084, guid: 8c6ff405bef6453393af68e71c34f4e2, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-gantry-bridge-parked-lod2
+    mesh: {fileID: -535961241291308217, guid: bc51e0517ecd4b578481191527723a88, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-gantry-parked-lod0
+    mesh: {fileID: -3358560867302827595, guid: e394a9ba9b764a7685b7521c296f6b72, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-gantry-parked-lod1
+    mesh: {fileID: 5170413942869351662, guid: d85973cc148145c5be73a86ff63a934f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-gantry-parked-lod2
+    mesh: {fileID: 690727317651161100, guid: 5afd8b82ca014ae493f8732e2d31e0ab, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-mast-16-lod0
+    mesh: {fileID: 7049576119433411146, guid: 157b04d60dbb4847b1ffc1d99ea557b7, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-mast-16-lod1
+    mesh: {fileID: 4168845890034619267, guid: b0fe331708354ad4b29f2276dd2c4730, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-mast-20-lod0
+    mesh: {fileID: 8654721137548157333, guid: 4ecd537223de4389808ce1c62e2d8213, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-yard-mast-20-lod1
+    mesh: {fileID: 3629739427245640762, guid: 4874da25f1cf40eea347c96968c15df1, type: 3}
     texture: {fileID: 0}
   - name: kit-g-bollard-lod0
     mesh: {fileID: -5501769898218457971, guid: b4dfe6b02d0fd80a9b9fd8e5c622266a, type: 3}
