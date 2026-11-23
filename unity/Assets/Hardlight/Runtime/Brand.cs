@@ -23,8 +23,8 @@ namespace Hardlight.Runtime
         /// A string with the styled pink 0 in it: the text that must carry the slash.
         public static bool IsStyled(string s) => s != null && s.Contains(PinkZero);
 
-        /// The slash's two ends inside the 0's glyph box (local units): from the lower left to the upper right, inset so it stays on the digit.
-        public const float SlashInsetX = 0.1f, SlashInsetY = 0.08f, SlashThickness = 0.17f;   // of the glyph's width, height, width
+        /// The slash's two ends inside the 0's glyph box (local units): from the lower left to the upper right, inset so it stays on the digit (the top and bottom overshoot a little, as a slashed zero does).
+        public const float SlashInsetX = 0.06f, SlashInsetY = -0.04f, SlashThickness = 0.17f;   // of the glyph's width, height, width (a negative inset pokes past the ring, kr0 2026-11-23: the slash sits behind the 0)
         public static void SlashEnds(Rect zero, out Vector2 a, out Vector2 b)
         {
             a = new Vector2(zero.xMin + zero.width * SlashInsetX, zero.yMin + zero.height * SlashInsetY);

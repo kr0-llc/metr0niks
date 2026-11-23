@@ -252,10 +252,11 @@ namespace Hardlight.Tests
                 var zero = sz.Zeros[0]; var r = t.rectTransform.rect;
                 Assert.IsTrue(r.Contains(zero.center), "inside the text box");
                 Assert.Less(zero.center.x, r.center.x, "Metr0niks is left-aligned: the 0 is in the left half");
-                var pink = t.transform.Find(SlashedZero.PinkName) as RectTransform; var ink = t.transform.Find(SlashedZero.InkName) as RectTransform;
+                var pink = t.transform.parent.Find(SlashedZero.PinkName) as RectTransform; var ink = t.transform.parent.Find(SlashedZero.InkName) as RectTransform;
                 Assert.IsNotNull(pink); Assert.IsNotNull(ink);
                 Assert.AreEqual(Brand.Pink, pink.GetComponent<Image>().color);
-                Assert.IsTrue(zero.Contains(pink.anchoredPosition), "the slash crosses the 0");
+                Assert.IsTrue(zero.Contains(t.rectTransform.InverseTransformPoint(pink.position)), "the slash crosses the 0");
+                Assert.Less(pink.GetSiblingIndex(), t.transform.GetSiblingIndex(), "kr0 2026-11-23: the slash is BEHIND the 0's glyph");
                 Assert.That(pink.localEulerAngles.z, Is.InRange(30f, 85f), "a / from lower left to upper right");
                 Assert.Greater(ink.sizeDelta.y, pink.sizeDelta.y, "an ink edge under the pink bar");
                 Assert.Less(ink.GetSiblingIndex(), pink.GetSiblingIndex());

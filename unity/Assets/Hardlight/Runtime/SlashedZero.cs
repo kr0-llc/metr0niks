@@ -7,8 +7,10 @@ namespace Hardlight.Runtime
     // kr0 2026-11-17: the pink 0 of a styled wordmark carries a slash so it reads as a zero (Brand.Style puts this on every styled UI Text).
     // Neither display font has a slashed-zero glyph, so the slash is drawn: when the Text builds its mesh, this finds each glyph quad whose
     // vertex colour is Brand pink (in a Brand-styled line the 0 is the only pink glyph; Outline copies carry the outline colour) and keeps
-    // its box; Place then lays an ink bar and a pink bar on it as two child Images, from the glyph's lower left to its upper right. So the
-    // slash follows every layout, alignment and best-fit size, and the mesh is not touched.
+    // its box; Place then lays an ink bar and a pink bar on it as two Images, from the glyph's lower left to its upper right. kr0 2026-11-23:
+    // the slash goes BEHIND the 0 ("the slash should be behind"; it read as a bean when drawn over the ring), so the bars are siblings placed
+    // just under the Text in its parent, not children, and the ring draws over them with the slash showing through the hole and poking past
+    // the top and bottom. They follow every layout, alignment and best-fit size, and the mesh is not touched.
     [RequireComponent(typeof(Text))]
     public sealed class SlashedZero : BaseMeshEffect
     {
@@ -47,14 +49,18 @@ namespace Hardlight.Runtime
         }
 
         // the bars move after the mesh is built (never during a canvas rebuild)
-        void LateUpdate() { if (dirty) Place(); }
+        void LateUpdate() { if (dirty || zeros.Count > 0) Place(); }
+        void OnDisable() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) bars[i].gameObject.SetActive(false); }
+        void OnDestroy() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) Destroy(bars[i].gameObject); }
 
         /// Lays the bars on the glyph boxes the last mesh build found (tests call it after Canvas.ForceUpdateCanvases).
         public void Place()
         {
             dirty = false;
-            var rt = (RectTransform)transform;
-            while (bars.Count < zeros.Count * 2) { bars.Add(Bar(rt, bars.Count % 2 == 0 ? InkName : PinkName, bars.Count % 2 == 0 ? (Color)Hardlight.InkKit.Ink.Ink0 : Brand.Pink)); }
+            var rt = (RectTransform)transform; var host = rt.parent as RectTransform;
+            if (host == null) return;
+            float ratio = host.lossyScale.x > 1e-6f ? rt.lossyScale.x / host.lossyScale.x : 1f;
+            while (bars.Count < zeros.Count * 2) { bars.Add(Bar(host, bars.Count % 2 == 0 ? InkName : PinkName, bars.Count % 2 == 0 ? (Color)Hardlight.InkKit.Ink.Ink0 : Brand.Pink)); }
             for (int i = 0; i < bars.Count; i++)
             {
                 int z = i / 2; bool on = z < zeros.Count;
@@ -63,11 +69,18 @@ namespace Hardlight.Runtime
                 Brand.SlashEnds(zeros[z], out var a, out var b);
                 float t = zeros[z].width * Brand.SlashThickness * (i % 2 == 0 ? 1f + 2f * EdgeK : 1f);
                 var d = b - a; float len = d.magnitude + t * 0.5f;
-                bars[i].anchorMin = bars[i].anchorMax = rt.pivot; bars[i].pivot = new Vector2(0.5f, 0.5f);
-                bars[i].anchoredPosition = (a + b) * 0.5f;
-                bars[i].sizeDelta = new Vector2(len, t);
-                bars[i].localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                // Text-local to the parent's local space (the bars live beside the Text)
+                var mid = (Vector2)host.InverseTransformPoint(rt.TransformPoint((a + b) * 0.5f));
+                var pv = host.pivot;
+                bars[i].anchorMin = bars[i].anchorMax = pv; bars[i].pivot = new Vector2(0.5f, 0.5f);
+                bars[i].anchoredPosition = mid;
+                bars[i].sizeDelta = new Vector2(len, t) * ratio;
+                bars[i].localRotation = rt.localRotation * Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             }
+            // behind the glyphs: ink, pink, ink, pink, then the Text, all adjacent in the parent (only reordered when they are not)
+            int n = zeros.Count * 2, at = rt.GetSiblingIndex();
+            for (int i = 0; i < n; i++)
+                if (bars[i].GetSiblingIndex() != at - n + i) { bars[i].SetSiblingIndex(rt.GetSiblingIndex()); at = rt.GetSiblingIndex(); }
         }
 
         static RectTransform Bar(RectTransform parent, string name, Color c)
