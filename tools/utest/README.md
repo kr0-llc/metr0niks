@@ -13,7 +13,7 @@ about 22 s, so fewer starts is most of the win.
 
 Add `--plan` to any of them to see the picks, the shards and the predicted wall
 time without running anything. Other flags: `--since <ref>`, `--jobs N`
-(default 3, env `UTEST_JOBS`), `--no-cache`, `--no-here`, `--stats`.
+(default 2, env `UTEST_JOBS`; never more than `UTEST_MAX_RUNNERS`, 3), `--no-cache`, `--no-here`, `--stats`.
 
 `--changed` picks a class when its file changed, when it mentions (whole word)
 a type declared in a changed non-test file, or, for changes under `Sim/`,
@@ -28,7 +28,11 @@ A shard runs in one free project folder: this checkout's `unity/` (needs a
 `UTEST_POOL`, with `<n>`). A folder is busy if any process has it as
 `-projectPath` or our `.utest.lock` is held. Pool folders get your
 `Assets`, `Packages` and `ProjectSettings` by `rsync -a --delete` first.
-When every folder is busy it waits for one (up to `UTEST_WAIT_MIN`, 30 min).
+When every folder is busy it waits for one (up to `UTEST_WAIT_MIN`, 60 min).
+
+**Editor cap** (2026-11-23, `tools/editors/README.md`): a shard also waits while 6 Unity Editors are open on the machine
+(`HL_EDITOR_CAP`), while 3 test runs from any checkout are going (`UTEST_MAX_RUNNERS`), or while under 12 GB is free.
+The pool has 6 folders, but only 3 run at once; the others are spares for when a folder is held.
 
     npm run utest -- --pool-init 3 [--seed <warm unity dir>]
 

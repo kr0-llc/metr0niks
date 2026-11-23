@@ -1,10 +1,13 @@
 // Pure parts of the web auto deploy (tools/web/autodeploy.sh, see tools/web/README.md "Auto deploy"): what to do about a commit,
 // who counts as an open Unity Editor, which releases to keep, how the `current` link moves. No git, no Unity in here: testable.
 import fs from 'node:fs'; import path from 'node:path';
+// Same number as CAP in tools/editors/cap-lib.mjs (tests/web/deploy-check.mjs checks it). Not imported: autodeploy runs a copy of this
+// file from deploy/bin, where ../editors does not exist.
+export const EDITOR_CAP = 6;
 
 export const WATCHED = ['unity/Assets', 'unity/Packages', 'unity/ProjectSettings'];  // a push that touches none of these never rebuilds
-// No cap on open Editors (standing rule: one per worktree, as many as the PC handles). The deploy waits on free memory instead:
-// a WebGL build tree peaks near 8 GB (measured 2026-11-22, Unity + il2cpp + wasm-opt) and swap on kr0-linux is small, so it starts
+// The build is one more Unity Editor, so it waits while the machine-wide Editor cap is full (tools/editors/README.md, 2026-11-23:
+// 6 Editors, HL_EDITOR_CAP) and on free memory: a WebGL build tree peaks near 8 GB (measured 2026-11-22, Unity + il2cpp + wasm-opt) and swap on kr0-linux is small, so it starts
 // only with 16 GB available (MemAvailable). Override with HL_DEPLOY_MIN_FREE_GB.
 export const MIN_FREE_GB = 16;
 export const MAX_ATTEMPTS = 3;     // one commit is tried 3 times, then left alone until a newer commit arrives
@@ -14,10 +17,11 @@ export const KEEP = 3;             // releases kept on disk
 // starts only once COOLDOWN_MIN minutes have passed since the last finished one (HL_DEPLOY_COOLDOWN_MIN; 0 turns it off).
 export const COOLDOWN_MIN = 45;
 
-// state: the parsed state.json (or {}). changed: did WATCHED change between state.commit and head. editors: open Editors now (logged only).
+// state: the parsed state.json (or {}). changed: did WATCHED change between state.commit and head. editors: open Editors now (NaN: unknown).
+// editorCap: skip while editors >= editorCap (the build would be one over).
 // freeGB: MemAvailable in GB (undefined or NaN: unknown, do not block). minFree: the floor. Returns { action: 'build' | 'skip', reason }.
 // now (ms) and cooldownMin: a build is held while the last finished one (state.finishedAt) is younger than cooldownMin minutes.
-export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE_GB, now = Date.now(), cooldownMin = COOLDOWN_MIN) {
+export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE_GB, now = Date.now(), cooldownMin = COOLDOWN_MIN, editorCap = EDITOR_CAP) {
   state = state || {};
   if (state.failed && state.failed.commit === head && state.failed.attempts >= MAX_ATTEMPTS)
     return { action: 'skip', reason: `commit ${head.slice(0, 8)} failed ${state.failed.attempts} times; waiting for a newer commit` };
@@ -26,6 +30,8 @@ export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE
   const since = state.finishedAt ? (now - Date.parse(state.finishedAt)) / 60000 : Infinity;
   if (cooldownMin > 0 && state.buildId && since < cooldownMin)
     return { action: 'skip', reason: `cooldown: last build finished ${Math.floor(since)} min ago (waits ${cooldownMin}); will retry` };
+  if (Number.isFinite(editors) && editors >= editorCap)
+    return { action: 'skip', reason: `${editors} Unity Editors open (cap ${editorCap}); will retry` };
   if (Number.isFinite(freeGB) && freeGB < minFree)
     return { action: 'skip', reason: `${freeGB.toFixed(1)} GB free (needs ${minFree}) with ${editors} Unity Editors open; will retry` };
   return { action: 'build', reason: state.commit ? 'Unity inputs changed' : 'first build' };
