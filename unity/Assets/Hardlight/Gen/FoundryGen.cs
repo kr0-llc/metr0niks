@@ -60,6 +60,11 @@ namespace Hardlight.Gen
         public readonly List<IndustryPiece> Industry = new List<IndustryPiece>();
         public readonly List<string> IndustryDropped = new List<string>();     // each piece group a keep-out dropped, and why
         public int IndustryDraws;                                              // the industry stream's draws
+        // The war works (FoundryWorks, slice G): parts yards, the assembly alcove, the test yard, the siding, the section gantry and the power
+        // rows, S as voxels, D as view records and the alcove as a cut, on its own stream after the industry pass. View facts, unhashed.
+        public readonly List<WorksPiece> Works = new List<WorksPiece>();
+        public readonly List<string> WorksDropped = new List<string>();        // each piece or group a keep-out dropped, and why
+        public int WorksDraws;                                                 // the works stream's draws
     }
 
     // A wall trench run (slice F2): along x (a north or south hall face) or z, on the world line Line (the cut cells are Line - 1 and Line,
@@ -126,6 +131,8 @@ namespace Hardlight.Gen
             if (p.Ground) FoundryGround.Build(b.F, seed);
             // slice E's industry pass, after the ground and on its own stream: it keeps off every trench run and dock laid above
             if (p.Industry) FoundryIndustry.Build(b.F, seed);
+            // slice G's war works, after the industry and on its own stream: it keeps off E's pieces and Convoy 1b's dock, plazas and cover
+            if (p.Works) FoundryWorks.Build(b.F, seed);
             b.G.MarkAllDirty();
             return b.F;
         }
