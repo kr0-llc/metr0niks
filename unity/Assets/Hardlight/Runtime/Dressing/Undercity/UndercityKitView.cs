@@ -343,8 +343,8 @@ namespace Hardlight.Runtime.Dressing
             return c;
         }
 
-        /// True for a State or civic kit lot: the podium band (5) and the hospital.
-        public static bool IsCivic(UcLot l) => l != null && (l.Band == 5 || (ShapeOf(l) != null && ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")));
+        /// True for a State, megacorp or civic kit lot: the megablock strip and podium bands (4 and 5), any megablock shape, and the hospital.
+        public static bool IsCivic(UcLot l) => l != null && (l.Band >= 4 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
         public static Color Colour(Color linear)
@@ -518,13 +518,15 @@ namespace Hardlight.Runtime.Dressing
             return ringMat;
         }
         public static float RingWindows = 1f;
+        /// Street-level breakup on kit walls (plinth, dark panes, door slots, lit ground-floor windows); 0 is the A/B.
+        public static float KitShadeGround = 1f;
         Material KitMat()
         {
             if (kitMat != null && kitMatSrc == litMat) return kitMat;
             if (kitMat != null) Kill(kitMat);
             kitMatSrc = litMat; kitMat = new Material(litMat) { name = "hl kit buildings" };
             kitMat.SetFloat("_KitPalette", KitShadePalette); kitMat.SetFloat("_KitGrime", KitShadeGrime); kitMat.SetFloat("_KitStreaks", KitShadeStreaks);
-            kitMat.SetFloat("_KitPanels", KitShadePanels); kitMat.SetFloat("_KitWindows", KitShadeWindows);
+            kitMat.SetFloat("_KitGround", KitShadeGround); kitMat.SetFloat("_KitPanels", KitShadePanels); kitMat.SetFloat("_KitWindows", KitShadeWindows);
             return kitMat;
         }
 
