@@ -6,9 +6,9 @@ import { mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pickChanged, resolveClass, lpt, predictWall, median, filterArg, classPassed, DEFAULT_SECS, SHARD_OVERHEAD } from './lib/core.mjs';
 import * as io from './lib/io.mjs';
-import { slot } from '../editors/cap-lib.mjs';
+import { tryReserve } from '../editors/reserve.mjs';
 import { simTierFiles, nightlyClasses } from '../simtest/lib.mjs';
-import { editors as liveEditors, mem as liveMem, limits as capLimits } from '../editors/probe.mjs';
+import { limits as capLimits } from '../editors/probe.mjs';
 
 const TOOL = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(TOOL, '../..');
@@ -152,11 +152,16 @@ export async function main(argv) {
   async function acquire(i) {
     const until = Date.now() + waitMin * 60000; let said = '';
     for (;;) {
-      // Machine-wide Editor cap (tools/editors/README.md, 2026-11-23): a shard starts only when fewer than HL_EDITOR_CAP Editors are open,
-      // fewer than UTEST_MAX_RUNNERS test runs are going (any checkout's) and enough memory is free. Otherwise it waits like a busy folder.
-      const gate = slot(liveEditors(), liveMem().availGB, { ...capLimits(), utest: true, isPool: (p) => cand.includes(p) });
-      const b2 = io.busyProjects();
-      if (gate.ok) for (const p of cand) { if (b2.has(p)) continue; const lock = io.tryLock(p); if (lock) { locks.add(lock); return { folder: p, lock }; } }
+      // Machine-wide Editor cap (tools/editors/README.md, 2026-11-23): a shard starts only with a reservation (tools/editors/reserve.mjs):
+      // fewer than HL_EDITOR_CAP Editors open or starting, fewer than UTEST_MAX_RUNNERS test runs, enough memory. The reservation is taken
+      // under a machine-wide lock, so shards and agents checking at the same moment can no longer all start. Otherwise it waits.
+      const b2 = io.busyProjects(); let gate = { ok: true };
+      for (const p of cand) {
+        if (b2.has(p)) continue; const lock = io.tryLock(p); if (!lock) continue;
+        gate = await tryReserve(p, { utest: true, holder: process.pid, isPool: (q) => cand.includes(q) });
+        if (gate.ok) { locks.add(lock); return { folder: p, lock }; }
+        io.unlock(lock); break;
+      }
       if (Date.now() > until) return null;
       const why = gate.ok ? 'a free runner folder' : `an Editor slot (${gate.reason})`;
       if (said !== why) { console.log(`shard ${i + 1}: waiting for ${why}`); said = why; }
