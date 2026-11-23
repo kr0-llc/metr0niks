@@ -49,6 +49,16 @@ namespace Hardlight.Runtime
             }
         }
 
+        /// <summary>GDD-D161 (EX-7, Convoy fun round 1): the step `s` pays the Sweep share on campaign `c`: the op runs as a Sweep, or this step has already paid
+        /// in full (a replay after a resume). Read off the stamp's own step, so a room op stamped past the host's rest stop asks about the raid step, not the stop.</summary>
+        public static bool SweepShare(Campaign c, OpStamp s)
+        {
+            var p = c != null ? c.Progress : null;
+            return s.IsOp && p != null && p.InOp && p.Op == s.OpId && (p.Sweep || p.StepPaid(s.OpId, s.Step));
+        }
+        /// <summary>The spec the op flow builds for `s` on campaign `c` (both callers: the solo drop and the co-op room op): a Sweep share lights no Krew pickup.</summary>
+        public static RaidSpec SpecFor(Campaign c, OpStamp s) => SpecFor(s, SweepShare(c, s));
+
         // ---- the release gate on views (release pass 2026-11-18, playtester run 2 finding 1): a kind whose rules are built (Ops.KindBuilt)
         // but whose views are not (no truck, route or stop for the Convoy; no site or charge for the Strike, until the Foundry juicer slice
         // V-c lands; they have, 2026-11-19, so every kind ships built) must not be played. View-side only: Core's Ops table is untouched. The dev `op N` command sets DevViewsBypass so the

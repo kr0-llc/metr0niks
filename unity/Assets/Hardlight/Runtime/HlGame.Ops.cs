@@ -294,7 +294,7 @@ namespace Hardlight.Runtime
             if (DevSpecPending && (run == null || run.Spec == null)) DevSpecPending = false;   // the raid took the dev spec: back to the room op
             if (DevSpecWins(run != null ? run.Spec : null, DevSpecPending)) { h.SetOp(0, 0, 0, 0); return; }   // a dev `convoy`/`strike` set in the lobby wins until that raid starts (op 2 co-op H1): it is a dev raid, no op stamp
             var s = RoomOp();
-            if (s.IsOp) { run.Spec = OpFlow.SpecFor(s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
+            if (s.IsOp) { run.Spec = OpFlow.SpecFor(Campaign, s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)

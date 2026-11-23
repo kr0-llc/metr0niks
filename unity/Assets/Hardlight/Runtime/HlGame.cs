@@ -270,7 +270,7 @@ namespace Hardlight.Runtime
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
-            if (op.IsOp) run.Spec = OpFlow.SpecFor(op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
+            if (op.IsOp) run.Spec = OpFlow.SpecFor(Campaign, op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
             var keptRules = run.Rules;   // GDD-D144 (Proposed): a solo raid plays under the vows this save holds, applied over the dev profile when one is set; GDD-D153 (8): then the Defector's deals; co-op starts are untouched
             run.Rules = SoloRaidRules(keptRules);
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
