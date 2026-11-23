@@ -357,7 +357,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(c.Broken);
             Assert.AreEqual(VaultTune.CamNoise, r.CrackdownPts - before);
             Assert.AreEqual(0, r.Mechs[0].Scrap, "a camera pays nothing");
-            r.camRay(0, c.X - 20f, c.Y, c.Z, 1, 0, 0, 40f);
+            r.camRay(0, c.X - 20f, c.Y, c.Z, 1, 0, 0, 21f);   // Undercity pass B: ends just past it (a 40 m ray met another camera on the new layout)
             Assert.AreEqual(VaultTune.CamNoise, r.CrackdownPts - before, "once");
         }
 
