@@ -28,7 +28,13 @@ From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-i
 - **Layout A5:** one 8 m alley and one yard (24 m or more, with a trash heap) per row, in place of the random empty lots.
 - **Layout A6:** the street kit. Crossings, mech-size kerb cover every 48 to 64 m (closes review item M3), and the State metro mouth.
 - **Plank bridges:** between roofs, breakable.
-- **Walled block roof as a play space:** a stair tower, light wells and a shack field you can reach.
+- **Walled block roof:** a stair tower and light wells. After Round 2 the roof is an ordinary roof a jet reaches from the mound.
+- **Canon pieces still missing (city-planner CP-9, 2026-11-23):**
+  - the terrace mound's retaining wall and cliff face;
+  - sodium kerb lamps (street light only, few);
+  - cables and laundry across the street at the new heights;
+  - balconies on the tenement faces.
+- **A State checkpoint gate:** in GovRed, the only gate that may carry red.
 - **Phase C landmarks:** the water tower plaza, the neon gate arch, the megablock edge wall and the market square.
 - **Stall stumps:** under the deck.
 - **The highway leg:** with the neon district.
