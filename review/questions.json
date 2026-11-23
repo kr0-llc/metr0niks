@@ -2,6 +2,78 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-convoy-dock-perch",
+      "kind": "question",
+      "title": "Convoy level: the dock crane perch, over the truck or beside it?",
+      "ask": "Your desk answer last round put the crane perch over the truck (GDD-D183). The new Foundry map's lane pass moves the perch off the truck. Over the truck, a pilot up there still counts as with the truck for the unload and the pay. Beside it, the perch is a sniper post you leave the truck for. The sweep found a pilot camping the perch dies in about 70 s, so it is not a free gun. Recommended: keep it over the truck.",
+      "options": [
+        "Over the truck (as you said)",
+        "Beside the truck (new map)",
+        "Both: deck over the truck plus a side perch"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "design/plans/2026-11-23-foundry-authored-map.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "architect (Convoy fun rounds, round 2)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-hazard-mechs",
+      "kind": "question",
+      "title": "Convoy hazards: do they hurt mechs?",
+      "ask": "The six route hazards hit enemies hard and never hurt the truck. In the plan they also hurt mechs lightly: a slag pool 10 a second, a falling crane or stack 60 and a shove, a burst at most 40, a live rail 15 a second unless you are jetting. That makes you time the trigger instead of firing it into your own fight. Recommended: as planned.",
+      "options": [
+        "As planned (light on mechs)",
+        "Enemies only",
+        "Full damage to mechs too"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "architect (Convoy fun rounds, round 2)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-spawn-doors",
+      "kind": "question",
+      "title": "Convoy: where do enemies come from?",
+      "ask": "You said the route is too open. Today drops land anywhere ahead and from every side. The plan has them come out of fixed, lit State doors 30 to 120 m ahead of the truck, with drones launching from a hatch over the door, and nothing from behind before the dock. You always know the front, and the hazards sit by the doors. Recommended: doors and hatches only.",
+      "options": [
+        "Doors and hatches only",
+        "Doors plus a dropship now and then",
+        "Keep air drops anywhere ahead"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md"
+      ],
+      "from": "architect (Convoy fun rounds, round 2)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-weigh-door",
+      "kind": "question",
+      "title": "Convoy: the weigh-gate as the factory door?",
+      "ask": "Your report 97ad40e7 said the weigh-gate should be the mega factory's giant door, opened by hacking terminals on different sides of the gate. On the new authored map that fits the first choke. Recommended: yes, as the next round after this one: two terminals, one on each side of the wall, each held like the furnace console, with the garrison defending them, and the door grinds open when both are done.",
+      "options": [
+        "Yes, next round (two terminals)",
+        "Yes, with three terminals, one up on a gantry",
+        "Keep the gate and the ring"
+      ],
+      "links": [
+        "design/proposals.md",
+        "design/plans/2026-11-23-convoy-fun-rounds.md"
+      ],
+      "from": "architect (Convoy fun rounds, round 2)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
       "id": "q-foundry-industrial-huge",
       "kind": "question",
       "title": "Foundry industrial zone: which hero next, keep or fix each painting?",
