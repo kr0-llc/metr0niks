@@ -217,9 +217,20 @@ namespace Hardlight.Sim
         }
 
         // The clamper of a segment drop: one Police walker `ClampAhead` metres ahead of the truck on the route, in the lane, so the truck drives into it. `again` 1: a recall.
-        void dropClamper(int again)
+        internal void dropClamper(int again)
         {
             float ahead = clampAhead;
+            if (doorsOn)   // GDD-D195 (1): out of the door nearest ClampAhead in the band, so the truck still drives into it
+            {
+                int di = PickDoor(ahead);
+                var made = di >= 0 ? DoorSpawn(new List<EnemyKind> { EnemyKind.Walker }, false, di) : null;
+                if (made != null && made.Count > 0)
+                {
+                    var c = made[0]; ClamperId = c.Id; ClampBoltT = 0f; clampFarT = 0f; clampCarryT = 0f;
+                    Emit(HlEv.ClamperDrop, c.Id, again, c.X, c.Y, c.Z);
+                    return;
+                }
+            }
             routeAt(Branch == 2 ? 1 : 0, Math.Max(0f, Math.Min(routeEnd - 2f, Truck.Arc + ahead)), out float x, out float z, out _, out _);
             int n = Nav.NodeAt(x, Truck.Y, z);
             if (n < 0 || !Nav.Alive[n] || Dist2(Nav.NX[n], Nav.NZ[n], x, z) > 144f) { ClampFallbackBand(out float lo, out float hi); n = pickAroundTruck(lo, hi, true, false); }

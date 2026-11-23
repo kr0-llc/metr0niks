@@ -183,6 +183,14 @@ namespace Hardlight.Sim
         public float DockUnloadSolo = 70f;               // DockUnload for a solo pilot
         public int LastLoadDropsCapSolo = 2;             // LastLoadDropsCap for a solo pilot
         public float ForkSplitMax = 10f;                 // retired 1b (GDD-D183: no fork); unread, kept in place for the wire's field set
+        // ---- Convoy fun round 2 (GDD-D195 Proposed): spawn doors and the one-shot hazards (RaidConvoyDoors, RaidConvoyHazards)
+        public float DoorAheadLo = 30f, DoorAheadHi = 120f;   // a leg's spawns come out of the doors this many route metres ahead of the truck
+        public float HazTripHp = 40f;                    // pilot damage on a trigger that trips its hazard (about a one-second minigun burst)
+        public float HazTell = 1.2f;                     // seconds from the trip to the first damage
+        public float HazPourTime = 8f;                   // a pour's pools burn this long unless the record says (H6: 12 s); damage as a slag pool (PoolEnemyDps, PoolMechDps, PoolHeat)
+        public float HazDropEnemy = 600f, HazDropMech = 60f, HazDropShove = 8f;   // a drop: to each ground enemy, to a mech, and the metres a mech is shoved out
+        public float HazDropDroneY = 20f;                // a drone flying lower than this over a drop's rect is crushed outright (D194, "hazards crush drones")
+        public float HazDropReachY = 6f;                 // a ground body is hit when its feet are within this over the rect's floor (a sniper on a roof over it is not)
         // ==== end of the Convoy race block ====
     }
 }

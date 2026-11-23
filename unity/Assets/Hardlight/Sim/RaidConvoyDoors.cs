@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    /// <summary>A spawn door of the authored Foundry map (GDD-D195 (1), the kit thread's M4 records in foundry.json): one per side opening of the Convoy lane.
+    /// X, Y, Z: the door's centre on its floor; Facing: 0 north, 1 east, 2 south, 3 west (the way out); MX0..MZ1: the mouth, the floor in front of it where
+    /// walkers step out (whole metres, MX1 and MZ1 exclusive); HatchY: the roof hatch over it the drones launch from; RouteM: metres along the route.</summary>
+    public sealed class ConvoyDoorRec
+    {
+        public int Id, Facing;
+        public float X, Y, Z, HatchY, RouteM;
+        public int MX0, MZ0, MX1, MZ1;
+        public float MouthX => (MX0 + MX1) * 0.5f;
+        public float MouthZ => (MZ0 + MZ1) * 0.5f;
+    }
+
+    /// <summary>A door as the raid runs it: Shut by a drop hazard (ShutBy its id) for the rest of the mission; Opens counts the times it let enemies out.</summary>
+    public sealed class ConvoyDoor
+    {
+        public ConvoyDoorRec Rec;
+        public bool Shut; public int ShutBy = -1, Opens;
+    }
+
+    /// <summary>The Convoy's records off the authored map: doors and hazards. Null or empty: the Convoy spawns as before (round 1b's ring round the truck).</summary>
+    public sealed class ConvoyMap
+    {
+        public ConvoyDoorRec[] Doors = new ConvoyDoorRec[0];
+        public ConvoyHazardRec[] Hazards = new ConvoyHazardRec[0];
+    }
+
+    // GDD-D195 (1), Proposed: spawn doors. A leg's walkers, its clamper and the Elite come out of the doors whose route metre is DoorAheadLo to DoorAheadHi
+    // ahead of the truck (the nearest first, then alternating); riot drones launch from the hatch over the chosen door. No door in the band: the next door
+    // ahead. Before the dock nothing spawns behind the truck. A door a drop hazard shut is skipped. Counts and timings are unchanged; only the place moves.
+    // No door at all (today's generated Foundry, until M4 lands): every spawn goes where it went before. No random draw.
+    public sealed partial class Raid
+    {
+        /// <summary>The authored map's doors, sorted by route metre (empty: no door records).</summary>
+        public readonly List<ConvoyDoor> Doors = new List<ConvoyDoor>();
+        /// <summary>Where the kit thread's loader hands the Convoy its records at raid start (null: none). Every peer reads the same file, so the same records.</summary>
+        public static Func<Raid, ConvoyMap> ConvoyMapFor;
+        int doorTurn;
+        ConvoyMap convoyMap;
+        readonly List<int> doorBand = new List<int>();
+
+        /// <summary>The map records in use (null: none).</summary>
+        public ConvoyMap Map => convoyMap;
+
+        // From initConvoy: the loader's records, if any.
+        void initConvoyMap()
+        {
+            var m = ConvoyMapFor != null ? ConvoyMapFor(this) : null;
+            if (m != null) SetConvoyMap(m);
+        }
+
+        /// <summary>Use these door and hazard records (the loader at raid start; tests with fixtures). Call before the first Step. Replaces any earlier set.</summary>
+        public void SetConvoyMap(ConvoyMap map)
+        {
+            convoyMap = map; Doors.Clear(); doorTurn = 0;
+            if (map != null && map.Doors != null)
+            {
+                var recs = new List<ConvoyDoorRec>(map.Doors);
+                recs.Sort((a, b) => a.RouteM != b.RouteM ? a.RouteM.CompareTo(b.RouteM) : a.Id.CompareTo(b.Id));
+                foreach (var d in recs) Doors.Add(new ConvoyDoor { Rec = d });
+            }
+            initConvoyHazards(map);
+        }
+
+        bool doorsOn => Truck != null && Doors.Count > 0 && !Delivered && CurStop != LastStopIdx && Truck.Arc < stopArc(LastStopIdx) - 0.01f;
+
+        /// <summary>The door the next spawn uses: in the band ahead, the nearest first then alternating (`want` metres ahead: the one nearest that, for the clamper); -1 none.</summary>
+        internal int PickDoor(float want = -1f)
+        {
+            if (!doorsOn) return -1;
+            float arc = Truck.Arc, lo = arc + Tune.DoorAheadLo, hi = arc + Tune.DoorAheadHi;
+            doorBand.Clear();
+            for (int i = 0; i < Doors.Count; i++) { var d = Doors[i]; if (!d.Shut && d.Rec.RouteM >= lo && d.Rec.RouteM <= hi) doorBand.Add(i); }
+            if (doorBand.Count == 0)
+            {
+                for (int i = 0; i < Doors.Count; i++) if (!Doors[i].Shut && Doors[i].Rec.RouteM > hi) return i;   // the next door ahead
+                return -1;
+            }
+            if (want >= 0f)
+            {
+                int best = doorBand[0]; float bd = float.MaxValue;
+                foreach (int i in doorBand) { float dd = Math.Abs(Doors[i].Rec.RouteM - (arc + want)); if (dd < bd) { bd = dd; best = i; } }
+                return best;
+            }
+            return doorBand[doorTurn++ % doorBand.Count];
+        }
+
+        // A node at the door's mouth (walkers) or under its hatch (drones), the nearest node when none stands there.
+        int doorNode(ConvoyDoorRec d, bool hatch)
+        {
+            float x = hatch ? d.X : d.MouthX, z = hatch ? d.Z : d.MouthZ;
+            int n = Nav.NodeAt(x, d.Y, z);
+            if (n < 0 || !Nav.Alive[n] || Dist2(Nav.NX[n], Nav.NZ[n], x, z) > 36f) n = Nav.NodeAt(d.MouthX, d.Y, d.MouthZ);
+            if (n < 0 || !Nav.Alive[n]) n = nearestNode(d.MouthX, d.MouthZ);
+            return n;
+        }
+
+        /// <summary>Spawn `kinds` at one door: walkers (and the Elite) at its mouth, drones from its hatch. Null when no door serves (the caller spawns as before).</summary>
+        internal List<Enemy> DoorSpawn(List<EnemyKind> kinds, bool elite = false, int door = -1)
+        {
+            int di = door >= 0 ? door : PickDoor();
+            if (di < 0) return null;
+            var d = Doors[di]; var r = d.Rec;
+            var walk = new List<EnemyKind>(); var fly = new List<EnemyKind>();
+            foreach (var k in kinds) (k == EnemyKind.Drone ? fly : walk).Add(k);
+            var made = new List<Enemy>();
+            if (walk.Count > 0)
+            {
+                int n = doorNode(r, false); if (n < 0) return null;
+                made.AddRange(spawnGroup(walk, Nav.NX[n], Nav.NZ[n], Nav.NY[n], elite));
+                Emit(HlEv.DoorOpen, r.Id, 0, r.MouthX, r.Y, r.MouthZ, walk.Count);
+            }
+            if (fly.Count > 0)
+            {
+                int n = doorNode(r, true); if (n < 0) return made.Count > 0 ? made : null;
+                var drones = spawnGroup(fly, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+                foreach (var e in drones) e.Y = Math.Max(e.Y, r.HatchY);   // out of the hatch, then down to its hover
+                made.AddRange(drones);
+                Emit(HlEv.DoorOpen, r.Id, 1, r.X, r.HatchY, r.Z, fly.Count);
+            }
+            d.Opens++;
+            return made;
+        }
+
+        /// <summary>One body from a door (spawnAhead's door path). False: no door serves.</summary>
+        bool doorOne(EnemyKind kind, bool elite)
+        {
+            if (Doors.Count == 0) return false;
+            var k = new List<EnemyKind>(1) { kind };
+            return DoorSpawn(k, elite) != null;
+        }
+
+        void HashDoors(ref StateHasher h)
+        {
+            if (Doors.Count == 0) return;
+            h.U(0xD00B); h.U((ulong)Doors.Count); h.U((ulong)doorTurn);
+            foreach (var d in Doors)
+            {
+                var r = d.Rec;
+                h.U((ulong)(uint)r.Id); h.F(r.X); h.F(r.Y); h.F(r.Z); h.F(r.HatchY); h.F(r.RouteM); h.U((ulong)(uint)r.Facing);
+                h.U((ulong)(uint)r.MX0); h.U((ulong)(uint)r.MZ0); h.U((ulong)(uint)r.MX1); h.U((ulong)(uint)r.MZ1);
+                h.B(d.Shut); h.U((ulong)(d.ShutBy + 1)); h.U((ulong)d.Opens);
+            }
+        }
+    }
+}
