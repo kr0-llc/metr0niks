@@ -43,7 +43,7 @@ To ask kr0 something that has no other home, add an entry to `review/questions.j
 
 The desk is a snapshot of `main`, published as an artifact. A thread that only edits the repo has not put anything on the desk: until 2026-11-20 threads did that and stopped, so the desk sat days behind. Now:
 
-- **One step: sync.** After pushing a desk item, fire the scheduled task "Metr0niks Review Desk sync" (`review/desk.json` `sync`: `fire_trigger` with its `trigger_id`, no text). It also runs at 06:47 and 18:47 New York time, and kr0 can press **Sync now** in the desk header. The run pulls main, runs `npm run review:sync`, uploads new images, publishes, and commits `review/assets.json` and `review/published.json`. A thread may run the same steps itself instead.
+- **Sync only when kr0 asks** (kr0, 2026-11-23). There is no scheduled sync task and no Sync now button; after pushing a desk item a thread does not sync or fire anything. When kr0 asks, a thread pulls main, runs `npm run review:sync`, uploads new images, publishes, and commits `review/assets.json` and `review/published.json`.
 - **`npm run review:sync`** = build, then print the plan: image upload batches (`.cache/review/upload.json`), the page, and the files to send (`.cache/review/publish-files.json`: new or changed models and audio files, `rag/chunks.json`, the newest capture set).
 - **The header shows the commit the desk was built from** and says "may be behind main" after 12 hours.
 

@@ -92,6 +92,15 @@ namespace Hardlight.Gen
         public Rect2 Cache, PodPad, PodPadB;                           // the refuel cache and pod pad (paint), branch B's pod pad on the west road
         public int[][] ValveAt; public Rect2 SpillCrust;               // the slag spill's three valve posts (marks) and its crust lane
         public int BarricadeStop, BarricadeAt, BarricadeClear;         // a lane barricade BarricadeAt m of route after that stop's truck spot; lane clear both sides
+        // ---- the Convoy level (GDD-D183, fun round 1b; Gen/ConvoyLevel.cs): voxels after the layout, no draws
+        public int ConvoyLevelParts;                                   // bits: 1 the furnace gate's covered bay, 2 the dock's walls and crane deck, 4 the route cover (0: none, the sweep's steps)
+        public Rect2 QuayBerth, DockQuayMouth;                         // DockQuayMouth: kept open east of the dock's east gate; QuayBerth: the old dock's quay, still painted, where the avenue and the dock road end (F12)
+        public int BayLen, BayRoofT, BayWallH, BayWallOff, BayPost;    // the furnace bay: roof over the truck spot BayLen along, bottom at Headroom + 1; a wall BayWallOff off the centreline away from the console
+        public int DockWallH, DockWallT, DockGateW;                    // the dock's walls round Dock, two gates (west and east) DockGateW wide on the route's line
+        public int DeckTop, DeckHalfX, DeckHalfZ;                      // the dock's crane deck: top at DeckTop (DeckY: a mech walks under it, NavClear 11), over the truck spot, on GantryLeg legs; a pilot on it counts as with the truck (Raid.OnDeck)
+        public int[][] DockGateSpawn; public int DockSpawnLo, DockSpawnHi; // the last load's fallback spot outside each gate (west, east), and how far beyond a gate a surge lands
+        public int CoverEvery, CoverLo, CoverHi, CoverLen, CoverH, CoverIn, CoverT;   // route cover: a block every CoverEvery m (CoverLo to CoverHi when blocked), CoverLen long, CoverIn m off the centreline's lane edge, CoverT thick
+        public Rect2[] ConvoyPlazaCover;                               // fixed cover blocks: the furnace bay's mouth and checkpoint 2's plaza
         // spawn pockets (game-feel, architect 2026-11-16)
         public int[][] LiftPocketAt; public int[] LiftRoofFrom;        // the plate store's lift pockets on the ground, and where a scan south finds a hall roof
         public int PocketLo, PocketHi, PocketSpreadDeg, RoofMinY, RoofScan;
@@ -215,6 +224,8 @@ namespace Hardlight.Gen
         };
 
         // The Foundry Belt (op 2): design/city-planning.md section 12, build plan section 13. Grid 600 x 480 x 96, origin south-west.
+        /// <summary>GDD-D183 (GF-6): the Convoy level parts every new Foundry profile takes (7: all). Tests and the verifier's stepped sweep set it, then put it back; play never changes it.</summary>
+        public static int ConvoyLevelPartsDefault = 7;
         public static DistrictProfile Foundry => new DistrictProfile
         {
             Id = ProfileId.FoundryBelt,
@@ -250,31 +261,31 @@ namespace Hardlight.Gen
             },
             Rail = new[] { new[] { 0, 26 }, new[] { 350, 26 }, new[] { 350, 160 }, new[] { 508, 160 } },
             RailW = 16, RailBufferH = 2,
-            InsertPad = new Rect2(16, 50, 48, 82), Depot = new Rect2(64, 46, 112, 86), Dock = new Rect2(528, 80, 576, 128),
+            InsertPad = new Rect2(16, 50, 48, 82), Depot = new Rect2(64, 46, 112, 86), Dock = new Rect2(508, 168, 556, 204),   // 1b: the walled bay at the apron street's east end (was the quay berth, QuayBerth)
             Pickup = new Rect2(504, 36, 528, 60), YardApron = new Rect2(430, 272, 470, 330),
             // the yard apron starts at x 430 (was 428): the slag spill's plaza (section 12: x 396-430) ends there
             Insert = new[] { 32, 66 },
             Route = new[] { new[] { 32, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 416, 116 }, new[] { 416, 305 }, new[] { 460, 305 }, new[] { 512, 352 } },
             T = new[] { 512, 352 },
 
-            ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 552, 184 }, new[] { 552, 104 } },
+            ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 532, 184 } },   // 1b (GDD-D183): the dock road leg dropped
             ConvoyBranchB = new[] { new[] { 200, 116 }, new[] { 130, 116 }, new[] { 130, 305 }, new[] { 200, 305 } },
             ForkAt = 3, RejoinAt = 4,
-            StopKinds = new[] { StopKind.Depot, StopKind.Capture, StopKind.CraneGate, StopKind.RailCrossing, StopKind.Fork, StopKind.PlateStore, StopKind.Refuel, StopKind.SlagSpill, StopKind.QuayGate, StopKind.Dock },
-            StopNames = new[] { "depot", "weigh-gate", "furnace gate", "rail crossing", "fork", "plate store", "refuel", "slag spill", "quay gate", "dock" },
-            TruckAt = new[] { new[] { 76, 66 }, new[] { 136, 66 }, new[] { 206, 66 }, new[] { 330, 66 }, new[] { 224, 116 }, new[] { 260, 305 }, new[] { 356, 305 }, new[] { 416, 262 }, new[] { 480, 184 }, new[] { 552, 104 } },
+            StopKinds = new[] { StopKind.Depot, StopKind.Capture, StopKind.CraneGate, StopKind.RailCrossing, StopKind.Checkpoint, StopKind.PlateStore, StopKind.Refuel, StopKind.SlagSpill, StopKind.QuayGate, StopKind.Dock },
+            StopNames = new[] { "depot", "weigh-gate", "furnace gate", "rail crossing", "checkpoint 2", "plate store", "refuel", "slag spill", "quay gate", "dock" },
+            TruckAt = new[] { new[] { 76, 66 }, new[] { 136, 66 }, new[] { 206, 66 }, new[] { 330, 66 }, new[] { 224, 116 }, new[] { 260, 305 }, new[] { 356, 305 }, new[] { 416, 262 }, new[] { 480, 184 }, new[] { 532, 184 } },
             ControlAt = new[]
             {
-                new int[0][], new[] { new[] { 170, 66, 12 } }, new[] { new[] { 242, 60, 0 } }, new[] { new[] { 368, 48, 8 } },
-                new[] { new[] { 200, 150, 8 }, new[] { 184, 116, 8 } }, new[] { new[] { 232, 285, 0 } }, new[] { new[] { 380, 340, 0 } },
-                new[] { new[] { 432, 230, 0 } }, new[] { new[] { 516, 176, 0 } }, new int[0][],
+                new int[0][], new[] { new[] { 170, 66, 12 } }, new[] { new[] { 236, 60, 0 } }, new[] { new[] { 368, 48, 8 } },   // 1b: the furnace console at 30 m (was 242, 60)
+                new[] { new[] { 200, 150, 8 } }, new[] { new[] { 232, 285, 0 } }, new[] { new[] { 380, 340, 0 } },   // 1b: checkpoint 2, one ring at the old lane A spot
+                new[] { new[] { 432, 230, 0 } }, new[] { new[] { 447, 174, 0 } }, new int[0][],   // 1b: the skipped quay gate's console off the walled dock (was 516, 176)
             },
             StopPlaza = new[]
             {
                 new Rect2(64, 46, 112, 86), new Rect2(122, 40, 182, 82), new Rect2(190, 40, 246, 82), new Rect2(316, 40, 380, 82), new Rect2(192, 100, 256, 140),
-                new Rect2(228, 285, 292, 325), new Rect2(324, 285, 388, 325), new Rect2(396, 242, 430, 286), new Rect2(448, 170, 512, 206), new Rect2(528, 80, 576, 128),
+                new Rect2(228, 285, 292, 325), new Rect2(324, 285, 388, 325), new Rect2(396, 242, 430, 286), new Rect2(448, 170, 492, 206), new Rect2(508, 168, 556, 204),
             },
-            ConvoyLenLo = 1250, ConvoyLenHi = 1350, BranchBExtraLo = 120, BranchBExtraHi = 200, FilletR = 24, Fillets = 7,
+            ConvoyLenLo = 1150, ConvoyLenHi = 1250, BranchBExtraLo = 120, BranchBExtraHi = 200, FilletR = 24, Fillets = 6,
             StopMinGap = 40, ControlLo = 30, ControlHi = 45, ControlWalkPct = 160,
             TruckLaneW = 8, ConvoyLaneW = 16, LaneClearH = 6, LaneMargin = 4,
             PlazaGap = 8, PlazaKeyGap = 16, StopPosts = 2,
@@ -288,6 +299,12 @@ namespace Hardlight.Gen
             // the architect's barricade (2026-11-16): on the avenue at x 388, past the spine corner's fillet (x 392) and 30 m clear of the
             // spur band (x 358); 143 m of route after the rail crossing's truck spot (the build plan's 150 put it at x 381, 23 m from the band)
             BarricadeStop = 3, BarricadeAt = 143, BarricadeClear = 30,
+            ConvoyLevelParts = ConvoyLevelPartsDefault, QuayBerth = new Rect2(528, 80, 576, 128), DockQuayMouth = new Rect2(556, 172, 600, 196),
+            BayLen = 24, BayRoofT = 2, BayWallH = 8, BayWallOff = 10, BayPost = 2,
+            DockWallH = 6, DockWallT = 2, DockGateW = 16, DeckTop = 14, DeckHalfX = 8, DeckHalfZ = 11,
+            DockGateSpawn = new[] { new[] { 478, 184 }, new[] { 578, 184 } }, DockSpawnLo = 20, DockSpawnHi = 60,
+            CoverEvery = 70, CoverLo = 60, CoverHi = 80, CoverLen = 12, CoverH = 4, CoverIn = 8, CoverT = 1,
+            ConvoyPlazaCover = new[] { new Rect2(184, 74, 192, 75), new Rect2(184, 57, 192, 58), new Rect2(236, 107, 248, 108), new Rect2(240, 124, 252, 125) },
             LiftPocketAt = new[] { new[] { 244, 345 }, new[] { 300, 348 } }, LiftRoofFrom = new[] { 306, 284 },
             PocketLo = 40, PocketHi = 70, PocketSpreadDeg = 60, RoofMinY = 20, RoofScan = 24,
             AmbushOffLo = 20, AmbushOffHi = 60, AmbushShift = 24, AmbushOffStep = 2, AmbushShiftStep = 4, AmbushCoverR = 6, AmbushCoverH = 4,

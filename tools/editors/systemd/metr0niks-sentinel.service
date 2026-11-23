@@ -1,0 +1,11 @@
+[Unit]
+Description=Metr0niks: memory sentinel (stale /dev/shm, orphaned or hung batch Editors, Editor cap)
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Thresholds live in tools/editors/cap-lib.mjs; override here, e.g. Environment=HL_EDITOR_CAP=6 HL_SENTINEL_WARN_GB=16
+ExecStart=/usr/bin/env node %h/.local/share/metr0niks-editors/bin/sentinel.mjs
+# Keep the sentinel itself alive when memory is short.
+OOMScoreAdjust=-500
+Nice=-5

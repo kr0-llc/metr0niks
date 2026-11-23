@@ -6,9 +6,9 @@ namespace Hardlight.Runtime.Ui
     /// the twist card's short name. Kept here, not in PlayerWords (claimed by the garage thread on 2026-11-21). Pure strings.
     public static class SplashWords
     {
-        public const string Convoy = "Escort the truck to the end: it moves only while you stay close.";
-        public const string Sabotage = "Plant the charges at the guarded sites across the district.";
-        public const string DropIn = "DROP IN";
+        public static string Convoy => Loc.T("sp.convoy");
+        public static string Sabotage => Loc.T("sp.sabotage");
+        public static string DropIn => Loc.T("sp.dropin");
 
         /// The one-line job for the mission type (GDD: Convoy, Sabotage); an Uplink raid, or no op, names the boss it meets (TipText.BriefingFor):
         /// never the word "boss" on screen (kr0).
@@ -22,17 +22,19 @@ namespace Hardlight.Runtime.Ui
         public static string DropButton(OpStamp s) => s.IsOp && Ops.Get(s.OpId) != null ? DropIn + " · " + PlayerWords.MissionKindCaps(s.Kind) : DropIn;
 
         /// The twist card's name, as the r8 stills print it (LevelPlan.Desc is the long sentence).
-        public static string TwistName(Twist t) => t == Twist.DeeperInsertion ? "Deeper insertion" : t == Twist.Wave5Elsewhere ? "Wave 4 elsewhere" : "Elite on wave 4";
+        public static string TwistName(Twist t) => t == Twist.None ? "" : Loc.T(t == Twist.DeeperInsertion ? "sp.twist.deeper" : t == Twist.Wave5Elsewhere ? "sp.twist.wave" : "sp.twist.elite");
 
         /// GDD-D185 (2): only an Uplink raid rolls a twist; a Convoy or a Sabotage shows no twist card (and no twist row in the Esc menu).
         public static bool TwistShown(StepKind k) => k == StepKind.Uplink;
+        /// ... and only when the plan drew one (no plan, or Twist.None: no card, no row; slice A review items 1 and 6).
+        public static bool TwistShown(StepKind k, LevelPlan p) => TwistShown(k) && p != null && p.Twist != Twist.None;
 
         /// The contract card's header: "CONTRACT · +15 SCRAP" (the pay at the plan's alert, shared by every living mech).
-        public static string ContractHead(RulesProfile rules, LevelPlan p) => p == null ? "CONTRACT" : $"CONTRACT · +{LevelPlan.Pay(rules ?? RulesProfile.Default, p.Level)} SCRAP";
+        public static string ContractHead(RulesProfile rules, LevelPlan p) => p == null ? Loc.T("sp.contractnone") : Loc.T("sp.contracthead", LevelPlan.Pay(rules ?? RulesProfile.Default, p.Level));
 
         /// The card lines: what each modifier does, in the words the garage used to show (LevelPlan.Desc).
         public static string ContractLine(RulesProfile rules, LevelPlan p) => p == null ? "" : LevelPlan.Desc(rules ?? RulesProfile.Default, p.Contract);
-        public static string ConditionLine(LevelPlan p) => p == null ? "" : LevelPlan.Desc(p.Condition);
+        public static string ConditionLine(LevelPlan p, StepKind k = StepKind.Uplink) => p == null ? "" : LevelPlan.Desc(p.Condition, MissionMods.HasWaves(k));   // GDD-D185 (2): Scrap storm on a Convoy or a Sabotage is only its scrap
         public static string TwistLine(LevelPlan p) => p == null ? "" : LevelPlan.Desc(p.Twist);
     }
 }

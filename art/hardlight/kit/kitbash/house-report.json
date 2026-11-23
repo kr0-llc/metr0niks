@@ -1,0 +1,1536 @@
+{
+ "bytes": 5627384,
+ "pieces": [
+  {
+   "bytes": 15128,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_Curved_WideGrille_D",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_Curved_WideGrille_D",
+   "size": [
+    1.51,
+    1.69,
+    0.93
+   ],
+   "tris_after": 140,
+   "tris_before": 700
+  },
+  {
+   "bytes": 15856,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_Louver_Hood_H",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_Louver_Hood_H",
+   "size": [
+    1.71,
+    1.27,
+    0.92
+   ],
+   "tris_after": 146,
+   "tris_before": 700
+  },
+  {
+   "bytes": 15052,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_Mini_VerticalSlats_K",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_Mini_VerticalSlats_K",
+   "size": [
+    1.08,
+    0.96,
+    0.67
+   ],
+   "tris_after": 137,
+   "tris_before": 700
+  },
+  {
+   "bytes": 22192,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_Radial_Grille_I",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_Radial_Grille_I",
+   "size": [
+    1.69,
+    1.29,
+    0.84
+   ],
+   "tris_after": 214,
+   "tris_before": 696
+  },
+  {
+   "bytes": 14208,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_Single_RoundFan_A",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_Single_RoundFan_A",
+   "size": [
+    1.82,
+    1.15,
+    0.79
+   ],
+   "tris_after": 131,
+   "tris_before": 700
+  },
+  {
+   "bytes": 14052,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_SquareGrille_B",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_SquareGrille_B",
+   "size": [
+    1.83,
+    1.2,
+    0.81
+   ],
+   "tris_after": 127,
+   "tris_before": 700
+  },
+  {
+   "bytes": 32292,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-AC_Condenser_Twin_Compact_F",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "AC_Condenser_Twin_Compact_F",
+   "size": [
+    1.32,
+    1.77,
+    0.87
+   ],
+   "tris_after": 313,
+   "tris_before": 685
+  },
+  {
+   "bytes": 67512,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-BG_01_Slanted_XBrace_Tower",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_01_Slanted_XBrace_Tower",
+   "size": [
+    22.96,
+    77.24,
+    22.96
+   ],
+   "tris_after": 695,
+   "tris_before": 1864
+  },
+  {
+   "bytes": 55388,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-BG_02_Blocky_Cutout_Tower",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_02_Blocky_Cutout_Tower",
+   "size": [
+    25.02,
+    55.35,
+    22.02
+   ],
+   "tris_after": 600,
+   "tris_before": 1048
+  },
+  {
+   "bytes": 50656,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-BG_03_Pyramid_Base_Monolith",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_03_Pyramid_Base_Monolith",
+   "size": [
+    33.77,
+    38.3,
+    31.84
+   ],
+   "tris_after": 600,
+   "tris_before": 996
+  },
+  {
+   "bytes": 45892,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-BG_05_Cantilever_Vent_Block",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_05_Cantilever_Vent_Block",
+   "size": [
+    18.42,
+    29.95,
+    16.1
+   ],
+   "tris_after": 500,
+   "tris_before": 812
+  },
+  {
+   "bytes": 56044,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-BG_06_Narrow_Stepped_Spire",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_06_Narrow_Stepped_Spire",
+   "size": [
+    16.42,
+    36.15,
+    15.02
+   ],
+   "tris_after": 597,
+   "tris_before": 1152
+  },
+  {
+   "bytes": 37448,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-BG_08_Corner_Industrial_Tower",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_08_Corner_Industrial_Tower",
+   "size": [
+    20.42,
+    33.35,
+    18.42
+   ],
+   "tris_after": 500,
+   "tris_before": 624
+  },
+  {
+   "bytes": 43100,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Barricade_Cones_3Pole",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Barricade_Cones_3Pole",
+   "size": [
+    2.39,
+    0.77,
+    0.83
+   ],
+   "tris_after": 574,
+   "tris_before": 698
+  },
+  {
+   "bytes": 16048,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Bollard_Reflector_01",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Bollard_Reflector_01",
+   "size": [
+    0.17,
+    0.85,
+    0.17
+   ],
+   "tris_after": 205,
+   "tris_before": 384
+  },
+  {
+   "bytes": 8944,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Cardboard_Cluster_Crushed",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Cardboard_Cluster_Crushed",
+   "size": [
+    1.52,
+    0.58,
+    1.03
+   ],
+   "tris_after": 104,
+   "tris_before": 104
+  },
+  {
+   "bytes": 19220,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Cardboard_Cluster_Stacked",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Cardboard_Cluster_Stacked",
+   "size": [
+    1.3,
+    0.87,
+    0.73
+   ],
+   "tris_after": 200,
+   "tris_before": 272
+  },
+  {
+   "bytes": 20884,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Curb_Scatter_Debris_Pile",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Curb_Scatter_Debris_Pile",
+   "size": [
+    1.53,
+    0.37,
+    1.02
+   ],
+   "tris_after": 200,
+   "tris_before": 352
+  },
+  {
+   "bytes": 21336,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Dumpster_Closed_Green",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Dumpster_Closed_Green",
+   "size": [
+    2.36,
+    1.38,
+    1.47
+   ],
+   "tris_after": 250,
+   "tris_before": 308
+  },
+  {
+   "bytes": 30304,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Dumpster_Open_Overflowing",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Dumpster_Open_Overflowing",
+   "size": [
+    2.29,
+    2.11,
+    1.8
+   ],
+   "tris_after": 319,
+   "tris_before": 700
+  },
+  {
+   "bytes": 15288,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Gas_Cylinder_Blue_Cap",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Gas_Cylinder_Blue_Cap",
+   "size": [
+    0.59,
+    1.15,
+    0.58
+   ],
+   "tris_after": 138,
+   "tris_before": 700
+  },
+  {
+   "bytes": 15404,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Gas_Cylinder_Orange_Domed",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Gas_Cylinder_Orange_Domed",
+   "size": [
+    0.55,
+    1.15,
+    0.55
+   ],
+   "tris_after": 139,
+   "tris_before": 700
+  },
+  {
+   "bytes": 20220,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Guardrail_Narrow_WhiteGreen",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Guardrail_Narrow_WhiteGreen",
+   "size": [
+    1.14,
+    0.81,
+    0.12
+   ],
+   "tris_after": 200,
+   "tris_before": 488
+  },
+  {
+   "bytes": 21492,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Guardrail_Wide_WhiteOrange",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Guardrail_Wide_WhiteOrange",
+   "size": [
+    2.16,
+    0.85,
+    0.12
+   ],
+   "tris_after": 220,
+   "tris_before": 544
+  },
+  {
+   "bytes": 62900,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-HVAC_Array_01_TripleOlive_L_Duct",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "HVAC_Array_01_TripleOlive_L_Duct",
+   "size": [
+    6.09,
+    1.84,
+    3.48
+   ],
+   "tris_after": 607,
+   "tris_before": 3332
+  },
+  {
+   "bytes": 51940,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-HVAC_Array_02_PerimeterFrame_DualRun",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "HVAC_Array_02_PerimeterFrame_DualRun",
+   "size": [
+    5.92,
+    1.93,
+    5.92
+   ],
+   "tris_after": 507,
+   "tris_before": 1500
+  },
+  {
+   "bytes": 37812,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Hazard_Drum_Chevron_YellowA",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Hazard_Drum_Chevron_YellowA",
+   "size": [
+    0.72,
+    1.02,
+    0.75
+   ],
+   "tris_after": 395,
+   "tris_before": 1400
+  },
+  {
+   "bytes": 36128,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Keg_Steel_Double_ShortStack",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Keg_Steel_Double_ShortStack",
+   "size": [
+    0.47,
+    0.95,
+    0.46
+   ],
+   "tris_after": 344,
+   "tris_before": 698
+  },
+  {
+   "bytes": 19684,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Keg_Steel_Short_Single",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "Keg_Steel_Short_Single",
+   "size": [
+    0.48,
+    0.42,
+    0.46
+   ],
+   "tris_after": 181,
+   "tris_before": 700
+  },
+  {
+   "bytes": 54044,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kiosk_Street_Noodle_Stall",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Kiosk_Street_Noodle_Stall",
+   "size": [
+    3.08,
+    2.94,
+    2.13
+   ],
+   "tris_after": 600,
+   "tris_before": 1156
+  },
+  {
+   "bytes": 44328,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Pod_01_IndustrialStrip",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Pod_01_IndustrialStrip",
+   "size": [
+    8.61,
+    5.87,
+    5.89
+   ],
+   "tris_after": 500,
+   "tris_before": 688
+  },
+  {
+   "bytes": 25416,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Rooftop_BullnoseCap",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Rooftop_BullnoseCap",
+   "size": [
+    9.6,
+    1.98,
+    3.65
+   ],
+   "tris_after": 300,
+   "tris_before": 368
+  },
+  {
+   "bytes": 22500,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Rooftop_ConduitTrench",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Rooftop_ConduitTrench",
+   "size": [
+    7.2,
+    2.41,
+    4.04
+   ],
+   "tris_after": 256,
+   "tris_before": 256
+  },
+  {
+   "bytes": 48252,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Rooftop_ManifoldCap",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Rooftop_ManifoldCap",
+   "size": [
+    9.2,
+    6.2,
+    9.2
+   ],
+   "tris_after": 500,
+   "tris_before": 840
+  },
+  {
+   "bytes": 12944,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Rooftop_MechVent",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Rooftop_MechVent",
+   "size": [
+    8.4,
+    2.6,
+    5.07
+   ],
+   "tris_after": 148,
+   "tris_before": 148
+  },
+  {
+   "bytes": 25984,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Rooftop_Parapet_U",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Rooftop_Parapet_U",
+   "size": [
+    8.4,
+    2.55,
+    7.75
+   ],
+   "tris_after": 300,
+   "tris_before": 328
+  },
+  {
+   "bytes": 43584,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Storefront_Bay_A",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Storefront_Bay_A",
+   "size": [
+    9.8,
+    4.2,
+    8.75
+   ],
+   "tris_after": 500,
+   "tris_before": 640
+  },
+  {
+   "bytes": 43404,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Storefront_Bay_B",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Storefront_Bay_B",
+   "size": [
+    10.6,
+    4.3,
+    8.82
+   ],
+   "tris_after": 498,
+   "tris_before": 668
+  },
+  {
+   "bytes": 49336,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitA_Storefront_Bay_C",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitA_Storefront_Bay_C",
+   "size": [
+    10.5,
+    4.65,
+    9.1
+   ],
+   "tris_after": 600,
+   "tris_before": 956
+  },
+  {
+   "bytes": 27672,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitB_BridgeDeck_L_Skybridge",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitB_BridgeDeck_L_Skybridge",
+   "size": [
+    9.0,
+    6.2,
+    8.27
+   ],
+   "tris_after": 328,
+   "tris_before": 328
+  },
+  {
+   "bytes": 41208,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitB_Glazed_Lobby",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitB_Glazed_Lobby",
+   "size": [
+    10.9,
+    4.25,
+    8.1
+   ],
+   "tris_after": 500,
+   "tris_before": 504
+  },
+  {
+   "bytes": 32940,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitB_Industrial_Warehouse",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitB_Industrial_Warehouse",
+   "size": [
+    10.8,
+    4.62,
+    7.6
+   ],
+   "tris_after": 396,
+   "tris_before": 396
+  },
+  {
+   "bytes": 22004,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitB_Pod_01_CantileverL",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitB_Pod_01_CantileverL",
+   "size": [
+    10.4,
+    4.45,
+    5.42
+   ],
+   "tris_after": 308,
+   "tris_before": 308
+  },
+  {
+   "bytes": 24168,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitB_Pod_02_TowerStepped",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitB_Pod_02_TowerStepped",
+   "size": [
+    7.6,
+    7.0,
+    6.09
+   ],
+   "tris_after": 276,
+   "tris_before": 276
+  },
+  {
+   "bytes": 17412,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-KitB_Pod_05_EndCap",
+   "pack": "pack_01_modular_buildings",
+   "piece": "KitB_Pod_05_EndCap",
+   "size": [
+    7.2,
+    4.65,
+    5.3
+   ],
+   "tris_after": 248,
+   "tris_before": 248
+  },
+  {
+   "bytes": 28080,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_AC_Wall_Cluster",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_AC_Wall_Cluster",
+   "size": [
+    2.3,
+    2.75,
+    0.9
+   ],
+   "tris_after": 300,
+   "tris_before": 668
+  },
+  {
+   "bytes": 83168,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Alley_Gate_Arch",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Alley_Gate_Arch",
+   "size": [
+    5.1,
+    5.42,
+    2.69
+   ],
+   "tris_after": 900,
+   "tris_before": 1480
+  },
+  {
+   "bytes": 90560,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Cable_Web_Span",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Cable_Web_Span",
+   "size": [
+    6.24,
+    4.15,
+    1.5
+   ],
+   "tris_after": 900,
+   "tris_before": 1976
+  },
+  {
+   "bytes": 28208,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Dish_Cluster",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Dish_Cluster",
+   "size": [
+    2.01,
+    3.28,
+    1.14
+   ],
+   "tris_after": 350,
+   "tris_before": 396
+  },
+  {
+   "bytes": 1655184,
+   "crop": [
+    6.8,
+    25.0
+   ],
+   "name": "uc-kit-house-Kowloon_Hero_Walled_Block",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Hero_Walled_Block",
+   "size": [
+    29.27,
+    18.2,
+    23.61
+   ],
+   "tris_after": 21412,
+   "tris_before": 32199
+  },
+  {
+   "bytes": 16192,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Laundry_Cage",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Laundry_Cage",
+   "size": [
+    2.5,
+    2.35,
+    1.44
+   ],
+   "tris_after": 208,
+   "tris_before": 208
+  },
+  {
+   "bytes": 32420,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Pipe_Ladder_Riser",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Pipe_Ladder_Riser",
+   "size": [
+    2.1,
+    6.35,
+    1.1
+   ],
+   "tris_after": 400,
+   "tris_before": 492
+  },
+  {
+   "bytes": 61232,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Bridge_Pod",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Bridge_Pod",
+   "size": [
+    5.8,
+    4.26,
+    3.02
+   ],
+   "tris_after": 700,
+   "tris_before": 1212
+  },
+  {
+   "bytes": 49060,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Cantilever_Cage",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Cantilever_Cage",
+   "size": [
+    3.87,
+    3.65,
+    3.44
+   ],
+   "tris_after": 600,
+   "tris_before": 948
+  },
+  {
+   "bytes": 33968,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Concrete_Shaft",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Concrete_Shaft",
+   "size": [
+    3.35,
+    7.48,
+    3.35
+   ],
+   "tris_after": 448,
+   "tris_before": 448
+  },
+  {
+   "bytes": 73924,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Corner_Bay",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Corner_Bay",
+   "size": [
+    4.86,
+    4.28,
+    5.47
+   ],
+   "tris_after": 800,
+   "tris_before": 1468
+  },
+  {
+   "bytes": 53216,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Corrugated_2x4",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Corrugated_2x4",
+   "size": [
+    4.36,
+    3.5,
+    3.5
+   ],
+   "tris_after": 600,
+   "tris_before": 1144
+  },
+  {
+   "bytes": 44260,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Roof_Penthouse",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Roof_Penthouse",
+   "size": [
+    5.01,
+    4.15,
+    3.64
+   ],
+   "tris_after": 500,
+   "tris_before": 856
+  },
+  {
+   "bytes": 43448,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Tarp_Stall",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Tarp_Stall",
+   "size": [
+    5.25,
+    3.12,
+    3.02
+   ],
+   "tris_after": 600,
+   "tris_before": 830
+  },
+  {
+   "bytes": 73628,
+   "crop": [
+    null,
+    6.6
+   ],
+   "name": "uc-kit-house-Kowloon_Shack_Twin_Stack",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Shack_Twin_Stack",
+   "size": [
+    5.23,
+    6.6,
+    4.74
+   ],
+   "tris_after": 900,
+   "tris_before": 1464
+  },
+  {
+   "bytes": 17052,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Solar_Patch_Rack",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Solar_Patch_Rack",
+   "size": [
+    2.7,
+    1.99,
+    1.9
+   ],
+   "tris_after": 228,
+   "tris_before": 228
+  },
+  {
+   "bytes": 42884,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Stair_ZigZag_Flight",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Stair_ZigZag_Flight",
+   "size": [
+    4.7,
+    4.28,
+    2.53
+   ],
+   "tris_after": 500,
+   "tris_before": 744
+  },
+  {
+   "bytes": 37380,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_Street_Cart_Stall",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_Street_Cart_Stall",
+   "size": [
+    2.56,
+    2.59,
+    1.57
+   ],
+   "tris_after": 500,
+   "tris_before": 640
+  },
+  {
+   "bytes": 45784,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_WaterTank_Blue_Twin",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_WaterTank_Blue_Twin",
+   "size": [
+    2.97,
+    4.3,
+    1.72
+   ],
+   "tris_after": 492,
+   "tris_before": 1040
+  },
+  {
+   "bytes": 30384,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Kowloon_WaterTank_Rust_Barrel",
+   "pack": "pack_11_kowloon_favela",
+   "piece": "Kowloon_WaterTank_Rust_Barrel",
+   "size": [
+    1.32,
+    2.88,
+    1.47
+   ],
+   "tris_after": 400,
+   "tris_before": 512
+  },
+  {
+   "bytes": 16940,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Milk_Crate_Cluster_OrangeBlue_A",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Milk_Crate_Cluster_OrangeBlue_A",
+   "size": [
+    1.02,
+    0.68,
+    0.6
+   ],
+   "tris_after": 164,
+   "tris_before": 700
+  },
+  {
+   "bytes": 33432,
+   "crop": [
+    15.0,
+    43.0
+   ],
+   "name": "uc-kit-house-Retro_Skyscraper_Cantilever_B",
+   "pack": "pack_08_retro_megablocks",
+   "piece": "Retro_Skyscraper_Cantilever_B",
+   "size": [
+    17.77,
+    28.0,
+    17.98
+   ],
+   "tris_after": 498,
+   "tris_before": 2686
+  },
+  {
+   "bytes": 37044,
+   "crop": [
+    8.0,
+    36.0
+   ],
+   "name": "uc-kit-house-Retro_Skyscraper_Olive_A",
+   "pack": "pack_08_retro_megablocks",
+   "piece": "Retro_Skyscraper_Olive_A",
+   "size": [
+    24.07,
+    28.0,
+    20.82
+   ],
+   "tris_after": 546,
+   "tris_before": 1611
+  },
+  {
+   "bytes": 65064,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Bar_Stack_Vertical",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Bar_Stack_Vertical",
+   "size": [
+    4.9,
+    6.5,
+    0.41
+   ],
+   "tris_after": 799,
+   "tris_before": 1261
+  },
+  {
+   "bytes": 58056,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Bar_Wide",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Bar_Wide",
+   "size": [
+    15.2,
+    3.1,
+    0.31
+   ],
+   "tris_after": 883,
+   "tris_before": 883
+  },
+  {
+   "bytes": 84092,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Food_Market_Wide",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Food_Market_Wide",
+   "size": [
+    6.7,
+    2.3,
+    0.32
+   ],
+   "tris_after": 900,
+   "tris_before": 2367
+  },
+  {
+   "bytes": 62772,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Pawn_Shield",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Pawn_Shield",
+   "size": [
+    3.6,
+    5.01,
+    0.28
+   ],
+   "tris_after": 730,
+   "tris_before": 1745
+  },
+  {
+   "bytes": 70556,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Pill_Orange_Blue",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Pill_Orange_Blue",
+   "size": [
+    5.62,
+    2.74,
+    0.29
+   ],
+   "tris_after": 798,
+   "tris_before": 1572
+  },
+  {
+   "bytes": 74352,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Repair_Clinic",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Repair_Clinic",
+   "size": [
+    6.1,
+    3.79,
+    0.49
+   ],
+   "tris_after": 862,
+   "tris_before": 2475
+  },
+  {
+   "bytes": 65336,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Repair_Cog",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Repair_Cog",
+   "size": [
+    3.44,
+    3.43,
+    0.29
+   ],
+   "tris_after": 677,
+   "tris_before": 1500
+  },
+  {
+   "bytes": 66300,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Salvage_Square",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Salvage_Square",
+   "size": [
+    3.81,
+    3.8,
+    0.34
+   ],
+   "tris_after": 687,
+   "tris_before": 1500
+  },
+  {
+   "bytes": 81816,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Vertical_Marquee_Blue",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Vertical_Marquee_Blue",
+   "size": [
+    2.7,
+    10.38,
+    0.43
+   ],
+   "tris_after": 892,
+   "tris_before": 2591
+  },
+  {
+   "bytes": 38776,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Sign_Vertical_Tube_Green",
+   "pack": "pack_05_neon_signage",
+   "piece": "Sign_Vertical_Tube_Green",
+   "size": [
+    3.01,
+    5.8,
+    0.34
+   ],
+   "tris_after": 535,
+   "tris_before": 535
+  },
+  {
+   "bytes": 87428,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Skywalk_Brutalist_Conduit",
+   "pack": "pack_04_roads_skywalks",
+   "piece": "Skywalk_Brutalist_Conduit",
+   "size": [
+    27.98,
+    9.6,
+    4.42
+   ],
+   "tris_after": 900,
+   "tris_before": 1564
+  },
+  {
+   "bytes": 147756,
+   "crop": [
+    4.2,
+    22.6
+   ],
+   "name": "uc-kit-house-Tokyo_02_Yellow_Arch_Tower",
+   "pack": "pack_07_tokyo_shanty_buildings",
+   "piece": "Tokyo_02_Yellow_Arch_Tower",
+   "size": [
+    8.38,
+    18.4,
+    7.95
+   ],
+   "tris_after": 2000,
+   "tris_before": 3217
+  },
+  {
+   "bytes": 77040,
+   "crop": [
+    4.6,
+    13.0
+   ],
+   "name": "uc-kit-house-Tokyo_05_Stairway_Alley_Block",
+   "pack": "pack_07_tokyo_shanty_buildings",
+   "piece": "Tokyo_05_Stairway_Alley_Block",
+   "size": [
+    7.99,
+    8.4,
+    7.69
+   ],
+   "tris_after": 1146,
+   "tris_before": 2251
+  },
+  {
+   "bytes": 163596,
+   "crop": [
+    4.8,
+    20.8
+   ],
+   "name": "uc-kit-house-Tokyo_07_Tall_Olive_Tenement",
+   "pack": "pack_07_tokyo_shanty_buildings",
+   "piece": "Tokyo_07_Tall_Olive_Tenement",
+   "size": [
+    8.3,
+    16.0,
+    7.41
+   ],
+   "tris_after": 2199,
+   "tris_before": 4090
+  },
+  {
+   "bytes": 23532,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Trash_Bag_Pile_AlleyRow",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Trash_Bag_Pile_AlleyRow",
+   "size": [
+    2.05,
+    0.91,
+    0.73
+   ],
+   "tris_after": 220,
+   "tris_before": 660
+  },
+  {
+   "bytes": 21500,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Trash_Bag_Pile_SingleCluster",
+   "pack": "pack_06_set_dressing_garbage",
+   "piece": "Trash_Bag_Pile_SingleCluster",
+   "size": [
+    1.26,
+    0.89,
+    1.0
+   ],
+   "tris_after": 200,
+   "tris_before": 528
+  },
+  {
+   "bytes": 31608,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Wall_Conduit_Cable_Tray_Long_A",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "Wall_Conduit_Cable_Tray_Long_A",
+   "size": [
+    4.15,
+    2.43,
+    0.49
+   ],
+   "tris_after": 299,
+   "tris_before": 1004
+  },
+  {
+   "bytes": 30156,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Wall_Conduit_Dual_Tier_Run",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "Wall_Conduit_Dual_Tier_Run",
+   "size": [
+    4.04,
+    2.75,
+    0.46
+   ],
+   "tris_after": 300,
+   "tris_before": 788
+  },
+  {
+   "bytes": 31620,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Wall_Conduit_Riser_L_Left",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "Wall_Conduit_Riser_L_Left",
+   "size": [
+    3.85,
+    4.24,
+    0.4
+   ],
+   "tris_after": 298,
+   "tris_before": 1316
+  },
+  {
+   "bytes": 31612,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-Wall_Conduit_Vertical_Riser_Spine",
+   "pack": "pack_09_hvac_piping_arrays",
+   "piece": "Wall_Conduit_Vertical_Riser_Spine",
+   "size": [
+    2.67,
+    4.62,
+    0.5
+   ],
+   "tris_after": 299,
+   "tris_before": 1204
+  },
+  {
+   "bytes": 11036,
+   "crop": [
+    null,
+    null
+   ],
+   "name": "uc-kit-house-WheelStop_Block_Concrete",
+   "pack": "pack_10_barriers_kegs",
+   "piece": "WheelStop_Block_Concrete",
+   "size": [
+    1.84,
+    0.15,
+    0.22
+   ],
+   "tris_after": 100,
+   "tris_before": 200
+  },
+  {
+   "bytes": 258312,
+   "crop": [
+    3.6,
+    21.6
+   ],
+   "name": "uc-kit-house-cyberpunk_tower",
+   "pack": "cyberpunk_tower",
+   "piece": "cyberpunk_tower",
+   "size": [
+    9.56,
+    18.0,
+    7.91
+   ],
+   "tris_after": 3000,
+   "tris_before": 11627
+  }
+ ],
+ "tris": 67211
+}

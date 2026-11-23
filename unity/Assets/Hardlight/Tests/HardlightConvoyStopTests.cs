@@ -123,49 +123,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(8f, times.Max() - times.Min(), 0.2f);
         }
 
-        // ---- The fork (stop 4)
-
-        [Test]
-        public void TheFirstLaneHeldTwoSecondsIsLockedAndALongerCalmOpensTheStop()
-        {
-            var r = Stage(4); Assert.GreaterOrEqual(r.Calm, 19.9f, "a 20 s calm on arrival");
-            PutAt(r, 0, Ctl(r, 4, 1));   // lane B's ring
-            var ev = Run(r, 1.5f); Assert.AreEqual(0, Count(ev, HlEv.BranchLocked));
-            ev = Run(r, 1f); Assert.AreEqual(1, Count(ev, HlEv.BranchLocked)); Assert.AreEqual(2, r.Branch);
-            var a = Stage(4); PutAt(a, 0, Ctl(a, 4, 0)); Run(a, 2.2f); Assert.AreEqual(1, a.Branch);
-        }
-
-        [Test]
-        public void BranchAPaysThirtyScrapAndRestsTwentyFiveSeconds()
-        {
-            var r = Make(); r.DevConvoyTo(4); r.Enemies.Clear(); r.Garrisons.Clear();
-            var bot = new ConvoyBot(r) { Lane = 1 };
-            int s0 = r.Mechs[0].Scrap; var ev = new List<HlEvent>(); bool lull = false;
-            for (int t = 0; t < 60 * 140 && r.Truck.Arc < r.StopArc(5) && r.State == RaidState.Playing; t++)   // GDD-D161: the plate store is rolled past; branch A rejoins at its spot
-            {
-                r.Step(bot.Tick()); ev.AddRange(r.Events); r.Events.Clear();
-                if (r.Branch == 1 && r.Calm > 24f && r.CurStop < 0) lull = true;
-            }
-            Assert.IsTrue(lull, "a 25 s lull at the end of branch A");
-            Assert.GreaterOrEqual(r.Mechs[0].Scrap - s0, 30 + 6, "+30 for the lane and the stop's pay");
-        }
-
-        [Test]
-        public void BranchBDropsEveryThirtySecondsAndLaysAPodThatRepairsTheTruckTenPercent()
-        {
-            var r = Make(); r.DevConvoyTo(4, 2); r.Enemies.Clear(); r.Garrisons.Clear(); r.Branch = 2;
-            r.DevConvoyLeave();
-            var bot = new ConvoyBot(r) { Lane = 2 };
-            bool pod = false; int drops = 0; int lastSeg = 0; float pre = -1;
-            for (int t = 0; t < 60 * 150 && r.Truck.Arc < r.StopArc(5) && r.State == RaidState.Playing; t++)
-            {
-                r.Step(bot.Tick());
-                if (r.Pods.Any(p => p.TruckShare > 0)) pod = true;
-                if (r.SegDrops != lastSeg) { lastSeg = r.SegDrops; drops++; }
-                r.Events.Clear();
-            }
-            Assert.IsTrue(pod, "the supply pod at B's midpoint repairs the truck"); Assert.GreaterOrEqual(drops, 2);
-        }
+        // ---- The fork (stop 4): its lane, branch A pay and branch B drop tests are retired with the fork (GDD-D183); checkpoint 2 is HardlightConvoyFunR1bTests
 
         // ---- Loading (stop 5)
 
@@ -229,12 +187,12 @@ namespace Hardlight.Tests
         // ---- Dock
 
         [Test]
-        public void TheDockFillsInNinetySecondsAndAThirdAsFastWithAnEnemyWithinTenMetres()
+        public void TheDockFillsInItsUnloadTimeAndHalfAsFastWithAnEnemyWithinTenMetres()   // Convoy fun round 1: solo 70 s (was 90), contested x0.5 (was 0.33)
         {
             var r = Stage(9); Follow(r);
-            Run(r, 10, each: d => Follow(d)); Assert.AreEqual(10f / 90f, r.DockFill, 0.01f);
+            Run(r, 10, each: d => Follow(d)); Assert.AreEqual(10f / 70f, r.DockFill, 0.01f);
             float f = r.DockFill; var e = Dummy(r, r.Truck.X + 5, r.Truck.Z); e.Cd = 99;
-            Run(r, 6, each: d => Follow(d)); Assert.AreEqual(6f / 90f * 0.33f, r.DockFill - f, 0.01f);
+            Run(r, 6, each: d => Follow(d)); Assert.AreEqual(6f / 70f * 0.5f, r.DockFill - f, 0.01f);
         }
 
         [Test]

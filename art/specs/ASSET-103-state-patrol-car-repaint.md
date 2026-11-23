@@ -2,7 +2,7 @@
 id: ASSET-103
 name: "State patrol car: near-future silhouette and repaint (parked street car)"
 category: environment
-status: spec
+status: retired
 owner: art-director
 lore_ids: [faction.government, place.the-city]
 target: concept
@@ -17,6 +17,8 @@ tags: [ink, environment, street, patrol-car, vehicle, state, government, red, re
 canon_tags: []
 updated: 2026-11-22
 ---
+
+**Retired 2026-11-23** (Review Desk, kr0): "remove the car for now. we will draw again some other time." Prompt moved to `art/prompts/_retired/`; the patrol car mesh is not mounted in the game for now.
 
 ## Why
 
@@ -41,7 +43,7 @@ No. The State car is gunmetal, red and white; a texture shared with civilian car
 
 ## Prompt
 
-`art/prompts/ASSET-103-r1.txt`. Canon reference image first: `art/levels/megacity/canon/street-kit-grime-vehicles-v1.jpg` (the kept patrol vehicle), used only for the ink line and the grime, with the prompt asking for a different, lower near-future hull.
+`art/prompts/_retired/ASSET-103-r1.txt`. Canon reference image first: `art/levels/megacity/canon/street-kit-grime-vehicles-v1.jpg` (the kept patrol vehicle), used only for the ink line and the grime, with the prompt asking for a different, lower near-future hull.
 
 ## Hand-off after kr0 marks a concept keep
 

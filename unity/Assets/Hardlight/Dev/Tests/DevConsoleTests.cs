@@ -335,6 +335,66 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(14f, Mathf.Sqrt((m.X - e.X) * (m.X - e.X) + (m.Z - e.Z) * (m.Z - e.Z)), 0.1f);
         }
 
+        // ---- relays (GDD-D167)
+
+        static Raid UplinkRaid() => new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+
+        [Test] public void Relays_ListsEachRelayWithItsStateAndDistance()
+        {
+            var r = UplinkRaid(); Assert.Greater(r.Relays.Count, 0, "this seed has relays at alert 1");
+            var c = Console(r); var res = c.Run("relays");
+            StringAssert.Contains("unspliced", res); StringAssert.Contains(" m", res); StringAssert.StartsWith("relays 0/", res);
+            Assert.AreEqual(r.Relays.Count + 1, res.Split('\n').Length, "a header and a line per relay");
+        }
+
+        [Test] public void Relays_SpliceOneSplicesThroughTheSimAndMarksTheCampaign()
+        {
+            var r = UplinkRaid(); var c = Console(r); int before = r.RelaysSpliced;
+            StringAssert.DoesNotStartWith("error", c.Run("relays splice 0"));
+            Assert.IsTrue(r.Relays[0].Spliced); Assert.AreEqual(before + 1, r.RelaysSpliced); Assert.IsTrue(c.MarkedDev);
+            StringAssert.Contains("spliced", c.Run("relays"));
+        }
+
+        [Test] public void Relays_SpliceAllOpensTheTerminal()
+        {
+            var r = UplinkRaid(); var c = Console(r); Assert.IsTrue(r.RelaysLocked);
+            c.Run("relays splice all");
+            Assert.AreEqual(r.Relays.Count, r.RelaysSpliced); Assert.IsFalse(r.RelaysLocked);
+        }
+
+        [Test] public void Relays_TpStandsTheMechAtTheRelay()
+        {
+            var r = UplinkRaid(); var g = r.Relays[Mathf.Min(1, r.Relays.Count - 1)]; Console(r).Run("relays tp " + g.Index);
+            Assert.AreEqual(g.X, r.Mechs[0].X, 0.01f); Assert.AreEqual(g.Z, r.Mechs[0].Z, 0.01f);
+        }
+
+        [Test] public void Relays_BadIndexIsAnError()
+        {
+            var c = Console(UplinkRaid());
+            StringAssert.StartsWith("error", c.Run("relays splice 99")); StringAssert.StartsWith("error", c.Run("relays tp -1")); StringAssert.StartsWith("error", c.Run("relays frob"));
+        }
+
+        [Test] public void Relays_CoopHostSpliceRidesTheHostInputAndGuestIsRefused()
+        {
+            var r = UplinkRaid(); var host = Coop(r, guest: false, inRaid: true);
+            StringAssert.DoesNotStartWith("error", host.Run("relays splice all"));
+            Assert.IsFalse(r.Relays[0].Spliced, "queued for the next frame, not applied here");
+            Assert.IsFalse(host.MarkedDev, "a host op marks the raid, not the campaign");
+            var inp = new PilotInput[1]; inp[0] = host.NetQueue.Stamp(r, inp[0]); r.Step(inp);
+            Assert.AreEqual(r.Relays.Count, r.RelaysSpliced); Assert.IsTrue(r.Dev.Used);
+            StringAssert.Contains("host only", Coop(UplinkRaid(), guest: true, inRaid: true).Run("relays splice all"));
+            StringAssert.Contains("off in co-op", host.Run("relays tp 0"));
+            StringAssert.DoesNotStartWith("error", Coop(UplinkRaid(), guest: true, inRaid: true).Run("relays"));
+        }
+
+        [Test] public void Relays_Complete_SubcommandsAndIndexes()
+        {
+            var c = Console(UplinkRaid());
+            CollectionAssert.AreEquivalent(new[] { "splice", "tp" }, c.Suggest("relays ").ConvertAll(s => s.Text));
+            Assert.IsTrue(c.Suggest("relays splice ").Exists(s => s.Text == "all"));
+            Assert.AreEqual("relays splice ", c.Complete("relays spl"));
+        }
+
         // ---- state, networking, scenarios
 
         [Test] public void LogState_IsOneJsonLineWithTheKeyFields()
@@ -360,12 +420,13 @@ namespace Hardlight.Tests.Dev
             { "screenshot", DevConsole.NetPolicy.Any }, { "log", DevConsole.NetPolicy.Any }, { "code", DevConsole.NetPolicy.Any },
             { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
-            { "wave", DevConsole.NetPolicy.HostRaid }, { "stop", DevConsole.NetPolicy.Off }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
+            { "wave", DevConsole.NetPolicy.HostRaid }, { "stop", DevConsole.NetPolicy.Off }, { "race", DevConsole.NetPolicy.Off }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
             { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid }, { "crackdown", DevConsole.NetPolicy.HostRaid },
             { "tune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
-            { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off },
+            { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "relays", DevConsole.NetPolicy.Any },
+            { "hazard", DevConsole.NetPolicy.Off },   // slice 8: the Foundry hazards, solo only
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
@@ -382,10 +443,11 @@ namespace Hardlight.Tests.Dev
             { "mk", DevConsole.Taint.Campaign }, { "item", DevConsole.Taint.Campaign }, { "restart", DevConsole.Taint.Campaign },   // round 2 (EX-3): the dev climb raid
             // (b) what a solo raid banks: solo only (a co-op host op marks the raid Dev.Used instead)
             { "rscrap", DevConsole.Taint.SoloRaid }, { "god", DevConsole.Taint.SoloRaid }, { "infinite", DevConsole.Taint.SoloRaid }, { "freeze", DevConsole.Taint.SoloRaid },
-            { "wave", DevConsole.Taint.SoloRaid }, { "stop", DevConsole.Taint.SoloRaid }, { "spawn", DevConsole.Taint.SoloRaid }, { "clear", DevConsole.Taint.SoloRaid },
+            { "wave", DevConsole.Taint.SoloRaid }, { "stop", DevConsole.Taint.SoloRaid }, { "race", DevConsole.Taint.SoloRaid }, { "spawn", DevConsole.Taint.SoloRaid }, { "clear", DevConsole.Taint.SoloRaid },
             { "killall", DevConsole.Taint.SoloRaid }, { "crackdown", DevConsole.Taint.SoloRaid }, { "boss", DevConsole.Taint.SoloRaid }, { "armor", DevConsole.Taint.SoloRaid },
             { "heat", DevConsole.Taint.SoloRaid }, { "atb", DevConsole.Taint.SoloRaid }, { "cast", DevConsole.Taint.SoloRaid }, { "tp", DevConsole.Taint.SoloRaid },
             { "noclip", DevConsole.Taint.SoloRaid }, { "timescale", DevConsole.Taint.SoloRaid }, { "bandwidth", DevConsole.Taint.SoloRaid },
+            { "hazard", DevConsole.Taint.SoloRaid },   // slice 8: the Foundry hazards (solo only)
             // round 2 (EX-1): the next raid's numbers, solo only and only when not the default (a co-op host's make a dev room)
             { "tune", DevConsole.Taint.SoloRules }, { "bosses", DevConsole.Taint.SoloRules },
             // none: views and reads, `seed` (marks itself for a level code), a load (resume keeps the code's own mark), a fresh campaign, and setup/scenario (their fields mark one by one)
@@ -393,7 +455,7 @@ namespace Hardlight.Tests.Dev
             { "screenshot", DevConsole.Taint.None }, { "log", DevConsole.Taint.None }, { "code", DevConsole.Taint.None }, { "seed", DevConsole.Taint.None },
             { "resume", DevConsole.Taint.None }, { "freshsave", DevConsole.Taint.None }, { "persist", DevConsole.Taint.None },
             { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
-            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None },
+            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None },   // relays: a list; its splice and tp mark the campaign themselves (solo) or ride the host op (co-op)
         };
 
         [Test] public void Taint_EveryCommandHasItsRow()

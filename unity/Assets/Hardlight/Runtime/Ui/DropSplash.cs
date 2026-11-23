@@ -165,7 +165,7 @@ namespace Hardlight.Runtime.Ui
             var s = next.HasValue && next.Value.what != null ? game.NextRaidStamp() : OpStamp.None;
             var run = game.GetComponent<HlRunner>();
             var rules = run != null ? run.Rules : null;
-            Fill(s, seed, LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(rules), rules);
+            Fill(s, seed, game.NextRaidPlan() ?? LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(rules), rules);   // GDD-D185: the op step's own roll, exactly what drops
         }
 
         /// The amber line over the district (ASSET-055 r7, kr0 2026-11-20 21:57Z: no step count): the op, its name when it has its own
@@ -192,9 +192,9 @@ namespace Hardlight.Runtime.Ui
             Twist.text = p != null ? SplashWords.TwistName(p.Twist) : "None";
             ContractHead.text = SplashWords.ContractHead(rules, p);
             ContractLine.text = SplashWords.ContractLine(rules, p);
-            ConditionLine.text = SplashWords.ConditionLine(p);
+            ConditionLine.text = SplashWords.ConditionLine(p, s.IsOp ? s.Kind : StepKind.Uplink);
             TwistLine.text = SplashWords.TwistLine(p);
-            LayerNodes[5].gameObject.SetActive(SplashWords.TwistShown(s.IsOp ? s.Kind : StepKind.Uplink));   // GDD-D185 (2): a Convoy or a Sabotage has no twist
+            LayerNodes[5].gameObject.SetActive(SplashWords.TwistShown(s.IsOp ? s.Kind : StepKind.Uplink, p));   // GDD-D185 (2): a Convoy or a Sabotage has no twist
             Job.text = SplashWords.Job(s.IsOp ? s.Kind : StepKind.Uplink, boss);
             DropLabel.text = SplashWords.DropButton(s);
         }

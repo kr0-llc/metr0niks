@@ -244,6 +244,7 @@ namespace Hardlight.Runtime.Feel
                 return;
             }
             if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.FilesNothingNow || runner.Game.Phase != Phase.Raid) return;
+            if (Mission.ConvoyRaceText.CardsHold(raid)) return;   // Convoy fun round 1 (finding 14): the card waits while a stop, a clamp or the last load is live, then shows
             int atDrop = BestiaryAtDrop;
             int fresh = PropagandaFeel.MonstersToAnnounce(raid.KilledMask(runner.LocalIdx), atDrop, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
             if (fresh == 0) return;

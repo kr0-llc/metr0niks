@@ -2,7 +2,7 @@
 id: ASSET-064
 name: "Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)"
 category: ui
-status: review
+status: retired
 owner: art-director
 lore_ids: [frame.breaker, frame.longshot, char.spooky-j, place.garage]
 target: ui
@@ -17,6 +17,8 @@ tags: [hardlight, ui, mockup, loadout, garage, frames, tree, mods, world-and-dep
 canon_tags: []
 updated: 2026-11-23
 ---
+
+**Retired 2026-11-23** (Review Desk, kr0): "lets drop this for now". Drafts moved to `art/drafts/ASSET-064/_retired/`.
 
 ## Why
 
@@ -51,18 +53,18 @@ All names, numbers and node effects are proposed placeholders.
 
 ## Prompt
 
-Hand-made HTML and CSS, rendered with headless Chrome. No image model. r6 source: `art/drafts/ASSET-064/r6/views.html` (one page, three tabs; open it from the repo so the card and Breaker images resolve; keys stand in for a pad). It lives in the run folder rather than `research/` because the art director writes only in `art/`. r1 to r5 source: `research/2026-11-16-loadout-tree/explorer.html` (the same file is the live page).
+Hand-made HTML and CSS, rendered with headless Chrome. No image model. r6 source: `art/drafts/ASSET-064/_retired/r6/views.html` (one page, three tabs; open it from the repo so the card and Breaker images resolve; keys stand in for a pad). It lives in the run folder rather than `research/` because the art director writes only in `art/`. r1 to r5 source: `research/2026-11-16-loadout-tree/explorer.html` (the same file is the live page).
 
 ## Runs
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r6 | 2026-11-23 | hand (HTML, headless Chrome at 2x) | none | 0 | kr0's desk fix "Give another 3 types of load out ui views": three garage Parts views (exploded mech, Dao's rack, Spooky J's blueprint) on real GDD parts, as inputs to the garage rework; page `art/drafts/ASSET-064/r6/views.html`, 3 captures in `art/drafts/ASSET-064/r6/` |
-| r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 3 captures in `art/drafts/ASSET-064/r1/` |
-| r5 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's thread note: the Core slot is back (five slots, Core with two alternatives), each frame's heavy arm plays its own way (Longshot's Scope cannon); 2 captures in `art/drafts/ASSET-064/r5/` |
-| r4 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's q-frames note: start with the Breaker, Longshot locked until the first uplink node (frame screen as in Risk of Rain 2), four slots with a starter and one alternative, one track per weapon (Mk II, Mk III with a mod); 2 captures in `art/drafts/ASSET-064/r4/` |
-| r3 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's thread notes: Breaker and Longshot only (Runner and Tender shown as Later), each frame its own items (new Marksman carbine for Longshot), tiers at 0, 1, 2 uplink nodes, no boss-specific picks, garage and uplink node names; 2 captures in `art/drafts/ASSET-064/r3/` |
-| r2 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's GDD-D126 change: a Legs slot (five slots), frame traits, Mk I to III per weapon with mods on top; 3 captures in `art/drafts/ASSET-064/r2/` (`c-tender-4crowns` replaces r1's 3-uplink node capture) |
+| r6 | 2026-11-23 | hand (HTML, headless Chrome at 2x) | none | 0 | kr0's desk fix "Give another 3 types of load out ui views": three garage Parts views (exploded mech, Dao's rack, Spooky J's blueprint) on real GDD parts, as inputs to the garage rework; page `art/drafts/ASSET-064/_retired/r6/views.html`, 3 captures in `art/drafts/ASSET-064/_retired/r6/` |
+| r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 3 captures in `art/drafts/ASSET-064/_retired/r1/` |
+| r5 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's thread note: the Core slot is back (five slots, Core with two alternatives), each frame's heavy arm plays its own way (Longshot's Scope cannon); 2 captures in `art/drafts/ASSET-064/_retired/r5/` |
+| r4 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's q-frames note: start with the Breaker, Longshot locked until the first uplink node (frame screen as in Risk of Rain 2), four slots with a starter and one alternative, one track per weapon (Mk II, Mk III with a mod); 2 captures in `art/drafts/ASSET-064/_retired/r4/` |
+| r3 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's thread notes: Breaker and Longshot only (Runner and Tender shown as Later), each frame its own items (new Marksman carbine for Longshot), tiers at 0, 1, 2 uplink nodes, no boss-specific picks, garage and uplink node names; 2 captures in `art/drafts/ASSET-064/_retired/r3/` |
+| r2 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's GDD-D126 change: a Legs slot (five slots), frame traits, Mk I to III per weapon with mods on top; 3 captures in `art/drafts/ASSET-064/_retired/r2/` (`c-tender-4crowns` replaces r1's 3-uplink node capture) |
 
 ## kr0's marks
 

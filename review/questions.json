@@ -2209,7 +2209,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Drop steam (kr0, Review Desk 2026-11-21): \"This is a boring use for steam vents. Let's just get rid of the mechanic completely for now we want to ship.\" Applied: GDD-D163 (steam vents dropped for now; the Vent marks stay in the layout, unused); BOARD \"Foundry hazards\" Delta."
     },
     {
       "id": "q-hazard-vent-draft",
@@ -2226,7 +2228,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Moot (kr0, Review Desk 2026-11-21): \"Drop steam mechanics for now\". Applied: GDD-D163; vent cooling goes with the vents."
     },
     {
       "id": "q-hazard-chimney-pay",
@@ -2244,7 +2248,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Supports only fall to a charge (kr0, Review Desk 2026-11-21): \"These should be special holding points that can only be destroyed by sabotage.\" Applied: GDD-D164: every Sabotage support (the gallery's legs, the chimney's stack and base, the pump house) takes no damage from gunfire, collapses or slag in any mission; only a planted charge brings it down; the 25-scrap charge pay stays."
     },
     {
       "id": "q-hazard-pool-size",
@@ -2262,7 +2268,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "6 m (kr0, Review Desk 2026-11-21). Applied: GDD-D165, MissionTune.PoolSize 6."
     },
     {
       "id": "q-crack-late",
@@ -2720,7 +2728,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Shorten to about 3:30\". With the fork gone (q-convoy-fork-choice) the truck always takes branch A, and the dock moves to the near side of the quay at the end of the quay apron street, so checkpoint 2 to the dock rolls about 3:30 (GDD-D183; plan design/plans/2026-11-23-convoy-fun-rounds.md, Round 1b)."
     },
     {
       "id": "q-convoy-furnace-gate",
@@ -2742,7 +2752,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Covered bay and console at 30 m\". Planned in Round 1b: a roofed bay over the furnace gate's truck spot with a shed wall on its open side, and the console moved to about 30 m from the truck (GDD-D183)."
     },
     {
       "id": "q-convoy-bail-pad",
@@ -2760,7 +2772,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"let's get rid of the fork for now. let's simplify.\" The fork is removed (GDD-D183, round 1b); the bail lights at checkpoint 2 (the old fork plaza) on a fixed pad there, marked by the ring, beam and arrow."
     },
     {
       "id": "q-convoy-dock-bay",
@@ -2782,7 +2796,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"walled bay with two gates and a crane perch over the truck.\" Planned in Round 1b: the dock is a walled bay with two gates, the last load comes in through the gates, and a crane deck over the truck is a perch the jets reach (GDD-D183)."
     },
     {
       "id": "q-convoy-fork-choice",
@@ -2799,7 +2815,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"fuck it keep it simple. don't have this fork.\" Planned in Round 1b: the fork and its two lanes are removed; the truck always takes one route; the old fork plaza becomes checkpoint 2, a plain held stop where the bail-out lights (GDD-D183 changes GDD-D161 and GDD-D169 (7))."
     },
     {
       "id": "q-convoy-lane-cover",
@@ -2817,7 +2835,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Cover every 60 to 80 m\". Planned in Round 1b: low cover (containers, slag carts, barriers) every 60 to 80 m along the route, alternating sides, outside the truck's lane and inside its 12 m ring (GDD-D183)."
     },
     {
       "id": "q-collection-at-tear",

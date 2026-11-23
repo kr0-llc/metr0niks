@@ -71,7 +71,7 @@ namespace Hardlight.Runtime
             PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
             BeginRaidMark(setup.Seed);
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
-            run.StartNetRaid(setup, feed);
+            run.StartNetRaid(setup, feed); StampPartners(feed);
             AfterOpStart(false);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false;
             title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
@@ -112,11 +112,40 @@ namespace Hardlight.Runtime
             if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
             if (feed.TakeSetup(out var setup))
             {
-                if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); run.Hud.Partner.Names = Names(feed); RaidDevRoom = setup.DevRoom; }     // a resync or a rejoin: rebuilt from the host's log
+                if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); StampPartners(feed); run.Hud.Partner.Names = Names(feed); RaidDevRoom = setup.DevRoom; }     // a resync or a rejoin: rebuilt from the host's log
                 else if (Phase == Phase.Lobby || Phase == Phase.Garage) StartNetDrop(setup, feed);
             }
             if (LeftBehind(Phase == Phase.Raid, ended, Link.Client)) { RoomEndedWithoutMe(); return; }
             if (feed.Phase == NetPhase.Ended && !netEndHandled) NetEnded(feed);
+        }
+
+        // ---- a dropped or departed partner (Convoy fun round 1; GDD Co-op: a pilot who leaves mid-mission takes a death)
+
+        // The host stamps its own input with each partner's connection state, read from its net layer every sample (never a key): Away while the slot
+        // is dropped inside its rejoin window, Left once the window ran out (NetHost clears the slot's token then). The sim reads the bits off slot 0 only.
+        // Wrapped once per sampler (review #4): a resync or rejoin that leaves our wrapper in place adds nothing; a fresh base sampler gets one wrapper.
+        Func<PilotInput> partnerWrap, partnerBase;
+        void StampPartners(INetFeed feed)
+        {
+            if (feed == null || !feed.IsHost || Link == null || Link.Host == null) return;
+            var inner = feed.LocalSampler; if (inner == null || inner == partnerWrap) return;
+            partnerBase = inner; var pilots = Link.Host.Pilots;
+            partnerWrap = () => partnerBase().WithPartners(PartnerBits(pilots));
+            feed.LocalSampler = partnerWrap;
+        }
+
+        /// The host's partner bits for these pilots (PilotInput.AwayBit and LeftBit): a slot that is not connected is Away, and Left once its token is gone.
+        public static byte PartnerBits(System.Collections.Generic.IReadOnlyList<PilotInfo> pilots)
+        {
+            byte b = 0;
+            if (pilots == null) return b;
+            for (int s = 1; s < pilots.Count && s <= 3; s++)
+            {
+                var p = pilots[s]; if (p == null || p.Connected) continue;
+                b |= PilotInput.AwayBit(s);
+                if (string.IsNullOrEmpty(p.Token)) b |= PilotInput.LeftBit(s);
+            }
+            return b;
         }
 
         // ---- a raid the room ended without this pilot (review 2026-11-07)

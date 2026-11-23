@@ -23,8 +23,8 @@ namespace Hardlight.Runtime
         /// A string with the styled pink 0 in it: the text that must carry the slash.
         public static bool IsStyled(string s) => s != null && s.Contains(PinkZero);
 
-        /// The slash's two ends inside the 0's glyph box (local units): from the lower left to the upper right, inset so it stays on the digit.
-        public const float SlashInsetX = 0.1f, SlashInsetY = 0.08f, SlashThickness = 0.17f;   // of the glyph's width, height, width
+        /// The slash's two ends inside the 0's glyph box (local units): from the lower left to the upper right, inset so it stays on the digit (the top and bottom overshoot a little, as a slashed zero does).
+        public const float SlashInsetX = 0.06f, SlashInsetY = -0.04f, SlashThickness = 0.17f;   // of the glyph's width, height, width (a negative inset pokes past the ring, kr0 2026-11-23: the slash sits behind the 0)
         public static void SlashEnds(Rect zero, out Vector2 a, out Vector2 b)
         {
             a = new Vector2(zero.xMin + zero.width * SlashInsetX, zero.yMin + zero.height * SlashInsetY);
@@ -53,7 +53,7 @@ namespace Hardlight.Runtime
             var d = b - a; float len = d.magnitude, ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             var go = new GameObject(SlashName, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(tm.transform, false);
-            go.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, -box.width * 0.05f);   // just in front of the letters
+            go.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, box.width * 0.05f);   // kr0 2026-11-23: just BEHIND the letters (away from the viewer)
             go.transform.localRotation = Quaternion.Euler(0, 0, ang);
             go.transform.localScale = new Vector3(len, box.width * SlashThickness, box.width * 0.04f);
             go.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(PrimitiveType.Cube);

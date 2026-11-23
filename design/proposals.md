@@ -22,6 +22,19 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Warden at the Foundry Uplink: left out (2026-11-23, architect, BOARD "Warden at the Foundry Uplink: plan", GDD-D187)
+
+- The Defector's Stolen plans offer the Warden on op 2 (today `Campaign.PlansOffer` offers it only when the shipped rules hold the switch, so the Foundry's Warden can never be exposed). One line in `Campaign.cs`, shared with the Dao shop slice C claim.
+- The Warden's own music cue at the Foundry Uplink (`HlMusic` names a Warden track for level 5 only).
+- A Juggernaut on wave 3 of a later district that has an overpass (D134's deck smash, built and unused once D187 lands).
+
+### Convoy: the weigh-gate as the mega factory's door (kr0 web report 97ad40e7, 2026-11-23; architect)
+
+kr0, playing op 2's Convoy: "the weight gate looks arbitrary circle on the ground. I think this first gate should be the entrance to the mega factory behind a giant factory door. the user should have to 'hack' terminals on different sides of the Gate."
+- **Idea:** the Convoy's first gate (today the weigh-gate, a ring on the street with a garrison) becomes a giant factory door across the avenue, the entrance to the mega factory. The truck waits at the shut door; the team hacks terminals on different sides of the gate (two solo, one more a pilot beyond the first?) while the garrison defends them, and the door grinds open when the last one is hacked.
+- **Open calls for kr0:** how many terminals and how far apart (each side of the door, or one up on a gantry); hack as the relay splice (hold E, guards) or a Netsight power; does the clock still run at the gate; does it replace the furnace gate's "hold the ring" idea or only the weigh-gate.
+- **Touches:** the Convoy fun rounds (`design/plans/2026-11-23-convoy-fun-rounds.md`, question `q-convoy-furnace-gate`), the Foundry kit (a door set piece, an art spec), the Sim (a gate state like the relays). A level change: plan it in a Convoy round once round 1 lands.
+
 ### Undercity pass B: left out (2026-11-23, architect, BOARD "Undercity pass B: plan")
 
 From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-improvement-layout.md), for a later pass:
@@ -55,6 +68,14 @@ From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-i
 ### Convoy fun round 1: left out (2026-11-23, architect, exploit-hunter EX-3)
 
 - **An idle partner vetoes the bail.** The bail needs every living pilot in the ring holding E (GDD-D161), so a connected partner who wanders off or never presses E blocks it for the whole 30 s. Round 1 only stops a *dropped* partner from blocking it (`Away`). Idea: once every other living pilot has held E in the ring for 5 s, the host (or any holder) may bail alone, and the absent pilot is left behind with no pay. That changes a rule, so it needs kr0's word. Plan: [design/plans/2026-11-23-convoy-fun-rounds.md](plans/2026-11-23-convoy-fun-rounds.md).
+
+### Convoy round 1b level: left out (2026-11-23, architect, GDD-D183)
+
+- **Dock gates that close:** a pilot holds E 3 s at a gate to drop a shutter that a Bulwark can break, so a solo pilot can seal one side for a while.
+- **The crane drops a container:** from the dock's crane perch a pilot drops a container onto one gate, as the furnace gate's crane does onto its guards.
+- **Destructible cover:** lane cover that a Bulwark's blow or a heavy shot breaks, so the cover thins as act 3 goes on.
+- **The bail pad on checkpoint 2's plaza** with a Krew van: waits on `q-convoy-bail-pad`.
+- **For kr0: is bailing too good? (exploit-hunter EX-2, 1b plan review).** A bail banks the carried scrap plus half the delivery (40) at no risk; pushing on risks everything carried for 80 plus up to 30 time pay. With 150 carried, the push only pays better when the team delivers more than about 3 times in 4 (half the time with nothing carried). Round 1 delivered far less often than that, so bailing may always be right. Options, once the 1b sweep reports the bail rate: keep it (bail is the safe choice by design); a loss keeps part of the carried scrap; a higher bail share only if kr0 wants fewer bails. A rule change: kr0's word first.
 
 ### Convoy ideas from kr0's pasted guide (2026-11-21, not adopted)
 

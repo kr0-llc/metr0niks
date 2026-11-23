@@ -165,11 +165,16 @@ export function poolFolders() {
 }
 
 export function rsyncSources(from, to) {
+  if (resolve(dirname(to)) === resolve(dirname(from))) throw new Error(`refusing to sync a checkout onto itself: ${to}`);
   const t0 = Date.now();
   for (const d of ['Assets', 'Packages', 'ProjectSettings']) {
     mkdirSync(join(to, d), { recursive: true });
     execFileSync('rsync', ['-a', '--delete', `${join(from, d)}/`, `${join(to, d)}/`], { stdio: 'pipe' });
   }
+  // The repo around unity/ too (art/, tools/, tuning-runs/, feedback/...): some tests read ../../<repo path> from Application.dataPath.
+  // Git-ignored files, .git, node_modules and our lock stay out; incremental after the first copy (about 490 MB).
+  execFileSync('rsync', ['-a', '--delete', '--exclude=/unity/', '--exclude=/.git', '--exclude=/.utest.lock', '--exclude=node_modules/',
+    '--filter=:- .gitignore', `${dirname(from)}/`, `${dirname(to)}/`], { stdio: 'pipe' });
   return (Date.now() - t0) / 1000;
 }
 

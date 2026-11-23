@@ -46,6 +46,8 @@ namespace Hardlight.Sim
         public const float TickClimbStuck = 2f;                // unstick: a climber that has not gained or lost this much height in 6 s is stuck (held under an overhang, or dithering)
         public const int TickScrapMin = 2, TickScrapMax = 3;
 
+        // GDD-D190 (kr0, 2026-11-23): Bulwarks are off in every mission (waves, Strike garrisons, Convoy gates and drops, the Defector draw, the bestiary). The code, the dev spawn and the Lab keep it.
+        public static bool BulwarksOn { get => Metr0niks.Core.Collection.BulwarksOn; set => Metr0niks.Core.Collection.BulwarksOn = value; }
         // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash
         public const float BulwarkHp = 220f, BulwarkRadius = 2.7f, BulwarkHeight = 7.2f;
         public const float BulwarkSpeed = 1.4f * HlTune.SpeedK /* GDD-D138: was 1.1 */, BulwarkTurn = 0.35f, BulwarkTellTurn = 0.15f;   // m/s and rad/s: slow to turn (half the first cut, slower still in a bash wind-up), so getting behind it works

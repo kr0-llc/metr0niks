@@ -12,12 +12,14 @@ The self-hosted build on kr0-linux (`tools/web/`, TDD-D51) keeps running; this f
 | `firebase.json` | Hosting (`public/`, content types, long cache on hashed `Build/` files, `/version` rewrite) and Firestore rules. No `Content-Encoding` headers: Firebase drops or rewrites them, so `stage.mjs` decodes the `.br` files and the CDN compresses on the wire |
 | `.firebaserc` | Project id `metr0niks`. Live at https://metr0niks.web.app (web app `Metr0niks web`) |
 | `firestore.rules` | Owner-only save slots `player-0` to `player-9`, JSON up to 900 KB, server timestamp; everything else closed |
-| `shell/account.js`, `account.css` | The account layer: the landing modal (Sign in with Google or Play as guest, once per tab for a signed-out visitor, game loads behind it), the header chip (Guest / Sign in with Google / Sign out) and `window.HlAccount` for the game |
+| `shell/account.js`, `account.css` | The account layer: the landing modal (Sign in with Google or Play as guest, once per tab for a signed-out visitor, game loads behind it), the header chip (Guest / Sign in with Google / Sign out; signing out deletes this browser's copy of the save and reloads into guest mode) and `window.HlAccount` for the game |
 | `shell/firebase-config.js` | The web app config (public by design). With `apiKey` set to `REPLACE_ME` the page is guest only |
 | `stage.mjs` | Builds `public/` from a WebGL build: copies it, adds `account/`, links it in `index.html`, writes `version.json` |
 | `public/` | Generated, git-ignored |
 
 ## Deploy
+
+Automatic: after every successful web build of main, `tools/web/autodeploy.sh` stages the new release and deploys it here (kr0, 2026-11-23; at most one build per 45 minutes; `HL_FIREBASE_DEPLOY=0` turns it off; a line per deploy in `deploy.log`). Players see an **UPDATE** button in the header when `/version` names a newer build (checked every 2 minutes and when the tab comes back); it reloads the page, asking first once the game runs. By hand:
 
 ```bash
 node webapp/stage.mjs                 # from the live self-hosted release; or: node webapp/stage.mjs unity/Builds/Hardlight-WebGL

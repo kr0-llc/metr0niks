@@ -63,6 +63,18 @@ namespace Hardlight.Runtime
         // An op step's raid seed (EX-6, review M1/M3): RaidSeed(OpSeed, step), solo and co-op; a typed seed only on a Sweep.
         int OpSeed(OpStamp s) => OpFlow.SeedFor(Campaign, s, PendingSeed, SeedIsTyped ? ChosenSeed : (int?)null);
 
+        /// GDD-D185: the modifiers op step s rolls (MissionMods, on its own stream: the raid seed and every placement stay put).
+        LevelPlan OpPlan(OpStamp s) => OpFlow.PlanFor(Campaign, s, PendingSeed);
+
+        /// The modifiers the next Drop in plays, for the drop splash: the op step's roll (GDD-D185), else the dev climb's draw at the chosen
+        /// seed and level. Null when Drop in opens the city map or a rest stop instead.
+        public LevelPlan NextRaidPlan()
+        {
+            var next = NextRaidPreview(); if (!next.HasValue) return null;
+            var s = NextRaidStamp();
+            return s.IsOp ? OpPlan(s) : LevelPlan.For(next.Value.seed, next.Value.level);
+        }
+
         /// What the next Drop in plays, for the garage and the drop splash (review M6): an op step's seed and alert, else the chosen seed at
         /// the climb level. Null when Drop in opens the city map or a rest stop instead.
         public (int seed, int level, string what)? NextRaidPreview()
@@ -71,7 +83,7 @@ namespace Hardlight.Runtime
             if (DevClimb || Campaign.Progress == null) return (ChosenSeed, Campaign.Save.Level, null);
             var s = NextRaidStamp();
             if (!s.IsOp) return null;
-            return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()} · ALERT {s.Alert}");
+            return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()}");
         }
 
         /// The op step the next Drop in plays (the drop splash names it, ASSET-055 r5): this pilot's op step, or First Light on a save that
@@ -276,7 +288,15 @@ namespace Hardlight.Runtime
         /// The host's op as the room shows it; also sent to the guests in the lobby.
         public OpStamp RoomOp() => Campaign != null ? OpFlow.RoomOp(Campaign) : OpStamp.None;
 
-        Action pushRoomOp; bool opSpecSet;
+        Action pushRoomOp; bool opSpecSet; Func<LevelPlan> roomPlan;
+
+        // GDD-D185 (5): the modifiers of the op step the host last stamped on the room (NetHost.SetOp), or null (no op: the climb's draw).
+        LevelPlan RoomPlan()
+        {
+            var h = Link != null ? Link.Host : null;
+            if (h == null || h.OpId <= 0 || Campaign == null) return null;
+            return OpPlan(new OpStamp { OpId = h.OpId, Step = h.OpStep, Kind = (StepKind)h.OpKind, Alert = h.OpAlert });
+        }
 
         /// Set by the dev console when `convoy` or `strike` is chosen in a co-op lobby; PushRoomOp then leaves that spec alone until the raid starts (the spec is taken then).
         public bool DevSpecPending;
@@ -290,10 +310,12 @@ namespace Hardlight.Runtime
             var h = Link.Host;
             if (pushRoomOp == null) pushRoomOp = PushRoomOp;   // one delegate, not one a frame
             h.BeforeRaid = pushRoomOp;
+            if (roomPlan == null) roomPlan = RoomPlan;     // GDD-D185 (5): the host's roll is the room's; asked once as the raid is set up, it rides the Setup to every guest
+            h.PlanSource = roomPlan;
             if (DevSpecPending && (run == null || run.Spec == null)) DevSpecPending = false;   // the raid took the dev spec: back to the room op
             if (DevSpecWins(run != null ? run.Spec : null, DevSpecPending)) { h.SetOp(0, 0, 0, 0); return; }   // a dev `convoy`/`strike` set in the lobby wins until that raid starts (op 2 co-op H1): it is a dev raid, no op stamp
             var s = RoomOp();
-            if (s.IsOp) { run.Spec = OpFlow.SpecFor(s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
+            if (s.IsOp) { run.Spec = OpFlow.SpecFor(Campaign, s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)

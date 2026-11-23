@@ -1,0 +1,262 @@
+# City map, es. District and op names (Undercity, Foundry Belt, Breaker, Scope, Longshot) stay English.
+# status: proposed (lore-writer, 2026-11-23, es-sweep). Names stay English (L2). Not checked by a Spanish reader yet.
+- id: "map.title"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "CITY MAP"
+  es: "MAPA DE LA CIUDAD"
+  status: proposed
+- id: "map.hint"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "1-4 pick a district   Esc garage"
+  es: "1-4 elegir distrito   Esc garaje"
+  status: proposed
+- id: "map.back"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "BACK TO GARAGE"
+  es: "VOLVER AL GARAJE"
+  status: proposed
+- id: "map.goto"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "GO TO GARAGE"
+  es: "IR AL GARAJE"
+  status: proposed
+- id: "map.bank"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "BANK {n}"
+  es: "BANCO {n}"
+  status: proposed
+- id: "map.current"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "CURRENT"
+  es: "ACTUAL"
+  status: proposed
+- id: "map.inprogress"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "IN PROGRESS"
+  es: "EN CURSO"
+  status: proposed
+- id: "map.opprogress"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "OP {op} IN PROGRESS"
+  es: "OP {op} EN CURSO"
+  status: proposed
+- id: "map.resume"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "RESUME · STEP {n}"
+  es: "REANUDAR · PASO {n}"
+  status: proposed
+- id: "map.leave"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "LEAVE OP"
+  es: "ABANDONAR OP"
+  status: proposed
+- id: "map.leave.line"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "LEAVE OP {op} · keeps scrap, unlocks, paid steps"
+  es: "ABANDONAR OP {op} · conservas chatarra, desbloqueos y pasos pagados"
+  status: proposed
+- id: "map.leave.first"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Leave op {op} first (one op at a time)."
+  es: "Abandona primero la op {op} (una op a la vez)."
+  status: proposed
+- id: "map.locked"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "LOCKED"
+  es: "BLOQUEADO"
+  status: proposed
+- id: "map.locked.soon"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "LOCKED · COMING SOON"
+  es: "BLOQUEADO · PRÓXIMAMENTE"
+  status: proposed
+- id: "map.soon"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "COMING SOON"
+  es: "PRÓXIMAMENTE"
+  status: proposed
+- id: "map.na"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "not available"
+  es: "no disponible"
+  status: proposed
+- id: "map.open"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "OPEN"
+  es: "ABIERTO"
+  status: proposed
+- id: "map.taken"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "UPLINK TAKEN"
+  es: "UPLINK TOMADO"
+  status: proposed
+- id: "map.stateuplink"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "STATE UPLINK"
+  es: "UPLINK DEL ESTADO"
+  status: proposed
+- id: "map.krewheld"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "KREW-HELD"
+  es: "EN MANOS DE LA KREW"
+  status: proposed
+- id: "map.objective"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "KREW OBJECTIVE"
+  es: "OBJETIVO DE LA KREW"
+  status: proposed
+- id: "map.gives"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "WHAT IT GIVES"
+  es: "QUÉ OFRECE"
+  status: proposed
+- id: "map.attuplink"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "AT THE UPLINK: {boss}"
+  es: "EN EL UPLINK: {boss}"
+  status: proposed
+- id: "map.garage.crew"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "SPOOKY J · DZ33 · DAO\nALWAYS OPEN  ·  the Undercity, under the viaducts"
+  es: "SPOOKY J · DZ33 · DAO\nSIEMPRE ABIERTO  ·  el Undercity, bajo los viaductos"
+  status: proposed
+- id: "map.garage.txt"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Refit with Spooky J, set your Netsight powers with Dz33, see Dao."
+  es: "Reequipa con Spooky J, ajusta tus poderes de Netsight con Dz33, habla con Dao."
+  status: proposed
+- id: "map.garage.name"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "KREW'S GARAGE"
+  es: "GARAJE DE LA KREW"
+  status: proposed
+- id: "map.copied"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Save code copied."
+  es: "Código de guardado copiado."
+  status: proposed
+- id: "map.sweep"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Sweep: replay for {pct}% scrap, no crate."
+  es: "Barrido: repite por el {pct}% de chatarra, sin caja."
+  status: proposed
+- id: "map.gate"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Every district opens once you have a mech and a calibrated Netsight."
+  es: "Cada distrito abre cuando tengas un mech y un Netsight calibrado."
+  status: proposed
+- id: "map.gate2"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Get in your mech. Spooky J has spare frames, and Dz33 will calibrate your Netsight."
+  es: "Sube a tu mech. Spooky J tiene armazones de repuesto y Dz33 calibrará tu Netsight."
+  status: proposed
+- id: "map.d.undercity"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Take the Undercity's Uplink and make it the Krew's first, so our network signal can broadcast."
+  es: "Toma el Uplink del Undercity y hazlo el primero de la Krew, para que nuestra señal de red pueda transmitir."
+  status: proposed
+- id: "map.d.foundry"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Strike the heart of the State's energy and its mega-factory. Cripple its weapons making."
+  es: "Golpea el corazón energético del Estado y su megafábrica. Paraliza su fabricación de armas."
+  status: proposed
+- id: "map.d.destroy"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Destroy the State's broadcast antennae: the drones lose central command. Then broadcast our message of liberation from its Uplink."
+  es: "Destruye las antenas de transmisión del Estado: los drones pierden el mando central. Luego emite nuestro mensaje de liberación desde su Uplink."
+  status: proposed
+- id: "map.d.megacorp"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "The State's drones are cut loose. Take the fight to the megacorps' glass towers."
+  es: "Los drones del Estado quedaron sueltos. Lleva la pelea a las torres de cristal de las megacorps."
+  status: proposed
+- id: "map.d.last"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "One more choice of move per frame. Then the State hits back: hold the Uplinks."
+  es: "Una opción de movimiento más por armazón. Luego el Estado contraataca: defiende los Uplinks."
+  status: proposed
+- id: "map.t.brutalist"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "brutalist, the State's centre"
+  es: "brutalista, el centro del Estado"
+  status: proposed
+- id: "map.t.furnace"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "furnaces and slag"
+  es: "hornos y escoria"
+  status: proposed
+- id: "map.t.towers"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "the megacorps' towers"
+  es: "las torres de las megacorps"
+  status: proposed
+- id: "map.t.viaducts"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "under the viaducts"
+  es: "bajo los viaductos"
+  status: proposed
+- id: "map.f.furnace"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Furnace draft; steam jets; slag."
+  es: "Corrientes de horno; chorros de vapor; escoria."
+  status: proposed
+- id: "map.f.deck"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Deck spans everywhere: collapses are cheap."
+  es: "Tableros por todas partes: los derrumbes son baratos."
+  status: proposed
+- id: "map.f.drones"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Megacorp drones fire in pairs."
+  es: "Los drones de las megacorps disparan en pares."
+  status: proposed
+- id: "map.f.sniper"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "A sniper on every block."
+  es: "Un francotirador en cada cuadra."
+  status: proposed
+- id: "map.b.breaker"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Breaker with its starter kit; the Foundry Belt opens."
+  es: "Breaker con su kit inicial; se abre el Foundry Belt."
+  status: proposed
+- id: "map.b.frame"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "A new frame and its Scope cannon, once frames are built. The tree and mods open."
+  es: "Un armazón nuevo y su cañón Scope, cuando existan los armazones. Se abren el árbol y las mejoras."
+  status: proposed
+- id: "map.b.tree"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "The second and third picks on every frame's tree."
+  es: "La segunda y la tercera elección del árbol de cada armazón."
+  status: proposed
+- id: "map.b.sig"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Alternate signature moves"
+  es: "Movimientos distintivos alternativos"
+  status: proposed
+- id: "map.b.tier"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "Tree tiers 2 and 3"
+  es: "Niveles 2 y 3 del árbol"
+  status: proposed
+- id: "map.team.sniper"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "a sniper team"
+  es: "un equipo de francotiradores"
+  status: proposed
+- id: "map.team.big"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "a bigger sniper team"
+  es: "un equipo de francotiradores mayor"
+  status: proposed
+- id: "map.team.jug"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "a Juggernaut"
+  es: "un Juggernaut"
+  status: proposed
+- id: "map.team.both"
+  src: "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+  en: "a sniper team and a Juggernaut"
+  es: "un equipo de francotiradores y un Juggernaut"
+  status: proposed

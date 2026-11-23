@@ -481,6 +481,8 @@ namespace Hardlight.Runtime.Dressing
             {
                 int top = k.Y + k.Wall;
                 if (top < 16 || top > 48 || k.Vault || k.Bk == BuildingKind.None) continue;
+                // Undercity pass B: the terrace mound's treads are walked ground, not roofs (two treads a step apart put two boards on one patch)
+                if (c.Lv.Under?.Terrace != null && c.Lv.Under.Terrace.Contains(k.X, k.Z, 2)) continue;
                 var face0 = FaceAt(k); var toPlaza0 = plaza - face0; toPlaza0.y = 0;
                 bool avenue = (k.Dir == 0 && k.Band == Band.Undercity && c.Lv.AvA - k.X <= 120)
                            || (k.Dir == 1 && k.Band == Band.Civic && k.X - c.Lv.AvB <= 120)

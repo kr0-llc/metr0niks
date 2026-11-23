@@ -92,7 +92,7 @@ namespace Hardlight.Tests
         [Test]
         public void ExtractWear_FollowsTheFormula_AndSkipsStarterParts()
         {
-            var c = Fresh(200); c.Buy("shotgun");
+            var c = Fresh(200); c.Buy("shotgun"); c.Fit(Slot.ArmR, "shotgun");   // GDD-D184: a buy no longer fits
             var r = Quiet(c.ToLoadout()); var m = r.Mechs[0]; m.Taken = 50;
             c.Advance(r, 0);
             Assert.AreEqual(RulesProfile.Default.WearShare * 50f / 100f, c.Owned("shotgun").Wear, 1e-5f);
@@ -102,7 +102,7 @@ namespace Hardlight.Tests
         [Test]
         public void ADeath_AddsNoWear()
         {
-            var c = Fresh(200); c.Buy("shotgun");
+            var c = Fresh(200); c.Buy("shotgun"); c.Fit(Slot.ArmR, "shotgun");   // GDD-D184: a buy no longer fits
             c.Lose();
             Assert.AreEqual(0f, c.Owned("shotgun").Wear);
         }
@@ -460,7 +460,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheGaragePreview_EqualsTheDerivedStats()
         {
-            var c = Fresh(500); c.Buy("treads");
+            var c = Fresh(500); c.Buy("treads"); c.Fit(Slot.Legs, "treads");   // GDD-D184: a buy no longer fits
             var preview = c.ToLoadout().Derive(RulesProfile.Default); var raid = Quiet(c.ToLoadout());
             Assert.AreEqual(preview.MaxArmor, raid.Mechs[0].MaxArmor);
             Assert.IsTrue(raid.Mechs[0].Stats.NoDash && raid.Mechs[0].Stats.Immune);

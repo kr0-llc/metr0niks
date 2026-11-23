@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Hardlight.Gen;
 using Metr0niks.Core;
 
 namespace Hardlight.Sim
@@ -10,6 +12,28 @@ namespace Hardlight.Sim
         {
             bool spans = d.SpanCount > 0;
             return (level, c) => LevelPlan.Feasible(rules, level, c, spans);
+        }
+
+        // GDD-D185 (2): what a district built at this profile and level gives the modifier pools: its overpass spans, and whether one stands in
+        // band 3 (the deck Wave 4 elsewhere lands on; the same test as Raid.SpanInBand(c, 3)). Every raid builds its district from HlTune.Seed,
+        // so this depends on the profile and the level alone: built once per pair and kept (deterministic, never saved).
+        static readonly Dictionary<int, (int spans, bool deck)> districtFacts = new Dictionary<int, (int, bool)>();
+        public static void DistrictFacts(ProfileId profile, int level, out int spans, out bool deck)
+        {
+            int key = (int)profile * 64 + Math.Max(0, Math.Min(63, level));
+            if (!districtFacts.TryGetValue(key, out var f))
+            {
+                var d = new District(HlTune.Seed, null, profile, level);
+                var lv = d.Level; int n = 0; bool dk = false;
+                foreach (var c in d.Chunks)
+                {
+                    if (c == null || c.Kind != ChunkKind.Span) continue;
+                    n++;
+                    if (c.CentreX >= lv.DeckX - 2 && c.CentreX < lv.AvB + 10 && c.MaxY + 1 >= RaidGen.DeckY) dk = true;
+                }
+                districtFacts[key] = f = (n, dk);
+            }
+            spans = f.spans; deck = f.deck;
         }
 
         // GDD-D140 and GDD-D141 (TDD-D45): what pilot idx's save collects from the raid. Nothing for a downed pilot (GDD-D136) or a raid a

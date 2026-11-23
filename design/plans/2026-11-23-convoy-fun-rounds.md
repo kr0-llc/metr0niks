@@ -118,7 +118,7 @@ Tests: `Runtime/Feel/Tests/HardlightConvoyRaceFeelTests.cs` (new): the pop text 
 - [GDD-D175](../../decisions/gdd-decisions.md) (a delivered truck is safe): Proposed, not built.
 - D169 (7) three acts and checkpoint banners, (5) the Convoy Netsight layer, (1) and (2) the shield generator and energy, (3) cells, (4) turrets (D169 order from the summary).
 - An escort policy for `HlAutopilot` (finding 17); text fixes of finding 18; `Raid.MaxResumes` static and `Valid` lower bounds (audit F11, F12); `RaceStart` 150.
-- Level changes: wait on kr0's answers below.
+- Level changes: kr0 answered 2026-11-23; see Round 1b.
 
 ### Specialists
 
@@ -154,4 +154,140 @@ Tests: `Runtime/Feel/Tests/HardlightConvoyRaceFeelTests.cs` (new): the pop text 
 
 ### Round 1 result
 
-(The verifier appends: knob values as shipped, the sweep table, the criteria met or missed, game-feel's verdict, and what round 2 takes.)
+**Verifier, 2026-11-23 (rounds 1, 1b and GDD-D182 measured together).** Round 1 cannot be swept apart any more: 1b and D182 sit on the same branch over it, so there is no build with the fork and round 1's numbers alone. The nearest baseline is 1b's step (a), `ConvoyLevelParts` 0 (round 1's knobs, 1b's route and clock, no bay, dock walls or cover); its numbers are in the round 1b table below. Knobs as shipped: round 1's table, with 1b's clock (stop add 90, marker 60 solo / 50 duo, dock add 150, cap 300, start 180) and no bail (D182). Game-feel's build verdict is not in yet (the evidence goes to it with this record). Record: [tuning-runs/2026-11-23-convoy-fun-r1.jsonl](../../tuning-runs/2026-11-23-convoy-fun-r1.jsonl).
+
+---
+
+## Round 1b: level changes (kr0's marks 2026-11-23)
+
+Source: kr0's Review Desk marks of 2026-11-23 (`feedback/human/2026-11-23-review-desk-marks.md`): `q-convoy-fork-choice` "fuck it keep it simple. don't have this fork."; `q-convoy-act3-leg` "Shorten to about 3:30"; `q-convoy-furnace-gate` "Covered bay and console at 30 m"; `q-convoy-dock-bay` "walled bay with two gates and a crane perch over the truck."; `q-convoy-lane-cover` "Cover every 60 to 80 m"; `dec-gdd-d175` accept. `q-convoy-bail-pad` is unanswered: the pickup stays 20 m off the truck (round 1's floor fix). Rule row: [GDD-D183](../../decisions/gdd-decisions.md) (kr0's answers Accepted; checkpoint 2's form and the clock numbers Proposed). [GDD-D175](../../decisions/gdd-decisions.md) Accepted: built here. Starts after round 1 lands on main (protocol 44); 1b is protocol **45**.
+
+### Player moment
+
+The route reads as one road with three fights that matter: at the furnace gate you park the truck under a roof and fight from its mouth, the console a short dash away; at checkpoint 2 you hold one ring, Dao says the pickup is lit, you bail or push on; the last leg is short and tense, and the dock is a fort: you hold a gate (or each pilot holds one), or jet onto the crane over the truck and shoot down into both. On every leg, and in the furnace bay's mouth and checkpoint 2's plaza, there is a container or slag cart beside the truck to duck behind: cover against walkers and snipers (riot drones fly over it). At checkpoint 2 you hold the ring under a sniper's lane from behind the plaza cover while a heavier garrison comes at you, the beacons spin when the ring is held, and Dao's bail line lands on the clear.
+
+### The new stop list (index: stop, what it is, act)
+
+| # | Stop | Kind | Act and role |
+| --- | --- | --- | --- |
+| 0 | depot (76, 66) | Depot | start |
+| 1 | weigh-gate (136, 66) | Capture | act 1 minor |
+| 2 | furnace gate (206, 66) | CraneGate; console moves from (242, 60) to about 30 m, (236, 60) | **checkpoint 1**, now under a covered bay |
+| 3 | rail crossing (330, 66) | RailCrossing; the barricade stays on leg 3 to 4 | act 2 minor |
+| 4 | **checkpoint 2** (224, 116), the old fork plaza | **`Checkpoint`** (new, appended to `StopKind`): the held ring of the rail crossing (`ring(c, ControlR, ControlHold x holdScale)`, no train) at the old lane-A spot (200, 150, r 8), 41 m from the truck | **checkpoint 2**: lights the bail (`BailAfterStop` 4 unchanged), lays round 1's pod (`RaceForkPod`), keeps the fork's calm and sniper; act 3 starts on its clear (`Act3After` 4) |
+| 5, 7 | plate store, slag spill spots | skipped; route markers (`RaceMarkStops` unchanged) | act 3 markers |
+| 6, 8 | refuel, quay gate | skipped | |
+| 9 | **dock**, moved to the near side of the quay: truck spot about (532, 184), the east end of the quay apron street | Dock | **checkpoint 3**, a walled bay |
+
+**Act 3 length.** The profile's branch A today measures about 715 m from the fork's truck spot to the dock (24 + 189 + 216 + 121 + 136 + 80 m less five 24 m fillets), 3:58 at 3 m/s; branch B is 120 to 200 m longer. The question's 5:28 / 985 m came from the playtest runs; the implementer measures `stopArc(9) - stopArc(4)` on A and B today and logs both first. Moving the dock to (532, 184) drops the dock road leg: about 625 m, **3:28** of rolling. Target: 600 to 660 m (3:20 to 3:40). Whole route about 1,185 m (`ConvoyLenLo`/`Hi` 1150/1250, `Fillets` 6).
+
+### Sim and Gen (implementer)
+
+Claimed files: `Gen/DistrictProfile.cs` (Foundry Convoy block only), `Gen/FoundryGen.cs` (the call and the dock paint), **new** `Gen/ConvoyLevel.cs` (the bay, dock walls, gates, perch and cover as voxels, no RNG draws, after the structures and before the nav build), `Gen/MissionSites.cs`, `Sim/RaidConvoy.cs`, `Sim/RaidConvoyStops.cs`, `Sim/RaidConvoyRace.cs`, `Sim/MissionTune.cs` (race block), `Net/HlBuild.cs`, `Dev/DevChecks.cs`, `Dev/DevConsole.cs`, `Tests/ConvoyBot.cs`, `Tests/QA/QaOpPilot.cs`, the Convoy and Foundry tests named below. Unity root is `unity/Assets/Hardlight/` (the build has not moved to `game/`).
+
+1. **No fork.** `Branch` is always A: `stopArc` drops the `ArcB` branch; the `fork()` handler, `forkT`, `ForkSplit`, `ForkSplitT` go and leave the hash; `HlEv.ForkSplit` stays reserved, never emitted (events are appended, never removed). `MissionTune` fork fields (`BranchHold`, `ForkSplitMax`) stay in place unused with a "retired 1b" comment (no reorder; the hazards branch owns the rest of the file). Branch B's road stays a street in the district (`FoundryStructure` keeps its lane clear, so no building moves for this); `MissionSites` drops B's ambush leg 9 and the `PodPadB` mark; `MissionLayout.ConvoyBranchB` stays for the gen tests only.
+2. **Checkpoint 2** as in the table: `StopKind.Checkpoint` appended (value 10), `StopKinds[4]`, `StopNames[4]` "checkpoint 2", `ControlAt[4]` one ring. The bail, pod, calm, sniper and act 3 hooks that keyed on `StopKind.Fork` key on stop 4 / `Checkpoint`. **Its own texture (GF-2):** a garrison heavier than the rail crossing's (`placeGarrison` at the act's wave with share 1.0 and a Bulwark from alert 2; solo scales as every garrison), the kept sniper on a perch with a lane onto the ring, and plaza cover (item 6). The rail crossing's half-waves off the spur do not run here.
+3. **Shorter act 3:** `ConvoyRoute` ends `..., (416, 184), (532, 184)`; `TruckAt[9]` and `StopPlaza[9]` the new dock; `Dock` rect the walled bay, about (508, 160)-(556, 208). The old dock rect stays painted as the quay berth so the avenue's east end still meets it (F12); the Strike's key spots use the new `Dock`. The quay gate's spot (480, 184) stays 52 m before the dock (F3 gap 40).
+4. **Furnace gate covered bay:** a roof deck at `Headroom` (12 m) over the truck spot, 24 m along the route, on posts outside the 16 m lane band; an 8 m shed wall 10 m off the centreline on the side away from the console, 24 m long. The lane stays clear (`LaneClearH`); the crane hook (230, 66) and `CraneDrop` stay open to the sky.
+5. **Dock walled bay:** walls 6 m tall round the `Dock` rect; two 16 m gates: west, where the route enters, and east onto the quay; a crane deck at **11 m** (not `DeckY` 14: under `PayDy` 12, so a pilot on it is with the truck for the hold, the unload, overtime and the pay; EX-1) over the truck spot on four corner legs (the plate store gantry's builder), reachable by the jets, with a line to both gates.
+   - **A dock picker for the last load (EX-4):** each surge picks a node 20 to 60 m beyond a gate, outside the walls, alternating gates (west, east, west...); a fixed fallback node per gate in the profile (`DockGateSpawn`), so a surge never fails and the lock and Elite always arm. The Elite spawns inside the bay or at a gate mouth, never on a roof, in a line from at least one gate (EX-5).
+   - **The perch is not a free gun (EX-3, GF-5):** at the dock, riot drones and snipers hunt a mech on the crane deck before the truck (they no longer lose the tie to it); walkers and Bulwarks keep the truck rule. The sweep measures it (Fun criteria).
+6. **Cover every 60 to 80 m:** a fixed scan along branch A from the depot: a thin low block (container, slag cart or barrier, 12 m long, **1.5 m thick**, 4 m tall) every 70 m (60 to 80 m when the spot is blocked), alternating sides, its inner face 8 to 9 m from the centreline, so both faces stand inside the 12 m ring and a pilot behind it still holds (EX-7); none on a fillet, the barricade's clear band, the rail spur's band or a gate. **Plaza cover (GF-3):** two blocks at the furnace bay's mouth and two in checkpoint 2's plaza, off the truck's lane and clear of the rings and the console path.
+7. **Clock retune for the shorter act 3** (D183 (7)): `RaceStopAdd` and `RaceStopAddSolo` 115 to **90**; `RaceMarkAddSolo` 75 to **60**; `RaceMarkAdd` (duo) 60 to **50**; `RaceDockAdd` 150, `RaceCap` 300, `RaceStart` 180 kept. Round 1's measured leg medians replace run G's below if they differ; same tuning order as round 1.
+8. **GDD-D175, a delivered truck is safe:** already in round 1's working tree (`huntTarget`, `convoyGoals`, `hitTruck`; exploit-hunter EX-6). 1b only adds its two tests below.
+8b. **Per-lever steps for the sweep (GF-6):** `ConvoyLevel` reads a profile bitmask `ConvoyLevelParts` (bay 1, dock walls and perch 2, cover 4; default all on), so the verifier can sweep 1b in steps on the same seeds.
+9. Protocol **45** (`HlBuild.Protocol`); the spec (`design/prototypes/hardlight.md` Convoy race lines) and TDD (`hardlight-tdd.md` section 4, Foundry Belt technical rules: the Convoy as built, stop list, no `Branch`; section 10: the goldens) gain their lines in the implementer's commit.
+
+**Clock check (run G's leg times, solo ace; the furnace gate 10 s faster for the bay and the console, checkpoint 2 10 s slower than the 2 s fork for its ring):** depot 3:00; weigh-gate 2:27 + 1:30 = 3:57; furnace gate 2:42 + 1:30 = 4:12; rail crossing 2:30 + 1:30 = 4:00; checkpoint 2 1:29 + 1:30 = 2:59. No cap hit (peak 4:12). Act 3: 3:28 rolling plus round 1's 0:32 of clamps and fights = 4:00. Solo dock: 2:59 + 2 x 1:00 - 4:00 = **0:59**; pair: 2:59 + 2 x 0:50 - 4:00 = **0:39** (the pair clears faster: nearer 0:50). Both inside 0:30 to 1:30. Dock: solo 0:59 + 2:30 = 3:29 for 70 s (140 s contested); pair 3:09 for 80 s (160 s contested). The lowest point before the dock is 1:29 on arriving at checkpoint 2: act 2 now bites. `RaceCap` 300 no longer binds (GF-1). These are carried values (run G's legs, round 1's 0:32 of act 3 fights on another route): the implementer sets 90 / 60 / 50 as starting values, and the verifier re-derives them from **round 1's measured leg medians** before the 1b sweep.
+
+**Baseline and tuning order (GF-6).** Round 1's sweep result is the baseline; 1b is not swept until it is recorded. The 1b sweep runs in steps on seeds 4 to 13: (a) no fork, checkpoint 2, the act 3 length and the clock; (b) plus the bay; (c) plus the dock walls and perch; (d) plus cover (`ConvoyLevelParts`), and reports each step's delta on the criteria. Over a ceiling, back off one at a time: `SoloTruckArmor` 1.35, then `SoloTruckAggro` 1.15, then the solo last load's walkers per gate (at most 2 a surge), then cover spacing to 80 m. Dock margin off the band: stop adds 5 s at a time, as round 1.
+
+**Tests** (EditMode; new `Tests/HardlightConvoyFunR1bTests.cs`, `Gen/Tests/FoundryGenTests.cs`, `Gen/Tests/FoundryStructureTests.cs`; round 1's fork cases in `HardlightConvoyFunR1Tests`, `HardlightConvoyRaceTests`, `HardlightConvoyStopTests` retired with a line naming D183):
+
+- No fork: on every seed the truck's arc equals branch A's; no `ForkSplit` event; a pilot standing at B's old ring changes nothing.
+- Checkpoint 2: the stop list matches the table; holding the ring `ControlHold` s clears it; an enemy in the ring freezes it; the clear lights the bail (round 1's bail tests pass on stop 4) and starts act 3.
+- Act 3: `stopArc(9) - stopArc(4)` is 600 to 660 m; route length in `ConvoyLenLo..Hi`; F3 (stop gaps), F4 (control 30 to 45 m), F12 (street ends) and F15 hold.
+- Furnace gate: console 29 to 31 m from the truck spot; the lane under the roof is clear `LaneClearH` up; a drone 10 m above the roof has no `Los` to the truck; the crane hook's drop still lands.
+- Checkpoint 2: its garrison is larger than the rail crossing's at the same alert and size; the sniper's perch has `Los` to the ring.
+- Dock: two gates; a walker spawned at each last-load spot reaches the truck through a gate (nav path enters the gate rect); no last-load spawn inside the walls; surges alternate gates; with every node near a gate blocked, the fallback still lands the surge and the lock and Elite arm; the Elite has `Los` from a gate mouth.
+- Perch: the crane deck has a jet-reachable nav node with `Los` to both gates; a pilot standing on it holds overtime, fills the unload and is paid at DELIVERED (EX-1); a riot drone in range picks the perch pilot over the truck, a walker still picks the truck (EX-3).
+- Cover: along A, gaps between cover blocks 60 to 80 m outside the excluded bands; every block's inner face 8 to 9 m and outer face within 10.5 m of the centreline; a pilot at the outer face is within `ConvoyNearR` and holds; the lane stays clear on every seed; two blocks at the bay mouth and two in checkpoint 2's plaza, none on a ring or the console path.
+- Clock: defaults 90, 60, 50, 150, 300; same seed, same hash (solo, duo).
+- D175: after DELIVERED, 60 s of enemy fire leaves the truck's armour unchanged and no enemy picks it as a target; a team wipe after the delivery still loses.
+
+**Goldens:** the bay, walls, perch, cover and the moved dock change the Foundry district's voxels and nav, so **every Foundry pin moves** (FoundryConvoyPair, the Convoy pair replays, and any Foundry Uplink or Strike pin): re-record each with the cause line "1b: Foundry Convoy level (GDD-D183), protocol 45". Level1Solo, Level1SoloWithElite, Level3Pair, DeckJuggernaut, ScriptedWave5 and TandemRevivePair (Undercity) must not move: if one does, stop and report. No save change.
+
+Unity skills: `unity:unity-cli` (compile, EditMode). No new package.
+
+### Views (juicer)
+
+Claimed: **new** `Runtime/Dressing/Kit/ConvoyLevelDressing.cs` (dresses `ConvoyLevel`'s voxels; reads the profile, never writes the sim), `Runtime/MissionViews/ConvoyView.cs`, `Runtime/MissionHud.cs` (Convoy chips), `Runtime/Ui/RaceRadio.cs` and `Resources/Text/krew-race-comms.json` (round 1's files).
+
+1. **Fork out of the view:** no lane rings, lane bars, B route line or SPLIT chip; the Netsight route draws one line. Checkpoint 2's chip: "HOLD THE CHECKPOINT · 2 OF 3" with its ring.
+2. **Furnace gate covered bay:** a State shed roof and wall in gunmetal with hazard bands and a sodium lamp under the roof (ASSET-097 cranes, ASSET-090 blast furnace, ASSET-085 State booth); the console gets a red beacon readable from the truck.
+3. **Dock bay:** wall panels and two gate frames with red rotating beacons that light when the last load starts (ASSET-097, ASSET-088 and ASSET-091 beacons); the crane deck as a gantry crane over the truck (ASSET-097), its ladder side lit pink as the Krew's way up.
+4. **Cover props:** containers, slag carts and barriers from the Foundry kit (ASSET-079) on `ConvoyLevel`'s blocks, State stencils on containers, one Krew tag in four.
+5. **Radio:** Dao's bail-lit line on checkpoint 2's clear; the lines say "checkpoint 2", never "fork". **Required, not follow-up (GF-4, GF-7):** Dz33's gate call when a surge spawns ("East gate, they're coming in."), and a Dz33 call at the quay approach when the truck passes the skipped quay gate spot (from `Truck.Arc` and the stop's arc, view-only), so the last 150 m is not silent. Plain fallback words until the lore-writer's draft.
+6. **Dock gates read (GF-4):** the gate beacons are required; a gate arrow on the HUD edge with the count of enemies outside that gate (the view counts enemies in each gate's approach), so a solo pilot behind the walls sees where the surge is.
+7. **Checkpoint 2 beat (GF-2):** red alarm beacons on the plaza spin while the ring is held and go dark on the clear.
+
+Tests: `Runtime/Feel/Tests/HardlightConvoyRaceFeelTests.cs` gains: no fork chip or ring on any stop; checkpoint 2 chip text; every `ConvoyLevel` block has a prop. Captures to `art/hardlight/playtest/2026-11-23-convoy-fun-r1b/`. The plain view ships first; new art specs for the bay, the dock bay and the cover kit go to the art-director as a follow-up (art never blocks this slice). Unity skills: `unity:unity-cli`, `unity:ui`. No new package.
+
+### Fun criteria (updated for 1b; round 1's 1 to 3 and 6 to 9 stand)
+
+- **Length (replaces 4):** a delivered solo run takes 10 to 12 min (median of the sweep), no delivered run over 13 min; act 3 rolling floor 3:20 to 3:40.
+- **Readable (replaces 5's fork item):** in place of the SPLIT chip, a capture of checkpoint 2's ring with the bail beam lit; plus the covered bay with the truck under it mid-fight, a dock capture showing both gates and the perch, and a pilot behind lane cover inside the truck ring, each with 8 or more enemies on screen.
+- **Furnace gate holds, and bites (GF-5, GF-8):** the solo ace's truck keeps at least 50% of its armour through the furnace gate in 6 to 9 of 10 runs (never 10 of 10: the roof must not make it free); the pilot's dash to the console and back leaves the 12 m ring for under 15 s (capture).
+- **The dock is a fort, not a camp (GF-4, GF-5, EX-3):** the pair holds one gate each in the scripted run; the truck's armour lost at the dock drops by a third against round 1's median; a bot parked on the perch for the whole last load loses at least half its armour, or its truck loses more than in a hand-played run; a capture shows a riot drone over the wall.
+- **Checkpoint 2 is a beat (GF-2, EX-2):** the verifier reports the bail rate (hand-played and a bail-policy bot) and the bail-vs-push expected scrap at checkpoint 2 (carried scrap, the sweep's delivery rate); a bail rate of 0 or a push rate under the 0.73 break-even goes to kr0 (`design/proposals.md`).
+- **Cover gets used:** in the hand-played runs the pilot stands within 3 m of a cover block for at least 20% of rolling time.
+- **Clock:** no cap loss over 15 s a run; dock margin 0:30 to 1:30 for the ace (criterion 3 as before), and at least 0:15 median for the weaker bot (GF-1).
+- **Act 3 beats (criterion 9 kept):** the verifier reports the longest gap; the quay call covers the last 150 m.
+- **Per-lever report (GF-6):** each sweep step's delta against round 1's baseline is in the round's log.
+
+### Out of scope
+
+The bail pad's place (`q-convoy-bail-pad`, open); D169 (7) banners, energy, cells, turrets and the Convoy Netsight layer; destructible cover; gates that close. Ideas left out are in [design/proposals.md](../proposals.md).
+
+### Specialists
+
+- **exploit-hunter:** plan review done 2026-11-23 (concerns, folded); build mode after the implementer (perch targeting, the dock picker, thin cover and the ring).
+- **game-feel:** plan review done 2026-11-23 (concerns, folded); build mode on the verifier's stepped sweep and captures: the gate.
+- **narrative-consistency:** none (no lore change; the radio lines go through the critic).
+- **city-planner** (review only): the dock bay's gates meet streets, cover spacing, the quay berth; `design/city-planning.md` section 12 (route, stops, branches) needs its lines updated by the city-planner.
+
+**Plan reviews folded (2026-11-23):** game-feel ([report](../../feedback/synthetic/game-feel/2026-11-23-convoy-fun-r1b-plan.md), concerns): GF-1 to GF-8 above. Exploit-hunter ([report](../../feedback/synthetic/exploit-hunter/2026-11-23-convoy-fun-r1b-plan.md), concerns): EX-1 (deck at 11 m), EX-3 (drones and snipers hunt the perch), EX-4 (dock picker), EX-5 (Elite in a gate's line), EX-6 (D175 already built), EX-7 (thin cover) above; EX-2 (bail against push) is kr0's, measured first and asked in [design/proposals.md](../proposals.md).
+
+### Round 1b result
+
+**Verifier, 2026-11-23** (branch head 60d38791 plus the probe, sim at protocol 46, lands as 48). Harness: new `Tests/QA/QaConvoyFunProbe.cs` (EditMode, ignored unless `unity/Temp/hl-convoy-sweep` names the run; an Editor has no `PT_*` env vars). **ace**: `QaOpPilot` ace with the op-2 garage kit, honest armour, plus the playtester's clamp hands (shoot a carrying clamper within 70 m, else a bolted clamp within 40 m). **acegod**: the same pilot with its armour at 1e6, so the route, the truck and the clock show past the pilot's death. **pair**: `ConvoyBot` (the scripted pair; immortal, a timing model). **perch**: an ace pinned on the crane deck from the dock's start, aiming and firing, real armour. Same seed for the raid and the district. Record: [tuning-runs/2026-11-23-convoy-fun-r1.jsonl](../../tuning-runs/2026-11-23-convoy-fun-r1.jsonl) (89 runs). Steps: parts 0 = (a), 1 = (b) bay, 3 = (c) plus dock walls and perch, 7 = (d) all. Alert 2 is the one that counts (GDD-D191 freezes op 2 at today's alert-2 numbers).
+
+| Group (seeds) | Runs | Reached checkpoint 2 | Delivered | Truck armour left (median) | Clock at arrival, stops 1 / 2 / 3 / checkpoint 2 (median) | Clock at the dock | Lost to the cap (max) | Overtime | Delivered run | Outcomes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ace a2, (d) all (4-13) | 10 | 3 | 0 | 0.87 | 2:40 / 3:28 / 4:00 / 2:53 | (none reached) | 9 s | never | - | pilot died 10 |
+| ace a2, (c) (4-13) | 10 | 4 | 0 | 0.90 | 2:39 / 3:26 / 3:51 / 2:43 | 2:05 (1 run) | 1 s | never | - | pilot died 10 |
+| ace a2, (b) (4-13) | 10 | 4 | 0 | 0.92 | 2:39 / 3:26 / 3:51 / 2:46 | (none) | 1 s | never | - | pilot died 10 |
+| ace a2, (a) (4-13) | 10 | 5 | 1 | 0.86 | 2:40 / 3:28 / 3:59 / 2:52 | 1:43 | 1 s | never | 10.8 min | 1 delivered, pilot died 9 |
+| ace a1, (d) (4-8) | 5 | 4 | 0 | 0.74 | 2:40 / 3:29 / 4:04 / 2:53 | 2:04 (1 run) | 10 s | never | - | pilot died 5 |
+| acegod a2, (d) (4-8) | 5 | 5 | 0 | 0.00 | 2:40 / 3:28 / 3:52 / 2:34 | 1:23 (1 run) | 0 | never | - | truck destroyed 5 (4 in act 3, 1 at the dock) |
+| acegod a2, (a) (4-8) | 5 | 5 | 1 | 0.00 | 2:40 / 3:28 / 3:55 / 2:45 | 1:43 (1 run) | 0 | never | 10.9 min | 1 delivered, truck destroyed 4 (act 3) |
+| acegod a1, (d) (4-8) | 5 | 5 | 0 | 0.00 | 2:40 / 3:29 / 4:04 / 2:51 | 1:44 and 2:05 (2 runs) | 10 s | never | - | truck destroyed 5 (3 in act 3, 2 at the dock) |
+| pair a2, (d) (4-9) | 6 | 6 | 6 | 0.39 | 2:40 / 2:57 / 3:09 / 1:48 | 0:55 | 0 | never | 11.7 min | delivered 6 |
+| pair a2, (c) | 6 | 6 | 6 | 0.35 | same | 0:51 | 0 | never | 11.7 min | delivered 6 |
+| pair a2, (b) | 6 | 6 | 6 | 0.16 | same | 0:51 | 0 | never | 11.8 min | delivered 6 |
+| pair a2, (a) | 6 | 6 | 6 | 0.28 | same | 0:55 | 0 | never | 11.7 min | delivered 6 |
+| perch a2, (d) (4-8) | 5 | - | - | truck lost 0.10 to 0.26 | - | - | - | - | - | perch pilot dead in 68 to 78 s, 5 of 5 |
+
+**Against the fun criteria (alert 2):**
+- **Solo winnable (1): missed, under the floor.** The honest ace reaches checkpoint 2 in 3 of 10 at (d) (game-feel's target 3 of 5; the plan's 6 of 10) and delivers 0 of 10 (floor 2). The pilot, not the truck or the clock, ends every honest run: 6 of 10 die on the furnace gate leg (1.3 to 2.5 min in), the rest in act 3; the truck still has 0.65 to 1.0 when they fall. Kept alive (acegod) the same pilot loses the truck in act 3 or at the dock in 5 of 5 at (d): the solo truck does not survive the 625 m last leg. Both walls stand in the way of a solo delivery.
+- **Duo (2): over the ceiling.** The scripted pair delivers 6 of 6 at every step (ceiling 9 of 10); the pair delivers more often than the solo ace (GF-1 holds the right way round). The pair is immortal and kills on a timer, so this is the clock's and the truck's verdict, not a fight.
+- **Clock (3): shape met, dock margin off for solo.** Never two stops running at the cap; at most 10 s a run lost to it (limit 30, 1b's 15); no overtime in any run. The pair reaches the dock with 0:51 to 0:55 (in the 0:30 to 1:30 band). The solo ace reaches it with 1:23 to 2:05 (6 runs over all steps and bots): over the 1:30 ceiling, so solo act 3 is a truck fight, not a race. The lowest clock before the dock is checkpoint 2's arrival: 2:34 to 2:53 solo, 1:48 for the pair (the plan's 1:29 was for the ace at run G's pace).
+- **Length (1b): pair 11.7 min** (ceiling 12 met, 10 floor met); the only solo deliveries took 10.8 and 10.9 min.
+- **Furnace gate (1b): the truck keeps 50% in 10 of 10, every step** (ceiling: never 10 of 10). It enters with 0.86 to 1.0 and the clear leaves it full; the bay changes nothing measurable for the truck. The gate is a pilot killer instead (6 of 10 honest deaths on that leg).
+- **Clamp skill check (6):** the honest ace saw 5 clamper drops at (d) and none bolted (it died before most of act 3); acegod: 2 bolted of 13 drops (85% stopped, over the 80% ceiling); the pair: 0 of 36 bolted at (d), 4 to 10 of 35 at steps (a) to (c).
+- **Dock fort (1b): the perch is not a free gun.** A pilot camping the crane deck dies in 68 to 78 s, 5 of 5 (needs at least half its armour lost: met, hard). The pair's truck loses 0.10 to 0.35 at the dock with walls (c, d) against 0.16 to 0.28 without (a, b): no third saved; the walls do not yet make it a fort for the truck.
+- **Act 3 beats (9):** longest act-3 gap 51 to 87 s (median about 64 s); never over 90 s.
+- **Per-lever deltas (GF-6):** (a) to (b) bay: checkpoint 2 reached 5 to 4, deliveries 1 to 0, truck at the gate unchanged; (b) to (c) dock walls and perch: no change solo, pair truck left 0.16 to 0.35; (c) to (d) cover: checkpoint 2 reached 4 to 3, truck left 0.90 to 0.87. Every delta is one run of ten: inside the noise; no lever moves the solo result.
+- **Not measured here:** the weaker bot, the hand-played runs (8), the captures with 8+ enemies (5), and the Away/Left drop runs. Bail criteria are moot (GDD-D182).
+
+**What the numbers say (no knob changed here):** solo is not winnable on this build and the pair is too safe. In the plan's back-off order nothing applies (no ceiling is passed for solo). Next round's candidates, for the architect: the solo pilot's survival on the furnace gate leg (the honest ace dies 1.3 to 2.5 min in, so the gate's drones and walkers outgun one mech), then the solo truck in act 3 (`SoloTruckArmor` above 1.5, or fewer act-3 walkers solo), then the pair (a less perfect bot first: the scripted pair cannot lose, so its 6 of 6 is a ceiling of the model). Checkpoint 2 at 2:34 to 2:53 and a solo dock at 1:23 to 2:05 say the stop add can come down for solo once the truck lives (the plan's 5 s steps). The probe's runs that did not deliver also failed their EditMode test after writing every row (a Unity log error mid-run, not read); the rows are whole.

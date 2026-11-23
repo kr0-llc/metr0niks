@@ -33,7 +33,15 @@ const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').split(String.fromCha
 const exists = p => fs.existsSync(path.join(ROOT, p));
 const hash = s => crypto.createHash('sha1').update(Buffer.isBuffer(s) ? s : String(s)).digest('hex').slice(0, 8);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
-const clip = (s, n = 420) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+// Keeps line breaks (the desk renders Markdown); a cut never leaves an open ** or ` behind.
+const clip = (s, n = 420) => {
+  s = String(s || '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (s.length <= n) return s;
+  let c = s.slice(0, n - 1);
+  if ((c.match(/\*\*/g) || []).length % 2) c = c.slice(0, c.lastIndexOf('**'));
+  if ((c.match(/`/g) || []).length % 2) c = c.slice(0, c.lastIndexOf('`'));
+  return c.trimEnd() + '…';
+};
 const IMG = /\.(png|jpe?g|webp)$/i;
 const MODEL = /\.(glb|gltf)$/i;
 
@@ -703,7 +711,7 @@ async function build() {
   const syn = exists('tools/rag/synonyms.json') ? JSON.parse(rd('tools/rag/synonyms.json')).groups || [] : [];
   fs.mkdirSync(path.join(outDir, 'files/rag'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'files/rag/chunks.json'), JSON.stringify({ built: new Date().toISOString(), chunks, synonyms: syn }));
-  const data = { ...deskMeta(), pending: uniq.length, sync: desk.sync || null, items, imgs, gimgs, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served), vids };
+  const data = { ...deskMeta(), pending: uniq.length, items, imgs, gimgs, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served), vids };
   const html = renderPage(data);
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);

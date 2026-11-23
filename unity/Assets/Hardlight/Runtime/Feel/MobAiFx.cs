@@ -66,14 +66,23 @@ namespace Hardlight.Runtime.Feel
         /// The diamond's colour: the boss weak point's hazard yellow, a little lightened (kr0: a Plans weak point looks like every other weak point).
         public static Color WeakTickColour => Color.Lerp(HlHud.Hazard, Color.white, 0.35f);
         public const int MaxWeakMarks = Metr0niks.Core.Stops.PlansCap;   // the pool is the sim's cap: at most this many marked mobs live, so never an object per hit
-        public const float WeakHalfMin = 0.9f, WeakHalfMax = 2.4f, WeakWidth = 0.16f, WeakHeightAt = 0.75f;   // half size metres (clamp(R x 0.5)), outline width, the diamond hangs at 0.75 H
+        public const float WeakHalfMin = 0.9f, WeakHalfMax = 2.4f, WeakWidth = 0.28f, WeakHeightAt = 0.75f;   // half size metres (clamp(R x 0.5)), outline width (0.16 read thin over a dark hull in the 2026-11-21 play check), the diamond hangs at 0.75 H
         public const float WeakMinPx = 12f, WeakRefHeight = 1080f;       // at least 12 px of half size at 1080p, scaled by the screen's height
+        public const float WeakPull = 0.4f;   // play check 2026-11-21: at 0.75 H the diamond sat inside the mob's body and the hull hid it; it is drawn this far past the mob's radius toward the camera
         public const float WeakHz = 1f, WeakAlphaLo = 0.55f, WeakSizePulse = 0.08f, WeakSteadyAlpha = 0.8f;
         public const float WeakFadeIn = 0.4f, WeakFadeOut = 0.15f, WeakHitTime = 0.12f, WeakHitWhite = 0.35f;
         public const float WeakGlobalGap = 0.5f, WeakMobGap = 0.6f, WeakVolume = 0.25f, WeakVolumeReduced = 0.15f;
 
         /// True when this mob shows a diamond: marked (Enemy.Exposed) and not a boss (a boss keeps its core and its WEAK POINT! banner).
         public static bool Marked(Enemy e) => e != null && e.Exposed && e.Kind != EnemyKind.Boss;
+
+        /// Where the diamond is drawn: the point at 0.75 H pulled toward the camera by the mob's radius plus WeakPull, so the body never covers it
+        /// (the screen position barely moves; the size is still taken at this point).
+        public static Vector3 WeakAnchor(Vector3 body, Vector3 camPos, float r)
+        {
+            var d = camPos - body; float len = d.magnitude;
+            return len < 1e-3f ? body : body + d * (Mathf.Min(r + WeakPull, 0.5f * len) / len);
+        }
 
         /// The diamond's base half size (metres) for a mob of radius r: half the radius, clamped so a Tick's still reads and the Warden's stays a mark.
         public static float WeakTickBase(float r) => Mathf.Clamp(r * 0.5f, WeakHalfMin, WeakHalfMax);
@@ -345,6 +354,7 @@ namespace Hardlight.Runtime.Feel
                 if (e.Dropping) { w.Landed = 0f; if (w.Lr.gameObject.activeSelf) w.Lr.gameObject.SetActive(false); continue; }
                 w.Landed += dt; if (w.Hit < 99f) w.Hit += dt;
                 w.At = new Vector3(e.X, e.Y + MobFeel.WeakHeightAt * e.H, e.Z);
+                if (cam != null) w.At = MobFeel.WeakAnchor(w.At, cam.transform.position, e.R);
                 float dist = cam != null ? Vector3.Distance(cam.transform.position, w.At) : 0f;
                 w.Half = MobFeel.WeakHalf(e.R, dist, fov, sh);
                 float t = weakClock + e.Id * 0.37f;   // a little apart, so a group does not blink as one

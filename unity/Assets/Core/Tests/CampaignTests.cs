@@ -46,7 +46,7 @@ namespace Metr0niks.Core.Tests
         // ---- buying and repairing
 
         [Test]
-        public void BuyingCostsThePriceAndFitsThePart()
+        public void BuyingCostsThePrice_AndPutsThePartInTheInventory_NotFitted_MarkedNew()
         {
             int price = Parts.Price(Parts.Get("shotgun"), P);
             var c = Fresh(price - 1);
@@ -54,7 +54,8 @@ namespace Metr0niks.Core.Tests
             c.Save.Bank = price + 5;
             Assert.IsNull(c.Buy("shotgun"));
             Assert.AreEqual(5, c.Save.Bank);
-            Assert.AreEqual("shotgun", c.FittedIn(Slot.ArmR));
+            Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual("minigun", c.FittedIn(Slot.ArmR), "GDD-D184 (2): buying fits nothing");
+            Assert.IsTrue(SalvageRules.IsNew(c.Save, "shotgun"), "marked New");
             Assert.AreEqual("already owned", c.Buy("shotgun"));
         }
 
@@ -76,7 +77,7 @@ namespace Metr0niks.Core.Tests
         [Test]
         public void AnExtractBanksTheScrapWearsThePartsAndClimbsALevel()
         {
-            var c = Fresh(300); c.Buy("shotgun");
+            var c = Fresh(300); c.Buy("shotgun"); c.Fit(Slot.ArmR, "shotgun");   // GDD-D184: a buy goes to the inventory; Spooky J fits it
             int bank = c.Save.Bank;
             c.Advance(new RaidResult { Scrap = 40, Taken = 50f, MaxArmor = 100f, BestCombo = 3 });
             Assert.AreEqual(bank + 40, c.Save.Bank);
@@ -132,6 +133,123 @@ namespace Metr0niks.Core.Tests
             for (int s = 1; s < 30; s++) Assert.AreNotEqual(LevelPlan.For(s, 1).Contract, LevelPlan.For(s, 2).Contract);
             Assert.AreEqual(P.ContractSpans, LevelPlan.Goal(P, Contract.BringItDown));
             Assert.AreEqual(P.ComboMax, LevelPlan.Goal(P, Contract.FullCombo));
+        }
+
+        // ---- selling to Dao (GDD-D184 (3), Proposed): one rule per test
+
+        // The default profile's sell table: 40% of the garage price, rounded down (the row's Shotgun 17, Plasma cutter 31, Rail rifle 76).
+        static readonly System.Collections.Generic.Dictionary<string, int> DefaultSellTable = new System.Collections.Generic.Dictionary<string, int>
+        {
+            { "shotgun", 17 }, { "plasma", 31 }, { "rail", 76 }, { "buster", 63 }, { "winch", 38 }, { "cryo", 20 }, { "mortar", 70 }, { "vent", 28 },
+            { "strider", 35 }, { "treads", 48 }, { "composite", 10 }, { "slag", 56 }, { "nanite", 66 }, { "mk2", 42 }, { "mk3", 84 }, { "fusion", 98 },
+            { "uplink", 38 },
+        };
+
+        [Test]
+        public void TheSellPrice_IsFortyPercentOfTheGaragePrice_ForEveryPart()
+        {
+            foreach (var p in Parts.All)
+            {
+                if (Parts.IsStarter(p.Id)) continue;
+                Assert.AreEqual(Math.Max(1, Parts.Price(p, P) * 40 / 100), Parts.SellPrice(p, 1, 0f, P), p.Id);
+                if (P == RulesProfile.Default) { Assert.IsTrue(DefaultSellTable.ContainsKey(p.Id), "the table names " + p.Id); Assert.AreEqual(DefaultSellTable[p.Id], Parts.SellPrice(p, 1, 0f, P), p.Id); }
+            }
+        }
+
+        [Test]
+        public void TheSellPrice_AddsFortyPercentOfTheUpgradeScrap_RoundedDown()
+        {
+            var rail = Parts.Get("rail");
+            int spent = Parts.UpgradePrice(rail, 1, P) + Parts.UpgradePrice(rail, 2, P);
+            Assert.AreEqual(spent, Parts.UpgradeSpent(rail, 3, P));
+            Assert.AreEqual(Parts.Price(rail, P) * 40 / 100 + spent * 40 / 100, Parts.SellPrice(rail, 3, 0f, P));
+            Assert.AreEqual(0, Parts.UpgradeSpent(Parts.Get("slag"), 3, P), "a part that does not upgrade paid nothing for it");
+        }
+
+        [Test]
+        public void TheSellPrice_LosesTheRepairCostOfItsWear_NeverBelowOne()
+        {
+            var p = Parts.Get("slag");
+            Assert.AreEqual(Parts.Price(p, P) * 40 / 100 - Parts.RepairPrice(p, 0.3f, P), Parts.SellPrice(p, 1, 0.3f, P));
+            var epic = Parts.Get("mk3");   // an Epic repairs at 75% of its price: fully worn, the repair is worth more than the 40% sale
+            Assert.AreEqual(1, Parts.SellPrice(epic, 1, 1f, P), "a part worn past its value still sells for 1");
+        }
+
+        [Test]
+        public void Selling_PaysTheBank_TakesThePartOut_AndMarksItSold()
+        {
+            var c = Fresh(P.MaxBank); c.Buy("rail"); int bank = c.Save.Bank; int price = c.SellPrice("rail");
+            Assert.IsNull(c.Sell("rail"));
+            Assert.AreEqual(bank + price, c.Save.Bank); Assert.IsFalse(c.Owns("rail")); CollectionAssert.Contains(c.Save.Sold, "rail");
+            Assert.IsFalse(SalvageRules.IsNew(c.Save, "rail"), "no New mark left on a sold part");
+            Assert.IsNull(c.Buy("rail"), "a sold part can be bought back at full price"); Assert.AreEqual(1, c.Owned("rail").Mk, "at Mk I");
+            Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test]
+        public void StarterFittedAndUnownedParts_AreNeverSold()
+        {
+            var c = Fresh(P.MaxBank); c.Buy("shotgun"); c.Fit(Slot.ArmR, "shotgun"); int bank = c.Save.Bank;
+            Assert.AreEqual(Campaign.SellFitted, c.Sell("shotgun"), "fitted");
+            Assert.AreEqual(Campaign.SellStarter, c.Sell("minigun"), "a starter part, even off the mech");
+            Assert.AreEqual(Campaign.SellStarter, c.Sell("pile"), "a fitted starter part");
+            Assert.AreEqual("not owned", c.Sell("rail"));
+            Assert.AreEqual("unknown part", c.Sell("supply"), "a Netsight unlock is not a part");
+            Assert.AreEqual(bank, c.Save.Bank); Assert.IsTrue(c.Owns("shotgun")); Assert.IsTrue(c.Owns("minigun"));
+        }
+
+        [Test]
+        public void BuyingThenSelling_NeverProfits_AtTheGarage_AtTheBazaar_OrWithUpgrades()
+        {
+            foreach (var p in Parts.All)
+            {
+                if (Parts.IsStarter(p.Id)) continue;
+                for (int mk = 1; mk <= (p.IsWeapon ? 3 : 1); mk++)
+                {
+                    int paid = Parts.Price(p, P) + Parts.UpgradeSpent(p, mk, P);
+                    Assert.Less(Parts.SellPrice(p, mk, 0f, P), paid, $"{p.Id} Mk {mk} at the garage");
+                    if (System.Linq.Enumerable.Contains(Stops.BazaarWeapons, p.Id))
+                        Assert.Less(Parts.SellPrice(p, mk, 0f, P), Stops.BazaarMarkup * Parts.Price(p, P) + Parts.UpgradeSpent(p, mk, P), $"{p.Id} Mk {mk} from the Bazaar");
+                }
+            }
+            var c = Fresh(P.MaxBank); int start = c.Save.Bank;
+            Assert.IsNull(c.Buy("rail")); Assert.IsNull(c.Upgrade("rail")); Assert.IsNull(c.Upgrade("rail")); Assert.IsNull(c.Sell("rail"));
+            Assert.Less(c.Save.Bank, start, "a full buy, upgrade, sell loop loses scrap");
+        }
+
+        [Test]
+        public void RepairingBeforeASale_GainsNothing()
+        {
+            foreach (var p in Parts.All)
+            {
+                if (Parts.IsStarter(p.Id)) continue;
+                foreach (float wear in new[] { 0.05f, 0.2f, 0.5f, 1f })
+                {
+                    int sellWorn = Parts.SellPrice(p, 1, wear, P), repairThenSell = Parts.SellPrice(p, 1, 0f, P) - Parts.RepairPrice(p, wear, P);
+                    Assert.LessOrEqual(repairThenSell, sellWorn, $"{p.Id} at {wear}");
+                    if (Parts.Price(p, P) * 40 / 100 - Parts.RepairPrice(p, wear, P) >= 1) Assert.AreEqual(repairThenSell, sellWorn, $"{p.Id} at {wear}: neutral");
+                }
+            }
+        }
+
+        [Test]
+        public void ASave_RejectsASoldMarkOnAStarterAnUnknownOrATwicePart()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Sold.Add("rail"); Assert.IsNull(s.Validate(P));
+            s.Sold.Add("rail"); Assert.IsNotNull(s.Validate(P), "twice");
+            s = CampaignSave.NewCampaign(7); s.Sold.Add("minigun"); Assert.IsNotNull(s.Validate(P), "a starter");
+            s = CampaignSave.NewCampaign(7); s.Sold.Add("flux"); Assert.IsNotNull(s.Validate(P), "not a part");
+        }
+
+        [Test]
+        public void AVersion11Save_LoadsWithNothingSold()
+        {
+            var c = Fresh(200); c.Buy("shotgun");
+            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":" + CampaignSave.CurrentVersion, "\"Version\":11").Replace(",\"Sold\":[]", "").Replace("\"Sold\":[],", "");
+            StringAssert.DoesNotContain("Sold", json);
+            var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
+            Assert.AreEqual(12, old.Version); Assert.IsNotNull(old.Sold); Assert.AreEqual(0, old.Sold.Count);
+            Assert.IsTrue(old.Owned.Exists(o => o.Id == "shotgun")); Assert.IsNull(old.Validate(P));
         }
     }
 }

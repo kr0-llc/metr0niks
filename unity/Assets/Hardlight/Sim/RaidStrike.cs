@@ -97,7 +97,7 @@ namespace Hardlight.Sim
         {
             var T = Tune;
             WaveTable.Counts(Rules, i == 0 ? 1 : 2, LevelNo, Plan, out int drones, out int walkers, out int elites);
-            int d = Share(drones, T.GarrisonShare), w = Share(walkers, T.GarrisonShare), bw = i == 2 ? T.Site3Bulwarks : 0;
+            int d = Share(drones, T.GarrisonShare), w = Share(walkers, T.GarrisonShare), bw = i == 2 && HlRoster.BulwarksOn ? T.Site3Bulwarks : 0;   // GDD-D190
             int total = d + w + bw, k = 0;
             for (int n = 0; n < total; n++)
             {
@@ -264,7 +264,7 @@ namespace Hardlight.Sim
         {
             s.State = StrikeSite.Blown; s.Fuse = 0; blown++;
             int by = s.PlantedBy;
-            District.Collapse(collapseSet(s), by);
+            District.Collapse(collapseSet(s), by, true);   // a Sabotage charge: the only thing that brings a support down (GDD-D164)
             payBlast(s, s.LegX(s.Leg), s.Legs[s.Leg][1], s.LegZ(s.Leg));
         }
 
@@ -333,6 +333,7 @@ namespace Hardlight.Sim
             finalDone = true;
             WaveTable.Counts(Rules, 3, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, 3, LevelNo, out int snipers, out int ticks, out int bulwarks);
+            if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190
             var at = new Garrison { Id = -1, X = PickupX, Z = PickupZ };
             int n = 0;
             for (int k = 0; k < drones + walkers + elites + bulwarks + ticks; k++)

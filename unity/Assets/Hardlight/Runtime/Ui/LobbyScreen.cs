@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Ui
     {
         HlGame game; NetLink link;
         GameObject entry, working, room;
-        InputField joinField, ipField; Text joinHint, status, error, codeText, addrText, levelText, countText, hint;
+        InputField joinField, ipField; Text joinHint, status, error, codeText, addrText, levelText, missionText, countText, hint;
         Button hostBtn, joinBtn, hostLan, joinLan, back, cancel, retry, lanOffer, copyCode, ready, start, lvlDown, lvlUp, garage, leave;
         readonly Text[] cardText = new Text[2]; readonly Image[] cardFrame = new Image[2];
         /// TDD-D50 (c): after the name of a pilot on a dev campaign (the Lobby's dev mask); the room's raid banks nothing.
@@ -79,6 +79,7 @@ namespace Hardlight.Runtime.Ui
             }
             lvlDown = HlUi.Button(r, "-", new Vector2(-300, -200), new Vector2(80, 70), HlUi.Dark, () => { if (link.Host != null) game.HostPickedLevel(link.Host.HostLevel - 1); }, 44);
             levelText = HlUi.Label(r, "", 38, HlUi.Ink0, new Vector2(0, -200), new Vector2(480, 60));
+            missionText = HlUi.Label(r, "", 28, PInk.Pink, new Vector2(0, -246), new Vector2(900, 36), TextAnchor.MiddleCenter, true);   // playtest finding 13: the room names its mission
             lvlUp = HlUi.Button(r, "+", new Vector2(300, -200), new Vector2(80, 70), HlUi.Dark, () => { if (link.Host != null) game.HostPickedLevel(link.Host.HostLevel + 1); }, 44);
             countText = HlUi.Label(r, "", 70, PInk.Pink, new Vector2(560, -200), new Vector2(300, 90), TextAnchor.MiddleCenter, true, 3f);
             ready = HlUi.Button(r, "READY", new Vector2(-485, -310), new Vector2(340, 92), PInk.Pink, ToggleReady, 46);
@@ -101,6 +102,14 @@ namespace Hardlight.Runtime.Ui
                 case FlowMode.HostLan: link.HostLan(); break;
                 case FlowMode.JoinLan: link.JoinLan(link.LastJoinInput); break;
             }
+        }
+
+        /// The line under ALERT naming the room's op step (playtest finding 13: a guest could not tell it was a Convoy): "OP 2 · FOUNDRY BELT · CONVOY".
+        /// Empty outside an op (a free climb room, a dev `convoy` set in the lobby).
+        public static string MissionLine(int opId, byte kind)
+        {
+            if (opId <= 0) return "";
+            return "OP " + opId + " · " + OpFlow.OpName(opId).ToUpperInvariant() + " · " + OpFlow.Name((Metr0niks.Core.StepKind)kind).ToUpperInvariant();
         }
 
         /// The line under a LAN host's address: same network only, then at most one other address and "+n more".
@@ -186,15 +195,16 @@ namespace Hardlight.Runtime.Ui
                 {
                     bool you = i == feed.LocalSlot;
                     sb.Append("<b>P").Append(i + 1).Append("  ").Append(p.Name).Append("</b>").Append(you ? "   (you)" : "").Append(p.Dev ? DevTag : "").Append('\n');
-                    sb.Append("Level ").Append(p.Level).Append("  ·  Highest ").Append(p.Highest).Append('\n').Append(p.Summary).Append('\n');
+                    sb.Append(p.Summary).Append('\n');
                     if (!you || i != 0) sb.Append(p.PingMs > 0 ? p.PingMs + " ms" : "").Append('\n');
                     sb.Append(p.Ready ? "<color=#1fb6a8>READY</color>" : "not ready");
                 }
                 cardText[i].text = sb.ToString();
             }
             int effective = host != null ? host.EffectiveLevel : cl.EffectiveLevelShown, pick = host != null ? host.HostLevel : cl.HostLevelShown;
-            levelText.text = effective < pick ? $"ALERT {effective}  (host picked {pick}, capped)" : $"ALERT {effective}";
-            lvlDown.gameObject.SetActive(host != null); lvlUp.gameObject.SetActive(host != null);
+            levelText.text = "";   // GDD-D191: no alert on screen; the host's level stays underneath, no net change
+            lvlDown.gameObject.SetActive(false); lvlUp.gameObject.SetActive(false);
+            { string ml = host != null ? MissionLine(host.OpId, host.OpKind) : MissionLine(cl.HostOpId, cl.HostOpKind); if (missionText.text != ml) missionText.text = ml; }
             double cd = host != null ? host.CountdownLeft : cl.CountdownShown;
             countText.text = cd >= 0 ? Mathf.CeilToInt((float)cd).ToString() : "";
             var me = feed.LocalSlot >= 0 && feed.LocalSlot < feed.Pilots.Count ? feed.Pilots[feed.LocalSlot] : null;

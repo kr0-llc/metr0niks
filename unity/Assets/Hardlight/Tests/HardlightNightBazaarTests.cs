@@ -121,8 +121,23 @@ namespace Hardlight.Tests
         [Test] public void BuyingIsTheOnlyRefitDuringAnOp()
         {
             var c = AtBazaar(); Assert.IsFalse(c.CanRefit(), "the garage refits are shut mid-op");
-            Assert.AreEqual(Campaign.RefitRefused, c.Buy("shotgun"));
+            Assert.AreEqual(Campaign.RefitRefused, c.Fit(Slot.ArmR, "minigun"));
+            Assert.AreEqual(Campaign.DaoClosed, c.Buy("shotgun"), "GDD-D184 (2): Dao's garage shop is shut mid-op too");
             Assert.IsNull(c.BuyAtStall(0));
+        }
+
+        // GDD-D184 (1), review M2: a part the pilot has sold to Dao is never offered at the stall either (one pool with the crate).
+        [Test] public void ASoldWeapon_IsNeverOfferedAtTheStall()
+        {
+            bool weaponSeen = false;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var c = AtBazaar(seed);
+                foreach (int g in c.StallStock()) weaponSeen |= !Stops.IsNetGood(g);
+                foreach (var id in Stops.BazaarWeapons) if (!Parts.IsStarter(id) && !c.Owns(id) && !c.Save.Sold.Contains(id)) c.Save.Sold.Add(id);
+                foreach (int g in c.StallStock()) Assert.IsTrue(Stops.IsNetGood(g), $"seed {seed}: {Stops.GoodName(g)} was sold to Dao");
+            }
+            Assert.IsTrue(weaponSeen, "unsold, the stalls do offer weapons");
         }
 
         [Test] public void AGood_IsBoughtOnceAVisit()

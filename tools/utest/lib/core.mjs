@@ -149,7 +149,7 @@ export function parseResults(xml) {
   const failures = [];
   const root = xml.match(/<test-run\b[^>]*>/);
   for (const m of xml.matchAll(/<test-suite\b[^>]*type="TestFixture"[^>]*>/g)) {
-    const tag = m[0]; const full = attr(tag, 'fullname');
+    const tag = m[0]; const full = attr(tag, 'fullname').replace(/\(.*\)$/, '');   // a parameterised fixture's instances, e.g. Ns.Class(Profile), count as Ns.Class
     const c = classes[full] || (classes[full] = { total: 0, passed: 0, failed: 0, duration: 0, result: '' });
     c.total += +attr(tag, 'total') || 0; c.passed += +attr(tag, 'passed') || 0; c.failed += +attr(tag, 'failed') || 0;
     c.duration += +attr(tag, 'duration') || 0; c.result = attr(tag, 'result');

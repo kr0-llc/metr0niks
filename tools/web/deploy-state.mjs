@@ -15,7 +15,8 @@ if (cmd === 'decide') {
   let free = NaN; try { free = freeGBFromMeminfo(fs.readFileSync('/proc/meminfo', 'utf8')); } catch {}
   const min = Number(process.env.HL_DEPLOY_MIN_FREE_GB) || MIN_FREE_GB;
   const cd = process.env.HL_DEPLOY_COOLDOWN_MIN; const cool = cd !== undefined && cd !== '' && Number.isFinite(Number(cd)) ? Number(cd) : COOLDOWN_MIN;
-  const d = decide(st, head, changed === '1', Number(editors), free, min, Date.now(), cool);
+  const ec = Number(process.env.HL_EDITOR_CAP) || undefined;
+  const d = decide(st, head, changed === '1', Number(editors), free, min, Date.now(), cool, ec);
   if (d.advance) writeState(stateFile(dir), { ...st, commit: head, checkedAt: new Date().toISOString() });  // docs-only push: nothing to build, remember the commit
   if (d.action === 'skip' && d.reason !== 'up to date') logLine(dir, `skip ${head.slice(0, 8)}: ${d.reason}`);
   console.log(d.action === 'build' ? 'build' : 'skip ' + d.reason);

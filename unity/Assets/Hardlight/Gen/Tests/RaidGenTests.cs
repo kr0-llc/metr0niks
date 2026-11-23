@@ -16,10 +16,12 @@ namespace Hardlight.Gen.Tests
         // in z, 63 m clear disc, edge band with 31 breakables, station, hospital, vault and colonnade), so the podium and every later draw move.
         // Re-recorded again 2026-11-16 (kr0: a megacorp hospital): the hospital's palette (glass and magenta bands, cyan kerb, a new Ink.Magenta), a Commerce health board
         // on the forecourt and the ambulances' place move cells (no Range draw moves, only the fixed props and colours).
-        [TestCase(1, 1, "0125509836082f11")]
-        [TestCase(4, 1, "c949ef2c160c3b0c")]
-        [TestCase(42, 1, "9191981fb762ad8d")]
-        [TestCase(1, 2, "6dd22d0bd3569820")]
+        // Re-recorded 2026-11-23 (Undercity pass B): the Undercity on its own stream (UndercityGen: tenements, the walled block, the terrace mound, the
+        // corner tower), so the Undercity cells and every later layout draw (the deck, tram, ramp, civic strip, podium, Uplink area) moved once.
+        [TestCase(1, 1, "865bc4e03960f25e")]
+        [TestCase(4, 1, "08bbe170e8071394")]
+        [TestCase(42, 1, "d0f2221ef2d62f28")]
+        [TestCase(1, 2, "df582632c432c04c")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 

@@ -1,0 +1,42 @@
+# Review: Undercity pass B (branch `district`, b6bdd59b vs 7376c062, plus the tech-artist's uncommitted housing view)
+
+Reviewer, one round (kr0 2026-11-23: one round, each item blocker or minor; minors fold into the next slice). Read against BOARD "Undercity pass B: plan" (Round 2 and the build note), the GDD sections The district, State vaults and Extraction (relays), and TDD-D52. `npm test` passes in the worktree. I did not run the Unity tests, so every C# claim below comes from reading the code. The uncommitted view work was reviewed lightly because it is still changing.
+
+Verdict: **approve once the 2 blockers are fixed.** Both are landing problems, not design problems. The Gen and Sim work matches the plan, and the one deviation is reported in the build note.
+
+## Blockers
+
+**B1. The protocol and the pins sit on a stale base.** `origin/main` is now at protocol **47**: 46 is GDD-D180's relay spacing and 47 is GDD-D186's wave-5 cap. The branch says 46, so it clashes with main's 46. Main also changed `Gen/RelaySites.cs` (relay sites can now be anywhere reachable, 90 m from the terminal), plus `RaidExtract.cs`, `HlTune.cs`, and the ScriptedWave5 and TandemRevivePair pins.
+- Where: `Net/HlBuild.cs`, and every pin re-recorded in 2b837656.
+- To do (implementer, at land): rebase on main and set `Protocol = 48` (main + 1). The five `AreEqual(n, HlBuild.Protocol)` pins follow it.
+- Re-record on the rebased tree: the goldens (Level1Solo, Level1SoloWithElite, Level3Pair, DeckJuggernaut), ScriptedWave5, TandemRevivePair, the RaidGen grid pins, the board hashes, and the DressingRule and UndercityLook fingerprints.
+- Rerun `HardlightRelayTests`, `RelaySitesTests` and `HardlightRelaySitesNav` on the new massing. These were never run against main's new RelaySites. The plan says to re-check them on the new grid, and D180 changed RelaySites.
+- FoundryConvoyPair must still not move.
+
+**B2. HEAD fails a test.** Commit b6bdd59b changed `Billboards.Place` (rooftop boards keep off the terrace mound), but the new `HardlightBoardsTests` pins and the threshold change are still uncommitted. As committed, the board hashes for seeds 1, 4 and 42 fail. This matters for the sim because the board list feeds `Raid.SetPropaganda`, which is in the sim hash (GDD-D135).
+- Where: `Tests/HardlightBoardsTests.cs` (uncommitted diff).
+- To do (tech-artist): commit the pins with the view work before the push. That needs no protocol bump beyond B1's, as long as it lands in the same push.
+
+## Minor (fold forward)
+
+1. **Rooftop-board test weakened, spec claim now false.** `Rooftop...` dropped from 20 to 16 seeds out of 40 ("17 of 40 reach six"), but `hardlight.md` line 28 still says "built count 6 to 8 on most seeds". Either reword the spec line or add rooftop sites elsewhere (for example the walled block's roof edge, away from perches). Owner: tech-artist.
+2. **Walled block touches a kerb lot.** Plan M4 and CP-2 say "never touches a kerb lot". `UndercityGen.Walled` caps the block at `E - 20`, so whenever 20 to 31 m remain, `Half` puts the kerb lot flush against the block's east half. The build note's deviation covers only the distance ("ends 20 m short"). It is harmless for the vault face, which is on the avenue side, but the M4 rule as written is false. Fix the BOARD/M4 wording or put a 16 m yard there. Owner: implementer and architect.
+3. **M12's comment claims more than the test checks.** It says "every mark east of it" stays put, but the test compares only grid cells x >= AvA and `Route`. Add Marks with x >= AvA, plus the Relay and Vault marks, to the comparison. (`HardlightUndercityMassingTests.cs` around line 301.)
+4. **M6 does not cover the fallback passes.** M6 tests only the first-choice path, on 3 seeds. Add a case where the sight pick finds nothing (for example a mech placed with no band-1 node in view), so the pass 0 to 3 filter is exercised. (`Raid.cs` around line 845.)
+5. **`walksUp` applies everywhere, not just the Undercity.** The lurk exemption also fires on Undercity deck ramps and Foundry ramps. The plan wrote it as one rule, and FoundryConvoyPair did not move, so this is fine. But walkers now climb to a mech on the deck instead of lurking under it, which may change deck fights (DeckJuggernaut moved). The verifier and game-feel should watch deck camping in wave 2 and 3. Cost: while a mech is 4 m or more above a pack walker, up to 128 `Downhill` steps per walker per tick. Fine at today's walker counts; it belongs in the perf capture.
+6. **The gate mass sits high.** It ends up 30 m or more above the street (the top of a 40 to 52 m block), against the plan's floor of "14 m or more". The fun criterion "the shot-out gate mass lands on enemies (CRUSHED)" needs a player to notice and shoot something about 30 m overhead. Game-feel should check it in the hand-played wave 1. A lower mass (3 floors at about 18 to 24 m) would read better if it fails.
+7. **Gate arch (view, WIP).** In `district4-gate-on.jpg` the arch reads dark slate and gunmetal, not the plan's terracotta. Its legs stand inside the 20 m voxel gate (opening 16.5 m), so a mech hugging the gate wall walks through view-only legs. Either keep the legs in the halves' faces or accept it and note it in s9.
+8. **Rust roofs read near-red from above** (`district4-high-on.jpg`: large saturated orange-red roof slabs). This is not a red role and the NoRed test passes. Still, CP-5 wants red to stay the State's colour, and from the high camera the slum roofs compete with State red. The tech-artist or city-planner should look at a duller rust, or more of the teal tar mix.
+9. **The web download budget is likely over.** The plan allows +3 MB of uc-kit meshes. `Art/Meshes/UndercityKit/house/` holds 90 GLBs (6.0 MB on disk with metas). The verifier should measure the built web size; if it is over, trim pieces or merge GLBs.
+10. **Owed measurements (verifier).** Still owed: nav node count and `RefreshFlow` against main (budget 1.2x), and the collapse cost of the walled block. At 40 to 52 m it is taller than the 36 m tenement the plan named against the 8 to 11 ms known issue. Also owed: the `hardlight-tdd.md` s11 budget row, the preflight tick-3600 pin, the autopilot sweep row, and open item (2), `LookUcKit_...NoDrawAdded` (919 against 920 renderers), which is still unresolved.
+11. **Do not commit `unity/Assets/TmpShots/`.** It is the temporary capture harness, an Editor asmdef, marked "never committed". Delete it before staging.
+12. **The test pins the corner tower top at 28 to 34 m.** The code can only produce 28 or 31 (`floors = (R-10)/3`); the comments say 28 to 32 and the build note says 28 to 31. Make them agree.
+
+## Checked and fine
+- **Determinism.** `UndercityGen` and `UndercityLayout` use integer maths only: no float, no trig, no `UnityEngine`. Gen runs on its own `Rng(seed ^ 0x0C1D7)` and iterates lists in a fixed order. The shared stream feeds only the rows, streets, insertion street and AvA (M12). `firstWaveOk` reads `RaidLevel.Under` rects that are rebuilt from the seed on every peer. `UndercityHousing` and the view live in Runtime, and the "housing on and off give the same sim hash" test covers them.
+- **Walkability M1 to M7 and M10 to M12.** The tests match the plan's rules. M1's gate check runs up to min(14, MassY0). M2 counts gate cells. M5 checks ramps 8 m wide at 2 m along per 1 m up, every tread reachable on the walk, the 8 m strips, a ramp path of 90 m or less, the 16 m from the insert mark, and the 20 s pack climb (RoofRise 4 m below a 5 m terrace step, so it exercises `walksUp`).
+- **Walled block.** One block in rows 1 to n-2, not beside the insertion street. Halves 16 m or wider, a 20 m gate joining two streets, the mass as voxels with no Span (span count is tested), and it falls as chunks (M4 collapse test). Never a vault-face lot.
+- **Perch cells.** Crowns and roof shacks skip the real chunks' 9 perch cells (`HitsPerch`, plus the view test `NothingStandsOnASniperPerch`).
+- **Vault faces.** Kerb lots have an 8 m Slate or Stone base. `MarkVaultFaces` runs after VaultSites. `UndercityPlan.Street` leaves the whole vault lot bare. The build note reports 300 of 300 seeds with a band-2 door (main: 293).
+- **No red.** `UcTone` has no red. The gate arch, water tower and tower are tagged Terracotta or Ochre, and the view's `NoRed_OnAnyHousingFace` test passes.
+- **GDD and docs.** No GDD edit, and no build wording crept into `gdd.md`. `hardlight.md` and `hardlight-tdd.md` (s4, s9, s10) are updated, and the ASSET-102 r3 row is added.

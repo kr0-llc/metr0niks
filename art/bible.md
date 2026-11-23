@@ -18,6 +18,7 @@ Renegade crews build ~8 m mechs out of scrap to fight a dystopian city governmen
 | Role | Colour | Hex (*working* except pink) |
 | --- | --- | --- |
 | Brand pink, crew tags, the 0 in kr0 / Metr0niks | pink | `#ff4f9a` |
+| (the 0 reads as a zero, leetspeak: a slash sits BEHIND the ring and pokes past its top and bottom; kr0 2026-11-23) | | |
 | Crew hacker light, Netsight, crew rim | cyan | `#38e1ff` |
 | Crew mech body (Tim-o family) | salmon / peach | `#e8a07e` |
 | Crew mech accents | sage / pale green | `#a9c7a0` |

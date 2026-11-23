@@ -1,5 +1,7 @@
 # Background services and scheduled tasks
 
+**Editor cap (kr0, 2026-11-23):** at most 6 Unity Editors on kr0-linux at once (batch runs, tests and builds count), at most 3 utest runners; `npm run editor:slot` before starting one. Details in [tools/editors/README.md](editors/README.md).
+
 Everything that runs on its own for Metr0niks: the systemd user units on kr0-linux and the claude.ai scheduled tasks. Each unit's details live in the README named in its row; this page is the one place to see them all and start or stop them.
 
 ## On kr0-linux (systemd user units)
@@ -14,6 +16,7 @@ All are user units: no sudo. They keep running after logout only with `loginctl 
 | `metr0niks-tunnel.service` | Cloudflare tunnel from `play.kr0.space` and `kr0.space` to 8377 (needs `~/.config/metr0niks-web/tunnel.token`) | always on, once the domain is on Cloudflare | same |
 | `metr0niks-feedback-push.timer` (runs `metr0niks-feedback-push.service`) | Pushes new player reports from the feedback button to main (`feedback/human/web/<id>/`) in its own clone `~/Developer/Metr0niks-feedback` | every 15 min, 5 min after boot | same, section feedback:push |
 | `metr0niks-idle-editors.timer` (runs `metr0niks-idle-editors.service`) | Closes Unity Editors idle 30 min (skips kr0's main checkout, batch runs, `Temp/hl-keep-open`) | every 5 min | `tools/editors/systemd/`, [tools/editors/README.md](editors/README.md) |
+| `metr0niks-sentinel.timer` (runs `metr0niks-sentinel.service`) | Memory sentinel: removes `/dev/shm` left by dead Editors, closes orphaned and hung batch runs, and under memory, swap, shm or load pressure or over the 6-Editor cap closes the oldest batch run or an idle Editor (never kr0's checkout or `Temp/hl-keep-open`) | every minute | `tools/editors/systemd/`, [tools/editors/README.md](editors/README.md) |
 | `metr0niks-desk.service` | Local Project Desk on 127.0.0.1:4317 | always on, if installed | `tools/desk/`, [tools/desk/README.md](desk/README.md) |
 
 **Start, stop, check** (put the unit name in `<unit>`; for a timer job, use the `.timer` to switch the schedule and the `.service` for one run now):
@@ -38,4 +41,5 @@ Each run starts a new thread in the Metr0niks project. kr0 can switch them on or
 | Task | What it does | When | Instructions it follows |
 | --- | --- | --- | --- |
 | Metr0niks Review Desk submit (`notify`) | Transcribes kr0's submitted desk marks and routes them to their threads; also triages new web feedback pushed by `metr0niks-feedback-push` and routes it through the coordinator | when kr0 presses Submit on the desk (or Ping Claude) | [review/README.md](../review/README.md), Submitting and reading marks |
-| Metr0niks Review Desk sync (`sync`) | Rebuilds and republishes the Review Desk from main | 06:47 and 18:47 New York time, the desk's Sync now button, or any thread after pushing a desk item (`fire_trigger`, no text) | [review/README.md](../review/README.md), Sync |
+
+The Review Desk sync task was deleted on 2026-11-23 (kr0): the desk is synced only when kr0 asks, by a thread running `npm run review:sync` (review/README.md, Sync).

@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public enum HlEv : byte
     {
         Shot,            // A mech; X..Z muzzle, X2..Z2 end; B: 0 nothing, 1 enemy, 2 world
-        EnemyHit,        // A enemy, B mech (-1 none), V damage
+        EnemyHit,        // A enemy, B mech (-1 none, -2 a slag pulse: Raid.SlagHitB, no flash), V damage
         EnemyKilled,     // A enemy, B kind, V scrap dropped
         EnemyShot,       // A enemy; X..Z from; B 1 a riot bolt (GDD-D142), else 0
         EnemySpawn,      // A enemy, B kind; X..Z landing point
@@ -18,13 +18,13 @@ namespace Hardlight.Sim
         Knock,           // A enemy, B mech; X2..Z2 direction
         KnockImpact,     // A enemy, B chunk; V structural damage
         Stagger,         // A enemy
-        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142)
+        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142), 8 a slag pool (one per PoolPulse while it stands in it)
         MechDead,        // A mech
         Heavy,           // A mech, G grade; X..Z strike point
         RingStart,       // A mech
         HeavyDenied,     // A mech (not charged, overheated or retracting)
         Combo,           // A mech, B new combo
-        Overheat,        // A mech
+        Overheat,        // A mech; B 1 the forced overheat when an Overclock runs out (GDD-D189)
         Cooled,          // A mech
         Dash,            // A mech
         Jet,             // A mech
@@ -245,12 +245,20 @@ namespace Hardlight.Sim
         ClampTell,       // A the clamper, B 0 the bolt starts (V its seconds) / 1 broken off (it left the reach, was staggered or shut off); X..Z the clamper
         ClampOn,         // A the clamper (a plain walker from now), V the clamp's armour; X..Z the truck. The truck stops (TruckMove B 6)
         ClampOff,        // A the mech that shot it off (-1 none), B 0 shot off / 1 the clamper died before the bolt (A its id) / 2 the cargo was delivered first (A its id) / 3 recalled, too far behind (A its id; it lifts off, no scrap); X..Z the truck
-        BailLit,         // the Krew pickup lights: X..Z the ring; V its seconds
-        BailDark,        // the window closed unused (or the cargo was delivered); X..Z the ring
-        BailOut,         // A scrap paid to each living pilot (the delivery share); X..Z the ring. Extracted follows the same tick
+        BailLit,         // retired (GDD-D182, no bail-out): never emitted; kept so no id shifts
+        BailDark,        // retired (GDD-D182): never emitted
+        BailOut,         // retired (GDD-D182): never emitted
         RaceTimePay,     // A scrap paid to each pilot with the truck at the delivery; V the seconds left on the clock
         Relinked,        // Slice B (reserved): A the mech, B the spike's owner; X..Z where it stands; V its armour
         RelinkHold,      // Slice B (reserved): A the partner, B the downed mech; V share 0 to 1
+        // ---- Foundry hazards (slice 8, RaidHazards); appended at the end, never renumber. A slag burn on a mech is a MechHit with B 8
+        PoolStart,       // A pool, B vat; X..Z the square's centre on its floor; V seconds it burns (PoolTime); X2 its side (PoolSize). Raid.Pools holds the square
+        PoolEnd,         // A pool; X..Z the square's centre on its floor (it cooled)
+        ChimneyTopple,   // A the base chunk that let go, B 0 the creak starts / 1 the swing starts / 2 it lays down (the crush lands this tick); X..Z the stack's base; X2..Z2 the tip on the ground; V seconds of the step (0 at B 2)
+        // ---- Convoy fun round 1 (design/plans/2026-11-23-convoy-fun-rounds.md); appended after the Foundry hazards (protocol 49), never renumber
+        ForkSplit,       // A 1 both fork lanes are held (neither fills) / 0 the split ended; B the lane locked by the split's timeout (-1 none); X..Z the truck; V ForkSplitMax at the start, the split's seconds at the end
+        PilotAway,       // A the mech, B 1 its pilot's connection dropped (Away: holds nothing, stands still) / 0 it rejoined; X..Z the mech
+        PilotLeft,       // A the mech: the rejoin window ran out, the mech is down for good (a MechDead with B 2 comes first); X..Z the mech
     }
 
     public struct HlEvent

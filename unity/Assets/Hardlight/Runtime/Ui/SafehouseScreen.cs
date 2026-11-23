@@ -22,7 +22,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
         public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
-        public const string WipeLine = "Next mission, Crackdown climbs half as fast: tier 1 at 5:00, not 2:30. Holds till you extract.";   // GF-7: in tiers, as the GDD says it
+        public const string WipeLine = "Next mission, Crackdown climbs half as fast (tier 1 at 10:00, not 5:00) till you extract.";   // GF-7: in tiers, as the GDD says it
         // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 10, the damage, the cost, the price.
         // The body is two short lines; a boss has one weak point of its own, so it is not "1 in 10".
         public const string PlansCost = "Crackdown starts at tier 2 next mission, until you extract.";
@@ -709,6 +709,8 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True while the stop is still fading in (the panel is not yet fully there).</summary>
         public bool Introducing => introT >= 0f;
         public float PanelAlphaShown => panelGroup != null ? panelGroup.alpha : 1f;
+        /// <summary>True when the panel's buttons take input (false while the stop fades in, and on the frame a Space skipped it).</summary>
+        public bool PanelLive => panelGroup == null || panelGroup.interactable;
         public float VeilShown => veil != null && veil.gameObject.activeSelf ? veil.color.a : 0f;
 
         void StartIntro()
