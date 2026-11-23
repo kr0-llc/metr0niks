@@ -114,9 +114,9 @@ After wave 4 the mission ends in three steps: **get to the Uplink**, **activate 
 
 The State keeps scrap in vaults off the route, each watched by cameras. Vaults are never needed to win: a mission that ignores them plays as before.
 
-- **Where:** the Undercity holds four: three street vaults, one each in bands 2, 3 and 4, 20 to 60 m off the route, and the podium vault beside the Uplink area; band 1 has none. Two cameras watch each vault, 12 to 24 m from its door and 8 to 12 m up, with a clear line to it. The Foundry Belt has no vaults.
+- **Where:** the Undercity holds four, spread over the city: one each in bands 2, 3 and 4, 20 to 60 m off the route, and one beside the Uplink area; band 1 has none. Two cameras watch each vault, 12 to 24 m from its door and 8 to 12 m up, with a clear line to it. The Foundry Belt has no vaults.
 - **Breach:** any living mech within 4 m of the door holds E for 3 s (letting go or stepping out starts over; two pilots do not stack; a plasma-cutter beam held on the door counts as the hold), or a pile-bunker strike, mag-winch hook or Bunker-buster blast lands within 3 m of the door, fired from within 12 m of it with a clear line. A door glows within 40 m, and within 4 m the hold prompt and its ring show. Each vault opens once a mission, and the doors seal when the Uplink is activated.
-- **Inside:** a street vault sprays 10 scrap cubes and the podium vault 25, each grown by the alert's scrap step, picked up into each pilot's own wallet like any cubes (at the Sweep's share on a Sweep). A street vault holds a pod 1 time in 3; the podium vault may hold a salvage crate (see Pods and the salvage crate).
+- **Inside:** every vault pays the same: it sprays 10 scrap cubes, grown by the alert's scrap step, picked up into each pilot's own wallet like any cubes (at the Sweep's share on a Sweep), and drops one pod, Field repair or Overclock at the usual odds, landing 6 to 8 m from the door along the spray, on the door's floor, at least 4 m from every mech and in clear sight of the door. One pod a vault, not one a pilot; it is a normal pod (see Pods and the salvage crate). A vault may also hold a salvage crate, 1 time in 6 (see Pods and the salvage crate).
 - **The price:** a breach adds 20 Crackdown points plus 10 for each of its cameras still standing, raises the cap on patrol units before the Uplink lights from 2 to 3 for 60 s, and calls a **response squad**: 2 riot drones plus 1 Police walker per standing camera, landing 35 to 55 m from the breacher out of their sight and hunting them. Squad units are patrol units: never marked, half scrap with no Perfect double. They stay when the Uplink is activated, none lifts off in its first 30 s, and squad walkers keep pace with a walking mech. A squad lands under the hunter cap (see Crackdown): its first drone lands at once while that makes 6 or fewer, the rest wait and land as room frees, and units still waiting are dropped when the Uplink is activated.
 - **Cameras:** one hit from any weapon or heavy breaks a camera; it pays nothing and adds 2 Crackdown points. Cameras see nothing else and raise no alert.
 - **First Light:** at alert 1 the Krew points out the nearest vault once, after wave 1 is clear, if none is open.
@@ -376,7 +376,7 @@ Pods are one-use boosts that land during a wave, and every pod is a race.
 
 - Each wave drops two pods at random times 1.5 to 6 s into it, on open ground 40 to 85 m ahead, at least 4 m from every mech. A marker and a 3 s countdown show where each lands.
 - A mech that touches a pod takes it. Drones below half health go for pods, and an armoured enemy that walks over one takes it too (a walker that takes Field repair heals). A toast says when an enemy takes one.
-- Pods not yet dropped when a wave clears never drop. Pods on the floor despawn when the Extract prompt opens.
+- A State vault drops one more pod when it opens. Pods not yet dropped when a wave clears never drop. Pods on the floor despawn when the Extract prompt opens.
 
 | Pod | Odds | Effect |
 | --- | --- | --- |
@@ -385,7 +385,7 @@ Pods are one-use boosts that land during a wave, and every pod is a race.
 
 **Salvage crate:** the mission's first Elite carries one on its back and drops it where it dies. A pilot who touches it gets one random thing they don't have yet: a part (free, not fitted), Supply, or the third Netsight slot, each equally likely. The item is kept if its pilot extracts and lost on a death, including being down when the team extracts ([GDD-D136](../decisions/gdd-decisions.md)). Enemies can't take it. Only one crate item per climb: once one is extracted, the rest of that climb has no crate. A pilot who already has everything gets none.
 
-**The podium vault's crate:** the podium vault (see State vaults) holds a salvage crate 1 time in 3, only while a living pilot can still take an item and has no crate item this mission; a Sweep never gets one. A pilot already carrying a crate item cannot take a second, so a co-op team may bank two items in one mission, one each.
+**A vault's crate:** every State vault (see State vaults) holds a salvage crate 1 time in 6, only while a living pilot can still take an item and has no crate item this mission; a Sweep never gets one. A pilot already carrying a crate item cannot take a second, so a co-op team may bank two items in one mission, one each.
 
 ## Economy
 
@@ -401,7 +401,7 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Elite | A walker's cubes (the 1.5 is applied in the payout) |
 | Juggernaut | 18 to 22, × 2 and × its alert ease |
 | Collapse landing | 2 to 4 for a big piece |
-| State vault | 10 a street vault, 25 the podium vault, + 20% an alert |
+| State vault | 10 + 20% an alert, and one pod |
 | Contract | 15 × the alert's step, to every living mech |
 
 **Dao pays for propaganda.** Every propaganda board in a district, State or megacorp ad, is a target: paste-up posters, banner and plate fields, wall, rooftop and pole billboards and the plaza screen. One hit from any weapon or heavy, a mortar shell's splash included, tears a board down, and a board also comes down with the chunk it hangs on, credited to the pilot whose damage broke that chunk. Dao pays the pilot who tore it 1 scrap into mission scrap, as a contract pays (lost on a death, banked on an extract), at most 20 per pilot per mission; past the cap a board still counts but pays nothing. A **new poster**, a cut the pilot has not collected yet (see Collection), pays 10 in all, once per cut: the board's 1 plus 9 more when the mission is banked (past the cap only the 9). The 9 is paid at the Sweep share (60%) when the mission's scrap is: a Sweep, a replayed step, or a mission outside the pilot's own op step. The cut is collected at the tear, but the 9 is scrap and banks only on an extract: when the pilot dies or the mission is lost, the 9 is owed, and the next extract on which the pilot tears that cut again pays it. Each pilot also keeps an all-time **Torn** count, carried by the save code and shown on the mission report; it is a count only and unlocks nothing, the Poster collection is the unlock. A torn ad pays, counts toward Torn and joins the Poster collection like a State board, and adds to the Crackdown like one.
