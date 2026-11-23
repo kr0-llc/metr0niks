@@ -17,9 +17,10 @@ namespace Hardlight.Sim
         bool shieldStops(Enemy e, int by, HitKind kind, Grade grade)
         {
             if (e.Shield > 0) return false;                                   // already broken
+            if (slagHit) return false;                                        // a slag pool burns through and leaves the shield up (EX-4, RaidHazards)
             bool perfect = kind == HitKind.Heavy && grade == Grade.Perfect;
             if (kind == HitKind.Collapse) { breakShield(e); return false; }   // debris landing on it breaks it; the damage goes through
-            if (!hitSource(by, out float sx, out float sz)) return false;      // no known direction (a slag pool, a stray): not blocked
+            if (!hitSource(by, out float sx, out float sz)) return false;      // no known direction (a stray): not blocked
             if (perfect) { breakShield(e); return false; }
             if (!InFront(e, sx, sz)) return false;
             Emit(HlEv.ShieldBlock, e.Id, by, e.X, e.CentreY, e.Z);
@@ -29,6 +30,7 @@ namespace Hardlight.Sim
         // True when the hit came from behind the Bulwark: outside its front half-plane. Where it came from is read as shieldStops reads it.
         bool hitFromBehind(Enemy e, int by)
         {
+            if (slagHit) return false;                                        // a pool has no side: its 25 a second is exact (RaidHazards)
             if (!hitSource(by, out float sx, out float sz)) return false;
             float dx = sx - e.X, dz = sz - e.Z;
             return dx * DetMath.Sin(e.Head) + dz * DetMath.Cos(e.Head) < 0f;

@@ -49,8 +49,8 @@ namespace Hardlight.Sim
         public int TeamSize = 3, TeamCubes = 9;
         public float TeamHpShare = 2f / 3f, TeamMinGap = 8f, TeamHopLo = 6f, TeamHopHi = 9f;
         // ---- hazards (slice 8)
-        public float PoolSize = 4f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
-        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;
+        public float PoolSize = 6f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
+        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;   // unused, GDD-D163 (steam dropped)
         // ---- the Strike's later additions (slice 5; new numbers go here, at the end)
         public float CollapseR = 2f;                     // base chunks within this of a support's footprint go with it (a chimney stands on two street blocks), and so does every chunk stacked over them
         public float PickupR = 4f;                       // a mech within this of the lit pickup can hold E to extract
@@ -85,6 +85,11 @@ namespace Hardlight.Sim
         // ---- the furnace gate, solo (GDD-D169 Proposed, BOARD plan 2026-11-21): solo-only levers, Mechs.Count == 1 at the raid start; co-op never reads them
         public float SoloStopRespMul = 0.5f;             // R1 (shipped 2026-11-21, sweep tuning-runs/2026-11-21-convoy-gate-solo.md): a solo Convoy stop garrison's response scale (Garrison.Mul: 0.5 = one drone every 30 s, at most 2 alive)
         public float SoloGateRespEnd = 1f;               // R3 (built, off: R1 met the target): 1 = solo, once a crane gate's guards are all dead, that site calls no more response drones (RespCount pinned at ResponseMax)
+        // ---- the hazards' build additions (slice 8, 2026-11-21; placeholders, pinned in MissionTuneTests)
+        public float PoolPulse = 0.2f;                   // a pool burns in pulses this far apart: 5 to an enemy, 2 and 1.6 heat to a mech a pulse (exact, no rounding)
+        public float PoolReachY = 2f;                    // a body burns while its feet are within this of the pool's floor (a drone at 8 m is clear)
+        public float PoolPourR = 8f;                     // the slag pours off the rubble onto street floor at most this far from the vat; none in reach: it pools on the rubble top
+        public float ChimneyCreak = 1.5f, ChimneySwing = 0.8f;   // the stack creaks, then swings, then lays down along its fall rect (the crush lands on the swing's last tick)
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 

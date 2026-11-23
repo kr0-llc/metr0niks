@@ -88,7 +88,7 @@ namespace Hardlight.Tests
         {
             var r = With(Contract.WreckingCrew, 3);
             p.Fill(r, 0);
-            StringAssert.Contains("ALERT 3", p.LevelLine.text);
+            StringAssert.DoesNotContain("ALERT", p.LevelLine.text);
             StringAssert.DoesNotContain("seed", p.LevelLine.text, "canon pause-v1: no seed");
             Assert.IsFalse(p.LevelLine.text.Contains("\n"), "one short line");
         }

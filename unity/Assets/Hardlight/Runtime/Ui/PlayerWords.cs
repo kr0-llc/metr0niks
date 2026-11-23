@@ -75,10 +75,10 @@ namespace Hardlight.Runtime.Ui
         public const string MissionPayLine = "Charges and bonuses";
         public static string CrateLine(string item) => $"Salvage crate: {item}";
         /// NC-4: the crate item is named on the LOST line itself.
-        public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} mission scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb goes back to alert {resetTo}";
+        public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} mission scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb starts over";
         /// NC-4: what stays is said whole: owned parts, upgrades and unlocks, the bank.
         public static string DestroyedKept(int bank) => $"<b>KEPT:</b> every part you owned, every upgrade and unlock, {bank} banked scrap";
-        public static string DestroyedReached(int level, int wave) => $"YOU REACHED ALERT {level} · WAVE {wave}";
+        public static string DestroyedReached(int level, int wave) => $"YOU REACHED WAVE {wave}";
 
         // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits parts, char.dz33 installs
         // powers, char.dao-mandela hands out the contract and sells parts)
