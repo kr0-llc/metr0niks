@@ -2258,5 +2258,121 @@ namespace Hardlight.Gen.Tests
                 }
             Assert.AreEqual(0, bad.Count, "solid over rail paint at " + string.Join("; ", bad));
         }
+
+        // ================= slice M7: mission spots on the walled map (design/plans/2026-11-23-foundry-authored-map.md, M7)
+
+        // MissionTune.PlantR (Sim), mirrored: a mech plants within this of a support's footprint edge.
+        const float PlantR = 4f;
+
+        // Each Strike site's supports as their footprints: site 1 the gallery legs, site 2 the stack, site 3 the pump house.
+        static List<Rect2> Supports(DistrictProfile p, int site)
+        {
+            var o = new List<Rect2>();
+            if (site == 0) foreach (int lx in p.GalleryLegX) o.Add(new Rect2(lx, p.GalleryLegZ, lx + p.LegSize, p.GalleryLegZ + p.LegSize));
+            else if (site == 1) o.Add(p.Stack);
+            else o.Add(p.PumpHouse);
+            return o;
+        }
+
+        // A walked cell (the mech walk from the insertion) whose centre is within PlantR of r's edge, at the street, optionally only on one side.
+        static bool PlantableFrom(VoxelGrid g, bool[] seen, Rect2 r, Func<int, int, bool> side)
+        {
+            for (int z = r.Z0 - 5; z < r.Z1 + 5; z++)
+                for (int x = r.X0 - 5; x < r.X1 + 5; x++)
+                {
+                    if (r.Contains(x, z) || !g.InBounds(x, 1, z) || !seen[g.Index(x, 1, z)] || (side != null && !side(x, z))) continue;
+                    double dx = Math.Max(0, Math.Max(r.X0 - (x + 0.5), x + 0.5 - r.X1)), dz = Math.Max(0, Math.Max(r.Z0 - (z + 0.5), z + 0.5 - r.Z1));
+                    if (dx * dx + dz * dz <= PlantR * PlantR) return true;
+                }
+            return false;
+        }
+
+        // M7 (1): every Strike support stands where a mech walking from the insertion can plant at it (the lane walls cut site 1's compound).
+        [Test, Timeout(900000)]
+        public void M7_EveryStrikeSupportIsPlantableFromTheWalk()
+        {
+            var g = F.Level.Grid; var seen = Walk(F, F.Level.Route[0]); var bad = new List<string>();
+            for (int i = 0; i < F.Mission.Strike.Length; i++)
+                foreach (var r in Supports(P, i)) if (!PlantableFrom(g, seen, r, null)) bad.Add($"site {i + 1} support {r}");
+            Assert.AreEqual(0, bad.Count, "not plantable: " + string.Join("; ", bad));
+        }
+
+        // M7 (1): Sabotage site 2's stack is plantable from its south side (the yard floor south of it, not only the east gate's side).
+        [Test, Timeout(900000)]
+        public void M7_SabotageSite2IsPlantableFromTheSouth()
+        {
+            var st = P.Stack; var seen = Walk(F, F.Level.Route[0]);
+            Assert.IsTrue(PlantableFrom(F.Level.Grid, seen, st, (x, z) => z < st.Z0), $"a walked cell within {PlantR} m south of the stack {st}");
+        }
+
+        // M7 (1): every site's posts stand on free floor that the walk reaches, its street entry is reached, its roof way in and its sniper perch
+        // (sites 2 and 3) are standable roof cells, and none of them is inside a lane wall.
+        [Test, Timeout(900000)]
+        public void M7_EverySitesPostsEntriesAndPerchAreClearOfTheWalls()
+        {
+            var g = F.Level.Grid; var p = P; var seen = Walk(F, F.Level.Route[0]); var bad = new List<string>();
+            for (int i = 0; i < F.Mission.Strike.Length; i++)
+            {
+                var s = F.Mission.Strike[i];
+                foreach (var q in s.Posts)
+                {
+                    if (!FoundryGen.FreeSquare(g, q[0], q[2], p.WalkFoot, p.PostClear)) bad.Add($"site {i + 1} post {q[0]},{q[2]} not free");
+                    if (!RaidGen.Reaches(g, seen, q, 4)) bad.Add($"site {i + 1} post {q[0]},{q[2]} not walked to");
+                }
+                if (!RaidGen.Reaches(g, seen, s.Entry, 4)) bad.Add($"site {i + 1} entry {s.Entry[0]},{s.Entry[2]} not walked to");
+                if (s.AltEntry[1] > 0 && !RoofTop(g, s.AltEntry[0], s.AltEntry[1], s.AltEntry[2])) bad.Add($"site {i + 1} roof way in {s.AltEntry[0]},{s.AltEntry[1]},{s.AltEntry[2]} not a roof");
+                if (s.Perch != null && !RoofTop(g, s.Perch[0], s.Perch[1], s.Perch[2])) bad.Add($"site {i + 1} perch {s.Perch[0]},{s.Perch[1]},{s.Perch[2]} not a roof");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // A roof cell a mech stands on: a top within 2 m under (x, y, z) (site 1's roof way in is the container stair's top step, 2 m under
+        // the gallery deck it climbs to), 4 m of air over it.
+        static bool RoofTop(VoxelGrid g, int x, int y, int z)
+        {
+            for (int top = y; top >= y - 2; top--)
+                if (g.Get(x, top, z) != 0 && g.Get(x, top + 1, z) == 0) { for (int k = 1; k <= 4; k++) if (g.Get(x, top + k, z) != 0) return false; return true; }
+            return false;
+        }
+
+        // M7 (2): the Uplink route (ext "level" route: the insertion, the patrol points, the terminal) runs on open ground round M4's walls:
+        // every metre of every segment is a cell the mech walk from the insertion reaches (a 7 m body with 11 m of air), it starts at the
+        // insertion and ends at the terminal.
+        [Test, Timeout(900000)]
+        public void M7_EveryUplinkRouteSegmentIsWalkedAndClear()
+        {
+            var lv = F.Level; var g = lv.Grid; var r = lv.Route; var seen = Walk(F, r[0]); var bad = new List<string>();
+            CollectionAssert.AreEqual(new[] { P.Insert[0], 0, P.Insert[1] }, r[0], "the route starts at the insertion");
+            CollectionAssert.AreEqual(lv.Extract, r[r.Length - 1], "the route ends at the terminal");
+            for (int i = 0; i + 1 < r.Length; i++)
+            {
+                int ax = r[i][0], az = r[i][2], bx = r[i + 1][0], bz = r[i + 1][2], n = (int)Math.Ceiling(Math.Sqrt(Sq(bx - ax) + Sq(bz - az)));
+                for (int k = 0; k <= n; k++)
+                {
+                    int x = (int)Math.Round(ax + (bx - ax) * (double)k / n), z = (int)Math.Round(az + (bz - az) * (double)k / n);
+                    if (!seen[g.Index(x, 1, z)]) { bad.Add($"segment {i} at {x},{z}"); break; }
+                }
+            }
+            Assert.AreEqual(0, bad.Count, "route off the walk: " + string.Join("; ", bad));
+        }
+
+        // M7 (2): the profile's Route is the file's (the dressing and the old generator read the profile).
+        [Test]
+        public void M7_TheProfilesRouteIsTheFiles()
+        {
+            var r = F.Level.Route; var a = P.Route;
+            Assert.AreEqual(a.Length, r.Length, "route points");
+            for (int i = 0; i < a.Length; i++) Assert.AreEqual((a[i][0], a[i][1]), (r[i][0], r[i][2]), "point " + i);
+        }
+
+        // M7 (3), GDD (vaults: "The Foundry Belt has no vaults"; relays: "A district with no relays (the Foundry Belt) keeps an open
+        // terminal"): the file lists no vault and no relay, and the level carries no Vault, Camera or Relay mark. Adding either is a rule
+        // change for kr0; SpotMarks reads them the day the file lists them.
+        [Test]
+        public void M7_TheFoundryHasNoVaultsOrRelays_AsTheGddSays()
+        {
+            Assert.AreEqual((0, 0), (spec.Vaults.Count, spec.Relays.Count), "vaults and relays in foundry.json");
+            foreach (var mk in F.Level.Marks) Assert.IsFalse(mk.Kind == MarkKind.Vault || mk.Kind == MarkKind.Camera || mk.Kind == MarkKind.Relay, $"{mk.Kind} mark at {mk.X},{mk.Z}");
+        }
     }
 }

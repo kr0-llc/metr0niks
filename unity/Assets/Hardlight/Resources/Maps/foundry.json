@@ -771,7 +771,7 @@
   {"kind": "box", "ink": "Slate", "x": 300, "y": 0, "z": 289, "w": 6, "h": 8, "d": 2}],
 "ext": {
 "level": [
-  {"route": [32,0,66,200,0,66,200,0,116,416,0,116,416,0,305,460,0,305,512,0,352], "streets": [50,100,293], "insertSt": 50, "plazaSt": 293, "stairSt": 0, "rampX": 0, "rampZ": 0, "deckW": 0, "stairTop": [450,0,301], "stairFoot": [450,0,301]}],
+  {"route": [32,0,66,130,0,92,130,0,305,384,0,305,384,0,350,512,0,352], "streets": [50,100,293], "insertSt": 50, "plazaSt": 293, "stairSt": 0, "rampX": 0, "rampZ": 0, "deckW": 0, "stairTop": [450,0,301], "stairFoot": [450,0,301]}],
 "marks": [
   {"kind": "Vat", "x": 174, "y": 14, "z": 88, "ref": 0},
   {"kind": "Vat", "x": 182, "y": 14, "z": 88, "ref": 0},

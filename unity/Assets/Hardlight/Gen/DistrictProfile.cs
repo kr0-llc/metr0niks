@@ -284,7 +284,7 @@ namespace Hardlight.Gen
             Pickup = new Rect2(504, 36, 528, 60), YardApron = new Rect2(430, 272, 470, 330),
             // the yard apron starts at x 430 (was 428): the slag spill's plaza (section 12: x 396-430) ends there
             Insert = new[] { 32, 66 },
-            Route = new[] { new[] { 32, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 416, 116 }, new[] { 416, 305 }, new[] { 460, 305 }, new[] { 512, 352 } },
+            Route = new[] { new[] { 32, 66 }, new[] { 130, 92 }, new[] { 130, 305 }, new[] { 384, 305 }, new[] { 384, 350 }, new[] { 512, 352 } },   // slice M7: the Uplink route on open ground round M4's walls (scrap yard, west road, north street, the east lane's mouth, the yard apron)
             T = new[] { 512, 352 },
 
             ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 532, 184 } },   // 1b (GDD-D183): the dock road leg dropped
