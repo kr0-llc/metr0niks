@@ -123,12 +123,15 @@ namespace Hardlight.Runtime
 
         // The host stamps its own input with each partner's connection state, read from its net layer every sample (never a key): Away while the slot
         // is dropped inside its rejoin window, Left once the window ran out (NetHost clears the slot's token then). The sim reads the bits off slot 0 only.
+        // Wrapped once per sampler (review #4): a resync or rejoin that leaves our wrapper in place adds nothing; a fresh base sampler gets one wrapper.
+        Func<PilotInput> partnerWrap, partnerBase;
         void StampPartners(INetFeed feed)
         {
             if (feed == null || !feed.IsHost || Link == null || Link.Host == null) return;
-            var inner = feed.LocalSampler; if (inner == null) return;
-            var pilots = Link.Host.Pilots;
-            feed.LocalSampler = () => inner().WithPartners(PartnerBits(pilots));
+            var inner = feed.LocalSampler; if (inner == null || inner == partnerWrap) return;
+            partnerBase = inner; var pilots = Link.Host.Pilots;
+            partnerWrap = () => partnerBase().WithPartners(PartnerBits(pilots));
+            feed.LocalSampler = partnerWrap;
         }
 
         /// The host's partner bits for these pilots (PilotInput.AwayBit and LeftBit): a slot that is not connected is Away, and Left once its token is gone.

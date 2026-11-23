@@ -331,7 +331,7 @@ namespace Hardlight.Runtime.Ui
         /// chasing kills two blocks away is not looking at the strip).
         public static bool TruckStalled(Raid r)
             => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered && r.Truck.Alive && r.Truck.Arc > 1f
-               && !r.Truck.Rolling && r.Truck.Why == 0 && !r.BailLit && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);   // fun round 1: quiet while the Krew pickup is lit (the pilots are at the ring, not lost)
+               && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);   // fun round 1: quiet while the Krew pickup is lit (the pilots are at the ring, not lost)
 
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
         public void Clear() => said = 0;

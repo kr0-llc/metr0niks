@@ -161,9 +161,7 @@ namespace Hardlight.Sim
         public int ClampEvery = 3;                       // from act 2 on, every Nth segment drop leads with a clamper
         public float ClampBolt = 2f, ClampReach = 5f;    // a clamper this long within this many metres of the truck bolts its clamp on
         public float ClampHp = 150f, ClampSoloScale = 0.7f, ClampHitR = 2f;   // the clamp's armour (x the alert's walker health scale; x the solo share), and how near an aim line must pass it
-        public int BailAfterStop = 4;                    // the stop whose clear lights the Krew pickup (kr0, Q1: the fork)
-        public float BailWindow = 30f, BailPayShare = 0.5f;        // seconds the pickup stays lit (0: no bail, the op flow's Sweep or paid replay, EX-1); its share of the delivery pay
-        public float BailR = 6f, BailHold = 2f, BailOff = 20f;     // the pickup ring's radius, E held this long by every living pilot in it, its distance off the truck spot
+        // the bail-out's fields (BailAfterStop, BailWindow, BailPayShare, BailR, BailHold, BailOff) are gone with the bail (GDD-D182)
         public int Act3After = 4;                        // act 3 starts when this stop is cleared (the fork; ActStart2 still starts it at the slag spill if that stop runs)
         public int SoloLeg3Bulwark = 0;                  // 1: the first Bulwark stands on the stop 3 to 4 leg solo too (GF-2: off)
         public float SoloBarricadeScale = 0.5f;          // the barricade's armour x this for a solo pilot (700 to 350; was a Raid static at 0.6)

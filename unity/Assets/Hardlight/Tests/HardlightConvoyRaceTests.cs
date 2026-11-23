@@ -10,7 +10,7 @@ using static Hardlight.Tests.ConvoyFixtures;
 namespace Hardlight.Tests
 {
     // The Convoy race (GDD-D161, plan design/plans/2026-11-21-convoy-race.md section 6, tests 1 to 26; Slice A): the IMPOUND clock, overtime, clamps,
-    // the five-stop route, the solo act-2 leg, the bail-out and the wipe after the delivery. Scripted frames; one rule per test.
+    // the five-stop route, the solo act-2 leg and the wipe after the delivery (the bail-out is retired, GDD-D182). Scripted frames; one rule per test.
     public class HardlightConvoyRaceTests
     {
         static int Count(List<HlEvent> ev, HlEv t) => ev.Count(e => e.Type == t);
@@ -78,8 +78,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(3f, t.OvertimeFuse); Assert.AreEqual(5f, t.OvertimeFuseSolo); Assert.AreEqual(60f, t.OvertimeBudget);
             Assert.AreEqual(3, t.ClampEvery); Assert.AreEqual(2f, t.ClampBolt); Assert.AreEqual(5f, t.ClampReach);
             Assert.AreEqual(150f, t.ClampHp); Assert.AreEqual(0.7f, t.ClampSoloScale); Assert.AreEqual(2f, t.ClampHitR);
-            Assert.AreEqual(4, t.BailAfterStop); Assert.AreEqual(30f, t.BailWindow); Assert.AreEqual(0.5f, t.BailPayShare);
-            Assert.AreEqual(6f, t.BailR); Assert.AreEqual(2f, t.BailHold); Assert.AreEqual(20f, t.BailOff);
             Assert.AreEqual(4, t.Act3After); Assert.AreEqual(0, t.SoloLeg3Bulwark); Assert.AreEqual(0.5f, t.SoloBarricadeScale);
         }
 
@@ -412,78 +410,8 @@ namespace Hardlight.Tests
             Assert.Greater(r.DockFill, 0.2f);
         }
 
-        // ---- 19 to 22: the bail-out
+        // ---- 19 to 22: the bail-out, retired (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad"): T19 to T22
 
-        static Raid ClearFork(int players = 1)
-        {
-            var r = Stage(4, players); var c = Ctl(r, 4, 0);
-            for (int i = 0; i < players; i++) Put(r, i, c[0], c[2]);
-            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D181: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
-            Assert.AreNotEqual(4, r.CurStop, "checkpoint 2 is cleared"); r.Events.Clear();
-            return r;
-        }
-
-        [Test]
-        public void T19_TheForkClearedLightsTheBailPickupForThirtySecondsThenItGoesDark()
-        {
-            var r = ClearFork(); Assert.IsTrue(r.BailLit); Assert.AreEqual(29.75f, r.BailT, 0.3f, "30 s from the fork's clear");
-            float d = (float)Math.Sqrt((r.BailX - r.Truck.X) * (r.BailX - r.Truck.X) + (r.BailZ - r.Truck.Z) * (r.BailZ - r.Truck.Z));
-            Assert.AreEqual(20f, d, 5f, "about 20 m off the truck spot");
-            float left = r.BailT; var ev = Run(r, left - 0.2f, each: q => q.Enemies.Clear()); Assert.IsTrue(r.BailLit);
-            ev = Run(r, 0.5f, each: q => q.Enemies.Clear()); Assert.IsFalse(r.BailLit); Assert.AreEqual(1, Count(ev, HlEv.BailDark));
-        }
-
-        [Test]
-        public void T20_SoloEHeldTwoSecondsInTheRingExtractsAtHalfTheDeliveryPayPlusTheStopPay()
-        {
-            var r = ClearFork(); int before = r.Mechs[0].Scrap; Assert.Greater(before, 0, "the fork's stop pay is carried");
-            Put(r, 0, r.BailX, r.BailZ);
-            var ev = Run(r, 2.5f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Extracted, r.State);
-            int pay = (int)Math.Round(80 * 0.5f * LevelScale.Scrap(r.Rules, r.LevelNo));
-            Assert.AreEqual(pay, ev.Single(e => e.Type == HlEv.BailOut).A); Assert.AreEqual(before + pay, r.Mechs[0].Scrap); Assert.AreEqual(r.Mechs[0].Scrap, r.Banked);
-
-            var q2 = ClearFork(2); Down(q2.Mechs[1]); Put(q2, 0, q2.BailX, q2.BailZ);
-            Run(q2, 2.5f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Extracted, q2.State, "a downed pilot is not needed"); Assert.AreEqual(q2.Mechs[0].Scrap, q2.Banked, "and banks nothing (GDD-D136)");
-        }
-
-        [Test]
-        public void T21_WithTwoLivingPilotsBothMustHoldEInTheRing()
-        {
-            var r = ClearFork(2); Put(r, 0, r.BailX, r.BailZ); Put(r, 1, r.Truck.X - 4, r.Truck.Z);
-            Run(r, 3f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Playing, r.State, "one in the ring does not bail for both (EX-6)"); Assert.IsTrue(r.InBail(0)); Assert.IsFalse(r.InBail(1));
-            Put(r, 1, r.BailX + 1f, r.BailZ);
-            Run(r, 2.5f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Extracted, r.State);
-        }
-
-        [Test]
-        public void T21b_ThePickupRingAndAStopsControlReadTheFloor_NotARoofOverThem()
-        {
-            var r = ClearFork(); var m = r.Mechs[0];
-            Put(r, 0, r.BailX, r.BailZ); m.Y = r.BailY; Assert.IsTrue(r.InBail(0));
-            m.Y = r.BailY + 20f; Assert.IsFalse(r.InBail(0), "20 m over the pickup is not in it");
-            var s = Stage(3); var c = Ctl(s, 3); Put(s, 0, c[0], c[2]); var q = s.Mechs[0]; q.Y = c[1];   // on the ring's floor (Put lands on the top surface, which can be a roof)
-            Assert.IsTrue(s.Holds(q), "in the signal box ring");
-            q.Y += 20f; Assert.IsFalse(s.Holds(q), "20 m over the ring does not hold");
-        }
-
-        [Test]
-        public void T22_NoBailOnASweepOrPaidReplay_BeforeTheFork_OrAfterTheDelivery()
-        {
-            var sweep = Spec(new MissionTune().With(t => t.BailWindow = 0f)); sweep.DevConvoyTo(4); sweep.Enemies.Clear();
-            var c = Ctl(sweep, 4); Put(sweep, 0, c[0], c[2]); var ev = Run(sweep, 21f, each: d => d.Enemies.Clear());   // checkpoint 2 held (1b)
-            Assert.AreEqual(1, sweep.Branch); Assert.IsFalse(sweep.BailLit, "EX-1: the op flow sets BailWindow 0 on a Sweep or paid replay"); Assert.AreEqual(0, Count(ev, HlEv.BailLit));
-
-            var early = Stage(3); var e = Ctl(early, 3); Put(early, 0, e[0], e[2]); Run(early, 25, each: d => d.Enemies.Clear());
-            Assert.AreEqual(4, early.NextStop, "stop 3 cleared"); Assert.IsFalse(early.BailLit, "not before the fork");
-
-            var late = ClearFork(); late.DevConvoyTo(9); late.DockFill = 0.99f; late.LastLoadOn = true;
-            Run(late, 3, each: d => { Follow(d); d.Enemies.Clear(); });
-            Assert.IsTrue(late.Delivered); Assert.IsFalse(late.BailLit, "dark at the delivery");
-        }
 
         // ---- 23 to 26
 
@@ -531,7 +459,6 @@ namespace Hardlight.Tests
             ulong a = h(null);
             Assert.AreEqual(a, h(null));
             Assert.AreNotEqual(a, h(r => r.RaceT += 1f), "the clock is hashed");
-            Assert.AreNotEqual(a, h(r => r.BailLit = !r.BailLit), "the pickup is hashed");
         }
     }
 }

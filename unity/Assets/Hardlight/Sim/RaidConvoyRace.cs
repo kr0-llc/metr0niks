@@ -6,7 +6,7 @@ using Metr0niks.Core;
 namespace Hardlight.Sim
 {
     // The Convoy race (GDD-D161, plan design/plans/2026-11-21-convoy-race.md section 2, Slice A): the IMPOUND clock and its adds, overtime with its fuse
-    // and budget, the clamper and the clamp, the route markers and the Krew pickup after the fork (the bail-out). Every number is MissionTune's race block.
+    // and budget, the clamper and the clamp, the route markers (the Krew pickup is gone, GDD-D182). Every number is MissionTune's race block.
     // The clock never reads or feeds Crackdown. A Convoy only: nothing here runs, or is hashed, in another raid.
     public sealed partial class Raid
     {
@@ -16,8 +16,7 @@ namespace Hardlight.Sim
         public bool Overtime; public float OtFuse, OtBudget;   // overtime: the fuse (burns while nobody holds) and the budget (burns regardless)
         public bool ClampOn; public float ClampHp, ClampMax;   // a clamp bolted on the truck: it stops, and its armour is shot off
         public int ClamperId; public float ClampBoltT;         // the clamper still carrying its clamp (0 none) and its bolt progress
-        public bool BailLit; public float BailT, BailHoldT, BailX, BailY, BailZ;   // the Krew pickup: seconds left, E held by every living pilot so far, the ring
-        int raceMarks, clampMarks; bool bailDone; float clampFarT, clampCarryT;
+        int raceMarks, clampMarks; float clampFarT, clampCarryT;
         int awayMask, leftMask;                                // fun round 1: partner slots whose pilot dropped (Away) or is gone for good (Left), off the host's input
 
         /// <summary>The fuse when full: by pilots in the mission (a duo with one down keeps the duo fuse, plan section 5).</summary>
@@ -25,7 +24,7 @@ namespace Hardlight.Sim
         /// <summary>True when the stop `i` is skipped by this Convoy (the truck rolls past it).</summary>
         public bool StopSkipped(int i) => i > 0 && i < LastStopIdx && i < 31 && (Tune.ConvoySkip & (1 << i)) != 0;
         /// <summary>True when the old stop spot `i` is a route marker on the fork-to-dock leg.</summary>
-        public bool IsRaceMark(int i) => i > Tune.BailAfterStop && i < LastStopIdx && i < 31 && (Tune.RaceMarkStops & (1 << i)) != 0;
+        public bool IsRaceMark(int i) => i > Tune.Act3After && i < LastStopIdx && i < 31 && (Tune.RaceMarkStops & (1 << i)) != 0;
         /// <summary>True once the truck has passed the marker `i` (its time added).</summary>
         public bool MarkPassed(int i) => i >= 0 && i < 31 && (raceMarks & (1 << i)) != 0;
         int aliveCount { get { int n = 0; foreach (var m in Mechs) if (!m.Dead) n++; return n; } }
@@ -38,8 +37,15 @@ namespace Hardlight.Sim
 
         // ---- a dropped or departed partner (fun round 1, GDD Co-op: "a pilot who leaves mid-mission takes a death; if the guest leaves, the host fights on alone")
 
-        /// <summary>True while mech `i`'s pilot is Away (its connection dropped; it may rejoin): it holds nothing and the bail does not need it.</summary>
+        /// <summary>True while mech `i`'s pilot is Away (its connection dropped; it may rejoin): it holds nothing.</summary>
         public bool IsAway(int i) => i > 0 && i < 31 && (awayMask & (1 << i)) != 0;
+        /// <summary>The input an Away (or Left) mech plays: it stands still, fires nothing and keeps its aim (review #3, the plan's "stands still").</summary>
+        PilotInput awayInput(int i, PilotInput inp)
+        {
+            if (!IsAway(i) || i >= Mechs.Count) return inp;
+            var m = Mechs[i]; return PilotInput.Make(0f, 0f, m.AimX, m.AimY, m.AimZ, 0);
+        }
+
         /// <summary>True once mech `i`'s pilot Left (the rejoin window ran out): down for good.</summary>
         public bool HasLeft(int i) => i > 0 && i < 31 && (leftMask & (1 << i)) != 0;
 
@@ -86,12 +92,11 @@ namespace Hardlight.Sim
             Emit(HlEv.RaceAdd, (int)Math.Round(got), src, Truck.X, Truck.Y, Truck.Z, add - got, Grade.None, idx);
         }
 
-        // A cleared stop (not the depot): its time, and the bail pickup after the fork.
+        // A cleared stop (not the depot): its time (GDD-D182: no bail pickup after checkpoint 2).
         void raceStopDone(int i)
         {
             if (i <= 0) return;
             raceAdd(Tune.RaceStopAdd, 0, i);   // fun round 1 (EX-2): one value for any team
-            if (i == Tune.BailAfterStop) lightBail();
             if ((Level.Mission.Stops[i].Kind == StopKind.Fork || Level.Mission.Stops[i].Kind == StopKind.Checkpoint) && Tune.RaceForkPod > 0f)   // GDD-D181: checkpoint 2 lays it   // plan R3: the refuel's mend moves to the fork's calm, as a pod a pilot fetches
             { var pl = Level.Mission.Stops[i].Plaza; layTruckPod(pl.CX, pl.CZ, Tune.RaceForkPod); }
         }
@@ -103,7 +108,7 @@ namespace Hardlight.Sim
         void raceMarkers()
         {
             if (Branch == 0) return;
-            for (int k = Tune.BailAfterStop + 1; k < LastStopIdx; k++)
+            for (int k = Tune.Act3After + 1; k < LastStopIdx; k++)
             {
                 if (!IsRaceMark(k) || MarkPassed(k) || Truck.Arc < stopArc(k) - 0.01f) continue;
                 raceMarks |= 1 << k;
@@ -171,7 +176,6 @@ namespace Hardlight.Sim
         // The delivery: the clock stops and what is left pays (RaceTimePay x the alert scale per 10 s) to each pilot with the truck. Overtime leaves 0.
         void raceDelivered()
         {
-            if (BailLit) { BailLit = false; Emit(HlEv.BailDark, 0, 0, BailX, BailY, BailZ); }
             if (!RaceOn) return;
             float left = Overtime ? 0f : Math.Max(0f, RaceT);
             Overtime = false;
@@ -190,7 +194,7 @@ namespace Hardlight.Sim
             if (Act < 2 || Delivered) return false;
             bool due = Tune.ClampEvery > 0 && segCount % Tune.ClampEvery == 0;
             if (Branch != 0)
-                for (int k = Tune.BailAfterStop + 1; k < LastStopIdx; k++)
+                for (int k = Tune.Act3After + 1; k < LastStopIdx; k++)
                 {
                     if (!IsRaceMark(k) || MarkPassed(k) || (clampMarks & (1 << k)) != 0) continue;
                     float ahead = stopArc(k) - Truck.Arc;
@@ -238,7 +242,7 @@ namespace Hardlight.Sim
         void markerClamper()
         {
             if (Branch == 0 || Act < 2 || Delivered) return;
-            for (int k = Tune.BailAfterStop + 1; k < LastStopIdx; k++)
+            for (int k = Tune.Act3After + 1; k < LastStopIdx; k++)
             {
                 if (!IsRaceMark(k) || MarkPassed(k) || (clampMarks & (1 << k)) != 0) continue;
                 float ahead = stopArc(k) - Truck.Arc;
@@ -299,60 +303,14 @@ namespace Hardlight.Sim
             Emit(HlEv.ClampOn, c.Id, 0, Truck.X, Truck.Y, Truck.Z, ClampHp);
         }
 
-        // ---- the bail-out (the Krew pickup after the fork)
-
-        void lightBail()
-        {
-            if (bailDone || Delivered || Tune.BailWindow <= 0f) return;   // a Sweep or a paid replay sets BailWindow 0 (EX-1)
-            bailDone = true;
-            float px = -Truck.Dz, pz = Truck.Dx;
-            float x = Truck.X + px * Tune.BailOff, z = Truck.Z + pz * Tune.BailOff;
-            int n = Nav.NodeAt(x, Truck.Y, z);   // fun round 1 (audit F8): on the truck's floor first, as spawnAhead; the nearest node at any height only if none
-            if (n < 0 || !Nav.Alive[n]) n = nearestNode(x, z);
-            if (n >= 0) { BailX = Nav.NX[n]; BailY = Nav.NY[n]; BailZ = Nav.NZ[n]; } else { BailX = x; BailZ = z; BailY = Truck.Y; }
-            BailLit = true; BailT = Tune.BailWindow; BailHoldT = 0f;
-            Emit(HlEv.BailLit, 0, 0, BailX, BailY, BailZ, BailT);
-        }
-
-        /// <summary>True when mech `i` stands in the lit pickup ring (the view's pilot pips).</summary>
-        public bool InBail(int i) => BailLit && i >= 0 && i < Mechs.Count && !Mechs[i].Dead && Dist2(Mechs[i].X, Mechs[i].Z, BailX, BailZ) <= Tune.BailR * Tune.BailR && Math.Abs(Mechs[i].Y - BailY) <= Tune.PayDy;
-
-        void updateBail(float dt, PilotInput[] inputs)
-        {
-            if (!BailLit || State != RaidState.Playing) return;
-            bool all = false; int alive = 0, holding = 0;
-            for (int i = 0; i < Mechs.Count; i++)
-            {
-                if (Mechs[i].Dead || IsAway(i)) continue;   // a downed or Away pilot is not needed (EX-6; fun round 1, EX-3)
-                alive++;
-                if (InBail(i) && inputs != null && i < inputs.Length && inputs[i].Using) holding++;
-            }
-            all = alive > 0 && holding == alive;   // EX-6: every living pilot; a downed one is not needed
-            BailHoldT = all ? BailHoldT + dt : 0f;
-            if (BailHoldT >= Tune.BailHold) { bailOut(); return; }
-            BailT -= dt;
-            if (BailT <= 0f) { BailLit = false; BailT = 0f; Emit(HlEv.BailDark, 0, 0, BailX, BailY, BailZ); }
-        }
-
-        // The team extracts at the pickup: the mission is won at BailPayShare of the delivery pay (with the stop pay and cubes already carried); a downed pilot banks nothing (GDD-D136).
-        /// <summary>True once the team took the Krew pickup (the mission then ends Extracted in phase Waves). Not hashed: nothing steps after it.</summary>
-        public bool BailTaken;
-
-        void bailOut()
-        {
-            BailLit = false; BailTaken = true;
-            int pay = (int)Math.Round(Rules.ConvoyDelivery * Tune.BailPayShare * scrapScale);
-            foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; }
-            Emit(HlEv.BailOut, pay, 0, BailX, BailY, BailZ);
-            extract();
-        }
+        // ---- the bail-out: removed (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad"); checkpoint 2 lights nothing, the delivery is the only way out
 
         // ---- dev and tests
 
         // A dev jump: markers (and their clamper drops) behind the truck count as passed, with no add.
         void raceJumpMarks()
         {
-            for (int k = Tune.BailAfterStop + 1; k < LastStopIdx; k++)
+            for (int k = Tune.Act3After + 1; k < LastStopIdx; k++)
                 if (IsRaceMark(k) && Truck.Arc >= stopArc(k) - 0.01f) { raceMarks |= 1 << k; clampMarks |= 1 << k; }
         }
 
@@ -363,7 +321,6 @@ namespace Hardlight.Sim
         {
             h.U(0xC0A2); h.B(RaceOn); h.F(RaceT); h.B(Overtime); h.F(OtFuse); h.F(OtBudget);
             h.B(ClampOn); h.F(ClampHp); h.F(ClampMax); h.U((ulong)ClamperId); h.F(ClampBoltT); h.F(clampFarT);
-            h.B(BailLit); h.F(BailT); h.F(BailHoldT); h.F(BailX); h.F(BailY); h.F(BailZ); h.B(bailDone);
             h.U((ulong)raceMarks); h.U((ulong)clampMarks);
             h.F(clampCarryT); h.U((ulong)awayMask); h.U((ulong)leftMask);
         }

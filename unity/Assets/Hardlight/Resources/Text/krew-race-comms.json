@@ -6,9 +6,9 @@
    "event": "ClockStart",
    "speaker": "dz33",
    "variants": [
-    "Clock is running. Three minutes. Move the truck.",
-    "Three minutes, then State impounds it.",
-    "Impound clock live. One hundred eighty seconds."
+    "Clock is running. Move the truck.",
+    "Clock is on. State impounds it at zero.",
+    "Impound clock live. Clear stops for time."
    ],
    "lore": [
     "char.dz33",
@@ -124,30 +124,6 @@
    "lore": [
     "char.dao-mandela",
     "LORE-D12"
-   ]
-  },
-  {
-   "event": "BailLit",
-   "speaker": "dao-mandela",
-   "variants": [
-    "Checkpoint is clear. Bail for half, or push.",
-    "Pickup is lit. Half the scrap, no risk.",
-    "Pickup is lit. Half pay, you walk."
-   ],
-   "lore": [
-    "char.dao-mandela"
-   ]
-  },
-  {
-   "event": "BailTaken",
-   "speaker": "dao-mandela",
-   "variants": [
-    "Half is half. Counter is open.",
-    "You are out. Half the scrap, no questions.",
-    "Smart or scared, same price. Half."
-   ],
-   "lore": [
-    "char.dao-mandela"
    ]
   },
   {

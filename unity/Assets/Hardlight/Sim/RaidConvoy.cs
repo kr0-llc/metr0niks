@@ -113,8 +113,8 @@ namespace Hardlight.Sim
             updateStop(dt, inputs);
             moveTruck(dt);
             if (CurStop < 0 && NextStop <= LastStopIdx && Truck.Arc >= stopArc(NextStop) - 0.01f) beginStop(NextStop);
-            updateRace(dt); updateClamp(dt); updateBail(dt, inputs);   // GDD-D161 (RaidConvoyRace): the clock, overtime, the clamp, the pickup
-            if (State != RaidState.Playing) { TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; return; }   // impounded or bailed out
+            updateRace(dt); updateClamp(dt);   // GDD-D161 (RaidConvoyRace): the clock, overtime, the clamp (GDD-D182: no pickup)
+            if (State != RaidState.Playing) { TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; return; }   // impounded
             updateDrops(dt);
             updateExit(dt, inputs);
             TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; TruckMech.Dead = !Truck.Alive;
@@ -214,7 +214,7 @@ namespace Hardlight.Sim
             var m = nearestPlayer(b.X, b.Z);
             if (Truck == null || !Truck.Alive || Delivered) return m;   // GDD-D175: a delivered truck is no longer a target
             if (ClamperId != 0 && b.Id == ClamperId) return TruckMech;   // GDD-D161: a clamper ignores mechs and walks to the truck
-            if (b.Kind == EnemyKind.Drone) { var pm = PerchMech(); if (pm != null) return pm; }   // GDD-D181 (EX-3): at the dock a drone hunts a pilot on the crane deck first
+            if (b.Kind == EnemyKind.Drone) { var pm = PerchMech(b.X, b.Z); if (pm != null) return pm; }   // within PerchRange (review #7)   // GDD-D181 (EX-3): at the dock a drone hunts a pilot on the crane deck first
             if (m == null) return TruckMech;
             float k = Mechs.Count == 1 ? Tune.SoloTruckAggro : Tune.TruckAggro;   // fun round 1 (GF-4): a solo pilot inside the ring draws the fire
             return Dist2(b.X, b.Z, Truck.X, Truck.Z) <= Dist2(b.X, b.Z, m.X, m.Z) * k * k ? TruckMech : m;

@@ -9,14 +9,13 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Mission
 {
     /// The race's words and view rules (Convoy fun rounds 1 and 1b, plan design/plans/2026-11-23-convoy-fun-rounds.md, Views): the clock's pops and
-    /// states, the first-roll subtitle, the truck ring chip, checkpoint 2's chip, the dropped partner, the card hold, the bail, clamp and gate pointers.
+    /// states, the first-roll subtitle, the truck ring chip, checkpoint 2's chip, the dropped partner, the card hold, the clamp and gate pointers (GDD-D182: no bail).
     /// Pure: it reads the raid and writes nothing (TDD-D16); the EditMode tests call it directly.
     public static class ConvoyRaceText
     {
         public const string Subtitle = "THE STATE IMPOUNDS THE TRUCK AT 0:00 · CLEAR STOPS FOR TIME";
         public const string Standby = "STANDBY", Delivered = "DELIVERED";
         public const string CheckpointChip = "HOLD THE CHECKPOINT · 2 OF 3";   // GDD-D181: the furnace gate, checkpoint 2, the dock
-        public const string PartnerDropped = "PARTNER DROPPED · BAIL WITHOUT THEM";
         public const float PopLife = 1.8f, PopRise = 22f;                    // a pop by the clock: seconds up, canvas units it rises
         public const float SubtitleLife = 8f;                                // the first roll's subtitle (long enough to share a capture with Dz33's line)
         public const float PulseAt = 30f, PulseHz = 2f, PulseScale = 0.14f;  // the clock pulses at 0:30 and under (under 3 Hz: never a strobe)
@@ -75,7 +74,7 @@ namespace Hardlight.Runtime.Mission
         /// The chip that sends the pilot back: "GET BACK TO THE TRUCK · 34 M".
         public static string BackChip(float metres) => "GET BACK TO THE TRUCK · " + Mathf.RoundToInt(Mathf.Max(0f, metres)) + " M";
 
-        /// A partner whose connection dropped (Away) or who left: the bail goes on without them.
+        /// A partner whose connection dropped (Away) or who left (the pilot card greys them).
         public static bool PartnerGone(Raid r, int local)
         {
             if (r == null) return false;
@@ -88,9 +87,6 @@ namespace Hardlight.Runtime.Mission
         public static bool CardsHold(Raid r)
             => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered
                && ((r.CurStop >= 1 && !r.Truck.Rolling) || r.ClamperId != 0 || r.ClampOn || r.LastLoadOn);
-
-        /// The pickup's pointer: "PICKUP 23s · 40 M".
-        public static string Pickup(float secondsLeft, float metres) => "PICKUP " + Mathf.CeilToInt(Mathf.Max(0f, secondsLeft)) + "s · " + Mathf.RoundToInt(Mathf.Max(0f, metres)) + " M";
 
         /// The clamper's pointer past chevron range: "CLAMP · 140 M".
         public static string Clamp(float metres) => "CLAMP · " + Mathf.RoundToInt(Mathf.Max(0f, metres)) + " M";
@@ -131,7 +127,7 @@ namespace Hardlight.Runtime.Mission
     }
 
     /// The race's HUD pieces over MissionHud's canvas (Convoy fun round 1): the add and MAX pops by the clock, the first roll's subtitle, and three
-    /// pointers (the pickup in pink, the far clamper in red, the dock gate in red with a count). Built once; per frame it moves and fades what it has.
+    /// pointers (the far clamper in red, the dock gate in red with a count). Built once; per frame it moves and fades what it has.
     public sealed class ConvoyRaceHud
     {
         sealed class Pointer
@@ -140,14 +136,13 @@ namespace Hardlight.Runtime.Mission
         }
 
         readonly Text addPop, maxPop, subtitle;
-        readonly Pointer pickup, clamp, gate;
+        readonly Pointer clamp, gate;
         float addAge = -1f, maxAge = -1f, subAge = -1f; bool subDone; Vector2 canvasSize = new Vector2(1920f, 1080f);
         readonly float clockY;
 
         public string AddShown => addAge >= 0f && addAge < ConvoyRaceText.PopLife ? addPop.text : "";
         public string MaxShown => maxAge >= 0f && maxAge < ConvoyRaceText.PopLife ? maxPop.text : "";
         public bool SubtitleShown => subtitle.gameObject.activeSelf;
-        public string PickupText => pickup.Rt.gameObject.activeSelf ? pickup.Label.text : "";
         public string ClampText => clamp.Rt.gameObject.activeSelf ? clamp.Label.text : "";
         public string GateText => gate.Rt.gameObject.activeSelf ? gate.Label.text : "";
 
@@ -160,7 +155,6 @@ namespace Hardlight.Runtime.Mission
             Place(maxPop.rectTransform, 170f, clockTop + 32f); maxPop.gameObject.SetActive(false);
             subtitle = HlUi.Label(canvas, ConvoyRaceText.Subtitle, 22, StatePalette.Bone, Vector2.zero, new Vector2(900f, 30f), TextAnchor.MiddleCenter, true, 1.5f);
             Place(subtitle.rectTransform, 0f, clockTop + 36f); subtitle.gameObject.SetActive(false);
-            pickup = MakePointer(canvas, "pickup pointer", Brand.Pink);
             clamp = MakePointer(canvas, "clamp pointer", HlPalette.GovGlow);
             gate = MakePointer(canvas, "gate pointer", HlPalette.GovGlow);
         }
@@ -177,7 +171,7 @@ namespace Hardlight.Runtime.Mission
             return p;
         }
 
-        public void Reset() { addAge = maxAge = subAge = -1f; subDone = false; addPop.gameObject.SetActive(false); maxPop.gameObject.SetActive(false); subtitle.gameObject.SetActive(false); pickup.Rt.gameObject.SetActive(false); clamp.Rt.gameObject.SetActive(false); gate.Rt.gameObject.SetActive(false); }
+        public void Reset() { addAge = maxAge = subAge = -1f; subDone = false; addPop.gameObject.SetActive(false); maxPop.gameObject.SetActive(false); subtitle.gameObject.SetActive(false); clamp.Rt.gameObject.SetActive(false); gate.Rt.gameObject.SetActive(false); }
 
         /// A RaceAdd: the add pops cyan, a cap loss pops grey under it.
         public void OnAdd(int got, float lost)
@@ -195,16 +189,6 @@ namespace Hardlight.Runtime.Mission
             // the first roll's subtitle, once a raid
             if (!subDone && r.RaceOn && !r.Delivered) { subDone = true; subAge = 0f; subtitle.gameObject.SetActive(true); }
             if (subAge >= 0f) { subAge += dt; if (subAge >= ConvoyRaceText.SubtitleLife || r.Overtime) { subAge = -1f; subtitle.gameObject.SetActive(false); } }
-
-            // the pickup: over the ring while on screen (its seconds and metres), at the edge while off it
-            bool pOn = false;
-            if (r.BailLit && lm != null && !lm.Dead && cam != null)
-            {
-                var at = new Vector3(r.BailX, r.BailY + 4f, r.BailZ);
-                float d = Flat(lm, at); pOn = Point(pickup, cam, at);
-                int k = Mathf.CeilToInt(r.BailT) * 100000 + Mathf.RoundToInt(d); if (pOn && k != pickup.Key) { pickup.Key = k; pickup.Label.text = ConvoyRaceText.Pickup(r.BailT, d); }
-            }
-            Show(pickup, pOn);
 
             // the clamper past chevron range
             bool cOn = false;

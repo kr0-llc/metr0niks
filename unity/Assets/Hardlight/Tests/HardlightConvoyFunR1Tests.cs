@@ -66,7 +66,7 @@ namespace Hardlight.Tests
         {
             var r = Stage(4, players); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
             for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D181: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
-            Assert.IsTrue(r.BailLit); r.Enemies.Clear(); r.Events.Clear();
+            Assert.AreNotEqual(4, r.CurStop, "checkpoint 2 cleared"); r.Enemies.Clear(); r.Events.Clear();
             return r;
         }
 
@@ -257,15 +257,7 @@ namespace Hardlight.Tests
 
         // ---- a dropped (Away) or departed (Left) partner (EX-3, EX-4)
 
-        [Test] public void AnAwayPartner_IsNotNeededForTheBail_TheHostBailsAlone()
-        {
-            var r = ClearFork(2); Put(r, 0, r.BailX, r.BailZ); Put(r, 1, r.Truck.X - 4f, r.Truck.Z);
-            var ev = Go(r, 2.5f, use: i => i == 0, partners: PilotInput.AwayBit(1));
-            Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.BailOut)); Assert.AreEqual(RaidState.Extracted, r.State);
-            var q = ClearFork(2); Put(q, 0, q.BailX, q.BailZ); Put(q, 1, q.Truck.X - 4f, q.Truck.Z);
-            Go(q, 2.5f, use: i => i == 0);
-            Assert.AreEqual(RaidState.Playing, q.State, "a connected partner is still needed (a rule; not changed)");
-        }
+        // retired: AnAwayPartner_IsNotNeededForTheBail_TheHostBailsAlone (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         [Test] public void AnAwayMech_HoldsNoOvertime()
         {
@@ -301,8 +293,8 @@ namespace Hardlight.Tests
 
         [Test] public void AGuestCannotSetTheBitsOnItsOwnInput()
         {
-            var r = ClearFork(2); Put(r, 0, r.BailX, r.BailZ); Put(r, 1, r.Truck.X - 4f, r.Truck.Z);
-            Go(r, 2.5f, use: i => i == 0, edit: (t, i, p) => i == 1 ? p.WithPartners((byte)(PilotInput.AwayBit(1) | PilotInput.LeftBit(1))) : p);
+            var r = Stage(1, 2); r.Enemies.Clear();
+            Go(r, 2.5f, each: d => d.Enemies.Clear(), edit: (t, i, p) => i == 1 ? p.WithPartners((byte)(PilotInput.AwayBit(1) | PilotInput.LeftBit(1))) : p);
             Assert.IsFalse(r.IsAway(1)); Assert.IsFalse(r.Mechs[1].Dead); Assert.AreEqual(RaidState.Playing, r.State);
         }
 
@@ -332,19 +324,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(PilotInput.AwayBit(1) | PilotInput.LeftBit(1), HlGame.PartnerBits(pilots), "the window ran out (NetHost clears the token)");
         }
 
-        // ---- the bail ring (audit F8)
 
-        [Test] public void TheBailRing_StandsOnTheTrucksFloor()
-        {
-            for (int seed = 4; seed <= 13; seed++)
-            {
-                var r = new Raid(RaidSpec.Convoy(2), seed, 1, true, seed); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
-                r.DevConvoyTo(4); r.Enemies.Clear(); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
-                Run(r, 21f, each: d => d.Enemies.Clear());   // checkpoint 2 held (1b)
-                Assert.IsTrue(r.BailLit, "seed " + seed);
-                Assert.LessOrEqual(Math.Abs(r.BailY - r.Truck.Y), 3f, "seed " + seed + ": the ring is on the truck's floor, not a gantry");
-            }
-        }
+        // retired: TheBailRing_StandsOnTheTrucksFloor (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         // the dev checks (audit F6) are in Dev/Tests/HardlightConvoyFunR1DevTests.cs (the Dev assembly's tests)
 

@@ -84,9 +84,8 @@ namespace Hardlight.Dev
         {
             if (r.State == RaidState.Extracted)
             {
-                bool convoyOut = r.Truck != null && (r.Delivered || r.BailTaken);   // Convoy fun round 1 (audit F6): a Convoy leaves by the exit after the delivery or by the Krew pickup, in phase Waves
+                bool convoyOut = r.Truck != null && r.Delivered;   // Convoy fun round 1 (audit F6): a Convoy leaves by the exit after the delivery, in phase Waves (GDD-D182: no bail-out)
                 if (!convoyOut && (r.Phase == ExtractPhase.Waves || r.Phase == ExtractPhase.Approach)) fails.Add("FAIL sequence: extracted in phase " + r.Phase + ", before the terminal was activated");
-                if (r.Truck != null && r.BailTaken && r.Delivered) fails.Add("FAIL sequence: the Convoy bailed out after its delivery");
                 if (r.ChargeBossId > 0)
                     foreach (var e in r.Enemies)
                         if (e.Alive && e.Id == r.ChargeBossId) { fails.Add("FAIL sequence: extracted with wave 5's " + e.Kind.ToString().ToLowerInvariant() + " " + e.Id + " alive"); break; }
@@ -113,10 +112,10 @@ namespace Hardlight.Dev
             foreach (var e in r.Enemies) { if (!e.Alive) continue; if (e.Kind == EnemyKind.Boss) boss += e.Phase; if (!float.IsNaN(e.Hp) && !float.IsInfinity(e.Hp)) hp += e.Hp; }
             h.U((ulong)(uint)r.Wave); h.U((ulong)(uint)kills); h.U((ulong)r.Phase); h.U((ulong)(uint)(int)Math.Floor(r.Charge * 100f));
             h.U((ulong)(uint)boss); h.U((ulong)(uint)r.Queue.Count); h.U(r.Choosing ? 1UL : 0UL); h.U((ulong)(long)Math.Floor(hp / 10.0));
-            if (r.Truck != null)   // Convoy fun round 1 (audit F6): the truck's metres, the stop's progress, the dock, the clamp's armour and the bail hold are progress too
+            if (r.Truck != null)   // Convoy fun round 1 (audit F6): the truck's metres, the stop's progress, the dock, and the clamp's armour are progress too
             {
                 h.U((ulong)(long)Math.Floor(r.Truck.Arc)); h.U((ulong)(uint)r.NextStop); h.U((ulong)(long)Math.Floor(r.StopT * 2f)); h.U((ulong)(long)Math.Floor(r.DockFill * 100f));
-                h.U((ulong)(long)Math.Floor(r.ClampHp / 5f)); h.U(r.ClampOn ? 1UL : 0UL); h.U((ulong)(uint)r.ClamperId); h.U((ulong)(long)Math.Floor(r.BailHoldT * 4f));
+                h.U((ulong)(long)Math.Floor(r.ClampHp / 5f)); h.U(r.ClampOn ? 1UL : 0UL); h.U((ulong)(uint)r.ClamperId);
             }
             return h.Value;
         }
@@ -167,7 +166,7 @@ namespace Hardlight.Dev
             if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + ")");
         }
 
-        /// <summary>`log state`'s Convoy fields (Convoy fun round 1, audit F6; 1b: no fork): the clock, overtime, the fuse and budget, the clamp and clamper, the bail, the dock's next gate and a pilot on the crane deck.
+        /// <summary>`log state`'s Convoy fields (Convoy fun round 1, audit F6; 1b: no fork): the clock, overtime, the fuse and budget, the clamp and clamper, the dock's next gate and a pilot on the crane deck.
         /// Empty for any other mission. Starts with a comma, for StateJson.</summary>
         public static string RaceJson(Raid r)
         {
@@ -178,7 +177,6 @@ namespace Hardlight.Dev
               .Append(",\"truck\":{\"arc\":").Append(F(r.Truck.Arc)).Append(",\"armor\":").Append(F(r.Truck.Armor)).Append(",\"max\":").Append(F(r.Truck.MaxArmor)).Append(",\"rolling\":").Append(r.Truck.Rolling ? "true" : "false").Append(",\"why\":").Append(r.Truck.Why).Append('}')
               .Append(",\"stop\":").Append(r.CurStop).Append(",\"next\":").Append(r.NextStop).Append(",\"stopT\":").Append(F(r.StopT)).Append(",\"dock\":").Append(F(r.DockFill))
               .Append(",\"clamp\":{\"on\":").Append(r.ClampOn ? "true" : "false").Append(",\"hp\":").Append(F(r.ClampHp)).Append(",\"clamper\":").Append(r.ClamperId).Append(",\"bolt\":").Append(F(r.ClampBoltT)).Append('}')
-              .Append(",\"bail\":{\"lit\":").Append(r.BailLit ? "true" : "false").Append(",\"t\":").Append(F(r.BailT)).Append(",\"hold\":").Append(F(r.BailHoldT)).Append(",\"taken\":").Append(r.BailTaken ? "true" : "false").Append('}')
               .Append(",\"dockGate\":").Append(r.DockGateNext).Append(",\"perch\":").Append(r.PerchMech() != null ? r.PerchMech().Idx : -1)
               .Append(",\"away\":[");
             bool first = true;

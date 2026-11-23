@@ -87,7 +87,7 @@ namespace Hardlight.Sim
             switch (st.Kind)
             {
                 case StopKind.Fork: case StopKind.Checkpoint:   // GDD-D181: checkpoint 2 keeps the fork's calm and sniper
-                    if (!resumed) { Calm = Math.Max(Calm, Tune.ForkCalm); if (!sniperSpawned) { sniperSpawned = true; spawnSniper(); } }
+                    if (!resumed) { Calm = Math.Max(Calm, Tune.ForkCalm); if (!sniperSpawned) { sniperSpawned = true; if (st.Kind == StopKind.Checkpoint && st.Controls.Length > 0) spawnRingSniper(st.Controls[0]); else spawnSniper(); } }
                     break;
                 case StopKind.SlagSpill:
                     if (Act < 3) startAct(3);
@@ -460,6 +460,23 @@ namespace Hardlight.Sim
             foreach (var m in Mechs)
                 if (!IsAway(m.Idx) && OnDeck(m)) return m;
             return null;
+        }
+
+        /// <summary>The deck pilot a hunter at (x, z) takes first: only within PerchRange m of it (review #7; a drone or sniper farther off keeps its normal target).</summary>
+        public const float PerchRange = 60f;
+        public Mech PerchMech(float x, float z)
+        {
+            var m = PerchMech();
+            return m != null && Dist2(m.X, m.Z, x, z) <= PerchRange * PerchRange ? m : null;
+        }
+
+        // Checkpoint 2's sniper (GDD-D181 (2)): a perch with a line onto the ring, so it covers the pilot who holds it; the usual draw when no perch sees it.
+        void spawnRingSniper(int[] c)
+        {
+            var at = new Mech { X = c[0] + 0.5f, Z = c[2] + 0.5f, Y = FloorAt(c[0] + 0.5f, c[2] + 0.5f, 3f, Truck.Y + 4f) };
+            gatherPerches(at, -1);
+            if (perches.Count > 0) { var p = perches[Rng.Range(0, perches.Count)]; dephase(dropIn(EnemyKind.Sniper, false, p.X, p.Z, p.Y)); return; }
+            spawnSniper();
         }
 
         // Drops a stop makes itself: the slag spill's from the spire side, the dock's last load.

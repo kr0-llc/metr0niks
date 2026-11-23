@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Ui
         None,
         ClockStart, Left30, Overtime, ClampBolted, ClampOff, StopClear,   // Dz33: the clock and the clamp
         DockGateWest, DockGateEast, CraneDeck, QuayApproach,              // Dz33, round 1b: the dock's gates, the crane deck, the quay approach
-        Depot, BailLit, BailTaken, Armour25, Dock, LastLoad,               // Dao: the job and the pay
+        Depot, Armour25, Dock, LastLoad,                                    // Dao: the job and the pay (GDD-D182: the bail lines are gone)
     }
 
     public static class RaceLines
@@ -28,7 +28,7 @@ namespace Hardlight.Runtime.Ui
         {
             switch (b)
             {
-                case RaceBeat.ClockStart: return new[] { "Clock is running. Three minutes. Move the truck.", "Three minutes, then State impounds it.", "Impound clock live. One hundred eighty seconds." };
+                case RaceBeat.ClockStart: return new[] { "Clock is running. Move the truck.", "Clock is on. State impounds it at zero.", "Impound clock live. Clear stops for time." };
                 case RaceBeat.Left30: return new[] { "Thirty seconds. Do the math.", "Half a minute. Stops add time.", "Thirty left. Find a stop." };
                 case RaceBeat.Overtime: return new[] { "Zero. Overtime. Stay near the truck.", "Clock is out. Stay close, hold position.", "Overtime. Do not leave the truck." };
                 case RaceBeat.ClampBolted: return new[] { "Clamp on the truck. Shoot it off.", "They bolted a clamp. Break it.", "Truck is clamped. Fire at the clamp." };
@@ -39,8 +39,6 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.CraneDeck: return new[] { "Crane deck over the truck. Jet up." };
                 case RaceBeat.QuayApproach: return new[] { "Quay coming up. Dock is close." };
                 case RaceBeat.Depot: return new[] { "State mech cores. Get them to my fixers." };
-                case RaceBeat.BailLit: return new[] { "Checkpoint is clear. Bail for half, or push.", "Pickup is lit. Half the scrap, no risk.", "Pickup is lit. Half pay, you walk." };
-                case RaceBeat.BailTaken: return new[] { "Half is half. Counter is open.", "You are out. Half the scrap, no questions.", "Smart or scared, same price. Half." };
                 case RaceBeat.Armour25: return new[] { "Truck at a quarter. That is my cargo.", "Quarter armour. Cargo is not free.", "That truck is twenty-five percent truck." };
                 case RaceBeat.Dock: return new[] { "Dock is ahead. Nearly paid.", "Dock in sight. Do not dent it now.", "Reach the dock and I pay." };
                 case RaceBeat.LastLoad: return new[] { "Final crate. Hold the line.", "Last one aboard. Do not let them near.", "One load left. Then we are paid." };
@@ -176,8 +174,6 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ClampOn: return Again(RaceBeat.ClampBolted);
                 case HlEv.ClampOff: return e.B == 0 ? Again(RaceBeat.ClampOff) : RaceBeat.None;
                 case HlEv.RaceAdd: return e.B == 0 && e.A > 0 ? Again(RaceBeat.StopClear) : RaceBeat.None;
-                case HlEv.BailLit: return Once(RaceBeat.BailLit);
-                case HlEv.BailOut: return Once(RaceBeat.BailTaken);
                 case HlEv.LastLoad: return Once(RaceBeat.LastLoad);
                 case HlEv.StopStart: return e.B == (int)StopKind.Dock ? Once(RaceBeat.Dock) : RaceBeat.None;
                 case HlEv.EnemySpawn:

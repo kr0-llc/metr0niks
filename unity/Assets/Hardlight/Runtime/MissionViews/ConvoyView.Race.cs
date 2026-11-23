@@ -7,22 +7,20 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Mission
 {
-    /// The race's world pieces (Convoy fun round 1, plan Views 1, 2 and 4): the Krew pickup's pink ring, tall beam and hold fill; the clamp prop
+    /// The race's world pieces (Convoy fun round 1, plan Views 1, 2 and 4): the clamp prop
     /// on the clamper's back, its red chevron within 120 m, the bolt ring at the truck, the clamp on the truck's flank with its armour bar; the truck's
     /// ring calling while no pilot holds it; the level dressing (round 1b) and the race radio. Views only: reads the raid, writes nothing back.
     public sealed partial class ConvoyView
     {
-        public const float BailBeamH = 90f, ChevronBob = 0.5f, BarW = 4f;
+        public const float ChevronBob = 0.5f, BarW = 4f;
 
-        GroundShape bailRing, boltRing; LineRenderer bailBeam;
+        GroundShape boltRing;
         Transform clampProp, chevron, clampBar, clampTrack; Renderer clampLamp;
         float boltTime = -1f;                       // the bolt's seconds from ClampTell B 0 (V), -1 when no bolt runs
         ConvoyLevelDressing dressing;
         readonly RaceRadio radio = new RaceRadio();
         readonly RaceCues cues = new RaceCues();
 
-        public bool BailRingShown => bailRing != null && bailRing.Go.activeSelf;
-        public float BailFill { get; private set; }
         public bool ClampPropShown => clampProp != null && clampProp.gameObject.activeSelf;
         public bool ClampOnTruck { get; private set; }
         public bool ChevronShown => chevron != null && chevron.gameObject.activeSelf;
@@ -34,8 +32,6 @@ namespace Hardlight.Runtime.Mission
 
         void BuildRace(Raid r)
         {
-            bailRing = Ring(guides, "bail ring", 0.7f); bailRing.Radius = r.Tune.BailR; bailRing.Go.SetActive(false);
-            bailBeam = Beam(guides, "bail beam"); bailBeam.widthMultiplier = 2.2f; bailBeam.gameObject.SetActive(false);
             boltRing = Ring(guides, "bolt ring", 0.8f); boltRing.Go.SetActive(false);
             // the State clamp: a symmetric gunmetal block with hazard bands and one red lamp (plan art suggestion; stand-in until an art spec)
             clampProp = new GameObject("clamp prop").transform; clampProp.SetParent(world, false);
@@ -55,9 +51,9 @@ namespace Hardlight.Runtime.Mission
 
         void ClearRace()
         {
-            if (bailRing != null) bailRing.Destroy(); if (boltRing != null) boltRing.Destroy();
-            bailRing = boltRing = null; bailBeam = null; clampProp = chevron = clampBar = clampTrack = null; clampLamp = null; boltTime = -1f;
-            dressing = null; BailFill = BoltFill = 0f; ClampOnTruck = RingCalling = false;
+            if (boltRing != null) boltRing.Destroy();
+            boltRing = null; clampProp = chevron = clampBar = clampTrack = null; clampLamp = null; boltTime = -1f;
+            dressing = null; BoltFill = 0f; ClampOnTruck = RingCalling = false;
         }
 
         void OnSimRace(in HlEvent e, Raid r)
@@ -75,21 +71,6 @@ namespace Hardlight.Runtime.Mission
         void TickRace(float dt, Raid r, Mech lm, float clock, bool reduced)
         {
             var t = r.Truck; var T = r.Tune;
-            // the Krew pickup: ring, beam and the hold filling over BailHold
-            bool bail = r.BailLit;
-            if (bailRing.Go.activeSelf != bail) { bailRing.Go.SetActive(bail); bailBeam.gameObject.SetActive(bail); }
-            if (bail)
-            {
-                var at = new Vector3(r.BailX, r.BailY + ConvoyLook.Lift + 0.05f, r.BailZ);
-                BailFill = T.BailHold > 0f ? Mathf.Clamp01(r.BailHoldT / T.BailHold) : 0f;
-                bailRing.SetRing(at, T.BailR, T.BailR * BailFill);
-                float a = reduced ? 1f : 0.75f + 0.25f * Mathf.Sin(clock * Mathf.PI * 2f * 1.2f);
-                var pink = Brand.Pink; bailRing.Colour(new Color(pink.r, pink.g, pink.b, a), new Color(pink.r, pink.g, pink.b, 0.35f));
-                bailBeam.SetPosition(0, new Vector3(r.BailX, r.BailY, r.BailZ)); bailBeam.SetPosition(1, new Vector3(r.BailX, r.BailY + BailBeamH, r.BailZ));
-                bailBeam.startColor = new Color(pink.r, pink.g, pink.b, 0.8f); bailBeam.endColor = new Color(pink.r, pink.g, pink.b, 0f);
-            }
-            else BailFill = 0f;
-
             // the clamper and its clamp
             Enemy c = null;
             if (r.ClamperId != 0) foreach (var e in r.Enemies) if (e.Id == r.ClamperId && e.Alive) { c = e; break; }

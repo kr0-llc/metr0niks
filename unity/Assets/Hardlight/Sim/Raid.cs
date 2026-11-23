@@ -262,7 +262,7 @@ namespace Hardlight.Sim
             if (inputs != null && inputs.Length > 0 && (inputs[0].DevFlags & DevOps.Set) != 0) ApplyDevInput(inputs[0]);   // co-op dev: the host's console, same tick everywhere
             if (Dev.Any) devPre();
             for (int i = 0; i < Mechs.Count; i++)
-                updatePlayer(Mechs[i], dt, inputs != null && i < inputs.Length ? inputs[i] : default);
+                updatePlayer(Mechs[i], dt, awayInput(i, inputs != null && i < inputs.Length ? inputs[i] : default));   // Convoy fun round 1: an Away partner stands still
             District.Step(dt);
             ApplyLandings();
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();

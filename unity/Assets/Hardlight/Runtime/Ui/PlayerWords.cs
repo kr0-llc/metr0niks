@@ -51,7 +51,7 @@ namespace Hardlight.Runtime.Ui
         // ==== UI S4 (kr0's 11-16 canon): every new player string sits here so a wording fix is one edit.
 
         // ---- the report: the receipt (ASSET-061 a-receipt) and the destroyed card (ASSET-061 c)
-        public const string Extracted = "EXTRACTED", ClimbComplete = "CLIMB COMPLETE", MechDestroyed = "MECH DESTROYED", TruckLost = "TRUCK LOST", TruckImpounded = "TRUCK IMPOUNDED", Delivered = "DELIVERED", BailedOut = "BAILED OUT · HALF PAY";
+        public const string Extracted = "EXTRACTED", ClimbComplete = "CLIMB COMPLETE", MechDestroyed = "MECH DESTROYED", TruckLost = "TRUCK LOST", TruckImpounded = "TRUCK IMPOUNDED", Delivered = "DELIVERED";
         /// The receipt's sub line (LORE-D7: never "Chop Shop"; place.garage). kr0 2026-11-17: KREW GARAGE alone.
         public const string ReceiptFrom = "KREW GARAGE";
         public const string Banked = "BANKED", Failed = "FAILED", Lost = "LOST", Kept = "KEPT";

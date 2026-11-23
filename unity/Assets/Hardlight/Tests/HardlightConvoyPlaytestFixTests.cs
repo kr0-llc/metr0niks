@@ -31,15 +31,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(PlayerWords.MechDestroyed, ReportScreen.DestroyedWordFor(false, false));
         }
 
-        [Test] public void ADeliveryAndABail_AreTitledApart()
+        [Test] public void ADelivery_IsTitledDelivered()   // the bail title is retired with the bail (GDD-D182)
         {
             var r = Convoy(); r.State = RaidState.Extracted; r.Delivered = true;
             var s = ReportScreen.Snapshot(r, 0);
-            Assert.IsTrue(s.Delivered); Assert.IsFalse(s.Bailed);
-            Assert.AreEqual(PlayerWords.Delivered, ReportScreen.ReceiptTitle(false, false, false, false, s.Delivered, s.Bailed));
-            r.Delivered = false; s = ReportScreen.Snapshot(r, 0);
-            Assert.IsTrue(s.Bailed);
-            Assert.AreEqual(PlayerWords.BailedOut, ReportScreen.ReceiptTitle(false, false, false, false, s.Delivered, s.Bailed));
+            Assert.IsTrue(s.Delivered);
+            Assert.AreEqual(PlayerWords.Delivered, ReportScreen.ReceiptTitle(false, false, false, false, s.Delivered));
             Assert.AreEqual(PlayerWords.Extracted, ReportScreen.ReceiptTitle(false, false), "a plain extract keeps its word");
         }
 

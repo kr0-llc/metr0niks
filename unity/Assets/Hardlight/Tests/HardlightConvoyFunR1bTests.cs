@@ -55,13 +55,13 @@ namespace Hardlight.Tests
 
         // ---- checkpoint 2
 
-        [Test] public void CheckpointTwo_HoldingItsRingClearsIt_LightsTheBail_StartsActThree()
+        [Test] public void CheckpointTwo_HoldingItsRingClearsIt_StartsActThree_LightsNoPickup()
         {
             var r = Stage(4); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
             float need = r.Tune.ControlHold * r.Tune.SoloHoldScale; int ticks = 0;
             while (r.CurStop == 4 && ticks < 60 * 60) { Run(r, 1f / 60f, each: d => d.Enemies.Clear()); ticks++; }
             Assert.AreEqual(need, ticks / 60f, 0.1f, "ControlHold x the solo hold scale");
-            Assert.IsTrue(r.BailLit); Assert.AreEqual(3, r.Act); Assert.AreEqual(1, r.Branch);
+            Assert.AreEqual(3, r.Act); Assert.AreEqual(1, r.Branch); Assert.AreEqual(RaidState.Playing, r.State, "GDD-D182: no pickup, no way out but the delivery");
         }
 
         [Test] public void CheckpointTwo_AnEnemyInTheRingFreezesIt()
@@ -284,6 +284,68 @@ namespace Hardlight.Tests
                 var a = Make(n); var b = Make(n); LeaveDepot(a); LeaveDepot(b);
                 for (int s = 0; s < 10; s++) { Run(a, 1f, each: d => Follow(d)); Run(b, 1f, each: d => Follow(d)); Assert.AreEqual(a.StateHash(), b.StateHash(), n + " pilots, second " + s); }
             }
+        }
+
+
+        // ---- review fixes (2026-11-23)
+
+        [Test] public void CheckpointTwosSniper_HasALineOntoTheRing()
+        {
+            var r = Make(); r.DevConvoyTo(4); r.Events.Clear(); var c = Ctl(r, 4);   // not Stage: it clears the sniper
+            var sn = r.Enemies.FirstOrDefault(e => e.Alive && e.Kind == EnemyKind.Sniper);
+            Assert.IsNotNull(sn, "checkpoint 2 keeps the fork's sniper");
+            for (int k = 0; k < 600 && sn.Dropping; k++) Run(r, 1f / 60f, each: d => { foreach (var e in d.Enemies) { e.Cd = 99; e.Stag = 1e6f; } });
+            float gy = r.FloorAt(c[0] + 0.5f, c[2] + 0.5f, 3f, r.Truck.Y + 4f);
+            Assert.IsTrue(r.Los(sn.X, sn.Y + sn.H * 0.8f, sn.Z, c[0] + 0.5f, gy + 3f, c[2] + 0.5f), $"the sniper at {sn.X},{sn.Y},{sn.Z} sees the ring");
+        }
+
+        [Test] public void TheLastLoad_WalksToTheTruckThroughAGate()
+        {
+            var r = AtDock(); var d = P.Dock; r.DockFill = 0.59f; var spots = new List<int>();
+            Run(r, 50f, each: q =>
+            {
+                Follow(q); q.Truck.Armor = 1e6f; if (q.LastLoadOn) q.DockFill = 0.7f;
+                foreach (var e in q.Events) if (e.Type == HlEv.EnemySpawn && (e.X < d.X0 || e.X >= d.X1)) spots.Add(q.Nav.NodeAt(e.X, q.Truck.Y, e.Z));
+                q.Enemies.Clear();
+            });
+            Assert.IsNotEmpty(spots);
+            foreach (int n in spots.Where(n => n >= 0).Distinct())
+            {
+                float m = r.Nav.PathMetres(r.Flow, n);
+                Assert.Less(m, float.MaxValue, $"the spawn node at {r.Nav.NX[n]},{r.Nav.NZ[n]} reaches the truck");
+                Assert.GreaterOrEqual(m, Math.Abs(r.Nav.NX[n] - r.Truck.X) - 4f, "by the street through the gate, not over a wall");
+            }
+            // the walls hold: no walking node stands on a wall cell at street height (a walker must use a gate)
+            for (int x = d.X0; x < d.X1; x++)
+                foreach (int z in new[] { d.Z0, d.Z1 - 1 })
+                {
+                    int n = r.Nav.NodeAt(x, r.Truck.Y, z);
+                    if (n >= 0 && r.Nav.NX[n] == x && r.Nav.NZ[n] == z) Assert.Greater(Math.Abs(r.Nav.NY[n] - r.Truck.Y), 3f, $"a street node on the wall at {x},{z}");
+                }
+        }
+
+        [Test] public void ThePerchRule_ReachesOnly60Metres()
+        {
+            var r = AtDock(); Deck(r, 0); r.Enemies.Clear(); var deck = r.Mechs[0];
+            var near = Dummy(r, deck.X - 40f, deck.Z); var far = Dummy(r, deck.X - 75f, deck.Z);
+            Assert.AreSame(deck, r.huntTarget(near), "a drone 40 m off takes the deck pilot");
+            Assert.AreNotSame(deck, r.PerchMech(far.X, far.Z), "75 m off: no perch pull");
+            Assert.IsNull(r.PerchMech(far.X, far.Z)); Assert.AreSame(deck, r.PerchMech(near.X, near.Z));
+        }
+
+        [Test] public void AnAwayPartner_StandsStill()   // review #3; its bail share half is retired with the bail (GDD-D182)
+        {
+            var r = Stage(1, 2); r.Enemies.Clear(); Put(r, 1, r.Truck.X - 6f, r.Truck.Z);
+            var b = r.Mechs[1]; float bx = b.X, bz = b.Z;
+            for (int t = 0; t < 120; t++)
+            {
+                var a0 = RaidFixtures.Idle(r.Mechs[0]).WithPartners(PilotInput.AwayBit(1));
+                var a1 = RaidFixtures.Idle(b, PilotInput.Fire, 1f, 0f);   // the dropped slot's input tries to move and fire
+                r.Step(new[] { a0, a1 }); r.Events.Clear(); r.Enemies.Clear();
+            }
+            Assert.IsTrue(r.IsAway(1));
+            Assert.AreEqual(bx, b.X, 0.3f, "the Away mech stands still (one tick before the bit is read)"); Assert.AreEqual(bz, b.Z, 0.3f);
+            Assert.IsFalse(b.Firing, "and fires nothing");
         }
 
         // ---- GDD-D175: a delivered truck is safe

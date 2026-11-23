@@ -725,7 +725,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line and the bail card (op 2 playtest: OVERHEATED sat on the clock).
+        /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line (op 2 playtest: OVERHEATED sat on the clock).
         public const float ToastH = 56f;
         public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
         void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }

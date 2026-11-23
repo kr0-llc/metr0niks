@@ -91,8 +91,7 @@ namespace Hardlight.Tests
 
         // ---- the pointers and chips
 
-        [Test] public void PickupPointer_ReadsSecondsAndMetres()
-            => Assert.AreEqual("PICKUP 24s · 40 M", ConvoyRaceText.Pickup(23.2f, 40.4f));
+        // retired: PickupPointer_ReadsSecondsAndMetres (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         [Test] public void ClampPointer_OnlyPastChevronRange()
         {
@@ -128,8 +127,7 @@ namespace Hardlight.Tests
         [Test] public void BackChip_ReadsTheMetresToTheTruck()
             => Assert.AreEqual("GET BACK TO THE TRUCK · 34 M", ConvoyRaceText.BackChip(33.6f));
 
-        [Test] public void BailCard_SaysBailWithoutAPartnerWhoDropped()
-            => StringAssert.Contains(ConvoyRaceText.PartnerDropped, MissionHudText.BailCard(true, 20f, 1, 1, true));
+        // retired: BailCard_SaysBailWithoutAPartnerWhoDropped (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         [Test] public void Lobby_NamesTheRoomsConvoy()
             => Assert.AreEqual("OP 2 · FOUNDRY BELT · CONVOY", LobbyScreen.MissionLine(2, (byte)StepKind.Convoy));
@@ -156,14 +154,7 @@ namespace Hardlight.Tests
 
         // ---- the world pieces
 
-        [Test] public void BailRing_FillsWithTheHold()
-        {
-            var r = Make(); var v = NewView(r);
-            r.BailLit = true; r.BailT = 20f; r.BailX = r.Truck.X + 20f; r.BailY = r.Truck.Y; r.BailZ = r.Truck.Z; r.BailHoldT = r.Tune.BailHold * 0.5f;
-            v.Tick(1f / 60f, r, 0);
-            Assert.IsTrue(v.BailRingShown);
-            Assert.AreEqual(0.5f, v.BailFill, 0.01f);
-        }
+        // retired: BailRing_FillsWithTheHold (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         [Test] public void BoltRing_FillsOverTheBoltTime()
         {
@@ -216,8 +207,7 @@ namespace Hardlight.Tests
             Assert.IsEmpty(w.Unknown);
         }
 
-        [Test] public void Radio_DaoBailLine_NamesCheckpointTwoNotTheFork()
-            => Assert.AreEqual("Checkpoint is clear. Bail for half, or push.", RaceLines.For(RaceBeat.BailLit)[0]);
+        // retired: Radio_DaoBailLine_NamesCheckpointTwoNotTheFork (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         [Test] public void Radio_SaysTheClockStart_WhenTheRaceRolls()
         {
@@ -227,12 +217,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(said);
         }
 
-        [Test] public void Radio_SaysTheBailLine_WhenThePickupLights()
-        {
-            var r = Make(); var radio = new RaceRadio(); r.CurStop = -1;
-            radio.OnSim(Ev(HlEv.BailLit), r);
-            Assert.AreEqual(RaceBeat.BailLit, radio.Tick(0.05f, r, null));
-        }
+        // retired: Radio_SaysTheBailLine_WhenThePickupLights (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         [Test] public void Radio_CallsTheGateASurgeLandsAt()
         {
@@ -243,8 +228,8 @@ namespace Hardlight.Tests
 
         [Test] public void RaceQueue_DaoGoesFirst()
         {
-            var q = new RaceQueue(); q.Push(RaceBeat.ClampBolted); q.Push(RaceBeat.BailLit);
-            Assert.AreEqual(RaceBeat.BailLit, q.Step(0f, true));
+            var q = new RaceQueue(); q.Push(RaceBeat.ClampBolted); q.Push(RaceBeat.Dock);
+            Assert.AreEqual(RaceBeat.Dock, q.Step(0f, true));
         }
 
         [Test] public void RaceQueue_DropsANonDaoLineAfterFourSeconds_KeepsDao()
@@ -285,14 +270,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("Dock is ahead. Nearly paid.", card.LineShown);
         }
 
-        [Test] public void TruckStalled_QuietWhileThePickupIsLit()
-        {
-            var r = Make(); r.Truck.Arc = 50f; r.Truck.Rolling = false; r.Truck.Why = 0; r.CurStop = -1;
-            foreach (var m in r.Mechs) { m.X = r.Truck.X + 80f; m.Z = r.Truck.Z; }
-            Assert.IsTrue(CommsPicker.TruckStalled(r), "control: far and stalled");
-            r.BailLit = true;
-            Assert.IsFalse(CommsPicker.TruckStalled(r));
-        }
+        // retired: TruckStalled_QuietWhileThePickupIsLit (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
         // ---- the cues
 

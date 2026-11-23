@@ -245,15 +245,15 @@ namespace Hardlight.Sim
         ClampTell,       // A the clamper, B 0 the bolt starts (V its seconds) / 1 broken off (it left the reach, was staggered or shut off); X..Z the clamper
         ClampOn,         // A the clamper (a plain walker from now), V the clamp's armour; X..Z the truck. The truck stops (TruckMove B 6)
         ClampOff,        // A the mech that shot it off (-1 none), B 0 shot off / 1 the clamper died before the bolt (A its id) / 2 the cargo was delivered first (A its id) / 3 recalled, too far behind (A its id; it lifts off, no scrap); X..Z the truck
-        BailLit,         // the Krew pickup lights: X..Z the ring; V its seconds
-        BailDark,        // the window closed unused (or the cargo was delivered); X..Z the ring
-        BailOut,         // A scrap paid to each living pilot (the delivery share); X..Z the ring. Extracted follows the same tick
+        BailLit,         // retired (GDD-D182, no bail-out): never emitted; kept so no id shifts
+        BailDark,        // retired (GDD-D182): never emitted
+        BailOut,         // retired (GDD-D182): never emitted
         RaceTimePay,     // A scrap paid to each pilot with the truck at the delivery; V the seconds left on the clock
         Relinked,        // Slice B (reserved): A the mech, B the spike's owner; X..Z where it stands; V its armour
         RelinkHold,      // Slice B (reserved): A the partner, B the downed mech; V share 0 to 1
         // ---- Convoy fun round 1 (design/plans/2026-11-23-convoy-fun-rounds.md); appended, never renumber
         ForkSplit,       // A 1 both fork lanes are held (neither fills) / 0 the split ended; B the lane locked by the split's timeout (-1 none); X..Z the truck; V ForkSplitMax at the start, the split's seconds at the end
-        PilotAway,       // A the mech, B 1 its pilot's connection dropped (Away: holds nothing, not needed for the bail) / 0 it rejoined; X..Z the mech
+        PilotAway,       // A the mech, B 1 its pilot's connection dropped (Away: holds nothing, stands still) / 0 it rejoined; X..Z the mech
         PilotLeft,       // A the mech: the rejoin window ran out, the mech is down for good (a MechDead with B 2 comes first); X..Z the mech
     }
 

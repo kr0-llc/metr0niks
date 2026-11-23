@@ -29,16 +29,13 @@ namespace Hardlight.Tests.Dev
         {
             var r = Stage(4); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
             for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D181: checkpoint 2's held ring
-            Assert.IsTrue(r.BailLit); r.Enemies.Clear();
+            Assert.AreNotEqual(4, r.CurStop); r.Enemies.Clear();
             return r;
         }
 
-        [Test] public void Check_ABailAndADeliveryExit_RaiseNoSequenceFail()
+        [Test] public void Check_ADeliveryExit_RaisesNoSequenceFail()
         {
-            var r = ClearFork(); var dc = new DevChecks(); dc.Check(r);
-            Put(r, 0, r.BailX, r.BailZ); Run(r, 2.5f, use: true);
-            Assert.AreEqual(RaidState.Extracted, r.State);
-            Assert.IsFalse(dc.Check(r).Contains("FAIL sequence"), dc.Check(r));
+            // the bail half is retired (GDD-D182)
             var q = Stage(9); q.Truck.Armor = 1e6f; q.DevRace(10000f); var dq = new DevChecks(); dq.Check(q);
             q.DockFill = 0.999f; q.LastLoadOn = true;
             Run(q, 1f, each: d => { Follow(d); d.Enemies.Clear(); d.Truck.Armor = 1e6f; });
@@ -70,7 +67,7 @@ namespace Hardlight.Tests.Dev
         {
             var r = Stage(1); r.DevRace(123f);
             var j = DevChecks.RaceJson(r);
-            StringAssert.Contains("\"race\":{", j); StringAssert.Contains("\"clock\":123", j); StringAssert.Contains("\"dockGate\":", j); StringAssert.DoesNotContain("\"fork\"", j); StringAssert.Contains("\"bail\":", j); StringAssert.Contains("\"clamp\":", j);
+            StringAssert.Contains("\"race\":{", j); StringAssert.Contains("\"clock\":123", j); StringAssert.Contains("\"dockGate\":", j); StringAssert.DoesNotContain("\"fork\"", j); StringAssert.DoesNotContain("\"bail\"", j); StringAssert.Contains("\"clamp\":", j);
             Assert.AreEqual("", DevChecks.RaceJson(new Raid(RaidSpec.Uplink(1), 4, 1, true, 4)));
         }
     }
