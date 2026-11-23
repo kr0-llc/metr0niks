@@ -72,8 +72,9 @@ void InkKitShade(inout float3 albedo, out float3 emis, float3 ws, float3 n, floa
         float prot = smoothstep(0.62, 0.82, sat) * smoothstep(0.3, 0.55, mx);
         float h = saturate((InkNoise2(ws.xz * 0.025 + 5.3) - 0.5) * 2.6 + 0.5);
         float h2 = InkNoise2(ws.xz * 0.025 + 17.9);
-        float3 gun = float3(0.82, 0.95, 1.12), conc = float3(1.02, 0.99, 0.93), ochre = float3(1.35, 1.0, 0.55), rust = float3(1.55, 0.88, 0.55) * 0.68;
-        float3 tint = h < 0.32 ? gun * 0.85 : (h < 0.62 ? conc : (h < 0.8 ? ochre : conc * 0.8));
+        float3 gun = float3(0.82, 0.95, 1.12), conc = float3(1.02, 0.99, 0.93), ochre = float3(1.25, 1.0, 0.65), rust = float3(1.55, 0.88, 0.55) * 0.68;
+        // soft transitions: a hard step in h would cut a seam up one wall
+        float3 tint = lerp(lerp(lerp(gun * 0.85, conc, smoothstep(0.22, 0.42, h)), ochre, smoothstep(0.52, 0.72, h)), conc * 0.8, smoothstep(0.78, 0.9, h));
         float warm = saturate((albedo.r - albedo.b) / max(mx, 1e-4) * 2.0);   // terracotta and tan faces go rust, never toward State red
         tint = lerp(tint, rust, warm * 0.8);
         float3 mapped = lerp(lum.xxx * tint * (0.82 + 0.36 * h2), albedo, 0.15);

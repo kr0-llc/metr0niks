@@ -15,11 +15,6 @@ Shader "Hardlight/Kit/InkLit"
         _HatchDensity ("Hatch density multiplier", Float) = 1
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
-        _KitPalette ("Kit shade: palette remap amount (0 off)", Range(0,1)) = 0
-        _KitGrime ("Kit shade: base grime gradient amount (0 off)", Range(0,1)) = 0
-        _KitStreaks ("Kit shade: rain streak amount (0 off)", Range(0,1)) = 0
-        _KitPanels ("Kit shade: panel value steps amount (0 off)", Range(0,1)) = 0
-        _KitWindows ("Kit shade: lit window slots and strips amount, lit only by the night blend (0 off)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -38,7 +33,6 @@ Shader "Hardlight/Kit/InkLit"
             float _HatchDensity;
             half _Flash;
             half4 _FlashColor;
-            half _KitPalette; half _KitGrime; half _KitStreaks; half _KitPanels; half _KitWindows;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -65,8 +59,6 @@ Shader "Hardlight/Kit/InkLit"
             float4 _InkShadowTint;   // multiplies albedo in shadow (night indigo)
             float4 _InkHatchColor;
             float _InkNetsight;      // 0 street, 1 hologram
-            float _HlNightBlend;     // 0..1 global night blend (S3 sets it; unset is 0). `look night on` also sets _HlNeon.x, which counts too.
-            float4 _HlNeon;          // HlLook: x the window schedule 0..1
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; float2 uv : TEXCOORD3; };
@@ -101,8 +93,6 @@ Shader "Hardlight/Kit/InkLit"
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
                 float3 albedo = _BaseColor.rgb * tex;
-                float3 kitEm;
-                InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos));
                 float w = InkFbm3(ws * _WashScale);
                 // a wash region dries with a hard dark tide-line on one side and soft pigment inside it
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
@@ -151,7 +141,7 @@ Shader "Hardlight/Kit/InkLit"
                 }
                 #endif
 
-                c += _EmissionColor.rgb + kitEm;
+                c += _EmissionColor.rgb;
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
                 c = MixFog(c, i.fog);
 
