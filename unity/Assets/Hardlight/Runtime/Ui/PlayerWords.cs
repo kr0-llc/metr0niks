@@ -81,7 +81,7 @@ namespace Hardlight.Runtime.Ui
         public static string DestroyedReached(int level, int wave) => $"YOU REACHED WAVE {wave}";
 
         // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits parts, char.dz33 installs
-        // powers, char.dao-mandela hands out the contract and sells parts)
+        // powers, char.dao-mandela buys and sells parts, GDD-D184)
         public static string TabParts => Loc.T("pw.tabparts"); public static string TabPowers => Loc.T("pw.tabpowers"); public static string TabNextRaid => Loc.T("pw.tabnext");
         /// The garage's loadout keys on PARTS (r4).
         public static string GarageKeys => Loc.T("pw.keysparts");
@@ -91,9 +91,26 @@ namespace Hardlight.Runtime.Ui
         public static string EmptySlot => Loc.T("pw.emptyslot");
         public static string ScrapChip(int n) => Loc.T("pw.scrapchip", n);
         public static string Fit => Loc.T("pw.fit"); public static string Fitted => Loc.T("pw.fitted"); public static string Owned => Loc.T("pw.owned");
-        /// NC-2: Dao sells the parts (Spooky J fits them).
-        public static string BuyFromDao(int price) => Loc.T("pw.buy", price);
+        /// GDD-D184 (5): a part not owned is bought at Dao's, so Spooky J's button says LOCKED.
+        public static string Locked => Loc.T("pw.locked");
+        /// GDD-D184 (5): PARTS with nothing owned to swap in: the key that opens Dao's shop.
+        public static string DaoSellsMore => Loc.T("pw.daosellsmore");
         public static string NeedMore(int n) => Loc.T("pw.needmore", n);
+
+        // ---- Dao's shop (GDD-D184): inventory left, store right
+        /// Mid-op the shop is shut (GDD-D184 (2): Dao trades under the refit rule).
+        public static string DaoBetweenOps => Loc.T("pw.daobetweenops");
+        public static string InventoryHead => Loc.T("pw.inventory");
+        public static string StoreHead => Loc.T("pw.store");
+        public static string NothingToSell => Loc.T("pw.nothingtosell");
+        public static string StarterWord => Loc.T("pw.starter");
+        public static string BuyFor(int price) => Loc.T("pw.buy", price);
+        public static string SellFor(int price) => Loc.T("pw.sell", price);
+        /// The second press of a sale (two presses, GDD-D184 (3)).
+        public static string ConfirmSell(int price) => Loc.T("pw.confirmsell", price);
+        public static string Sold(string name, int price) => Loc.T("pw.sold", name, price);
+        /// A part on a row: its name, with Mk on an upgraded weapon and WORN n% on a worn part.
+        public static string InventoryName(string name, int mk, int wornPct) => name + (mk > 1 ? " " + MkTag(mk) : "") + (wornPct > 0 ? " · " + WornTag(wornPct) : "");
         /// NC-7: where a locked Supply comes from.
         public static string SupplyLocked => Loc.T("pw.supplylocked");
         public static string TraceSub(int cost) => Loc.T("pw.tracesub", cost);

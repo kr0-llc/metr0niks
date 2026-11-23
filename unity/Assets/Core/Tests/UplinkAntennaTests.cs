@@ -34,8 +34,8 @@ namespace Metr0niks.Core.Tests
         public void TheShoulderSlot_IsSingle_FittingTheAntennaDropsTheMortar()
         {
             var s = CampaignSave.NewCampaign(7); s.Bank = 1000; var c = new Campaign(s, P);
-            Assert.IsNull(c.Buy("mortar")); Assert.AreEqual("mortar", c.FittedIn(Slot.Shoulder));
-            Assert.IsNull(c.Buy("uplink")); Assert.AreEqual("uplink", c.FittedIn(Slot.Shoulder));
+            Assert.IsNull(c.Buy("mortar")); Assert.IsNull(c.Fit(Slot.Shoulder, "mortar")); Assert.AreEqual("mortar", c.FittedIn(Slot.Shoulder));
+            Assert.IsNull(c.Buy("uplink")); Assert.IsNull(c.Fit(Slot.Shoulder, "uplink")); Assert.AreEqual("uplink", c.FittedIn(Slot.Shoulder));
             Assert.IsTrue(c.ToLoadout().Derive(P).Uplink); Assert.AreEqual(ActiveKind.None, c.ToLoadout().Derive(P).Active);
             Assert.IsNull(c.Fit(Slot.Shoulder, "mortar")); Assert.IsFalse(c.ToLoadout().Derive(P).Uplink);
         }

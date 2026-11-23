@@ -16,37 +16,44 @@ namespace Hardlight.Runtime.Ui
     public enum GarageBackdrop { Live, Plate }
 
     // The garage after kr0's 11-16 canon (ASSET-056 garage-shelf-v1, garage-powers-v1; UI S4). The bay fills the screen, seen from the front
-    // like the title's diorama. Top row: the scrap chip, three crew tabs (PARTS · SPOOKY J, POWERS · DZ33, NEXT RAID · DAO; the open one
+    // like the title's diorama. Top row: the scrap chip, three crew tabs (PARTS · SPOOKY J, POWERS · DZ33, SHOP · DAO; the open one
     // pink, PARTS by default) and SAVE CODE; the BACK key cap top right (Esc does the same, after it takes an open tab back to PARTS).
     // PARTS is the bottom shelf: the six slot tabs, part cards (card art, or a hatched card), a detail column (one line, ARMOUR, SPEED and
-    // HEAT bars with the change chip, the Power/Weight chips of GDD-D87) and one action button (BUY FROM DAO · 79, FIT, NEED n MORE) with
+    // HEAT bars with the change chip, the Power/Weight chips of GDD-D87) and one action button (FIT, FITTED or LOCKED: buying is Dao's, GDD-D184) with
     // upgrade and repair as small words beside it; DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
-    // Supply and Trace with their slot keys and costs. NEXT RAID is Dao's contract card with the level, condition and twist (no seed field since kr0 2026-11-21).
+    // Supply and Trace with their slot keys and costs. Dao's tab (Tab.NextRaid, kept by name) is his shop (GDD-D184, DaoMenu): the pilot's
+    // inventory on the left, Dao's store on the right; the mission's modifiers left the garage (GDD-D185).
     // Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20): the FRAME strip on PARTS (GarageFrames: the Breaker, the
     // Longshot COMING SOON); crew portraits on the tabs; COLLECTION top right; Q and E (or 1 to 3) cycle the tabs; slot icons and a
     // NEW chip on the slot tabs; cards with a 150 px art box, a rarity mark, Mk on owned weapons and WORN n%, updated in place (focus kept);
-    // scroll arrows when a slot's cards overflow; BOUGHT, FITTED, UPGRADED and REPAIRED say what happened.
+    // scroll arrows when a slot's cards overflow; FITTED, UPGRADED and REPAIRED say what happened (BOUGHT and SOLD show in DaoMenu).
     public sealed class GarageScreen : MonoBehaviour
     {
         // The stat bars, in order (GDD-D87, kr0 2026-11-08: three, not five). Power and Weight stay rules; to show them, add them here.
         public enum StatBar { Power, Armour, Speed, Weight, Heat }
         public static readonly StatBar[] Bars = { StatBar.Armour, StatBar.Speed, StatBar.Heat };
-        public enum Tab { Parts, Powers, NextRaid }
+        public enum Tab { Parts, Powers, NextRaid }   // NextRaid is Dao's tab: his shop since GDD-D184 (the name stays so every hook keeps working)
 
         HlGame game;
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
-        HlUi.Bar[] bars; Text[] signs; Text bank, hint, dropNote, msg, line, noteName, noteLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
-        Button action, upgrade, repair, drop, back, saveCode, counter; Text netMsg, opStatus; Image opStatusBack;
+        HlUi.Bar[] bars; Text[] signs; Text bank, hint, dropNote, msg, line, codeText, handHint, costLine;
+        Button action, upgrade, repair, drop, back, saveCode, counter, daoMore; Text netMsg, opStatus; Image opStatusBack;
+        DaoMenu dao;
         readonly Button[] crewTabs = new Button[3];
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
         readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
         readonly Text[] cardKey = new Text[NetCards.Length], cardName = new Text[NetCards.Length], cardSub = new Text[NetCards.Length], cardDesc = new Text[NetCards.Length];
         readonly Image[] cardRim = new Image[NetCards.Length], cardCap = new Image[NetCards.Length];
-        Image hintBack; RectTransform handPanel, seedPanel, listContent; ScrollRect list; RawImage plate;
+        Image hintBack; RectTransform handPanel, listContent; ScrollRect list; RawImage plate;
         public RectTransform Panel { get; private set; }            // the PARTS shelf (the juicer slides it up on a tab change)
         public RectTransform PowersHolo => handPanel;              // the POWERS holo (the juicer flickers it in)
-        public RectTransform Note { get; private set; }             // NEXT RAID: Dao's contract card
+        /// Dao's tab (GDD-D184): his store in the data column (the juicer slides it in on the tab change, as it did Dao's old card).
+        public RectTransform Note => dao != null ? dao.Store : null;
+        /// Dao's shop: inventory left, store right.
+        public DaoMenu Dao => dao;
+        /// PARTS: the small DAO SELLS MORE key, shown when the slot has nothing owned but what is fitted; it opens Dao's tab.
+        public Button DaoSellsMoreButton => daoMore;
         public GameObject Default => drop.gameObject;
         public Button DropButton => drop;
         public Button BackButton => back;                          // top right, the same as Esc
@@ -94,7 +101,7 @@ namespace Hardlight.Runtime.Ui
         public int CardBuilds { get; private set; }
         public Slot CurrentSlot => slot;
         public string Selected => selected;
-        /// The crew member behind each tab: Spooky J fits parts, Dz33 installs powers, Dao hands out the contract.
+        /// The crew member behind each tab: Spooky J fits parts, Dz33 installs powers, Dao buys and sells (GDD-D184).
         public static readonly KrewSpeaker[] TabCrew = { KrewSpeaker.SpookyJ, KrewSpeaker.Dz33, KrewSpeaker.Dao };
         /// TDD-D50: the small DEV tag beside SAVE CODE, shown while the campaign carries the dev mark (HlGame.IsDevCampaign).
         public Text DevChip => devChip;
@@ -110,13 +117,7 @@ namespace Hardlight.Runtime.Ui
         public Text CardStateText(int i) => views[i].State;
         public HlUi.Bar StatBarView(int i) => bars[i];
         public Text StatSign(int i) => signs[i];
-        public Text NoteHead { get; private set; }
-        public Text NoteLevel => noteLevel;
         public Text Chips { get; private set; }                    // Power and Weight, only when the selected part changes them (GDD-D87)
-        public string NoteName => noteName.text;
-        public string NotePay => notePay.text;
-        // In co-op the room plays the host's seed at the lobby's level (NetHost.EffectiveLevel), so the shared note reads those; tests set it.
-        public Func<(int seed, int level)?> LobbySource;
 
         // the juicer's hooks (GarageFx): a part was picked (the mech previews it), a part was fitted or bought onto the mech
         public event Action<Slot, string> OnSelect, OnFit;
@@ -167,7 +168,7 @@ namespace Hardlight.Runtime.Ui
         // big across each one; two show whole and the third peeks under them like P2's, the rest scroll
         const float SW = ColW, SH = ColH, ListTop = 154f, DX = 0f;   // kr0 2026-11-21 picked layout A (tile grid): the grid starts under the stats
         /// Layout A: the slot's parts as picture tiles, two across; two rows show, the rest scroll.
-        public const int GridCols = 2; public const float GridGap = 10f, CardW = (ColW - 32f - GridGap) / 2f, CardH = 168f, CardStep = CardH + GridGap, ListH = 2 * CardStep + 4f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 100f;
+        public const int GridCols = 2; public const float GridGap = 10f, CardW = (ColW - 32f - GridGap) / 2f, CardH = 148f, CardStep = CardH + GridGap, ListH = 2 * CardStep + 4f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 100f;
         /// The dark fade under a card's words (top and foot), so cream words read on the art.
         public const float CardShade = 66f;
         /// How far the item art overfills a card's height (its own cream margin is cut; the item itself stays big, like P2's).
@@ -182,7 +183,10 @@ namespace Hardlight.Runtime.Ui
         public const float CardArtRight = 96f;
         public static Vector2 ColumnSize => new Vector2(ColW, ColH);
         /// The part's one line (N8, U2): under the tile grid, three lines tall, the column's width.
-        public const float LineTop = -214f, LineH = 74f, LineW = ColW - 30f, LineX = 0f;   // U2 (web triage 2026-11-22): the part's one plain line sits under the tile grid, three lines at most; the tiles are 28 px shorter to make room
+        /// The DAO SELLS MORE key's centre y on the PARTS panel: under the part's line, over the action button (review M1: the tiles are
+        /// 20 px shorter and the line 40 px higher to make the room).
+        public const float DaoMoreY = -272f;
+        public const float LineTop = -174f, LineH = 74f, LineW = ColW - 30f, LineX = 0f;   // U2 (web triage 2026-11-22): the part's one plain line sits under the tile grid, three lines at most; the tiles are 28 px shorter to make room
         public Text Line => line;
         /// The selected part's one plain line: its verb, or its description when it has no verb (the name is already the panel's heading); the empty slot says so.
         public static string PartLine(PartDef sel, Slot slot) => sel == null ? $"Nothing on the {SlotWords[(int)slot]} yet." : string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb;
@@ -235,7 +239,7 @@ namespace Hardlight.Runtime.Ui
             dropNote = HlUi.Label(root, "", MinText, PInk.Pink, new Vector2(ColX, DropY + DropH / 2 + 18f), new Vector2(ColW - 20f, 30), TextAnchor.MiddleCenter, false, 0f);   // cfc7b895: why DROP IN did not go
             dropNote.name = "DropNote"; dropNote.horizontalOverflow = HorizontalWrapMode.Overflow;   // co-op: back to the lobby, where Ready sends the loadout
             BuildHolo(root);
-            BuildNote(root);
+            dao = DaoMenu.Build(root, () => game != null ? game.Campaign : null, DaoChanged);   // GDD-D184: Dao's tab
             frames = GarageFrames.Build(root);   // the FRAME tile above the slot rail and its list in the column (3979c72b)
             frames.OnPick += PickFrame;
 
@@ -545,6 +549,8 @@ namespace Hardlight.Runtime.Ui
             line.name = "Line"; line.lineSpacing = 0.86f;
             line.color = TermCyanSoft;
             action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 125, -318), new Vector2(250, 46), PInk.Pink, Act, 28);   // layout A: at the panel's foot, over DROP IN
+            daoMore = HlUi.Button(Panel, PlayerWords.DaoSellsMore, new Vector2(DX - 125, DaoMoreY), new Vector2(250, 36), TermMetal, () => OpenTab(Tab.NextRaid), MinText);   // GDD-D184 (5)
+            daoMore.name = "DaoSellsMore"; daoMore.gameObject.SetActive(false);
             upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 76, -318), new Vector2(136, 46), HlUi.Paper, Upgrade, MinText, false);
             repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 207, -318), new Vector2(118, 46), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -662,39 +668,12 @@ namespace Hardlight.Runtime.Ui
             slotPanel.gameObject.SetActive(false);
         }
 
-        // round 4 GF-4: with no op picked Dao's card is short (it only says where the next raid comes from); its top edge stays put
-        public const float NoteH = 400f, NoteCompactH = 300f, NoteShift = -60f, NoteX = ColX, NoteY = 118f, NoteScale = 0.8f;   // garage rework: Dao's job sheet opens in the data column
-        bool noteCompact;
-        void SetNoteCompact(bool c)
+        /// A buy or a sale at Dao's: write the save at once, then the whole garage refreshes (the scrap chip, the part cards).
+        void DaoChanged()
         {
-            if (c == noteCompact || Note == null) return;
-            noteCompact = c;
-            float dy = (NoteH - NoteCompactH) / 2f * (c ? 1f : -1f);
-            Note.sizeDelta = new Vector2(Note.sizeDelta.x, c ? NoteCompactH : NoteH);
-            Note.anchoredPosition += new Vector2(0f, dy * Note.localScale.y);
-            foreach (RectTransform ch in Note) ch.anchoredPosition -= new Vector2(0f, dy);
-        }
-
-        void BuildNote(RectTransform root)
-        {
-            // NEXT RAID: Dao's card by the counter (no canon frame: the old note restyled). The level first (NC-11), then the shared contract,
-            // the condition and the twist.
-            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(280, -40), new Vector2(560, NoteH), Mid).rectTransform;   // left of DROP IN
-            Note.localRotation = Quaternion.Euler(0, 0, 1.5f);
-            Note.anchoredPosition = new Vector2(NoteX, NoteY); Note.localScale = Vector3.one * NoteScale;   // round 4 GF-4: smaller and left of Dao, so they and the counter stay in view
-            HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 244), new Vector2(26, 26), Mid);
-            noteLevel = HlUi.Label(Note, "", 40, HlUi.Ink0, new Vector2(0, 205), new Vector2(520, 50), TextAnchor.MiddleCenter, true);
-            NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", MinText, PInk.Hex("1a7f86"), new Vector2(0, 168), new Vector2(520, 28), TextAnchor.MiddleCenter, true);
-            noteName = HlUi.Label(Note, "", 36, HlUi.Ink0, new Vector2(0, 132), new Vector2(520, 44), TextAnchor.MiddleCenter, true);
-            noteLine = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, 76), new Vector2(500, 70), TextAnchor.MiddleCenter);
-            noteGoal = HlUi.Label(Note, "", 26, HlUi.Ink0, new Vector2(0, 28), new Vector2(500, 32), TextAnchor.MiddleCenter, true);
-            notePay = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -4), new Vector2(500, 30), TextAnchor.MiddleCenter);
-            noteCond = HlUi.Label(Note, "", 24, HlUi.Dark, new Vector2(0, -38), new Vector2(500, 30), TextAnchor.MiddleCenter, true);
-            // kr0 2026-11-21 (desk, 25-r4-next-mission): "can remove replay a seed". The seed field is gone; the twist stays (GDD: the
-            // garage shows contract, condition and twist before you drop in)
-            seedPanel = HlUi.Node(Note, "Twist"); seedPanel.anchorMin = seedPanel.anchorMax = seedPanel.pivot = Mid; seedPanel.sizeDelta = new Vector2(520, 60); seedPanel.anchoredPosition = new Vector2(0, -84);
-            seedLabel = HlUi.Label(seedPanel, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(500, 56), TextAnchor.MiddleCenter, false, 0f);
-            foreach (RectTransform ch in Note) ch.anchoredPosition += new Vector2(0f, NoteShift);   // the card is shorter without the seed: its words move down to fill it
+            if (game == null || game.Campaign == null) return;
+            game.Save(game.Campaign.Save);
+            Refresh();
         }
 
         /// DROP IN when a raid is next; with no op picked the press opens the city map (or the rest stop) and says so (QA B1: the climb
@@ -792,7 +771,7 @@ namespace Hardlight.Runtime.Ui
             Current = t; msg.text = ""; netMsg.text = ""; if (dropNote != null) dropNote.text = "";
             ApplyTab();
             if (t == Tab.Powers) ShowHand();
-            if (t == Tab.NextRaid) ShowPlan();
+            if (t == Tab.NextRaid && dao != null) { dao.ResetConfirm(); dao.Refresh(); }
             if (changed) OnTab?.Invoke(t);
         }
 
@@ -813,7 +792,7 @@ namespace Hardlight.Runtime.Ui
             if (frames != null) { frames.gameObject.SetActive(Current == Tab.Parts); frames.List.gameObject.SetActive(Current == Tab.Parts && frameMode); }   // the FRAME tile belongs to PARTS; its list takes the column while it is the picked slot
             handPanel.gameObject.SetActive(Current == Tab.Powers);
             if (slotPanel != null) slotPanel.gameObject.SetActive(Current == Tab.Powers);   // 3fcfcd51: the four slots, left
-            Note.gameObject.SetActive(Current == Tab.NextRaid);
+            if (dao != null) dao.Show(Current == Tab.NextRaid);
         }
 
         /// Takes an open POWERS or NEXT RAID tab back to PARTS; true when one was open. Esc does this before it leaves the garage.
@@ -891,7 +870,7 @@ namespace Hardlight.Runtime.Ui
             line.text = PartLine(sel, slot);
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             bool refit = c.CanRefit();   // mid-op the garage is read only (Foundry rule, kr0 2026-11-18): grey the refit controls and say why
-            action.interactable = refit && !fitted && (owned || c.CanBuy(selected));
+            action.interactable = refit && !fitted && owned;   // GDD-D184 (2): Spooky J only fits; buying is Dao's
             HlUi.SetText(action, ActionLabel(c, slot, selected));
             action.GetComponent<Image>().color = ActionColour(fitted, action.interactable);   // r4: only what you can press is pink
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
@@ -909,7 +888,9 @@ namespace Hardlight.Runtime.Ui
             repair.interactable = refit && rep > 0 && s.Bank > 0;
             if (!refit) { msg.text = Campaign.RefitRefused; msg.color = PInk.Pink; }
             HlUi.SetText(repair, $"Repair · {rep}");
-            ShowPlan(); ShowHand();
+            daoMore.gameObject.SetActive(Current == Tab.Parts && !OwnsSpare(c, slot));   // GDD-D184 (5): nothing owned to swap in: Dao sells more
+            if (dao != null) dao.Refresh();
+            ShowHand();
             bank.text = PlayerWords.ScrapChip(s.Bank);
             if (copied && game.ResumeCode() != HlGame.LastCopied) ResetCode();   // a buy, fit or upgrade changed the code: copy it again (S3 review S2)
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
@@ -958,16 +939,7 @@ namespace Hardlight.Runtime.Ui
             return s;
         }
 
-        (int seed, int level)? Lobby()
-        {
-            if (LobbySource != null) return LobbySource();
-            if (game == null || !game.InCoop || game.Link == null) return null;
-            var h = game.Link.Host; if (h != null) return (h.Seed, h.EffectiveLevel);
-            var cl = game.Link.Client; if (cl != null && cl.SeedShown != 0) return (cl.SeedShown, cl.EffectiveLevelShown);
-            return null;
-        }
-
-        // The one button says what it does: FITTED, FIT, BUY FROM DAO · 79 (NC-2) or NEED 30 MORE.
+        // The one button says what it does: FITTED, FIT or LOCKED (GDD-D184 (5): a part not owned is bought at Dao's, not here).
         /// The action button's colour (r4, new-player critic: FITTED, NEED MORE and BUY all read as the same pink): pink when it can be
         /// pressed, the crew's teal when the part is already on, grey when it cannot be bought yet.
         public static Color ActionColour(bool fitted, bool canPress) => canPress ? PInk.Pink : fitted ? HlUi.Done : ActionGrey;
@@ -976,53 +948,16 @@ namespace Hardlight.Runtime.Ui
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
             if (c.FittedIn(slot) == id) return id == null ? PlayerWords.EmptySlot : PlayerWords.Fitted;   // r4 pass 2: an empty slot is not "FITTED"
-            if (id == null || c.Owns(id)) return PlayerWords.Fit;
-            int price = Parts.Price(Parts.Get(id), c.Rules);
-            return c.Save.Bank >= price ? PlayerWords.BuyFromDao(price) : PlayerWords.NeedMore(price - c.Save.Bank);
+            return id == null || c.Owns(id) ? PlayerWords.Fit : PlayerWords.Locked;
         }
 
-        /// The card's last line: the op step, then the twist. Every twist is about waves (wave 4's Elite, wave 4's band, a deeper drop), so a
-        /// Convoy or Sabotage step, which has no waves, shows no twist (playtest 2026-11-21: a Convoy card said "An Elite walker joins wave 4").
-        public static string SeedLine(string opLine, OpStamp next, Twist twist)
+        /// True when the slot holds an owned part other than the fitted one: something to FIT. Else PARTS shows DAO SELLS MORE (GDD-D184 (5):
+        /// "nothing owned but what is fitted", on Core and Shoulder too).
+        public static bool OwnsSpare(Campaign c, Slot slot)
         {
-            bool waves = !next.IsOp || next.Kind == StepKind.Uplink;
-            if (!waves) return opLine ?? "";
-            return (opLine != null ? opLine + " · " : "") + "twist: " + LevelPlan.Desc(twist);
-        }
-
-        // The note and the seed label for the seed the next drop-in will use (the field calls this on every keystroke, so it never steals focus).
-        public void RefreshSeed() { ShowPlan(); }
-
-        // The contract is the room's: both pilots' work counts and each living mech gets the pay (GDD Contracts).
-        void ShowPlan()
-        {
-            var c = game.Campaign; var rules = c.Rules;
-            int level = c.Save.Level; var pl = c.PlanFor(game.ChosenSeed);
-            var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
-            int seedShown = game.ChosenSeed; string opLine = null;
-            if (next.HasValue) { seedShown = next.Value.seed; level = next.Value.level; pl = LevelPlan.For(seedShown, level); opLine = next.Value.what; }
-            var lobby = Lobby();
-            if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
-            // QA B2: with no op picked DROP IN plays nothing, so Dao's card says where the next raid comes from, not a climb contract
-            bool noRaid = !next.HasValue && !lobby.HasValue && !game.InCoop && c.Progress != null;
-            seedPanel.gameObject.SetActive(!noRaid);
-            SetNoteCompact(noRaid);
-            if (noRaid)
-            {
-                noteLevel.text = c.AtRestStop ? PlayerWords.RestStopCaps : PlayerWords.CityMapCaps; NoteHead.text = "";   // no contract yet: no CONTRACT header (review nit 16)
-                noteName.text = c.AtRestStop ? PlayerWords.RestStopNext : PlayerWords.PickAnOp; noteLine.text = c.AtRestStop ? "" : PlayerWords.PickAnOpLine;
-                noteGoal.text = notePay.text = noteCond.text = seedLabel.text = "";
-                return;
-            }
-            noteLevel.text = PlayerWords.NextRaidLevel(level);
-            noteName.text = LevelPlan.Name(pl.Contract);
-            bool shared = game.InCoop || lobby.HasValue;
-            noteLine.text = LevelPlan.Desc(rules, pl.Contract) + (shared ? " Both pilots' work counts." : "");
-            NoteHead.text = ContractHead(shared);
-            noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
-            notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
-            noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
-            seedLabel.text = SeedLine(opLine != null && !lobby.HasValue ? opLine : null, game.NextRaidStamp(), pl.Twist);
+            string on = c.FittedIn(slot);
+            foreach (var o in c.Save.Owned) { var p = Parts.Get(o.Id); if (p != null && p.Slot == slot && o.Id != on) return true; }
+            return false;
         }
 
         // ---- the Netsight powers (the holo)
@@ -1131,9 +1066,6 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(netUpgrade, UpgradeLabel(nmk, price, save.Bank));
             netUpgrade.image.color = nmk < 3 && save.Bank >= price ? PInk.Pink : HlUi.Dark;   // pink only when it can be bought
         }
-
-        /// Dao's card head: CONTRACT in solo, CONTRACT · SHARED in co-op (release pass: SHARED read wrong with one pilot).
-        public static string ContractHead(bool shared) => shared ? "CONTRACT · SHARED" : "CONTRACT";
 
         /// The powers holo's upgrade button: MK III (MAX), UPGRADE · 35, or NEED n MORE when the bank is short (release pass: it read as a live
         /// pink button at 0 scrap).
@@ -1412,8 +1344,8 @@ namespace Hardlight.Runtime.Ui
         void Act()
         {
             var c = game.Campaign; string err, ok; var p = Parts.Get(selected);
-            if (selected == null || c.Owns(selected)) { err = c.Fit(slot, selected); ok = p == null ? PlayerWords.Emptied(SlotNames[(int)slot]) : PlayerWords.FittedLine(p.Name); }
-            else { err = c.Buy(selected); ok = PlayerWords.Bought(p != null ? p.Name : selected); }
+            if (selected != null && !c.Owns(selected)) { OpenTab(Tab.NextRaid); return; }   // GDD-D184: not owned: Dao sells it (the button reads LOCKED and is greyed; Enter lands here)
+            err = c.Fit(slot, selected); ok = p == null ? PlayerWords.Emptied(SlotNames[(int)slot]) : PlayerWords.FittedLine(p.Name);
             Done(err, true, ok);
         }
 

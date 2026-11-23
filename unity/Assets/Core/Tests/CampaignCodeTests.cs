@@ -143,10 +143,10 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(16, CampaignCode.Version);
+            Assert.AreEqual(17, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(16, body[0]);
+            Assert.AreEqual(17, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -187,10 +187,10 @@ namespace Metr0niks.Core.Tests
         // ---- GDD-D153 (Unknown stops): version 11 carries the run count, this run's stop choices, the Wipe, the exposed types and the stall buys
 
         // GDD-D153 slices 2 and 3: the Defector, then the Night Bazaar, are built, so the stops of an older code would redraw: refused as older (Stops.cs)
-        [Test] public void TheCodeVersion_IsSixteen_AndVersion10To15CodesAreRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsSeventeen_AndVersion10To16CodesAreRefusedAsOlder()
         {
-            Assert.AreEqual(16, CampaignCode.Version);
-            foreach (byte v in new byte[] { 10, 11, 12, 13, 14, 15 })
+            Assert.AreEqual(17, CampaignCode.Version);
+            foreach (byte v in new byte[] { 10, 11, 12, 13, 14, 15, 16 })
             {
                 var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = v);
                 Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s), "v" + v); Assert.IsNull(s);
@@ -250,6 +250,20 @@ namespace Metr0niks.Core.Tests
         {
             var s = Rich(); s.Records.Posters = 1 << 14;
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+        }
+
+        // The sold mask is a uint32 with a bit per part: a 33rd part must widen it in a new code version (review minor 12, exploit-hunter EX-3).
+        [Test] public void TheSoldMask_HasABitForEveryPart() => Assert.LessOrEqual(Parts.All.Length, 32);
+
+        // GDD-D184 (3), code version 17: the parts sold to Dao ride the code, so a pasted code never brings a sold part back into the crate pool.
+        [Test] public void TheCode_RoundTripsTheSoldParts()
+        {
+            var s = Rich(); s.Sold.Add("rail"); s.Sold.Add("cryo");
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
+            CollectionAssert.AreEquivalent(new[] { "rail", "cryo" }, b.Sold);
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(Rich()), RulesProfile.Default, out b)); Assert.AreEqual(0, b.Sold.Count, "nothing sold");
+            var bad = Recode(CampaignCode.Encode(Rich()), x => x[x.Count - 4] |= 1);   // bit 0 is the minigun, a starter
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(bad, RulesProfile.Default, out _));
         }
     }
 }

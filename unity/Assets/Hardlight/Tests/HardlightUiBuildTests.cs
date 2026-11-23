@@ -636,12 +636,11 @@ namespace Hardlight.Tests
         static Vector3[] Corners(RectTransform r) { var c = new Vector3[4]; r.GetWorldCorners(c); return c; }
 
         [Test]
-        public void DaosCard_ShowsTheTwist_AndNoSeedField()
+        public void TheGarage_HasNoSeedField_AndOneCodeButton()
         {
             var s = Garage();
-            var twist = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Twist");
             Assert.IsNull(s.GetComponentInChildren<InputField>(true), "kr0 2026-11-21: no Replay a seed field in the garage");
-            Assert.IsTrue(twist.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist")), "the twist stays (GDD)");
+            Assert.IsFalse(s.GetComponentsInChildren<RectTransform>(true).Any(r => r.name == "Twist"), "GDD-D185: the modifiers left the garage");
             Assert.AreEqual(1, s.GetComponentsInChildren<Button>(true).Count(b => b.GetComponentInChildren<Text>() != null && b.GetComponentInChildren<Text>().text.Contains("CODE")));
         }
 
@@ -719,7 +718,7 @@ namespace Hardlight.Tests
             var s = Garage();
             var feed = s.TabButton(GarageScreen.Tab.Parts).GetComponentsInChildren<Text>(true).Select(x => x.text).ToList();   // garage rework: a webcam feed, the tab's word under it and the crew name on it
             Assert.IsTrue(feed.Any(x => x.StartsWith("PARTS · ") && x.Contains("SPOOKY J")), "the caption names the tab and the crew member"); CollectionAssert.Contains(feed, "REC");
-            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT MISSION · DAO", PlayerWords.TabNextRaid);
+            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("SHOP · DAO", PlayerWords.TabNextRaid);
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
             {
@@ -729,7 +728,8 @@ namespace Hardlight.Tests
                 Assert.AreEqual(1, pink, "only the open feed has a pink rim (garage r3, P2)");
                 Assert.AreEqual(t == GarageScreen.Tab.Parts, s.Panel.gameObject.activeSelf, "the shelf");
                 Assert.AreEqual(t == GarageScreen.Tab.Powers, s.PowersHolo.gameObject.activeSelf, "the holo");
-                Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Note.gameObject.activeSelf, "Dao's card");
+                Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Note.gameObject.activeSelf, "Dao's store (GDD-D184)");
+                Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Dao.Inventory.gameObject.activeSelf, "the inventory");
             }
             Assert.IsTrue(s.CloseFolds(), "Esc takes an open tab back to PARTS first ...");
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current);
@@ -757,12 +757,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Garage_BuyButton_SaysBuyFromDao()
+        public void Garage_PartsButton_FitsOrIsLocked_DaoSells()
         {
             var c = WithCampaign(); c.Save.Bank = 999;
-            int price = Parts.Price(Parts.Get("shotgun"), c.Rules);
-            Assert.AreEqual($"BUY FROM DAO · {price}", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "NC-2: Dao sells the parts");
-            c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
+            Assert.AreEqual(PlayerWords.Locked, GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "GDD-D184: buying is Dao's, not Spooky J's");
             Assert.AreEqual(PlayerWords.Fitted, GarageScreen.ActionLabel(c, Slot.ArmR, c.FittedIn(Slot.ArmR)), "FIT, UPGRADE and REPAIR keep their words");
         }
 
@@ -869,22 +867,6 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test]
-        public void Garage_NextRaid_ContractConditionTwistSeed()
-        {
-            var s = Garage(); s.OpenTab(GarageScreen.Tab.NextRaid);
-            // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
-            var next = g.NextRaidPreview();
-            Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "First Light plays at alert 1"); StringAssert.StartsWith("OP 1 FIRST LIGHT", next.Value.what);
-            Assert.AreEqual("NEXT RAID", s.NoteLevel.text, "the card shows First Light's level");
-            Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
-            var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
-            Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);
-            Assert.IsTrue(Texts(s.Note).Any(t => t.text == LevelPlan.Name(pl.Condition).ToUpperInvariant()), "the condition");
-            var fold = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Twist");
-            Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist: " + LevelPlan.Desc(pl.Twist))));
-        }
-
         static Rect RectOf(RectTransform r) { var size = Vector2.Scale(r.sizeDelta, (Vector2)r.localScale); return new Rect(r.anchoredPosition - Vector2.Scale(size, r.pivot), size); }   // garage rework: Dao's sheet opens at 0.8 in the column
 
         [Test]
@@ -896,10 +878,12 @@ namespace Hardlight.Tests
             var pieces = new List<RectTransform>(top) { s.Panel, (RectTransform)s.DropButton.transform };
             Assert.IsTrue(RectOf(s.Panel).Overlaps(RectOf(s.Panel)), "self-test");
             for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++) Assert.IsFalse(RectOf(pieces[i]).Overlaps(RectOf(pieces[j])), pieces[i].name + " over " + pieces[j].name);
-            foreach (var over in new[] { s.PowersHolo, s.Note }) foreach (var p in pieces) if (p != s.Panel) Assert.IsFalse(RectOf(over).Overlaps(RectOf(p)), over.name + " over " + p.name);
+            foreach (var over in new[] { s.PowersHolo, s.Note, s.Dao.Inventory }) foreach (var p in pieces) if (p != s.Panel) Assert.IsFalse(RectOf(over).Overlaps(RectOf(p)), over.name + " over " + p.name);
+            Assert.IsFalse(RectOf(s.Dao.Inventory).Overlaps(RectOf(s.HintPanel)), "Dao's inventory clears the first-visit tip's band (review minor 4)");
+            Assert.IsFalse(RectOf(s.Dao.Inventory).Overlaps(RectOf(s.CounterPanel)), "and Dao's counter under it");
             // the screen keeps the whole 1920 x 1080 layout at any aspect (CanvasScaler Expand): every piece sits inside it, so 16:9, 16:10 and 21:9 all show it
             foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
-                foreach (var p in pieces.Concat(new[] { s.PowersHolo, s.Note }))
+                foreach (var p in pieces.Concat(new[] { s.PowersHolo, s.Note, s.Dao.Inventory }))
                 {
                     var r = RectOf(p);
                     Assert.IsTrue(r.xMin >= -canvas.x / 2 && r.xMax <= canvas.x / 2 && r.yMin >= -canvas.y / 2 && r.yMax <= canvas.y / 2, $"{canvas}: {p.name} at {r}");
@@ -927,6 +911,7 @@ namespace Hardlight.Tests
             var bound = new Rect(-GarageScreenShelf.x / 2, -GarageScreenShelf.y / 2, GarageScreenShelf.x, GarageScreenShelf.y);
             var set = new List<RectTransform> { s.Message.rectTransform, (RectTransform)s.ActionButton.transform, (RectTransform)s.UpgradeButton.transform, (RectTransform)s.RepairButton.transform, s.Chips.rectTransform };
             set.Add(s.Line.rectTransform);   // the part's one line
+            set.Add((RectTransform)s.DaoSellsMoreButton.transform);   // GDD-D184 (5), review M1: clear of the line
             foreach (var b in GarageScreen.Bars) set.Add(s.Panel.GetComponentsInChildren<Text>(true).First(t => t.name == "Bar " + b).rectTransform);   // review round 2: the bar labels too
             for (int i = 0; i < set.Count; i++)
             {
@@ -1060,13 +1045,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Garage_ABuy_SaysBoughtAndItsName_AndTheLineClearsOnTheNextChange()
+        public void Garage_AFit_SaysFittedAndItsName_AndTheLineClearsOnTheNextChange()
         {
-            var s = Garage(); var c = g.Campaign; c.Save.Bank = 999; s.Refresh();
+            var s = Garage(); var c = g.Campaign; c.Save.Bank = 999; c.Buy("shotgun"); s.Refresh();   // GDD-D184: bought at Dao's, fitted here
             s.Rows.First(r => r.name == "Row shotgun").onClick.Invoke();
             s.ActionButton.onClick.Invoke();
-            Assert.IsTrue(c.Owns("shotgun"));
-            Assert.AreEqual(PlayerWords.Bought("Shotgun"), s.Message.text); Assert.AreEqual(HlUi.Done, s.Message.color);
+            Assert.AreEqual("shotgun", c.FittedIn(Slot.ArmR));
+            Assert.AreEqual(PlayerWords.FittedLine("Shotgun"), s.Message.text); Assert.AreEqual(HlUi.Done, s.Message.color);
             s.Refresh();
             Assert.AreEqual("", s.Message.text, "QA B6: no line outlives a change of state");
             StringAssert.StartsWith("UPGRADE · ", s.UpgradeButton.GetComponentInChildren<Text>().text, "QA U4: the upgrade has a verb");
@@ -1099,15 +1084,13 @@ namespace Hardlight.Tests
 
         // QA B1/B2: with First Light taken and no op picked, DROP IN plays nothing, so it says CITY MAP and Dao's card says to pick an op.
         [Test]
-        public void Garage_WithNoOpPicked_DropSaysCityMap_AndDaosCardSaysPickAnOp()
+        public void Garage_WithNoOpPicked_DropSaysCityMap()
         {
             var s = Garage(); var c = g.Campaign;
             Assert.AreEqual("DROP IN", Words(s.DropButton), "First Light is next: a raid");
             c.Progress.Take(Ops.FirstLight); s.Refresh(); s.OpenTab(GarageScreen.Tab.NextRaid);
             Assert.IsNull(g.NextRaidPreview());
             Assert.AreEqual(PlayerWords.CityMapCaps, Words(s.DropButton));
-            Assert.AreEqual(PlayerWords.PickAnOp, s.NoteName);
-            Assert.IsFalse(s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Twist").gameObject.activeSelf, "no climb twist");
         }
 
         [Test]

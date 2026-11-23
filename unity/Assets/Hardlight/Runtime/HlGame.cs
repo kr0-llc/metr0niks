@@ -49,7 +49,7 @@ namespace Hardlight.Runtime
         public bool SeedIsTyped => SeedCode.TryParseCode(RulesProfile.Default, SeedText, out _, out _);
         public void RollSeed() { PendingSeed = SeedCode.Roll(Environment.TickCount, Guid.NewGuid().GetHashCode()); ApplySeed(); }
         void ApplySeed() { if (Campaign != null) Campaign.ApplyCode(SeedText, PendingSeed); }   // a replay code also sets the level
-        public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
+        public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); }
 
         HlRunner run;
         TitleScreen title; DropSplash splash; SettingsScreen settings; Feel.HlMusic music; GarageScreen garage; ReportScreen report; PauseScreen pause; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
