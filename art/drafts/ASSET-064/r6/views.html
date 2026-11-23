@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metr0niks garage: three loadout views (ASSET-064 r6)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Inter:wght@400;600&display=swap">
+<style>
+/* ASSET-064 r6: three ways the garage's Parts screen could work, for kr0's fix mark of 2026-11-20.
+   Every view is a 1920 x 1080 game screen (text 22 px or more). Real parts, prices and stats from design/gdd.md on main 2026-11-23 (Parts; the Salvage magnet is gone, 21 parts);
+   synergy lanes from the code's part table. Hand-made HTML, no image model. */
+@font-face{font-family:"BangersLocal";src:url("../../../../unity/Assets/Hardlight/Resources/Fonts/Bangers-Regular.ttf")}
+@font-face{font-family:"PatrickLocal";src:url("../../../../unity/Assets/Hardlight/Resources/Fonts/PatrickHandSC-Regular.ttf")}
+:root{
+  --night:#1d1b2e; --indigo:#5a5f8a; --dark:#2c2a3e; --paper:#f4ecdc; --paper2:#e9dfc9; --ink:#17151f;
+  --pink:#ff4f9a; --cyan:#38e1ff; --amber:#ffb340; --slate:#8a93a3;
+  --common:#8a8698; --rare:#5fb7ff; --epic:#c58bff;
+  --display:"Bangers","BangersLocal","Impact",sans-serif;
+  --hand:"Patrick Hand SC","PatrickLocal","Comic Sans MS",sans-serif;
+  --body:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--paper);font-family:var(--body)}
+.page{width:1920px;transform-origin:0 0}
+/* page header: tabs between the three views (not part of the game screen) */
+.head{height:76px;display:flex;align-items:center;gap:22px;padding:0 24px;background:#141222;border-bottom:4px solid var(--ink)}
+.head h1{font-family:var(--display);font-weight:400;font-size:38px;letter-spacing:.04em;margin:0;color:#fff;white-space:nowrap}
+.z{color:var(--pink);position:relative;display:inline-block}
+.z::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:4px;background:var(--ink);transform:rotate(-55deg)}
+.tabs{display:flex;gap:12px}
+.tab{all:unset;cursor:pointer;font-family:var(--display);font-size:28px;letter-spacing:.04em;padding:6px 18px;border:4px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:4px 4px 0 #000}
+.tab[aria-selected="true"]{background:var(--pink);color:#fff;-webkit-text-stroke:1px var(--ink)}
+.head .note{margin-left:auto;font-family:var(--hand);font-size:22px;color:#cfc8e2}
+/* the 1920 x 1080 game screen */
+.stage{position:relative;width:1920px;height:1080px;overflow:hidden;color:var(--ink);
+  background:linear-gradient(180deg,#3a3c63 0%,#5a5f8a 55%,#454873 100%)}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;
+  background:radial-gradient(circle at 18% 12%,rgba(255,79,154,.5),transparent 35%),radial-gradient(circle at 85% 20%,rgba(56,225,255,.45),transparent 35%)}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+.abs{position:absolute}
+/* shared game chrome */
+.topbar{position:absolute;left:0;right:0;top:0;height:96px;display:flex;align-items:center;gap:16px;padding:0 24px}
+.chip{font-family:var(--display);font-size:30px;letter-spacing:.04em;background:var(--paper);border:4px solid var(--ink);border-radius:12px;padding:6px 18px;box-shadow:4px 4px 0 rgba(0,0,0,.45);white-space:nowrap}
+.chip.on{background:var(--pink);color:#fff;-webkit-text-stroke:1px var(--ink)}
+.chip.dim{background:var(--dark);color:var(--paper)}
+.chip.bank b{color:var(--ink)} .chip.bank span{font-family:var(--hand);font-size:24px}
+.drop{margin-left:auto;font-family:var(--display);font-size:40px;letter-spacing:.05em;background:var(--pink);color:#fff;-webkit-text-stroke:1.5px var(--ink);border:5px solid var(--ink);border-radius:14px;padding:4px 30px;box-shadow:5px 5px 0 #000}
+.pad{position:absolute;left:24px;right:24px;bottom:14px;height:44px;display:flex;gap:26px;align-items:center;font-family:var(--hand);font-size:23px;color:#fff;text-shadow:2px 2px 0 var(--ink)}
+.pad i{font-style:normal;display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 6px;margin-right:6px;border-radius:18px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-family:var(--display);font-size:20px;text-shadow:none}
+.panel{background:var(--paper);border:5px solid var(--ink);border-radius:14px;box-shadow:7px 7px 0 rgba(0,0,0,.45)}
+.title{font-family:var(--display);font-weight:400;letter-spacing:.04em;margin:0;line-height:1}
+.hand{font-family:var(--hand)}
+.rar{display:inline-block;font-family:var(--display);font-size:20px;letter-spacing:.06em;color:#fff;-webkit-text-stroke:.6px var(--ink);border:3px solid var(--ink);border-radius:8px;padding:0 8px;line-height:28px}
+.rar.C{background:var(--common)} .rar.R{background:var(--rare)} .rar.E{background:var(--epic)}
+.mk{display:inline-flex;gap:4px;vertical-align:middle}
+.mk s{display:block;width:18px;height:18px;border:3px solid var(--ink);border-radius:50%;background:#fff}
+.mk s.f{background:var(--ink)}
+.wear{font-family:var(--hand);font-size:22px;color:#7a3a10}
+/* the one button */
+.act{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:block;text-align:center;font-family:var(--display);font-size:40px;letter-spacing:.05em;border:5px solid var(--ink);border-radius:14px;padding:10px 12px;box-shadow:5px 5px 0 #000;color:#fff;-webkit-text-stroke:1.5px var(--ink)}
+.act.fit{background:var(--cyan)} .act.buy{background:var(--pink)} .act.need{background:#b9b0c9;color:var(--ink);-webkit-text-stroke:0;cursor:default}
+.act.fitted{background:var(--paper2);color:var(--ink);-webkit-text-stroke:0;cursor:default}
+.subacts{display:flex;gap:12px;margin-top:12px}
+.sub{all:unset;cursor:pointer;flex:1;text-align:center;font-family:var(--hand);font-size:24px;border:4px solid var(--ink);border-radius:10px;padding:6px 8px;background:var(--paper2)}
+.sub.off{opacity:.45;cursor:default}
+/* stat bars */
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:120px 1fr 120px;align-items:center;gap:12px;font-family:var(--hand);font-size:24px}
+.track{position:relative;height:24px;border:4px solid var(--ink);border-radius:12px;background:#fff;overflow:hidden}
+.track b{position:absolute;top:0;bottom:0;left:0;background:var(--slate)}
+.track u{position:absolute;top:0;bottom:0}
+.track u.up{background:var(--cyan)} .track u.dn{background:repeating-linear-gradient(135deg,var(--pink) 0 8px,#ffd1e5 8px 14px)}
+.val{text-align:right;white-space:nowrap}
+.better{color:#0f7f97} .worse{color:#d1286f}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.schip{font-family:var(--hand);font-size:24px;border:3px solid var(--ink);border-radius:10px;padding:2px 12px;background:#fff}
+.img{background:#fff center/cover no-repeat;border:4px solid var(--ink);border-radius:10px}
+
+/* ---------- A: exploded mech ---------- */
+#A .bay{left:300px;top:112px;width:880px;height:900px;border-radius:50% 50% 14px 14px / 30% 30% 14px 14px;background:var(--paper);border:5px solid var(--ink);box-shadow:7px 7px 0 rgba(0,0,0,.45);overflow:hidden}
+#A .bay::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:repeating-linear-gradient(90deg,rgba(90,95,138,.18) 0 2px,transparent 2px 60px),linear-gradient(180deg,transparent,rgba(90,95,138,.25))}
+#A .mech{left:390px;top:140px;width:654px;height:820px;overflow:hidden}
+#A .mech img{position:absolute;width:2659px;left:-22px;top:-155px;mix-blend-mode:multiply}
+#A svg{position:absolute;inset:0;pointer-events:none}
+#A .co{position:absolute;width:340px;min-height:112px;padding:10px 14px;cursor:pointer;background:var(--paper);border:5px solid var(--ink);border-radius:12px;box-shadow:5px 5px 0 rgba(0,0,0,.45)}
+#A .co.r{width:320px}
+#A .co h3{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.05em;margin:0;line-height:1;display:flex;justify-content:space-between;align-items:center}
+#A .co p{margin:4px 0 0;font-family:var(--hand);font-size:26px;line-height:1.1}
+#A .co .meta{font-family:var(--hand);font-size:22px;color:#4a4560;display:flex;gap:10px;align-items:center;margin-top:4px}
+#A .co.sel{background:var(--pink);color:#fff;transform:translate(-3px,-3px);box-shadow:9px 9px 0 #000}
+#A .co.sel h3{-webkit-text-stroke:1px var(--ink)} #A .co.sel .meta{color:#fff}
+#A .bubble{position:absolute;width:170px;height:170px;border-radius:50%;border:6px dashed var(--cyan);background:#fff center 30%/cover no-repeat;box-shadow:0 0 0 5px var(--ink),6px 6px 0 5px rgba(0,0,0,.4)}
+#A .bubble span{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);white-space:nowrap;font-family:var(--display);font-size:24px;letter-spacing:.05em;color:#fff;background:var(--ink);border-radius:8px;padding:2px 10px}
+#A .side{left:1410px;top:112px;width:486px;height:900px;padding:16px 20px}
+#A .fan{position:relative;height:240px;margin:6px 0 4px}
+#A .fc{position:absolute;bottom:4px;width:118px;cursor:pointer;transform-origin:50% 120%;transition:transform .12s}
+#A .fc .img{height:160px;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+#A .fc .tag{position:absolute;left:6px;right:6px;bottom:6px;text-align:center;font-family:var(--hand);font-size:22px;background:var(--paper);border:3px solid var(--ink);border-radius:8px;line-height:1.1;padding:2px}
+#A .fc.hov .img{border-color:var(--pink);border-width:6px}
+#A .fc.fitd .tag{background:var(--cyan)}
+#A .pname{font-family:var(--display);font-size:38px;letter-spacing:.04em;margin:4px 0 2px;line-height:1}
+#A .pline{font-family:var(--hand);font-size:24px;line-height:1.15;margin:4px 0 12px;min-height:56px}
+
+/* ---------- B: Dao's rack ---------- */
+#B .board{left:16px;top:104px;width:1888px;height:700px;border:5px solid var(--ink);border-radius:14px;box-shadow:7px 7px 0 rgba(0,0,0,.45);
+  background-color:#d9c39d;background-image:radial-gradient(circle,#6b5535 3px,transparent 4px);background-size:28px 28px}
+#B .col{position:absolute;top:10px;width:298px}
+#B .colh{height:40px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+#B .colh b{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.05em;background:var(--ink);color:#fff;border-radius:8px;padding:0 12px;line-height:38px}
+#B .colh .empty{font-family:var(--hand);font-size:22px;background:var(--paper);border:3px dashed var(--ink);border-radius:8px;padding:0 8px;line-height:30px;cursor:pointer}
+#B .card{position:relative;height:146px;margin-bottom:8px;display:flex;gap:10px;padding:6px;cursor:pointer;background:var(--paper);border:4px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 rgba(0,0,0,.4);
+  outline:6px solid var(--rc);outline-offset:-10px}
+#B .card .img{position:relative;flex:0 0 96px;height:126px;border-width:3px;border-radius:6px}
+#B .card .t{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:2px 2px 0 0}
+#B .card .n{font-family:var(--hand);font-size:23px;line-height:1.02}
+#B .card .s{display:flex;align-items:center;gap:8px;font-family:var(--hand);font-size:22px}
+#B .card.C{--rc:var(--common)} #B .card.R{--rc:var(--rare)} #B .card.E{--rc:var(--epic)}
+#B .card{outline:none;border-left:12px solid var(--rc)}
+#B .price{position:absolute;right:-6px;bottom:-8px;font-family:var(--display);font-size:26px;letter-spacing:.04em;background:#fff8e6;border:3px solid var(--ink);border-radius:6px 6px 6px 18px;padding:0 10px;transform:rotate(4deg);box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#B .price.need{background:#cfc6d8;color:#4a4560}
+#B .card.poor .img{filter:grayscale(.85) brightness(.95)}
+#B .card.poor .n{color:#5a5570}
+#B .pin{position:absolute;left:-3px;right:-3px;bottom:-3px;text-align:center;font-family:var(--display);font-size:20px;letter-spacing:.05em;background:var(--cyan);border:3px solid var(--ink);border-radius:6px;padding:0 6px;line-height:24px}
+#B .card.sel{transform:translate(-4px,-4px) rotate(-1deg);box-shadow:10px 10px 0 #000;border-color:var(--pink);background:#fff}
+#B .card.sel::after{content:"";position:absolute;inset:-12px;border:4px dashed var(--pink);border-radius:14px;pointer-events:none}
+#B .strip{left:16px;top:820px;width:1888px;height:200px;padding:12px 16px;display:flex;gap:16px}
+#B .sockets{display:flex;gap:10px}
+#B .sock{width:150px;height:170px;border:4px solid var(--ink);border-radius:10px;background:var(--paper2);padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+#B .sock .k{font-family:var(--display);font-size:22px;letter-spacing:.05em;line-height:1}
+#B .sock .img{width:72px;height:96px;border-width:3px}
+#B .sock .n{font-family:var(--hand);font-size:22px;line-height:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:136px}
+#B .sock.cand{border-color:var(--pink);border-style:dashed;background:#fff}
+#B .sock.cand .n{color:#d1286f;font-weight:600}
+#B .sock.cand .k::after{content:" · TRY";color:#d1286f}
+#B .sock.drag{background:#dff8ff}
+#B .sbars{width:540px}
+#B .sbars .bar{grid-template-columns:96px 1fr 140px}
+#B .sact{flex:1;min-width:0}
+
+/* ---------- C: Spooky J's blueprint ---------- */
+#C .sheet{left:16px;top:104px;width:1888px;height:912px;border:5px solid var(--ink);border-radius:14px;box-shadow:7px 7px 0 rgba(0,0,0,.45);
+  background-color:#eef3f2;background-image:linear-gradient(rgba(56,160,200,.22) 2px,transparent 2px),linear-gradient(90deg,rgba(56,160,200,.22) 2px,transparent 2px),linear-gradient(rgba(56,160,200,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(56,160,200,.1) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+#C .rail{left:36px;top:124px;width:300px}
+#C .stab{display:flex;justify-content:space-between;align-items:center;height:50px;margin-bottom:8px;padding:0 14px;cursor:pointer;background:var(--paper);border:4px solid var(--ink);border-radius:10px;font-family:var(--display);font-size:28px;letter-spacing:.05em}
+#C .stab small{font-family:var(--hand);font-size:22px;letter-spacing:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#C .stab.on{background:var(--pink);color:#fff}
+#C .stab.on b{-webkit-text-stroke:1px var(--ink);font-weight:400}
+#C .list{margin-top:18px}
+#C .li{display:flex;justify-content:space-between;align-items:center;gap:8px;height:58px;margin-bottom:8px;padding:0 12px;cursor:pointer;background:#fff;border:4px solid var(--ink);border-radius:10px;font-family:var(--hand);font-size:23px;line-height:1}
+#C .li .st{font-size:22px;white-space:nowrap}
+#C .li.on{border-color:var(--pink);box-shadow:inset 0 0 0 4px var(--pink)}
+#C .li.fitd{background:#dff8ff}
+#C .slab{position:absolute;z-index:3;font-family:var(--display);font-size:30px;letter-spacing:.06em;color:#fff;background:var(--ink);border-radius:8px;padding:2px 14px;line-height:34px}
+#C .pc{position:absolute;top:150px;width:420px;height:380px;padding:16px;display:flex;gap:16px;background:var(--paper);border:5px solid var(--ink);border-radius:12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+#C .pc .img{flex:0 0 200px;height:268px}
+#C .pc .tx{min-width:0;display:flex;flex-direction:column;gap:8px}
+#C .pc .nm{font-family:var(--display);font-size:36px;letter-spacing:.03em;line-height:1}
+#C .pc .ln{font-family:var(--hand);font-size:22px;line-height:1.12}
+#C .pc.cand{border-color:var(--pink);border-style:solid;box-shadow:6px 6px 0 rgba(0,0,0,.35),0 0 0 4px #fff,0 0 0 8px var(--pink)}
+#C .vs{position:absolute;left:806px;top:270px;width:140px;text-align:center;font-family:var(--display);font-size:64px;color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink)}
+#C .vs small{display:block;font-size:24px;-webkit-text-stroke:0;text-shadow:none;color:var(--ink);font-family:var(--hand)}
+#C .tbl{left:366px;top:560px;width:1000px;height:440px;padding:14px 20px}
+#C .row{display:grid;grid-template-columns:150px 110px 1fr 110px 140px;align-items:center;gap:14px;height:60px;border-bottom:3px dashed rgba(23,21,31,.25);font-family:var(--hand);font-size:26px}
+#C .row:last-child{border-bottom:0}
+#C .row.h{height:40px;font-size:22px;color:#4a4560}
+#C .row .v{text-align:right}
+#C .duo{position:relative;height:40px}
+#C .duo .track{height:18px;border-width:3px}
+#C .duo .track+.track{margin-top:4px}
+#C .duo .track.c b{background:var(--pink)}
+#C .dl{font-family:var(--display);font-size:30px;letter-spacing:.03em;text-align:right;white-space:nowrap}
+#C .dl.up{color:#0f7f97} #C .dl.dn{color:#d1286f} #C .dl.eq{color:#8a849e}
+#C .right{left:1390px;top:124px;width:494px}
+#C .lanes{padding:14px 18px}
+#C .lane{display:grid;grid-template-columns:130px 1fr 70px;align-items:center;gap:10px;height:52px;font-family:var(--hand);font-size:25px}
+#C .pips{display:flex;gap:6px}
+#C .pips s{width:34px;height:26px;border:3px solid var(--ink);border-radius:6px;background:#fff}
+#C .pips s.f{background:var(--cyan)} #C .pips s.add{background:repeating-linear-gradient(135deg,var(--cyan) 0 6px,#fff 6px 10px);border-style:dashed}
+#C .pips s.lose{background:var(--cyan);opacity:.35;border-style:dashed}
+#C .ld{font-family:var(--display);font-size:26px;text-align:right}
+#C .buy{margin-top:16px;padding:16px 18px}
+#C .mini{position:absolute;left:1640px;top:860px}
+
+/* captions under the screen */
+.cap{display:none;padding:18px 28px 26px;gap:28px;grid-template-columns:1.1fr 1fr 1fr 1.1fr;font-size:20px;line-height:1.35;background:#141222;border-top:4px solid var(--ink);color:#e8e2f4}
+.cap.on{display:grid}
+.cap h4{margin:0 0 4px;font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.04em;color:#fff}
+.cap h4.g{color:var(--cyan)} .cap h4.b{color:var(--pink)}
+.cap p{margin:0}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div class="head">
+    <h1>METR<span class="z">0</span>NIKS · GARAGE · THREE LOADOUT VIEWS</h1>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-v="A">A · Exploded mech</button>
+      <button class="tab" role="tab" data-v="B">B · Dao's rack</button>
+      <button class="tab" role="tab" data-v="C">C · Spooky J's blueprint</button>
+    </div>
+    <div class="note">ASSET-064 r6 · mockup · real parts and prices</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="view" id="A"></div>
+    <div class="view" id="B"></div>
+    <div class="view" id="C"></div>
+  </div>
+
+  <div class="cap" data-v="A">
+    <div><h4>A · Exploded mech</h4><p>The Breaker stands large in the bay; six callouts on its body are the six slots. Pick one and its parts fan out on the right; the part you point at shows on the mech in a bubble, with the stat change and the one button under it.</p></div>
+    <div><h4 class="g">Good at</h4><p>Keeps the GDD's "your mech standing large". The whole build reads at once, slot by slot, on the machine itself. Wear and Mk sit on each callout.</p></div>
+    <div><h4 class="b">Bad at</h4><p>One slot open at a time. The callouts and leader lines take a lot of screen. The bubble is the card art, not the part fitted on the 3D mech; in the game the mech itself would swap.</p></div>
+    <div><h4>Pad</h4><p>Stick or d-pad jumps between the six callouts (they sit in a ring); LB / RB walk the fan; A presses the button; X upgrades, Y repairs; B backs out.</p></div>
+  </div>
+  <div class="cap" data-v="B">
+    <div><h4>B · Dao's rack</h4><p>All 21 parts hang as cards on a pegboard, one column per slot. Rarity is the edge colour; owned cards show Mk pips and wear, the rest carry Dao's price tag, greyed with NEED n MORE when the bank can't cover it. Click a card (or drag it onto the build strip) to try it.</p></div>
+    <div><h4 class="g">Good at</h4><p>The whole shop at a glance: what you own, what you can afford, what to save for. Feels like collecting. Works as a shopping list before a mission.</p></div>
+    <div><h4 class="b">Bad at</h4><p>Dense: 21 cards and small art. The mech is not on screen. Stats show for one card at a time, in the strip. Drag is mouse-first.</p></div>
+    <div><h4>Pad</h4><p>The stick moves focus card to card across the grid (columns are slots); A picks the card and a second A presses the button; X / Y upgrade and repair; the strip shows the change live.</p></div>
+  </div>
+  <div class="cap" data-v="C">
+    <div><h4>C · Spooky J's blueprint</h4><p>A drafting sheet: what is FITTED on the left, the CANDIDATE on the right, and under them every stat as two bars with a number and an arrow (cyan better, pink worse, as the game's own colours). On the right, the build's five synergy lanes and the one button.</p></div>
+    <div><h4 class="g">Good at</h4><p>Answers "I can't see the comparison": both parts large, side by side, every number and top speed in m/s, and what the swap does to the build's lanes.</p></div>
+    <div><h4 class="b">Bad at</h4><p>Reads like a spec sheet: less garage, less mech (only a small thumbnail). One slot at a time. Best as the detail layer under A or B.</p></div>
+    <div><h4>Pad</h4><p>LB / RB change the slot tab; up / down walk the part list and the candidate follows; A presses the button; X upgrades, Y repairs.</p></div>
+  </div>
+</div>
+
+<script>
+// Repo root, from wherever this page sits (art/drafts/ASSET-064/r6/ or research/<date>/).
+const ROOT = location.pathname.includes('/art/drafts/') ? '../../../../' : '../../';
+const CARD = id => `${ROOT}unity/Assets/Hardlight/Resources/HlItemCards/${id}.jpg`;
+const BREAKER = `${ROOT}art/characters/breaker/canon/turnaround-v1.jpg`;
+
+const SLOTS = [
+  {k:'armR', n:'ARM-R'}, {k:'armL', n:'ARM-L'}, {k:'shoulder', n:'SHOULDER'},
+  {k:'legs', n:'LEGS'}, {k:'core', n:'CORE'}, {k:'reactor', n:'REACTOR'}];
+const EMPTYABLE = {shoulder:1, core:1};
+// design/gdd.md Parts: price, rarity, stat change. Lanes from the code's part table.
+const P = [
+ ['minigun','armR','Minigun','C',0,{weight:14},'11 shots a second; overheats after about 7 s of fire.',[]],
+ ['shotgun','armR','Shotgun','R',44,{power:10,weight:18,heat:15},'Six pellets every 0.55 s. Brutal inside 30 m, weak past it.',['Swarm']],
+ ['rail','armR','Rail rifle','E',192,{power:15,weight:22,speed:-4,heat:15},'A 34-damage slug through every enemy in line, out to 126 m.',['Timing','Swarm']],
+ ['pile','armL','Pile-bunker','C',0,{weight:14},'Timing-ring spike; a Perfect knocks them through walls.',['Timing']],
+ ['buster','armL','Bunker-buster cannon','R',158,{power:20,weight:34,speed:-5,heat:10},'A 70-damage shell that carves a hole in the city. Recoil.',['City']],
+ ['winch','armL','Industrial mag-winch','R',96,{weight:16},'A 33 m cable: reels drones in, tears out a pillar on a Perfect.',['Timing','City']],
+ ['plasma','armL','Plasma cutter','R',79,{power:5,weight:12,heat:20},'A held cutting beam, no ring. Cuts through buildings fast.',['City']],
+ ['cryo','shoulder','Cryo-vent heatsink','R',52,{weight:8,heat:-33},'Passive cooling.',['Heat']],
+ ['mortar','shoulder','Twin-pod siege mortar','E',175,{power:5,weight:24,speed:-4},'Q lobs two shells onto the cursor every 7 s.',['City','Swarm']],
+ ['vent','shoulder','Cryo flash-vent','R',70,{weight:10,heat:-15},'Q dumps all heat and slows enemies within 16 m.',['Heat','Swarm']],
+ ['uplink','shoulder','Uplink antenna','R',96,{weight:6},'Bandwidth gains 50% bigger; Netsight powers cost 20% less.',['Netsight']],
+ ['jets','legs','Jump-jets','C',0,{weight:8},'Shift dashes, Space jets.',[]],
+ ['strider','legs','Strider servo-legs','R',88,{armour:-10,speed:14,weight:2},'The dash recharges almost twice as fast, for half the heat.',[]],
+ ['treads','legs','Siege treads','R',122,{armour:25,speed:-8,weight:38},'Immune to recoil and walker shoves. No dash or jet.',[]],
+ ['composite','core','Composite frame','C',26,{armour:-15,speed:10,weight:-12},'Lighter and faster, with less armour.',[]],
+ ['slag','core','Ablative slag-plating','R',140,{armour:60,speed:-20,weight:40},'Much tougher, about 30% slower.',[]],
+ ['nanite','core','Nanite repair core','E',166,{weight:10,heat:8},'After 3 s without damage, repairs 2 armour a second.',['Heat']],
+ ['mk1','reactor','Reactor Mk1','C',0,{weight:4},'The standard reactor.',[]],
+ ['mk2','reactor','Reactor Mk2','R',105,{power:15,speed:6,weight:8,heat:10},'More power and a faster ATB; runs hotter.',['Heat','Timing']],
+ ['mk3','reactor','Reactor Mk3','E',210,{power:30,speed:12,weight:14,heat:22},'Top power and speed; heavy and hot.',['Heat']],
+ ['fusion','reactor','Cold-fusion cell','E',245,{power:20,speed:6,weight:10,heat:-12},'Nearly Mk3 power that runs cool. The most expensive part.',['Heat']],
+].map(([id,slot,name,r,price,m,line,lanes])=>({id,slot,name,r,price,m,line,lanes}));
+const BY = Object.fromEntries(P.map(p=>[p.id,p]));
+const WEAPONS = new Set(['minigun','shotgun','rail','pile','buster','winch','plasma','mortar','vent']);
+const STARTERS = new Set(['minigun','pile','jets','mk1']);
+const UPG = {C:[35,70], R:[61,122], E:[105,210]};
+const REPAIR = {C:.25, R:.5, E:.75};
+const RW = {C:'COMMON', R:'RARE', E:'EPIC'};
+const LANES = ['Heat','Timing','City','Swarm','Netsight'];
+
+// A save mid-campaign: a few missions extracted, some wear.
+const S = {
+  bank: 112,
+  owned: {minigun:{mk:2,wear:0}, pile:{mk:1,wear:0}, jets:{mk:1,wear:0}, mk1:{mk:1,wear:0},
+          shotgun:{mk:1,wear:0}, cryo:{mk:1,wear:.2}, strider:{mk:1,wear:.35}},
+  fit: {armR:'minigun', armL:'pile', shoulder:'cryo', legs:'strider', core:null, reactor:'mk1'},
+  A: {slot:'armL', hov:'plasma'},
+  B: {sel:'treads'},
+  C: {slot:'armR', cand:'shotgun'},
+  view: 'A'
+};
+const qs = new URLSearchParams(location.search);
+
+const partsOf = slot => P.filter(p=>p.slot===slot);
+const helps = (k,v) => (k==='weight'||k==='heat') ? v<0 : v>0;
+function derive(fit){
+  const s = {power:100, armour:100, speed:100, weight:60, heat:100};
+  for (const k in fit){ const id = fit[k]; if(!id) continue; const p = BY[id], w = (S.owned[id]||{wear:0}).wear;
+    for (const st in p.m){ const v = p.m[st]; s[st] += helps(st,v) ? v*(1-w) : v; } }
+  for (const k in s) s[k] = Math.round(s[k]);
+  s.top = 8 * s.speed/100 / (1 + 0.004*(s.weight-100));
+  return s;
+}
+function withCand(slot, id){ return {...S.fit, [slot]: id}; }
+function state(id, slot){
+  if (S.fit[slot] === id) return {t:'FITTED', c:'fitted'};
+  if (id === null || S.owned[id]) return {t:'FIT', c:'fit'};
+  const p = BY[id];
+  if (S.bank >= p.price) return {t:`BUY FROM DAO · ${p.price}`, c:'buy'};
+  return {t:`NEED ${p.price - S.bank} MORE`, c:'need'};
+}
+function act(id, slot){
+  const st = state(id, slot);
+  if (st.c === 'buy'){ S.bank -= BY[id].price; S.owned[id] = {mk:1, wear:0}; S.fit[slot] = id; }
+  else if (st.c === 'fit'){ S.fit[slot] = id; }
+  render();
+}
+function upgradeInfo(id){
+  if (!id || !WEAPONS.has(id) || !S.owned[id]) return null;
+  const o = S.owned[id]; if (o.mk >= 3) return {t:'Mk III · MAX', ok:false};
+  const c = UPG[BY[id].r][o.mk-1];
+  return {t:`UPGRADE MK ${o.mk===1?'II':'III'} · ${c}`, ok:S.bank>=c, c};
+}
+function repairCost(){
+  let t = 0; for (const k in S.fit){ const id = S.fit[k]; if(!id||STARTERS.has(id)) continue; const w = S.owned[id].wear;
+    if (w>0) t += Math.ceil(BY[id].price*w*REPAIR[BY[id].r] - 1e-4); }
+  return t;
+}
+const mkPips = id => { if(!id||!WEAPONS.has(id)||!S.owned[id]) return ''; const mk = (S.owned[id]||{mk:0}).mk;
+  return `<span class="mk" title="Mk ${mk}">${[1,2,3].map(i=>`<s class="${i<=mk?'f':''}"></s>`).join('')}</span>`; };
+const wearTxt = id => { const o = id && S.owned[id]; return o && o.wear>0 ? `<span class="wear">worn ${Math.round(o.wear*100)}%</span>` : ''; };
+const nm = id => id ? BY[id].name : 'Empty';
+const mkWord = id => { if(!id||!WEAPONS.has(id)||!S.owned[id]) return ''; return ' Mk ' + ['I','II','III'][S.owned[id].mk-1]; };
+
+function bar(label, cur, nxt, max, higherBetter){
+  const a = Math.max(0,Math.min(1,cur/max))*100, b = Math.max(0,Math.min(1,nxt/max))*100;
+  const better = higherBetter ? nxt>cur : nxt<cur;
+  const lo = Math.min(a,b), hi = Math.max(a,b);
+  const d = nxt-cur;
+  return `<div class="bar"><span>${label}</span><div class="track"><b style="width:${lo}%"></b>${d?`<u class="${better?'up':'dn'}" style="left:${lo}%;width:${hi-lo}%"></u>`:''}</div>
+    <span class="val">${nxt}${d?` <span class="${better?'better':'worse'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`:''}</span></div>`;
+}
+function chips(cur, nxt){
+  const out = [];
+  for (const [k,l] of [['power','Power'],['weight','Weight']]){
+    const d = nxt[k]-cur[k]; const better = k==='weight' ? d<0 : d>0;
+    out.push(`<span class="schip">${l} ${nxt[k]}${d?` <span class="${better?'better':'worse'}">${d>0?'+':''}${d}</span>`:''}</span>`);
+  }
+  return `<div class="chips">${out.join('')}</div>`;
+}
+function buttonBlock(id, slot){
+  const st = state(id, slot), up = upgradeInfo(S.fit[slot]===id ? id : (S.owned[id]?id:null)), rc = repairCost();
+  return `<button class="act ${st.c}" data-act="${id??''}" data-slot="${slot}">${st.t}</button>
+    <div class="subacts"><button class="sub ${up&&up.ok?'':'off'}">${up?up.t:'NO UPGRADE'}</button>
+    <button class="sub ${rc&&rc<=S.bank?'':'off'}">${rc?`REPAIR · ${rc}`:'NOTHING WORN'}</button></div>`;
+}
+const topbar = () => `<div class="topbar">
+  <span class="chip bank">${S.bank} <span>scrap</span></span>
+  <span class="chip on">PARTS · SPOOKY J</span><span class="chip dim">POWERS · DZ33</span><span class="chip dim">NEXT MISSION · DAO</span>
+  <span class="drop">DROP IN</span></div>`;
+const pad = items => `<div class="pad">${items.map(([k,t])=>`<span><i>${k}</i>${t}</span>`).join('')}</div>`;
+
+/* ---------- A ---------- */
+const AN = {shoulder:[578,306], armR:[468,705], legs:[678,827], reactor:[833,206], core:[745,395], armL:[983,650]};
+const CO = {shoulder:[24,190,'l'], armR:[24,520,'l'], legs:[24,820,'l'], reactor:[1060,150,'r'], core:[1060,360,'r'], armL:[1060,600,'r']};
+function renderA(){
+  const a = S.A, slot = a.slot, list = partsOf(slot).map(p=>p.id), opts = EMPTYABLE[slot] ? [...list, null] : list;
+  if (!opts.includes(a.hov)) a.hov = S.fit[slot];
+  const cur = derive(S.fit), nxt = derive(withCand(slot, a.hov));
+  let lines = '';
+  for (const s of SLOTS){ const [x,y,side] = CO[s.k], [ax,ay] = AN[s.k], sel = s.k===slot;
+    const ex = side==='l' ? x+340 : x, ey = y+56;
+    lines += `<line x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}" stroke="${sel?'#ff4f9a':'#17151f'}" stroke-width="${sel?9:5}" stroke-linecap="round"/>
+      <circle cx="${ax}" cy="${ay}" r="${sel?14:10}" fill="${sel?'#ff4f9a':'#38e1ff'}" stroke="#17151f" stroke-width="5"/>`; }
+  // the selected slot's line also runs to the fan
+  const [sx,sy,ss] = CO[slot]; if (ss==='r') lines += `<line x1="${sx+320}" y1="${sy+56}" x2="1410" y2="${sy+56}" stroke="#ff4f9a" stroke-width="9"/>`;
+  const callouts = SLOTS.map(s=>{ const [x,y,side] = CO[s.k], id = S.fit[s.k];
+    return `<div class="co ${side==='r'?'r':''} ${s.k===slot?'sel':''}" style="left:${x}px;top:${y}px" data-slot="${s.k}">
+      <h3>${s.n}${mkPips(id)}</h3><p>${nm(id)}</p><div class="meta">${id?`<span class="rar ${BY[id].r}">${RW[BY[id].r]}</span>`:'<span>can stay empty</span>'}${wearTxt(id)}</div></div>`; }).join('');
+  const [bx,by] = AN[slot];
+  const bub = a.hov && a.hov!==S.fit[slot] ? `<div class="bubble" style="left:${bx-85+(CO[slot][2]==='l'?60:-60)}px;top:${by-150}px;background-image:url(${CARD(a.hov)})"><span>ON THE MECH</span></div>` : '';
+  const n = opts.length, step = n>1 ? Math.min(128,(430-118)/(n-1)) : 0, x0 = (436 - (118+step*(n-1)))/2;
+  const fan = opts.map((id,i)=>{ const st = state(id, slot), ang = (i-(n-1)/2)*3, hov = id===a.hov;
+    const tag = st.c==='fitted'?'FITTED':st.c==='fit'?(id?'OWNED':'EMPTY'):st.c==='buy'?BY[id].price:`${BY[id].price}`;
+    return `<div class="fc ${hov?'hov':''} ${st.c==='fitted'?'fitd':''}" data-hov="${id??''}" style="left:${x0+i*step}px;transform:rotate(${ang}deg) translateY(${hov?-30:0}px);z-index:${hov?20:i}">
+      <div class="img" style="${id?`background-image:url(${CARD(id)})`:'background:repeating-linear-gradient(135deg,#efe6d2 0 10px,#fff 10px 20px)'}"></div><div class="tag">${tag}</div></div>`; }).join('');
+  const hp = a.hov ? BY[a.hov] : null;
+  document.getElementById('A').innerHTML = topbar() + `
+    <div class="abs bay"></div><div class="abs mech"><img src="${BREAKER}" alt="Breaker"></div>
+    <svg viewBox="0 0 1920 1080">${lines}</svg>${callouts}${bub}
+    <div class="abs panel side">
+      <h2 class="title" style="font-size:34px">${SLOTS.find(s=>s.k===slot).n} · PICK A PART</h2>
+      <div class="fan">${fan}</div>
+      <div style="display:flex;gap:10px;align-items:center">${hp?`<span class="rar ${hp.r}">${RW[hp.r]}</span>${mkPips(a.hov)}${wearTxt(a.hov)}`:'<span class="hand" style="font-size:24px">Leave the slot empty</span>'}</div>
+      <div class="pname">${hp?hp.name:'Empty slot'}</div>
+      <div class="pline">${hp?hp.line:'Core and Shoulder can be left empty.'}</div>
+      <div class="bars">${bar('Armour',cur.armour,nxt.armour,200,true)}${bar('Speed',cur.speed,nxt.speed,150,true)}${bar('Heat',cur.heat,nxt.heat,150,false)}</div>
+      <div style="margin:12px 0 16px">${chips(cur,nxt)}</div>
+      <div class="hand" style="font-size:22px;margin-bottom:10px;color:#4a4560">Fitted now: ${nm(S.fit[slot])}${mkWord(S.fit[slot])}</div>
+      ${buttonBlock(a.hov, slot)}
+    </div>` + pad([['✥','slot'],['LB RB','part'],['A','button'],['X','upgrade'],['Y','repair'],['B','back']]);
+}
+
+/* ---------- B ---------- */
+function renderB(){
+  const sel = S.B.sel, slot = sel ? BY[sel].slot : (S.B.slot||'core');
+  const cur = derive(S.fit), nxt = derive(withCand(slot, sel));
+  const cols = SLOTS.map((s,i)=>{ const cards = partsOf(s.k).map(p=>{ const st = state(p.id, s.k), o = S.owned[p.id];
+      const price = o ? '' : `<span class="price ${st.c==='need'?'need':''}">${st.c==='need'?`${p.price} · NEED ${p.price-S.bank}`:p.price}</span>`;
+      return `<div class="card ${p.r} ${st.c==='need'?'poor':''} ${p.id===sel?'sel':''}" draggable="true" data-sel="${p.id}">
+        <div class="img" style="background-image:url(${CARD(p.id)})">${S.fit[s.k]===p.id?'<span class="pin">FITTED</span>':''}</div>
+        <div class="t"><div class="n">${p.name}</div><div class="s"><span style="color:#4a4560">${RW[p.r].toLowerCase()}</span>${wearTxt(p.id)}</div><div class="s">${o?`<span>OWNED</span>${mkPips(p.id)}`:''}</div></div>
+        ${price}</div>`; }).join('');
+    return `<div class="col" style="left:${10+i*310}px"><div class="colh"><b>${s.n}</b>${EMPTYABLE[s.k]?`<span class="empty" data-empty="${s.k}">leave empty</span>`:''}</div>${cards}</div>`; }).join('');
+  const socks = SLOTS.map(s=>{ const cand = s.k===slot && sel!==S.fit[s.k]; const id = cand ? sel : S.fit[s.k];
+    return `<div class="sock ${cand?'cand':''}" data-drop="${s.k}"><span class="k">${s.n}</span>
+      <div class="img" style="${id?`background-image:url(${CARD(id)})`:'background:repeating-linear-gradient(135deg,#efe6d2 0 8px,#fff 8px 16px)'}"></div>
+      <span class="n">${cand?'→ ':''}${nm(id)}</span></div>`; }).join('');
+  const sp = sel ? BY[sel] : null;
+  document.getElementById('B').innerHTML = topbar() + `
+    <div class="abs board">${cols}</div>
+    <div class="abs panel strip">
+      <div class="sockets">${socks}</div>
+      <div class="sbars"><div class="bars">${bar('Armour',cur.armour,nxt.armour,200,true)}${bar('Speed',cur.speed,nxt.speed,150,true)}${bar('Heat',cur.heat,nxt.heat,150,false)}</div><div style="margin-top:10px">${chips(cur,nxt)}</div></div>
+      <div class="sact"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="title" style="font-size:30px">${sp?sp.name:'Empty '+slot}</span>${sp?`<span class="rar ${sp.r}">${RW[sp.r]}</span>`:''}</div>
+        <div style="margin-top:8px">${buttonBlock(sel, slot)}</div></div>
+    </div>` + pad([['L','card to card'],['A','pick, then button'],['X','upgrade'],['Y','repair'],['B','back']]);
+}
+
+/* ---------- C ---------- */
+function laneCount(fit){ const c = Object.fromEntries(LANES.map(l=>[l,0])); for (const k in fit){ const id = fit[k]; if(id) BY[id].lanes.forEach(l=>c[l]++); } return c; }
+function renderC(){
+  const c = S.C, slot = c.slot, list = partsOf(slot).map(p=>p.id), opts = EMPTYABLE[slot] ? [...list, null] : list;
+  if (!opts.includes(c.cand)) c.cand = opts.find(id=>id!==S.fit[slot]) ?? S.fit[slot];
+  const fid = S.fit[slot], cid = c.cand;
+  const cur = derive(S.fit), nxt = derive(withCand(slot, cid));
+  const tabs = SLOTS.map(s=>`<div class="stab ${s.k===slot?'on':''}" data-cslot="${s.k}"><b>${s.n}</b><small>${nm(S.fit[s.k])}</small></div>`).join('');
+  const li = opts.map(id=>{ const st = state(id, slot);
+    const t = st.c==='fitted'?'FITTED':st.c==='fit'?(id?'owned':'empty'):st.c==='buy'?`${BY[id].price}`:`${BY[id].price} · need ${BY[id].price-S.bank}`;
+    return `<div class="li ${id===cid?'on':''} ${st.c==='fitted'?'fitd':''}" data-cand="${id??''}"><span>${nm(id)}</span><span class="st">${t}</span></div>`; }).join('');
+  const card = (id, cls, x, label) => `<span class="slab" style="left:${x}px;top:112px;${cls==='cand'?'background:#ff4f9a':''}">${label}</span>
+    <div class="pc ${cls}" style="left:${x}px">
+      ${id?`<div class="img" style="background-image:url(${CARD(id)})"></div>`:'<div class="img" style="background:repeating-linear-gradient(135deg,#efe6d2 0 10px,#fff 10px 20px)"></div>'}
+      <div class="tx"><div class="nm">${nm(id)}${mkWord(id)}</div>
+        ${id?`<div><span class="rar ${BY[id].r}">${RW[BY[id].r]}</span></div><div>${mkPips(id)} ${wearTxt(id)}</div><div class="ln">${BY[id].line}</div>`:'<div class="ln">Slot left empty.</div>'}
+      </div></div>`;
+  const rows = [['Armour','armour',true],['Speed','speed',true],['Heat','heat',false],['Power','power',true],['Weight','weight',false],['Top speed','top',true]];
+  const maxes = {armour:200,speed:150,heat:150,power:160,weight:200,top:12};
+  const tr = rows.map(([l,k,hb])=>{ const a = cur[k], b = nxt[k], d = +(b-a).toFixed(1);
+    const better = hb ? d>0 : d<0, fmt = v => k==='top' ? v.toFixed(1)+' m/s' : v;
+    const cls = !d ? 'eq' : better ? 'up' : 'dn';
+    return `<div class="row"><span>${l}</span><span class="v">${fmt(a)}</span>
+      <div class="duo"><div class="track"><b style="width:${Math.min(100,a/maxes[k]*100)}%"></b></div><div class="track c"><b style="width:${Math.min(100,b/maxes[k]*100)}%"></b></div></div>
+      <span class="v">${fmt(b)}</span><span class="dl ${cls}">${!d?'=':(d>0?'▲ +':'▼ ')+(k==='top'?d.toFixed(1):d)}</span></div>`; }).join('');
+  const l0 = laneCount(S.fit), l1 = laneCount(withCand(slot, cid));
+  const lanes = LANES.map(l=>{ const a = l0[l], b = l1[l], n = Math.max(a,b,1);
+    const pips = Array.from({length:Math.max(5,n)},(_,i)=> i < Math.min(a,b) ? 'f' : i < a ? 'lose' : i < b ? 'add' : '').slice(0,6).map(x=>`<s class="${x}"></s>`).join('');
+    const d = b-a; return `<div class="lane"><span>${l}</span><div class="pips">${pips}</div><span class="ld ${d>0?'better':d<0?'worse':''}">${d?(d>0?'+':'')+d:''}</span></div>`; }).join('');
+  document.getElementById('C').innerHTML = topbar() + `
+    <div class="abs sheet"></div>
+    <div class="abs rail">${tabs}<div class="list">${li}</div></div>
+    <div class="abs panel" style="left:36px;top:${770}px;width:300px;height:230px;overflow:hidden"><div style="position:absolute;left:62px;top:6px;width:180px;height:220px;overflow:hidden"><img src="${BREAKER}" style="position:absolute;width:713px;left:-6px;top:-42px;mix-blend-mode:multiply" alt="Breaker"></div><span class="hand" style="position:absolute;left:10px;bottom:6px;font-size:22px;background:var(--paper);padding:0 6px;border-radius:6px">your Breaker</span></div>
+    ${card(fid,'fit',366,'FITTED')}
+    <div class="vs">VS<small>${SLOTS.find(s=>s.k===slot).n}</small></div>
+    ${card(cid,'cand',946,'CANDIDATE')}
+    <div class="abs panel tbl"><div class="row h"><span>stat</span><span class="v">fitted</span><span>fitted (grey) · candidate (pink)</span><span class="v">candidate</span><span class="v">change</span></div>${tr}</div>
+    <div class="abs right">
+      <div class="panel lanes"><h2 class="title" style="font-size:32px;margin-bottom:6px">BUILD LANES</h2>${lanes}
+        <div class="hand" style="font-size:22px;margin-top:6px;color:#4a4560">Fitted parts per synergy lane; striped = this swap adds, faded = it drops.</div></div>
+      <div class="panel buy">${buttonBlock(cid, slot)}
+        <div class="hand" style="font-size:22px;margin-top:12px;color:#4a4560">Bank ${S.bank} scrap · nothing is sold back · swapping to an owned part is free</div></div>
+    </div>
+    ` + pad([['LB RB','slot'],['▲▼','candidate'],['A','button'],['X','upgrade'],['Y','repair'],['B','back']]);
+}
+
+function render(){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id===S.view));
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', t.dataset.v===S.view));
+  document.querySelectorAll('.cap').forEach(c=>c.classList.toggle('on', c.dataset.v===S.view));
+  ({A:renderA, B:renderB, C:renderC})[S.view]();
+}
+const val = v => v==='' ? null : v;
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-v],[data-slot],[data-hov],[data-sel],[data-empty],[data-cslot],[data-cand],[data-act]'); if(!t) return;
+  if (t.dataset.act !== undefined && t.classList.contains('act')) return act(val(t.dataset.act), t.dataset.slot);
+  if (t.classList.contains('tab')){ S.view = t.dataset.v; history.replaceState(null,'','#'+S.view); }
+  else if (t.dataset.hov !== undefined) S.A.hov = val(t.dataset.hov);
+  else if (t.classList.contains('co')) S.A.slot = t.dataset.slot;
+  else if (t.dataset.sel) S.B.sel = t.dataset.sel;
+  else if (t.dataset.empty){ S.B.sel = null; S.B.slot = t.dataset.empty; }
+  else if (t.dataset.cslot) S.C.slot = t.dataset.cslot;
+  else if (t.dataset.cand !== undefined) S.C.cand = val(t.dataset.cand);
+  render();
+});
+document.addEventListener('mouseover', e=>{ const t = e.target.closest('#A .fc'); if (t && val(t.dataset.hov)!==S.A.hov){ S.A.hov = val(t.dataset.hov); render(); } });
+// drag a rack card onto its slot in the build strip
+document.addEventListener('dragstart', e=>{ const t = e.target.closest('[data-sel]'); if(t){ e.dataTransfer.setData('text/plain', t.dataset.sel); S.B.sel = t.dataset.sel; } });
+document.addEventListener('dragover', e=>{ const t = e.target.closest('[data-drop]'); if(t){ e.preventDefault(); t.classList.add('drag'); } });
+document.addEventListener('drop', e=>{ const t = e.target.closest('[data-drop]'); if(!t) return; e.preventDefault();
+  const id = e.dataTransfer.getData('text/plain'); if (BY[id] && BY[id].slot===t.dataset.drop) act(id, t.dataset.drop); else render(); });
+// keys as a pad stand-in: Q/E or arrows
+document.addEventListener('keydown', e=>{
+  const k = e.key, cyc = (arr, cur, d) => arr[(arr.indexOf(cur)+d+arr.length)%arr.length];
+  const sl = SLOTS.map(s=>s.k);
+  if (S.view==='A'){ const opts = EMPTYABLE[S.A.slot] ? [...partsOf(S.A.slot).map(p=>p.id),null] : partsOf(S.A.slot).map(p=>p.id);
+    if (k==='ArrowUp'||k==='ArrowLeft') S.A.slot = cyc(sl,S.A.slot,-1); else if (k==='ArrowDown'||k==='ArrowRight') S.A.slot = cyc(sl,S.A.slot,1);
+    else if (k==='q') S.A.hov = cyc(opts,S.A.hov,-1); else if (k==='e') S.A.hov = cyc(opts,S.A.hov,1); else if (k==='Enter') return act(S.A.hov,S.A.slot); else return; }
+  else if (S.view==='B'){ const ids = P.map(p=>p.id); if (k==='ArrowRight'||k==='ArrowDown') S.B.sel = cyc(ids,S.B.sel,1); else if (k==='ArrowLeft'||k==='ArrowUp') S.B.sel = cyc(ids,S.B.sel,-1);
+    else if (k==='Enter' && S.B.sel) return act(S.B.sel, BY[S.B.sel].slot); else return; }
+  else { const opts = EMPTYABLE[S.C.slot] ? [...partsOf(S.C.slot).map(p=>p.id),null] : partsOf(S.C.slot).map(p=>p.id);
+    if (k==='q') S.C.slot = cyc(sl,S.C.slot,-1); else if (k==='e') S.C.slot = cyc(sl,S.C.slot,1);
+    else if (k==='ArrowUp') S.C.cand = cyc(opts,S.C.cand,-1); else if (k==='ArrowDown') S.C.cand = cyc(opts,S.C.cand,1);
+    else if (k==='Enter') return act(S.C.cand,S.C.slot); else return; }
+  e.preventDefault(); render();
+});
+// fit the 1920-wide page to the window
+function fitPage(){ const z = Math.min(1, window.innerWidth/1920); document.getElementById('page').style.zoom = z; }
+addEventListener('resize', fitPage); fitPage();
+S.view = (location.hash||'#A').slice(1).toUpperCase().charAt(0) || 'A'; if (!'ABC'.includes(S.view)) S.view = 'A';
+render();
+</script>
+</body>
+</html>

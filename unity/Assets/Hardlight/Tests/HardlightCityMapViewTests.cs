@@ -463,11 +463,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheSafehouseRepair_NeedsArmourToFix_AndScrapToPayWith()
+        public void TheChapelRepair_NeedsArmourToFix_AndCostsNothing()
         {
             var c = AtFoundrySafehouse(); root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = c;
             var sh = SafehouseScreen.Create(g); c.Save.Bank = 0; Assert.IsNull(c.SkipVow()); sh.Show(true);   // the vow offer (GDD-D144) is answered first: it holds Repair back
-            Assert.IsFalse(sh.Repair.interactable, "no scrap, no repair");
+            Assert.IsTrue(sh.Repair.interactable, "no scrap needed: the Chapel repairs for free"); StringAssert.Contains("free", sh.Repair.GetComponentInChildren<Text>().text);
             c.Save.Bank = 500; sh.Refresh(); Assert.IsTrue(sh.Repair.interactable);
             Assert.IsNull(sh.DoRepair());
             Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor, "repaired to full"); Assert.IsFalse(sh.Repair.interactable);

@@ -221,19 +221,18 @@ namespace Hardlight.Runtime
             return "disk saves on, folder " + Store.Dir;
         }
 
-        /// Chapel: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour). Night Bazaar (GDD-D153 (5)): the same at the
-        /// stall's rate, 1 scrap per Stops.BazaarRepairPerScrap armour, Tithe or not.
+        /// Chapel: repair to full, free (kr0 2026-11-23). Night Bazaar (GDD-D153 (5)): to full as far as the bank pays, at the
+        /// stall's rate (Campaign.StallArmourPerScrap: 2 armour a scrap, 1 under Tithe).
         public string RepairAtSafehouse()
         {
             int want = Campaign.MaxArmorNow() - Campaign.Progress.CarriedArmor;
             if (CurrentStop == StopType.Bazaar)
             {
-                var e = Campaign.StallRepair(Math.Min(want, Campaign.Save.Bank * Math.Max(1, Stops.BazaarRepairPerScrap)));
+                var e = Campaign.StallRepair(Math.Min(want, Campaign.Save.Bank * Campaign.StallArmourPerScrap));
                 if (e == null) Save(Campaign.Save);
                 return e;
             }
-            int afford = Campaign.Save.Bank * Math.Max(1, Campaign.VowedRules.RepairPerScrap);   // Tithe changes the rate
-            var err = Campaign.SafehouseRepair(Math.Min(want, afford), StopIsCoop);
+            var err = Campaign.SafehouseRepair(want, StopIsCoop);   // the Chapel repairs for free (kr0 2026-11-23)
             if (err == null) Save(Campaign.Save);
             return err;
         }

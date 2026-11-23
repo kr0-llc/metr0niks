@@ -55,6 +55,25 @@ namespace Hardlight.Runtime.Ui
             return Mathf.Min(UiMotion.MaxScale, MarkFrom + (MarkTo - MarkFrom) * k);
         }
 
+        // ---- the slow intro (kr0 2026-11-23: "the chapel scene slowly fading in and then cards fade in, or when the player presses space"):
+        // the stop's picture rises out of black over SceneFade, the panel (title, cards, repair, continue) waits until PanelAt and fades in over
+        // PanelFade; Space brings the panel at once. Reduced effects: a short plain fade, never a wait.
+        public const float SceneFade = 3f, PanelAt = 3.2f, PanelFade = 0.7f, ReducedSceneFade = 0.3f, ReducedPanelAt = 0.3f, ReducedPanelFade = 0.2f;
+        public static float PanelAtFor(bool reduced) => reduced ? ReducedPanelAt : PanelAt;
+        public static float IntroEnd(bool reduced) => reduced ? ReducedPanelAt + ReducedPanelFade : PanelAt + PanelFade;
+        /// The black veil over the picture, 1 to 0 (smooth).
+        public static float SceneVeil(float t, bool reduced)
+        {
+            float k = Mathf.Clamp01(t / (reduced ? ReducedSceneFade : SceneFade));
+            return 1f - k * k * (3f - 2f * k);
+        }
+        /// The panel's alpha, 0 until PanelAt, then up over PanelFade.
+        public static float PanelAlpha(float t, bool reduced)
+        {
+            float at = PanelAtFor(reduced), len = reduced ? ReducedPanelFade : PanelFade;
+            return Mathf.Clamp01((t - at) / len);
+        }
+
         /// True once the reveal is over (the stop's sound plays at this moment, once).
         public static bool Revealed(float t, bool reduced) => t >= (reduced ? ReducedReveal : RevealTime);
 

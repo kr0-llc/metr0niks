@@ -462,9 +462,8 @@ namespace Metr0niks.Core
             return bad;
         }
 
-        // Scrap to repair this much armour at a Chapel: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
-        // repairs cost 34, never 0).
-        public int SafehouseRepairPrice(int armour) { int per = Math.Max(1, VowedRules.RepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        // kr0 2026-11-23: "it doesn't make sense to pay to repair at the chapel": the Chapel repairs for free (the Night Bazaar's stall still charges).
+        public int SafehouseRepairPrice(int armour) => 0;
 
         // Repairs up to this much armour at a Chapel (capped at the mech's max) and pays for it. Repair stays open after the stop's choice
         // (GDD-D153 (4)). Returns null or why not. coop: the co-op Chapel (GDD-D153 (10)).
@@ -684,8 +683,10 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // Scrap to repair this much armour at the stall: 1 per BazaarRepairPerScrap armour, rounded up, Tithe or not.
-        public int StallRepairPrice(int armour) { int per = Math.Max(1, Stops.BazaarRepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2; Tithe makes it 1), rounded up.
+        public int StallRepairPrice(int armour) { int per = StallArmourPerScrap; return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, doubled in price (halved here) by the Tithe vow (kr0 2026-11-23: the Chapel is free, so Tithe's repair price moved to the stall).</summary>
+        public int StallArmourPerScrap => Math.Max(1, Stops.BazaarRepairPerScrap * Math.Max(1, VowedRules.RepairPerScrap) / 4);
 
         // Repairs up to this much armour at the Night Bazaar (capped at the mech's max) and pays for it. Open before and after the choice.
         public string StallRepair(int armour)

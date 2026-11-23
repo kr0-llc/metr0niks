@@ -34,7 +34,7 @@ namespace Metr0niks.Core
         {
             new VowDef { Id = 0, Name = "Gardener", Kind = VowKind.Buff, Text = "A Field repair pod heals 55% of max armour (was 40%)." },
             new VowDef { Id = 1, Name = "Still Water", Kind = VowKind.Buff, Text = "Heat drains 25 a second (was 20); an overheat locks for 2.5 s (was 3)." },
-            new VowDef { Id = 2, Name = "Tithe", Kind = VowKind.Price, Text = "+100 scrap now. Chapel repairs cost double (1 scrap per 2 armour, was 4)." },
+            new VowDef { Id = 2, Name = "Tithe", Kind = VowKind.Price, Text = "+100 scrap now. The Night Bazaar's repairs cost double (1 scrap per armour, was 1 per 2)." },
             new VowDef { Id = 3, Name = "Glass", Kind = VowKind.Mix, Text = "Max armour x0.75. The heavy charges in 4.5 s (was 6)." },
             new VowDef { Id = 4, Name = "Bell", Kind = VowKind.Mix, Text = "Perfect window +-0.120 s (was 0.086); Good window +-0.22 s (was 0.31)." },
             new VowDef { Id = 5, Name = "Swarm", Kind = VowKind.Mix, Text = "Every wave holds 2 more drones (cap 8, was 6). A normal kill pays 0.7 of the scrap (was 0.5)." },
@@ -65,7 +65,7 @@ namespace Metr0niks.Core
                     {
                         case 0: p.PodHeal = GardenerPodHeal; break;
                         case 1: p.HeatDrain = StillWaterHeatDrain; p.HeatLockout = StillWaterHeatLockout; break;
-                        case 2: p.RepairPerScrap = TitheRepairPerScrap; break;
+                        case 2: p.RepairPerScrap = TitheRepairPerScrap; break;   // the flag Campaign.StallArmourPerScrap reads (the Chapel itself is free)
                         case 3: p.MechArmor *= GlassMechArmor; p.AtbFill = GlassAtbFill; break;
                         case 4: p.RingPerfect = BellRingPerfect; p.RingGood = BellRingGood; break;
                         case 5:
