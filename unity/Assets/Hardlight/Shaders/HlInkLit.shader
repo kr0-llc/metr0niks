@@ -280,7 +280,7 @@ Shader "Hardlight/InkLit"
                 // Undercity kit shading (S5, InkNoise.hlsl): each feature off at 0, so every other material is unchanged; _HlNightBlend is 0 when unset
                 float3 kitEm = 0;
                 if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitWindows) > 0.001)
-                    InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos));
+                    InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv);
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
