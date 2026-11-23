@@ -217,6 +217,7 @@ namespace Hardlight.Sim
             {
                 if (!e.Runner) continue;
                 if (!e.Alive) { e.Runner = false; continue; }
+                if (Tune.TruckRunPeel <= 0f) continue;   // (9c): only a pilot's hit peels (RaidCombat.hitEnemy)
                 foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2 && Math.Abs(m.Y - e.Y) <= RunPeelDy) { e.Runner = false; break; }   // review: a pilot on a roof or the crane deck does not peel the street below
             }
         }

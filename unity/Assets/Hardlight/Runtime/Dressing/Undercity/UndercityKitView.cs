@@ -28,7 +28,7 @@ namespace Hardlight.Runtime.Dressing
         /// Where a mesh comes from (HlMeshRefs); a test swaps it. Null for a missing piece.
         public static System.Func<string, Mesh> Loader = name => HlMeshRefs.TryGet(name, out var m, out _) ? m : null;
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
-        public static void ClearCache() { meshes.Clear(); }
+        public static void ClearCache() { meshes.Clear(); walls.Clear(); }
 
         public static Mesh MeshOf(UcKitShape s) => s == null ? null : MeshNamed(s.Mesh);
         /// The far LOD of a shape (shape_bake.py: about 30% of the near mesh), or null.
@@ -155,6 +155,7 @@ namespace Hardlight.Runtime.Dressing
             public Vector3 Centre;
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(), GV = new List<Vector3>(), GN = new List<Vector3>(), FV = new List<Vector3>(), FN = new List<Vector3>();
             public readonly List<Color> C = new List<Color>(), GC = new List<Color>(), FC = new List<Color>();
+            public readonly List<Vector2> UV = new List<Vector2>(), FUV = new List<Vector2>();   // S5: the face-local bay and floor coordinates of a wall panel (WallInfo), zero elsewhere
             public readonly List<int> T = new List<int>(), FT = new List<int>();
             public int Tris => T.Count / 3 + GV.Count / 3;
             public int FarTris => FT.Count / 3 + GV.Count / 3;
@@ -205,7 +206,8 @@ namespace Hardlight.Runtime.Dressing
         static int Cut(District d, Inst it, Mesh m, Matrix4x4 nm, int common, System.Func<int, Bucket> of, bool far)
         {
             var k = UndercityHousingView.Data(m);
-            var maps = new Dictionary<int, int[]>();
+            var wi = WallOf(m, k);
+            var maps = new Dictionary<int, Dictionary<long, int>>();
             int tris = 0;
             for (int t = 0; t < k.T.Length / 3; t++)
             {
@@ -220,17 +222,107 @@ namespace Hardlight.Runtime.Dressing
                 }
                 else
                 {
-                    if (!maps.TryGetValue(ch, out var map)) { map = new int[k.V.Length]; for (int i = 0; i < map.Length; i++) map[i] = -1; maps[ch] = map; }
-                    var V = far ? bk.FV : bk.V; var N = far ? bk.FN : bk.N; var C = far ? bk.FC : bk.C; var T = far ? bk.FT : bk.T;
+                    if (!maps.TryGetValue(ch, out var map)) { map = new Dictionary<long, int>(); maps[ch] = map; }
+                    var V = far ? bk.FV : bk.V; var N = far ? bk.FN : bk.N; var C = far ? bk.FC : bk.C; var T = far ? bk.FT : bk.T; var UV = far ? bk.FUV : bk.UV;
+                    int comp = wi.Comp[t];
                     foreach (int v in new[] { a, b, c })
                     {
-                        if (map[v] < 0) { map[v] = V.Count; V.Add(it.M.MultiplyPoint3x4(k.V[v])); N.Add(nm.MultiplyVector(k.N[v]).normalized); C.Add(Colour(k.C[v])); }
-                        T.Add(map[v]);
+                        // a vertex shared by two faces (or a wall and a sign) is split per face, so each keeps its own bay coordinates and flag
+                        long key = (long)v * (wi.Count + 1) + comp;
+                        if (!map.TryGetValue(key, out int at))
+                        {
+                            at = V.Count; map[key] = at; V.Add(it.M.MultiplyPoint3x4(k.V[v])); N.Add(nm.MultiplyVector(k.N[v]).normalized);
+                            var col = Colour(k.C[v]); col.a = comp > 0 ? 1f : 0f; C.Add(col);   // alpha is the wall flag: HlInkLit reads it only on the kit window glow
+                            UV.Add(comp > 0 ? wi.Bay(comp, k.V[v]) : Vector2.zero);
+                        }
+                        T.Add(at);
                     }
                 }
                 tris++;
             }
             return tris;
+        }
+
+        // ---- wall panels (Undercity look S5): which triangles are a real wall, for the night window slots. A wall is a connected set of vertical,
+        // coplanar triangles (shared vertices, normals within 5 degrees, planes within 0.1 m) of at least 12 m2, 3 m tall and 3 m wide, at least
+        // half the area of its bounding rectangle. Signs, awnings, pipes, lamp arms, railings and roof props never reach that. Pure: tests read it.
+        public const float WallMinArea = 12f, WallMinSize = 3f, WallFill = 0.5f, BayWidth = 3.2f, FloorHeight = 3.6f;
+
+        public sealed class WallInfo
+        {
+            public int[] Comp;                       // per triangle: 0 not a wall, else the wall's index (1..Count)
+            public int Count;
+            public Vector3[] Tan; public float[] MinT, MinY, W, H; public int[] Bays, Floors;
+            /// The face-local coordinate of a local-space point on wall c: x in bays, y in floors, whole numbers at the cell edges, so a slot
+            /// inside a cell is never cut by a corner and the cells are as close to 3.2 m x 3.6 m as the face allows.
+            public Vector2 Bay(int c, Vector3 p) => new Vector2((Vector3.Dot(p, Tan[c]) - MinT[c]) / W[c] * Bays[c], (p.y - MinY[c]) / H[c] * Floors[c]);
+        }
+
+        static readonly Dictionary<Mesh, WallInfo> walls = new Dictionary<Mesh, WallInfo>();
+
+        public static WallInfo WallOf(Mesh m, UndercityHousingView.KitData k)
+        {
+            if (walls.TryGetValue(m, out var w)) return w;
+            return walls[m] = FindWalls(k.V, k.T);
+        }
+
+        public static WallInfo FindWalls(Vector3[] V, int[] T)
+        {
+            int nt = T.Length / 3;
+            var comp = new int[nt]; var nrm = new Vector3[nt]; var area = new float[nt]; var d = new float[nt]; var vert = new bool[nt];
+            var parent = new int[nt];
+            for (int t = 0; t < nt; t++)
+            {
+                parent[t] = t;
+                var a = V[T[3 * t]]; var cr = Vector3.Cross(V[T[3 * t + 1]] - a, V[T[3 * t + 2]] - a);
+                float len = cr.magnitude; area[t] = len * 0.5f;
+                if (len < 1e-6f) continue;
+                nrm[t] = cr / len; d[t] = Vector3.Dot(nrm[t], a); vert[t] = Mathf.Abs(nrm[t].y) < 0.1f;
+            }
+            int Find(int x) { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+            var byPos = new Dictionary<Vector3Int, int>();   // a welded vertex (2 cm) to the first triangle that touched it
+            for (int t = 0; t < nt; t++)
+            {
+                if (!vert[t]) continue;
+                for (int j = 0; j < 3; j++)
+                {
+                    var p = V[T[3 * t + j]]; var key = new Vector3Int(Mathf.RoundToInt(p.x * 50f), Mathf.RoundToInt(p.y * 50f), Mathf.RoundToInt(p.z * 50f));
+                    if (byPos.TryGetValue(key, out int o))
+                    {
+                        if (Vector3.Dot(nrm[o], nrm[t]) > 0.995f && Mathf.Abs(d[o] - d[t]) < 0.1f) parent[Find(t)] = Find(o);
+                    }
+                    else byPos[key] = t;
+                }
+            }
+            var info = new WallInfo { Comp = comp };
+            var roots = new Dictionary<int, int>(); var list = new List<int>();
+            for (int t = 0; t < nt; t++) if (vert[t]) { int r = Find(t); if (!roots.ContainsKey(r)) { roots[r] = list.Count; list.Add(r); } }
+            int n = list.Count;
+            var sum = new float[n]; var lo = new Vector3[n]; var hi = new Vector3[n]; var tan = new Vector3[n]; var tlo = new float[n]; var thi = new float[n];
+            for (int i = 0; i < n; i++) { lo[i] = Vector3.positiveInfinity; hi[i] = Vector3.negativeInfinity; tlo[i] = float.MaxValue; thi[i] = float.MinValue; var nn = nrm[list[i]]; tan[i] = new Vector3(-nn.z, 0f, nn.x).normalized; }
+            for (int t = 0; t < nt; t++)
+            {
+                if (!vert[t]) continue; int i = roots[Find(t)]; sum[i] += area[t];
+                for (int j = 0; j < 3; j++) { var p = V[T[3 * t + j]]; float s = Vector3.Dot(p, tan[i]); tlo[i] = Mathf.Min(tlo[i], s); thi[i] = Mathf.Max(thi[i], s); lo[i].y = Mathf.Min(lo[i].y, p.y); hi[i].y = Mathf.Max(hi[i].y, p.y); }
+            }
+            var good = new int[n]; int count = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float w = thi[i] - tlo[i], h = hi[i].y - lo[i].y;
+                if (sum[i] >= WallMinArea && w >= WallMinSize && h >= WallMinSize && sum[i] >= WallFill * w * h) good[i] = ++count;
+            }
+            info.Count = count;
+            info.Tan = new Vector3[count + 1]; info.MinT = new float[count + 1]; info.MinY = new float[count + 1]; info.W = new float[count + 1]; info.H = new float[count + 1];
+            info.Bays = new int[count + 1]; info.Floors = new int[count + 1];
+            for (int i = 0; i < n; i++)
+            {
+                int c = good[i]; if (c == 0) continue;
+                float w = thi[i] - tlo[i], h = hi[i].y - lo[i].y;
+                info.Tan[c] = tan[i]; info.MinT[c] = tlo[i]; info.MinY[c] = lo[i].y; info.W[c] = w; info.H[c] = h;
+                info.Bays[c] = Mathf.Max(1, Mathf.RoundToInt(w / BayWidth)); info.Floors[c] = Mathf.Max(1, Mathf.RoundToInt(h / FloorHeight));
+            }
+            for (int t = 0; t < nt; t++) if (vert[t]) comp[t] = good[roots[Find(t)]];
+            return info;
         }
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
@@ -367,8 +459,8 @@ namespace Hardlight.Runtime.Dressing
             foreach (var b in KitBuckets)
             {
                 if (!KitDraws(b, region)) continue;
-                Copy(kitNear, b.V, b.N, b.C, b.T);
-                if (KitLodOn) Copy(kitFar, b.FV.Count > 0 ? b.FV : b.V, b.FV.Count > 0 ? b.FN : b.N, b.FV.Count > 0 ? b.FC : b.C, b.FV.Count > 0 ? b.FT : b.T);
+                Copy(kitNear, b.V, b.N, b.C, b.T, b.UV);
+                if (KitLodOn) Copy(kitFar, b.FV.Count > 0 ? b.FV : b.V, b.FV.Count > 0 ? b.FN : b.N, b.FV.Count > 0 ? b.FC : b.C, b.FV.Count > 0 ? b.FT : b.T, b.FV.Count > 0 ? b.FUV : b.UV);
                 if (b.GV.Count > 0)
                 {
                     while (neon.U1.Count < neon.V.Count) neon.U1.Add(Vector3.zero);
@@ -382,17 +474,17 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        static void Copy(MeshB into, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t)
+        static void Copy(MeshB into, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t, List<Vector2> uv = null)
         {
             int v0 = into.V.Count;
             into.V.AddRange(v); into.N.AddRange(n); into.C.AddRange(c);
-            for (int i = 0; i < v.Count; i++) into.U.Add(Vector2.zero);
+            for (int i = 0; i < v.Count; i++) into.U.Add(uv != null && i < uv.Count ? uv[i] : Vector2.zero);
             foreach (int k in t) into.T.Add(v0 + k);
         }
 
         // The kit buildings' own material (Undercity look S5): a copy of litMat with the InkKitShade floats on, so props, signs and decals keep litMat
         // as it was. 0 on a float turns that part off (the A/B, `look`-style tuning from the dev console or a test). Rebuilt when litMat is.
-        public static float KitShadePalette = 0.85f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 0f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash and window slots land on signs and awnings, so both are off until the night tuning pass
+        public static float KitShadePalette = 0.85f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 1f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash so they stay off; windows are back on with the wall mask (S5 night pass), lit only by the night blend
         Material kitMat, kitMatSrc;
         Material KitMat()
         {

@@ -58,6 +58,7 @@ Shader "Hardlight/InkLit"
         _KitGrime ("Kit shade: base grime amount (0 off)", Range(0,1)) = 0
         _KitStreaks ("Kit shade: rain streak amount (0 off)", Range(0,1)) = 0
         _KitPanels ("Kit shade: panel value step amount (0 off)", Range(0,1)) = 0
+        _StateWindows ("Facade kinds 2 to 5 (clinic, transit, State annex, megacorp): lit windows are sodium, warm white or white, never pink or cyan (1 on, 0 the old accents)", Range(0,1)) = 1
         _KitWindows ("Kit shade: lit window slots amount, night only (0 off)", Range(0,1)) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
@@ -91,6 +92,7 @@ Shader "Hardlight/InkLit"
             float _FacadeKind; float4 _FacadeParams;
             float _KitWin;
             float _EmissionFromVertex;
+            half _StateWindows;
             half _KitPalette; half _KitGrime; half _KitStreaks; half _KitPanels; half _KitWindows;
             float4 _GroundParams; float4 _GroundTile; half4 _GroundStreet; half4 _GroundPaint; half4 _GroundHazard; half4 _GroundGov; half4 _GroundInk; half4 _GroundWater; half4 _GroundSteel;
         CBUFFER_END
@@ -161,7 +163,7 @@ Shader "Hardlight/InkLit"
             uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
             uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
             int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
-            float3 HlWindow(uint seed, int row, int cell, float dist, float wt)
+            float3 HlWindow(uint seed, int row, int cell, float dist, float wt, bool plain)
             {
                 int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
                 int x = cell + sh;
@@ -177,7 +179,7 @@ Shader "Hardlight/InkLit"
                 float3 tungsten = float3(1.0000, 0.6308, 0.2542), sodium = float3(1.0000, 0.4508, 0.0630);
                 float3 violet = float3(0.5776, 0.0742, 1.0000), cyan = float3(0.0395, 0.7529, 1.0000);
                 bool acc = (h >> 12u) % 12u == 0u && pos - st < 2;   // an accent run colours its first 2 rooms only
-                float3 col = acc ? (((h >> 20u) & 1u) == 0u ? violet : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
+                float3 col = acc ? (plain ? float3(1.0, 0.95, 0.85) : (((h >> 20u) & 1u) == 0u ? violet : cyan)) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
                 uint hr = HlPcg(h ^ ((uint)pos * 0x9E3779B9u));
                 // far rooms thin out by count, each keeps its full emission (above the grade knee), none past 160 m
                 if ((float)((hr >> 8u) & 255u) / 256.0 >= saturate((160.0 - dist) / 80.0)) return 0;
@@ -280,7 +282,7 @@ Shader "Hardlight/InkLit"
                 // Undercity kit shading (S5, InkNoise.hlsl): each feature off at 0, so every other material is unchanged; _HlNightBlend is 0 when unset
                 float3 kitEm = 0;
                 if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitWindows) > 0.001)
-                    InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos));
+                    InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv);
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
@@ -329,11 +331,12 @@ Shader "Hardlight/InkLit"
                         float3 glassCol = lerp(albedo * fo.glass, fo.glass * 0.55, 0.45);
                         albedo = lerp(albedo, glassCol, fo.win * fade * 0.85);
                         float k7f = frac(cr * 7.3);
+                        bool stateWin = _StateWindows > 0.5 && fkind > 1.5 && fkind < 5.5;   // clinic, transit, State annex, megacorp: warm and white lights only
                         // day cells on walls only (_SeeThrough 1), as the night rooms below: HlOutskirts' slabs (_SeeThrough 0) carry their own
                         // scheduled window ribbons, so their facade no longer lights pink and cyan cells by day and none at night (look pass 2026-11-21)
-                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (stateWin ? (k7f > 0.91 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.78, 0.5)) : (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5)))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                         if (_HlNeon.x > 0.001)
-                            winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
+                            winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, stateWin);
                         albedo = lerp(albedo, ink, saturate(fo.lines * fade));
                     }
                     else
@@ -369,7 +372,7 @@ Shader "Hardlight/InkLit"
                     winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                     if (_HlNeon.x > 0.001)
                         // runs that bloom, own fade to 160 m; walls only (_SeeThrough 1): an actor (mech, enemy, _SeeThrough 0) never gets lit rooms
-                        winGlow += inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
+                        winGlow += inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, false);
                     float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
                     albedo = lerp(albedo, ink, saturate(lines * above * fade));
                     }

@@ -1,5 +1,5 @@
 plan: cams 30 (crossings 12, overpass 8, roofs 10), legs 8, fortress 3, docks 10, screens 6, annexes 2, clad quads 132, boxes 22, slab row 20
-view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 19894
+view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 25510
   Fortress at (545.50, 21.00, 41.50) yaw 270 word 0
   Fortress at (579.50, 21.00, 113.50) yaw 270 word 0
   Fortress at (545.50, 21.00, 461.50) yaw 270 word 0
@@ -49,21 +49,22 @@ view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 19894
   cam site 2 head (505.50, 59.20, 502.20) yaw 0
   cam site 2 head (476.50, 39.20, 222.20) yaw 0
   cam site 2 head (462.80, 37.20, 12.50) yaw 270
-off 22-off: draws 714, triangles 896538, setpass 71
-off 23-off: draws 528, triangles 713890, setpass 65
-off D7-off: draws 3241, triangles 919127, setpass 86
-off D7b-off: draws 2042, triangles 720497, setpass 69
-off C2-off: draws 8990, triangles 2121360, setpass 131
-on 22-state-annex-vault: draws 722, triangles 946160, setpass 71
-on 23-podium-approach: draws 543, triangles 782338, setpass 65
-on D7-state-annex-cameras: draws 3295, triangles 976153, setpass 91
-on D7b-state-podium: draws 2058, triangles 792189, setpass 69
-on C2-high-se: draws 9103, triangles 2160168, setpass 137
-on D9-camera-mast-cone: draws 1512, triangles 854654, setpass 69
-on E1-fortress: draws 1996, triangles 866435, setpass 71
-on E4-wall-from-the-avenue: draws 3444, triangles 1296803, setpass 88
-on E2-state-screen: draws 3734, triangles 1251433, setpass 105
-on E3-drone-dock: draws 3574, triangles 1151901, setpass 81
-night N-D9-camera-mast-cone: draws 1513, triangles 855652, setpass 71
-night N-E1-fortress: draws 1998, triangles 867705, setpass 73
-night N-C2-high-se: draws 9005, triangles 2158798, setpass 127
+off 22-off: draws 691, triangles 890562, setpass 70
+off 23-off: draws 526, triangles 716099, setpass 64
+off D7-off: draws 3251, triangles 999611, setpass 86
+off D7b-off: draws 2008, triangles 658952, setpass 66
+off C2-off: draws 8973, triangles 2146946, setpass 132
+on 22-state-annex-vault: draws 704, triangles 940254, setpass 71
+on 23-podium-approach: draws 541, triangles 799345, setpass 64
+on D7-state-annex-cameras: draws 3306, triangles 1056651, setpass 93
+on D7b-state-podium: draws 2030, triangles 746772, setpass 68
+on C2-high-se: draws 9081, triangles 2196860, setpass 140
+on D9-camera-mast-cone: draws 1501, triangles 816506, setpass 70
+on E1-fortress: draws 1977, triangles 898708, setpass 70
+on E4-wall-from-the-avenue: draws 3384, triangles 1261509, setpass 88
+on E2-state-screen: draws 3747, triangles 1320038, setpass 103
+on E3-drone-dock: draws 3543, triangles 1170561, setpass 84
+night N-D9-camera-mast-cone: draws 1497, triangles 817374, setpass 70
+night N-E1-fortress: draws 1978, triangles 899968, setpass 71
+night N-D7b-state-podium: draws 2026, triangles 747900, setpass 68
+night N-C2-high-se: draws 9068, triangles 2197736, setpass 136
