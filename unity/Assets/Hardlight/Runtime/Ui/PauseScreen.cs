@@ -175,15 +175,14 @@ namespace Hardlight.Runtime.Ui
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }
         }
 
-        /// The pause's where line (in the raid, so ALERT as the GDD glossary has it): "ALERT 2 · FOUNDRY BELT · Convoy" in an op, the district
+        /// The pause's where line (GDD-D191, no alert text): "OP 2 · FOUNDRY BELT · Convoy" in an op, the district
         /// from the op the raid belongs to (DropSplash.Title) and the step's mission type; outside an op (the dev climb, a co-op climb room) the
         /// raid's own district alone. Never the old per-level names (DropSplash.DistrictName printed "Freight Yard" on op 2).
         public static string WhereLine(Raid r, OpStamp s)
         {
-            string alert = $"<b>ALERT {r.LevelNo}</b> · ";
-            if (s.IsOp && Ops.Get(s.OpId) != null) return alert + DropSplash.Title(s) + " · " + OpFlow.Name(s.Kind);
+            if (s.IsOp && Ops.Get(s.OpId) != null) return DropSplash.Title(s) + " · " + OpFlow.Name(s.Kind);
             var d = r.Spec != null && r.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt ? DistrictId.FoundryBelt : DistrictId.Undercity;
-            return alert + OpFlow.Name(d).ToUpperInvariant();
+            return OpFlow.Name(d).ToUpperInvariant();
         }
 
         static bool ContractFailed(Raid r) => false;   // no contract fails mid-raid today: an unfinished one shows FAILED on the report only

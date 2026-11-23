@@ -19,7 +19,7 @@ namespace Hardlight.Runtime.Mission
         public const float KeptR = 18f;                  // the kept arc shows while the local mech is within this of a support with kept progress (a dash is about 10 m)
         public const float DrainLatch = 0.25f;           // seconds "draining" holds after the last drop seen (frames outrun sim ticks)
         public const float KeptAlpha = 0.42f, KeptBreath = 0.14f;   // the dim arc's alpha, and how far it breathes while it drains (StrikeLook.PulseHz, under 2 Hz; none with reduced effects)
-        public const string Disarmed = "CHARGE DISARMED", Inbound = "RESPONSE INBOUND", Second = "SECOND ALERT · DOUBLE RESPONSE";
+        public const string Disarmed = "CHARGE DISARMED", Inbound = "RESPONSE INBOUND", Second = "SECOND ALARM · DOUBLE RESPONSE";
 
         /// <summary>Sites with a charge down or blown (planted or blown), the n of "n/3".</summary>
         public static int Placed(Raid r) { int n = 0; foreach (var s in r.Strikes) if (s.State != StrikeSite.Open) n++; return n; }
@@ -85,7 +85,7 @@ namespace Hardlight.Runtime.Mission
             {
                 case SiteLook.Planted: return s.Disarm > 0f ? Disarm : n + " · " + Mathf.Max(0, Mathf.CeilToInt(s.Fuse)) + " s";
                 case SiteLook.Blown: return "SITE " + n + " · DONE";
-                case SiteLook.Alert: return "SITE " + n + " · ALERT";
+                case SiteLook.Alert: return "SITE " + n + " · ALARM";
                 default: return "SITE " + n;
             }
         }
@@ -119,7 +119,7 @@ namespace Hardlight.Runtime.Mission
                     {
                         if (e.V >= 2f) return Second;
                         int i = SiteOfGarrison(r, e.A);
-                        return "SITE " + ((i >= 0 ? i : e.A) + 1) + " ALERT";
+                        return "SITE " + ((i >= 0 ? i : e.A) + 1) + " ALARM";
                     }
                 case HlEv.QuietBonus: col = StrikeLook.Ours; return "QUIET PLANT +" + e.B;
                 case HlEv.ChargeDisarmed: return Disarmed;
