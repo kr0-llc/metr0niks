@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // The Undercity's State hologram and ad screens (undercity look swarm S9): view rules only, one rule per test.
+    public class HardlightUndercityLandmarkTests
+    {
+        static District district;
+        static District D => district ??= new District(4, new List<HlEvent>());
+
+        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
+        [TearDown] public void Down() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
+
+        [Test] public void Hologram_IsAboutEightyMetresTall_AndAnchoredOverThePlaza()
+        {
+            var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
+            Assert.That(m.bounds.size.y, Is.InRange(76f, 86f), "about 80 m tall");
+            Assert.That(m.bounds.size.x, Is.LessThan(UndercityLandmark.HoloWidth + 4f));
+            Assert.AreEqual(672f, UndercityLandmark.HoloAt.x, 0.01f); Assert.AreEqual(262f, UndercityLandmark.HoloAt.z, 0.01f);
+            Assert.GreaterOrEqual(UndercityLandmark.HoloAt.y, 20f, "over the plaza, never below the podium");
+        }
+
+        [Test] public void Hologram_IsStateRedAndWhiteOnly_NoPinkNoCyan()
+        {
+            var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
+            foreach (var lin in m.colors)
+            {
+                var c = lin.gamma;
+                Assert.That(Mathf.Abs(c.g - c.b), Is.LessThan(0.12f), "red and white have no blue-green split: " + c);
+                Assert.GreaterOrEqual(c.r + 1e-3f, Mathf.Max(c.g, c.b), "red leads in every vertex");
+            }
+        }
+
+        [Test] public void Hologram_SaysTheStateSlogan_OnlyFromTheSignWordsList()
+        {
+            bool found = false;
+            foreach (var w in SignWords.All) if (w.Faction == SignFaction.State && w.En == UndercityLandmark.HoloSlogan) found = true;
+            Assert.IsTrue(found, "the placeholder slogan is SignWords' own State line");
+        }
+
+        [Test] public void Screens_PlanIsPure_AndHangsOnSolidWallsOutsideTheLane()
+        {
+            var a = UndercityLandmark.PlanScreens(D); var b = UndercityLandmark.PlanScreens(D);
+            Assert.AreEqual(a.Count, b.Count); Assert.Greater(a.Count, 0, "the x 440 street and the market have faces");
+            for (int i = 0; i < a.Count; i++) { Assert.AreEqual(a[i].Pos, b[i].Pos); Assert.AreEqual(a[i].W, b[i].W); }
+            var g = D.Grid; int street = 0, market = 0;
+            foreach (var s in a)
+            {
+                if (s.Market) market++; else street++;
+                var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f);
+                Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(s.Pos.y), Mathf.FloorToInt(behind.z)), "a solid wall behind " + s.Pos);
+                Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");
+                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");
+            }
+            Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens);
+        }
+
+        [Test] public void Screens_WordsComeFromTheSignFont_AndSkipFlagged()
+        {
+            var f = UndercityPlan.Font; Assert.Greater(f.Count, 0);
+            for (int k = 0; k < 9; k++) { int i = UndercityLandmark.WordOf(f, k); Assert.GreaterOrEqual(i, 0); Assert.IsFalse(f.Words[i].Flagged, "no pun or colloquial word on a big screen"); Assert.IsFalse(f.Words[i].Kr0); }
+        }
+
+        [Test] public void Mount_AddsNoCollider_TwoDraws_AndNothingOffTheUndercity()
+        {
+            var parent = new GameObject("parent");
+            try
+            {
+                var root = UndercityLandmark.Mount(parent.transform, D);
+                Assert.NotNull(root, "the Undercity mounts it");
+                Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
+                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 2, "the figure and one mesh of screens");
+                var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);
+                Assert.LessOrEqual(mats.Count, 2);
+                Assert.AreEqual(0, UndercityLandmark.PlanScreens(null).Count);
+                UndercityLandmark.On = false;
+                Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing");
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test] public void Shader_IsRequiredAndFound()
+        {
+            CollectionAssert.Contains(HlShaderRefs.Required, "Hardlight/Holo");
+            Assert.IsEmpty(HlShaderRefs.Missing(), "the refs asset holds every required shader");
+        }
+    }
+}
