@@ -223,7 +223,34 @@ namespace Hardlight.Runtime.Dressing
                         }
                     }
             if (ctx.Rule) Fascias(d, ctx, list);
+            if (ctx.Rule) TrimLit(g, list);
             return list;
+        }
+
+        /// Lit signs a map may carry: the original rate, 60 over the old 480 x 336 m district (0.372 per 1,000 m2), scaled by the footprint.
+        public static double LitCap(CityLabGrid g) => 60.0 / (480 * 336) * (g.W * g.D);
+        public const int LitMargin = 2;
+
+        /// S1 (kr0 2026-11-23, lead): a map over the lit-sign density cap loses its least visible lit signs until it is LitMargin under: the smallest
+        /// face first, then the highest, ties by position (no list of places). Ad faces are not counted (they are the megacorp's, at most two).
+        static void TrimLit(CityLabGrid g, List<Item> list)
+        {
+            int target = Mathf.FloorToInt((float)LitCap(g)) - LitMargin;
+            var lit = new List<int>();
+            for (int i = 0; i < list.Count; i++) { var it = list[i]; if (!it.Ad && (it.Kind == Kind.BladeSign || it.Kind == Kind.FasciaSign || it.Kind == Kind.VerticalSign)) lit.Add(i); }
+            if (lit.Count <= target) return;
+            lit.Sort((a, b) =>
+            {
+                var p = list[a]; var q = list[b];
+                int c = (p.Size.x * p.Size.y).CompareTo(q.Size.x * q.Size.y); if (c != 0) return c;
+                c = q.Pos.y.CompareTo(p.Pos.y); if (c != 0) return c;
+                c = p.Pos.x.CompareTo(q.Pos.x); return c != 0 ? c : p.Pos.z.CompareTo(q.Pos.z);
+            });
+            var drop = new HashSet<int>();
+            for (int i = 0; i < lit.Count - target; i++) drop.Add(lit[i]);
+            var keep = new List<Item>(list.Count - drop.Count);
+            for (int i = 0; i < list.Count; i++) if (!drop.Contains(i)) keep.Add(list[i]);
+            list.Clear(); list.AddRange(keep);
         }
 
         // One chunk id for a piece at height py on the wall column (x, z) of a wall standing wall metres from floor y.
@@ -245,6 +272,9 @@ namespace Hardlight.Runtime.Dressing
             byte wb = BuildingKinds.WallByte(g, x, y, z, wall);
             bool vault = band == Band.Podium && BuildingKinds.IsVault(ctx.Lv, x, z);
             var bk = vault ? BuildingKind.None : BuildingKinds.Of(band, wb);
+            // S1: the vault tower of the authored map stands in the civic band and is the State's annex (S8 clads it in State gunmetal); its walls
+            // carry the annex's red stripe, and no shop neon (NeonAllowed is false for the annex)
+            if (!vault && band == Band.Civic && wall >= 12 && BuildingKinds.IsVault(ctx.Lv, x, z)) bk = BuildingKind.StateAnnex;
             bool pillar = wb == RInk.Pillar;
             bool rule = ctx.Rule;
             long bkey = rule ? ctx.BuildingKey(g, band, y + 2, x, z) : 0;
