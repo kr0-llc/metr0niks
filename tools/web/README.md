@@ -13,6 +13,10 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 | `firebase-pull.mjs` | `npm run firebase:pull` copies what Firebase players sent (Firestore `intake`) into the data folder as surface `firebase`; run first by `feedback-push.sh`. See `webapp/README.md`. |
 | `feedback-push.sh`, `feedback-route.mjs` | kr0-linux pushes new feedback to main every 15 minutes; `npm run feedback:route` lists reports not yet triaged and routed (section feedback:push). |
 
+## Firebase only since 2026-11-23
+
+kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the local server". `metr0niks-web.service` (serve.mjs on 8377) is stopped and disabled, and the Tailscale Funnel on 443 (`https://kr0-home.tail0245a1.ts.net`) is off. The auto deploy below still builds each release into `deploy/current` (now only a staging folder) and deploys it to https://metr0niks.web.app; players' reports come back through Firestore and `npm run firebase:pull`. Desktop and Lab F2 feedback still points at the funnel address (`HlWeb.DefaultBaseUrl`) and fails until it is moved. To bring the local server back: `systemctl --user enable --now metr0niks-web.service && tailscale funnel --bg 8377`.
+
 ## Auto deploy (main to the local server)
 
 Every push to main that changes the game is built and served by itself. A user timer runs `autodeploy.sh` every 10 minutes (and 2 minutes after boot; `Persistent=true` catches up after sleep).
