@@ -5648,9 +5648,9 @@
       "mark": "accept",
       "note": "",
       "keep": [],
-      "submission": "sub-20261123013658-309",
-      "rev": "ea714160",
-      "at": "2026-11-23T01:33:32.312Z",
+      "submission": "sub-20261123024745-913",
+      "rev": "d32714c5",
+      "at": "2026-11-23T02:47:17.209Z",
       "done": false
     },
     "q-collection-at-tear": {
@@ -5705,6 +5705,15 @@
       "submission": "sub-20261123013658-309",
       "rev": "b9bae5b0",
       "at": "2026-11-23T01:36:03.531Z",
+      "done": false
+    },
+    "q-convoy-bail-pad": {
+      "mark": "see-note",
+      "note": "let's get rid of the fork for now. let's simplify.",
+      "keep": [],
+      "submission": "sub-20261123024745-913",
+      "rev": "2bd1bef9",
+      "at": "2026-11-23T02:47:42.168Z",
       "done": false
     }
   }
