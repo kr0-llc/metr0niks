@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 22, 2026 · @kr0
+Updated Nov 23, 2026 · @kr0
 
 Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-20.
 
@@ -664,6 +664,7 @@ The campaign turns one mission played over and over into ops across the city. Th
   - **Clamps:** from act 2, the lead walker of every third drop, of the drop before each marker and of the dock's last load is a clamper: a Police walker carrying a clamp. At most one clamper still carrying its clamp is alive, and at most one clamp is on the truck. 2 s within 5 m of the truck bolts the clamp on; killing the clamper in those 2 s stops it, and a stagger delays it. A clamped truck stops (at the dock the unloading pauses) and the clock keeps running until the clamp is shot off: 150 armour × the alert's walker health scale, × 0.7 solo.
   - **Bail-out:** when the fork (checkpoint 2) is cleared, a Krew pickup lights near the truck for 30 s. If every living pilot stands in it and holds E for 2 s, the team extracts: the mission is won and the op goes on, for half the delivery pay (stop pay and the cubes carried are kept). There is no pickup on a Sweep or a replay that pays the Sweep share. Ignored, it goes dark; pushing on pays the full delivery plus the time left.
   - **Wipes:** a team wipe loses the mission and the op, before or after the delivery; if any pilot extracts, at the dock or the bail-out, the team succeeds. No revive but the Relink spike (see Co-op).
+  - **Delivered truck:** **Planned** ([GDD-D175](../decisions/gdd-decisions.md)): once the truck is DELIVERED it is no longer a target and takes no damage; the team still has to reach the exit. The destroyed-truck loss applies only before the delivery.
 - **The Warden at the Uplink and the Juggernaut on the overpass** ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18): the Warden (two riders, legs to break, a barrage) becomes the Uplink boss at every Uplink, and the Juggernaut moves to wave 3 in the Elite's place, landing on an overpass span and smashing the road; it chases, charges and shoulder-bashes as the Uplink Juggernaut does and has its shorter openings. Both are built behind one switch that stays off until kr0 says the Warden looks good; its fight is being tuned. The rules move into Enemies when the switch flips on.
 
 **Planned**
