@@ -28,3 +28,9 @@ Undercity view 15/15, kit view 7/7, kitbash 14/14, Look tests 17/21. Failing and
 - Night is still bright (S3). String lights glow at 1.7x and read warm in the night captures.
 - 03 and D8 chase view: wires near the lens still cross the mech; kept thin (0.09 m), more toward the lane walls is not possible for spans, which cross the lane by nature.
 - Harness `Tests/PlayMode/UcLookS7Capture.cs` not committed.
+
+## Round 3 (2026-11-23 evening)
+- Merged main (S2 re-bake): overhead test passes again (spans 6/11/16 m apart by street character). Kerb-strip roofs (x within 22 m of the kerb) get no clutter and end no wire (S1 lint). Kerb awnings (faded canvas, rust, grey-blue, dirty white, ochre; the teal tarp is gone) one per shop-less bay, 4.2 to 5.6 m up, never past the kerb; piles 60 percent (88 on plaza walls); sails from runs of 26 m; 2 to 3 pieces per slum kit roof.
+- Draws before to after (frustum, near LOD): 03 93 to 111, 06 93 to 101, 08 498 to 524, 02 106 to 130, D8 2,887 to 2,920. Triangles 03 197k to 207k, 02 207k to 296k.
+- Chase view hides the lowest 6 m of walls behind kerb and camera tilt, so the awnings read little in 03 and 02; D8 shows them.
+- Red tests not from S7: pin (HlDressing.Place seed 4, Undercity off), Signs per bay 3.0225 (my stacks are Big and not counted), lane (State notices, SignBox), three bands, kit view FindWalls (synthetic quads).

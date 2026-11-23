@@ -91,11 +91,14 @@ namespace Hardlight.Runtime.Dressing
                 uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
                 // no commerce frame on State or Infra fabric (city-planner round 3 item 1; s4: shop neon on shop lots only); clusters stay, unlit
                 if (!r.StateOrInfra && !r.Kit && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
-                if (!r.Kit) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
+                if (!r.Kit && !KerbRoof(c, r)) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
             }
             KitRoofs(c, list);
             Lines(c, roofs, lab, top, W, list);
         }
+
+        /// A plain roof on the avenue's kerb strip: its drawn roof stands 3 to 6 m over its voxels, so nothing is seated on it or strung from it (S1's float lint).
+        static bool KerbRoof(Ctx c, RoofAt r) => !r.Kit && c.Lv.Under != null && r.X1 > c.Lv.Under.Kerb - 22;
 
         public const int KitGroup = 1 << 20;     // Group of a slum kit roof's pieces: KitGroup + the lot's index
         public const float KitSetBack = 0.5f;    // a kit roof's flat is only 3 to 5 m across: its pieces keep half a metre back, not two
@@ -137,7 +140,7 @@ namespace Hardlight.Runtime.Dressing
                 float sink = ks != null && ks.Key != null && (ks.Key.Contains("Izakaya") || ks.Key.Contains("Ramen")) ? 1.1f : 0.6f;
                 bool route = Near(c.Perches, ox + w * 0.5f, oz + d * 0.5f, Mathf.Max(w, d) * 0.5f + PerchKeep);
                 uint h = H(ox, T, oz, 740, c.Seed);
-                int want = route ? 1 : area >= 36 ? 1 + (int)(h % 3u) : area >= 16 ? 1 + (int)(h % 2u) : 1;
+                int want = route ? 1 : area >= 16 ? 2 + (int)(h % 2u) : 1;
                 var taken = new List<Rect>();
                 for (int t = 0; t < 20 && taken.Count < want; t++)
                 {
@@ -315,6 +318,7 @@ namespace Hardlight.Runtime.Dressing
                         if (l != 0 && byLabel.TryGetValue(l, out var o)) { other = o; break; }
                         if (top[bz * W + bx] >= r.Top - 1) break;   // a higher wall in the way
                     }
+                    if (other != null && ((KerbRoof(c, r)) || KerbRoof(c, other))) continue;   // a kerb-strip roof ends no wire
                     if (other == null || s < 4 || s > 25 || Mathf.Abs(other.Top - r.Top) > 6) continue;
                     var a = new Vector3(ax + 0.5f, r.Top + RoofAnchor, az + 0.5f);   // S7: the wire starts on the roof's own top (a voxel under it), not in the air
                     var b = new Vector3(bx + 0.5f, other.Top + RoofAnchor, bz + 0.5f);
