@@ -402,7 +402,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // ---- 7. nothing enclosed (K14): the mech walk reaches the same open cells and every spot it reached without G; no new walker-proof
+        // ---- 7. nothing enclosed (K14): the mech walk reaches every open cell and every spot it reached without G (the alcove's cut may add reach); no new walker-proof
         // pocket a mech fits near G's pieces (the alcove included)
 
         [Test, Timeout(3600000)]
@@ -419,8 +419,8 @@ namespace Hardlight.Gen.Tests
                     for (int z = Math.Max(0, r.Z0); z < Math.Min(p.D, r.Z1); z++)
                         for (int x = Math.Max(0, r.X0); x < Math.Min(p.L, r.X1); x++)
                         {
-                            int i = g.Index(x, 1, z);
-                            if (bufOn[i] != bufOff[i]) Assert.Fail($"seed {seed}: open cell {x},{z} reached {bufOn[i]} with G, {bufOff[i]} without");
+                            int i = g.Index(x, 1, z);   // the alcove may open new reach; none may be lost
+                            if (bufOff[i] && !bufOn[i]) Assert.Fail($"seed {seed}: open cell {x},{z} reached without G, not with it");
                         }
                 var m = on.Mission; var spots = new List<int[]>();
                 spots.AddRange(m.LiftPockets); foreach (var a in m.Ambush) spots.Add(new[] { a[2], a[3], a[4] });

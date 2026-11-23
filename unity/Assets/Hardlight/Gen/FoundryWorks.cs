@@ -216,7 +216,7 @@ namespace Hardlight.Gen
                 foreach (var b in pc.Boxes)
                 {
                     var br = new Rect2(b[0], b[2], b[3], b[5]);
-                    if (!pc.Solid && b[1] < p.IndOverMin) foreach (var o in open) if (o.Overlaps(br)) return "a low D part over open ground (K10)";
+                    if (!pc.Solid && b[1] < p.IndOverMin) foreach (var o in open) if (o.Overlaps(br)) return $"{pc.Kind} box {br} y {b[1]}: a low D part over open ground {o} (K10)";
                     foreach (var ln in lines) if (FoundryStructure.Crosses(ln, br, b[1], b[4])) return $"{pc.Kind} box {br} y {b[1]}-{b[4]}: a sight or skyline line ({ln[0] / FoundryStructure.Fx},{ln[1] / FoundryStructure.Fx},{ln[2] / FoundryStructure.Fx} to {ln[3] / FoundryStructure.Fx},{ln[4] / FoundryStructure.Fx},{ln[5] / FoundryStructure.Fx})";
                 }
                 return null;
@@ -283,7 +283,7 @@ namespace Hardlight.Gen
                 int hall = f.Halls.FindIndex(h => h.Equals(p.EastHalls[1]));
                 if (hall < 0) { Drop("W6", "no second east hall (its runway hangs from that hall's south wall)"); return; }
                 var h = f.Halls[hall]; int nz = h.Z0, hy = Math.Min(y, TopOf(h.CX, h.CZ)) - 1;
-                holders.Add(Cell(x0, hy, h.Z0)); holders.Add(Cell(x1 - 1, hy, h.Z0));
+                holders.Add(Cell(Math.Max(x0, h.X0), hy, h.Z0)); holders.Add(Cell(Math.Min(x1, h.X1) - 1, hy, h.Z0));
                 var rw = View(WorksKind.Runway, "W6", new Rect2(x0, sz, x1, nz), y, y + 2, 1);
                 rw.Holders.AddRange(holders);
                 var load = View(WorksKind.RunwayLoad, "W6", new Rect2(x0, sz + lw.D, x1, sz + lw.D + WorksShapes.Of(WorksKind.RunwayLoad).D), p.RunwayLoadY, y, 0);
@@ -361,8 +361,8 @@ namespace Hardlight.Gen
             }
 
             // ---- W1, W2: parts yards. Rows along the rect's long side, WorksRowD deep, WorksAisle apart; along a row pieces drawn from the
-            // limb and rack list, WorksGap apart (too narrow for a mech: no pocket); each piece on its own (one that fails is skipped and
-            // logged); a yard stops at WorksYardChunkMax chunk cells (Bandwidth: a yard is a farm candidate).
+            // limb and rack list, WorksGap apart (too narrow for a mech: no pocket); each piece on its own (one that fails leaves its slot
+            // empty, a walker's width); a yard stops at WorksYardChunkMax chunk cells (Bandwidth: a yard is a farm candidate).
             public void PlaceYardB()
             {
                 var legal = new List<Rect2>();
@@ -393,12 +393,15 @@ namespace Hardlight.Gen
                         {
                             var k = YardKinds[Range(0, YardKinds.Length - 1)]; var sh = WorksShapes.Of(k);
                             if (u + sh.W > len1) break;
-                            var pc = alongX ? Piece(k, group, u, row, 0) : Piece(k, group, row, u, 1); pc.Yard = yi;
+                            // a row on the yard's far side keeps a shallow piece (rack, forearm) against that side, so the strip it leaves
+                            // opens on the aisle a walker uses, never against the edge or whatever stands past it (K14)
+                            int across = row + (row + p.WorksRowD + p.WorksAisle + p.WorksRowD > a1 && row > a0 ? p.WorksRowD - sh.D : 0);
+                            var pc = alongX ? Piece(k, group, u, across, 0) : Piece(k, group, across, u, 1); pc.Yard = yi;
                             mine.Add(pc);
                             string why = Why(pc);
                             if (why == null && Chunks(p, mine).Count > p.WorksYardChunkMax) why = $"the yard's {p.WorksYardChunkMax} chunk cells";
                             mine.Remove(pc);
-                            if (why != null) { Trace?.Invoke($"{group} {k} at {pc.Rect}: {why}"); u += p.WorksGap; continue; }   // a yard slot skipped, not a group dropped
+                            if (why != null) { Trace?.Invoke($"{group} {k} at {pc.Rect}: {why}"); u += sh.W + p.WorksGap; continue; }   // a yard slot skipped (not a group dropped): the gap it leaves is a walker's width or more, never a mech-only pocket
                             Write(pc); mine.Add(pc); u += sh.W + p.WorksGap;
                         }
                 }

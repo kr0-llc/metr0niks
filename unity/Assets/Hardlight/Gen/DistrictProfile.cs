@@ -406,21 +406,22 @@ namespace Hardlight.Gen
             K4At = new[] { 591, 150 },
             TankFarm = new Rect2(584, 206, 600, 242),   // the ring; its third transformer and racks stand north of it, to z 246
             // slice G (plan s2, re-sited by the Step 0 scan): W1 north of the plate store across the pipe and a rack on its west strip; W2 up
-            // to 3 of the quay corner, the gap between the east halls, the second hall's lot and the dock road's east verge; the test yard
+            // to 3 of the quay corner (its last row flush with the map edge), the gap between the east halls and the second hall's lot (the
+            // dock road's east verge cut off the road's edge from the mech's walk, K14); the test yard
             // (W4) on the quay corner and the siding (W5) on the strip between the avenue and the spur (the plan's sites lay on the spur's
             // rail band); the gantry (W6) legs south of the dock, its runway over the dock at 30 m to the second hall's wall
             Works = true,
             WorksIndM = 4, WorksConvoyM = 8, WorksGateM = 16, WorksDeckM = 4,
             WorksStreetBand = 12, WorksStreetChunk = 12, WorksUpperChunk = 8,
             WorksYardA = new[] { new Rect2(252, 332, 292, 366), new Rect2(216, 276, 224, 290) },
-            WorksYardB = new[] { new Rect2(572, 252, 600, 288), new Rect2(498, 212, 512, 236), new Rect2(516, 212, 576, 238), new Rect2(564, 140, 578, 170) },
+            WorksYardB = new[] { new Rect2(576, 252, 600, 288), new Rect2(498, 212, 512, 236), new Rect2(516, 212, 576, 238) },
             WorksYardBMax = 3, WorksYardChunkMax = 24, WorksRowD = 8, WorksAisle = 8, WorksGap = 2,
             AlcoveW = 24, AlcoveD = 20, AlcoveH = 20, AlcoveFrameIn = 8, AlcoveRoofMin = 3, AlcoveSpineTop = 18,
             TestYard = new Rect2(576, 92, 600, 138), StandAt = new[] { 578, 104 }, TestGate = new[] { 104, 124 }, StandBraceTop = 40,
             BlastWallAt = new[] { new[] { 578, 96, 0 }, new[] { 586, 96, 0 } },
-            WreckAt = new[] { new[] { 577, 129 }, new[] { 584, 129 }, new[] { 591, 129 }, new[] { 580, 134 }, new[] { 588, 134 } }, WreckLo = 3, WreckHi = 5,
+            WreckAt = new[] { new[] { 577, 129 }, new[] { 584, 129 }, new[] { 591, 129 } }, WreckLo = 3, WreckHi = 3,   // one row, 2 m apart: a second row left 3 m mech-only gaps (K14)
             SidingX0 = 443, SidingZ = 142, SidingGap = 1, TurnoutAt = new[] { 427, 152 },
-            RunwayX = new[] { 520, 540 }, RunwaySouthZ = 141, RunwayY = 30, RunwayLoadY = 16,
+            RunwayX = new[] { 516, 536 }, RunwaySouthZ = 141, RunwayY = 30, RunwayLoadY = 16,   // the legs 4 m off the dock road's west edge (x 540): the mech's walk keeps its kerb cells (K14)
             HallRow = new[] { 436, 258, 1 }, TestYardRow = new[] { 597, 92, 1 },
         };
 
