@@ -51,7 +51,7 @@ namespace Hardlight.Runtime
         // the bars move after the mesh is built (never during a canvas rebuild)
         void LateUpdate() { if (dirty || zeros.Count > 0) Place(); }
         void OnDisable() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) bars[i].gameObject.SetActive(false); }
-        void OnDestroy() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) Destroy(bars[i].gameObject); }
+        void OnDestroy() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) { if (Application.isPlaying) Destroy(bars[i].gameObject); else DestroyImmediate(bars[i].gameObject); } }
 
         /// Lays the bars on the glyph boxes the last mesh build found (tests call it after Canvas.ForceUpdateCanvases).
         public void Place()
