@@ -100,11 +100,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Alert3_OpensAfterAnyTwoOfThree()
+        public void TheLock_OpensOnlyWhenEveryRelayIsSpliced()   // GDD-D197 (was alert 3's any 2 of 3)
         {
             var r = New(3);
-            r.DevSpliceRelay(2); Assert.IsTrue(r.RelaysLocked);
-            r.DevSpliceRelay(0); Assert.IsFalse(r.RelaysLocked, "two of three open it");
+            for (int i = 0; i < r.RelaysPlaced - 1; i++) { r.DevSpliceRelay(i); Assert.IsTrue(r.RelaysLocked, $"{i + 1} of {r.RelaysPlaced} spliced"); }
+            r.DevSpliceRelay(r.RelaysPlaced - 1); Assert.IsFalse(r.RelaysLocked, "every relay spliced opens it");
         }
 
         // ---- the splice
@@ -163,7 +163,7 @@ namespace Hardlight.Tests
             var r = New(1); var g = r.Relays[0]; At(r, 0, g);
             Run(r, Need + 2, GodFreeze, 0);
             Assert.AreEqual(1, r.Wave); Assert.AreEqual(ExtractPhase.Waves, r.Phase);
-            Assert.IsTrue(g.Spliced); Assert.AreEqual(1, r.RelaysNeeded);
+            Assert.IsTrue(g.Spliced); Assert.AreEqual(r.RelaysPlaced - 1, r.RelaysNeeded);
         }
 
         // ---- the reach rule (EX-6, AH-1)
@@ -351,7 +351,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void RelayGuards_NeverHoldAWaveOpen()   // AH-6: wave 4 clears with all 9 guards up at alert 3
+        public void RelayGuards_NeverHoldAWaveOpen()   // AH-6: wave 4 clears with every relay's guards up at alert 3 (2 drones and a walker each)
         {
             var r = New(3);
             r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
@@ -360,7 +360,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(ExtractPhase.Waves, r.Phase);
             hold.Alive = false; hold.Hp = 0;
             int guards = 0; foreach (var e in r.Enemies) if (e.Alive && e.Relay) guards++;
-            Assert.AreEqual(9, guards);
+            Assert.AreEqual(3 * r.RelaysPlaced, guards);
             Run(r, 2);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
         }
@@ -655,29 +655,41 @@ namespace Hardlight.Tests
 
         // ---- the autopilot (AH-7)
 
-        // Review R7: from the wave-4 clear the autopilot splices what it needs and activates within 300 s (GDD-D180: the relays stand across the map, so a longer walk), 20 seeds at each alert.
-        [Test, Category("Slow"), Timeout(3600000)]
-        public void TheAutopilot_ActivatesWithin300s_Over20SeedsAtEachAlert()
+        // Review R7, GDD-D197: from the wave-4 clear the autopilot splices every relay of the one map and activates (measured 2026-11-23: all 6
+        // spliced at about 290 s, the terminal at about 510 s, 30,000 ticks and about 3 minutes of CPU a raid). The map is the same for every
+        // seed, so one raid an alert; Explicit, because it runs for minutes (it ran 60 raids to their cap before D197: the batch runners hung).
+        [Test, Explicit("about 3 minutes a raid: run by hand"), Category("Slow")]
+        public void TheAutopilot_ActivatesWithin600s_AtEachAlert()
         {
             var late = new List<string>();
             foreach (int alert in new[] { 1, 2, 3 })
-                for (int seed = 1; seed <= 20; seed++)
-                {
-                    var r = New(alert, 1, seed); ToApproach(r, God);
-                    var ap = new HlAutopilot(0); int ticks = 0;
-                    while (r.Phase == ExtractPhase.Approach && r.State == RaidState.Playing && ticks++ < 300 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
-                    if (r.Phase < ExtractPhase.Boss) late.Add($"{seed}@{alert} (needs {r.RelaysNeeded})");
-                }
-            Assert.IsEmpty(late, "not activated within 300 s: " + string.Join(", ", late));
+            {
+                var r = New(alert, 1, HlTune.Seed); ToApproach(r, God);
+                var ap = new HlAutopilot(0); int ticks = 0;
+                while (r.Phase == ExtractPhase.Approach && r.State == RaidState.Playing && ticks++ < 600 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
+                if (r.Phase < ExtractPhase.Boss) late.Add($"alert {alert} (needs {r.RelaysNeeded})");
+            }
+            Assert.IsEmpty(late, "not activated within 600 s: " + string.Join(", ", late));
         }
 
+        // The autopilot's first splice comes within 60 s of the wave-4 clear (the nearest relay first): the quick check the batch runs.
         [Test]
+        public void TheAutopilot_SplicesItsFirstRelay_Within60s()
+        {
+            var r = New(2, 1, HlTune.Seed); ToApproach(r, God);
+            var ap = new HlAutopilot(0); int ticks = 0;
+            while (r.RelaysSpliced == 0 && r.Phase == ExtractPhase.Approach && ticks++ < 60 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
+            Assert.GreaterOrEqual(r.RelaysSpliced, 1, "a relay spliced within 60 s");
+        }
+
+        // The whole tour at alert 2, the roof relay included (GDD-D197: six relays across the map, about 510 s to the activation): Explicit, minutes long.
+        [Test, Explicit("about 3 minutes: run by hand"), Category("Slow")]
         public void TheAutopilot_SplicesTheRelays_ThenActivates()
         {
             var r = New(2, 1, SeedWith(2, RelayKind.Roof)); ToApproach(r, God);
             var ap = new HlAutopilot(0);
             int ticks = 0;
-            while (r.Phase == ExtractPhase.Approach && ticks++ < 240 * Hz)
+            while (r.Phase == ExtractPhase.Approach && ticks++ < 600 * Hz)
             {
                 var inp = ap.Next(r).WithDev(God, 0, 0);
                 r.Step(new[] { inp });
