@@ -558,7 +558,7 @@ namespace Hardlight.Runtime.Dressing
                 if ((h & 3) == 0) continue;   // a gap now and then
                 float t = i / (ck + 1f), cw = 0.95f + ((h >> 2) & 3) * 0.2f, ch = 1.1f + ((h >> 4) & 3) * 0.25f;   // S7: cloth you can read from the chase camera
                 var at = LineAt(p, t);
-                lit.Box(at - Vector3.up * (ch * 0.5f + g * 0.5f), rot * Quaternion.Euler(0f, 90f, 0f), new Vector3(cw, ch, 0.04f), H(Laundry[(h >> 6) % (uint)Laundry.Length]));
+                lit.Box(at - Vector3.up * (ch * 0.5f + g * 0.5f), rot, new Vector3(cw, ch, 0.04f), H(Laundry[(h >> 6) % (uint)Laundry.Length]));
             }
         }
 

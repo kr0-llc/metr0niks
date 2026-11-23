@@ -29,7 +29,7 @@ namespace Hardlight.Tests
                 if (l.Count < 6) l.Add("seed " + seed + ": " + what);
                 else if (l.Count == 6) l.Add("...");
             }
-            public void Pass(string rule) { if (Fails.TryGetValue(rule, out var l) && l.Count > 0) { Debug.Log("S7DIAG " + rule + "\n" + string.Join("\n", l)); Assert.Fail(rule + "\n" + string.Join("\n", l)); } }
+            public void Pass(string rule) { if (Fails.TryGetValue(rule, out var l) && l.Count > 0) { Assert.Fail(rule + "\n" + string.Join("\n", l)); } }
         }
 
         static Sweep sweep;
