@@ -380,6 +380,7 @@ namespace Hardlight.Runtime
         void Update()
         {
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
+            CloudTick();    // HlGame.Cloud: WebGL cloud save (TDD-D53), a no-op elsewhere
             int escLike = Hardlight.Web.HlWeb.TakeEscLike();   // drained every frame in every phase: a count from a menu or a raid end never lands on the next raid
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;

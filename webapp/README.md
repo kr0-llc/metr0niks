@@ -45,5 +45,5 @@ The same things the self-hosted server takes at `/api/*`: usage events (page loa
 
 ## Not built yet
 
-- **The game side of cloud save**: a jslib bridge so `HlSaveStore` on WebGL takes `HlAccount.pending` when it is newer than the browser save and calls `writeSave` after each write. Until then a signed-in player's save is still browser-only.
+- **Cloud save, verified on the page**: the game side is built (`hl-web-account.jslib`, `HlCloud`, `HlSaveStore.TryAdoptCloud`; TDD-D53) and tested in EditMode with a fake sink. Not yet played on a real preview channel (guest and Google, two browsers); `File.GetLastWriteTimeUtc` on Emscripten IDBFS is unchecked.
 - A Content-Security-Policy header for the Firebase page.
