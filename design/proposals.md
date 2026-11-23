@@ -22,6 +22,12 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Warden at the Foundry Uplink: left out (2026-11-23, architect, BOARD "Warden at the Foundry Uplink: plan", GDD-D187)
+
+- The Defector's Stolen plans offer the Warden on op 2 (today `Campaign.PlansOffer` offers it only when the shipped rules hold the switch, so the Foundry's Warden can never be exposed). One line in `Campaign.cs`, shared with the Dao shop slice C claim.
+- The Warden's own music cue at the Foundry Uplink (`HlMusic` names a Warden track for level 5 only).
+- A Juggernaut on wave 3 of a later district that has an overpass (D134's deck smash, built and unused once D187 lands).
+
 ### Undercity pass B: left out (2026-11-23, architect, BOARD "Undercity pass B: plan")
 
 From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-improvement-layout.md), for a later pass:
