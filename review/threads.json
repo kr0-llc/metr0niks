@@ -122,6 +122,13 @@
         "^text-2026-11-18-krew-comms",
         "^dec-gdd-d1(49|50)$"
       ]
+    },
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqES1LXeXh7nqS8icYEptqci",
+      "title": "Relay comms barks",
+      "match": [
+        "^text-2026-11-23-relay-comms"
+      ]
     }
   ]
 }

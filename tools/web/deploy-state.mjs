@@ -21,7 +21,7 @@ if (cmd === 'decide') {
   if (d.action === 'skip' && d.reason !== 'up to date') logLine(dir, `skip ${head.slice(0, 8)}: ${d.reason}`);
   console.log(d.action === 'build' ? 'build' : 'skip ' + d.reason);
 } else if (cmd === 'editors') {
-  console.log(countEditors(execFileSync('ps', ['-eo', 'pid,args'], { encoding: 'utf8' }), a[0] || ''));
+  console.log(countEditors(execFileSync('ps', ['-eo', 'pid,args'], { encoding: 'utf8', maxBuffer: 1 << 28 }), a[0] || ''));
 } else if (cmd === 'publish') {
   const [dir, out, head, seconds, log] = a;
   const buildId = fs.readFileSync(path.join(out, 'build-id.txt'), 'utf8').trim();

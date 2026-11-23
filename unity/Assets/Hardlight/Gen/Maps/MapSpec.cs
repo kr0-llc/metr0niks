@@ -22,11 +22,26 @@ namespace Hardlight.Gen.Maps
         public readonly List<MapRelay> Relays = new List<MapRelay>();
         public readonly List<MapPocket> Pockets = new List<MapPocket>();
         public readonly List<MapPrim> Prims = new List<MapPrim>();
+        // Per-map extensions (ext.<name> lists): Foundry rail, trenches, docks, zones, convoy route and stops, hazards; Undercity may use it too.
+        // Names in ordinal order, items in file order, integer-only values: the same file gives the same lists on every peer.
+        public readonly SortedDictionary<string, List<MapExt>> Ext = new SortedDictionary<string, List<MapExt>>(System.StringComparer.Ordinal);
         public MapPoint Insert;
         public int[] Bands;                          // x where bands 2, 3, 4 and 5 start (4 values, rising): band 1 is x < Bands[0]
     }
 
     public struct MapPoint { public int X, Y, Z; }
+
+    // One item of an ext list: its integer, string and integer-array fields by key (ordinal order). The map's own loader gives them meaning.
+    public sealed class MapExt
+    {
+        public readonly SortedDictionary<string, int> Ints = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        public readonly SortedDictionary<string, string> Strs = new SortedDictionary<string, string>(System.StringComparer.Ordinal);
+        public readonly SortedDictionary<string, int[]> Arrays = new SortedDictionary<string, int[]>(System.StringComparer.Ordinal);
+        public int Int(string k) => Ints.TryGetValue(k, out var v) ? v : throw new System.FormatException("ext item: " + k + " missing");
+        public int Int(string k, int def) => Ints.TryGetValue(k, out var v) ? v : def;
+        public string Str(string k, string def = null) => Strs.TryGetValue(k, out var v) ? v : def;
+        public int[] Arr(string k) => Arrays.TryGetValue(k, out var v) ? v : null;
+    }
 
     // One whole kit building. Shape is "kit/pack/piece" (IKitShapes resolves it). X, Z: the min corner of the placed footprint after Rot;
     // Rot r = Unity yaw 90 r about the footprint centre; Y: the ground it stands on (0 = the street).

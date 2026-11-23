@@ -69,28 +69,6 @@
       }
     ]
   },
-  "bosses-and-enemies-the-warden": {
-    "probes": [
-      {
-        "re": "EnemyKind[^;]*\\bWarden\\b|class\\s+\\w*Warden",
-        "why": "a Warden enemy kind or class"
-      },
-      {
-        "re": "Bosses\\s*=\\s*\\{[^}]*BossKind\\.Warden",
-        "path": "Profile/RulesProfile.cs",
-        "why": "the Warden switch is on in the default rules (it is off while built behind WardenUplink)"
-      }
-    ],
-    "value": 5,
-    "effort": "XL",
-    "touches": [
-      "Hardlight/Sim/Raid.cs",
-      "Hardlight/Sim/RaidBoss.cs",
-      "Hardlight/Sim/HlRoster.cs",
-      "Hardlight/Gen/RaidGen.cs",
-      "Hardlight/Runtime/EnemyViews/BossView.cs"
-    ]
-  },
   "bosses-and-enemies-rooftop-sniper-boss": {
     "probes": [
       {
@@ -474,9 +452,6 @@
     ],
     "value": 2,
     "effort": "M",
-    "needs": [
-      "bosses-and-enemies-the-warden"
-    ],
     "touches": [
       "Hardlight/Runtime/Feel/HlMusic.cs"
     ]
