@@ -141,7 +141,7 @@ namespace Hardlight.Runtime.Feel
             Ambient = new Color(0.10f, 0.14f, 0.22f), Background = new Color(0.05f, 0.06f, 0.12f),
             Key = new Color(1.0f, 0.74f, 0.5f), KeyIntensity = 0.8f,
             SkyTop = new Color(0.05f, 0.09f, 0.18f), SkyBottom = new Color(0.09f, 0.15f, 0.21f),   // teal high, a sodium hint low (the haze); no pink or purple over the near city
-            Haze = new Color(0.42f, 0.30f, 0.20f, 0.22f),
+            Haze = new Color(0.20f, 0.30f, 0.34f, 0.22f),   // the far skyline band takes this: dark teal-grey, never lilac
             LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
             Saturation = -18f,
             Facade = true, ShadowTint = new Color(0.30f, 0.42f, 0.52f), PaperTint = 0.04f, Grade = new Vector4(0.36f, 1.34f, 0.9f, 0.035f),
