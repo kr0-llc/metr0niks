@@ -122,6 +122,38 @@ namespace Hardlight.Runtime.Mission
         /// The gate arrow shows from the last load until the delivery.
         public static bool GateDue(Raid r) => r != null && r.Truck != null && r.LastLoadOn && !r.Delivered && r.Level?.Foundry?.DockGates != null;
 
+        // ---- web feedback 2026-11-23 (da200013, 53156027): where to press E, and where the clamp is
+
+        public const string ClampOnText = "SHOOT THE CLAMP";
+        public const float UseMarkUp = 5.5f, UseCabUp = 7f, UseBob = 0.3f;   // the E keycap over a console's foot, over the truck's floor at the cab; its bob
+
+        /// The E prompt in reach, with the bound Use key: "HOLD E · OPEN GATE" at a gate's console, "HOLD E · LOAD UP" at the depot's cab.
+        public static string UsePrompt(string key, StopKind kind) => "HOLD " + key + " · " + (kind == StopKind.Depot ? "LOAD UP" : "OPEN GATE");
+
+        /// Where the stop being worked wants E held, and whether `m` is in the sim's reach of it: the depot's cab (RaidConvoyStops.depot: ConvoyTruck.UseGap
+        /// from the truck's box) or a crane or quay gate's console (ConsoleR) once its guards are down. False: no E spot now.
+        public static bool UseSpot(Raid r, Mech m, out Vector3 at, out bool inReach, out StopKind kind)
+        {
+            at = default; inReach = false; kind = StopKind.Depot;
+            if (r == null || r.Truck == null || r.CurStop < 0 || r.Level?.Mission?.Stops == null || r.CurStop >= r.Level.Mission.Stops.Length) return false;
+            var st = r.Level.Mission.Stops[r.CurStop]; kind = st.Kind; var t = r.Truck;
+            bool alive = m != null && !m.Dead;
+            switch (st.Kind)
+            {
+                case StopKind.Depot:
+                    at = new Vector3(t.X + t.Dx * ConvoyTruck.HalfL * 0.55f, t.Y + UseCabUp, t.Z + t.Dz * ConvoyTruck.HalfL * 0.55f);
+                    inReach = alive && r.TruckGap(m.X, m.Z) <= ConvoyTruck.UseGap;
+                    return true;
+                case StopKind.CraneGate: case StopKind.QuayGate:
+                    if (r.StopWhy == 5 || st.Controls == null || st.Controls.Length == 0) return false;   // shut: the guards first (the chip says so)
+                    var c = st.Controls[0];
+                    at = new Vector3(c[0], r.FloorAt(c[0], c[2], 2f, c[1] + 4f) + UseMarkUp, c[2]);
+                    inReach = alive && (m.X - c[0]) * (m.X - c[0]) + (m.Z - c[2]) * (m.Z - c[2]) <= r.Tune.ConsoleR * r.Tune.ConsoleR;
+                    return true;
+            }
+            return false;
+        }
+
         /// The checkpoint stop being worked (GDD-D183: checkpoint 2), for its chip.
         public static bool AtCheckpoint(Raid r) => r != null && r.Truck != null && r.CurStop >= 0 && r.Level?.Mission?.Stops != null && r.Level.Mission.Stops[r.CurStop].Kind == StopKind.Checkpoint;
     }
@@ -136,7 +168,8 @@ namespace Hardlight.Runtime.Mission
         }
 
         readonly Text addPop, maxPop, subtitle;
-        readonly Pointer clamp, gate;
+        readonly Pointer clamp, gate, clampOn;
+        readonly Text usePrompt; UnityEngine.InputSystem.Key useKey = UnityEngine.InputSystem.Key.None; StopKind useKind = (StopKind)255;
         float addAge = -1f, maxAge = -1f, subAge = -1f; bool subDone; Vector2 canvasSize = new Vector2(1920f, 1080f);
         readonly float clockY;
 
@@ -145,6 +178,8 @@ namespace Hardlight.Runtime.Mission
         public bool SubtitleShown => subtitle.gameObject.activeSelf;
         public string ClampText => clamp.Rt.gameObject.activeSelf ? clamp.Label.text : "";
         public string GateText => gate.Rt.gameObject.activeSelf ? gate.Label.text : "";
+        public string ClampOnPointerText => clampOn.Rt.gameObject.activeSelf ? clampOn.Label.text : "";
+        public string UsePromptText => usePrompt.gameObject.activeSelf ? usePrompt.text : "";
 
         public ConvoyRaceHud(Transform canvas, float clockTop)
         {
@@ -157,6 +192,9 @@ namespace Hardlight.Runtime.Mission
             Place(subtitle.rectTransform, 0f, clockTop + 36f); subtitle.gameObject.SetActive(false);
             clamp = MakePointer(canvas, "clamp pointer", HlPalette.GovGlow);
             gate = MakePointer(canvas, "gate pointer", HlPalette.GovGlow);
+            clampOn = MakePointer(canvas, "clamp on truck pointer", PInk.Pink); clampOn.Label.text = ConvoyRaceText.ClampOnText; clampOn.Label.fontSize = 26;   // web feedback 53156027
+            usePrompt = HlUi.Label(canvas, "", 40, StatePalette.SodiumAmber, new Vector2(0f, 150f), new Vector2(720f, 56f), TextAnchor.MiddleCenter, true, 3f);   // as the vault's hold prompt (da200013)
+            usePrompt.horizontalOverflow = HorizontalWrapMode.Overflow; usePrompt.gameObject.SetActive(false);
         }
 
         static void Place(RectTransform rt, float x, float y) { rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f); rt.pivot = new Vector2(x == 0f ? 0.5f : 0f, 0.5f); rt.anchoredPosition = new Vector2(x, -y); }
@@ -171,7 +209,7 @@ namespace Hardlight.Runtime.Mission
             return p;
         }
 
-        public void Reset() { addAge = maxAge = subAge = -1f; subDone = false; addPop.gameObject.SetActive(false); maxPop.gameObject.SetActive(false); subtitle.gameObject.SetActive(false); clamp.Rt.gameObject.SetActive(false); gate.Rt.gameObject.SetActive(false); }
+        public void Reset() { addAge = maxAge = subAge = -1f; subDone = false; addPop.gameObject.SetActive(false); maxPop.gameObject.SetActive(false); subtitle.gameObject.SetActive(false); clamp.Rt.gameObject.SetActive(false); gate.Rt.gameObject.SetActive(false); clampOn.Rt.gameObject.SetActive(false); usePrompt.gameObject.SetActive(false); }
 
         /// A RaceAdd: the add pops cyan, a cap loss pops grey under it.
         public void OnAdd(int got, float lost)
@@ -211,6 +249,19 @@ namespace Hardlight.Runtime.Mission
                 int k = g * 1000 + n; if (gOn && k != gate.Key) { gate.Key = k; gate.Label.text = ConvoyRaceText.Gate(g, n); }
             }
             Show(gate, gOn);
+
+            // the clamp bolted on the truck: a pink pointer over it, at the screen's edge when it is off screen (web feedback 53156027)
+            bool kOn = r.ClampOn && r.Truck.Alive && lm != null && !lm.Dead && cam != null && Point(clampOn, cam, new Vector3(r.Truck.X, r.Truck.Y + ConvoyTruck.ClampY + 2.5f, r.Truck.Z));
+            Show(clampOn, kOn);
+
+            // HOLD E over the crosshair in the sim's reach of the stop's E spot (web feedback da200013)
+            bool uOn = ConvoyRaceText.UseSpot(r, lm, out _, out bool reach, out var kind) && reach;
+            if (uOn)
+            {
+                var key = KeyMap.Current.Get(Act.Use);
+                if (key != useKey || kind != useKind) { useKey = key; useKind = kind; usePrompt.text = ConvoyRaceText.UsePrompt(KeyMap.KeyLabel(key).ToUpperInvariant(), kind); }
+            }
+            if (usePrompt.gameObject.activeSelf != uOn) usePrompt.gameObject.SetActive(uOn);
         }
 
         static float Flat(Mech m, Vector3 p) { float dx = p.x - m.X, dz = p.z - m.Z; return Mathf.Sqrt(dx * dx + dz * dz); }

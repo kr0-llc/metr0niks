@@ -4,6 +4,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using UnityEngine;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Mission
 {
@@ -13,6 +14,55 @@ namespace Hardlight.Runtime.Mission
     public sealed partial class ConvoyView
     {
         public const float ChevronBob = 0.5f, BarW = 4f;
+        public const float ClampW = 6.4f, ClampH = 2.2f, ClampD = 2.6f, CarryScale = 0.4f;   // the clamp yoke across the bed (wider than the 5.4 m truck), and its size on the clamper's back
+
+        LineRenderer clampBeam; Transform useMark; Renderer[] useFrame; bool useNear = true;
+        public bool UseMarkShown => useMark != null && useMark.gameObject.activeSelf;
+        public Vector3 UseMarkAt => useMark != null ? useMark.position : default;
+        public Vector3 ClampPropScale => clampProp != null ? clampProp.localScale : default;
+
+        // A box's twelve edges as thin glowing bars: the pink outline.
+        void Outline(Transform parent, Vector3 size, float w, Material m)
+        {
+            float x = size.x * 0.5f, y = size.y * 0.5f, z = size.z * 0.5f;
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
+            {
+                Box(parent, "outline x", new Vector3(0f, a * y, b * z), new Vector3(size.x + w, w, w), m);
+                Box(parent, "outline y", new Vector3(a * x, 0f, b * z), new Vector3(w, size.y + w, w), m);
+                Box(parent, "outline z", new Vector3(a * x, b * y, 0f), new Vector3(w, w, size.z + w), m);
+            }
+        }
+
+        // The E keycap over the stop's E spot (web feedback da200013): a dark plate with a glowing frame and a bone E, turned to the camera.
+        void BuildUseMark()
+        {
+            useMark = new GameObject("use mark").transform; useMark.SetParent(guides, false);
+            Box(useMark, "key face", Vector3.zero, new Vector3(2.4f, 2.4f, 0.3f), Mat(StatePalette.Ink));
+            var fr = new Renderer[4]; var sod = Mat(ConvoyLook.Sodium, true);
+            fr[0] = Box(useMark, "key frame t", new Vector3(0f, 1.25f, 0f), new Vector3(2.7f, 0.25f, 0.4f), sod).GetComponent<Renderer>();
+            fr[1] = Box(useMark, "key frame b", new Vector3(0f, -1.25f, 0f), new Vector3(2.7f, 0.25f, 0.4f), sod).GetComponent<Renderer>();
+            fr[2] = Box(useMark, "key frame l", new Vector3(-1.25f, 0f, 0f), new Vector3(0.25f, 2.7f, 0.4f), sod).GetComponent<Renderer>();
+            fr[3] = Box(useMark, "key frame r", new Vector3(1.25f, 0f, 0f), new Vector3(0.25f, 2.7f, 0.4f), sod).GetComponent<Renderer>();
+            useFrame = fr;
+            var e = Mat(ConvoyLook.Bone, true);   // the E, drawn on the face's camera side (-z: the mark looks along the camera's forward)
+            Box(useMark, "key e stem", new Vector3(-0.45f, 0f, -0.2f), new Vector3(0.3f, 1.5f, 0.1f), e);
+            Box(useMark, "key e top", new Vector3(0f, 0.6f, -0.2f), new Vector3(1.2f, 0.3f, 0.1f), e);
+            Box(useMark, "key e mid", new Vector3(-0.05f, 0f, -0.2f), new Vector3(1.0f, 0.28f, 0.1f), e);
+            Box(useMark, "key e low", new Vector3(0f, -0.6f, -0.2f), new Vector3(1.2f, 0.3f, 0.1f), e);
+            useMark.gameObject.SetActive(false); useNear = true;
+        }
+
+        void TickUseMark(Raid r, Mech lm, float clock, bool reduced)
+        {
+            bool on = ConvoyRaceText.UseSpot(r, lm, out var at, out bool reach, out _) && r.Truck.Alive;
+            if (useMark.gameObject.activeSelf != on) useMark.gameObject.SetActive(on);
+            if (!on) return;
+            if (r.CurStop >= 0 && r.Level.Mission.Stops[r.CurStop].Kind == StopKind.Depot) at = truck.position + (at - new Vector3(r.Truck.X, r.Truck.Y, r.Truck.Z));   // ride the drawn truck
+            useMark.position = at + Vector3.up * (reduced ? 0f : ConvoyRaceText.UseBob * Mathf.Sin(clock * Mathf.PI * 2f * 0.8f));
+            var cam = runner != null ? runner.Cam : null; if (cam != null) { var f = cam.transform.forward; f.y = 0f; if (f.sqrMagnitude > 1e-4f) useMark.rotation = Quaternion.LookRotation(f); }
+            float s = reach ? 1.25f : 1f; useMark.localScale = new Vector3(s, s, s);
+            if (reach != useNear) { useNear = reach; var m = Mat(reach ? ConvoyLook.Cyan : ConvoyLook.Sodium, true); for (int i = 0; i < useFrame.Length; i++) useFrame[i].sharedMaterial = m; }
+        }
 
         GroundShape boltRing;
         Transform clampProp, chevron, clampBar, clampTrack; Renderer clampLamp;
@@ -33,11 +83,15 @@ namespace Hardlight.Runtime.Mission
         void BuildRace(Raid r)
         {
             boltRing = Ring(guides, "bolt ring", 0.8f); boltRing.Go.SetActive(false);
-            // the State clamp: a symmetric gunmetal block with hazard bands and one red lamp (plan art suggestion; stand-in until an art spec)
+            // the State clamp: a yoke across the truck's bed, gunmetal with hazard bands, a pink glowing outline and a big red lamp (web feedback 53156027:
+            // the flank block was small, hidden from the chase camera and off the sim's hit centre). Built at its on-truck size; the clamper carries it at CarryScale.
             clampProp = new GameObject("clamp prop").transform; clampProp.SetParent(world, false);
-            Box(clampProp, "clamp body", Vector3.zero, new Vector3(2.2f, 1.4f, 1.6f), Mat(StatePalette.Gunmetal));
-            for (int i = 0; i < 3; i++) Box(clampProp, "clamp band", new Vector3(-0.75f + i * 0.75f, 0f, 0f), new Vector3(0.3f, 1.46f, 1.66f), Mat(i % 2 == 0 ? StatePalette.HazardLight : StatePalette.Ink));
-            clampLamp = Box(clampProp, "clamp lamp", new Vector3(0f, 0.95f, 0f), new Vector3(0.5f, 0.5f, 0.5f), Mat(ConvoyLook.Red, true)).GetComponent<Renderer>();
+            Box(clampProp, "clamp body", Vector3.zero, new Vector3(ClampW, ClampH, ClampD), Mat(StatePalette.Gunmetal));
+            for (int i = 0; i < 5; i++) Box(clampProp, "clamp band", new Vector3(-ClampW * 0.4f + i * ClampW * 0.2f, 0f, 0f), new Vector3(0.5f, ClampH + 0.06f, ClampD + 0.06f), Mat(i % 2 == 0 ? StatePalette.HazardLight : StatePalette.Ink));
+            Outline(clampProp, new Vector3(ClampW, ClampH, ClampD), 0.22f, Mat(PInk.Pink, true));
+            clampLamp = Box(clampProp, "clamp lamp", new Vector3(0f, ClampH * 0.5f + 0.5f, 0f), new Vector3(1.1f, 1f, 1.1f), Mat(ConvoyLook.Red, true)).GetComponent<Renderer>();
+            clampBeam = Beam(guides, "clamp beam"); clampBeam.gameObject.SetActive(false);
+            BuildUseMark();
             clampProp.gameObject.SetActive(false);
             chevron = new GameObject("clamp chevron").transform; chevron.SetParent(guides, false);
             Box(chevron, "chev l", new Vector3(-0.8f, 0.8f, 0f), new Vector3(0.5f, 2.2f, 0.5f), Mat(ConvoyLook.Red, true), Quaternion.Euler(0f, 0f, 40f));
@@ -52,7 +106,7 @@ namespace Hardlight.Runtime.Mission
         void ClearRace()
         {
             if (boltRing != null) boltRing.Destroy();
-            boltRing = null; clampProp = chevron = clampBar = clampTrack = null; clampLamp = null; boltTime = -1f;
+            boltRing = null; clampProp = chevron = clampBar = clampTrack = useMark = null; clampLamp = null; clampBeam = null; useFrame = null; boltTime = -1f;
             dressing = null; BoltFill = 0f; ClampOnTruck = RingCalling = false;
         }
 
@@ -79,7 +133,8 @@ namespace Hardlight.Runtime.Mission
             if (clampProp.gameObject.activeSelf != prop) clampProp.gameObject.SetActive(prop);
             if (ClampOnTruck)
             {
-                clampProp.position = truck.TransformPoint(new Vector3(2.5f, 1.6f, -1.2f)); clampProp.rotation = truck.rotation;
+                clampProp.localScale = Vector3.one;
+                clampProp.position = truck.position + Vector3.up * ConvoyTruck.ClampY; clampProp.rotation = truck.rotation;   // across the bed on the sim's hit centre
                 float share = r.ClampMax > 0f ? Mathf.Clamp01(r.ClampHp / r.ClampMax) : 0f;
                 var top = truck.position + Vector3.up * 7.2f; var face = truck.rotation;
                 clampTrack.position = top; clampTrack.rotation = face;
@@ -88,10 +143,14 @@ namespace Hardlight.Runtime.Mission
             }
             else if (c != null)
             {
+                clampProp.localScale = Vector3.one * CarryScale;
                 clampProp.position = new Vector3(c.X, c.Y + Mathf.Max(2f, c.H * 0.8f), c.Z); clampProp.rotation = Quaternion.Euler(0f, c.Head * Mathf.Rad2Deg, 0f);
             }
             if (clampTrack.gameObject.activeSelf != ClampOnTruck) { clampTrack.gameObject.SetActive(ClampOnTruck); clampBar.gameObject.SetActive(ClampOnTruck); }
             if (prop) clampLamp.enabled = reduced || Mathf.Repeat(clock * 2f, 1f) < 0.6f;   // a 2 Hz blink, steady under reduced effects
+            if (clampBeam.gameObject.activeSelf != ClampOnTruck) clampBeam.gameObject.SetActive(ClampOnTruck);
+            if (ClampOnTruck) SetBeam(clampBeam, truck.position + Vector3.up * (ConvoyTruck.ClampY + ClampH * 0.5f), PInk.Pink, 0.8f);   // a pink pillar over the clamp
+            TickUseMark(r, lm, clock, reduced);
 
             // the chevron over the clamper within ChevronRange of the local pilot
             bool chev = c != null && lm != null && ConvoyRaceText.ChevronDue(Mathf.Sqrt(Dist2(lm.X, lm.Z, c.X, c.Z)));
