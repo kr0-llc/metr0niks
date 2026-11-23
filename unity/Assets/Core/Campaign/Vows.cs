@@ -37,7 +37,7 @@ namespace Metr0niks.Core
             new VowDef { Id = 2, Name = "Tithe", Kind = VowKind.Price, Text = "+100 scrap now. The Night Bazaar's repairs cost double (1 scrap per armour, was 1 per 2)." },
             new VowDef { Id = 3, Name = "Glass", Kind = VowKind.Mix, Text = "Max armour x0.75. The heavy charges in 4.5 s (was 6)." },
             new VowDef { Id = 4, Name = "Bell", Kind = VowKind.Mix, Text = "Perfect window +-0.120 s (was 0.086); Good window +-0.22 s (was 0.31)." },
-            new VowDef { Id = 5, Name = "Swarm", Kind = VowKind.Mix, Text = "Every wave holds 2 more drones (cap 8, was 6). A normal kill pays 0.7 of the scrap (was 0.5)." },
+            new VowDef { Id = 5, Name = "Swarm", Kind = VowKind.Mix, Text = "Waves hold 2 more drones (cap 8, was 6). Normal kills pay 0.7 scrap (was 0.5)." },
             new VowDef { Id = 6, Name = "Hunted", Kind = VowKind.Mix, Text = "The trickles keep up to 4 (approach) and 6 (charge) alive, was 2 and 4. Trickle kills pay full scrap (was half)." },
             new VowDef { Id = 7, Name = "Overdrive", Kind = VowKind.Mix, Text = "An Overclock lasts 22 s (was 15) and its heat is x2.0 (was x1.5)." },
             new VowDef { Id = 8, Name = "Iron", Kind = VowKind.Mix, Text = "Enemy damage grows +12% a level (was +8%). A Perfect kill pays x2.6 (was x2)." },
