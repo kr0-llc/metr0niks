@@ -20,7 +20,7 @@ namespace Hardlight.Runtime
             foreach (var guid in AssetDatabase.FindAssets("t:GameObject", new[] { MeshDir }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (!path.EndsWith(".glb")) continue;
+                if (!path.EndsWith(".glb") || path.Contains("/_retired/")) continue;   // retired meshes stay in the repo, out of the build
                 var name = Path.GetFileNameWithoutExtension(path);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 var mf = prefab != null ? prefab.GetComponentInChildren<MeshFilter>(true) : null;
