@@ -423,7 +423,7 @@ namespace Hardlight.Runtime
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
                 else if (Phase == Phase.Lobby) LeaveLobby();
-                else if (Phase == Phase.Garage) { if (!garage.CloseFolds()) GarageBack(); }   // an open fold closes first (S3 review S3)
+                else if (Phase == Phase.Garage) SettingsOpen = true;   // kr0 2026-11-23 (994d1d2f): Esc in the garage opens Settings; BACK leaves
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
                 else if (Phase == Phase.CityMap) ShowGarage();
