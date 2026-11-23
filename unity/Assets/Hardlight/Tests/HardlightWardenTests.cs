@@ -249,8 +249,8 @@ namespace Hardlight.Tests
         [Test]
         public void ARider_HasTheLevelsSniperHealth()
         {
-            Quick(out var w, 1, 3);
-            Assert.AreEqual(HlRoster.SniperHp * LevelScale.WalkerHp(Switch, 3), w.W.Riders[0].MaxHp, 1e-3f);
+            var r = Quick(out var w, 1, 3);
+            Assert.AreEqual(HlRoster.SniperHp * LevelScale.WalkerHp(Switch, 3) * HlTune.CrackHpMul(r.CrackdownScaleTier), w.W.Riders[0].MaxHp, 1e-3f);   // GDD-D179: a rider is a mob, not the boss
         }
 
         [Test]
@@ -280,7 +280,7 @@ namespace Hardlight.Tests
         {
             var r = Quick(out var w); KillRiders(r, w); Quiet(w);
             Run(r, 6 * Hz, () => Put(r, r.Mechs[0], w, 0f, 60f));   // straight ahead, far: it walks and never turns
-            Assert.AreEqual(HlWarden.Speed, (float)Math.Sqrt(w.Vx * w.Vx + w.Vz * w.Vz), 1e-3f);
+            Assert.AreEqual(HlWarden.Speed, (float)Math.Sqrt(w.Vx * w.Vx + w.Vz * w.Vz), 0.01f);   // the heading's basis is DetMath's table sin/cos (TDD-D36), good to about 0.1%
         }
 
         [Test]
@@ -393,7 +393,7 @@ namespace Hardlight.Tests
             var r = Quick(out var w); KillRiders(r, w); Quiet(w);
             Break(r, w.W.Legs[3]);
             Run(r, 5 * Hz, () => Put(r, r.Mechs[0], w, 0f, 60f));
-            Assert.AreEqual(HlWarden.Speed * (1f - HlWarden.LegSlow), (float)Math.Sqrt(w.Vx * w.Vx + w.Vz * w.Vz), 1e-3f);
+            Assert.AreEqual(HlWarden.Speed * (1f - HlWarden.LegSlow), (float)Math.Sqrt(w.Vx * w.Vx + w.Vz * w.Vz), 0.01f);   // DetMath basis, about 0.1%
         }
 
         [Test]

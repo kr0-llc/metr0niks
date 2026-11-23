@@ -31,7 +31,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(new HlMoveTune().With(t => t.DroneHp = 500f));
             var d = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X + 30, r.Mechs[0].Z);
-            Assert.AreEqual(500f, d.Hp, 1e-3f);
+            Assert.AreEqual(500f * HlTune.CrackHpMul(r.CrackdownScaleTier), d.Hp, 1e-3f);   // GDD-D179: low-Crackdown landing health
             Assert.AreEqual(500f, Quiet(new HlMoveTune().With(t => t.MechSpeed = 500f)).MechSpeed);
         }
 

@@ -153,7 +153,7 @@ namespace Hardlight.Tests
             r.Spawn(2);
             var e = r.Enemies[r.Enemies.Count - 1];
             Assert.IsTrue(e.Elite);
-            Assert.AreEqual(320f, e.MaxHp);
+            Assert.AreEqual(320f * HlTune.CrackHpMul(r.CrackdownScaleTier), e.MaxHp, 0.01f);   // GDD-D179: low-Crackdown landing health
         }
 
         [Test]

@@ -33,7 +33,8 @@ namespace Hardlight.Tests
                 var a = still.Mechs[0]; var b = moving.Mechs[0];
                 Raid.Forward(a.Aim, out float fx, out float fz);
                 still.Step(new[] { PilotInput.Make(0, 0, a.X + fx * 40, a.Y + HlTune.EyeHeight, a.Z + fz * 40, 0) });
-                Raid.Forward(b.Aim, out float gx, out float gz);
+                float yaw = t * 0.005f;   // it walks a wide arc, so a wall ahead on the hand-made map never stops it (and a stopped mech would be Still)
+                float gx = (float)System.Math.Sin(yaw), gz = (float)System.Math.Cos(yaw);
                 moving.Step(new[] { PilotInput.Make(0, 1, b.X + gx * 40, b.Y + HlTune.EyeHeight, b.Z + gz * 40, 0) });
             }
             Assert.IsTrue(still.Mechs[0].Still, "the idle mech is Still"); Assert.IsFalse(moving.Mechs[0].Still, "the walking mech is not");
@@ -65,6 +66,7 @@ namespace Hardlight.Tests
         // True when a player string names the R ability "Ping" or the marker "Flag". Object and clip names ("hl ", "flag ", "ping ") are not player text.
         internal static bool IsBad(string s)
         {
+            if (Regex.IsMatch(s, @"^[a-z]+(\.[a-z0-9_]+)+$")) return false;   // a Loc key ("pw.ping"), not player text: the words live in the language file
             if (s.StartsWith("hl ") || s.StartsWith("flag ") || s.StartsWith("ping ") || s == "flag" || s == "ping" || s.Contains("\\\"") || Regex.IsMatch(s, @"(?i)\bms\b")) return false;
             foreach (var ph in MarkerPhrases) s = s.Replace(ph, "");
             return Regex.IsMatch(s, @"(?i)\bflags?\b") || Regex.IsMatch(s, @"(?i)\bping(ed|s)?\b");
