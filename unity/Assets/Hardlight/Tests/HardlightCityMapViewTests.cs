@@ -283,7 +283,8 @@ namespace Hardlight.Tests
             Assert.AreEqual("NIGHT BAZAAR", map.Title.text);
             StringAssert.Contains("ALERT 2", map.Sub.text);
             Assert.AreEqual(5, map.ChipCount);
-            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  ?", map.ChipText(1)); Assert.AreEqual("4  ?", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
+            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual(StopFeel.ChipText(1, StepKind.Unknown), map.ChipText(1)); Assert.AreEqual(StopFeel.ChipText(3, StepKind.Unknown), map.ChipText(3));
+            Assert.IsTrue(map.ChipPulsing(1) && map.ChipPulsing(3), "the \"?\" chips breathe"); Assert.IsFalse(map.ChipPulsing(0) || map.ChipPulsing(4), "the missions do not"); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
             StringAssert.Contains("Juggernaut", map.BossLine.text);
             Assert.AreEqual(CityMapScreen.GivesTitle(3), map.GivesHead.text); Assert.AreEqual("Tree tier 2", map.GivesHead.text);
             Assert.IsFalse(map.Select(3), "the same district again changes nothing");
