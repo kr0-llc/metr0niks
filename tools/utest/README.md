@@ -1,0 +1,53 @@
+# utest: faster Unity tests for agents
+
+`npm run utest` picks the test classes your change needs, skips the ones that
+already passed on the same code, and runs the rest in a few batchmode Editors,
+each Editor taking many classes in one `-testFilter`. One Editor start costs
+about 22 s, so fewer starts is most of the win.
+
+## Three common commands
+
+    npm run utest -- --changed          # classes touched by your diff (since merge-base with origin/main)
+    npm run utest -- --class A,B        # short or full class names
+    npm run utest -- --final            # every EditMode class (add --playmode for PlayMode)
+
+Add `--plan` to any of them to see the picks, the shards and the predicted wall
+time without running anything. Other flags: `--since <ref>`, `--jobs N`
+(default 3, env `UTEST_JOBS`), `--no-cache`, `--no-here`, `--stats`.
+
+`--changed` picks a class when its file changed, when it mentions (whole word)
+a type declared in a changed non-test file, or, for changes under `Sim/`,
+`Net/` or `Assets/Core/`, the guards HardlightGoldenHashTests,
+HardlightCoopReplayTests and NetCoreTests. Each pick prints its reason.
+Changes to assets, shaders or scenes are not mapped: it warns, use `--class`.
+
+## Runner folders
+
+A shard runs in one free project folder: this checkout's `unity/` (needs a
+`Library`) or a pool folder `~/Developer/Metr0niks-run-<n>/unity` (env
+`UTEST_POOL`, with `<n>`). A folder is busy if any process has it as
+`-projectPath` or our `.utest.lock` is held. Pool folders get your
+`Assets`, `Packages` and `ProjectSettings` by `rsync -a --delete` first.
+
+    npm run utest -- --pool-init 3 [--seed <warm unity dir>]
+
+copies the seed's `Library` (refused if the seed is busy) and the sources.
+
+## Cache
+
+`~/.cache/metr0niks-utest` (env `UTEST_CACHE`), shared by every checkout. The
+key is the git tree of `unity/Assets`, `Packages`, `ProjectSettings` plus any
+uncommitted or untracked change there, so a docs-only commit keeps it. A class
+whose tests all passed is stored; a later run with the same key prints
+"cached pass". Failures are never cached.
+
+`tools/utest/durations.json` holds median seconds per class (used to balance
+shards); a local overlay updates it after each run. Reseed with
+`node tools/utest/utest.mjs --import-durations <dirs...>`. Unknown classes count 15 s.
+
+## What it never does
+
+It never opens, closes or kills an Editor, never runs in a busy folder, never
+touches `Library`, `Temp` or `UserSettings` of a folder it does not own, never
+caches a failure, and never pushes. Audio stays muted (`METR0NIKS_AUDIO` unset).
+Exit code is 0 only when every selected class passed (cached counts).
