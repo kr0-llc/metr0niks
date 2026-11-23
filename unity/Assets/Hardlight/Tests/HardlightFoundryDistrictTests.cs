@@ -16,7 +16,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(ProfileId.FoundryBelt, d.Level.Profile);
             Assert.IsNotNull(d.Level.Mission);
             Assert.Greater(d.Chunks.Count, 2);
-            Assert.AreEqual(FoundryGen.Generate(4).Level.Grid.Hash(), d.Level.Grid.Hash(), "built from FoundryGen's grid");
+            Assert.AreEqual(FoundryGen.Generate(DistrictProfile.FoundrySeed).Level.Grid.Hash(), d.Level.Grid.Hash(), "built from FoundryGen's grid on the pinned seed (M0)");
             var nav = new Nav(d.Grid);
             Assert.Greater(nav.LiveCount, 0);
             int goal = nav.NodeAt(d.Level.Extract[0], d.Level.Extract[1], d.Level.Extract[2]);
@@ -24,6 +24,15 @@ namespace Hardlight.Tests
             Assert.IsTrue(d.Level.Marks.Exists(m => m.Kind == MarkKind.Site));
             var d2 = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
             Assert.AreEqual(d.Chunks.Count, d2.Chunks.Count, "two builds match");
+        }
+
+        [Test]
+        public void TwoOp2Raids_WithDifferentRaidSeeds_BuildTheSameFoundryGrid()   // slice M0
+        {
+            var a = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var b = new District(9001, new List<HlEvent>(), ProfileId.FoundryBelt);
+            Assert.AreEqual(a.Level.Grid.Hash(), b.Level.Grid.Hash(), "one Foundry whatever the raid seed");
+            Assert.AreEqual(4242, DistrictProfile.FoundrySeed);
         }
 
         [Test]

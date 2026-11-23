@@ -300,7 +300,7 @@ namespace Hardlight.Sim
 
         internal void hitTruck(float dmg, int by, float x, float y, float z)
         {
-            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0 || Delivered) return;   // GDD-D175 (kr0, 2026-11-23): a delivered truck takes no damage (shots still stop on it)
+            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Dev.TruckGod || Truck.Shield > 0 || Delivered) return;   // GDD-D175 (kr0, 2026-11-23): a delivered truck takes no damage (shots still stop on it)
             Truck.Armor -= dmg;
             Emit(HlEv.TruckHit, by, 0, x, y, z, dmg);
             if (Truck.Armor > 0) return;
