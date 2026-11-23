@@ -581,6 +581,7 @@ namespace Hardlight.Sim
             int n = Nav.NodeAt(x, Truck.Y, z);
             if (n < 0 || !Nav.Alive[n] || Dist2(Nav.NX[n], Nav.NZ[n], x, z) > 144f) n = pickAroundTruck(Math.Abs(ahead) * 0.6f, Math.Abs(ahead) * 1.4f + 10f, kind != EnemyKind.Drone, false);
             if (n < 0) return;
+            if (kind != EnemyKind.Drone) n = openNodeNear(n, x, z);   // M4 lane: never a body inside a wall
             if (kind == EnemyKind.Tick) { dropIn(kind, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]); return; }
             dropIn(kind, elite, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
         }
