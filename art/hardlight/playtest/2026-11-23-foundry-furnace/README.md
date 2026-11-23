@@ -43,3 +43,12 @@ Main 7f9183f7 (protocol 80): the flare on the head frame's deck, the cast house 
 - **North street (06, 07):** the works read as a group, with the head frame taller than the stoves and the lit plume over them.
 
 Left for kr0: fix 4 (darker shells, the domes off the kit's teal). A bigger flare is a cheap next step if one warm point should read from every street at night.
+
+## After, round 2: kr0's palette, the bigger flare, the city-planner's map (`after/` replaced, same names and cameras)
+
+Main ba5f9878 (protocol 86): the works in "Soot rust and gunmetal" (kr0's pick: soot rust #643834 shells, gunmetal frame and stoves, grey dome caps, Bone chimney bands; 7aba8300), the flare 8 x 5.5 m with a white-hot core, the monitor at 2.2, H1 narrowed to 28 m, and the H2 lot lowered.
+
+- **By day** the works now read as one dark mass under the haze, apart from the city's brick and teal (01, 07). The chimney's bone bands mark it as a stack.
+- **The x 130 leg (03, 04)** now shows the head frame and the stoves between the narrowed H1 and the next block. The furnace finally reads from the Uplink's west leg.
+- **By night** the flare is a clear warm point on the head frame (02, 04, 06), the lit plume base glows over the chimney, and the dark shells give the glow a mass to sit on.
+- **The furnace gate (05)** is unchanged (framed out by the crane, by design).
