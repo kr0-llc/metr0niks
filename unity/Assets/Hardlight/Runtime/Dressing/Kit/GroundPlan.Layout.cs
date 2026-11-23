@@ -124,7 +124,8 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // ---- the doors (from the kit's plan; F1b): a two-digit bay number painted before each loading door of a hall, the shed or the
-        // smelter, 2.4 x 6 m glyphs (4 m where the apron is too shallow) on a soot-dark panel, its bottom toward the approach; numbers count up
+        // smelter, 2.4 x 6 m glyphs (4 m where the apron is too shallow) on a soot-dark panel, its bottom toward the approach (slice F2: inside
+        // or past the hall's wall trench, never on it; a dock door's number on the dock's apron); numbers count up
         // from 01 within a zone. The number is placed in world metres (not on the 8 m lattice, which cut F1's numbers in half at the wall) and
         // drawn as a strip of every cell it covers. Bay corners either side come after the trenches (BayCorners), on cells a trench left free.
         public struct Door { public int Building, Face; public float Cx, Cz; public int Ox, Oz, Ax, Az, W; }
@@ -150,11 +151,20 @@ namespace Hardlight.Runtime.Dressing
         static int SideOf(int ox, int oz) => ox > 0 ? East : ox < 0 ? West : oz > 0 ? North : South;
 
         /// A numeral's glyph box before a door at glyph height h: two 0.4 h glyphs side by side along the wall, NumeralIn off the wall face.
-        public static void NumeralRect(in Door d, float h, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz)
+        public static void NumeralRect(in Door d, float h, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz) =>
+            NumeralRect(d, h, NumeralIn, out x0, out z0, out x1, out z1, out cx, out cz);
+
+        /// The same with the glyph box starting `inset` metres off the wall face (NumeralIn, NumeralOut past the wall trench, NumeralDock on a dock's apron).
+        public static void NumeralRect(in Door d, float h, float inset, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz) =>
+            NumeralRect(d, h, inset, d.Ox, d.Oz, out x0, out z0, out x1, out z1, out cx, out cz);
+
+        /// The same read from side (rx, rz) (the glyphs' bottom toward it): from the front (the door's own out) or along the wall (a dock's
+        /// main approach, ReadFrom); the box still starts `inset` off the wall, centred on the door.
+        public static void NumeralRect(in Door d, float h, float inset, int rx, int rz, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz)
         {
-            float w = 0.8f * h, mid = NumeralIn + h * 0.5f;
+            float w = 0.8f * h, ext = (rx != 0) == (d.Ox != 0) ? h : w, mid = inset + ext * 0.5f;   // ext: the box along the door's out
             cx = d.Cx + d.Ox * mid; cz = d.Cz + d.Oz * mid;
-            float hx = d.Ox != 0 ? h * 0.5f : w * 0.5f, hz = d.Ox != 0 ? w * 0.5f : h * 0.5f;
+            float hx = rx != 0 ? h * 0.5f : w * 0.5f, hz = rx != 0 ? w * 0.5f : h * 0.5f;
             x0 = cx - hx; x1 = cx + hx; z0 = cz - hz; z1 = cz + hz;
         }
 
@@ -170,12 +180,55 @@ namespace Hardlight.Runtime.Dressing
                     if (g.Get(ix, 1, iz) != 0 || g.Get(ix, 0, iz) != Hardlight.Gen.Ink.Street) return false;
                     var c = res.At(ix / Cell, iz / Cell);
                     if (!Yardish(c.Zone) || c.Clear || c.Overlay != GroundOverlay.None || c.S1.Kind != GroundStripKind.None) return false;
-                    if (c.S0.Kind != GroundStripKind.None && c.S0.Kind != GroundStripKind.Numeral) return false;
+                    if (c.S0.Kind != GroundStripKind.None && c.S0.Kind != GroundStripKind.Numeral && !c.S0.Trench) return false;   // F2: a trench may share the cell (strip 1), never the panel
                 }
             foreach (var n in res.Numerals)   // two doors close together: the second number never overlaps the first
                 if (x0 - m < n.X1 + m && n.X0 - m < x1 + m && z0 - m < n.Z1 + m && n.Z0 - m < z1 + m) return false;
+            foreach (var t in res.Trenches)   // slice F2: Gen's trenches are laid first; the panel keeps NumeralClear off a run and its end housings
+            {
+                float kx = t.AlongX ? NumeralClear : 0.1f, kz = t.AlongX ? 0.1f : NumeralClear;   // along the run NumeralClear, across it 0.1 m
+                float tx0 = t.AlongX ? t.A0 : t.Line - TrenchHalf, tx1 = t.AlongX ? t.A1 : t.Line + TrenchHalf;
+                float tz0 = t.AlongX ? t.Line - TrenchHalf : t.A0, tz1 = t.AlongX ? t.Line + TrenchHalf : t.A1;
+                if (tx0 - kx < x1 + m && x0 - m < tx1 + kx && tz0 - kz < z1 + m && z0 - m < tz1 + kz) return false;
+            }
             return true;
         }
+
+        /// The Gen loading dock a door stands on (slice F2): the dock on the same face whose box holds the door's centre a metre out, else -1.
+        public static int DockOf(FoundryLevel f, in Door d)
+        {
+            float px = d.Cx + d.Ox * 0.5f, pz = d.Cz + d.Oz * 0.5f;
+            for (int i = 0; i < f.Docks.Count; i++)
+            {
+                var r = f.Docks[i].Rect;
+                if (f.Docks[i].Face == d.Face && px > r.X0 && px < r.X1 && pz > r.Z0 && pz < r.Z1) return i;
+            }
+            return -1;
+        }
+
+        /// The side a door's number reads from (slice F2 fix pass, the dock numeral read only from its front): a dock door's number faces
+        /// the dock's main approach, the side of the street nearest its apron (the front, or either end along the wall; never behind the
+        /// wall); every other door's number reads from its front (its own out).
+        public static void ReadFrom(FoundryLevel f, in Door d, out int rx, out int rz)
+        {
+            rx = d.Ox; rz = d.Oz;
+            if (DockOf(f, d) < 0) return;
+            float px = d.Cx + d.Ox * (NumeralDock + 3f), pz = d.Cz + d.Oz * (NumeralDock + 3f), best = float.MaxValue, bx = 0f, bz = 0f;
+            foreach (var st in f.Profile.Streets)
+            {
+                var r = st.Area;
+                float qx = Math.Max(r.X0, Math.Min(r.X1, px)), qz = Math.Max(r.Z0, Math.Min(r.Z1, pz)), dx = qx - px, dz = qz - pz;
+                if (dx * dx + dz * dz < best) { best = dx * dx + dz * dz; bx = dx; bz = dz; }
+            }
+            if (best == float.MaxValue || best < 1e-6f) return;
+            int cx = Math.Abs(bx) >= Math.Abs(bz) ? Math.Sign(bx) : 0, cz = cx != 0 ? 0 : Math.Sign(bz);
+            if (cx == -d.Ox && cz == -d.Oz) return;   // behind the wall: the front
+            rx = cx; rz = cz;
+        }
+
+        /// Where a door's number may start off the wall, nearest first: on a dock's apron (NumeralDock) for a dock door, else at the door's
+        /// own apron inside the wall trench (NumeralIn) or past it (NumeralOut).
+        public static float[] NumeralInsets(FoundryLevel f, in Door d) => DockOf(f, d) >= 0 ? new[] { NumeralDock } : new[] { NumeralIn, NumeralOut };
 
         static void Doors(FoundryLevel f, GroundPlanResult res, KitPlanResult kit, int seed)
         {
@@ -184,16 +237,25 @@ namespace Hardlight.Runtime.Dressing
             {
                 res.Doors++;
                 float x0 = 0, z0 = 0, x1 = 0, z1 = 0, cx = 0, cz = 0, h = 0;
-                foreach (float hh in new[] { NumeralH, NumeralHSmall })
+                ReadFrom(f, d, out int rx, out int rz);
+                foreach (var (sx, sz) in rx == d.Ox && rz == d.Oz ? new[] { (rx, rz) } : new[] { (rx, rz), (d.Ox, d.Oz) })   // the approach, else the front
                 {
-                    NumeralRect(d, hh, out x0, out z0, out x1, out z1, out cx, out cz);
-                    if (NumeralFits(f, res, x0, z0, x1, z1)) { h = hh; break; }
+                    foreach (float inset in NumeralInsets(f, d))
+                    {
+                        foreach (float hh in new[] { NumeralH, NumeralHSmall })
+                        {
+                            NumeralRect(d, hh, inset, sx, sz, out x0, out z0, out x1, out z1, out cx, out cz);
+                            if (NumeralFits(f, res, x0, z0, x1, z1)) { h = hh; break; }
+                        }
+                        if (h > 0) break;
+                    }
+                    if (h > 0) { rx = sx; rz = sz; break; }
                 }
                 if (h == 0) continue;
                 var zone = res.At((int)Math.Floor(cx) / Cell, (int)Math.Floor(cz) / Cell).Zone;
                 count.TryGetValue(zone, out int k); k++; if (k > 99) continue; count[zone] = k;
-                byte rot = RotFacing(SideOf(d.Ox, d.Oz));
-                res.Numerals.Add(new GroundNumeral { X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Cx = cx, Cz = cz, H = h, Rot = rot, Num = (byte)k, Building = d.Building, Zone = zone });
+                byte rot = RotFacing(SideOf(rx, rz));
+                res.Numerals.Add(new GroundNumeral { X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Cx = cx, Cz = cz, H = h, Rot = rot, Num = (byte)k, Building = d.Building, Zone = zone, WallAlongX = d.Oz != 0 });
                 res.Numbers++;
                 var s = new GroundStrip { Kind = GroundStripKind.Numeral, Cx = cx, Cz = cz, R = h, Quad = rot, Num = (byte)k };
                 float m = NumeralPad;
@@ -208,7 +270,7 @@ namespace Hardlight.Runtime.Dressing
         {
             foreach (var n in res.Numerals)
             {
-                bool alongX = n.Rot == RotFacing(North) || n.Rot == RotFacing(South);
+                bool alongX = n.WallAlongX;   // along the door's wall (a dock's number may read from along it)
                 foreach (int s in new[] { -1, 1 })
                 {
                     float px = n.Cx + (alongX ? s * (n.X1 - n.X0) * 0.5f + s * 4.5f : 0f), pz = n.Cz + (alongX ? 0f : s * (n.Z1 - n.Z0) * 0.5f + s * 4.5f);
@@ -221,85 +283,7 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        // ---- wall trenches: a 2 m grated trench 4 m off each face of a hall, the shed and the smelter (F1b: the works-yard and apron buildings
-        // the poses look along), broken before each numbered door and at anything in the way; every run is closed by a trench-end housing at
-        // both ends (never an open end), with a pump stub beside one of them on a long run
-        static bool NearNumeral(GroundPlanResult res, float x, float z)
-        {
-            float m = NumeralPad + NumeralClear;
-            foreach (var n in res.Numerals) if (x > n.X0 - m && x < n.X1 + m && z > n.Z0 - m && z < n.Z1 + m) return true;
-            return false;
-        }
-
-        static bool TrenchOk(FoundryLevel f, GroundPlanResult res, float x, float z)
-        {
-            var g = f.Level.Grid; int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
-            if (ix < 0 || iz < 0 || ix >= g.W || iz >= g.D) return false;
-            if (g.Get(ix, 1, iz) != 0 || g.Get(ix, 0, iz) != Hardlight.Gen.Ink.Street) return false;
-            int cx = ix / Cell, cz = iz / Cell; var c = res.At(cx, cz);
-            if (!Yardish(c.Zone) || c.Clear || c.Overlay != GroundOverlay.None || c.S1.Kind != GroundStripKind.None) return false;
-            if (c.S0.Kind == GroundStripKind.Numeral) return !NearNumeral(res, x, z);
-            return c.S0.Kind == GroundStripKind.None || c.S0.Trench;
-        }
-
-        /// The building rects that take wall trenches: the kit's halls, shed and smelter (or FoundryLevel.Halls with no kit plan).
-        public static List<Rect2> TrenchFaces(FoundryLevel f, KitPlanResult kit)
-        {
-            var o = new List<Rect2>();
-            if (kit == null) { o.AddRange(f.Halls); return o; }
-            foreach (var b in kit.Buildings) if (HallLike(b.Kind)) o.Add(b.Rect);
-            return o;
-        }
-
-        static void Trenches(FoundryLevel f, GroundPlanResult res, KitPlanResult kit, int seed)
-        {
-            var rects = TrenchFaces(f, kit);
-            for (int hi = 0; hi < rects.Count; hi++)
-            {
-                var r = rects[hi];
-                for (int face = 0; face < 4; face++)
-                {
-                    bool ax = face == KitPlan.North || face == KitPlan.South;
-                    float line = face == KitPlan.North ? r.Z1 + TrenchOff : face == KitPlan.South ? r.Z0 - TrenchOff : face == KitPlan.East ? r.X1 + TrenchOff : r.X0 - TrenchOff;
-                    int a0 = (ax ? r.X0 : r.Z0) + 2, a1 = (ax ? r.X1 : r.Z1) - 2;
-                    int run0 = -1;
-                    for (int a = a0; a <= a1; a++)
-                    {
-                        bool ok = a < a1;
-                        for (int k = -2; k <= 2 && ok; k++)
-                        {
-                            float across = line + k * 0.65f;
-                            ok = TrenchOk(f, res, ax ? a + 0.5f : across, ax ? across : a + 0.5f);
-                        }
-                        if (ok) { if (run0 < 0) run0 = a; continue; }
-                        if (run0 >= 0 && a - run0 >= TrenchMin) AddTrench(res, ax, line, run0, a, hi);
-                        run0 = -1;
-                    }
-                }
-            }
-        }
-
-        static void AddTrench(GroundPlanResult res, bool ax, float line, float a0, float a1, int hall)
-        {
-            res.Trenches.Add(new GroundTrench { AlongX = ax, Line = line, A0 = a0, A1 = a1, Hall = hall });
-            var s = new GroundStrip { Kind = ax ? GroundStripKind.AlongX : GroundStripKind.AlongZ, Trench = true, Line = line, Lo = a0 + TrenchEndLen, Hi = a1 - TrenchEndLen };
-            AddStraight(res, s, TrenchHalf);
-            // the housings close both ends, their +x face (where the trench leaves) toward the run; a pump stub beside the low end
-            if (ax)
-            {
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = a0, Z = line - 1.2f, Quarter = 0 });
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = a1, Z = line + 1.2f, Quarter = 2 });
-                if (a1 - a0 >= PumpRunMin) res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.PumpStub, Name = PieceName(GroundPieceKind.PumpStub), X = a0 + 0.2f, Z = line + TrenchHalf + 0.25f, Quarter = 0 });
-            }
-            else
-            {
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = line + 1.2f, Z = a0, Quarter = 3 });
-                res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.TrenchEnd, Name = PieceName(GroundPieceKind.TrenchEnd), X = line - 1.2f, Z = a1, Quarter = 1 });
-                if (a1 - a0 >= PumpRunMin) res.Pieces.Add(new GroundPiece { Kind = GroundPieceKind.PumpStub, Name = PieceName(GroundPieceKind.PumpStub), X = line + TrenchHalf + 0.25f, Z = a0 + 0.2f, Quarter = 0 });
-            }
-        }
-        public const int PumpRunMin = 20;          // F1b: a pump stub only on a run this long (more, shorter runs; the pieces stay sparing)
-        public const float TrenchEndLen = 1.2f;   // the trench-end housing's length along the run (ASSET-094 trench-end, 1.2 x 0.95 x 2.4)
+        // ---- wall trenches and loading docks: GroundPlan.Relief.cs (slice F2: Gen's FoundryGround decides them, the plan draws them)
 
         // ---- hazard edges: the street either side of a rail crossing (facing the track) and the State's own ground round its rects (GovRed)
         static void Hazards(FoundryLevel f, GroundPlanResult res)
@@ -394,7 +378,7 @@ namespace Hardlight.Runtime.Dressing
         public static string PieceName(GroundPieceKind k) => k switch
         {
             GroundPieceKind.Plinth => "plinth-4x4", GroundPieceKind.Bollard => "bollard", GroundPieceKind.PumpStub => "pump-stub",
-            GroundPieceKind.TrenchEnd => "trench-end", _ => "buffer-stop",
+            GroundPieceKind.TrenchEnd => "trench-end", GroundPieceKind.TrenchOpen => "trench-open", GroundPieceKind.Dock => "loading-dock", _ => "buffer-stop",
         };
         /// Each piece's footprint (x along, z across, in its own frame) and height (ground-pieces.json).
         public static void PieceSize(GroundPieceKind k, out float w, out float d, out float h)
@@ -405,6 +389,8 @@ namespace Hardlight.Runtime.Dressing
                 case GroundPieceKind.Bollard: w = 0.6f; d = 0.6f; h = 1.05f; break;
                 case GroundPieceKind.PumpStub: w = 0.8f; d = 1.2f; h = 1.1f; break;
                 case GroundPieceKind.TrenchEnd: w = 1.2f; d = 2.4f; h = 0.95f; break;
+                case GroundPieceKind.TrenchOpen: w = TrenchOpenLen; d = 2f; h = 0f; break;   // ASSET-094 trench-open, 2 x 8 (slice F2 fix pass): one a span, stretched to its Len, laid at y 0 in the cut
+                case GroundPieceKind.Dock: w = 8f; d = 4f; h = 1f; break;           // a loading dock's voxel box (slice F2), w along its face, d out
                 default: w = 2.6f; d = 1.2f; h = 0.95f; break;
             }
         }
@@ -413,6 +399,7 @@ namespace Hardlight.Runtime.Dressing
         public static void Footprint(in GroundPiece p, out float x0, out float z0, out float x1, out float z1)
         {
             PieceSize(p.Kind, out float w, out float d, out _);
+            if (p.Len > 0f) w = p.Len;
             int q = p.Quarter & 3;
             float ax = p.X + QAx[q] * w + QZx[q] * d, az = p.Z + QAz[q] * w + QZz[q] * d;
             x0 = Math.Min(p.X, ax); x1 = Math.Max(p.X, ax); z0 = Math.Min(p.Z, az); z1 = Math.Max(p.Z, az);

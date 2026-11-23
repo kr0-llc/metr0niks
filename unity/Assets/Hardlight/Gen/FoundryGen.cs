@@ -46,7 +46,22 @@ namespace Hardlight.Gen
         public readonly List<RoofPiece> RoofCover = new List<RoofPiece>();     // flue stacks on halls, tanks, shacks and plant on housing
         public ConveyorBridge Bridge;                                          // at most one (Built false: none fitted)
         public int StructureDraws;                                             // the structure stream's draws
+        // The ground pass (FoundryGround, slice F2): wall trench cuts and loading docks as voxels, on its own stream after the structure pass.
+        public readonly List<GroundTrenchRun> Trenches = new List<GroundTrenchRun>();   // wall trench runs (cuts are their Open spans)
+        public readonly List<GroundDock> Docks = new List<GroundDock>();                // loading docks, at most DockPerHall a hall
+        public int GroundDraws;                                                // the ground stream's draws
     }
+
+    // A wall trench run (slice F2): along x (a north or south hall face) or z, on the world line Line (the cut cells are Line - 1 and Line,
+    // so the run's centre line is the metre boundary at Line), from A0 to A1 (metres, A1 exclusive), off building Hall's face Face (Hall
+    // indexes FoundryGround.TrenchRects: the halls, then the shed and the smelter, as F1b drew them; KitPlan's face numbers: 0 north, 1 east,
+    // 2 south, 3 west). Open: the cut spans (a0, a1 exclusive pairs), the floor voxel removed, 1 m deep; the
+    // rest of the run (2 m at each end, the grates between) keeps its floor voxel.
+    public struct GroundTrenchRun { public bool AlongX; public int Line, A0, A1, Hall, Face; public List<int[]> Open; }
+
+    // A loading dock (slice F2): a DockH m step of voxels in Rect against hall Hall's face Face, its 8 m front on bays Bay and Bay + 1 of the
+    // kit's 4 m bay lattice for that face (KitPlan.Face). Apron: the free floor in front of it.
+    public struct GroundDock { public Rect2 Rect, Apron; public int Hall, Face, Bay, H; }
 
     public enum HousingKind : byte { Tenement, Workshop }
 
@@ -96,6 +111,8 @@ namespace Hardlight.Gen
             foreach (var m in b.F.Mission.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
             // section 13's structure, last and on its own stream: every section 12 rect, mark, mission spot and draw above is already decided (K2)
             if (p.Structure) FoundryStructure.Build(b.F, seed, b.Keep, b.Plazas);
+            // slice F2's ground pass, after the structure and on its own stream: every rect, mark, spot and piece above stays as it was
+            if (p.Ground) FoundryGround.Build(b.F, seed);
             b.G.MarkAllDirty();
             return b.F;
         }
@@ -231,7 +248,7 @@ namespace Hardlight.Gen
             else Array.Clear(seen, 0, seen.Length);
             bool Stand(int x, int y, int z)
             {
-                if (g.Get(x, y - 1, z) == 0) return false;
+                if (g.Get(x, y - 1, z) == 0 && !OverCut(x, y, z)) return false;
                 for (int k = 0; k < clear; k++) if (g.Get(x, y + k, z) != 0) return false;
                 for (int dz = -foot; dz <= foot; dz++)
                     for (int dx = -foot; dx <= foot; dx++)
@@ -240,6 +257,16 @@ namespace Hardlight.Gen
                         for (int k = v; k < clear; k++) if (g.Get(x + dx, y + k, z + dz) != 0) return false;
                     }
                 return true;
+            }
+            // over a ground cut (slice F2): the first layer over a cut floor voxel stands on the street when any cell of the foot keeps its
+            // floor (Nav.OverCut's rule), so a 2 m wall trench is walked over, as RaidWorld.FloorAt does
+            bool OverCut(int x, int y, int z)
+            {
+                if (y != 1 || g.Get(x, 0, z) != 0) return false;
+                for (int dz = -foot; dz <= foot; dz++)
+                    for (int dx = -foot; dx <= foot; dx++)
+                        if (g.InBounds(x + dx, 0, z + dz) && g.Get(x + dx, 0, z + dz) != 0) return true;
+                return false;
             }
             var q = new Queue<int>();
             int sx = from[0] * v, sz = from[2] * v;
@@ -255,7 +282,7 @@ namespace Hardlight.Gen
                     if (nx < 0 || nz < 0 || nx >= g.W || nz >= g.D) continue;
                     for (int ny = Math.Min(g.H - 1, y + v); ny >= Math.Max(1, y - maxDrop); ny--)
                     {
-                        if (g.Get(nx, ny - 1, nz) == 0) continue;
+                        if (g.Get(nx, ny - 1, nz) == 0 && !OverCut(nx, ny, nz)) continue;
                         if (Stand(nx, ny, nz)) { int j = g.Index(nx, ny, nz); if (!seen[j]) { seen[j] = true; q.Enqueue(j); } }
                         break;
                     }
