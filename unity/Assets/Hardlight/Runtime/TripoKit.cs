@@ -117,6 +117,15 @@ namespace Hardlight.Runtime
                 GradeDark = Feel.HlPalette.Hex("23262c"), GradeMid = Feel.HlPalette.Hex("3b4048"), GradeLight = Feel.HlPalette.Hex("e6dfd3"),
             };
         }
+        /// The State patrol car (kr0 web report a806c888: "missing colors, looks anachronistic"). The baked car is near-white, so the walker
+        /// look blows it to a flat white 1950s sedan; this look tints the white to armoured steel blue, deepens it and lifts the saturation so the painted red lamps and
+        /// stripe show, so it reads as the State's issued vehicle (art/bible.md: issued, identical, red). View only.
+        public static readonly LookProfile StateCar = new LookProfile
+        {
+            Name = "state-car", Saturation = 2.2f, Gamma = 1.3f, Brightness = 0.8f, Hatch = 0.9f,   // no ramp: the bake's own reds stay, its white goes steel through the tint below
+        };
+        public static readonly Color StateCarTint = new Color(0.8f, 0.78f, 0.84f, 1f);
+
         /// The government red the boss's plates and ricochet glow use (hardlight-ink.md: #e0283c).
         public static readonly Color BossRed = Feel.HlPalette.Hex("e0283c");
         /// A/B (eval in Play: TripoKit.BossLook = false; BossView.ApplyLook re-grades): the Boss profile on the Juggernaut, else the walker defaults.
