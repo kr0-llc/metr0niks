@@ -14,8 +14,8 @@ Three guards keep kr0-linux (125 GB RAM, 8 GB swap, 16 cores) from running out o
 
 **The sentinel** (`sentinel.mjs`, `metr0niks-sentinel.timer`, every minute). Each run:
 1. Removes `/dev/shm` files left by dead Unity processes (`udsMem*`, `sem.udsMem*` no process holds or maps, `mono.<pid>` of a dead pid), once 5 min old.
-2. Closes batch runs whose driver died (parent is init or `systemd --user`) after 5 min, and batch runs older than 90 min (hung).
-3. Under pressure closes one more Editor per run, or two at level 2: oldest batch runs first, then interactive Editors that used under 2% of a core since the last run, oldest first. Busy interactive Editors are never closed. Pressure: under 16 GB free (level 1), under 8 GB or under 16 with swap 90% full (level 2), more Editors than the cap, `/dev/shm` over half full, or 1-minute load over 3 per core.
+2. Closes batch runs whose driver died (parent is init or `systemd --user`) after 5 min, and batch runs older than 150 min (hung).
+3. Under pressure closes one more Editor per run, or two at level 2: newest batch runs first (the run that tipped the machine over loses the least work), then interactive Editors that used under 2% of a core since the last run, oldest first. Busy interactive Editors are never closed. Pressure: under 16 GB free (level 1), under 8 GB or under 16 with swap 90% full (level 2), more Editors than the cap, `/dev/shm` over half full, or 1-minute load over 3 per core.
 - **Never closed:** kr0's checkout `~/Developer/Metr0niks/unity` (`HL_IDLE_KEEP`) and any project with `Temp/hl-keep-open`.
 - **How it closes:** batch runs get TERM with their children, KILL after 20 s; interactive Editors `unity close --force` (does not save).
 - **Log:** `~/.local/share/metr0niks-editors/sentinel.log`, a line only when it acts or sees pressure. **Check by hand:** `npm run editor:sentinel -- --dry-run`.

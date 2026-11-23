@@ -14,7 +14,7 @@ export const CRIT_FREE_GB = 8;      // under this, or swap nearly full while und
 export const SWAP_FULL = 0.9;       // share of swap in use that counts as full
 export const SHM_WARN = 0.5;        // /dev/shm use as a share of its size
 export const LOAD_PER_CORE = 3;     // 1-minute load above cores x this counts as pressure
-export const HUNG_MIN = 90;         // a batch run older than this is hung (a full utest shard takes under 20 min)
+export const HUNG_MIN = 150;        // a batch run older than this is hung (a --final utest shard at 2 jobs runs about 75 min, more under load)
 export const ORPHAN_MIN = 5;        // a batch run whose driver died (parent is init or systemd --user) is closed after this
 export const IDLE_CPU = 0.02;       // interactive Editor under 2% of a core since the last run counts as idle
 export const SHM_STALE_MIN = 5;     // a /dev/shm file nobody holds is removed once it is this old
@@ -62,7 +62,8 @@ export function pressure(sys, count, t = {}) {
 
 // Which Editors to close this run. eds: listAll() rows plus { orphan (driver died), keep (kr0's checkout or Temp/hl-keep-open),
 // idle (interactive, under IDLE_CPU since the last run) }. Always: orphaned batch runs past ORPHAN_MIN and hung ones past HUNG_MIN.
-// Under pressure, also one (level 1) or two (level 2) more: oldest batch runs first, then idle interactive Editors, oldest first;
+// Under pressure, also one (level 1) or two (level 2) more: the NEWEST batch runs first (the run that tipped the machine over loses the
+// least work; closing the oldest kept killing long full-pass shards 30 to 60 min in, 2026-11-23), then idle interactive Editors, oldest first;
 // never a busy interactive Editor and never a kept one. Returns [{ pid, project, batch, why }].
 export function plan(eds, level, t = {}) {
   const hung = (t.hungMin ?? HUNG_MIN) * 60, orph = (t.orphanMin ?? ORPHAN_MIN) * 60;
@@ -73,7 +74,8 @@ export function plan(eds, level, t = {}) {
   const over = Math.max(0, eds.length - close.length - (t.cap ?? CAP));
   let more = Math.max(level === 2 ? 2 : level === 1 ? 1 : 0, over);
   const byAge = (a, b) => b.ageSec - a.ageSec;
-  for (const e of [...eds.filter(e => e.batch).sort(byAge), ...eds.filter(e => !e.batch && e.idle).sort(byAge)]) {
+  const byYouth = (a, b) => a.ageSec - b.ageSec;
+  for (const e of [...eds.filter(e => e.batch).sort(byYouth), ...eds.filter(e => !e.batch && e.idle).sort(byAge)]) {
     if (more <= 0) break; if (take(e, level ? 'memory pressure' : 'over the Editor cap')) more--;
   }
   return close;
