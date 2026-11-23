@@ -292,6 +292,21 @@ namespace Hardlight.Tests
 #endif
 
 #if UNITY_5_3_OR_NEWER
+    // I3 (kr0's web report row I3): which raids file their tears into the collection at the tear (HlGame.CollectTorn). One rule per test.
+    public class HardlightCollectAtTearTests
+    {
+        static Raid Plain() => new Raid(HlTune.Seed, 1, waves: false);
+
+        [Test] public void APlainRaid_FilesItsTears() => Assert.IsFalse(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, false));
+        [Test] public void ADevCampaign_FilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, true, false));
+        [Test] public void ADevRoom_FilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, true));
+        [Test] public void ARaidAHostDevInputTouched_FilesNothing() { var r = Plain(); r.Dev.Used = true; Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(r, false, false, false)); }
+        [Test] public void ARaidWithADevSwitchOn_FilesNothing() { var r = Plain(); r.Dev.God = true; Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(r, false, false, false)); }
+
+    }
+#endif
+
+#if UNITY_5_3_OR_NEWER
     // GDD-D144 revised (kr0 2026-11-20): the collection's Vows tab; and kr0's note on GDD-D140 ("note this in the raid receipt"): the
     // receipt's NEW IN BESTIARY line. EditMode, no scene, one rule per test.
     public class HardlightVowsTabTests

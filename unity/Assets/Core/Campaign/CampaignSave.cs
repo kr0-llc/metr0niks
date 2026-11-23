@@ -19,6 +19,11 @@ namespace Metr0niks.Core
         // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts (14: State 8, ads 6) / Monsters.
         // A bestiary bit is a monster this pilot killed (kr0 2026-11-20), not one that spawned.
         public int Posters, Bestiary;
+        // I3 (kr0's web report 2026-11-18, GDD text owed to the gdd-keeper): a cut joins Posters the moment the pilot tears it
+        // (Campaign.CollectTorn), so a death or a lost raid keeps it; its NewPosterBonus still pays only on a bank. PostersOwed holds the cuts
+        // collected that way whose bonus has not been banked yet (always inside Posters). A save from before it reads 0 (JsonUtility), so
+        // nothing already collected is paid again; the resume code carries it in the poster int's high bits (CampaignCode.OwedShift).
+        public int PostersOwed;
         // GDD-D144 (kr0 2026-11-20, save version 6): the vows this pilot has been shown at a Safehouse (a bit per Vows.All id, taken or not)
         // and the chapel arts seen (Collection.ChapelIds). Set the moment they are shown (Campaign.SeeSafehouse), never on a dev campaign;
         // a new campaign starts them empty. Validate refuses a bit past the tables.
@@ -87,6 +92,7 @@ namespace Metr0niks.Core
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
+            if (Records != null && (Records.PostersOwed & ~Records.Posters) != 0) return "a poster bonus is owed for a cut not collected";
             if (Records != null && (Records.Bestiary & ~Collection.MonsterMaskAll) != 0) return "the bestiary holds an unknown monster";
             if (Records != null && (Records.VowsSeen & ~Metr0niks.Core.Vows.AllMask) != 0) return "the vow collection holds an unknown vow";
             if (Records != null && (Records.Chapels & ~Collection.ChapelMaskAll) != 0) return "the chapel collection holds an unknown chapel";

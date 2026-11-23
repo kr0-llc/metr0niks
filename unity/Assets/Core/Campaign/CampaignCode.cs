@@ -36,6 +36,9 @@ namespace Metr0niks.Core
         /// GDD-D153 (8) reworked: the Plans' Heat held (OpProgress.Heat), bit 4 of the op block's flag byte (version 14).
         public const int HeatFlag = 16;
         public const int TornBytes = 4;         // Records.Torn, int32, after the op block
+        /// I3: SaveRecords.PostersOwed rides bits OwedShift.. of the poster int, so a version 15 code from before it still reads (owed 0) and an
+        /// older build refuses a code that owes a bonus (an unknown cut) rather than misreading it. Holds while PosterCuts <= OwedShift.
+        public const int OwedShift = 16, OwedLow = (1 << OwedShift) - 1;
         public const int CollectionBytes = 8;   // Records.Posters and .Bestiary, int32 each, after Torn (version 7)
         /// Everything after the crate-taken flag: the op block, the Torn tally and the collection masks. The op block starts at
         /// body.Count - OpBlockBytes.
@@ -70,7 +73,7 @@ namespace Metr0niks.Core
             for (int i = 0; i < Ops.Count; i++) w.Write(p.Paid != null && i < p.Paid.Length ? p.Paid[i] : (byte)0);
             w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.Run);
             w.Write(r.Torn);
-            w.Write(r.Posters); w.Write(r.Bestiary);   // version 7
+            w.Write(r.Posters | (r.PostersOwed << OwedShift)); w.Write(r.Bestiary);   // version 7; I3: the owed bonuses ride the poster int's high bits (no version bump)
             w.Write(s.Vows);   // version 8
             w.Write((byte)p.StopDone); w.Write((byte)p.Exposed); w.Write((ushort)p.StallBought);   // version 11, StallBought a ushort since 13 (Validate keeps each inside its width)
             w.Write(r.VowsSeen); w.Write(r.Chapels);   // version 9
@@ -125,7 +128,8 @@ namespace Metr0niks.Core
                 p.CarriedArmor = r.ReadInt32(); p.CheckpointArmor = r.ReadInt32(); p.OpSeed = r.ReadInt32(); p.SeedBase = r.ReadInt32(); p.Run = r.ReadInt32();
                 s.OpState = p;
                 s.Records.Torn = r.ReadInt32();
-                s.Records.Posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
+                int posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
+                s.Records.Posters = posters & OwedLow; s.Records.PostersOwed = (int)((uint)posters >> OwedShift);   // I3: a code without owed bits reads 0 owed
                 s.Vows = r.ReadInt32();
                 p.StopDone = r.ReadByte(); p.Exposed = r.ReadByte(); p.StallBought = r.ReadUInt16();   // version 11; StallBought a ushort since 13
                 s.Records.VowsSeen = r.ReadInt32(); s.Records.Chapels = r.ReadInt32();   // version 9
