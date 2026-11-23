@@ -25,6 +25,8 @@ namespace Hardlight.Runtime.Feel
     //                Krew card when the lines file has one, else a 1.7 s "STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE"; the nearest
     //                vault's 8 s Netsight pulse waits for the next lull (the next wave clear or the Uplink lighting) or the next Netsight open
     //   the seal     the Uplink lights with vaults shut: once, "VAULTS SEAL AT ACTIVATION · n LEFT"
+    //   the Krew     VaultNearby, VaultCameras, VaultCracked, VaultSealed at every alert; the key prompt, the street marker and the breach
+    //                payoff (counter, banner, lens beat): VaultFx.Beats.cs
     // Timing that gates a beat runs on the sim's tick (nothing advances under a pause), and a rejoin's fast-forward (a tick jump) is taken in
     // silently. Reduced effects (F8): bursts halved, no held frame, shake scaled by the camera fx, no throb on the map. Nothing strobes.
 
@@ -35,7 +37,7 @@ namespace Hardlight.Runtime.Feel
         public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;
         public const float CallLife = 3.2f, NudgeLife = 1.7f, CamDownLife = 1f, SealLife = 3f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
         public const float EaseSide = 3.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
-        public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
+        public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, Cubes = 10, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
         /// A tick gap larger than this between two frames is a rejoin's fast-forward: taken in silently.
         public const int JumpTicks = 30;
         public const string Crack = "CRACK VAULT", CamDownText = "CAMERA DOWN · SQUAD -1";
@@ -101,7 +103,7 @@ namespace Hardlight.Runtime.Feel
         public static int Count(int n, bool reduced) => reduced ? Mathf.Max(1, n / 2) : n;
 
         /// The whole breach burst stays under MaxBurst particles.
-        public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced);
+        public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced) + Count(Cubes, reduced);
 
         /// The mech is in the sim's reach of the door (VaultTune.Reach in plan, ReachDy in height): the prompt shows.
         public static bool InReach(Vault v, float x, float y, float z)
@@ -152,6 +154,47 @@ namespace Hardlight.Runtime.Feel
 
         /// A call-out's alpha at age: eases in, holds, fades; never flashes.
         public static float CallAlpha(float age, float life) => age < 0f || age >= life ? 0f : Mathf.Min(Mathf.Clamp01(age / CallIn), Mathf.Clamp01((life - age) / CallOut));
+
+        // ---- the feel pass after kr0's playtest (2026-11-22: "i'm not sure what is the point of opening vault. i didn't get any feedback. the
+        // krew didn't call them out. it wasn't obvious i needed to use netsight.")
+
+        /// The breach banner (y +200) and the squad card under it (y +132), so the two never share a slot.
+        public const float BannerLife = 3.4f, TabLife = 4f;
+        public static readonly Vector2 SquadAt = new Vector2(0f, 132f);
+        /// The banner: what the vault paid and where it pays. "VAULT CRACKED · +10 CUBES + POD · BANK THEM AT EXTRACT".
+        public static string Banner(int cubes, bool pod, bool crate)
+            => "VAULT CRACKED · " + CubesText(cubes) + (pod ? " + POD" : "") + (crate ? " + CRATE" : "") + " · BANK THEM AT EXTRACT";
+        /// The big counter that pops off the door: "+10 CUBES".
+        public static string CubesText(int cubes) => "+" + cubes + " CUBES";
+        public const float CounterLife = 1.6f, CounterRise = 90f, CounterPop = 0.18f, CounterPopScale = 1.5f; public const int CounterFont = 80;   // game-feel r3 GF-4: bigger (was 64 pt, 1.25)
+        /// The counter is kept this far in from the screen's sides and top, and this high off its bottom (1080 p canvas units).
+        public const float CounterEdge = 300f, CounterFloor = 420f;
+        /// The counter's scale at age: a 1.25 pop eased to 1 over CounterPop (none under reduced effects).
+        public static float CounterScale(float age, bool reduced) => reduced ? 1f : 1f + (CounterPopScale - 1f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(age / CounterPop)));
+
+        /// The first call-out of a session teaches the key: "TAB · NETSIGHT SHOWS THE VAULT" (the bound Netsight key).
+        public static string TabPrompt(string netsightKey = "TAB") => netsightKey + " · NETSIGHT SHOWS THE VAULT";
+
+        /// The street marker over the nearest shut vault once the Krew has called one out: amber diamond, "VAULT 85 M", edge-clamped.
+        public const float MarkerNear = 15f, MarkerGone = 7f;
+        /// GF-2: the marker's keep-in top (px from the screen's top), so its diamond never rises into the call slot (y +200, 60 tall).
+        public const float MarkerTop = 430f;
+        public static string MarkerText(int metres) => "VAULT " + metres + " M";
+        /// The marker's alpha at plan distance d: full from MarkerNear out, fading to nothing at MarkerGone (the door glows by then).
+        public static float MarkerAlpha(float d) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - MarkerGone) / (MarkerNear - MarkerGone)));
+
+        /// The breacher's camera beat: the lens pulls back and lifts over BeatOut, holds, and settles back; half as far under reduced effects.
+        public const float BeatBack = 2.5f, BeatLift = 1.5f, BeatOut = 0.3f, BeatHold = 0.4f, BeatBackTime = 0.6f;
+        /// The beat's strength (0..1) at age (seconds since the breach): eased out in 0.3 s, held, eased back; 0 before and after.
+        public static float Beat(float age)
+        {
+            if (age < 0f) return 0f;
+            if (age < BeatOut) { float x = age / BeatOut; return 1f - (1f - x) * (1f - x); }
+            if (age < BeatOut + BeatHold) return 1f;
+            float k = (age - BeatOut - BeatHold) / BeatBackTime;
+            return k >= 1f ? 0f : 1f - Mathf.SmoothStep(0f, 1f, k);
+        }
+        public static float BeatScale(bool reduced) => reduced ? 0.5f : 1f;
     }
 
     /// First Light's vault nudge: once a raid, at alert 1 only, Delay after wave 1's clear on the sim's clock (a pause stops it), and only while
@@ -169,6 +212,8 @@ namespace Hardlight.Runtime.Feel
         public void Clear() { armedAt = -1; Shown = false; PulseOwed = false; }
         /// A rejoin's fast-forward: whatever was pending is dropped for the raid (no beat replays late).
         public void Skip() { if (!Shown) Shown = true; armedAt = -1; PulseOwed = false; }
+        /// The Krew said VaultNearby first (a vault came within 60 m): the nudge is spent and its pulse is owed.
+        public void Said() { if (Shown) return; Shown = true; armedAt = -1; PulseOwed = true; }
 
         /// A wave's clear at sim tick `tick`: arms the nudge when it is wave 1's, at alert 1, with a vault on the map and none cracked.
         public void OnWaveCleared(int wave, int alert, int vaults, int cracked, int tick)
@@ -253,7 +298,7 @@ namespace Hardlight.Runtime.Feel
             if (world != null) Destroy(world.gameObject);
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
-            doors.Clear(); camViews.Clear(); nudge.Clear(); lullSeen = false; sealCalled = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && raid.Spec.Alert == 1; tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();
@@ -364,9 +409,9 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null); ShowPrice(-1); TickHud(dt, null); return; }
+            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
-            if (raid.Tick - lastTick > VaultFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); }   // a rejoin's fast-forward: no late beats
+            if (raid.Tick - lastTick > VaultFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); beats.Skip(raid); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
             int local = Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, raid.Mechs.Count - 1));
             var m = raid.Mechs.Count > 0 ? raid.Mechs[local] : null;
@@ -396,14 +441,16 @@ namespace Hardlight.Runtime.Feel
             CamerasDown(raid, local);
             SquadDrops(raid, now);
             Hold(raid, m, local, dt);
-            if (nudge.Tick(raid.Tick, NetsightVaults.Cracked(raid))) ShowNudge();
+            if (nudge.Tick(raid.Tick, NetsightVaults.Cracked(raid))) beats.Force();   // First Light: the Krew's VaultNearby, whatever the distance
+            SayBeats(raid, m, dt);
             if (nudge.PulseDue(lullSeen, runner.Net != null && runner.Net.Open))
             {
                 int near = m != null ? VaultFeel.Nearest(raid, m.X, m.Z) : -1;
                 var map = Map; if (near >= 0 && map != null) map.Pulse(near, now);
             }
-            if (squadCallT >= 0f && (squadCallT -= dt) < 0f) { Call(VaultFeel.SquadText(squadCallN), StatePalette.Bone, VaultFeel.CallLife, HlPalette.GovGlow); SquadCalls++; }
+            if (squadCallT >= 0f && (squadCallT -= dt) < 0f) { Squad(VaultFeel.SquadText(squadCallN)); SquadCalls++; }
             TickHud(dt, raid);
+            TickPayoff(dt, raid, m);
         }
 
         // A new breach (or more than one in a frame): the burst, the boom and the siren, the shake by distance; the held frame for its pilot.
@@ -425,6 +472,7 @@ namespace Hardlight.Runtime.Feel
                 {
                     feel.Bursts.Floor(v.Floor);
                     feel.Bursts.Emit(Burst.Chips, at, VaultFeel.Count(VaultFeel.Chips, reduced), n, 1.5f, Gunmetal);
+                    feel.Bursts.Emit(Burst.Chips, at + Vector3.up * 0.5f, VaultFeel.Count(VaultFeel.Cubes, reduced), n + Vector3.up * 0.8f, 1.9f, Amber);   // GF-4: amber cubes in the spray (the sim's ScrapDropped still pays)
                     feel.Bursts.Emit(Burst.Sparks, at, VaultFeel.Count(VaultFeel.Sparks, reduced), n + Vector3.up * 0.5f, 1.3f, Amber);
                     feel.Bursts.Emit(Burst.Sparks, at + Vector3.up, VaultFeel.Count(VaultFeel.RedSparks, reduced), Vector3.up, 1.1f, HlPalette.GovGlow);
                     feel.Bursts.Emit(Burst.Dust, new Vector3(at.x, v.Floor + 0.4f, at.z), VaultFeel.Count(VaultFeel.Dust, reduced), n, 1.7f);
@@ -436,10 +484,10 @@ namespace Hardlight.Runtime.Feel
                     if (v.CrackedBy == local)
                     {
                         feel.HoldFrame(VaultFeel.BreachHold);
-                        feel.CameraFx.Punch(-FeelSettings.Punch(VaultFeel.BreachPunch));
-                        if (cam != null) feel.CameraFx.PushToward(at - cam.transform.position, reduced ? 0.5f : 1f);
+                        feel.CameraFx.Punch(-FeelSettings.Punch(VaultFeel.BreachPunch));   // the lens beat (Payoff) pulls back instead of the old push in
                     }
                 }
+                Payoff(v, at, v.CrackedBy == local);
                 squadCallN = VaultFeel.SquadSize(VaultFeel.Standing(raid, v)); squadCallT = VaultFeel.SquadCallDelay;
                 var map = Map; if (map != null && map.PulseVault == v.Index) map.ClearPulse();
             }
@@ -508,14 +556,6 @@ namespace Hardlight.Runtime.Feel
                 holdTickT = 0f;
             }
             lastHold = holding;
-        }
-
-        void ShowNudge()
-        {
-            NudgesShown++;
-            var comms = runner.Hud != null ? runner.Hud.Comms : null;
-            if (comms != null && comms.Queue.Lines(CommsBeat.VaultNearby) != null) comms.Queue.Push(CommsBeat.VaultNearby, FeelSettings.Reduced);
-            else { Call(VaultFeel.NudgeText(), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
         }
 
         // ---- helpers
@@ -594,7 +634,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
             Kill(plateMat); Kill(soft); Kill(cone);
-            UnEase();
+            UnEase(); UnBeat();
         }
     }
 }

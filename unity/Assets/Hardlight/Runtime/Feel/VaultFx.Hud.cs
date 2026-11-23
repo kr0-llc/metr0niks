@@ -7,15 +7,16 @@ using UnityEngine.UI;
 namespace Hardlight.Runtime.Feel
 {
     // VaultFx's HUD half (GDD-D166): the hold prompt round the crosshair, the price chip under it (from 12 m: an ink chip, Bone 30 pt, only
-    // "SQUAD n" in red), the one call-out card (y +200, at least 600 px; the squad's card is filled GovGlow with Bone 34 pt and dims the pod
-    // edge-arrow labels under it to 30%),
+    // "SQUAD n" in red), the one call-out card (y +200, at least 600 px; the breach banner fills it amber), the squad's own card under it
+    // (y +132, filled GovGlow, Bone 34 pt; the filled cards dim the pod edge-arrow labels under them to 30%),
     // the squad's 2 s edge ticks, and the chase lens ease while the local pilot holds a door. Strings are rebuilt only when what they say
     // changes (the bound key, the standing cameras); pools are fixed. Views only.
     public sealed partial class VaultFx
     {
         sealed class DropTick { public Image Img; public Vector3 At; public float Age = -1f; }
 
-        Canvas canvas; RectTransform canvasRt, prompt, call, price; Image ring, track, callBg; Text promptText, callText, priceText; CanvasGroup callGroup;
+        Canvas canvas; RectTransform canvasRt, prompt, call, price, squad; Image ring, track, callBg; Text promptText, callText, priceText, squadText; CanvasGroup callGroup, squadGroup;
+        float squadAge = -1f;
         bool callDims, dimmed; int priceCams = -1; Text[] podLabels; int podLabelCount = -1;
         static readonly Color CallDark = new Color(0.17f, 0.16f, 0.24f, 0.92f);
         float callAge = -1f, callLife;
@@ -25,7 +26,19 @@ namespace Hardlight.Runtime.Feel
 
         public string PromptShown => prompt != null && prompt.gameObject.activeSelf ? promptText.text : null;
         public string PriceShown => price != null && price.gameObject.activeSelf ? priceText.text : null;
-        public bool CallDimsArrows => callDims && CallShown != null;
+        public bool CallDimsArrows => SquadShown != null || (callDims && CallShown != null);
+        public string SquadShown => squad != null && squad.gameObject.activeSelf ? squadText.text : null;
+        /// The lowest edge (canvas y from the centre) of the vault cards on screen, for the relay card to sit under; NaN when none shows.
+        public float CardsBottom
+        {
+            get
+            {
+                float b = float.NaN;
+                if (CallShown != null) b = call.anchoredPosition.y - call.sizeDelta.y * 0.5f;
+                if (SquadShown != null) { float s = squad.anchoredPosition.y - squad.sizeDelta.y * 0.5f; b = float.IsNaN(b) ? s : Mathf.Min(b, s); }
+                return b;
+            }
+        }
         public float RingFill => ring != null && prompt.gameObject.activeSelf ? ring.fillAmount : -1f;
         public string CallShown => call != null && call.gameObject.activeSelf ? callText.text : null;
         public Vector2 CallPosition => call != null ? call.anchoredPosition : VaultFeel.CallAt;
@@ -56,11 +69,21 @@ namespace Hardlight.Runtime.Feel
             callText = HlUi.Label(call, "", VaultFeel.CallFont, Amber, Vector2.zero, new Vector2(VaultFeel.CallW - 20, 54), TextAnchor.MiddleCenter, true, 2f);
             callText.horizontalOverflow = HorizontalWrapMode.Overflow;
             call.gameObject.SetActive(false);
+            // the squad's own card under the banner (playtest 2026-11-22: the breach banner takes the call slot): filled GovGlow, Bone 34 pt
+            var sq = HlUi.Img(canvas.transform, "VaultSquad", HlUi.Panel, HlPalette.GovGlow, VaultFeel.SquadAt, new Vector2(VaultFeel.CallW, 60), new Vector2(0.5f, 0.5f));
+            squad = sq.rectTransform; squadGroup = sq.gameObject.AddComponent<CanvasGroup>(); squadGroup.blocksRaycasts = false; squadGroup.interactable = false;
+            squadText = HlUi.Label(squad, "", VaultFeel.CallFont, StatePalette.Bone, Vector2.zero, new Vector2(VaultFeel.CallW - 20, 54), TextAnchor.MiddleCenter, true, 2f);
+            squadText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            squad.gameObject.SetActive(false);
         }
 
         void ClearHud()
         {
             callAge = -1f; if (call != null) call.gameObject.SetActive(false);
+            squadAge = -1f; if (squad != null) squad.gameObject.SetActive(false);
+            if (counter != null) counter.gameObject.SetActive(false);
+            if (marker != null) marker.gameObject.SetActive(false);
+            UnBeat();
             for (int i = 0; i < dropTicks.Length; i++) if (dropTicks[i] != null) { dropTicks[i].Age = -1f; dropTicks[i].Img.gameObject.SetActive(false); }
             UnEase();
         }
@@ -98,10 +121,21 @@ namespace Hardlight.Runtime.Feel
         {
             BuildHud();
             callBg.color = fill ?? CallDark; callDims = fill.HasValue;
+            var ol = callText.GetComponent<Outline>(); if (ol != null) ol.enabled = col != HlUi.Ink0;   // ink words on the amber banner: no ink outline (it smeared them)
             callText.text = text; callText.color = col; callAge = 0f; callLife = life; callGroup.alpha = 0f;
             call.sizeDelta = new Vector2(Mathf.Max(VaultFeel.CallW, callText.preferredWidth + 48f), call.sizeDelta.y);
             callText.rectTransform.sizeDelta = new Vector2(call.sizeDelta.x - 20f, callText.rectTransform.sizeDelta.y);
             call.gameObject.SetActive(true);
+        }
+
+        // The response squad's card, under the banner.
+        void Squad(string text)
+        {
+            BuildHud();
+            squadText.text = text; squadAge = 0f; squadGroup.alpha = 0f;
+            squad.sizeDelta = new Vector2(Mathf.Max(VaultFeel.CallW, squadText.preferredWidth + 48f), squad.sizeDelta.y);
+            squadText.rectTransform.sizeDelta = new Vector2(squad.sizeDelta.x - 20f, squadText.rectTransform.sizeDelta.y);
+            squad.gameObject.SetActive(true);
         }
 
         void AddDropTick(Vector3 at, float now)
@@ -126,7 +160,13 @@ namespace Hardlight.Runtime.Feel
                 callGroup.alpha = VaultFeel.CallAlpha(callAge, callLife);
                 if (callAge >= callLife) { callAge = -1f; call.gameObject.SetActive(false); }
             }
-            DimPodLabels(callDims && callAge >= 0f);
+            if (squadAge >= 0f && squad != null)
+            {
+                squadAge += dt;
+                squadGroup.alpha = VaultFeel.CallAlpha(squadAge, VaultFeel.CallLife);
+                if (squadAge >= VaultFeel.CallLife) { squadAge = -1f; squad.gameObject.SetActive(false); }
+            }
+            DimPodLabels((callDims && callAge >= 0f) || squadAge >= 0f);
             var cam = runner != null ? runner.Cam : null;
             bool mapOpen = runner != null && runner.Net != null && runner.Net.Open;   // the map pings the drops itself
             for (int i = 0; i < dropTicks.Length; i++)
@@ -149,11 +189,12 @@ namespace Hardlight.Runtime.Feel
             if (hud == null || (!on && !dimmed)) return;
             int n = hud.transform.hierarchyCount;
             if (podLabels == null || n != podLabelCount) { podLabels = hud.GetComponentsInChildren<Text>(true); podLabelCount = n; }   // the arrows pool grows on use
-            Rect card = on ? ScreenRect(call) : default;
+            bool callOn = on && callDims && callAge >= 0f, squadOn = on && squadAge >= 0f;
+            Rect card = callOn ? ScreenRect(call) : default, sqCard = squadOn ? ScreenRect(squad) : default;
             for (int i = 0; i < podLabels.Length; i++)
             {
                 var t = podLabels[i]; if (t == null) continue;
-                bool under = on && t.isActiveAndEnabled && card.Overlaps(ScreenRect(t.rectTransform));
+                bool under = on && t.isActiveAndEnabled && ((callOn && card.Overlaps(ScreenRect(t.rectTransform))) || (squadOn && sqCard.Overlaps(ScreenRect(t.rectTransform))));
                 float a = under ? VaultFeel.UnderCardAlpha : 1f;
                 if (!Mathf.Approximately(t.canvasRenderer.GetAlpha(), a)) t.canvasRenderer.SetAlpha(a);
             }

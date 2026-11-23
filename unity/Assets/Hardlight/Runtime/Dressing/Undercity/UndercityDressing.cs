@@ -494,7 +494,7 @@ namespace Hardlight.Runtime.Dressing
         public int SteppedAsideShutters { get; private set; }
         public int TrampledCounters => trampledUc.Count;
 
-        bool builtUc, builtUcLow, builtUcKit;
+        bool builtUc, builtUcLow, builtUcKit, builtUcFloor;
         District ucFor; int ucSeed; List<UcPiece> ucCache;
         readonly HashSet<(Kind, Vector3)> ucHidden = new HashSet<(Kind, Vector3)>();
         readonly Dictionary<(Kind, Vector3), Color> ucTint = new Dictionary<(Kind, Vector3), Color>();
@@ -509,13 +509,15 @@ namespace Hardlight.Runtime.Dressing
         readonly Dictionary<int, int> ucGroupRegion = new Dictionary<int, int>();
 
         bool UcHides(in Item it) => ucHidden.Count > 0 && ucHidden.Contains((it.Kind, it.Pos));
+        /// True when the Undercity pass hides this item (an old shop neon stepping aside, a shutter over an open mouth); tests read it.
+        public bool UcHidesItem(in Item it) => UcHides(it);
 
         // At Build, after Items and the boards: the pieces (placed once per district and seed), what steps aside, the spill candidates.
         void PlaceUndercity(District d, int seed)
         {
             Uc.Clear(); ucHidden.Clear(); ucTint.Clear(); pinkBlocks.Clear(); trampledUc.Clear(); ucCounters.Clear(); ucGroupRegion.Clear();
             OldPinkSigns = SteppedAsideRoofs = SteppedAsideShutters = 0;
-            builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality; builtUcKit = LookProfile.UcKit;
+            builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality; builtUcKit = LookProfile.UcKit; builtUcFloor = LookProfile.UcFloor;
             UndercityKitbash.Sync(builtUc && builtUcKit);   // ASSET-102: kr0's kitbash in the swap table (`look uckit`)
             if (!builtUc) return;
             if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; }
@@ -537,6 +539,13 @@ namespace Hardlight.Runtime.Dressing
                 // a shutter (and the tag on it) does not close an open shop mouth
                 if ((it.Kind == Kind.Shutter || it.Kind == Kind.Graffiti) && BuildingKinds.BandOf(lv, it.Cx) == Band.Undercity && BehindMouth(it, mouths))
                 { ucHidden.Add((it.Kind, it.Pos)); if (it.Kind == Kind.Shutter) SteppedAsideShutters++; }
+            }
+            // V3: a tag painted on a shutter that stepped aside for a mouth goes with it (it would hang 0.38 m off the wall)
+            if (SteppedAsideShutters > 0)
+            {
+                var drawn = new List<Item>(); foreach (var it in Items) if (it.Kind == Kind.Shutter && !it.Hidden && !ucHidden.Contains((it.Kind, it.Pos))) drawn.Add(it);
+                foreach (var it in Items)
+                    if (it.Kind == Kind.Graffiti && !it.Hidden && !ucHidden.Contains((it.Kind, it.Pos)) && OnShutter(Items, it) && !OnShutter(drawn, it)) ucHidden.Add((it.Kind, it.Pos));
             }
             // the Undercity's view of the spill candidates is a copy: SpillItems stays the boards layer's (Items plus the lit board faces)
             ucSpill = new List<Item>(SpillItems);
