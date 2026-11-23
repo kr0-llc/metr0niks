@@ -187,6 +187,18 @@ namespace Hardlight.Runtime.Dressing
             return tris;
         }
 
+        // ---- support: the one test for "something stands on voxels or the street" (the no-float test reads it)
+
+        /// True when a solid cell (grid row r, top at r + 1) has its top or its bottom within 0.5 m of world y at (x, z), or y is the street.
+        public static bool SolidAt(District d, float x, float y, float z)
+        {
+            if (y <= 1.5f) return true;
+            int cx = Mathf.FloorToInt(x), cz = Mathf.FloorToInt(z);
+            for (int r = Mathf.FloorToInt(y - 1.5f); r <= Mathf.FloorToInt(y + 0.5f); r++)
+                if (d.Grid.InBounds(cx, r, cz) && d.Grid.Get(cx, r, cz) != 0 && (Mathf.Abs(r + 1f - y) <= 0.5f || Mathf.Abs(r - y) <= 0.5f)) return true;
+            return false;
+        }
+
         static int Cut(District d, Inst it, Mesh m, Matrix4x4 nm, int common, System.Func<int, Bucket> of, bool far)
         {
             var k = UndercityHousingView.Data(m);
@@ -385,6 +397,22 @@ namespace Hardlight.Runtime.Dressing
         /// The skyline stands this far under the street, so its feet sink in the haze past the grid edge (no tower floats on the pale floor).
         public const float SkylineSink = -12f;
 
+        /// A dark ground past the grid edge, under the skyline (the pale haze floor showed under the towers): the street ink, 3 cm under the street so
+        /// it never fights the grid floor, in the skyline's one mesh (no extra draw, no shadow). `SkylineGround = false` shows the old haze (A/B).
+        public static bool SkylineGround = true;
+        public const float SkylineReach = 330f, SkylineReachEast = 120f, SkylineGroundY = 0.97f;
+        static readonly Color SkylineGroundInk = HlPalette.Hex("3d3f5e");   // RInk.Street, the street material's colour
+
+        static void SkylineFloor(MeshB b, int L, int D)
+        {
+            float R = SkylineReach, E = SkylineReachEast, y = SkylineGroundY;
+            // a ring of four quads around the grid rect (none over it, so no overlap with the street): west, east, then south and north between them
+            b.Flat(new Vector3(-R * 0.5f, y, D * 0.5f), 0f, R, D + 2f * R, SkylineGroundInk);
+            b.Flat(new Vector3(L + E * 0.5f, y, D * 0.5f), 0f, E, D + 2f * R, SkylineGroundInk);
+            b.Flat(new Vector3(L * 0.5f, y, -R * 0.5f), 0f, L, R, SkylineGroundInk);
+            b.Flat(new Vector3(L * 0.5f, y, D + R * 0.5f), 0f, L, R, SkylineGroundInk);
+        }
+
         void BuildSkyline(District d)
         {
             SkylinePieces = 0;
@@ -410,6 +438,7 @@ namespace Hardlight.Runtime.Dressing
             }
             for (float z = 30f; z < D; z += 80f, n++) Put(SkyPieces[(n + 5) % SkyPieces.Length], -80f - (n % 3) * 16f, z, 90f * (n % 4));
             Put("Mega_01", L * 0.3f, -230f, 0f); Put("Mega_02", L * 0.62f, D + 220f, 180f); Put("Mega_01", -240f, D * 0.5f, 90f); Put("Mega_02", L * 0.85f, -260f, 90f);
+            if (SkylineGround && b.V.Count > 0) SkylineFloor(b, L, D);
             if (b.V.Count == 0) return;
             var root = new GameObject("kit skyline"); root.transform.SetParent(transform, false); regions[-7] = root;
             Emit(root, "skyline", b, litMat, false);
