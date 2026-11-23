@@ -220,6 +220,11 @@ namespace Hardlight.Runtime
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
         public float HardMin = 4f;     // the closest the lens may pull in to the pivot when a wall is right behind the mech
+        /// The occlusion fade (`look fade`, Undercity pass C; deep playtest 2026-11-23: against a wall the lens pulled in onto the mech and
+        /// hid it, only the reticle showed): with the fade on, a wall behind the mech pulls the lens in no closer than FadeKeep metres; the
+        /// lens may stand inside or behind the wall, and the see-through cone (HlInk.hlsl) cuts the wall between it and the mech.
+        public const float FadeKeep = 13f;
+        static bool FadeOn => Hardlight.Runtime.Dressing.LookProfile.Fade;
         public bool InvertY;
         public CameraView View;                    // set from Settings; the maths below read the view's numbers, never the aim (HlInput.Aim casts from this camera)
         // Netsight pan and zoom (view only; the sim never sees them, and the cursor ray still gives the map point): WASD pans the map camera in
@@ -288,6 +293,7 @@ namespace Hardlight.Runtime
                 if (d.Ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
                 {
                     float floor = k == 0 ? LensMin : HardMin;
+                    if (FadeOn) floor = Mathf.Max(floor, Mathf.Min(len, FadeKeep));
                     target = Mathf.Min(target, Mathf.Max(floor, hit - 1.2f));
                     hard = Mathf.Min(hard, Mathf.Max(floor, hit - 0.5f));
                 }
@@ -297,7 +303,7 @@ namespace Hardlight.Runtime
             dist = Mathf.Min(dist, hard);
             // the last word on walls: a lens point inside a cell (a grazing ray slipped past a corner) steps in until it is clear. Walls do not
             // move, so this only fires when the view turns into a corner.
-            for (int i = 0; i < 40 && dist > LensMin && InSolid(Pivot + dir * dist, d); i++) dist = Mathf.Max(LensMin, dist - 0.5f);
+            if (!FadeOn) for (int i = 0; i < 40 && dist > LensMin && InSolid(Pivot + dir * dist, d); i++) dist = Mathf.Max(LensMin, dist - 0.5f);
             // the push-out may go past the view's distance: cast the district ray that far too, so the lens never lands behind a thin wall
             float pushCap = hard < len - 0.01f ? hard : len * MaxPushK;
             if (pushCap > len && d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, dir.x, dir.y, dir.z, pushCap, out _, out _, out _, out float far)) pushCap = Mathf.Max(dist, Mathf.Min(pushCap, far - 0.5f));
