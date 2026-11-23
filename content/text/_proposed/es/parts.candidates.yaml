@@ -1,0 +1,322 @@
+# Parts and Netsight powers, es. Weapon/part names are generic gear (translated); 30-word item limit kept.
+# status: proposed (lore-writer, 2026-11-23, es-sweep). Names stay English (L2). Not checked by a Spanish reader yet.
+- id: "part.minigun.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Minigun"
+  es: "Minigun"
+  status: proposed
+- id: "part.shotgun.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Shotgun"
+  es: "Escopeta"
+  status: proposed
+- id: "part.plasma.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Plasma cutter"
+  es: "Cortador de plasma"
+  status: proposed
+- id: "part.rail.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Rail rifle"
+  es: "Rifle de riel"
+  status: proposed
+- id: "part.pile.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Pile-bunker"
+  es: "Pilote antibúnker"
+  status: proposed
+- id: "part.buster.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Bunker-buster"
+  es: "Rompebúnkeres"
+  status: proposed
+- id: "part.winch.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Industrial mag-winch"
+  es: "Cabrestante mag industrial"
+  status: proposed
+- id: "part.cryo.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Cryo-vent heatsink"
+  es: "Disipador criovent"
+  status: proposed
+- id: "part.mortar.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Twin-pod siege mortar"
+  es: "Mortero de asedio de doble vaina"
+  status: proposed
+- id: "part.vent.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Cryo flash-vent"
+  es: "Criovent de descarga"
+  status: proposed
+- id: "part.jets.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Jump-jets"
+  es: "Propulsores de salto"
+  status: proposed
+- id: "part.strider.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Strider servo-legs"
+  es: "Servopiernas Strider"
+  status: proposed
+- id: "part.treads.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Siege treads"
+  es: "Orugas de asedio"
+  status: proposed
+- id: "part.composite.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Composite frame"
+  es: "Armazón compuesto"
+  status: proposed
+- id: "part.slag.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Ablative slag-plating"
+  es: "Blindaje ablativo de escoria"
+  status: proposed
+- id: "part.nanite.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Nanite repair core"
+  es: "Núcleo reparador de nanitas"
+  status: proposed
+- id: "part.mk1.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Reactor Mk1"
+  es: "Reactor Mk1"
+  status: proposed
+- id: "part.mk2.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Reactor Mk2"
+  es: "Reactor Mk2"
+  status: proposed
+- id: "part.mk3.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Reactor Mk3"
+  es: "Reactor Mk3"
+  status: proposed
+- id: "part.fusion.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Cold-fusion cell"
+  es: "Celda de fusión fría"
+  status: proposed
+- id: "part.uplink.name"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Uplink antenna"
+  es: "Antena Uplink"
+  status: proposed
+- id: "part.minigun.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "A fast stream of light rounds: 11 shots a second. Overheats after about 7 s of fire."
+  es: "Ráfaga rápida de balas ligeras: 11 disparos por segundo. Se recalienta tras unos 7 s de fuego."
+  status: proposed
+- id: "part.shotgun.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Six pellets every 0.55 s. Devastating up close, weak past about 30 m. Runs hot."
+  es: "Seis perdigones cada 0,55 s. Devastadora de cerca, débil más allá de unos 30 m. Se calienta."
+  status: proposed
+- id: "part.plasma.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Hold right click to cut a pillar down in about a second"
+  es: "Mantén clic derecho para tumbar un pilar en un segundo"
+  status: proposed
+- id: "part.plasma.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "A held cutting beam with no ring. Ignores armour and cuts buildings fast. 4 s of beam, then it recharges."
+  es: "Haz de corte sostenido, sin anillo. Ignora el blindaje y corta edificios rápido. 4 s de haz y luego recarga."
+  status: proposed
+- id: "part.rail.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Line them up: one slug through every enemy in the line"
+  es: "Alinéalos: un proyectil atraviesa a todo enemigo en la línea"
+  status: proposed
+- id: "part.rail.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "A 34-damage slug every 1.1 s through every enemy in line. Full damage to armour; 24 heat a shot."
+  es: "Proyectil de 34 de daño cada 1,1 s que atraviesa a todo enemigo en línea. Daño total al blindaje; 24 de calor por disparo."
+  status: proposed
+- id: "part.pile.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "A melee spike on the timing ring. A Perfect knocks enemies back hard; a Miss takes 1.5 s to retract."
+  es: "Pica cuerpo a cuerpo sobre el anillo de ritmo. Un Perfecto lanza lejos a los enemigos; un Fallo tarda 1,5 s en retraerse."
+  status: proposed
+- id: "part.buster.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "A 70-damage shell that blasts a hole in the city. Recoil shoves you back; the torso turns 25% slower."
+  es: "Proyectil de 70 de daño que abre un hueco en la ciudad. El retroceso te empuja; el torso gira un 25% más lento."
+  status: proposed
+- id: "part.winch.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Latch, then click to reel a drone into your guns; a Perfect stuns"
+  es: "Engancha y haz clic para jalar un dron hacia tus armas; un Perfecto aturde"
+  status: proposed
+- id: "part.winch.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "A cable that latches for 3 s: three clicks reel the target in. Walls and walkers reel you in. A Perfect stuns 1.5 s."
+  es: "Cable que se engancha 3 s: tres clics jalan el objetivo. Los muros y caminantes te jalan a ti. Un Perfecto aturde 1,5 s."
+  status: proposed
+- id: "part.cryo.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Passive cooling: heat drains about 50% faster."
+  es: "Enfriamiento pasivo: el calor baja un 50% más rápido."
+  status: proposed
+- id: "part.mortar.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Q: two shells on the cursor, then take the street down"
+  es: "Q: dos proyectiles al cursor y la calle se viene abajo"
+  status: proposed
+- id: "part.mortar.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Q lobs two shells onto the cursor every 7 s: 30 damage at the centre, 15 at the edge, and a hole in the city."
+  es: "Q lanza dos proyectiles al cursor cada 7 s: 30 de daño al centro, 15 al borde, y un hueco en la ciudad."
+  status: proposed
+- id: "part.vent.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Q: dump all heat, even in a lockout, and slow the crowd around you"
+  es: "Q: descarga todo el calor, incluso en bloqueo, y frena a la multitud"
+  status: proposed
+- id: "part.vent.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Q dumps all heat, even in a lockout, and slows nearby enemies to 40% for 3 s. 10 s recharge."
+  es: "Q descarga todo el calor, incluso en bloqueo, y frena a los enemigos cercanos al 40% por 3 s. Recarga de 10 s."
+  status: proposed
+- id: "part.jets.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Shift dashes, Space jets. Each adds heat."
+  es: "Shift impulsa, Espacio propulsa. Cada uno suma calor."
+  status: proposed
+- id: "part.strider.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Fast, light legs: the dash recharges almost twice as fast for half the heat. Thinner armour."
+  es: "Piernas rápidas y ligeras: el impulso recarga casi el doble de rápido con la mitad de calor. Blindaje más fino."
+  status: proposed
+- id: "part.treads.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "No dash or jet. Immune to recoil and walker shoves. Turns at half speed, more armour."
+  es: "Sin impulso ni propulsor. Inmune al retroceso y a los empujones de caminantes. Gira a media velocidad, más blindaje."
+  status: proposed
+- id: "part.composite.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Lighter and faster, with less armour."
+  es: "Más ligero y rápido, con menos blindaje."
+  status: proposed
+- id: "part.slag.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "+60 max armour, about 30% slower."
+  es: "+60 de blindaje máximo, un 30% más lento."
+  status: proposed
+- id: "part.nanite.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Stay out of the fight for 3 s and the armour grows back"
+  es: "Aléjate de la pelea 3 s y el blindaje se regenera"
+  status: proposed
+- id: "part.nanite.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "After 3 s without damage, repairs 2 armour per second."
+  es: "Tras 3 s sin daño, repara 2 de blindaje por segundo."
+  status: proposed
+- id: "part.mk1.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "The standard reactor."
+  es: "El reactor estándar."
+  status: proposed
+- id: "part.mk2.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "More power, and the heavy comes round sooner"
+  es: "Más potencia, y el arma pesada llega antes"
+  status: proposed
+- id: "part.mk2.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "More power and a faster heavy ring. Runs hotter."
+  es: "Más potencia y anillo pesado más rápido. Se calienta más."
+  status: proposed
+- id: "part.mk3.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Top power and speed. Heavy, and it runs hot."
+  es: "Máxima potencia y velocidad. Pesado, y se calienta."
+  status: proposed
+- id: "part.fusion.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Nearly Mk3 power that runs cool."
+  es: "Casi la potencia del Mk3, pero frío."
+  status: proposed
+- id: "part.uplink.verb"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Your Bandwidth gains are 50% bigger and Netsight abilities cost 20% less"
+  es: "Ganas un 50% más de ancho de banda y los poderes de Netsight cuestan un 20% menos"
+  status: proposed
+- id: "part.uplink.desc"
+  src: "unity/Assets/Core/Campaign/Parts.cs"
+  en: "Passive: Bandwidth gains are 50% bigger; Netsight powers and Trace cost 20% less. No active."
+  es: "Pasiva: el ancho de banda ganado sube un 50%; los poderes de Netsight y Trace cuestan un 20% menos. Sin activa."
+  status: proposed
+- id: "part.slot.ArmR"
+  src: "unity/Assets/Core/Campaign/Parts.cs (slot names, check Slot labels in GarageScreen)"
+  en: "Right arm"
+  es: "Brazo derecho"
+  status: proposed
+- id: "part.slot.ArmL"
+  src: "unity/Assets/Core/Campaign/Parts.cs (slot names, check Slot labels in GarageScreen)"
+  en: "Left arm"
+  es: "Brazo izquierdo"
+  status: proposed
+- id: "part.slot.Shoulder"
+  src: "unity/Assets/Core/Campaign/Parts.cs (slot names, check Slot labels in GarageScreen)"
+  en: "Shoulder"
+  es: "Hombro"
+  status: proposed
+- id: "part.slot.Legs"
+  src: "unity/Assets/Core/Campaign/Parts.cs (slot names, check Slot labels in GarageScreen)"
+  en: "Legs"
+  es: "Piernas"
+  status: proposed
+- id: "part.slot.Core"
+  src: "unity/Assets/Core/Campaign/Parts.cs (slot names, check Slot labels in GarageScreen)"
+  en: "Core"
+  es: "Núcleo"
+  status: proposed
+- id: "part.slot.Reactor"
+  src: "unity/Assets/Core/Campaign/Parts.cs (slot names, check Slot labels in GarageScreen)"
+  en: "Reactor"
+  es: "Reactor"
+  status: proposed
+- id: "power.Blackout.name"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "BLACKOUT"
+  es: "APAGÓN"
+  status: proposed
+- id: "power.Blackout.verb"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "blind a circle"
+  es: "ciega un círculo"
+  status: proposed
+- id: "power.Trace.name"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "TRACE"
+  es: "TRACE"
+  status: proposed
+- id: "power.Trace.verb"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "reveal and mark"
+  es: "revela y marca"
+  status: proposed
+- id: "power.Decoy.name"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "DECOY"
+  es: "SEÑUELO"
+  status: proposed
+- id: "power.Decoy.verb"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "lure enemies"
+  es: "atrae enemigos"
+  status: proposed
+- id: "power.Supply.name"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "SUPPLY"
+  es: "SUMINISTRO"
+  status: proposed
+- id: "power.Supply.verb"
+  src: "unity/Assets/Hardlight/Runtime/NetsightView.cs"
+  en: "drop a pod"
+  es: "suelta una cápsula"
+  status: proposed
