@@ -507,6 +507,7 @@ namespace Hardlight.Runtime.Dressing
         public int SteppedAsideTrim { get; private set; }
         public bool HousingOn => builtUcHousing;
         bool builtUcHousing;
+        static bool retiredNoted;
         readonly Dictionary<int, int> housingRegion = new Dictionary<int, int>();   // instance index to its region
 
         /// The pass B housing draws in this build: `look uchousing` and the Undercity's new layer.
@@ -530,6 +531,7 @@ namespace Hardlight.Runtime.Dressing
                 UndercityHousingView.Expand(p, i, lv, d, HousingInst);
                 if (HousingInst.Count == n0) HousingFellBack++;
             }
+            if (Housing.Count > 0 && HousingInst.Count == 0 && !retiredNoted) { retiredNoted = true; Debug.Log("UndercityHousingView: the pass B house meshes are retired from the build (ASSET-102 r3, _retired/house); `look uchousing` draws nothing and the voxels stand."); }
             for (int j = 0; j < HousingInst.Count; j++) housingRegion[j] = RegionOf(HousingInst[j].Centre);
             foreach (var it in Items)
             {

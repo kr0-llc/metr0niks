@@ -334,17 +334,78 @@ def main():
                 raw, cells = runs_of(occ, ink, W, D, H)
             mesh = 'uc-kit-bldg-' + piece
             t0 = t1 = nbytes = 0
-            if do_export: t0, t1, nbytes = export(bm.copy(), mesh, budget)
+            f1 = fbytes = 0
+            if do_export:
+                t0, t1, nbytes = export(bm.copy(), mesh, budget)
+                _, f1, fbytes = export(bm.copy(), mesh + FAR, max(120, int(t1 * FarShare)))   # the far LOD (push 2): about 30% of the near mesh
             bm.free()
             rows[i] = dict(id=i, key=('tower' if pk == TOWER else pk[:7]) + '/' + piece, mesh=mesh, role=role, scale=scale, W=W, D=D, H=H, front=2,
-                           size=[round(size.x, 2), round(size.y, 2), round(size.z, 2)], cells=cells, tris_before=t0, tris_after=t1,
+                           size=[round(size.x, 2), round(size.y, 2), round(size.z, 2)], cells=cells, tris_before=t0, tris_after=t1, far_tris=f1, far_bytes=fbytes,
                            bytes=nbytes, hash=fnv1a(raw), runs=base64.b64encode(raw).decode('ascii'))
             print('ASSET-102 bldg %-34s %3d x %3d x %3d  cells %7d  tris %5d  %7d bytes' % (piece, W, D, H, cells, t1, nbytes))
     write_cs(rows, boxes)
+    extras = bake_extras() if do_export else []
     rep = [{k: v for k, v in r.items() if k != 'runs'} for r in rows]
-    json.dump(dict(boxes=boxes, shapes=rep, bytes=sum(r['bytes'] for r in rep), tris=sum(r['tris_after'] for r in rep)),
+    json.dump(dict(boxes=boxes, shapes=rep, extras=extras, bytes=sum(r['bytes'] + r.get('far_bytes', 0) for r in rep) + sum(e['bytes'] for e in extras),
+                   tris=sum(r['tris_after'] for r in rep)),
               open(REPORT, 'w'), indent=1, sort_keys=True)
     print('ASSET-102 bldg: %d shapes, %d tris, %d bytes' % (len(rep), sum(r['tris_after'] for r in rep), sum(r['bytes'] for r in rep)))
+
+
+# ---- view-only pieces (push 2): no voxels, no table; the view places them over Gen's own voxels or outside the grid.
+# (pack, piece, out name, triangle budget, keep: metres kept under the road ('road') or the top (None: whole), origin: 'base' footprint centre on the
+# ground, 'road' footprint centre at the main up-facing surface (the deck's road))
+EXTRAS = [
+    ('pack_03_highways', 'HW_Straight_16m_4Lane', 'uc-kit-hw-Straight16', 700, 2.0, 'road'),
+    ('pack_03_highways', 'HW_Pier_Straddle_DoubleCol', 'uc-kit-hw-Pier', 400, None, 'base'),
+    ('pack_04_roads_skywalks', 'Skywalk_Brutalist_Conduit', 'uc-kit-sky-Conduit', 900, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_01_Slanted_XBrace_Tower', 'uc-kit-bg-BG_01', 700, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_02_Blocky_Cutout_Tower', 'uc-kit-bg-BG_02', 600, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_03_Pyramid_Base_Monolith', 'uc-kit-bg-BG_03', 600, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_04_Twin_Silo_Refinery', 'uc-kit-bg-BG_04', 600, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_05_Cantilever_Vent_Block', 'uc-kit-bg-BG_05', 500, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_06_Narrow_Stepped_Spire', 'uc-kit-bg-BG_06', 600, None, 'base'),
+    ('pack_02_mega_skyline', 'BG_08_Corner_Industrial_Tower', 'uc-kit-bg-BG_08', 500, None, 'base'),
+    ('pack_02_mega_skyline', 'Mega_01_Cantilever_Arcology', 'uc-kit-bg-Mega_01', 2400, None, 'base'),
+    ('pack_02_mega_skyline', 'Mega_02_Split_Monolith', 'uc-kit-bg-Mega_02', 1800, None, 'base'),
+]
+FAR, FarShare = '-far', 0.3
+
+
+def crop_below(bm, z):
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, dist=0.0005, plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_inner=True, clear_outer=False)
+
+
+def road_z(bm):
+    """The height of the largest up-facing area (0.25 m bins): the deck's road surface."""
+    bins = {}
+    for f in bm.faces:
+        if f.normal.z < 0.9: continue
+        k = round(f.calc_center_median().z * 4); bins[k] = bins.get(k, 0.0) + f.calc_area()
+    return max(sorted(bins), key=lambda k: bins[k]) / 4.0 if bins else 0.0
+
+
+def bake_extras():
+    out = []
+    by_pack = {}
+    for e in EXTRAS: by_pack.setdefault(e[0], []).append(e)
+    for pk in sorted(by_pack):
+        objs = load(pk)
+        for _, piece, name, budget, keep_top, origin in by_pack[pk]:
+            if piece not in objs: print('ASSET-102 extra: missing', pk, piece); continue
+            bm, size = piece_bm(objs, piece, pk, 1.0)   # footprint centre at x, y 0, foot at z 0
+            if keep_top is not None: crop_below(bm, (road_z(bm) if origin == 'road' else size.z) - keep_top)
+            vs = [v.co for v in bm.verts]
+            z0 = road_z(bm) if origin == 'road' else min(v.z for v in vs)
+            bmesh.ops.translate(bm, vec=(0, 0, -z0), verts=bm.verts)
+            vs = [v.co for v in bm.verts]
+            lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs))); hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+            t0, t1, nbytes = export(bm, name, budget)
+            out.append(dict(name=name, pack=pk, piece=piece, tris_before=t0, tris_after=t1, bytes=nbytes, origin=origin,
+                            lo=[round(lo.x, 2), round(lo.y, 2), round(lo.z, 2)], hi=[round(hi.x, 2), round(hi.y, 2), round(hi.z, 2)]))
+            print('ASSET-102 extra %-28s tris %5d  %7d bytes  z %.2f..%.2f' % (name, t1, nbytes, lo.z, hi.z))
+    return out
 
 
 main()
