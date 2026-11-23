@@ -431,6 +431,23 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
         }
 
+        [Test]
+        public void EveryVaultLine_IsTenWordsAtMost_SoTheCardNeverClips()
+        {
+            var k = KrewLines.Load();
+            foreach (var b in new[] { CommsBeat.VaultNearby, CommsBeat.VaultCameras, CommsBeat.VaultCracked, CommsBeat.VaultSealed })
+                for (int i = 0; i < k.VariantCount(b); i++) Assert.LessOrEqual(k.Variant(b, i).Split(' ').Length, 10, k.Variant(b, i));
+        }
+
+        [Test]
+        public void TheMarker_StaysUnderTheCallSlot()
+        {
+            float callBottomFromTop = 540f - (VaultFeel.CallAt.y - 30f);
+            Assert.GreaterOrEqual(VaultFeel.MarkerTop - 22f, callBottomFromTop, "the diamond's top edge clears the key prompt's card");
+        }
+
+        [Test] public void TheCounterPop_IsBig() { Assert.GreaterOrEqual(VaultFeel.CounterFont, 80); Assert.AreEqual(VaultFeel.CounterPopScale, VaultFeel.CounterScale(0f, false), 1e-4f); }
+
         [Test] public void TheMarker_FadesInside15m() { Assert.AreEqual(1f, VaultFeel.MarkerAlpha(15f)); Assert.AreEqual(0f, VaultFeel.MarkerAlpha(VaultFeel.MarkerGone)); Assert.AreEqual("VAULT 85 M", VaultFeel.MarkerText(85)); }
 
         [Test]

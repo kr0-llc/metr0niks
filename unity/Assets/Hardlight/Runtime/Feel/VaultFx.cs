@@ -37,7 +37,7 @@ namespace Hardlight.Runtime.Feel
         public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;
         public const float CallLife = 3.2f, NudgeLife = 1.7f, CamDownLife = 1f, SealLife = 3f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
         public const float EaseSide = 3.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
-        public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
+        public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, Cubes = 10, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
         /// A tick gap larger than this between two frames is a rejoin's fast-forward: taken in silently.
         public const int JumpTicks = 30;
         public const string Crack = "CRACK VAULT", CamDownText = "CAMERA DOWN · SQUAD -1";
@@ -103,7 +103,7 @@ namespace Hardlight.Runtime.Feel
         public static int Count(int n, bool reduced) => reduced ? Mathf.Max(1, n / 2) : n;
 
         /// The whole breach burst stays under MaxBurst particles.
-        public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced);
+        public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced) + Count(Cubes, reduced);
 
         /// The mech is in the sim's reach of the door (VaultTune.Reach in plan, ReachDy in height): the prompt shows.
         public static bool InReach(Vault v, float x, float y, float z)
@@ -166,17 +166,19 @@ namespace Hardlight.Runtime.Feel
             => "VAULT CRACKED · " + CubesText(cubes) + (pod ? " + POD" : "") + (crate ? " + CRATE" : "") + " · BANK THEM AT EXTRACT";
         /// The big counter that pops off the door: "+10 CUBES".
         public static string CubesText(int cubes) => "+" + cubes + " CUBES";
-        public const float CounterLife = 1.6f, CounterRise = 70f, CounterPop = 0.15f; public const int CounterFont = 64;
+        public const float CounterLife = 1.6f, CounterRise = 90f, CounterPop = 0.18f, CounterPopScale = 1.5f; public const int CounterFont = 80;   // game-feel r3 GF-4: bigger (was 64 pt, 1.25)
         /// The counter is kept this far in from the screen's sides and top, and this high off its bottom (1080 p canvas units).
         public const float CounterEdge = 300f, CounterFloor = 420f;
         /// The counter's scale at age: a 1.25 pop eased to 1 over CounterPop (none under reduced effects).
-        public static float CounterScale(float age, bool reduced) => reduced ? 1f : 1f + 0.25f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(age / CounterPop)));
+        public static float CounterScale(float age, bool reduced) => reduced ? 1f : 1f + (CounterPopScale - 1f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(age / CounterPop)));
 
         /// The first call-out of a session teaches the key: "TAB · NETSIGHT SHOWS THE VAULT" (the bound Netsight key).
         public static string TabPrompt(string netsightKey = "TAB") => netsightKey + " · NETSIGHT SHOWS THE VAULT";
 
         /// The street marker over the nearest shut vault once the Krew has called one out: amber diamond, "VAULT 85 M", edge-clamped.
         public const float MarkerNear = 15f, MarkerGone = 7f;
+        /// GF-2: the marker's keep-in top (px from the screen's top), so its diamond never rises into the call slot (y +200, 60 tall).
+        public const float MarkerTop = 430f;
         public static string MarkerText(int metres) => "VAULT " + metres + " M";
         /// The marker's alpha at plan distance d: full from MarkerNear out, fading to nothing at MarkerGone (the door glows by then).
         public static float MarkerAlpha(float d) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - MarkerGone) / (MarkerNear - MarkerGone)));
@@ -470,6 +472,7 @@ namespace Hardlight.Runtime.Feel
                 {
                     feel.Bursts.Floor(v.Floor);
                     feel.Bursts.Emit(Burst.Chips, at, VaultFeel.Count(VaultFeel.Chips, reduced), n, 1.5f, Gunmetal);
+                    feel.Bursts.Emit(Burst.Chips, at + Vector3.up * 0.5f, VaultFeel.Count(VaultFeel.Cubes, reduced), n + Vector3.up * 0.8f, 1.9f, Amber);   // GF-4: amber cubes in the spray (the sim's ScrapDropped still pays)
                     feel.Bursts.Emit(Burst.Sparks, at, VaultFeel.Count(VaultFeel.Sparks, reduced), n + Vector3.up * 0.5f, 1.3f, Amber);
                     feel.Bursts.Emit(Burst.Sparks, at + Vector3.up, VaultFeel.Count(VaultFeel.RedSparks, reduced), Vector3.up, 1.1f, HlPalette.GovGlow);
                     feel.Bursts.Emit(Burst.Dust, new Vector3(at.x, v.Floor + 0.4f, at.z), VaultFeel.Count(VaultFeel.Dust, reduced), n, 1.7f);

@@ -250,7 +250,7 @@ namespace Hardlight.Runtime.Feel
         }
 
         // The keep-in box, as the relay markers' (clear of the vitals, the Uplink strip and the cast bar).
-        const float EdgeX = 110f, EdgeBottom = 200f, EdgeTop = 350f;
+        const float EdgeX = 110f, EdgeBottom = 200f, EdgeTop = VaultFeel.MarkerTop;   // the top kept under the call slot (GF-2)
 
         void Marker(Raid raid, Mech m, Camera cam, bool on)
         {

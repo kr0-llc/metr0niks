@@ -220,14 +220,15 @@
       "proposed": true,
       "id": "dialogue.vault-nearby.4",
       "variants": [
-        "State scrap stays locked. TAB, Netsight shows the vault. Open it, the cubes are ours."
+        "Amber door, State scrap. TAB shows it. Squad follows."
       ],
       "lore": [
         "char.dz33",
         "term.netsight",
         "term.scrap",
         "faction.government"
-      ]
+      ],
+      "edited": "game-feel r3 2026-11-23: 10 words at most (was the critic pick dialogue.vault-nearby.4)"
     },
     {
       "event": "VaultCameras",
@@ -235,13 +236,14 @@
       "proposed": true,
       "id": "dialogue.vault-cameras.3",
       "variants": [
-        "Each camera left up is one more walker on you. Break them, then the door."
+        "Each camera left up is one more walker. Break them."
       ],
       "lore": [
         "char.dz33",
         "enemy.police-walker",
         "faction.government"
-      ]
+      ],
+      "edited": "game-feel r3 2026-11-23: 10 words at most (was the critic pick dialogue.vault-cameras.3)"
     },
     {
       "event": "VaultCracked",
@@ -249,7 +251,7 @@
       "proposed": true,
       "id": "dialogue.vault-cracked.1",
       "variants": [
-        "Door is open. Grab the cubes, bank them at extract. Response squad is already dropping."
+        "Door is open. Bank the cubes at extract. Squad inbound."
       ],
       "lore": [
         "char.dz33",
@@ -257,7 +259,8 @@
         "place.extraction-point",
         "enemy.riot-drone",
         "faction.government"
-      ]
+      ],
+      "edited": "game-feel r3 2026-11-23: 10 words at most (was the critic pick dialogue.vault-cracked.1)"
     },
     {
       "event": "VaultSealed",
