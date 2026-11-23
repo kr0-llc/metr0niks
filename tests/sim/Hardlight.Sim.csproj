@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>Hardlight.Sim</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(UnityAssets)Hardlight/Sim/**/*.cs" />
+    <ProjectReference Include="Metr0niks.Core.csproj" />
+    <ProjectReference Include="Hardlight.Gen.csproj" />
+  </ItemGroup>
+</Project>

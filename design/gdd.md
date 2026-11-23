@@ -517,12 +517,12 @@ A slow, huge, many-target fight, the opposite of the Juggernaut's close charge: 
 
 ## The district
 
-Each mission is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall.
+Each mission is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall. The Undercity is bigger, about 768 by 512 m.
 
 - **Shape:** 20 m streets between buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level has headroom for a standing mech; the deck spans are the main collapse targets.
 - **Building kinds:** noodle shacks, clinics, transit buildings, State annexes and megacorp towers, each with its own colour and read, so a street says whose street it is.
 - **Bands:** five height bands from the Undercity to the podium; wave N lands in band N.
-- **The Undercity** keeps its general layout: slums in the west, the overpass through the middle, then the hospital and the metro station. It is built from the kit's buildings and offers a good mix of wide streets, narrow lanes and rooftops: roofs are routes too, reached by jumping up from the street.
+- **The Undercity** is about 768 by 512 m and up to 96 m tall. Its layout: slums in the west, the overpass deck through the middle, then the civic strip, the podium and the Uplink area with its hospital and metro station in the east. It is built from the kit's buildings. Slum buildings are whole buildings: each is walkable round, breakable chunk by chunk, and never leaves a gap a mech cannot pass. Band 1 is the western half of the slums and band 2 the eastern half up to the east lane. It offers a good mix of wide streets, narrow lanes and rooftops: roofs are routes too, reached by jumping up from the street.
 - **Routes:** every district is connected: a mech can walk from the insertion to the podium and the Uplink, and a broken chunk can open a new route or reroute enemies round the rubble.
 - **Drop-in:** pilot 1 lands at the insertion, pilot 2 beside them.
 - **Vaults and relays:** the Undercity holds four State vaults with their cameras, and 3 hand-placed relays spread over the map: a slum roof, the overpass and the megablock row (see Extraction).

@@ -13,6 +13,12 @@ ok('test classes by nearest class', () => {
   assert.ok(hasTests(t)); assert.ok(!hasTests('class A { // [Test]\n }'));
 });
 ok('nested helper classes do not own tests', () => assert.deepEqual(testClasses('class Outer { [Test] void A(){ var s = "{"; } class Rig { } [Test] void B(){} }'), ['Outer']));
+ok('explicit-only classes', () => {
+  const t = 'class Probe {\n [Test, Explicit]\n public void Sweep(){}\n [Test]\n [Explicit("slow")]\n public void Trace(){}\n}\n[Explicit] class Measure { [Test] public void A(){} }\nclass Mixed { [Test, Explicit] public void S(){} [Test] public void A(){} }';
+  assert.deepEqual(testClasses(t), ['Probe', 'Measure', 'Mixed']);
+  assert.deepEqual(testClasses(t, { explicitOnly: true }), ['Probe', 'Measure']);  assert.deepEqual(testClasses(t, { liveMethods: true }), { Mixed: ['A'] });
+  assert.equal(filterArg(['N.Mixed', 'N.B'], 'plain', { 'N.Mixed': ['A', 'C'] }), '^N\\.Mixed\\.A(\\(.*)?$;^N\\.Mixed\\.C(\\(.*)?$;N.B');
+});
 ok('declared types', () => assert.deepEqual(declaredTypes('public enum Mood {A} public struct Pt {} record Rec(int x); interface IThing {}'), ['Mood', 'Pt', 'Rec', 'IThing']));
 ok('platform from asmdef', () => {
   const defs = { 'u/Assets/A/Tests': { includePlatforms: ['Editor'] }, 'u/Assets/B/Tests': { includePlatforms: [] } };

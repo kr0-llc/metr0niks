@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { pickChanged, resolveClass, lpt, predictWall, median, filterArg, classPassed, DEFAULT_SECS, SHARD_OVERHEAD } from './lib/core.mjs';
 import * as io from './lib/io.mjs';
 import { slot } from '../editors/cap-lib.mjs';
+import { simTierFiles, nightlyClasses } from '../simtest/lib.mjs';
 import { editors as liveEditors, mem as liveMem, limits as capLimits } from '../editors/probe.mjs';
 
 const TOOL = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +21,7 @@ export function parseArgs(argv) {
     if (a === '--changed') o.changed = true; else if (a === '--since') o.since = next();
     else if (a === '--class') o.classes.push(...next().split(',').filter(Boolean));
     else if (a === '--final') o.final = true; else if (a === '--playmode') o.playmode = true;
+    else if (a === '--nightly') o.nightly = true; else if (a === '--with-sim') o.withSim = true;
     else if (a === '--plan') o.plan = true; else if (a === '--no-cache') o.noCache = true;
     else if (a === '--jobs') o.jobs = +next(); else if (a === '--no-here') o.here = false; else if (a === '--here') o.here = true;
     else if (a === '--pool-init') o.poolInit = +next(); else if (a === '--seed') o.seed = next();
@@ -68,7 +70,14 @@ export async function main(argv) {
 
   const platform = o.playmode ? 'PlayMode' : 'EditMode';
   const all = io.discoverAll(ROOT);
+  // Test pyramid (CLAUDE.md, tests/sim/README.md): classes in the sim tier run under `npm run simtest` (plain dotnet, no Editor), and
+  // [Category("Nightly")] classes run only with --nightly. --final and --changed leave both out; --class always runs what it names.
+  const simFiles = new Set(simTierFiles(ROOT).files.map((f) => f.path));
+  for (const t of all) { t.sim = simFiles.has(t.file); t.nightly = nightlyClasses(t.text).includes(t.short); }
   const tests = all.filter((t) => t.platform === platform);
+  const tierOk = (t) => (!t.sim || o.withSim) && (!t.nightly || o.nightly);
+  const leftSim = new Set(), leftNightly = new Set();
+  const note = (t) => { if (t.sim && !o.withSim) leftSim.add(t.full); else if (t.nightly && !o.nightly) leftNightly.add(t.full); };
   const picked = new Map(); // full -> reasons
   const add = (full, why) => { if (!picked.has(full)) picked.set(full, []); picked.get(full).push(why); };
   const unknown = [];
@@ -78,14 +87,22 @@ export async function main(argv) {
     for (const t of hit) if (t.platform === platform) add(t.full, '--class'); else console.log(`note: ${t.full} is ${t.platform}; add/remove --playmode`);
   }
   if (unknown.length) { console.error(`unknown class: ${unknown.join(', ')}`); process.exit(2); }
-  if (o.final) for (const t of tests) add(t.full, '--final');
+  // A class whose every test is [Explicit] (measures, probes, sweeps) runs only by --class: a class filter runs its Explicit tests too.
+  if (o.final) for (const t of tests) if (!t.explicitOnly) { if (tierOk(t)) add(t.full, '--final'); else note(t); }
+  if (o.nightly) for (const t of tests) if (t.nightly && !t.explicitOnly && (!t.sim || o.withSim)) add(t.full, '--nightly');
   if (o.changed) {
     const ch = io.changedFiles(ROOT, o.since);
     console.log(`changed since ${ch.base.slice(0, 10)}: ${ch.cs.length} .cs file(s)`);
     if (ch.other.length) console.log(`warning: ${ch.other.length} non-.cs change(s) under unity/ (assets/shaders/scenes) are not mapped to tests; add --class for them`);
-    for (const [full, why] of pickChanged(ch.cs, tests)) for (const w of why) add(full, w);
+    for (const [full, why] of pickChanged(ch.cs, tests.filter((t) => !t.explicitOnly))) {
+      const t = tests.find((x) => x.full === full);
+      if (t && !tierOk(t)) { note(t); continue; }
+      for (const w of why) add(full, w);
+    }
   }
-  if (!picked.size) { console.log('nothing selected (use --changed, --class or --final)'); return; }
+  if (leftSim.size) console.log(`sim tier: ${leftSim.size} class(es) left to \`npm run simtest\` (plain dotnet, no Editor; --with-sim runs them here too)`);
+  if (leftNightly.size) console.log(`nightly tier: ${leftNightly.size} class(es) left out (${[...leftNightly].map((f) => f.split('.').pop()).join(', ')}; --nightly runs them)`);
+  if (!picked.size) { console.log('nothing selected for Unity (use --changed, --class, --final or --nightly)'); return; }
 
   const dur = io.loadDurations(TOOL);
   const key = io.liveCacheKey(ROOT);
@@ -126,6 +143,7 @@ export async function main(argv) {
 
   const start = new Date(); const stamp = start.toISOString().replace(/[:.]/g, '-');
   const bin = io.unityBin(ROOT); const style = process.env.UTEST_FILTER || 'plain';
+  const only = Object.fromEntries(all.filter((t) => t.only).map((t) => [t.full, t.only]));   // a class with both kinds runs only its non-Explicit tests (an all-Explicit class runs whole by --class)
   const locks = new Set(); let rsyncSecs = 0;
   const unlockAll = () => { locks.forEach(io.unlock); locks.clear(); };
   process.on('SIGINT', () => { unlockAll(); process.exit(130); });
@@ -158,7 +176,7 @@ export async function main(argv) {
     try {
       if (got.folder !== here) rsyncSecs += io.rsyncSources(here, got.folder);
       console.log(`shard ${i + 1}: running in ${got.folder}`);
-      const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style), xml: `${base}.xml`, log: `${base}.log` });
+      const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style, only), xml: `${base}.xml`, log: `${base}.log` });
       return { s, i, folder: got.folder, ...r, xml: `${base}.xml`, log: `${base}.log`, res: io.readResults(`${base}.xml`) };
     } finally { io.unlock(got.lock); locks.delete(got.lock); }
     } finally { ungate(); }

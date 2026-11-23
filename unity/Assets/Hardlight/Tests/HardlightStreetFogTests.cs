@@ -216,7 +216,7 @@ namespace Hardlight.Tests
         public void Fog_UndercityWarmBandIsTheStallLight_LowerThanOp2_SameCover()
         {
             var uc = HlFogRules.At(1f, 2f, true); var op2 = HlFogRules.At(1f, 2f);
-            Assert.AreEqual(op2.Density, uc.Density); Assert.AreEqual(op2.MaxOpacity, uc.MaxOpacity); Assert.AreEqual(op2.NearCap, uc.NearCap);
+            Assert.AreEqual(op2.Density, uc.Density); Assert.Greater(uc.MaxOpacity, op2.MaxOpacity, "S4: the far city may sink deeper"); Assert.AreEqual(op2.NearCap, uc.NearCap);
             Assert.AreEqual(op2.NearTo, uc.NearTo); Assert.AreEqual(op2.FarFrom, uc.FarFrom); Assert.AreEqual(op2.Start, uc.Start);
             Assert.AreEqual(HlFogRules.UcWarmBelow, uc.WarmBelow); Assert.AreEqual(HlFogRules.UcCoolAbove, uc.CoolAbove);
             Assert.Less(uc.WarmBelow, op2.WarmBelow, "a lower band, under the signs");

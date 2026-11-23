@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Gen.Maps;
 using Metr0niks.Core;
 
 namespace Hardlight.Sim
@@ -14,6 +16,12 @@ namespace Hardlight.Sim
         public int MX0, MZ0, MX1, MZ1;
         public float MouthX => (MX0 + MX1) * 0.5f;
         public float MouthZ => (MZ0 + MZ1) * 0.5f;
+    }
+
+    public sealed partial class Enemy
+    {
+        /// <summary>GDD-D195 (9): a door walker that runs for the truck (huntTarget gives the truck) until a pilot damages it or comes within TruckRunPeel. Hashed for a Convoy only.</summary>
+        public bool Runner;
     }
 
     /// <summary>A door as the raid runs it: Shut by a drop hazard (ShutBy its id) for the rest of the mission; Opens counts the times it let enemies out.</summary>
@@ -39,13 +47,66 @@ namespace Hardlight.Sim
         /// <summary>The authored map's doors, sorted by route metre (empty: no door records).</summary>
         public readonly List<ConvoyDoor> Doors = new List<ConvoyDoor>();
         /// <summary>Where the kit thread's loader hands the Convoy its records at raid start (null: none). Every peer reads the same file, so the same records.</summary>
-        public static Func<Raid, ConvoyMap> ConvoyMapFor;
-        int doorTurn;
+        public static Func<Raid, ConvoyMap> ConvoyMapFor = FromAuthoredMap;
+        int doorTurn; float runAcc;
         ConvoyMap convoyMap;
         readonly List<int> doorBand = new List<int>();
 
         /// <summary>The map records in use (null: none).</summary>
         public ConvoyMap Map => convoyMap;
+
+        /// <summary>The default loader: op 2's Convoy on the authored Foundry map reads foundry.json's ext "doors" and "hazards" (FoundryMapMissions, the kit
+        /// thread's reader), the "convoy" missions only. Null when the map has no file or no records. Floors are read off the raid's grid.</summary>
+        public static ConvoyMap FromAuthoredMap(Raid r)
+        {
+            if (r == null || r.Spec.Profile != ProfileId.FoundryBelt || !AuthoredMap.Has("foundry")) return null;
+            var spec = AuthoredMap.LoadCached("foundry");
+            var md = FoundryMapMissions.Doors(spec); var mh = FoundryMapMissions.Hazards(spec);
+            if (md.Count == 0 && mh.Count == 0) return null;
+            var map = new ConvoyMap { Doors = new ConvoyDoorRec[md.Count] };
+            for (int i = 0; i < md.Count; i++)
+            {
+                var d = md[i]; var mo = d.Mouth;
+                float mx = (mo[0] + mo[2]) * 0.5f, mz = (mo[1] + mo[3]) * 0.5f, y = r.FloorAt(mx, mz, 0.5f, d.Pos[1] + 3f);
+                map.Doors[i] = new ConvoyDoorRec { Id = IdNumber(d.Id, i + 1), X = d.Pos[0], Y = y, Z = d.Pos[2], Facing = d.Facing, HatchY = Math.Max(y + 2f, d.HatchY),
+                    RouteM = d.RouteM, MX0 = Math.Min(mo[0], mo[2]), MZ0 = Math.Min(mo[1], mo[3]), MX1 = Math.Max(mo[0], mo[2]), MZ1 = Math.Max(mo[1], mo[3]) };
+            }
+            var hz = new List<ConvoyHazardRec>();
+            for (int i = 0; i < mh.Count; i++)
+            {
+                var h = mh[i];
+                if (h.Missions != null && h.Missions.IndexOf("convoy", StringComparison.Ordinal) < 0) continue;
+                var t = h.Trigger;
+                var rec = new ConvoyHazardRec { Id = i + 1, Name = h.Id ?? "", Stop = h.Stop, Life = h.Seconds, Door = h.Door != null ? IdNumber(h.Door, -1) : -1,
+                    Kind = h.Kind == "drop" ? HazardKind.Drop : h.Kind == "sweep" ? HazardKind.Sweep : HazardKind.Pour,
+                    TX = t[0] - 1.5f, TY = t[1] - 1.5f, TZ = t[2] - 1.5f, TW = 3f, TH = 3f, TD = 3f, Blocks = h.Blocks != null };
+                var rects = new List<HazardRect>();
+                for (int k = 0; k + 3 < h.Rects.Length; k += 4)
+                {
+                    int x0 = Math.Min(h.Rects[k], h.Rects[k + 2]), x1 = Math.Max(h.Rects[k], h.Rects[k + 2]), z0 = Math.Min(h.Rects[k + 1], h.Rects[k + 3]), z1 = Math.Max(h.Rects[k + 1], h.Rects[k + 3]);
+                    rects.Add(new HazardRect { X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Y = r.FloorAt((x0 + x1) * 0.5f, (z0 + z1) * 0.5f, 0.5f, 4f) });
+                }
+                rec.Rects = rects.ToArray();
+                if (h.Clears != null) { var c = new int[h.Clears.Length / 6][]; for (int k = 0; k < c.Length; k++) { c[k] = new int[6]; Array.Copy(h.Clears, 6 * k, c[k], 0, 6); } rec.Clears = c; }
+                if (rec.Kind == HazardKind.Sweep && h.Pivot != null)
+                {
+                    rec.PX = h.Pivot[0]; rec.PZ = h.Pivot[2]; rec.PY = r.FloorAt(h.Pivot[0], h.Pivot[2], 0.5f, h.Pivot[1] + 3f);
+                    rec.Arm = h.Arm; rec.From = h.From; rec.To = h.To; rec.Height = h.Height; rec.Width = h.Width;
+                }
+                hz.Add(rec);
+            }
+            map.Hazards = hz.ToArray();
+            return map;
+        }
+
+        // "D4" -> 4, "H2a" -> 2: the digits of a map id (fallback when it has none).
+        static int IdNumber(string id, int fallback)
+        {
+            if (string.IsNullOrEmpty(id)) return fallback;
+            int n = 0; bool any = false;
+            foreach (char ch in id) if (ch >= '0' && ch <= '9') { n = n * 10 + (ch - '0'); any = true; } else if (any) break;
+            return any ? n : fallback;
+        }
 
         // From initConvoy: the loader's records, if any.
         void initConvoyMap()
@@ -57,7 +118,7 @@ namespace Hardlight.Sim
         /// <summary>Use these door and hazard records (the loader at raid start; tests with fixtures). Call before the first Step. Replaces any earlier set.</summary>
         public void SetConvoyMap(ConvoyMap map)
         {
-            convoyMap = map; Doors.Clear(); doorTurn = 0;
+            convoyMap = map; Doors.Clear(); doorTurn = 0; runAcc = 0f;
             if (map != null && map.Doors != null)
             {
                 var recs = new List<ConvoyDoorRec>(map.Doors);
@@ -101,7 +162,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>Spawn `kinds` at one door: walkers (and the Elite) at its mouth, drones from its hatch. Null when no door serves (the caller spawns as before).</summary>
-        internal List<Enemy> DoorSpawn(List<EnemyKind> kinds, bool elite = false, int door = -1)
+        internal List<Enemy> DoorSpawn(List<EnemyKind> kinds, bool elite = false, int door = -1, bool runners = true)
         {
             int di = door >= 0 ? door : PickDoor();
             if (di < 0) return null;
@@ -112,7 +173,9 @@ namespace Hardlight.Sim
             if (walk.Count > 0)
             {
                 int n = doorNode(r, false); if (n < 0) return null;
-                made.AddRange(spawnGroup(walk, Nav.NX[n], Nav.NZ[n], Nav.NY[n], elite));
+                var out_ = spawnGroup(walk, Nav.NX[n], Nav.NZ[n], Nav.NY[n], elite);
+                if (runners) foreach (var w in out_) if (w.Kind == EnemyKind.Walker && !w.Elite && (runAcc += Tune.TruckRunShare) >= 1f) { runAcc -= 1f; w.Runner = true; }   // GDD-D195 (9): every other door walker runs for the truck
+                made.AddRange(out_);
                 Emit(HlEv.DoorOpen, r.Id, 0, r.MouthX, r.Y, r.MouthZ, walk.Count);
             }
             if (fly.Count > 0)
@@ -135,10 +198,24 @@ namespace Hardlight.Sim
             return DoorSpawn(k, elite) != null;
         }
 
+        // A runner gives the truck up once a living pilot stands within TruckRunPeel of it (a pilot's hit does the same, in hitEnemy). Once a tick.
+        internal void peelRunners()
+        {
+            if (Doors.Count == 0) return;
+            float r2 = Tune.TruckRunPeel * Tune.TruckRunPeel;
+            foreach (var e in Enemies)
+            {
+                if (!e.Runner) continue;
+                if (!e.Alive) { e.Runner = false; continue; }
+                foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2) { e.Runner = false; break; }
+            }
+        }
+
         void HashDoors(ref StateHasher h)
         {
             if (Doors.Count == 0) return;
-            h.U(0xD00B); h.U((ulong)Doors.Count); h.U((ulong)doorTurn);
+            h.U(0xD00B); h.U((ulong)Doors.Count); h.U((ulong)doorTurn); h.F(runAcc);
+            foreach (var e in Enemies) if (e.Runner) h.U(0x7E40000UL + (ulong)e.Id);
             foreach (var d in Doors)
             {
                 var r = d.Rec;

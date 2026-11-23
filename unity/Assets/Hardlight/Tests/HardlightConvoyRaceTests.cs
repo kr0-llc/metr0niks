@@ -418,6 +418,7 @@ namespace Hardlight.Tests
         [Test]
         public void T23_NoStopThreeToFourBulwarkSolo_OneWithTwo()
         {
+            RaidFixtures.WithBulwarks(() => {   // GDD-D190: Bulwarks off in missions; the leg rule runs with the switch on
             foreach (int n in new[] { 1, 2 })
             {
                 var r = Stage(3, n); r.DevConvoyLeave(); r.Garrisons.Clear(); r.BarOn = false;
@@ -426,6 +427,7 @@ namespace Hardlight.Tests
                 int bulwarks = ev.Count(x => x.Type == HlEv.EnemySpawn && x.B == (int)EnemyKind.Bulwark);
                 if (n == 1) Assert.AreEqual(0, bulwarks, "solo: none on the leg (GF-2)"); else Assert.GreaterOrEqual(bulwarks, 1, "two pilots: the first Bulwark");
             }
+            });
             Assert.AreEqual(350f, Make(1).BarHp, 0.01f); Assert.AreEqual(700f, Make(2).BarHp, 0.01f);
         }
 

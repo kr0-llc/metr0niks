@@ -573,7 +573,9 @@ namespace Hardlight.Tests
         [Test]
         public void Roster_IsIntroducedInOrder_TicksThenBulwarkThenSniper()
         {   // GDD-D171 (kr0 2026-11-22): wave 2 opens with ticks and has no sniper; the rooftop sniper is first met at the Uplink (wave 5) at level 1
-            int sniper = FirstWave(3), tick = FirstWave(4), bulwark = FirstWave(5);
+            int sniper = FirstWave(3), tick = FirstWave(4), bulwark = 99;
+            Assert.AreEqual(99, FirstWave(5), "GDD-D190: no wave queues a Bulwark while they are off");
+            RaidFixtures.WithBulwarks(() => bulwark = FirstWave(5));   // the order rule with the switch on
             Assert.AreEqual(2, tick, "ticks from wave 2 at level 1"); Assert.Less(tick, bulwark); Assert.LessOrEqual(bulwark, sniper);
             Assert.AreEqual(5, sniper, "the sniper at the Uplink");
             Assert.GreaterOrEqual(bulwark, 4, "Bulwarks from wave 4");

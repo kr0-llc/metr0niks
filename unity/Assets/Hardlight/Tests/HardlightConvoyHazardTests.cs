@@ -232,7 +232,7 @@ namespace Hardlight.Tests
         [Test]
         public void AnUntouchedHazard_IsNotHashed_ATrippedOneIs()
         {
-            var a = Stage(2); var b = With(HazardKind.Drop); a.Enemies.Clear(); a.Events.Clear();
+            var a = Stage(2); a.SetConvoyMap(null); var b = With(HazardKind.Drop); a.Enemies.Clear(); a.Events.Clear();
             foreach (var m in a.Mechs) Put(a, m.Idx, a.Truck.X - 4f * a.Truck.Dx, a.Truck.Z - 4f * a.Truck.Dz);
             Assert.AreEqual(a.StateHash(), b.StateHash());
             b.DevTripHazard(0); Assert.AreNotEqual(a.StateHash(), b.StateHash());
@@ -258,6 +258,39 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, r.HazardGroupsFired, "H2a and H2b are one");
             r.DevTripHazard(0); Steps(r, Tell + 2);
             Assert.AreEqual(2, r.HazardGroupsFired);
+        }
+
+        // A sweep (M4b's H8) round a pivot 12 m off the truck's left: arm 10 m, 0 to 180 degrees in 4 s, load 6 m up, band 4 m.
+        static Raid WithSweep(out ConvoyHazardRec rec)
+        {
+            var r = With(HazardKind.Pour); var a = Rec(r);
+            rec = new ConvoyHazardRec { Id = 8, Name = "H8", Kind = HazardKind.Sweep, TX = a.TX, TY = a.TY, TZ = a.TZ, TW = 3, TH = 3, TD = 3,
+                PX = Ax(r), PY = a.Rects[0].Y, PZ = Az(r), Arm = 10, From = 0, To = 180, Height = 6, Width = 4, Life = 4 };
+            r.SetConvoyMap(new ConvoyMap { Hazards = new[] { rec } });
+            return r;
+        }
+
+        [Test]
+        public void ASweep_SwingsFromToOverItsSeconds_HittingEachBodyInItsBandOnce()
+        {
+            var r = WithSweep(out var h);
+            var w = new Enemy { Id = ++r.EnemyIds, Kind = EnemyKind.Walker, X = h.PX, Y = h.PY, Z = h.PZ + 6f, Hp = 100000, MaxHp = 100000, R = 2.6f, H = 7, Cd = 99 }; r.Enemies.Add(w);   // at 90 degrees
+            var low = RaidFixtures.Drone(++r.EnemyIds, h.PX - 6f, h.PY + 5f, h.PZ + 0.5f); r.Enemies.Add(low);   // the sweep record has no Rects: place by the pivot
+            var high = RaidFixtures.Drone(++r.EnemyIds, h.PX - 6f, h.PY + 9f, h.PZ + 0.5f); r.Enemies.Add(high);
+            r.DevTripHazard(0); float hp = w.Hp; var angles = new List<float>();
+            Steps(r, Tell + 4 * 60 + 2, d =>
+            {
+                w.X = h.PX; w.Z = h.PZ + 6f; w.Y = h.PY;
+                if (low.Alive) { low.X = h.PX - 6f; low.Z = h.PZ + 0.5f; low.Y = h.PY + 5f; }    // at 180 degrees, under the load
+                high.X = h.PX - 6f; high.Z = h.PZ + 0.5f; high.Y = h.PY + 9f;                    // over it
+                foreach (var e in d.Events) if (e.Type == HlEv.HazardSweep && e.A == 8) angles.Add(e.V);
+                d.Events.Clear();
+            });
+            Assert.AreEqual(600f, hp - w.Hp, 1f, "the walker once");
+            Assert.IsFalse(low.Alive, "a drone under the load is crushed"); Assert.IsTrue(high.Alive, "one over it is not");
+            Assert.AreEqual(0f, angles.First(), 1e-3f); Assert.AreEqual(180f, angles.Last(), 1e-3f);
+            for (int i = 1; i < angles.Count; i++) Assert.GreaterOrEqual(angles[i], angles[i - 1]);
+            Assert.AreEqual(HazardState.Spent, r.Hazards[0].State); Assert.AreEqual(1, r.HazardGroupsFired);
         }
 
         [Test]

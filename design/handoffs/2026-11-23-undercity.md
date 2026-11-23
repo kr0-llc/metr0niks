@@ -41,7 +41,11 @@ kr0 wants more out of the first district (Undercity, op 1 First Light): one hand
      - a dense stacked cluster of grimy tenements with signs, water tanks, AC units and antennae, every building different;
      - a circular terraced plaza with a giant holographic fish and tall vertical ad screens.
 2. **GDD-D196** (the hand-made 768 x 512 Undercity) is built but Proposed. kr0 needs to type "yes D196" in the thread; then the gdd-keeper folds it.
-3. **Reds from the full pass at 38de786f** to re-check on current main: EnemyTests sniper miss, WinchReel perched sniper x3, Wave4Lull, Strike three sites. An agent was working on these in `/home/kr0/Developer/Metr0niks-ucreds` (branch `undercity-reds`) and had not reported when this thread parked. Check that branch before redoing it.
+3. **Reds from the full pass (a5ceccd4):** checked outside Unity; the next full pass confirms them in the Editor.
+   - Fixed: Wave4Lull's pack-call roof and WinchReel R4, re-recorded against the authored map.
+   - Already green: EnemyTests sniper miss, WinchReel perched sniper x3, the relay autopilot tests.
+   - Red, not ours (GDD-D190 turned Bulwarks off): Wave4Lull `Wave4_LandsItsWholeRoster_InThreeGroups_InOrder`, Strike `ThreeSites_EachWithAGarrison_AndASupportChunk`, EnemyTests `Roster_IsIntroducedInOrder_TicksThenBulwarkThenSniper`.
+   - Probably red, ours, not run yet: `HardlightWalkerPackTests` (pinned to the old seed-4 roof at 76, 262) and the Undercity goldens in HardlightGoldenHashTests.
 4. **Stale pins, not ours:** FoundryConvoyPair and the goldens (Level1Solo, Level1SoloWithElite, Level3PairWithLoadouts, DeckJuggernautPair) are stale on main since the Foundry authored-map work. They're for the full pass or the Foundry thread. The Convoy's `RaceRadio` and `HardlightConvoyRaceFeelTests` still carry the old apostrophe ban (the Convoy thread's file).
 5. **Known rough:**
    - Kit meshes add about 8 MB to the web build.

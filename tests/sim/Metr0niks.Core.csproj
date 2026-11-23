@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>Metr0niks.Core</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(UnityAssets)Core/**/*.cs" Exclude="$(UnityAssets)Core/Tests/**" />
+  </ItemGroup>
+</Project>

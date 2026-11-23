@@ -47,6 +47,17 @@ namespace Hardlight.Tests
         // GDD-D116 (main): until the landing tick the beat is the INCOMING countdown; these tests read the beat after it, so the boss has landed.
         static Raid Landed(Raid r) { r.BossLandAt = r.Tick; return r; }
 
+        // GDD-D112: at 100% with the boss alive the card holds CHARGED · DROP THE JUGGERNAUT. The rule itself is
+        // HardlightExtractTests.AtFull_WithTheBossAlive_ItHolds_UntilTheBossDies, which runs in the sim tier (no ExtractHud there).
+        [Test]
+        public void AtFull_WithTheBossAlive_TheCardSaysCharged()
+        {
+            var r = HardlightExtractTests.Activated();
+            HardlightExtractTests.Run(r, 95 * HardlightExtractTests.Hz + HardlightExtractTests.Staged);
+            Assert.IsTrue(r.ChargedHold);
+            Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
+        }
+
         [Test]
         public void BeforeTheLanding_EveryBossBeatIsTheIncomingCountdown_ThenTheBeat()
         {
