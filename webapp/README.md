@@ -2,8 +2,8 @@
 
 The browser game hosted on Firebase (project `metr0niks`), with two ways to play:
 
-- **Guest** (no login): today's web game. The save lives in this browser (IndexedDB). Its reports still go to Firestore (below), with no account.
-- **Google sign-in**: Firebase Auth. The save is also kept in Firestore at `users/{uid}/saves/player-0`, so it follows the player to any browser.
+- **Guest** (no login): today's web game. Progress moves as the resume code (no disk save, the 2026-11-18 choice). Its reports still go to Firestore (below), with no account.
+- **Google sign-in**: Firebase Auth. The game saves to disk for the session and the save is also kept in Firestore at `users/{uid}/saves/player-0`, so it follows the player to any browser.
 
 The self-hosted build on kr0-linux (`tools/web/`, TDD-D51) keeps running; this folder is a second home for the same build.
 
@@ -43,7 +43,10 @@ The same things the self-hosted server takes at `/api/*`: usage events (page loa
 
 `npm run firebase:pull` (kr0-linux, with the firebase-tools login) copies new `intake` records into `~/.local/share/metr0niks-web` through `serve.mjs`'s `store()`, so the dashboard (filter by surface) and `npm run feedback:pull` show Firebase players next to the self-hosted ones. Its cursor is `firebase-pull.json` in that folder; nothing is deleted in Firestore. Signed-in players also leave their Google name and email in Firebase Auth.
 
+## Cloud save
+
+The game side (`hl-web-account.jslib`, `HlCloud`, `HlSaveStore.TryAdoptCloud`, `HlGame.Cloud.cs`) is built and checked by kr0 on the live site 2026-11-23 (save on one browser, load on another). Known limits: two tabs on one account are last write wins; the newer-than check trusts the client clock within 30 s.
+
 ## Not built yet
 
-- **Cloud save, verified on the page**: the game side is built (`hl-web-account.jslib`, `HlCloud`, `HlSaveStore.TryAdoptCloud`; TDD-D53) and tested in EditMode with a fake sink. Not yet played on a real preview channel (guest and Google, two browsers); `File.GetLastWriteTimeUtc` on Emscripten IDBFS is unchecked.
 - A Content-Security-Policy header for the Firebase page.
