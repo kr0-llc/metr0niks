@@ -154,7 +154,7 @@ Tests: `Runtime/Feel/Tests/HardlightConvoyRaceFeelTests.cs` (new): the pop text 
 
 ### Round 1 result
 
-(The verifier appends: knob values as shipped, the sweep table, the criteria met or missed, game-feel's verdict, and what round 2 takes.)
+**Verifier, 2026-11-23 (rounds 1, 1b and GDD-D182 measured together).** Round 1 cannot be swept apart any more: 1b and D182 sit on the same branch over it, so there is no build with the fork and round 1's numbers alone. The nearest baseline is 1b's step (a), `ConvoyLevelParts` 0 (round 1's knobs, 1b's route and clock, no bay, dock walls or cover); its numbers are in the round 1b table below. Knobs as shipped: round 1's table, with 1b's clock (stop add 90, marker 60 solo / 50 duo, dock add 150, cap 300, start 180) and no bail (D182). Game-feel's build verdict is not in yet (the evidence goes to it with this record). Record: [tuning-runs/2026-11-23-convoy-fun-r1.jsonl](../../tuning-runs/2026-11-23-convoy-fun-r1.jsonl).
 
 ---
 
@@ -260,4 +260,34 @@ The bail pad's place (`q-convoy-bail-pad`, open); D169 (7) banners, energy, cell
 
 ### Round 1b result
 
-(The verifier appends.)
+**Verifier, 2026-11-23** (branch head 60d38791 plus the probe, sim at protocol 46, lands as 48). Harness: new `Tests/QA/QaConvoyFunProbe.cs` (EditMode, ignored unless `unity/Temp/hl-convoy-sweep` names the run; an Editor has no `PT_*` env vars). **ace**: `QaOpPilot` ace with the op-2 garage kit, honest armour, plus the playtester's clamp hands (shoot a carrying clamper within 70 m, else a bolted clamp within 40 m). **acegod**: the same pilot with its armour at 1e6, so the route, the truck and the clock show past the pilot's death. **pair**: `ConvoyBot` (the scripted pair; immortal, a timing model). **perch**: an ace pinned on the crane deck from the dock's start, aiming and firing, real armour. Same seed for the raid and the district. Record: [tuning-runs/2026-11-23-convoy-fun-r1.jsonl](../../tuning-runs/2026-11-23-convoy-fun-r1.jsonl) (89 runs). Steps: parts 0 = (a), 1 = (b) bay, 3 = (c) plus dock walls and perch, 7 = (d) all. Alert 2 is the one that counts (GDD-D191 freezes op 2 at today's alert-2 numbers).
+
+| Group (seeds) | Runs | Reached checkpoint 2 | Delivered | Truck armour left (median) | Clock at arrival, stops 1 / 2 / 3 / checkpoint 2 (median) | Clock at the dock | Lost to the cap (max) | Overtime | Delivered run | Outcomes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ace a2, (d) all (4-13) | 10 | 3 | 0 | 0.87 | 2:40 / 3:28 / 4:00 / 2:53 | (none reached) | 9 s | never | - | pilot died 10 |
+| ace a2, (c) (4-13) | 10 | 4 | 0 | 0.90 | 2:39 / 3:26 / 3:51 / 2:43 | 2:05 (1 run) | 1 s | never | - | pilot died 10 |
+| ace a2, (b) (4-13) | 10 | 4 | 0 | 0.92 | 2:39 / 3:26 / 3:51 / 2:46 | (none) | 1 s | never | - | pilot died 10 |
+| ace a2, (a) (4-13) | 10 | 5 | 1 | 0.86 | 2:40 / 3:28 / 3:59 / 2:52 | 1:43 | 1 s | never | 10.8 min | 1 delivered, pilot died 9 |
+| ace a1, (d) (4-8) | 5 | 4 | 0 | 0.74 | 2:40 / 3:29 / 4:04 / 2:53 | 2:04 (1 run) | 10 s | never | - | pilot died 5 |
+| acegod a2, (d) (4-8) | 5 | 5 | 0 | 0.00 | 2:40 / 3:28 / 3:52 / 2:34 | 1:23 (1 run) | 0 | never | - | truck destroyed 5 (4 in act 3, 1 at the dock) |
+| acegod a2, (a) (4-8) | 5 | 5 | 1 | 0.00 | 2:40 / 3:28 / 3:55 / 2:45 | 1:43 (1 run) | 0 | never | 10.9 min | 1 delivered, truck destroyed 4 (act 3) |
+| acegod a1, (d) (4-8) | 5 | 5 | 0 | 0.00 | 2:40 / 3:29 / 4:04 / 2:51 | 1:44 and 2:05 (2 runs) | 10 s | never | - | truck destroyed 5 (3 in act 3, 2 at the dock) |
+| pair a2, (d) (4-9) | 6 | 6 | 6 | 0.39 | 2:40 / 2:57 / 3:09 / 1:48 | 0:55 | 0 | never | 11.7 min | delivered 6 |
+| pair a2, (c) | 6 | 6 | 6 | 0.35 | same | 0:51 | 0 | never | 11.7 min | delivered 6 |
+| pair a2, (b) | 6 | 6 | 6 | 0.16 | same | 0:51 | 0 | never | 11.8 min | delivered 6 |
+| pair a2, (a) | 6 | 6 | 6 | 0.28 | same | 0:55 | 0 | never | 11.7 min | delivered 6 |
+| perch a2, (d) (4-8) | 5 | - | - | truck lost 0.10 to 0.26 | - | - | - | - | - | perch pilot dead in 68 to 78 s, 5 of 5 |
+
+**Against the fun criteria (alert 2):**
+- **Solo winnable (1): missed, under the floor.** The honest ace reaches checkpoint 2 in 3 of 10 at (d) (game-feel's target 3 of 5; the plan's 6 of 10) and delivers 0 of 10 (floor 2). The pilot, not the truck or the clock, ends every honest run: 6 of 10 die on the furnace gate leg (1.3 to 2.5 min in), the rest in act 3; the truck still has 0.65 to 1.0 when they fall. Kept alive (acegod) the same pilot loses the truck in act 3 or at the dock in 5 of 5 at (d): the solo truck does not survive the 625 m last leg. Both walls stand in the way of a solo delivery.
+- **Duo (2): over the ceiling.** The scripted pair delivers 6 of 6 at every step (ceiling 9 of 10); the pair delivers more often than the solo ace (GF-1 holds the right way round). The pair is immortal and kills on a timer, so this is the clock's and the truck's verdict, not a fight.
+- **Clock (3): shape met, dock margin off for solo.** Never two stops running at the cap; at most 10 s a run lost to it (limit 30, 1b's 15); no overtime in any run. The pair reaches the dock with 0:51 to 0:55 (in the 0:30 to 1:30 band). The solo ace reaches it with 1:23 to 2:05 (6 runs over all steps and bots): over the 1:30 ceiling, so solo act 3 is a truck fight, not a race. The lowest clock before the dock is checkpoint 2's arrival: 2:34 to 2:53 solo, 1:48 for the pair (the plan's 1:29 was for the ace at run G's pace).
+- **Length (1b): pair 11.7 min** (ceiling 12 met, 10 floor met); the only solo deliveries took 10.8 and 10.9 min.
+- **Furnace gate (1b): the truck keeps 50% in 10 of 10, every step** (ceiling: never 10 of 10). It enters with 0.86 to 1.0 and the clear leaves it full; the bay changes nothing measurable for the truck. The gate is a pilot killer instead (6 of 10 honest deaths on that leg).
+- **Clamp skill check (6):** the honest ace saw 5 clamper drops at (d) and none bolted (it died before most of act 3); acegod: 2 bolted of 13 drops (85% stopped, over the 80% ceiling); the pair: 0 of 36 bolted at (d), 4 to 10 of 35 at steps (a) to (c).
+- **Dock fort (1b): the perch is not a free gun.** A pilot camping the crane deck dies in 68 to 78 s, 5 of 5 (needs at least half its armour lost: met, hard). The pair's truck loses 0.10 to 0.35 at the dock with walls (c, d) against 0.16 to 0.28 without (a, b): no third saved; the walls do not yet make it a fort for the truck.
+- **Act 3 beats (9):** longest act-3 gap 51 to 87 s (median about 64 s); never over 90 s.
+- **Per-lever deltas (GF-6):** (a) to (b) bay: checkpoint 2 reached 5 to 4, deliveries 1 to 0, truck at the gate unchanged; (b) to (c) dock walls and perch: no change solo, pair truck left 0.16 to 0.35; (c) to (d) cover: checkpoint 2 reached 4 to 3, truck left 0.90 to 0.87. Every delta is one run of ten: inside the noise; no lever moves the solo result.
+- **Not measured here:** the weaker bot, the hand-played runs (8), the captures with 8+ enemies (5), and the Away/Left drop runs. Bail criteria are moot (GDD-D182).
+
+**What the numbers say (no knob changed here):** solo is not winnable on this build and the pair is too safe. In the plan's back-off order nothing applies (no ceiling is passed for solo). Next round's candidates, for the architect: the solo pilot's survival on the furnace gate leg (the honest ace dies 1.3 to 2.5 min in, so the gate's drones and walkers outgun one mech), then the solo truck in act 3 (`SoloTruckArmor` above 1.5, or fewer act-3 walkers solo), then the pair (a less perfect bot first: the scripted pair cannot lose, so its 6 of 6 is a ceiling of the model). Checkpoint 2 at 2:34 to 2:53 and a solo dock at 1:23 to 2:05 say the stop add can come down for solo once the truck lives (the plan's 5 s steps). The probe's runs that did not deliver also failed their EditMode test after writing every row (a Unity log error mid-run, not read); the rows are whole.
