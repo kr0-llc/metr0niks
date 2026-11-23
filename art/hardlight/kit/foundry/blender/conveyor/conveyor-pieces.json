@@ -600,5 +600,143 @@
     ]
    }
   ]
+ },
+ "transfer-tower-4way": {
+  "asset": "ASSET-096",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    24,
+    10
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    24,
+    10
+   ]
+  ],
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    24,
+    10
+   ]
+  ],
+  "budget0": 4000,
+  "budget1": 1500,
+  "budget2": 400,
+  "depth": 10,
+  "dir": "FoundryKit/Conveyor",
+  "file0": "art/drafts/ASSET-096/r2/meshes/kit-f-transfer-tower-4way-lod0.glb",
+  "file1": "art/drafts/ASSET-096/r2/meshes/kit-f-transfer-tower-4way-lod1.glb",
+  "file2": "art/drafts/ASSET-096/r2/meshes/kit-f-transfer-tower-4way-lod2.glb",
+  "h": 24,
+  "in_play": true,
+  "kind": "conveyor",
+  "note": "the r1 transfer-tower with a gallery opening on every face, so one tower turns the line (T2: in on x 0, out on z 0). Unused openings read as dark hatches. Stairs, chute and landings view only, inside the leg frame, as r1",
+  "pivot": "the footprint lower-left on the ground; +X = world +x, Z = world +z, Y up",
+  "recipe": "Foundry: Rust mass (legs, house sheets, chute), Ochre trim (lattice, belts, cornice, stairs, roof deck, opening reveals), glow the control-room band (z faces), glass the four gallery openings and the x-face window band",
+  "roof": true,
+  "round": "r2",
+  "scale": "none (one size); galleries dock on all four faces at y 16 to 20: x faces at z 3 to 7, z faces at x 3 to 7",
+  "set": "f",
+  "status": "review",
+  "tri0": 1214,
+  "tri1": 336,
+  "tri2": 100,
+  "voxel_boxes": [
+   [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     14,
+     2
+    ]
+   ],
+   [
+    [
+     8,
+     0,
+     1
+    ],
+    [
+     9,
+     14,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     0,
+     8
+    ],
+    [
+     2,
+     14,
+     9
+    ]
+   ],
+   [
+    [
+     8,
+     0,
+     8
+    ],
+    [
+     9,
+     14,
+     9
+    ]
+   ],
+   [
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     10,
+     24,
+     10
+    ]
+   ]
+  ],
+  "w": 10,
+  "walk_tops": [
+   {
+    "note": "the house roof",
+    "x": [
+     0,
+     10
+    ],
+    "y": 24,
+    "z": [
+     0,
+     10
+    ]
+   }
+  ]
  }
 }

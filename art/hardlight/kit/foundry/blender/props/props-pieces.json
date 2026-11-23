@@ -228,6 +228,335 @@
    }
   ]
  },
+ "height-gate-24": {
+  "assembly": true,
+  "d": 1,
+  "frame": "footprint centre on y = 0, +X across the street, +Z along it",
+  "h": 16,
+  "note": "D: view only. Posts 1 x 1 just outside the 24 m street, beam underside 14, top 16",
+  "parts": [
+   {
+    "id": "height-gate-post",
+    "x": -12.5,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-post",
+    "x": 12.5,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-end",
+    "x": -12.5,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-end",
+    "x": 12.5,
+    "yaw": 2
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -10.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -6.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -2.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 2.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 6.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 10.0,
+    "yaw": 0
+   }
+  ],
+  "round": "r2",
+  "status": "review",
+  "street": 24,
+  "street_clear": {
+   "height": 14.0,
+   "note": "nothing with |x| < 12 below y 14: the posts stand outside the street",
+   "width": 24
+  },
+  "w": 26
+ },
+ "height-gate-32": {
+  "assembly": true,
+  "d": 1,
+  "frame": "footprint centre on y = 0, +X across the street, +Z along it",
+  "h": 16,
+  "note": "D: view only. Posts 1 x 1 just outside the 32 m street, beam underside 14, top 16",
+  "parts": [
+   {
+    "id": "height-gate-post",
+    "x": -16.5,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-post",
+    "x": 16.5,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-end",
+    "x": -16.5,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-end",
+    "x": 16.5,
+    "yaw": 2
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -14.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -10.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -6.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": -2.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 2.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 6.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 10.0,
+    "yaw": 0
+   },
+   {
+    "id": "height-gate-beam-4",
+    "x": 14.0,
+    "yaw": 0
+   }
+  ],
+  "round": "r2",
+  "status": "review",
+  "street": 32,
+  "street_clear": {
+   "height": 14.0,
+   "note": "nothing with |x| < 16 below y 14: the posts stand outside the street",
+   "width": 32
+  },
+  "w": 34
+ },
+ "height-gate-beam-4": {
+  "bounds0": [
+   [
+    -2,
+    14,
+    -0.5
+   ],
+   [
+    2,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -2,
+    14,
+    -0.4
+   ],
+   [
+    2,
+    16,
+    0.4
+   ]
+  ],
+  "bounds2": [
+   [
+    -2,
+    14,
+    -0.4
+   ],
+   [
+    2,
+    16,
+    0.4
+   ]
+  ],
+  "budget0": 80,
+  "budget1": 24,
+  "budget2": 12,
+  "cls": "large",
+  "d": 1,
+  "files": [
+   "art/drafts/ASSET-099/r2/meshes/height-gate-beam-4-lod0.glb",
+   "art/drafts/ASSET-099/r2/meshes/height-gate-beam-4-lod1.glb",
+   "art/drafts/ASSET-099/r2/meshes/height-gate-beam-4-lod2.glb"
+  ],
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 16,
+  "hide_cover": false,
+  "note": "a 4 m beam module at its working height; lay them end to end between two beam ends (stripes stay in step: 4 per module)",
+  "round": "r2",
+  "status": "review",
+  "tri0": 46,
+  "tri1": 12,
+  "tri2": 8,
+  "truth": "D",
+  "voxel_boxes": [],
+  "w": 4,
+  "walkable_tops": []
+ },
+ "height-gate-beam-end": {
+  "bounds0": [
+   [
+    -0.5,
+    14,
+    -0.5
+   ],
+   [
+    0.5,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -0.5,
+    14,
+    -0.5
+   ],
+   [
+    0.5,
+    16,
+    0.5
+   ]
+  ],
+  "bounds2": [
+   [
+    -0.5,
+    14,
+    -0.4
+   ],
+   [
+    0.5,
+    16,
+    0.4
+   ]
+  ],
+  "budget0": 100,
+  "budget1": 30,
+  "budget2": 12,
+  "cls": "large",
+  "d": 1,
+  "files": [
+   "art/drafts/ASSET-099/r2/meshes/height-gate-beam-end-lod0.glb",
+   "art/drafts/ASSET-099/r2/meshes/height-gate-beam-end-lod1.glb",
+   "art/drafts/ASSET-099/r2/meshes/height-gate-beam-end-lod2.glb"
+  ],
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 16,
+  "hide_cover": false,
+  "note": "the beam end over a post, closed on -x; turn it 180 degrees for the other end. Amber lamps on both street faces",
+  "round": "r2",
+  "status": "review",
+  "tri0": 34,
+  "tri1": 18,
+  "tri2": 8,
+  "truth": "D",
+  "voxel_boxes": [],
+  "w": 1,
+  "walkable_tops": []
+ },
+ "height-gate-post": {
+  "bounds0": [
+   [
+    -0.5,
+    0,
+    -0.5
+   ],
+   [
+    0.5,
+    14,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -0.5,
+    0,
+    -0.5
+   ],
+   [
+    0.5,
+    14,
+    0.5
+   ]
+  ],
+  "bounds2": [
+   [
+    -0.45,
+    0,
+    -0.45
+   ],
+   [
+    0.45,
+    14,
+    0.45
+   ]
+  ],
+  "budget0": 200,
+  "budget1": 60,
+  "budget2": 12,
+  "cls": "large",
+  "d": 1,
+  "files": [
+   "art/drafts/ASSET-099/r2/meshes/height-gate-post-lod0.glb",
+   "art/drafts/ASSET-099/r2/meshes/height-gate-post-lod1.glb",
+   "art/drafts/ASSET-099/r2/meshes/height-gate-post-lod2.glb"
+  ],
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 14,
+  "hide_cover": false,
+  "note": "1 x 1 post, head plate at 14 (the beam end sits on it); stands just outside the street edge. D: no voxels (rule 2, thin)",
+  "round": "r2",
+  "status": "review",
+  "tri0": 90,
+  "tri1": 28,
+  "tri2": 10,
+  "truth": "D",
+  "voxel_boxes": [],
+  "w": 1,
+  "walkable_tops": []
+ },
  "sandbags": {
   "bounds0": [
    [

@@ -541,7 +541,7 @@ def main():
         table[pid] = row
         print('%-20s tri %5d / %4d / %3d   box %s' % (pid, row['tri0'], row['tri1'], row['tri2'], meta['box']))
         for ob in list(K.bpy.data.objects): K.bpy.data.objects.remove(ob, do_unlink=True)
-    table = {k: table[k] for k in PIECES if k in table}
+    table = dict({k: table[k] for k in PIECES if k in table}, **{k: v for k, v in table.items() if v.get('round') == 'r2'})   # r2 rows: build_cranes_r2.py
     with open(table_path, 'w') as f:
         json.dump(table, f, indent=1, sort_keys=True); f.write('\n')
     print('wrote', os.path.relpath(table_path, K.REPO))
