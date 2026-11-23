@@ -33,7 +33,8 @@ namespace Hardlight.Sim
     {
         public const byte Set = 0x80;                                                          // DevFlags: the host's dev state is in this input
         public const byte God = 1, Freeze = 2, InfHeat = 4, InfBandwidth = 8, InfAmmo = 16;    // DevFlags bits 0-4 (no noclip in co-op)
-        public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4, Crackdown = 5;   // DevOp (Crackdown, GDD-D137: DevArg = the meter's points)
+        public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4, Crackdown = 5, Splice = 6;   // DevOp (Crackdown, GDD-D137: DevArg = the meter's points; Splice, GDD-D167: DevArg = a relay's index, or SpliceAll)
+        public const short SpliceAll = -1;
         public const int MaxSpawn = 40;
         public const float SpawnAhead = 25f, BossAhead = 40f;
 
@@ -79,6 +80,7 @@ namespace Hardlight.Sim
                 case DevOps.Wave: DevJumpWave(Math.Max(1, Math.Min(Rules.Waves.Length + 1, (int)p.DevArg))); break;
                 case DevOps.KillAll: DevKillAll(); break;
                 case DevOps.Crackdown: DevCrackdown(p.DevArg); break;
+                case DevOps.Splice: DevSplice(p.DevArg); break;
                 case DevOps.Clear: ClearEnemies(); if (p.DevArg == 1) { Queue.Clear(); Held.Clear(); LullT = 0; } break;
                 case DevOps.Spawn:
                     {
@@ -102,6 +104,16 @@ namespace Hardlight.Sim
             p.Y = Math.Max(0f, Math.Min(g.H + 60f, p.Y + Dev.FlyY * DevFlags.FlySpeed * dt));
             p.Vy = 0; p.Grounded = false; p.JetT = 0;
             return 0;
+        }
+
+        /// <summary>GDD-D167 dev: splice relay i (DevOps.SpliceAll or any negative: every relay) as the sim's own splice does it (credited to no pilot), until the
+        /// terminal's activation (the rule is inert after it). Returns how many it spliced.</summary>
+        public int DevSplice(int i)
+        {
+            if (Phase != ExtractPhase.Waves && Phase != ExtractPhase.Approach) return 0;
+            int n = 0;
+            foreach (var r in Relays) if ((i < 0 || r.Index == i) && !r.Spliced) { splice(r, -1); n++; }
+            return n;
         }
 
         // Jump to wave n: the living wave is cleared with no credit, the queue and pods reset, and wave n begins now.
