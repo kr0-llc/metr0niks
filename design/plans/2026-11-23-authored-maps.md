@@ -75,3 +75,9 @@ kr0, 2026-11-23: "for maps. we don't need to support multiple different maps or 
 - **Pass C implementer:** `Build`, the District hook and the validation test.
 - **Tech-artist:** the `<kit>-bldg-<piece>` export and the provider generation.
 - **Foundry thread:** its own provider and its own `foundry.json`.
+
+## Shared with the Foundry (2026-11-23, its plan design/plans/2026-11-23-foundry-authored-map.md)
+
+1. **`ext` block (optional, generic).** `"ext": { "<name>": [ {...}, ... ] }`. Each item holds integers, strings or integer arrays only (keys starting with `_` are comments). Parse keeps them in `MapSpec.Ext` (names in ordinal order, items in file order, as `MapExt` with `Ints`, `Strs`, `Arrays`). The map's own loader gives them meaning and validates them: Foundry `rail`, `trenches`, `docks`, `zones`, `convoy` (route and stops), `hazards`; the Undercity may add its own.
+2. **Integer-only, fixed order, for lockstep.** Every transform and value is an integer (metres, or `*Mm` millimetres); rot is 0 to 3. Lists are read in file order and every dictionary is ordinal-sorted, so the same file builds the same level on every peer. Build must never iterate a hash set or an unordered dictionary.
+3. **One map hash in the co-op handshake.** `AuthoredMap.HashAll(names)` hashes every map file a build ships (name, then the file's FNV-1a, in ordinal name order). The co-op Hello carries it next to the protocol and refuses a peer whose hash differs. The first push that wires it into `Net/` (Hello field plus a protocol bump) also adds the map-name list (`Resources/Maps/*.json`, kept in one place).

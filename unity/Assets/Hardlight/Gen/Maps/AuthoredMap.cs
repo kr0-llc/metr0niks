@@ -70,6 +70,22 @@ namespace Hardlight.Gen.Maps
                 s.Prims.Add(new MapPrim { Kind = o.Str("kind"), Ink = o.Str("ink"), X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), W = o.Int("w"), H = o.Int("h"), D = o.Int("d"), Dir = o.Int("dir", 0) });
                 o.Done();
             }
+            // ext: per-map extension lists (Foundry rail, trenches, docks, zones, convoy route and stops, hazards; any map may use it).
+            // Generic on purpose: ext.<name> is a list of objects whose values are integers, strings or integer arrays. The map's own
+            // loader reads and validates them; this reader only keeps them integer-only and in a fixed order (names sorted ordinal, items in file order).
+            if (root.TryObjRaw("ext", out var ext))
+            {
+                var names = new List<string>(ext.Keys); names.Sort(StringComparer.Ordinal);
+                foreach (var name in names)
+                {
+                    if (name.StartsWith("_")) continue;
+                    var list = ext[name] as List<object> ?? throw new FormatException("$.ext." + name + ": an array was expected");
+                    var items = new List<MapExt>();
+                    for (int i = 0; i < list.Count; i++)
+                        items.Add(ExtItem(list[i] as Dictionary<string, object>, "$.ext." + name + "[" + i + "]"));
+                    s.Ext.Add(name, items);
+                }
+            }
             root.Done();
             return s;
         }
@@ -110,6 +126,45 @@ namespace Hardlight.Gen.Maps
             lock (parsed) { if (!parsed.TryGetValue(json, out var s)) { s = Parse(json); parsed[json] = s; } return s; }
         }
 
+        static MapExt ExtItem(Dictionary<string, object> d, string path)
+        {
+            if (d == null) throw new FormatException(path + ": an object was expected");
+            var e = new MapExt();
+            foreach (var kv in d)
+            {
+                if (kv.Key.StartsWith("_")) continue;
+                if (kv.Value is long n) { if (n < int.MinValue || n > int.MaxValue) throw new FormatException(path + "." + kv.Key + ": out of int range"); e.Ints[kv.Key] = (int)n; }
+                else if (kv.Value is string str) e.Strs[kv.Key] = str;
+                else if (kv.Value is List<object> a)
+                {
+                    var r = new int[a.Count];
+                    for (int i = 0; i < a.Count; i++) { if (!(a[i] is long m) || m < int.MinValue || m > int.MaxValue) throw new FormatException(path + "." + kv.Key + "[" + i + "]: an integer was expected"); r[i] = (int)m; }
+                    e.Arrays[kv.Key] = r;
+                }
+                else throw new FormatException(path + "." + kv.Key + ": an integer, string or integer array was expected");
+            }
+            return e;
+        }
+
+        /// <summary>
+        /// One hash over every authored map a build ships, for the co-op handshake: the map texts in name order (ordinal), each as its name,
+        /// a 0 char, its FNV-1a. Two peers that disagree on any map file disagree here, whichever map the mission uses.
+        /// </summary>
+        public static ulong HashAll(IEnumerable<string> names)
+        {
+            var sorted = new List<string>(names); sorted.Sort(StringComparer.Ordinal);
+            ulong h = 1469598103934665603UL;
+            foreach (var n in sorted)
+            {
+                var json = Source != null ? Source(n) : null;
+                ulong one = json == null ? 0UL : Fnv(json);
+                foreach (char c in n) { h ^= c; h *= 1099511628211UL; }
+                h ^= 0; h *= 1099511628211UL;
+                for (int b = 0; b < 8; b++) { h ^= (one >> (8 * b)) & 0xFF; h *= 1099511628211UL; }
+            }
+            return h;
+        }
+
         static MapPoint Pt(O o) { var p = new MapPoint { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z") }; o.Done(); return p; }
 
         public static ulong Fnv(string s)
@@ -134,6 +189,11 @@ namespace Hardlight.Gen.Maps
             public bool Bool(string k) { if (!Get(k, out var v)) return false; if (v is bool b) return b; throw Bad(k, "true or false was expected"); }
             public string Str(string k) { if (!Get(k, out var v)) throw Bad(k, "missing"); return v as string ?? throw Bad(k, "a string was expected"); }
             public string Str(string k, string def) => Get(k, out var v) ? (v as string ?? throw Bad(k, "a string was expected")) : def;
+            public bool TryObjRaw(string k, out Dictionary<string, object> v)
+            {
+                if (!Get(k, out var o)) { v = null; return false; }
+                v = o as Dictionary<string, object> ?? throw Bad(k, "an object was expected"); return true;
+            }
             public O Obj(string k) { if (!Get(k, out var v)) throw Bad(k, "missing"); return new O(v as Dictionary<string, object>, path + "." + k); }
             public int[] Ints(string k, bool optional = false)
             {

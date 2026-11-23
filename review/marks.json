@@ -5752,7 +5752,7 @@
       "submission": "sub-20261123102145-123",
       "rev": "6651dd3c",
       "at": "2026-11-23T10:21:41.346Z",
-      "done": false
+      "done": true
     },
     "dec-gdd-d185": {
       "mark": "accept",
@@ -5761,7 +5761,7 @@
       "submission": "sub-20261123102145-123",
       "rev": "9a08adac",
       "at": "2026-11-23T10:21:33.414Z",
-      "done": false
+      "done": true
     },
     "dec-gdd-d186": {
       "mark": "accept",
@@ -5770,7 +5770,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "8f65dd01",
       "at": "2026-11-23T10:21:23.628Z",
-      "done": false
+      "done": true,
+      "done_note": "GDD-D186 Accepted; the level-1 wave-5 cap folded into design/gdd.md (Waves); the dust band is built (SmashFx)"
     },
     "dec-gdd-d187": {
       "mark": "accept",
@@ -5779,7 +5780,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "d3adc603",
       "at": "2026-11-23T10:20:46.697Z",
-      "done": false
+      "done": true,
+      "done_note": "GDD-D187 Accepted; folded into design/gdd.md (Waves, The Warden, Bestiary, city map, Tunables, Glossary); built on main b4911c29"
     },
     "text-2026-11-23-relay-comms--bark-relay-relayslocked-1": {
       "mark": "reject",
@@ -5789,7 +5791,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "5daea540",
       "at": "2026-11-23T09:44:05.517Z",
-      "done": false
+      "done": true,
+      "done_note": "Rejected: moved to content/text/_retired/2026-11-23-relay-comms.yaml (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-relayslocked-2": {
       "mark": "reject",
@@ -5799,7 +5802,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "c6cd56d4",
       "at": "2026-11-23T09:44:12.243Z",
-      "done": false
+      "done": true,
+      "done_note": "Rejected: moved to content/text/_retired/2026-11-23-relay-comms.yaml (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-relayslocked-3": {
       "mark": "change",
@@ -5809,7 +5813,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "94b0bdb7",
       "at": "2026-11-23T09:44:38.432Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied kr0's wording to content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-relaysnearby-1": {
       "mark": "change",
@@ -5819,7 +5824,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "9f45d563",
       "at": "2026-11-23T09:42:36.126Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied kr0's wording to content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-relaysnearby-2": {
       "mark": "change",
@@ -5829,7 +5835,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "03677fa3",
       "at": "2026-11-23T09:43:19.350Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied kr0's wording to content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-relaysnearby-3": {
       "mark": "change",
@@ -5839,7 +5846,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "c16badc0",
       "at": "2026-11-23T09:43:58.829Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied kr0's wording to content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-uplinkopen-1": {
       "mark": "accept",
@@ -5849,7 +5857,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "7c641470",
       "at": "2026-11-23T09:44:43.413Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted as written: content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-uplinkopen-2": {
       "mark": "accept",
@@ -5859,7 +5868,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "04b578b6",
       "at": "2026-11-23T09:44:46.424Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted as written: content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     },
     "text-2026-11-23-relay-comms--bark-relay-uplinkopen-3": {
       "mark": "accept",
@@ -5869,7 +5879,8 @@
       "submission": "sub-20261123102145-123",
       "rev": "7a6e3be9",
       "at": "2026-11-23T09:44:47.864Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted as written: content/text/bark/2026-11-23-relay-comms.yaml and krew-comms.json (2026-11-23)"
     }
   }
 }
