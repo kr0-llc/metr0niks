@@ -122,7 +122,7 @@ namespace Hardlight.Gen.Maps
                 FoundryMapLevel.StampSolids(spec, flv.Grid);
                 var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
                 FoundryMapLevel.Finish(spec, flv, f);
-                FoundryMapMissions.SpotMarks(spec, flv.Marks);
+                FoundryMapMissions.SpotMarks(spec, flv);   // GDD-D197: the map's relays through RelaySites.PlaceAuthored
                 return flv;
             }
             return RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);

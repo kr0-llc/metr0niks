@@ -292,6 +292,13 @@
   {"kind": "extract", "x": 512, "y": 0, "z": 352, "r": 55},
   {"kind": "turret", "x": 490, "y": 0, "z": 415},
   {"kind": "turret", "x": 533, "y": 0, "z": 415}],
+"relays": [
+  {"id": "plant-edge", "x": 480, "y": 0, "z": 465},
+  {"id": "furnace-catwalk", "x": 210, "y": 9, "z": 42},
+  {"id": "rail-siding", "x": 480, "y": 0, "z": 150},
+  {"id": "parts-yard", "x": 546, "y": 0, "z": 225},
+  {"id": "smelter-yard", "x": 60, "y": 0, "z": 400},
+  {"id": "plate-gantry", "x": 268, "y": 0, "z": 345}],
 "prims": [
   {"kind": "box", "ink": "Rail", "x": 0, "y": -1, "z": 23, "w": 351, "h": 1, "d": 1},
   {"kind": "box", "ink": "Rail", "x": 347, "y": -1, "z": 26, "w": 1, "h": 1, "d": 74},
@@ -811,7 +818,7 @@
   {"kind": "box", "ink": "Deck", "x": 190, "y": 8, "z": 40, "w": 40, "h": 1, "d": 4}],
 "ext": {
 "level": [
-  {"route": [32,0,66,200,0,66,200,0,116,416,0,116,416,0,305,460,0,305,512,0,352], "streets": [50,100,293], "insertSt": 50, "plazaSt": 293, "stairSt": 0, "rampX": 0, "rampZ": 0, "deckW": 0, "stairTop": [450,0,301], "stairFoot": [450,0,301]}],
+  {"route": [32,0,66,130,0,92,130,0,305,384,0,305,384,0,350,512,0,352], "streets": [50,100,293], "insertSt": 50, "plazaSt": 293, "stairSt": 0, "rampX": 0, "rampZ": 0, "deckW": 0, "stairTop": [450,0,301], "stairFoot": [450,0,301]}],
 "marks": [
   {"kind": "Vat", "x": 174, "y": 14, "z": 88, "ref": 0},
   {"kind": "Vat", "x": 182, "y": 14, "z": 88, "ref": 0},

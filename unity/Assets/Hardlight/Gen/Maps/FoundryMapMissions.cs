@@ -232,6 +232,21 @@ namespace Hardlight.Gen.Maps
         /// whose tier mask holds its alert tier and every tier above; kind Street, no jet spot, no fallbacks). The shared loader's marks pass
         /// should call this, or take it over, so a map has one reading.
         /// </summary>
+        public static void SpotMarks(MapSpec spec, RaidLevel lv)
+        {
+            // GDD-D197 (kr0 2026-11-23: "Every uplink missions has relays. It's part of the uplink def."): an authored map's relays go through
+            // RelaySites.PlaceAuthored, as the Undercity's do: every relay stands at every alert, its kind (Street, Under, Pocket, or Roof with its
+            // jet cell) read off the grid, and the lock asks for all of them (RaidLevel.RelaysAuthored). Vaults as below. Call after Finish (the
+            // extract and the grid are set).
+            var vaultsOnly = new MapSpec(); foreach (var v in spec.Vaults) vaultsOnly.Vaults.Add(v);
+            SpotMarks(vaultsOnly, lv.Marks);
+            if (spec.Relays.Count == 0) return;
+            var spots = new List<int[]>(); foreach (var r in spec.Relays) spots.Add(new[] { r.X, r.Y, r.Z });
+            RelaySites.PlaceAuthored(lv, spots);
+        }
+
+        /// <summary>The list form (no level): vault and camera marks, and relays as Street marks in the tiers of their alert (the pre-D197 reading,
+        /// kept for tests of the file format; the build uses SpotMarks(spec, level)).</summary>
         public static void SpotMarks(MapSpec spec, List<Mark> marks)
         {
             foreach (var v in spec.Vaults)
