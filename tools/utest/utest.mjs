@@ -103,7 +103,18 @@ export async function main(argv) {
   const cand = [];
   if (o.here) { if (existsSync(join(here, 'Library'))) cand.push(here); else console.log('note: this checkout has no unity/Library; not used as a runner'); }
   for (const p of io.poolFolders()) if (p !== here) cand.push(p);
-  const free = cand.filter((p) => !busy.has(p) && !io.isLocked(p));
+  let free = cand.filter((p) => !busy.has(p) && !io.isLocked(p));
+  // Every runner busy (other agents' shards): wait for one instead of failing (UTEST_WAIT_MIN, default 30; 0 fails at once).
+  const waitMin = process.env.UTEST_WAIT_MIN === undefined ? 30 : Number(process.env.UTEST_WAIT_MIN);
+  if (!o.plan && toRun.length && cand.length && !free.length && waitMin > 0) {
+    console.log(`all ${cand.length} runner folders busy; waiting up to ${waitMin} min for one`);
+    const until = Date.now() + waitMin * 60000; const nap = new Int32Array(new SharedArrayBuffer(4));
+    while (!free.length && Date.now() < until) {
+      Atomics.wait(nap, 0, 0, 15000);
+      const b2 = io.busyProjects(); free = cand.filter((p) => !b2.has(p) && !io.isLocked(p));
+    }
+    if (free.length) console.log(`runner free after ${f1((Date.now() - (until - waitMin * 60000)) / 1000)}s`);
+  }
   const jobs = Math.min(o.jobs, o.plan && !free.length ? o.jobs : free.length, toRun.length);
   const items = toRun.map((n) => ({ name: n, secs: dur[n] ?? DEFAULT_SECS }));
   const shards = toRun.length ? lpt(items, Math.max(1, jobs)) : [];

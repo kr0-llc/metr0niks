@@ -28,6 +28,7 @@ A shard runs in one free project folder: this checkout's `unity/` (needs a
 `UTEST_POOL`, with `<n>`). A folder is busy if any process has it as
 `-projectPath` or our `.utest.lock` is held. Pool folders get your
 `Assets`, `Packages` and `ProjectSettings` by `rsync -a --delete` first.
+When every folder is busy it waits for one (up to `UTEST_WAIT_MIN`, 30 min).
 
     npm run utest -- --pool-init 3 [--seed <warm unity dir>]
 
