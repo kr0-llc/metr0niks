@@ -94,9 +94,12 @@ namespace Hardlight.Runtime.Feel
 
         /// The look at blend t with the day key of the district: foundry (and FoundryDayOn) takes FoundryDay at t = 0, else HlLook.Day.
         /// Dusk and Night are shared. Pure.
-        public static HlLook.LookValues Blend(float t, bool foundry)
+        public static HlLook.LookValues Blend(float t, bool foundry) => Blend(t, foundry, false);
+
+        /// The same with the district's night: the Undercity (look swarm S3) ends on HlLook.UndercityNight, every other district on HlLook.Night.
+        public static HlLook.LookValues Blend(float t, bool foundry, bool undercity)
         {
-            var d = foundry && FoundryDayOn ? FoundryDay : HlLook.Day; var n = HlLook.Night;
+            var d = foundry && FoundryDayOn ? FoundryDay : HlLook.Day; var n = undercity ? HlLook.UndercityNight : HlLook.Night;
             if (!(t > 0f)) return d;        // also NaN
             if (t >= 1f) return n;
             bool lo = t < 0.5f; var a = lo ? d : Dusk; var b = lo ? Dusk : n; float u = lo ? t * 2f : (t - 0.5f) * 2f;
@@ -115,10 +118,17 @@ namespace Hardlight.Runtime.Feel
             r.BloomThreshold = L(d.BloomThreshold, n.BloomThreshold, p); r.BloomIntensity = L(d.BloomIntensity, n.BloomIntensity, p);
             r.BloomScatter = L(d.BloomScatter, n.BloomScatter, p); r.BloomTint = C(d.BloomTint, n.BloomTint, p);
             r.LutWeight = L(d.LutWeight, n.LutWeight, p);
+            r.LutKind = n.LutKind; r.PostExposure = L(d.PostExposure, n.PostExposure, p); r.ContrastAdd = L(d.ContrastAdd, n.ContrastAdd, p);
+            r.FlatShadow = n.FlatShadow; r.FlatShadow.a = n.FlatShadow.a * p;   // the weight of the night's flat shadow tint
             return r;
         }
 
         // ---- the driver
+
+        /// The blend the Undercity shows under the default switch (look swarm S3, kr0 2026-11-23: the Undercity plays at night in rain; `look night off`
+        /// is the day switch, `look night 0.3` a fixed one). In a raid with the Undercity look on and the switch at auto, the sim's blend is not read. Pure.
+        public static float TargetFor(Hardlight.Runtime.Dressing.NightMode mode, float fixedT, float raidBlend, bool menu, bool undercityLook)
+            => Target(mode, fixedT, undercityLook && !menu && mode == Hardlight.Runtime.Dressing.NightMode.Auto ? 1f : raidBlend, menu);
 
         /// The blend a look shows: the switch (`look night auto|on|off|<0..1>`), else the sim's blend; the title, garage, briefing and
         /// lobby screens, and no raid at all, show day. Pure.

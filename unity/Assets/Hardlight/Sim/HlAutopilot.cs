@@ -29,7 +29,7 @@ namespace Hardlight.Sim
                 if (d < td && d < 110 && r.Los(p.X, p.Y + r.Move.EyeHeight, p.Z, e.X, e.CentreY, e.Z)) { td = d; tgt = e; }
             }
             float mx = 0, mz = 0, ax, ay, az; byte b = 0;
-            var rg = r.Phase == ExtractPhase.Approach && r.RelaysLocked ? RelayGoal(r, p) : null;   // GDD-D167 (AH-7): the relays come before the terminal
+            var rg = (r.Phase == ExtractPhase.Approach || (r.RelaysShown && r.Breather > 0 && tgt == null)) && r.RelaysLocked ? RelayGoal(r, p) : null;   // GDD-D167 (AH-7): the relays come before the terminal; GF-1: in a breather from wave 1's clear too, when nothing is in sight
             Raid.Forward(p.Leg, out float fx, out float fz);
             if (tgt != null)
             {

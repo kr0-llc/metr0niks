@@ -213,6 +213,13 @@ namespace Hardlight.Runtime.Dressing
                     }
                 case UcShape.Awning:
                     {
+                        if (UndercityPlan.IsKerbAwning(p))
+                        {
+                            var kc = H(Tarps[p.Variant % Tarps.Length]); var ktilt = rot * Quaternion.Euler(12f, 0f, 0f);
+                            lit.Box(p.Pos, ktilt, p.Size, kc);
+                            lit.Box(p.Pos + n * (p.Size.z * 0.5f) - up * 0.18f, rot, new Vector3(p.Size.x, 0.3f, 0.05f), kc * 0.82f);
+                            break;
+                        }
                         var tilt = rot * Quaternion.Euler(14f, 0f, 0f);
                         var c = UndercityPlan.ColourOf(p.Colour);
                         // drawn AwningDepth deep against the wall (tuning round 1: the stall's glow reads past it from the chase camera)
@@ -517,7 +524,7 @@ namespace Hardlight.Runtime.Dressing
                 SignGlyphs.SolidBox(neon, Vector3.Lerp(ao, bo, i / (float)k) - Vector3.up * 0.22f, Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
         }
 
-        static readonly string[] Tarps = { "5f6688", "7a5a48", "4f6a64", "8d6a3a", "6f7da0", "a8786f", "8a6a58" };
+        static readonly string[] Tarps = { "6a7684", "7a5a48", "cfc4ad", "9a7a4a", "5f6b7a", "a8786f", "8a6a58", "b8b2a2" };   // faded canvas, rust, grey-blue, dirty white, ochre: no green, lime, pink or cyan
 
         static void Line(in UcPiece p, HlDressing.MeshB lit, HlDressing.MeshB neon)
         {
