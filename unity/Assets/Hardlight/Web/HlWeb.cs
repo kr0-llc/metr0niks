@@ -82,9 +82,10 @@ namespace Hardlight.Web
 
         /// Where posts go: empty = relative to the page (the web build). Order: HL_FEEDBACK_URL, then the PlayerPrefs key hl.web.baseUrl, then DefaultBaseUrl.
         public const string BaseUrlKey = "hl.web.baseUrl", BaseUrlEnv = "HL_FEEDBACK_URL";
-        /// The hosted intake for desktop builds: the Tailscale Funnel address. It becomes https://play.kr0.space when the kr0.space DNS move to Cloudflare
-        /// completes (a one-line change). It only gives a desktop build somewhere to send feedback; Enabled still needs a Surface (the Lab), so no telemetry.
-        public const string DefaultBaseUrl = "https://kr0-home.tail0245a1.ts.net";
+        /// The intake for desktop builds: Firestore (HlFirestore, the same create-only intake/{id} collection the web page writes; the self-hosted server
+        /// and its Tailscale Funnel were turned off 2026-11-23). HL_FEEDBACK_URL or hl.web.baseUrl still point a build at a serve.mjs-style http(s) URL.
+        /// It only gives a desktop build somewhere to send feedback; Enabled still needs a Surface (the Lab), so no telemetry.
+        public const string DefaultBaseUrl = HlFirestore.BaseUrl;
         static string baseUrl;
         public static string BaseUrl
         {
@@ -179,12 +180,14 @@ namespace Hardlight.Web
 #endif
         }
 
-        // Off WebGL: a plain HTTP POST, used only when a surface configured itself (Enabled). Status is polled like the fetch bridge.
+        // Off WebGL: a plain HTTP POST (or a Firestore REST commit for a firestore:// URL), used only when a surface configured itself (Enabled)
+        // or for user-pressed feedback. Status is polled like the fetch bridge.
         sealed class DesktopSink : IWebSink
         {
             readonly System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest> live = new System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest>();
             readonly System.Collections.Generic.Dictionary<int, float> doneAt = new System.Collections.Generic.Dictionary<int, float>();
             readonly System.Collections.Generic.List<int> drop = new System.Collections.Generic.List<int>();
+            readonly System.Collections.Generic.HashSet<int> unsendable = new System.Collections.Generic.HashSet<int>();
             int next = 1;
             // A fire-and-forget event is never polled: dispose a finished request 30 s after it finished (a poller has long read it by then).
             void Sweep()
@@ -200,7 +203,18 @@ namespace Hardlight.Web
             public int Post(string url, string json, bool keepalive)
             {
                 Sweep();
-                if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return 0;   // a relative route means nothing off the web
+                if (HlFirestore.IsFirestore(url))
+                {
+                    string route = HlFirestore.RouteOf(url), commit = HlFirestore.Request(route, json);
+                    if (commit == null)
+                    {
+                        // Over its cap even without the shot, or an unknown route: the rules would refuse it for good, so report it done (the outbox drops it) instead of retrying forever.
+                        Debug.LogWarning("[Hardlight.Web] " + route + " dropped: not sendable to Firestore");
+                        int bad = next++; unsendable.Add(bad); return bad;
+                    }
+                    url = HlFirestore.CommitUrl; json = commit;
+                }
+                else if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return 0;   // a relative route means nothing off the web
                 var r = new UnityEngine.Networking.UnityWebRequest(url, "POST")
                 {
                     uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json ?? "")),
@@ -212,6 +226,7 @@ namespace Hardlight.Web
             }
             public int Status(int id)
             {
+                if (unsendable.Remove(id)) return 1;
                 if (!live.TryGetValue(id, out var r)) return 2;
                 if (!r.isDone) return 0;
                 int st = r.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? 1 : 2;

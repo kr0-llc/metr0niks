@@ -15,7 +15,7 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 
 ## Firebase only since 2026-11-23
 
-kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the local server". `metr0niks-web.service` (serve.mjs on 8377) is stopped and disabled, and the Tailscale Funnel on 443 (`https://kr0-home.tail0245a1.ts.net`) is off. The auto deploy below still builds each release into `deploy/current` (now only a staging folder) and deploys it to https://metr0niks.web.app; players' reports come back through Firestore and `npm run firebase:pull`. Desktop and Lab F2 feedback still points at the funnel address (`HlWeb.DefaultBaseUrl`) and fails until it is moved. To bring the local server back: `systemctl --user enable --now metr0niks-web.service && tailscale funnel --bg 8377`.
+kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the local server". `metr0niks-web.service` (serve.mjs on 8377) is stopped and disabled, and the Tailscale Funnel on 443 (`https://kr0-home.tail0245a1.ts.net`) is off. The auto deploy below still builds each release into `deploy/current` (now only a staging folder) and deploys it to https://metr0niks.web.app; players' reports come back through Firestore and `npm run firebase:pull`. Desktop and Lab F2 feedback now goes to the same Firestore `intake` collection over the REST API (`HlFirestore.cs`, `HlWeb.DefaultBaseUrl` = `firestore://metr0niks`; the Firebase API key is public), so `npm run firebase:pull` reads it too; `HL_FEEDBACK_URL` / `hl.web.baseUrl` still point a build at a serve.mjs-style http(s) server. To bring the local server back: `systemctl --user enable --now metr0niks-web.service && tailscale funnel --bg 8377`.
 
 ## Auto deploy (main to the local server)
 
