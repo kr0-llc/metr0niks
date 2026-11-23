@@ -277,6 +277,8 @@ namespace Hardlight.Runtime.Feel
         float lastT, heightAt = float.NaN;
         /// The map-edge skyline (fix round W, item f), mounted here.
         public HlOutskirts Outskirts { get; private set; }
+        /// The Foundry's smoke and plumes over the heroes (smoke slice, tech-artist 2026-11-23), mounted here.
+        public HlSmoke Smoke { get; private set; }
         /// The street fog as the raid camera sees it now (Params eased by its height: HlFogRules.AtHeight).
         public HlFogRules.FogParams Seen { get; private set; }
         /// The fog (pass 0) shows.
@@ -299,6 +301,7 @@ namespace Hardlight.Runtime.Feel
             if (sh != null) mat = CoreUtils.CreateEngineMaterial(sh);
             pass = new HlLookFogPass { Material = mat };
             Outskirts = gameObject.AddComponent<HlOutskirts>(); Outskirts.Init(r, w);
+            Smoke = gameObject.AddComponent<HlSmoke>(); Smoke.Init(r);
             if (Application.isPlaying && mat != null) { RenderPipelineManager.beginCameraRendering += Enqueue; hooked = true; }
         }
 
