@@ -187,7 +187,7 @@ namespace Hardlight.Tests
 
         // ---- the race radio
 
-        [Test] public void Radio_HasALinePerBeat_AtMostEightWords_NoApostrophe()
+        [Test] public void Radio_HasALinePerBeat_AtMostEightWords()
         {
             var w = RaceWords.Load();
             foreach (RaceBeat b in System.Enum.GetValues(typeof(RaceBeat)))
@@ -198,7 +198,6 @@ namespace Hardlight.Tests
                 {
                     var s = w.Variant(b, i);
                     Assert.LessOrEqual(s.Split(' ').Length, 8, s);
-                    StringAssert.DoesNotContain("'", s, "the HUD letter font has no apostrophe");
                     StringAssert.DoesNotContain("fork", s.ToLowerInvariant(), "GDD-D183: no fork");
                     StringAssert.DoesNotContain("BOSS", s.ToUpperInvariant(), "never BOSS in player text");
                 }

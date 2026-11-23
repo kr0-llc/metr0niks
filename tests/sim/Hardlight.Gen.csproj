@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>Hardlight.Gen</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(UnityAssets)Hardlight/Gen/**/*.cs" Exclude="$(UnityAssets)Hardlight/Gen/Tests/**" />
+  </ItemGroup>
+</Project>

@@ -242,6 +242,7 @@ namespace Hardlight.Sim
         {
             staggerWritten = false;
             if (!e.Alive) return 0;
+            if (e.Runner && by >= 0 && by < Mechs.Count) e.Runner = false;   // GDD-D195 (9): a pilot's hit peels a runner off the truck
             if (e.Kind == EnemyKind.Bulwark && shieldStops(e, by, kind, grade)) return 0;   // behind the shield: no damage, no stagger
             float d = base_;
             var by_ = by >= 0 && by < Mechs.Count ? Mechs[by] : null;

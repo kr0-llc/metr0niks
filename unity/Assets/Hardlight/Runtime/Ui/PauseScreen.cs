@@ -40,14 +40,13 @@ namespace Hardlight.Runtime.Ui
         {
             var c = HlUi.Canvas("HlPause", 40);
             if (g != null) c.transform.SetParent(g.transform, false);
-            var s = c.gameObject.AddComponent<PauseScreen>(); s.game = g; s.Build(); s.Show(false); return s;
+            var s = c.gameObject.AddComponent<PauseScreen>(); s.game = g; s.Build(); Loc.Follow(s, s.OnLang); s.Show(false); return s;
         }
 
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
         // GDD-D192: a language switch rebuilds the key rows at the next Fill; the static words follow through LocBind
-        void OnEnable() { Loc.Changed += OnLang; }
-        void OnDisable() { Loc.Changed -= OnLang; }
+        void OnEnable() { OnLang(); }   // the switch itself reaches it through Loc.Follow (set in Create)
         void OnLang() { shownLoadout = null; if (TipsToggle != null) RefreshTips(); }
 
         void Build()
