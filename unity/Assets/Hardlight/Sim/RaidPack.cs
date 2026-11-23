@@ -92,7 +92,7 @@ namespace Hardlight.Sim
             if (b.LurkCd > 0) b.LurkCd = Math.Max(0, b.LurkCd - dt);
             if (!packOn(b, p)) { if (b.Pk != 0) packOff(b); b.UpT = 0; b.DownT = 0; b.PkMech = -1; return false; }
             if (b.PkMech != p.Idx) { packOff(b); b.PkMech = p.Idx; b.UpT = 0; b.DownT = 0; }
-            if (p.Y - b.Y >= HlTune.RoofRise) { if (p.Grounded) b.UpT = Math.Min(HlTune.RoofAfter, b.UpT + dt); b.DownT = 0; }   // in the air above it: both hold
+            if (p.Y - b.Y >= HlTune.RoofRise && !walksUp(b, p)) { if (p.Grounded) b.UpT = Math.Min(HlTune.RoofAfter, b.UpT + dt); b.DownT = 0; }   // in the air above it: both hold
             else { b.DownT = Math.Min(HlTune.RoofClear, b.DownT + dt); b.UpT = 0; }
             bool think = (Tick + b.Id) % PackThinkTicks == 0;
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
@@ -122,6 +122,19 @@ namespace Hardlight.Sim
                 if (b.PkT >= HlTune.PackSlotMax || Dist2(b.X, b.Z, b.PkX, b.PkZ) <= HlTune.PackSlotNear * HlTune.PackSlotNear) { b.Pk = 2; b.PkT = 0; }   // there, or it tried long enough: it fights
             }
             return false;
+        }
+
+        // Undercity pass B (EX-1): a height a walker can walk to is not a roof. The walker's flow path (Flow, toward the nearest mech) is followed
+        // down to its goal; when it ends at this mech's floor (within RoofRise of its feet, LurkWalkNear across) and is at most LurkWalkPath long,
+        // the walker climbs (the terrace mound's ramps, a ramp to a deck) instead of lurking. No new state: read from the flow field each tick.
+        public const float LurkWalkPath = 100f, LurkWalkNear = 8f;
+        bool walksUp(Enemy b, Mech p)
+        {
+            int n = Nav.NodeAt(b.X, b.Y, b.Z);
+            if (n < 0 || Nav.PathMetres(Flow, n) > LurkWalkPath) return false;
+            for (int k = 0; k < 128; k++) { int m = Nav.Downhill(Flow, n); if (m < 0) break; n = m; }
+            float dx = Nav.NX[n] + 0.5f - p.X, dz = Nav.NZ[n] + 0.5f - p.Z;
+            return Math.Abs(Nav.NY[n] - p.Y) < HlTune.RoofRise && dx * dx + dz * dz <= LurkWalkNear * LurkWalkNear;
         }
 
         // The hunt's goal for a flanker: its place (straight there; the wall slide and the PackSlotMax cap cover a place it cannot reach).
