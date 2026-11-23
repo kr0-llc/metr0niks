@@ -228,6 +228,29 @@ namespace Hardlight.Runtime.Feel
             return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
         }
 
+        // ---- the Undercity's night LUT (look swarm S3, 2026-11-23). The flat look has no board grade, so a bright albedo (the cream podium, a pale
+        // facade) stays pale under any exposure that keeps the dark streets readable. This LUT compresses the middle and the upper-middle of the
+        // luma (a pale surface falls to about half), lets full white through (a clipped window or sign stays white), splits the tone teal in the
+        // shadows and sodium in the highlights, and holds the crew pink and cyan, the State red and the sodium and stall oranges at identity,
+        // so signs, pools and lit rooms are the brightest things in the frame.
+        public static readonly float[] UcProtectHues = { 334.4f, 189.0f, 353.5f, 30f, 42f };
+        public static readonly Vector3 UcTeal = new Vector3(-0.025f, 0.02f, 0.045f), UcSodium = new Vector3(0.045f, 0.012f, -0.045f);
+        public const float UcSquash = 0.52f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.82f;
+        /// The luma curve: the identity below UcSquashLo, down to 1 - UcSquash of itself by UcSquashHi, back to the identity from UcWhiteFrom to 1.
+        public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l));
+        public static Color LutGradeUc(Color s)
+        {
+            float l = 0.2126f * s.r + 0.7152f * s.g + 0.0722f * s.b;
+            float k = l > 1e-4f ? UcCurve(l) / l : 1f;
+            float ws = (1f - SmoothStep(0f, 0.4f, l)) * SmoothStep(0f, 0.08f, l), wh = SmoothStep(0.45f, 0.95f, l);
+            Vector3 off = UcTeal * ws + UcSodium * wh;
+            var g = new Color(Clamp01(s.r * k + off.x), Clamp01(s.g * k + off.y), Clamp01(s.b * k + off.z), s.a);
+            Hsv(s, out float h, out float sat, out float v);
+            float near = 0f; foreach (var ph in UcProtectHues) near = Math.Max(near, 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, ph)));
+            float p = near * SmoothStep(0.35f, 0.6f, sat) * SmoothStep(0.15f, 0.3f, v);
+            return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
+        }
+
         /// What URP draws: lerp(c, LUT(c), contribution) in sRGB.
         public static Color LutMap(Color s, float contribution = LutContribution)
         {
