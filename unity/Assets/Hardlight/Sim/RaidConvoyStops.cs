@@ -60,8 +60,10 @@ namespace Hardlight.Sim
                 float y = FloorAt(px, pz, 3f, 8f);
                 if (Blocked(px, pz, y, 2.6f, 7f))   // round 2 step 2: M4's walls moved; a post (or a later guard's 4 m step) inside one goes to the nearest live nav node
                 {
-                    int n = nearestNode(px, pz);
-                    if (n >= 0) { px = Nav.NX[n]; pz = Nav.NZ[n]; y = Nav.NY[n]; }
+                    int n = Nav.NodeAt(px, y, pz);
+                    if (n < 0 || !Nav.Alive[n] || Math.Abs(Nav.NY[n] - y) > 3f) n = nearestNode(px, pz);
+                    if (n >= 0 && Math.Abs(Nav.NY[n] - y) <= 3f) n = openNodeNear(n, px, pz);   // review: same level only, and a node a walker fits on (openNodeNear's clearance)
+                    if (n >= 0 && Math.Abs(Nav.NY[n] - y) <= 3f && Dist2(Nav.NX[n], Nav.NZ[n], px, pz) <= 400f) { px = Nav.NX[n]; pz = Nav.NZ[n]; y = Nav.NY[n]; }
                 }
                 AddGuard(g, kinds[k], false, px, y, pz, k);
             }
