@@ -28,6 +28,13 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 - The Warden's own music cue at the Foundry Uplink (`HlMusic` names a Warden track for level 5 only).
 - A Juggernaut on wave 3 of a later district that has an overpass (D134's deck smash, built and unused once D187 lands).
 
+### Convoy: the weigh-gate as the mega factory's door (kr0 web report 97ad40e7, 2026-11-23; architect)
+
+kr0, playing op 2's Convoy: "the weight gate looks arbitrary circle on the ground. I think this first gate should be the entrance to the mega factory behind a giant factory door. the user should have to 'hack' terminals on different sides of the Gate."
+- **Idea:** the Convoy's first gate (today the weigh-gate, a ring on the street with a garrison) becomes a giant factory door across the avenue, the entrance to the mega factory. The truck waits at the shut door; the team hacks terminals on different sides of the gate (two solo, one more a pilot beyond the first?) while the garrison defends them, and the door grinds open when the last one is hacked.
+- **Open calls for kr0:** how many terminals and how far apart (each side of the door, or one up on a gantry); hack as the relay splice (hold E, guards) or a Netsight power; does the clock still run at the gate; does it replace the furnace gate's "hold the ring" idea or only the weigh-gate.
+- **Touches:** the Convoy fun rounds (`design/plans/2026-11-23-convoy-fun-rounds.md`, question `q-convoy-furnace-gate`), the Foundry kit (a door set piece, an art spec), the Sim (a gate state like the relays). A level change: plan it in a Convoy round once round 1 lands.
+
 ### Undercity pass B: left out (2026-11-23, architect, BOARD "Undercity pass B: plan")
 
 From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-improvement-layout.md), for a later pass:
