@@ -214,7 +214,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
 | [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
-| [tools/editors/README.md](tools/editors/README.md) | Idle Editor closer: closes Unity Editors under 2% CPU for 30 minutes (not batch runs, not kr0's checkout, not `Temp/hl-keep-open`), systemd timer every 5 minutes |
+| [tools/editors/README.md](tools/editors/README.md) | Editor cap (6 Unity Editors, 3 utest runners, `npm run editor:slot`), memory sentinel (every minute: stale shm, orphaned and hung batch runs, pressure) and idle Editor closer (every 5 minutes) |
+| [tools/watchdog/README.md](tools/watchdog/README.md) | Claude desktop watchdog: reopens the app when it is gone, logs why (every minute) |
 | [tools/utest/README.md](tools/utest/README.md) | `npm run utest`: Unity tests for agents. Picks the classes a change needs (`--changed`), skips classes that already passed on the same unity/ tree (shared cache), runs the rest as a few batchmode shards in parallel in warm pool folders `~/Developer/Metr0niks-run-<n>` |
 | [tools/desk/README.md](tools/desk/README.md) | Project Desk M1: the Review Desk read only at full size on kr0's PC (npm run desk, 127.0.0.1:4317), /media allowlist and thumbnails, Cloudflare Access JWT check, pull loop, systemd user unit |
 | [webapp/README.md](webapp/README.md) | Firebase web app (TDD-D53): hosting config, guest and Google sign-in, Firestore cloud save rules, stage.mjs, console setup and deploy |
