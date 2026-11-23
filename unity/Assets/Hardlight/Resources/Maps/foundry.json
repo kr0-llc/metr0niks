@@ -293,11 +293,8 @@
   {"kind": "turret", "x": 490, "y": 0, "z": 415},
   {"kind": "turret", "x": 533, "y": 0, "z": 415}],
 "relays": [
-  {"id": "plant-edge", "x": 480, "y": 0, "z": 465},
-  {"id": "furnace-catwalk", "x": 210, "y": 9, "z": 42},
-  {"id": "rail-siding", "x": 480, "y": 0, "z": 150},
-  {"id": "parts-yard", "x": 546, "y": 0, "z": 225},
   {"id": "smelter-yard", "x": 60, "y": 0, "z": 400},
+  {"id": "furnace-catwalk", "x": 210, "y": 9, "z": 42},
   {"id": "plate-gantry", "x": 268, "y": 0, "z": 345}],
 "prims": [
   {"kind": "box", "ink": "Rail", "x": 0, "y": -1, "z": 23, "w": 351, "h": 1, "d": 1},

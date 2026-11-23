@@ -2392,7 +2392,7 @@ namespace Hardlight.Gen.Tests
             var lv = F.Level; var g = lv.Grid; var p = P; var seen = Walk(F, lv.Route[0]); var bad = new List<string>();
             var rel = lv.Marks.FindAll(mk => mk.Kind == MarkKind.Relay);
             Assert.AreEqual(spec.Relays.Count, rel.Count, "every relay of the file is placed");
-            Assert.GreaterOrEqual(rel.Count, 3, "N relays (GDD-D197)");
+            Assert.AreEqual(3, rel.Count, "3 relays (GDD-D197; kr0 2026-11-23: 3 relays to activate for every Uplink mission)");
             foreach (var mk in rel) Assert.AreEqual(RelaySites.Tier1 | RelaySites.Tier2 | RelaySites.Tier3, mk.Holds[0], "every relay stands at every alert (no tiers: the lock asks for all of them)");
             foreach (var v in RelaySites.AuthoredViolations(lv)) bad.Add(v);
             var zones = new Dictionary<string, int>(); var kinds = new HashSet<RelayKind>(); var lane = FileSamples();

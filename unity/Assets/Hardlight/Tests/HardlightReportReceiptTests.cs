@@ -342,6 +342,17 @@ namespace Hardlight.Tests
             Assert.AreEqual(PlayerWords.BackToGarage, rep.NewClimbButton.GetComponentInChildren<Text>().text, "no NEW CLIMB on an op");
         }
 
+        // Deep playtest 2026-11-23: a lost op of this pilot's own goes on to the city map (OpFlow.Lost), so the button must not say BACK TO THE GARAGE.
+        [Test]
+        public void AnOpRaidDeath_ThatGoesToTheCityMap_SaysSo()
+        {
+            g.Campaign.Progress.Take(1); Assert.IsNull(g.Campaign.StartOp(2, 7));
+            typeof(HlGame).GetProperty("RaidOp").SetValue(g, new OpStamp { OpId = 2, Step = 0, Kind = StepKind.Convoy, Alert = 2 });
+            typeof(HlGame).GetProperty("NextAfterReport").SetValue(g, OpAfter.CityMap);
+            var rep = Open(Snap(), died: true, bankBefore: 100, bankAfter: 100);
+            Assert.AreEqual(PlayerWords.ToCityMap, rep.NewClimbButton.GetComponentInChildren<Text>().text);
+        }
+
         [Test]
         public void AnOpUplinkDeath_KeepsTheWaveInTheLostLine()
         {

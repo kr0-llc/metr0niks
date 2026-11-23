@@ -80,12 +80,13 @@ namespace Hardlight.Tests
             Assert.IsTrue(a1.RelaysLocked);
         }
 
+        // Foundry M7b (GDD-D197) and kr0 2026-11-23 ("3 relays to activate for all uplink missions"): foundry.json lists 3 hand-placed relays
+        // (smelter yard, furnace catwalk roof, under the plate gantry), so the Foundry Uplink locks until all 3 are spliced.
         [Test]
-        public void TheFoundryUplink_NeedsEveryRelayItsMapLists()   // GDD-D197: the Foundry's map lists its own relays (the Foundry thread's file)
+        public void TheFoundryUplink_PlacesItsMapsThreeRelays_AndLocks()
         {
             var r = new Raid(RaidSpec.Uplink(2).With(s => s.Profile = ProfileId.FoundryBelt), 77, 1, true, 4242);
-            int n = 0; foreach (var m in r.Level.Marks) if (m.Kind == MarkKind.Relay) n++;
-            Assert.AreEqual(n, r.RelaysPlaced); Assert.AreEqual(n, r.RelaysRequired); Assert.AreEqual(n > 0, r.RelaysLocked);
+            Assert.AreEqual(3, r.RelaysPlaced); Assert.AreEqual(3, r.RelaysRequired); Assert.IsTrue(r.RelaysLocked);
         }
 
         [Test]

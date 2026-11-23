@@ -142,7 +142,7 @@ namespace Hardlight.Runtime.Ui
                     ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : 0, s.Bank, r != null ? r.CrackdownPts : 0, r != null && r.Rules != null && r.Rules.WeakPoints != 0, g.Campaign)   // GDD-D158: a lost op starts over at step 1
                     : DestroyedLines(snap, snap.Level > 0 ? snap.Level : g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);   // review S4: the raid's level (a co-op guest can play below its own)
                 lost.text = d.lost; kept.text = d.kept; reached.text = d.reached;
-                HlUi.SetText(newClimb, op.IsOp ? PlayerWords.BackToGarage : PlayerWords.NewClimb);
+                HlUi.SetText(newClimb, op.IsOp ? ContinueLabel(g.ReportGoesToCityMap, g.ReportGoesToRestStop) : PlayerWords.NewClimb);   // deep playtest 2026-11-23: a lost op goes on to the city map, so the button says so
                 counting = false; from = to = s.Bank; ShownBank = to;
             }
             else
