@@ -107,6 +107,11 @@ namespace Hardlight.Sim
         public int RelaysNeeded => Math.Max(0, RelaysRequired - RelaysSpliced);
         /// <summary>The Uplink terminal refuses the activation hold.</summary>
         public bool RelaysLocked => RelaysNeeded > 0;
+        /// <summary>GF-1 (kr0 2026-11-23, "Show the relays on the HUD from wave 1"): the relays are shown and guided to (the HUD strip, the
+        /// trail's goal, the beacon segments, the sky beams) from wave 1's clear while the lock holds, not only from wave 4's. Splicing was
+        /// always allowed; the terminal's lock is unchanged.</summary>
+        public bool RelaysShown => RelaysLocked && State == RaidState.Playing && RelaysPlaced > 0
+            && (Phase == ExtractPhase.Approach || (Phase == ExtractPhase.Waves && (Wave > 1 || (Wave == 1 && Breather > 0))));
         /// <summary>The trail's goal now (the views' guide): a relay's index, or -1 for the terminal; and where it stands.</summary>
         public int TrailGoalRelay { get; private set; } = -1;
         public float TrailGoalX { get; private set; }
@@ -138,7 +143,23 @@ namespace Hardlight.Sim
                 for (int k = 0; k < RelaySites.Fallbacks; k++) if (RelaySites.Fallback(m, k, out int fx, out int fy, out int fz)) { fb.Add(fx); fb.Add(fy); fb.Add(fz); }
                 r.Fall = fb.ToArray();
                 relays.Add(r);
+                immuneRelaySpot(r);
             }
+        }
+
+        // GDD-D199 (kr0 2026-11-23, "Make relay spots unbreakable"; exploit EX-1/EX-2): a relay's floor chunk and every chunk over its spot
+        // cannot be shot or dropped, as the Sabotage supports (District.Immune): an immune chunk that carries counts as grounded, so a slab
+        // over a relay stays up when its legs go. Its 3 x 3 m cells, floor to the grid's top.
+        void immuneRelaySpot(Relay r)
+        {
+            int cx = (int)Math.Floor(r.X), cz = (int)Math.Floor(r.Z), fy = Math.Max(1, (int)r.Floor - 1), h = District.Grid.H;
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int y = fy; y < h; y++)
+                    {
+                        var c = District.ChunkAtCell(cx + dx, y, cz + dz);
+                        if (c != null && c.Kind != ChunkKind.Ground) District.Immune.Add(c.Id);
+                    }
         }
 
         // ---- the reach rule (AH-1: one predicate for the splice and the fail-safe)
@@ -205,6 +226,7 @@ namespace Hardlight.Sim
             initRelays();
             if (relays.Count == 0 || Phase >= ExtractPhase.Boss || Choosing) return;   // AH-5: no relay work from the activation on
             relayFlowTick = -1;
+            if (Phase == ExtractPhase.Waves && RelaysShown && (Tick % 30) == 0) setTrailGoal();   // GF-1: the guide from wave 1's clear (twice a second)
             var g = District.Grid;
             // AH-3: a relay whose floor is gone is unreachable at once
             foreach (var r in relays)
@@ -416,7 +438,7 @@ namespace Hardlight.Sim
             relaysTouched = true;
             LastSpliceTick = Tick; LastSpliceRelay = r.Index;
             if (Phase == ExtractPhase.Approach && trailLegs > 0) layTrailLeg();
-            else if (Phase == ExtractPhase.Approach) setTrailGoal();
+            else if (RelaysShown || Phase == ExtractPhase.Approach) setTrailGoal();   // GF-1: the guide moves on at a splice during the waves too
         }
 
         // ---- the activation (RaidExtract.activate, after recallTrickle): every relay site goes quiet and calls nothing more (AH-5)
