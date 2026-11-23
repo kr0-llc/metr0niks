@@ -114,6 +114,7 @@ namespace Hardlight.Runtime
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
             EnterMenuLens(Phase.Garage);
+            OpeningOnGarage();   // GDD-D181: the opening's garage beats
         }
 
         /// N1 (verifier pass 2): a menu camera starts from its own pose on the entry frame. The raid's lens state (a hit-stop hold, its ease,
@@ -382,6 +383,7 @@ namespace Hardlight.Runtime
         {
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
             CloudTick();    // HlGame.Cloud: WebGL cloud save (TDD-D53), a no-op elsewhere
+            IntroTick();    // HlGame.Opening: beat 1's dark second, then Dz33
             int escLike = Hardlight.Web.HlWeb.TakeEscLike();   // drained every frame in every phase: a count from a menu or a raid end never lands on the next raid
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
@@ -420,7 +422,7 @@ namespace Hardlight.Runtime
                 if (cur == null || !cur.activeInHierarchy) { var d = DefaultButton(); if (d != null) es.SetSelectedGameObject(d); }
                 if (k != null && k.tabKey.wasPressedThisFrame) StepFocus(es, k.shiftKey.isPressed ? -1 : 1);
             }
-            if (k != null && k.escapeKey.wasPressedThisFrame)
+            if (k != null && k.escapeKey.wasPressedThisFrame && !(transmission != null && (transmission.Busy || transmission.EscFrame == Time.frameCount)) && !introRunning)   // GDD-D181: Esc skips a transmission first
             {
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
