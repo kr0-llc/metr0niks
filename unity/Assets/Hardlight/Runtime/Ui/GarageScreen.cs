@@ -702,6 +702,7 @@ namespace Hardlight.Runtime.Ui
         void DropPressed()
         {
             if (game.InCoop) { game.ReturnToLobby(); return; }
+            if (game.DropOpensMap()) { game.ShowCityMap(); return; }   // GDD-D181 (kr0 2026-11-23): with no op in progress DROP IN opens the city map; the op is picked there
             if (game.NextRaidPreview().HasValue) game.ShowSplash();
             else game.DropIn();   // no raid is next: DropIn's PrepareSoloDrop opens the city map or the rest stop, with no splash first
         }
@@ -908,7 +909,11 @@ namespace Hardlight.Runtime.Ui
             hintBack.gameObject.SetActive(hint.text.Length > 0);
             counter.gameObject.SetActive(ShowCounter(game != null && game.InCoop, HintUp, CounterOpen(game != null ? game.Campaign : null)));   // the tip and the counter never overlap
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
+            AfterRefresh?.Invoke();   // GDD-D181: the opening's garage beats restyle DROP IN, the mech and the tabs after every refresh
         }
+
+        /// GDD-D181: runs at the end of every Refresh (OpeningFlow's garage beats hang on it).
+        public event Action AfterRefresh;
 
         public const string BandwidthLine = "Bandwidth fills as you hit enemies and a cast spends it. A higher Mk costs less.";
 

@@ -128,7 +128,7 @@ namespace Hardlight.Runtime.Ui
         void CopyCode() { game.CopyResumeCode(); HlUi.SetText(copy, "COPIED"); }
         void Go() { var g = pending; pending = null; Ask.Show(false); g?.Invoke(); }
 
-        void StartNewClimb() { game.NewCampaign(); game.ShowGarage(); }
+        void StartNewClimb() { game.StartNewCampaign(); }   // GDD-D181: the opening plays (dark, Dz33, the city map with the garage open)
 
         void Load()
         {
