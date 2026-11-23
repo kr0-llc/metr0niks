@@ -56,7 +56,7 @@ namespace Hardlight.Runtime.Dressing
         public event System.Action<Vector3> Trampled;
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
-        static readonly Color NeonPink = HlPalette.Hex("ff4f9a"), NeonCyan = HlPalette.Hex("44e0ff"), NeonWarm = HlPalette.Hex("fff0d0");
+        static readonly Color NeonPink = HlPalette.Hex("ff4f9a"), NeonCyan = HlPalette.Hex("44e0ff"), NeonWarm = HlPalette.Hex("fff0d0"), NeonAmber = HlPalette.Hex("ffb03a"), NeonOrange = HlPalette.Hex("ff7a1f");
 
         // ---- placement (pure: the same district and seed always give the same list; EditMode tests read it)
 
@@ -447,7 +447,8 @@ namespace Hardlight.Runtime.Dressing
         static readonly string[] Trims = { "cfc4ad", "9a8fb0", "a8786f", "6f7da0", "c8a878" };
         static Color TrimTone(uint h) => HlPalette.Hex(Trims[(int)((h >> 9) % (uint)Trims.Length)]);
 
-        static Color Pick(uint h) { int k = (int)(h % 9); return k < 4 ? NeonPink : k < 8 ? NeonCyan : NeonWarm; }
+        // sodium amber, orange and warm white (kr0 2026-11-23: pink and cyan are the Krew's; the odd old pink keeps the kr0 egg possible)
+        static Color Pick(uint h) { int k = (int)(h % 9); return k < 1 ? NeonPink : k < 4 ? NeonAmber : k < 8 ? NeonOrange : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)
         {
