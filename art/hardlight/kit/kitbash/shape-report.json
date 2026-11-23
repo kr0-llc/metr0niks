@@ -1,0 +1,490 @@
+{
+ "boxes": false,
+ "bytes": 5613680,
+ "shapes": [
+  {
+   "D": 9,
+   "H": 14,
+   "W": 11,
+   "bytes": 240728,
+   "cells": 1103,
+   "front": 2,
+   "hash": 9297453199539323314,
+   "id": 0,
+   "key": "pack_07/Tokyo_01_Bicycle_Shop",
+   "mesh": "uc-kit-bldg-Tokyo_01_Bicycle_Shop",
+   "role": 0,
+   "scale": 1.0,
+   "size": [
+    10.6,
+    8.68,
+    13.5
+   ],
+   "tris_after": 2992,
+   "tris_before": 5236
+  },
+  {
+   "D": 9,
+   "H": 13,
+   "W": 9,
+   "bytes": 146524,
+   "cells": 972,
+   "front": 2,
+   "hash": 15013080259333266796,
+   "id": 1,
+   "key": "pack_07/Tokyo_03_Purple_Corner_Shop",
+   "mesh": "uc-kit-bldg-Tokyo_03_Purple_Corner_Shop",
+   "role": 0,
+   "scale": 1.0,
+   "size": [
+    8.4,
+    8.48,
+    12.98
+   ],
+   "tris_after": 2000,
+   "tris_before": 2382
+  },
+  {
+   "D": 9,
+   "H": 12,
+   "W": 10,
+   "bytes": 147508,
+   "cells": 1006,
+   "front": 2,
+   "hash": 13058453280790822516,
+   "id": 2,
+   "key": "pack_07/Tokyo_04_Twin_Tank_Diner",
+   "mesh": "uc-kit-bldg-Tokyo_04_Twin_Tank_Diner",
+   "role": 0,
+   "scale": 1.0,
+   "size": [
+    9.2,
+    8.4,
+    11.88
+   ],
+   "tris_after": 1999,
+   "tris_before": 2566
+  },
+  {
+   "D": 9,
+   "H": 10,
+   "W": 11,
+   "bytes": 168376,
+   "cells": 812,
+   "front": 2,
+   "hash": 368327321689766796,
+   "id": 3,
+   "key": "pack_07/Tokyo_06_Curved_Izakaya",
+   "mesh": "uc-kit-bldg-Tokyo_06_Curved_Izakaya",
+   "role": 0,
+   "scale": 1.0,
+   "size": [
+    11.0,
+    8.4,
+    9.45
+   ],
+   "tris_after": 2400,
+   "tris_before": 2982
+  },
+  {
+   "D": 8,
+   "H": 11,
+   "W": 8,
+   "bytes": 143168,
+   "cells": 547,
+   "front": 2,
+   "hash": 6290006832707343830,
+   "id": 4,
+   "key": "pack_07/Tokyo_08_Narrow_Ramen_Shop",
+   "mesh": "uc-kit-bldg-Tokyo_08_Narrow_Ramen_Shop",
+   "role": 0,
+   "scale": 1.0,
+   "size": [
+    7.4,
+    7.4,
+    10.5
+   ],
+   "tris_after": 1998,
+   "tris_before": 2527
+  },
+  {
+   "D": 9,
+   "H": 24,
+   "W": 9,
+   "bytes": 186940,
+   "cells": 1868,
+   "front": 2,
+   "hash": 6495240726272529937,
+   "id": 5,
+   "key": "pack_07/Tokyo_02_Yellow_Arch_Tower",
+   "mesh": "uc-kit-bldg-Tokyo_02_Yellow_Arch_Tower",
+   "role": 1,
+   "scale": 1.0,
+   "size": [
+    8.8,
+    8.8,
+    23.8
+   ],
+   "tris_after": 2400,
+   "tris_before": 3217
+  },
+  {
+   "D": 9,
+   "H": 15,
+   "W": 9,
+   "bytes": 144484,
+   "cells": 1082,
+   "front": 2,
+   "hash": 2901700182127150801,
+   "id": 6,
+   "key": "pack_07/Tokyo_05_Stairway_Alley_Block",
+   "mesh": "uc-kit-bldg-Tokyo_05_Stairway_Alley_Block",
+   "role": 1,
+   "scale": 1.0,
+   "size": [
+    9.0,
+    8.6,
+    14.8
+   ],
+   "tris_after": 2000,
+   "tris_before": 2251
+  },
+  {
+   "D": 9,
+   "H": 23,
+   "W": 10,
+   "bytes": 220580,
+   "cells": 1480,
+   "front": 2,
+   "hash": 9256027901307419063,
+   "id": 7,
+   "key": "pack_07/Tokyo_07_Tall_Olive_Tenement",
+   "mesh": "uc-kit-bldg-Tokyo_07_Tall_Olive_Tenement",
+   "role": 1,
+   "scale": 1.0,
+   "size": [
+    9.75,
+    8.8,
+    22.8
+   ],
+   "tris_after": 2799,
+   "tris_before": 4090
+  },
+  {
+   "D": 9,
+   "H": 29,
+   "W": 10,
+   "bytes": 240716,
+   "cells": 1680,
+   "front": 2,
+   "hash": 15078903403075700273,
+   "id": 8,
+   "key": "tower/cyberpunk_tower",
+   "mesh": "uc-kit-bldg-cyberpunk_tower",
+   "role": 4,
+   "scale": 1.0,
+   "size": [
+    9.71,
+    8.08,
+    28.67
+   ],
+   "tris_after": 2755,
+   "tris_before": 11627
+  },
+  {
+   "D": 25,
+   "H": 35,
+   "W": 30,
+   "bytes": 866296,
+   "cells": 21282,
+   "front": 2,
+   "hash": 3406176864199668309,
+   "id": 9,
+   "key": "pack_11/Kowloon_Hero_Walled_Block",
+   "mesh": "uc-kit-bldg-Kowloon_Hero_Walled_Block",
+   "role": 3,
+   "scale": 1.0,
+   "size": [
+    29.27,
+    24.09,
+    34.16
+   ],
+   "tris_after": 10064,
+   "tris_before": 32199
+  },
+  {
+   "D": 15,
+   "H": 20,
+   "W": 27,
+   "bytes": 329384,
+   "cells": 6208,
+   "front": 2,
+   "hash": 3862500558928682809,
+   "id": 10,
+   "key": "pack_01/Hero_Stack_Megablock",
+   "mesh": "uc-kit-bldg-Hero_Stack_Megablock",
+   "role": 1,
+   "scale": 1.0,
+   "size": [
+    27.0,
+    14.4,
+    19.75
+   ],
+   "tris_after": 3984,
+   "tris_before": 7168
+  },
+  {
+   "D": 22,
+   "H": 76,
+   "W": 25,
+   "bytes": 113072,
+   "cells": 36617,
+   "front": 2,
+   "hash": 8619748529123036192,
+   "id": 11,
+   "key": "pack_08/Retro_Skyscraper_Olive_A",
+   "mesh": "uc-kit-bldg-Retro_Skyscraper_Olive_A",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    24.15,
+    21.14,
+    75.75
+   ],
+   "tris_after": 1611,
+   "tris_before": 1611
+  },
+  {
+   "D": 22,
+   "H": 84,
+   "W": 25,
+   "bytes": 197180,
+   "cells": 27164,
+   "front": 2,
+   "hash": 3176306961204880657,
+   "id": 12,
+   "key": "pack_08/Retro_Skyscraper_Cantilever_B",
+   "mesh": "uc-kit-bldg-Retro_Skyscraper_Cantilever_B",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    24.5,
+    21.1,
+    83.55
+   ],
+   "tris_after": 2686,
+   "tris_before": 2686
+  },
+  {
+   "D": 23,
+   "H": 49,
+   "W": 22,
+   "bytes": 312604,
+   "cells": 20828,
+   "front": 2,
+   "hash": 14052006458990573544,
+   "id": 13,
+   "key": "pack_08/Retro_Curved_Drum_Tower",
+   "mesh": "uc-kit-bldg-Retro_Curved_Drum_Tower",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    21.37,
+    22.89,
+    48.15
+   ],
+   "tris_after": 4000,
+   "tris_before": 6184
+  },
+  {
+   "D": 29,
+   "H": 45,
+   "W": 52,
+   "bytes": 236824,
+   "cells": 40396,
+   "front": 2,
+   "hash": 13527456241537650448,
+   "id": 14,
+   "key": "pack_08/Retro_Night_Neon_Block_B",
+   "mesh": "uc-kit-bldg-Retro_Night_Neon_Block_B",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    51.15,
+    28.55,
+    44.35
+   ],
+   "tris_after": 3504,
+   "tris_before": 3504
+  },
+  {
+   "D": 30,
+   "H": 47,
+   "W": 55,
+   "bytes": 283908,
+   "cells": 50475,
+   "front": 2,
+   "hash": 1624421403186870837,
+   "id": 15,
+   "key": "pack_08/Retro_Bridged_Alley_Block_A",
+   "mesh": "uc-kit-bldg-Retro_Bridged_Alley_Block_A",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    54.56,
+    30.0,
+    47.05
+   ],
+   "tris_after": 3862,
+   "tris_before": 3862
+  },
+  {
+   "D": 41,
+   "H": 61,
+   "W": 58,
+   "bytes": 165372,
+   "cells": 34781,
+   "front": 2,
+   "hash": 5878169025844923033,
+   "id": 16,
+   "key": "pack_08/Retro_Podium_Command_Spire",
+   "mesh": "uc-kit-bldg-Retro_Podium_Command_Spire",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    58.0,
+    40.4,
+    60.55
+   ],
+   "tris_after": 2224,
+   "tris_before": 2224
+  },
+  {
+   "D": 74,
+   "H": 77,
+   "W": 44,
+   "bytes": 300596,
+   "cells": 143790,
+   "front": 2,
+   "hash": 17562990500179133782,
+   "id": 17,
+   "key": "pack_08/Retro_Mega_Wedge_Ramp",
+   "mesh": "uc-kit-bldg-Retro_Mega_Wedge_Ramp",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    43.2,
+    73.27,
+    76.15
+   ],
+   "tris_after": 4000,
+   "tris_before": 4868
+  },
+  {
+   "D": 18,
+   "H": 24,
+   "W": 19,
+   "bytes": 98956,
+   "cells": 4608,
+   "front": 2,
+   "hash": 3632015082603263368,
+   "id": 18,
+   "key": "pack_08/Retro_Cylindrical_Silo_Cluster",
+   "mesh": "uc-kit-bldg-Retro_Cylindrical_Silo_Cluster",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    18.9,
+    17.8,
+    23.15
+   ],
+   "tris_after": 1560,
+   "tris_before": 1560
+  },
+  {
+   "D": 10,
+   "H": 29,
+   "W": 10,
+   "bytes": 219276,
+   "cells": 2149,
+   "front": 2,
+   "hash": 8873592277813977268,
+   "id": 19,
+   "key": "pack_01/PodTower_A",
+   "mesh": "uc-kit-bldg-PodTower_A",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    9.8,
+    9.2,
+    28.7
+   ],
+   "tris_after": 3000,
+   "tris_before": 3068
+  },
+  {
+   "D": 9,
+   "H": 28,
+   "W": 11,
+   "bytes": 141232,
+   "cells": 1857,
+   "front": 2,
+   "hash": 10501182017329751303,
+   "id": 20,
+   "key": "pack_01/PodTower_B",
+   "mesh": "uc-kit-bldg-PodTower_B",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    10.9,
+    8.1,
+    27.15
+   ],
+   "tris_after": 1876,
+   "tris_before": 1876
+  },
+  {
+   "D": 10,
+   "H": 28,
+   "W": 11,
+   "bytes": 218656,
+   "cells": 2048,
+   "front": 2,
+   "hash": 1251523934552305892,
+   "id": 21,
+   "key": "pack_01/PodTower_C",
+   "mesh": "uc-kit-bldg-PodTower_C",
+   "role": 2,
+   "scale": 1.0,
+   "size": [
+    10.5,
+    9.2,
+    28.05
+   ],
+   "tris_after": 2976,
+   "tris_before": 2976
+  },
+  {
+   "D": 31,
+   "H": 33,
+   "W": 37,
+   "bytes": 491300,
+   "cells": 14962,
+   "front": 2,
+   "hash": 12645098438207839623,
+   "id": 22,
+   "key": "pack_12/Hospital_Cross_Tower_Main",
+   "mesh": "uc-kit-bldg-Hospital_Cross_Tower_Main",
+   "role": 4,
+   "scale": 1.0,
+   "size": [
+    36.1,
+    30.1,
+    32.35
+   ],
+   "tris_after": 6000,
+   "tris_before": 6428
+  }
+ ],
+ "tris": 72690
+}
