@@ -20,10 +20,10 @@ namespace Hardlight.Runtime.Ui
         /// The mission type the drop splash names (GDD glossary, GDD-D151): UPLINK RAID, CONVOY, SABOTAGE (OpFlow.Name, in caps). Strike is the code name only.
         public static string MissionKindCaps(StepKind k) => OpFlow.Name(k).ToUpperInvariant();
 
-        public static string Powers => Loc.T("pw.powers"), PowersCaps => Loc.T("pw.powerscaps");
+        public static string Powers => Loc.T("pw.powers"); public static string PowersCaps => Loc.T("pw.powerscaps");
         public const string TraceCaps = "TRACE (R)";
         public static string Ping => Loc.T("pw.ping");   // the pause CONTROLS row and the map legend (S3 review S1)
-        public static string SaveCode => Loc.T("pw.savecode"), SaveCodeCaps => Loc.T("pw.savecodecaps");
+        public static string SaveCode => Loc.T("pw.savecode"); public static string SaveCodeCaps => Loc.T("pw.savecodecaps");
 
         /// The slots a pilot can cast from: 2, or 3 once the third slot is open and holds a power. One rule for every screen (S3 review M2): an
         /// open but empty third slot casts nothing, so its key is not shown. From the save (garage, pause) ...
@@ -51,13 +51,13 @@ namespace Hardlight.Runtime.Ui
         // ==== UI S4 (kr0's 11-16 canon): every new player string sits here so a wording fix is one edit.
 
         // ---- the report: the receipt (ASSET-061 a-receipt) and the destroyed card (ASSET-061 c)
-        public static string Extracted => Loc.T("pw.extracted"), ClimbComplete => Loc.T("pw.climbcomplete"), MechDestroyed => Loc.T("pw.mechdestroyed"), TruckLost => Loc.T("pw.trucklost"), TruckImpounded => Loc.T("pw.truckimpounded"), Delivered => Loc.T("pw.delivered"), BailedOut => Loc.T("pw.bailedout");
+        public static string Extracted => Loc.T("pw.extracted"); public static string ClimbComplete => Loc.T("pw.climbcomplete"); public static string MechDestroyed => Loc.T("pw.mechdestroyed"); public static string TruckLost => Loc.T("pw.trucklost"); public static string TruckImpounded => Loc.T("pw.truckimpounded"); public static string Delivered => Loc.T("pw.delivered"); public static string BailedOut => Loc.T("pw.bailedout");
         /// The receipt's sub line (LORE-D7: never "Chop Shop"; place.garage). kr0 2026-11-17: KREW GARAGE alone.
         public const string ReceiptFrom = "KREW GARAGE";
-        public static string Banked => Loc.T("pw.banked"), Failed => Loc.T("pw.failed"), Lost => Loc.T("pw.lost"), Kept => Loc.T("pw.kept");
+        public static string Banked => Loc.T("pw.banked"); public static string Failed => Loc.T("pw.failed"); public static string Lost => Loc.T("pw.lost"); public static string Kept => Loc.T("pw.kept");
         /// The receipt's stamp (kr0 2026-11-17: BANKED, not PAID).
         public static string ReceiptStamp => Banked;
-        public static string BackToGarage => Loc.T("pw.backtogarage"), ToCityMap => Loc.T("pw.tocitymap"), ToStop => Loc.T("pw.tostop"), NewClimb => Loc.T("pw.newclimb");
+        public static string BackToGarage => Loc.T("pw.backtogarage"); public static string ToCityMap => Loc.T("pw.tocitymap"); public static string ToStop => Loc.T("pw.tostop"); public static string NewClimb => Loc.T("pw.newclimb");
         public static string KillsLine(int n) => Loc.T("pw.kills", n);
         public static string SpansLine(int n) => n > 0 ? Loc.T("pw.spans", n) : Rubble;
         /// The receipt's collapse line when no span fell, only blocks (release pass: it read "Spans dropped ×0 ... 6").
@@ -82,7 +82,7 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits parts, char.dz33 installs
         // powers, char.dao-mandela hands out the contract and sells parts)
-        public static string TabParts => Loc.T("pw.tabparts"), TabPowers => Loc.T("pw.tabpowers"), TabNextRaid => Loc.T("pw.tabnext");
+        public static string TabParts => Loc.T("pw.tabparts"); public static string TabPowers => Loc.T("pw.tabpowers"); public static string TabNextRaid => Loc.T("pw.tabnext");
         /// The garage's loadout keys on PARTS (r4).
         public static string GarageKeys => Loc.T("pw.keysparts");
         public static string GarageKeysPowers => Loc.T("pw.keyspowers");
@@ -90,7 +90,7 @@ namespace Hardlight.Runtime.Ui
         /// The action button on an empty slot that is already empty (r4 pass 2: not "FITTED").
         public static string EmptySlot => Loc.T("pw.emptyslot");
         public static string ScrapChip(int n) => Loc.T("pw.scrapchip", n);
-        public static string Fit => Loc.T("pw.fit"), Fitted => Loc.T("pw.fitted"), Owned => Loc.T("pw.owned");
+        public static string Fit => Loc.T("pw.fit"); public static string Fitted => Loc.T("pw.fitted"); public static string Owned => Loc.T("pw.owned");
         /// NC-2: Dao sells the parts (Spooky J fits them).
         public static string BuyFromDao(int price) => Loc.T("pw.buy", price);
         public static string NeedMore(int n) => Loc.T("pw.needmore", n);
@@ -105,12 +105,12 @@ namespace Hardlight.Runtime.Ui
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
 
         // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line
-        public static string FrameHead => Loc.T("pw.frame"), YourFrame => Loc.T("pw.yourframe"), ComingSoon => Loc.T("pw.comingsoon");   // kr0 2026-11-20: match ASSET-082 r2 P2
+        public static string FrameHead => Loc.T("pw.frame"); public static string YourFrame => Loc.T("pw.yourframe"); public static string ComingSoon => Loc.T("pw.comingsoon");   // kr0 2026-11-20: match ASSET-082 r2 P2
         public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
         public static string CollectionCaps => Loc.T("pw.collection");
         /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.
-        public static string CityMapCaps => Loc.T("pw.citymap"), RestStopCaps => Loc.T("pw.reststop");
-        public static string PickAnOp => Loc.T("pw.pickanop"), PickAnOpLine => Loc.T("pw.pickanopline"), RestStopNext => Loc.T("pw.reststopnext");
+        public static string CityMapCaps => Loc.T("pw.citymap"); public static string RestStopCaps => Loc.T("pw.reststop");
+        public static string PickAnOp => Loc.T("pw.pickanop"); public static string PickAnOpLine => Loc.T("pw.pickanopline"); public static string RestStopNext => Loc.T("pw.reststopnext");
         /// A card's rarity mark (the GDD sells the parts in three rarities).
         public static string RarityWord(Rarity r) => Loc.T(r == Rarity.Epic ? "pw.epic" : r == Rarity.Rare ? "pw.rare" : "pw.common");
         /// An owned weapon's level on its card.
