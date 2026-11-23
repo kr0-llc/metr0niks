@@ -34,6 +34,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 - **Smelter skin:** reskin the in-play s12 smelter as the blast-furnace front (stove-hall cladding, curved flue pipes) so the furnace reads in play, not only past the west edge. View only on the existing voxels; needs a look pass and kr0's word.
 - **Camera look-up beat:** at the gameplay camera's 12° resting pitch the 140 m cooling tower loses its top. A short look-up beat (the camera tilts up a few degrees on entering the north street rise, or on the drop splash) would frame the heroes whole. A camera feel change: kr0's word first.
 
+### Convoy fun round 1: left out (2026-11-23, architect, exploit-hunter EX-3)
+
+- **An idle partner vetoes the bail.** The bail needs every living pilot in the ring holding E (GDD-D161), so a connected partner who wanders off or never presses E blocks it for the whole 30 s. Round 1 only stops a *dropped* partner from blocking it (`Away`). Idea: once every other living pilot has held E in the ring for 5 s, the host (or any holder) may bail alone, and the absent pilot is left behind with no pay. That changes a rule, so it needs kr0's word. Plan: [design/plans/2026-11-23-convoy-fun-rounds.md](plans/2026-11-23-convoy-fun-rounds.md).
+
 ### Convoy ideas from kr0's pasted guide (2026-11-21, not adopted)
 
 kr0 pasted an escort design guide (playtest thread, 2026-11-21). Sorted against the Convoy race ([GDD-D161](../decisions/gdd-decisions.md)), which is built on branch `claude/project-thread-6b4tfn`, not yet on main.
