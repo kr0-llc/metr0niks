@@ -111,11 +111,15 @@ export async function main(argv) {
   const waitMin = process.env.UTEST_WAIT_MIN === undefined ? 60 : Number(process.env.UTEST_WAIT_MIN);
   const jobs = Math.max(1, Math.min(o.jobs, capLimits().utestMax, Math.max(1, cand.length), toRun.length));
   const items = toRun.map((n) => ({ name: n, secs: dur[n] ?? DEFAULT_SECS }));
-  const shards = toRun.length ? lpt(items, jobs) : [];
+  // Shards stay short (UTEST_SHARD_MAX_S, default 1800 s predicted; under load they run about 2x): a long --final shard hit the sentinel's
+  // hung limit at 150 min and lost its tail (2026-11-23). More shards than jobs queue; at most `jobs` run at once.
+  const shardMax = Number(process.env.UTEST_SHARD_MAX_S) || 1800;
+  const totalSecs = items.reduce((a, b) => a + b.secs, 0);
+  const shards = toRun.length ? lpt(items, Math.min(toRun.length, Math.max(jobs, Math.ceil(totalSecs / shardMax)))) : [];
   const serialWall = items.reduce((a, b) => a + b.secs, 0) + items.length * SHARD_OVERHEAD;
   console.log(`runners free now: ${free.length}/${cand.length}${cand.length ? '' : ' (none; run --pool-init or open this checkout with a Library)'}  shards ${shards.length}`);
   shards.forEach((s, i) => console.log(`shard ${i + 1}: ~${f1(s.secs + SHARD_OVERHEAD)}s  ${s.items.map((x) => x.name.split('.').pop()).join(', ')}`));
-  console.log(`predicted wall ${f1(predictWall(shards))}s with ${shards.length} runners (serial one-run-per-class would be ~${f1(serialWall)}s); ${cached.length} cached`);
+  console.log(`predicted wall ${f1(predictWall(shards) * Math.ceil(shards.length / jobs))}s (rough) with ${jobs} at a time, ${shards.length} shards (serial one-run-per-class would be ~${f1(serialWall)}s); ${cached.length} cached`);
   if (o.plan) return;
   if (!toRun.length) { console.log('all selected classes cached pass'); return; }
   if (!cand.length) { console.error('no runner folder'); process.exit(3); }
@@ -142,8 +146,13 @@ export async function main(argv) {
     }
   }
   const dir = join(io.cacheRoot(), 'runs', stamp); mkdirSync(dir, { recursive: true });
+  let active = 0; const waiters = [];
+  const gate = async () => { if (active < jobs) { active++; return; } await new Promise((r) => waiters.push(r)); active++; };
+  const ungate = () => { active--; const w = waiters.shift(); if (w) w(); };
   const out = await Promise.all(shards.map(async (s, i) => {
     const base = join(dir, `shard${i + 1}`);
+    await gate();
+    try {
     const got = await acquire(i);
     if (!got) return { s, i, folder: '(none)', wall: 0, code: -1, error: `no runner folder free in ${waitMin} min`, xml: `${base}.xml`, log: `${base}.log`, res: null };
     try {
@@ -152,6 +161,7 @@ export async function main(argv) {
       const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style), xml: `${base}.xml`, log: `${base}.log` });
       return { s, i, folder: got.folder, ...r, xml: `${base}.xml`, log: `${base}.log`, res: io.readResults(`${base}.xml`) };
     } finally { io.unlock(got.lock); locks.delete(got.lock); }
+    } finally { ungate(); }
   }));
   unlockAll();
 

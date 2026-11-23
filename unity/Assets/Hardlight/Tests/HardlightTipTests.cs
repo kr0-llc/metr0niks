@@ -116,7 +116,7 @@ namespace Hardlight.Tests
                 var b = DropSplash.Create(g); b.Show(true);
                 var next = g.NextRaidPreview();   // a new save drops into First Light: the splash letters that raid's plan (stale since the op rule)
                 Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "op 1, alert 1"); Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", b.Level.text);
-                var p = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
+                var p = g.NextRaidPlan() ?? LevelPlan.For(next.Value.seed, next.Value.level);   // GDD-D185: the splash shows the op step's own roll
                 Assert.AreEqual(LevelPlan.Name(p.Contract), b.Contract.text);
                 Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);
                 Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == TipText.BriefingLine));
