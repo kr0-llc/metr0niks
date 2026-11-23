@@ -121,6 +121,7 @@ namespace Hardlight.Runtime.Ui
             var img = Img(parent, text, Panel, c, pos, size, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;   // set here, not left to Selectable.Awake: a button built under an inactive panel (Dao's shop) has no Awake yet, so b.image was null (NRE in DaoMenu.Refresh on a new campaign's first garage)
             var cs = b.colors; cs.highlightedColor = new Color(1.15f, 1.15f, 1.15f); cs.selectedColor = new Color(1.25f, 1.2f, 1.1f); cs.pressedColor = new Color(0.8f, 0.8f, 0.8f); cs.colorMultiplier = 1.3f; b.colors = cs;
             var focus = img.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(5, -5);
             img.gameObject.AddComponent<FocusRing>().Ring = focus;

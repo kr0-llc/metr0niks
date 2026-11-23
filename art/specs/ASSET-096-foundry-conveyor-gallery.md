@@ -62,6 +62,7 @@ Files: `art/drafts/ASSET-096/meshes/kit-f-<id>-lod<n>.glb`, `art/hardlight/kit/f
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-21 | Blender 5.3 script | 5 pieces, 14 GLBs | 0 | Self-check: palette roles and silhouettes read at the gameplay camera; no text, no red. Known: a LOD0 gallery run's open end shows its inside (back faces) unless it docks on a tower opening or a hall wall; the preview mech is a block stand-in; Freestyle lines, not `HlInkLit`, so in-game captures are owed |
+| r2 | 2026-11-22 | Blender 5.3 script (slice E asks, `design/plans/2026-11-22-foundry-industry-e.md` s5) | `transfer-tower-4way` (S, 10 x 10 x 24, gallery openings y 16-20 on all four faces; tri 1214 / 336 / 100), voxels and walk top as r1. GLBs `art/drafts/ASSET-096/r2/meshes/`, sheet `art/drafts/ASSET-096/r2/conveyor-r2-sheet.png`, script `conveyor/build_conveyor_r2.py` | 0 | **Review** (r1 stays canon). Self-check: T2's turn (in on x 0 at z 3-7, out on z 0 at x 3-7) docks on the plan's coordinates; unused openings read as dark hatches; the build checks a dark opening on every face; no text, no red |
 
 ## kr0's marks
 

@@ -1752,5 +1752,355 @@
   "recipe": "mass Slate (skid, valve bodies), trim Ochre (header, stems, handwheels), glow the status lamp",
   "notes": "Ground dressing beside a housing or under a rack: a header line on a skid, two gate valves with horizontal handwheels (1.1 m across, read from above) and a small amber lamp. D: no voxels; trample or walk round.",
   "pending_id": true
+ },
+ "pipe-bridge-tower": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S",
+  "w": 4,
+  "depth": 6,
+  "h": 16.4,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "round": "r2",
+  "status": "review",
+  "tri0": 644,
+  "budget0": 900,
+  "bounds0": [
+   [
+    -2,
+    0,
+    -3
+   ],
+   [
+    2,
+    16.25,
+    3
+   ]
+  ],
+  "tri1": 70,
+  "budget1": 300,
+  "bounds1": [
+   [
+    -2,
+    0,
+    -3
+   ],
+   [
+    2,
+    16,
+    3
+   ]
+  ],
+  "tri2": 44,
+  "budget2": 80,
+  "bounds2": [
+   [
+    -2,
+    0,
+    -3
+   ],
+   [
+    2,
+    15,
+    3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/r2/meshes/kit-f-pipe-bridge-tower-lod0.glb",
+   "art/drafts/ASSET-095/r2/meshes/kit-f-pipe-bridge-tower-lod1.glb",
+   "art/drafts/ASSET-095/r2/meshes/kit-f-pipe-bridge-tower-lod2.glb"
+  ],
+  "recipe": "mass Slate (legs, deck cap, braces), trim Rust (lines on the pipe strip, rails, ladder), plinth footings, glow two amber lamps under the cap",
+  "notes": "Four 0.8 m legs at x +-1.5, z +-2.5 on concrete footings, X-braced on the +-x faces (thin, D), a deck cap 14 to 15 (walkable top 15, flush with the truss deck), rails on the +-z edges, a ladder on the -x face, the two lines across the cap (capped at both ends, so one tower serves both ends unturned). The span joins the +x face; the -x face takes a pipe-rack-3 feeder (deck 12) or lands on a pipe. Over a street only with the span: the towers stand 4 m or more off the street edges.",
+  "voxels": {
+   "origin": [
+    -2,
+    0,
+    -3
+   ],
+   "size": [
+    4,
+    15,
+    6
+   ],
+   "cells": 80,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "1": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "2": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "3": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "4": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "5": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "6": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "7": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "8": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "9": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "10": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "11": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "12": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "13": [
+     "#..#",
+     "....",
+     "....",
+     "....",
+     "....",
+     "#..#"
+    ],
+    "14": [
+     "####",
+     "####",
+     "####",
+     "####",
+     "####",
+     "####"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 15,
+    "x": [
+     -2,
+     2
+    ],
+    "z": [
+     -3,
+     3
+    ],
+    "cells": 24
+   }
+  ]
+ },
+ "pipe-bridge-truss-8": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "D",
+  "w": 8,
+  "depth": 6,
+  "h": 18.5,
+  "frame": "free-standing: +x along, +y up, +z across; origin at the footprint centre on y 0",
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Pipes",
+  "round": "r2",
+  "status": "review",
+  "tri0": 270,
+  "budget0": 700,
+  "bounds0": [
+   [
+    -4,
+    14,
+    -3
+   ],
+   [
+    4,
+    18.5,
+    3
+   ]
+  ],
+  "tri1": 114,
+  "budget1": 200,
+  "bounds1": [
+   [
+    -4,
+    14,
+    -3
+   ],
+   [
+    4,
+    18.5,
+    3
+   ]
+  ],
+  "tri2": 32,
+  "budget2": 60,
+  "bounds2": [
+   [
+    -4,
+    14,
+    -3
+   ],
+   [
+    4,
+    18.5,
+    3
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-095/r2/meshes/kit-f-pipe-bridge-truss-8-lod0.glb",
+   "art/drafts/ASSET-095/r2/meshes/kit-f-pipe-bridge-truss-8-lod1.glb",
+   "art/drafts/ASSET-095/r2/meshes/kit-f-pipe-bridge-truss-8-lod2.glb"
+  ],
+  "recipe": "mass Slate (deck, girders), trim Rust (chords, posts, diagonals, lines, handrail), glow amber lamps on the bottom chords",
+  "notes": "One 8 m bay of the span. Girders hang 14.0 to 14.4 (nothing lower: 14 m clear), the deck plate 14.4 to 15.0 (top 15, flush with the tower caps), Warren sides at z +-2.7 (bottom chord 15 to 15.5, top chord 18 to 18.5, a post at x 0, half posts at the ends that join with the next module), a top strut and X bracing, the two lines on the -z side, a walk with a handrail on +z. D: view only, no voxels, no walk; tied to both towers."
+ },
+ "pipe-bridge-long": {
+  "asset": "ASSET-095",
+  "kind": "pipes",
+  "truth": "S towers, D span",
+  "round": "r2",
+  "status": "review",
+  "assembly": true,
+  "frame": "free-standing: +x along the span, +y up, +z across; origin at the span centre on y 0",
+  "spans": {
+   "32": {
+    "clear": 32,
+    "length": 40,
+    "parts": [
+     {
+      "id": "pipe-bridge-tower",
+      "x": -18
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": -12
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": -4
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": 4
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": 12
+     },
+     {
+      "id": "pipe-bridge-tower",
+      "x": 18
+     }
+    ]
+   },
+   "40": {
+    "clear": 40,
+    "length": 48,
+    "parts": [
+     {
+      "id": "pipe-bridge-tower",
+      "x": -22
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": -16
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": -8
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": 0
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": 8
+     },
+     {
+      "id": "pipe-bridge-truss-8",
+      "x": 16
+     },
+     {
+      "id": "pipe-bridge-tower",
+      "x": 22
+     }
+    ]
+   }
+  },
+  "notes": "A 32 or 40 m clear span (4 or 5 truss modules) between two towers; every part at y 0, rotated as one. Underside 14 m over the street and pavements, the walk 15 on the towers. The span is D and hides when either tower's holder chunk falls (slice E section 1). For a 36 m street gap use 40 and set the towers 2 m further out."
  }
 }
