@@ -155,6 +155,7 @@ namespace Hardlight.Runtime
         void Update()
         {
             if (district == null) return;
+            UcKitPoll();   // Undercity pass C: a kit chunk's first hit shows its voxels (DistrictView.UcKit.cs)
             var g = district.Grid; int done = 0; long t0 = 0;
             using (MkRemesh.Auto())
                 for (int i = 0; i < g.Dirty.Length && done < RemeshPerFrame; i++)
@@ -174,6 +175,7 @@ namespace Hardlight.Runtime
             RemeshCalls++;
             var g = district.Grid; int key = cz * g.ChunksX + cx;
             PlazaHide(cx, cz);
+            UcKitHide(cx, cz);   // Undercity pass C: the whole kit buildings' chunks (DistrictView.UcKit.cs; PlazaRestore puts them back)
             try { GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows); } finally { PlazaRestore(); }
             AppendCutFloors(g, cx, cz, buffers);   // slice F2: a ground cut's bottom, in the street ink's own submesh (DistrictView.Ground.cs)
             if (!columns.TryGetValue(key, out var col))

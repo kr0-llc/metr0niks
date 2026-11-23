@@ -15,6 +15,7 @@ namespace Hardlight.Gen
         Kerb,          // the lot on the avenue's 4 m kerb: an 8 m State base (Slate or Stone), 20 m or lower (EX-6: the band-2 vault face)
         WalledHalf,    // one half of the walled block (Walled)
         Tower,         // the corner tower landmark (cyberpunk_tower): an 8 m base over the whole lot, a shaft over its street corner
+        Kit,           // Undercity pass C: one whole kit building (UcKitShapes.All[Shape]) stamped from its Runs under Rot; the kit mesh is its view
     }
 
     public sealed class UcLot
@@ -35,6 +36,11 @@ namespace Hardlight.Gen
         // Tower lots only: the shaft over the base (x, z, w, d) and its top; the rest of the lot is the base's flat roof at Base + 1.
         public int ShaftX, ShaftZ, ShaftW, ShaftD, ShaftTop;
         public int CrownX, CrownZ;         // the roof cell a crown centres on (the view moves it off the sniper perch cells)
+        // Kit lots only (pass C): the shape (UcKitShapes.All index), its rot (Unity yaw 90 Rot), the floor it stands on (0 the street, PodY on the
+        // podium) and the shape's rotated footprint (X, Z, W, D is the 4 m lot it sits in; the mesh centres on KX + KW / 2, KZ + KD / 2).
+        public int Shape = -1, Rot, Y, KX, KZ, KW, KD;
+        public int ScalePct = 100;         // the mesh and voxels at this scale (100, 150, 200; MapLot.ScalePct): the view scales the mesh by ScalePct / 100
+        public int Band;                   // pass C: the zone it stands in (1 low slum, 2 tall slum, 4 the megablock strip, 5 the podium)
 
         public int FloorLine(int f) => Base + 3 * f;   // f = 0 is the top of the base; f = Floors the roof slab's underside
         public bool Contains(int x, int z) => x >= X && x < X + W && z >= Z && z < Z + D;
@@ -80,6 +86,11 @@ namespace Hardlight.Gen
         public readonly List<int[]> Yards = new List<int[]>();      // x, z, w, d: the yards and empty lots between buildings (open ground)
         public UcWalled Walled;
         public UcTerrace Terrace;
+        // Undercity pass C (city-planning s14): the north-south cross streets (x, w), the market square (x, z, w, d) and the zone edge
+        public readonly List<int[]> Cross = new List<int[]>();
+        public int[] Market;
+        public bool Kit;                   // pass C kit lots (whole buildings); false: pass B tenements
+        public readonly List<int[]> Prims = new List<int[]>();     // pass C: voxel-only boxes (x, y, z, w, h, d, ink): the kerb lots and fillers (an authored map's prims)
 
         /// <summary>The lot at (x, z) or null.</summary>
         public UcLot LotAt(int x, int z) { foreach (var l in Lots) if (l.Contains(x, z)) return l; return null; }

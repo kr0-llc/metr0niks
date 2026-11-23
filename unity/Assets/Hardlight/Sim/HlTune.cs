@@ -115,6 +115,10 @@ namespace Hardlight.Sim
         public const int NavStep = 2;
         public const int NavClear = 11, NavFoot = 2, NavMaxUp = 2, NavMaxDrop = 6;
         public const float FlowEvery = 0.5f;
+        // Undercity pass C (the 768 x 512 map, coordinator's call 2026-11-23, not kr0's): a refresh costs about 12 ms there, so a broken chunk's nav
+        // rebake and flow wait for the next multiple of FlowDirtyTicks (at most 0.1 s) instead of running on every tick with damage: on average
+        // under 2 ms a tick even under steady destruction (about 0.4 ms a tick with none). Stateless (Tick only), so every peer agrees.
+        public const int FlowDirtyTicks = 6;
         // ==== M2, the loop (BOARD.md "Hardlight M2, the loop: plan") ====
 
         // ---- garage and economy

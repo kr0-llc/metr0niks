@@ -45,7 +45,9 @@ namespace Hardlight.Gen.Maps
 
     // One whole kit building. Shape is "kit/pack/piece" (IKitShapes resolves it). X, Z: the min corner of the placed footprint after Rot;
     // Rot r = Unity yaw 90 r about the footprint centre; Y: the ground it stands on (0 = the street).
-    public struct MapLot { public string Shape; public int X, Z, Rot, Y; }
+    // ScalePct (format 1, optional, default 100; 100, 150 or 200): the piece stamped and drawn at that scale (coordinator 2026-11-23, Undercity
+    // pass C: slum pieces at 2x so a shop reads at 768 m), nearest-cell resampled in integers (KitStamp); X, Z are the scaled footprint's corner.
+    public struct MapLot { public string Shape; public int X, Z, Rot, Y, ScalePct; }
 
     // Open ground the validator keeps clear: Kind "street", "lane", "plaza", "yard", "alley".
     public struct MapRect { public string Kind; public int X, Z, W, D; }

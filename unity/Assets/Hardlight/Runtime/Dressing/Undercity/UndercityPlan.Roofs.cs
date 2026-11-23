@@ -29,6 +29,7 @@ namespace Hardlight.Runtime.Dressing
                 for (int x = 0; x < W; x++)
                 {
                     int y = g.H - 1; while (y >= 0 && g.Get(x, y, z) == 0) y--;
+                    if (c.InKit(x, z)) y = -1;   // Undercity pass C: no roof clutter on a kit building
                     top[z * W + x] = (short)y;
                 }
             // blocks: the connected ground-floor footprint (solid at 2 m), so each block's biggest roof can carry the big frame

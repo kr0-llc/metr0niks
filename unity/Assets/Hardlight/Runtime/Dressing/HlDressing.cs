@@ -446,7 +446,7 @@ namespace Hardlight.Runtime.Dressing
         void OnDisable() => LookProfile.Changed -= OnLook;
         void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground || UndercityStale)) Rebuild(); }
         // `look undercity` flipped, or quality low flipped while the new layer draws (it drops the puddles, lines and flicker)
-        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && (builtUcLow != LookProfile.LowQuality || builtUcKit != LookProfile.UcKit || builtUcFloor != LookProfile.UcFloor || builtUcHousing != HousingWanted(district)));
+        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && (builtUcLow != LookProfile.LowQuality || builtUcKit != LookProfile.UcKit || builtUcFloor != LookProfile.UcFloor || builtUcHousing != HousingWanted(district))) || builtUcBldg != UndercityKitView.Wanted(district);
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -499,6 +499,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var k in keys) BuildRegion(k);
             BuildProps(d, seed);
             HousingStepAsideProps();   // Undercity pass B: the Scenario AC meshes of the units that stepped aside for the housing
+            KitStepAsideProps();       // Undercity pass C: the props standing on a whole kit building
             BuildStandaloneBoards();
             BuildCrates();
             BuildStreetProps(d, seed);
@@ -585,6 +586,7 @@ namespace Hardlight.Runtime.Dressing
 
         void LateUpdate()
         {
+            KitPoll();   // Undercity pass C: a kit building's chunk took its first hit (UndercityKitView)
             if (dirtyRegions.Count == 0) return;
             foreach (var k in dirtyRegions) BuildRegion(k);
             dirtyRegions.Clear();
