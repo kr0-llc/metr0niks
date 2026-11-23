@@ -309,7 +309,9 @@ namespace Hardlight.Sim
         bool Minors5Full() => Wave5Minors() > HlTune.Wave5Refill && w5Left <= 0;   // more than Wave5Refill left (the queue is waiting on kills)
 
         /// <summary>GDD-D120: room left under the cap now (drops still owed by a group count as taken).</summary>
-        public int Wave5Room => Math.Max(0, HlTune.Wave5Cap - Wave5Minors() - w5Left);
+        public int Wave5Room => Math.Max(0, Wave5CapNow - Wave5Minors() - w5Left);
+        /// <summary>GDD-D120's cap at this raid's level (GDD-D186: lower at level 1).</summary>
+        public int Wave5CapNow => LevelNo <= HlTune.Wave5LowLevels ? HlTune.Wave5CapLow : HlTune.Wave5Cap;
 
         // GDD-D116, D120: wave 5's queue after the activation (updateWave calls it while the queue holds anything). The point lander drops first, on the staged
         // tick; the rest lands in groups that only fill up to Wave5Cap: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or
@@ -339,7 +341,7 @@ namespace Hardlight.Sim
             {
                 int minors = Wave5Minors();
                 if (w5Group >= 0 && minors > HlTune.Wave5Refill && Tick - w5Group < Ticks(HlTune.Wave5GroupGap)) return;
-                int room = HlTune.Wave5Cap - minors;
+                int room = Wave5CapNow - minors;
                 if (room <= 0) return;
                 w5Left = room; w5Group = Tick; SpawnT = 0;
             }
