@@ -222,7 +222,7 @@ namespace Hardlight.Gen.Tests
             {
                 var lv = Authored; int[] p = lv.Extract, i = lv.Route[1];
                 double d = System.Math.Sqrt((p[0] - i[0]) * (p[0] - i[0]) + (p[2] - i[2]) * (p[2] - i[2]));
-                Assert.GreaterOrEqual(d, 0.45 * System.Math.Max(RaidGen.L, RaidGen.D), $"seed {seed}");   // 2026-11-23: 0.45 (was 0.5): the authored 768 m map puts the avenue, the Deeper drop, at 0.48
+                Assert.GreaterOrEqual(d, 0.5 * System.Math.Max(RaidGen.L, RaidGen.D), $"seed {seed}");   // red on the authored 768 m map (the avenue, the Deeper drop, sits at 0.48): a map request for S6, the rule number is not relaxed
             }
         }
 
