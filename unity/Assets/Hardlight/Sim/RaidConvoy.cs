@@ -541,6 +541,20 @@ namespace Hardlight.Sim
             return -1;
         }
 
+        // The node `n` when a walker fits on it; else the nearest alive node within 12 m of (cx, cz) it does fit on (the group's centre side first); else `n`. No draw.
+        int openNodeNear(int n, float cx, float cz)
+        {
+            if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlTune.WalkerRadius, HlTune.WalkerHeight)) return n;
+            int best = -1; float bd = 144f;
+            for (int k = 0; k < Nav.Count; k++)
+            {
+                if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - Nav.NY[n]) > 3f) continue;
+                float d = Dist2(Nav.NX[k], Nav.NZ[k], cx, cz);
+                if (d < bd && !Blocked(Nav.NX[k], Nav.NZ[k], Nav.NY[k], HlTune.WalkerRadius, HlTune.WalkerHeight)) { bd = d; best = k; }
+            }
+            return best >= 0 ? best : n;
+        }
+
         // The group lands round a centre in a sunflower spiral, 4 m apart (a node under each, the centre's when there is none).
         List<Enemy> spawnGroup(List<EnemyKind> kinds, float cx, float cz, float cy, bool elite = false)
         {
@@ -552,6 +566,7 @@ namespace Hardlight.Sim
                 int n = Nav.NodeAt(x, cy, z);
                 if (n < 0 || !Nav.Alive[n] || Math.Abs(Nav.NY[n] - cy) > 3f || Dist2(Nav.NX[n], Nav.NZ[n], cx, cz) > 100f) n = Nav.NodeAt(cx, cy, cz);
                 if (n < 0) continue;
+                if (kinds[i] != EnemyKind.Drone) n = openNodeNear(n, cx, cz);   // M4 lane: a body that would stand inside a wall takes the nearest node it fits on
                 made.Add(dropIn(kinds[i], elite && i == 0 && kinds[i] == EnemyKind.Walker, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
             }
             return made;
