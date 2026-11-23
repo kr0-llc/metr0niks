@@ -281,13 +281,22 @@ namespace Hardlight.Tests
             }
         }
 
+        // A density cap at the original rate: 60 lit signs over the old 480 x 336 m district (0.372 per 1,000 m2), scaled by the district's own footprint
+        // (about 146 on the 768 x 512 Undercity). Was a flat 60 a map; kr0 away, lead's ruling 2026-11-23.
         [Test]
-        public void Signs_UnderSixtyLitSignsAMap()
+        public void Signs_LitSignsAMapStayUnderTheOriginalDensity()
         {
             foreach (var seed in Seeds8)
             {
                 int lit = 0; foreach (var it in Items(seed)) if (IsLit(it)) lit++;
-                Assert.Less(lit, 60, "seed " + seed);
+                var g = D(seed).Grid; double cap = 60.0 / (480 * 336) * (g.W * g.D);
+                if (lit >= cap && seed == 4)   // the trim list for the sign owners: the smallest faces first
+                {
+                    var l = new List<HlDressing.Item>(); foreach (var it in Items(seed)) if (IsLit(it)) l.Add(it);
+                    l.Sort((a, b) => (a.Size.x * a.Size.y).CompareTo(b.Size.x * b.Size.y));
+                    for (int i = 0; i < 14 && i < l.Count; i++) Debug.Log($"HLTRIM {l[i].Kind} area {l[i].Size.x * l[i].Size.y:0.0} at {l[i].Pos} bld {l[i].Bld} dir {l[i].Dir}");
+                }
+                Assert.Less(lit, cap, $"seed {seed}: {lit} lit signs on {g.W} x {g.D} m (cap {cap:0})");
             }
         }
 
