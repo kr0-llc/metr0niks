@@ -1,3 +1,6 @@
+// The pass B house meshes were retired from the build 2026-11-23 (kr0 rejected the look; GLBs kept under Art/Meshes/UndercityKit/_retired/house, out of
+// HlMeshRefs). These checks need the meshes, so the class is compiled out; define HL_PASS_B_HOUSE after moving them back and rebuilding the refs.
+#if HL_PASS_B_HOUSE
 using System.Collections.Generic;
 using Hardlight.Gen;
 using Hardlight.Runtime;
@@ -217,3 +220,4 @@ namespace Hardlight.Tests
         }
     }
 }
+#endif

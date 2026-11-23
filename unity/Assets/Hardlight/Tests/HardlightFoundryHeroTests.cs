@@ -146,14 +146,21 @@ namespace Hardlight.Tests
             Assert.Greater(FoundryHeroes.StackH, 2f * p.ChimneyH, "the hero stack is the s12 stack's big sister");
         }
 
-        // ---- sight (plan item 6: from the 5 run points and 9 truck spots, eye 6 m, each hero top clear from at least 3 of 14)
+        // ---- sight (plan item 6, eye 6 m, each hero top clear from at least 3 street points). Foundry map M4 walled the lane (24 m
+        // streets, 8 m walls), so the street points are the ones a pilot walks: the Convoy lane every 100 m of its route, then the 9 truck
+        // spots (was 5 points on the run, two of them now behind the spine's east wall, and the truck spots).
 
         static List<(string, Vector3)> Eyes(District d)
         {
-            var p = d.Level.Foundry != null ? d.Level.Foundry.Profile : FoundryGen.Generate(ViewSeed).Profile;
-            var l = new List<(string, Vector3)>();
-            float runZ = p.Streets[0].Area.CZ + 0.5f, y = FoundryHeroes.Ground + 6f;
-            for (int k = 0; k < 5; k++) l.Add(($"run {150 + 100 * k}", new Vector3(150 + 100 * k + 0.5f, y, runZ)));
+            var p = d.Level.Foundry != null ? d.Level.Foundry.Profile : DistrictProfile.Foundry;
+            var l = new List<(string, Vector3)>(); var r = p.ConvoyRoute;
+            float y = FoundryHeroes.Ground + 6f, cum = 0f, next = 100f;
+            for (int i = 0; i + 1 < r.Length; i++)
+            {
+                float dx = r[i + 1][0] - r[i][0], dz = r[i + 1][1] - r[i][1], len = Mathf.Abs(dx) + Mathf.Abs(dz);
+                for (; next <= cum + len; next += 100f) { float t = (next - cum) / len; l.Add(($"lane {next:0}", new Vector3(r[i][0] + dx * t + 0.5f, y, r[i][1] + dz * t + 0.5f))); }
+                cum += len;
+            }
             for (int i = 1; i < p.TruckAt.Length; i++) l.Add(($"truck {i}", new Vector3(p.TruckAt[i][0] + 0.5f, y, p.TruckAt[i][1] + 0.5f)));
             return l;
         }
@@ -165,10 +172,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EachHeroTop_IsInSight_FromAtLeast3Of14StreetPoints()
+        public void EachHeroTop_IsInSight_FromAtLeast3StreetPoints_OnTheLaneAndTheTruckSpots()
         {
             var g = D.Grid; var eyes = Eyes(D);
-            Assert.AreEqual(14, eyes.Count, "5 run points and 9 truck spots");
+            Assert.AreEqual(21, eyes.Count, "12 lane points (every 100 m of the 1b route) and 9 truck spots");
             var log = new StringBuilder("hero sight (eye 6 m, seed 4242):\n");
             foreach (var h in new[] { HeroPart.Tower, HeroPart.Stack, HeroPart.PipeRun })
             {
@@ -182,8 +189,8 @@ namespace Hardlight.Tests
                     if (ok) seen++;
                     log.Append(' ').Append(name).Append(ok ? " Y" : " n").Append(',');
                 }
-                log.Append($" = {seen} of 14\n");
-                Assert.GreaterOrEqual(seen, 3, h + " in sight from 3 or more of 14\n" + log);
+                log.Append($" = {seen} of {eyes.Count}\n");
+                Assert.GreaterOrEqual(seen, 3, h + " in sight from 3 or more street points\n" + log);
             }
             Debug.Log(log.ToString());
         }
@@ -689,14 +696,14 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(byEye, 2, $"at least 2 of the 4 points see the dome from the 6 m eye, not only the lens\n{log}");
             log.Append($"resting lens fallback used at: {(fallback.Count == 0 ? "none" : string.Join(", ", fallback))}\n");
             int seen = 0; foreach (var (n, e) in eyes) if (Sees(e, Dome(e))) seen++;
-            log.Append($"dome from slice A's 14: {seen}\n"); Assert.GreaterOrEqual(seen, 3, "the dome from 3 or more of slice A's 14\n" + log);
+            log.Append($"dome from slice A's street points: {seen}\n"); Assert.GreaterOrEqual(seen, 3, "the dome from 3 or more of slice A's street points\n" + log);
             var towerEyes = new List<(string, Vector3)>(plantEyes); towerEyes.Add(("north 140", new Vector3(140.5f, y, RunZ() + 0.5f)));
             foreach (var hp in new[] { HeroPart.PlantTowerA, HeroPart.PlantTowerB })
             {
                 var lip = new[] { FoundryHeroes.Top(hp) + Vector3.up }; int k = 0;
                 foreach (var (n, e) in towerEyes) if (Sees(e, lip)) k++;
                 foreach (var (n, e) in eyes) if (Sees(e, lip)) k++;
-                log.Append($"{hp} lip from the plant's 5 and slice A's 14: {k}\n");
+                log.Append($"{hp} lip from the plant's 5 and slice A's street points: {k}\n");
                 Assert.GreaterOrEqual(k, 3, $"{hp} from 3 or more street points\n{log}");
                 // never behind slice A's tower from its own K25 points (the pair reads as two towers, not one)
                 foreach (var (n, f) in PlantPoints(hp))
@@ -1294,18 +1301,19 @@ namespace Hardlight.Tests
 
         static readonly (float w, float h)[] Screens = { (1920f, 1080f), (1920f, 1200f) };
 
-        /// <summary>Slice D's street points with the truck's heading at each (ConvoyRoute): Stop 8's truck spot on the quay apron street (east),
-        /// the dock road's top where the truck turns south, and the dock (Stop 9), where it parks facing south.</summary>
+        /// <summary>Slice D's street points with the truck's heading at each (ConvoyRoute, round 1b: the dock road leg is gone, GDD-D183):
+        /// the quay apron street's west end where the truck turns east off the spine, Stop 8's truck spot on it (east), and the dock (Stop 9)
+        /// at its east end, where the truck parks facing east.</summary>
         static List<(string, Vector2, float)> BayPoints()
         {
-            var p = FoundryGen.Generate(ViewSeed).Profile; var r = p.ConvoyRoute; int n = r.Length;
+            var p = DistrictProfile.Foundry; var r = p.ConvoyRoute; int n = r.Length;
             float Head(int a, int b) => Mathf.Atan2(r[b][0] - r[a][0], r[b][1] - r[a][1]) * Mathf.Rad2Deg;
             Assert.AreEqual(new[] { 480, 184 }, p.TruckAt[8], "Stop 8's truck spot"); Assert.AreEqual(p.TruckAt[9], r[n - 1], "the dock ends the route");
-            Assert.AreEqual(r[n - 3][1], p.TruckAt[8][1], "Stop 8 on the leg east along the quay apron street");
+            Assert.AreEqual(r[n - 2][1], p.TruckAt[8][1], "Stop 8 on the leg east along the quay apron street");
             return new List<(string, Vector2, float)>
             {
-                ("stop 8", new Vector2(p.TruckAt[8][0], p.TruckAt[8][1]), Head(n - 3, n - 2)),
-                ("dock road", new Vector2(r[n - 2][0], r[n - 2][1]), Head(n - 2, n - 1)),
+                ("stop 8", new Vector2(p.TruckAt[8][0], p.TruckAt[8][1]), Head(n - 2, n - 1)),
+                ("apron corner", new Vector2(r[n - 2][0], r[n - 2][1]), Head(n - 2, n - 1)),
                 ("dock", new Vector2(p.TruckAt[9][0], p.TruckAt[9][1]), Head(n - 2, n - 1)),
             };
         }
@@ -1397,7 +1405,7 @@ namespace Hardlight.Tests
                     if (!named && !ok) fails.Add($"{hp} not in sight from {name}");
                 }
                 foreach (var (n, e) in Eyes(D)) if (Sees(e, Targets(hp))) k++;
-                log.Append($"{hp}: {k} of {BayPoints().Count + 14} street points\n");
+                log.Append($"{hp}: {k} of {BayPoints().Count + Eyes(D).Count} street points\n");
                 if (k < 3) fails.Add($"{hp} from fewer than 3 street points");
             }
             Debug.Log(log.ToString());

@@ -23,6 +23,18 @@ SHAPES = {}
 for m in re.finditer(r'Key = "([^"]+)", Mesh = "[^"]*", Role = UcKitRole\.(\w+), W = (\d+), D = (\d+), H = (\d+), Front = (\d)', open(GCS).read()):
     key, role, w, d, h, f = m.groups()
     SHAPES[key.split('/')[-1]] = dict(key='uc/' + key, role=role, W=int(w), D=int(d), H=int(h), F=int(f))
+# each piece's commonest roof height (its runs' column tops): a roof plate at it makes a route roof flat and standable (spikes stay as cover)
+import base64
+for m in re.finditer(r'Key = "([^"]+)",.*?W = (\d+), D = (\d+),.*?\n\s*Runs = "([^"]*)"', open(GCS).read()):
+    key, w, d, runs = m.group(1), int(m.group(2)), int(m.group(3)), base64.b64decode(m.group(4))
+    o, tops = 0, []
+    for c in range(w * d):
+        n = runs[o]; t = 0
+        for j in range(n): t = max(t, runs[o + 2 + 3 * j])
+        tops.append(t); o += 1 + 3 * n
+    hist = {}
+    for t in tops: hist[t] = hist.get(t, 0) + 1
+    SHAPES[key.split('/')[-1]]['mode'] = max(hist, key=lambda t: (hist[t], t))
 
 ROT = {2: 0, 0: 1, 3: 2, 1: 3}   # face (0 +x, 1 -x, 2 +z, 3 -z) -> rot, for Front 2
 
@@ -151,10 +163,16 @@ def block(row, x0, x1, z0, z1, south=True, north=True, west=True, east=True, inn
             put(piece, (cx0 + cx1 - w) // 2, (cz0 + cz1 - d) // 2, 2 if row % 2 else 3, 'inner', q)
     if cx1 > cx0 and cz1 > cz0: yards.append(dict(kind='yard', x=cx0, z=cz0, w=cx1 - cx0, d=cz1 - cz0))
 
-for row, (z0, z1) in enumerate(ROWS):
-    z0 = 8 if z0 == 0 else z0 + WIDEN; z1 = D - 8 if z1 == D else z1 - WIDEN
+# A good mix (kr0 2026-11-23: "Narrow streets are cyberpunk though ... Have good mix"): the insertion street, the spine and the Market Cut stay
+# 30 m wide; the z 87 street east of x 90 and the z 301 street west of x 180 keep their 20 m (20 to 23 m wall to wall, buildings at the kerb).
+def wid(zst, x0):
+    if zst == EW[0] and x0 >= 90: return 0
+    if zst == EW[2] and x0 < 180: return 0
+    return WIDEN
+for row, (rz0, rz1) in enumerate(ROWS):
     X1, X2 = X1R[row], X2R[row]
     for (x0, x1) in [(16, X1), (X1 + 20, X2), (X2 + 20, KERB)]:
+        z0 = 8 if rz0 == 0 else rz0 + wid(EW[row - 1], x0); z1 = D - 8 if rz1 == D else rz1 - wid(EW[row], x0)
         if row == 2 and x0 == X2 + 20: continue                          # the walled block
         if row == 1 and x0 == X1 + 20:                                   # the market cuts the north side
             block(row, x0, x1, z0, z1, north=False, east=False, inner=False)
@@ -176,19 +194,73 @@ for z in range(MARKET[1] + MARKET[3], EW[3], 4):
 # every 80 to 100 m, alternating sides (20 m along the street, 18 m into the block from the pavement); every building they touch goes.
 PAVE = []
 for z in EW:
-    PAVE.append(dict(kind='street', x=16, z=z - WIDEN, w=KERB - 16, d=WIDEN)); PAVE.append(dict(kind='street', x=16, z=z + 20, w=KERB - 16, d=WIDEN))
+    xa, xb = (16, 90) if z == EW[0] else (180, KERB) if z == EW[2] else (16, KERB)
+    PAVE.append(dict(kind='street', x=xa, z=z - WIDEN, w=xb - xa, d=WIDEN)); PAVE.append(dict(kind='street', x=xa, z=z + 20, w=xb - xa, d=WIDEN))
 PLAZA_SPOTS = [  # (street z, x, side: -1 south of the street, +1 north)
     (EW[0], 52, -1), (EW[0], 146, 1), (EW[0], 240, -1),
     (EW[1], 44, 1), (EW[1], 232, -1),
     (EW[2], 56, 1), (EW[2], 150, -1),
-    (EW[3], 100, -1), (EW[3], 196, 1), (EW[3], 262, -1),
+    (EW[3], 100, -1), (EW[3], 196, 1), (EW[3], 262, 1),
 ]
 PLAZAS = []
 for z, x, side in PLAZA_SPOTS:
     pz = z - WIDEN - 18 if side < 0 else z + 20 + WIDEN
     PLAZAS.append(dict(kind='plaza', x=x, z=pz, w=20, d=18))
-CUT = DIAG + PAVE + PLAZAS
-lots[:] = [o for o in lots if not any(o['x'] < r_['x'] + r_['w'] and r_['x'] < o['x'] + o['_w'] and o['z'] < r_['z'] + r_['d'] and r_['z'] < o['z'] + o['_d'] for r_ in CUT)]
+# Narrow lanes (12 to 16 m) cutting through blocks from street to street: real routes between tall buildings, signs for the view to hang.
+LANES = [dict(kind='alley', x=140, z=ROWS[0][0] + 8, w=14, d=ROWS[0][1] - 8), dict(kind='alley', x=40, z=ROWS[1][0], w=14, d=ROWS[1][1] - ROWS[1][0]),
+         dict(kind='alley', x=138, z=ROWS[3][0], w=14, d=ROWS[3][1] - ROWS[3][0]), dict(kind='alley', x=238, z=ROWS[4][0], w=14, d=ROWS[4][1] - 8 - ROWS[4][0])]
+
+# ---- roof routes (kr0: "We'd expect to jump on roofs too"): chains of roofs a mech climbs one jet at a time (RelaySites.JetPeak 15.4 m less
+# GenMargin 3: every rise 12 m or less, the first from the street), each gap 6 m or less; a roof plate at each piece's commonest roof height
+# makes every step flat (spikes stay as cover). Placed after the blocks: whatever stands on a route's footprint goes.
+def mode(piece, pct): return sc(SHAPES[piece]['mode'], pct)
+ROUTES = []
+def cx_cut(z): return 30 + (EW[3] - z) * (MARKET[0] - 20 - 30) // (EW[3] - MARKET[1] - MARKET[3])
+# R1, from the insertion street: row 3's north frontage east of the cross street, rising east to a 2x arch tower
+r1, x = [], ROWS[3][1] - WIDEN
+xx = X2R[3] + 22
+for piece, q in [('Tokyo_08_Narrow_Ramen_Shop', 100), ('Tokyo_08_Narrow_Ramen_Shop', 150), ('Tokyo_04_Twin_Tank_Diner', 200),
+                 ('Tokyo_05_Stairway_Alley_Block', 200), ('Tokyo_02_Yellow_Arch_Tower', 150), ('Tokyo_02_Yellow_Arch_Tower', 200)]:
+    w, d = fp(piece, 2, q); r1.append((piece, q, xx, x - d, 2)); xx += w
+ROUTES.append(r1)
+# R2, along the Market Cut: row 2's west side of the cut, rising south toward the spine, each piece facing the cut
+r2, zz = [], ROWS[2][1] - 5
+for piece, q in [('Tokyo_06_Curved_Izakaya', 100), ('Tokyo_08_Narrow_Ramen_Shop', 150), ('Tokyo_04_Twin_Tank_Diner', 200), ('Tokyo_05_Stairway_Alley_Block', 200)]:
+    w, d = fp(piece, 0, q); zc = zz - d // 2
+    r2.append((piece, q, min(cx_cut(zz) - 20 - w, X1R[2] - w), zz - d, 0)); zz -= d
+ROUTES.append(r2)
+# R3, to the walled block's roof: the apron east of it, facing the lane, rising south to the walled block's north-east piece
+r3 = []
+for piece, q, z_ in [('Tokyo_08_Narrow_Ramen_Shop', 100, 280), ('Tokyo_08_Narrow_Ramen_Shop', 150, 268), ('Tokyo_03_Purple_Corner_Shop', 200, 250)]:
+    w, d = fp(piece, 0, q); r3.append((piece, q, avA - 4 - w, z_, 0))
+ROUTES.append(r3)
+ROUTE_RECTS = []
+for rt in ROUTES:
+    for piece, q, x_, z_, face in rt:
+        w, d = fp(piece, face, q); ROUTE_RECTS.append(dict(x=x_, z=z_, w=w, d=d))
+CUT = DIAG + PAVE + PLAZAS + LANES + ROUTE_RECTS
+lots[:] = [o for o in lots if not any(o['x'] < r_['x'] + r_['w'] and r_['x'] < o['x'] + o['_w'] and o['z'] < r_['z'] + r_['d'] and r_['z'] < o['z'] + o['_d'] for r_ in CUT)
+           or o['_p'] == WB]
+PLATES, STEPS, COVER = [], [], []
+def rim(x, y, z, w, d):   # a roof deck's 1-cell edge in the darker Rail ink, in the deck's own layer (flush: nothing to trip on)
+    return [dict(kind='box', ink='Rail', x=x, y=y, z=z, w=w, h=1, d=1), dict(kind='box', ink='Rail', x=x, y=y, z=z + d - 1, w=w, h=1, d=1),
+            dict(kind='box', ink='Rail', x=x, y=y, z=z + 1, w=1, h=1, d=d - 2), dict(kind='box', ink='Rail', x=x + w - 1, y=y, z=z + 1, w=1, h=1, d=d - 2)]
+for ri, rt in enumerate(ROUTES):
+    for k, (piece, q, x_, z_, face) in enumerate(rt):
+        put(piece, x_, z_, face, f'roof route {ri + 1}', q)
+        w, d = fp(piece, face, q); S = mode(piece, q)
+        PLATES.append(dict(kind='box', ink='Slate', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))
+        PLATES.extend(rim(x_, S - 1, z_, w, d))
+        STEPS.append(dict(kind='roofstep', x=x_, y=S, z=z_, w=w, d=d, r=ri + 1))
+    if ri == 2:   # the walled block's north-east piece is R3's last step: a plate at its commonest roof height
+        S = mode(WB, 100); PLATES.append(dict(kind='box', ink='Slate', x=254, y=S - 1, z=wr1 - fp(WB, 2)[1], w=30, h=1, d=fp(WB, 2)[1]))
+        PLATES.extend(rim(254, S - 1, wr1 - fp(WB, 2)[1], 30, fp(WB, 2)[1]))
+        STEPS.append(dict(kind='roofstep', x=254, y=S, z=wr1 - fp(WB, 2)[1], w=30, d=fp(WB, 2)[1], r=3))
+    # cover on the route's last roof: two 4 x 2 x 2 crates
+    last = STEPS[-1]
+    for cxo in (2, last['w'] - 6):
+        COVER.append(dict(kind='box', ink='Ochre', x=last['x'] + cxo, y=last['y'], z=last['z'] + last['d'] // 2 - 1, w=4, h=2, d=2))
+
 
 # ---- gateways: where an 8 to 14 m alley runs between two 2x buildings of 20 m or more on one frontage, a span joins them from 12 m up (a mech walks
 # under it; NavClear is 11), as deep as the shallower of the two. Voxel prims (the view may skin them later). The first four by position.
@@ -285,25 +357,29 @@ print(f'band 4 cover {100 * cov / area:.0f} %')
 
 # ---- write: keep the frame, replace lots, keep only the kerb lots of rows 0, 1, 3 and 4 (row 2's lane side is the walled block's apron)
 keep = [p for p in M['prims'] if KERB <= p['x'] < avA and not (ROWS[2][0] <= p['z'] < ROWS[2][1])]
-M['prims'] = keep + GATES + ANNEX + FILL
+M['prims'] = keep + GATES + ANNEX + FILL + PLATES + COVER
 cross = []
 for row, (z0, z1) in enumerate(ROWS):
     for xs in (X1R[row], X2R[row]): cross.append(dict(kind='street', x=xs, z=z0, w=20, d=z1 - z0))
 M['streets'] = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC and s['d'] == D)] + cross + DIAG + PAVE + PLAZAS + \
-    [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['w'] > 0 and y['d'] > 0]
+    [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + LANES + [y for y in yards if y['w'] > 0 and y['d'] > 0]
 M['_doc'] = ('The Undercity, pass C (kr0 2026-11-23): one authored map, 768 x 512, whole kit buildings (the slum at 2x, scalePct). Composed by hand in '
              'tools/maps/undercity_compose.py (city-planning s14): slum blocks of clustered shops and tenements round alleys and yards, the '
              'market square and hall on the spine, the walled block of four Kowloon blocks round its gate street, band-4 megablocks flush to '
              'the lanes. The relays are authored here; the avenue, deck, podium, uplink area and vaults are still RaidGen code on AuthoredMap.MapSeed.')
-# ---- the Uplink relays (GDD-D167, D180), by hand. D180's loop cap (the walk from the podium's top through the needed relays to the terminal
-# at most the direct walk + 350 m) keeps alerts 1 and 2 on the podium: every slum, overpass and band-4 spot is 400 m or more over it alone.
-# Alert 3 places 3 and needs any 2, and the cap reads the best pair, so its third relay may stand out west: in the walled block's gate street.
+# ---- the Uplink relays (GDD-D197, kr0 2026-11-23: "the map has n number of relays placed around the map. They all have to be activated"):
+# N = 6, one in each area, by hand; every one is needed at every alert. kr0 changes N here (or in the JSON).
+s0 = STEPS[0]
 M['relays'] = [
-    dict(id='a1-west', x=521, y=20, z=129, alert=1), dict(id='a1-east', x=755, y=20, z=310, alert=1),
-    dict(id='a2-west', x=540, y=20, z=300, alert=2), dict(id='a2-east', x=736, y=20, z=160, alert=2),
-    dict(id='a3-walled', x=244, y=0, z=258, alert=3), dict(id='a3-north', x=730, y=20, z=340, alert=3), dict(id='a3-south', x=730, y=20, z=184, alert=3),
+    dict(id='slum-roof', x=s0['x'] + s0['w'] // 2, y=s0['y'], z=s0['z'] + s0['d'] // 2),   # the insertion roof route's first roof (one jet from the street)
+    dict(id='slum-lane', x=LANES[1]['x'] + 7, y=0, z=ROWS[1][0] + 44),                    # the narrow lane through row 1's west block
+    dict(id='walled', x=244, y=0, z=258),                                                  # the walled block's court
+    dict(id='overpass', x=avA + 31, y=14, z=470),                                          # on the transit deck, north of the insertion street
+    dict(id='megablocks', x=XC + 10, y=0, z=300),                                          # band 4's north-south street, by the freight yard
+    dict(id='podium', x=540, y=20, z=300),                                                 # on the podium, west of the Uplink square
 ]
 M['lots'] = [{k: v for k, v in o.items() if not k.startswith('_')} for o in lots]
+M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'roofstep'] + STEPS
 
 def dump(m):
     out = ['{']

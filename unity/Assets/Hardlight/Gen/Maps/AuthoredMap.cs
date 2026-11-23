@@ -65,9 +65,7 @@ namespace Hardlight.Gen.Maps
             }
             foreach (var o in root.Objs("relays"))
             {
-                int al = o.Int("alert");
-                if (al < 1 || al > 3) throw new FormatException("$.relays: alert " + al + " (1, 2 or 3)");
-                s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = al, Id = o.Str("id", null) });
+                s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = o.Int("alert", 0), Id = o.Str("id", null) });   // GDD-D197: alert ignored
                 o.Done();
             }
             foreach (var o in root.Objs("pockets"))
@@ -124,7 +122,7 @@ namespace Hardlight.Gen.Maps
                 FoundryMapLevel.StampSolids(spec, flv.Grid);
                 var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
                 FoundryMapLevel.Finish(spec, flv, f);
-                FoundryMapMissions.SpotMarks(spec, flv.Marks);
+                FoundryMapMissions.SpotMarks(spec, flv);   // GDD-D197: the map's relays through RelaySites.PlaceAuthored
                 return flv;
             }
             return RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);

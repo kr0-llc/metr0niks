@@ -63,7 +63,9 @@ namespace Hardlight.Gen
         // ---- zones, streets, rail
         public Zone[] Zones;
         public Street[] Streets;
-        public int[][] Rail;                // the spur's centreline, (x, z) corners; the last is the quay buffer
+        public int[][] Rail;                // the spur's centreline, (x, z) corners; the last is its buffer stop (slice M4: in the O3 pocket)
+        public Rect2 QuayTrack;             // slice M4: the quay's own yard track (x 508-536), buffer-stopped at both ends, not joined to the spur
+        public Rect2[] RailBuffers;         // slice M4: the buffer stops at the rail ends (the spur's, the quay track's two)
         public int RailW, RailBufferH;
         public Rect2 InsertPad, Depot, Dock, Pickup, YardApron;
         public int[] Insert;                // the insertion point (x, z)
@@ -258,28 +260,31 @@ namespace Hardlight.Gen
                 new Zone("control spire", new Rect2(430, 272, 600, 470)),
                 new Zone("east margin", new Rect2(429, 92, 508, 272)),
             },
-            // Streets. The run reaches the map edge and the west road and spine start at the run (z 82), so every end meets a line or
-            // the edge (F12); the east lane runs to the north edge for the same reason (section 12 had z 317-440).
+            // Streets. Slice M4 (design/plans/2026-11-23-foundry-m4-lane-edits.md): the lane streets are 24 m wall to wall, so the run
+            // ends at the spine's east wall (x 428), the avenue runs from the canyon to the spine, the spine is two streets (the avenue's
+            // north wall and the apron's south wall cut it) and the connector is the gallery apron, a back street behind the 16 m opening O1.
+            // Every end meets a line, a plaza or a back street (F12); the east lane runs to the north edge (section 12 had z 317-440).
             Streets = new[]
             {
-                new Street("run", new Rect2(112, 50, 600, 82), true),
-                new Street("avenue", new Rect2(118, 100, 528, 132), true),     // east end on the dock (F12), section 12 says 504
-                new Street("north street", new Rect2(118, 293, 452, 317), true),
+                new Street("run", new Rect2(112, 54, 428, 78), true),
+                new Street("avenue", new Rect2(188, 104, 428, 128), true),
+                new Street("north street", new Rect2(118, 293, 428, 317), true),
                 new Street("west road", new Rect2(118, 82, 142, 317), false),
-                new Street("spine", new Rect2(404, 82, 428, 317), false),
+                new Street("spine north", new Rect2(404, 54, 428, 128), false),
+                new Street("spine south", new Rect2(404, 172, 428, 317), false),
                 new Street("east lane", new Rect2(372, 317, 396, 480), false),
-                new Street("connector", new Rect2(188, 82, 212, 100), false),
-                new Street("canyon street", new Rect2(188, 132, 212, 293), false),
+                new Street("canyon street", new Rect2(188, 104, 212, 293), false),
                 new Street("quay apron street", new Rect2(404, 172, 564, 196), true),
                 new Street("dock road", new Rect2(540, 128, 564, 196), false),
             },
-            Rail = new[] { new[] { 0, 26 }, new[] { 350, 26 }, new[] { 350, 160 }, new[] { 508, 160 } },
+            Rail = new[] { new[] { 0, 26 }, new[] { 350, 26 }, new[] { 350, 98 } },   // slice M4, city-planner ruling 2026-11-23: the spur ends at its buffer stop in the O3 pocket
+            QuayTrack = new Rect2(508, 152, 536, 168), RailBuffers = new[] { new Rect2(342, 98, 358, 100), new Rect2(508, 152, 510, 168), new Rect2(534, 152, 536, 168) },
             RailW = 16, RailBufferH = 2,
             InsertPad = new Rect2(16, 50, 48, 82), Depot = new Rect2(64, 46, 112, 86), Dock = new Rect2(508, 168, 556, 204),   // 1b: the walled bay at the apron street's east end (was the quay berth, QuayBerth)
             Pickup = new Rect2(504, 36, 528, 60), YardApron = new Rect2(430, 272, 470, 330),
             // the yard apron starts at x 430 (was 428): the slag spill's plaza (section 12: x 396-430) ends there
             Insert = new[] { 32, 66 },
-            Route = new[] { new[] { 32, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 416, 116 }, new[] { 416, 305 }, new[] { 460, 305 }, new[] { 512, 352 } },
+            Route = new[] { new[] { 32, 66 }, new[] { 130, 92 }, new[] { 130, 305 }, new[] { 384, 305 }, new[] { 384, 350 }, new[] { 512, 352 } },   // slice M7: the Uplink route on open ground round M4's walls (scrap yard, west road, north street, the east lane's mouth, the yard apron)
             T = new[] { 512, 352 },
 
             ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 532, 184 } },   // 1b (GDD-D183): the dock road leg dropped
@@ -291,28 +296,29 @@ namespace Hardlight.Gen
             ControlAt = new[]
             {
                 new int[0][], new[] { new[] { 170, 66, 12 } }, new[] { new[] { 236, 60, 0 } }, new[] { new[] { 368, 48, 8 } },   // 1b: the furnace console at 30 m (was 242, 60)
-                new[] { new[] { 200, 150, 8 } }, new[] { new[] { 232, 285, 0 } }, new[] { new[] { 380, 340, 0 } },   // 1b: checkpoint 2, one ring at the old lane A spot
-                new[] { new[] { 432, 230, 0 } }, new[] { new[] { 447, 174, 0 } }, new int[0][],   // 1b: the skipped quay gate's console off the walled dock (was 516, 176)
+                new[] { new[] { 200, 150, 8 } }, new[] { new[] { 226, 298, 0 } }, new[] { new[] { 380, 340, 0 } },   // 1b: checkpoint 2, one ring at the old lane A spot; M4: the skipped plate store's console on the street (232, 285 is walled off)
+                new[] { new[] { 407, 226, 0 } }, new[] { new[] { 447, 178, 0 } }, new int[0][],   // 1b: the skipped quay gate's console off the walled dock (was 516, 176); M4: the skipped slag spill's console on the spine (the margin pocket is H6's), the quay gate's off the apron's south wall
             },
             StopPlaza = new[]
             {
-                new Rect2(64, 46, 112, 86), new Rect2(122, 40, 182, 82), new Rect2(190, 40, 246, 82), new Rect2(316, 40, 380, 82), new Rect2(192, 100, 256, 140),
-                new Rect2(228, 285, 292, 325), new Rect2(324, 285, 388, 325), new Rect2(396, 242, 430, 286), new Rect2(448, 170, 492, 206), new Rect2(508, 168, 556, 204),
+                // slice M4: each plaza follows the walls (the stop bay and the street beside it, F4)
+                new Rect2(64, 46, 112, 86), new Rect2(128, 42, 168, 78), new Rect2(190, 42, 236, 78), new Rect2(326, 42, 362, 78), new Rect2(212, 104, 252, 140),
+                new Rect2(228, 293, 292, 317), new Rect2(324, 293, 388, 317), new Rect2(404, 242, 428, 286), new Rect2(448, 172, 492, 196), new Rect2(508, 168, 556, 204),
             },
             ConvoyLenLo = 1150, ConvoyLenHi = 1250, BranchBExtraLo = 120, BranchBExtraHi = 200, FilletR = 24, Fillets = 6,
             StopMinGap = 40, ControlLo = 30, ControlHi = 45, ControlWalkPct = 160,
             TruckLaneW = 8, ConvoyLaneW = 16, LaneClearH = 6, LaneMargin = 4,
             PlazaGap = 8, PlazaKeyGap = 16, StopPosts = 2,
-            ScaleHouse = new Rect2(168, 40, 184, 50), ScaleH = 8,
+            ScaleHouse = new Rect2(168, 48, 184, 58), ScaleH = 8,   // slice M4: the weigh-gate choke's south post (4 m into the street)
             CraneHook = new[] { 230, 66 }, CraneDrop = new Rect2(224, 62, 236, 70),
             TrainAt = new[] { 350, 66 }, TrainLen = 64, ShuntClear = 64,
-            // the plate store's legs: section 12 puts the north pair at z 325, the plaza's edge; drawn at 323 so all four stand in the plaza
-            GantryLegs = new[] { new[] { 246, 285 }, new[] { 274, 285 }, new[] { 246, 323 }, new[] { 274, 323 } }, GantryLeg = 2, GantryDeckT = 2,
+            // the plate store's gantry: slice M4 moved it off the north street over the plate pocket (a flank perch, X8)
+            GantryLegs = new[] { new[] { 250, 321 }, new[] { 284, 321 }, new[] { 250, 357 }, new[] { 284, 357 } }, GantryLeg = 2, GantryDeckT = 2,
             Cache = new Rect2(377, 337, 383, 343), PodPad = new Rect2(368, 331, 376, 339), PodPadB = new Rect2(134, 206, 142, 214),   // beside B's truck lane (x 126-134) on the west road
-            ValveAt = new[] { new[] { 432, 210 }, new[] { 432, 230 }, new[] { 432, 250 } }, SpillCrust = new Rect2(412, 218, 420, 242),
+            ValveAt = new[] { new[] { 434, 214 }, new[] { 434, 230 }, new[] { 434, 246 } }, SpillCrust = new Rect2(412, 218, 420, 242),   // slice M4: the valves inside the margin pocket
             // the architect's barricade (2026-11-16): on the avenue at x 388, past the spine corner's fillet (x 392) and 30 m clear of the
             // spur band (x 358); 143 m of route after the rail crossing's truck spot (the build plan's 150 put it at x 381, 23 m from the band)
-            BarricadeStop = 3, BarricadeAt = 143, BarricadeClear = 30,
+            BarricadeStop = 3, BarricadeAt = 211, BarricadeClear = 30,   // slice M4b: the barricade in the 10 m pinch at x 320 (was x 388, 143 m)
             ConvoyLevelParts = ConvoyLevelPartsDefault, QuayBerth = new Rect2(528, 80, 576, 128), DockQuayMouth = new Rect2(556, 172, 600, 196),
             BayLen = 24, BayRoofT = 2, BayWallH = 8, BayWallOff = 10, BayPost = 2,
             DockWallH = 6, DockWallT = 2, DockGateW = 16, DeckTop = 14, DeckHalfX = 8, DeckHalfZ = 11,

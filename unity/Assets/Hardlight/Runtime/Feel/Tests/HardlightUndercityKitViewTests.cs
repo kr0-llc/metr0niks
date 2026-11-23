@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hardlight.Gen;
+using Hardlight.Runtime;
 using Hardlight.Runtime.Dressing;
 using Hardlight.Sim;
 using NUnit.Framework;
@@ -108,6 +109,65 @@ namespace Hardlight.Tests
                 ch.Hp = hp;
             }
             finally { Object.DestroyImmediate(on); Object.DestroyImmediate(off); }
+        }
+
+        // Nothing floats (kr0 2026-11-23, the green box over a gateway): every kit instance's lowest vertices stand on a solid cell or the street
+        // within 0.5 m, and every roof piece over a hidden skin volume sits on that skin's top, not on voxels the skin hides.
+        static bool Solid(District d, float x, float y, float z) => UndercityKitView.SolidAt(d, x, y, z);
+
+        [Test]
+        public void NoKitPiece_OrSkin_OrRoofProp_FloatsOverEmptySpace()
+        {
+            var d = new District(4, new List<HlEvent>());
+            Assume.That(d.Level.Under != null && d.Level.Under.Kit, "no kit lots in this build's Undercity");
+            var vols = new List<UndercityKitView.Vol>();
+            var insts = UndercityKitView.Instances(d, vols);
+            var bad = new List<string>();
+            foreach (var it in insts)
+            {
+                if (it.Name == UndercityKitView.DeckMesh) continue;   // a deck span is carried by its pillars and piers, over air by design; the piers are checked
+                var k = UndercityHousingView.Data(it.Near);
+                float lo = float.MaxValue;
+                for (int i = 0; i < k.V.Length; i++) lo = Mathf.Min(lo, it.M.MultiplyPoint3x4(k.V[i]).y);
+                int n = 0, ok = 0;
+                for (int i = 0; i < k.V.Length; i++)
+                {
+                    var w = it.M.MultiplyPoint3x4(k.V[i]); if (w.y > lo + 0.3f) continue;
+                    n++; if (Solid(d, w.x, lo, w.z)) ok++;
+                }
+                if (n > 0 && ok * 2 < n) bad.Add(it.Name + " at " + it.Axis + ": " + ok + "/" + n + " base vertices on solid");
+            }
+            foreach (int seed in new[] { 4, 7, 16, 21, 42, 99 })
+            foreach (var p in UndercityPlan.Place(d, seed))
+            {
+                if (p.Band != UcBand.RoofClutter && p.Band != UcBand.Roof) continue;
+                if (!Solid(d, p.Cx + 0.5f, p.Base, p.Cz + 0.5f)) { bad.Add("seed " + seed + " " + p.Shape + " at " + p.Pos + ": no voxel under its base " + p.Base); continue; }
+                float top = float.NegativeInfinity; bool hidden = false;
+                foreach (var v in vols)
+                    if (p.Cx >= v.X0 && p.Cx < v.X1 && p.Cz >= v.Z0 && p.Cz < v.Z1 && p.Cy >= v.Y0 - 1 && p.Cy < v.Y1) hidden = true;
+                if (!hidden) continue;
+                foreach (var it in insts)
+                    if (p.Cx >= it.X0 && p.Cx < it.X1 && p.Cz >= it.Z0 && p.Cz < it.Z1)
+                    {
+                        var b = it.Near.bounds; float y = float.NegativeInfinity;
+                        for (int c = 0; c < 8; c++) y = Mathf.Max(y, it.M.MultiplyPoint3x4(new Vector3(b.center.x, (c & 1) == 0 ? b.min.y : b.max.y, b.center.z)).y);
+                        top = Mathf.Max(top, y);
+                    }
+                if (top < p.Base - 0.5f) bad.Add("seed " + seed + " " + p.Shape + " at " + p.Pos + ": base " + p.Base + " over a skin that ends at " + top);
+            }
+            Assert.That(bad, Is.Empty, string.Join("\n", bad));
+        }
+
+        [Test]
+        public void PassBHouseMeshes_AreRetiredFromTheBuild_AndHousingOnDrawsNothingWithoutThrowing()
+        {
+            Assert.That(HlMeshRefs.TryGet("uc-kit-house-KitA_Rooftop_Parapet_U", out _, out _), Is.False, "the pass B house meshes ship no more (ASSET-102 r3)");
+            UndercityHousingView.ClearCache();
+            var d = new District(4, new List<HlEvent>());
+            LookProfile.Set("uchousing", true);
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try { dr.Build(d, 4); Assert.That(dr.HousingInst.Count, Is.EqualTo(0)); }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 }

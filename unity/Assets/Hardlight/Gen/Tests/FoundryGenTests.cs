@@ -8,12 +8,14 @@ namespace Hardlight.Gen.Tests
     // property per test. FoundryGenTests runs them on RaidGenTests' ten seeds, each generated once for the fixture's read-only tests;
     // FoundryGenSweep (Explicit, category FoundrySweep) runs seeds 1 to 60, section 12's sweep, once per generator change. Run on
     // .NET 8 (NUnit 3) in the cloud thread, all green; the Editor run is the verifier's. A district is 28 M cells: 28 MB a generate.
+    [Ignore("retired by M3: tests the generator (hash pins, seed sweeps, the generator itself); op 2 is the one file, whose rules FoundryMapLintTests runs; moves to archive/ with FoundryGen")]
     public class FoundryGenTests : FoundryChecks
     {
         protected override int[] Seeds => new[] { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
         protected override bool Cache => true;
     }
 
+    [Ignore("retired by M3: tests the generator (hash pins, seed sweeps, the generator itself); op 2 is the one file, whose rules FoundryMapLintTests runs; moves to archive/ with FoundryGen")]
     [Explicit("60 seeds, minutes: run by name or --category FoundrySweep"), Category("FoundrySweep")]
     public class FoundryGenSweep : FoundryChecks
     {

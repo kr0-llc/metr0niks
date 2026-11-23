@@ -538,7 +538,29 @@ namespace Hardlight.Runtime.Feel
             var mv = runner.Actors.Mechs[Mathf.Clamp(runner.LocalIdx, 0, runner.Actors.Mechs.Count - 1)];   // the see-through follows my mech, not the host's
             var feet = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);
             Shader.SetGlobalVector(FocusId, new Vector4(feet.x, feet.y + 5.5f, feet.z, SeeRadius));
-            Shader.SetGlobalVector(FadeId, FadeGlobal(SeeThrough, HlPhoto.On, SeeKeep, SeeStop));
+            var fade = FadeGlobal(SeeThrough, HlPhoto.On, SeeKeep, SeeStop);
+            fade.w = LookProfile.Fade ? feet.y + FloorGuard + 1f : 0f;   // the occlusion fade (HlInk.hlsl): the floor guard's height + 1
+            Shader.SetGlobalVector(FadeId, fade);
+            Shader.SetGlobalVector(Focus2Id, LookProfile.Fade && fade.x > 0.5f ? AttackerFocus(runner.Raid, feet) : Vector4.zero);
+        }
+
+        /// The occlusion fade (`look fade`, Undercity pass C; deep playtest 2026-11-23: in narrow streets the walls hid the mech and what
+        /// shot it): fragments under the mech's feet plus FloorGuard never cut, and a second cone opens to the nearest live enemy within
+        /// AttackerRange of my mech (the one most likely shooting it), AttackerRadius wide at its chest (wider for a big one).
+        public const float FloorGuard = 0.8f, AttackerRange = 55f, AttackerRadius = 4f;
+        static readonly int Focus2Id = Shader.PropertyToID("_HlFocus2");
+
+        public static Vector4 AttackerFocus(Hardlight.Sim.Raid raid, Vector3 feet)
+        {
+            if (raid == null) return Vector4.zero;
+            Hardlight.Sim.Enemy best = null; float bestD = AttackerRange * AttackerRange;
+            foreach (var e in raid.Enemies)
+            {
+                if (!e.Alive || e.Dropping || e.Off > 0f) continue;
+                float dx = e.X - feet.x, dz = e.Z - feet.z, d = dx * dx + dz * dz;
+                if (d < bestD) { bestD = d; best = e; }
+            }
+            return best == null ? Vector4.zero : new Vector4(best.X, best.CentreY, best.Z, Mathf.Max(AttackerRadius, best.R * 2.5f));
         }
 
         /// _HlFade: the see-through lens (the stipple cone between the camera and the mech) on unless photo mode is (fix pass 2026-11-21,

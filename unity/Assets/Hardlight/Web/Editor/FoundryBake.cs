@@ -5,27 +5,28 @@ using UnityEditor;
 
 namespace Hardlight.Web.Editor
 {
-    // The Foundry bake (design/plans/2026-11-23-foundry-authored-map.md, slice M2): writes Resources/Maps/foundry.json from
-    // FoundryGen.Generate(DistrictProfile.FoundrySeed) through FoundryMapBake.Json (engine-free, so FoundryMapBakeTests re-bakes it and
-    // compares bytes). Run it once; after that the file is the map and edits go into the file, not the generator.
+    // The Foundry bake (design/plans/2026-11-23-foundry-authored-map.md, slice M2) wrote Resources/Maps/foundry.json once from
+    // FoundryGen.Generate(DistrictProfile.FoundrySeed) through FoundryMapBake.Json. Since slice M4 (the Convoy lane) the file is hand-authored
+    // and the bake is archived: a re-bake would erase M4, so the menu and the batch entry refuse to write the map and say why. Write takes an
+    // explicit path for a scratch bake (never the map's own path).
     //
-    //   Editor: Hardlight > Maps > Bake the Foundry map
-    //   batch:  unity -batchmode -nographics -quit -projectPath unity -executeMethod Hardlight.Web.Editor.FoundryBake.Run
+    //   Editor: Hardlight > Maps > Bake the Foundry map (refuses)
+    //   batch:  unity -batchmode -nographics -quit -projectPath unity -executeMethod Hardlight.Web.Editor.FoundryBake.Run (refuses)
     public static class FoundryBake
     {
         public const string Path = "Assets/Hardlight/Resources/Maps/foundry.json";
+        public const string Refusal = "[Hardlight] foundry.json is hand-authored since M4; the bake is archived (design/plans/2026-11-23-foundry-m4-lane-edits.md). Nothing written.";
 
         [MenuItem("Hardlight/Maps/Bake the Foundry map")]
         public static void Run()
         {
-            string json = Write();
-            AssetDatabase.ImportAsset(Path);
-            UnityEngine.Debug.Log($"[Hardlight] baked {Path} from FoundryGen seed {DistrictProfile.FoundrySeed}: {json.Length} chars, map hash {AuthoredMap.Fnv(json):x16}");
+            UnityEngine.Debug.LogWarning(Refusal);
         }
 
-        /// <summary>Writes the file (LF line ends, no BOM) and returns its text; callable from a test.</summary>
-        public static string Write(string path = Path)
+        /// <summary>Writes the generator's bake (LF line ends, no BOM) to a scratch path and returns its text; refuses the map's own path.</summary>
+        public static string Write(string path)
         {
+            if (System.IO.Path.GetFullPath(path) == System.IO.Path.GetFullPath(Path)) { UnityEngine.Debug.LogWarning(Refusal); return null; }
             string json = FoundryMapBake.Json(DistrictProfile.FoundrySeed);
             File.WriteAllText(path, json, new System.Text.UTF8Encoding(false));
             return json;

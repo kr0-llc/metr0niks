@@ -89,20 +89,67 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, vaults, "four vaults");
         }
 
-        // The map's own relays are the level's (RelaySites.PlaceAuthored, not the placer), ids are unique, and GDD-D180 holds for every tier.
+        // GDD-D197 (kr0 2026-11-23): the map's relays are the level's, every one at every alert, all of them needed; ids unique; each one
+        // reached by a walk or one jet from the terminal, outside the clear disc.
         [Test]
-        public void TheRelaysAreTheMapsAndKeepD180()
+        public void TheRelaysAreTheMapsAndAllAreNeeded()
         {
             var s = Spec; var lv = AuthoredMap.Build(s, UcKitShapes.Provider, 1);
-            Assert.Greater(s.Relays.Count, 0);
+            Assert.IsTrue(lv.RelaysAuthored);
+            Assert.GreaterOrEqual(s.Relays.Count, 1);
             var ids = new HashSet<string>();
             foreach (var r in s.Relays) Assert.IsTrue(r.Id == null || ids.Add(r.Id), $"relay id {r.Id} twice");
-            int marks = 0;
-            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Relay) marks++;
-            Assert.AreEqual(s.Relays.Count, marks);
+            Assert.AreEqual(s.Relays.Count, lv.Marks.FindAll(m => m.Kind == MarkKind.Relay).Count);
             foreach (var r in s.Relays) Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Relay && m.X == r.X && m.Z == r.Z), $"relay {r.Id}");
-            var bad = RelaySites.Violations(lv);
+            var bad = RelaySites.AuthoredViolations(lv);
             Assert.IsEmpty(bad, string.Join("; ", bad));
+            foreach (int alert in new[] { 1, 2, 3 })
+            {
+                var raid = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, alert);
+                Assert.AreEqual(s.Relays.Count, raid.RelaysPlaced, $"alert {alert}: every relay stands");
+                Assert.AreEqual(s.Relays.Count, raid.RelaysRequired, $"alert {alert}: every relay is needed");
+            }
+        }
+
+        // Roof routes (kr0 2026-11-23: "We'd expect to jump on roofs too"): the map's roofstep landmarks, in order per route (R). Every step is a flat
+        // roof a mech stands on (a 3 x 3 floor at its height, 8 m of air), every rise (the first from the street) within one jet (RelaySites.JetPeak
+        // less GenMargin), every gap between two steps' footprints 6 m or less; so each route's top is reachable by jets from the street.
+        [Test]
+        public void EveryRoofRouteClimbsFromTheStreetOneJetAtATime()
+        {
+            var s = Spec; var g = AuthoredMap.Build(s, UcKitShapes.Provider, 1).Grid;
+            float rise = RelaySites.JetPeak() - RelaySites.GenMargin;
+            var routes = new SortedDictionary<int, List<MapMark>>();
+            foreach (var m in s.Landmarks) if (m.Kind == "roofstep") { if (!routes.TryGetValue(m.R, out var l)) routes[m.R] = l = new List<MapMark>(); l.Add(m); }
+            Assert.GreaterOrEqual(routes.Count, 3, "three roof routes");
+            foreach (var kv in routes)
+            {
+                int prev = 0; MapMark? last = null;
+                foreach (var m in kv.Value)
+                {
+                    bool stand = false;   // somewhere on the roof (spikes and tanks are cover): a 3 x 3 floor at the step's height with 8 m of air
+                    for (int cz = m.Z + 1; cz < m.Z + m.D - 1 && !stand; cz++)
+                        for (int cx = m.X + 1; cx < m.X + m.W - 1 && !stand; cx++)
+                        {
+                            bool ok = true;
+                            for (int dz = -1; dz <= 1 && ok; dz++) for (int dx = -1; dx <= 1 && ok; dx++)
+                            {
+                                if (g.Get(cx + dx, m.Y, cz + dz) == 0) ok = false;
+                                for (int k = 1; k <= 8 && ok; k++) if (g.Get(cx + dx, m.Y + k, cz + dz) != 0) ok = false;
+                            }
+                            stand = ok;
+                        }
+                    Assert.IsTrue(stand, $"route {kv.Key}: no standing room on the roof at {m.X},{m.Z} (y {m.Y})");
+                    Assert.LessOrEqual(m.Y - prev, rise, $"route {kv.Key}: the rise to {m.X},{m.Z}");
+                    if (last.HasValue)
+                    {
+                        var a = last.Value;
+                        int gx = System.Math.Max(0, System.Math.Max(a.X - (m.X + m.W), m.X - (a.X + a.W))), gz = System.Math.Max(0, System.Math.Max(a.Z - (m.Z + m.D), m.Z - (a.Z + a.D)));
+                        Assert.LessOrEqual(System.Math.Max(gx, gz), 6, $"route {kv.Key}: the gap to {m.X},{m.Z}");
+                    }
+                    prev = m.Y; last = m;
+                }
+            }
         }
 
         [Test]

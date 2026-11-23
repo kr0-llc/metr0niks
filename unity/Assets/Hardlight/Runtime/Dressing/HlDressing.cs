@@ -503,6 +503,7 @@ namespace Hardlight.Runtime.Dressing
             BuildStandaloneBoards();
             BuildCrates();
             BuildStreetProps(d, seed);
+            BuildSkyline(d);   // Undercity pass C: the pack_02 skyline past the grid (UndercityKitView)
             BuildGround(d, seed);
             // neon pools: the biggest signs throw coloured light on the street (a few, spread out)
             var used = new HashSet<int>();
@@ -699,6 +700,7 @@ namespace Hardlight.Runtime.Dressing
             Emit(root, "shutters", shut, shutterMat, true);
             Emit(root, "neon", neon, neonMat, false);
             Emit(root, "halo", halo, haloMat, false);
+            EmitKit(root);   // Undercity pass C: the kit buildings' near and far LOD (UndercityKitView)
             EmitBoards(root);
             foreach (var it in Items)
             {

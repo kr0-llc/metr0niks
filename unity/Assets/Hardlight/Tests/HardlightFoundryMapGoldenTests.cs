@@ -6,12 +6,12 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // Slice M2 of design/plans/2026-11-23-foundry-authored-map.md, the sim half of the golden: op 2's District builds from foundry.json
-    // (AuthoredMap.Has("foundry")), and that district walks and breaks as FoundryGen's did: the same nav nodes, the same chunks. The grid,
-    // marks and mission golden are Gen/Tests/FoundryMapBakeTests. One rule per test.
+    // Slice M2 of design/plans/2026-11-23-foundry-authored-map.md, the sim half: op 2's District builds from foundry.json
+    // (AuthoredMap.Has("foundry")) and the raid seed moves nothing in it. Slice M4 (the Convoy lane) edits the file by hand, so the
+    // generator's nav parity is retired (the file is hand-authored; the bake is archived); the grid pin is Gen/Tests/FoundryMapBakeTests.
+    // One rule per test.
     public class HardlightFoundryMapGoldenTests
     {
-        static RaidLevel Generated() => FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry).Level;
         static RaidLevel FromFile() => AuthoredMap.Build(AuthoredMap.LoadCached("foundry"), new FoundryKitShapes(), DistrictProfile.FoundrySeed);
 
         [Test]
@@ -21,15 +21,7 @@ namespace Hardlight.Tests
             var d = new District(11, new List<HlEvent>(), ProfileId.FoundryBelt);
             Assert.AreEqual(ProfileId.FoundryBelt, d.Level.Profile);
             Assert.AreEqual(0, d.Level.Foundry.Draws, "no FoundryGen draws: the level came from the file");
-            Assert.AreEqual(Generated().Marks.Count, d.Level.Marks.Count, "marks");
-        }
-
-        [Test]
-        public void TheFoundryMap_GivesTheGeneratorsNav()
-        {
-            Nav a = new Nav(Generated().Grid), b = new Nav(FromFile().Grid);
-            Assert.AreEqual(a.Count, b.Count, "nodes");
-            CollectionAssert.AreEqual(a.NX, b.NX, "x"); CollectionAssert.AreEqual(a.NY, b.NY, "y"); CollectionAssert.AreEqual(a.NZ, b.NZ, "z");
+            Assert.AreEqual(FromFile().Marks.Count, d.Level.Marks.Count, "marks");
         }
 
         [Test]

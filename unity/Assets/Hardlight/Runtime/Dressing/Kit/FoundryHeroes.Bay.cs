@@ -6,7 +6,7 @@ namespace Hardlight.Runtime.Dressing
 {
     /// <summary>Slice D, the assembly bay across the water east of the grid (BOARD.md "Foundry industrial scale slices B-D plan", item 5;
     /// design/city-planning.md s13 O3, K21, K24, K25 as relaxed 2026-11-21; look ASSET-092 r2 ink, key art ASSET-093 r2): on a far-quay
-    /// plinth past the water, a 64 x 120 m bay with stone walls and a gunmetal gable roof, its open front turned toward the quay apron
+    /// plinth past the water, a 60 x 120 m bay with stone walls and a gunmetal gable roof, its open front turned toward the quay apron
     /// street, seven frames of 2.5 m columns, trusses and Sodium floods inside; a gantry crane on runway girders at 60 m with an Ochre lattice
     /// bridge, a trolley and a hook carrying the missing chest plate; and, under it, a half-built war machine seven and a half mechs tall facing the
     /// city: two finished legs with State red bands, ball knees and hips, a pelvis, an open torso cage with one chest plate and a row of red
@@ -14,7 +14,12 @@ namespace Hardlight.Runtime.Dressing
     /// Placement (implementer, 2026-11-21, after the orchestrator's K25 ruling: "make it feel huge"): the plan's site (x 660-724, z 120-250)
     /// stood straight ahead of Stop 8's truck heading east, so it sat behind the objective panel and had to stay under its bottom edge. The
     /// bay now stands south-east, its axis on the bearing from Stop 8's camera (122.5 degrees), so from the truck heading east it stands
-    /// beside the panel, whole in frame, its open front facing the player: the machine framed by the door. View only (TDD-D52): merged into
+    /// beside the panel, whole in frame, its open front facing the player: the machine framed by the door. K25 fix (tech-artist, 2026-11-23,
+    /// on the fixed map, the Convoy route since round 1b): from the apron corner (416, 184), heading east, the front's north eave corner stood
+    /// 19 px behind the panel; the bay moved 12 m east and 15 m south along the water (front (693, 29) to (705, 14)), its axis 122.5 to 122
+    /// degrees (1.8 off the bearing from Stop 8's camera), and narrowed 64 to 60 m (runways, bridge and hook line in by 2 m), so that corner
+    /// clears the panel's columns by about 15 px while Stop 8's 16:10 frame still holds the whole roof (right edge x 0.98).
+    /// View only (TDD-D52): merged into
     /// slice A's one mesh on the kit's F and glow materials (the gunmetal and the State red are vertex colours, the chest lamps a vertex hue
     /// on the glow material): no new material, no caster, no collider, no voxel, never hashed. Fixed tunables, no Rng.</summary>
     public static partial class FoundryHeroes
@@ -23,10 +28,10 @@ namespace Hardlight.Runtime.Dressing
         public const HeroPart BayFirst = HeroPart.AssemblyBay;
 
         // ---- the bay's frame: the open front's centre (on the plinth), the axis bearing (degrees from north, into the bay), width, length
-        /// <summary>The open front's centre (xz) and the axis's bearing: the bearing from Stop 8's resting camera, so the front faces the
-        /// quay apron street. U runs into the bay, V to its right (seen from the front, looking in).</summary>
-        public const float BayFX = 693f, BayFZ = 29f, BayAxisDeg = 122.5f;
-        public const float BayW = 64f, BayL = 120f, BayEave = 73f, BayRidge = 81f, BayFramePitch = 15f, BayColW = 2.5f, BayDoorH = 62f, BayOver = 2f;
+        /// <summary>The open front's centre (xz) and the axis's bearing: within 2 degrees of the bearing from Stop 8's resting camera, so the
+        /// front faces the quay apron street (K25 fix 2026-11-23: see the class summary). U runs into the bay, V to its right (seen from the front, looking in).</summary>
+        public const float BayFX = 705f, BayFZ = 14f, BayAxisDeg = 122f;
+        public const float BayW = 60f, BayL = 120f, BayEave = 73f, BayRidge = 81f, BayFramePitch = 15f, BayColW = 2.5f, BayDoorH = 62f, BayOver = 2f;
         public const int BayFrames = 9;
         /// <summary>The side walls' girts and the grime line (heights over the street).</summary>
         public static readonly float[] BayGirtY = { 24f, 48f };
@@ -39,12 +44,12 @@ namespace Hardlight.Runtime.Dressing
         public const float StripeW = 4f, StripeH = 2f;
 
         // ---- the gantry crane (runway girders on the columns' inner faces, an Ochre lattice bridge, trolley, hook and the chest plate)
-        public const float RunwayH = 65f, RunwayTop = 67.5f, RunwayV = 29.5f, RunwayHalfW = 1f;
+        public const float RunwayH = 65f, RunwayTop = 67.5f, RunwayV = 27.5f, RunwayHalfW = 1f;
         /// <summary>The bridge: two lattice girders CraneGap apart along U, centred mid-bay between frames 2 and 3 (clear of the trusses).</summary>
-        public const float CraneU = 37.5f, CraneGap = 6f, CraneChordLo = 68f, CraneChordHi = 71.5f, CraneHalfSpan = 28.5f;
+        public const float CraneU = 37.5f, CraneGap = 6f, CraneChordLo = 68f, CraneChordHi = 71.5f, CraneHalfSpan = 26.5f;
         public const int CranePanels = 8;
         /// <summary>The hook's line (V), the hook block's foot, and the plate it carries (12 x 4 x 5, the machine's missing chest plate).</summary>
-        public const float HookV = -23f, HookY = 52f, PlateW = 12f, PlateT = 4f, PlateH = 5f, PlateY0 = 46f;
+        public const float HookV = -21f, HookY = 52f, PlateW = 12f, PlateT = 4f, PlateH = 5f, PlateY0 = 46f;
 
         // ---- the war machine (about seven and a half mechs tall: 61.6 m over the plinth), centred under the bridge, facing the open front.
         // Drawn at MachineK times a 56 m design (every local size: the plan's 36 m machine grown by the relaxed K25, kr0: "make it feel huge"),
