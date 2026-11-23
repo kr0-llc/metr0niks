@@ -21,7 +21,7 @@ namespace Hardlight.Gen
     //            the lot and a 12 x 10 m shaft to 28 to 32 m over the street corner, so the view's kit tower has voxels under it.
     //
     // Integer maths only; the layout record (UndercityLayout) is published on RaidLevel.Under and is not hashed.
-    public static class UndercityGen
+    public static partial class UndercityGen
     {
         public const int Stream = 0x0C1D7;   // the Undercity's own stream: seed ^ Stream
 
@@ -32,15 +32,24 @@ namespace Hardlight.Gen
             public int HMin = 12, HWest = 36, HKerb = 20, HMound = 24;
             public int WalledLo = 40, WalledHi = 52;
             public int TowerLo = 28, TowerHi = 32, SecondTowerPct = 50;
+            // Undercity pass C (city-planning s14): whole kit buildings (UndercityGen.Kit.cs). False builds pass B's tenements, walled block and mound.
+            public bool Kit = true;
+            public int KitEmptyPct = 20, KitAlleyPct = 45, KitClusterLo = 2, KitClusterHi = 5;
         }
         public static readonly Tune Default = new Tune();
 
         public const int LotLo = 16, LotHi = 24, Lattice = 4, KerbW = 4, Yard = 16;
         public const int Gate = 20, Lane = 8;
 
-        public static UndercityLayout Build(VoxelGrid g, int v, int seed, List<int[]> rows, int[] streets, int insertSt, int avA, Tune t)
+        public static UndercityLayout Build(VoxelGrid g, int v, int seed, List<int[]> rows, int[] streets, int insertSt, int avA, Tune t) =>
+            Build(g, v, seed, rows, streets, insertSt, avA, -1, t);
+
+        /// <param name="spine">The skybridge street's z (the market square sits on it; pass C), or -1.</param>
+        public static UndercityLayout Build(VoxelGrid g, int v, int seed, List<int[]> rows, int[] streets, int insertSt, int avA, int spine, Tune t)
         {
-            var b = new Builder(g, v, seed, t ?? Default);
+            t = t ?? Default;
+            if (t.Kit) return new KitBuilder(g, v, seed, t).Run(rows, streets, insertSt, avA, spine);
+            var b = new Builder(g, v, seed, t);
             return b.Run(rows, streets, insertSt, avA);
         }
 

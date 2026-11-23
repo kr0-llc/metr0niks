@@ -40,7 +40,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Mech top speed | about 8 m/s, reached in 0.4 to 0.6 s |
 | Dash | 22 m/s for 0.4 s, about 8.8 m, 10 heat |
 | Jump-jet | one per airtime, 10 heat |
-| District | 480 × 336 × 96 m (`RaidGen`; GDD-D121, 400 m long before 2026-11-16), 20 m streets |
+| District | 768 × 512 × 96 m (Undercity pass C, GDD-D194 Proposed: the one authored map `Resources/Maps/undercity.json`, whole kit buildings; 480 × 336 from GDD-D121, 400 m long before 2026-11-16), 20 m streets |
 | Block | one 1 m voxel; the GDD's blocks, chunks and holes are counted in them |
 | Chunks | street level 12 m so a breach fits the mech, upper walls 8 m (`StreetChunk`, `UpperChunk`) |
 | Tick climbing (GDD-D104) | up or down a wall face at `TickClimbSpeed` 5.46 m/s (`TickClimbMul` 0.5 of the 10.9 m/s run); pathing as before (straight at a mech it sees within `TickChaseNear` 30 m, the flow field otherwise), climbing only where that way is blocked; climbs down an edge over `TickClimbDrop` 3 m, drops off a lower one (`HlRoster`). The tick view lies flat on the face and skitters at the climb's rate (`TickView.Climbing`, `SurfaceNormal`); since 2026-11-13 it wears the ASSET-049 Tripo hull and six legs, and the Juggernaut boss wears the six ASSET-048 parts seated by `juggernaut.rig.json` (`JuggernautBody`; F1 flips both back to primitives) |

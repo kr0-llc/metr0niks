@@ -24,6 +24,7 @@ namespace Hardlight.Runtime.Dressing
                 for (int z = 1; z < g.D - 1; z++)
                     for (int dir = 0; dir < 4; dir++)
                     {
+                        if (c.InKit(x, z)) break;   // Undercity pass C: a kit building dresses itself
                         int nx = x + DX[dir], nz = z + DZ[dir];
                         for (int y = 1; y < g.H - 12; y++)
                         {

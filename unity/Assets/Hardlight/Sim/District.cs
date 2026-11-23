@@ -72,7 +72,8 @@ namespace Hardlight.Sim
         public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2)
         {
             Events = events ?? new List<HlEvent>();
-            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? FoundryGen.Generate(seed, 1, DistrictProfile.Foundry, alert).Level : RaidGen.Generate(seed, 1);
+            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? FoundryGen.Generate(seed, 1, DistrictProfile.Foundry, alert).Level : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
+                : RaidGen.Generate(seed, 1);
             Grid = Level.Grid;
             ChunkOf = new ushort[Grid.Cells.Length];
             Chunks.Add(new Chunk { Id = 0, State = ChunkState.Gone });
