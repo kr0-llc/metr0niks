@@ -245,6 +245,9 @@ namespace Hardlight.Runtime.Feel
             float ws = (1f - SmoothStep(0f, 0.4f, l)) * SmoothStep(0f, 0.08f, l), wh = SmoothStep(0.45f, 0.95f, l);
             Vector3 off = UcTeal * ws + UcSodium * wh;
             var g = new Color(Clamp01(s.r * k + off.x), Clamp01(s.g * k + off.y), Clamp01(s.b * k + off.z), s.a);
+            // dark indigo asphalt goes neutral teal-grey (the street read violet): cut red and blue a little on the dark, low-chroma lumas
+            float dg = (1f - SmoothStep(0.18f, 0.5f, l)) * (1f - SmoothStep(0.2f, 0.45f, (Math.Max(s.r, Math.Max(s.g, s.b)) - Math.Min(s.r, Math.Min(s.g, s.b))) / Math.Max(l, 0.05f)));
+            g = new Color(g.r * Lerp(1f, 0.84f, dg), g.g * Lerp(1f, 1.04f, dg), g.b * Lerp(1f, 0.8f, dg), s.a);
             // a pale warm surface (the podium under the sodium key) goes to cool concrete, not mud: pull the mid and upper-mid lumas toward a teal grey
             float dz = 0.45f * SmoothStep(0.25f, 0.65f, l) * (1f - SmoothStep(0.85f, 1f, l)), gl = 0.2126f * g.r + 0.7152f * g.g + 0.0722f * g.b;
             g = new Color(Lerp(g.r, gl * 0.92f, dz), Lerp(g.g, gl * 1.0f, dz), Lerp(g.b, gl * 1.08f, dz), s.a);

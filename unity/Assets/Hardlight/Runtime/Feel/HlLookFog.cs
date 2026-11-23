@@ -47,7 +47,7 @@ namespace Hardlight.Runtime.Feel
         /// to 11 x 7 m, gain 0.35 to 0.6, and the pool now covers PoolCover of its own light's share of the street under it (premultiplied,
         /// as the halo), so the indigo under the core turns amber instead of adding to salmon. Still two flat bands, same sprite count.
         /// PoolLong stays inside the glow mesh bounds HlWeather sets (half x 1.15 within ConeBottomR + HaloSize).
-        public const float ConeTopR = 0.35f, ConeBottomR = 4.5f, HaloSize = 2.2f, HaloGain = 1.3f, ConeGain = 0.55f;
+        public const float ConeTopR = 0.35f, ConeBottomR = 4.5f, HaloSize = 0.8f, HaloGain = 1.3f, ConeGain = 0.55f;
         public const float HaloWhite = 0.45f, HaloCover = 0.5f, ConeCover = 0.2f;
         public const float PoolLong = 11f, PoolShort = 7f, PoolGain = 0.6f, PoolDepth = 0.8f, PoolCover = 0.5f;
         public const int VertsPerLamp = 12, TrisPerLamp = 6;
