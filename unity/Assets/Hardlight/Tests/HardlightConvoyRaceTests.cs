@@ -66,6 +66,12 @@ namespace Hardlight.Tests
             e.X = r.Truck.X + metres; e.Z = r.Truck.Z; e.Y = r.FloorAt(e.X, e.Z, e.R, r.Truck.Y + 4f); e.Vx = e.Vz = 0;
         }
 
+        // `metres` along the truck's heading (the M4 lane is 24 m wide: world +x from a truck heading north is inside the street wall).
+        static void Ahead(Raid r, Enemy e, float metres)
+        {
+            e.X = r.Truck.X + r.Truck.Dx * metres; e.Z = r.Truck.Z + r.Truck.Dz * metres; e.Y = r.FloorAt(e.X, e.Z, e.R, r.Truck.Y + 4f); e.Vx = e.Vz = 0;
+        }
+
         // ---- the numbers
 
         [Test]
@@ -318,9 +324,17 @@ namespace Hardlight.Tests
         [Test]
         public void T14b_AClamperWalksToTheTruckAndBoltsOnItsOwn()
         {
-            var (r, c) = Clamper(); c.Stag = 0f; At(r, c, 30f);
+            var (r, c) = Clamper(); c.Stag = 0f; Ahead(r, c, 30f);   // ahead in the lane (stale fixture: +30 m in x stood it in a wall on the narrow M4 lane)
             var ev = Run(r, 30, each: d => { d.DevRace(1000f); Far(d); });
             Assert.IsTrue(r.ClampOn, "it reached the truck and bolted (ClampTell " + Count(ev, HlEv.ClampTell) + ")");
+        }
+
+        [Test]
+        public void T14b2_AClamperAboveTheTruck_OnARoofOrCatwalk_NeverBolts()   // review: ClampReach is a plan distance from the box; the clamper must be on the truck's floor
+        {
+            var (r, c) = Clamper(); c.Stag = 0f; c.Cd = 99f; c.X = r.Truck.X + r.Truck.Dx * 9f; c.Z = r.Truck.Z + r.Truck.Dz * 9f; c.Y = r.Truck.Y + 10f; c.Vx = c.Vz = 0;
+            var ev = Run(r, 3, each: d => { d.DevRace(1000f); Far(d); c.X = d.Truck.X + d.Truck.Dx * 9f; c.Z = d.Truck.Z + d.Truck.Dz * 9f; c.Y = d.Truck.Y + 10f; });
+            Assert.AreEqual(0, Count(ev, HlEv.ClampTell)); Assert.IsFalse(r.ClampOn);
         }
 
         [Test]
@@ -418,6 +432,7 @@ namespace Hardlight.Tests
         [Test]
         public void T23_NoStopThreeToFourBulwarkSolo_OneWithTwo()
         {
+            RaidFixtures.WithBulwarks(() => {   // GDD-D190: Bulwarks off in missions; the leg rule runs with the switch on
             foreach (int n in new[] { 1, 2 })
             {
                 var r = Stage(3, n); r.DevConvoyLeave(); r.Garrisons.Clear(); r.BarOn = false;
@@ -426,6 +441,7 @@ namespace Hardlight.Tests
                 int bulwarks = ev.Count(x => x.Type == HlEv.EnemySpawn && x.B == (int)EnemyKind.Bulwark);
                 if (n == 1) Assert.AreEqual(0, bulwarks, "solo: none on the leg (GF-2)"); else Assert.GreaterOrEqual(bulwarks, 1, "two pilots: the first Bulwark");
             }
+            });
             Assert.AreEqual(350f, Make(1).BarHp, 0.01f); Assert.AreEqual(700f, Make(2).BarHp, 0.01f);
         }
 

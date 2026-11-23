@@ -12,14 +12,15 @@ namespace Hardlight.Tests
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
-        // Seed 4's crossing (84, 276), the cross street open to the west: the boss lands `dx` m west of the mech and sees it down the street.
+        // Re-pinned 2026-11-23 (GDD-D196, authored Undercity): the old seed-4 crossing (84, 276) is a building now; (150, 308) is on the open E-W street at
+        // z 308 (clear x 80 to 170). The cross street open to the west: the boss lands `dx` m west of the mech and sees it down the street.
         static Raid Level(int level = 1, bool god = false, int players = 1)
         {
             var lo = new Loadout[players]; for (int i = 0; i < players; i++) lo[i] = Loadout.Starter();
             var r = new Raid(HlTune.Seed, players, false, HlTune.Seed, HlTune.MechSpeed, lo, level);
             r.Dev.God = god;
             var m = r.Mechs[0];
-            m.X = 84; m.Z = 276; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            m.X = 150; m.Z = 308; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
             m.AimX = m.X - 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z; m.Aim = -(float)Math.PI / 2;
             return r;

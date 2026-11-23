@@ -125,7 +125,25 @@ namespace Hardlight.Tests
         // Fix round W pass 3: the landing plate sits exactly on the lip's voxels (x, z and its top row flush with the deck), and the drawn
         // bridge spans bridge, joint and lip and nothing more. Seed 4242 as the Strike raid builds it (its district, the one in the captures,
         // art/hardlight/playtest/2026-11-21-foundry-wfix/look-pass/lip-fixed-*.jpg) and the first lip seed of 1 to 60 that is another district.
+        // foundry.json (what op 2 plays, M2): the bridge (296,193)-(300,216) ends 2 m short of the far hall's wall (z 218), a walkable K7 joint,
+        // so the authored map has no lip (the map never listed a bridgelip lot); the lip plate's rule lives on with the generator, retired.
         [Test]
+        public void TheAuthoredBridge_MeetsTheFarHallWithinAWalkableJoint_AndNeedsNoLip()
+        {
+            var d = new Raid(RaidSpec.Strike(1), 4242).District;
+            var b = d.Level.Foundry.Bridge; string at = $"foundry.json: bridge {b.Rect}, joint {b.Joint}, lip {b.Lip}";
+            Assert.IsTrue(b.Built, at);
+            Assert.AreEqual(0, b.Lip.W, at + ": no lip");
+            Assert.That(b.Joint, Is.InRange(1, 3), at + ": a joint a mech walks over (K7)");
+            int far = b.HeldSouth ? b.North : b.South;
+            Assert.GreaterOrEqual(far, 0, at + ": a far hall");
+            var h = d.Level.Foundry.Halls[far];
+            Assert.AreEqual(b.Joint, b.HeldSouth ? h.Z0 - b.Rect.Z1 : b.Rect.Z0 - h.Z1, at + ": the joint is the gap to the far hall's wall");
+            var br = FoundryLandmarks.Place(d.Level.Foundry, d.Grid).Find(l => l.Kind == LandmarkKind.ConveyorBridge);
+            Assert.AreEqual(0, br.Lip.W, at + ": no plate drawn");
+        }
+
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void TheLipPlate_MatchesTheLipVoxelBounds_Strike4242_AndAnotherLipSeed()
         {
             var strike = new Raid(RaidSpec.Strike(1), 4242).District;

@@ -12,13 +12,15 @@ namespace Hardlight.Tests
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
-        // Seed 4's crossing (84, 276): the cross street runs open west to x 0, so a walker west of the mech sees it down the street.
+        // The old seed-4 crossing (84, 276) is a building now (GDD-D196, authored Undercity). Re-pinned 2026-11-23 to (150, 308): the open E-W street at z 308
+        // runs clear from x 80 to 170, so a walker west of the mech (up to 60 m) sees it down the street. The rules under test are unchanged.
+        const float CrossX = 150, CrossZ = 308;
         static Raid Level(int level = 1, bool god = false)
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, level);
             r.Dev.God = god;
             var m = r.Mechs[0];
-            m.X = 84; m.Z = 276; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            m.X = CrossX; m.Z = CrossZ; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
             m.AimX = m.X - 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z; m.Aim = -(float)Math.PI / 2;
             return r;

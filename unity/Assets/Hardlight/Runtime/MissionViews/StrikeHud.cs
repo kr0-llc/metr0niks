@@ -182,7 +182,7 @@ namespace Hardlight.Runtime.Mission
         public string ArrowText => arrowLabel != null ? arrowLabel.text : "";
 
         /// <summary>The strip's rectangle in a canvas of this size (bottom-left origin, y up), shifted right in co-op by HudText.CoopWaveShift.</summary>
-        public static Rect BoxRect(Vector2 canvas, bool coop) => new Rect(canvas.x * 0.5f - W * 0.5f + (coop ? CoopShift(canvas) : 0f), canvas.y - Top - H, W, H);
+        public static Rect BoxRect(Vector2 canvas, bool coop) => MissionHudText.BoxRect(canvas, coop);   // one source for both strips: in co-op it steps right of the partner card and shrinks to the gap before the scrap and Crackdown stack (the 320 wide plate, kr0 2026-11-23)
 
         /// <summary>The co-op step right: at least HudText.CoopWaveShift, and enough to clear the partner card (it is 300 wide beside the vitals).</summary>
         public static float CoopShift(Vector2 canvas)
@@ -297,7 +297,9 @@ namespace Hardlight.Runtime.Mission
             shown = true;
             var m = local >= 0 && local < raid.Mechs.Count ? raid.Mechs[local] : null;
             bool coop = raid.Mechs.Count > 1;
-            box.anchoredPosition = new Vector2(coop ? CoopShift(root.rect.size) : 0f, -Top);
+            var stripBox = BoxRect(root.rect.size, coop); float bs = stripBox.width / W;
+            box.anchoredPosition = new Vector2(stripBox.center.x - root.rect.size.x * 0.5f, -Top);
+            if (!Mathf.Approximately(box.localScale.x, bs)) box.localScale = new Vector3(bs, bs, 1f);
             box.gameObject.SetActive(true);
             var line = StrikeHudText.Title(raid, m);
             if (line != title.text) title.text = line;

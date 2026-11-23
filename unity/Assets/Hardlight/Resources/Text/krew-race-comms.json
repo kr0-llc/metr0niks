@@ -1,6 +1,6 @@
 {
  "proposed": true,
- "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (critic top 3 per slot, feedback/synthetic/critic/2026-11-23-convoy-radio.json); apostrophes spelled out for the HUD letter font; fork line reworded to checkpoint 2 (GDD-D183); DockGate*, CraneDeck, QuayApproach and Depot are juicer fallback words awaiting the lore-writer; HazardNear, HazardPour, HazardCrush, DoorAhead and DoorSealed are juicer drafts for Convoy round 2 (GDD-D195), proposed",
+ "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (critic top 3 per slot, feedback/synthetic/critic/2026-11-23-convoy-radio.json); apostrophes spelled out for the HUD letter font; fork line reworded to checkpoint 2 (GDD-D183); DockGate*, CraneDeck, QuayApproach and Depot are juicer fallback words awaiting the lore-writer; HazardNear, HazardPour, HazardCrush, DoorAhead, DoorSealed and RunnerSeen are juicer drafts for Convoy round 2 (GDD-D195), proposed",
  "lines": [
   {
    "event": "ClockStart",
@@ -226,6 +226,19 @@
    ],
    "status": "proposed",
    "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
+  },
+  {
+   "event": "RunnerSeen",
+   "speaker": "dz33",
+   "variants": [
+    "They're going for the truck!",
+    "Runner! Truck's the target!"
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "juicer draft, Convoy round 2 (GDD-D195 (9)); plain words, awaiting the lore-writer and kr0"
   }
  ]
 }

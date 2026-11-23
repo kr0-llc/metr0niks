@@ -291,7 +291,7 @@ namespace Hardlight.Runtime.Feel
                     Play(e, at);
                     break;
                 case HlEv.HazardSweep:   // the sim's arm angle each tick (H8)
-                    Sweep(e.A, at, e.X2, e.V, e.Y2);
+                    Sweep(e.A, at, e.X2, e.V, e.Y2, e.Z2);
                     break;
                 case HlEv.HazardFire:
                     {
@@ -394,33 +394,75 @@ namespace Hardlight.Runtime.Feel
         // ---- the sweep hook (Foundry M4b's H8 crane sweep: pivot (270, 0, 91), a 10 m arm over 0 to 180 degrees, 6 m up). The sim's HazardKind.Sweep and
         // the event that carries the arm angle are not on main yet (2026-11-23): when they land, call Sweep from OnSim with the hazard id, the pivot, the
         // arm length, the angle in degrees (0 along +x, counter-clockwise seen from above) and the height. It draws a hazard-banded arm and plays a
-        // whoosh each time the arm has swung SweepWhooshDeg since the last one. Nothing calls it until then.
+        // whoosh each time the arm has swung SweepWhooshDeg since the last one. OnSim calls it from HlEv.HazardSweep.
 
-        readonly Dictionary<int, Transform> sweepArms = new Dictionary<int, Transform>();
-        readonly Dictionary<int, float> sweepLast = new Dictionary<int, float>();
+        // H8 round 2: the arm, a red ground band under it the width of its load (the reach), and a trail of the band's last 1 s of swing that narrows away.
+        sealed class SweepView
+        {
+            public Transform Arm, Band; public Transform[] Trail = new Transform[TrailN]; public float[] Age = new float[TrailN], Len = new float[TrailN];
+            public int Next; public float LastDeg, LastTrailDeg, Called = -99f, Width = 3f;
+        }
+        public const int TrailN = 14; public const float TrailLife = 1f, TrailStepDeg = 5f, BandIdle = 0.3f, SweepBandW = 3f;
+        readonly Dictionary<int, SweepView> sweepArms = new Dictionary<int, SweepView>();
         public const float SweepWhooshDeg = 45f;
         public int SweepArms => sweepArms.Count;
+        public bool SweepBandShown(int id) => sweepArms.TryGetValue(id, out var v) && v.Band.gameObject.activeSelf;
+        public int SweepTrailShown(int id) { int n = 0; if (sweepArms.TryGetValue(id, out var v)) foreach (var t in v.Trail) if (t != null && t.gameObject.activeSelf) n++; return n; }
 
         /// The arm's tip for a pivot, a length and an angle (degrees, 0 along +x, turning toward +z).
         public static Vector3 SweepTip(Vector3 pivot, float len, float deg) => pivot + new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad), 0f, Mathf.Sin(deg * Mathf.Deg2Rad)) * len;
 
-        public void Sweep(int id, Vector3 pivot, float len, float deg, float height)
+        void LayBand(Transform t, Vector3 pivot, float len, float deg, float width)
         {
-            if (!sweepArms.TryGetValue(id, out var arm))
+            var dir = SweepTip(Vector3.zero, 1f, deg);
+            t.position = new Vector3(pivot.x, pivot.y + 0.12f, pivot.z) + dir * (len * 0.5f); t.rotation = Quaternion.LookRotation(dir); t.localScale = new Vector3(width, 0.08f, len);
+        }
+
+        public void Sweep(int id, Vector3 pivot, float len, float deg, float height, float width = SweepBandW)
+        {
+            if (width <= 0.1f) width = SweepBandW;
+            if (!sweepArms.TryGetValue(id, out var sv))
             {
-                arm = new GameObject("sweep arm " + id).transform; arm.SetParent(root, false);
-                Part(arm, "arm", new Vector3(0f, 0f, 0.5f), new Vector3(1.2f, 1.2f, 1f), mat(StatePalette.Gunmetal, false));
-                Part(arm, "arm band", new Vector3(0f, 0.62f, 0.5f), new Vector3(1.25f, 0.1f, 1f), mat(StatePalette.HazardLight, false));
-                Part(arm, "arm lamp", new Vector3(0f, 0.9f, 0.97f), new Vector3(0.5f, 0.5f, 0.05f), mat(ConvoyLook.Red, true));
-                sweepArms[id] = arm; sweepLast[id] = deg;
+                sv = new SweepView { LastDeg = deg, LastTrailDeg = deg };
+                sv.Arm = new GameObject("sweep arm " + id).transform; sv.Arm.SetParent(root, false);
+                Part(sv.Arm, "arm", new Vector3(0f, 0f, 0.5f), new Vector3(1.2f, 1.2f, 1f), mat(StatePalette.Gunmetal, false));
+                Part(sv.Arm, "arm band", new Vector3(0f, 0.62f, 0.5f), new Vector3(1.25f, 0.1f, 1f), mat(StatePalette.HazardLight, false));
+                Part(sv.Arm, "arm lamp", new Vector3(0f, 0.9f, 0.97f), new Vector3(0.5f, 0.5f, 0.05f), mat(ConvoyLook.Red, true));
+                sv.Band = Part(root, "sweep band " + id, Vector3.zero, Vector3.one, mat(ConvoyLook.Red, true));
+                for (int i = 0; i < TrailN; i++) { sv.Trail[i] = Part(root, "sweep trail " + id + "." + i, Vector3.zero, Vector3.one, mat(ConvoyLook.Red, true)); sv.Trail[i].gameObject.SetActive(false); sv.Age[i] = -1f; }
+                sweepArms[id] = sv;
             }
+            sv.Called = clock; sv.Width = width;
             var foot = new Vector3(pivot.x, pivot.y + height, pivot.z);
             var dir = SweepTip(Vector3.zero, 1f, deg);
-            arm.position = foot; arm.rotation = Quaternion.LookRotation(dir); arm.localScale = new Vector3(1f, 1f, Mathf.Max(0.5f, len));
-            if (Mathf.Abs(deg - sweepLast[id]) >= SweepWhooshDeg)
+            sv.Arm.position = foot; sv.Arm.rotation = Quaternion.LookRotation(dir); sv.Arm.localScale = new Vector3(1f, 1f, Mathf.Max(0.5f, len));
+            if (!sv.Band.gameObject.activeSelf) sv.Band.gameObject.SetActive(true);
+            LayBand(sv.Band, pivot, len, deg, width);
+            if (Mathf.Abs(deg - sv.LastTrailDeg) >= TrailStepDeg)   // the last band stays behind and narrows away
             {
-                sweepLast[id] = deg;
+                int k = sv.Next; sv.Next = (k + 1) % TrailN; sv.LastTrailDeg = deg;
+                LayBand(sv.Trail[k], pivot, len, deg, width * 0.7f); sv.Len[k] = len; sv.Age[k] = 0f; sv.Trail[k].gameObject.SetActive(true);
+            }
+            if (Mathf.Abs(deg - sv.LastDeg) >= SweepWhooshDeg)
+            {
+                sv.LastDeg = deg;
                 if (feel != null) { var tip = SweepTip(foot, len, deg); feel.Audio.Play(Sfx.Whoosh, 0.8f * Mathf.Lerp(0.35f, 1f, FeelCues.Falloff(Metres(tip))), 0.7f, tip); }
+            }
+        }
+
+        void TickSweeps(float dt)
+        {
+            foreach (var kv in sweepArms)
+            {
+                var sv = kv.Value;
+                if (sv.Band.gameObject.activeSelf && clock - sv.Called > BandIdle) sv.Band.gameObject.SetActive(false);   // the swing is over: no standing band
+                for (int i = 0; i < TrailN; i++)
+                {
+                    if (sv.Age[i] < 0f) continue;
+                    sv.Age[i] += dt;
+                    if (sv.Age[i] >= TrailLife) { sv.Age[i] = -1f; sv.Trail[i].gameObject.SetActive(false); continue; }
+                    var sc = sv.Trail[i].localScale; sc.x = sv.Width * 0.7f * (1f - sv.Age[i] / TrailLife); sv.Trail[i].localScale = sc;
+                }
             }
         }
 
@@ -459,6 +501,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (r == null) return;
             clock += dt;
+            TickSweeps(dt);
             var camRot = cam != null ? cam.transform.rotation : Quaternion.identity;
             var face = cam != null ? cam.transform.forward : Vector3.forward; face.y = 0f; var faceRot = face.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(face) : Quaternion.identity;
             foreach (var v in hazards) TickHazard(v, dt, r, lm, faceRot, reduced);

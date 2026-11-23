@@ -73,7 +73,7 @@ namespace Hardlight.Tests
                     for (int x = x0; x < x0 + S && ok; x++) for (int z = z0; z < z0 + S && ok; z++)
                     {
                         if (!d.Solid(x, 0, z)) ok = false;
-                        for (int y = 1; y <= 3 && ok; y++) if (d.Solid(x, y, z)) ok = false;
+                        for (int y = 1; y < d.Grid.H && ok; y++) if (d.Solid(x, y, z)) ok = false;   // open sky: on foundry.json a gantry or catwalk can roof a street square
                     }
                     if (ok) return (x0, z0);
                 }
@@ -483,8 +483,10 @@ namespace Hardlight.Tests
 
         // ---- review round 1 (S2, S3, S5, nit 5)
 
-        // S3: the slag pours toward the site's posted guards: on this layout every pool lies south of the gallery, where site 1's ground guard
-        // posts, and that guard burns in one after the charge drops the gallery.
+        // S3: the slag pours toward the site's posted guards, and the ground guard burns. On foundry.json (M4: the walled Convoy lane south of the
+        // gallery, H1's pour strip) only one vat finds an open street square to its south within PoolPourR (z 76-82); the others pour off the west
+        // end and the north side (GF-1's any-side pass). Every pool is on the street and off the gallery, at least one lies south, flush, and site
+        // 1's ground guard posts in it (226, 78; Foundry thread 2026-11-23: moved from 221, 68, 7 m past the pour, so the charge burns it again).
         [Test] public void Site1sCharge_PoursTowardItsGarrison_AndThePostedGroundGuardBurns()
         {
             var spec = RaidSpec.Strike(2).With(s2 => s2.Tune = s2.Tune.With(t => { t.FuseTime = 1f; t.GuardSight = 0.5f; t.GuardHear = 0.5f; }));
@@ -505,8 +507,16 @@ namespace Hardlight.Tests
                 if (r.Events.Skip(at).Any(e => e.Type == HlEv.EnemyHit && e.A == guard.Id && e.B == Raid.SlagHitB)) burned = true;
             }
             Assert.AreEqual(4, r.Pools.Count + r.Events.Count(e => e.Type == HlEv.PoolEnd));
-            foreach (var p in r.Pools) Assert.AreEqual(gal.Z0, p.Z1, "south of the gallery, flush: the garrison's side");
-            Assert.IsTrue(burned, "the posted guard burned in the slag");
+            string all = string.Join(" ", r.Pools.Select(p => $"[{p.X0},{p.Z0}..{p.X1},{p.Z1} y{p.Y}]")) + $" gallery {gal.X0},{gal.Z0}..{gal.X1},{gal.Z1}, guard at {guard.X:0},{guard.Z:0}";
+            int south = 0;
+            foreach (var p in r.Pools)
+            {
+                Assert.AreEqual(1f, p.Y, "on the street floor: " + all);
+                Assert.IsFalse(p.X0 < gal.X1 && gal.X0 < p.X1 && p.Z0 < gal.Z1 && gal.Z0 < p.Z1, "off the gallery: " + all);
+                if (p.Z1 == gal.Z0) south++;
+            }
+            Assert.Greater(south, 0, "some slag pours south, the garrison's side: " + all);
+            Assert.IsTrue(burned, "the posted guard burned in the slag: " + all);
         }
 
         // S2: a pulse does not flash the enemy, and its EnemyHit is tagged B -2 so the views keep it quiet; damage and credit are unchanged.
