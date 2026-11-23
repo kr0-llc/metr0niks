@@ -75,7 +75,7 @@ def dot(x, z, col, r=9):
     X, Y = px(x, z); dr.ellipse([X - r, Y - r, X + r, Y + r], fill=col, outline=(0, 0, 0))
 
 # landmarks from the map
-mk = next(r for r in M['streets'] if r['kind'] == 'plaza')
+mk = next(r for r in M['streets'] if r['kind'] == 'plaza' and r['w'] == 48)
 label(mk['x'] + 2, mk['z'] + mk['d'] // 2, 'MARKET SQUARE', (255, 230, 160), True, 0, -12)
 gate = [r for r in M['streets'] if r['kind'] == 'street' and r['x'] == 234]
 if gate: label(gate[0]['x'] - 24, gate[0]['z'] + gate[0]['d'] // 2 + 6, 'WALLED BLOCK', (240, 190, 240), True, 0, -12)
@@ -106,6 +106,8 @@ gates = [p for p in M.get('prims', []) if p['y'] == 12 and p['x'] < avA - 20]
 if gates: label(gates[0]['x'], gates[0]['z'], 'gateway', (255, 250, 235), False, 0, -22)
 diag = [r for r in M['streets'] if r['kind'] == 'street' and r['d'] == 4]
 if diag: d_ = diag[len(diag) // 4]; label(d_['x'] + 2, d_['z'], 'MARKET CUT', (230, 230, 255), True, 0, 0)
+for r in M['streets']:
+    if r['kind'] == 'plaza' and r['w'] == 20 and r['d'] == 18: label(r['x'] + 1, r['z'] + 13, 'plaza', (255, 230, 160), False, 0, 0)
 fr = [r for r in M['streets'] if r['kind'] == 'yard' and r['x'] >= avB]
 for r in fr[:1]: label(r['x'] + 4, r['z'] + r['d'] // 2, 'freight yard', (255, 230, 160), False, 0, 0)
 
@@ -117,7 +119,7 @@ x = 30 + 100 * S + 60
 for name, c in [('shop', ROLE['Shanty']), ('tenement', ROLE['Tenement']), ('tower', ROLE['Tower']), ('walled', ROLE['Walled']), ('megablock', ROLE['Megablock']),
                 ('street', KIND['street'][:3]), ('plaza', KIND['plaza'][:3]), ('yard', KIND['yard'][:3]), ('alley', KIND['alley'][:3]), ('kerb lot', (110, 120, 140)), ('gateway', (250, 240, 220))]:
     dr.rectangle([x, y0, x + 24, y0 + 24], fill=c, outline=(0, 0, 0)); dr.text((x + 30, y0 + 2), name, font=f, fill=(230, 230, 230)); x += 30 + int(dr.textlength(name, font=f)) + 24
-dr.text((30, y0 + 46), f'Undercity, pass C: {L} x {D} m, {len(M["lots"])} whole kit buildings (brighter = taller; down from 372 at 1:1 because the slum went to 2x), '
+dr.text((30, y0 + 46), f'Undercity, pass C: {L} x {D} m, {len(M["lots"])} whole kit buildings (brighter = taller; down from 372 at 1:1 because the slum went to 2x, and wide streets and plazas took more), '
         f'{len(gates)} gateways, {sum(1 for p in M.get("prims", []) if p["x"] >= avB)} containers and cars in band 4. North is up.', font=f, fill=(200, 200, 200))
 img.save(out)
 print(out, img.size)
