@@ -666,14 +666,14 @@ namespace Hardlight.Runtime
         /// The cuts and monsters the last raid banked that the collection screen has not shown yet.
         public int UnseenPosters => Campaign == null || PostersBefore < 0 ? 0 : Campaign.Save.Records.Posters & ~PostersBefore & ~postersAck;
         public int UnseenMonsters => Campaign == null || BestiaryBefore < 0 ? 0 : Campaign.Save.Records.Bestiary & ~BestiaryBefore & ~monstersAck;
-        /// The cuts the last raid added to the collection (the report's NEW row; 0 after a death, a dev raid or a downed extract).
+        /// The cuts and monsters the last raid added to the collection (the report's NEW row and strip; since I3 and kr0 2026-11-23 a death keeps what the raid filed at the tear or the kill; 0 after a dev raid).
         public int NewPostersLastRaid => Campaign == null || PostersBefore < 0 ? 0 : Campaign.Save.Records.Posters & ~PostersBefore;
         public int NewMonstersLastRaid => Campaign == null || BestiaryBefore < 0 ? 0 : Campaign.Save.Records.Bestiary & ~BestiaryBefore;
 
         /// The bonuses the save owed when the last raid dropped in (I3: cuts filed in a lost raid; -1 as PostersBefore).
         public int OwedBefore = -1;
 
-        /// I3 (kr0's web report row I3): the cuts the local pilot has torn this raid join the collection the moment they are torn, so a
+        /// I3 (kr0's web report row I3): the cuts the local pilot has torn this raid (and, kr0 2026-11-23, the monsters it has killed) join the collection the moment they are torn, so a
         /// death, a lost raid or a quit keeps them; the new-poster bonus stays owed until an extract banks it (Campaign.CollectTorn). Nothing
         /// for a raid that banks nothing (a dev raid, a dev `convoy`/`strike`, a dev campaign or room: NothingBankedNote) or one a dev
         /// switch touched (Raid.Dev.Any, as CampaignExtensions.Collected). Co-op: each machine files its own pilot's tears. Polled each raid
@@ -684,8 +684,13 @@ namespace Hardlight.Runtime
             var raid = run.Raid;
             if (raid.Dev.Any) raidDevSeen = true;   // latched: toggling the switch off again does not file the tears (review finding 4)
             if (CollectsNothing(raid, RaidOp.IsOp, IsDevCampaign, RaidDevRoom, raidDevSeen)) return;
-            if (Campaign.CollectTorn(raid.PropagandaCuts(run.LocalIdx))) Save(Campaign.Save);
+            bool grew = Campaign.CollectTorn(raid.PropagandaCuts(run.LocalIdx));
+            grew |= Campaign.CollectKilled(CampaignExtensions.KillsFiled(raid, run.LocalIdx));   // kr0 2026-11-23: monsters follow posters (filed at the kill; no bonus)
+            if (grew) Save(Campaign.Save);
         }
+
+        /// True when the raid on now files nothing at the tear or the kill (CollectsNothing with this raid's dev latch); the feel cards read it.
+        public bool FilesNothingNow => Campaign == null || run == null || run.Raid == null || raidDevSeen || CollectsNothing(run.Raid, RaidOp.IsOp, IsDevCampaign, RaidDevRoom);
 
         /// True when this raid's tears file nothing: the same raids that bank nothing (EndBankingNothing), plus a raid a dev switch touched.
         bool raidDevSeen;   // a dev switch was on at any poll of this raid; cleared when a raid drops in (SyncCollection)

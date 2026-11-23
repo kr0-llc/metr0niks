@@ -20,8 +20,15 @@ namespace Hardlight.Sim
             cuts = killed = 0;
             if (idx < 0 || idx >= raid.Mechs.Count || raid.Mechs[idx].Dead || raid.Dev.Any || raid.Dev.Used) return;
             cuts = raid.PropagandaCuts(idx);
-            killed = raid.KilledMask(idx);   // GDD-D141 (kr0 2026-11-20): the monsters this pilot killed, not the ones that spawned
-            if (!WaveTable.WardenSwitch(RulesProfile.Default)) killed &= ~(1 << Collection.Warden);
+            killed = KillsFiled(raid, idx);
+        }
+
+        /// GDD-D141 (kr0 2026-11-20): the monsters pilot idx killed this raid (not the ones that spawned), the Warden only once its switch
+        /// ships. No down or dev check: HlGame.CollectTorn files these at the kill (kr0 2026-11-23) and gates the dev raids itself.
+        public static int KillsFiled(Raid raid, int idx)
+        {
+            int killed = raid.KilledMask(idx);
+            return WaveTable.WardenSwitch(RulesProfile.Default) ? killed : killed & ~(1 << Collection.Warden);
         }
 
         // Banks one finished raid's player into the campaign (Core's Campaign knows nothing of a Raid).
