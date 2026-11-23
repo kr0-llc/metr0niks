@@ -32,7 +32,7 @@ export function declaredTypes(text) {
 
 // Class names that own at least one test attribute: the outermost class whose body holds it
 // (nested helper classes never own tests; brace-matched, strings and comments blanked).
-export function testClasses(text) {
+export function testClasses(text, opts = {}) {
   const t = stripComments(text).replace(/@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'/g, '""');
   const spans = [];
   const cre = /\bclass\s+([A-Za-z_]\w*)/g; let m;
@@ -43,13 +43,30 @@ export function testClasses(text) {
     for (; i < t.length; i++) { if (t[i] === '{') d++; else if (t[i] === '}' && --d === 0) break; }
     spans.push({ name: m[1], start: open, end: i });
   }
-  const owners = new Set();
+  const owners = new Set(), live = new Set(), methods = new Map(), mixed = new Set();
   const are = new RegExp(TEST_ATTR.source, 'g');
   while ((m = are.exec(t))) {
     const inside = spans.filter((s) => s.start < m.index && m.index < s.end).sort((a, b) => a.start - b.start);
-    if (inside.length) owners.add(inside[0].name);
+    if (!inside.length) continue;
+    const c = inside[0].name; owners.add(c);
+    const name = (t.slice(m.index).match(/\b(?:void|IEnumerator|Task)\s+([A-Za-z_]\w*)\s*\(/) || [])[1];
+    if (!methods.has(c)) methods.set(c, new Set());
+    if (!explicitAt(t, m.index) && !explicitAt(t, t.lastIndexOf('class', inside[0].start))) { live.add(c); if (name) methods.get(c).add(name); }
+    else mixed.add(c);
   }
-  return [...owners];
+  // opts.liveMethods: {class: [test method names that are not Explicit]} for classes that hold both kinds (utest filters those by method).
+  if (opts.liveMethods) { const o = {}; for (const c of mixed) if (live.has(c)) o[c] = [...methods.get(c)]; return o; }
+  return opts.explicitOnly ? [...owners].filter((c) => !live.has(c)) : [...owners];
+}
+
+// Is the member (or class) whose attributes include position i marked [Explicit]? The attribute block runs from the end of the
+// previous statement or brace to the first modifier or return type after i. (2026-11-23: a class filter runs its Explicit tests too,
+// so --final ran QaGateProbe's 50-minute sweeps and the sentinel closed the shard as hung.)
+function explicitAt(t, i) {
+  if (i < 0) return false;
+  const start = Math.max(t.lastIndexOf(';', i), t.lastIndexOf('{', i), t.lastIndexOf('}', i)) + 1;
+  const rest = t.slice(i); const e = rest.search(/\b(?:public|private|internal|protected|static|void|IEnumerator|async|class)\b/);
+  return /\bExplicit\b/.test(t.slice(start, i + (e < 0 ? rest.length : e)));
 }
 
 // asmdefAt(dir) -> parsed asmdef object or null. dir is a posix path; walks up until found.
@@ -73,7 +90,8 @@ export function discover(files, asmdefAt) {
     if (!hasTests(f.text)) continue;
     const ns = parseNamespace(f.text);
     const platform = platformFor(f.path, asmdefAt);
-    for (const c of testClasses(f.text)) out.push({ full: ns ? `${ns}.${c}` : c, short: c, file: f.path, platform, text: f.text });
+    const expl = new Set(testClasses(f.text, { explicitOnly: true })); const only = testClasses(f.text, { liveMethods: true });
+    for (const c of testClasses(f.text)) out.push({ full: ns ? `${ns}.${c}` : c, short: c, file: f.path, platform, text: f.text, explicitOnly: expl.has(c), ...(only[c] ? { only: only[c] } : {}) });
   }
   return out;
 }
@@ -136,8 +154,11 @@ export function cacheKey({ trees, diffSha, untracked }) {
   return sha([...trees, diffSha || '', u].join('|')).slice(0, 20);
 }
 
-export function filterArg(shardClasses, style = 'plain') {
-  return shardClasses.map((c) => style === 'anchored' ? `^${c.replace(/\./g, '\\.')}\\.` : c).join(';');
+// only: {full class: [method names]} for classes that also hold [Explicit] tests: a class filter would run those too (NUnit selects an
+// Explicit test whose parent the filter names), so those classes are named by anchored method regexes instead.
+export function filterArg(shardClasses, style = 'plain', only = {}) {
+  const esc = (s) => s.replace(/\./g, '\\.');
+  return shardClasses.flatMap((c) => only[c] ? only[c].map((m) => `^${esc(c)}\\.${m}(\\(.*)?$`) : [style === 'anchored' ? `^${esc(c)}\\.` : c]).join(';');
 }
 
 const unxml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');

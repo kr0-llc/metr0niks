@@ -21,6 +21,10 @@ a type declared in a changed non-test file, or, for changes under `Sim/`,
 HardlightCoopReplayTests and NetCoreTests. Each pick prints its reason.
 Changes to assets, shaders or scenes are not mapped: it warns, use `--class`.
 
+## Explicit tests
+
+A class filter makes Unity run that class's `[Explicit]` tests too (NUnit counts the parent match), which ran 50-minute sweeps in `--final` and the sentinel closed the shards as hung (2026-11-23). So: a class whose every test is Explicit (the `*Measure` and `*Probe` classes) is left out of `--final` and `--changed` and runs only by `--class`; a class with both kinds is passed to Unity as one anchored regex per non-Explicit test method, so its Explicit tests never run through utest. Run those by hand in the Editor.
+
 ## Runner folders
 
 A shard runs in one free project folder: this checkout's `unity/` (needs a
