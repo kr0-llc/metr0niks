@@ -251,7 +251,7 @@
       "proposed": true,
       "id": "dialogue.vault-cracked.1",
       "variants": [
-        "Door is open. Bank the cubes at extract. Squad inbound."
+        "Scrap and a pod. Bank it. Squad inbound."
       ],
       "lore": [
         "char.dz33",
@@ -260,7 +260,7 @@
         "enemy.riot-drone",
         "faction.government"
       ],
-      "edited": "game-feel r3 2026-11-23: 10 words at most (was the critic pick dialogue.vault-cracked.1)"
+      "edited": "GDD-D178 vault loot 2026-11-23: every vault drops a pod, so the line says it (was 'Door is open. Bank the cubes at extract. Squad inbound.'; game-feel r3: 10 words at most)"
     },
     {
       "event": "VaultSealed",

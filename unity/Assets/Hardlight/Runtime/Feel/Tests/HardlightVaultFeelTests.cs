@@ -1,6 +1,7 @@
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -440,6 +441,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheVaultCrackedLine_SaysThePod_InTenWordsAtMost()
+        {
+            var k = KrewLines.Load();   // GDD-D178: every vault drops a pod, so Dz33 says it
+            for (int i = 0; i < k.VariantCount(CommsBeat.VaultCracked); i++)
+            {
+                var line = k.Variant(CommsBeat.VaultCracked, i);
+                Assert.LessOrEqual(line.Split(' ').Length, 10, line);
+                StringAssert.Contains("pod", line.ToLowerInvariant());
+            }
+        }
+
+        [Test]
         public void TheMarker_StaysUnderTheCallSlot()
         {
             float callBottomFromTop = 540f - (VaultFeel.CallAt.y - 30f);
@@ -453,9 +466,12 @@ namespace Hardlight.Tests
         [Test]
         public void TheBanner_SaysWhatTheVaultPaid_AndWhereToBankIt()
         {
-            Assert.AreEqual("VAULT CRACKED · +10 CUBES · BANK THEM AT EXTRACT", VaultFeel.Banner(10, false, false));
-            Assert.AreEqual("VAULT CRACKED · +25 CUBES + CRATE · BANK THEM AT EXTRACT", VaultFeel.Banner(25, false, true));
-            Assert.AreEqual("VAULT CRACKED · +14 CUBES + POD · BANK THEM AT EXTRACT", VaultFeel.Banner(14, true, false));
+            // GDD-D178: every vault drops a pod, named; the crate when one dropped
+            Assert.AreEqual("VAULT CRACKED · +10 CUBES + REPAIR POD · BANK THEM AT EXTRACT", VaultFeel.Banner(10, PodType.Repair, false));
+            Assert.AreEqual("VAULT CRACKED · +10 CUBES + OVERCLOCK POD · BANK THEM AT EXTRACT", VaultFeel.Banner(10, PodType.Overclock, false));
+            Assert.AreEqual("VAULT CRACKED · +25 CUBES + REPAIR POD + CRATE · BANK THEM AT EXTRACT", VaultFeel.Banner(25, PodType.Repair, true));
+            Assert.AreEqual("VAULT CRACKED · +25 CUBES + OVERCLOCK POD + CRATE · BANK THEM AT EXTRACT", VaultFeel.Banner(25, PodType.Overclock, true));
+            Assert.AreEqual("VAULT CRACKED · +14 CUBES · BANK THEM AT EXTRACT", VaultFeel.Banner(14, null, false), "no node for a pod: no pod named");
         }
 
         [Test]
@@ -465,7 +481,9 @@ namespace Hardlight.Tests
             Crack(r, v);
             Assert.Greater(v.Cubes, 0);
             Assert.AreEqual("+" + v.Cubes + " CUBES", VaultFeel.CubesText(v.Cubes));
-            StringAssert.Contains(VaultFeel.CubesText(v.Cubes), VaultFeel.Banner(v.Cubes, v.Pod, v.Crate));
+            StringAssert.Contains(VaultFeel.CubesText(v.Cubes), VaultFeel.Banner(v.Cubes, v.PodType, v.Crate));
+            Assert.IsTrue(v.Pod);
+            StringAssert.Contains(VaultFeel.PodName(v.PodType) + " POD", VaultFeel.Banner(v.Cubes, v.PodType, v.Crate), "the banner names the sim's pod");
         }
 
         [Test]

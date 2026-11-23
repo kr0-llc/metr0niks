@@ -1009,7 +1009,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void DevAssembly_ExistsInTheEditorAndDevelopmentBuildsOnly()
         {
             var asmdef = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight", "Dev", "Hardlight.Dev.asmdef"));
-            StringAssert.Contains("UNITY_EDITOR || DEVELOPMENT_BUILD", asmdef, "a release player compiles it out");
+            StringAssert.Contains("UNITY_EDITOR || DEVELOPMENT_BUILD || HL_DEVCONSOLE", asmdef, "a plain release player compiles it out; only the hosted web build defines HL_DEVCONSOLE (kr0 2026-11-23)");
             // and nothing that ships references it: only the dev tests do
             foreach (var f in Directory.GetFiles(Application.dataPath, "*.asmdef", SearchOption.AllDirectories))
             {

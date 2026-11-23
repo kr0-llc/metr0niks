@@ -145,12 +145,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void BelowTierOne_ARaidHashesAsWithCrackdownOff()
-        {
+        public void BelowTierOne_NoPatrolLands()
+        {   // GDD-D179: below tier 1 a raid no longer hashes as with Crackdown off (its mobs land at 70% health), but nothing of Crackdown's own lands
             var a = Quiet(); Run(a, 20 * Hz);
-            HlTune.CrackdownOn = false;
-            try { var b = Quiet(); Run(b, 20 * Hz); Assert.AreEqual(0, b.CrackdownPts); Assert.AreEqual(b.StateHash(), a.StateHash()); }
-            finally { HlTune.CrackdownOn = true; }
+            Assert.AreEqual(0, a.CrackdownTier);
+            foreach (var e in a.Enemies) Assert.IsFalse(e.Crack, "no patrol below tier 1");
         }
 
         [Test]

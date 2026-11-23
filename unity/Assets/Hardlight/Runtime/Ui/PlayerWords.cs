@@ -84,8 +84,8 @@ namespace Hardlight.Runtime.Ui
         // powers, char.dao-mandela hands out the contract and sells parts)
         public const string TabParts = "PARTS · SPOOKY J", TabPowers = "POWERS · DZ33", TabNextRaid = "NEXT MISSION · DAO";
         /// The garage's loadout keys on PARTS (r4).
-        public const string GarageKeys = "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT";
-        public const string GarageKeysPowers = "Q E  CREW   ·   CLICK A POWER TO SWAP IT";
+        public const string GarageKeys = "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT   ·   DRAG  TURN";
+        public const string GarageKeysPowers = "Q E  CREW   ·   CLICK A SLOT, THEN A POWER";
         public const string GarageKeysTabs = "Q E  CREW   ·   1 2 3  PARTS, POWERS, NEXT MISSION";
         /// The action button on an empty slot that is already empty (r4 pass 2: not "FITTED").
         public const string EmptySlot = "EMPTY SLOT";
@@ -98,10 +98,8 @@ namespace Hardlight.Runtime.Ui
         public const string SupplyLocked = "FROM A SALVAGE CRATE";
         public static string TraceSub(int cost) => $"ALWAYS ON · {cost}";
         public static string PowerSub(int mk, int cost) => $"Mk {Roman(mk)} · {cost}";
-        /// The holo's hint (canon "Two slots. Click a power to swap it; UPGRADE 70 on a selected one."): the slot count from the open slots
-        /// (NC-7), the upgrade price of the selected power (none at Mk III or when locked).
-        public static string PowersHoloHint(int openSlots, int upgradePrice) =>
-            $"{(openSlots >= 3 ? "Three" : "Two")} slots. Click a power to swap it" + (upgradePrice > 0 ? $"; UPGRADE {upgradePrice} on a selected one." : ".");
+        /// The holo's hint (kr0 2026-11-23, 3fcfcd51: the slots are on the left, so: pick a slot, then a power): the slot count from the open slots (NC-7).
+        public static string PowersHoloHint(int openSlots) => $"{(openSlots >= 3 ? "Three" : "Two")} slots. Pick a slot, then a power to fit it.";
         /// NC-11: the NEXT RAID card opens with the level.
         public static string NextRaidLevel(int level) => $"ALERT {level}";
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
@@ -136,7 +134,7 @@ namespace Hardlight.Runtime.Ui
         public const string LegendCap = "L · LEGEND";
         public const string NeedBandwidth = "You need more bandwidth";
         /// The controls card bottom left: the cast keys follow the open slots.
-        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>{CastKeyCaps(slots)}</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street";
+        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>{CastKeyCaps(slots)}</b> cast · <b>R</b> trace · <b>TAB</b> back";
         /// "[1] [2]" or "[1] [2] [3]": each key in its own brackets, so the row never reads as "12" (release pass 2026-11-18).
         public static string CastKeyCaps(int slots) => Clamp(slots) >= 3 ? "[1] [2] [3]" : "[1] [2]";
         /// A power card's words: the name, the cost in cyan.

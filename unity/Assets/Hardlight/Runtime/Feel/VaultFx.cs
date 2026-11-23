@@ -161,9 +161,11 @@ namespace Hardlight.Runtime.Feel
         /// The breach banner (y +200) and the squad card under it (y +132), so the two never share a slot.
         public const float BannerLife = 3.4f, TabLife = 4f;
         public static readonly Vector2 SquadAt = new Vector2(0f, 132f);
-        /// The banner: what the vault paid and where it pays. "VAULT CRACKED · +10 CUBES + POD · BANK THEM AT EXTRACT".
-        public static string Banner(int cubes, bool pod, bool crate)
-            => "VAULT CRACKED · " + CubesText(cubes) + (pod ? " + POD" : "") + (crate ? " + CRATE" : "") + " · BANK THEM AT EXTRACT";
+        /// The banner: what the vault paid and where it pays, the pod named (GDD-D178: every vault drops one).
+        /// "VAULT CRACKED · +10 CUBES + REPAIR POD · BANK THEM AT EXTRACT", "+ OVERCLOCK POD", then " + CRATE" when one dropped.
+        public static string Banner(int cubes, PodType? pod, bool crate)
+            => "VAULT CRACKED · " + CubesText(cubes) + (pod.HasValue ? " + " + PodName(pod.Value) + " POD" : "") + (crate ? " + CRATE" : "") + " · BANK THEM AT EXTRACT";
+        public static string PodName(PodType t) => t == PodType.Repair ? "REPAIR" : "OVERCLOCK";
         /// The big counter that pops off the door: "+10 CUBES".
         public static string CubesText(int cubes) => "+" + cubes + " CUBES";
         public const float CounterLife = 1.6f, CounterRise = 90f, CounterPop = 0.18f, CounterPopScale = 1.5f; public const int CounterFont = 80;   // game-feel r3 GF-4: bigger (was 64 pt, 1.25)

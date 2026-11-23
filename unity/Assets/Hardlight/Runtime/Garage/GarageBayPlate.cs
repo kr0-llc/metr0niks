@@ -19,7 +19,7 @@ namespace Hardlight.Runtime.Garage
         /// The frame's soles over its root on the turntable (GarageMech.PadLift less the 0.44 m the soles reach below the rig's origin).
         public const float SoleY = GarageMech.PadLift - 0.44f;
         /// The frame's size on the painted pad (P2: about two thirds of the screen's height, its arms clear of the data column).
-        public const float MechScale = 0.88f;
+        public const float MechScale = 1.0f;   // kr0 2026-11-23 (17921464): "i want to see more of the mech", 0.88 before
 
         static GarageBayPlate current;
         /// True while the painted bay is behind the frame.
@@ -127,7 +127,12 @@ namespace Hardlight.Runtime.Garage
             var ink = HlShaderRefs.Find("Hardlight/InkLit");
             if (ink != null)
             {
-                var back = Card(quad, "bay plate depth", new Material(ink) { name = "garage bay plate depth", color = new Color(0.08f, 0.07f, 0.12f) });
+                // feedback f112ddaa ("what is this bubble thing"): InkLit fades a blocker out round the district's hidden mech (_SeeThrough 1 by
+                // default), so the depth card had a round hole there and the ink pass painted its sky through it: the disc by the frame's foot.
+                // The card is an actor-style wall (_SeeThrough 0), so it never clips.
+                var depthMat = new Material(ink) { name = "garage bay plate depth", color = new Color(0.08f, 0.07f, 0.12f) };
+                if (depthMat.HasProperty("_SeeThrough")) depthMat.SetFloat("_SeeThrough", 0f);
+                var back = Card(quad, "bay plate depth", depthMat);
                 back.localPosition = new Vector3(0f, 0f, 0.6f); back.localScale = new Vector3(1.02f, 1.02f, 1f);
             }
             // I2: the kr0 graffiti, a soft decal on the plate (alpha blended, no depth write, so the ink outline never rings it)

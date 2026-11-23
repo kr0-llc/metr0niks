@@ -8,7 +8,7 @@ using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Ui
 {
-    /// One frame on the garage's FRAME strip: its id, the name it prints, its art in Resources (the canon turnaround sheet), whether a pilot
+    /// One frame in the garage's frame list: its id, the name it prints, its art in Resources (the canon turnaround sheet), whether a pilot
     /// can pick it, and the crop of the sheet the card shows (the front pose, the sheet's first figure).
     public readonly struct FrameCard
     {
@@ -16,16 +16,20 @@ namespace Hardlight.Runtime.Ui
         public FrameCard(string id, string name, string artPath, bool available, Rect uv) { Id = id; Name = name; ArtPath = artPath; Available = available; Uv = uv; }
     }
 
-    // The garage's frame tease (BOARD.md "Garage finish: plan" (a); kr0 2026-11-20: "tease also the other frame choice. just label it as Not
-    // yet available but show the frame art in the selector"). A FRAME column at the left edge of PARTS: the Breaker (YOUR FRAME, pink rim) and
-    // the Longshot, its canon art greyed under a hatch with a COMING SOON stamp. Frames stay unbuilt (GDD Campaign, "Frames and a simple
-    // kit", Planned): nothing here is a Selectable, so Tab and the arrows never reach it, and a click on the Longshot is a soft deny (the UI
-    // click, quiet and low) that changes nothing. Views only: it never reads or writes the campaign.
+    // The garage's frame choice (BOARD.md "Garage finish: plan" (a); kr0 2026-11-20: "tease also the other frame choice"; kr0 2026-11-23,
+    // 3979c72b: "frame choices ... work like the other slots: selecting the frame slot change the right panel. you can scroll through and
+    // see the different frames"). A FRAME tile tops the slot rail (a slot tile like the six below it, showing the Breaker); picking it
+    // swaps the data column to a scroll of frame cards: the Breaker (YOUR FRAME, pink rim) and the Longshot, its canon art greyed under a
+    // hatch with a COMING SOON stamp. Frames stay unbuilt (GDD Campaign, "Frames and a simple kit", Planned): the cards are not
+    // Selectables, so Tab and the arrows never reach them, and a click on the Longshot is a soft deny (the UI click, quiet and low) that
+    // changes nothing. Views only: it never reads or writes the campaign.
     public sealed class GarageFrames : MonoBehaviour
     {
         public const string Folder = "Ui/Garage/Frames/", Breaker = "breaker", Longshot = "longshot";
-        /// The strip's place at 1080p: a column at the left edge, clear of the mech, the status strip and the shelf.
-        public const float X = -760f, Top = 425f, CardW = 145f, Gap = 10f, W = 2 * CardW + Gap, HeadH = 32f, CardH = 196f, Bottom = Top - HeadH - 6f - CardH, ArtH = 110f, ArtY = 26f;   // garage rework: two portraits side by side over the slot rail (A's hero select)
+        /// The FRAME tile's place at 1080p: the top of the left rail (the width of two slot tiles), clear of the mech and the scrap chip.
+        public const float X = -760f, TileW = 322f, TileH = 172f, TileY = 289f;
+        /// A frame card in the data column's list: its width and height, and the gap between cards.
+        public const float ListCardW = GarageScreen.ColW - 40f, ListCardH = 236f, ListGap = 12f;
         // the front pose of each 2400 x 1018 turnaround sheet (u from the left, v from the bottom)
         static readonly FrameCard[] cards =
         {
@@ -33,7 +37,7 @@ namespace Hardlight.Runtime.Ui
             new FrameCard(Longshot, PlayerWords.LongshotCaps, Folder + Longshot, false, new Rect(0.025f, 0.04f, 0.245f, 0.92f)),
         };
 
-        /// The frames the strip shows, in order. Only the Breaker is available until frames are built.
+        /// The frames the list shows, in order. Only the Breaker is available until frames are built.
         public static IReadOnlyList<FrameCard> Cards() => cards;
         public static bool Available(string id) { foreach (var c in cards) if (c.Id == id) return c.Available; return false; }
 
@@ -59,8 +63,19 @@ namespace Hardlight.Runtime.Ui
         }
 
         public static readonly Color Greyed = new Color(0.82f, 0.81f, 0.86f, 0.9f), GreyCard = PInk.Hex("a7a3b2"), LockedRim = PInk.Hex("6e6a80"), StampFlash = PInk.Hex("ffd6e8"), StampPink = PInk.Hex("ffe3ef");
+        static readonly Color TilePicked = PInk.Hex("3b1631");
 
+        /// The slot tile's holder (the garage's overlap tests read its rect).
         public RectTransform Strip { get; private set; }
+        /// The FRAME slot tile on the rail: a click swaps the data column to the frame list.
+        public Button Tile { get; private set; }
+        /// The data column's frame list (a scroll of frame cards, shown while the FRAME tile is the picked slot).
+        public RectTransform List { get; private set; }
+        public RectTransform ListContent { get; private set; }
+        public ScrollRect Scroll { get; private set; }
+        /// The FRAME tile was clicked.
+        public event Action OnPick;
+        Image tileRim; Text tileHead;
         readonly Dictionary<string, RectTransform> card = new Dictionary<string, RectTransform>();
         readonly Dictionary<string, RawImage> pic = new Dictionary<string, RawImage>();
         public RectTransform Card(string id) => card.TryGetValue(id, out var r) ? r : null;
@@ -69,64 +84,104 @@ namespace Hardlight.Runtime.Ui
         public int Denies { get; private set; }
         public event Action<string> OnDenied;
 
+        /// Builds the FRAME tile (the rail's top) and the frame list (the data column's panel) under `parent`.
         public static GarageFrames Build(Transform parent)
         {
             var go = new GameObject("FrameStrip", typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            var f = go.AddComponent<GarageFrames>(); f.Make();
+            var f = go.AddComponent<GarageFrames>(); f.Make(parent);
             return f;
         }
 
-        void Make()
+        /// The tile is the picked slot (pink, like a picked slot tile) or not.
+        public void SetPicked(bool on)
+        {
+            Tile.GetComponent<Image>().color = on ? TilePicked : GarageScreen.TermPanel;
+            tileRim.color = on ? PInk.Pink : GarageScreen.TermCyan;
+            tileHead.color = on ? PInk.Pink : GarageScreen.TermCyanSoft;
+        }
+
+        void Make(Transform root)
         {
             Strip = (RectTransform)transform;
             var mid = new Vector2(0.5f, 0.5f);
             Strip.anchorMin = Strip.anchorMax = Strip.pivot = mid;
-            float h = Top - Bottom; Strip.anchoredPosition = new Vector2(X, (Top + Bottom) / 2f); Strip.sizeDelta = new Vector2(W, h);
-            var head = HlUi.Label(Strip, PlayerWords.FrameHead, 30, HlUi.Paper, new Vector2(0, h / 2 - HeadH / 2), new Vector2(W, HeadH), TextAnchor.MiddleLeft, true, 2f);
-            head.name = "Head";
-            float y = h / 2 - HeadH - 6f - CardH / 2, x = -(CardW + Gap) / 2f;
-            foreach (var c in cards) { MakeCard(c, x, y); x += CardW + Gap; }
+            Strip.anchoredPosition = new Vector2(X, TileY); Strip.sizeDelta = new Vector2(TileW, TileH);
+            // the tile: a slot tile like the six below it (its name on top, the Breaker's front pose, the frame's name at the foot)
+            Tile = HlUi.Button(Strip, PlayerWords.FrameHead, Vector2.zero, new Vector2(TileW, TileH), GarageScreen.TermPanel, () => OnPick?.Invoke(), 28);
+            Tile.name = "Tab " + PlayerWords.FrameHead;
+            tileHead = Tile.GetComponentInChildren<Text>(); tileHead.alignment = TextAnchor.MiddleLeft; tileHead.fontSize = 24; tileHead.color = GarageScreen.TermCyanSoft;
+            tileHead.rectTransform.anchoredPosition = new Vector2(0, TileH / 2 - 18); tileHead.rectTransform.sizeDelta = new Vector2(TileW - 20, 28); tileHead.horizontalOverflow = HorizontalWrapMode.Overflow;
+            tileRim = HlUi.Img(Tile.transform, "Rim", HlUi.Border, GarageScreen.TermCyan, Vector2.zero, new Vector2(TileW, TileH), mid); tileRim.raycastTarget = false;
+            var b = cards[0]; var tex = Art(b);
+            float aspect = tex != null ? b.Uv.width * tex.width / Mathf.Max(1f, b.Uv.height * tex.height) : 0.64f;
+            var raw = new GameObject("Art", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            raw.transform.SetParent(Tile.transform, false);
+            var rr = raw.rectTransform; rr.anchorMin = rr.anchorMax = rr.pivot = mid; rr.anchoredPosition = new Vector2(0, -2); rr.sizeDelta = new Vector2(TileH * 0.62f * aspect, TileH * 0.62f);
+            raw.raycastTarget = false; if (tex != null) { raw.texture = tex; raw.uvRect = b.Uv; }
+            HlUi.Label(Tile.transform, b.Name, GarageScreen.MinText, HlUi.Paper, new Vector2(0, -TileH / 2 + 18), new Vector2(TileW - 12, 28), TextAnchor.MiddleCenter, true).name = "Fitted";
+
+            // the data column's panel: a scroll of frame cards (the other slots' list pattern)
+            float colW = GarageScreen.ColW, colH = GarageScreen.ColH;
+            var panel = HlUi.Img(root, "FrameList", HlUi.Panel, GarageScreen.TermPanel, new Vector2(GarageScreen.ColX, GarageScreen.ColY), new Vector2(colW, colH), mid);
+            List = panel.rectTransform;
+            HlUi.Img(List, "Rim", HlUi.Border, GarageScreen.TermCyan, Vector2.zero, new Vector2(colW, colH), mid).raycastTarget = false;
+            HlUi.Label(List, PlayerWords.FrameHead, 44, HlUi.Paper, new Vector2(0, colH / 2 - 44), new Vector2(colW - 40, 56), TextAnchor.MiddleLeft, true, 2f).name = "Head";
+            float vh = colH - 100f - 16f;
+            var vp = HlUi.Img(List, "List", null, new Color(1, 1, 1, 0), new Vector2(0, colH / 2 - 88f - vh / 2f), new Vector2(ListCardW + 4f, vh), mid).rectTransform;
+            vp.gameObject.AddComponent<RectMask2D>(); vp.GetComponent<Image>().raycastTarget = true;
+            ListContent = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
+            ListContent.SetParent(vp, false);
+            ListContent.anchorMin = new Vector2(0, 1); ListContent.anchorMax = new Vector2(1, 1); ListContent.pivot = new Vector2(0.5f, 1f);
+            ListContent.anchoredPosition = Vector2.zero; ListContent.sizeDelta = new Vector2(0, Mathf.Max(vh, cards.Length * (ListCardH + ListGap)));   // never shorter than the window: a short list stays at the top
+            Scroll = vp.gameObject.AddComponent<ScrollRect>(); Scroll.content = ListContent; Scroll.viewport = vp; Scroll.vertical = true; Scroll.horizontal = false;
+            Scroll.movementType = ScrollRect.MovementType.Clamped; Scroll.scrollSensitivity = 30f;
+            float y = -ListCardH / 2f;
+            foreach (var c in cards) { MakeCard(c, y); y -= ListCardH + ListGap; }
+            Scroll.verticalNormalizedPosition = 1f;
+            List.gameObject.SetActive(false);
         }
 
-        void MakeCard(FrameCard c, float x, float y)
+        void MakeCard(FrameCard c, float y)
         {
             var mid = new Vector2(0.5f, 0.5f);
-            var bg = HlUi.Img(Strip, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(x, y), new Vector2(CardW, CardH), mid);
+            var bg = HlUi.Img(ListContent, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(0, y), new Vector2(ListCardW, ListCardH), mid);
             bg.raycastTarget = true;   // a click lands on the card, never on the bay behind it
-            card[c.Id] = bg.rectTransform; baseX[c.Id] = x;   // QA 2026-11-20: the shake once set x to 0 and left the Longshot over the Breaker
-            var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(CardW, CardH), mid);   // round 4 GF-6: a muted grey frame on a locked card
-            rim.name = "Rim";
+            bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = new Vector2(0.5f, 1f); bg.rectTransform.anchoredPosition = new Vector2(0f, y);   // from the list's top
+            card[c.Id] = bg.rectTransform; baseX[c.Id] = 0f;
+            var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(ListCardW, ListCardH), mid);   // a muted grey frame on a locked card
+            rim.name = "Rim"; rim.raycastTarget = false;
 
-            // the art: the sheet's front pose at its own aspect, or the hatch when the file is missing
+            // the art: the sheet's front pose at its own aspect on the left, or the hatch when the file is missing
             var tex = Art(c);
             float aspect = tex != null ? c.Uv.width * tex.width / Mathf.Max(1f, c.Uv.height * tex.height) : 0.64f;
-            var size = new Vector2(Mathf.Min(CardW - 16f, ArtH * aspect), ArtH);
+            float artH = ListCardH - 36f; var size = new Vector2(artH * aspect, artH);
+            float artX = -ListCardW / 2f + 24f + size.x / 2f;
             var raw = new GameObject("Art", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             raw.transform.SetParent(bg.rectTransform, false);
-            var rr = raw.rectTransform; rr.anchorMin = rr.anchorMax = rr.pivot = mid; rr.anchoredPosition = new Vector2(0, ArtY); rr.sizeDelta = size;
+            var rr = raw.rectTransform; rr.anchorMin = rr.anchorMax = rr.pivot = mid; rr.anchoredPosition = new Vector2(artX, 0); rr.sizeDelta = size;
             raw.raycastTarget = false;
             if (tex != null) { raw.texture = tex; raw.uvRect = c.Uv; }
             else { raw.texture = HlUi.Hatch.texture; raw.uvRect = new Rect(0, 0, 1, 1); raw.name = "Hatch"; }
             raw.color = c.Available ? Color.white : Greyed;
             pic[c.Id] = raw;
 
-            var nm = HlUi.Label(bg.rectTransform, c.Name, 28, c.Available ? HlUi.Ink0 : HlUi.Dark, new Vector2(0, -56), new Vector2(CardW - 16f, 32), TextAnchor.MiddleCenter, true);
-            nm.name = "Name";
+            float left = artX + size.x / 2f + 20f, tw = ListCardW / 2f - 12f - left, cx = left + tw / 2f;   // the words take the rest of the card
+            var nm = HlUi.Label(bg.rectTransform, c.Name, 44, c.Available ? HlUi.Ink0 : HlUi.Dark, new Vector2(cx, 30), new Vector2(tw, 56), TextAnchor.MiddleLeft, true);
+            nm.name = "Name"; nm.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (c.Available)
             {
-                var sub = HlUi.Label(bg.rectTransform, PlayerWords.YourFrame, 22, PInk.Pink, new Vector2(0, -80), new Vector2(CardW - 16f, 26), TextAnchor.MiddleCenter, true);
+                var sub = HlUi.Label(bg.rectTransform, PlayerWords.YourFrame, 28, PInk.Pink, new Vector2(cx, -22), new Vector2(tw, 34), TextAnchor.MiddleLeft, true);
                 sub.name = "Sub";
                 return;
             }
             // not yet available: the art under ink hatch lines and a stamp across it; the click is a soft deny
-            var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(0, ArtY), new Vector2(CardW - 16f, ArtH), mid);
-            veil.type = Image.Type.Tiled;
-            // an ink stamp on a band at the art's foot, so the frame itself reads (review 2026-11-20 #6)
-            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, StampPink, new Vector2(0, ArtY - 6f), new Vector2(CardW + 4f, 40), mid);   // P2: a pink COMING SOON stamp across the art
-            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -14f);
-            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(CardW + 4f, 40), mid);
-            var words = HlUi.Label(stamp.rectTransform, PlayerWords.ComingSoon, 24, PInk.Pink, Vector2.zero, new Vector2(CardW - 2f, 38), TextAnchor.MiddleCenter, true);
+            var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(artX, 0), size, mid);
+            veil.type = Image.Type.Tiled; veil.raycastTarget = false;
+            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, StampPink, new Vector2(artX, -10f), new Vector2(size.x + 24f, 44), mid);   // a pink COMING SOON stamp across the art
+            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -14f); stamp.raycastTarget = false;
+            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(size.x + 24f, 44), mid).raycastTarget = false;
+            var words = HlUi.Label(stamp.rectTransform, PlayerWords.ComingSoon, 22, PInk.Pink, Vector2.zero, new Vector2(size.x + 20f, 42), TextAnchor.MiddleCenter, true);
             words.name = "NotYet"; words.lineSpacing = 0.8f;   // two lines in the narrow portrait
             bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);
         }

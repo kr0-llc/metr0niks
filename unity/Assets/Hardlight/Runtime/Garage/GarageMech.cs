@@ -59,10 +59,9 @@ namespace Hardlight.Runtime.Garage
         // Puts this loadout on the gantry. Returns true when the shown mech changed.
         public bool Show(Loadout l, Slot focus, bool previewing)
         {
-            bool refocus = focus != FocusSlot;
             FocusSlot = focus;
             string key = KeyOf(l);
-            if (refocus || key != Key) Recenter();   // a pick or a slot change brings the frame back round to the lens
+            // kr0 2026-11-23 (17921464): a pick, a slot change or a menu change keeps the facing the player turned it to (it no longer snaps back to the lens)
             bool changed = key != Key;
             Previewing = previewing;
             if (!changed && Mech != null) return false;
@@ -153,7 +152,8 @@ namespace Hardlight.Runtime.Garage
 
         /// The idle sway's reach and speed, the drag's degrees per canvas pixel, how fast a recenter eases, and how long after a drag the
         /// sway waits before it comes back.
-        public const float BaseYaw = 160f, SwayDeg = 30f, SwaySpeed = 0.35f, DragDegPerPx = 0.4f, RecenterRate = 6f, SwayRest = 3f, SwayBack = 1.5f;
+        public const float BaseYaw = 160f, SwayDeg = 0f,   // kr0 2026-11-23 (17921464): no idle sway by default; the player turns the frame by dragging
+             SwaySpeed = 0.35f, DragDegPerPx = 0.4f, RecenterRate = 6f, SwayRest = 3f, SwayBack = 1.5f;
         float dragYaw, targetYaw, lastDrag = -99f; bool dragging;
         public float DragYaw => dragYaw;
         public bool Dragging => dragging;

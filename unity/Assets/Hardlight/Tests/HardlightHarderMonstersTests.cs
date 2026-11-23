@@ -210,7 +210,7 @@ namespace Hardlight.Tests
         public void Waves4And5_AreUnchanged()
         {
             CollectionAssert.AreEqual(new[] { 3, 1, 0 }, RulesProfile.Default.Waves[3]);   // GDD-D171: wave 4 one drone fewer; wave 5 unchanged
-            CollectionAssert.AreEqual(new[] { 4, 1, 1 }, RulesProfile.Default.Waves[4]);
+            CollectionAssert.AreEqual(new[] { 3, 1, 1 }, RulesProfile.Default.Waves[4]);   // GDD-D179: wave 5 one drone fewer
         }
 
         // GDD-D138: the QA-1 stall fix. A far trickle unit hurries; a wave unit at the same spot does not.

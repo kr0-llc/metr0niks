@@ -45,7 +45,7 @@ namespace Metr0niks.Core
         public float ScrapStormMul = 1.3f;   // (OvertimeScrap retired by GDD-D102)
 
         // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)
-        public int[][] Waves = { new[] { 2, 1, 0 }, new[] { 2, 1, 0 }, new[] { 2, 0, 1 }, new[] { 3, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D171 (kr0 2026-11-22: "gets hard really fast"): waves 1 to 4 one or two drones fewer (were {3,1,0} {4,1,0} {3,0,1} {4,1,0}). GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1; GDD-D138: waves 1 and 2 were {3,0,0} and {3,1,0}
+        public int[][] Waves = { new[] { 2, 1, 0 }, new[] { 2, 1, 0 }, new[] { 2, 0, 1 }, new[] { 3, 1, 0 }, new[] { 3, 1, 1 } };   // GDD-D179 (kr0 2026-11-23: "the boss fight ... a lot of mobs"): wave 5 one drone fewer (was {4,1,1}). GDD-D171 (kr0 2026-11-22: "gets hard really fast"): waves 1 to 4 one or two drones fewer (were {3,1,0} {4,1,0} {3,0,1} {4,1,0}). GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1; GDD-D138: waves 1 and 2 were {3,0,0} and {3,1,0}
         public float WaveStagger = 1.5f, WaveBreather = 8f,   // GDD-D171: were 0.8 and 3 (a wave landed in a heap and the next came 3 s after the clear)
          ChooseTime = 6f;
         public int DroneCap = 6;
@@ -54,7 +54,7 @@ namespace Metr0niks.Core
         // { rooftop snipers, tick drones (one pack), Bulwarks }. Snipers and Bulwarks follow the walker count, ticks the drone
         // count (capped by TickCap). A boss takes an Elite's slot: from a Bosses row's first level on, that wave holds a boss in place
         // of one Elite (lower levels keep the Elite).
-        public int[][] Roster = { new[] { 0, 0, 0 }, new[] { 0, 3, 0 }, new[] { 0, 2, 0 }, new[] { 0, 3, 1 }, new[] { 1, 4, 1 } };   // GDD-D171: wave 2 opens with its tick pack and no sniper (was {1,3,0}), waves 3 and 4 one tick fewer
+        public int[][] Roster = { new[] { 0, 0, 0 }, new[] { 0, 3, 0 }, new[] { 0, 2, 0 }, new[] { 0, 3, 1 }, new[] { 1, 3, 1 } };   // GDD-D179: wave 5 one tick fewer (was {1,4,1}). GDD-D171: wave 2 opens with its tick pack and no sniper (was {1,3,0}), waves 3 and 4 one tick fewer
         // Bosses rows are { wave, first level, kind } (GDD-D133: kind is a BossKind, 0 Juggernaut, 1 Warden; a row without it is a Juggernaut).
         public int[][] Bosses = { new[] { 5, 1, (int)BossKind.Juggernaut } };   // GDD-D108: the Juggernaut is wave 5's boss at every level (the wave-3 slot is an Elite on every level; the sniper bosses and the Warden are unbuilt)
         public int TickCap = 6;

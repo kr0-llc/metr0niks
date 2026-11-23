@@ -34,6 +34,8 @@ namespace Hardlight.Runtime.Feel
         readonly List<int> goneIds = new List<int>();
         // this frame's off-screen pointers, nearer first, before they merge (no garbage: reused)
         const int MaxPointers = 8;
+        /// kr0 2026-11-23 (web feedback 1fd59c3a): one pointer, the nearest pod; the pile of REPAIR arrows on the mech was noise.
+        public const int ShownPointers = 1;
         readonly List<Vector2> ptAt = new List<Vector2>(MaxPointers); readonly float[] ptAng = new float[MaxPointers], ptM = new float[MaxPointers];
         readonly PodType[] ptKind = new PodType[MaxPointers]; readonly int[] ptGroup = new int[MaxPointers];
         float phase, tickPhase;
@@ -198,7 +200,7 @@ namespace Hardlight.Runtime.Feel
         {
             PodWatch.Group(ptAt, h, ptGroup);
             int arrows = 0;
-            for (int i = 0; i < ptAt.Count; i++)
+            for (int i = 0; i < ptAt.Count && arrows < ShownPointers; i++)
             {
                 if (ptGroup[i] != i) continue;
                 int count = 0; bool mixed = false;

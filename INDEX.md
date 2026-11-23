@@ -18,6 +18,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/README.md](review/README.md) | Review Desk: kr0's one page for marks and all art (art, lore, text, decisions, questions, canon, reference sheets, ink and originals, sounds, all-art gallery); sources, commands, how to read marks |
 | [review/reference.json](review/reference.json) | The old Reference Sheets page folded into the Review Desk (sheets, ink and original boards, sounds, questions), made by tools/review/import-reference.mjs |
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
+| [tools/SERVICES.md](tools/SERVICES.md) | Every background service on kr0-linux (systemd user units) and claude.ai scheduled task, and how to start, stop and check each |
 | [tools/status/README.md](tools/status/README.md) | Project status dashboard data: thread snapshot, `build.mjs`, how to refresh the artifact |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
@@ -76,6 +77,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/playtest/TESTERS.md](tools/playtest/TESTERS.md) | Metr0niks two-player net test (tester readme) |
 | [lore/README.md](lore/README.md) | Metr0niks lore bible: canon rules, layout, tools |
 | [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
+| [lore/propaganda.md](lore/propaganda.md) | State and megacorp propaganda: slogans, posters, ads, barks, in-game text, look and concept art paths (proposed) |
 | [lore/style.md](lore/style.md) | Metr0niks writing style |
 | [content/text/README.md](content/text/README.md) | Written content: format and grounding |
 | [tools/legacy.mjs](tools/legacy.mjs) | Switches the legacy code on or off (`npm run legacy on|off|status`) and runs its EditMode suites (`npm run test:legacy`) |
@@ -213,6 +215,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
 | [tools/editors/README.md](tools/editors/README.md) | Idle Editor closer: closes Unity Editors under 2% CPU for 30 minutes (not batch runs, not kr0's checkout, not `Temp/hl-keep-open`), systemd timer every 5 minutes |
 | [tools/desk/README.md](tools/desk/README.md) | Project Desk M1: the Review Desk read only at full size on kr0's PC (npm run desk, 127.0.0.1:4317), /media allowlist and thumbnails, Cloudflare Access JWT check, pull loop, systemd user unit |
+| [webapp/README.md](webapp/README.md) | Firebase web app (TDD-D53): hosting config, guest and Google sign-in, Firestore cloud save rules, stage.mjs, console setup and deploy |
 | [tools/web/systemd/](tools/web/systemd/) | systemd user units for the web server, dashboard and auto deploy timer (copies of what runs in ~/.config/systemd/user) |
 | [tests/web/deploy-check.mjs](tests/web/deploy-check.mjs) | Auto deploy decisions: changed paths, retries, Editor cap, keep 3 releases, link swap |
 | [design/plans/2026-11-20-foundry-city-kit.md](design/plans/2026-11-20-foundry-city-kit.md) | Foundry Belt city kit build plan: kit meshes as a view layer over the voxel district, the performance budget for desktop and WebGL, the Blender asset pipeline, five slices (slice 1 view only), risks, questions for kr0; TDD-D52 |
@@ -308,3 +311,4 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-11-03-hardlight-ui-review/HANDOFF.md](research/2026-11-03-hardlight-ui-review/HANDOFF.md) | Hardlight UI review: critique, 3 options per screen, garage people; review page source and handoff |
 | [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
 | [submissions/assignment-3-agent-crew/README.md](submissions/assignment-3-agent-crew/README.md) | Assignment #3 submission: a runnable four-agent crew (architect, lore writer, narrative check, verifier) that writes lore-grounded item and bark text; Mermaid diagram, sample runs |
+| [submissions/assignment-6-style-guide-agent/README.md](submissions/assignment-6-style-guide-agent/README.md) | Assignment #6 submission: the Style Guide Agent, a Generator, Evaluator and Refiner loop that scores Metr0niks text against 18 cited rules ([tools/style/guide.md](tools/style/guide.md)); SUMMARY.md and logged runs |
