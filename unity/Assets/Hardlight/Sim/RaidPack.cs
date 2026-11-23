@@ -127,7 +127,7 @@ namespace Hardlight.Sim
         // Undercity pass B (EX-1): a height a walker can walk to is not a roof. The walker's flow path (Flow, toward the nearest mech) is followed
         // down to its goal; when it ends at this mech's floor (within RoofRise of its feet, LurkWalkNear across) and is at most LurkWalkPath long,
         // the walker climbs (the terrace mound's ramps, a ramp to a deck) instead of lurking. No new state: read from the flow field each tick.
-        public const float LurkWalkPath = 100f, LurkWalkNear = 8f;
+        public const float LurkWalkPath = 160f, LurkWalkNear = 8f;   // 160 (exploit-hunter EX-1, 2026-11-23): the plateau back half is 118 to 140 m of ramp from the street; 100 left a street pack lurking below
         bool walksUp(Enemy b, Mech p)
         {
             int n = Nav.NodeAt(b.X, b.Y, b.Z);
