@@ -551,14 +551,16 @@ namespace Hardlight.Gen.Maps
             j.EndItem(); j.EndList();
         }
 
-        // ---- kit pieces (slice M6): view kit placements from ext "kitPieces", tagged solid (voxels) or view (never hashed)
+        // ---- kit pieces (slice M6): view kit placements from ext "kitPieces", tagged solid (voxels), view (never hashed) or cut (slice G's
+        // alcove: its boxes cleared to air, FoundryMapLevel.StampSolids)
 
-        public enum KitTag : byte { Solid, View }
+        public enum KitTag : byte { Solid, View, Cut }
         public struct KitPiece { public MapLot Lot; public KitTag Tag; }
 
         /// <summary>
-        /// The kit pieces of slices E and G (M6 bakes them into ext "kitPieces": shape, x, z, y, rot, tag "solid" or "view"). Solid ones stand
-        /// at or under 14 m or off every street and are stamped like lots once their shapes exist; view ones are the view's only.
+        /// The kit pieces of slices E and G (M6 bakes them into ext "kitPieces": shape, x, z, y, rot, tag "solid", "view" or "cut"). Solid ones
+        /// stand at or under 14 m or off every street and are stamped like lots once their shapes exist; view ones are the view's only; a cut
+        /// (slice G's alcove) clears its boxes.
         /// </summary>
         public static List<KitPiece> KitPieces(MapSpec spec)
         {
@@ -567,8 +569,8 @@ namespace Hardlight.Gen.Maps
             foreach (var e in items)
             {
                 string tag = e.Str("tag", "solid");
-                if (tag != "solid" && tag != "view") throw new FormatException("kitPieces: tag '" + tag + "' is solid or view");
-                o.Add(new KitPiece { Lot = new MapLot { Shape = e.Str("shape"), X = e.Int("x"), Z = e.Int("z"), Y = e.Int("y", 0), Rot = e.Int("rot", 0) }, Tag = tag == "view" ? KitTag.View : KitTag.Solid });
+                if (tag != "solid" && tag != "view" && tag != "cut") throw new FormatException("kitPieces: tag '" + tag + "' is solid, view or cut");
+                o.Add(new KitPiece { Lot = new MapLot { Shape = e.Str("shape"), X = e.Int("x"), Z = e.Int("z"), Y = e.Int("y", 0), Rot = e.Int("rot", 0) }, Tag = tag == "view" ? KitTag.View : tag == "cut" ? KitTag.Cut : KitTag.Solid });
             }
             return o;
         }
