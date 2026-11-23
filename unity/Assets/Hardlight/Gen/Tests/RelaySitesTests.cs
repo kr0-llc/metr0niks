@@ -103,7 +103,7 @@ namespace Hardlight.Gen.Tests
                     total++;
                     int rx = Relax(rs);
                     var (apart, angle) = Spread(a, rx);
-                    Assert.GreaterOrEqual(Around(lv.Extract, rs[0], rs[1]), angle, $"seed {seed} alert {a}: round the terminal");
+                    Assert.GreaterOrEqual(Around(lv.Extract, rs[0], rs[1]), angle - 0.01f, $"seed {seed} alert {a}: round the terminal");
                     Assert.GreaterOrEqual(D(rs[0].X, rs[0].Z, rs[1].X, rs[1].Z), apart, $"seed {seed} alert {a}: apart");
                     if (rx >= 5) continue;   // the last relax drops the insertion-side rule
                     Assert.IsTrue(QuarterOf(lv.Extract, rs[0]) == 0 || QuarterOf(lv.Extract, rs[1]) == 0, $"seed {seed} alert {a}: one on the insertion's quarter");
@@ -123,7 +123,7 @@ namespace Hardlight.Gen.Tests
                     for (int j = i + 1; j < rs.Count; j++)
                     {
                         Assert.GreaterOrEqual(D(rs[i].X, rs[i].Z, rs[j].X, rs[j].Z), apart, $"seed {seed}: apart");
-                        Assert.GreaterOrEqual(Around(lv.Extract, rs[i], rs[j]), angle, $"seed {seed}: round the terminal");
+                        Assert.GreaterOrEqual(Around(lv.Extract, rs[i], rs[j]), angle - 0.01f, $"seed {seed}: round the terminal");
                     }
             }
             Assert.AreEqual(120, RelaySites.Apart3, "twice the 60 m at which a relay's guards take their posts (HardlightRelayTests pins it to RelayTune.PostR)");

@@ -103,18 +103,21 @@ namespace Hardlight.Gen
             return dz > 0 ? 1 : 3;
         }
 
-        /// <summary>The angle in degrees (0 to 180) between two points as seen from the terminal.</summary>
-        public static float AngleAround(RaidLevel lv, float ax, float az, float bx, float bz)
+        /// <summary>The cosine of the angle between two points as seen from the terminal (1 at 0 degrees, -1 at 180); sqrt only, no trig (TDD-D36).</summary>
+        public static float CosAround(RaidLevel lv, float ax, float az, float bx, float bz)
         {
             float tx = lv.Extract[0], tz = lv.Extract[2];
-            float d = (float)Math.Abs(Math.Atan2(az - tz, ax - tx) - Math.Atan2(bz - tz, bx - tx));
-            if (d > Math.PI) d = (float)(2 * Math.PI) - d;
-            return d * 180f / (float)Math.PI;
+            float ux = ax - tx, uz = az - tz, vx = bx - tx, vz = bz - tz;
+            float l = (float)Math.Sqrt((ux * ux + uz * uz) * (vx * vx + vz * vz));
+            return l < 1e-3f ? 1f : (ux * vx + uz * vz) / l;
         }
+
+        // The cosines of the angle limits the rules use (120, 90 and 70 degrees), as constants so Gen needs no trig.
+        static float CosOf(int deg) => deg >= 120 ? -0.5f : deg >= 90 ? 0f : 0.34202014f;
 
         // ================= placement
 
-        sealed class Cand { public int Node, X, Y, Z, Q; public RelayKind Kind; public float DT, Off, Ang; public int Jet = -1, JetRise; public long Share; }
+        sealed class Cand { public int Node, X, Y, Z, Q; public RelayKind Kind; public float DT, Off; public int Jet = -1, JetRise; public long Share; }
 
         /// <summary>Places the relays of every tier on an Undercity level (RaidGen.Generate's last step, after VaultSites).</summary>
         public static void Place(RaidLevel lv)
@@ -224,7 +227,7 @@ namespace Hardlight.Gen
                 else continue;
                 long share = ShareOf(fromS, fromT, sNode, tNode, n, 0);
                 if (share > cap) continue;
-                list.Add(new Cand { Node = n, X = x, Y = y, Z = z, Kind = k, DT = dT, Off = off, Q = Quarter(lv, x, z), Ang = AngleOf(lv, x, z), Share = share });
+                list.Add(new Cand { Node = n, X = x, Y = y, Z = z, Kind = k, DT = dT, Off = off, Q = Quarter(lv, x, z), Share = share });
             }
             // Roof perches: a lattice cell with a 3 x 3 floor and 8 m of air over it that no reachable node stands on, a single jet up from a
             // reachable node within JetReach (rise RiseLo to the peak less GenMargin), a clear column over the jet cell and a clear line across.
@@ -256,15 +259,13 @@ namespace Hardlight.Gen
                         if (best < 0) continue;
                         long share = ShareOf(fromS, fromT, sNode, tNode, best, bestRise);
                         if (share > cap) continue;
-                        list.Add(new Cand { Node = best, X = x, Y = y, Z = z, Kind = RelayKind.Roof, DT = dT, Off = off, Q = Quarter(lv, x, z), Ang = AngleOf(lv, x, z), Jet = best, JetRise = bestRise, Share = share });
+                        list.Add(new Cand { Node = best, X = x, Y = y, Z = z, Kind = RelayKind.Roof, DT = dT, Off = off, Q = Quarter(lv, x, z), Jet = best, JetRise = bestRise, Share = share });
                     }
                 }
             return list;
         }
 
-        static float AngleOf(RaidLevel lv, float x, float z) => (float)Math.Atan2(z - lv.Extract[2], x - lv.Extract[0]) * 180f / (float)Math.PI;
-
-        // A mech stands here: the floor under a 3 x 3 cell patch and 8 m of air over it.
+                // A mech stands here: the floor under a 3 x 3 cell patch and 8 m of air over it.
         static bool Perch(VoxelGrid g, int x, int y, int z)
         {
             for (int dz = -1; dz <= 1; dz++)
@@ -303,7 +304,7 @@ namespace Hardlight.Gen
         {
             if (a.Kind == b.Kind && a.Kind != RelayKind.Street) return false;   // at most one Pocket, one Under and one Roof
             if (Dist(a.X, a.Z, b.X, b.Z) < apart) return false;
-            return AngleAround(lv, a.X, a.Z, b.X, b.Z) >= angle;
+            return CosAround(lv, a.X, a.Z, b.X, b.Z) <= CosOf((int)angle);
         }
 
         // The walk from the podium's top through a and b (either order) to the terminal, less the direct walk (metres; long.MaxValue when a leg breaks).
