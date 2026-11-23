@@ -126,6 +126,8 @@ namespace Hardlight.Sim
             return first;
         }
 
+        /// <summary>Diagnostics only (a test sets it; never read by a rule): one line per boss spawn candidate, its fit inputs and result.</summary>
+        internal static System.Action<string> BossTrace;
         int pickBossSpawn()
         {
             if (atPoint() && ChargeBossId == 0 && BossLandNode >= 0) return BossLandNode;   // GDD-D116: the spot fixed (and marked) at the activation
@@ -136,6 +138,7 @@ namespace Hardlight.Sim
                 int n = pickSpawn(BandOf(Wave), true);
                 if (n < 0) continue;
                 if (first < 0) first = n;
+                if (BossTrace != null) BossTrace($"draw {tries} node {n} at {Nav.NX[n]},{Nav.NY[n]},{Nav.NZ[n]} blocked {Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight)} route {BossRouteOk(n)} tick {Tick} goals {goals.Count} navN {Nav.Count}");
                 if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
             }
             // GDD-D196: on the hand-made Undercity the 12 random draws can all miss a band whose fitting nodes are rare (band 4, the overpass), and the
@@ -144,8 +147,9 @@ namespace Hardlight.Sim
                 for (int i = 1; i < Nav.Count; i++)
                 {
                     int n = (first + i) % Nav.Count;
-                    if (Nav.Alive[n] && InBand(BandOf(Wave), n) && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
+                    if (Nav.Alive[n] && InBand(BandOf(Wave), n) && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) { BossTrace?.Invoke($"scan picked {n} at {Nav.NX[n]},{Nav.NY[n]},{Nav.NZ[n]}"); return n; }
                 }
+            BossTrace?.Invoke($"no fit: first {first}");
             return first;
         }
 
