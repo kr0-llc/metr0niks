@@ -196,15 +196,8 @@ namespace Hardlight.Gen.Maps
             }
         }
 
-        /// <summary>FNV-1a of a shape's size and decoded runs: W, D, H (4 bytes each, little-endian), then each column's triple count and bytes.</summary>
-        public static ulong RunsHash(KitShape s)
-        {
-            ulong h = 1469598103934665603UL;
-            void B(int b) { h ^= (byte)b; h *= 1099511628211UL; }
-            foreach (int n in new[] { s.W, s.D, s.H }) for (int k = 0; k < 4; k++) B(n >> (8 * k));
-            foreach (var col in s.Runs) { B(col.Length / 3); foreach (var b in col) B(b); }
-            return h;
-        }
+        /// <summary>The shape's hash: KitStamp.Hash, the shared one (FNV-1a 64 over each column's triple count and bytes).</summary>
+        public static ulong RunsHash(KitShape s) => KitStamp.Hash(s);
 
         Raster Draw(Parsed k)
         {
@@ -372,7 +365,7 @@ namespace Hardlight.Gen.Maps
 
         /// <summary>
         /// Where a shape's column (lx, lz) lands under rot, as an offset from the placed footprint's min corner. Rot r is Unity yaw 90 r about
-        /// the footprint centre (yaw 90: local +x to world -z, local +z to world +x). Reconcile with AuthoredMap.Build's stamp.
+        /// the footprint centre (yaw 90: local +x to world -z, local +z to world +x): the inverse of UcKitShape.LocalOf, which KitStamp uses.
         /// </summary>
         public static void Turn(int rot, int w, int d, int lx, int lz, out int ox, out int oz)
         {
@@ -386,22 +379,36 @@ namespace Hardlight.Gen.Maps
         }
 
         /// <summary>
-        /// Stamps one lot into a grid: each run fills rows 1 + (lot.Y + y0) v to 1 + (lot.Y + y1) v; an ink 0 run clears them. The reference for
-        /// AuthoredMap.Build's lot stamp (this file builds no level; the tests and the M2 golden stamp through it).
+        /// Stamps one lot: the solid runs through KitStamp.Stamp (the shared stamp AuthoredMap.Build uses), then the ink 0 runs as cuts, which
+        /// KitStamp skips (a trench's floor metre). A cut shape is never scaled.
         /// </summary>
         public static void Stamp(VoxelGrid g, MapLot lot, KitShape s)
         {
-            int v = (int)g.VoxPerM;
+            int v = (int)g.VoxPerM, pct = lot.ScalePct <= 0 ? 100 : lot.ScalePct;
+            KitStamp.Stamp(g, v, s, lot.X, lot.Y, lot.Z, lot.Rot, pct);
+            StampCuts(g, lot, s);
+        }
+
+        /// <summary>The ink 0 runs of a lot as cleared cells (rows 1 + (lot.Y + y0) v to 1 + (lot.Y + y1) v). Returns the cells cleared.</summary>
+        public static int StampCuts(VoxelGrid g, MapLot lot, KitShape s)
+        {
+            int v = (int)g.VoxPerM, n = 0;
             for (int lz = 0; lz < s.D; lz++)
                 for (int lx = 0; lx < s.W; lx++)
                 {
                     var col = s.Runs[lz * s.W + lx];
-                    if (col == null || col.Length == 0) continue;
-                    Turn(lot.Rot, s.W, s.D, lx, lz, out int ox, out int oz);
-                    int x = lot.X + ox, z = lot.Z + oz;
+                    if (col == null) continue;
                     for (int i = 0; i + 2 < col.Length; i += 3)
-                        g.FillBox(x * v, 1 + (lot.Y + col[i]) * v, z * v, (x + 1) * v, 1 + (lot.Y + col[i + 1]) * v, (z + 1) * v, col[i + 2]);
+                    {
+                        if (col[i + 2] != 0) continue;
+                        if (lot.ScalePct != 0 && lot.ScalePct != 100) throw new FormatException("lot '" + lot.Shape + "': a shape with cuts is never scaled");
+                        Turn(lot.Rot, s.W, s.D, lx, lz, out int ox, out int oz);
+                        int x = lot.X + ox, z = lot.Z + oz;
+                        g.FillBox(x * v, 1 + (lot.Y + col[i]) * v, z * v, (x + 1) * v, 1 + (lot.Y + col[i + 1]) * v, (z + 1) * v, 0);
+                        n += col[i + 1] - col[i];
+                    }
                 }
+            return n;
         }
 
         // ---- the facts the views read, back from the lots
@@ -421,6 +428,7 @@ namespace Hardlight.Gen.Maps
                 var k = Parse(lot.Shape);
                 if (k == null) continue;
                 if (!TryGet(lot.Shape, out var s)) throw new FormatException("lot '" + lot.Shape + "': unknown foundry piece");
+                if (lot.ScalePct != 0 && lot.ScalePct != 100) throw new FormatException("lot '" + lot.Shape + "': foundry pieces carry their size in the id (scalePct 100)");
                 Footprint(s, lot.Rot, out int w, out int d);
                 var rect = new Rect2(lot.X, lot.Z, lot.X + w, lot.Z + d);
                 switch (k.Kind)
