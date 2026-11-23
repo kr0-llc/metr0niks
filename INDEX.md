@@ -76,6 +76,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/playtest/TESTERS.md](tools/playtest/TESTERS.md) | Metr0niks two-player net test (tester readme) |
 | [lore/README.md](lore/README.md) | Metr0niks lore bible: canon rules, layout, tools |
 | [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
+| [lore/propaganda.md](lore/propaganda.md) | State and megacorp propaganda: slogans, posters, ads, barks, in-game text, look and concept art paths (proposed) |
 | [lore/style.md](lore/style.md) | Metr0niks writing style |
 | [content/text/README.md](content/text/README.md) | Written content: format and grounding |
 | [tools/legacy.mjs](tools/legacy.mjs) | Switches the legacy code on or off (`npm run legacy on|off|status`) and runs its EditMode suites (`npm run test:legacy`) |
