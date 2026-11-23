@@ -37,7 +37,7 @@ namespace Hardlight.Runtime
             var panel = KitMeshes.StripRange(KitMeshes.StripPanel);
             var uv = new Vector2(0.5f, (panel.x + panel.y) * 0.5f);
             var glowUv = new Vector2(0.5f, (KitMeshes.FGlowV0 + KitMeshes.FGlowV1) * 0.5f);
-            var data = FoundryHeroes.Build((ink, tone, x) => KitColour(ink, Mathf.Clamp((int)x, 0, district.Grid.W - 1), tone), HeroLamp, glowSub, uv, glowUv);
+            var data = FoundryHeroes.Build((ink, tone, x) => KitColour(ink, Mathf.Clamp((int)x, 0, district.Grid.W - 1), tone), HeroLamp, glowSub, uv, glowUv, worksPalette: true);   // kr0 2026-11-23: the works in soot rust and gunmetal
             fhMesh = new Mesh { name = "foundry heroes", indexFormat = data.V.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             fhMesh.SetVertices(data.V); fhMesh.SetNormals(data.N); fhMesh.SetColors(data.C); fhMesh.SetUVs(0, data.Uv);
             bool glows = data.Glow.Count > 0;

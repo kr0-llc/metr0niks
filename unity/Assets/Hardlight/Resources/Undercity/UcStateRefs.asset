@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9243f6296824fb901b1dc39a8577fb29, type: 3}
+  m_Name: UcStateRefs
+  m_EditorClassIdentifier: Hardlight.Runtime::Hardlight.Runtime.Dressing.UcStateRefs
+  entries:
+  - name: st-banner
+    mesh: {fileID: 7854987056723613892, guid: e44b22054f4189060a63d8215f8767cf, type: 3}
+  - name: st-camhead
+    mesh: {fileID: 2159226478520971674, guid: 817407b93f693f9a3895b0cfa5f1358d, type: 3}
+  - name: st-dock
+    mesh: {fileID: -5591543602682290288, guid: fcbc201c2199374fe95061259096ff21, type: 3}
+  - name: st-fortress
+    mesh: {fileID: -4863913135150690282, guid: a248475cf9e27ada086fd7f47c96326a, type: 3}
+  - name: st-leg
+    mesh: {fileID: -1906671652637736907, guid: dfcf717c651e0535a80dd33fb32fdee4, type: 3}
+  - name: st-mast
+    mesh: {fileID: -8448883350890304247, guid: f0f156634c21be2e3953d4ffb2c701ed, type: 3}
+  - name: st-screen
+    mesh: {fileID: -5241367872584941015, guid: 18d9390c56ac45a719b812cead34d81b, type: 3}

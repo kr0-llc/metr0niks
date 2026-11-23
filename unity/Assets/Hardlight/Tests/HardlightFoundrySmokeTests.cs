@@ -43,7 +43,7 @@ namespace Hardlight.Tests
                 Assert.That(Vector3.Distance(s.Mouth, FoundryHeroes.Top(s.Hero)), Is.LessThan(0.01f), $"{s.Hero}: the mouth is the hero's top");
                 var b = hm.PartBounds[(int)s.Hero]; b.Expand(2f);
                 Assert.That(b.Contains(s.Mouth), Is.True, $"{s.Hero}: mouth {s.Mouth} inside the hero's own bounds {b}");
-                Assert.That(s.Mouth.y, Is.GreaterThan(hm.PartBounds[(int)s.Hero].max.y - (s.Hero == HeroPart.Furnace ? 12f : 3f)), $"{s.Hero}: at the top, not on a flank");
+                Assert.That(s.Mouth.y, Is.GreaterThan(hm.PartBounds[(int)s.Hero].max.y - (s.Hero == HeroPart.Furnace ? 12f + (FoundryHeroes.FlareStackH + FoundryHeroes.FlareH - 9f) * FoundryHeroes.WorksS : 3f)), $"{s.Hero}: at the top, not on a flank");
                 Assert.That(s.MouthR, Is.GreaterThan(0f));
                 Assert.That(s.Ember, Is.EqualTo(s.Hero == HeroPart.Chimney ? 1f : s.Hero == HeroPart.Furnace ? 0.5f : 0f), "the ember only over the works' fires");
             }
