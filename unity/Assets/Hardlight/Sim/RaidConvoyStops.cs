@@ -58,6 +58,11 @@ namespace Hardlight.Sim
                 float px = st.Plaza.CX, pz = st.Plaza.CZ;
                 if (st.Posts != null && st.Posts.Length > 0) { var p = st.Posts[k % st.Posts.Length]; px = p[0] + 0.5f + (k / st.Posts.Length) * 4f; pz = p[2] + 0.5f; }
                 float y = FloorAt(px, pz, 3f, 8f);
+                if (Blocked(px, pz, y, 2.6f, 7f))   // round 2 step 2: M4's walls moved; a post (or a later guard's 4 m step) inside one goes to the nearest live nav node
+                {
+                    int n = nearestNode(px, pz);
+                    if (n >= 0) { px = Nav.NX[n]; pz = Nav.NZ[n]; y = Nav.NY[n]; }
+                }
                 AddGuard(g, kinds[k], false, px, y, pz, k);
             }
             return g.Id;
