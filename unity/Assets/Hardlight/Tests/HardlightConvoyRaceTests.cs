@@ -330,6 +330,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void T14b2_AClamperAboveTheTruck_OnARoofOrCatwalk_NeverBolts()   // review: ClampReach is a plan distance from the box; the clamper must be on the truck's floor
+        {
+            var (r, c) = Clamper(); c.Stag = 0f; c.Cd = 99f; c.X = r.Truck.X + r.Truck.Dx * 9f; c.Z = r.Truck.Z + r.Truck.Dz * 9f; c.Y = r.Truck.Y + 10f; c.Vx = c.Vz = 0;
+            var ev = Run(r, 3, each: d => { d.DevRace(1000f); Far(d); c.X = d.Truck.X + d.Truck.Dx * 9f; c.Z = d.Truck.Z + d.Truck.Dz * 9f; c.Y = d.Truck.Y + 10f; });
+            Assert.AreEqual(0, Count(ev, HlEv.ClampTell)); Assert.IsFalse(r.ClampOn);
+        }
+
+        [Test]
         public void T14c_AClamperLeftBehindIsRecalledAndLandsAheadOfTheTruck()
         {
             var (r, c) = Clamper(); c.Stag = 1e6f; At(r, c, -60f);
