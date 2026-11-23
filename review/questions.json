@@ -2818,6 +2818,25 @@
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
       "status": "open"
+    },
+    {
+      "id": "q-collection-at-tear",
+      "kind": "question",
+      "title": "Posters join the collection at the tear: confirm, and two details",
+      "ask": "From your web report I3 (\"once art is unlocked in a raid it stays, even if the pilot dies\"), a torn new poster now joins your collection the moment you tear it and stays on a death; the 9-scrap bonus still pays only on an extract (GDD-D177, on main). Two details: (1) a poster collected in a lost raid keeps its 9 owed, but as built it pays only when you tear that same poster again on a later extract; should it instead pay on your next extract whatever you tear? (2) Monsters still go in the bestiary only on a bank: should they follow the posters? Reply e.g. \"keep, next extract, yes\".",
+      "options": [
+        "Keep D177 as built",
+        "Owed bonus pays on the next extract",
+        "Monsters follow posters too",
+        "Revert to bank only"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/human/web/2026-11-22-triage.md"
+      ],
+      "from": "thread Expand first district and Uplink exploration",
+      "added": "2026-11-23",
+      "status": "open"
     }
   ]
 }

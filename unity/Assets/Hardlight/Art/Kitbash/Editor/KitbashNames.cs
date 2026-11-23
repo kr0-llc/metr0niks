@@ -8,6 +8,13 @@ namespace Hardlight.Kitbash
     {
         public static readonly string[] BannedWords = { "UTGL", "JTGL", "IMPLANT", "22 STAR", "MARKET 24", "TEK", "S1B", "XEKDO", "BSTN", "LPSN", "ONNEET", "DWNTN", "MOMETRO", "BURNER", "MARTINI" };
 
+        /// kr0 2026-11-22: the pack's State slogan boards (pack 12's Prop_State_* and the master city's City_Prop_State_* copies) are not
+        /// imported: the game's own propaganda kit (Billboards, BoardRefs) draws the State's boards. KitbashBuilder drops them from every prefab.
+        public const string DroppedPiece = "Prop_State_";
+
+        /// True for a node the builder drops (a State slogan board).
+        public static bool Dropped(string name) => !string.IsNullOrEmpty(name) && name.IndexOf(DroppedPiece, StringComparison.Ordinal) >= 0;
+
         /// The banned word a name carries (as a whole word, with _ - . and spaces as separators), or null.
         public static string Banned(string name)
         {

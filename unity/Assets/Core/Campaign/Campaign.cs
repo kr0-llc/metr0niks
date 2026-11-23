@@ -254,13 +254,33 @@ namespace Metr0niks.Core
             r.Torn = (int)Math.Min(SaveRecords.MaxTorn, Math.Max(0L, (long)r.Torn + Math.Max(0, res.Propaganda)));   // GDD-D135: the tally banks where scrap banks (EX-3: clamped, never wraps)
             // GDD-D140 (TDD-D45): each cut this pilot tore and had not collected pays Collection.NewPosterBonus (the tear's 1 was paid in the raid)
             // and joins the collection, once per cut per save; GDD-D141: the monsters this pilot killed join the bestiary. Unknown bits are dropped.
-            int newCuts = res.PropCuts & Collection.PosterMaskAll & ~r.Posters;
+            // I3: a cut CollectTorn already filed this raid (or in a raid the pilot then lost) is in Posters with its bonus owed: it pays here, once.
+            int cuts = res.PropCuts & Collection.PosterMaskAll;
+            int newCuts = cuts & (~r.Posters | r.PostersOwed);
             long bonus = (long)Collection.Count(newCuts) * Collection.NewPosterBonus;
             if (sweep) bonus = SweepScrap((int)bonus);   // at most 126, so the int cast is safe
             Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + bonus);
-            r.Posters |= newCuts;
+            r.Posters |= cuts; r.PostersOwed &= ~newCuts;
+            LastBonusCuts = newCuts;
             r.Bestiary |= res.Killed & Collection.MonsterMaskAll;
             ClampCarried();   // wear can lower the max under an op's stored armour
+        }
+
+        /// The cuts the last BankExtract paid the new-poster bonus for (the report's NEW POSTERS line). Not saved; the Runtime zeroes it at a drop in.
+        public int LastBonusCuts;
+
+        /// I3 (kr0's web report row I3, 2026-11-22): the cuts a pilot tore join the collection the moment they are torn, not at the bank, so a
+        /// death, a lost raid or a quit keeps them. Each cut new to Posters is also owed its NewPosterBonus, which BankExtract pays on an
+        /// extract that carries the cut (unchanged: a bonus is scrap, and scrap banks only on an extract). A dev campaign files nothing
+        /// (TDD-D50); the caller skips a raid that banks nothing (a dev raid or room). Returns true when the collection grew (the caller saves).
+        public bool CollectTorn(int cuts)
+        {
+            if (Save.Dev) return false;
+            var r = Save.Records ?? (Save.Records = new SaveRecords());
+            int fresh = cuts & Collection.PosterMaskAll & ~r.Posters;
+            if (fresh == 0) return false;
+            r.Posters |= fresh; r.PostersOwed |= fresh;
+            return true;
         }
 
         // ---- the ops (GDD-D123/D124, campaign spec sections 4 and 5, TDD-D40, exploit-hunter 2026-11-16 EX-1 to EX-9). The climb's

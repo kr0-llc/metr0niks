@@ -91,6 +91,89 @@ namespace Metr0niks.Core.Tests
             s.Records.Bestiary = 1 << Collection.Monsters; Assert.IsNotNull(s.Validate(P));
         }
 
+        // ---- I3 (kr0's web report, 2026-11-22): a torn cut is collected at once and stays; its bonus still pays only on a bank
+
+        [Test] public void ATornCut_JoinsTheCollectionAtOnce_WithItsBonusOwed()
+        {
+            var c = Fresh(); c.Save.Bank = 100;
+            Assert.IsTrue(c.CollectTorn(0b101));
+            Assert.AreEqual(0b101, c.Save.Records.Posters); Assert.AreEqual(0b101, c.Save.Records.PostersOwed);
+            Assert.AreEqual(100, c.Save.Bank, "no scrap in the raid beyond the tear's own 1");
+        }
+
+        [Test] public void ACutAlreadyCollected_IsNotCollectedAgain_NorOwed()
+        {
+            var c = Fresh(); c.Save.Records.Posters = 0b001;
+            Assert.IsFalse(c.CollectTorn(0b001));
+            Assert.IsTrue(c.CollectTorn(0b011));
+            Assert.AreEqual(0b011, c.Save.Records.Posters); Assert.AreEqual(0b010, c.Save.Records.PostersOwed);
+        }
+
+        [Test] public void ADeathAfterATear_KeepsTheCut()
+        {
+            var c = Fresh(); c.Save.InRaid = true; c.CollectTorn(0b100);
+            c.Lose();
+            Assert.AreEqual(0b100, c.Save.Records.Posters);
+        }
+
+        [Test] public void ALostOpRaidAfterATear_KeepsTheCut()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight)); c.Save.InRaid = true; c.CollectTorn(0b100);
+            c.LoseRaid();
+            Assert.AreEqual(0b100, c.Save.Records.Posters);
+        }
+
+        [Test] public void AnExtract_PaysTheOwedBonusOnce_AndClearsIt()
+        {
+            var c = Fresh(); c.Save.Bank = 0; c.CollectTorn(0b101);
+            c.Advance(Res(cuts: 0b101));
+            Assert.AreEqual(2 * Collection.NewPosterBonus, c.Save.Bank);
+            Assert.AreEqual(0, c.Save.Records.PostersOwed); Assert.AreEqual(0b101, c.Save.Records.Posters);
+            Assert.AreEqual(0b101, c.LastBonusCuts);
+            c.Save.Level = 1; c.Advance(Res(cuts: 0b101));
+            Assert.AreEqual(2 * Collection.NewPosterBonus, c.Save.Bank, "never twice");
+            Assert.AreEqual(0, c.LastBonusCuts);
+        }
+
+        [Test] public void ACutCollectedInALostRaid_PaysItsBonusWhenALaterExtractCarriesIt()
+        {
+            var c = Fresh(); c.Save.Bank = 0; c.Save.InRaid = true; c.CollectTorn(0b10);
+            c.Lose();
+            c.Advance(Res(cuts: 0b01));
+            Assert.AreEqual(Collection.NewPosterBonus, c.Save.Bank, "only the cut this extract carried pays");
+            Assert.AreEqual(0b10, c.Save.Records.PostersOwed, "the lost raid's cut is still owed");
+            c.Save.Level = 1; c.Advance(Res(cuts: 0b10));
+            Assert.AreEqual(2 * Collection.NewPosterBonus, c.Save.Bank);
+            Assert.AreEqual(0, c.Save.Records.PostersOwed);
+        }
+
+        [Test] public void ADevCampaign_CollectsNothingByTearing()
+        {
+            var c = Fresh(); c.Save.Dev = true;
+            Assert.IsFalse(c.CollectTorn(0b1));
+            Assert.AreEqual(0, c.Save.Records.Posters);
+        }
+
+        [Test] public void Validate_RefusesABonusOwedForACutNotCollected()
+        {
+            var s = CampaignSave.NewCampaign(7);
+            s.Records.Posters = 0b01; s.Records.PostersOwed = 0b10; Assert.IsNotNull(s.Validate(P));
+            s.Records.PostersOwed = 0b01; Assert.IsNull(s.Validate(P));
+        }
+
+        [Test] public void TheResumeCode_CarriesTheOwedBonuses()
+        {
+            var c = Fresh(); c.CollectTorn((1 << 13) | 1); c.Save.Records.Posters |= 1 << 5;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
+            Assert.AreEqual((1 << 13) | (1 << 5) | 1, b.Records.Posters); Assert.AreEqual((1 << 13) | 1, b.Records.PostersOwed);
+        }
+
+        [Test] public void TheOwedBits_FitAboveThePosterBits()
+        {
+            Assert.LessOrEqual(Collection.PosterCuts, CampaignCode.OwedShift);
+            Assert.LessOrEqual(Collection.PosterCuts + CampaignCode.OwedShift, 31, "the owed mask stays clear of the sign bit");
+        }
+
         // ---- collection round 2 (kr0 2026-11-20): the megacorp ads are propaganda and join the collection
 
         [Test] public void ThePosterSet_IsFourteenCuts_StateThenAds()

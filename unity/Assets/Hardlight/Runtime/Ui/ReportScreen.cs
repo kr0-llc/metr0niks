@@ -150,7 +150,7 @@ namespace Hardlight.Runtime.Ui
                 HlUi.SetText(cont, ContinueLabel(g.ReportGoesToCityMap, g.ReportGoesToRestStop));   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
-                int fresh = g.NewPostersLastRaid;   // GDD-D140: the cuts this extract added to the collection (their bonus is in the bank)
+                int fresh = g.Campaign != null ? g.Campaign.LastBonusCuts : 0;   // GDD-D140: the cuts whose new-poster bonus this extract banked (I3: they joined the collection at the tear, maybe in a lost raid)
                 var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid), g.LastBankedNothing || g.IsDevCampaign);   // GDD-D140 note: both collections on the paper
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
@@ -239,7 +239,8 @@ namespace Hardlight.Runtime.Ui
         public static string DaoLine(int boards) => $"DAO PAYS · {boards} {(boards == 1 ? "board" : "boards")}";
 
         /// The NEW row: "NEW · 2 posters" (the value column carries the bonus, "+18").
-        public static string NewPostersLine(int n) => $"NEW · {n} {(n == 1 ? "poster" : "posters")}";
+        /// The receipt line: the poster bonus this extract paid (it counts cuts filed in earlier lost raids too, which the NEW strip does not).
+        public static string NewPostersLine(int n) => $"POSTER BONUS ×{n}";
 
         /// The bestiary row (not scrap): "NEW IN BESTIARY · 2", the monsters this extract banked for the first time.
         public static string NewMonstersLine(int n) => $"NEW IN BESTIARY · {n}";

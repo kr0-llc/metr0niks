@@ -408,6 +408,7 @@ namespace Hardlight.Sim
             float mul = by != null ? by.Stats.DmgMul * by.Stats.ActiveUp : 1f, r = Move.MortarSplash;
             Emit(HlEv.MortarImpact, s.By, s.Idx, s.X, s.Y, s.Z, r);
             camBlast(s.By, s.X, s.Y, s.Z, r);   // GDD-D166: any weapon breaks a camera, the mortar's splash too
+            propBlast(s.By, s.X, s.Y, s.Z, r);  // GDD-D135: any weapon tears a board, the mortar's splash too (protocol 43)
             hasSrc = true; srcX = s.X; srcZ = s.Z;   // a Bulwark's shield reads a blast from where it lands, not from the mech
             foreach (var e in Enemies)
             {

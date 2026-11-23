@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -89,6 +90,65 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, Downs(r).Count);
             r.propRay(0, 130f, 3, 5, -1, 0, 0, 30);      // a shot that stops on the wall face (x = 100) crosses the pad: one poster
             Assert.AreEqual(1, Downs(r).Count); Assert.AreEqual(1, Downs(r)[0].A);
+        }
+
+        // ---- the mortar's splash tears too (GDD-D135: one hit from any weapon; protocol 43)
+
+        [Test] public void Sphere_ReachesABoxInsideTheRadius_AndMissesOneOutsideIt()
+        {
+            var b = Box(10, 0, -1, 11, 2, 1);
+            Assert.IsTrue(Raid.PropSphere(8.5f, 1, 0, 1.6f, b), "1.5 m from the near face, radius 1.6");
+            Assert.IsTrue(Raid.PropSphere(10.5f, 1, 0, 0.1f, b), "the centre inside the box");
+            Assert.IsFalse(Raid.PropSphere(8.5f, 1, 0, 1.4f, b), "1.5 m away, radius 1.4");
+            Assert.IsFalse(Raid.PropSphere(9.5f, 3.5f, 2.5f, 1.5f, b), "off the corner: 0.5, 1.5 and 1.5 m is 2.18 m");
+        }
+
+        [Test] public void APropBlast_TearsTheBoardsItReaches_CreditedToTheShooter()
+        {
+            var r = Quiet();
+            r.SetPropaganda(new[] { Box(10, 0, -1, 11, 2, 1), Box(30, 0, -1, 31, 2, 1) });
+            int before = r.Mechs[0].Scrap;
+            r.propBlast(0, 9f, 1f, 0f, r.Move.MortarSplash);
+            var downs = Downs(r);
+            Assert.AreEqual(1, downs.Count, "only the near board"); Assert.AreEqual(0, downs[0].A); Assert.AreEqual(0, downs[0].B);
+            Assert.IsTrue(r.Propaganda[0].Down); Assert.IsFalse(r.Propaganda[1].Down);
+            Assert.AreEqual(before + HlTune.PropPay, r.Mechs[0].Scrap);
+        }
+
+        [Test] public void APropBlast_NeverTearsABoardTwice()
+        {
+            var r = Quiet();
+            r.SetPropaganda(new[] { Box(10, 0, -1, 11, 2, 1) });
+            r.propBlast(0, 10.5f, 1f, 0f, 2f); r.propBlast(0, 10.5f, 1f, 0f, 2f);
+            Assert.AreEqual(1, Downs(r).Count);
+        }
+
+        [Test] public void AMortarShellLanding_TearsTheBoardUnderIt()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            r.SetPropaganda(new[] { Box(m.X + 20, m.Y, m.Z - 0.5f, m.X + 21, m.Y + 2, m.Z + 0.5f) });
+            r.Shells.Add(new Shell { X = m.X + 19.5f, Y = m.Y + 1f, Z = m.Z, T = 0.001f, By = 0, Idx = 0 });
+            r.Events.Clear(); r.Step(new[] { PilotInput.Make(0, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
+            var downs = Downs(r);
+            Assert.AreEqual(1, downs.Count, "the splash tears the board"); Assert.AreEqual(0, downs[0].B);
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.MortarImpact));
+        }
+
+        [Test] public void AMortarShellOnTwoBoards_IsDeterministic_SameBoardsTornSameHash()
+        {
+            Raid Run()
+            {
+                var r = Quiet(); var m = r.Mechs[0];
+                r.SetPropaganda(new[] { Box(m.X + 20, m.Y, m.Z - 0.5f, m.X + 21, m.Y + 2, m.Z + 0.5f), Box(m.X + 20, m.Y, m.Z + 1.5f, m.X + 21, m.Y + 2, m.Z + 2.5f), Box(m.X + 60, m.Y, m.Z, m.X + 61, m.Y + 2, m.Z + 1) });
+                r.Shells.Add(new Shell { X = m.X + 19.5f, Y = m.Y + 1f, Z = m.Z + 1f, T = 0.001f, By = 0, Idx = 0 });
+                r.Events.Clear(); r.Step(new[] { PilotInput.Make(0, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
+                return r;
+            }
+            var a = Run(); var b = Run();
+            Assert.AreEqual(2, Downs(a).Count, "one shell, both boards in the splash; the far one stands");
+            CollectionAssert.AreEqual(Downs(a).Select(d => d.B).ToArray(), Downs(b).Select(d => d.B).ToArray(), "the same boards torn");
+            Assert.AreEqual(a.PropagandaCuts(0), b.PropagandaCuts(0));
+            Assert.AreEqual(a.StateHash(), b.StateHash());
         }
 
         // ---- the minigun tears and Dao pays
