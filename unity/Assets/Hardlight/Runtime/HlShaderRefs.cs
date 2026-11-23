@@ -31,6 +31,19 @@ namespace Hardlight.Runtime
             return Shader.Find(shaderName);
         }
 
+        /// A material can be drawn: it exists and has a shader. A renderer must never be given a material whose shader is null or gone: the
+        /// URP SRP Batcher dereferences it and the player (and the Editor) dies in Shader::GetShaderLabShader (Netsight crash, 2026-11-23).
+        public static bool Drawable(Material m) => m != null && m.shader != null;
+
+        /// A new material on the named shader, or null (with one warning) when the shader is not in this build: callers skip what they
+        /// would have drawn with it instead of making a material from a null shader.
+        public static Material NewMaterial(string shaderName, string materialName)
+        {
+            var sh = Find(shaderName);
+            if (sh == null) { Debug.LogWarning($"[Hardlight] shader '{shaderName}' is missing: '{materialName}' is not drawn"); return null; }
+            return new Material(sh) { name = materialName };
+        }
+
         /// Names in Required that the asset in Resources does not hold (empty when the build will have them all).
         public static string[] Missing()
         {
