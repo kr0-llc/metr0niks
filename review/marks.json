@@ -5634,6 +5634,78 @@
       "at": "2026-11-22T22:46:29.921Z",
       "done": true,
       "done_note": "r2 on main 28e92957: signs show real English and traditional Chinese shop words (Noto Sans CJK shapes) on the Undercity signs and the kit; back on the desk for a mark"
+    },
+    "dec-gdd-d175": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "932a5862",
+      "at": "2026-11-23T01:33:36.201Z",
+      "done": false
+    },
+    "dec-gdd-d176": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "ea714160",
+      "at": "2026-11-23T01:33:32.312Z",
+      "done": false
+    },
+    "q-collection-at-tear": {
+      "mark": "Monsters follow posters too",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "c9daccfe",
+      "at": "2026-11-23T01:36:49.924Z",
+      "done": false
+    },
+    "q-convoy-act3-leg": {
+      "mark": "Shorten to about 3:30",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "d08d5107",
+      "at": "2026-11-23T01:33:54.315Z",
+      "done": false
+    },
+    "q-convoy-dock-bay": {
+      "mark": "see-note",
+      "note": "walled bay with two gates and a crane perch over the truck.",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "fece8065",
+      "at": "2026-11-23T01:35:12.694Z",
+      "done": false
+    },
+    "q-convoy-fork-choice": {
+      "mark": "see-note",
+      "note": "fuck it keep it simple. don't have this fork.",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "e06d30e0",
+      "at": "2026-11-23T01:35:34.689Z",
+      "done": false
+    },
+    "q-convoy-furnace-gate": {
+      "mark": "Covered bay and console at 30 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "41b4c21f",
+      "at": "2026-11-23T01:34:11.561Z",
+      "done": false
+    },
+    "q-convoy-lane-cover": {
+      "mark": "Cover every 60 to 80 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "b9bae5b0",
+      "at": "2026-11-23T01:36:03.531Z",
+      "done": false
     }
   }
 }

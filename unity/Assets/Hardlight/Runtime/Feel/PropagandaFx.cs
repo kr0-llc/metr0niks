@@ -18,11 +18,13 @@ namespace Hardlight.Runtime.Feel
     //                 of the "+1" (the 9 lands on extract; past the cap "+9"), with a brighter coin and a confirm chime. New = not in the save's
     //                 Records.Posters and not torn earlier this raid (exploit-hunter EX-5: the raid's own tears are OR'd in, read before this
     //                 tear's bit, so a second tear of the same new cut shows a plain "+1"). Never in a dev raid (it banks nothing).
-    //   NEW MONSTER   GDD-D141 (kr0 2026-11-20: a kill discovers): the frame the local pilot first kills a kind the bestiary lacks, one grey "NEW MONSTER: <name>" card
-    //                 eases in over the HUD (upper middle, off the crosshair and the top bars) and fades; once per kind per raid, no hit-stop,
-    //                 no sound beyond a soft paper tick. Polled from Raid.KilledMask(LocalIdx) (HlEv.EnemyKilled fires the same tick).
+    //   ADDED TO BESTIARY  GDD-D141 (kr0 2026-11-20: a kill discovers; 2026-11-23: "Monsters follow posters too", filed at the kill): the frame the
+    //                 local pilot first kills a kind the bestiary lacked when the raid dropped in, one small dark card eases in over the HUD
+    //                 (upper middle, stacked above the ADDED TO COLLECTION card, off the top bars): the monster's portrait, "ADDED TO BESTIARY" and
+    //                 "<NAME> · n OF m"; once per kind per raid, never for a repeat or a raid that files nothing (HlGame.FilesNothingNow), no
+    //                 hit-stop, no sound beyond a soft paper tick. Polled from Raid.KilledMask(LocalIdx) (HlEv.EnemyKilled fires the same tick).
     //   ADDED TO COLLECTION  U4 (kr0's web report; I3 files the cut at the tear): a tear of a cut the local pilot's collection lacks (not in the save's
-    //                 Records.Posters when the raid dropped in, not torn earlier this raid) shows one small dark card on the HUD under the NEW MONSTER
+    //                 Records.Posters when the raid dropped in, not torn earlier this raid) shows one small dark card on the HUD under the ADDED TO BESTIARY
     //                 spot: the cut's picture from the board atlas, "ADDED TO COLLECTION" and "STATE POSTER" or "MEGACORP AD" with the count. Never
     //                 for a repeat, never in a raid that files nothing (HlGame.CollectsNothing). Eases in and fades like the monster card; a second
     //                 new cut while it is up takes the card over.
@@ -36,11 +38,16 @@ namespace Hardlight.Runtime.Feel
         public const string PaidText = "+", CapText = "DAO'S PAID OUT";
         /// LORE-WRITER: Dao's bark on a new poster (at most 8 words, char.dao-mandela). Blank: no bark is played or shown.
         public const string NewPosterBark = "";
-        public const string NewPosterText = "NEW POSTER +", NewMonsterText = "NEW MONSTER: ";
+        public const string NewPosterText = "NEW POSTER +";
         public const float NewChipScale = 1.35f, NewChipLife = 1.6f, NewCoinVolume = 0.5f, NewCoinPitch = 1.35f, NewChimeVolume = 0.35f;
         public const float MonsterLife = 2.2f, MonsterIn = 0.2f, MonsterOut = 0.6f;
-        /// Where the NEW MONSTER card sits on the 1920 x 1080 HUD canvas (upper middle: under the top bars, above the crosshair).
-        public static readonly Vector2 MonsterAt = new Vector2(0, 250);
+        /// Where the ADDED TO BESTIARY card sits on the 1920 x 1080 HUD canvas (upper middle: under the top bars, stacked above the
+        /// ADDED TO COLLECTION card with a gap, so both can be up at once) and its size (the collection card's).
+        public static readonly Vector2 MonsterAt = new Vector2(0, 262), MonsterSize = new Vector2(560, 104);
+        public const string BestiaryText = "ADDED TO BESTIARY";
+
+        /// The bestiary card's second line: the monster's name and where the bestiary stands with it, e.g. "WALKER · 3 OF 7".
+        public static string BestiaryLine(int bit, int bestiary) => CollectionScreen.MonsterName(bit).ToUpperInvariant() + " · " + Collection.Count(bestiary & Collection.MonsterMaskAll) + " OF " + Collection.Monsters;
 
         /// GDD-D140, EX-5: is this tear's cut new to the local pilot? cut is PropTarget.Cut (255: not a collection cut), saved the save's
         /// Records.Posters, before the cuts this pilot tore earlier this raid (read before this tear's bit is set).
@@ -55,7 +62,7 @@ namespace Hardlight.Runtime.Feel
 
         public const string AddedText = "ADDED TO COLLECTION", StateKind = "STATE POSTER", AdKind = "MEGACORP AD";
         /// Where the ADDED TO COLLECTION card sits on the 1920 x 1080 HUD canvas (under the NEW MONSTER card, above the crosshair) and its size.
-        public static readonly Vector2 AddedAt = new Vector2(0, 150), AddedSize = new Vector2(560, 104);
+        public static readonly Vector2 AddedAt = new Vector2(0, 150), AddedSize = new Vector2(560, 104);   // MonsterSize matches it
 
         /// The card's second line: the cut's family and where the collection stands with it, e.g. "STATE POSTER · 3 OF 14".
         public static string AddedLine(int cut, int collected) => (cut >= Collection.StateCuts ? AdKind : StateKind) + " · " + Collection.Count(collected & Collection.PosterMaskAll) + " OF " + Collection.PosterCuts;
@@ -105,7 +112,7 @@ namespace Hardlight.Runtime.Feel
         public int AddedCards { get; private set; }
         RectTransform addedCard; Text addedLine; RawImage addedPic; CanvasGroup addedGroup; float addedAge = -1f;
         int raidCuts, monstersShown;                                  // this raid: the cuts the local pilot tore (seen through the events), the NEW MONSTER kinds shown
-        RectTransform monsterCard; Text monsterText; CanvasGroup monsterGroup; float monsterAge = -1f;
+        RectTransform monsterCard; Text monsterLine; RawImage monsterPic; CanvasGroup monsterGroup; float monsterAge = -1f;
         public int ChipsShown { get; private set; }
         public int CapChips { get; private set; }
         public int ActiveChips { get { int n = 0; foreach (var c in chips) if (c != null && c.On) n++; return n; } }
@@ -122,6 +129,8 @@ namespace Hardlight.Runtime.Feel
         int SavedPosters => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Posters : 0;
         int SavedBestiary => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Bestiary : 0;
         bool HasSave => runner != null && runner.Game != null && runner.Game.Campaign != null;
+        // kr0 2026-11-23: the kill files the monster into the save at once, so the card compares with the bestiary when the raid dropped in
+        int BestiaryAtDrop => HasSave && runner.Game.BestiaryBefore >= 0 ? runner.Game.BestiaryBefore : SavedBestiary;
         // the masks when the raid dropped in (HlGame.SyncCollection): I3 files a cut into the save at the tear, so the live mask may already hold this one
         int PostersAtDrop => HasSave && runner.Game.PostersBefore >= 0 ? runner.Game.PostersBefore : SavedPosters;
         int OwedAtDrop => HasSave ? (runner.Game.OwedBefore >= 0 ? runner.Game.OwedBefore : runner.Game.Campaign.Save.Records.PostersOwed) : 0;
@@ -234,24 +243,33 @@ namespace Hardlight.Runtime.Feel
                 if (monsterAge >= PropagandaFeel.MonsterLife) { monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); }
                 return;
             }
-            if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.Phase != Phase.Raid) return;
-            int fresh = PropagandaFeel.MonstersToAnnounce(raid.KilledMask(runner.LocalIdx), SavedBestiary, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
+            if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.FilesNothingNow || runner.Game.Phase != Phase.Raid) return;
+            int atDrop = BestiaryAtDrop;
+            int fresh = PropagandaFeel.MonstersToAnnounce(raid.KilledMask(runner.LocalIdx), atDrop, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
             if (fresh == 0) return;
             int bit = 0; while ((fresh & (1 << bit)) == 0) bit++;
             monstersShown |= 1 << bit; NewMonsterCards++;
-            ShowMonsterCard(PropagandaFeel.NewMonsterText + CollectionScreen.MonsterName(bit).ToUpperInvariant());
+            ShowMonsterCard(bit, atDrop | monstersShown);
         }
 
-        void ShowMonsterCard(string text)
+        // the ADDED TO BESTIARY card (one, reused): the portrait, the words, the name and the count. bestiary holds the monster.
+        void ShowMonsterCard(int bit, int bestiary)
         {
             if (monsterCard == null)
             {
-                var c = HlUi.Canvas("HlNewMonster", 26); c.transform.SetParent(transform, false);
-                var img = HlUi.Img(c.transform, "NewMonster", HlUi.Panel, PInk_(0x2c2a3e, 0.92f), PropagandaFeel.MonsterAt, new Vector2(620, 64), new Vector2(0.5f, 0.5f));
+                var c = HlUi.Canvas("HlAddedToBestiary", 26); c.transform.SetParent(transform, false);
+                var img = HlUi.Img(c.transform, "AddedToBestiary", HlUi.Panel, PInk_(0x2c2a3e, 0.92f), PropagandaFeel.MonsterAt, PropagandaFeel.MonsterSize, new Vector2(0.5f, 0.5f));
                 monsterCard = img.rectTransform; monsterGroup = img.gameObject.AddComponent<CanvasGroup>(); monsterGroup.blocksRaycasts = false; monsterGroup.interactable = false;
-                monsterText = HlUi.Label(monsterCard, "", 34, PaidOut, Vector2.zero, new Vector2(600, 58), TextAnchor.MiddleCenter, true, 2f);
+                var picGo = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage)); picGo.transform.SetParent(monsterCard, false);
+                var prt = (RectTransform)picGo.transform; prt.sizeDelta = new Vector2(84, 84); prt.anchoredPosition = new Vector2(-PropagandaFeel.MonsterSize.x / 2 + 52, 0);
+                monsterPic = picGo.GetComponent<RawImage>(); monsterPic.raycastTarget = false;
+                HlUi.Label(monsterCard, PropagandaFeel.BestiaryText, 32, Pink, new Vector2(48, 18), new Vector2(440, 44), TextAnchor.MiddleLeft, true, 2f);
+                monsterLine = HlUi.Label(monsterCard, "", 24, PaidOut, new Vector2(48, -24), new Vector2(440, 34), TextAnchor.MiddleLeft, true, 1f);
             }
-            monsterText.text = text; monsterAge = 0f; monsterGroup.alpha = 0f; monsterCard.gameObject.SetActive(true);
+            var tex = CollectionScreen.PortraitOf(bit);
+            monsterPic.texture = tex; monsterPic.enabled = tex != null;
+            monsterLine.text = PropagandaFeel.BestiaryLine(bit, bestiary);
+            monsterAge = 0f; monsterGroup.alpha = 0f; monsterCard.gameObject.SetActive(true);
             UiSfx.Play(Sfx.UiClick, 0.35f, 0.85f);                                   // a soft paper tick: a note, not an alarm
         }
 

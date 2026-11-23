@@ -2846,7 +2846,9 @@
       ],
       "from": "thread Expand first district and Uplink exploration",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Monsters follow posters too\". Built: a monster joins the pilot's bestiary at the kill and stays through a death, a lost raid or a quit; monsters carry no bonus, so nothing is owed; co-op files each machine's own pilot; dev raids file nothing; an ADDED TO BESTIARY card (name, n OF 7) stacks above the ADDED TO COLLECTION card. The poster bonus stays as built (D177)."
     }
   ]
 }

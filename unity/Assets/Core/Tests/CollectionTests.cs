@@ -174,6 +174,58 @@ namespace Metr0niks.Core.Tests
             Assert.LessOrEqual(Collection.PosterCuts + CampaignCode.OwedShift, 31, "the owed mask stays clear of the sign bit");
         }
 
+        // ---- kr0 2026-11-23 (q-collection-at-tear: "Monsters follow posters too"): a kill files the monster at once and it stays; no bonus
+
+        [Test] public void AKill_JoinsTheBestiaryAtOnce()
+        {
+            var c = Fresh(); c.Save.Bank = 100;
+            Assert.IsTrue(c.CollectKilled(1 << Collection.Walker));
+            Assert.AreEqual(1 << Collection.Walker, c.Save.Records.Bestiary); Assert.AreEqual(100, c.Save.Bank, "a monster carries no bonus");
+        }
+
+        [Test] public void AMonsterAlreadyInTheBestiary_IsNotFiledAgain()
+        {
+            var c = Fresh(); c.Save.Records.Bestiary = 1 << Collection.Drone;
+            Assert.IsFalse(c.CollectKilled(1 << Collection.Drone));
+            Assert.IsTrue(c.CollectKilled((1 << Collection.Drone) | (1 << Collection.Tick)));
+            Assert.AreEqual((1 << Collection.Drone) | (1 << Collection.Tick), c.Save.Records.Bestiary);
+        }
+
+        [Test] public void ADeathAfterAKill_KeepsTheMonster()
+        {
+            var c = Fresh(); c.Save.InRaid = true; c.CollectKilled(1 << Collection.Sniper);
+            c.Lose();
+            Assert.AreEqual(1 << Collection.Sniper, c.Save.Records.Bestiary);
+        }
+
+        [Test] public void ALostOpRaidAfterAKill_KeepsTheMonster()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight)); c.Save.InRaid = true; c.CollectKilled(1 << Collection.Bulwark);
+            c.LoseRaid();
+            Assert.AreEqual(1 << Collection.Bulwark, c.Save.Records.Bestiary);
+        }
+
+        [Test] public void AnExtractAfterAKillFiledAtOnce_PaysNothingMoreForIt()
+        {
+            var c = Fresh(); c.Save.Bank = 0; c.CollectKilled(1 << Collection.Walker);
+            c.Advance(Res(killed: 1 << Collection.Walker, scrap: 20));
+            Assert.AreEqual(20, c.Save.Bank, "only the raid's scrap banks"); Assert.AreEqual(1 << Collection.Walker, c.Save.Records.Bestiary);
+        }
+
+        [Test] public void ADevCampaign_FilesNoKill()
+        {
+            var c = Fresh(); c.Save.Dev = true;
+            Assert.IsFalse(c.CollectKilled(1 << Collection.Walker));
+            Assert.AreEqual(0, c.Save.Records.Bestiary);
+        }
+
+        [Test] public void AnUnknownMonsterBit_IsNeverFiled()
+        {
+            var c = Fresh();
+            Assert.IsFalse(c.CollectKilled(1 << Collection.Monsters));
+            Assert.AreEqual(0, c.Save.Records.Bestiary);
+        }
+
         // ---- collection round 2 (kr0 2026-11-20): the megacorp ads are propaganda and join the collection
 
         [Test] public void ThePosterSet_IsFourteenCuts_StateThenAds()

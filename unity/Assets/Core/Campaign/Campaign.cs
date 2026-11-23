@@ -283,6 +283,20 @@ namespace Metr0niks.Core
             return true;
         }
 
+        /// kr0 2026-11-23 (Review Desk q-collection-at-tear: "Monsters follow posters too"): a monster the pilot kills joins the bestiary the
+        /// moment it dies, not at the bank, so a death, a lost raid or a quit keeps it. A monster carries no bonus, so nothing is owed (BankExtract
+        /// still ORs res.Killed in, a no-op for kinds filed here). A dev campaign files nothing (TDD-D50); the caller skips a raid that banks
+        /// nothing and gates the Warden (CampaignExtensions.KillsFiled). Returns true when the bestiary grew (the caller saves).
+        public bool CollectKilled(int killed)
+        {
+            if (Save.Dev) return false;
+            var r = Save.Records ?? (Save.Records = new SaveRecords());
+            int fresh = killed & Collection.MonsterMaskAll & ~r.Bestiary;
+            if (fresh == 0) return false;
+            r.Bestiary |= fresh;
+            return true;
+        }
+
         // ---- the ops (GDD-D123/D124, campaign spec sections 4 and 5, TDD-D40, exploit-hunter 2026-11-16 EX-1 to EX-9). The climb's
         // Advance and Lose stay for the old path until slice 6a moves the game onto ops.
 
