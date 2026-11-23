@@ -84,7 +84,7 @@ namespace Hardlight.Tests
             Assert.That(w.Bays[1], Is.EqualTo(5)); Assert.That(w.Floors[1], Is.EqualTo(3));
             Assert.That(w.Alpha(1) * UndercityKitView.FloorsEnc, Is.EqualTo(3f).Within(1e-3f), "the alpha is floors over 128");
             var far = w.Bay(1, new Vector3(9.6f, 10.8f, 0)); var near = w.Bay(1, Vector3.zero);
-            Assert.That(near, Is.EqualTo(Vector2.zero)); Assert.That(Mathf.Abs(far.x), Is.EqualTo(5f).Within(1e-4f)); Assert.That(far.y, Is.EqualTo(10.8f / 3.5f).Within(1e-4f), "rows are exactly 3.5 m");
+            Assert.That(near.y, Is.EqualTo(0f).Within(1e-4f)); Assert.That(Mathf.Abs(far.x - near.x), Is.EqualTo(5f).Within(1e-4f), "the face spans 5 bays whichever end the tangent starts at"); Assert.That(far.y, Is.EqualTo(10.8f / 3.5f).Within(1e-4f), "rows are exactly 3.5 m");
         }
 
         [Test]
