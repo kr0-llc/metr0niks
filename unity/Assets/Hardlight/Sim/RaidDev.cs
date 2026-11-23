@@ -14,15 +14,17 @@ namespace Hardlight.Sim
         public bool Freeze;        // enemies do not act (a drop-in still lands)
         public bool InfHeat;       // heat stays at zero
         public bool InfBandwidth;  // the Netsight meter stays full
+        public bool TruckGod;      // the Convoy truck takes no damage (clamps and the clock still run); GDD-D195 dev
         public bool InfAmmo;       // the plasma cutter never runs dry and the shoulder active has no cooldown
         public float FlyY;         // noclip climb input, set by the view each frame
         public bool Used;          // co-op: a host dev input landed in this raid (ApplyDevInput); sticks to the end, so no machine saves the result for real
-        public bool Any => God || NoClip || Freeze || InfHeat || InfBandwidth || InfAmmo;
+        public bool Any => God || NoClip || Freeze || InfHeat || InfBandwidth || InfAmmo || TruckGod;
         public const float FlySpeed = 14f;
 
         public void Hash(ref StateHasher h)
         {
             h.U(0xDE7); h.B(God); h.B(NoClip); h.B(Freeze); h.B(InfHeat); h.B(InfBandwidth); h.B(InfAmmo);
+            if (TruckGod) h.U(0xDE9);   // appended, only when on: every other dev hash is unchanged
             if (Used) h.U(0xDE8);      // only when set: a solo raid with switches hashes as it always did
         }
     }
@@ -32,13 +34,13 @@ namespace Hardlight.Sim
     public static class DevOps
     {
         public const byte Set = 0x80;                                                          // DevFlags: the host's dev state is in this input
-        public const byte God = 1, Freeze = 2, InfHeat = 4, InfBandwidth = 8, InfAmmo = 16;    // DevFlags bits 0-4 (no noclip in co-op)
+        public const byte God = 1, Freeze = 2, InfHeat = 4, InfBandwidth = 8, InfAmmo = 16, TruckGod = 32;    // DevFlags bits 0-4 (no noclip in co-op)
         public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4, Crackdown = 5, Splice = 6;   // DevOp (Crackdown, GDD-D137: DevArg = the meter's points; Splice, GDD-D167: DevArg = a relay's index, or SpliceAll)
         public const short SpliceAll = -1;
         public const int MaxSpawn = 40;
         public const float SpawnAhead = 25f, BossAhead = 40f;
 
-        public static byte FlagsOf(DevFlags f) => (byte)((f.God ? God : 0) | (f.Freeze ? Freeze : 0) | (f.InfHeat ? InfHeat : 0) | (f.InfBandwidth ? InfBandwidth : 0) | (f.InfAmmo ? InfAmmo : 0));
+        public static byte FlagsOf(DevFlags f) => (byte)((f.God ? God : 0) | (f.Freeze ? Freeze : 0) | (f.InfHeat ? InfHeat : 0) | (f.InfBandwidth ? InfBandwidth : 0) | (f.InfAmmo ? InfAmmo : 0) | (f.TruckGod ? TruckGod : 0));
 
         // Spawn's DevArg: kind in bits 0-3, elite in bit 4, the count (1..40) in bits 5-10.
         public static short PackSpawn(EnemyKind kind, bool elite, int n) => (short)(((int)kind & 15) | (elite ? 16 : 0) | (Math.Max(1, Math.Min(MaxSpawn, n)) << 5));
@@ -72,7 +74,7 @@ namespace Hardlight.Sim
         {
             byte f = p.DevFlags;
             Dev.God = (f & DevOps.God) != 0; Dev.Freeze = (f & DevOps.Freeze) != 0; Dev.InfHeat = (f & DevOps.InfHeat) != 0;
-            Dev.InfBandwidth = (f & DevOps.InfBandwidth) != 0; Dev.InfAmmo = (f & DevOps.InfAmmo) != 0; Dev.NoClip = false; Dev.FlyY = 0;
+            Dev.InfBandwidth = (f & DevOps.InfBandwidth) != 0; Dev.InfAmmo = (f & DevOps.InfAmmo) != 0; Dev.TruckGod = (f & DevOps.TruckGod) != 0; Dev.NoClip = false; Dev.FlyY = 0;
             Dev.Used = true;
             if (Mechs.Count == 0) return;
             switch (p.DevOp)

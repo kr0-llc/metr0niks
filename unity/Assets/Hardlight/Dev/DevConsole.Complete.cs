@@ -95,7 +95,7 @@ namespace Hardlight.Dev
                 case "item": return Concat(PartIds(), new[] { "supply", "slot3" });
                 case "cam": return CameraNames;
                 case "infinite": return new[] { "heat", "bandwidth", "ammo" };
-                case "god": case "freeze": case "check": return Concat(new[] { "on", "off" }, SetupKeys);
+                case "god": case "freeze": case "truckgod": case "check": return Concat(new[] { "on", "off" }, SetupKeys);
                 case "seed": case "elites": case "bw": case "scrap": case "rscrap": return null;
             }
             if (i >= 2) { var pp = w[i - 2].ToLowerInvariant(); if (pp == "fit") return PartIds(); if (pp == "hand") return Powers; if (pp == "infinite") return new[] { "on", "off" }; }
