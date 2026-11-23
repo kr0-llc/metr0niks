@@ -234,7 +234,8 @@ namespace Hardlight.Runtime.Ui
             drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);   // co-op: back to the lobby, where Ready sends the loadout
             BuildHolo(root);
             BuildNote(root);
-            frames = GarageFrames.Build(root);   // the FRAME portraits over the slot rail
+            frames = GarageFrames.Build(root);   // the FRAME tile above the slot rail and its list in the column (3979c72b)
+            frames.OnPick += PickFrame;
 
             // r4: the loadout keys, under the rail on PARTS
             keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(-290, -500), new Vector2(700, 30), TextAnchor.MiddleCenter, false, 1.5f);   // r4 pass 2: on every tab, under the bay
@@ -451,9 +452,10 @@ namespace Hardlight.Runtime.Ui
         // the tiles show what is fitted: the part's card art, or the slot's pictogram for an empty slot; the picked one is solid pink
         void RefreshTiles(Campaign c)
         {
+            if (frames != null) frames.SetPicked(frameMode);
             for (int i = 0; i < tabs.Count; i++)
             {
-                bool on = i == (int)slot;
+                bool on = i == (int)slot && !frameMode;
                 tabs[i].GetComponent<Image>().color = on ? TilePicked : TermPanel;   // P2: the picked tile glows pink, the rest are dark with a cyan rim
                 if (tileRims[i] != null) tileRims[i].color = on ? PInk.Pink : TermCyan;
                 var t = tabs[i].GetComponentInChildren<Text>(); if (t != null) t.color = on ? PInk.Pink : TermCyanSoft;
@@ -692,7 +694,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on)
         {
-            if (on && !gameObject.activeSelf && saveCode != null) { ResetCode(); CloseFolds(); }   // a fresh visit opens on PARTS (S3 review S3)
+            if (on && !gameObject.activeSelf && saveCode != null) { ResetCode(); frameMode = false; CloseFolds(); }   // a fresh visit opens on PARTS (S3 review S3)
             gameObject.SetActive(on);
             Garage.GarageFeeds.SetLive(false);   // r3: the feeds are painted portraits now; the 3D feed cameras stay off
             if (on) ApplyBackdrop(); else BayPlate(false);
@@ -744,10 +746,10 @@ namespace Hardlight.Runtime.Ui
                 var cap = crewTabs[i].GetComponentInChildren<Text>();
                 if (cap != null && feedCaps[i] != null) { cap.text = feedCaps[i]; cap.color = on ? PInk.Pink : HlUi.Paper; }   // the head word pink on the open tab, cream on the others; the crew name cyan
             }
-            Panel.gameObject.SetActive(Current == Tab.Parts);
+            Panel.gameObject.SetActive(Current == Tab.Parts && !frameMode);
             if (Rail != null) Rail.gameObject.SetActive(Current == Tab.Parts);
             if (keyLine != null) keyLine.text = Current == Tab.Parts ? PlayerWords.GarageKeys : Current == Tab.Powers ? PlayerWords.GarageKeysPowers : PlayerWords.GarageKeysTabs;   // the slot tiles and their leader lines belong to PARTS
-            if (frames != null) frames.gameObject.SetActive(Current == Tab.Parts);   // the FRAME strip belongs to PARTS
+            if (frames != null) { frames.gameObject.SetActive(Current == Tab.Parts); frames.List.gameObject.SetActive(Current == Tab.Parts && frameMode); }   // the FRAME tile belongs to PARTS; its list takes the column while it is the picked slot
             handPanel.gameObject.SetActive(Current == Tab.Powers);
             Note.gameObject.SetActive(Current == Tab.NextRaid);
         }
@@ -768,7 +770,12 @@ namespace Hardlight.Runtime.Ui
             copied = true; HlUi.SetText(saveCode, "COPIED"); codeText.text = HlGame.ShortCode(game.ResumeCode());
         }
 
-        void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); ListPos = 0f; ShowArrows(); }
+        /// kr0 2026-11-23 (3979c72b): the FRAME tile is a slot like the others; while it is the picked one the data column lists the frames.
+        bool frameMode;
+        public bool FrameOpen => frameMode;
+        public void PickFrame() { if (frameMode) return; frameMode = true; msg.text = ""; ApplyTab(); RefreshTiles(game.Campaign); }
+
+        void PickSlot(Slot s) { bool was = frameMode; frameMode = false; if (was) ApplyTab(); slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); ListPos = 0f; ShowArrows(); }
 
         void PickRow(string id) { selected = id; msg.text = ""; if (id != null && SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } Refresh(); OnSelect?.Invoke(slot, id); }   // a crate item is New until the player looks at it
 
@@ -1275,6 +1282,7 @@ namespace Hardlight.Runtime.Ui
         {
             int ds = (k.dKey.wasPressedThisFrame ? 1 : 0) - (k.aKey.wasPressedThisFrame ? 1 : 0);
             if (ds != 0) { tabs[((int)slot + ds + 6) % 6].onClick.Invoke(); keyFocus = true; return; }
+            if (frameMode) return;   // the frame list has no part cards to step or buy
             int dp = (k.sKey.wasPressedThisFrame ? 1 : 0) - (k.wKey.wasPressedThisFrame ? 1 : 0);
             if (dp != 0 && rows.Count > 0)
             {

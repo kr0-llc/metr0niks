@@ -897,7 +897,7 @@ namespace Hardlight.Tests
         public void Garage_FrameStrip_ShowsBothFramesArt_LongshotGreyedAndStamped()
         {
             var s = Garage(); var f = s.Frames;
-            Assert.IsTrue(f.gameObject.activeInHierarchy, "the FRAME strip is up on PARTS");
+            Assert.IsTrue(f.gameObject.activeInHierarchy, "the FRAME tile is up on PARTS");
             foreach (var c in GarageFrames.Cards())
             {
                 var pic = f.Picture(c.Id);
@@ -911,8 +911,30 @@ namespace Hardlight.Tests
             Assert.AreEqual(PlayerWords.ComingSoon, Texts(longshot).First(t => t.name == "NotYet").text);
             Assert.AreEqual(Color.white, f.Picture(GarageFrames.Breaker).color, "the Breaker in full colour");
             Assert.IsTrue(Texts(f.Card(GarageFrames.Breaker)).Any(t => t.text == PlayerWords.YourFrame));
-            Assert.IsEmpty(f.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");
+            Assert.IsEmpty(f.List.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");
+            Assert.AreEqual(1, f.GetComponentsInChildren<Selectable>(true).Length, "the FRAME tile is the one button, like a slot tile");
             s.OpenTab(GarageScreen.Tab.Powers); Assert.IsFalse(f.gameObject.activeInHierarchy, "PARTS only");
+        }
+
+        // kr0 2026-11-23 (3979c72b): the frame choices work like the other slots: the FRAME tile swaps the data column to a scroll of frames.
+        [Test]
+        public void Garage_FrameTile_SwapsTheColumnToTheFrameList_AndASlotTileSwapsItBack()
+        {
+            var s = Garage(); var f = s.Frames;
+            Assert.IsFalse(s.FrameOpen); Assert.IsTrue(s.Panel.gameObject.activeSelf); Assert.IsFalse(f.List.gameObject.activeSelf, "the part shelf by default");
+            f.Tile.onClick.Invoke();
+            Assert.IsTrue(s.FrameOpen); Assert.IsFalse(s.Panel.gameObject.activeSelf, "the shelf gives way"); Assert.IsTrue(f.List.gameObject.activeSelf, "to the frame list");
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, f.Tile.transform.Find("Rim").GetComponent<Image>().color, "the FRAME tile is the picked slot");
+            Assert.AreEqual(RectOf(s.Panel), RectOf(f.List), "the list sits where the shelf was");
+            Assert.IsNotNull(f.List.GetComponentInChildren<ScrollRect>(true), "scrollable");
+            Assert.IsNotNull(f.Card(GarageFrames.Breaker)); Assert.IsNotNull(f.Card(GarageFrames.Longshot));
+            for (int i = 0; i < 6; i++)
+                Assert.AreNotEqual(Hardlight.InkKit.Ink.Pink, s.Rail.GetChild(i).Find("Rim").GetComponent<Image>().color, "no part slot tile is lit while the frames show");
+            s.Rail.GetChild(1).GetComponent<Button>().onClick.Invoke();
+            Assert.IsFalse(s.FrameOpen); Assert.IsTrue(s.Panel.gameObject.activeSelf); Assert.IsFalse(f.List.gameObject.activeSelf, "a slot tile brings the shelf back");
+            f.Tile.onClick.Invoke(); s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsFalse(f.List.gameObject.activeSelf, "the frame list is PARTS only");
+            s.OpenTab(GarageScreen.Tab.Parts); Assert.IsTrue(f.List.gameObject.activeSelf, "and is still the picked slot when PARTS opens again");
         }
 
         [Test]
