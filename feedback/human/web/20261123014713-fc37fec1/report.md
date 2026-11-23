@@ -18,9 +18,7 @@ make this just continue
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

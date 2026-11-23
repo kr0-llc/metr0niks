@@ -18,9 +18,7 @@ the slider looks weird. make it a thin slider no buttons.
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

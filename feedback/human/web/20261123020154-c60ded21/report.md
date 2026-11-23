@@ -18,9 +18,7 @@ we can move the crackdown meter and scrap counter to top right. the crackdown me
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

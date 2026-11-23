@@ -18,9 +18,7 @@ clicking this caused this error.
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

@@ -18,9 +18,7 @@ this looks bad. just remove it. preserve that top space for announcements or hin
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

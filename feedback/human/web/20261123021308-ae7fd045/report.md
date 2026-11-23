@@ -18,9 +18,7 @@ why is there a darker oval in the center of netsight view.
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

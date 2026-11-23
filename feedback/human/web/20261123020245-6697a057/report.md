@@ -18,9 +18,7 @@ this is noisy. make can move contract out completely. the contract progress is a
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 

@@ -18,9 +18,7 @@ the map is full of these props and boxes that are sort of floating in the air. w
 
 ## Screenshot
 
-![screenshot with the player's box](shot-boxed.png)
-
-Clean: [shot.png](shot.png)
+![screenshot](shot.png)
 
 ## System
 
