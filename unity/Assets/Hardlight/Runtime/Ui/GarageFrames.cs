@@ -133,11 +133,12 @@ namespace Hardlight.Runtime.Ui
             ListContent = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
             ListContent.SetParent(vp, false);
             ListContent.anchorMin = new Vector2(0, 1); ListContent.anchorMax = new Vector2(1, 1); ListContent.pivot = new Vector2(0.5f, 1f);
-            ListContent.anchoredPosition = Vector2.zero; ListContent.sizeDelta = new Vector2(0, cards.Length * (ListCardH + ListGap));
+            ListContent.anchoredPosition = Vector2.zero; ListContent.sizeDelta = new Vector2(0, Mathf.Max(vh, cards.Length * (ListCardH + ListGap)));   // never shorter than the window: a short list stays at the top
             Scroll = vp.gameObject.AddComponent<ScrollRect>(); Scroll.content = ListContent; Scroll.viewport = vp; Scroll.vertical = true; Scroll.horizontal = false;
             Scroll.movementType = ScrollRect.MovementType.Clamped; Scroll.scrollSensitivity = 30f;
             float y = -ListCardH / 2f;
             foreach (var c in cards) { MakeCard(c, y); y -= ListCardH + ListGap; }
+            Scroll.verticalNormalizedPosition = 1f;
             List.gameObject.SetActive(false);
         }
 
@@ -146,6 +147,7 @@ namespace Hardlight.Runtime.Ui
             var mid = new Vector2(0.5f, 0.5f);
             var bg = HlUi.Img(ListContent, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(0, y), new Vector2(ListCardW, ListCardH), mid);
             bg.raycastTarget = true;   // a click lands on the card, never on the bay behind it
+            bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = new Vector2(0.5f, 1f); bg.rectTransform.anchoredPosition = new Vector2(0f, y);   // from the list's top
             card[c.Id] = bg.rectTransform; baseX[c.Id] = 0f;
             var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(ListCardW, ListCardH), mid);   // a muted grey frame on a locked card
             rim.name = "Rim"; rim.raycastTarget = false;

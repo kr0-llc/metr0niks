@@ -803,21 +803,70 @@ namespace Hardlight.Tests
         public void Garage_PowersHint_SlotsAndUpgradePrice()
         {
             var s = Garage(); var c = g.Campaign;
-            int price = c.NetUpgradePrice(NetsightRules.Blackout);
-            Assert.Greater(price, 0);
-            Assert.AreEqual($"Two slots. Click a power to swap it; UPGRADE {price} on a selected one.", s.PowersHint.text, "canon garage-powers-v1");
+            Assert.Greater(c.NetUpgradePrice(NetsightRules.Blackout), 0);
+            Assert.AreEqual("Two slots. Pick a slot, then a power to fit it.", s.PowersHint.text, "3fcfcd51: the slots are on the left, so pick a slot first");
             Object.DestroyImmediate(g.gameObject); g = new GameObject("game").AddComponent<HlGame>();
             StringAssert.StartsWith("Three slots.", Garage(3, 5).PowersHint.text, "NC-7: the slot count from the open slots");
         }
 
         [Test]
-        public void Garage_PowerClick_SwapsThroughPickPower()
+        public void Garage_PowerClick_FitsThePickedSlot_AndASlotClickPicksTheSlot()
         {
             var s = Garage(); var c = g.Campaign; c.Save.NetUnlocked[NetsightRules.Supply] = true; s.OpenTab(GarageScreen.Tab.Powers);
-            s.PowerCard(NetsightRules.Decoy).onClick.Invoke();            // slotted: selects slot 2
-            s.PowerCard(NetsightRules.Supply).onClick.Invoke();           // unslotted: into the selected slot
+            Assert.AreEqual(0, s.PowerSlotSelected, "slot 1 is picked first");
+            s.PowerSlotTile(1).onClick.Invoke();                          // slot 2 (holds Decoy)
+            Assert.AreEqual(1, s.PowerSlotSelected);
+            s.PowerCard(NetsightRules.Supply).onClick.Invoke();           // a power goes into the picked slot
             Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[0]);
             Assert.AreEqual("2", s.PowerKey(NetsightRules.Supply)); Assert.AreEqual("", s.PowerKey(NetsightRules.Decoy));
+            Assert.AreEqual("SUPPLY", s.PowerSlotName(1), "the slot tile shows what it holds");
+            s.PowerCard(NetsightRules.Blackout).onClick.Invoke();         // a power that sits in another slot swaps places: the hand never repeats
+            Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[0]);
+        }
+
+        // kr0 2026-11-23 (3fcfcd51): "left panel with all the power slots 1, 2, 3, R. The right panel has the powers you can select. Include
+        // description of the powers that's missing right now."
+        [Test]
+        public void Garage_PowersLeftPanel_HasSlots1_2_3_R_AndRightRowsDescribeEachPower()
+        {
+            var s = Garage(); var c = g.Campaign; s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsTrue(s.PowerSlotsPanel.gameObject.activeSelf, "the slots show on POWERS");
+            Assert.AreEqual("BLACKOUT", s.PowerSlotName(0)); Assert.AreEqual("DECOY", s.PowerSlotName(1));
+            Assert.AreEqual("LOCKED", s.PowerSlotName(2), "the third slot is not open yet"); Assert.AreEqual("TRACE", s.PowerSlotName(3), "R is Trace, always");
+            var keys = s.PowerSlotsPanel.GetComponentsInChildren<Text>(true).Where(t => t.transform.parent.name == "Key").Select(t => t.text).ToArray();
+            CollectionAssert.AreEqual(new[] { "1", "2", "3", "R" }, keys);
+            s.PowerSlotTile(2).onClick.Invoke();
+            Assert.AreEqual(0, s.PowerSlotSelected, "a locked slot is not picked ...");
+            StringAssert.StartsWith("Locked", s.PowersMessage.text, "... it says where it comes from");
+            s.PowerSlotTile(3).onClick.Invoke(); Assert.AreEqual(3, s.PowerSlotSelected, "R is picked: Trace is selected, never fitted");
+            c.Save.HandOpen = 3; s.RefreshHand();
+            Assert.AreEqual("EMPTY", s.PowerSlotName(2), "an open third slot with no power");
+            s.OpenTab(GarageScreen.Tab.Parts); Assert.IsFalse(s.PowerSlotsPanel.gameObject.activeSelf, "POWERS only");
+            s.OpenTab(GarageScreen.Tab.Powers);
+            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping })
+            {
+                var d = s.PowerDescText(id);
+                Assert.IsNotEmpty(d, "power " + id + " has a description");
+                Assert.Greater(d.Length, 40, "a sentence, not a label");
+            }
+            StringAssert.Contains("24 m", s.PowerDescText(NetsightRules.Blackout), "the numbers come from the tune");
+            StringAssert.Contains("60 m", s.PowerDescText(NetsightRules.Decoy));
+            StringAssert.Contains("25%", s.PowerDescText(NetsightRules.Ping));
+            var holo = RectOf(s.PowersHolo);
+            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping })
+            {
+                var row = (RectTransform)s.PowerCard(id).transform;
+                var rr = new Rect(holo.center + row.anchoredPosition - row.sizeDelta / 2f, row.sizeDelta);
+                Assert.IsTrue(holo.Contains(rr.min) && holo.Contains(rr.max), "row inside the right panel");
+            }
+            Assert.IsFalse(RectOf(s.PowerSlotsPanel).Overlaps(holo), "left and right panels apart");
+            Assert.IsFalse(RectOf(s.PowerSlotsPanel).Overlaps(RectOf((RectTransform)s.Scrap.transform.parent)), "clear of the scrap chip");
+            Assert.IsFalse(RectOf(s.PowerSlotsPanel).Overlaps(RectOf((RectTransform)s.DropButton.transform)));
+            foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
+            {
+                var r = RectOf(s.PowerSlotsPanel);
+                Assert.IsTrue(r.xMin >= -canvas.x / 2 && r.xMax <= canvas.x / 2 && r.yMin >= -canvas.y / 2 && r.yMax <= canvas.y / 2, $"{canvas}: the slots panel at {r}");
+            }
         }
 
         [Test]

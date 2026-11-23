@@ -86,7 +86,7 @@ namespace Hardlight.Tests
                 var s = GarageScreen.Create(g); s.Refresh(); s.RefreshHand();
                 var texts = s.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
                 Assert.IsTrue(texts.Any(t => t.Contains("Mk II: ") && t.Contains(" > ") && t.Contains("Bandwidth")), "the next Mk beside the cost change");
-                Assert.IsTrue(texts.Contains(GarageScreen.BandwidthLine));
+                // 3fcfcd51: the powers panel now gives each power a description row; the standalone Bandwidth line was dropped to make room
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }
