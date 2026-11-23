@@ -135,6 +135,7 @@
   "pw.needmore": "NEED {0} MORE",
   "pw.locked": "LOCKED",
   "pw.daosellsmore": "DAO SELLS MORE",
+  "pw.daosellsline": "Nothing else owned for this slot. Dao sells more.",
   "pw.daobetweenops": "Dao trades between ops.",
   "pw.inventory": "INVENTORY",
   "pw.store": "DAO'S STORE",

@@ -20,7 +20,8 @@ namespace Hardlight.Runtime.Ui
     // pink, PARTS by default) and SAVE CODE; the BACK key cap top right (Esc does the same, after it takes an open tab back to PARTS).
     // PARTS is the bottom shelf: the six slot tabs, part cards (card art, or a hatched card), a detail column (one line, ARMOUR, SPEED and
     // HEAT bars with the change chip, the Power/Weight chips of GDD-D87) and one action button (FIT, FITTED or LOCKED: buying is Dao's, GDD-D184) with
-    // upgrade and repair as small words beside it; DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
+    // UPGRADE and REPAIR under it. Spooky J's PARTS (GDD-D184 (5)): the mech's slots on the left (each with its fitted part, Mk and wear), the stats
+    // and the OWNED parts that fit the picked slot on the right (never an unowned part or a price: Dao sells, and the list says so when nothing else is owned); DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
     // Supply and Trace with their slot keys and costs. Dao's tab (Tab.NextRaid, kept by name) is his shop (GDD-D184, DaoMenu): the pilot's
     // inventory on the left, Dao's store on the right; the mission's modifiers left the garage (GDD-D185).
     // Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20): the FRAME strip on PARTS (GarageFrames: the Breaker, the
@@ -82,7 +83,7 @@ namespace Hardlight.Runtime.Ui
         readonly RawImage[] tabFaces = new RawImage[3];
         readonly Image[] slotNew = new Image[6];
         readonly List<CardView> views = new List<CardView>();
-        int rowsSlot = -1; GameObject lastFocus; bool keepSaid;
+        int rowsSlot = -1; string rowsKey; GameObject lastFocus; bool keepSaid;
         /// The FRAME strip (the Breaker, the Longshot teased).
         public GarageFrames Frames => frames;
         /// COLLECTION, top right (GDD-D140: a button on the garage).
@@ -185,7 +186,8 @@ namespace Hardlight.Runtime.Ui
         /// The part's one line (N8, U2): under the tile grid, three lines tall, the column's width.
         /// The DAO SELLS MORE key's centre y on the PARTS panel: under the part's line, over the action button (review M1: the tiles are
         /// 20 px shorter and the line 40 px higher to make the room).
-        public const float DaoMoreY = -272f;
+        /// The action button and the UPGRADE / REPAIR row under it (GDD-D184 (5)); DAO SELLS MORE lives in the list's free cell.
+        public const float ActionY = -281f, ActionH = 44f, SubY = -332f, SubH = 38f;
         public const float LineTop = -174f, LineH = 74f, LineW = ColW - 30f, LineX = 0f;   // U2 (web triage 2026-11-22): the part's one plain line sits under the tile grid, three lines at most; the tiles are 28 px shorter to make room
         public Text Line => line;
         /// The selected part's one plain line: its verb, or its description when it has no verb (the name is already the panel's heading); the empty slot says so.
@@ -409,6 +411,10 @@ namespace Hardlight.Runtime.Ui
                 // the art of the part fitted in this slot (the slot's pictogram when it is empty)
                 var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, -1), new Vector2(TileW - 16, TileH - 62), Mid);   // the whole item, fitted (not a cropped band)
                 art.preserveAspect = true; tileArt[i] = art;
+                tileMkBack[i] = HlUi.Img(tb.transform, "MkChip", HlUi.Panel, TermPanel, new Vector2(-TileW / 2 + 38, 34), new Vector2(64, 26), Mid); tileMkBack[i].raycastTarget = false;
+                tileMk[i] = HlUi.Label(tileMkBack[i].rectTransform, "", MinText, HlUi.Paper, Vector2.zero, new Vector2(62, 26), TextAnchor.MiddleCenter, true); tileMk[i].name = "Mk"; tileMk[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                tileWornBack[i] = HlUi.Img(tb.transform, "WornChip", HlUi.Panel, PInk.Pink, new Vector2(-TileW / 2 + 62, -40), new Vector2(112, 26), Mid); tileWornBack[i].raycastTarget = false;
+                tileWorn[i] = HlUi.Label(tileWornBack[i].rectTransform, "", MinText, Color.white, Vector2.zero, new Vector2(110, 26), TextAnchor.MiddleCenter, true); tileWorn[i].name = "Worn"; tileWorn[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, PInk.Pink, new Vector2(TileW / 2 - 30, TileH / 2 - 16), new Vector2(54, 26), Mid);   // a crate part not looked at yet
                 HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, Color.white, Vector2.zero, new Vector2(52, 28), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
                 slotNew[i].gameObject.SetActive(false);
@@ -416,7 +422,11 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        readonly Image[] tileArt = new Image[6], tileRims = new Image[6]; readonly Text[] tileName = new Text[6];
+        readonly Image[] tileArt = new Image[6], tileRims = new Image[6]; readonly Text[] tileName = new Text[6], tileMk = new Text[6], tileWorn = new Text[6]; readonly Image[] tileMkBack = new Image[6], tileWornBack = new Image[6];
+        /// The slot tile's chips: Mk on an upgraded weapon and the fitted part's wear (empty when none), GDD-D184 (5).
+        public string TileMk(Slot s) => tileMk[(int)s].text;
+        public string TileWorn(Slot s) => tileWorn[(int)s].text;
+        public Button SlotTile(Slot s) => tabs[(int)s];
         /// The name on a slot tile's foot: the fitted part (with its Mk on an upgraded weapon), or EMPTY.
         /// The smallest size a slot tile's part name may shrink to (sign-off pass: CRYO-VENT HEATSINK and STRIDER SERVO-LEGS wrapped to two
         /// lines and spilled out of the tile's foot at every aspect).
@@ -446,7 +456,9 @@ namespace Hardlight.Runtime.Ui
             while (!FitOneLine(t, MinText, TileNameMin) && word.LastIndexOf(' ') > 0) { word = word.Substring(0, word.LastIndexOf(' ')); t.text = word; }
         }
 
-        public static string TileWord(Campaign c, Slot s) { var p = Parts.Get(c.FittedIn(s)); if (p == null) return "EMPTY"; var mk = MkText(c, p); return p.Name.ToUpperInvariant() + (mk.Length > 0 && c.Owned(p.Id) != null && c.Owned(p.Id).Mk > 1 ? " " + mk.ToUpperInvariant() : ""); }
+        public static string TileWord(Campaign c, Slot s) { var p = Parts.Get(c.FittedIn(s)); return p == null ? "EMPTY" : p.Name.ToUpperInvariant(); }
+        /// The Mk chip on a slot tile: "Mk II" on an upgraded fitted weapon, else "" (Mk I is the base, as on the cards).
+        public static string TileMkText(Campaign c, Slot s) { var o = c.Owned(c.FittedIn(s) ?? ""); return o != null && o.Mk > 1 && Parts.Get(o.Id).IsWeapon ? PlayerWords.MkTag(o.Mk) : ""; }
         static readonly Color TilePicked = PInk.Hex("3b1631");
         /// Where slot tile i sits (ASSET-082 r2 P2): a 3 x 2 grid, CORE | ARM R, ARM L | SHOULDER, LEGS | REACTOR.
         public static Vector2 TilePos(int i)
@@ -467,6 +479,8 @@ namespace Hardlight.Runtime.Ui
                 var t = tabs[i].GetComponentInChildren<Text>(); if (t != null) t.color = on ? PInk.Pink : TermCyanSoft;
                 var fit = c.FittedIn((Slot)i); var sp = CardArtItem(fit);   // kr0 2026-11-21: "make item art bigger and fit instead of cropped"
                 if (tileName[i] != null) { FitTileWord(tileName[i], TileWord(c, (Slot)i)); tileName[i].color = fit == null ? TermCyanSoft : on ? PInk.Pink : HlUi.Paper; }
+                string mk = TileMkText(c, (Slot)i); tileMk[i].text = mk; tileMkBack[i].gameObject.SetActive(mk.Length > 0);
+                int wp = WearPct(c, fit); tileWorn[i].text = wp > 0 ? PlayerWords.WornTag(wp) : ""; tileWornBack[i].gameObject.SetActive(wp > 0);
                 if (tileArt[i] != null) { tileArt[i].sprite = sp != null ? sp : SlotIcons.For((Slot)i); tileArt[i].color = sp != null ? Color.white : (on ? PInk.Pink : TermCyanSoft); }
             }
         }
@@ -548,11 +562,9 @@ namespace Hardlight.Runtime.Ui
             line = HlUi.Label(Panel, "", MinText, HlUi.Paper, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
             line.name = "Line"; line.lineSpacing = 0.86f;
             line.color = TermCyanSoft;
-            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 125, -318), new Vector2(250, 46), PInk.Pink, Act, 28);   // layout A: at the panel's foot, over DROP IN
-            daoMore = HlUi.Button(Panel, PlayerWords.DaoSellsMore, new Vector2(DX - 125, DaoMoreY), new Vector2(250, 36), TermMetal, () => OpenTab(Tab.NextRaid), MinText);   // GDD-D184 (5)
-            daoMore.name = "DaoSellsMore"; daoMore.gameObject.SetActive(false);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 76, -318), new Vector2(136, 46), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 207, -318), new Vector2(118, 46), HlUi.Paper, Repair, MinText, false);
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX, ActionY), new Vector2(320, ActionH), PInk.Pink, Act, 28);   // GDD-D184 (5): the one button, UPGRADE and REPAIR under it
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX - 101, SubY), new Vector2(196, SubH), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 101, SubY), new Vector2(196, SubH), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
             // r4 pass 2 (critic: the BOUGHT/FITTED line sat faint under the buttons): the result is a pill over the foot of the part's art
             msgBack = HlUi.Img(Panel, "MsgBack", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.94f), new Vector2(135, 296), new Vector2(250, 30), Mid); msgBack.raycastTarget = false;   // r4: on the name's row, right
@@ -566,6 +578,14 @@ namespace Hardlight.Runtime.Ui
             listContent.SetParent(vp, false);
             listContent.anchorMin = new Vector2(0, 1); listContent.anchorMax = new Vector2(1, 1); listContent.pivot = new Vector2(0.5f, 1f);
             listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(0, CardStep);
+            // GDD-D184 (5): with nothing owned but what is fitted, the list's free cell says Dao sells more and carries the button to his tab
+            daoNote = HlUi.Img(listContent, "DaoNote", HlUi.Panel, new Color(1f, 1f, 1f, 0.06f), Vector2.zero, new Vector2(CardW, CardH), Mid);
+            var dnr = daoNote.rectTransform; dnr.anchorMin = dnr.anchorMax = new Vector2(0.5f, 1f); dnr.pivot = new Vector2(0.5f, 1f);
+            daoNote.raycastTarget = false;
+            HlUi.Label(dnr, PlayerWords.DaoSellsLine, MinText, TermCyanSoft, new Vector2(0, 22), new Vector2(CardW - 24, 70), TextAnchor.MiddleCenter, false).name = "Line";
+            daoMore = HlUi.Button(dnr, PlayerWords.DaoSellsMore, new Vector2(0, -38), new Vector2(CardW - 24, 40), TermMetal, () => OpenTab(Tab.NextRaid), MinText);   // GDD-D184 (5)
+            daoMore.name = "DaoSellsMore"; daoMore.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
+            daoNote.gameObject.SetActive(false);
             list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.vertical = true; list.horizontal = false; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
             // kr0 2026-11-23 (dc82955c): a thin scroll slider on the list's right edge, no buttons (it shows only when the tiles overflow)
             var trackImg = HlUi.Img(Panel, "ScrollSlider", null, new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.25f), new Vector2(ColW / 2 - 9, ListTop - ListH / 2), new Vector2(6, ListH), Mid);
@@ -577,7 +597,7 @@ namespace Hardlight.Runtime.Ui
             list.onValueChanged.AddListener(_ => ShowArrows());
         }
 
-        Text detailName, detailRarity, detailRange, keyLine; Image detailArt, msgBack;
+        Text detailName, detailRarity, detailRange, keyLine; Image detailArt, msgBack, daoNote;
         /// The picked part's block (P2): its name and rarity, its range on a gun, and its art (the slot's pictogram when empty).
         void RefreshDetail(PartDef sel)
         {
@@ -834,16 +854,21 @@ namespace Hardlight.Runtime.Ui
 
             // the cards: the slot's parts (Empty first for a slot with no starter part). Built when the slot changes; a click updates them in
             // place, so the focused card keeps its focus (audit G8)
-            var parts = SlotParts(slot);
-            if (rowsSlot != (int)slot || views.Count != parts.Count)
+            if (selected != null && !c.Owns(selected)) selected = c.FittedIn(slot);   // a part sold at Dao's is not on the list
+            var parts = ListParts(c, slot);
+            string key = string.Join(",", parts.ConvertAll(x => x?.Id ?? "-"));
+            if (rowsSlot != (int)slot || views.Count != parts.Count || rowsKey != key)
             {
                 foreach (var t in rows) { if (Application.isPlaying) Destroy(t.gameObject); else DestroyImmediate(t.gameObject); }   // edit mode tests refresh too
                 rows.Clear(); views.Clear();
                 for (int i = 0; i < parts.Count; i++) rows.Add(Row(parts[i], i));
-                listContent.sizeDelta = new Vector2(0, GridRows(Mathf.Max(1, parts.Count)) * CardStep + 4);
-                rowsSlot = (int)slot; CardBuilds++;
+                rowsSlot = (int)slot; rowsKey = key; CardBuilds++;
             }
             for (int i = 0; i < views.Count; i++) UpdateCard(views[i], parts[i]);
+            bool noSpare = Current == Tab.Parts && !OwnsSpare(c, slot);
+            daoNote.gameObject.SetActive(noSpare);
+            if (noSpare) daoNote.rectTransform.anchoredPosition = NotePos(parts.Count);
+            listContent.sizeDelta = new Vector2(0, GridRows(Mathf.Max(1, parts.Count + (noSpare ? 1 : 0))) * CardStep + 4);
             ShowArrows();
 
             // the preview: the loadout as it is against the loadout with the selected part fitted
@@ -888,7 +913,6 @@ namespace Hardlight.Runtime.Ui
             repair.interactable = refit && rep > 0 && s.Bank > 0;
             if (!refit) { msg.text = Campaign.RefitRefused; msg.color = PInk.Pink; }
             HlUi.SetText(repair, $"Repair · {rep}");
-            daoMore.gameObject.SetActive(Current == Tab.Parts && !OwnsSpare(c, slot));   // GDD-D184 (5): nothing owned to swap in: Dao sells more
             if (dao != null) dao.Refresh();
             ShowHand();
             bank.text = PlayerWords.ScrapChip(s.Bank);
@@ -914,6 +938,16 @@ namespace Hardlight.Runtime.Ui
             bool weak = m < HlTune.DroneRange;
             return ($"{m:0} m" + (weak ? " · weak vs drones" : ""), weak);
         }
+
+        /// GDD-D184 (5): what Spooky J's list shows for a slot: Empty first for a slot with no starter part, then only the parts the pilot owns.
+        public static List<PartDef> ListParts(Campaign c, Slot s)
+        {
+            var l = new List<PartDef>();
+            foreach (var p in SlotParts(s)) if (p == null || c.Owns(p.Id)) l.Add(p);
+            return l;
+        }
+        /// The note's place in the list: the grid cell after the last card.
+        public static Vector2 NotePos(int cards) => GridPos(cards);
 
         // The slot's parts in list order: Empty first for a slot with no starter, then the parts.
         public static List<PartDef> SlotParts(Slot s)
@@ -1311,7 +1345,7 @@ namespace Hardlight.Runtime.Ui
             int dp = (k.sKey.wasPressedThisFrame ? 1 : 0) - (k.wKey.wasPressedThisFrame ? 1 : 0);
             if (dp != 0 && rows.Count > 0)
             {
-                int at = StepPart(SlotParts(slot).ConvertAll(x => x?.Id), selected, dp);
+                int at = StepPart(ListParts(game.Campaign, slot).ConvertAll(x => x?.Id), selected, dp);
                 rows[at].onClick.Invoke(); ScrollTo(at); keyFocus = true;
                 return;
             }
@@ -1383,7 +1417,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (es == null) return;
             if (action.interactable) { es.SetSelectedGameObject(action.gameObject); return; }
-            int at = SlotParts(slot).ConvertAll(x => x?.Id).IndexOf(selected);
+            int at = ListParts(game.Campaign, slot).ConvertAll(x => x?.Id).IndexOf(selected);
             if (at >= 0 && at < rows.Count && rows[at] != null) es.SetSelectedGameObject(rows[at].gameObject);
         }
 

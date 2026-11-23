@@ -66,7 +66,7 @@ namespace Hardlight.Tests
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
-                g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
+                g.Campaign = new Campaign(CampaignSave.NewCampaign(7)); g.Campaign.Save.Owned.Add(new OwnedPart { Id = "shotgun" });   // GDD-D184 (5): the list shows owned parts only
                 var s = GarageScreen.Create(g); s.Refresh();
                 // layout A (kr0 2026-11-21): the tile is a picture; the picked part's range sits in the detail panel
                 s.Rows.First(b => b.name == "Row shotgun").onClick.Invoke();

@@ -741,7 +741,8 @@ namespace Hardlight.Tests
         public void Garage_ShelfCards_ArtOrHatch_PriceOrFitted()
         {
             var s = Garage(); var c = g.Campaign;
-            Assert.AreEqual(GarageScreen.SlotParts(Slot.ArmR).Count, s.Rows.Count);
+            c.Save.Owned.Add(new OwnedPart { Id = "shotgun" }); s.Refresh();
+            Assert.AreEqual(GarageScreen.ListParts(c, Slot.ArmR).Count, s.Rows.Count);
             foreach (var row in s.Rows)
             {
                 var imgs = row.GetComponentsInChildren<Image>(true);
@@ -750,10 +751,9 @@ namespace Hardlight.Tests
                 string id = row.name.Substring(4); var p = Parts.Get(id);
                 string state = row.GetComponentsInChildren<Text>(true).First(t => t.name == "State").text;
                 if (c.FittedIn(Slot.ArmR) == id) Assert.AreEqual(PlayerWords.Fitted, state, row.name);
-                else if (c.Owns(id)) StringAssert.Contains(PlayerWords.Owned, state, row.name);
-                else StringAssert.Contains(Parts.Price(p, c.Rules).ToString(), state, row.name + " shows its price");
+                else { Assert.IsTrue(c.Owns(id), row.name + ": only owned parts are listed"); StringAssert.Contains(PlayerWords.Owned, state, row.name); StringAssert.DoesNotContain(Parts.Price(p, c.Rules).ToString(), state, row.name + ": no price on Spooky J's list"); }
             }
-            Assert.IsTrue(s.Rows.Any(r => r.GetComponentsInChildren<Image>(true).Any(i => i.name == "Art" && i.sprite != HlUi.Hatch)) || GarageScreen.CardArt("rail") == null, "some arm-R part has art (the rail rifle)");
+            Assert.IsTrue(s.Rows.Any(r => r.GetComponentsInChildren<Image>(true).Any(i => i.name == "Art" && i.sprite != HlUi.Hatch)) || GarageScreen.CardArt("minigun") == null, "some arm-R part has art");
         }
 
         [Test]
@@ -1018,12 +1018,12 @@ namespace Hardlight.Tests
         {
             var s = Garage(); var c = g.Campaign;
             c.Owned("minigun").Mk = 2;
-            c.Save.Owned.Add(new OwnedPart { Id = "shotgun", Wear = 0.4f });
+            c.Save.Owned.Add(new OwnedPart { Id = "shotgun", Wear = 0.4f }); c.Save.Owned.Add(new OwnedPart { Id = "rail" });
             s.Refresh();
             Text Word(string row, string name) => Texts(s.Rows.First(r => r.name == "Row " + row)).First(t => t.name == name);
             Assert.AreEqual("EPIC", Word("rail", "Rarity").text); Assert.AreEqual("RARE", Word("shotgun", "Rarity").text); Assert.AreEqual("COMMON", Word("minigun", "Rarity").text);
             Assert.AreEqual("Mk II", Word("minigun", "Mk").text, "Mk on an owned weapon");
-            Assert.AreEqual("", Word("rail", "Mk").text, "no Mk on a part not owned");
+            Assert.AreEqual("Mk I", Word("rail", "Mk").text, "an owned weapon shows its Mk");
             Assert.AreEqual(40, GarageScreen.WearPct(c, "shotgun"));
             Assert.AreEqual("WORN 40%", Word("shotgun", "Worn").text); Assert.IsTrue(Word("shotgun", "Worn").gameObject.activeSelf);
             Assert.IsFalse(Word("minigun", "Worn").gameObject.activeSelf, "a starter part never wears (WearOf)");
@@ -1032,7 +1032,7 @@ namespace Hardlight.Tests
         [Test]
         public void Garage_ACardClick_UpdatesInPlace_AndTheSelectedCardStandsApart()
         {
-            var s = Garage(); int builds = s.CardBuilds; var first = s.Rows[0];
+            var s = Garage(); g.Campaign.Save.Owned.Add(new OwnedPart { Id = "shotgun" }); s.Refresh(); int builds = s.CardBuilds; var first = s.Rows[0];
             var shotgun = s.Rows.First(r => r.name == "Row shotgun");
             shotgun.onClick.Invoke();
             Assert.AreEqual("shotgun", s.Selected);

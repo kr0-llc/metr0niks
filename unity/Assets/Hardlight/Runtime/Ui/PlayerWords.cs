@@ -95,6 +95,8 @@ namespace Hardlight.Runtime.Ui
         public static string Locked => Loc.T("pw.locked");
         /// GDD-D184 (5): PARTS with nothing owned to swap in: the key that opens Dao's shop.
         public static string DaoSellsMore => Loc.T("pw.daosellsmore");
+        /// GDD-D184 (5): the list's line when nothing but the fitted part is owned for the slot.
+        public static string DaoSellsLine => Loc.T("pw.daosellsline");
         public static string NeedMore(int n) => Loc.T("pw.needmore", n);
 
         // ---- Dao's shop (GDD-D184): inventory left, store right
