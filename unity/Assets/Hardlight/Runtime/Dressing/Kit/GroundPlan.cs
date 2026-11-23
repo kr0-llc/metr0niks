@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Dressing
     public enum GroundZone : byte { None, Street, Convoy, WorksYard, FurnaceApron, PlantEdge, Quay, RailYard, Assembly, StateApron, Housing, Water }
     public enum GroundOverlay : byte { None = 0, Hazard = 1, BayLine = 2, Digits = 3, Stain = 4 }   // Digits: F1's cell numbers, unused since F1b (Numeral strips)
     public enum GroundStripKind : byte { None = 0, AlongX = 1, AlongZ = 2, Arc = 3, Numeral = 4 }
-    public enum GroundPieceKind : byte { Plinth, Bollard, PumpStub, TrenchEnd, BufferStop }
+    public enum GroundPieceKind : byte { Plinth, Bollard, PumpStub, TrenchEnd, BufferStop, TrenchOpen, Dock }
 
     public struct GroundStrip
     {
@@ -42,13 +42,13 @@ namespace Hardlight.Runtime.Dressing
         public bool Painted => Overlay == GroundOverlay.Hazard || Overlay == GroundOverlay.BayLine || Overlay == GroundOverlay.Digits;
     }
 
-    public struct GroundPiece { public GroundPieceKind Kind; public float X, Z; public int Quarter; public string Name; }
+    public struct GroundPiece { public GroundPieceKind Kind; public float X, Z; public int Quarter; public string Name; public float Len; }   // Len: the along length when the skin stretches to it (a trench-open span), else 0: PieceSize's
 
-    public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; }
+    public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; public List<int[]> Open; }   // Open: a copy of Gen's cut spans (slice F2); Hall: FoundryGround.TrenchRects' index (halls, shed, smelter)
 
     /// A bay number painted before a loading door (F1b): two stencil glyphs of H x 0.4 H on a soot-dark panel, its world rect (the panel's
     /// glyph box, not the panel margin), the turn whose +V edge faces the approach, the building and the zone that counts it.
-    public struct GroundNumeral { public float X0, Z0, X1, Z1, Cx, Cz, H; public byte Rot, Num; public int Building; public GroundZone Zone; }
+    public struct GroundNumeral { public float X0, Z0, X1, Z1, Cx, Cz, H; public byte Rot, Num; public int Building; public GroundZone Zone; public bool WallAlongX; }   // WallAlongX: its door's wall runs along x
 
     public sealed class GroundPlanResult
     {
@@ -94,6 +94,8 @@ namespace Hardlight.Runtime.Dressing
         public const float NumeralH = 6f, NumeralHSmall = 4f;   // F1b: a bay number's glyph height (the glyph is 0.4 H wide, two glyphs a number)
         public const float NumeralIn = 1.5f;             // the glyph box starts this far off the wall (the door's ramp apron), its top toward the door
         public const float NumeralPad = 0.35f;           // the soot-dark stencil panel round the glyphs (HlGround.hlsl HlGroundNumeral)
+        public const float NumeralOut = 5.9f;            // slice F2: past the wall trench (TrenchOff + TrenchHalf + NumeralPad + a 0.2 m gap)
+        public const float NumeralDock = 4.5f;           // slice F2: a dock door's number on the dock's apron (DockD 4 m deep, then 0.5 m)
         public const float NumeralClear = 1.2f;          // a trench keeps this far off a numeral's panel (so the run ends in a housing before the number)
         public const float LaneLineIn = 1f;              // the bay-line overlay's walk line: 1 m in from the cell edge (atlas cell 3,1)
         public const int ToneLow = 6, ToneHigh = 3;      // FG3: a slab's tone lies in zone base -6 .. +3 (the roll is +-3; a repour takes 2-4 more steps; the neighbour bump is clamped)
@@ -302,12 +304,13 @@ namespace Hardlight.Runtime.Dressing
 
             Rails(f, res, seed);
             Lines(f, res, lane);
+            Trenches(f, res);   // slice F2: Gen's trenches are voxel truth, so they go before the door numbers, which keep off them
             Doors(f, res, kit, seed);
-            Trenches(f, res, kit, seed);
             BayCorners(res, seed);
             Hazards(f, res);
             Stains(f, res, seed);
             Pieces(f, res, seed);
+            ReliefPieces(f, res);
             return res;
         }
 

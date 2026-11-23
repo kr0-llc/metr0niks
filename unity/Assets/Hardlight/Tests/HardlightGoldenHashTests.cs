@@ -114,7 +114,15 @@ namespace Hardlight.Tests
         // H6 roof cover plant only); protocol 30. Was 7720338533805960673.
         // Re-recorded 2026-11-21 (Editor batch, Mono, verifier), cause: the main merge of d73b6d24 (GDD-D156 a Convoy team wipe loses with no
         // resumes, D157 CampBox 9 m and the walker camp gap, D159 the pile bunker Perfect); no Foundry grid change; protocol 31. Was 4950323577481171842.
-        const ulong FoundryConvoyPair = 17607563775371302650UL   /* GDD-D179 (2026-11-23): mobs land at 70-90% health below Crackdown tier 3, wave 5 one drone and one tick fewer; was 7094014502230376162 */;   // re-recorded 2026-11-22: the Convoy race, Slice A (GDD-D161)
+        // Re-recorded 2026-11-22 (Editor batch, Mono, implementer), cause: slice F2, the Foundry ground pass (wall trench cuts 1 m deep and
+        // 1 m loading docks are voxels, Nav stands over a cut): seed 4242's grid, chunks and nav change; protocol 46. The other pins did not move.
+        // Was 17607563775371302650. Earlier notes once inline here: re-recorded 2026-11-22 for the Convoy race, Slice A (GDD-D161), and for
+        // GDD-D179 (2026-11-23: mobs land at 70-90% health below Crackdown tier 3, wave 5 one drone and one tick fewer), was 7094014502230376162;
+        // the value 14639194604276031226 was the F2 record on top of both.
+        // Re-recorded 2026-11-23 (Editor batch, Mono, implementer), cause: the F2 fix pass: docks keep to their wall's 12 m street chunk
+        // (EX-1) and the shed and smelter take wall trenches again, so seed 4242's Foundry grid, chunks and nav change; protocol 46 (main at 45).
+        // Was 14639194604276031226.
+        const ulong FoundryConvoyPair = 12396788138363969818UL;   // F2 fix pass (2026-11-23), cause above
 
         [Test]
         public void FoundryConvoyPairKeepsItsStateHash()

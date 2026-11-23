@@ -318,9 +318,10 @@ namespace Hardlight.Tests
             foreach (int seed in Seeds)
             {
                 var r = Of(seed); var p = r.F.Profile; var lane = FoundryStructure.LaneBand(p); var g = r.F.Level.Grid;
-                Assert.LessOrEqual(r.G.Pieces.Count, 160, $"seed {seed}: sparing");
+                Assert.LessOrEqual(r.G.Pieces.FindAll(q => q.Kind != GroundPieceKind.TrenchOpen && q.Kind != GroundPieceKind.Dock).Count, 160, $"seed {seed}: sparing");
                 foreach (var pc in r.G.Pieces)
                 {
+                    if (pc.Kind == GroundPieceKind.TrenchOpen || pc.Kind == GroundPieceKind.Dock) continue;   // slice F2: skins of voxel truth (HardlightFoundryTrenchTests)
                     GroundPlan.PieceSize(pc.Kind, out _, out _, out float h);
                     Assert.LessOrEqual(h, 1.2f, "under a mech's knee (the zones paper's D cap)");
                     GroundPlan.Footprint(pc, out float x0, out float z0, out float x1, out float z1);
@@ -411,15 +412,26 @@ namespace Hardlight.Tests
                     bool found = false;
                     foreach (var d in ds)
                     {
-                        GroundPlan.NumeralRect(d, n.H, out float x0, out float z0, out float x1, out float z1, out _, out _);
-                        if (Math.Abs(x0 - n.X0) > 0.01f || Math.Abs(z0 - n.Z0) > 0.01f) continue;
+                        bool at = false; int rx = d.Ox, rz = d.Oz;
+                        GroundPlan.ReadFrom(r.F, d, out int ax, out int az);
+                        foreach (var (sx, sz) in new[] { (d.Ox, d.Oz), (ax, az) })
+                            foreach (float inset in GroundPlan.NumeralInsets(r.F, d))
+                            {
+                                GroundPlan.NumeralRect(d, n.H, inset, sx, sz, out float x0, out float z0, out float x1, out float z1, out _, out _);
+                                if (Math.Abs(x0 - n.X0) <= 0.01f && Math.Abs(z0 - n.Z0) <= 0.01f && Math.Abs(x1 - n.X1) <= 0.01f && Math.Abs(z1 - n.Z1) <= 0.01f) { at = true; rx = sx; rz = sz; }
+                            }
+                        if (!at) continue;
                         found = true;
-                        int side = d.Ox > 0 ? GroundPlan.East : d.Ox < 0 ? GroundPlan.West : d.Oz > 0 ? GroundPlan.North : GroundPlan.South;
-                        Assert.AreEqual(GroundPlan.RotFacing(side), n.Rot, $"seed {seed}: bay {n.Num} reads from the approach (its bottom away from the door)");
+                        int side = rx > 0 ? GroundPlan.East : rx < 0 ? GroundPlan.West : rz > 0 ? GroundPlan.North : GroundPlan.South;
+                        Assert.AreEqual(GroundPlan.RotFacing(side), n.Rot, $"seed {seed}: bay {n.Num} reads from the approach (its bottom toward it: the door's front, or a dock's main approach)");
+                        bool front = rx == d.Ox && rz == d.Oz;
+                        if (!front) Assert.GreaterOrEqual(GroundPlan.DockOf(r.F, d), 0, $"seed {seed}: only a dock's number reads from along its wall");
                         float along = d.Ox != 0 ? n.Z1 - n.Z0 : n.X1 - n.X0, deep = d.Ox != 0 ? n.X1 - n.X0 : n.Z1 - n.Z0;
-                        Assert.AreEqual(0.8f * n.H, along, 0.01f, "two 0.4 H glyphs along the wall"); Assert.AreEqual(n.H, deep, 0.01f);
+                        Assert.AreEqual(front ? 0.8f * n.H : n.H, along, 0.01f, "two 0.4 H glyphs along their reading line"); Assert.AreEqual(front ? n.H : 0.8f * n.H, deep, 0.01f);
                         float near = d.Ox > 0 ? n.X0 - d.Cx : d.Ox < 0 ? d.Cx - n.X1 : d.Oz > 0 ? n.Z0 - d.Cz : d.Cz - n.Z1;
-                        Assert.AreEqual(GroundPlan.NumeralIn, near, 0.01f, "the glyph box starts at the door's apron");
+                        // slice F2: at the door's apron inside the wall trench, past it, or on a dock's apron for a dock door
+                        float want = GroundPlan.DockOf(r.F, d) >= 0 ? GroundPlan.NumeralDock : Math.Abs(near - GroundPlan.NumeralOut) < 0.01f ? GroundPlan.NumeralOut : GroundPlan.NumeralIn;
+                        Assert.AreEqual(want, near, 0.01f, "the glyph box starts at the door's apron, past its trench, or on its dock's apron");
                     }
                     Assert.IsTrue(found, $"seed {seed}: bay {n.Num} stands before a loading door");
                     float m = GroundPlan.NumeralPad;
@@ -443,26 +455,24 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(big * 100 / total, 80, "most numbers are the full 2.4 x 6 m glyphs");
         }
 
-        // F1b: trenches run along the halls, the shed and the smelter (the works yard and the apron the poses look along), often enough to be seen
+        // F1b ran trenches along the halls, the shed and the smelter from a view walk; slice F2 moved them into Gen (FoundryGround: the halls',
+        // shed's and smelter's faces, as voxels), so the plan's runs are Gen's exactly and every seed still shows them along most halls
         [Test]
-        public void F1b_WallTrenchesRunAlongTheHallsShedAndSmelter_OnEverySeed()
+        public void F1b_WallTrenchesAreGensRuns_AlongMostHalls_OnEverySeed()
         {
+            int shedOrSmelter = 0;
             foreach (int seed in Seeds)
             {
                 var r = Of(seed);
-                Assert.GreaterOrEqual(r.G.Trenches.Count, 25, $"seed {seed}: wall trenches (F1 had 8 to 12)");
-                var kinds = new List<KitBuilding>(); foreach (var b in r.Kit.Buildings) if (GroundPlan.HallLike(b.Kind)) kinds.Add(b.Kind);
-                Assert.AreEqual(kinds.Count, GroundPlan.TrenchFaces(r.F, r.Kit).Count);
-                var per = new Dictionary<int, int>();
-                foreach (var t in r.G.Trenches) { per.TryGetValue(t.Hall, out int n); per[t.Hall] = n + 1; }
-                for (int i = 0; i < kinds.Count; i++)
-                    if (kinds[i] == KitBuilding.Hall) Assert.GreaterOrEqual(per.TryGetValue(i, out int n) ? n : 0, 1, $"seed {seed}: hall {i} has a wall trench");
+                Assert.AreEqual(r.F.Trenches.Count, r.G.Trenches.Count, $"seed {seed}: the plan draws Gen's runs, no more");
+                Assert.GreaterOrEqual(r.G.Trenches.Count, TrenchRunsMin, $"seed {seed}: wall trenches");
+                var halls = new HashSet<int>(); foreach (var t in r.G.Trenches) if (t.Hall < r.F.Halls.Count) halls.Add(t.Hall);
+                Assert.GreaterOrEqual(halls.Count * 2, r.F.Halls.Count, $"seed {seed}: at least half the halls have a wall trench");
+                foreach (var t in r.G.Trenches) if (t.Hall >= r.F.Halls.Count) shedOrSmelter++;
             }
-            var v = Of(ViewSeed); bool shed = false, smelter = false; int k = 0;
-            var vk = new List<KitBuilding>(); foreach (var b in v.Kit.Buildings) if (GroundPlan.HallLike(b.Kind)) vk.Add(b.Kind);
-            foreach (var t in v.G.Trenches) { shed |= vk[t.Hall] == KitBuilding.Shed; smelter |= vk[t.Hall] == KitBuilding.Smelter; k++; }
-            Assert.IsTrue(shed && smelter, $"seed {ViewSeed}: the shed and the smelter get trenches too ({k} runs)");
+            Assert.Greater(shedOrSmelter, 0, "F1b's shed and smelter wall trenches are back (FoundryGround.TrenchRects)");
         }
+        const int TrenchRunsMin = 6;
 
         static int CountDigits(GroundPlanResult g) { int n = 0; foreach (var c in g.Cells) if (c.Overlay == GroundOverlay.Digits) n++; return n; }
 
