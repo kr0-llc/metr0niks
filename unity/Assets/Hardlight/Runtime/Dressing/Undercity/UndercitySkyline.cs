@@ -132,13 +132,26 @@ namespace Hardlight.Runtime.Dressing
             var c = k.B.center; var off = new Vector3(-c.x, -k.B.min.y, -c.z);
             var M = Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), new Vector3(sxz, sy, sxz));
             var MN = M.inverse.transpose;
-            int v0 = b.V.Count;
-            for (int i = 0; i < k.V.Length; i++)
+            // wall panels for the night window rows (UndercityKitView.WallOf): a vertex of a wall face is split per face, so it keeps that face's bay
+            // coordinates and floor count in its uv0 and alpha; everything else is alpha 0 (no window)
+            var wi = UndercityKitView.WallOf(m, k);
+            var map = new Dictionary<long, int>();
+            for (int t = 0; t < k.T.Length / 3; t++)
             {
-                b.V.Add(M.MultiplyPoint3x4(k.V[i] + off)); b.N.Add(MN.MultiplyVector(k.N[i]).normalized);
-                b.C.Add(RingColour(k.C[i], row)); b.U.Add(Vector2.zero);
+                int comp = wi.Comp[t];
+                for (int j = 0; j < 3; j++)
+                {
+                    int vi = k.T[3 * t + j]; long key = (long)vi * (wi.Count + 1) + comp;
+                    if (!map.TryGetValue(key, out int idx))
+                    {
+                        idx = b.V.Count; map[key] = idx;
+                        b.V.Add(M.MultiplyPoint3x4(k.V[vi] + off)); b.N.Add(MN.MultiplyVector(k.N[vi]).normalized);
+                        var col = RingColour(k.C[vi], row); col.a = comp > 0 ? wi.Alpha(comp, sy) : 0f; b.C.Add(col);
+                        b.U.Add(comp > 0 ? wi.Bay(comp, k.V[vi], sxz, sy) : Vector2.zero);
+                    }
+                    b.T.Add(idx);
+                }
             }
-            foreach (int t in k.T) b.T.Add(v0 + t);
         }
 
         static Mesh RingMesh(string name)
@@ -210,7 +223,7 @@ namespace Hardlight.Runtime.Dressing
                             SkylinePieces++;
                         }
                     }
-                    if (b.V.Count > 0) Done(Emit(root, "ring s" + side + " r" + row, b, litMat, false), b);
+                    if (b.V.Count > 0) Done(Emit(root, "ring s" + side + " r" + row, b, RingMat(), false), b);
                 }
 
             BuildFarLandmarks(root, hw, L, D, ref tris, ref draws);

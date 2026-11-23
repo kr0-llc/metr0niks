@@ -232,7 +232,7 @@ namespace Hardlight.Runtime.Dressing
                         if (!map.TryGetValue(key, out int at))
                         {
                             at = V.Count; map[key] = at; V.Add(it.M.MultiplyPoint3x4(k.V[v])); N.Add(nm.MultiplyVector(k.N[v]).normalized);
-                            var col = Colour(k.C[v]); col.a = comp > 0 ? 1f : 0f; C.Add(col);   // alpha is the wall flag: HlInkLit reads it only on the kit window glow
+                            var col = Colour(k.C[v]); col.a = comp > 0 ? wi.Alpha(comp) : 0f; C.Add(col);   // alpha is the wall's floor count over 128 (0 = not a wall): HlInkLit reads it only on the kit window glow
                             UV.Add(comp > 0 ? wi.Bay(comp, k.V[v]) : Vector2.zero);
                         }
                         T.Add(at);
@@ -246,16 +246,21 @@ namespace Hardlight.Runtime.Dressing
         // ---- wall panels (Undercity look S5): which triangles are a real wall, for the night window slots. A wall is a connected set of vertical,
         // coplanar triangles (shared vertices, normals within 5 degrees, planes within 0.1 m) of at least 12 m2, 3 m tall and 3 m wide, at least
         // half the area of its bounding rectangle. Signs, awnings, pipes, lamp arms, railings and roof props never reach that. Pure: tests read it.
-        public const float WallMinArea = 12f, WallMinSize = 3f, WallFill = 0.5f, BayWidth = 3.2f, FloorHeight = 3.6f;
+        public const float WallMinArea = 12f, WallMinSize = 3f, WallFill = 0.5f, BayWidth = 2.0f, FloorHeight = 3.5f, FloorsEnc = 128f;
 
         public sealed class WallInfo
         {
             public int[] Comp;                       // per triangle: 0 not a wall, else the wall's index (1..Count)
             public int Count;
             public Vector3[] Tan; public float[] MinT, MinY, W, H; public int[] Bays, Floors;
+            /// The vertex alpha of wall c: floors / 128, so the shader knows how many 3.5 m rows the face holds (0 is not a wall).
+            public float Alpha(int c, float sy = 1f) => Mathf.Min(FloorsAt(c, sy), 127) / FloorsEnc;
+            public int FloorsAt(int c, float sy) => Mathf.Max(1, Mathf.FloorToInt(H[c] * sy / FloorHeight));
             /// The face-local coordinate of a local-space point on wall c: x in bays, y in floors, whole numbers at the cell edges, so a slot
             /// inside a cell is never cut by a corner and the cells are as close to 3.2 m x 3.6 m as the face allows.
-            public Vector2 Bay(int c, Vector3 p) => new Vector2((Vector3.Dot(p, Tan[c]) - MinT[c]) / W[c] * Bays[c], (p.y - MinY[c]) / H[c] * Floors[c]);
+            public Vector2 Bay(int c, Vector3 p) => Bay(c, p, 1f, 1f);
+            /// Scaled (the far ring stretches its pieces): bays of about 2 m of scaled width, rows of exactly 3.5 m of scaled height.
+            public Vector2 Bay(int c, Vector3 p, float sxz, float sy) => new Vector2((Vector3.Dot(p, Tan[c]) - MinT[c]) / W[c] * Mathf.Max(1, Mathf.RoundToInt(W[c] * sxz / BayWidth)), (p.y - MinY[c]) * sy / FloorHeight);
         }
 
         static readonly Dictionary<Mesh, WallInfo> walls = new Dictionary<Mesh, WallInfo>();
@@ -319,11 +324,27 @@ namespace Hardlight.Runtime.Dressing
                 int c = good[i]; if (c == 0) continue;
                 float w = thi[i] - tlo[i], h = hi[i].y - lo[i].y;
                 info.Tan[c] = tan[i]; info.MinT[c] = tlo[i]; info.MinY[c] = lo[i].y; info.W[c] = w; info.H[c] = h;
-                info.Bays[c] = Mathf.Max(1, Mathf.RoundToInt(w / BayWidth)); info.Floors[c] = Mathf.Max(1, Mathf.RoundToInt(h / FloorHeight));
+                info.Bays[c] = Mathf.Max(1, Mathf.RoundToInt(w / BayWidth)); info.Floors[c] = Mathf.Max(1, Mathf.FloorToInt(h / FloorHeight));
             }
             for (int t = 0; t < nt; t++) if (vert[t]) comp[t] = good[roots[Find(t)]];
             return info;
         }
+
+        /// A State or civic lot's glow faces are white and red, never pink or cyan (the hospital's cross is a red cross on white): cyan and lilac go
+        /// white, pink and magenta go State red, amber and the rest stay. Brightness (the peak channel) is kept. Pure: tests read it.
+        public static Color CivicGlow(Color c)
+        {
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
+            Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
+            bool cyan = c.g > 0.45f * m && c.b > 0.55f * m && c.r < 0.5f * m;
+            bool pink = c.b > 0.12f * m && c.g < 0.4f * m && c.r > 0.4f * m;     // pink, magenta, lilac
+            if (cyan) return Out(1f, 0.95f, 0.9f);
+            if (pink) return c.r >= 0.8f * c.b ? Out(1f, 0.04f, 0.07f) : Out(1f, 0.95f, 0.9f);
+            return c;
+        }
+
+        /// True for a State or civic kit lot: the podium band (5) and the hospital.
+        public static bool IsCivic(UcLot l) => l != null && (l.Band == 5 || (ShapeOf(l) != null && ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")));
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
         public static Color Colour(Color linear)
@@ -463,11 +484,12 @@ namespace Hardlight.Runtime.Dressing
                 if (KitLodOn) Copy(kitFar, b.FV.Count > 0 ? b.FV : b.V, b.FV.Count > 0 ? b.FN : b.N, b.FV.Count > 0 ? b.FC : b.C, b.FV.Count > 0 ? b.FT : b.T, b.FV.Count > 0 ? b.FUV : b.UV);
                 if (b.GV.Count > 0)
                 {
+                    var lots = district?.Level?.Under?.Lots; bool civic = lots != null && b.Lot >= 0 && b.Lot < lots.Count && UndercityKitView.IsCivic(lots[b.Lot]);
                     while (neon.U1.Count < neon.V.Count) neon.U1.Add(Vector3.zero);
                     int n0 = neon.V.Count;
                     for (int i = 0; i < b.GV.Count; i++)
                     {
-                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = b.GC[i]; c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
+                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : b.GC[i]; c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
                         neon.T.Add(n0 + i);
                     }
                 }
@@ -485,7 +507,17 @@ namespace Hardlight.Runtime.Dressing
         // The kit buildings' own material (Undercity look S5): a copy of litMat with the InkKitShade floats on, so props, signs and decals keep litMat
         // as it was. 0 on a float turns that part off (the A/B, `look`-style tuning from the dev console or a test). Rebuilt when litMat is.
         public static float KitShadePalette = 0.85f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 1f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash so they stay off; windows are back on with the wall mask (S5 night pass), lit only by the night blend
-        Material kitMat, kitMatSrc;
+        Material kitMat, kitMatSrc, ringMat, ringMatSrc;
+        /// The far ring's material: litMat with only the sparse window rows on (style 1), no palette, grime or panels (RingColour already greys it).
+        Material RingMat()
+        {
+            if (ringMat != null && ringMatSrc == litMat) return ringMat;
+            if (ringMat != null) Kill(ringMat);
+            ringMatSrc = litMat; ringMat = new Material(litMat) { name = "hl kit ring" };
+            ringMat.SetFloat("_KitWindows", RingWindows); ringMat.SetFloat("_KitWindowStyle", 1f);
+            return ringMat;
+        }
+        public static float RingWindows = 1f;
         Material KitMat()
         {
             if (kitMat != null && kitMatSrc == litMat) return kitMat;
