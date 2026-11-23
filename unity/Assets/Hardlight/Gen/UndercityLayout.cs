@@ -39,6 +39,7 @@ namespace Hardlight.Gen
         // Kit lots only (pass C): the shape (UcKitShapes.All index), its rot (Unity yaw 90 Rot), the floor it stands on (0 the street, PodY on the
         // podium) and the shape's rotated footprint (X, Z, W, D is the 4 m lot it sits in; the mesh centres on KX + KW / 2, KZ + KD / 2).
         public int Shape = -1, Rot, Y, KX, KZ, KW, KD;
+        public int ScalePct = 100;         // the mesh and voxels at this scale (100, 150, 200; MapLot.ScalePct): the view scales the mesh by ScalePct / 100
         public int Band;                   // pass C: the zone it stands in (1 low slum, 2 tall slum, 4 the megablock strip, 5 the podium)
 
         public int FloorLine(int f) => Base + 3 * f;   // f = 0 is the top of the base; f = Floors the roof slab's underside

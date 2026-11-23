@@ -26,51 +26,60 @@ for m in re.finditer(r'Key = "([^"]+)", Mesh = "[^"]*", Role = UcKitRole\.(\w+),
 
 ROT = {2: 0, 0: 1, 3: 2, 1: 3}   # face (0 +x, 1 -x, 2 +z, 3 -z) -> rot, for Front 2
 
-def fp(piece, face):
-    s = SHAPES[piece]; r = ROT[face]
-    return (s['W'], s['D']) if r % 2 == 0 else (s['D'], s['W'])
+def sc(n, pct): return n if pct == 100 else (n * pct + 50) // 100   # KitStamp.Sc
+
+def fp(piece, face, pct=100):
+    s = SHAPES[piece]; r = ROT[face]; w, d = sc(s['W'], pct), sc(s['D'], pct)
+    return (w, d) if r % 2 == 0 else (d, w)
+
+def top(piece, pct): return sc(SHAPES[piece]['H'], pct)
 
 lots, yards, errors = [], [], []
 
-def put(piece, x, z, face, note=''):
-    w, d = fp(piece, face)
+def put(piece, x, z, face, note='', pct=100):
+    w, d = fp(piece, face, pct)
+    if top(piece, pct) > 95: errors.append(f'{piece} at {pct}% is {top(piece, pct)} m'); return None
     for o in lots:
         if x < o['x'] + o['_w'] and o['x'] < x + w and z < o['z'] + o['_d'] and o['z'] < z + d:
             errors.append(f'{piece} at {x},{z} overlaps {o["_p"]} at {o["x"]},{o["z"]} {note}')
             return None
-    lots.append(dict(shape=SHAPES[piece]['key'], x=x, z=z, rot=ROT[face], _w=w, _d=d, _p=piece))
+    lot = dict(shape=SHAPES[piece]['key'], x=x, z=z, rot=ROT[face])
+    if pct != 100: lot['scalePct'] = pct
+    lot.update(_w=w, _d=d, _p=piece, _h=top(piece, pct))
+    lots.append(lot)
     return (w, d)
 
-def frontage(a0, a1, line, face, seq, note=''):
-    """Places seq (piece names, ints = gaps in metres) along a frontage from a0 to a1. face 2/3: the frontage runs along x, the building's
-    front on z = line (face 3: the street is at lower z, the buildings start at line; face 2: they end at line). face 0/1: along z.
-    The leftover metres widen the gaps (alleys and yards), so no sliver is left; with no gap it stays at the end."""
+SETBACK = [0, 2, 0, 4, 1, 0, 3, 0, 2]   # metres back from the street line, cycled: the street wall is never ruler-straight
+sbN = [0]
+
+def frontage(a0, a1, line, face, seq, note='', pct=200, setback=True):
+    """Places seq along a frontage from a0 to a1. Tokens: a piece (at pct), (piece, pct), or an int gap in metres. face 2/3: along x
+    (face 3: the street is at lower z and the buildings start at line; face 2: they end at line); face 0/1: along z. The longest head of
+    seq that fits is used; the leftover widens its gaps (or stays at the end)."""
     along = 0 if face in (2, 3) else 1
-    fit, used = [], 0                                    # the longest head of seq that fits (a trailing gap is dropped)
+    def tok(t): return (t, pct) if isinstance(t, str) else t
+    def width(t):
+        if isinstance(t, int): return t
+        p_, q = tok(t); return fp(p_, face, q)[along]
+    fit, used = [], 0
     for t in seq:
-        w = fp(t, face)[along] if isinstance(t, str) else t
-        if used + w > a1 - a0: break
-        fit.append(t); used += w
-    while fit and not isinstance(fit[-1], str): fit.pop()
-    seq = fit
-    widths = [fp(t, face)[along] for t in seq if isinstance(t, str)]
-    gaps = [t for t in seq if not isinstance(t, str)]
-    left = (a1 - a0) - sum(widths) - sum(gaps)
-    if left < 0:
-        errors.append(f'frontage {note} {a0}..{a1} over by {-left} m'); return
-    extra = [0] * len(gaps)
-    for i in range(len(gaps)): extra[i] = left // len(gaps) + (1 if i < left % len(gaps) else 0)
-    a, gi = a0, 0
-    for t in seq:
-        if not isinstance(t, str):
-            g = t + (extra[gi] if gaps else 0); gi += 1
-            a += g; continue
-        w, d = fp(t, face)
-        if face == 3: put(t, a, line, face, note)
-        elif face == 2: put(t, a, line - d, face, note)
-        elif face == 1: put(t, line, a, face, note)
-        else: put(t, line - w, a, face, note)
-        a += w if along == 0 else d
+        if used + width(t) > a1 - a0: break
+        fit.append(t); used += width(t)
+    while fit and isinstance(fit[-1], int): fit.pop()
+    gaps = [t for t in fit if isinstance(t, int)]
+    left = (a1 - a0) - sum(width(t) for t in fit)
+    extra = [left // len(gaps) + (1 if i < left % len(gaps) else 0) for i in range(len(gaps))] if gaps else []
+    a, gi, placed = a0, 0, 0
+    for t in fit:
+        if isinstance(t, int): a += t + extra[gi]; gi += 1; continue
+        piece, q = tok(t); w, d = fp(piece, face, q)
+        sb = SETBACK[sbN[0] % len(SETBACK)] if setback else 0; sbN[0] += 1
+        if face == 3: put(piece, a, line + sb, face, note, q)
+        elif face == 2: put(piece, a, line - d - sb, face, note, q)
+        elif face == 1: put(piece, line + sb, a, face, note, q)
+        else: put(piece, line - w - sb, a, face, note, q)
+        a += w if along == 0 else d; placed += w if along == 0 else d
+    return placed / max(1, a1 - a0)
 
 # ---- the frame (from the map file: the authored streets, bands and the west ramp stay)
 M = json.load(open(MAP))
@@ -81,120 +90,93 @@ ROWS = [(0, EW[0])] + [(EW[i] + 20, EW[i + 1]) for i in range(len(EW) - 1)] + [(
 X1, X2, XC = 84, 184, 440          # the slum cross streets and band 4's street (20 m each)
 KERB = avA - 4 - 16                 # 286: the avenue kerb lots (voxel State lots, the band-2 vault faces)
 MARKET = [136, 181, 48, 48]         # the market square: on the spine, west of the second cross street
+R = 18 + 4                          # a 2x frontage's depth plus the deepest setback
 
-# ---- landmarks by hand
-# The walled block (s14): 4 Kowloon hero blocks round a 20 m gate street, row 2 (z 215..301), x 204..284; the gate x 234..254.
-W_ = 'Kowloon_Hero_Walled_Block'
-wr0, wr1 = ROWS[2]
-put(W_, 204, wr0, 3, 'walled SW'); put(W_, 254, wr0, 3, 'walled SE')
-put(W_, 204, wr1 - fp(W_, 2)[1], 2, 'walled NW'); put(W_, 254, wr1 - fp(W_, 2)[1], 2, 'walled NE')
-yards.append(dict(kind='street', x=234, z=wr0, w=20, d=wr1 - wr0))   # the gate street
-yards.append(dict(kind='yard', x=204, z=wr0 + 25, w=80, d=wr1 - wr0 - 50))   # the walled court between the halves
-# The market hall faces the square from the north; the cyberpunk tower stands on its corner as the slum's landmark.
-put('Hero_Stack_Megablock', MARKET[0] + 4, MARKET[1] + MARKET[3], 3, 'market hall')
-put('cyberpunk_tower', MARKET[0] + 34, MARKET[1] + MARKET[3], 3, 'market tower')
-
-# ---- slum blocks: (row, x0, x1) -> south frontage, north frontage, west, east, interior
 SH = ['Tokyo_01_Bicycle_Shop', 'Tokyo_03_Purple_Corner_Shop', 'Tokyo_04_Twin_Tank_Diner', 'Tokyo_06_Curved_Izakaya', 'Tokyo_08_Narrow_Ramen_Shop']
 T1, T3, T4, T6, T8 = SH
-A2, S5, O7 = 'Tokyo_02_Yellow_Arch_Tower', 'Tokyo_05_Stairway_Alley_Block', 'Tokyo_07_Tall_Olive_Tenement'
+A2, S5, O7, TW = 'Tokyo_02_Yellow_Arch_Tower', 'Tokyo_05_Stairway_Alley_Block', 'Tokyo_07_Tall_Olive_Tenement', 'cyberpunk_tower'
 PA, PB, PC = 'PodTower_A', 'PodTower_B', 'PodTower_C'
+WB = 'Kowloon_Hero_Walled_Block'
 
-# Hand-made frontage sequences (west to east, or south to north), each a few clusters: a corner shop, a tall tenement in the middle,
-# shop runs either side; 8 = an alley, 12+ = a yard. Low near the west edge, taller toward the overpass, low again by the lane.
-S = {
- 'a': [T3, T1, O7, T8, 8, T6, A2, T4, 12, T1, S5],
- 'b': [T6, T8, 8, A2, T1, T3, 14, T4, O7, T8],
- 'c': [S5, T4, T1, 12, T3, O7, T6, 8, T8, A2],
- 'd': [T1, A2, 8, T8, T4, T3, S5, 12, T6, O7],
- 'e': [T4, T6, T8, 8, O7, T1, 12, A2, T3],
- 'lo': [T3, T6, T4, 8, T8, T1, T6, 12, T4, T3, T8],           # by the lane: 15 m or lower
- 'lo2': [T8, T1, 8, T6, T3, T4, 12, T1, T6],
- 'side': [T3, O7, 8, T8, T1],                                  # a cross-street side, south to north
- 'side2': [T6, A2, T4, 8, S5],
- 'side3': [T1, T8, 12, O7, T3],
-}
-# interiors: inside the perimeter strips and their 8 m alleys, pairs of back-to-back rows (each building's front on an alley) and yards
-PAIRS = [([T8, S5, T1, 8, A2, T4], [O7, T4, T6, 8, T3, T8]), ([T1, T6, 8, O7, T3], [T4, A2, T8, 8, S5]),
-         ([S5, T3, A2, 8, T1], [T6, T8, 8, O7, T4]), ([A2, T1, T8, 8, T4, T6], [T3, S5, 8, T1, O7])]
-pairN = [0]
-def pair(cx0, cx1, mid, low=False):
-    a, b = PAIRS[pairN[0] % len(PAIRS)]; pairN[0] += 1
-    if low:   # by the lane: 15 m or lower
-        a = [t if not isinstance(t, str) or SHAPES[t]['H'] <= 15 else T6 for t in a]
-        b = [t if not isinstance(t, str) or SHAPES[t]['H'] <= 15 else T4 for t in b]
-    frontage(cx0, cx1, mid + 9, 2, a, 'pair n')   # the north row: back on mid, front on the alley to its north
-    frontage(cx0, cx1, mid - 9, 3, b, 'pair s')   # the south row: back on mid, front on the alley to its south
-def interior(kind, x0, x1, z0, z1, low=False):
-    cx0, cx1, cz0, cz1 = x0 + 9 + 8, x1 - 9 - 8, z0 + 9 + 8, z1 - 9 - 8
-    if cx1 - cx0 < 18 or cz1 - cz0 < 18: yards.append(dict(kind='yard', x=cx0, z=cz0, w=cx1 - cx0, d=cz1 - cz0)); return
-    if kind == 'rows':        # two pairs, a yard-wide alley between them
-        pair(cx0, cx1, cz0 + 9, low); pair(cx0, cx1, cz1 - 9, low)
-        yards.append(dict(kind='alley', x=cx0, z=cz0 + 18, w=cx1 - cx0, d=cz1 - cz0 - 36))
-    elif kind == 'pods':      # a pod-tower court (band 2): a pair, two pods on the far side of a yard
-        pair(cx0, cx1, cz0 + 9, low)
-        put(PA, cx0, cz1 - fp(PA, 2)[1], 2, 'pod'); put(PC, cx1 - fp(PC, 2)[0], cz1 - fp(PC, 2)[1], 2, 'pod')
-        yards.append(dict(kind='yard', x=cx0, z=cz0 + 26, w=cx1 - cx0, d=max(0, cz1 - cz0 - 36)))
-    elif kind == 'stack':     # a tenement stack on a yard
-        pair(cx0, cx1, cz1 - 9, low)
-        frontage(cx0 + 4, cx1 - 4, cz0, 3, [A2, O7, S5, A2], 'stack')
-        yards.append(dict(kind='yard', x=cx0, z=cz0 + 10, w=cx1 - cx0, d=max(0, cz1 - cz0 - 36)))
-    else:                     # 'court': one pair and a yard of a quarter of the block
-        pair(cx0, cx1, cz0 + 9, low)
-        yards.append(dict(kind='yard', x=cx0, z=cz0 + 26, w=cx1 - cx0, d=max(0, cz1 - cz0 - 26)))
+# ---- landmarks by hand
+# The walled block (s14): 4 Kowloon hero blocks (100%) round a 20 m gate street, row 2 (z 215..301), x 204..284; the gate x 234..254.
+wr0, wr1 = ROWS[2]
+put(WB, 204, wr0, 3, 'walled SW'); put(WB, 254, wr0, 3, 'walled SE')
+put(WB, 204, wr1 - fp(WB, 2)[1], 2, 'walled NW'); put(WB, 254, wr1 - fp(WB, 2)[1], 2, 'walled NE')
+yards.append(dict(kind='street', x=234, z=wr0, w=20, d=wr1 - wr0))           # the gate street
+yards.append(dict(kind='yard', x=204, z=wr0 + 25, w=80, d=wr1 - wr0 - 50))   # the walled court between the halves
+# The market square: its hall (150%) on the north side facing it, a yellow arch tower and a tower (200%) beside the hall; on the south side
+# a run of shops facing the square.
+put('Hero_Stack_Megablock', MARKET[0] + 1, MARKET[1] + MARKET[3], 3, 'market hall', 150)
+frontage(MARKET[0], MARKET[0] + MARKET[2], MARKET[1], 2, [T6, T3, ('Tokyo_02_Yellow_Arch_Tower', 150)], 'market south', 200, False)
 
-BLOCKS = [
-    # row, x0, x1, south, north, west, east, interior
-    (0, 16, X1, 'a', 'b', None, 'side', 'court'),
-    (0, X1 + 20, X2, 'c', 'd', 'side2', 'side3', 'rows'),
-    (0, X2 + 20, KERB, 'e', 'lo', 'side', None, 'pods'),
-    (1, 16, X1, 'd', 'e', 'side3', None, 'rows'),
-    (1, X1 + 20, X2, 'b', None, None, 'side', 'stack'),            # its north edge is the market
-    (1, X2 + 20, KERB, 'lo2', 'lo', 'side2', None, 'court'),
-    (2, 16, X1, 'c', 'a', None, 'side2', 'stack'),
-    (2, X1 + 20, X2, None, 'e', 'side', None, 'rows'),            # its south edge is the market
-    (3, 16, X1, 'b', 'c', 'side', 'side3', 'court'),
-    (3, X1 + 20, X2, 'a', 'd', None, 'side2', 'pods'),
-    (3, X2 + 20, KERB, 'lo', 'lo2', 'side3', None, 'rows'),
-    (4, 16, X1, 'e', 'a', None, 'side', 'stack'),
-    (4, X1 + 20, X2, 'd', 'b', 'side3', None, 'court'),
-    (4, X2 + 20, KERB, 'lo2', 'lo', None, 'side2', 'rows'),
+# Hand-made frontage sequences: clusters of 3 to 5 sharing walls, an 8 m alley between clusters, now and then a 12 to 16 m yard;
+# a tall tenement (2x: 46 to 48 m) every cluster or two.
+F = [
+ [T3, T1, O7, T8, 8, T6, T4, A2],
+ [T6, T8, A2, T1, 8, T4, S5, T3],
+ [S5, T4, T1, T3, 12, O7, T6, T8],
+ [T1, A2, T8, T4, 8, T3, T6, S5, T1],
+ [T4, T6, T8, O7, 8, T1, T3, A2],
+ [T8, T3, S5, 8, T6, O7, T1, 14, T4, T8],
+ [A2, T6, T1, T8, 8, S5, T3, T4],
+ [T1, T4, O7, 8, T8, T3, T6, A2, T1],
 ]
-for row, x0, x1, s, n, w, e, inner in BLOCKS:
-    z0, z1 = ROWS[row]
-    if z0 == 0: z0 = 8
-    if z1 == D: z1 = D - 8
-    if row in (1, 2):   # the market cuts the blocks beside it
-        if x0 == X1 + 20: x1 = MARKET[0] - 8
-    if s: frontage(x0, x1, z0, 3, S[s], f'r{row} x{x0} s')
-    if n: frontage(x0, x1, z1, 2, S[n], f'r{row} x{x0} n')
-    sides = ['side', 'side2', 'side3']
-    w = w or sides[(row + x0) % 3]; e = e or sides[(row + x0 + 1) % 3]
-    if x0 >= X2 + 20: e = None                                   # the kerb lots close the lane side
-    frontage(z0 + 17, z1 - 17, x0, 1, S[w], f'r{row} x{x0} w')
-    if e: frontage(z0 + 17, z1 - 17, x1, 0, S[e], f'r{row} x{x0} e')
-    interior(inner, x0, x1, z0, z1, x0 >= X2 + 20)
+SIDE = [[T3, O7], [T6, A2], [S5, T8], [T4, T1], [O7, T6], [T8, S5]]
+fN = [0]
+def nextF(): fN[0] += 1; return F[(fN[0] * 5) % len(F)]
+def nextSide(): fN[0] += 1; return SIDE[(fN[0] * 7) % len(SIDE)]
+INNER = [(O7, 200), (TW, 200), (A2, 200), (TW, 150), (O7, 200), (S5, 200)]   # the big tenements that break the grid, one per wide block
+iN = [0]
 
-# ---- band 4: megablocks flush to the lanes (the west column at AvB, the east column on the podium wall), at most 55% cover
+cover = []
+def block(row, x0, x1, z0, z1, south=True, north=True, west=True, east=True, inner=True):
+    if south: cover.append(frontage(x0, x1, z0, 3, nextF(), f'r{row} x{x0} s'))
+    if north: cover.append(frontage(x0, x1, z1, 2, nextF(), f'r{row} x{x0} n'))
+    if west: frontage(z0 + R, z1 - R, x0, 1, nextSide(), f'r{row} x{x0} w')
+    if east: frontage(z0 + R, z1 - R, x1, 0, nextSide(), f'r{row} x{x0} e')
+    cx0, cx1, cz0, cz1 = x0 + R + 8, x1 - R - 8, z0 + R + 8, z1 - R - 8
+    if inner and cx1 - cx0 >= 14 and cz1 - cz0 >= 14:
+        piece, q = INNER[iN[0] % len(INNER)]; iN[0] += 1
+        w, d = fp(piece, 2, q)
+        if w <= cx1 - cx0 and d <= cz1 - cz0:
+            put(piece, (cx0 + cx1 - w) // 2, (cz0 + cz1 - d) // 2, 2 if row % 2 else 3, 'inner', q)
+    if cx1 > cx0 and cz1 > cz0: yards.append(dict(kind='yard', x=cx0, z=cz0, w=cx1 - cx0, d=cz1 - cz0))
+
+for row, (z0, z1) in enumerate(ROWS):
+    z0 = 8 if z0 == 0 else z0; z1 = D - 8 if z1 == D else z1
+    for (x0, x1) in [(16, X1), (X1 + 20, X2), (X2 + 20, KERB)]:
+        if row == 2 and x0 == X2 + 20: continue                          # the walled block
+        if row == 1 and x0 == X1 + 20:                                   # the market cuts the north side
+            block(row, x0, x1, z0, z1, north=False, east=False, inner=False)
+            cover.append(frontage(x0, MARKET[0] - 8, z1, 2, nextF(), 'r1 market n')); continue
+        if row == 2 and x0 == X1 + 20:                                   # ... and the south side
+            block(row, x0, x1, z0, z1, south=False, east=False, inner=False)
+            cover.append(frontage(x0, MARKET[0] - 8, z0, 3, nextF(), 'r2 market s')); continue
+        block(row, x0, x1, z0, z1, east=x0 != X2 + 20)
+# row 2 by the walled block's west side and the lane: no frontage (its apron)
+
+# ---- band 4: megablocks flush to the lanes (the west column at AvB, the east column on the podium wall), pairs and twins, ~50% cover
 def mega(piece, x, z, face): put(piece, x, z, face, 'band 4')
-r = ROWS
-mega('Retro_Skyscraper_Cantilever_B', avB, r[0][1] - 22, 2)          # north flank: the tallest
-mega('Retro_Cylindrical_Silo_Cluster', avB + 30, r[0][1] - 18, 2)
-mega('Retro_Mega_Wedge_Ramp', podX - 44, r[0][1] - 74, 2)            # the one wedge, on the flank
-mega('Retro_Night_Neon_Block_B', avB, r[1][0], 3)                    # beside the spine: 48 m or lower
-mega('PodTower_A', XC + 20, r[1][0], 3); mega('PodTower_B', XC + 20 + 14, r[1][0], 3)
-mega('Retro_Cylindrical_Silo_Cluster', podX - 19, r[1][1] - 18, 2)
-mega('PodTower_C', avB, r[2][1] - 10, 2); mega('PodTower_B', avB + 11, r[2][1] - 9, 2)
-mega('Retro_Bridged_Alley_Block_A', podX - 55, r[2][0], 3)
-mega('Retro_Podium_Command_Spire', avB, r[3][0] + 14, 1)             # the State annex (s14 band-4 vault)
-mega('Retro_Curved_Drum_Tower', podX - 22, r[3][1] - 23, 2)
-mega('Retro_Skyscraper_Olive_A', avB, r[4][0], 3)                    # south flank: tall again
-mega('PodTower_A', avB + 30, r[4][0], 3)
-mega('PodTower_C', avB + 30, r[1][1] - 10, 2); mega('Retro_Cylindrical_Silo_Cluster', avB + 30, r[2][0], 3)
-mega('PodTower_B', XC + 20, r[3][0], 3); mega('PodTower_A', XC + 20, r[2][1] - 10, 2)
-mega('Retro_Curved_Drum_Tower', podX - 22, r[4][0], 3)
-for i, rr in enumerate(r):
-    yards.append(dict(kind='plaza' if i in (1, 2) else 'yard', x=avB, z=rr[0], w=podX - avB, d=rr[1] - rr[0])) if False else None
+r = ROWS; W_, E_ = avB, XC + 20
+mega('Retro_Skyscraper_Cantilever_B', W_, r[0][1] - 22, 2); mega('Retro_Skyscraper_Olive_A', W_ + 26, r[0][1] - 22, 2)   # north flank twins
+mega('Retro_Cylindrical_Silo_Cluster', W_ + 2, 8, 3); mega('PodTower_C', E_, 8, 3); mega('PodTower_A', W_ + 26, 8, 3)
+mega('Retro_Mega_Wedge_Ramp', podX - 44, r[0][1] - 74, 2)                                                            # the one wedge
+mega('Retro_Night_Neon_Block_B', W_, r[1][0], 3); mega('Retro_Night_Neon_Block_B', W_, r[1][1] - 29, 2)          # spine rows: 48 m or lower
+mega('Retro_Bridged_Alley_Block_A', podX - 55, r[1][0], 3); mega('Retro_Cylindrical_Silo_Cluster', podX - 19, r[1][1] - 18, 2)
+mega('PodTower_C', E_, r[1][1] - 10, 2)
+mega('Retro_Bridged_Alley_Block_A', W_ - 3 + 0, r[2][1] - 30, 2) if False else None
+mega('Retro_Night_Neon_Block_B', W_, r[2][0], 3) if False else None
+mega('PodTower_B', W_ + 31, r[2][0] + 26, 3); mega('PodTower_A', W_ + 31, r[2][0] + 40, 3); mega('Retro_Cylindrical_Silo_Cluster', W_ + 31, r[2][1] - 18, 2)
+mega('Retro_Bridged_Alley_Block_A', W_, r[2][0] + 26, 1)   # rotated: its alley block along the lane
+mega('Retro_Bridged_Alley_Block_A', podX - 55, r[2][1] - 30, 2); mega('PodTower_C', E_, r[2][0], 3); mega('PodTower_B', E_ + 12, r[2][0], 3)
+mega('Retro_Podium_Command_Spire', W_, r[3][0] + 14, 1)                                                              # the State annex
+mega('Retro_Curved_Drum_Tower', podX - 22, r[3][1] - 23, 2); mega('Retro_Skyscraper_Olive_A', podX - 25, r[3][0], 3)
+mega('PodTower_A', E_, r[3][1] - 10, 2)
+mega('Retro_Skyscraper_Olive_A', W_, r[4][0], 3); mega('Retro_Skyscraper_Cantilever_B', W_ + 26, r[4][0], 3)        # south flank twins
+mega('Retro_Curved_Drum_Tower', podX - 22, r[4][0], 3); mega('Retro_Curved_Drum_Tower', podX - 22, D - 8 - 23, 2)
+mega('Retro_Cylindrical_Silo_Cluster', E_, D - 8 - 18, 2); mega('PodTower_B', E_, r[4][0], 3)
+mega('Retro_Cylindrical_Silo_Cluster', E_, r[3][0], 3)
 
 rects = [s for s in M['streets'] if s['kind'] == 'street'] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
 for o in lots:
@@ -206,6 +188,7 @@ if errors:
 
 # band-4 cover check
 cov = sum(o['_w'] * o['_d'] for o in lots if o['x'] >= avB)
+print(f'slum frontage cover {100 * sum(cover) / max(1, len(cover)):.0f} % (mean of {len(cover)} street frontages)')
 area = (podX - avB - 20) * sum(b - a for a, b in ROWS)
 print(f'band 4 cover {100 * cov / area:.0f} %')
 

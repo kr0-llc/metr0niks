@@ -33,7 +33,12 @@ namespace Hardlight.Gen.Maps
             s.Bands = root.Ints("bands");
             var ins = root.Obj("insert"); s.Insert = Pt(ins);
             foreach (var o in root.Objs("lots"))
-            { s.Lots.Add(new MapLot { Shape = o.Str("shape"), X = o.Int("x"), Z = o.Int("z"), Rot = o.Int("rot", 0), Y = o.Int("y", 0) }); o.Done(); }
+            {
+                int pct = o.Int("scalePct", 100);
+                if (pct != 100 && pct != 150 && pct != 200) throw new FormatException("$.lots: scalePct " + pct + " (100, 150 or 200)");
+                s.Lots.Add(new MapLot { Shape = o.Str("shape"), X = o.Int("x"), Z = o.Int("z"), Rot = o.Int("rot", 0), Y = o.Int("y", 0), ScalePct = pct });
+                o.Done();
+            }
             foreach (var o in root.Objs("streets"))
             { s.Streets.Add(new MapRect { Kind = o.Str("kind"), X = o.Int("x"), Z = o.Int("z"), W = o.Int("w"), D = o.Int("d") }); o.Done(); }
             foreach (var o in root.Objs("decks"))

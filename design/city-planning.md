@@ -429,6 +429,8 @@ kr0 (2026-11-23): "i expected entire buildings to get replaced by the new kits. 
 - C10 Colour: s9 check 6.
 - Goldens are re-cut once, on purpose.
 
+**Scale and density (coordinator's decision, 2026-11-23, after the 02b top-down read as a grid of specks).** Slum shops and tenements stand at 200% (`scalePct` in the map: shops 15 to 22 m wide and 20 to 28 m tall, tenements about 46 m), a few big tenements and the cyberpunk tower at 150 to 200% break the grid, and the market hall is at 150%. The Kowloon walled blocks and the megablocks stay at 100%. Frontages run 70% or more continuous (88% in the map), clusters break at 8 m alleys and the odd 12 to 16 m yard, and setbacks vary 0 to 4 m. Band 4 aims at about 50% cover (44% in the map), with pairs and twins. This replaces "1:1, never scaled" above for the slum, and the 15 m cap by the lane (a 2x shop is 20 m or more).
+
 **Open for kr0:**
 1. The size: 832 x 512 (2.6x), or 720 x 480 (2.1x, with band 4 a single column).
 2. Lift pack_12's hold so the hospital wing can use it.

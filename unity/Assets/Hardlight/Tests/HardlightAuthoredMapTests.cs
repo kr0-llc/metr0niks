@@ -36,8 +36,8 @@ namespace Hardlight.Tests
             foreach (var l in s.Lots)
             {
                 UcKitShapes.Provider.TryGet(l.Shape, out var k);
-                int w = KitStamp.WX(k, l.Rot), d = KitStamp.WZ(k, l.Rot);
-                Assert.That(l.X >= 0 && l.Z >= 0 && l.X + w <= s.L && l.Z + d <= s.D && l.Y + k.H <= s.H, $"{l.Shape} at {l.X},{l.Z}");
+                int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct);
+                Assert.That(l.X >= 0 && l.Z >= 0 && l.X + w <= s.L && l.Z + d <= s.D && l.Y + KitStamp.Top(k, l.ScalePct) <= s.H, $"{l.Shape} at {l.X},{l.Z}");
                 foreach (var r in rects) Assert.IsFalse(l.X < r[0] + r[2] && r[0] < l.X + w && l.Z < r[1] + r[3] && r[1] < l.Z + d, $"{l.Shape} at {l.X},{l.Z} overlaps a lot at {r[0]},{r[1]}");
                 rects.Add(new[] { l.X, l.Z, w, d });
             }
