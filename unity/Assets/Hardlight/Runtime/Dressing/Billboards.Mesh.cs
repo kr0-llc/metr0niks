@@ -182,6 +182,7 @@ namespace Hardlight.Runtime.Dressing
                             // three lamp heads on arms over the top, angled down at the face (dark by day; BoardLook lights them on the lamp schedule)
                             var head = b.Pos + t * s * (b.W / 3f) + Vector3.up * (b.H * 0.5f + 0.9f) + n * 1.1f;
                             frame.Box(head - n * 0.55f, rot, new Vector3(0.12f, 0.12f, 1.1f), FrameDark);
+                            frame.Box(b.Pos + t * s * (b.W / 3f) + Vector3.up * (b.H * 0.5f + 0.45f) + n * 0.05f, rot, new Vector3(0.12f, 0.95f, 0.12f), FrameDark);   // S1: the arm's post, up from the frame's top bar (no lamp hangs in the air)
                             frame.Box(head, rot * Quaternion.Euler(35f, 0, 0), new Vector3(0.7f, 0.3f, 0.45f), Gunmetal);
                         }
                         frame.Box(b.Foot + Vector3.up * (legH - 0.05f) + n * 0.2f, rot, new Vector3(b.W, 0.15f, 1.1f), FrameDark);   // the catwalk

@@ -305,7 +305,7 @@ namespace Hardlight.Runtime.Dressing
                 var r0 = Roofs[i]; b.Clear();
                 int j = i;
                 for (; j < Roofs.Count && Roofs[j].Group == r0.Group; j++) RoofMesh(b, Roofs[j].Prop, Roofs[j].Pos - r0.Pos, Quaternion.Euler(0, Roofs[j].Yaw, 0));
-                if (LookProfile.Roofs && r0.Rect) CrownMesh(b, r0.Kind, new Vector2(r0.Box.x - r0.Pos.x, r0.Box.y - r0.Pos.z), new Vector2(r0.Box.z - r0.Pos.x, r0.Box.w - r0.Pos.z), Hash((int)r0.Box.x, (int)r0.Pos.y, (int)r0.Box.y, 703, seed));
+                if (LookProfile.Roofs && r0.Rect && CrownSeated(d.Grid, r0)) CrownMesh(b, r0.Kind, new Vector2(r0.Box.x - r0.Pos.x, r0.Box.y - r0.Pos.z), new Vector2(r0.Box.z - r0.Pos.x, r0.Box.w - r0.Pos.z), Hash((int)r0.Box.x, (int)r0.Pos.y, (int)r0.Box.y, 703, seed));
                 var go = new GameObject("roof " + r0.Prop);
                 go.transform.SetParent(propsRoot, false);
                 go.transform.SetPositionAndRotation(r0.Pos, Quaternion.identity);
@@ -313,6 +313,17 @@ namespace Hardlight.Runtime.Dressing
                 props.Add((go, r0.Chunk, 0));
                 i = j;
             }
+        }
+
+        /// S1 (float lint): the crown runs along the box edge, so every cell of that edge must be roof (solid under the crown, open at it);
+        /// a box with a notch, a step or a lower deck on its edge draws no crown (it would hang over the gap).
+        static bool CrownSeated(Hardlight.Gen.VoxelGrid g, in Roof r)
+        {
+            int y = Mathf.RoundToInt(r.Pos.y) - 1, x0 = (int)r.Box.x, z0 = (int)r.Box.y, x1 = (int)r.Box.z, z1 = (int)r.Box.w;
+            bool Cell(int x, int z) => g.Get(x, y, z) != 0 && g.Get(x, y + 1, z) == 0;
+            for (int x = x0; x < x1; x++) if (!Cell(x, z0) || !Cell(x, z1 - 1)) return false;
+            for (int z = z0; z < z1; z++) if (!Cell(x0, z) || !Cell(x1 - 1, z)) return false;
+            return true;
         }
 
         /// How far past the roof edge a megacorp crown fin hangs (m): clear of the mech's body at the edge (kr0 web report c90e851d).
