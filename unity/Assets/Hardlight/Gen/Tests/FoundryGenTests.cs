@@ -78,7 +78,7 @@ namespace Hardlight.Gen.Tests
         [TestCase(42, "53b41c2facaa377d")]
         public void MatchesTheRecordedHash(int seed, string hash)
         {
-            var p = DistrictProfile.Foundry; p.Ground = false;   // the layout and structure; slice F2's ground pass pins its own (FoundryGroundTests)
+            var p = DistrictProfile.Foundry; p.Ground = false; p.Industry = false;   // the layout and structure; slice F2's ground pass and slice E's industry pass pin their own (FoundryGroundTests, FoundryIndustryTests)
             Assert.AreEqual(hash, FoundryGen.Generate(seed, 1, p).Level.Grid.Hash().ToString("x16"));
         }
 

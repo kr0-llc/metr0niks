@@ -186,6 +186,23 @@ namespace Hardlight.Gen
         public int GroundBay, GroundCorner;  // the kit's bay lattice (KitCatalog.Bay, CornerMin; Gen cannot see Runtime): a dock's front is two bays
         public int TrenchOff, TrenchMin, TrenchKeep, TrenchGapDock, GrateLo, GrateHi, OpenLo, OpenHi, GrateMaxPct, MarkClearM;   // TrenchOff: the run's line off the face (cut cells Off - 1 and Off); TrenchKeep: kept floor at each end
         public int BridgeChunk;             // District's upper chunk cell (Sim HlTune.UpperChunk, 8 m; Gen cannot see Sim): the bridge's joint end stops outside that hall's cell
+        // ---- mid-scale industry (slice E, FoundryIndustry; design/plans/2026-11-22-foundry-industry-e.md): pipes, the ore line, cranes and the
+        // tank farm as voxels (S) at or under IndSolidMax and on every off-street top; galleries, jibs and anything higher over a street,
+        // plaza, lane, rail or pad view only (D, no voxel). On their own stream after the ground pass. Industry false is for tests (the world
+        // as before E). Every number is a T.
+        public bool Industry;
+        public int IndSolidMax, IndOverMin;  // S at or under this over a street (14); D overhead never under IndOverMin over a street, plaza, lane, rail or pad (K10: 12)
+        public int IndMarkM, IndPerchM, IndLaneM, IndHousingM, IndFillerM, IndGroundM, IndBridgeM;   // keep-outs (box): marks, S tops off Perch and SniperSpot (K12), lane band, housing, fillers, F2 cuts and docks, the conveyor bridge
+        public int R1X0, R1X1, R1Z;          // the gas main: west housing's x, east housing's end, the pipe's axis (z)
+        public int R1Module, R1BellowsEvery; // pipe module length; every this many modules a bellows
+        public int[] C1Corridor;             // the pipe bridge: west and east bound of the towers' x (4 m off the Stop 5 and 6 plazas), the x step
+        public int[] C1SouthZ1;              // the south tower's north edge, tried in order (span 32 then 40 m to the north tower)
+        public int C1NorthZ0, C1Truss, C1GateLo, C1GateHi;   // the north tower's south edge; truss module; the height gates' distance off the bridge
+        public Rect2 OreHopper, OreT1, OreT2; public int OreGalleryY, OreTrestle1X, OreTrestle2Z, OreGalleryW;   // the ore line (T1, T2 10 x 10), gallery underside, trestles
+        public int[][] K2At; public int K2Plinth, K2Jib, K2StackM, K2PadM, K2RailM;   // scrap-yard slewing crane: candidate plinth corners, plinth, jib sweep, keep-offs
+        public Rect2 K3Plinth;               // the quay slewing crane's plinth
+        public int[] K4At;                   // the quay portal crane's centre (x, z)
+        public Rect2 TankFarm;               // the quay tank farm's ring (x, z)
 
         // The Undercity as RaidGen draws it today: read only, so nothing moves (RaidGenTests pins unchanged). Fields RaidGen has
         // no use for stay null or zero.
@@ -346,6 +363,19 @@ namespace Hardlight.Gen
             Ground = true,
             DockPerHall = 1, DockW = 8, DockD = 4, DockH = 1, DockApron = 3, DockSide = 1, DockHead = 8, DockMin = 4, DockBlock = 12, GroundBay = 4, GroundCorner = 2,
             TrenchOff = 4, TrenchMin = 12, TrenchKeep = 2, TrenchGapDock = 2, GrateLo = 2, GrateHi = 6, OpenLo = 4, OpenHi = 8, GrateMaxPct = 70, MarkClearM = 4,
+            // slice E (plan s2): R1 x 102-342 (6 m off H5, not the plan's 4: housing keeps 6), C1 between the Stop 5 and 6 plazas, the ore line
+            // in the smelter yard, K2 north of the scrap yard's east stacks, K3 and K4 on the quay, the tank farm east of the second east hall
+            Industry = true,
+            IndSolidMax = 14, IndOverMin = 12,
+            IndMarkM = 8, IndPerchM = 24, IndLaneM = 4, IndHousingM = 6, IndFillerM = 2, IndGroundM = 2, IndBridgeM = 4,
+            R1X0 = 102, R1X1 = 342, R1Z = 477, R1Module = 8, R1BellowsEvery = 8,
+            C1Corridor = new[] { 298, 314, 2 }, C1SouthZ1 = new[] { 289, 281 }, C1NorthZ0 = 321, C1Truss = 8, C1GateLo = 16, C1GateHi = 32,
+            OreHopper = new Rect2(48, 432, 54, 438), OreT1 = new Rect2(56, 430, 66, 440), OreT2 = new Rect2(106, 430, 116, 440),
+            OreGalleryY = 16, OreTrestle1X = 85, OreTrestle2Z = 412, OreGalleryW = 4,
+            K2At = new[] { new[] { 104, 116 }, new[] { 104, 120 }, new[] { 104, 136 }, new[] { 104, 140 } }, K2Plinth = 10, K2Jib = 45, K2StackM = 8, K2PadM = 16, K2RailM = 10,
+            K3Plinth = new Rect2(588, 29, 598, 39),   // the plan's z 40-50 met the run's south bollard row (z 41): 2 m south of it
+            K4At = new[] { 591, 150 },
+            TankFarm = new Rect2(584, 206, 600, 242),   // the ring; its third transformer and racks stand north of it, to z 246
         };
 
         // Strike sites at an alert (D129: 3, or StrikeSitesHigh at alert StrikeHighAlert and up).
