@@ -1,4 +1,4 @@
-# Convoy observer notes, round 2 (read-only; r2 log and report, 14 shots viewed in convoy-r2/)
+# Convoy observer notes, round 2 (read-only; r2 log and report, 14 shots viewed in convoy/r2-)
 
 Causes: (a) player judgement, (b) hands/tooling, (c) game.
 

@@ -10,7 +10,7 @@ kr0: "start a deep play test of the game with a focus on undercity, convoy, and 
 | [2026-11-23-convoy-r2.md](2026-11-23-convoy-r2.md) ([log](2026-11-23-convoy-r2-playlog.md)) | Convoy, `truckgod on`, with the pointers |
 | [2026-11-23-convoy-observer-r2.md](2026-11-23-convoy-observer-r2.md) | Observer: what helped, the **playbook** for the next Convoy agent, Convoy verdict and 5 map changes |
 
-Screenshots: `art/hardlight/playtest/2026-11-23-agent-playtest/{first-session,convoy-r1,convoy-r2}/`.
+Screenshots: `art/hardlight/playtest/2026-11-23-agent-playtest/first-session/` and `.../convoy/` (round 1 shots are `r1-NN-*.jpg`, round 2 `r2-NN-*.jpg`; a report that cites `NN-name` means its own round).
 
 ## Blockers
 

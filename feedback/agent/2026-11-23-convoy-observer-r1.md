@@ -1,6 +1,6 @@
 # Convoy observer notes, round 1 (observer, read-only; seed 5 lost at stop 3, seed 6 ended by Editor crash)
 
-Shots are in `art/hardlight/playtest/2026-11-23-agent-playtest/convoy-r1/`. Cause tags: (a) player judgement, (b) hands/tooling, (c) game.
+Shots are in `art/hardlight/playtest/2026-11-23-agent-playtest/convoy/r1-`. Cause tags: (a) player judgement, (b) hands/tooling, (c) game.
 
 ## 1. What the player did well / badly
 
