@@ -266,7 +266,7 @@ namespace Hardlight.Sim
                 updatePlayer(Mechs[i], dt, awayInput(i, inputs != null && i < inputs.Length ? inputs[i] : default));   // Convoy fun round 1: an Away partner stands still
             District.Step(dt);
             ApplyLandings();
-            if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
+            if (District.NavDirty.Count > 0 && Tick % HlTune.FlowDirtyTicks == 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();   // pass C: damage refreshes on the FlowDirtyTicks beat
             updateObjective(dt, inputs);   // the kind's own rules: the Uplink's waves and extraction, the Strike's charges, the Convoy's truck
             if (Garrisons.Count > 0) updateGarrisons(dt);
             updateRelays(inputs);   // GDD-D167 (RaidRelays): the guards' posts and sites, the fail-safe, the splices
