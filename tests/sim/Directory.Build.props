@@ -1,0 +1,19 @@
+<Project>
+  <!-- The sim tier (base of the test pyramid): Unity's engine-free assemblies built as plain .NET. tests/sim/README.md -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS0618;CS8632;CS1998;CS0067;CS0108;CS0114;CS0105;CS0436</NoWarn>
+    <Deterministic>true</Deterministic>
+    <Optimize>true</Optimize>
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).build/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory).build/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <UnityAssets>$(MSBuildThisFileDirectory)../../unity/Assets/</UnityAssets>
+  </PropertyGroup>
+</Project>
