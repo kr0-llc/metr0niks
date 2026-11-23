@@ -1227,7 +1227,9 @@ namespace Hardlight.Gen.Tests
             int n = old.Length;
             foreach (FoundryMarkKind k in Enum.GetValues(typeof(FoundryMarkKind)))
                 Assert.AreEqual(n + (int)k, (int)Enum.Parse(typeof(MarkKind), k.ToString()), k.ToString());
-            Assert.AreEqual(n + Enum.GetValues(typeof(FoundryMarkKind)).Length, Enum.GetValues(typeof(MarkKind)).Length, "MarkKind count (review L4)");
+            int after = 1;   // kinds appended after the Foundry ones: Relay (GDD-D167)
+            Assert.AreEqual((int)MarkKind.Relay, n + Enum.GetValues(typeof(FoundryMarkKind)).Length, "Relay is appended right after the Foundry kinds");
+            Assert.AreEqual(n + Enum.GetValues(typeof(FoundryMarkKind)).Length + after, Enum.GetValues(typeof(MarkKind)).Length, "MarkKind count (review L4)");
         }
     }
 }

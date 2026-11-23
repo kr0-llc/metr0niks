@@ -315,6 +315,9 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// How far past the roof edge a megacorp crown fin hangs (m): clear of the mech's body at the edge (kr0 web report c90e851d).
+        public const float FinGap = 2.0f;
+
         // The crown along a rectangular roof's edge (local to the roof object; lo, hi: the box corners in x, z), by kind: a broken low
         // parapet on a noodle shack, a coped parapet on a clinic, a parapet and a bare sign frame on transit, a stepped parapet with corner
         // piers and a red flag on the State annex, a glass fin on a megacorp tower.
@@ -375,11 +378,20 @@ namespace Hardlight.Runtime.Dressing
                 case BuildingKind.Megacorp:
                     {
                         Edge(0.6f, trim, 0f);
-                        // a glass crown fin on one edge, half its length, with a cyan beacon (the megacorp section's colours)
-                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3);
-                        var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, fh * 0.5f, hi.y - 0.4f) : new Vector3(hi.x - 0.4f, fh * 0.5f, (lo.y + hi.y) * 0.5f);
+                        // a glass crown fin on one edge, half its length, with a cyan beacon (the megacorp section's colours). kr0 web report c90e851d
+                        // ("don't expect to clip through this"): the fin used to stand on the roof 0.4 m in from the edge, where the mech walks, so the
+                        // mech's body passed through it. It now hangs out past the edge on two outriggers, 1.7 m clear (the mech's radius is 1.56 m
+                        // and its centre stops at the edge), so a mech at the very edge never touches it. View only.
+                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3), gap = FinGap, fy = 1.0f + fh * 0.5f;
+                        var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, fy, hi.y + gap) : new Vector3(hi.x + gap, fy, (lo.y + hi.y) * 0.5f);
                         b.Box(c0, id, xLong ? new Vector3(L, fh, 0.6f) : new Vector3(0.6f, fh, L), C("b8b4cc"));
                         b.Box(c0 + Vector3.up * (fh * 0.5f + 0.2f), id, new Vector3(0.5f, 0.4f, 0.5f), SignWords.MegaCyan);
+                        foreach (float s in new[] { -0.4f, 0.4f })
+                        {
+                            var o0 = c0 + (xLong ? Vector3.right : Vector3.forward) * (s * L);
+                            o0.y = 0.9f; if (xLong) o0.z = hi.y + gap * 0.5f - 0.1f; else o0.x = hi.x + gap * 0.5f - 0.1f;
+                            b.Box(o0, id, xLong ? new Vector3(0.3f, 0.3f, gap + 0.2f) : new Vector3(gap + 0.2f, 0.3f, 0.3f), dark);
+                        }
                         break;
                     }
             }

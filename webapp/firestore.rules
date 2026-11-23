@@ -19,6 +19,20 @@ service cloud.firestore {
       allow create, update: if owner() && goodSlot() && goodSave();
       allow delete: if owner() && goodSlot();
     }
+    // What the page and the game report (usage events, raid telemetry, feedback with a small PNG), the same bodies the
+    // self-hosted server takes at /api/*. Anyone may add one, guests included; nobody can read, change or delete one
+    // from a browser. npm run firebase:pull reads them with kr0's login into the local data folder.
+    match /intake/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['route', 'body', 'received', 'uid'])
+        && request.resource.data.received == request.time
+        && request.resource.data.body is string
+        && request.resource.data.uid is string
+        && ((request.auth == null && request.resource.data.uid == '') || (request.auth != null && request.resource.data.uid == request.auth.uid))
+        && ((request.resource.data.route == '/api/event' && request.resource.data.body.size() <= 4096)
+          || (request.resource.data.route == '/api/raid' && request.resource.data.body.size() <= 900000)
+          || (request.resource.data.route == '/api/feedback' && request.resource.data.body.size() <= 900000));
+      allow read, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

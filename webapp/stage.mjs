@@ -12,7 +12,7 @@ import zlib from "node:zlib";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const MARK = "<!-- hl-account -->";
-export const TAGS = `${MARK}\n    <link rel="stylesheet" href="account/account.css">\n    <script type="module" src="account/account.js"></script>\n`;
+export const TAGS = `${MARK}\n    <link rel="stylesheet" href="account/account.css">\n    <script src="account/intake.js"></script>\n    <script type="module" src="account/account.js"></script>\n`;
 
 // Puts the account tags into the page once, before the first <script> so HlAccount exists before the loader runs.
 export function injectAccount(html) {

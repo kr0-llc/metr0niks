@@ -1,6 +1,7 @@
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using UnityEngine.Video;
 using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
@@ -167,6 +168,9 @@ namespace Hardlight.Runtime.Ui
             HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.18f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
             var p = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(PanelX, 0), new Vector2(780, 1040), new Vector2(0.5f, 0.5f)).rectTransform;
             panel = p; panelHome = p.anchoredPosition;
+            panelGroup = p.gameObject.AddComponent<CanvasGroup>();
+            veil = HlUi.Img(root, "Veil", null, new Color(0.02f, 0.02f, 0.04f, 0f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            Stretch(veil.rectTransform); veil.raycastTarget = false; veil.transform.SetSiblingIndex(p.GetSiblingIndex()); veil.gameObject.SetActive(false);
             Title = HlUi.Label(p, "SAFEHOUSE", 60, HlUi.Ink0, new Vector2(0, 470), new Vector2(700, 70), TextAnchor.MiddleCenter, true);
             Sub = HlUi.Label(p, "", 24, HlUi.Ink0, new Vector2(0, 418), new Vector2(700, 36), TextAnchor.MiddleCenter);
             RouteText = HlUi.Label(p, "", 20, PInk.Hex("6a5a8a"), new Vector2(0, 372), new Vector2(720, 50), TextAnchor.MiddleCenter);
@@ -451,6 +455,8 @@ namespace Hardlight.Runtime.Ui
             if (scene == null) return;
             TickChapel(Time.unscaledDeltaTime);
             TickFeel(Time.unscaledDeltaTime);
+            { var kb = Keyboard.current; if (introT >= 0f && kb != null && kb.spaceKey.wasPressedThisFrame) SkipIntro(); }
+            TickIntro(Time.unscaledDeltaTime);
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced; float t = Time.unscaledTime;
             ChapelFeel.Drift(t, calm, out var off, out var k);
             scene.anchoredPosition = off; scene.localScale = new Vector3(k, k, 1f);
@@ -476,8 +482,8 @@ namespace Hardlight.Runtime.Ui
         public void Show(bool on)
         {
             pending = -1;
-            if (on) { msg = ""; if (!gameObject.activeSelf) StartReveal(); }   // the "?" opens once a visit, not on every Phase set
-            if (!on) { StopChapel(); visitShown = false; EndFeel(); }   // the next visit starts its chapel afresh
+            if (on) { msg = ""; if (!gameObject.activeSelf) { StartReveal(); StartIntro(); } }   // the "?" opens once a visit, not on every Phase set
+            if (!on) { StopChapel(); visitShown = false; EndFeel(); EndIntro(); }   // the next visit starts its chapel afresh
             gameObject.SetActive(on);
             if (on) Refresh();
         }
@@ -543,9 +549,9 @@ namespace Hardlight.Runtime.Ui
             {
                 int want = max - p.CarriedArmor;
                 int price = bazaar ? c.StallRepairPrice(want) : c.SafehouseRepairPrice(want);
-                Repair.interactable = want > 0 && c.Save.Bank > 0 && !asking;
-                HlUi.SetText(Repair, want > 0 ? $"Repair to full ({price} scrap)" : "Armour is full");
-                Note.text = asking ? "Answer the vow first." : want > 0 && c.Save.Bank < price ? "Your bank pays for part of it: repair takes what it can." : bazaar && !open && stock.Length > 0 ? StopText.StallShut : "";
+                Repair.interactable = want > 0 && (bazaar ? c.Save.Bank > 0 : true) && !asking;
+                HlUi.SetText(Repair, want <= 0 ? "Armour is full" : bazaar ? $"Repair to full ({price} scrap)" : "Repair to full (free)");
+                Note.text = asking ? "Answer the vow first." : bazaar && want > 0 && c.Save.Bank < price ? "Your bank pays for part of it: repair takes what it can." : bazaar && !open && stock.Length > 0 ? StopText.StallShut : "";
             }
             else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
             Continue.interactable = !asking; Quit.interactable = !asking;
@@ -693,6 +699,64 @@ namespace Hardlight.Runtime.Ui
             Stretch(revealCover.rectTransform);
             revealMark = HlUi.Label(revealCover.rectTransform, StopFeel.UnknownMark, 320, PanelBack, Vector2.zero, new Vector2(600, 520), TextAnchor.MiddleCenter, true, 4f);
             revealCover.gameObject.SetActive(false);
+        }
+
+        // ---- the slow intro (StopFeel.SceneFade / PanelAt): the picture rises out of black, then the panel fades in; Space skips the wait.
+        CanvasGroup panelGroup; Image veil; Text introHint;
+        float introT = -1f, veilA; bool introSkipped; int skipFrame = -1;
+        /// <summary>Tests (batch mode skips the intro) run it anyway when this is set before Show(true).</summary>
+        public bool ForceIntro;
+        /// <summary>True while the stop is still fading in (the panel is not yet fully there).</summary>
+        public bool Introducing => introT >= 0f;
+        public float PanelAlphaShown => panelGroup != null ? panelGroup.alpha : 1f;
+        public float VeilShown => veil != null && veil.gameObject.activeSelf ? veil.color.a : 0f;
+
+        void StartIntro()
+        {
+            if (panelGroup == null || (Application.isBatchMode && !ForceIntro)) return;
+            introT = 0f; veilA = 1f; introSkipped = false; skipFrame = -1;
+            veil.gameObject.SetActive(true); SetAlpha(veil, 1f);
+            panelGroup.alpha = 0f; panelGroup.interactable = false; panelGroup.blocksRaycasts = false;
+            if (introHint == null)
+            {
+                introHint = HlUi.Label(veil.rectTransform.parent as RectTransform, "SPACE", 22, PInk.Hex("e8e0cc"), new Vector2(-380f, -480f), new Vector2(300, 34), TextAnchor.MiddleCenter);
+                introHint.transform.SetAsLastSibling();
+            }
+            introHint.gameObject.SetActive(false);
+        }
+
+        /// <summary>Space: the panel comes now; the picture finishes lifting quickly rather than jumping.</summary>
+        public void SkipIntro()
+        {
+            if (introT < 0f) return;
+            float at = StopFeel.PanelAtFor(Hardlight.Runtime.Feel.FeelSettings.Reduced);
+            if (introT < at) { introT = at; introSkipped = true; }
+            skipFrame = Time.frameCount;   // the same Space must not also press the button under it: the group stays shut for this frame
+        }
+
+        /// <summary>Advances the intro by dt seconds of unscaled time (Update calls it; tests step it).</summary>
+        public void TickIntro(float dt)
+        {
+            if (introT < 0f || panelGroup == null) return;
+            bool reduced = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            introT += dt;
+            float target = StopFeel.SceneVeil(introT, reduced);
+            veilA = Mathf.MoveTowards(veilA, target, dt * (introSkipped ? 4f : 10f));
+            SetAlpha(veil, veilA);
+            float a = StopFeel.PanelAlpha(introT, reduced);
+            panelGroup.alpha = a;
+            bool live = a > 0.2f && Time.frameCount > skipFrame;
+            panelGroup.interactable = live; panelGroup.blocksRaycasts = live;
+            if (introHint != null) introHint.gameObject.SetActive(introT > 1.2f && a <= 0f && !reduced);
+            if (introT >= StopFeel.IntroEnd(reduced) && veilA <= 0.001f && Time.frameCount > skipFrame) EndIntro();
+        }
+
+        void EndIntro()
+        {
+            introT = -1f; introSkipped = false; skipFrame = -1;
+            if (panelGroup != null) { panelGroup.alpha = 1f; panelGroup.interactable = true; panelGroup.blocksRaycasts = true; }
+            if (veil != null) veil.gameObject.SetActive(false);
+            if (introHint != null) introHint.gameObject.SetActive(false);
         }
 
         static void Stretch(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
