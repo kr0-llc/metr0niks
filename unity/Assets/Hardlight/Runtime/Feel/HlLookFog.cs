@@ -177,7 +177,7 @@ namespace Hardlight.Runtime.Feel
         // toward teal at night (sodium low, teal high). A height-free distance haze (UcHaze*) rises from UcHazeStart metres, so the city ring's
         // three rows (60 to 500 m past the edge) stack as separate layers even from a 120 m camera, and the map edge's thickening runs over
         // UcEdgeSpan to UcEdgeMax. Day keeps UcDayShare of the haze and of the edge. Looks only: no rule reads any of it.
-        public const float UcFalloff = 0.05f, UcMaxOpacity = 0.88f, UcTealMix = 0.45f, UcDayShare = 0.6f;
+        public const float UcFalloff = 0.05f, UcMaxOpacity = 0.88f, UcTealMix = 0.7f, UcNightDark = 0.7f, UcDayShare = 0.6f;
         public const float UcHazeMax = 0.78f, UcHazeStart = 140f, UcHazeDensity = 0.0028f;
         public const float UcEdgeSpan = 700f, UcEdgeMax = 0.88f;
         public static readonly Color UcTealHex = HlPalette.Hex("2f7a86");
@@ -198,7 +198,8 @@ namespace Hardlight.Runtime.Feel
             t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
             var sky = HlDayNight.Blend(t, false).SkyBottom;
             var high = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f);
-            high = Color.Lerp(high, UcTealHex * FogValue, UcTealMix * t); high.a = 1f;   // teal high at night (none by day)
+            high = Color.Lerp(high, UcTealHex * FogValue, UcTealMix * t);   // teal high at night (none by day), and darker: a night haze is not a lit wall
+            float dark = Mathf.Lerp(1f, UcNightDark, t); high = new Color(high.r * dark, high.g * dark, high.b * dark, 1f);
             var low = Color.Lerp(high, UcWarmHex * FogValue, UcWarmMix * HlDayNight.Lamps(t)); low.a = 1f;
             return Clamp(new FogParams
             {

@@ -31,7 +31,7 @@ namespace Hardlight.Tests
         public void Haze_RisesWithDistance_SoTheRingRowsStackAsLayers()
         {
             var p = Uc(); float last = 0f;
-            // the three rows stand 60, 150 and 290 m past an edge a camera in the city sees from 100 to 700 m
+            // the three rows stand 22, 120 and 270 m past an edge a camera in the city sees from 100 to 700 m
             foreach (float d in new[] { 150f, 300f, 500f, 800f })
             {
                 float c = HlFogRules.CoverAt(p, 120f, 20f, d);   // a 120 m camera: the street term is nil, only the haze separates them
@@ -74,7 +74,8 @@ namespace Hardlight.Tests
                 for (int r = 1; r < UndercityRing.Rows; r++)
                     Assert.Greater(UndercityRing.RowHeight(r, u, false), UndercityRing.RowHeight(r - 1, u, false), "row " + r);
             Assert.Less(UndercityRing.RowHeight(2, 0.5f, true), UndercityRing.RowHeight(2, 0.5f, false));
-            for (int r = 0; r < UndercityRing.Rows; r++) Assert.AreEqual(r == 0 ? 60f : r == 1 ? 150f : 290f, UndercityRing.RowIn[r]);
+            for (int r = 1; r < UndercityRing.Rows; r++) Assert.Greater(UndercityRing.RowIn[r], UndercityRing.RowIn[r - 1] + 50f, "rows are separate depth layers");
+            Assert.Less(UndercityRing.RowIn[0], 40f, "the first row stands close, so the chase camera at the edge sees towers, not a bare plane");
         }
 
         [Test]

@@ -8,7 +8,7 @@ namespace Hardlight.Runtime.Dressing
 {
     // The Undercity's distance (look swarm S4; critique "Look at distance": 29 lone towers on a bare plane, a floating sky band). View only:
     // no collider, no shadow, no sim, no random (a hash of the layout), so both co-op machines draw the same city. Built after the kit lots.
-    //  1. The ring: three depth rows of far-LOD kit towers and megablocks past all four edges (UndercityRing.RowIn: 60, 150 and 290 m from
+    //  1. The ring: three depth rows of far-LOD kit towers and megablocks past all four edges (UndercityRing.RowIn: 22, 120 and 270 m from
     //     the grid edge), each row two staggered passes, heights rising with the row (UndercityRing.RowHeight), standing on a dark ground
     //     that runs to the far plane. One merged mesh per side and row (12 draws), so the camera culls the sides it does not face.
     //  2. Monoliths: a few huge dark slabs 500 to 850 m out with thin sodium and warm white light strips on the faces toward the city.
@@ -19,11 +19,15 @@ namespace Hardlight.Runtime.Dressing
     {
         public const int Rows = 3, SidesCount = 4, MaxDraws = 40, MaxTris = 150000;
         /// Metres from the grid edge to a row's near face.
-        public static readonly float[] RowIn = { 60f, 150f, 290f };
+        public static readonly float[] RowIn = { 22f, 120f, 270f };
         /// Tower heights per row (metres over the street, lerped by a 0..1 hash): rising with distance so the rows read as layers.
         public static readonly float[] RowLo = { 45f, 95f, 170f }, RowHi = { 95f, 175f, 310f };
         /// The east side (the Uplink's) keeps this share of the height.
         public const float EastHeight = 0.55f;
+        /// S and N rows run this much past the grid's corners so the corner squares are not bare (W and E rows stop at the corners).
+        public const float CornerExtra = 90f;
+        /// A ring piece over its row's triangle count gives way to the next candidate (the whole ring stays under MaxTris).
+        public static readonly int[] RowTriCap = { 400, 650, 900 };
         public const float Sink = -6f;
         /// The ground ring runs this far past the grid on every side (the camera's far plane is 1300 m).
         public const float GroundReach = 1250f, GroundY = 0.97f;
@@ -158,24 +162,35 @@ namespace Hardlight.Runtime.Dressing
 
             var hw = UndercityRing.Highways(L, D);
             bool lean = LookProfile.LowQuality || HlFogRules.Web;
-            int passes = lean ? 1 : 2, budget = UndercityRing.MaxTris - 12000;   // 12k held back for the monoliths and highways
+            int passes = lean ? 1 : 2;
+            // triangles: 12k held back for the monoliths and highways; the rest shared by side length (S and N are longest) and by row
+            float[] sideLen = { L + 540f + 2f * UndercityRing.CornerExtra, L + 540f + 2f * UndercityRing.CornerExtra, D, D }; float sideSum = 0f; foreach (float sl in sideLen) sideSum += sl;
+            float[] rowShare = { 0.4f, 0.35f, 0.25f };
             for (int side = 0; side < UndercityRing.SidesCount; side++)
                 for (int row = 0; row < UndercityRing.Rows; row++)
                 {
                     var b = new MeshB(); var list = RingPieces[row];
                     bool alongX = side < 2, east = side == 3;
+                    int budget = (int)((UndercityRing.MaxTris - 12000) * sideLen[side] / sideSum * rowShare[row]);
                     for (int pass = 0; pass < passes; pass++)
                     {
-                        float lo = alongX ? -UndercityRing.RowIn[row] : 0f, hi = alongX ? L + UndercityRing.RowIn[row] : D;
+                        float lo = alongX ? -UndercityRing.RowIn[row] - UndercityRing.CornerExtra : 0f, hi = alongX ? L + UndercityRing.RowIn[row] + UndercityRing.CornerExtra : D;
                         float along = lo + UndercityRing.Hash(side, row, 90 + pass) * 20f;
-                        for (int n = 1; along < hi && tris + b.T.Count / 3 < budget; n++)
+                        for (int n = 1; along < hi && (pass == 0 || b.T.Count / 3 < budget); n++)   // pass 0 covers the whole side; the second only while the budget lasts
                         {
                             int key = n + pass * 1000;
-                            var m = RingMesh(list[(int)(UndercityRing.Hash(side * 7 + row, key, 1) * list.Length) % list.Length]);
+                            // the hash picks a piece; one over the row's triangle cap gives way to the next in the list (the ring is a budget)
+                            int pick = (int)(UndercityRing.Hash(side * 7 + row, key, 1) * list.Length) % list.Length; Mesh m = null;
+                            for (int tryN = 0; tryN < list.Length; tryN++)
+                            {
+                                var cand = RingMesh(list[(pick + tryN) % list.Length]); if (cand == null) continue;
+                                if (m == null || UndercityHousingView.Data(cand).T.Length / 3 < UndercityHousingView.Data(m).T.Length / 3) m = cand;
+                                if (UndercityHousingView.Data(cand).T.Length / 3 <= UndercityRing.RowTriCap[row]) { m = cand; break; }
+                            }
                             if (m == null) { along += 30f; continue; }
                             var bb = UndercityHousingView.Data(m).B;
                             float ht = UndercityRing.RowHeight(row, UndercityRing.Hash(side * 13 + row, key, 2), east) * (0.9f + 0.2f * UndercityRing.Hash(side, key, 5));
-                            float sy = Mathf.Clamp(ht / Mathf.Max(bb.size.y, 1f), 0.5f, 9f), sxz = Mathf.Clamp(Mathf.Lerp(1f, sy, 0.55f), 0.8f, 4.5f);
+                            float sy = Mathf.Clamp(ht / Mathf.Max(bb.size.y, 1f), 0.5f, 9f), sxz = Mathf.Clamp(Mathf.Lerp(1f, sy, 0.7f), 0.8f, 6f);
                             int rot = (int)(UndercityRing.Hash(side, key, 3) * 4f) % 4; bool odd = (rot & 1) == 1;
                             // S and N rows run along x and stand out in z; W and E run along z and stand out in x; a quarter turn swaps the footprint
                             float fx = (odd ? bb.size.z : bb.size.x) * sxz, fz = (odd ? bb.size.x : bb.size.z) * sxz;
