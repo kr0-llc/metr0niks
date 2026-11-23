@@ -2720,7 +2720,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Shorten to about 3:30\". With the fork gone (q-convoy-fork-choice) the truck always takes branch A, and the dock moves to the near side of the quay at the end of the quay apron street, so checkpoint 2 to the dock rolls about 3:30 (GDD-D178; plan design/plans/2026-11-23-convoy-fun-rounds.md, Round 1b)."
     },
     {
       "id": "q-convoy-furnace-gate",
@@ -2742,7 +2744,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Covered bay and console at 30 m\". Planned in Round 1b: a roofed bay over the furnace gate's truck spot with a shed wall on its open side, and the console moved to about 30 m from the truck (GDD-D178)."
     },
     {
       "id": "q-convoy-bail-pad",
@@ -2782,7 +2786,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"walled bay with two gates and a crane perch over the truck.\" Planned in Round 1b: the dock is a walled bay with two gates, the last load comes in through the gates, and a crane deck over the truck is a perch the jets reach (GDD-D178)."
     },
     {
       "id": "q-convoy-fork-choice",
@@ -2799,7 +2805,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"fuck it keep it simple. don't have this fork.\" Planned in Round 1b: the fork and its two lanes are removed; the truck always takes one route; the old fork plaza becomes checkpoint 2, a plain held stop where the bail-out lights (GDD-D178 changes GDD-D161 and GDD-D169 (7))."
     },
     {
       "id": "q-convoy-lane-cover",
@@ -2817,7 +2825,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Cover every 60 to 80 m\". Planned in Round 1b: low cover (containers, slag carts, barriers) every 60 to 80 m along the route, alternating sides, outside the truck's lane and inside its 12 m ring (GDD-D178)."
     },
     {
       "id": "q-collection-at-tear",
