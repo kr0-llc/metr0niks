@@ -4,6 +4,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using UnityEngine;
+using UnityEngine.Rendering;
 using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Mission
@@ -64,10 +65,56 @@ namespace Hardlight.Runtime.Mission
             if (reach != useNear) { useNear = reach; var m = Mat(reach ? ConvoyLook.Cyan : ConvoyLook.Sodium, true); for (int i = 0; i < useFrame.Length; i++) useFrame[i].sharedMaterial = m; }
         }
 
+        // ---- the Field repair pod at a stop (deep playtest 2026-11-23: nobody found the dock's pod): a cyan ground ring that breathes and a label over it
+
+        sealed class PodTell { public Transform Root; public GroundShape Ring; public TextMesh Label; public int Id = -1; }
+
+        void TickPods(Raid r, Mech lm, float clock, bool reduced, Camera cam)
+        {
+            int n = 0;
+            foreach (var o in r.Pods)
+            {
+                if (n >= podTells.Length) break;
+                if (!ConvoyRaceText.PodTellDue(o, lm)) continue;
+                var p = podTells[n] ?? (podTells[n] = MakePodTell(n));
+                if (!p.Root.gameObject.activeSelf) p.Root.gameObject.SetActive(true);
+                p.Id = o.Id;
+                var at = new Vector3(o.X, o.Y, o.Z);
+                float k = reduced ? 1f : 0.75f + 0.25f * Mathf.Sin(clock * Mathf.PI * 2f * ConvoyRaceText.PodGlowHz);
+                p.Ring.SetRing(at + Vector3.up * ConvoyLook.Lift, ConvoyRaceText.PodRingR * (reduced ? 1f : 0.92f + 0.08f * k), ConvoyRaceText.PodRingR * 0.85f);
+                var c = ConvoyLook.Cyan; p.Ring.Colour(new Color(c.r, c.g, c.b, k), new Color(c.r, c.g, c.b, 0.18f * k));
+                p.Label.transform.position = at + Vector3.up * ConvoyRaceText.PodLabelUp;
+                if (cam != null) p.Label.transform.rotation = cam.transform.rotation;
+                n++;
+            }
+            for (int i = n; i < podTells.Length; i++) if (podTells[i] != null && podTells[i].Root.gameObject.activeSelf) { podTells[i].Root.gameObject.SetActive(false); podTells[i].Id = -1; }
+        }
+
+        PodTell MakePodTell(int i)
+        {
+            var p = new PodTell { Root = new GameObject("pod tell " + i).transform };
+            p.Root.SetParent(guides, false);
+            p.Ring = Ring(p.Root, "pod glow", 0.6f);
+            var go = new GameObject("pod label"); go.transform.SetParent(p.Root, false);
+            var tm = go.AddComponent<TextMesh>(); var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.font = font; tm.fontStyle = FontStyle.Bold; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 64; tm.characterSize = 1f;
+            tm.text = ConvoyRaceText.PodWord; tm.color = ConvoyLook.Cyan;
+            var mr = go.GetComponent<MeshRenderer>();
+            var sh = Shader.Find("GUI/Text Shader"); Material m = font.material;
+            if (sh != null) { m = new Material(sh) { name = "pod label" }; m.mainTexture = font.material.mainTexture; owned.Add(m); }
+            mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            float lineH = Mathf.Max(0.0001f, mr.bounds.size.y); go.transform.localScale = Vector3.one * (1.4f * 1.15f / lineH);
+            p.Label = tm;
+            return p;
+        }
+
         GroundShape boltRing;
         Transform clampProp, chevron, clampBar, clampTrack; Renderer clampLamp;
         float boltTime = -1f;                       // the bolt's seconds from ClampTell B 0 (V), -1 when no bolt runs
         ConvoyLevelDressing dressing;
+        ConvoyHazardTells tells;                    // round 2 (GDD-D195): hazard tells and spawn doors, built once the raid has records
+        readonly PodTell[] podTells = new PodTell[ConvoyRaceText.PodTells];
+        float gateK;                                // the chase lens's gate pull-back (ChaseCamera.GateK), eased
         readonly RaceRadio radio = new RaceRadio();
         readonly RaceCues cues = new RaceCues();
 
@@ -78,6 +125,10 @@ namespace Hardlight.Runtime.Mission
         public float BoltFill { get; private set; }
         public bool RingCalling { get; private set; }
         public ConvoyLevelDressing Dressing => dressing;
+        public ConvoyHazardTells Tells => tells;
+        public float GateK => gateK;
+        public int PodTellsShown { get { int n = 0; foreach (var p in podTells) if (p != null && p.Root.gameObject.activeSelf) n++; return n; } }
+        public string PodLabel(int i) => podTells[i] != null && podTells[i].Root.gameObject.activeSelf ? podTells[i].Label.text : "";
         public RaceRadio Radio => radio;
 
         void BuildRace(Raid r)
@@ -100,14 +151,18 @@ namespace Hardlight.Runtime.Mission
             clampTrack = Box(world, "clamp bar track", Vector3.zero, new Vector3(BarW, 0.35f, 0.2f), Mat(StatePalette.GunmetalDark)); clampTrack.gameObject.SetActive(false);
             clampBar = Box(world, "clamp bar", Vector3.zero, new Vector3(BarW, 0.3f, 0.25f), Mat(ConvoyLook.Red, true)); clampBar.gameObject.SetActive(false);
             if (r.Level.Foundry != null) dressing = ConvoyLevelDressing.Build(world, r, Mat);
-            radio.Reset(); cues.Reset();
+            tells = ConvoyHazardTells.Build(world, r, Mat, feel, runner);
+            radio.Reset(); cues.Reset(); gateK = 0f;
         }
 
         void ClearRace()
         {
             if (boltRing != null) boltRing.Destroy();
             boltRing = null; clampProp = chevron = clampBar = clampTrack = useMark = null; clampLamp = null; clampBeam = null; useFrame = null; boltTime = -1f;
-            dressing = null; BoltFill = 0f; ClampOnTruck = RingCalling = false;
+            dressing?.Release(); dressing = null; BoltFill = 0f; ClampOnTruck = RingCalling = false;
+            tells?.Destroy(); tells = null;
+            for (int i = 0; i < podTells.Length; i++) { if (podTells[i] != null) podTells[i].Ring.Destroy(); podTells[i] = null; }
+            gateK = 0f; if (runner != null && runner.Chase != null) runner.Chase.GateK = 0f;
         }
 
         void OnSimRace(in HlEvent e, Raid r)
@@ -115,6 +170,8 @@ namespace Hardlight.Runtime.Mission
             radio.OnSim(e, r);
             cues.OnSim(e);
             dressing?.OnSim(e, r);
+            if (tells == null && world != null && (r.Hazards.Count > 0 || r.Doors.Count > 0)) tells = ConvoyHazardTells.Build(world, r, Mat, feel, runner);   // records set after the bind
+            tells?.OnSim(e, r);
             switch (e.Type)
             {
                 case HlEv.ClampTell: boltTime = e.B == 0 ? Mathf.Max(0.1f, e.V) : -1f; break;
@@ -184,6 +241,13 @@ namespace Hardlight.Runtime.Mission
             }
 
             dressing?.Tick(r, clock, reduced);
+            if (tells == null && (r.Hazards.Count > 0 || r.Doors.Count > 0)) tells = ConvoyHazardTells.Build(world, r, Mat, feel, runner);
+            var cam0 = runner != null ? runner.Cam : null;
+            tells?.Tick(dt, r, lm, cam0, reduced);
+            TickPods(r, lm, clock, reduced, cam0);
+            // the chase lens at a gate (deep playtest 2026-11-23: it sat in a Captain's legs or at ground level): eased in while a stop is worked near my mech
+            gateK = Mathf.MoveTowards(gateK, ConvoyRaceText.GateCam(r, lm) ? 1f : 0f, dt * 1.5f);
+            if (runner != null && runner.Chase != null) runner.Chase.GateK = gateK;
             cues.Tick(r);
             var comms = runner != null && runner.Hud != null ? runner.Hud.Comms : null;
             radio.Tick(dt, r, comms);

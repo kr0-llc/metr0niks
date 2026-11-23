@@ -154,6 +154,47 @@ namespace Hardlight.Runtime.Mission
             return false;
         }
 
+        // ---- round 2 views (deep playtest 2026-11-23, observer r2): the barricade target, the stop's repair pod, the gate camera
+
+        public const string ShootText = "SHOOT";
+        public const float ShootRange = 120f, ShootUp = 5.5f;                // the barricade's pointer within this of my mech (or whenever it holds the truck)
+
+        /// The barricade's SHOOT pointer: while it stands and my mech is within ShootRange of it or it holds the truck (BLOCKED). `share` its armour left.
+        public static bool ShootDue(Raid r, Mech m, out Vector3 at, out float share)
+        {
+            at = default; share = 0f;
+            var b = r?.Level?.Mission?.Barricade;
+            if (b == null || r.Truck == null || !r.BarOn || r.Delivered) return false;
+            at = new Vector3(b[0], r.FloorAt(b[0], b[2], 2f, b[1] + 4f) + ShootUp, b[2]);
+            share = Mathf.Clamp01(r.BarHp / Mathf.Max(1f, r.BarricadeMax));
+            bool blocked = !r.Truck.Rolling && r.Truck.Why == 2;
+            if (m == null || m.Dead) return false;
+            float dx = m.X - b[0], dz = m.Z - b[2];
+            return blocked || dx * dx + dz * dz <= ShootRange * ShootRange;
+        }
+
+        public const int PodTells = 3;
+        public const string PodWord = "FIELD REPAIR";                        // the pod's name (GDD: Field repair)
+        public const float PodTellR = 90f, PodRingR = 3.5f, PodLabelUp = 6.5f, PodGlowHz = 0.8f;
+
+        /// A landed Field repair pod within PodTellR of my mech wears the glow and the label (a stop's pod or the dock's).
+        public static bool PodTellDue(Pod o, Mech m)
+        {
+            if (o == null || o.Type != Metr0niks.Core.PodType.Repair || !(o.Landed || o.T <= 0f) || m == null || m.Dead) return false;
+            float dx = o.X - m.X, dz = o.Z - m.Z;
+            return dx * dx + dz * dz <= PodTellR * PodTellR;
+        }
+
+        public const float GateCamR = 70f;                                  // the lens at a gate (ChaseCamera.GateK): my mech within this of the truck
+
+        /// The chase lens pulls back and up while a stop past the depot is worked and my mech is within GateCamR of the truck.
+        public static bool GateCam(Raid r, Mech m)
+        {
+            if (r == null || r.Truck == null || r.Delivered || r.CurStop < 1 || m == null || m.Dead) return false;
+            float dx = m.X - r.Truck.X, dz = m.Z - r.Truck.Z;
+            return dx * dx + dz * dz <= GateCamR * GateCamR;
+        }
+
         /// The checkpoint stop being worked (GDD-D183: checkpoint 2), for its chip.
         public static bool AtCheckpoint(Raid r) => r != null && r.Truck != null && r.CurStop >= 0 && r.Level?.Mission?.Stops != null && r.Level.Mission.Stops[r.CurStop].Kind == StopKind.Checkpoint;
     }
@@ -165,10 +206,11 @@ namespace Hardlight.Runtime.Mission
         sealed class Pointer
         {
             public RectTransform Rt, Arrow; public Image Img; public Text Label; public int Key = int.MinValue;
+            public Image BarTrack, BarFill;
         }
 
         readonly Text addPop, maxPop, subtitle;
-        readonly Pointer clamp, gate, clampOn;
+        readonly Pointer clamp, gate, clampOn, shoot;
         readonly Text usePrompt; UnityEngine.InputSystem.Key useKey = UnityEngine.InputSystem.Key.None; StopKind useKind = (StopKind)255;
         float addAge = -1f, maxAge = -1f, subAge = -1f; bool subDone; Vector2 canvasSize = new Vector2(1920f, 1080f);
         readonly float clockY;
@@ -179,6 +221,9 @@ namespace Hardlight.Runtime.Mission
         public string ClampText => clamp.Rt.gameObject.activeSelf ? clamp.Label.text : "";
         public string GateText => gate.Rt.gameObject.activeSelf ? gate.Label.text : "";
         public string ClampOnPointerText => clampOn.Rt.gameObject.activeSelf ? clampOn.Label.text : "";
+        public string ShootText => shoot.Rt.gameObject.activeSelf ? shoot.Label.text : "";
+        public float ShootBar => shoot.Rt.gameObject.activeSelf ? shoot.BarFill.rectTransform.sizeDelta.x / ShootBarW : 0f;
+        public const float ShootBarW = 120f;
         public string UsePromptText => usePrompt.gameObject.activeSelf ? usePrompt.text : "";
 
         public ConvoyRaceHud(Transform canvas, float clockTop)
@@ -193,6 +238,10 @@ namespace Hardlight.Runtime.Mission
             clamp = MakePointer(canvas, "clamp pointer", HlPalette.GovGlow);
             gate = MakePointer(canvas, "gate pointer", HlPalette.GovGlow);
             clampOn = MakePointer(canvas, "clamp on truck pointer", PInk.Pink); clampOn.Label.text = ConvoyRaceText.ClampOnText; clampOn.Label.fontSize = 26;   // web feedback 53156027
+            // the barricade's target (deep playtest: "BLOCKED · SHOOT THE BARRICADE" with nothing marking it): a red SHOOT pointer with the wall's armour bar
+            shoot = MakePointer(canvas, "barricade pointer", HlPalette.GovGlow); shoot.Label.text = ConvoyRaceText.ShootText; shoot.Label.fontSize = 28;
+            shoot.BarTrack = HlUi.Img(shoot.Rt, "armour track", HlUi.Fill, StatePalette.GunmetalDark, new Vector2(0f, 58f), new Vector2(ShootBarW + 6f, 12f), new Vector2(0.5f, 0.5f));
+            shoot.BarFill = HlUi.Img(shoot.Rt, "armour fill", HlUi.Fill, HlPalette.GovGlow, new Vector2(-ShootBarW * 0.5f + 5f, 58f), new Vector2(ShootBarW, 8f), new Vector2(0f, 0.5f));
             usePrompt = HlUi.Label(canvas, "", 40, StatePalette.SodiumAmber, new Vector2(0f, 150f), new Vector2(720f, 56f), TextAnchor.MiddleCenter, true, 3f);   // as the vault's hold prompt (da200013)
             usePrompt.horizontalOverflow = HorizontalWrapMode.Overflow; usePrompt.gameObject.SetActive(false);
         }
@@ -209,7 +258,7 @@ namespace Hardlight.Runtime.Mission
             return p;
         }
 
-        public void Reset() { addAge = maxAge = subAge = -1f; subDone = false; addPop.gameObject.SetActive(false); maxPop.gameObject.SetActive(false); subtitle.gameObject.SetActive(false); clamp.Rt.gameObject.SetActive(false); gate.Rt.gameObject.SetActive(false); clampOn.Rt.gameObject.SetActive(false); usePrompt.gameObject.SetActive(false); }
+        public void Reset() { addAge = maxAge = subAge = -1f; subDone = false; addPop.gameObject.SetActive(false); maxPop.gameObject.SetActive(false); subtitle.gameObject.SetActive(false); clamp.Rt.gameObject.SetActive(false); gate.Rt.gameObject.SetActive(false); clampOn.Rt.gameObject.SetActive(false); shoot.Rt.gameObject.SetActive(false); usePrompt.gameObject.SetActive(false); }
 
         /// A RaceAdd: the add pops cyan, a cap loss pops grey under it.
         public void OnAdd(int got, float lost)
@@ -253,6 +302,11 @@ namespace Hardlight.Runtime.Mission
             // the clamp bolted on the truck: a pink pointer over it, at the screen's edge when it is off screen (web feedback 53156027)
             bool kOn = r.ClampOn && r.Truck.Alive && lm != null && !lm.Dead && cam != null && Point(clampOn, cam, new Vector3(r.Truck.X, r.Truck.Y + ConvoyTruck.ClampY + 2.5f, r.Truck.Z));
             Show(clampOn, kOn);
+
+            // the barricade: SHOOT over it with its armour bar, at the screen's edge when it is off screen
+            bool sOn = ConvoyRaceText.ShootDue(r, lm, out var wallAt, out float wallShare) && cam != null && Point(shoot, cam, wallAt);
+            Show(shoot, sOn);
+            if (sOn) { var sz = shoot.BarFill.rectTransform.sizeDelta; sz.x = ShootBarW * wallShare; shoot.BarFill.rectTransform.sizeDelta = sz; }
 
             // HOLD E over the crosshair in the sim's reach of the stop's E spot (web feedback da200013)
             bool uOn = ConvoyRaceText.UseSpot(r, lm, out _, out bool reach, out var kind) && reach;

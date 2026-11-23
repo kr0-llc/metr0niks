@@ -52,6 +52,40 @@ namespace Hardlight.Runtime.Dressing
             return false;
         }
 
+        // ---- the furnace bay roof fade (deep playtest 2026-11-23: "the furnace bay roof hides the truck"): the roof's box stipples out (HlInk.hlsl
+        // HlRoof, the see-through's halftone) while the truck or a living pilot stands under it; eased, never a pop. Off (share 0) outside a Convoy.
+
+        public const float RoofPad = 2f, RoofFadeIn = 3f, RoofFadeOut = 1.5f, RoofShare = 0.85f, RoofBelow = 2.4f;
+        static readonly int RoofCutId = Shader.PropertyToID("_HlRoofCut"), RoofCutYId = Shader.PropertyToID("_HlRoofCutY");
+        bool hasRoof; Rect2 roofRect; float roofY0, roofY1, roofK;
+        public bool HasRoof => hasRoof;
+        public float RoofFade => roofK;
+
+        /// Under the roof: inside its rect (padded RoofPad) and below its bottom.
+        public static bool UnderRoof(Rect2 roof, float roofBottom, float x, float y, float z)
+            => x >= roof.X0 - RoofPad && x < roof.X1 + RoofPad && z >= roof.Z0 - RoofPad && z < roof.Z1 + RoofPad && y < roofBottom;
+
+        /// The roof fades while the truck or any living pilot is under it.
+        public static bool RoofDue(Raid r, Rect2 roof, float roofBottom)
+        {
+            if (r == null) return false;
+            if (r.Truck != null && r.Truck.Alive && UnderRoof(roof, roofBottom, r.Truck.X, r.Truck.Y, r.Truck.Z)) return true;
+            foreach (var m in r.Mechs) if (!m.Dead && UnderRoof(roof, roofBottom, m.X, m.Y, m.Z)) return true;
+            return false;
+        }
+
+        void TickRoof(Raid r, float dt)
+        {
+            if (!hasRoof) return;
+            bool due = RoofDue(r, roofRect, roofY0);
+            roofK = Mathf.MoveTowards(roofK, due ? 1f : 0f, dt * (due ? RoofFadeIn : RoofFadeOut));
+            Shader.SetGlobalVector(RoofCutId, new Vector4(roofRect.X0 - 0.5f, roofRect.Z0 - 0.5f, roofRect.X1 + 0.5f, roofRect.Z1 + 0.5f));
+            Shader.SetGlobalVector(RoofCutYId, new Vector4(roofY0 - RoofBelow, roofY1 + 0.6f, roofK * RoofShare, 0f));
+        }
+
+        /// The view goes: the roof fade is switched off (the globals outlive the view).
+        public void Release() { roofK = 0f; Shader.SetGlobalVector(RoofCutYId, Vector4.zero); }
+
         sealed class Beacon { public Transform Root, Flare; public Renderer Lamp; public bool Lit; }
 
         readonly Func<Color, bool, Material> mat;
@@ -59,7 +93,7 @@ namespace Hardlight.Runtime.Dressing
         readonly List<PropKind> props = new List<PropKind>();
         readonly List<Beacon> gateBeacons = new List<Beacon>(), cpBeacons = new List<Beacon>();
         Beacon console; int consoleStop = -1, cpStop = -1; bool consoleDone, cpDone;
-        float baseY;
+        float baseY, lastClock;
 
         public Transform Root => root;
         public int PropCount => props.Count;
@@ -87,6 +121,12 @@ namespace Hardlight.Runtime.Dressing
                 if (b[6] == ConvoyLevel.CoverParts) { ci = cover++; plaza = ci < f.Cover.Count && f.Cover[ci].Plaza; }
                 var k = KindOf(b, ci, plaza, p);
                 dz.props.Add(k);
+                if (k == PropKind.BayRoof)
+                {
+                    var rr = new Rect2(b[0], b[2], b[0] + b[3], b[2] + b[5]); float y0 = dz.baseY + b[1], y1 = y0 + b[4];
+                    if (!dz.hasRoof) { dz.hasRoof = true; dz.roofRect = rr; dz.roofY0 = y0; dz.roofY1 = y1; }
+                    else { dz.roofRect = new Rect2(Math.Min(dz.roofRect.X0, rr.X0), Math.Min(dz.roofRect.Z0, rr.Z0), Math.Max(dz.roofRect.X1, rr.X1), Math.Max(dz.roofRect.Z1, rr.Z1)); dz.roofY0 = Math.Min(dz.roofY0, y0); dz.roofY1 = Math.Max(dz.roofY1, y1); }
+                }
                 dz.Dress(b, k, ci, p);
             }
             if (f.DockGates != null) foreach (var g in f.DockGates) dz.GateFrame(g);
@@ -281,6 +321,7 @@ namespace Hardlight.Runtime.Dressing
 
         public void Tick(Raid r, float clock, bool reduced)
         {
+            TickRoof(r, Mathf.Max(0f, clock - lastClock)); lastClock = clock;
             bool gates = GatesLit(r);
             foreach (var b in gateBeacons) { SetLit(b, gates); Spin(b, clock, reduced); }
             bool held = !cpDone && CheckpointHeld(r, cpStop);

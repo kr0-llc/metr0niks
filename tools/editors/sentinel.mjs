@@ -6,7 +6,7 @@
 // oldest batch runs first, then idle interactive Editors. Never kr0's checkout (HL_IDLE_KEEP) or a project with Temp/hl-keep-open.
 // Log: ~/.local/share/metr0niks-editors/sentinel.log (HL_IDLE_DIR); a line only when it acts or the machine is under pressure.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
+import { plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, SILENT_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
 import { editors, mem, shm, load1, cores, limits, sleep, mainCheckout } from './probe.mjs';
 
 const dry = process.argv.includes('--dry-run');
@@ -46,7 +46,9 @@ const eds = editors().map(e => {
   const cpu = cpuSec(e.pid); const old = state[e.pid];
   const idle = !e.batch && old && t - old.t >= 30 ? (cpu - old.cpu) / (t - old.t) < env('HL_SENTINEL_IDLE_CPU', IDLE_CPU) : false;
   next[e.pid] = { t, cpu };
-  return { ...e, orphan: e.ppid === 1 || pcomm === 'systemd', keep: keep.has(e.project) || (e.project && fs.existsSync(path.join(e.project, KEEP_FILE))), idle };
+  let logIdleSec = NaN;
+  if (e.batch && e.logFile && e.logFile !== '-') { try { logIdleSec = t - fs.statSync(path.isAbsolute(e.logFile) ? e.logFile : path.join(path.dirname(e.project), e.logFile)).mtimeMs / 1000; } catch {} }
+  return { ...e, logIdleSec, orphan: e.ppid === 1 || pcomm === 'systemd', keep: keep.has(e.project) || (e.project && fs.existsSync(path.join(e.project, KEEP_FILE))), idle };
 });
 // Editors stuck on a modal dialog (scene backup, safe mode, crash reporter) for two runs in a row: nobody is there to click it.
 let wins = []; try { wins = windows(execFileSync('wmctrl', ['-lp'], { encoding: 'utf8', timeout: 10000, env: { ...process.env, DISPLAY: process.env.DISPLAY || ':1' } })); } catch {}
@@ -55,7 +57,7 @@ fs.writeFileSync(stateFile, JSON.stringify(next));
 
 const L = limits(); const m = mem(); const s = shm();
 const sys = { availGB: m.availGB, swapUsedShare: m.swapUsedShare, shmShare: s.share, load1: load1(), cores: cores() };
-const th = { cap: L.cap, warnFreeGB: env('HL_SENTINEL_WARN_GB', WARN_FREE_GB), critFreeGB: env('HL_SENTINEL_CRIT_GB', CRIT_FREE_GB), hungMin: env('HL_SENTINEL_HUNG_MIN', HUNG_MIN), orphanMin: env('HL_SENTINEL_ORPHAN_MIN', ORPHAN_MIN) };
+const th = { cap: L.cap, warnFreeGB: env('HL_SENTINEL_WARN_GB', WARN_FREE_GB), critFreeGB: env('HL_SENTINEL_CRIT_GB', CRIT_FREE_GB), hungMin: env('HL_SENTINEL_HUNG_MIN', HUNG_MIN), silentMin: env('HL_SENTINEL_SILENT_MIN', SILENT_MIN), orphanMin: env('HL_SENTINEL_ORPHAN_MIN', ORPHAN_MIN) };
 const p = pressure(sys, eds.length, th);
 const close = plan(eds, p.level, th);
 for (const d of dlg.stuck) {

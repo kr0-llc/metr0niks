@@ -284,7 +284,7 @@ namespace Hardlight.Gen
             Pickup = new Rect2(504, 36, 528, 60), YardApron = new Rect2(430, 272, 470, 330),
             // the yard apron starts at x 430 (was 428): the slag spill's plaza (section 12: x 396-430) ends there
             Insert = new[] { 32, 66 },
-            Route = new[] { new[] { 32, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 416, 116 }, new[] { 416, 305 }, new[] { 460, 305 }, new[] { 512, 352 } },
+            Route = new[] { new[] { 32, 66 }, new[] { 130, 92 }, new[] { 130, 305 }, new[] { 384, 305 }, new[] { 384, 350 }, new[] { 512, 352 } },   // slice M7: the Uplink route on open ground round M4's walls (scrap yard, west road, north street, the east lane's mouth, the yard apron)
             T = new[] { 512, 352 },
 
             ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 532, 184 } },   // 1b (GDD-D183): the dock road leg dropped
@@ -318,7 +318,7 @@ namespace Hardlight.Gen
             ValveAt = new[] { new[] { 434, 214 }, new[] { 434, 230 }, new[] { 434, 246 } }, SpillCrust = new Rect2(412, 218, 420, 242),   // slice M4: the valves inside the margin pocket
             // the architect's barricade (2026-11-16): on the avenue at x 388, past the spine corner's fillet (x 392) and 30 m clear of the
             // spur band (x 358); 143 m of route after the rail crossing's truck spot (the build plan's 150 put it at x 381, 23 m from the band)
-            BarricadeStop = 3, BarricadeAt = 143, BarricadeClear = 30,
+            BarricadeStop = 3, BarricadeAt = 211, BarricadeClear = 30,   // slice M4b: the barricade in the 10 m pinch at x 320 (was x 388, 143 m)
             ConvoyLevelParts = ConvoyLevelPartsDefault, QuayBerth = new Rect2(528, 80, 576, 128), DockQuayMouth = new Rect2(556, 172, 600, 196),
             BayLen = 24, BayRoofT = 2, BayWallH = 8, BayWallOff = 10, BayPost = 2,
             DockWallH = 6, DockWallT = 2, DockGateW = 16, DeckTop = 14, DeckHalfX = 8, DeckHalfZ = 11,

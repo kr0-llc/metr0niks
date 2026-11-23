@@ -8,11 +8,16 @@ namespace Hardlight.Gen.Maps
     // an optional disc (x, z, r), the spawn door it covers (optional), the cells a drop leaves (optional, x, y, z, w, h, d each), the
     // missions that arm it, a pour's seconds (optional, 0: the sim's own) and the boxes a drop clears when it falls (optional, x, y, z, w,
     // h, d each: the standing prop, as H3's stack). Read from ext "hazards"; nothing here fires it.
+    // Kind "sweep" (slice M4b, the Convoy thread's playtest ask): a crane arm that swings once round a vertical pivot. Pivot (x, y, z) the
+    // mast's foot; Arm the arm's reach in metres; From and To the arc it sweeps, whole degrees, 0 along +x and 90 along +z (counter-clockwise
+    // seen from above), From < To, at most 360 apart; Height the swung load's underside over the floor; Seconds one sweep's length (default
+    // 4 for a sweep); Width the arm's hit band across it (default 4 m, sweeps only). Its area is the sector, so its Rects may be empty
+    // (SweepBox gives the swept circle's box for the lint).
     public struct MapHazard
     {
         public string Id, Kind, Door, Missions;
-        public int Stop, Armour, Seconds;
-        public int[] Trigger, Rects, Disc, Blocks, Clears;
+        public int Stop, Armour, Seconds, Arm, From, To, Height, Width;
+        public int[] Trigger, Rects, Disc, Blocks, Clears, Pivot;
     }
 
     // A spawn door (plan M4: one at each side opening): id, the spot (x, y, z), the way it faces (0 +x, 1 -x, 2 +z, 3 -z), its mouth on
@@ -157,10 +162,21 @@ namespace Hardlight.Gen.Maps
             foreach (var e in Items(spec, "hazards"))
             {
                 string kind = e.Str("kind");
-                if (kind != "pour" && kind != "drop") throw new FormatException("hazard '" + e.Str("id") + "': kind is pour or drop");
+                if (kind != "pour" && kind != "drop" && kind != "sweep") throw new FormatException("hazard '" + e.Str("id") + "': kind is pour, drop or sweep");
                 var h = new MapHazard { Id = e.Str("id"), Kind = kind, Stop = e.Int("stop", -1), Trigger = e.Arr("trigger"), Armour = e.Int("armour", 0),
                     Rects = e.Arr("rects") ?? new int[0], Disc = e.Arr("disc"), Door = e.Str("door"), Blocks = e.Arr("blocks"), Missions = e.Str("missions", "convoy"),
-                    Seconds = e.Int("seconds", 0), Clears = e.Arr("clears") };
+                    Seconds = e.Int("seconds", kind == "sweep" ? 4 : 0), Clears = e.Arr("clears"),
+                    Pivot = e.Arr("pivot"), Arm = e.Int("arm", 0), From = e.Int("from", 0), To = e.Int("to", 0), Height = e.Int("height", 0), Width = e.Int("width", kind == "sweep" ? 4 : 0) };
+                if (kind == "sweep")
+                {
+                    if (h.Pivot == null || h.Pivot.Length != 3) throw new FormatException("hazard '" + h.Id + "': a sweep's pivot is x, y, z");
+                    if (h.Arm <= 0) throw new FormatException("hazard '" + h.Id + "': a sweep's arm is over 0 m");
+                    if (h.From >= h.To || h.To - h.From > 360) throw new FormatException("hazard '" + h.Id + "': a sweep runs from < to, at most 360 degrees");
+                    if (h.Height < 0) throw new FormatException("hazard '" + h.Id + "': a sweep's height is 0 or more");
+                    if (h.Seconds <= 0) throw new FormatException("hazard '" + h.Id + "': a sweep's seconds is over 0");
+                    if (h.Width <= 0) throw new FormatException("hazard '" + h.Id + "': a sweep's width is over 0 m");
+                }
+                else if (h.Pivot != null || h.Width != 0) throw new FormatException("hazard '" + h.Id + "': only a sweep has a pivot or a width");
                 if (h.Trigger == null || h.Trigger.Length != 3) throw new FormatException("hazard '" + h.Id + "': trigger is x, y, z");
                 if (h.Rects.Length % 4 != 0) throw new FormatException("hazard '" + h.Id + "': rects are x0, z0, x1, z1 each");
                 if (h.Disc != null && h.Disc.Length != 3) throw new FormatException("hazard '" + h.Id + "': disc is x, z, r");
@@ -170,6 +186,30 @@ namespace Hardlight.Gen.Maps
                 o.Add(h);
             }
             return o;
+        }
+
+        /// <summary>A sweep's area as a box (x0, z0, x1, z1): the pivot grown by the arm and half its hit band (conservative: the whole circle).</summary>
+        public static Rect2 SweepBox(MapHazard h) { int r = h.Arm + (h.Width + 1) / 2; return new Rect2(h.Pivot[0] - r, h.Pivot[2] - r, h.Pivot[0] + r + 1, h.Pivot[2] + r + 1); }
+
+        /// <summary>The hazards as an ext "hazards" list (the fields Hazards reads, only those set): what Hazards reads back, field for field.</summary>
+        public static void WriteHazards(MapJson j, IList<MapHazard> hz)
+        {
+            j.List("hazards");
+            foreach (var h in hz)
+            {
+                j.Item(); j.Str("id", h.Id); j.Str("kind", h.Kind); j.Int("stop", h.Stop); j.Arr("trigger", h.Trigger);
+                if (h.Armour != 0) j.Int("armour", h.Armour);
+                if (h.Rects != null && h.Rects.Length > 0) j.Arr("rects", h.Rects);
+                if (h.Disc != null) j.Arr("disc", h.Disc);
+                if (h.Door != null) j.Str("door", h.Door);
+                if (h.Blocks != null) j.Arr("blocks", h.Blocks);
+                if (h.Clears != null) j.Arr("clears", h.Clears);
+                if (h.Seconds != 0) j.Int("seconds", h.Seconds);
+                if (h.Pivot != null) { j.Arr("pivot", h.Pivot); j.Int("arm", h.Arm); j.Int("from", h.From); j.Int("to", h.To); j.Int("height", h.Height); j.Int("width", h.Width); }
+                j.Str("missions", h.Missions);
+                j.EndItem();
+            }
+            j.EndList();
         }
 
         public static List<MapSpawnDoor> Doors(MapSpec spec)
@@ -192,6 +232,21 @@ namespace Hardlight.Gen.Maps
         /// whose tier mask holds its alert tier and every tier above; kind Street, no jet spot, no fallbacks). The shared loader's marks pass
         /// should call this, or take it over, so a map has one reading.
         /// </summary>
+        public static void SpotMarks(MapSpec spec, RaidLevel lv)
+        {
+            // GDD-D197 (kr0 2026-11-23: "Every uplink missions has relays. It's part of the uplink def."): an authored map's relays go through
+            // RelaySites.PlaceAuthored, as the Undercity's do: every relay stands at every alert, its kind (Street, Under, Pocket, or Roof with its
+            // jet cell) read off the grid, and the lock asks for all of them (RaidLevel.RelaysAuthored). Vaults as below. Call after Finish (the
+            // extract and the grid are set).
+            var vaultsOnly = new MapSpec(); foreach (var v in spec.Vaults) vaultsOnly.Vaults.Add(v);
+            SpotMarks(vaultsOnly, lv.Marks);
+            if (spec.Relays.Count == 0) return;
+            var spots = new List<int[]>(); foreach (var r in spec.Relays) spots.Add(new[] { r.X, r.Y, r.Z });
+            RelaySites.PlaceAuthored(lv, spots);
+        }
+
+        /// <summary>The list form (no level): vault and camera marks, and relays as Street marks in the tiers of their alert (the pre-D197 reading,
+        /// kept for tests of the file format; the build uses SpotMarks(spec, level)).</summary>
         public static void SpotMarks(MapSpec spec, List<Mark> marks)
         {
             foreach (var v in spec.Vaults)
