@@ -53,8 +53,8 @@ namespace Hardlight.Runtime
             if (netMat == null)
             {
                 runner = GetComponentInParent<HlRunner>();
-                netMat = new Material(HlShaderRefs.Find("Hardlight/Netsight")) { name = "hardlight netsight" };
-                netMat.SetColor("_Base", new Color(0.02f, 0.06f, 0.08f)); netMat.SetColor("_Ground", new Color(0.03f, 0.1f, 0.12f));
+                netMat = HlShaderRefs.NewMaterial("Hardlight/Netsight", "hardlight netsight");   // null when the shader is missing: no hologram, no crash
+                if (netMat != null) { netMat.SetColor("_Base", new Color(0.02f, 0.06f, 0.08f)); netMat.SetColor("_Ground", new Color(0.03f, 0.1f, 0.12f)); }
                 var t = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t);
                 ink = FindAnyObjectByType<InkLook>();
                 root = new GameObject("netsight marks").transform; root.SetParent(transform, false);
@@ -72,7 +72,7 @@ namespace Hardlight.Runtime
         Material DashMat(Color c)
         {
             if (dashMats.TryGetValue(c, out var m)) return m;
-            m = new Material(HlShaderRefs.Find("Hardlight/NetMark")) { name = "netmark" }; m.SetColor("_BaseColor", c);
+            m = HlShaderRefs.NewMaterial("Hardlight/NetMark", "netmark"); if (m != null) m.SetColor("_BaseColor", c);   // null: the dash draws nothing
             return dashMats[c] = m;
         }
 
@@ -126,8 +126,9 @@ namespace Hardlight.Runtime
             var cam = runner != null ? runner.Cam : GetComponentInParent<HlRunner>()?.Cam;
             if (open)
             {
-                reveal = 0f; netMat.SetFloat("_Reveal", 0f);
-                swap.Begin(district.transform, netMat);
+                reveal = 0f;
+                if (netMat != null) netMat.SetFloat("_Reveal", 0f);
+                swap.Begin(district.transform, netMat);   // ColumnSwap refuses a material it cannot draw (HlShaderRefs.Drawable)
                 if (cam != null) { bgWas = cam.backgroundColor; cam.backgroundColor = new Color(0.025f, 0.07f, 0.09f); }
                 fogWas = RenderSettings.fog; RenderSettings.fog = false;
                 if (ink != null) ink.netsight = 1f;
@@ -179,7 +180,7 @@ namespace Hardlight.Runtime
             float t = Time.unscaledTime;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
             reveal = Mathf.MoveTowards(reveal, 1f, Time.unscaledDeltaTime / RevealTime);
-            netMat.SetFloat("_Reveal", reveal * reveal * (3f - 2f * reveal));
+            if (netMat != null) netMat.SetFloat("_Reveal", reveal * reveal * (3f - 2f * reveal));
             Shader.SetGlobalFloat("_HlCalm", calm ? 1f : 0f);
             var cam = runner != null && runner.Cam != null ? runner.Cam : Camera.main; if (cam == null) return;
             for (int i = 0; i < Loadout.HandSize; i++) handNow[i] = HandPower(i);
@@ -392,6 +393,7 @@ namespace Hardlight.Runtime
         public void Begin(Transform districtRoot, Material hologram)
         {
             End();
+            if (districtRoot == null || !HlShaderRefs.Drawable(hologram)) return;   // never put a material with no shader on the street: the SRP Batcher crashes on it
             root = districtRoot; mat = hologram; On = true; seenChildren = -1;
             Sync();
         }
@@ -400,6 +402,7 @@ namespace Hardlight.Runtime
         public int Sync()
         {
             if (!On || root == null) return 0;
+            if (!HlShaderRefs.Drawable(mat)) { End(); return 0; }                     // the hologram was destroyed under us: give the street back
             if (root.childCount != seenChildren)
             {
                 seenChildren = root.childCount;
@@ -430,10 +433,12 @@ namespace Hardlight.Runtime
                 for (int i = 0; i < cols.Count; i++)
                 {
                     var mr = cols[i];
-                    if (mr != null && street[i] != null && mr.sharedMaterial == mat) mr.sharedMaterials = street[i];
+                    if (mr != null && street[i] != null && (mr.sharedMaterial == mat || mr.sharedMaterial == null) && AllDrawable(street[i])) mr.sharedMaterials = street[i];
                 }
             cols.Clear(); street.Clear(); known.Clear(); On = false; root = null; seenChildren = -1;
         }
+
+        static bool AllDrawable(Material[] mats) { foreach (var m in mats) if (!HlShaderRefs.Drawable(m)) return false; return true; }
 
         Material[] Holo(int len)
         {
