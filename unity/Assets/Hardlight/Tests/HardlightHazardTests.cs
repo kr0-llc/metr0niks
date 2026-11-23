@@ -360,6 +360,26 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.DevTopple(0));
         }
 
+        // EX-2 of the Foundry F2 audit: "one bullet clears a pile and pays a chunk break". Every landing's rubble gets block health
+        // (cells x BlockHpPerVoxel, BlockHpMin to BlockHpMax), the stack's laid-down body included, so a pile blocks until it is shot away.
+        [Test] public void Rubble_HasBlockHealth_AndOneShotDoesNotClearIt()
+        {
+            var r = Strike();
+            r.DevTopple(0);
+            Run(r, 3f);
+            int W = r.District.Grid.W, D = r.District.Grid.D;
+            var rubble = r.District.Chunks.Where(c => c.Kind == ChunkKind.Rubble && c.State == ChunkState.Standing).ToList();
+            Assert.IsNotEmpty(rubble);
+            int broken = r.District.Broken;
+            foreach (var c in rubble)
+            {
+                Assert.GreaterOrEqual(c.MaxHp, HlTune.BlockHpMin, "rubble " + c.Id + " has block health");
+                int i = c.Cells[0];
+                Assert.IsFalse(r.District.Damage(i % W, i / (W * D), (i / W) % D, 30f, 0), "one shot does not clear rubble " + c.Id);
+            }
+            Assert.AreEqual(broken, r.District.Broken, "no pile broke");
+        }
+
         [Test] public void TheStacksLane_IsTheFallRect_AndItReadsCrackedOnceAChargeIsPlanted()
         {
             var r = Strike(tune: t => t.FuseTime = 30f);
