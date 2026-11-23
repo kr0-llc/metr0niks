@@ -390,13 +390,27 @@ namespace Hardlight.Runtime.Dressing
             foreach (int k in t) into.T.Add(v0 + k);
         }
 
+        // The kit buildings' own material (Undercity look S5): a copy of litMat with the InkKitShade floats on, so props, signs and decals keep litMat
+        // as it was. 0 on a float turns that part off (the A/B, `look`-style tuning from the dev console or a test). Rebuilt when litMat is.
+        public static float KitShadePalette = 0.85f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 0f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash and window slots land on signs and awnings, so both are off until the night tuning pass
+        Material kitMat, kitMatSrc;
+        Material KitMat()
+        {
+            if (kitMat != null && kitMatSrc == litMat) return kitMat;
+            if (kitMat != null) Kill(kitMat);
+            kitMatSrc = litMat; kitMat = new Material(litMat) { name = "hl kit buildings" };
+            kitMat.SetFloat("_KitPalette", KitShadePalette); kitMat.SetFloat("_KitGrime", KitShadeGrime); kitMat.SetFloat("_KitStreaks", KitShadeStreaks);
+            kitMat.SetFloat("_KitPanels", KitShadePanels); kitMat.SetFloat("_KitWindows", KitShadeWindows);
+            return kitMat;
+        }
+
         /// After the region's own meshes: the kit near and far meshes under a "kit lod" object with a LODGroup (one draw at a time).
         void EmitKit(GameObject root)
         {
             if (kitNear.V.Count == 0) return;
             var lod = new GameObject("kit lod"); lod.transform.SetParent(root.transform, false);
-            var near = Emit(lod, "kit near", kitNear, litMat, true);
-            var far = KitLodOn ? Emit(lod, "kit far", kitFar, litMat, false) : null;
+            var near = Emit(lod, "kit near", kitNear, KitMat(), true);
+            var far = KitLodOn ? Emit(lod, "kit far", kitFar, KitMat(), false) : null;
             if (far == null) return;
             var lg = lod.AddComponent<LODGroup>();
             lg.SetLODs(new[] { new LOD(KitLodHeight, new Renderer[] { near.GetComponent<Renderer>() }), new LOD(KitCullHeight, new Renderer[] { far.GetComponent<Renderer>() }) });
