@@ -213,6 +213,65 @@
         "char.spooky-j",
         "enemy.tick-drone"
       ]
+    },
+    {
+      "event": "VaultNearby",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.vault-nearby.4",
+      "variants": [
+        "State scrap stays locked. TAB, Netsight shows the vault. Open it, the cubes are ours."
+      ],
+      "lore": [
+        "char.dz33",
+        "term.netsight",
+        "term.scrap",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "VaultCameras",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.vault-cameras.3",
+      "variants": [
+        "Each camera left up is one more walker on you. Break them, then the door."
+      ],
+      "lore": [
+        "char.dz33",
+        "enemy.police-walker",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "VaultCracked",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.vault-cracked.1",
+      "variants": [
+        "Door is open. Grab the cubes, bank them at extract. Response squad is already dropping."
+      ],
+      "lore": [
+        "char.dz33",
+        "term.scrap",
+        "place.extraction-point",
+        "enemy.riot-drone",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "VaultSealed",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.vault-sealed.3",
+      "variants": [
+        "Doors sealed. Whatever is in there stays."
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government"
+      ]
     }
   ]
 }

@@ -119,19 +119,21 @@ namespace Hardlight.Runtime.Feel
         void TickHud(float dt, Raid raid, Mech m, float now)
         {
             if (!vaultLooked) { vaultFx = GetComponent<VaultFx>(); vaultLooked = true; }
-            bool vaultUp = vaultFx != null && vaultFx.CallShown != null;
+            float vaultBottom = vaultFx != null ? vaultFx.CardsBottom : float.NaN;   // the vault's banner and squad card (y +200 and +132)
+            bool vaultUp = !float.IsNaN(vaultBottom);
+            var under = vaultUp ? new Vector2(0f, Mathf.Min(CallUnder.y, vaultBottom - 34f)) : CallUnder;
             if (callAge >= 0f && call != null)
             {
                 callAge += dt;
                 callGroup.alpha = RelayFeel.CallAlpha(callAge, callLife);
-                call.anchoredPosition = vaultUp ? CallUnder : CallAt;
+                call.anchoredPosition = vaultUp ? under : CallAt;
                 if (callAge >= callLife) { callAge = -1f; call.gameObject.SetActive(false); }
             }
             if (tipAge >= 0f && tip != null)
             {
                 tipAge += dt;
                 tipGroup.alpha = RelayFeel.CallAlpha(tipAge, RelayFeel.NudgeLife + 1f);
-                tip.anchoredPosition = (vaultUp ? CallUnder : CallAt) + new Vector2(0, -52);
+                tip.anchoredPosition = (vaultUp ? under : CallAt) + new Vector2(0, -52);
                 if (tipAge >= RelayFeel.NudgeLife + 1f) { tipAge = -1f; tip.gameObject.SetActive(false); }
             }
             var hud = runner != null ? runner.Hud : null;
