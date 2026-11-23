@@ -290,7 +290,7 @@ namespace Hardlight.Sim
                 else
                 {
                     bool can = !c.Dropping && c.Stag <= 0f && c.Off <= 0f && !ClampOn
-                               && TruckGap(c.X, c.Z) <= Tune.ClampReach && Math.Abs(c.Y - Truck.Y) <= Tune.PayDy;   // ClampReach from the truck's box (protocol 54 made it solid: a walker's centre stops 6.2 m off the centre, so the old centre reach never bolted)
+                               && TruckGap(c.X, c.Z) <= Tune.ClampReach && c.Y >= Truck.Y - 1f && c.Y <= Truck.Y + ConvoyTruck.BoxH && Los(c.X, c.CentreY, c.Z, Truck.X, Truck.Y + ConvoyTruck.BoxH * 0.5f, Truck.Z);   // review: on the truck's floor and in sight of it (not from the bay roof, a catwalk or through a wall)   // ClampReach from the truck's box (protocol 54 made it solid: a walker's centre stops 6.2 m off the centre, so the old centre reach never bolted)
                     if (can)
                     {
                         if (ClampBoltT <= 0f) Emit(HlEv.ClampTell, c.Id, 0, c.X, c.Y, c.Z, clampBolt);
