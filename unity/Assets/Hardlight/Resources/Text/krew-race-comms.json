@@ -1,6 +1,6 @@
 {
  "proposed": true,
- "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (critic top 3 per slot, feedback/synthetic/critic/2026-11-23-convoy-radio.json); apostrophes spelled out for the HUD letter font; fork line reworded to checkpoint 2 (GDD-D183); DockGate*, CraneDeck, QuayApproach and Depot are juicer fallback words awaiting the lore-writer",
+ "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (critic top 3 per slot, feedback/synthetic/critic/2026-11-23-convoy-radio.json); apostrophes spelled out for the HUD letter font; fork line reworded to checkpoint 2 (GDD-D183); DockGate*, CraneDeck, QuayApproach and Depot are juicer fallback words awaiting the lore-writer; HazardNear, HazardPour, HazardCrush, DoorAhead and DoorSealed are juicer drafts for Convoy round 2 (GDD-D195), proposed",
  "lines": [
   {
    "event": "ClockStart",
@@ -161,6 +161,71 @@
    "lore": [
     "char.dao-mandela"
    ]
+  },
+  {
+   "event": "HazardNear",
+   "speaker": "dz33",
+   "variants": [
+    "Amber lamp. Shoot it when they bunch.",
+    "Lit lamp ahead. Save it for a crowd."
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
+  },
+  {
+   "event": "HazardPour",
+   "speaker": "dz33",
+   "variants": [
+    "Slag is down. Stay out of it.",
+    "Hot floor. Let them walk in."
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
+  },
+  {
+   "event": "HazardCrush",
+   "speaker": "dz33",
+   "variants": [
+    "Flattened. Good trade.",
+    "That landed on them. Clean."
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
+  },
+  {
+   "event": "DoorAhead",
+   "speaker": "dz33",
+   "variants": [
+    "Door ahead, red lamp. They come out there.",
+    "Red lamp is a door. Watch it."
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
+  },
+  {
+   "event": "DoorSealed",
+   "speaker": "dz33",
+   "variants": [
+    "Door sealed. One less way in.",
+    "That door is shut for good."
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
   }
  ]
 }

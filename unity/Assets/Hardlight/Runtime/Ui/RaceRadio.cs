@@ -17,6 +17,7 @@ namespace Hardlight.Runtime.Ui
         ClockStart, Left30, Overtime, ClampBolted, ClampOff, StopClear,   // Dz33: the clock and the clamp
         DockGateWest, DockGateEast, CraneDeck, QuayApproach,              // Dz33, round 1b: the dock's gates, the crane deck, the quay approach
         Depot, Armour25, Dock, LastLoad,                                    // Dao: the job and the pay (GDD-D182: the bail lines are gone)
+        HazardNear, HazardPour, HazardCrush, DoorAhead, DoorSealed,       // Dz33, round 2 (GDD-D195): the first armed hazard in reach, a pour, a drop's kills, the first door, a sealed door
     }
 
     public static class RaceLines
@@ -42,11 +43,16 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.Armour25: return new[] { "Truck at a quarter. That is my cargo.", "Quarter armour. Cargo is not free.", "That truck is twenty-five percent truck." };
                 case RaceBeat.Dock: return new[] { "Dock is ahead. Nearly paid.", "Dock in sight. Do not dent it now.", "Reach the dock and I pay." };
                 case RaceBeat.LastLoad: return new[] { "Final crate. Hold the line.", "Last one aboard. Do not let them near.", "One load left. Then we are paid." };
+                case RaceBeat.HazardNear: return new[] { "Amber lamp. Shoot it when they bunch.", "Lit lamp ahead. Save it for a crowd." };
+                case RaceBeat.HazardPour: return new[] { "Slag is down. Stay out of it.", "Hot floor. Let them walk in." };
+                case RaceBeat.HazardCrush: return new[] { "Flattened. Good trade.", "That landed on them. Clean." };
+                case RaceBeat.DoorAhead: return new[] { "Door ahead, red lamp. They come out there.", "Red lamp is a door. Watch it." };
+                case RaceBeat.DoorSealed: return new[] { "Door sealed. One less way in.", "That door is shut for good." };
                 default: return null;
             }
         }
 
-        public static KrewSpeaker Speaker(RaceBeat b) => b >= RaceBeat.Depot ? KrewSpeaker.Dao : b == RaceBeat.None ? KrewSpeaker.None : KrewSpeaker.Dz33;
+        public static KrewSpeaker Speaker(RaceBeat b) => b >= RaceBeat.Depot && b <= RaceBeat.LastLoad ? KrewSpeaker.Dao : b == RaceBeat.None ? KrewSpeaker.None : KrewSpeaker.Dz33;
 
         /// Beats that can come again in a raid (each clamp, each stop, each surge), with a cooldown; the rest are once a raid.
         public static float Cooldown(RaceBeat b)
@@ -56,6 +62,8 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.ClampBolted: case RaceBeat.ClampOff: return 25f;
                 case RaceBeat.StopClear: return 60f;
                 case RaceBeat.DockGateWest: case RaceBeat.DockGateEast: return 12f;
+                case RaceBeat.HazardPour: case RaceBeat.HazardCrush: return 20f;
+                case RaceBeat.DoorSealed: return 30f;
                 default: return -1f;
             }
         }
@@ -159,11 +167,11 @@ namespace Hardlight.Runtime.Ui
     // Which race beat an event or a moment is. Once-a-raid beats keep a said-mask; repeating beats (RaceLines.Cooldown) keep their last time.
     public sealed class RacePicker
     {
-        int said; readonly float[] last = new float[32]; float clock;
+        int said; readonly float[] last = new float[32]; float clock; int dropOpen = int.MinValue, dropKills;
         float prevRace = -1f, prevArc = -1f;
         public bool Said(RaceBeat b) => (said & (1 << (int)b)) != 0;
 
-        public void Clear() { said = 0; for (int i = 0; i < last.Length; i++) last[i] = -999f; clock = 0f; prevRace = -1f; prevArc = -1f; }
+        public void Clear() { said = 0; for (int i = 0; i < last.Length; i++) last[i] = -999f; clock = 0f; prevRace = -1f; prevArc = -1f; dropOpen = int.MinValue; dropKills = 0; }
         public RacePicker() { Clear(); }
 
         public RaceBeat Note(in HlEvent e, Raid r)
@@ -176,6 +184,12 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.RaceAdd: return e.B == 0 && e.A > 0 ? Again(RaceBeat.StopClear) : RaceBeat.None;
                 case HlEv.LastLoad: return Once(RaceBeat.LastLoad);
                 case HlEv.StopStart: return e.B == (int)StopKind.Dock ? Once(RaceBeat.Dock) : RaceBeat.None;
+                // round 2 (GDD-D195): a pour fires; a drop that killed (its kills come between its fire and its end, in the same tick); a door sealed; the first door
+                case HlEv.HazardFire: if (e.B == (int)HazardKind.Drop) { dropOpen = e.A; dropKills = 0; return RaceBeat.None; } return Again(RaceBeat.HazardPour);
+                case HlEv.EnemyKilled: if (dropOpen != int.MinValue) dropKills++; return RaceBeat.None;
+                case HlEv.HazardEnd: { bool crush = e.A == dropOpen && dropKills > 0; if (e.A == dropOpen) dropOpen = int.MinValue; return crush ? Again(RaceBeat.HazardCrush) : RaceBeat.None; }
+                case HlEv.DoorShut: return Again(RaceBeat.DoorSealed);
+                case HlEv.DoorOpen: return Once(RaceBeat.DoorAhead);
                 case HlEv.EnemySpawn:
                     if (r == null || r.Truck == null || !r.LastLoadOn || r.Delivered) return RaceBeat.None;
                     { int g = ConvoyRaceText.GateOf(e.X); return g == 0 ? Again(RaceBeat.DockGateWest) : g == 1 ? Again(RaceBeat.DockGateEast) : RaceBeat.None; }   // GDD-D183: the surge's gate by its landing x
@@ -195,12 +209,26 @@ namespace Hardlight.Runtime.Ui
             else if (!Said(RaceBeat.Left30) && r.RaceOn && !r.Overtime && prevRace > ConvoyRaceText.PulseAt && r.RaceT <= ConvoyRaceText.PulseAt && r.RaceT > 0f) b = Once(RaceBeat.Left30);
             else if (!Said(RaceBeat.Armour25) && t.Alive && !r.Delivered && t.MaxArmor > 0f && t.Armor <= t.MaxArmor * 0.25f) b = Once(RaceBeat.Armour25);
             else if (!Said(RaceBeat.CraneDeck) && Said(RaceBeat.Dock) && r.Level?.Foundry?.DeckSpot != null && r.CurStop >= 0 && stops != null && stops[r.CurStop].Kind == StopKind.Dock) b = Once(RaceBeat.CraneDeck);
+            else if (!Said(RaceBeat.HazardNear) && HazardInReach(r)) b = Once(RaceBeat.HazardNear);
             else if (!Said(RaceBeat.QuayApproach) && stops != null && prevArc >= 0f)
             {
                 for (int i = 0; i < stops.Length; i++) if (stops[i].Kind == StopKind.QuayGate && prevArc < stops[i].Arc && t.Arc >= stops[i].Arc) { b = Once(RaceBeat.QuayApproach); break; }
             }
             prevRace = r.RaceOn && !r.Overtime ? r.RaceT : -1f; prevArc = t.Arc;
             return b;
+        }
+
+        /// A pilot within ConvoyHazardFeel.FootR of an armed hazard's trigger (the footprint shows): the first time, Dz33 says what the lamp is.
+        public static bool HazardInReach(Raid r)
+        {
+            if (r == null || r.Hazards.Count == 0) return false;
+            float rr = Feel.ConvoyHazardFeel.FootR * Feel.ConvoyHazardFeel.FootR;
+            foreach (var hz in r.Hazards)
+            {
+                if (hz.State != HazardState.Armed) continue;
+                foreach (var m in r.Mechs) { if (m.Dead) continue; float dx = m.X - hz.Rec.CX, dz = m.Z - hz.Rec.CZ; if (dx * dx + dz * dz <= rr) return true; }
+            }
+            return false;
         }
 
         RaceBeat Once(RaceBeat b) { if (Said(b)) return RaceBeat.None; said |= 1 << (int)b; return b; }
