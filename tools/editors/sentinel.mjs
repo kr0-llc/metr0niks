@@ -16,7 +16,7 @@ const log = s => { fs.appendFileSync(path.join(dir, 'sentinel.log'), `${new Date
 const keep = new Set((process.env.HL_IDLE_KEEP || mainCheckout()).split(':').filter(Boolean).map(p => path.resolve(p)));
 const hz = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' })) || 100;
 const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-const alive = pid => fs.existsSync(`/proc/${pid}`);
+const alive = pid => { const st = read(`/proc/${pid}/stat`); return !!st && st.slice(st.lastIndexOf(')') + 2, st.lastIndexOf(')') + 3) !== 'Z'; };   // a zombie is dead
 const cpuSec = pid => { const t = read(`/proc/${pid}/stat`); const r = t.slice(t.lastIndexOf(')') + 2).split(' '); return (Number(r[11]) + Number(r[12])) / hz; };
 const pids = () => fs.readdirSync('/proc').filter(n => /^\d+$/.test(n));
 
