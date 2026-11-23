@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -131,6 +132,23 @@ namespace Hardlight.Tests
             var downs = Downs(r);
             Assert.AreEqual(1, downs.Count, "the splash tears the board"); Assert.AreEqual(0, downs[0].B);
             Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.MortarImpact));
+        }
+
+        [Test] public void AMortarShellOnTwoBoards_IsDeterministic_SameBoardsTornSameHash()
+        {
+            Raid Run()
+            {
+                var r = Quiet(); var m = r.Mechs[0];
+                r.SetPropaganda(new[] { Box(m.X + 20, m.Y, m.Z - 0.5f, m.X + 21, m.Y + 2, m.Z + 0.5f), Box(m.X + 20, m.Y, m.Z + 1.5f, m.X + 21, m.Y + 2, m.Z + 2.5f), Box(m.X + 60, m.Y, m.Z, m.X + 61, m.Y + 2, m.Z + 1) });
+                r.Shells.Add(new Shell { X = m.X + 19.5f, Y = m.Y + 1f, Z = m.Z + 1f, T = 0.001f, By = 0, Idx = 0 });
+                r.Events.Clear(); r.Step(new[] { PilotInput.Make(0, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
+                return r;
+            }
+            var a = Run(); var b = Run();
+            Assert.AreEqual(2, Downs(a).Count, "one shell, both boards in the splash; the far one stands");
+            CollectionAssert.AreEqual(Downs(a).Select(d => d.B).ToArray(), Downs(b).Select(d => d.B).ToArray(), "the same boards torn");
+            Assert.AreEqual(a.PropagandaCuts(0), b.PropagandaCuts(0));
+            Assert.AreEqual(a.StateHash(), b.StateHash());
         }
 
         // ---- the minigun tears and Dao pays

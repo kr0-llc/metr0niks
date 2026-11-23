@@ -239,7 +239,8 @@ namespace Hardlight.Runtime.Ui
         public static string DaoLine(int boards) => $"DAO PAYS · {boards} {(boards == 1 ? "board" : "boards")}";
 
         /// The NEW row: "NEW · 2 posters" (the value column carries the bonus, "+18").
-        public static string NewPostersLine(int n) => $"NEW · {n} {(n == 1 ? "poster" : "posters")}";
+        /// The receipt line: the poster bonus this extract paid (it counts cuts filed in earlier lost raids too, which the NEW strip does not).
+        public static string NewPostersLine(int n) => $"POSTER BONUS ×{n}";
 
         /// The bestiary row (not scrap): "NEW IN BESTIARY · 2", the monsters this extract banked for the first time.
         public static string NewMonstersLine(int n) => $"NEW IN BESTIARY · {n}";

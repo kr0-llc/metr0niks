@@ -301,6 +301,7 @@ namespace Hardlight.Tests
         [Test] public void ADevCampaign_FilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, true, false));
         [Test] public void ADevRoom_FilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, true));
         [Test] public void ARaidAHostDevInputTouched_FilesNothing() { var r = Plain(); r.Dev.Used = true; Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(r, false, false, false)); }
+        [Test] public void ARaidADevSwitchWasOnInAndOffAgain_StillFilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, false, devSeen: true));   // the HlGame latch (review finding 4): the switch is off now
         [Test] public void ARaidWithADevSwitchOn_FilesNothing() { var r = Plain(); r.Dev.God = true; Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(r, false, false, false)); }
 
     }

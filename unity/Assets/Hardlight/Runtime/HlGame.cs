@@ -682,13 +682,17 @@ namespace Hardlight.Runtime
         {
             if (Campaign == null || run == null || run.Raid == null) return;
             var raid = run.Raid;
-            if (CollectsNothing(raid, RaidOp.IsOp, IsDevCampaign, RaidDevRoom)) return;
+            if (raid.Dev.Any) raidDevSeen = true;   // latched: toggling the switch off again does not file the tears (review finding 4)
+            if (CollectsNothing(raid, RaidOp.IsOp, IsDevCampaign, RaidDevRoom, raidDevSeen)) return;
             if (Campaign.CollectTorn(raid.PropagandaCuts(run.LocalIdx))) Save(Campaign.Save);
         }
 
         /// True when this raid's tears file nothing: the same raids that bank nothing (EndBankingNothing), plus a raid a dev switch touched.
-        public static bool CollectsNothing(Raid raid, bool isOp, bool devCampaign, bool devRoom)
+        bool raidDevSeen;   // a dev switch was on at any poll of this raid; cleared when a raid drops in (SyncCollection)
+
+        public static bool CollectsNothing(Raid raid, bool isOp, bool devCampaign, bool devRoom, bool devSeen = false)
         {
+            if (devSeen) return true;
             bool devConvoy = raid.Spec != null && raid.Spec.Kind != RaidKind.Uplink && !isOp;
             return raid.Dev.Any || NothingBankedNote(raid.Dev.Used || devConvoy, devCampaign, devRoom) != null;
         }
@@ -699,7 +703,7 @@ namespace Hardlight.Runtime
         void SyncCollection()
         {
             if (collection != null) collection.Show(phase == Phase.Collection);
-            if (phase == Phase.Raid && Campaign != null) { PostersBefore = Campaign.Save.Records.Posters; BestiaryBefore = Campaign.Save.Records.Bestiary; OwedBefore = Campaign.Save.Records.PostersOwed; Campaign.LastBonusCuts = 0; postersAck = monstersAck = 0; }
+            if (phase == Phase.Raid && Campaign != null) { PostersBefore = Campaign.Save.Records.Posters; BestiaryBefore = Campaign.Save.Records.Bestiary; OwedBefore = Campaign.Save.Records.PostersOwed; Campaign.LastBonusCuts = 0; raidDevSeen = false; postersAck = monstersAck = 0; }
         }
 
         /// Opens the collection (the title's small words, the garage's button via CollectionScreen.Open). Esc and BACK return there.

@@ -92,7 +92,7 @@ namespace Hardlight.Tests
             var r = ReportScreen.Receipt(new ReportScreen.Snap { Total = new WaveStats { ScrapKills = 10 } }, 10, 0, 0, 0);
             Assert.IsFalse(r.Lines.Exists(l => l.Label != null && l.Label.StartsWith("NEW")));
         }
-        [Test] public void TheNewRowSaysPosterOrPosters() { Assert.AreEqual("NEW · 1 poster", ReportScreen.NewPostersLine(1)); Assert.AreEqual("NEW · 3 posters", ReportScreen.NewPostersLine(3)); }
+        [Test] public void TheReceiptLineSaysThePosterBonusPaid() { Assert.AreEqual("POSTER BONUS ×1", ReportScreen.NewPostersLine(1)); Assert.AreEqual("POSTER BONUS ×3", ReportScreen.NewPostersLine(3)); }
         [Test] public void TheCollectionLineCountsTheSave() { Assert.AreEqual("Collection: 3 of 14", ReportScreen.CollectionLine(0b10101, 0, 1)); }
         [Test] public void AQuietRaidHasNoCollectionLine() { Assert.IsNull(ReportScreen.CollectionLine(0b10101, 0, 0)); }
         [Test] public void TheStripPinsOneAfterAnotherAfterTheCount()
