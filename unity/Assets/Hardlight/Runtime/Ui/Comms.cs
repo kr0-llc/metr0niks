@@ -73,7 +73,7 @@ namespace Hardlight.Runtime.Ui
 
     // The fallback words (used when Resources/Text/krew-comms.json is missing or has no line for a beat). Barks: at most 8 words each
     // (lore/style.md), the objective named as the player sees it (Uplink, LORE-D8; "Upl1nk" is the allowed leet styling), its 1 always printed
-    // in the crew pink like the brand's 0 (Styled). No apostrophes: the HUD's letter font has none.
+    // in the crew pink like the brand's 0 (Styled). Apostrophes are fine: the HUD's letter font (Patrick Hand SC, a dynamic TTF) has ' and ’.
     public static class CommsLines
     {
         public const string Tag = "COMMS";
