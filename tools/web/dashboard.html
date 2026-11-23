@@ -32,8 +32,8 @@ h2 small{font:12px system-ui;color:var(--dim);letter-spacing:0;margin-left:10px;
 select,button.b{background:var(--paper);color:var(--pt);border:3px solid #000;border-radius:0;padding:4px 8px;font:inherit;box-shadow:2px 2px 0 var(--pink)}
 .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 canvas{background:#08080a;border:3px solid var(--paper);box-shadow:5px 5px 0 var(--pink);max-width:100%}canvas.th{display:block;border:2px solid #000;box-shadow:none}
-.fb{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px;margin-bottom:20px}.shot{position:relative;line-height:0;border:3px solid #000}.shot img{width:100%}
-.shot i{position:absolute;border:2px solid var(--pink);background:#ff4f9a22}pre{white-space:pre-wrap;color:var(--pd);font-size:12px;margin:6px 0 0}
+.fb{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px;margin-bottom:20px}.shot{position:relative;line-height:0;border:3px solid #000;overflow:hidden}.shot img{width:100%}
+.shot i{position:absolute;min-width:8px;min-height:8px;border:3px solid var(--cyan);box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000,0 0 0 9999px #0d0d1080;pointer-events:none}pre{white-space:pre-wrap;color:var(--pd);font-size:12px;margin:6px 0 0}
 .fb .dim,.card .dim{color:var(--pd)}.shot .dim{display:block;line-height:1.4;padding:10px}
 .fun{background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 var(--cyan);padding:14px 16px 10px;margin-bottom:12px}
 .fr{display:grid;grid-template-columns:130px minmax(0,1fr) 230px;gap:12px;align-items:center;margin-bottom:8px}
@@ -47,7 +47,7 @@ canvas{background:#08080a;border:3px solid var(--paper);box-shadow:5px 5px 0 var
 
 .sub{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap;align-items:center}.sub button{font:400 18px var(--disp);letter-spacing:.05em;padding:4px 14px;border:3px solid #000;background:var(--paper);cursor:pointer}.sub button.on{background:var(--pink);color:#fff}
 .chip{display:inline-block;font:400 14px var(--disp);letter-spacing:.05em;padding:1px 8px;border:2px solid #000;background:var(--paper2);margin-right:6px}.chip.blocker{background:#ff4f9a;color:#fff}.chip.newb{background:#ffe066}
-.tri{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:10px 12px;margin:0 0 12px;background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 #000}.tri img{width:150px;border:2px solid #000;display:block}
+.tri{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:10px 12px;margin:0 0 12px;background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 #000}.tri .shot{width:150px;border-width:2px}.tri img{width:150px;display:block}
 .tri.d-board{outline:4px solid var(--pink)}.tri.d-drop{opacity:.55}
 .dec{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.dec button{font:400 15px var(--disp);letter-spacing:.05em;padding:2px 10px;border:2px solid #000;background:var(--paper2);cursor:pointer}.dec button.on{background:#000;color:#fff}.dec button.on.board{background:var(--pink)}.dec input{flex:1;min-width:140px;font:13px inherit;padding:3px 6px;border:2px solid #000}
 .toast{position:fixed;right:14px;bottom:14px;background:#ffe066;color:#000;border:3px solid #000;padding:8px 14px;font:400 18px var(--disp);box-shadow:4px 4px 0 #000}
@@ -94,12 +94,13 @@ async function fbRender(){const[f,t]=await Promise.all([api('/api/feedback'),api
 const T=t.triage,D=t.decisions,items=T.items,fresh=f.filter(r=>!items[r.id]),onBoard=f.filter(r=>D[r.id]&&D[r.id].decision=='board'),undecided=f.filter(r=>items[r.id]&&!items[r.id].onBoard&&!D[r.id]);
 const sub=[['Inbox',`Inbox (${f.length})`],['Triage',`Triage${fresh.length?` (${fresh.length} untriaged)`:''}`],['Board',`Board (${onBoard.length})`]];
 const head=`<div class="sub">${sub.map(([k,l])=>`<button data-sub="${k}" class="${k==fbTab?'on':''}">${l}</button>`).join('')}<span class="dim">${f.length} reports, ${fresh.length} untriaged, ${undecided.length} awaiting your call. Live: checks every 8 s.</span></div>`;
-const shot=r=>r.hasShot?`<img loading="lazy" src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">`:'';
+const box=r=>{const b=r.box&&typeof r.box=='object'?r.box:null;return b?`<i title="what the player boxed" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%"></i>`:''};
+const shot=(r,none='')=>r.hasShot?`<div class="shot"><img loading="lazy" src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">${box(r)}</div>`:none;
 const decBar=r=>{const d=D[r.id]||{};return`<div class="dec" data-id="${esc(r.id)}">${DECS.map(k=>`<button data-d="${k}" class="${d.decision==k?'on '+k:''}">${k=='board'?'Put on board':k=='later'?'Later':k=='drop'?'Drop':'Ask me'}</button>`).join('')}<input placeholder="note" value="${esc(d.note||'')}" maxlength="500"></div>`};
 const card=r=>{const i=items[r.id]||{};return`<div class="tri d-${esc((D[r.id]||{}).decision||'')}"><div>${shot(r)}</div><div><span class="chip ${esc(i.severity)}">${esc(i.severity||'untriaged')}</span><span class="chip">${esc(r.surface)}</span>${i.onBoard?`<span class="chip" title="${esc(i.onBoard)}" style="background:#9be28f">on BOARD</span>`:''}<b>${esc(i.title||r.text||'(no text)')}</b>
 <div class="dim">${esc(i.theme||'')}${i.route?` &rarr; ${esc(i.route)}`:''} | build ${esc(r.build)} | ${esc(r.received)}${i.dupOf?` | same as ${esc(String(i.dupOf).slice(-8))}`:''}</div>${i.title&&r.text?`<p>"${esc(r.text)}"</p>`:''}${i.note?`<p>${esc(i.note)}</p>`:''}${i.onBoard?`<p class="dim">${esc(i.onBoard)}</p>`:''}${decBar(r)}</div></div>`};
 let body='';
-if(fbTab=='Inbox'){body=f.length?f.map(r=>{const b=r.box&&typeof r.box=='object'?r.box:null,i=items[r.id];return`<div class="fb"><div class="shot">${r.hasShot?`<img src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">`:'<span class="dim">no screenshot</span>'}${b&&r.hasShot?`<i style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%"></i>`:''}</div>
+if(fbTab=='Inbox'){body=f.length?f.map(r=>{const i=items[r.id];return`<div class="fb">${shot(r,'<div class="shot"><span class="dim">no screenshot</span></div>')}
 <div>${i?`<span class="chip ${esc(i.severity)}">${esc(i.severity)}</span>`:'<span class="chip newb">not triaged</span>'}<b>${esc(r.text)||'<span class="dim">(no text)</span>'}</b><div class="dim">${esc(r.received)} | ${esc(r.surface)} | build ${esc(r.build)} | level ${esc(r.level)} | tick ${esc(r.tick)}${r.mech?` | mech ${esc(r.mech.x)}, ${esc(r.mech.z)}`:''}</div>
 <p>Status <select data-id="${esc(r.id)}">${(['new','triaged','planned','fixed','wontfix'].includes(r.status)?['new','triaged','planned','fixed','wontfix']:['new','triaged','planned','fixed','wontfix',r.status]).map(s=>`<option ${s==r.status?'selected':''}>${esc(s)}</option>`).join('')}</select> <span class="dim">${esc(r.id)}</span></p>
 <details><summary class="dim">system</summary><pre>${esc(r.system)}</pre></details></div></div>`}).join(''):'<p class="dim">No feedback yet.</p>'}
