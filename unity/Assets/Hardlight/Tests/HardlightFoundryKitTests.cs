@@ -1131,7 +1131,46 @@ namespace Hardlight.Tests
                 var hi = m.Groups[3].Value.Split(',');
                 o[m.Groups[1].Value] = new[] { F("tri0"), F("tri1"), F("relief"), float.Parse(hi[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(hi[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(hi[2], System.Globalization.CultureInfo.InvariantCulture), F("tri2"), block.Contains("\"landmark\"") ? 1f : 0f };
             }
+            // Slices E, F2 and G keep their rows in the set's own blender/<set>/<set>-pieces.json (pipes, conveyor, cranes, works, ground, props):
+            // read their top-level rows too (nested objects in those rows, so by brace depth, not the regex above). No relief there: 0.
+            var blender = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(PiecesJson), "blender");
+            if (System.IO.Directory.Exists(blender))
+                foreach (var f in System.IO.Directory.GetFiles(blender, "*-pieces.json", System.IO.SearchOption.AllDirectories))
+                    foreach (var (id, block) in TopRows(System.IO.File.ReadAllText(f)))
+                    {
+                        if (o.ContainsKey(id)) continue;
+                        var b0 = System.Text.RegularExpressions.Regex.Match(block, "\"bounds0\"\\s*:\\s*\\[\\s*\\[([^\\]]*)\\]\\s*,\\s*\\[([^\\]]*)\\]");
+                        if (!b0.Success) continue;
+                        float F(string key) { var k = System.Text.RegularExpressions.Regex.Match(block, "\"" + key + "\"\\s*:\\s*([0-9.]+)"); return k.Success ? float.Parse(k.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1f; }
+                        float P(string v) => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+                        var lo = b0.Groups[1].Value.Split(','); var hi = b0.Groups[2].Value.Split(',');
+                        // a set piece pivots where its row says (footprint centre, mount, pipe axis), not on a wall's corner: [3..5] its size, [8..10] its low corner (reported, not checked)
+                        o[id] = new[] { F("tri0"), F("tri1"), 0f, P(hi[0]) - P(lo[0]), P(hi[1]) - P(lo[1]), P(hi[2]) - P(lo[2]), F("tri2"), 0f, P(lo[0]), P(lo[1]), P(lo[2]) };
+                    }
             return o;
+        }
+
+        // The top-level "id": { ... } rows of a JSON object, each with its whole block (strings skipped when counting braces).
+        static IEnumerable<(string id, string block)> TopRows(string json)
+        {
+            int depth = 0, start = -1; string id = null; bool str = false;
+            for (int i = 0; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (str) { if (c == '\\') i++; else if (c == '"') str = false; continue; }
+                if (c == '"')
+                {
+                    if (depth == 1)
+                    {
+                        int e = json.IndexOf('"', i + 1); int j = e + 1;
+                        while (j < json.Length && char.IsWhiteSpace(json[j])) j++;
+                        if (j < json.Length && json[j] == ':') { j++; while (j < json.Length && char.IsWhiteSpace(json[j])) j++; if (j < json.Length && json[j] == '{') { id = json.Substring(i + 1, e - i - 1); start = j; i = j; depth = 2; continue; } }
+                    }
+                    str = true; continue;
+                }
+                if (c == '{') depth++;
+                else if (c == '}') { depth--; if (depth == 1 && start >= 0) { yield return (id, json.Substring(start, i - start + 1)); start = -1; } }
+            }
         }
 
         [Test]
@@ -1150,7 +1189,8 @@ namespace Hardlight.Tests
                 Assert.IsTrue(mesh.isReadable, file + " stays readable for the merge");
                 Assert.IsTrue(pieces.TryGetValue(name, out var row), name + " in pieces.json");
                 Assert.AreEqual((int)row[lod == 2 ? 6 : lod], KitMeshes.GlbTriangles(name, lod), file + ": the triangles pieces.json measured");
-                if (lod == 0)
+                if (row.Length > 8) { }   // a set piece (slices E, F2, G; blender/<set>/<set>-pieces.json): its bounds are in its mount frame (footprint centre, crane mount, pipe axis), not the wall fold's; its frame is the set's own tests'
+                else if (lod == 0)
                 {
                     // the frame survives the import: +x along, +y up, +z out, from the pivot (bounds0's high corner)
                     var size = KitMeshes.GlbSize(name, 0); var low = KitMeshes.GlbLow(name, 0);
