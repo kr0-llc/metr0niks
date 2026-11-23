@@ -247,7 +247,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(0, c.Progress.StallBought);
         }
 
-        // ---- repair: 1 scrap per 2 armour, Tithe or not
+        // ---- repair: 1 scrap per 2 armour (1 per armour under Tithe)
 
         [Test] public void TheStall_Repairs1ScrapPer2Armour()
         {
@@ -258,10 +258,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(bank - 5, c.Save.Bank); Assert.AreEqual(before + 10, c.Progress.CarriedArmor); Assert.AreEqual(c.Progress.CarriedArmor, c.Progress.CheckpointArmor);
         }
 
-        [Test] public void TheStallRate_IgnoresTheVows()
+        [Test] public void TheStallRate_IgnoresTheVows_ExceptTithe()
         {
-            var c = AtBazaar(); c.Save.Vows = Vows.AllMask;
+            var c = AtBazaar(); c.Save.Vows = Vows.AllMask & ~(1 << 2);
             Assert.AreEqual(5, c.StallRepairPrice(10));
+            c.Save.Vows = 1 << 2; Assert.AreEqual(10, c.StallRepairPrice(10), "Tithe doubles the stall's price");
         }
 
         [Test] public void TheChapelsRepair_IsNotTheStalls()

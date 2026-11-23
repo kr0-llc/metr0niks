@@ -202,6 +202,8 @@ namespace Hardlight.Sim
         // GDD-D120 (Proposed, kr0: "the minor mobs accumulate too much"): at most Wave5Cap of wave 5's minors (all but its boss and the enraged tick swarm, the charge
         // trickle included) alive at once. Groups: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or Wave5GroupGap after the last.
         public const int Wave5Cap = 6, Wave5Refill = 2;
+        // GDD-D186 (kr0 2026-11-23, the First Light boss fight: "still ... too many mobs"): at level 1 (First Light) at most Wave5CapLow minors alive at once
+        public const int Wave5CapLow = 4, Wave5LowLevels = 1;
         public const float Wave5GroupGap = 20f, Wave5First = 3f;
         /// <summary>GDD-D120 and exploit note EX-1: true (the default) the charge trickle starts once wave 5's list is spent, alongside the boss, inside the same cap;
         /// false it waits for the boss's death (GDD-D112 as accepted). A switch for kr0's A/B; tests flip it and restore it.</summary>

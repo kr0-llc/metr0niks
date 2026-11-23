@@ -22,7 +22,8 @@ namespace Hardlight.Runtime
         // (rest stop, checkpoint, armour: code v5's op block), lives in memory and moves between sessions as the resume code
         // (CampaignCode). The disk save (HlSaveStore and its write points, -hlsavedir, the sandbox, timestamped backups) stays behind this
         // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
-        // (PlayerPrefs) always persist.
+        // (PlayerPrefs) always persist. Exception (kr0 2026-11-23, TDD-D53): on WebGL a player signed in with Google gets it on for the session
+        // (HlGame.Cloud: the save follows the account); guests and pages without an account stay resume-code only.
         public static bool PersistCampaign = false;
         public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); SyncCollection(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops), and the collection
         Phase phase;
@@ -114,6 +115,7 @@ namespace Hardlight.Runtime
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
             EnterMenuLens(Phase.Garage);
+            OpeningOnGarage();   // GDD-D181: the opening's garage beats
         }
 
         /// N1 (verifier pass 2): a menu camera starts from its own pose on the entry frame. The raid's lens state (a hit-stop hold, its ease,
@@ -385,6 +387,8 @@ namespace Hardlight.Runtime
         void Update()
         {
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
+            CloudTick();    // HlGame.Cloud: WebGL cloud save (TDD-D53), a no-op elsewhere
+            IntroTick();    // HlGame.Opening: beat 1's dark second, then Dz33
             int escLike = Hardlight.Web.HlWeb.TakeEscLike();   // drained every frame in every phase: a count from a menu or a raid end never lands on the next raid
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
@@ -423,7 +427,7 @@ namespace Hardlight.Runtime
                 if (cur == null || !cur.activeInHierarchy) { var d = DefaultButton(); if (d != null) es.SetSelectedGameObject(d); }
                 if (k != null && k.tabKey.wasPressedThisFrame) StepFocus(es, k.shiftKey.isPressed ? -1 : 1);
             }
-            if (k != null && k.escapeKey.wasPressedThisFrame)
+            if (k != null && k.escapeKey.wasPressedThisFrame && !(transmission != null && (transmission.Busy || transmission.EscFrame == Time.frameCount)) && !introRunning)   // GDD-D181: Esc skips a transmission first
             {
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();

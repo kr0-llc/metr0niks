@@ -19,6 +19,10 @@ namespace Hardlight.Runtime.Ui
         public RectTransform Root { get; private set; }     // the juicer slides this in
         public RectTransform Card { get; private set; }     // the contract note
         public Text ContractName, ContractDesc, ContractStatus, Reward, LevelLine, Warning, NetLine, CodeLine;
+        /// GDD-D185 (6): the mission's condition and twist under the contract note, each a name and its line. The twist row hides on a Convoy or a Sabotage.
+        public Text ConditionName, ConditionDesc, TwistName, TwistDesc;
+        public RectTransform Modifiers { get; private set; }
+        public bool TwistRowShown => TwistName != null && TwistName.transform.parent.gameObject.activeSelf;
         public Image Shade { get; private set; }
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
         public HlUi.Bar Progress;
@@ -71,7 +75,10 @@ namespace Hardlight.Runtime.Ui
             { var v = Progress.Value; v.rectTransform.SetParent(Card, false); v.rectTransform.anchoredPosition = new Vector2(0, -70); v.rectTransform.sizeDelta = new Vector2(530, 34); v.alignment = TextAnchor.MiddleLeft; }
             Reward = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -112), new Vector2(530, 44), TextAnchor.MiddleLeft);
             LevelLine = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -170), new Vector2(530, 70), TextAnchor.UpperLeft);
-            var code = HlUi.Img(Root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(20, -100), new Vector2(580, 150), Mid).rectTransform;
+            Modifiers = HlUi.Img(Root, "Modifiers", HlUi.Panel, HlUi.Paper, new Vector2(20, -128), new Vector2(580, 236), Mid).rectTransform;
+            ModRow(Modifiers, "ConditionRow", "CONDITION", 62, out ConditionName, out ConditionDesc);
+            ModRow(Modifiers, "TwistRow", "TWIST", -56, out TwistName, out TwistDesc);
+            var code = HlUi.Img(Root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(20, -334), new Vector2(580, 150), Mid).rectTransform;
             SaveCode = HlUi.Button(code, "SAVE CODE", new Vector2(0, 22), new Vector2(360, 72), PInk.Pink, CopyCode, 40);
             CodeLine = HlUi.Label(code, "", 24, PInk.Cyan, new Vector2(0, -42), new Vector2(540, 36));
 
@@ -82,6 +89,16 @@ namespace Hardlight.Runtime.Ui
             var col = keysList.gameObject.AddComponent<VerticalLayoutGroup>(); col.spacing = 10; col.childAlignment = TextAnchor.UpperLeft;
             col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
             SetConfirm(false);
+        }
+
+        // One modifier row: a pink header, the name beside it, and the line under (up to two lines).
+        static void ModRow(RectTransform panel, string id, string head, float y, out Text name, out Text desc)
+        {
+            var row = HlUi.Node(panel, id); row.anchorMin = row.anchorMax = Mid; row.pivot = Mid; row.anchoredPosition = new Vector2(0, y); row.sizeDelta = new Vector2(560, 110);
+            HlUi.Label(row, head, 24, PInk.Pink, new Vector2(-170, 40), new Vector2(200, 34), TextAnchor.MiddleLeft, true);
+            name = HlUi.Label(row, "", 38, HlUi.Ink0, new Vector2(90, 40), new Vector2(360, 44), TextAnchor.MiddleLeft, true);
+            desc = HlUi.Label(row, "", 26, HlUi.Ink0, new Vector2(0, -18), new Vector2(530, 64), TextAnchor.UpperLeft);
+            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
         /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).
@@ -122,7 +139,7 @@ namespace Hardlight.Runtime.Ui
 
         // Reads the live raid for the local pilot. net: the raid keeps running under the menu (a co-op pause the room refused, or my
         // partner resumed while my Settings were open); pausedBy: the co-op room is paused, by this name ("YOU" or the partner, GDD-D139).
-        public void Fill(Raid r, int localIdx, bool net = false, string pausedBy = null)
+        public void Fill(Raid r, int localIdx, bool net = false, string pausedBy = null, StepKind? kind = null)
         {
             var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
@@ -139,14 +156,20 @@ namespace Hardlight.Runtime.Ui
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
                 int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
                 Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your mission scrap" : r.ContractDone ? "Done: paid to the pilots who were standing" : $"Reward: +{pay} scrap, kept only if you extract";
-                LevelLine.text = $"{where} · {LevelPlan.Name(r.Plan.Condition)}";
+                LevelLine.text = where;
+                ConditionName.text = LevelPlan.Name(r.Plan.Condition); ConditionDesc.text = SplashWords.ConditionLine(r.Plan);
+                TwistName.text = SplashWords.TwistName(r.Plan.Twist); TwistDesc.text = SplashWords.TwistLine(r.Plan);
             }
             else
             {
                 ContractName.text = "No contract"; ContractDesc.text = "This mission carries no contract."; ContractStatus.text = ""; Reward.text = "";
                 Progress.Set(0, 0, 1, true, "");
                 LevelLine.text = where;
+                ConditionName.text = "None"; ConditionDesc.text = ""; TwistName.text = "None"; TwistDesc.text = "";
             }
+            // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown (a climb or no op is an Uplink raid)
+            var stamp = game != null ? game.RaidOp : OpStamp.None;
+            TwistName.transform.parent.gameObject.SetActive(SplashWords.TwistShown(kind ?? (stamp.IsOp ? stamp.Kind : StepKind.Uplink)));
             int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
             var l = r.Mechs[me].Loadout;
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }

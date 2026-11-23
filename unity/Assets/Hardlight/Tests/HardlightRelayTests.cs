@@ -73,6 +73,14 @@ namespace Hardlight.Tests
 
         // ---- the lock
 
+        // GDD-D180 (3): alert 3's relays stand twice the guards' post radius apart, so splicing one never wakes or posts another's guards.
+        [Test]
+        public void Alert3Spacing_IsTwiceThePostRadius()
+        {
+            Assert.GreaterOrEqual(RelaySites.Apart3, 2 * RelayTune.PostR);
+            Assert.GreaterOrEqual(RelaySites.Apart3Relaxed, RelayTune.PostR + 40f, "relaxed it still clears one post radius with room to spare");
+        }
+
         [Test]
         public void TheLock_CountsThePlacedRelays()
         {
@@ -173,7 +181,7 @@ namespace Hardlight.Tests
         [Test]
         public void Reach_NotFromTheDeckTopOverAnUnderRelay()
         {
-            var r = New(1, 1, HlTune.Seed, false); var g = Of(r, RelayKind.Under); Assert.IsNotNull(g);
+            var r = New(1, 1, SeedWith(1, RelayKind.Under), false); var g = Of(r, RelayKind.Under); Assert.IsNotNull(g);
             float top = r.FloorAt(g.X, g.Z, 1f, 200f);
             Assume.That(top - g.Floor, Is.GreaterThan(RelayTune.ReachDy), "something stands over it");
             r.DevTeleport(r.Mechs[0], g.X, g.Z, top);
@@ -532,7 +540,7 @@ namespace Hardlight.Tests
         [Test]
         public void ABuriedUnderRelay_ReSeats_WithItsSiteAndGuards()
         {
-            var r = New(1, 1, HlTune.Seed, false); var g = Of(r, RelayKind.Under);
+            var r = New(1, 1, SeedWith(1, RelayKind.Under), false); var g = Of(r, RelayKind.Under);
             r.DevTeleport(r.Mechs[0], g.X + 45f, g.Z); Run(r, 1, GodFreeze);
             Assert.AreEqual(2, Guards(r, g));
             int cx = (int)Math.Floor(g.X), cz = (int)Math.Floor(g.Z), fy = (int)g.Floor;
@@ -569,7 +577,7 @@ namespace Hardlight.Tests
         [Test]
         public void ABrokenFallback_IsSkippedAlongTheChain()
         {
-            var r = New(1, 1, HlTune.Seed, false); var g = Of(r, RelayKind.Under);
+            var r = New(1, 1, SeedWith(1, RelayKind.Under), false); var g = Of(r, RelayKind.Under);
             Undermine(r, g.Fall[0] + 0.5f, g.Fall[1], g.Fall[2] + 0.5f);
             Undermine(r, g.X, g.Floor, g.Z);
             Run(r, 2, GodFreeze);
@@ -686,9 +694,9 @@ namespace Hardlight.Tests
 
         // ---- the autopilot (AH-7)
 
-        // Review R7: from the wave-4 clear the autopilot splices what it needs and activates within 240 s, 20 seeds at each alert.
+        // Review R7: from the wave-4 clear the autopilot splices what it needs and activates within 300 s (GDD-D180: the relays stand across the map, so a longer walk), 20 seeds at each alert.
         [Test, Category("Slow"), Timeout(3600000)]
-        public void TheAutopilot_ActivatesWithin240s_Over20SeedsAtEachAlert()
+        public void TheAutopilot_ActivatesWithin300s_Over20SeedsAtEachAlert()
         {
             var late = new List<string>();
             foreach (int alert in new[] { 1, 2, 3 })
@@ -696,10 +704,10 @@ namespace Hardlight.Tests
                 {
                     var r = New(alert, 1, seed); ToApproach(r, God);
                     var ap = new HlAutopilot(0); int ticks = 0;
-                    while (r.Phase == ExtractPhase.Approach && r.State == RaidState.Playing && ticks++ < 240 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
+                    while (r.Phase == ExtractPhase.Approach && r.State == RaidState.Playing && ticks++ < 300 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
                     if (r.Phase < ExtractPhase.Boss) late.Add($"{seed}@{alert} (needs {r.RelaysNeeded})");
                 }
-            Assert.IsEmpty(late, "not activated within 240 s: " + string.Join(", ", late));
+            Assert.IsEmpty(late, "not activated within 300 s: " + string.Join(", ", late));
         }
 
         [Test]

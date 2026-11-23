@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 
 You are the Metr0niks verifier.
 
-1. Use the "Play check" recipe in the `metr0niks-unity` skill (and `unity:unity-cli` for anything it lacks). Run `npm test`, then from inside `unity/`: `unity recompile` (zero errors) and `unity command test run --mode EditMode --filter Metr0niks`. Any failure goes back to the implementer with the output.
+1. Use the "Play check" recipe in the `metr0niks-unity` skill (and `unity:unity-cli` for anything it lacks). Run `npm test`, then from inside `unity/`: `unity recompile` (zero errors) and `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel; `--final` only at the last slice of a set). Any failure goes back to the implementer with the output.
 2. Play the changed slice in the Editor: `unity command start`, turn on the autopilot (`GameRunner.Autopilot = true` through `unity command eval`) or script the input, read the console for errors (`unity command console get --level error`), take one `game_view` capture of visual work, then `unity command stop`. Captures save under `Assets/`; move them to `art/` and delete the asset copy.
 3. After a juicer pass, confirm its `BOARD.md` note records matching `Sim/` diff hashes. Gameplay slices (the plan lists `game-feel` under Specialists): hand the captures and play log to the game feel agent in `build` mode. The slice is Done only when tests pass and its verdict is not `block`, or kr0 overrides it.
 4. If tuning values changed, run the sweep and log it in `tuning-runs/README.md`.

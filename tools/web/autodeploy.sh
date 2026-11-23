@@ -45,9 +45,25 @@ echo "origin/main ${head:0:8}: $verdict"
 
 log="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}.log"
 start=$SECONDS
-if bash tools/web/build.sh >"$log" 2>&1; then
+# nice 10: the build yields the CPU to agents' Unity tests and Editors (it still uses every idle core)
+if nice -n 10 bash tools/web/build.sh >"$log" 2>&1; then
   node "$tool" publish "$deploy" "$clone/unity/Builds/Hardlight-WebGL" "$head" "$((SECONDS - start))" "$log" && ok=1 || ok=0
 else ok=0; fi
-[ "$ok" = 1 ] && exit 0
+if [ "$ok" = 1 ]; then
+  # Firebase (TDD-D53; kr0 2026-11-23: "yes do that"): the same release goes to https://metr0niks.web.app. Needs the firebase-tools
+  # login of this user; a failure is logged and never fails the local deploy (kr0-home already serves the new build).
+  # HL_FIREBASE_DEPLOY=0 turns it off.
+  if [ "${HL_FIREBASE_DEPLOY:-1}" != 0 ] && [ -f "$clone/webapp/stage.mjs" ]; then
+    fb="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}-firebase.log"
+    if node "$clone/webapp/stage.mjs" "$deploy/current" >"$fb" 2>&1 &&
+       (cd "$clone/webapp" && timeout 1800 npx -y firebase-tools deploy --only hosting --project "${HL_FIREBASE_PROJECT:-metr0niks}" --non-interactive) >>"$fb" 2>&1; then
+      echo "$(date -u +%Y-%m-%dT%H:%M:%S.000Z) firebase ${head:0:8} deployed to metr0niks.web.app" >>"$deploy/deploy.log"
+    else
+      echo "$(date -u +%Y-%m-%dT%H:%M:%S.000Z) firebase ${head:0:8} FAILED (see $fb)" >>"$deploy/deploy.log"
+    fi
+    rm -rf "$clone/webapp/public"
+  fi
+  exit 0
+fi
 node "$tool" fail "$deploy" "$head" "$((SECONDS - start))" "$log"
 tail -n 20 "$log" >&2; exit 1

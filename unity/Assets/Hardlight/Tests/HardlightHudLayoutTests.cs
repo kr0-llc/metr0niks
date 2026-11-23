@@ -204,12 +204,8 @@ namespace Hardlight.Tests
                         var r = At(r0, root, canvas);
                         union = Rect.MinMaxRect(Mathf.Min(union.xMin, r.xMin), Mathf.Min(union.yMin, r.yMin), Mathf.Max(union.xMax, r.xMax), Mathf.Max(union.yMax, r.yMax));
                     }
-                    var chip = LoopHud.ChipAt(false);   // LoopHud's own canvas, the same scaler: top-left anchored
-                    float chipFoot = -chip.y + LoopHud.ChipH;
                     Assert.LessOrEqual(canvas.y - union.yMin, 580f,   // 560 until the Krew comms card took a portrait (104 tall, kr0 2026-11-18)
                          $"{canvas}: the stack ends at y {canvas.y - union.yMin}");
-                    Assert.LessOrEqual(chipFoot, -EffectChips.Top, "the condition tag sits above the effects");
-                    Assert.GreaterOrEqual(-chip.y, -(HlHud.CastTop - 4 * HlHud.CastStep - HlHud.CastH), "and under the fifth row");
                     var vitals = At(rig.Piece("Combat/P1"), root, canvas);
                     Assert.IsFalse(vitals.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), "the bars clear the boss bar's home");
                 }

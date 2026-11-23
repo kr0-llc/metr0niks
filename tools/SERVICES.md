@@ -38,4 +38,5 @@ Each run starts a new thread in the Metr0niks project. kr0 can switch them on or
 | Task | What it does | When | Instructions it follows |
 | --- | --- | --- | --- |
 | Metr0niks Review Desk submit (`notify`) | Transcribes kr0's submitted desk marks and routes them to their threads; also triages new web feedback pushed by `metr0niks-feedback-push` and routes it through the coordinator | when kr0 presses Submit on the desk (or Ping Claude) | [review/README.md](../review/README.md), Submitting and reading marks |
-| Metr0niks Review Desk sync (`sync`) | Rebuilds and republishes the Review Desk from main | 06:47 and 18:47 New York time, the desk's Sync now button, or any thread after pushing a desk item (`fire_trigger`, no text) | [review/README.md](../review/README.md), Sync |
+
+The Review Desk sync task was deleted on 2026-11-23 (kr0): the desk is synced only when kr0 asks, by a thread running `npm run review:sync` (review/README.md, Sync).

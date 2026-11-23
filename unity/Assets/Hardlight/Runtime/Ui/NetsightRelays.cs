@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Hardlight.Runtime.Ui
 {
     // GDD-D167 on the Netsight map (views only: reads Raid.Relays, writes nothing). Every Uplink relay from the drop as a cyan mast pictogram with
-    // a glyph for its kind (Under: a deck bar over it; Roof: an up chevron; Pocket: a bracket under it; Street: none) and its word on a paper chip
+    // a glyph for its kind (Under: a deck bar over it; Roof: an up chevron; Pocket: a bracket under it; Street: a diamond beside it, GDD-D180) and its word on a paper chip
     // (RELAY · UNDER DECK); a thin cyan link line from each relay to the terminal, dashed while unspliced and solid once spliced, which swells and
     // fades over LinkPulse the first time the map shows a fresh splice; a SPLICED tick on the chip once spliced; a "RELAYS n OF N" card beside
     // VAULTS LEFT; a cyan edge chevron with metres for each relay still needed off the frame (on a paper chip); First Light's 8 s pulse on the
@@ -38,6 +38,8 @@ namespace Hardlight.Runtime.Ui
         public static bool LinkSolid(bool spliced) => spliced;
         /// The link pulse's width factor at age (0..LinkPulse): swells to 2.5x and settles; never blinks.
         public static float LinkSwell(float age) => age < 0f || age >= LinkPulse ? 1f : 1f + 1.5f * Mathf.Sin(Mathf.Clamp01(age / LinkPulse) * Mathf.PI);
+        /// GDD-D180: every kind has its own glyph (a placed Street relay stands in the world now); the names are what the tests compare.
+        public static string GlyphName(RelayKind k) => k == RelayKind.Under ? "bar" : k == RelayKind.Roof ? "chevron" : k == RelayKind.Pocket ? "bracket" : "diamond";
         /// The RELAY legend row whenever the district has relays (NetsightScreen ORs it in).
         public static NetsightScreen.LegendRow LegendFor(Raid raid) => raid != null && raid.RelaysPlaced > 0 ? NetsightScreen.LegendRow.Relay : NetsightScreen.LegendRow.None;
 
@@ -208,15 +210,14 @@ namespace Hardlight.Runtime.Ui
         static Vector3 Point(Relay r) => new Vector3(r.X, r.BoxY + 3f, r.Z);
         static void Set(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
 
-        // The kind's glyph over or under the mast: Under a deck bar over it, Roof an up chevron over it, Pocket a bracket under it, Street none.
+        // The kind's glyph over or under the mast: Under a deck bar over it, Roof an up chevron over it, Pocket a bracket under it, Street a small diamond at its right (street level).
         static void SetGlyph(Icon ic, RelayKind k)
         {
             if (k == ic.Kind) return;
             ic.Kind = k;
             var g = ic.Glyph; var rt = g.rectTransform;
-            bool on = k != RelayKind.Street;
-            Set(g.gameObject, on);
-            if (!on) return;
+            Set(g.gameObject, true);
+            if (k == RelayKind.Street) { g.sprite = null; rt.sizeDelta = new Vector2(13f, 13f); rt.anchoredPosition = new Vector2(IconSize * 0.5f + 9f, 0f); rt.localRotation = Quaternion.Euler(0, 0, 45f); return; }
             if (k == RelayKind.Under) { g.sprite = null; rt.sizeDelta = new Vector2(IconSize * 1.2f, 7f); rt.anchoredPosition = new Vector2(0, IconSize * 0.5f + 6f); rt.localRotation = Quaternion.identity; }
             else if (k == RelayKind.Roof) { g.sprite = HlUi.Down; rt.sizeDelta = new Vector2(24f, 16f); rt.anchoredPosition = new Vector2(0, IconSize * 0.5f + 10f); rt.localRotation = Quaternion.Euler(0, 0, 180f); }
             else { g.sprite = HlUi.Zigzag; rt.sizeDelta = new Vector2(IconSize * 1.1f, 8f); rt.anchoredPosition = new Vector2(0, -IconSize * 0.5f - 4f); rt.localRotation = Quaternion.identity; }

@@ -1,0 +1,165 @@
+// Pure functions for utest: discovery parsing, platform, selection, sharding, cache key, XML results.
+// No git, no Unity, no disk here, so tests/tools/utest-check.mjs can run them anywhere.
+import { createHash } from 'node:crypto';
+
+export const DEFAULT_SECS = 15;
+export const SHARD_OVERHEAD = 22;
+export const ALWAYS_SIM = ['HardlightGoldenHashTests', 'HardlightCoopReplayTests', 'NetCoreTests'];
+const COMMON = new Set(['tests', 'test', 'editor', 'main', 'data', 'type', 'name', 'item', 'list', 'base', 'game', 'unit', 'view', 'null', 'none', 'size', 'time', 'mode', 'kind', 'value', 'state', 'event', 'events']);
+
+export const sha = (s) => createHash('sha1').update(s).digest('hex');
+
+export function stripComments(t) {
+  return t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+}
+
+const TEST_ATTR = /\[\s*(?:Test|UnityTest|TestCase|TestCaseSource)\b/g;
+
+export function hasTests(text) { TEST_ATTR.lastIndex = 0; return TEST_ATTR.test(stripComments(text)); }
+
+export function parseNamespace(text) {
+  const m = stripComments(text).match(/\bnamespace\s+([\w.]+)\s*[;{]/);
+  return m ? m[1] : '';
+}
+
+export function declaredTypes(text) {
+  const out = [];
+  const re = /\b(?:class|struct|enum|interface|record)\s+([A-Za-z_]\w*)/g;
+  let m; const t = stripComments(text);
+  while ((m = re.exec(t))) out.push(m[1]);
+  return [...new Set(out)];
+}
+
+// Class names that own at least one test attribute: the outermost class whose body holds it
+// (nested helper classes never own tests; brace-matched, strings and comments blanked).
+export function testClasses(text) {
+  const t = stripComments(text).replace(/@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'/g, '""');
+  const spans = [];
+  const cre = /\bclass\s+([A-Za-z_]\w*)/g; let m;
+  while ((m = cre.exec(t))) {
+    const open = t.indexOf('{', m.index); const semi = t.indexOf(';', m.index);
+    if (open < 0 || (semi >= 0 && semi < open)) continue;
+    let d = 0, i = open;
+    for (; i < t.length; i++) { if (t[i] === '{') d++; else if (t[i] === '}' && --d === 0) break; }
+    spans.push({ name: m[1], start: open, end: i });
+  }
+  const owners = new Set();
+  const are = new RegExp(TEST_ATTR.source, 'g');
+  while ((m = are.exec(t))) {
+    const inside = spans.filter((s) => s.start < m.index && m.index < s.end).sort((a, b) => a.start - b.start);
+    if (inside.length) owners.add(inside[0].name);
+  }
+  return [...owners];
+}
+
+// asmdefAt(dir) -> parsed asmdef object or null. dir is a posix path; walks up until found.
+export function platformFor(file, asmdefAt) {
+  let dir = file.split('/').slice(0, -1).join('/');
+  while (dir) {
+    const a = asmdefAt(dir);
+    if (a) {
+      const inc = a.includePlatforms;
+      return Array.isArray(inc) && inc.length === 1 && inc[0] === 'Editor' ? 'EditMode' : 'PlayMode';
+    }
+    dir = dir.split('/').slice(0, -1).join('/');
+  }
+  return 'PlayMode';
+}
+
+// files: [{path, text}] -> [{full, short, file, platform, text}]
+export function discover(files, asmdefAt) {
+  const out = [];
+  for (const f of files) {
+    if (!hasTests(f.text)) continue;
+    const ns = parseNamespace(f.text);
+    const platform = platformFor(f.path, asmdefAt);
+    for (const c of testClasses(f.text)) out.push({ full: ns ? `${ns}.${c}` : c, short: c, file: f.path, platform, text: f.text });
+  }
+  return out;
+}
+
+const isSimPath = (p) => /\/(Sim|Net)\//.test(p) || /(^|\/)Assets\/Core\//.test(p);
+
+// changed: [{path, text|null}] (.cs under unity/Assets). tests: discover() result.
+// Returns Map full -> [reasons].
+export function pickChanged(changed, tests) {
+  const picked = new Map();
+  const add = (t, why) => { if (!picked.has(t.full)) picked.set(t.full, []); const a = picked.get(t.full); if (!a.includes(why)) a.push(why); };
+  const testFiles = new Set(tests.map((t) => t.file));
+  const testNames = new Set(tests.map((t) => t.short));
+  const types = new Map(); // type -> file
+  for (const c of changed) {
+    if (testFiles.has(c.path)) for (const t of tests) if (t.file === c.path) add(t, `test file changed: ${c.path}`);
+    if (c.text == null) continue;
+    if (testFiles.has(c.path)) continue;
+    for (const ty of declaredTypes(c.text)) {
+      if (ty.length < 4 || !/[a-z][A-Z]/.test(ty) || COMMON.has(ty.toLowerCase()) || testNames.has(ty)) continue;
+      if (!types.has(ty)) types.set(ty, c.path);
+    }
+  }
+  for (const [ty, file] of types) {
+    const re = new RegExp(`\\b${ty}\\b`);
+    for (const t of tests) if (re.test(stripComments(t.text))) add(t, `references ${ty} (changed in ${file})`);
+  }
+  const sim = changed.find((c) => isSimPath(c.path));
+  if (sim) for (const n of ALWAYS_SIM) for (const t of tests) if (t.short === n) add(t, `guard: ${sim.path} is Sim/Net/Core`);
+  return picked;
+}
+
+export function resolveClass(name, tests) {
+  const hit = tests.filter((t) => t.full === name || t.short === name);
+  return hit;
+}
+
+// Longest-processing-time-first. items [{name, secs}] -> shards [{items, secs}]
+export function lpt(items, n) {
+  const k = Math.max(1, Math.min(n, items.length));
+  const shards = Array.from({ length: k }, () => ({ items: [], secs: 0 }));
+  for (const it of [...items].sort((a, b) => b.secs - a.secs || a.name.localeCompare(b.name))) {
+    shards.sort((a, b) => a.secs - b.secs);
+    shards[0].items.push(it); shards[0].secs += it.secs;
+  }
+  return shards.filter((s) => s.items.length).sort((a, b) => b.secs - a.secs);
+}
+
+export const predictWall = (shards) => shards.length ? Math.max(...shards.map((s) => s.secs)) + SHARD_OVERHEAD : 0;
+
+export function median(a) {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y); const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// inputs: { trees: [sha...], diffSha, untracked: [{path, content}] }. Docs-only commits do not change it.
+export function cacheKey({ trees, diffSha, untracked }) {
+  const u = [...untracked].sort((a, b) => a.path.localeCompare(b.path)).map((f) => `${f.path}:${sha(f.content)}`).join('\n');
+  return sha([...trees, diffSha || '', u].join('|')).slice(0, 20);
+}
+
+export function filterArg(shardClasses, style = 'plain') {
+  return shardClasses.map((c) => style === 'anchored' ? `^${c.replace(/\./g, '\\.')}\\.` : c).join(';');
+}
+
+const unxml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`)); return m ? unxml(m[1]) : null; };
+
+// -> {classes: {full: {total, passed, failed, duration, result}}, failures: [{cls, name, message}], duration}
+export function parseResults(xml) {
+  const classes = {};
+  const failures = [];
+  const root = xml.match(/<test-run\b[^>]*>/);
+  for (const m of xml.matchAll(/<test-suite\b[^>]*type="TestFixture"[^>]*>/g)) {
+    const tag = m[0]; const full = attr(tag, 'fullname').replace(/\(.*\)$/, '');   // a parameterised fixture's instances, e.g. Ns.Class(Profile), count as Ns.Class
+    const c = classes[full] || (classes[full] = { total: 0, passed: 0, failed: 0, duration: 0, result: '' });
+    c.total += +attr(tag, 'total') || 0; c.passed += +attr(tag, 'passed') || 0; c.failed += +attr(tag, 'failed') || 0;
+    c.duration += +attr(tag, 'duration') || 0; c.result = attr(tag, 'result');
+  }
+  for (const m of xml.matchAll(/<test-case\b[^>]*result="Failed"[^>]*>([\s\S]*?)<\/test-case>/g)) {
+    const tag = m[0].match(/^<test-case\b[^>]*>/)[0];
+    const msg = (m[1].match(/<message>\s*(?:<!\[CDATA\[([\s\S]*?)\]\]>|([\s\S]*?))\s*<\/message>/) || []);
+    failures.push({ cls: attr(tag, 'classname'), name: attr(tag, 'fullname'), message: unxml(msg[1] ?? msg[2] ?? '').split('\n').slice(0, 3).join('\n') });
+  }
+  return { classes, failures, duration: root ? +attr(root[0], 'duration') || 0 : 0 };
+}
+
+export const classPassed = (c) => !!c && c.failed === 0 && c.passed > 0;

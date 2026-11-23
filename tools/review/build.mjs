@@ -703,7 +703,7 @@ async function build() {
   const syn = exists('tools/rag/synonyms.json') ? JSON.parse(rd('tools/rag/synonyms.json')).groups || [] : [];
   fs.mkdirSync(path.join(outDir, 'files/rag'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'files/rag/chunks.json'), JSON.stringify({ built: new Date().toISOString(), chunks, synonyms: syn }));
-  const data = { ...deskMeta(), pending: uniq.length, sync: desk.sync || null, items, imgs, gimgs, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served), vids };
+  const data = { ...deskMeta(), pending: uniq.length, items, imgs, gimgs, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served), vids };
   const html = renderPage(data);
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);

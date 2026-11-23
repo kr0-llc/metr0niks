@@ -164,8 +164,17 @@ namespace Hardlight.Tests
             Assert.AreEqual(full * 0.7f, Hp(0, EnemyKind.Drone), 0.01f);
             Assert.AreEqual(full * 0.8f, Hp(1, EnemyKind.Drone), 0.01f);
             Assert.AreEqual(full * 0.9f, Hp(2, EnemyKind.Drone), 0.01f);
-            Assert.AreEqual(full, Hp(5, EnemyKind.Drone), 0.01f);
+            Assert.AreEqual(full, Hp(4, EnemyKind.Drone), 0.01f);
+            Assert.AreEqual(full * HlTune.CrackHpMul(5), Hp(5, EnemyKind.Drone), 0.01f, "GDD-D158: from tier 5 the growth comes on top");
             Assert.AreEqual(Hp(3, EnemyKind.Boss), Hp(0, EnemyKind.Boss), 0.01f, "the boss keeps its health");
+        }
+
+        [Test]
+        public void TheWave5Cap_Is4AtLevel1_6From2()
+        {   // GDD-D186 (kr0 2026-11-23): fewer minors at once in the early boss fight
+            Assert.AreEqual(4, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1).Wave5CapNow);
+            Assert.AreEqual(HlTune.Wave5Cap, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 2).Wave5CapNow);
+            Assert.AreEqual(HlTune.Wave5Cap, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 3).Wave5CapNow);
         }
 
         [Test]

@@ -222,7 +222,7 @@ namespace Hardlight.Runtime.Ui
         /// <summary>The count's value t seconds after the report opened: 0 until delay, then linear to gained over CrackCount (so the ticks
         /// come evenly, one per CrackTickEvery); the whole gain at once under reduced effects.</summary>
         public static int CrackShownAt(float t, float delay, int gained, bool reduced)
-            => reduced || gained <= 0 ? System.Math.Max(0, gained) : t - delay >= CrackCount ? gained : Mathf.FloorToInt(gained * Mathf.Clamp01((t - delay) / CrackCount));   // the end is exact: float error must not floor 640 to 639
+            => reduced || gained <= 0 ? System.Math.Max(0, gained) : t - delay >= CrackCount - 1e-4f ? gained : Mathf.FloorToInt(gained * Mathf.Clamp01((t - delay) / CrackCount));   // the end is exact: float error must not floor 640 to 639
         /// <summary>True when the report shows a Crackdown line: the raid banked (not a dev raid, campaign or room) and gained points.</summary>
         public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
 

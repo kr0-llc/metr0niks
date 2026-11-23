@@ -27,6 +27,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheRoutesQuestionMarkChip_IsLarger_AndBreathes_SteadyUnderReducedEffects()
+        {
+            StringAssert.Contains($"<size={StopFeel.ChipMarkSize}><b>?</b></size>", StopFeel.ChipText(1, StepKind.Unknown));
+            Assert.AreEqual("1  " + OpFlow.Name(StepKind.Convoy), StopFeel.ChipText(0, StepKind.Convoy));
+            Assert.AreEqual(0f, StopFeel.ChipBreath(0f, 0, false), 1e-4f); Assert.AreEqual(1f, StopFeel.ChipBreath(0.5f / StopFeel.ChipHz, 0, false), 1e-4f);
+            Assert.AreNotEqual(StopFeel.ChipBreath(0.2f, 1, false), StopFeel.ChipBreath(0.2f, 3, false), "two chips are a little apart");
+            Assert.AreEqual(0f, StopFeel.ChipBreath(0.3f, 1, true), "reduced: steady");
+            Assert.AreEqual(1f, StopFeel.ChipPulseScale(0f)); Assert.AreEqual(1f + StopFeel.ChipScale, StopFeel.ChipPulseScale(1f), 1e-5f);
+            var amber = new Color(1f, 0.7f, 0.25f); Assert.AreEqual(amber, StopFeel.ChipColour(amber, 0f)); Assert.Greater(StopFeel.ChipColour(amber, 1f).b, amber.b);
+        }
+
+        [Test]
         public void TheReveal_HoldsTheQuestionMark_ThenLiftsOffTheStop_InUnderASecond()
         {
             Assert.AreEqual(1f, StopFeel.RevealCover(0f, false)); Assert.AreEqual(1f, StopFeel.RevealCover(StopFeel.RevealHold * 0.5f, false), "the \"?\" holds a beat");
@@ -35,6 +47,19 @@ namespace Hardlight.Tests
             float last = 1f;
             for (float t = 0f; t <= StopFeel.RevealTime; t += 0.01f) { float c = StopFeel.RevealCover(t, false); Assert.LessOrEqual(c, last + 1e-5f, "it only lifts"); last = c; }
             Assert.IsTrue(StopFeel.Revealed(StopFeel.RevealTime, false)); Assert.IsFalse(StopFeel.Revealed(StopFeel.RevealTime - 0.01f, false));
+        }
+
+        [Test]
+        public void TheIntro_ThePictureRisesOver3s_ThePanelWaitsTill32_ThenFadesIn()
+        {
+            Assert.AreEqual(1f, StopFeel.SceneVeil(0f, false)); Assert.AreEqual(0f, StopFeel.SceneVeil(StopFeel.SceneFade, false), 1e-4f);
+            Assert.AreEqual(0.5f, StopFeel.SceneVeil(StopFeel.SceneFade * 0.5f, false), 1e-4f, "smooth, half way at half time");
+            float last = 1f; for (float t = 0f; t <= StopFeel.SceneFade; t += 0.05f) { float v = StopFeel.SceneVeil(t, false); Assert.LessOrEqual(v, last + 1e-5f); last = v; }
+            Assert.AreEqual(0f, StopFeel.PanelAlpha(StopFeel.PanelAt - 0.01f, false), "the panel waits for the picture");
+            Assert.GreaterOrEqual(StopFeel.PanelAt, StopFeel.SceneFade);
+            Assert.AreEqual(1f, StopFeel.PanelAlpha(StopFeel.PanelAt + StopFeel.PanelFade, false));
+            Assert.AreEqual(StopFeel.PanelAt + StopFeel.PanelFade, StopFeel.IntroEnd(false), 1e-5f);
+            Assert.LessOrEqual(StopFeel.IntroEnd(true), 0.6f, "reduced effects: never a wait"); Assert.AreEqual(0f, StopFeel.SceneVeil(StopFeel.ReducedSceneFade, true), 1e-4f);
         }
 
         [Test]
@@ -263,6 +288,17 @@ namespace Hardlight.Tests
             Assert.AreEqual(0.55f, lo, 0.01f); Assert.AreEqual(1f, hi, 0.01f);
             Assert.AreEqual(MobFeel.WeakAlpha(1f, 0.3f, false), MobFeel.WeakAlpha(1f, 1.3f, false), 1e-4f, "one cycle a second");
             Assert.AreEqual(1f - MobFeel.WeakSizePulse, MobFeel.WeakSize(1f, 0f, false), 1e-4f); Assert.AreEqual(1f + MobFeel.WeakSizePulse, MobFeel.WeakSize(1f, 0.5f, false), 1e-4f);
+        }
+
+        [Test]
+        public void TheDiamond_IsDrawnInFrontOfTheMobsBody_TowardTheCamera()
+        {
+            var body = new Vector3(0f, 5f, 0f); var cam = new Vector3(0f, 45f, -30f); float r = 3f;
+            var at = MobFeel.WeakAnchor(body, cam, r);
+            Assert.AreEqual(r + MobFeel.WeakPull, Vector3.Distance(body, at), 1e-3f, "past the hull by WeakPull");
+            Assert.Less(Vector3.Distance(at, cam), Vector3.Distance(body, cam), "nearer the camera than the body");
+            Assert.AreEqual(1f, Vector3.Dot((at - body).normalized, (cam - body).normalized), 1e-4f, "on the line of sight: the screen spot stays");
+            Assert.AreEqual(body, MobFeel.WeakAnchor(body, body, r), "a camera at the point leaves it");
         }
 
         [Test]

@@ -1,0 +1,99 @@
+- id: "item.chapel-vows.1"
+  slot: "Gardener"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Gardener, a Field repair pod heals 55% (was 40%)"
+  text: "Water the moss on the pipework. Every pod that comes down comes down kinder."
+  grounded_in: [faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.4"
+  slot: "Still Water"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Still Water, heat drains 25/s (was 20), overheat locks 2.5 s (was 3)"
+  text: "Sit by the candles until your breathing slows. Your reactor learns it too."
+  grounded_in: [faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.8"
+  slot: "Tithe"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Tithe, +100 scrap now; the Night Bazaar repairs cost double (the Chapel repairs free)"
+  text: "Scrap from the offering tin, now. Under the El, word spreads and repairs cost double."
+  grounded_in: [term.scrap, place.night-bazaar, faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.12"
+  slot: "Glass"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Glass, max armour x0.75, the heavy charges in 4.5 s (was 6)"
+  text: "Thin as the chapel glass. Quick to catch the light when the heavy comes round."
+  grounded_in: [faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.13"
+  slot: "Bell"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Bell, Perfect window wider (0.120 s), Good window narrower (0.22 s)"
+  text: "Ring true or not at all. The bell forgives a clean stroke, never a lazy one."
+  grounded_in: [faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.16"
+  slot: "Swarm"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Swarm, waves hold 2 more drones (cap 8), normal kills pay 0.7 scrap"
+  text: "Light every candle and the moths come. More riot drones, more scrap in each shell."
+  grounded_in: [enemy.riot-drone, term.scrap, faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.19"
+  slot: "Hunted"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Hunted, trickles keep up to 4 and 6 alive (was 2 and 4); trickle kills pay full scrap"
+  text: "Leave the chapel door open. More follow you in, and every one pays in full."
+  grounded_in: [faction.government, term.scrap, faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.22"
+  slot: "Overdrive"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Overdrive, an Overclock lasts 22 s (was 15), its heat x2.0 (was x1.5)"
+  text: "Burn the candle to the wick. The light lasts; the wax runs twice as hot."
+  grounded_in: [faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.25"
+  slot: "Iron"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Iron, enemy damage +12% an alert (was +8%), a Perfect kill pays x2.6 (was x2)"
+  text: "The State hits harder every alert. A Perfect kill pays like a feast day."
+  grounded_in: [faction.government, term.scrap, faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"
+
+- id: "item.chapel-vows.30"
+  slot: "Quick Feet"
+  kind: "item"
+  context: "Chapel stop, vow card flavour under the rule text (Vows.cs, GDD-D144/D153): Quick Feet, dash cooldown 1.0 s (was 1.3), max armour x0.9"
+  text: "Hang one armour plate on the token wall. You'll dash sooner without it."
+  grounded_in: [faction.crew]
+  status: "proposed"
+  critic: "lore-writer keep 1 of 3 (generate 3, keep 1)"
+  source: "lore-writer, 2026-11-23, 2026-11-23-chapel-vows"

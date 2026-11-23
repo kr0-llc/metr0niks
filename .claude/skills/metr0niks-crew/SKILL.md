@@ -63,7 +63,7 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 | specialists, `plan` | Report pairs in `feedback/synthetic/<agent>/`; the architect folds findings into the plan |
 | implementer | Changed files, tests added, `Sim events for the juicer:` |
 | juicer | **Feedback map** and matching `Sim/` diff hashes |
-| reviewer | Findings, newest problem first; at most 3 rounds, then Open questions for kr0 |
+| reviewer | Findings, newest problem first; **one round per slice** (kr0 2026-11-23): must-fix items go back to the implementer once, minor items (polish, naming, small gaps) go into the next slice's plan, never a second round. Left after that: Open questions for kr0 |
 | verifier | Test output, captures, play log; game-feel brief in `build` mode; push to main; then gdd-keeper in `land` mode when the push builds a GDD rule or backlog row |
 | game-feel, `build` | Verdict; `block` sends the slice back to the architect |
 
@@ -76,6 +76,15 @@ The crew's sense step. It reads `design/gdd.md` and `design/backlog.md`, probes 
 - **After a push:** the verifier runs `npm run gap` and lists, in its BOARD note, backlog rows the code now has (move them to the GDD) and GDD sections with no evidence.
 - **Building:** `--build claude` runs a builder limited to the gap's `touches` files and loops on its probes and Unity test until met (at most `--max-iter`). Its result is a draft for the reviewer, never Done on its own. Add probes and a plan to `probes.json` when the architect plans a backlog item, so the next scan knows it.
 
+### 3b. Unity tests: fast and once (kr0 2026-11-23)
+
+Measured 2026-11-23 on kr0-linux: each batchmode Editor start costs 22 to 46 s on a warm Library (more under load), a stale Library costs 4 to 8 minutes of import plus 90 s of script compile, a few classes run 2 to 15 minutes on their own, and one Editor per class turned a 12-class check into 8 minutes. So:
+- **Only `npm run utest`** (`tools/utest/README.md`) for EditMode and PlayMode tests, never one `-runTests` per class and never `unity command test run` for a whole suite. It picks the classes a diff needs (`--changed`), skips classes that already passed on the same `unity/` tree (shared cache: a docs or BOARD commit keeps the key), and runs the rest as one Editor per shard in parallel in the warm pool folders `~/Developer/Metr0niks-run-<n>` (`--no-here` keeps your own Editor out of it).
+- **Scoped while building, full once.** Implementer and juicer run `--changed`; the reviewer reads the utest output in the hand-off instead of re-running it; the verifier runs `--changed` and, only at the last slice of a set that lands together, `--final` once. Never a full suite on a tree that already passed one.
+- **One review round per slice.** One reviewer pass, one fix pass, one verify. Minor items fold into the next slice's plan.
+- **Land related slices together**: slices that touch the same pins (protocol, goldens) land as one build bump, so main does not force re-merge and re-run for each.
+- Leave interactive Editors for play checks and captures; close them when idle.
+
 ## 4. Keep the agents honest
 
 - The reviewer and the specialists always run as separate subagents, never as the orchestrator wearing their hat: one Claude grading its own work is the failure this crew exists to stop.
@@ -85,7 +94,7 @@ The crew's sense step. It reads `design/gdd.md` and `design/backlog.md`, probes 
 
 ## 5. Tell kr0
 
-Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/README.md`): set the art spec to `review`, put lore or text in `_proposed/`, a decision row as Proposed, or a question in `review/questions.json`; then push and sync the desk: fire the sync task (`review/desk.json` `sync`: fire_trigger with that trigger_id, no text), or run `npm run review:sync` and follow its plan. Do not tell kr0 it is on the desk until a sync has published it (the desk header shows the commit it was built from). Before planning, `npm run review:list` and read new marks: ArtifactData list `submissions` (status `new`) and `marks` on the desk, then `npm run review:apply`, then set those submissions `received` (review/README.md, Submitting and reading marks). kr0 stages marks and presses Submit, which pings a project thread; never act on the `drafts` collection, which kr0 has not sent. Never build a separate review or marks page.
+Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/README.md`): set the art spec to `review`, put lore or text in `_proposed/`, a decision row as Proposed, or a question in `review/questions.json`; then push. Do not sync the desk yourself: sync only when kr0 asks, done by a thread running `npm run review:sync` and following its plan (there is no sync task). Do not tell kr0 it is on the desk until a sync has published it (the desk header shows the commit it was built from). Before planning, `npm run review:list` and read new marks: ArtifactData list `submissions` (status `new`) and `marks` on the desk, then `npm run review:apply`, then set those submissions `received` (review/README.md, Submitting and reading marks). kr0 stages marks and presses Submit, which pings a project thread; never act on the `drafts` collection, which kr0 has not sent. Never build a separate review or marks page.
 
 Mirror the route as the thread's checklist (one line per agent) so kr0 sees which step is running. Reply when a slice is Done, blocked, or needs a decision, with the captures attached as images kr0 can open on a phone.
 
