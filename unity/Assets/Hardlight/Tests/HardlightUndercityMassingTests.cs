@@ -11,6 +11,9 @@ namespace Hardlight.Tests
     // (M1 to M12) over a quick seed set; Massing_AllChecks_300Seeds runs the generator rules over seeds 1 to 300 by name.
     public class HardlightUndercityMassingTests
     {
+        // 2026-11-23 (GDD-D196): the default Tune builds pass C's kit buildings; these rules are pass B's (tenements, walled block, mound), so they run
+        // the pass B builder (UndercityGen.Tune.Kit = false) explicitly instead of whatever RaidGen.Generate(seed) falls into.
+        static RaidLevel Pb(int seed) => RaidGen.Generate(seed, 1, null, new UndercityGen.Tune { Kit = false });
         static readonly int[] Quick = { 1, 2, 3, 4, 5, 7, 42, 99, 151, 218 };
         const int Clear = 12;
 
@@ -35,7 +38,7 @@ namespace Hardlight.Tests
                 for (int x = w.GateX; x < w.GateX + w.GateW; x++) if (!Empty(g, x, z, 0, Math.Min(14, w.MassY0))) return $"gate x {x} z {z}";
             return null;
         }
-        [Test] public void M1_NoVoxelBelow12mOverAStreetYardOrGateCell() { foreach (int s in Quick) Assert.IsNull(M1(RaidGen.Generate(s)), $"seed {s}"); }
+        [Test] public void M1_NoVoxelBelow12mOverAStreetYardOrGateCell() { foreach (int s in Quick) Assert.IsNull(M1(Pb(s)), $"seed {s}"); }
 
         // ---- M2: the walk from the insertion reaches the podium, and two mechs pass abreast (16 m clear) over 75% or more of the band's streets
         static string M2(RaidLevel lv, bool walk = true)
@@ -64,7 +67,7 @@ namespace Hardlight.Tests
             }
             return best;
         }
-        [Test] public void M2_TheWalkPasses_AndTwoAbreastHoldsOn75Percent() { foreach (int s in Quick) Assert.IsNull(M2(RaidGen.Generate(s)), $"seed {s}"); }
+        [Test] public void M2_TheWalkPasses_AndTwoAbreastHoldsOn75Percent() { foreach (int s in Quick) Assert.IsNull(M2(Pb(s)), $"seed {s}"); }
 
         // ---- M3: every lot has a base, a middle and a top; heights 12 to 36 m (24 beside the mound, 20 on the kerb); the gradient
         static string M3(RaidLevel lv)
@@ -101,7 +104,7 @@ namespace Hardlight.Tests
             int mw = west[west.Count / 2], mk = kerb[kerb.Count / 2];
             return mw >= mk + 8 ? null : $"median roof west {mw}, kerb third {mk}";
         }
-        [Test] public void M3_EveryLotHasBaseMiddleTop_AndTheHeightsFallTowardTheAvenue() { foreach (int s in Quick) Assert.IsNull(M3(RaidGen.Generate(s)), $"seed {s}"); }
+        [Test] public void M3_EveryLotHasBaseMiddleTop_AndTheHeightsFallTowardTheAvenue() { foreach (int s in Quick) Assert.IsNull(M3(Pb(s)), $"seed {s}"); }
 
         // ---- M4: one walled block, its gate and the fused mass
         static string M4(RaidLevel lv)
@@ -123,7 +126,7 @@ namespace Hardlight.Tests
             if (spans != lv.Spans.Count) return $"spans {lv.Spans.Count}, deck spans {spans}";
             return null;
         }
-        [Test] public void M4_OneWalledBlock_ItsGateStreet_AndTheMassOverIt() { foreach (int s in Quick) Assert.IsNull(M4(RaidGen.Generate(s)), $"seed {s}"); }
+        [Test] public void M4_OneWalledBlock_ItsGateStreet_AndTheMassOverIt() { foreach (int s in Quick) Assert.IsNull(M4(Pb(s)), $"seed {s}"); }
 
         // The mass is voxels in the halves' chunks: shoot both halves out under it and it creaks (falls as chunks). No Span.
         [Test]
@@ -185,7 +188,7 @@ namespace Hardlight.Tests
             }
             return true;
         }
-        [Test] public void M5_TheMound_EveryTreadWalkable_StripsClear_TopSeesTheStreet() { foreach (int s in Quick) Assert.IsNull(M5(RaidGen.Generate(s)), $"seed {s}"); }
+        [Test] public void M5_TheMound_EveryTreadWalkable_StripsClear_TopSeesTheStreet() { foreach (int s in Quick) Assert.IsNull(M5(Pb(s)), $"seed {s}"); }
 
         // The nav path from the street at the ramp foot to the top is 90 m or less (walkers keep to the ramps).
         [Test]
@@ -193,7 +196,7 @@ namespace Hardlight.Tests
         {
             foreach (int s in new[] { 1, 4, 42 })
             {
-                var lv = RaidGen.Generate(s); var t = lv.Under.Terrace; var nav = new Nav(lv.Grid);
+                var lv = Pb(s); var t = lv.Under.Terrace; var nav = new Nav(lv.Grid);
                 int fz = t.Front > 0 ? t.Z + t.D + 3 : t.Z - 4;
                 int foot = nav.NodeAt(t.Ramps[0].X + 4, 1, fz);
                 var top = t.Treads[t.Treads.Count - 1];
@@ -257,12 +260,12 @@ namespace Hardlight.Tests
             }
         }
 
-        // InBand is untouched: band 1 is x < AvA at any height.
+        // InBand is untouched: band 1 is x < AvA at any height (2026-11-23, GDD-D196: x < SlumMid, the slum holds bands 1 and 2, once the map has one).
         [Test]
         public void M6_InBandIsUnchanged()
         {
             var r = new Raid(4, 1, false, 4, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
-            for (int n = 0; n < r.Nav.Count; n += 37) Assert.AreEqual(r.Nav.NX[n] < r.Level.AvA, r.InBand(1, n));
+            for (int n = 0; n < r.Nav.Count; n += 37) Assert.AreEqual(r.Nav.NX[n] < (r.Level.SlumMid > 0 ? r.Level.SlumMid : r.Level.AvA), r.InBand(1, n));
         }
 
         // ---- M7: the insertion: standable, and the insertion street 16 m round it clear to 12 m
@@ -274,15 +277,15 @@ namespace Hardlight.Tests
                     if (z >= lv.InsertSt && z < lv.InsertSt + RaidGen.St && !Empty(g, x, z, 0, Clear)) return $"x {x} z {z}";
             return g.Get(ix, 0, iz) != 0 && Empty(g, ix, iz, 0, Clear) ? null : "insertion cell";
         }
-        [Test] public void M7_TheInsertionIsClear() { foreach (int s in Quick) Assert.IsNull(M7(RaidGen.Generate(s)), $"seed {s}"); }
+        [Test] public void M7_TheInsertionIsClear() { foreach (int s in Quick) Assert.IsNull(M7(Pb(s)), $"seed {s}"); }
 
         // ---- M10: generation stays fast (the Undercity's part a small share of RaidGen's budget)
         [Test]
         public void M10_GenerationStaysInsideItsBudget()
         {
-            RaidGen.Generate(1);
+            Pb(1);
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            for (int s = 1; s <= 10; s++) RaidGen.Generate(s);
+            for (int s = 1; s <= 10; s++) Pb(s);
             double all = sw.Elapsed.TotalMilliseconds / 10;
             var rows = new List<int[]> { new[] { 0, 51 }, new[] { 71, 122 }, new[] { 142, 193 }, new[] { 213, 264 }, new[] { 284, 336 } };
             sw.Restart();
@@ -302,8 +305,8 @@ namespace Hardlight.Tests
         {
             foreach (int s in new[] { 1, 4, 42 })
             {
-                var a = RaidGen.Generate(s);
-                var b = RaidGen.Generate(s, 1, null, new UndercityGen.Tune { EmptyPct = 0, YardPct = 60, LitPct = 80, HWest = 30 });
+                var a = Pb(s);
+                var b = RaidGen.Generate(s, 1, null, new UndercityGen.Tune { Kit = false, EmptyPct = 0, YardPct = 60, LitPct = 80, HWest = 30 });
                 Assert.AreEqual(a.AvA, b.AvA);
                 var ga = a.Grid; var gb = b.Grid; int diffUc = 0;
                 for (int y = 0; y < ga.H; y++)
@@ -326,7 +329,7 @@ namespace Hardlight.Tests
             var bad = new List<string>();
             for (int s = 1; s <= 300; s++)
             {
-                var lv = RaidGen.Generate(s);
+                var lv = Pb(s);
                 foreach (var f in new Func<RaidLevel, string>[] { M1, x => M2(x), M3, M4, x => M5(x), M7 })
                 {
                     string e = f(lv); if (e != null) bad.Add($"seed {s}: {e}");
