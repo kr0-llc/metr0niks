@@ -115,6 +115,13 @@ namespace Hardlight.Runtime.Dressing
         /// night), on the cast house monitor's glazing and the stoves' hot rings only. Not the slag (the tap holes keep their own rule).</summary>
         public const float HeatLevel = 2.4f;
         public static Color32 HeatGlow => KitMeshes.GlowVertex(DistrictView.KitAmber.linear * HeatLevel, Feel.HlLook.KitAlwaysLit);
+        /// <summary>The furnace in-play read (Foundry thread 2026-11-23, art/hardlight/playtest/2026-11-23-foundry-furnace): at 300 to 450 m
+        /// the monitor's HeatGlow did not read at night, so the cast house monitor burns MonitorBoost times the heat (the glow byte clamps at
+        /// the material's gain), and a gas flare stands on the head frame's top deck: a FlareStackH stub and a FlareH flame of two crossed
+        /// lit quads (both faces, so it reads from every street), in FlareGlow, white-hot amber. Always lit, like the heat. View only.</summary>
+        public const float MonitorBoost = 2.5f, FlareH = 6f, FlareW = 2.6f, FlareStackH = 3f, FlareStackR = 0.7f;
+        public static Color32 MonitorGlow => KitMeshes.GlowVertex(DistrictView.KitAmber.linear * (HeatLevel * MonitorBoost), Feel.HlLook.KitAlwaysLit);
+        public static Color32 FlareGlow => KitMeshes.GlowVertex(new Color(1f, 0.74f, 0.36f).linear * KitMeshes.GlowGain, Feel.HlLook.KitAlwaysLit);
 
         static void Furnace(HeroMesh m)
         {
@@ -244,7 +251,7 @@ namespace Hardlight.Runtime.Dressing
             float mz0 = cz - CastMonZ0, mz1 = cz - CastMonZ1, my0 = g + CastH, my1 = my0 + CastMonH;
             m.Box(cx - CastMonX, my0, mz0, cx + CastMonX, my1, mz1, roof, false);
             m.Box(cx - CastMonX - 1f, my1, mz0 - 1f, cx + CastMonX + 1f, my1 + 0.5f, mz1 + 1f, roof, true);
-            var heat = HeatGlow; float gy0 = my0 + CastGlowY0, gy1 = my0 + CastGlowY1;
+            var heat = MonitorGlow; float gy0 = my0 + CastGlowY0, gy1 = my0 + CastGlowY1;
             foreach (float s in new[] { -1f, 1f })
             {
                 float px = cx + s * (CastMonX + 0.06f);
@@ -278,6 +285,17 @@ namespace Hardlight.Runtime.Dressing
             var rail = new[] { new Vector3(cx - dh, top + RailH, cz - dh), new Vector3(cx + dh, top + RailH, cz - dh), new Vector3(cx + dh, top + RailH, cz + dh), new Vector3(cx - dh, top + RailH, cz + dh) };
             for (int k = 0; k < 4; k++) m.Beam(rail[k], rail[(k + 1) % 4], 0.25f, ochre);
             foreach (var r in rail) m.Beam(new Vector3(r.x, top, r.z), r, 0.25f, ochre);
+            // the gas flare on the top deck (furnace read 2026-11-23): a stub, then the flame as two crossed quads, each lit on both faces
+            float fx = cx + f * 0.5f, fz = cz - f * 0.5f, fy0 = top + FlareStackH, fy1 = fy0 + FlareH, fw = FlareW * 0.5f;
+            m.Tube(new List<Vector3> { new Vector3(fx, top, fz), new Vector3(fx, fy0, fz) }, FlareStackR, 6, m.Col(RInk.Rust, 0, x), false, true);
+            var flare = FlareGlow;
+            foreach (var fc in new[] { Vector3.right, Vector3.forward })
+            {
+                var side = Vector3.Cross(Vector3.up, fc) * fw;
+                var q0 = new Vector3(fx, fy0, fz) - side; var q1 = new Vector3(fx, fy0, fz) + side;
+                var q2 = new Vector3(fx, fy1, fz) + side * 0.35f; var q3 = new Vector3(fx, fy1, fz) - side * 0.35f;
+                m.GlowQuad(q0, q1, q2, q3, fc, flare); m.GlowQuad(q0, q1, q2, q3, -fc, flare);
+            }
             // the uptakes: two pipes from the throat's rim rising to meet over it at UptakeY
             var rustPipe = m.Col(RInk.Rust, 0, x);
             foreach (float s in new[] { -1f, 1f })
