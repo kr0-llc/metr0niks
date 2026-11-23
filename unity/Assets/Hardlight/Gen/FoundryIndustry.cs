@@ -349,9 +349,10 @@ namespace Hardlight.Gen
                 var span = View(IndustryKind.BridgeSpan, "C1", new Rect2(x, southZ1, x + tw.D, p.C1NorthZ0), p.IndSolidMax, p.IndSolidMax + 5, 1);
                 int top = a.Top - 1, cx = x + tw.D / 2;
                 span.Holders.Add(Cell(cx, top, southZ1 - 1)); span.Holders.Add(Cell(cx, top, p.C1NorthZ0));
-                // a transformer under the north tower, so no mech fits between its legs, the fence and the street (K14: no walker-proof pocket)
-                var tr = Piece(IndustryKind.Transformer, "C1", x + 1, p.C1NorthZ0 + 1, 0); tr.OnFence = true;
-                return new List<IndustryPiece> { a, b, span, tr };
+                // a transformer under each tower, so no mech fits between its legs and a hall, the fence or the street (K14: no walker-proof pocket)
+                var ta = Piece(IndustryKind.Transformer, "C1", x + 1, southZ1 - tw.W, 0);
+                var tb = Piece(IndustryKind.Transformer, "C1", x + 1, p.C1NorthZ0 + 1, 0); tb.OnFence = true;
+                return new List<IndustryPiece> { a, b, span, ta, tb };
             }
 
             // ---- T1, T2: the ore line in the smelter yard (hopper, two transfer towers, two trestles S; two galleries D)

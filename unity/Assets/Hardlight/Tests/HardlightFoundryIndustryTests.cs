@@ -50,7 +50,7 @@ namespace Hardlight.Tests
                 int[] top = null; foreach (var b in pc.Boxes) if (top == null || b[4] > top[4]) top = b;
                 float x = (top[0] + top[3]) * 0.5f, z = (top[2] + top[5]) * 0.5f;
                 if (top[3] - top[0] < 2 || top[5] - top[2] < 2) continue;   // a 1 m post top: no foot fits
-                Assert.AreEqual(1f + top[4], r.FloorAt(x, z, HlRoster.TickRadius, 99f), 1e-3f, $"{pc.Group} {pc.Kind} at {x},{z}");
+                Assert.AreEqual(1f + top[4], r.FloorAt(x, z, HlRoster.TickRadius, 1.5f + top[4]), 1e-3f, $"{pc.Group} {pc.Kind} at {x},{z}");   // from just over it (a transformer stands under a tower deck)
                 n++;
             }
             Assert.Greater(n, 50, "walk tops checked");
@@ -76,6 +76,7 @@ namespace Hardlight.Tests
                         float x = dx > 0 ? c.X1 + 5f : dx < 0 ? c.X0 - 5f : (c.X0 + c.X1) * 0.5f, z = dz > 0 ? c.Z1 + 5f : dz < 0 ? c.Z0 - 5f : (c.Z0 + c.Z1) * 0.5f;
                         if (x < 6 || z < 6 || x > r.District.Level.Grid.W - 6 || z > r.District.Level.Grid.D - 6) continue;
                         if (r.FloorAt(x, z, Move.MechRadius, 2f) != 1f) continue;   // something else stands there
+                        if (F(r).Industry.Exists(q => q.Solid && q.Rect.Grow(2).Contains((int)Math.Floor(x), (int)Math.Floor(z)))) continue;   // in or under another piece (the hopper's bin): no spot a mech can be
                         r.ClearEnemies();
                         Place(r, m, x, z, 2f);
                         float x0 = m.X, z0 = m.Z;
@@ -103,7 +104,7 @@ namespace Hardlight.Tests
             int n = 0;
             foreach (var pc in new[] { pipes[3], pipes[pipes.Count / 2], pipes[pipes.Count - 4] })
             {
-                float x = pc.Rect.X0 + 0.6f, z = (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f;   // a module's west end: between two cradles
+                float x = pc.Rect.X0 - 0.5f, z = (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f;   // a module joint: midway between two cradles
                 r.ClearEnemies();
                 Place(r, m, x, pc.Rect.Z0 - 12f, 2f);
                 var e = r.SpawnAt(EnemyKind.Tick, false, x, z);
@@ -128,7 +129,7 @@ namespace Hardlight.Tests
         {
             var r = Solo(Seed); var m = r.Mechs[0]; m.Armor = m.MaxArmor = 1e6f;
             var pc = F(r).Industry.FindAll(q => q.Kind == IndustryKind.GiantPipe)[5];
-            float x = pc.Rect.X0 + 0.6f, z = (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f;
+            float x = pc.Rect.X0 - 0.5f, z = (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f;
             Place(r, m, x, pc.Rect.Z0 - 3f, 2f);
             int before = m.Scrap;
             r.Scraps.Add(new ScrapCube { X = x, Y = 1.5f, Z = z, Worth = 1, Source = RaidStats.SrcKill });
