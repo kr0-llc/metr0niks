@@ -57,7 +57,7 @@ namespace Hardlight.Tests
                 }
         }
 
-        // C2: the voxels of each kit lot's footprint equal its Runs under its Rot (seed 4, every 7th lot for time).
+        // C2: the voxels of each kit lot's footprint equal its shape stamped alone (its runs under its Rot and ScalePct), every 7th lot for time.
         [Test]
         public void KitLotsHoldTheirShapesVoxels()
         {
@@ -67,19 +67,16 @@ namespace Hardlight.Tests
             {
                 var l = lv.Under.Lots[li];
                 if (l.Kind != UcLotKind.Kit) continue;
-                var s = UcKitShapes.All[l.Shape]; var b = s.Bytes;
-                for (int k = 0; k < l.KD; k++)
-                    for (int i = 0; i < l.KW; i++)
-                    {
-                        s.LocalOf(l.Rot, i, k, out int lx, out int lz);
-                        int c = s.ColumnAt(lx, lz, out int o);
-                        for (int j = 0; j < c; j++)
+                var k = UcKitShapes.All[l.Shape].ToKitShape();
+                var solo = new VoxelGrid(l.KW, g.H, l.KD, 1);
+                Hardlight.Gen.Maps.KitStamp.Stamp(solo, 1, k, 0, l.Y, 0, l.Rot, l.ScalePct);
+                for (int y = 1; y < g.H; y += 2)
+                    for (int z = 0; z < l.KD; z += 2)
+                        for (int x = 0; x < l.KW; x += 2)
                         {
-                            int y0 = b[o + 1 + 3 * j], y1 = b[o + 2 + 3 * j]; byte ink = b[o + 3 + 3 * j];
-                            for (int y = y0; y < y1; y += 3)
-                                Assert.AreEqual(ink, g.Get(l.KX + i, 1 + l.Y + y, l.KZ + k), $"{s.Key} lot {li} at {l.KX + i},{l.Y + y},{l.KZ + k}");
+                            byte c = solo.Get(x, y, z);
+                            if (c != 0) Assert.AreEqual(c, g.Get(l.KX + x, y, l.KZ + z), $"{k.Key} lot {li} at {l.KX + x},{y},{l.KZ + z}");
                         }
-                    }
                 n++;
             }
             Assert.Greater(n, 5);

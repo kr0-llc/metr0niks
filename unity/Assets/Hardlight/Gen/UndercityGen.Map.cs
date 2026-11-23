@@ -27,13 +27,15 @@ namespace Hardlight.Gen
         public static UcLot StampMapLot(UndercityLayout u, VoxelGrid g, int v, IKitShapes kits, MapLot m, int band)
         {
             if (!kits.TryGet(m.Shape, out var s)) throw new FormatException("map lot shape '" + m.Shape + "' is in no kit");
-            KitStamp.Stamp(g, v, s, m.X, m.Y, m.Z, m.Rot);
-            int w = KitStamp.WX(s, m.Rot), d = KitStamp.WZ(s, m.Rot);
+            int pct = m.ScalePct > 0 ? m.ScalePct : 100, top = KitStamp.Top(s, pct);
+            if (m.Y + top > g.H / v - 1) throw new FormatException($"map lot {m.Shape} at {m.X},{m.Z}: {top} m at {pct}% stands over the grid");
+            KitStamp.Stamp(g, v, s, m.X, m.Y, m.Z, m.Rot, pct);
+            int w = KitStamp.WX(s, m.Rot, pct), d = KitStamp.WZ(s, m.Rot, pct);
             var us = UcKitShapes.Find(UcKitShapes.Piece(m.Shape));
             var l = new UcLot
             {
                 Kind = UcLotKind.Kit, X = m.X, Z = m.Z, W = w, D = d, Shape = us != null ? us.Id : -1, Rot = m.Rot, Y = m.Y,
-                KX = m.X, KZ = m.Z, KW = w, KD = d, Band = band, Roof = m.Y + s.H, Top = m.Y + s.H, CrownX = m.X + w / 2, CrownZ = m.Z + d / 2,
+                KX = m.X, KZ = m.Z, KW = w, KD = d, Band = band, ScalePct = pct, Roof = m.Y + top, Top = m.Y + top, CrownX = m.X + w / 2, CrownZ = m.Z + d / 2,
                 Faces = 1 << UcKitShape.TurnFace(s.Front, m.Rot),
             };
             u.Lots.Add(l);
@@ -88,7 +90,7 @@ namespace Hardlight.Gen
             sb.Append("  \"lots\": [\n"); rows.Clear();
             foreach (var l in u.Lots)
                 if (l.Kind == UcLotKind.Kit && l.Y == 0)
-                    rows.Add($"    {{ \"shape\": \"{UcKitShapes.MapKey(UcKitShapes.All[l.Shape])}\", \"x\": {l.KX}, \"z\": {l.KZ}, \"rot\": {l.Rot} }}");
+                    rows.Add($"    {{ \"shape\": \"{UcKitShapes.MapKey(UcKitShapes.All[l.Shape])}\", \"x\": {l.KX}, \"z\": {l.KZ}, \"rot\": {l.Rot}{(l.ScalePct != 100 ? $", \"scalePct\": {l.ScalePct}" : "")} }}");
             sb.Append(string.Join(",\n", rows)).Append("\n  ],\n");
             sb.Append("  \"prims\": [\n"); rows.Clear();
             foreach (var p in u.Prims)
