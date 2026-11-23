@@ -360,7 +360,7 @@ namespace Hardlight.Tests.Dev
             { "screenshot", DevConsole.NetPolicy.Any }, { "log", DevConsole.NetPolicy.Any }, { "code", DevConsole.NetPolicy.Any },
             { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
-            { "wave", DevConsole.NetPolicy.HostRaid }, { "stop", DevConsole.NetPolicy.Off }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
+            { "wave", DevConsole.NetPolicy.HostRaid }, { "stop", DevConsole.NetPolicy.Off }, { "race", DevConsole.NetPolicy.Off }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
             { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid }, { "crackdown", DevConsole.NetPolicy.HostRaid },
             { "tune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
@@ -382,7 +382,7 @@ namespace Hardlight.Tests.Dev
             { "mk", DevConsole.Taint.Campaign }, { "item", DevConsole.Taint.Campaign }, { "restart", DevConsole.Taint.Campaign },   // round 2 (EX-3): the dev climb raid
             // (b) what a solo raid banks: solo only (a co-op host op marks the raid Dev.Used instead)
             { "rscrap", DevConsole.Taint.SoloRaid }, { "god", DevConsole.Taint.SoloRaid }, { "infinite", DevConsole.Taint.SoloRaid }, { "freeze", DevConsole.Taint.SoloRaid },
-            { "wave", DevConsole.Taint.SoloRaid }, { "stop", DevConsole.Taint.SoloRaid }, { "spawn", DevConsole.Taint.SoloRaid }, { "clear", DevConsole.Taint.SoloRaid },
+            { "wave", DevConsole.Taint.SoloRaid }, { "stop", DevConsole.Taint.SoloRaid }, { "race", DevConsole.Taint.SoloRaid }, { "spawn", DevConsole.Taint.SoloRaid }, { "clear", DevConsole.Taint.SoloRaid },
             { "killall", DevConsole.Taint.SoloRaid }, { "crackdown", DevConsole.Taint.SoloRaid }, { "boss", DevConsole.Taint.SoloRaid }, { "armor", DevConsole.Taint.SoloRaid },
             { "heat", DevConsole.Taint.SoloRaid }, { "atb", DevConsole.Taint.SoloRaid }, { "cast", DevConsole.Taint.SoloRaid }, { "tp", DevConsole.Taint.SoloRaid },
             { "noclip", DevConsole.Taint.SoloRaid }, { "timescale", DevConsole.Taint.SoloRaid }, { "bandwidth", DevConsole.Taint.SoloRaid },

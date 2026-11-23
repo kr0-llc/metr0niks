@@ -395,6 +395,37 @@ namespace Hardlight.Tests
 
         // the dev checks (audit F6) are in Dev/Tests/HardlightConvoyFunR1DevTests.cs (the Dev assembly's tests)
 
+        // ---- GDD-D175: a delivered truck is safe
+
+        [Test] public void ADeliveredTruckTakesNoDamage_AndTheMissionGoesOn()
+        {
+            var r = Stage(9); r.Truck.Armor = 10f; r.DockFill = 0.999f; r.LastLoadOn = true; r.DevRace(10000f);
+            Run(r, 0.5f, each: d => { Follow(d); d.Enemies.Clear(); });
+            Assert.IsTrue(r.Delivered); float a = r.Truck.Armor;
+            r.hitTruck(1e6f, -1, r.Truck.X, r.Truck.Y, r.Truck.Z);
+            Assert.AreEqual(a, r.Truck.Armor); Assert.IsTrue(r.Truck.Alive); Assert.AreEqual(RaidState.Playing, r.State);
+        }
+
+        [Test] public void ADeliveredTruckIsNoLongerHunted()
+        {
+            var r = Stage(9); r.DockFill = 0.999f; r.LastLoadOn = true; r.DevRace(10000f);
+            var e = Dummy(r, r.Truck.X + 6f, r.Truck.Z); Put(r, 0, r.Truck.X + 40f, r.Truck.Z);
+            Assert.AreSame(r.TruckMech, r.huntTarget(e), "before: the truck, nearer than the mech");
+            Run(r, 0.5f, each: d => { Follow(d); d.Enemies.RemoveAll(x => x != e); });
+            Assert.IsTrue(r.Delivered); Put(r, 0, r.Truck.X + 40f, r.Truck.Z);
+            Assert.AreSame(r.Mechs[0], r.huntTarget(e));
+        }
+
+        [Test] public void AWipeAfterTheDelivery_StillLoses()
+        {
+            var r = Stage(9); r.DockFill = 0.999f; r.LastLoadOn = true; r.DevRace(10000f);
+            Run(r, 0.5f, each: d => { Follow(d); d.Enemies.Clear(); });
+            Assert.IsTrue(r.Delivered);
+            r.hitMech(r.Mechs[0], 1e7f, 0, r.Mechs[0].X, r.Mechs[0].Y, r.Mechs[0].Z);
+            Run(r, 0.5f);
+            Assert.AreEqual(RaidState.Lost, r.State, "GDD-D161 (6) unchanged");
+        }
+
         // ---- determinism
 
         [Test] public void SameSeed_SameHash_SoloAndDuo()

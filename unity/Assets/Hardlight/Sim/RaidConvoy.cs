@@ -210,7 +210,7 @@ namespace Hardlight.Sim
         internal Mech huntTarget(Enemy b)
         {
             var m = nearestPlayer(b.X, b.Z);
-            if (Truck == null || !Truck.Alive) return m;
+            if (Truck == null || !Truck.Alive || Delivered) return m;   // GDD-D175: a delivered truck is no longer a target
             if (ClamperId != 0 && b.Id == ClamperId) return TruckMech;   // GDD-D161: a clamper ignores mechs and walks to the truck
             if (m == null) return TruckMech;
             float k = Mechs.Count == 1 ? Tune.SoloTruckAggro : Tune.TruckAggro;   // fun round 1 (GF-4): a solo pilot inside the ring draws the fire
@@ -218,11 +218,11 @@ namespace Hardlight.Sim
         }
 
         // The flow goals gain the truck's node, so enemies hunting it walk to it.
-        void convoyGoals(List<int> g) { if (Truck != null && Truck.Alive) g.Add(Nav.NodeAt(Truck.X, Truck.Y, Truck.Z)); }
+        void convoyGoals(List<int> g) { if (Truck != null && Truck.Alive && !Delivered) g.Add(Nav.NodeAt(Truck.X, Truck.Y, Truck.Z)); }
 
-        void hitTruck(float dmg, int by, float x, float y, float z)
+        internal void hitTruck(float dmg, int by, float x, float y, float z)
         {
-            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0) return;
+            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0 || Delivered) return;   // GDD-D175 (kr0, 2026-11-23): a delivered truck takes no damage (shots still stop on it)
             Truck.Armor -= dmg;
             Emit(HlEv.TruckHit, by, 0, x, y, z, dmg);
             if (Truck.Armor > 0) return;
