@@ -61,6 +61,14 @@ namespace Hardlight.Tests
         // ---- no IMGUI in the player's path
 
         [Test]
+        public void TheTitleButton_ReadsJustContinue_WithACampaign()
+        {
+            Assert.AreEqual("CONTINUE", TitleScreen.PrimaryLabel(7), "no alert text (fc37fec1)");
+            Assert.AreEqual("CONTINUE", TitleScreen.PrimaryLabel(1));
+            Assert.AreEqual("NEW CAMPAIGN", TitleScreen.PrimaryLabel(0));
+        }
+
+        [Test]
         public void NoRuntimeType_DeclaresOnGUI()
         {
             var bad = typeof(HlGame).Assembly.GetTypes()
@@ -114,7 +122,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("NEW CAMPAIGN", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsFalse(title.NewClimbWord.gameObject.activeSelf, "no second NEW CLIMB in the small words");
             WithCampaign(2); title.Show(true);
-            Assert.AreEqual("CONTINUE · ALERT 2", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("CONTINUE", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsTrue(title.NewClimbWord.gameObject.activeSelf);
         }
 
