@@ -83,6 +83,7 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
 - Mono vs .NET 8 sim hash: only Level1Solo matches ([TDD-D36](decisions/tdd-decisions.md)).
 - Second Play without a domain reload throws on the cached `HlUi.Strip` sprite.
 - `SignAtlas_EntriesAreUpright` fails only in -nographics batch.
+- Fixed 2026-11-23: the 10 TipCard tests and the garage range-chip test failed on main since the Krew card took over the Overheat and Netsight-ready tips (c63290da) and layout A moved the range chip to the detail panel; tests now use the crate tip, the Trace chip and `DetailRange` (no game code changed).
 
 ## Plans
 

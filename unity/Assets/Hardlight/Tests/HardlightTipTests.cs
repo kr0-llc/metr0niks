@@ -61,16 +61,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheArmRRows_CarryTheirRangeChip()
+        public void TheArmRParts_ShowTheirRange_InTheDetailPanel()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var s = GarageScreen.Create(g); s.Refresh();
-                var row = s.Rows.First(b => b.name == "Row shotgun");
-                var chip = row.GetComponentsInChildren<Text>(true).First(t => t.name == "Range");
-                StringAssert.Contains("30 M", chip.text.ToUpperInvariant());   // the detail chip is upper case (GarageScreen)
+                // layout A (kr0 2026-11-21): the tile is a picture; the picked part's range sits in the detail panel
+                s.Rows.First(b => b.name == "Row shotgun").onClick.Invoke();
+                var chip = s.GetComponentsInChildren<Text>(true).First(t => t.name == "DetailRange");
+                StringAssert.Contains("30 M", chip.text.ToUpperInvariant());
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }
