@@ -51,7 +51,9 @@ namespace Hardlight.Runtime.Dressing
         // MaxMaterials: the row's makeup, one per set (F, H, St, I), one glow, one tag decal; KitMaterials: what slices 1, 2 and 4 use (F, H, glow)
         public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6, KitMaterials = 3;
         // the mesh memory row: the resident peak (every chunk's LOD1 + the LOD0 inside the LOD0 ring and slack + the GLB sources), both builds
-        public const int MeshBytesMax = 12 * 1024 * 1024;
+        // 13 MiB since 2026-11-23 (Foundry thread): the rebuilt HlMeshRefs count slice E's 30 set pieces (conveyor, cranes, pipes, props, works)
+        // as GLB sources (peak 12.83 MB on seed 1); the web build stays within its 750 MB budget. Was 12 MiB.
+        public const int MeshBytesMax = 13 * 1024 * 1024;
         // the texture memory row (plan s2): the kit's trim atlases, desktop and WebGL
         public const int TextureBytesDesktop = 24 * 1024 * 1024, TextureBytesWeb = 6 * 1024 * 1024;
         // What a merged kit vertex costs: position 12 + normal 12 + colour 4 + uv 8 bytes; a quad is 4 vertices and 6 indices, 2 bytes an index

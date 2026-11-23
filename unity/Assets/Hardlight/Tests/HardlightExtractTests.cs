@@ -12,7 +12,7 @@ namespace Hardlight.Tests
     // The plan's "no revive after wave 5" is not tested here: revive does not exist yet; workstream G builds it and tests that rule.
     public class HardlightExtractTests
     {
-        const int Hz = 60;
+        internal const int Hz = 60;
 
         static PilotInput Idle(Mech m, byte buttons = 0, bool use = false)
         {
@@ -29,7 +29,7 @@ namespace Hardlight.Tests
         }
 
         // Steps n ticks with every pilot idle (holding Use when asked); returns the events of those ticks with the tick each came on.
-        static List<(int tick, HlEvent ev)> Run(Raid r, int ticks, bool use = false, bool clearEnemies = false)
+        internal static List<(int tick, HlEvent ev)> Run(Raid r, int ticks, bool use = false, bool clearEnemies = false)
         {
             var got = new List<(int, HlEvent)>();
             for (int t = 0; t < ticks; t++)
@@ -59,9 +59,9 @@ namespace Hardlight.Tests
         // Far from the point, on the plaza side of the Route.
         static void Away(Raid r, int i) { var w = r.Level.Route[r.Level.Route.Length - 4]; r.DevTeleport(r.Mechs[i], w[0], w[2]); Assert.IsFalse(r.InZone(r.Mechs[i])); }
 
-        static int Staged => (int)Math.Round(HlTune.BossLandDelay * Hz);   // GDD-D116: the boss lands this many ticks after the activation
+        internal static int Staged => (int)Math.Round(HlTune.BossLandDelay * Hz);   // GDD-D116: the boss lands this many ticks after the activation
 
-        static Raid Activated(int players = 1, int level = 1, int seed = HlTune.Seed)
+        internal static Raid Activated(int players = 1, int level = 1, int seed = HlTune.Seed)
         {
             var r = AtApproach(players, level, seed);
             for (int i = 0; i < players; i++) ToPoint(r, i, i * 2);
@@ -524,7 +524,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, r.Charge);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase, "no prompt while the boss lives");
             Assert.IsTrue(r.ChargedHold);
-            Assert.AreEqual(Hardlight.Runtime.ExtractHud.ChargedText, Hardlight.Runtime.ExtractHud.Strip(r, r.Mechs[0]));
+            // The card's CHARGED line is a view rule: HardlightExtractViewTests.AtFull_WithTheBossAlive_TheCardSaysCharged (this class runs in the sim tier).
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ChargeDone));
             Assert.Less(ev.FindAll(e => e.ev.Type == HlEv.ChargeTick && e.ev.V >= 100f).Count, 10, "the held 100% ticks once a second, not once a frame");
             Kill(r, r.Enemies.Find(e => e.Id == r.ChargeBossId));
