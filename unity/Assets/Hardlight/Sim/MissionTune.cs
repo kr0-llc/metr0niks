@@ -33,7 +33,7 @@ namespace Hardlight.Sim
         public int LoadLifts = 3; public float LoadLiftTime = 25f;
         public float RefuelTime = 40f, RefuelRepair = 0.30f, StopRepair = 0.15f;
         public int SpillValves = 3; public float ValveHp = 120f, CrustSpeed = 1f, SpillLen = 24f;
-        public float DockUnload = 90f, DockContestR = 10f, DockContestFill = 0.33f, DockCheckpointAt = 0.5f;
+        public float DockUnload = 80f, DockContestR = 10f, DockContestFill = 0.5f, DockCheckpointAt = 0.5f;
         public float LastLoadAt = 0.6f, LastLoadDropEvery = 20f, DockLockAt = 0.95f;
         public int TruckResumes = 0; public float ResumeArmorFloor = 0f;   // kr0 2026-11-16: a destroyed truck loses at once; the floor is unused
         public float StopPay = 10f;                       // scrap a cleared stop, x the alert scale
@@ -70,7 +70,7 @@ namespace Hardlight.Sim
         public float BarricadeHitR = 6f, ValveHitR = 2f, HookHitR = 3f;
         public float LastLoadSize = 1f;                  // the final surge: this share of a wave-3 group (plus its Elite)
         // ---- slice 4 fixes round 1 (game-feel and exploit-hunter, 2026-11-18)
-        public float SoloTruckArmor = 1.25f, SoloGarrisonScale = 0.7f;   // a solo pilot's truck has this much more armour; a solo pilot's garrisons are this share of the size
+        public float SoloTruckArmor = 1.5f, SoloGarrisonScale = 0.7f;   // a solo pilot's truck has this much more armour; a solo pilot's garrisons are this share of the size
         public float NearGrace = 0.3f;                   // the stay-near leash: a rolling truck keeps rolling this long after the last mech leaves the radius (no flicker at the edge)
         public float RestClearAfter = 15f, RestClearR = 90f;   // the refuel and the shunt calm start when no enemy is within RestClearR of the truck, or after this many seconds
         public float PayR = 50f, PayDy = 12f;            // a pilot is paid a stop, the branch or the delivery only within this of the truck (and this far up or down)
@@ -84,7 +84,7 @@ namespace Hardlight.Sim
         public int UplinkSniperCap = 4;                  // the most snipers alive at once that the refill keeps up
         // ---- the furnace gate, solo (GDD-D169 Proposed, BOARD plan 2026-11-21): solo-only levers, Mechs.Count == 1 at the raid start; co-op never reads them
         public float SoloStopRespMul = 0.5f;             // R1 (shipped 2026-11-21, sweep tuning-runs/2026-11-21-convoy-gate-solo.md): a solo Convoy stop garrison's response scale (Garrison.Mul: 0.5 = one drone every 30 s, at most 2 alive)
-        public float SoloGateRespEnd = 0f;               // R3 (built, off: R1 met the target): 1 = solo, once a crane gate's guards are all dead, that site calls no more response drones (RespCount pinned at ResponseMax)
+        public float SoloGateRespEnd = 1f;               // R3 (built, off: R1 met the target): 1 = solo, once a crane gate's guards are all dead, that site calls no more response drones (RespCount pinned at ResponseMax)
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 
@@ -150,9 +150,9 @@ namespace Hardlight.Sim
         // ==== The Convoy race (GDD-D161, plan 2026-11-21-convoy-race.md section 3; Slice A). This thread's block: the hazards thread owns the rest of the file. ====
         // The wire and the hash read these like every other field (by name order), so the block's place in the file does not matter.
         public float RaceStart = 180f;                   // seconds on the IMPOUND clock when the truck first leaves the depot
-        public float RaceCap = 240f;                     // the most the clock holds (GF-5, EX-9): an add past it is lost
-        public float RaceStopAdd = 105f, RaceStopAddSolo = 105f;   // a cleared stop (and the dock arrival) adds this, two pilots alive / one alive (the pair stays so kr0 can split them)
-        public float RaceMarkAdd = 45f, RaceMarkAddSolo = 60f;     // a route marker adds this, two pilots alive / one alive (GF-6: read at the moment)
+        public float RaceCap = 300f;                     // the most the clock holds (GF-5, EX-9): an add past it is lost (fun round 1: 240 to 300, bank acts 1 and 2 for act 3)
+        public float RaceStopAdd = 115f, RaceStopAddSolo = 115f;   // a cleared stop adds RaceStopAdd for any team (fun round 1, EX-2: one value; RaceStopAddSolo is unread, kept so kr0 can split them again)
+        public float RaceMarkAdd = 60f, RaceMarkAddSolo = 75f;     // a route marker adds this, two pilots alive / one alive (GF-6: read at the moment; GDD-D161 keeps the living count)
         public int RaceMarkStops = (1 << 5) | (1 << 7);  // the old stop spots used as route markers on the fork-to-dock leg (the plate store and the slag spill)
         public float RaceTimePay = 1f;                   // scrap per 10 s left at the delivery, x the alert scrap scale (GF-1)
         public int ConvoySkip = (1 << 5) | (1 << 6) | (1 << 7) | (1 << 8);   // stops the truck rolls past with no work (plate store, refuel, slag spill, quay gate); a dev jump still begins one
@@ -171,6 +171,15 @@ namespace Hardlight.Sim
         public float RaceForkPod = 0.3f;                 // R3: the fork's clear lays a repair pod on its plaza that mends this share of the truck's armour when a pilot takes it (0: none)
         public float RaceStopRepair = 0.25f;             // the truck's armour share a cleared stop mends in the race (R3: the refuel's +30% is gone; replaces StopRepair 0.15 for the Convoy)
         public float ClampLeash = 45f, ClampLeashT = 4f; // a carrying clamper farther than this from the truck for this long is recalled and lands ahead again
+        // ---- Convoy fun round 1 (design/plans/2026-11-23-convoy-fun-rounds.md, GDD-D176 Proposed): every size key reads Mechs.Count (pilots in the mission, EX-2)
+        public float DuoTruckArmor = 1.15f;              // a two-pilot truck has this much more armour (SoloTruckArmor for one; D169's shield replaces it later)
+        public float SoloTruckAggro = 1f;                // TruckAggro for a solo pilot: an enemy hunts the truck only when it is no farther than the mech (GF-4)
+        public float ClampAheadSolo = 60f, ClampBoltSolo = 3f, ClampLeashSolo = 70f;   // ClampAhead, ClampBolt and ClampLeash for a solo pilot
+        public float ClampCarryMax = 40f;                // a carrying clamper alive this long without bolting is recalled and lands ahead again (EX-8: no stagger lock)
+        public float RaceDockAdd = 150f;                 // reaching the dock adds this, any team (it used the stop add)
+        public float DockUnloadSolo = 70f;               // DockUnload for a solo pilot
+        public int LastLoadDropsCapSolo = 2;             // LastLoadDropsCap for a solo pilot
+        public float ForkSplitMax = 10f;                 // seconds both fork lanes may be held at once before the lane held longer locks (EX-5)
         // ==== end of the Convoy race block ====
     }
 }

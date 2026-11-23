@@ -36,7 +36,7 @@ namespace Hardlight.Sim
         void resetStopState()
         {
             StopT = 0; cont = 0; gateT = 0; halfT = 0; halfN = 0; liftT = 0; liftPhase = 0; refuelT = 0; pinged = false; shieldGiven = false;
-            forkT[0] = forkT[1] = 0; spillDropT = 0; dockDropT = 0; ckDock = false; spillDrops = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0; restT = 0; restOn = false;
+            forkT[0] = forkT[1] = 0; ForkSplit = false; ForkSplitT = 0f; spillDropT = 0; dockDropT = 0; ckDock = false; spillDrops = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0; restT = 0; restOn = false;
         }
 
         int placeGarrison(int stop, int wave, float share, bool bulwark)
@@ -71,6 +71,9 @@ namespace Hardlight.Sim
         }
 
         float holdScale => Mechs.Count == 1 ? Tune.SoloHoldScale : 1f;
+        /// <summary>Fun round 1: the dock's unload seconds and the last load's drops, by pilots in the mission (EX-2).</summary>
+        public float DockUnloadTime => Mechs.Count == 1 ? Tune.DockUnloadSolo : Tune.DockUnload;
+        public int LastLoadDropsMax => Mechs.Count == 1 ? Tune.LastLoadDropsCapSolo : Tune.LastLoadDropsCap;
 
         // ---- begin and done
 
@@ -182,7 +185,7 @@ namespace Hardlight.Sim
         bool ring(int[] c, float r, float need, float dt, int kindB)
         {
             bool mechIn = false, contested = false;
-            foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, c[0], c[2]) <= r * r) { mechIn = true; break; }
+            foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, c[0], c[2]) <= r * r) { mechIn = true; break; }
             float gy = FloorAt(c[0], c[2], 2f, c[1] + 4f);   // the ground under the ring: the street may sit a metre over the mark
             foreach (var e in Enemies)
             {
@@ -266,20 +269,55 @@ namespace Hardlight.Sim
             if (done) { Emit(HlEv.TrainShunt, 0, 0, c[0], c[1], c[2], Tune.ShuntCalm); stopDone(CurStop); }
         }
 
+        // The fork (fun round 1, audit F9, EX-5): a lane fills while a living pilot stands in its ring and drains while none does; while both lanes hold a
+        // pilot neither fills (ForkSplit) and, after ForkSplitMax s of it, the lane with more in locks (a dead tie: the lane of the lowest-numbered pilot in it).
+        public bool ForkSplit; public float ForkSplitT;
+        /// <summary>The fork lane `k`'s fill in seconds (the view's two bars).</summary>
+        public float ForkFill(int k) => k >= 0 && k < 2 ? forkT[k] : 0f;
+
         void fork(Stop st, float dt)
         {
-            for (int k = 0; k < 2 && k < st.Controls.Length; k++)
+            int n = Math.Min(2, st.Controls.Length);
+            bool a = forkHeld(st, 0, out int pa); int pb = -1; bool b = n > 1 && forkHeld(st, 1, out pb);
+            bool split = a && b;
+            if (split != ForkSplit) { ForkSplit = split; Emit(HlEv.ForkSplit, split ? 1 : 0, -1, Truck.X, Truck.Y, Truck.Z, Tune.ForkSplitMax); }
+            if (split)
             {
-                var c = st.Controls[k]; bool in_ = false;
-                foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, c[0], c[2]) <= (float)st.ControlR[k] * st.ControlR[k]) { in_ = true; break; }
-                if (in_) forkT[k] += dt;
-                if (forkT[k] >= Tune.BranchHold)
-                {
-                    Branch = k + 1; Emit(HlEv.BranchLocked, k, 0, c[0], c[1], c[2]);
-                    stopDone(CurStop); return;
-                }
+                ForkSplitT += dt;
+                if (ForkSplitT < Tune.ForkSplitMax) { StopT = Math.Max(forkT[0], forkT[1]); return; }
+                int win = forkT[0] > forkT[1] ? 0 : forkT[1] > forkT[0] ? 1 : (pa <= pb ? 0 : 1);
+                ForkSplit = false; Emit(HlEv.ForkSplit, 0, win, Truck.X, Truck.Y, Truck.Z, ForkSplitT);
+                lockFork(st, win); return;
+            }
+            ForkSplitT = 0f;
+            for (int k = 0; k < n; k++)
+            {
+                bool held = k == 0 ? a : b;
+                forkT[k] = held ? forkT[k] + dt : Math.Max(0f, forkT[k] - dt);
+                if (forkT[k] >= Tune.BranchHold) { lockFork(st, k); return; }
             }
             StopT = Math.Max(forkT[0], forkT[1]);
+        }
+
+        // True when a living, present pilot stands in fork lane `k`'s ring; `who` the lowest such pilot (-1 none).
+        bool forkHeld(Stop st, int k, out int who)
+        {
+            var c = st.Controls[k]; float r = st.ControlR != null && k < st.ControlR.Length ? st.ControlR[k] : Tune.ControlR;
+            who = -1;
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var m = Mechs[i];
+                if (!m.Dead && !IsAway(i) && Dist2(m.X, m.Z, c[0], c[2]) <= r * r) { who = i; return true; }
+            }
+            return false;
+        }
+
+        void lockFork(Stop st, int k)
+        {
+            var c = st.Controls[k];
+            ForkSplit = false; ForkSplitT = 0f;
+            Branch = k + 1; Emit(HlEv.BranchLocked, k, 0, c[0], c[1], c[2]);
+            stopDone(CurStop);
         }
 
         // The plate store: LoadLifts crane lifts; a lift runs only while a mech is within ConvoyNearR of the truck, the next starts when the last lift's wave is dead.
@@ -381,7 +419,7 @@ namespace Hardlight.Sim
             {
                 startShield();
                 float cap = lockOn ? Tune.DockLockAt : 1f;
-                DockFill = Math.Min(cap, DockFill + dt / Tune.DockUnload * (contest ? Tune.DockContestFill : 1f));
+                DockFill = Math.Min(cap, DockFill + dt / DockUnloadTime * (contest ? Tune.DockContestFill : 1f));
             }
             if (DockFill >= Tune.DockCheckpointAt && !ckDock) { ckDock = true; makeCheckpoint(2, -1); }
             if (DockFill >= Tune.LastLoadAt && !LastLoadOn)
@@ -424,7 +462,7 @@ namespace Hardlight.Sim
             var k = Level.Mission.Stops[CurStop].Kind;
             // the spill drops at most SpillDropsCap groups until a valve breaks (a stalled valve is not a farm); the last load, LastLoadDropsCap after its surge
             if (k == StopKind.SlagSpill && (spillDropT -= dt) <= 0) { spillDropT = Tune.SegmentDrop2; if (ValvesBroken > 0 || spillDrops < Tune.SpillDropsCap) { spillDrops++; segmentDrop(true); } }
-            else if (k == StopKind.Dock && LastLoadOn && (dockDropT -= dt) <= 0) { dockDropT = Tune.LastLoadDropEvery; if (lastDrops < Tune.LastLoadDropsCap) { lastDrops++; lastLoadSurge(false); } }
+            else if (k == StopKind.Dock && LastLoadOn && (dockDropT -= dt) <= 0) { dockDropT = Tune.LastLoadDropEvery; if (lastDrops < LastLoadDropsMax) { lastDrops++; lastLoadSurge(false); } }
             return true;
         }
 
@@ -464,7 +502,7 @@ namespace Hardlight.Sim
             h.F(cont); h.F(gateT); h.F(halfT); h.F(hookT); h.F(liftT); h.F(refuelT); h.F(spillDropT); h.F(dockDropT); h.F(crustArc0);
             h.U((ulong)halfN); h.U((ulong)liftPhase); h.U((ulong)liftLo); h.U((ulong)liftHi); h.U((ulong)dockEliteId);
             h.F(lockT); h.F(eliteHp); h.B(lockBroken); h.U((ulong)spillDrops); h.U((ulong)lastDrops);
-            h.B(pinged); h.B(shieldGiven); h.B(hookDown); h.B(ckDock); h.F(forkT[0]); h.F(forkT[1]);
+            h.B(pinged); h.B(shieldGiven); h.B(hookDown); h.B(ckDock); h.F(forkT[0]); h.F(forkT[1]); h.B(ForkSplit); h.F(ForkSplitT);
         }
     }
 }

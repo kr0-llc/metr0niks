@@ -251,6 +251,10 @@ namespace Hardlight.Sim
         RaceTimePay,     // A scrap paid to each pilot with the truck at the delivery; V the seconds left on the clock
         Relinked,        // Slice B (reserved): A the mech, B the spike's owner; X..Z where it stands; V its armour
         RelinkHold,      // Slice B (reserved): A the partner, B the downed mech; V share 0 to 1
+        // ---- Convoy fun round 1 (design/plans/2026-11-23-convoy-fun-rounds.md); appended, never renumber
+        ForkSplit,       // A 1 both fork lanes are held (neither fills) / 0 the split ended; B the lane locked by the split's timeout (-1 none); X..Z the truck; V ForkSplitMax at the start, the split's seconds at the end
+        PilotAway,       // A the mech, B 1 its pilot's connection dropped (Away: holds nothing, not needed for the bail) / 0 it rejoined; X..Z the mech
+        PilotLeft,       // A the mech: the rejoin window ran out, the mech is down for good (a MechDead with B 2 comes first); X..Z the mech
     }
 
     public struct HlEvent

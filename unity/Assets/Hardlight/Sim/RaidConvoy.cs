@@ -74,7 +74,7 @@ namespace Hardlight.Sim
                 }
             }
             float scale = LevelScale.Dmg(Rules, LevelNo);
-            float soloArm = Mechs.Count == 1 ? Tune.SoloTruckArmor : 1f;
+            float soloArm = Mechs.Count == 1 ? Tune.SoloTruckArmor : Mechs.Count == 2 ? Tune.DuoTruckArmor : 1f;   // fun round 1: x1.5 solo, x1.15 duo (Mechs.Count, EX-2)
             Truck = new ConvoyTruck { MaxArmor = Tune.TruckArmor * scale * soloArm, Armor = Tune.TruckArmor * scale * soloArm };
             TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
             placeTruck(0f);
@@ -99,6 +99,8 @@ namespace Hardlight.Sim
         void updateConvoy(float dt, PilotInput[] inputs)
         {
             if (Truck == null || State != RaidState.Playing) return;
+            readPartners(inputs);   // fun round 1: a dropped partner (Away) or one gone for good (Left), off the host's input
+            if (State != RaidState.Playing) return;
             if (Calm > 0) Calm = Math.Max(0, Calm - dt);
             if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
             if (shuntPend)
@@ -119,7 +121,7 @@ namespace Hardlight.Sim
         bool anyNearTruck()
         {
             float r2 = Tune.ConvoyNearR * Tune.ConvoyNearR;
-            foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2 && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy) return true;
+            foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2 && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy) return true;   // an Away mech holds nothing (fun round 1)
             return false;
         }
 
@@ -205,13 +207,13 @@ namespace Hardlight.Sim
         // ---- the truck as a target
 
         // The enemy's hunted body: the nearest living mech, or the truck while it is no more than TruckAggro times farther (the stay-near anchor soaks for it). Any other raid: the nearest mech.
-        Mech huntTarget(Enemy b)
+        internal Mech huntTarget(Enemy b)
         {
             var m = nearestPlayer(b.X, b.Z);
             if (Truck == null || !Truck.Alive) return m;
             if (ClamperId != 0 && b.Id == ClamperId) return TruckMech;   // GDD-D161: a clamper ignores mechs and walks to the truck
             if (m == null) return TruckMech;
-            float k = Tune.TruckAggro;
+            float k = Mechs.Count == 1 ? Tune.SoloTruckAggro : Tune.TruckAggro;   // fun round 1 (GF-4): a solo pilot inside the ring draws the fire
             return Dist2(b.X, b.Z, Truck.X, Truck.Z) <= Dist2(b.X, b.Z, m.X, m.Z) * k * k ? TruckMech : m;
         }
 

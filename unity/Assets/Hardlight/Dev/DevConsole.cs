@@ -919,6 +919,7 @@ namespace Hardlight.Dev
             var d = r.Dev;
             sb.Append(",\"flags\":{\"god\":").Append(B(d.God)).Append(",\"noclip\":").Append(B(d.NoClip)).Append(",\"freeze\":").Append(B(d.Freeze))
               .Append(",\"infHeat\":").Append(B(d.InfHeat)).Append(",\"infBandwidth\":").Append(B(d.InfBandwidth)).Append(",\"infAmmo\":").Append(B(d.InfAmmo)).Append('}');
+            sb.Append(DevChecks.RaceJson(r));   // Convoy fun round 1 (audit F6): the race's fields; nothing for another mission
             sb.Append(",\"hash\":\"").Append(r.StateHash().ToString("x16", Inv)).Append("\"}");
             return sb.ToString();
         }

@@ -114,7 +114,10 @@ namespace Hardlight.Tests
         // H6 roof cover plant only); protocol 30. Was 7720338533805960673.
         // Re-recorded 2026-11-21 (Editor batch, Mono, verifier), cause: the main merge of d73b6d24 (GDD-D156 a Convoy team wipe loses with no
         // resumes, D157 CampBox 9 m and the walker camp gap, D159 the pile bunker Perfect); no Foundry grid change; protocol 31. Was 4950323577481171842.
-        const ulong FoundryConvoyPair = 7094014502230376162UL;   // re-recorded 2026-11-22: the Convoy race, Slice A (GDD-D161)
+        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: Convoy fun round 1 (GDD-D176 Proposed): the default MissionTune changed (duo truck x1.15, RaceCap 300,
+        // stop add 115, dock add 150, marker add 60 duo, dock unload 80, contest 0.5) and the race hash gained the clamper's carry clock, the Away and Left masks and the fork split;
+        // protocol 44; no other golden moved. Was 7094014502230376162 (the Convoy race, Slice A, GDD-D161).
+        const ulong FoundryConvoyPair = 3180273275273002120UL;
 
         [Test]
         public void FoundryConvoyPairKeepsItsStateHash()

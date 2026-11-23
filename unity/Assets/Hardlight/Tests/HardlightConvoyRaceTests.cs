@@ -45,7 +45,8 @@ namespace Hardlight.Tests
         // The first clamper of a rolling act-2 truck past the fork (every drop due), alone on the field and staggered (it waits) once it lands; the truck is held (no pilot near).
         static (Raid r, Enemy c) Clamper(int players = 1)
         {
-            var r = Spec(new MissionTune().With(t => t.ClampEvery = 1), players); r.DevConvoyTo(4, 1); r.Branch = 1; r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Act = 2; r.Truck.Armor = 1e6f; r.DevRace(10000f);   // every drop a clamper
+            // the clamp mechanics on the pre-round-1 numbers for every team (2 s bolt, 40 m ahead, 45 m leash, no carry recall); the solo numbers are HardlightConvoyFunR1Tests
+            var r = Spec(new MissionTune().With(t => { t.ClampEvery = 1; t.ClampBoltSolo = 2f; t.ClampAheadSolo = 40f; t.ClampLeashSolo = 45f; t.ClampCarryMax = 0f; }), players); r.DevConvoyTo(4, 1); r.Branch = 1; r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Act = 2; r.Truck.Armor = 1e6f; r.DevRace(10000f);   // every drop a clamper
             for (int t = 0; t < 200 * 60; t++)
             {
                 r.Step(new[] { RaidFixtures.Idle(r.Mechs[0]) }.Concat(r.Mechs.Skip(1).Select(m => RaidFixtures.Idle(m))).ToArray()); r.Events.Clear();
@@ -71,8 +72,8 @@ namespace Hardlight.Tests
         public void TheRaceNumbers()
         {
             var t = new MissionTune();
-            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(240f, t.RaceCap); Assert.AreEqual(105f, t.RaceStopAdd); Assert.AreEqual(105f, t.RaceStopAddSolo);
-            Assert.AreEqual(45f, t.RaceMarkAdd); Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
+            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(115f, t.RaceStopAdd); Assert.AreEqual(115f, t.RaceStopAddSolo);
+            Assert.AreEqual(60f, t.RaceMarkAdd); Assert.AreEqual(75f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
             Assert.AreEqual((1 << 5) | (1 << 6) | (1 << 7) | (1 << 8), t.ConvoySkip);
             Assert.AreEqual(3f, t.OvertimeFuse); Assert.AreEqual(5f, t.OvertimeFuseSolo); Assert.AreEqual(60f, t.OvertimeBudget);
             Assert.AreEqual(3, t.ClampEvery); Assert.AreEqual(2f, t.ClampBolt); Assert.AreEqual(5f, t.ClampReach);
@@ -102,11 +103,11 @@ namespace Hardlight.Tests
                 var r = Stage(1, n); r.DevRace(50f); var c = Ctl(r, 1); for (int i = 0; i < n; i++) Put(r, i, c[0], c[2]);
                 var ev = Run(r, 16);
                 var add = ev.Single(e => e.Type == HlEv.RaceAdd);
-                Assert.AreEqual(105, add.A, n + " pilots"); Assert.AreEqual(0, add.B, "a stop"); Assert.AreEqual(1f, add.X2);
+                Assert.AreEqual(115, add.A, n + " pilots"); Assert.AreEqual(0, add.B, "a stop"); Assert.AreEqual(1f, add.X2);
             }
             var d = Make(); d.DevRace(50f); d.Events.Clear(); d.DevConvoyTo(9);
             var dock = d.Events.Single(e => e.Type == HlEv.RaceAdd);
-            Assert.AreEqual(105, dock.A); Assert.AreEqual(1, dock.B, "the dock arrival"); Assert.AreEqual(155f, d.RaceT, 1e-3f);
+            Assert.AreEqual(150, dock.A); Assert.AreEqual(1, dock.B, "the dock arrival (RaceDockAdd, Convoy fun round 1)"); Assert.AreEqual(200f, d.RaceT, 1e-3f);
         }
 
         [Test]
@@ -118,7 +119,7 @@ namespace Hardlight.Tests
                     var r = PastFork(n, branch);
                     var ev = RollToDock(r).Where(e => e.Type == HlEv.RaceAdd && e.B == 2).ToList();
                     Assert.AreEqual(new[] { 5f, 7f }, ev.Select(e => e.X2).ToArray(), "branch " + branch + ", " + n + " pilots: the plate store's and the slag spill's spots, once each");
-                    foreach (var e in ev) Assert.AreEqual(n == 1 ? 60f : 45f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not");
+                    foreach (var e in ev) Assert.AreEqual(n == 1 ? 75f : 60f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not (Convoy fun round 1: 75 solo, 60 duo)");
                     Assert.IsTrue(r.MarkPassed(5) && r.MarkPassed(7));
                 }
             // branch B's markers sit at its own arcs
@@ -132,16 +133,16 @@ namespace Hardlight.Tests
         {
             var r = PastFork(2, 1); r.Mechs[1].Armor = 0; r.Mechs[1].Dead = true;
             var ev = RollToDock(r).Where(e => e.Type == HlEv.RaceAdd && e.B == 2).ToList();
-            Assert.AreEqual(2, ev.Count); foreach (var e in ev) Assert.AreEqual(60f, e.A + e.V, 1e-3f, "a lone survivor gets the solo add (GF-6)");
+            Assert.AreEqual(2, ev.Count); foreach (var e in ev) Assert.AreEqual(75f, e.A + e.V, 1e-3f, "a lone survivor gets the solo add (GF-6)");
         }
 
         [Test]
         public void T04_TheClockNeverPassesTheCap_AnAddPastItIsLost()
         {
-            var r = Stage(1); r.DevRace(230f); Put(r, 0, Ctl(r, 1)[0], Ctl(r, 1)[2]);
+            var r = Stage(1); r.DevRace(290f); Put(r, 0, Ctl(r, 1)[0], Ctl(r, 1)[2]);
             float most = 0f; var ev = Run(r, 16, each: d => most = Math.Max(most, d.RaceT));
             var add = ev.Single(e => e.Type == HlEv.RaceAdd);
-            Assert.AreEqual(240f, most, 0.05f); Assert.Greater(add.V, 60f, "most of the 105 is lost (MAX)"); Assert.AreEqual(105f, add.A + add.V, 0.6f);
+            Assert.AreEqual(300f, most, 0.05f); Assert.Greater(add.V, 60f, "most of the 115 is lost (MAX)"); Assert.AreEqual(115f, add.A + add.V, 0.6f);
         }
 
         // ---- 5 to 9: overtime

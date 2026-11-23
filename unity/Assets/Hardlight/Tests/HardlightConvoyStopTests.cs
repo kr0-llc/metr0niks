@@ -229,12 +229,12 @@ namespace Hardlight.Tests
         // ---- Dock
 
         [Test]
-        public void TheDockFillsInNinetySecondsAndAThirdAsFastWithAnEnemyWithinTenMetres()
+        public void TheDockFillsInItsUnloadTimeAndHalfAsFastWithAnEnemyWithinTenMetres()   // Convoy fun round 1: solo 70 s (was 90), contested x0.5 (was 0.33)
         {
             var r = Stage(9); Follow(r);
-            Run(r, 10, each: d => Follow(d)); Assert.AreEqual(10f / 90f, r.DockFill, 0.01f);
+            Run(r, 10, each: d => Follow(d)); Assert.AreEqual(10f / 70f, r.DockFill, 0.01f);
             float f = r.DockFill; var e = Dummy(r, r.Truck.X + 5, r.Truck.Z); e.Cd = 99;
-            Run(r, 6, each: d => Follow(d)); Assert.AreEqual(6f / 90f * 0.33f, r.DockFill - f, 0.01f);
+            Run(r, 6, each: d => Follow(d)); Assert.AreEqual(6f / 70f * 0.5f, r.DockFill - f, 0.01f);
         }
 
         [Test]
