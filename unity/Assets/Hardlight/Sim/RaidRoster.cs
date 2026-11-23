@@ -138,6 +138,14 @@ namespace Hardlight.Sim
                 if (first < 0) first = n;
                 if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
             }
+            // GDD-D196: on the hand-made Undercity the 12 random draws can all miss a band whose fitting nodes are rare (band 4, the overpass), and the
+            // boss then dropped into a wall. Only after the draws fail: the first node of the band, scanning on from the first draw, whose whole body fits.
+            if (first >= 0)
+                for (int i = 1; i < Nav.Count; i++)
+                {
+                    int n = (first + i) % Nav.Count;
+                    if (Nav.Alive[n] && InBand(BandOf(Wave), n) && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
+                }
             return first;
         }
 

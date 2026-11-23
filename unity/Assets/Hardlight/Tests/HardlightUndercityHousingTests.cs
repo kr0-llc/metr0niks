@@ -187,7 +187,7 @@ namespace Hardlight.Tests
         {
             foreach (int s in Seeds)
             {
-                var lv = RaidGen.Generate(s); int towers = 0;
+                var lv = RaidGen.Generate(s, 1, null, new UndercityGen.Tune { Kit = false }); int towers = 0;   // 2026-11-23: the corner tower is pass B's lot kind; the pass B builder is run explicitly (the default Tune builds pass C kit lots)
                 foreach (var l in lv.Under.Lots)
                 {
                     if (l.Kind != UcLotKind.Tower) continue;
