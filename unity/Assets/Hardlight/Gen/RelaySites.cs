@@ -115,6 +115,28 @@ namespace Hardlight.Gen
         // The cosines of the angle limits the rules use (120, 90 and 70 degrees), as constants so Gen needs no trig.
         static float CosOf(int deg) => deg >= 120 ? -0.5f : deg >= 90 ? 0f : 0.34202014f;
 
+        /// <summary>True when the angle between two points seen from the terminal is at least deg (120, 90 or 70): exact, in long integers on the cell coordinates (no float rounding at the limit, so every platform and peer agrees).</summary>
+        public static bool AroundAtLeast(RaidLevel lv, int ax, int az, int bx, int bz, int deg)
+        {
+            long ux = ax - lv.Extract[0], uz = az - lv.Extract[2], vx = bx - lv.Extract[0], vz = bz - lv.Extract[2];
+            long dot = ux * vx + uz * vz, nn = (ux * ux + uz * uz) * (vx * vx + vz * vz);
+            if (nn == 0) return false;
+            if (deg >= 120) return dot <= 0 && 4 * dot * dot >= nn;          // cos <= -1/2
+            if (deg >= 90) return dot <= 0;                                   // cos <= 0
+            return dot <= 0 || 1000 * dot * dot <= 117 * nn;                   // cos <= 0.342 (70 degrees; 0.34202^2 = 0.11698)
+        }
+
+        /// <summary>True when the walk from the podium's top reaches the terminal (the loop cap, Loop and ShareOf, reads 0 and passes everything otherwise); a Gen test pins it on seeds 1 to 300.</summary>
+        public static bool PodiumReachesTerminal(RaidLevel lv)
+        {
+            if (lv.Grid == null || lv.Route == null || lv.Extract == null) return false;
+            var w = new Walk(lv.Grid, 0);
+            int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
+            var pod = lv.Route[Math.Min(7, lv.Route.Length - 1)];
+            int sNode = w.NodeNear(pod[0], pod[1] + 1, pod[2]);
+            return tNode >= 0 && sNode >= 0 && w.Dijkstra(sNode)[tNode] != int.MaxValue;
+        }
+
         // ================= placement
 
         sealed class Cand { public int Node, X, Y, Z, Q; public RelayKind Kind; public float DT, Off; public int Jet = -1, JetRise; public long Share; }
@@ -304,7 +326,7 @@ namespace Hardlight.Gen
         {
             if (a.Kind == b.Kind && a.Kind != RelayKind.Street) return false;   // at most one Pocket, one Under and one Roof
             if (Dist(a.X, a.Z, b.X, b.Z) < apart) return false;
-            return CosAround(lv, a.X, a.Z, b.X, b.Z) <= CosOf((int)angle);
+            return AroundAtLeast(lv, a.X, a.Z, b.X, b.Z, (int)angle);
         }
 
         // The walk from the podium's top through a and b (either order) to the terminal, less the direct walk (metres; long.MaxValue when a leg breaks).

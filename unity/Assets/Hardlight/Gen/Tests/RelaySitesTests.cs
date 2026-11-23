@@ -15,7 +15,7 @@ namespace Hardlight.Gen.Tests
         static RaidLevel Lv(int seed) { if (!cache.TryGetValue(seed, out var lv)) { lv = RaidGen.Generate(seed); cache[seed] = lv; } return lv; }
 
         // What the spread tests need of a district, without its grid.
-        sealed class Rec { public int Seed, PodX; public int[] Extract; public List<Mark> Marks; }
+        sealed class Rec { public int Seed, PodX; public int[] Extract; public List<Mark> Marks; public bool PodiumOk; }
         static List<Rec> wide;
         static List<Rec> Wide300()
         {
@@ -24,7 +24,7 @@ namespace Hardlight.Gen.Tests
             for (int seed = 1; seed <= Wide; seed++)
             {
                 var lv = RaidGen.Generate(seed);
-                l.Add(new Rec { Seed = seed, PodX = lv.PodX, Extract = lv.Extract, Marks = new List<Mark>(lv.Marks) });
+                l.Add(new Rec { Seed = seed, PodX = lv.PodX, Extract = lv.Extract, Marks = new List<Mark>(lv.Marks), PodiumOk = RelaySites.PodiumReachesTerminal(lv) });
             }
             return wide = l;
         }
@@ -203,6 +203,62 @@ namespace Hardlight.Gen.Tests
                 }
             TestContext.WriteLine($"{streets} street relay placements on seeds 1 to {Seeds}");
             Assert.Greater(streets, 0, "street spots are placed");
+        }
+
+        [Test]
+        public void TheAngleTest_IsExactInIntegers_AndAgreesWithTheCosine()
+        {
+            var lv = new RaidLevel { Extract = new[] { 0, 0, 0 } };
+            // exact limits: 90 degrees (dot 0), 120 degrees ((-1,0) vs (-1, sqrt3) has no integer form, so a 3-4-5 style pair near the edge) and 70
+            Assert.IsTrue(RelaySites.AroundAtLeast(lv, 10, 0, 0, 10, 90), "exactly 90 passes 90");
+            Assert.IsFalse(RelaySites.AroundAtLeast(lv, 10, 0, 1, 10, 90), "a hair under 90 fails");
+            Assert.IsTrue(RelaySites.AroundAtLeast(lv, 10, 0, -10, 0, 120), "180 passes 120");
+            Assert.IsFalse(RelaySites.AroundAtLeast(lv, 10, 0, -4, 10, 120), "under 120 fails");
+            Assert.IsTrue(RelaySites.AroundAtLeast(lv, 100, 0, -50, 87, 120), "about 120 passes (cos -0.4998 would fail; -0.5006 passes)");
+            Assert.IsFalse(RelaySites.AroundAtLeast(lv, 0, 0, 5, 5, 90), "the terminal itself never counts");
+            var rng = new System.Random(7);
+            for (int i = 0; i < 2000; i++)
+            {
+                int ax = rng.Next(-300, 300), az = rng.Next(-300, 300), bx = rng.Next(-300, 300), bz = rng.Next(-300, 300);
+                if (ax == 0 && az == 0 || bx == 0 && bz == 0) continue;
+                double d = Math.Abs(Math.Atan2(az, ax) - Math.Atan2(bz, bx)); if (d > Math.PI) d = 2 * Math.PI - d; d *= 180 / Math.PI;
+                foreach (int deg in new[] { 70, 90, 120 })
+                    if (Math.Abs(d - deg) > 0.01) Assert.AreEqual(d >= deg, RelaySites.AroundAtLeast(lv, ax, az, bx, bz, deg), $"{deg}: {ax},{az} {bx},{bz} at {d}");
+            }
+        }
+
+        [Test]
+        public void ThePodiumWalk_ReachesTheTerminal_OnSeeds1To300()
+        {
+            foreach (var r in Wide300())   // read with the spread tests' light records: one generation per seed
+                Assert.IsTrue(r.PodiumOk, $"seed {r.Seed}: the loop cap would pass everything");
+        }
+
+        [Test]
+        public void ARelayCellTwoTiersShare_KeepsTheLooserRelax_AndEveryTierStillHoldsItsSpread()
+        {
+            int shared = 0;
+            foreach (var r in Wide300())
+            {
+                foreach (var m in r.Marks)
+                {
+                    if (m.Kind != MarkKind.Relay) continue;
+                    if ((m.Holds[0] & (m.Holds[0] - 1)) != 0) shared++;
+                    Assert.LessOrEqual(RelaySites.RelaxOf(m), RelaySites.Relaxes, $"seed {r.Seed}");
+                }
+                foreach (int a in Alerts)
+                {
+                    var rs = At(r, a); if (rs.Count < 2) continue;
+                    var (apart, angle) = Spread(a, Relax(rs));   // Relax(rs) is the max over the tier: the looser level a shared cell carries
+                    for (int i = 0; i < rs.Count; i++)
+                        for (int j = i + 1; j < rs.Count; j++)
+                        {
+                            Assert.GreaterOrEqual(D(rs[i].X, rs[i].Z, rs[j].X, rs[j].Z), apart - 0.5f, $"seed {r.Seed} alert {a}");
+                            Assert.GreaterOrEqual(Around(r.Extract, rs[i], rs[j]), angle - 0.01f, $"seed {r.Seed} alert {a}");
+                        }
+                }
+            }
+            TestContext.WriteLine($"{shared} relay marks shared by two tiers on seeds 1 to {Wide}");
         }
 
         [Test]

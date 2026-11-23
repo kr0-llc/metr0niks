@@ -51,7 +51,7 @@ namespace Hardlight.Tests
         public void ThousandSeeds_EveryRelayAndFallback_IsReachedOnTheRuntimeNav()
         {
             var bad = new List<string>(); var shortTiers = new List<string>(); var relax = new int[RelaySites.Relaxes + 1];
-            int cutRisk = 0;
+            int cutRisk = 0, streets = 0;
             float peak = RelaySites.JetPeak() - RelayTune.JetMargin;
             for (int seed = 1; seed <= Seeds; seed++)
             {
@@ -66,7 +66,7 @@ namespace Hardlight.Tests
                     if (rs.Count > 0) relax[RelaySites.RelaxOf(rs[0])]++;
                     foreach (var m in rs)
                     {
-                        var kind = RelaySites.KindOf(m);
+                        var kind = RelaySites.KindOf(m); if (kind == RelayKind.Street) streets++;
                         if (alert == 1 && kind == RelayKind.Roof) bad.Add($"{seed}@1: a Roof");
                         float x = m.X + 0.5f, z = m.Z + 0.5f, floor = RelaySites.Floor(m);
                         bool ok = Reaches(nav, f, g, x, floor, z);
@@ -90,6 +90,8 @@ namespace Hardlight.Tests
             TestContext.WriteLine("relax levels (tier placements): " + string.Join(", ", relax));
             TestContext.WriteLine($"short tiers ({shortTiers.Count}): " + string.Join(" ", shortTiers));
             TestContext.WriteLine($"relays with no fallback: {cutRisk}");
+            TestContext.WriteLine($"street placements: {streets}");
+            Assert.Greater(streets, 0, "street spots are placed (a lattice change that drops Street must fail)");
             Assert.IsEmpty(bad, string.Join("; ", bad.GetRange(0, Math.Min(20, bad.Count))));
             Assert.LessOrEqual(shortTiers.Count, Seeds * 3 / 100, "short tiers stay rare (the lock asks for what stands)");
         }

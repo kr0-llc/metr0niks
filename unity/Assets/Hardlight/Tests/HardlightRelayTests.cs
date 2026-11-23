@@ -538,6 +538,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AStreetRelayHome_BuriedInRubble_ReSeatsAndStillShowsRelayMoved()   // GDD-D180: a Street home re-seats on a Street fallback cell
+        {
+            var r = New(1, 1, SeedWith(1, RelayKind.Street), false); var g = Of(r, RelayKind.Street);
+            Assert.IsNotNull(g); Assert.AreEqual(RelayKind.Street, g.HomeKind);
+            g.HoldTicks = 60; float ox = g.X, oz = g.Z;
+            int cx = (int)Math.Floor(g.X), cz = (int)Math.Floor(g.Z), fy = (int)g.Floor;
+            for (int z = cz - 6; z <= cz + 6; z++)
+                for (int x = cx - 6; x <= cx + 6; x++)
+                    if (x != cx || z != cz) for (int y = fy; y < fy + 3; y++) r.District.Grid.Set(x, y, z, Ink.Slate);
+            r.District.NavDirty.Add(new[] { cx - 8, cz - 8, cx + 8, cz + 8 });
+            Run(r, 6 * Hz, GodFreeze);
+            Assert.AreEqual(1, g.Moves, "moved");
+            Assert.AreEqual(RelayKind.Street, g.Kind); Assert.AreEqual(RelayKind.Street, g.HomeKind);
+            Assert.GreaterOrEqual(g.MovedTick, 0, "RELAY MOVED is event driven: it fires from a Street home");
+            Assert.AreEqual(ox, g.OldX, "the ghost shows where it stood"); Assert.AreEqual(oz, g.OldZ);
+            Assert.AreEqual(60, g.HoldTicks, "progress kept");
+        }
+
+        [Test]
         public void ABuriedUnderRelay_ReSeats_WithItsSiteAndGuards()
         {
             var r = New(1, 1, SeedWith(1, RelayKind.Under), false); var g = Of(r, RelayKind.Under);
