@@ -54,6 +54,11 @@ Shader "Hardlight/InkLit"
         _GroundInk ("Ground: joint ink", Color) = (0.078,0.078,0.145,1)
         _GroundWater ("Ground: deep water", Color) = (0.1,0.14,0.33,1)
         _GroundSteel ("Ground: rail steel", Color) = (0.62,0.64,0.68,1)
+        _KitPalette ("Kit shade (InkKitShade, S5): palette remap amount (0 off)", Range(0,1)) = 0
+        _KitGrime ("Kit shade: base grime amount (0 off)", Range(0,1)) = 0
+        _KitStreaks ("Kit shade: rain streak amount (0 off)", Range(0,1)) = 0
+        _KitPanels ("Kit shade: panel value step amount (0 off)", Range(0,1)) = 0
+        _KitWindows ("Kit shade: lit window slots amount, night only (0 off)", Range(0,1)) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -86,6 +91,7 @@ Shader "Hardlight/InkLit"
             float _FacadeKind; float4 _FacadeParams;
             float _KitWin;
             float _EmissionFromVertex;
+            half _KitPalette; half _KitGrime; half _KitStreaks; half _KitPanels; half _KitWindows;
             float4 _GroundParams; float4 _GroundTile; half4 _GroundStreet; half4 _GroundPaint; half4 _GroundHazard; half4 _GroundGov; half4 _GroundInk; half4 _GroundWater; half4 _GroundSteel;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -120,6 +126,7 @@ Shader "Hardlight/InkLit"
             float4 _InkShadowTint;
             float4 _InkHatchColor;
             float _InkNetsight;
+            float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
             float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeedOf Raid.Seed and level, the same on both co-op machines)
@@ -270,6 +277,10 @@ Shader "Hardlight/InkLit"
                     float kDay = kr >= 0.0 ? 0.3 : lerp(1.0, 0.5, kAmber);
                     kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.2, kUp));
                 }
+                // Undercity kit shading (S5, InkNoise.hlsl): each feature off at 0, so every other material is unchanged; _HlNightBlend is 0 when unset
+                float3 kitEm = 0;
+                if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitWindows) > 0.001)
+                    InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos));
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
@@ -508,7 +519,7 @@ Shader "Hardlight/InkLit"
                 float fogKeep = lerp(1.0, 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5), saturate(_HlNeon.x * 8.0));   // continuous in the window schedule: no 2x jump at its start
                 // kit glow: scheduled (kitE, 1 when _KitWin is off) and, like the windows, pre-divided by its fog so far furnace bands keep their light at night
                 float3 emis = _EmissionFromVertex > 0.5 ? i.color.rgb * _EmissionColor.rgb : _EmissionColor.rgb;   // off: _EmissionColor exactly as before
-                c += emis * kitE * (_KitWin > 0.5 ? fogKeep : 1.0) + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
+                c += emis * kitE * (_KitWin > 0.5 ? fogKeep : 1.0) + (winGlow + kitEm) * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 if (_SkinRim > 0.001)
                 {
                     // mech skin: a hard-edged rim in the pilot's colour (a drawn neon edge, two steps, not a soft glow)

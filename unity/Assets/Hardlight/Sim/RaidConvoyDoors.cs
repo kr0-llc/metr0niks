@@ -18,6 +18,12 @@ namespace Hardlight.Sim
         public float MouthZ => (MZ0 + MZ1) * 0.5f;
     }
 
+    public sealed partial class Enemy
+    {
+        /// <summary>GDD-D195 (9): a door walker that runs for the truck (huntTarget gives the truck) until a pilot damages it or comes within TruckRunPeel. Hashed for a Convoy only.</summary>
+        public bool Runner;
+    }
+
     /// <summary>A door as the raid runs it: Shut by a drop hazard (ShutBy its id) for the rest of the mission; Opens counts the times it let enemies out.</summary>
     public sealed class ConvoyDoor
     {
@@ -42,7 +48,7 @@ namespace Hardlight.Sim
         public readonly List<ConvoyDoor> Doors = new List<ConvoyDoor>();
         /// <summary>Where the kit thread's loader hands the Convoy its records at raid start (null: none). Every peer reads the same file, so the same records.</summary>
         public static Func<Raid, ConvoyMap> ConvoyMapFor = FromAuthoredMap;
-        int doorTurn;
+        int doorTurn; float runAcc;
         ConvoyMap convoyMap;
         readonly List<int> doorBand = new List<int>();
 
@@ -112,7 +118,7 @@ namespace Hardlight.Sim
         /// <summary>Use these door and hazard records (the loader at raid start; tests with fixtures). Call before the first Step. Replaces any earlier set.</summary>
         public void SetConvoyMap(ConvoyMap map)
         {
-            convoyMap = map; Doors.Clear(); doorTurn = 0;
+            convoyMap = map; Doors.Clear(); doorTurn = 0; runAcc = 0f;
             if (map != null && map.Doors != null)
             {
                 var recs = new List<ConvoyDoorRec>(map.Doors);
@@ -156,7 +162,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>Spawn `kinds` at one door: walkers (and the Elite) at its mouth, drones from its hatch. Null when no door serves (the caller spawns as before).</summary>
-        internal List<Enemy> DoorSpawn(List<EnemyKind> kinds, bool elite = false, int door = -1)
+        internal List<Enemy> DoorSpawn(List<EnemyKind> kinds, bool elite = false, int door = -1, bool runners = true)
         {
             int di = door >= 0 ? door : PickDoor();
             if (di < 0) return null;
@@ -167,7 +173,9 @@ namespace Hardlight.Sim
             if (walk.Count > 0)
             {
                 int n = doorNode(r, false); if (n < 0) return null;
-                made.AddRange(spawnGroup(walk, Nav.NX[n], Nav.NZ[n], Nav.NY[n], elite));
+                var out_ = spawnGroup(walk, Nav.NX[n], Nav.NZ[n], Nav.NY[n], elite);
+                if (runners) foreach (var w in out_) if (w.Kind == EnemyKind.Walker && !w.Elite && (runAcc += Tune.TruckRunShare) >= 1f) { runAcc -= 1f; w.Runner = true; }   // GDD-D195 (9): every other door walker runs for the truck
+                made.AddRange(out_);
                 Emit(HlEv.DoorOpen, r.Id, 0, r.MouthX, r.Y, r.MouthZ, walk.Count);
             }
             if (fly.Count > 0)
@@ -190,10 +198,24 @@ namespace Hardlight.Sim
             return DoorSpawn(k, elite) != null;
         }
 
+        // A runner gives the truck up once a living pilot stands within TruckRunPeel of it (a pilot's hit does the same, in hitEnemy). Once a tick.
+        internal void peelRunners()
+        {
+            if (Doors.Count == 0) return;
+            float r2 = Tune.TruckRunPeel * Tune.TruckRunPeel;
+            foreach (var e in Enemies)
+            {
+                if (!e.Runner) continue;
+                if (!e.Alive) { e.Runner = false; continue; }
+                foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2) { e.Runner = false; break; }
+            }
+        }
+
         void HashDoors(ref StateHasher h)
         {
             if (Doors.Count == 0) return;
-            h.U(0xD00B); h.U((ulong)Doors.Count); h.U((ulong)doorTurn);
+            h.U(0xD00B); h.U((ulong)Doors.Count); h.U((ulong)doorTurn); h.F(runAcc);
+            foreach (var e in Enemies) if (e.Runner) h.U(0x7E40000UL + (ulong)e.Id);
             foreach (var d in Doors)
             {
                 var r = d.Rec;
