@@ -27,6 +27,7 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 - The Defector's Stolen plans offer the Warden on op 2 (today `Campaign.PlansOffer` offers it only when the shipped rules hold the switch, so the Foundry's Warden can never be exposed). One line in `Campaign.cs`, shared with the Dao shop slice C claim.
 - The Warden's own music cue at the Foundry Uplink (`HlMusic` names a Warden track for level 5 only).
 - A Juggernaut on wave 3 of a later district that has an overpass (D134's deck smash, built and unused once D187 lands).
+- **Proposed for kr0 (city-planner, 2026-11-23, Foundry map M4):** the quay yard is fed by barge and crane, not by the spur (the spur now ends at a buffer stop in the O3 pocket; the quay keeps its own buffered yard track). Not canon.
 
 ### Convoy: the weigh-gate as the mega factory's door (kr0 web report 97ad40e7, 2026-11-23; architect)
 
