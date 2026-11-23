@@ -16,6 +16,8 @@ namespace Hardlight.Lab
         public sealed class Clip { public string Name; public float Length; public Action<LabAnim, float> Pose; public bool Exact; }   // Exact: the pose is a function of the clip time; else part of it (a gait) runs on the rig's own clock
 
         public RigKind Kind = RigKind.Mech;
+        public string Frame;
+        public int Pilot;
         public bool Playing = true, Elite, Loop = true, DrawPedestal = true;
         public Material PedestalMat;
         public float ClipTime, Speed = 1f, Turn;       // ClipTime in seconds
@@ -103,7 +105,7 @@ namespace Hardlight.Lab
                 breaker = Breaker.Build(root.transform);
                 breaker.transform.localScale = Vector3.one * ActorViews.MechScale;
                 breaker.StrideLength = 3f; breaker.aimYaw = Turn;
-                TripoRig.Attach(breaker);
+                TripoRig.Attach(breaker, Pilot, Frame);
                 foreach (var r in breaker.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }
             else

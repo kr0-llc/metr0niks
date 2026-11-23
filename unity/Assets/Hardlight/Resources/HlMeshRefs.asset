@@ -55,6 +55,27 @@ MonoBehaviour:
   - name: skybridge
     mesh: {fileID: 361466045991183332, guid: ed75e87e3db7223449d4518c4331a71e, type: 3}
     texture: {fileID: 2800000, guid: 8b72ce30067e71948acd689d70ab69c2, type: 3}
+  - name: tim-o-arm-drill
+    mesh: {fileID: 3481017756997901400, guid: d31a57e1ff462b6bd9ea6f36f8a99cc6, type: 3}
+    texture: {fileID: 2800000, guid: 0cfecb379a03d0d5bb1dd514a043be69, type: 3}
+  - name: tim-o-barrels
+    mesh: {fileID: -1540463273036319910, guid: 262a60fd1e0b6bafcad64ec2d5799dc0, type: 3}
+    texture: {fileID: 2800000, guid: c2b51a0af3cbf374d842a322f27cef9a, type: 3}
+  - name: tim-o-full
+    mesh: {fileID: 4975076832229340282, guid: 6113626eb84a859a1853ed6a8fd3d766, type: 3}
+    texture: {fileID: 2800000, guid: d3ae71f26d678ea9aaaf8e8a646aff4b, type: 3}
+  - name: tim-o-minigun-housing
+    mesh: {fileID: 2952904554669752749, guid: 0ae1401b7f8841dd9a8d53a8a26a8250, type: 3}
+    texture: {fileID: 2800000, guid: a94793d60f1374c3bb19b1aabc279fb7, type: 3}
+  - name: tim-o-shin
+    mesh: {fileID: -2066465273017076395, guid: 13948449f78326deaa340b9c0c5b9e98, type: 3}
+    texture: {fileID: 2800000, guid: 61a16915a19f2e2a39d53a5b6c504e20, type: 3}
+  - name: tim-o-thigh
+    mesh: {fileID: -2055999561508194597, guid: d046e3f555e0363a080a188e56f420c2, type: 3}
+    texture: {fileID: 2800000, guid: a8f016a3a0e71ac828b98840074a475e, type: 3}
+  - name: tim-o-torso
+    mesh: {fileID: 5537740526561817193, guid: 4e850b0810ffa1b3289de7edf0cd930e, type: 3}
+    texture: {fileID: 2800000, guid: a8642317fdd6a8c0880cc663ed9430d5, type: 3}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
     texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}

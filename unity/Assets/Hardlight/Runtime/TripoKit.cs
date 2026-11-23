@@ -4,7 +4,9 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime
 {
-    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble, AcUnit, Skybridge, Dumpster }
+    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg,
+        TimOFull, TimOTorso, TimOThigh, TimOShin, TimOHousing, TimOBarrels, TimODrill,
+        Rubble, AcUnit, Skybridge, Dumpster }
 
     // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
     public interface ITripoView { void ApplyTripo(bool on); }
@@ -22,12 +24,16 @@ namespace Hardlight.Runtime
         public const int TextureSize = 2048;
 
         static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
-            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile", "ac-unit", "skybridge", "dumpster-crates" };
+            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg",
+            "tim-o-full", "tim-o-torso", "tim-o-thigh", "tim-o-shin", "tim-o-minigun-housing", "tim-o-barrels", "tim-o-arm-drill",
+            "rubble-pile", "ac-unit", "skybridge", "dumpster-crates" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
         // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
-        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f, 0f, 0f, 0f, 0f };   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
-        static readonly TripoAsset[] cache = new TripoAsset[16];
-        static readonly bool[] tried = new bool[16];
+        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f };   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
+        static readonly TripoAsset[] cache = new TripoAsset[System.Enum.GetValues(typeof(TripoPart)).Length];
+        static readonly bool[] tried = new bool[System.Enum.GetValues(typeof(TripoPart)).Length];
         static readonly List<ITripoView> views = new List<ITripoView>();
 
         public static bool Available(TripoPart p) => Get(p) != null;

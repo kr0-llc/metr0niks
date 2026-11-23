@@ -45,13 +45,15 @@ namespace Hardlight.Runtime
         // the skin (MechSkins): every Tripo material of this rig, painted for this pilot
         readonly List<Material> skinned = new List<Material>();
         int pilot;
+        string frameId;
         static readonly List<TripoRig> live = new List<TripoRig>();
 
         /// The pilot index picks the neon colours of the skin (P1 pink tags and cyan lamps, P2 the other way round, ...).
-        public static TripoRig Attach(Hardlight.InkKit.Breaker breaker, int pilot = 0)
+        public static TripoRig Attach(Hardlight.InkKit.Breaker breaker, int pilot = 0, string frame = null)
         {
             var r = breaker.gameObject.AddComponent<TripoRig>();
             r.pilot = pilot;
+            r.frameId = string.IsNullOrEmpty(frame) ? TripoKit.CrewFrame : frame;
             r.Setup(breaker);
             return r;
         }
@@ -115,40 +117,54 @@ namespace Hardlight.Runtime
 
         void Build()
         {
-            var tor = TripoKit.Get(TripoPart.Torso); var mini = TripoKit.Get(TripoPart.Minigun);
-            var bun = TripoKit.Get(TripoPart.Bunker); var leg = TripoKit.Get(TripoPart.Leg);
-            if (tor == null || mini == null || bun == null || leg == null || b.TorsoPitch == null) return;
+            bool isTimO = frameId == "tim-o";
+            var torPart = isTimO ? TripoPart.TimOTorso : TripoPart.Torso;
+            var bunPart = isTimO ? TripoPart.TimODrill : TripoPart.Bunker;
+            var houPart = isTimO ? TripoPart.TimOHousing : TripoPart.Housing;
+            var barPart = isTimO ? TripoPart.TimOBarrels : TripoPart.Barrels;
+            var thiPart = isTimO ? TripoPart.TimOThigh : TripoPart.Thigh;
+            var shnPart = isTimO ? TripoPart.TimOShin : TripoPart.Shin;
+
+            var tor = TripoKit.Get(torPart); var mini = TripoKit.Get(TripoPart.Minigun);
+            var bun = TripoKit.Get(bunPart); var leg = TripoKit.Get(TripoPart.Leg);
+            if (tor == null || bun == null || (!isTimO && (mini == null || leg == null)) || b.TorsoPitch == null) return;
             var net = PInk.Pink;
-            var mTor = TripoKit.MakeMaterial(tor, net); var mMini = TripoKit.MakeMaterial(mini, net);
-            var mBun = TripoKit.MakeMaterial(bun, net); var mLeg = TripoKit.MakeMaterial(leg, net);
-            TripoKit.GradeCrew(mTor); TripoKit.GradeCrew(mMini); TripoKit.GradeCrew(mBun); TripoKit.GradeCrew(mLeg);
-            Skin(mTor); Skin(mMini); Skin(mBun); Skin(mLeg);
+            var mTor = TripoKit.MakeMaterial(tor, net);
+            var mBun = TripoKit.MakeMaterial(bun, net);
+            TripoKit.GradeCrew(mTor); TripoKit.GradeCrew(mBun);
+            Skin(mTor); Skin(mBun);
             var yaw = TripoKit.Yaw;
+            int torIdx = (int)torPart, bunIdx = (int)bunPart;
 
             // torso on the pitch pivot, bottom centre just under it where the pelvis plate meets the legs
-            parts.Add(TripoKit.Mount(b.TorsoPitch, tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, mTor, "tripo torso"));
-            socketL = TripoKit.Point(tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, SocketL);
-            socketR = TripoKit.Point(tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, SocketR);
-            BuildVents(tor, yaw[0]);
+            parts.Add(TripoKit.Mount(b.TorsoPitch, tor, yaw[torIdx], TorsoScale, TorsoPivot, TorsoAt, mTor, "tripo torso"));
+            socketL = TripoKit.Point(tor, yaw[torIdx], TorsoScale, TorsoPivot, TorsoAt, SocketL);
+            socketR = TripoKit.Point(tor, yaw[torIdx], TorsoScale, TorsoPivot, TorsoAt, SocketR);
+            BuildVents(tor, yaw[torIdx]);
 
             // arms: a pivot at each shoulder socket that copies the rig's arm pose (recoil, wind-back), the mesh hung from its shoulder
             armL = PInk.Pivot(b.TorsoPitch, "tripo armL", socketL);
-            var hou = TripoKit.Get(TripoPart.Housing); var bar = TripoKit.Get(TripoPart.Barrels);
-            split = hou != null && bar != null && TripoKit.Get(TripoPart.Thigh) != null && TripoKit.Get(TripoPart.Shin) != null;
+            var hou = TripoKit.Get(houPart); var bar = TripoKit.Get(barPart);
+            split = hou != null && bar != null && TripoKit.Get(thiPart) != null && TripoKit.Get(shnPart) != null;
             if (split)
             {
                 var mHou = TripoKit.MakeMaterial(hou, net); var mBar = TripoKit.MakeMaterial(bar, net);
                 TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar); Skin(mHou); Skin(mBar);
-                miniMesh = TripoKit.Mount(armL, hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, mHou, "tripo minigun housing").transform;
-                var muzzle = TripoKit.Point(hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, HousingMuzzle);
+                miniMesh = TripoKit.Mount(armL, hou, yaw[(int)houPart], HousingScale, HousingShoulder, Vector3.zero, mHou, "tripo minigun housing").transform;
+                var muzzle = TripoKit.Point(hou, yaw[(int)houPart], HousingScale, HousingShoulder, Vector3.zero, HousingMuzzle);
                 barrelPivot = PInk.Pivot(armL, "tripo barrels", muzzle);
-                TripoKit.Mount(barrelPivot, bar, yaw[(int)TripoPart.Barrels], BarrelScale, BarrelSeat, Vector3.zero, mBar, "tripo barrel cluster");
+                TripoKit.Mount(barrelPivot, bar, yaw[(int)barPart], BarrelScale, BarrelSeat, Vector3.zero, mBar, "tripo barrel cluster");
                 barrelAt = muzzle;
             }
-            else miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
-            miniAt = miniMesh.localPosition; parts.Add(armL.gameObject);
+            else if (mini != null)
+            {
+                var mMini = TripoKit.MakeMaterial(mini, net);
+                TripoKit.GradeCrew(mMini); Skin(mMini);
+                miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
+            }
+            miniAt = miniMesh != null ? miniMesh.localPosition : Vector3.zero; parts.Add(armL.gameObject);
             armR = PInk.Pivot(b.TorsoPitch, "tripo armR", socketR);
-            bunkerMesh = TripoKit.Mount(armR, bun, yaw[2], BunkerScale, BunkerPivot, Vector3.zero, mBun, "tripo bunker").transform;
+            bunkerMesh = TripoKit.Mount(armR, bun, yaw[bunIdx], BunkerScale, BunkerPivot, Vector3.zero, mBun, "tripo bunker").transform;
             bunkerAt = bunkerMesh.localPosition; parts.Add(armR.gameObject);
 
             // legs: v2 puts a thigh on each rig hip pivot and a shin on each rig Shin pivot, so the knee folds with the rig's walk cycle;
@@ -156,7 +172,7 @@ namespace Hardlight.Runtime
             thighL = b.Hips.Find("ThighL"); thighR = b.Hips.Find("ThighR");
             shinL = thighL != null ? thighL.Find("Shin") : null; shinR = thighR != null ? thighR.Find("Shin") : null;
             if (thighL == null || thighR == null || shinL == null || shinR == null) return;
-            var thi = TripoKit.Get(TripoPart.Thigh); var shn = TripoKit.Get(TripoPart.Shin);
+            var thi = TripoKit.Get(thiPart); var shn = TripoKit.Get(shnPart);
             if (split && thi != null && shn != null)
             {
                 var mThi = TripoKit.MakeMaterial(thi, net); var mShn = TripoKit.MakeMaterial(shn, net);
@@ -166,14 +182,16 @@ namespace Hardlight.Runtime
                     var th = side < 0 ? thighL : thighR; var sh = side < 0 ? shinL : shinR;
                     var hp = PInk.Pivot(th, "tripo thigh", Vector3.zero); var sp = PInk.Pivot(sh, "tripo shin", Vector3.zero);
                     hp.localScale = new Vector3(side * LegWiden, 1, LegWiden * 0.95f); sp.localScale = new Vector3(side * LegWiden, 1, LegWiden * 0.95f);    // wider legs, mirrored on the right (a hero mech stands on stout legs)
-                    TripoKit.Mount(hp, thi, yaw[(int)TripoPart.Thigh], ThighScale, ThighHip, Vector3.zero, mThi, "tripo thigh mesh");
-                    TripoKit.Mount(sp, shn, yaw[(int)TripoPart.Shin], ShinScale, ShinKnee, Vector3.zero, mShn, "tripo shin mesh");
+                    TripoKit.Mount(hp, thi, yaw[(int)thiPart], ThighScale, ThighHip, Vector3.zero, mThi, "tripo thigh mesh");
+                    TripoKit.Mount(sp, shn, yaw[(int)shnPart], ShinScale, ShinKnee, Vector3.zero, mShn, "tripo shin mesh");
                     parts.Add(hp.gameObject); parts.Add(sp.gameObject);
                 }
             }
-            else
+            else if (leg != null)
             {
                 split = false;
+                var mLeg = TripoKit.MakeMaterial(leg, net);
+                TripoKit.GradeCrew(mLeg); Skin(mLeg);
                 legL = PInk.Pivot(b.Hips, "tripo legL", new Vector3(-LegX, -0.1f, 0));
                 TripoKit.Mount(legL, leg, yaw[3], LegScale, LegPivot, Vector3.zero, mLeg, "tripo leg");
                 legR = PInk.Pivot(b.Hips, "tripo legR", new Vector3(LegX, -0.1f, 0));

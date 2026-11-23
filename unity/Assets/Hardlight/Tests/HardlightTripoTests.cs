@@ -91,5 +91,18 @@ namespace Hardlight.Tests
                 Assert.That(Mathf.Max(s.x, Mathf.Max(s.y, s.z)), Is.EqualTo(1f).Within(0.02f), p + " (the mounts scale from 1.0)");
             }
         }
+
+        [Test]
+        public void TimORig_BuildsAndTogglesCleanly()
+        {
+            var b = Hardlight.InkKit.Breaker.Build(null);
+            var rig = TripoRig.Attach(b, 0, "tim-o");
+            Assert.That(rig.Built, Is.True, "Tim-o modular TripoRig should build from HlMeshRefs");
+            TripoKit.Set(true);
+            Assert.That(rig.Showing, Is.True);
+            TripoKit.Set(false);
+            Assert.That(rig.Showing, Is.False);
+            Object.DestroyImmediate(b.gameObject);
+        }
     }
 }

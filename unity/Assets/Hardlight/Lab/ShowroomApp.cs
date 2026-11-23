@@ -210,7 +210,8 @@ namespace Hardlight.Lab
             Transform root = null;
             if (e.Assembled)
             {
-                Anim.Kind = e.Rig; Anim.Elite = e.Elite; Anim.ClipIndex = 0;
+                Anim.Kind = e.Rig; Anim.Elite = e.Elite; Anim.Frame = e.Frame; Anim.ClipIndex = 0;
+                if (!string.IsNullOrEmpty(e.Frame)) TripoKit.CrewFrame = e.Frame;
                 Anim.Spawn(Vector3.zero, Camera);
                 Anim.Turn = 0f;
                 if (keep != null) { var cl = Anim.Clips; for (int c = 0; c < cl.Length; c++) if (cl[c].Name == keep) { Anim.ClipIndex = c; break; } }
@@ -255,6 +256,36 @@ namespace Hardlight.Lab
         {
             TripoKit.Set(on);
             if (Entries[Selected].Animated && Anim.Root != null) Stats = ShowroomCatalogue.Measure(Anim.Root);
+        }
+
+        public int SkinIndex { get; private set; }
+        public string SkinLabel => SkinIndex < 4 ? $"Skin: P{SkinIndex + 1}" : "Skin: Stock";
+
+        public void CycleSkin()
+        {
+            SkinIndex = (SkinIndex + 1) % 5;
+            if (SkinIndex < 4)
+            {
+                MechSkins.Selected = 0;
+                Anim.Pilot = SkinIndex;
+            }
+            else
+            {
+                MechSkins.Selected = 1;
+                Anim.Pilot = 0;
+            }
+            int keepClip = Anim.ClipIndex;
+            float keepTime = Anim.ClipTime;
+            bool keepPlay = Anim.Playing;
+            if (Entries[Selected].Animated && Anim.Kind == LabAnim.RigKind.Mech)
+            {
+                Select(Selected);
+                Anim.ClipIndex = Mathf.Clamp(keepClip, 0, Anim.Clips.Length - 1);
+                Anim.ClipTime = keepTime;
+                Anim.Playing = keepPlay;
+            }
+            TripoRig.RepaintAll();
+            Status = $"Applied {SkinLabel}";
         }
 
         public void ToggleNote() { NoteOpen = !NoteOpen; }

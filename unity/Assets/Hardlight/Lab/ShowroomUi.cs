@@ -29,7 +29,7 @@ namespace Hardlight.Lab
         public readonly List<VisualElement> AssetRows = new List<VisualElement>(), ClipRows = new List<VisualElement>();
         public readonly Dictionary<string, Label> Buttons = new Dictionary<string, Label>();
         public readonly List<Label> ScaleLabels = new List<Label>();
-        Label playBtn, loopBtn, screenshotBtn;
+        Label playBtn, loopBtn, screenshotBtn, skinBtn;
         VisualElement clipBlock, clipControls;
         readonly Dictionary<Label, Func<bool>> lit = new Dictionary<Label, Func<bool>>();
 
@@ -47,6 +47,9 @@ namespace Hardlight.Lab
             Doc.panelSettings = Settings;
             go.SetActive(true);
             Root = Doc.rootVisualElement;
+            Root.focusable = false;
+            // Prevent Space/Enter from triggering UI Toolkit NavigationSubmit on buttons (e.g. Sandbox).
+            Root.RegisterCallback<NavigationSubmitEvent>(e => { if (!Typing) e.StopPropagation(); }, TrickleDown.TrickleDown);
             UpdateScale();
             Build();
         }
@@ -101,12 +104,13 @@ namespace Hardlight.Lab
         {
             var b = Text(text, Font, Ink, false, false);
             b.pickingMode = PickingMode.Position;
+            b.focusable = false;
             b.style.backgroundColor = C(Btn); Radius(b, 4); Pad(b, 4, 10);
             b.style.unityTextAlign = TextAnchor.MiddleCenter; b.style.height = 36; b.style.marginRight = 6; b.style.marginBottom = 6;
             b.style.flexGrow = grow; b.style.flexShrink = 1;
             b.RegisterCallback<PointerEnterEvent>(_ => { if (on == null || !on()) b.style.backgroundColor = C(BtnHover); });
             b.RegisterCallback<PointerLeaveEvent>(_ => { if (on == null || !on()) b.style.backgroundColor = C(Btn); });
-            b.RegisterCallback<ClickEvent>(_ => click());
+            b.RegisterCallback<ClickEvent>(_ => { click(); if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); });
             if (on != null) lit[b] = on;
             return b;
         }
@@ -201,6 +205,7 @@ namespace Hardlight.Lab
             var v1 = Row();
             v1.Add(Button("Spin", () => App.Cam.AutoRotate = !App.Cam.AutoRotate, () => App.Cam.AutoRotate, 1));
             v1.Add(Button("Tripo", () => App.ToggleTripo(), () => Hardlight.Runtime.TripoKit.Enabled, 1));
+            skinBtn = Button("Skin: P1", () => App.CycleSkin(), () => App.SkinIndex > 0, 1); v1.Add(skinBtn);
             v1.Add(Button("Pole", () => App.ShowScale = !App.ShowScale, () => App.ShowScale, 1));
             v1.Add(Button("Grid", () => App.ShowGrid = !App.ShowGrid, () => App.ShowGrid, 1));
             v1.style.flexShrink = 0; Column.Add(v1);
@@ -325,6 +330,8 @@ namespace Hardlight.Lab
             Info.text = App.InfoText();
             Status.text = App.Status;
             Buttons["Tripo"].SetEnabled(animated);
+            skinBtn.text = App.SkinLabel;
+            skinBtn.SetEnabled(animated && App.Anim.Kind == LabAnim.RigKind.Mech);
             screenshotBtn.text = App.Busy ? "Shot..." : "Shot";
             PositionScaleLabels();
         }

@@ -15,6 +15,7 @@ namespace Hardlight.Lab
         public string Name, Source;                        // Source: files under Assets/, joined with " + "
         public bool Assembled;                             // drawn by the real views (animated), else one static mesh
         public LabAnim.RigKind Rig; public bool Elite;     // assembled entries
+        public string Frame;                               // optional TripoRig frame id ("breaker", "tim-o")
         public TripoPart Part;                             // single-mesh entries
 
         public bool Animated => Assembled;
@@ -32,8 +33,10 @@ namespace Hardlight.Lab
         {
             var l = new List<ShowEntry>
             {
-                new ShowEntry { Name = "Breaker mech (game view)", Assembled = true, Rig = LabAnim.RigKind.Mech,
+                new ShowEntry { Name = "Breaker mech (game view)", Assembled = true, Rig = LabAnim.RigKind.Mech, Frame = "breaker",
                     Source = "Hardlight/Ink/Kit/Breaker.cs + Hardlight/Runtime/TripoRig.cs + " + MeshDir + "breaker-torso.glb" },
+                new ShowEntry { Name = "Tim-o mech (game view)", Assembled = true, Rig = LabAnim.RigKind.Mech, Frame = "tim-o",
+                    Source = "Hardlight/Ink/Kit/Breaker.cs + Hardlight/Runtime/TripoRig.cs + " + MeshDir + "tim-o-torso.glb" },
                 new ShowEntry { Name = "Riot drone (game view)", Assembled = true, Rig = LabAnim.RigKind.Drone,
                     Source = "Hardlight/Runtime/ActorViews.cs + Hardlight/Runtime/EnemyView.Tripo.cs + " + MeshDir + "riot-drone.glb" },
                 new ShowEntry { Name = "Police walker (game view)", Assembled = true, Rig = LabAnim.RigKind.Walker,
@@ -59,7 +62,7 @@ namespace Hardlight.Lab
         }
 
         // Is this a crew part (graded like the mech) or a government one?
-        public static bool IsCrew(TripoAsset a) => a.Name.StartsWith("breaker");
+        public static bool IsCrew(TripoAsset a) => a.Name.StartsWith("breaker") || a.Name.StartsWith("tim-o");
 
         // A single mesh part on the origin: turned to face +Z, scaled to PartFitMetres, standing on y = footY.
         public static GameObject MakePart(ShowEntry e, float footY, out TripoAsset asset)
