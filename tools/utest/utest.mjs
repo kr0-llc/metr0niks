@@ -6,13 +6,15 @@ import { mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pickChanged, resolveClass, lpt, predictWall, median, filterArg, classPassed, DEFAULT_SECS, SHARD_OVERHEAD } from './lib/core.mjs';
 import * as io from './lib/io.mjs';
+import { slot } from '../editors/cap-lib.mjs';
+import { editors as liveEditors, mem as liveMem, limits as capLimits } from '../editors/probe.mjs';
 
 const TOOL = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(TOOL, '../..');
 const f1 = (n) => (+n).toFixed(1);
 
 export function parseArgs(argv) {
-  const o = { jobs: +process.env.UTEST_JOBS || 3, here: true, classes: [], dirs: [] };
+  const o = { jobs: +process.env.UTEST_JOBS || 2, here: true, classes: [], dirs: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]; const next = () => argv[++i];
     if (a === '--changed') o.changed = true; else if (a === '--since') o.since = next();
@@ -107,7 +109,7 @@ export async function main(argv) {
   // Shards are a queue (2026-11-23): o.jobs shards always, each takes the next runner folder that frees up, so a run started
   // while other agents hold folders still splits its work. A shard waits up to UTEST_WAIT_MIN (default 60) for a folder.
   const waitMin = process.env.UTEST_WAIT_MIN === undefined ? 60 : Number(process.env.UTEST_WAIT_MIN);
-  const jobs = Math.max(1, Math.min(o.jobs, Math.max(1, cand.length), toRun.length));
+  const jobs = Math.max(1, Math.min(o.jobs, capLimits().utestMax, Math.max(1, cand.length), toRun.length));
   const items = toRun.map((n) => ({ name: n, secs: dur[n] ?? DEFAULT_SECS }));
   const shards = toRun.length ? lpt(items, jobs) : [];
   const serialWall = items.reduce((a, b) => a + b.secs, 0) + items.length * SHARD_OVERHEAD;
@@ -126,12 +128,16 @@ export async function main(argv) {
   process.on('SIGTERM', () => { unlockAll(); process.exit(143); });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function acquire(i) {
-    const until = Date.now() + waitMin * 60000; let said = false;
+    const until = Date.now() + waitMin * 60000; let said = '';
     for (;;) {
+      // Machine-wide Editor cap (tools/editors/README.md, 2026-11-23): a shard starts only when fewer than HL_EDITOR_CAP Editors are open,
+      // fewer than UTEST_MAX_RUNNERS test runs are going (any checkout's) and enough memory is free. Otherwise it waits like a busy folder.
+      const gate = slot(liveEditors(), liveMem().availGB, { ...capLimits(), utest: true, isPool: (p) => cand.includes(p) });
       const b2 = io.busyProjects();
-      for (const p of cand) { if (b2.has(p)) continue; const lock = io.tryLock(p); if (lock) { locks.add(lock); return { folder: p, lock }; } }
+      if (gate.ok) for (const p of cand) { if (b2.has(p)) continue; const lock = io.tryLock(p); if (lock) { locks.add(lock); return { folder: p, lock }; } }
       if (Date.now() > until) return null;
-      if (!said) { console.log(`shard ${i + 1}: waiting for a free runner folder`); said = true; }
+      const why = gate.ok ? 'a free runner folder' : `an Editor slot (${gate.reason})`;
+      if (said !== why) { console.log(`shard ${i + 1}: waiting for ${why}`); said = why; }
       await sleep(10000 + i * 1000);
     }
   }

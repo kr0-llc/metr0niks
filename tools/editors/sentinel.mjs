@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// Memory sentinel (README.md, "Cap and sentinel"). Run by metr0niks-sentinel.timer every minute, or by hand:
+//   node tools/editors/sentinel.mjs [--dry-run]
+// Each run: removes /dev/shm files left by dead Unity processes; closes orphaned (driver gone) and hung batch runs; and when free
+// memory, swap, /dev/shm or load cross the thresholds in cap-lib.mjs, or more Editors than the cap are open, closes one or two more:
+// oldest batch runs first, then idle interactive Editors. Never kr0's checkout (HL_IDLE_KEEP) or a project with Temp/hl-keep-open.
+// Log: ~/.local/share/metr0niks-editors/sentinel.log (HL_IDLE_DIR); a line only when it acts or the machine is under pressure.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+import { plan, pressure, staleShm, IDLE_CPU, KEEP_FILE, HUNG_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
+import { editors, mem, shm, load1, cores, limits, sleep, mainCheckout } from './probe.mjs';
+
+const dry = process.argv.includes('--dry-run');
+const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? Number(process.env[k]) : d);
+const dir = process.env.HL_IDLE_DIR || path.join(os.homedir(), '.local/share/metr0niks-editors'); fs.mkdirSync(dir, { recursive: true });
+const log = s => { fs.appendFileSync(path.join(dir, 'sentinel.log'), `${new Date().toISOString()} ${s}\n`); console.log(s); };
+const keep = new Set((process.env.HL_IDLE_KEEP || mainCheckout()).split(':').filter(Boolean).map(p => path.resolve(p)));
+const hz = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' })) || 100;
+const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+const alive = pid => fs.existsSync(`/proc/${pid}`);
+const cpuSec = pid => { const t = read(`/proc/${pid}/stat`); const r = t.slice(t.lastIndexOf(')') + 2).split(' '); return (Number(r[11]) + Number(r[12])) / hz; };
+const pids = () => fs.readdirSync('/proc').filter(n => /^\d+$/.test(n));
+
+// 1. Stale /dev/shm files.
+const SHM = '/dev/shm'; const now = Date.now(); const acts = [];
+const files = []; for (const name of fs.readdirSync(SHM)) { try { files.push({ name, ageMin: (now - fs.statSync(path.join(SHM, name)).mtimeMs) / 60000 }); } catch {} }
+if (files.some(f => /udsMem|^mono\./.test(f.name))) {
+  const held = new Set();
+  for (const p of pids()) {
+    try { for (const fd of fs.readdirSync(`/proc/${p}/fd`)) { try { const l = fs.readlinkSync(`/proc/${p}/fd/${fd}`); if (l.startsWith(SHM + '/')) held.add(path.basename(l.replace(/ \(deleted\)$/, ''))); } catch {} } } catch {}
+    for (const m of read(`/proc/${p}/maps`).matchAll(/\/dev\/shm\/(\S+)/g)) held.add(m[1]);
+  }
+  let freed = 0; const gone = [];
+  for (const name of staleShm(files, held, alive, env('HL_SENTINEL_SHM_STALE_MIN', undefined))) {
+    const f = path.join(SHM, name); let kb = 0; try { kb = fs.statSync(f).blocks / 2; } catch {}
+    if (!dry) { try { fs.unlinkSync(f); } catch { continue; } }
+    freed += kb; gone.push(name);
+  }
+  if (gone.length) acts.push(`${dry ? 'would remove' : 'removed'} ${gone.length} stale /dev/shm files from dead Unity processes, ${(freed / 1048576).toFixed(1)} GB`);
+}
+
+// 2. Editors, their parents and how busy each was since the last run.
+const stateFile = path.join(dir, 'sentinel-state.json'); let state = {}; try { state = JSON.parse(read(stateFile)); } catch {}
+const next = {}; const t = now / 1000;
+const eds = editors().map(e => {
+  const pcomm = read(`/proc/${e.ppid}/comm`).trim();
+  const cpu = cpuSec(e.pid); const old = state[e.pid];
+  const idle = !e.batch && old && t - old.t >= 30 ? (cpu - old.cpu) / (t - old.t) < env('HL_SENTINEL_IDLE_CPU', IDLE_CPU) : false;
+  next[e.pid] = { t, cpu };
+  return { ...e, orphan: e.ppid === 1 || pcomm === 'systemd', keep: keep.has(e.project) || (e.project && fs.existsSync(path.join(e.project, KEEP_FILE))), idle };
+});
+fs.writeFileSync(stateFile, JSON.stringify(next));
+
+const L = limits(); const m = mem(); const s = shm();
+const sys = { availGB: m.availGB, swapUsedShare: m.swapUsedShare, shmShare: s.share, load1: load1(), cores: cores() };
+const th = { cap: L.cap, warnFreeGB: env('HL_SENTINEL_WARN_GB', WARN_FREE_GB), critFreeGB: env('HL_SENTINEL_CRIT_GB', CRIT_FREE_GB), hungMin: env('HL_SENTINEL_HUNG_MIN', HUNG_MIN), orphanMin: env('HL_SENTINEL_ORPHAN_MIN', ORPHAN_MIN) };
+const p = pressure(sys, eds.length, th);
+const close = plan(eds, p.level, th);
+const head = `${eds.length}/${L.cap} Editors, ${m.availGB.toFixed(1)} GB free, swap ${Math.round(m.swapUsedShare * 100)}%, /dev/shm ${s.usedGB.toFixed(1)} GB, load ${sys.load1.toFixed(1)}`;
+if (p.level || close.length || acts.length) log(`${dry ? '[dry] ' : ''}${head}${p.why.length ? ' | pressure ' + p.level + ': ' + p.why.join('; ') : ''}`);
+for (const a of acts) log(`  ${a}`);
+
+// 3. Close. Batch runs: TERM the run and its children, KILL what is left after 20 s. Interactive: `unity close --force` (does not save).
+const kids = pid => pids().filter(c => read(`/proc/${c}/stat`).replace(/^.*\) /, '').split(' ')[1] === String(pid)).map(Number);
+const signal = (pid, sig) => { try { process.kill(pid, sig); } catch {} };
+const term = [];
+for (const c of close) {
+  const what = `${c.batch ? 'batch' : 'interactive'} ${c.project} (pid ${c.pid}): ${c.why}`;
+  if (dry) { log(`  would close ${what}`); continue; }
+  if (c.batch) { const all = [c.pid, ...kids(c.pid)]; all.forEach(x => signal(x, 'SIGTERM')); term.push(...all); log(`  closed ${what}`); continue; }
+  try { execFileSync('unity', ['close', c.project, '--timeout', '60', '--force', '--no-banner', '--non-interactive'], { stdio: 'pipe', timeout: 90000 }); log(`  closed ${what}`); }
+  catch (err) { signal(c.pid, 'SIGTERM'); term.push(c.pid); log(`  unity close failed (${String(err.stderr || err.message).trim().split('\n').pop()}); sent TERM to ${what}`); }
+}
+if (term.length) { await sleep(20000); const left = term.filter(alive); left.forEach(x => signal(x, 'SIGKILL')); if (left.length) log(`  killed ${left.length} process(es) that ignored TERM`); }
+if (!p.level && !close.length && !acts.length) console.log(`ok: ${head}`);

@@ -55,7 +55,7 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 
 | Need | Command |
 | --- | --- |
-| Editor up? | `unity status` (open with `unity open`, wait for ready) |
+| Editor up? | `unity status`. To open one: `npm run editor:slot` first (waits while 6 Editors are open or memory is short; cap kr0 2026-11-23), then `unity open`, wait for ready. Close it when done |
 | Compile | `unity recompile` (zero errors) |
 | Tests | `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel batchmode; `--class A,B`, `--final` once at a set's last check, `--playmode`; `tools/utest/README.md`). Never one Editor per class; `unity command test run` only for one quick class in an Editor you already have open |
 | Play | `unity command start` / `unity command stop` |
