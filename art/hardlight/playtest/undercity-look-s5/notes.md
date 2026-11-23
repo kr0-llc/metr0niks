@@ -28,3 +28,7 @@ Night captures: `LookProfile.SetNight(NightMode.On)` (what `look night on` does)
 - Open: at D1 range a slot or strip can land on a kit sign board (white block over the sign); needs a vertex attribute or mask. Same ask for a true per-building tint and value: a vertex-colour alpha or uv1 per building id from UndercityKitView (for S6).
 - Open: the ochre band is strong on some walls at 12 and C1; lower `_KitPalette` or the ochre chromaticity.
 - Open: the 3.2 m window cells read big at street range.
+
+## Shader looks
+All the required captures (day, night, on/off, motion strip) are in FLAT, the shipped default. The hook sits before the `!cel && !flatLook` wash line and is not gated by the look, so it works in every look; its streaks and panels are hard-edged value steps, not wash. `litMat._Grime` is 0, so INK has no double grime.
+Extra frames of D1 with the kit floats on: `look-INK-D1.jpg`, `look-CEL-D1.jpg`, `look-CELALL-D1.jpg`, `look-FLAT-D1.jpg`, and `looks-INK-CEL-CELALL-FLAT-D1.jpg` (the four, 2x2: INK, CEL / CELALL, FLAT). Seen: the kit shading shows in all four, nothing breaks, actors unchanged; INK keeps its own wash blotches on top. No per-look gating was needed.
