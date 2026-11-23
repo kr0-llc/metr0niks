@@ -410,7 +410,7 @@ namespace Hardlight.Sim
         }
 
         // The last load: a wave-3-sized group (with the alert's Elite on the first surge), then a smaller one every LastLoadDropEvery.
-        bool lastLoadSurge(bool first)
+        internal bool lastLoadSurge(bool first)
         {
             actCounts(Tune.LastLoadSize, 3, out int d, out int w);
             WaveTable.Roster(Rules, 3, LevelNo, out _, out int ticks, out _);

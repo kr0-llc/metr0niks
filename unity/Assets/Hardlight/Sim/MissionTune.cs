@@ -196,6 +196,9 @@ namespace Hardlight.Sim
         public float StopPodSide = 7f;                   // metres off the truck's left side, level with its centre, where that pod lands
         public float StopAreaPad = 4f;                   // a gate's console waits while a ground enemy stands within this of the stop's plaza (Captains and strays, not only its garrison)
         public float StopEliteHold = 15f;                // ... and while any living Riot Captain (Elite) is within this many metres of the console (deep playtest: no hold progress near a Captain)
+        // ---- GDD-D195 (9), Convoy round 2 step 4: the truck is at risk (deep playtest: the pilot was the weak point, the truck never fell under 987/1200)
+        public float TruckRunShare = 0.5f;               // the share of a leg's door walkers that run for the truck (0.5: every other one); they hunt it until a pilot hurts them or comes near
+        public float TruckRunPeel = 10f;                 // a runner gives up the truck when a pilot is within this many metres of it (or has hit it)
         // ==== end of the Convoy race block ====
     }
 }

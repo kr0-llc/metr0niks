@@ -111,6 +111,7 @@ namespace Hardlight.Sim
             if (Truck == null || State != RaidState.Playing) return;
             readPartners(inputs);   // fun round 1: a dropped partner (Away) or one gone for good (Left), off the host's input
             if (State != RaidState.Playing) return;
+            peelRunners();           // GDD-D195 (9)
             updateConvoyHazards();   // GDD-D195 (RaidConvoyHazards): this tick's pilot hits on the triggers, the tells, the fires
             if (Calm > 0) Calm = Math.Max(0, Calm - dt);
             if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
@@ -291,6 +292,7 @@ namespace Hardlight.Sim
             var m = nearestPlayer(b.X, b.Z);
             if (Truck == null || !Truck.Alive || Delivered) return m;   // GDD-D175: a delivered truck is no longer a target
             if (ClamperId != 0 && b.Id == ClamperId) return TruckMech;   // GDD-D161: a clamper ignores mechs and walks to the truck
+            if (b.Runner) return TruckMech;   // GDD-D195 (9): a door walker that runs for the truck, until a pilot hurts it or comes near (peelRunners, hitEnemy)
             if (b.Kind == EnemyKind.Drone) { var pm = PerchMech(b.X, b.Z); if (pm != null) return pm; }   // within PerchRange (review #7)   // GDD-D183 (EX-3): at the dock a drone hunts a pilot on the crane deck first
             if (m == null) return TruckMech;
             float k = Mechs.Count == 1 ? Tune.SoloTruckAggro : Tune.TruckAggro;   // fun round 1 (GF-4): a solo pilot inside the ring draws the fire
