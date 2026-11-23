@@ -43,3 +43,9 @@ Dressing only (kr0, question 2): nothing here detects, blocks, collides, hashes 
 - **Night** (D9, E1, C2 at `look night on` with rain): masses read as dark violet-grey concrete with thin red leg slots against the sky, the banner reads strongly; the red slots stay thin lines.
 - **Cone**: at 0.05 vertex alpha both day and night frames still showed a pale wedge (it looks wide because the camera stands 9 m from the lens). Lowered to 0.025 (x6 at night, at most 0.15) and NOT re-shot: verify in D9.
 - Not done: the annex red stripe (S1's trim) and the plaza overlay (none).
+
+## Round 4
+- Podium building inks (Glass, Stone, Cream, Indigo, Slate, awnings, Magenta, neon and window inks) take State civic colours through `UndercityState.PodiumRole`, painted by `DistrictView.Kit.cs` on the Podium band only (view only). Still pastel: the hospital and cream striped tower walls and the neon window pink and cyan (shader `_FacadeKind` windows, S5), and buildings drawn by HlDressing or kit meshes.
+- Fortress masses have large panel divisions, thin red slots and narrow lit window slits (emissive, steady, 2,722 triangles per mass). Seen in C2, E1, D7b by day and night.
+- Cone at alpha 0.025: a thin faint beam by day (D9) and night (N-D9); no sheet.
+- HardlightUndercityStateTests: 15/15 in the Editor and PASS under `npm run utest` (one shard, 40 s).

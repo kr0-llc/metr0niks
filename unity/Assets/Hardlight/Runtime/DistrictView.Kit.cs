@@ -163,6 +163,15 @@ namespace Hardlight.Runtime
                 if (district != null && district.Level != null && district.Level.Profile == ProfileId.Undercity && Dressing.UndercityState.Enabled && LookProfile.Undercity) col = Dressing.BoardPalette.Hex(Dressing.UndercityState.DeckGrey);
                 m.SetColor("_BaseColor", col);
             }
+            // the State civic look on the podium's buildings (round 4, view only): pale concrete, gunmetal, white, small red and sodium accents
+            if (district != null && district.Level != null && district.Level.Profile == ProfileId.Undercity && Dressing.UndercityState.Enabled && LookProfile.Undercity && inkMats[(int)Dressing.Band.Podium] != null)
+                for (byte i = 1; i < RInk.Rgb.Length; i++)
+                {
+                    var hex = Dressing.UndercityState.PodiumRole(i); var m = inkMats[(int)Dressing.Band.Podium][i];
+                    if (hex == null || m == null) continue;
+                    var c = Dressing.BoardPalette.Hex(hex); m.SetColor("_BaseColor", c);
+                    if (RInk.Glows(i)) m.SetColor("_EmissionColor", c * Dressing.BoardPalette.Glow(i));
+                }
         }
 
         void MountFoundryKit()
