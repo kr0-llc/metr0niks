@@ -147,6 +147,15 @@ namespace Hardlight.Runtime.Dressing
                     c.Perches.Add(new Vector2(m.X + 0.5f, m.Z + 0.5f));
             }
             foreach (var p in lv.Pockets) c.Perches.Add(new Vector2(p.X + 0.5f, p.Z + 0.5f));
+            // Undercity pass C: a whole kit building is its own view; pass A's dressing skips its columns (1 m round it)
+            if (lv.Under != null)
+                foreach (var l in lv.Under.Lots)
+                {
+                    if (l.Kind != UcLotKind.Kit) continue;
+                    if (c.Kit == null) c.Kit = new bool[c.G.W * c.G.D];
+                    for (int z = Mathf.Max(0, l.KZ - 1); z < Mathf.Min(c.G.D, l.KZ + l.KD + 1); z++)
+                        for (int x = Mathf.Max(0, l.KX - 1); x < Mathf.Min(c.G.W, l.KX + l.KW + 1); x++) c.Kit[z * c.G.W + x] = true;
+                }
             int first = list.Count;
             Street(c, list);
             Roofs(c, list);
@@ -162,6 +171,8 @@ namespace Hardlight.Runtime.Dressing
         sealed class Ctx
         {
             public RaidLevel Lv; public VoxelGrid G; public ushort[] ChunkOf; public int Seed, MaxX, ShopBays; public UcSignFont Font;
+            public bool[] Kit;   // pass C: columns of whole kit buildings (and 1 m round them), which pass A leaves bare
+            public bool InKit(int x, int z) => Kit != null && x >= 0 && z >= 0 && x < G.W && z < G.D && Kit[z * G.W + x];
             public readonly List<Vector2> Vaults = new List<Vector2>(), Cameras = new List<Vector2>(), Perches = new List<Vector2>();
         }
 

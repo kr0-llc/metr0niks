@@ -809,8 +809,8 @@ namespace Hardlight.Sim
             switch (band)
             {
                 case 0: return true;                     // anywhere (a redeploy)
-                case 1: return x < lv.AvA;
-                case 2: return x >= lv.AvA && x < lv.AvB && y < RaidGen.DeckY;
+                case 1: return x < (lv.SlumMid > 0 ? lv.SlumMid : lv.AvA);   // Undercity pass C: the slum holds bands 1 and 2 (GDD-D196)
+                case 2: return x >= (lv.SlumMid > 0 ? lv.SlumMid : lv.AvA) && x < lv.AvB && y < RaidGen.DeckY;
                 case 3: return x >= lv.DeckX - 2 && x < lv.AvB + 10 && y >= RaidGen.DeckY;
                 case 4: return x >= lv.AvB && x < lv.PodX && y < RaidGen.PodY;
                 default: return x >= lv.PodX - 4;

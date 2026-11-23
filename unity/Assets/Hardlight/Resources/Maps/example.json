@@ -1,0 +1,43 @@
+{
+  "_doc": "Authored map, format 1 (design/plans/2026-11-23-authored-maps.md). Integer metres; x along, z across, y up from the street. Keys starting with _ are comments.",
+  "format": 1,
+  "map": "example",
+  "bounds": { "L": 256, "D": 160, "H": 96 },
+  "bands": [64, 112, 160, 208],
+  "insert": { "x": 4, "z": 80 },
+  "streets": [
+    { "kind": "street", "x": 0, "z": 70, "w": 256, "d": 20 },
+    { "kind": "alley", "x": 60, "z": 0, "w": 12, "d": 70 }
+  ],
+  "lots": [
+    { "shape": "uc/pack_07/Tokyo_07_Tall_Olive_Tenement", "x": 8, "z": 40, "rot": 2 },
+    { "shape": "uc/pack_08/Retro_Night_Neon_Block_B", "x": 76, "z": 30, "rot": 2 },
+    { "shape": "uc/cyberpunk_tower/cyberpunk_tower", "x": 20, "z": 94, "rot": 0 }
+  ],
+  "decks": [
+    { "kind": "transit", "skin": "uc/pack_03/Highway_Deck_Straight", "alongX": false, "a0": 120, "w": 34, "l0": 0, "l1": 160, "top": 14, "pairs": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152] }
+  ],
+  "ramps": [
+    { "x": 154, "z": 100, "w": 14, "l": 28, "y0": 0, "y1": 14, "dir": 3 }
+  ],
+  "landmarks": [
+    { "kind": "hospital", "x": 200, "z": 110, "w": 40, "d": 40, "h": 60 },
+    { "kind": "metro", "x": 240, "z": 0, "w": 16, "d": 160, "h": 40 },
+    { "kind": "terminal", "x": 220, "y": 0, "z": 80 },
+    { "kind": "extract", "x": 220, "y": 0, "z": 80, "r": 30 }
+  ],
+  "vaults": [
+    { "x": 100, "z": 69, "dir": 3, "band": 2, "cams": [ { "x": 86, "y": 10, "z": 69 }, { "x": 114, "y": 10, "z": 69 } ] }
+  ],
+  "relays": [
+    { "x": 180, "z": 40, "alert": 1 },
+    { "x": 180, "z": 130, "alert": 3 }
+  ],
+  "pockets": [
+    { "x": 40, "z": 80, "r": 10, "band": 1, "waves": [1] },
+    { "x": 230, "z": 30, "r": 10, "band": 5 }
+  ],
+  "prims": [
+    { "kind": "box", "ink": "Stone", "x": 180, "z": 74, "w": 4, "h": 3, "d": 12 }
+  ]
+}

@@ -330,3 +330,108 @@ kr0 (2026-11-21): "lets make the industrial part look and feel huge. this is whe
 - **K25 Play frame (proposed, architect, 2026-11-21; amended in the slice B fix pass by the orchestrator's ruling; relaxed by the orchestrator on 2026-11-21 for slice D, kr0: "make it feel huge"; pending kr0):** with the live gameplay lens (FOV 60, the rig 7.5 m up and 19 m back, `ChaseCamera.Play*`) at its resting pitch (12 degrees down) and at the raid's start pitch (5), on 16:9 and 16:10, **no hero vertex may sit behind the top-centre objective panel's rectangle**: inside the panel's columns (760 of 1920, centred, plus 24 canvas px each side) it stays under the panel's bottom edge (y 150 of 1080, less 8 px; about 10 degrees over the horizon at pitch 12); outside the columns a hero may rise to the frame's top. The rect is the HUD's own (`StrikeHud.W`, `H`, `Top`; the Convoy's `MissionHudText` box reads the same constants). It is checked from each named street point of a slice (the plan on `BOARD.md`) on that point's named heading: for slice D the truck's own heading there (Stop 8 east, the dock road's top and the dock south); from Stop 8 the bay, crane and machine also stand whole in frame, beside the panel, and the bay's roof and the crane rise over the panel's edge line. Slice A keeps its form (not moved). Since the grow pass (tech-artist, 2026-11-21) slices B and C are held to the relaxed rule too: each part from each of its street points on its named heading (the turn of the play camera that stands it whole beside the panel; named per point and part in `HardlightFoundryHeroTests.NamedHeadings`) has every vertex in frame and none behind the panel, with room to stand 1.1 times taller still; the gas plant (not a hero, too wide to stand beside the panel) on each point's capture heading (north from the north street, west from the west road and the smelter yard) with none behind the panel. The grow used about 70 to 85 percent of each part's headroom (stoves 68). The trade: turned straight at a hero, a player may see its top behind the panel (from the run's east end, heading east, the bay's roof sits 452 px into it; heading north from the north street the plant pair and the dome 54 to 63 px).
 
 **Open for kr0.** (1) Is the plant still megacorp-owned (s4 row 17), or is it a State plant, which would allow GovRed beacons and gate? (2) Is the war frame a State unit in red livery, and what is it (an unnamed giant frame, or the 28 m Warden-class)? (3) D4 raises the east halls to 40 m, and D7 adds the gate road with a dead end at the plant gate (exploit-hunter should look at it). **For the architect:** the view-mesh budget for O1-O4 on top of the outskirts' 12,000 triangles, and the D-row as-built sizes, which go to `design/prototypes/hardlight.md` (this file is past its cap). **For the art-director:** concept sheets for the plant compound seen from the run at dusk; the stove halls, blast chimney and furnace in the ink look; the assembly bay door with the half-built frame and the overhead crane; and a mid-prop sheet (height gate, Ochre tank car, bottle rack, transformer, filter box). RAG queries not run (no Bash): `art:find "power plant"`, `art:find "mech hangar"`, `lore:ask "who builds the State's war machines"`.
+
+## 14. Undercity pass C (2026-11-23, proposed)
+kr0 (2026-11-23): "i expected entire buildings to get replaced by the new kits. these buildings looks really noisy and monotonous. i just want to keep the general layout of the district (slums, overpass in the middle, hospital and metro station) but much much bigger district using pieces from the kit I shared." Everything here is proposed. The district's size is a GDD rule (The district: "about 480 by 336 m"), so the architect writes the row and kr0 says yes. Kit: the ASSET-102 canon packs at **1:1, never scaled**. Their 2.1 to 4 m doors and 4 m shop floors are the human anchors (guide item 2). Only pier and deck skins may stretch, and only in y. Sizes below are measured from the canon pack GLBs' bounds. `house-report.json` sizes are cropped facade shells, so they are not used here. The master city is a reference composition only (ASSET-102: a preview, never the level).
+
+**Size.** Today `RaidGen` builds L 480 x D 336 x H 96 = 0.161 km². The slum is only x 0 to AvA (80 to 96 m), about 88 x 336 m = 0.03 km². **Pass C: L 832 x D 512 x H 96 = 0.426 km² (2.64x); the slum is 304 x 512 m (5x).** Voxel cells grow from 15.5 M to 41 M: the architect sizes memory, gen time and the web build first. T stays at x = L - 96 = 736, z = D/2 ± 8. Section 11's rings, hospital, vault, metroliner and pockets keep their offsets from T.
+
+**Bands along x** (insertion west, Uplink east; wave N lands in band N; margins x 0-16 and 8 m on each z edge stay unbuilt):
+| Band | x (m) | Zone | Heights (m) |
+| --- | --- | --- | --- |
+| 1 | 16-160 | Low slum: shopfront clusters; the terrace mound against the west edge; the insertion | 9-15; mound top 20-24 |
+| 2 | 160-320 | Tall slum: tenements, the walled block, the market square | 13-29; walled block 34-41 |
+| 3 | 320-448 | The overpass: west lane 344-368, deck 368-402 (centre 385, 46% of L), ramp 402-416, east lane 416-436 | deck top 14 |
+| 4 | 448-576 | Megablocks: two lot columns either side of a N-S street at x 500-520 | 20-84 |
+| 5 | 576-832 | Podium, 256 m long (today 250-274); s11 unchanged | hospital 80-86 |
+
+**Streets and room.**
+- **E-W fight streets** are 20 m: a 16 m lane plus 2 m of pavement on each side. Four of them divide D into 5 rows of 80 to 88 m (Gen's rule, scaled). The skybridge street is the **spine**: it runs straight from the slum to the grand stair.
+- **N-S cross streets** are 20 m: at x 96-112 and 216-232 in the slum, the two lanes at the deck, and x 500-520 in band 4. This makes blocks of 96-128 x 80-88 m.
+- **Alleys:** 8 m wide, only in slum blocks, on a 32 m pitch, doglegged, with 12 m headroom (s9).
+- **Corners:** where fight streets cross, building corners are chamfered by one 4 m bay (guide item 3).
+- **Room to breathe:** 25% of slum lots stay empty or yards (as in pass B). One **market square**, 48 x 48 m, sits on the spine at the x 216-232 crossing. Every other slum block has a 32 x 32 m square. Band 4 covers at most 55% of its ground.
+
+**Whole buildings, one per lot.** A lot is one kit building's footprint, rounded up to the 4 m lattice. Its voxels are a proxy that follows the piece's silhouette in 4 m steps; collision, sight, nav and breaking stay voxel (TDD-D52). The kit mesh is the whole visible building. Pass C zones get no bay skins and no added AC rows, conduits, awning slabs or crowns: pass B's facade layer is off there. Slum pieces stand in **clusters of 2 to 5** that share party walls; each cluster ends at an alley or a gap. A kit overhang may reach at most 2 m into the pavement, and nothing hangs over a lane below 12 m.
+
+**Overpass (pack_03).** There is one N-S deck in play, z 0 to D, top 14. The sim keeps today's deck: 34 m wide, pillar pairs every 16 m.
+- **Skin:** two `HW_Straight_32m_4Lane` side by side (32.5 m), with the 1.5 m median in voxel deck. Every Pillar mark gets a `HW_Pier_Straddle_DoubleCol`, stretched to 11 m clear, so a span falls with its own pier.
+- **Ramps:** two, each 14 m wide at 1:2 (sim), skinned with paired `HW_Ramp_Slope_Ground_L1`. The new **west ramp** lands in the west lane, so the slum side reaches the deck on foot. The east ramp stays as today.
+- **Walkable:** the whole deck and both ramps.
+- **Jet-reachable:** not from the street, since 14 m is more than the 12 m one-jet reach. A jet from the parapet reaches band-4 roofs up to 26 m that stand within 16 m.
+- **Under the deck:** only stalls and carts, at most 3 m tall.
+- **Ends (s2):**
+  - North: an edge portal block, 48 x 24 m, top 30, with a 32 m opening. It is the foot of a `Mega_02_Split_Monolith` in the skyline.
+  - South: a view-only run-out that carries on 256 m into the fog, into an `Interchange_Cloverleaf_4Loops` 120-200 m past the edge.
+  - Each end has a `HW_Gantry_Signage_Arch` carrying State signs.
+- **Skywalks** (`Skywalk_Glazed_Metro`, `Skywalk_Brutalist_Conduit`): 4.4 to 5 m wide, so a mech can never walk them. At most 3, only between band-4 buildings, underside 14 m or more.
+
+**Hospital and metro.** Both as s11, at their offsets from T.
+- **Hospital:** on the far z side, its front 90 m from T, ward tower 80 to 86 m, the tallest roof within 120 m of T.
+- **Metroliner:** the line runs along z at T.x + 66..90 (x 802-826), z 0 to D. Deck top is podium + 20, the platform is 96 m at T's z, and a portal block stands at each end.
+- **Metro kit:** `Transit_Deck_Platform` and `Skywalk_Glazed_Metro` skin the platform and its canopy, with a `Subway_Entrance` at each stair foot. A second `Subway_Entrance`, on a `Road_Subway_Plaza_Tile`, stands on the market square, so the metro also reads from the slum.
+- **pack_12 is gated.** Its geometry is canon and its State boards are dropped, but ASSET-102 holds its hospital pieces until kr0 makes the Megacorp colour call. If kr0 lifts the hold, `Hospital_Cross_Tower_Main` becomes the hospital's low wing and the `Hospital_Megacorp_Ambulance` pieces its forecourt cars. Until then the s11 voxel hospital stands as it is.
+
+**Mission pull.** No GDD rule changes, and `VaultSites` and `RelaySites` keep their rules. "Near half" means the insertion street's z half.
+- **Route:** insertion (x 24), spine, west ramp, deck, east ramp, band-4 street, grand stair, T. About 720 m.
+- **Vaults:**
+  - Band 2: a State annex lot on the far half, voxel with an 8 m State base. It is the only non-kit building in the slum.
+  - Band 3: in the west lane under the deck's near third, with cameras on the deck pillars.
+  - Band 4: in the podium of `Retro_Podium_Command_Spire` (a State annex), on the far half.
+  - Uplink: per s11.
+- **Relays** (where they should land; the code's tests decide):
+  - Alerts 1-2: R1 in the walled block's gate street (band 2, about 500 m from T); R2 under the metroliner deck at the end across T from R1 (z ≤ 80 or ≥ 432, 200 m or more from T).
+  - Alert 3: also R3, on the deck at the end away from R1.
+  - The pull zigzags across the map: slum far side, deck end, podium corner.
+
+**Perches.**
+- **Enemy sniper perches:** only on roofs of 15 to 41 m (Tokyo_02 and 07, the tower, the walled block, `Hero_Stack_Megablock`, the silo cluster), at least 2 in each of bands 2 to 4.
+- **Low roofs:** roofs of 9 to 13.5 m (Tokyo_01, 03, 04, 06, 08) are one jet from the street. They form the Undercity's roof route, under pass B's roof-lurk rule (the exploit-hunter checks it).
+- **High roofs:** roofs over 44 m have no nav and no perch; their proxy caps slope.
+
+**Building list** (whole pieces; W x D x H in m, before rotation).
+| Zone | Pieces |
+| --- | --- |
+| Band 1 shops (pack_07) | `Tokyo_01_Bicycle_Shop` 10.6x8.7x13.5; `Tokyo_03_Purple_Corner_Shop` 8.4x8.5x13.0 (corners); `Tokyo_04_Twin_Tank_Diner` 9.2x8.4x11.9; `Tokyo_06_Curved_Izakaya` 11.0x8.4x9.4 (corners); `Tokyo_08_Narrow_Ramen_Shop` 7.4x7.4x10.5 |
+| Terrace mound (pack_11) | `Kowloon_Shack_Twin_Stack` 5.2x4.7x6.7, `_Corrugated_2x4` 4.4x3.5x3.5, `_Roof_Penthouse` 5.0x3.6x4.2, `_Corner_Bay` 4.9x5.5x4.3, `_Tarp_Stall` 5.3x3.0x3.1, `Kowloon_Street_Cart_Stall`, `Kowloon_WaterTank_Blue_Twin` |
+| Band 2 tenements | `Tokyo_02_Yellow_Arch_Tower` 8.8x8.8x23.8; `Tokyo_05_Stairway_Alley_Block` 9.0x8.6x14.8; `Tokyo_07_Tall_Olive_Tenement` 9.8x8.8x22.8; `cyberpunk_tower` 9.6x8.6x28.9 |
+| Walled block | 4 x `Kowloon_Hero_Walled_Block` 29.3x24.1x34.2 (two mirrored), in pairs either side of the 20 m gate street: a 68 x 59 m block, crowned with shacks and tanks to 41 m; `Kowloon_Alley_Gate_Arch` on the gate, `Kowloon_Cable_Web_Span` above 14 m |
+| Market hall | `Hero_Stack_Megablock` (pack_01) 27x14.4x19.8, facing the market square |
+| Band 4 (pack_08) | `Retro_Skyscraper_Olive_A` 24.2x21.1x75.8; `Retro_Skyscraper_Cantilever_B` 24.5x21.1x83.6; `Retro_Curved_Drum_Tower` 21.4x22.9x48.2; `Retro_Night_Neon_Block_B` 51.2x28.5x44.3; `Retro_Bridged_Alley_Block_A` 54.6x30.0x47.0 (its alley solid unless 16 m clear); `Retro_Podium_Command_Spire` 58.0x40.4x60.5 (State annex); `Retro_Mega_Wedge_Ramp` 43.2x73.3x76.2 (one, on a flank); `Retro_Cylindrical_Silo_Cluster` 18.9x17.8x23.1 |
+| Band 4 pod towers (pack_01, 3 fixed recipes, 20-30 m) | a base (`KitA_Storefront_Bay_A..C` about 10.5x9x4.5, or `KitB_Glazed_Lobby` 10.9x8.1x4.3), 2-3 pods (`KitA_Pod_03_SteppedMega` 9.3x7.2x8.5, `KitA_Pod_04_RoundedReactor` 8.0x7.3x9.8, `KitB_Pod_02_TowerStepped` 7.6x6.1x7.0, `KitB_Pod_03_CyanTankTower` 6.3x6.5x7.4), `KitA_Rooftop_ManifoldCap` 9.2x9.2x6.2 |
+| Overpass (pack_03) | `HW_Straight_32m_4Lane` 32x16.2, `HW_Straight_16m_4Lane`, `HW_Straight_16m_Gantry_LED`; `HW_Pier_Straddle_DoubleCol` 19.4x11.4x10.2; `HW_Ramp_Slope_Ground_L1` 36x7.8x11.2; `HW_Gantry_Signage_Arch` 19.4x10.7x16.3; `HW_Abutment_Concrete_Base` 21x17.2x10.4 |
+| Skyline (pack_02, view only) | `BG_01` 23x23x77, `BG_02` 25x22x55, `BG_03` 34x32x38, `BG_04` 22x18x29.5, `BG_05` 18.4x16.1x30, `BG_06` 16.4x15x36, `BG_07` 18.4x14.4x10.8, `BG_08` 20.4x18.4x33.4, `Mega_01_Cantilever_Arcology` 110x68x77, `Mega_02_Split_Monolith` 64x94x70; `Interchange_Cloverleaf_4Loops` (pack_03) 84x84x19 |
+| Podium (pack_04; pack_12 gated) | `Transit_Deck_Platform` 14x10x3.6, `Skywalk_Glazed_Metro` 28x5, `Subway_Entrance` 5.5x8.5x3.5, `Road_Subway_Plaza_Tile` 48x24; gated: `Hospital_Cross_Tower_Main` 36.1x30.1x32.4, `Hospital_Megacorp_Ambulance` 6.7x2.9x2.7 |
+
+**Against monotony.**
+- **Variety:** the same piece never stands twice within 32 m along a street face. Neighbours never share both piece and rotation. No piece fills more than 15% of its zone's lots. Mirrors and all 4 rotations are allowed.
+- **Height rhythm:** every 96 m of street face holds one building at 1.6 times the face median or more, and one at 0.7 times or less (an empty lot counts). Never 3 neighbours within 4 m of each other's height.
+- **Gradient:** slum heights rise from west to east. Band 2 lots within 32 m of the west lane stay at 15 m or less, so the overpass reads down every E-W street. In band 4, the tallest blocks stand on the north and south flanks; the two rows along the spine stay at 48 m or less.
+- **Sightlines:**
+  - From the insertion, 8 m up, a mech sees the Uplink beacon and the top of the walled block.
+  - Every square sees the beacon; every slum E-W street sees the deck.
+- **Skyline:** pack_02 stands 40 to 400 m outside the grid, and the ring cards step aside for it. Tall pieces stand only to the north, south and west. Within 15 degrees of the insertion-to-T bearing, nothing rises over the beacon.
+- **Sparse detail:**
+  - Props from packs 05, 06, 09 and 10 go only at corners, squares, stall rows and under the deck: at most 1 cluster per 24 m of kerb, and 60% or more of each kerb stays bare.
+  - Signs: a building carries the kit's own signs plus at most one added sign (ASSET-101 words).
+- **Colour:** each building has one mass colour from the ASSET-102 swatch, and neighbours differ. Red only on State lots; Sodium only on lamps; pink only on Krew pieces.
+
+**Checks (EditMode, seeds 1-60 and 4242).**
+- C1 Size: L 832, D 512, H 96; T at L - 96.
+- C2 Whole buildings: every slum and band-4 lot holds exactly one whole piece from the list, with its proxy inside the lot; no facade-skin piece stands in a pass C zone.
+- C3 Variety: the three monotony rules above (variety, height rhythm, gradient).
+- C4 Streets and walk: fight streets 20 m with a 16 m clear lane and 12 m headroom; walk and two-abreast as pass B's M1 and M2.
+- C5 Deck: both ramps reached; a pier on every Pillar mark; built ends, and no nav on the run-out.
+- C6 Sightlines: the lines above.
+- C7 Perches: 2 or more in each of bands 2-4; none on a roof over 44 m.
+- C8 s11: its checks pass at the new T.
+- C9 Vaults and relays: their tests pass; the relay loop stays within the direct walk + 350 m.
+- C10 Colour: s9 check 6.
+- Goldens are re-cut once, on purpose.
+
+**Open for kr0:**
+1. The size: 832 x 512 (2.6x), or 720 x 480 (2.1x, with band 4 a single column).
+2. Lift pack_12's hold so the hospital wing can use it.
+3. Later: a second, higher E-W overpass (pack_03 L2, deck at 26 m) as a jet-only sniper line.
+
+**Art-director:** a concept board of this plan at dusk: slum clusters, the deck across the middle, the megablocks behind, the podium and hospital. **RAG not run (no Bash):** `rag:context "Undercity district layout kit buildings"`, `art:find "undercity fight street"`, `lore:ask "who lives in the Undercity"`.
