@@ -239,6 +239,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ARecordsSeconds_SetsThePour_AndItsClearsAreRead()
+        {
+            var r = With(HazardKind.Pour); Rec(r).Seconds = 10f; Rec(r).Clears = new[] { new[] { 1, 2, 3, 4, 40, 4 } };
+            Assert.AreEqual(10f, Rec(r).Life); Assert.AreEqual(40, r.Hazards[0].Rec.Clears[0][4]);
+            ulong untouched = r.StateHash(); r.DevTripHazard(0); Steps(r, Tell);
+            Assert.AreEqual(10 * 60, r.Pools.Single().Life); Assert.AreNotEqual(untouched, r.StateHash());
+        }
+
+        [Test]
+        public void H2aAndH2b_CountOnceInNOfMFire()
+        {
+            var r = With(HazardKind.Drop); var a = Rec(r);
+            ConvoyHazardRec Copy(int id, string name) => new ConvoyHazardRec { Id = id, Name = name, Kind = a.Kind, TX = a.TX, TY = a.TY, TZ = a.TZ, TW = a.TW, TH = a.TH, TD = a.TD, Rects = a.Rects };
+            r.SetConvoyMap(new ConvoyMap { Hazards = new[] { Copy(1, "H1"), Copy(2, "H2a"), Copy(3, "H2b") } });
+            Assert.AreEqual(2, r.HazardGroups);
+            r.DevTripHazard(1); r.DevTripHazard(2); Steps(r, Tell + 2);
+            Assert.AreEqual(1, r.HazardGroupsFired, "H2a and H2b are one");
+            r.DevTripHazard(0); Steps(r, Tell + 2);
+            Assert.AreEqual(2, r.HazardGroupsFired);
+        }
+
+        [Test]
         public void HostAndReplayAgree()
         {
             ulong Play() { var r = With(HazardKind.Pour); Walker(r, Ax(r), Az(r)); r.DevTripHazard(0); Steps(r, Tell + 200); return r.StateHash(); }
