@@ -1,6 +1,6 @@
 {
  "updated": "2026-11-23",
- "summary": "40 reports since 2026-11-18, all from kr0's own playthroughs (web builds d5701b06 and d139e8a5, plus the Editor). Blockers first: aim lost after a dev console scenario, garage background missing on web, clipping through a building, a pause-screen click error, and no dev console toggle on web. The biggest themes are garage UX (frames and Netsight as slot lists, the mech view, Esc, the Dao menu) and in-raid HUD clutter (objective and contract cards, Crackdown and scrap placement, repair markers). Rule changes only kr0 can make: Overclock, Bulwark, the alert concept, the wordmark 0.",
+ "summary": "40 reports since 2026-11-18, all from kr0's own playthroughs (web builds d5701b06 and d139e8a5, plus the Editor). Blockers first: aim lost after a dev console scenario, garage background missing on web, clipping through a building, a pause-screen click error, and no dev console toggle on web. The biggest themes are garage UX (frames and Netsight as slot lists, the mech view, Esc, the Dao menu) and in-raid HUD clutter (objective and contract cards, Crackdown and scrap placement, repair markers). Rule changes only kr0 can make: Overclock, Bulwark, the alert concept, the wordmark 0. 11 of the first 17 reports were already on BOARD.md (garage follow-ups, reticle heat, collection at the tear, grounded props, Uplink bubble, Juggernaut throws) because threads picked them up from the 2026-11-22 triage; they carry a BOARD tag. None of the 23 newer reports is on the board yet.",
  "items": {
   "20261118195443-ec951a58": {
    "severity": "note",
@@ -14,14 +14,16 @@
    "theme": "Visuals",
    "title": "Props float in the air; buildings should be coherent; floor monotone and messy",
    "route": "District / relays",
-   "note": "Nov 18 build: re-check on current main"
+   "note": "Nov 18 build: re-check on current main",
+   "onBoard": "On BOARD (playtest fix V3 round 2: grounded props and the Undercity floor)"
   },
   "20261118202246-2c72adfe": {
    "severity": "ux",
    "theme": "HUD",
    "title": "Heat indicator directly on the reticle",
    "route": "Breaker winch / items",
-   "note": "The crosshair group now holds the winch arc and pips"
+   "note": "The crosshair group now holds the winch arc and pips",
+   "onBoard": "Done 2026-11-22 (reticle heat and garage item text)"
   },
   "20261118202417-22e97478": {
    "severity": "bug",
@@ -42,35 +44,40 @@
    "theme": "HUD",
    "title": "Say \"added to collection\" when a new poster is torn down",
    "route": "District / relays",
-   "note": ""
+   "note": "",
+   "onBoard": "Done 2026-11-22 (collection at the tear)"
   },
   "20261118203907-20767627": {
    "severity": "feel",
    "theme": "Feel and rules",
    "title": "Uplink bubble should open a little faster",
    "route": "Foundry",
-   "note": "Tuning"
+   "note": "Tuning",
+   "onBoard": "On BOARD (playtest fixes: Uplink bubble and Juggernaut throws)"
   },
   "20261118204053-da474f19": {
    "severity": "idea",
    "theme": "Feel and rules",
    "title": "Collection unlocks kept once earned, even if the pilot dies",
    "route": "District / relays",
-   "note": "Rule: when does a collection entry land?"
+   "note": "Rule: when does a collection entry land?",
+   "onBoard": "Done 2026-11-22 (collection at the tear)"
   },
   "20261122071105-3c29279d": {
    "severity": "idea",
    "theme": "Ideas",
    "title": "Juggernaut should throw walkers too; anything pick-up-able should be throwable",
    "route": "Foundry",
-   "note": ""
+   "note": "",
+   "onBoard": "On BOARD (playtest fixes: Uplink bubble and Juggernaut throws)"
   },
   "20261122071915-97bd3210": {
    "severity": "blocker",
    "theme": "Bugs",
    "title": "Garage background not showing (web)",
    "route": "Garage",
-   "note": "Shot shows the title screen; likely web-only"
+   "note": "Shot shows the title screen; likely web-only",
+   "onBoard": "Done 2026-11-22 (garage follow-ups row)"
   },
   "20261122071958-3f4016ba": {
    "severity": "ux",
@@ -98,7 +105,8 @@
    "theme": "Garage",
    "title": "Need a place to read a short item description",
    "route": "Garage",
-   "note": "Text can come from the Breaker items sheet"
+   "note": "Text can come from the Breaker items sheet",
+   "onBoard": "Done 2026-11-22 (reticle heat and garage item text)"
   },
   "20261122073422-2942c47c": {
    "severity": "ux",
@@ -106,21 +114,24 @@
    "title": "Garage looks washed out; colours and mech lighting off",
    "route": "Garage",
    "note": "Same screen as the missing-background report",
-   "dupOf": "20261122071915-97bd3210"
+   "dupOf": "20261122071915-97bd3210",
+   "onBoard": "Done 2026-11-22 (garage follow-ups row)"
   },
   "20261122073532-d57950d0": {
    "severity": "idea",
    "theme": "Ideas",
    "title": "kr0 graffiti somewhere in the garage background, an easter egg",
    "route": "Garage",
-   "note": ""
+   "note": "",
+   "onBoard": "Done 2026-11-22 (garage follow-ups row, graffiti on the wall)"
   },
   "20261122073559-d2448a11": {
    "severity": "ux",
    "theme": "Garage",
    "title": "Remove the small bar at the top centre; keep the space for announcements and hints",
    "route": "Garage",
-   "note": ""
+   "note": "",
+   "onBoard": "Done 2026-11-22 (garage follow-ups row)"
   },
   "20261122080116-e3a36a52": {
    "severity": "ux",
