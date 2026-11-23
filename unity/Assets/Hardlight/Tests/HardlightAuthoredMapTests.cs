@@ -95,7 +95,7 @@ namespace Hardlight.Tests
         public void TheRelaysAreTheMapsAndAllAreNeeded()
         {
             var s = Spec; var lv = AuthoredMap.Build(s, UcKitShapes.Provider, 1);
-            Assert.GreaterOrEqual(s.Relays.Count, 1);
+            Assert.AreEqual(3, s.Relays.Count, "exactly 3 relays (GDD-D197, kr0 2026-11-23 16:34Z: 'Let's make it 3 relays to activate for all uplink missions')");
             var ids = new HashSet<string>();
             foreach (var r in s.Relays) Assert.IsTrue(r.Id == null || ids.Add(r.Id), $"relay id {r.Id} twice");
             Assert.AreEqual(s.Relays.Count, lv.Marks.FindAll(m => m.Kind == MarkKind.Relay).Count);

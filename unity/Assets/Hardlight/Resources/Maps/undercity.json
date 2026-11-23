@@ -508,10 +508,7 @@
   ],
   "relays": [
     {"id": "slum-roof", "x": 198, "y": 10, "z": 399},
-    {"id": "slum-lane", "x": 47, "y": 0, "z": 151},
-    {"id": "walled", "x": 244, "y": 0, "z": 258},
     {"id": "overpass", "x": 330, "y": 0, "z": 470},
-    {"id": "megablocks", "x": 450, "y": 0, "z": 300},
-    {"id": "podium", "x": 540, "y": 20, "z": 300}
+    {"id": "megablocks", "x": 450, "y": 0, "z": 300}
   ]
 }

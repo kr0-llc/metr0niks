@@ -328,14 +328,13 @@
       "variants": [
         "Relays are ours. Uplink is open. Go.",
         "Lock is gone. Get to the Uplink.",
-        "Splices held. Terminal is open, pilot."
+        "Splices held. Terminal's open, pilot."
       ],
       "lore": [
         "char.dz33",
         "place.extraction-point",
         "faction.government"
-      ],
-      "edited": "HUD font has no apostrophe: 'Terminal's' spelled out in the game copy (kr0 accepted it as written)"
+      ]
     }
   ]
 }

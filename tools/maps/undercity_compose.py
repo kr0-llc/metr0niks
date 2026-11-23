@@ -368,15 +368,12 @@ M['_doc'] = ('The Undercity, pass C (kr0 2026-11-23): one authored map, 768 x 51
              'market square and hall on the spine, the walled block of four Kowloon blocks round its gate street, band-4 megablocks flush to '
              'the lanes. The relays are authored here; the avenue, deck, podium, uplink area and vaults are still RaidGen code on AuthoredMap.MapSeed.')
 # ---- the Uplink relays (GDD-D197, kr0 2026-11-23: "the map has n number of relays placed around the map. They all have to be activated"):
-# N = 6, one in each area, by hand; every one is needed at every alert. kr0 changes N here (or in the JSON).
+# exactly 3, by hand, spread over the map; every one is needed at every alert.
 s0 = STEPS[0]
-M['relays'] = [
+M['relays'] = [   # kr0 2026-11-23 16:34Z: "Let's make it 3 relays to activate for all uplink missions" (GDD-D197): exactly 3, all needed
     dict(id='slum-roof', x=s0['x'] + s0['w'] // 2, y=s0['y'], z=s0['z'] + s0['d'] // 2),   # the insertion roof route's first roof (one jet from the street)
-    dict(id='slum-lane', x=LANES[1]['x'] + 7, y=0, z=ROWS[1][0] + 44),                    # the narrow lane through row 1's west block
-    dict(id='walled', x=244, y=0, z=258),                                                  # the walled block's court
     dict(id='overpass', x=avA + 24, y=0, z=470),                                           # under the transit deck, north of the insertion street
     dict(id='megablocks', x=XC + 10, y=0, z=300),                                          # band 4's north-south street, by the freight yard
-    dict(id='podium', x=540, y=20, z=300),                                                 # on the podium, west of the Uplink square
 ]
 M['lots'] = [{k: v for k, v in o.items() if not k.startswith('_')} for o in lots]
 M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'roofstep'] + STEPS

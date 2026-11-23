@@ -657,7 +657,7 @@ namespace Hardlight.Tests
 
         // ---- the autopilot (AH-7)
 
-        // Review R7, GDD-D197: from the wave-4 clear the autopilot splices every relay of the one map and activates (measured 2026-11-23: all 6
+        // Review R7, GDD-D197: from the wave-4 clear the autopilot splices the map's 3 relays and activates (measured 2026-11-23 with 6: all 6
         // spliced at about 290 s, the terminal at about 510 s, 30,000 ticks and about 3 minutes of CPU a raid). The map is the same for every
         // seed, so one raid an alert; Explicit, because it runs for minutes (it ran 60 raids to their cap before D197: the batch runners hung).
         [Test, Explicit("about 3 minutes a raid: run by hand"), Category("Slow")]
@@ -684,7 +684,7 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(r.RelaysSpliced, 1, "a relay spliced within 60 s");
         }
 
-        // The whole tour at alert 2, the roof relay included (GDD-D197: six relays across the map, about 510 s to the activation): Explicit, minutes long.
+        // The whole tour at alert 2, the roof relay included (GDD-D197: the map's 3 relays across the map; with 6 it took about 510 s to the activation): Explicit, minutes long.
         [Test, Explicit("about 3 minutes: run by hand"), Category("Slow")]
         public void TheAutopilot_SplicesTheRelays_ThenActivates()
         {
