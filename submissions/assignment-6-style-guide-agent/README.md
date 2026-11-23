@@ -24,7 +24,7 @@ The model roles go through one of three backends (`--backend`):
 
 - `api`: picked automatically when `ANTHROPIC_API_KEY` is set (in the shell, or in a `.env` in the repo root: copy `.env.example`; git ignores `.env`). Calls the Claude Messages API (`STYLE_MODEL`, default `claude-sonnet-5-5`).
 - `cli`: `claude -p` (Claude Code headless), when the CLI on the machine is logged in.
-- `agent`: file exchange for Claude Code subagents. The runner writes `exchange/<step>.prompt.md` and exits with code 3; a subagent answers into `<step>.out`; the same command resumes. **The logged runs used this backend**: kr0-linux had no API key and the `claude` CLI was not logged in, so each role was played by a fresh Claude Code subagent (Sonnet) that saw only its prompt file. The orchestrating Claude only relayed files; every score, stop decision and transcript line came from `loop.mjs`.
+- `agent`: file exchange for Claude Code subagents. The runner writes `exchange/<step>.prompt.md` and exits with code 3; a subagent answers into `<step>.out`; the same command resumes. **Runs 1 and 2 used this backend** (run 3 used `api` once kr0 added a key): at the time kr0-linux had no API key and the `claude` CLI was not logged in, so each role was played by a fresh Claude Code subagent (Sonnet) that saw only its prompt file. The orchestrating Claude only relayed files; every score, stop decision and transcript line came from `loop.mjs`.
 
 Exit codes: 0 passed, 1 stopped without a pass, 3 waiting on a subagent.
 

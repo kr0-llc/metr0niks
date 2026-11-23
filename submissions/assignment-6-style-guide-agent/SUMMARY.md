@@ -11,7 +11,7 @@ A runner ([`tools/style/loop.mjs`](../../tools/style/loop.mjs)) takes a brief an
 3. **Refiner** rewrites the draft from the evaluator's reasons, worst rule first.
 4. **Stop rules:** done at overall ≥ 90 with no rule under 7; or after 4 refine rounds; or when two rounds in a row gain under 2 points.
 
-Model calls run through the Claude API when a key is set, `claude -p` when the CLI is logged in, or a file exchange played by Claude Code subagents. The logged runs used **Claude Code subagents (Sonnet)**: one fresh subagent per role call, each seeing only its prompt file. All scoring, gating and stopping is code.
+Model calls run through the **Claude API** when `ANTHROPIC_API_KEY` is set (shell or a git-ignored `.env`), `claude -p` when the CLI is logged in, or a file exchange played by Claude Code subagents. Run 3 used the **Claude API** (`claude-sonnet-5-5`, one command, 47 s); runs 1 and 2 used **Claude Code subagents (Sonnet)**, one fresh subagent per role call, each seeing only its prompt file. All scoring, gating and stopping is code.
 
 ## The style guide (all from the game's own docs)
 
@@ -44,6 +44,11 @@ Full text with sources: [`tools/style/guide.md`](../../tools/style/guide.md).
 
 - **Before (85.7):** "Cinematic cyberpunk concept art ... hand-painted *crew* tags ... Neon pink and toxic cyan light cut through orange furnace glow ... high detail". Reasons: SG-02 **6** (retired word "crew"); SG-12 **6** (no owner for the pink and cyan, no State red, the Krew mech has no colour of its own); SG-14 **6** (no rounded torso, asymmetric bolt-ons or one big tool); SG-17 **6** (no sign of what the Krew wants at the Foundry Belt).
 - **After (97.4, pass):** "Ink cyberpunk concept art, a comic page lit by neon: heavy brush outlines, hatched shadows, flat washes. ... The State's Juggernaut ... dark gunmetal, hard-angled and perfectly symmetric, ... hazard bands, many small red eyes glowing. Beside it stands a Krew mech, 8 m tall, rounded graphite torso, asymmetric bolt-on parts, visible repairs, one huge welding-cutter tool raised, pink and cyan neon tags. ... the State's smoking energy mega-factory ... a single sodium-orange street lamp. Neon is the only saturated light. ... No text, no lettering."
+
+**Run 3, codex entry, through the Claude API.** Brief: *the Ministry Core district and why the Krew goes there.* [Transcript](runs/03-codex-ministry-core-api/transcript.md). Passed in 1 round: **72.1 → 96.7**. The cold generator invented its own universe: a "Sprawl", a "Ministry of Civic Harmony", debt ledgers to loot, and a new character, "Vex, Krew scavenger".
+
+- **Before (72.1):** reasons included SG-09 **0** (328 words, codex cap 150); SG-17 **1** (the Krew's Ministry Core goal is to destroy the broadcast antennae and broadcast liberation, the draft has looting and blackmail instead); SG-11 **3** (invents Vex, who has no lore entry); SG-03 **2** ("chassis": say frame); SG-02 **6** ("crew").
+- **After (96.7, pass):** "Third district on the Krew's campaign, after the Foundry Belt. It is brutalist: poured concrete slabs, slit windows, stairwells that end in walls. The State's broadcast antennae stand on every roof. ... The Krew goes for the antennae. Tear them down and the Krew's own signal broadcasts liberation in their place. ..." (147 words, every rule 7 or higher.)
 
 ## How to run
 
