@@ -45,7 +45,8 @@ echo "origin/main ${head:0:8}: $verdict"
 
 log="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}.log"
 start=$SECONDS
-if bash tools/web/build.sh >"$log" 2>&1; then
+# nice 10: the build yields the CPU to agents' Unity tests and Editors (it still uses every idle core)
+if nice -n 10 bash tools/web/build.sh >"$log" 2>&1; then
   node "$tool" publish "$deploy" "$clone/unity/Builds/Hardlight-WebGL" "$head" "$((SECONDS - start))" "$log" && ok=1 || ok=0
 else ok=0; fi
 [ "$ok" = 1 ] && exit 0

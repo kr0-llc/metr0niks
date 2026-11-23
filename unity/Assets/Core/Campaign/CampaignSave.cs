@@ -35,9 +35,10 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 10;   // 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 11;   // 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
+        public int Opening = Metr0niks.Core.Opening.All;   // GDD-D181: the opening's beats done (Opening bits); HlGame.NewCampaign starts a player's campaign at 0
         public List<OwnedPart> Owned = new List<OwnedPart>();
         public string[] Fitted = new string[6];
         public int Level = 1, Highest = 1;
@@ -86,6 +87,7 @@ namespace Metr0niks.Core
         {
             if (Version < 1 || Version > CurrentVersion) return $"unknown save version {Version}";
             if (OpState == null) return "op progress missing";
+            if ((Opening & ~Metr0niks.Core.Opening.All) != 0) return "an unknown opening beat is marked";
             var opBad = OpState.Validate(rules);
             if (opBad != null) return opBad;
             if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
@@ -158,6 +160,7 @@ namespace Metr0niks.Core
                 OpState.Run = OpState.InOp ? 1 : 0;
             }
             if (Version < 8) { OpState.StopDone = 0; OpState.StallBought = 0; }   // a version 7 save drew Chapels only and kept StallBought by stall slot: no choice carries over
+            if (Version < 11) Opening = Metr0niks.Core.Opening.All;   // GDD-D181: a save from before the opening has played past it
             if (Version < 9) OpState.Heat = false;   // a version 8 save has no Heat; its Exposed bits stay (the five types keep their bits)
             if (Version < 10)   // GDD-D172: six ops became four in story order; ops 1 and 2 keep their districts, the old ops 3 to 6 (other districts) are dropped
             {

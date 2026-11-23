@@ -84,7 +84,8 @@ namespace Hardlight.Runtime
             var mr = mesh.AddComponent<MeshRenderer>();
             if (!kitMats.TryGetValue(a.Name, out var mat) || mat == null)
             {
-                mat = TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f)); mat.name = "plaza " + a.Name; kitMats[a.Name] = mat;
+                mat = slot == KitSlot.Patrol ? TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f), TripoKit.StateCar)
+                                             : TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f)); mat.name = "plaza " + a.Name; if (slot == KitSlot.Patrol) mat.SetColor("_BaseColor", TripoKit.StateCarTint); kitMats[a.Name] = mat;
                 if (slot == KitSlot.Kiosk) mat.SetColor("_BaseColor", mat.GetColor("_BaseColor") * PlazaKitTable.MegacorpTint);   // megacorp magenta off crew pink
             }
             mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;

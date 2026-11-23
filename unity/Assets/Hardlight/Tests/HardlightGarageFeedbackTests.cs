@@ -41,6 +41,24 @@ namespace Hardlight.Tests
             finally { GarageBayPlate.Set(false, cam, null, null); if (GarageBayPlate.Current != null) Object.DestroyImmediate(GarageBayPlate.Current.gameObject); Object.DestroyImmediate(cam.gameObject); }
         }
 
+        // ---- f112ddaa (kr0 2026-11-23, "what is this bubble thing"): the depth card had a see-through hole round the district's hidden mech
+
+        [Test]
+        public void TheBayPlateDepthCard_NeverFadesOut_SoNoBubbleOpensInTheBay()
+        {
+            var cam = new GameObject("cam").AddComponent<Camera>();
+            try
+            {
+                GarageBayPlate.Set(true, cam, null, null);
+                var back = GarageBayPlate.Current.Quad.Cast<Transform>().FirstOrDefault(t => t.name == "bay plate depth");
+                Assert.IsNotNull(back, "the depth card is there");
+                var m = back.GetComponent<Renderer>().sharedMaterial;
+                Assert.IsTrue(m.HasProperty("_SeeThrough"));
+                Assert.AreEqual(0f, m.GetFloat("_SeeThrough"), "an actor-style wall: InkLit never clips it round the mech");
+            }
+            finally { GarageBayPlate.Set(false, cam, null, null); if (GarageBayPlate.Current != null) Object.DestroyImmediate(GarageBayPlate.Current.gameObject); Object.DestroyImmediate(cam.gameObject); }
+        }
+
         // ---- I2: kr0 as graffiti on the bay, not a tag on the pad
 
         [Test]

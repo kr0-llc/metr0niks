@@ -9,14 +9,13 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Ui
 {
     // Host, join and the lobby on one screen (plan sections 3 and 4). Three faces: Entry (HOST, the one JOIN field that
-    // takes anything pasted, the LAN row), Working (status, retries, Cancel) and Room (the code with Copy code and Copy
-    // invite, two pilot cards, Ready, level, Start). The logic is in Hardlight.Net; this only draws it.
+    // takes anything pasted, the LAN row), Working (status, retries, Cancel) and Room (the code with a copy icon beside it, two pilot cards, Ready, level, Start). The logic is in Hardlight.Net; this only draws it.
     public sealed class LobbyScreen : MonoBehaviour
     {
         HlGame game; NetLink link;
         GameObject entry, working, room;
         InputField joinField, ipField; Text joinHint, status, error, codeText, addrText, levelText, countText, hint;
-        Button hostBtn, joinBtn, hostLan, joinLan, back, cancel, retry, lanOffer, copyCode, copyInvite, ready, start, lvlDown, lvlUp, garage, leave;
+        Button hostBtn, joinBtn, hostLan, joinLan, back, cancel, retry, lanOffer, copyCode, ready, start, lvlDown, lvlUp, garage, leave;
         readonly Text[] cardText = new Text[2]; readonly Image[] cardFrame = new Image[2];
         /// TDD-D50 (c): after the name of a pilot on a dev campaign (the Lobby's dev mask); the room's raid banks nothing.
         public const string DevTag = "   <color=#ff4f9a>DEV</color>";
@@ -67,8 +66,11 @@ namespace Hardlight.Runtime.Ui
             HlUi.Label(r, "ROOM CODE", 34, HlUi.Ink0, new Vector2(0, 300), new Vector2(600, 40));
             codeText = HlUi.Label(r, "", 120, PInk.Pink, new Vector2(0, 220), new Vector2(1000, 130), TextAnchor.MiddleCenter, true, 3f);
             addrText = HlUi.Label(r, "", 34, HlUi.Ink0, new Vector2(0, 150), new Vector2(1300, 44));
-            copyCode = HlUi.Button(r, "COPY CODE", new Vector2(-620, 270), new Vector2(330, 76), HlUi.Dark, CopyCode, 32);
-            copyInvite = HlUi.Button(r, "COPY INVITE", new Vector2(620, 270), new Vector2(330, 76), HlUi.Dark, CopyInvite, 32);
+            // a small copy icon (two sheets) beside the code; the room code is the only thing to share
+            copyCode = HlUi.Button(r, "", new Vector2(360, 220), new Vector2(76, 76), HlUi.Dark, CopyCode, 32);
+            copyCode.name = "CopyCode";
+            HlUi.Img(copyCode.transform, "SheetBack", HlUi.Border, Color.white, new Vector2(-6, 6), new Vector2(26, 32), Mid).raycastTarget = false;
+            HlUi.Img(copyCode.transform, "SheetFront", HlUi.Panel, Color.white, new Vector2(6, -6), new Vector2(26, 32), Mid).raycastTarget = false;
             for (int i = 0; i < 2; i++)
             {
                 float x = i == 0 ? -370 : 370;
@@ -76,13 +78,13 @@ namespace Hardlight.Runtime.Ui
                 cardText[i] = HlUi.Label(r, "", 38, HlUi.Ink0, new Vector2(x, -10), new Vector2(630, 240), TextAnchor.UpperLeft);
             }
             lvlDown = HlUi.Button(r, "-", new Vector2(-300, -200), new Vector2(80, 70), HlUi.Dark, () => { if (link.Host != null) game.HostPickedLevel(link.Host.HostLevel - 1); }, 44);
-            levelText = HlUi.Label(r, "", 38, HlUi.Ink0, new Vector2(-30, -200), new Vector2(480, 60));
-            lvlUp = HlUi.Button(r, "+", new Vector2(240, -200), new Vector2(80, 70), HlUi.Dark, () => { if (link.Host != null) game.HostPickedLevel(link.Host.HostLevel + 1); }, 44);
-            countText = HlUi.Label(r, "", 70, PInk.Pink, new Vector2(520, -200), new Vector2(480, 90), TextAnchor.MiddleCenter, true, 3f);
-            ready = HlUi.Button(r, "READY", new Vector2(-480, -310), new Vector2(380, 92), PInk.Pink, ToggleReady, 46);
-            garage = HlUi.Button(r, "GARAGE", new Vector2(-70, -310), new Vector2(330, 92), HlUi.Dark, () => game.OpenGarageFromLobby(), 40);
-            start = HlUi.Button(r, "START", new Vector2(360, -310), new Vector2(380, 92), PInk.Pink, StartClicked, 46);
-            leave = HlUi.Button(r, "LEAVE", new Vector2(660, -310), new Vector2(240, 92), HlUi.Dark, () => game.LeaveLobby(), 40);
+            levelText = HlUi.Label(r, "", 38, HlUi.Ink0, new Vector2(0, -200), new Vector2(480, 60));
+            lvlUp = HlUi.Button(r, "+", new Vector2(300, -200), new Vector2(80, 70), HlUi.Dark, () => { if (link.Host != null) game.HostPickedLevel(link.Host.HostLevel + 1); }, 44);
+            countText = HlUi.Label(r, "", 70, PInk.Pink, new Vector2(560, -200), new Vector2(300, 90), TextAnchor.MiddleCenter, true, 3f);
+            ready = HlUi.Button(r, "READY", new Vector2(-485, -310), new Vector2(340, 92), PInk.Pink, ToggleReady, 46);
+            garage = HlUi.Button(r, "GARAGE", new Vector2(-135, -310), new Vector2(300, 92), HlUi.Dark, () => game.OpenGarageFromLobby(), 40);
+            start = HlUi.Button(r, "START", new Vector2(215, -310), new Vector2(340, 92), PInk.Pink, StartClicked, 46);
+            leave = HlUi.Button(r, "LEAVE", new Vector2(535, -310), new Vector2(240, 92), HlUi.Dark, () => game.LeaveLobby(), 40);
             hint = HlUi.Label(r, "", 28, HlUi.Ink0, new Vector2(0, -385), new Vector2(1400, 40));
         }
 
@@ -110,13 +112,6 @@ namespace Hardlight.Runtime.Ui
         }
 
         void CopyCode() { var c = link.Session.Code; if (!string.IsNullOrEmpty(c)) { GUIUtility.systemCopyBuffer = c; link.Toasts.Push("Code copied.", NetLink.Now, false); } }
-        void CopyInvite()
-        {
-            var c = link.Session.Code;
-            if (string.IsNullOrEmpty(c)) return;
-            GUIUtility.systemCopyBuffer = link.Lan ? "Metr0niks | join on the same network | " + c + " | build " + HlBuild.Id : NetCode.Invite(c, HlBuild.Id, game.PlayLink);
-            link.Toasts.Push("Invite copied. Paste it to your friend.", NetLink.Now, false);
-        }
         void ToggleReady()
         {
             game.PushPilot();
@@ -178,9 +173,10 @@ namespace Hardlight.Runtime.Ui
             // LAN host: the one likely address big (U3: every address on one line read as noise), the others behind "more"
             codeText.text = lan ? (host != null ? code : "LAN") : NetCode.Spaced(code);
             codeText.resizeTextForBestFit = lan; codeText.resizeTextMinSize = 48; codeText.resizeTextMaxSize = 120;
-            addrText.text = lan ? (host != null ? LanLine(link.Session.OtherLan) : "Joined " + code) : (host != null ? "Share the code or the invite. Build " + HlBuild.Id : "Joined. Build " + HlBuild.Id);
-            copyCode.interactable = !string.IsNullOrEmpty(code); copyInvite.interactable = !string.IsNullOrEmpty(code);
-            copyCode.gameObject.SetActive(host != null); copyInvite.gameObject.SetActive(host != null);
+            addrText.text = lan ? (host != null ? LanLine(link.Session.OtherLan) : "Joined " + code) : (host != null ? "Share the code. Build " + HlBuild.Id : "Joined. Build " + HlBuild.Id);
+            copyCode.interactable = !string.IsNullOrEmpty(code);
+            copyCode.gameObject.SetActive(host != null);
+            ((RectTransform)copyCode.transform).anchoredPosition = new Vector2(Mathf.Clamp(codeText.preferredWidth / 2f + 70f, 250f, 560f), 220f);
             for (int i = 0; i < 2; i++)
             {
                 PilotInfo p = i < feed.Pilots.Count ? feed.Pilots[i] : null;

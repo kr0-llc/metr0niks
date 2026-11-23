@@ -1,0 +1,141 @@
+{
+  "request_id": "2026-11-23-relay-comms",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "bark.relay-relaysnearby.1",
+      "slot": "RelaysNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-relaysnearby.2",
+      "slot": "RelaysNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-relaysnearby.3",
+      "slot": "RelaysNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-relaysnearby.4",
+      "slot": "RelaysNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.relay-relaysnearby.5",
+      "slot": "RelaysNearby",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.relay-relayslocked.1",
+      "slot": "RelaysLocked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-relayslocked.2",
+      "slot": "RelaysLocked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-relayslocked.3",
+      "slot": "RelaysLocked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-relayslocked.4",
+      "slot": "RelaysLocked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.relay-relayslocked.5",
+      "slot": "RelaysLocked",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.relay-uplinkopen.1",
+      "slot": "UplinkOpen",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-uplinkopen.2",
+      "slot": "UplinkOpen",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-uplinkopen.3",
+      "slot": "UplinkOpen",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": true
+    },
+    {
+      "id": "bark.relay-uplinkopen.4",
+      "slot": "UplinkOpen",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.relay-uplinkopen.5",
+      "slot": "UplinkOpen",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    }
+  ]
+}

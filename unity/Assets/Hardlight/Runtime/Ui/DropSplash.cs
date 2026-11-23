@@ -33,6 +33,13 @@ namespace Hardlight.Runtime.Ui
         public Text Contract { get; private set; }
         public Text Condition { get; private set; }
         public Text Twist { get; private set; }
+        /// The cards' header and line texts (GDD-D185 (6)): each card shows its modifier's name and what it does; the contract's header also its pay.
+        public Text ContractHead { get; private set; }
+        public Text ContractLine { get; private set; }
+        public Text ConditionLine { get; private set; }
+        public Text TwistLine { get; private set; }
+        /// The twist card is hidden on a Convoy or a Sabotage (SplashWords.TwistShown).
+        public bool TwistShown => LayerNodes[5] != null && LayerNodes[5].gameObject.activeSelf;
         public Text Job { get; private set; }                       // the one-line job for the mission type
         public Text DropLabel { get; private set; }                 // DROP IN · <MISSION>
         public RectTransform Root { get; private set; }
@@ -92,9 +99,9 @@ namespace Hardlight.Runtime.Ui
             District = Words(nm, "", 196, Color.white, 0, 0, 1700, 190, TextAnchor.UpperLeft, true, 3f);
             District.lineSpacing = 0.92f;
             var sh = District.gameObject.AddComponent<Shadow>(); sh.effectColor = HlUi.Ink0; sh.effectDistance = new Vector2(5f, -5f);
-            Contract = Card(3, 84, 560, 600, 120, false, "CONTRACT · SHARED", PInk.Pink);
-            Condition = Card(4, 96, 694, 600, 130, true, "CONDITION", Amber);
-            Twist = Card(5, 84, 830, 600, 130, false, "TWIST", Teal);
+            Contract = Card(3, 84, 560, CardW, 120, false, "CONTRACT", PInk.Pink, out var chd, out var cln); ContractHead = chd; ContractLine = cln;
+            Condition = Card(4, 96, 694, CardW, 130, true, "CONDITION", Amber, out _, out var dln); ConditionLine = dln;
+            Twist = Card(5, 84, 830, CardW, 130, false, "TWIST", Teal, out _, out var tln); TwistLine = tln;
             var job = Layer(6, 90, 990, 1400, 50, new Vector2(0.5f, 0.5f));
             Job = Words(job, TipText.BriefingLine, 38, Color.white, 0, 0, 1400, 50, TextAnchor.UpperLeft, true, 2.5f);
             var drop = Layer(7, 1440, 900, 440, 80, new Vector2(0.5f, 0.5f));
@@ -132,13 +139,19 @@ namespace Hardlight.Runtime.Ui
             return t;
         }
 
-        Text Card(int i, float x, float y, float w, float h, bool dark, string head, Color headColor)
+        /// The cards' width: wide enough for one line of the modifier's text at the 2.5 s hold.
+        public const float CardW = 720f;
+
+        Text Card(int i, float x, float y, float w, float h, bool dark, string head, Color headColor, out Text headText, out Text line)
         {
             var node = Layer(i, x, y, w, h, new Vector2(0.5f, 0.5f));
             var bg = HlUi.Img(node, "Card", HlUi.Panel, dark ? HlUi.Dark : HlUi.Paper, Vector2.zero, new Vector2(w, h), new Vector2(0.5f, 0.5f));
             bg.rectTransform.anchorMin = Vector2.zero; bg.rectTransform.anchorMax = Vector2.one; bg.rectTransform.sizeDelta = Vector2.zero; bg.rectTransform.anchoredPosition = Vector2.zero;
-            Words(node, head, 32, headColor, 20, 8, w - 40, 40, TextAnchor.UpperLeft, true, 0f);
-            return Words(node, "", 44, dark ? HlUi.Paper : HlUi.Ink0, 20, 50, w - 40, 60, TextAnchor.UpperLeft, false, 0f);
+            headText = Words(node, head, 26, headColor, 20, 4, w - 40, 32, TextAnchor.UpperLeft, true, 0f);
+            var name = Words(node, "", 38, dark ? HlUi.Paper : HlUi.Ink0, 20, 34, w - 40, 44, TextAnchor.UpperLeft, false, 0f);
+            line = Words(node, "", 24, dark ? HlUi.Paper : HlUi.Ink0, 20, 80, w - 40, 38, TextAnchor.UpperLeft, false, 0f);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap; line.resizeTextForBestFit = true; line.resizeTextMinSize = 16; line.resizeTextMaxSize = 24;
+            return name;
         }
 
         public void Show(bool on) { gameObject.SetActive(on); if (on) { T = 0; Refresh(); Apply(); } }
@@ -151,7 +164,8 @@ namespace Hardlight.Runtime.Ui
             if (next.HasValue) { seed = next.Value.seed; lvl = next.Value.level; }
             var s = next.HasValue && next.Value.what != null ? game.NextRaidStamp() : OpStamp.None;
             var run = game.GetComponent<HlRunner>();
-            Fill(s, seed, LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(run != null ? run.Rules : null));
+            var rules = run != null ? run.Rules : null;
+            Fill(s, seed, LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(rules), rules);
         }
 
         /// The amber line over the district (ASSET-055 r7, kr0 2026-11-20 21:57Z: no step count): the op, its name when it has its own
@@ -168,7 +182,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// Letters the splash for a raid (its op stamp and seed) and its plan, and loads its scene.
-        public void Fill(OpStamp s, int seed, LevelPlan p, BossKind boss = BossKind.Juggernaut)
+        public void Fill(OpStamp s, int seed, LevelPlan p, BossKind boss = BossKind.Juggernaut, RulesProfile rules = null)
         {
             Load(PanelName(s, seed));
             Level.text = OpLine(s);
@@ -176,6 +190,11 @@ namespace Hardlight.Runtime.Ui
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";
             Twist.text = p != null ? SplashWords.TwistName(p.Twist) : "None";
+            ContractHead.text = SplashWords.ContractHead(rules, p);
+            ContractLine.text = SplashWords.ContractLine(rules, p);
+            ConditionLine.text = SplashWords.ConditionLine(p);
+            TwistLine.text = SplashWords.TwistLine(p);
+            LayerNodes[5].gameObject.SetActive(SplashWords.TwistShown(s.IsOp ? s.Kind : StepKind.Uplink));   // GDD-D185 (2): a Convoy or a Sabotage has no twist
             Job.text = SplashWords.Job(s.IsOp ? s.Kind : StepKind.Uplink, boss);
             DropLabel.text = SplashWords.DropButton(s);
         }

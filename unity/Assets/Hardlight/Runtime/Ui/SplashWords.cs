@@ -23,5 +23,16 @@ namespace Hardlight.Runtime.Ui
 
         /// The twist card's name, as the r8 stills print it (LevelPlan.Desc is the long sentence).
         public static string TwistName(Twist t) => t == Twist.DeeperInsertion ? "Deeper insertion" : t == Twist.Wave5Elsewhere ? "Wave 4 elsewhere" : "Elite on wave 4";
+
+        /// GDD-D185 (2): only an Uplink raid rolls a twist; a Convoy or a Sabotage shows no twist card (and no twist row in the Esc menu).
+        public static bool TwistShown(StepKind k) => k == StepKind.Uplink;
+
+        /// The contract card's header: "CONTRACT · +15 SCRAP" (the pay at the plan's alert, shared by every living mech).
+        public static string ContractHead(RulesProfile rules, LevelPlan p) => p == null ? "CONTRACT" : $"CONTRACT · +{LevelPlan.Pay(rules ?? RulesProfile.Default, p.Level)} SCRAP";
+
+        /// The card lines: what each modifier does, in the words the garage used to show (LevelPlan.Desc).
+        public static string ContractLine(RulesProfile rules, LevelPlan p) => p == null ? "" : LevelPlan.Desc(rules ?? RulesProfile.Default, p.Contract);
+        public static string ConditionLine(LevelPlan p) => p == null ? "" : LevelPlan.Desc(p.Condition);
+        public static string TwistLine(LevelPlan p) => p == null ? "" : LevelPlan.Desc(p.Twist);
     }
 }

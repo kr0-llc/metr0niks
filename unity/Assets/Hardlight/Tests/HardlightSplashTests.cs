@@ -151,6 +151,44 @@ namespace Hardlight.Tests
             Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line");
         }
 
+        // GDD-D185 (6): each card shows its modifier's name and its line; the contract's header carries the pay
+        [Test]
+        public void TheSplashCards_ShowEveryContractConditionAndTwist_WithItsLine()
+        {
+            var rules = RulesProfile.Default; var s = DropSplash.Create(null);
+            try
+            {
+                foreach (var c in LevelPlan.All) foreach (Condition cd in System.Enum.GetValues(typeof(Condition))) foreach (Twist t in System.Enum.GetValues(typeof(Twist)))
+                {
+                    var plan = new LevelPlan { Level = 3, Contract = c, Condition = cd, Twist = t };
+                    s.Fill(Step(1, 0), 1, plan, BossKind.Juggernaut, rules);
+                    Assert.AreEqual(LevelPlan.Name(c), s.Contract.text);
+                    Assert.AreEqual(LevelPlan.Desc(rules, c), s.ContractLine.text); Assert.IsNotEmpty(s.ContractLine.text);
+                    StringAssert.Contains("+" + LevelPlan.Pay(rules, 3) + " SCRAP", s.ContractHead.text);
+                    Assert.AreEqual(LevelPlan.Name(cd), s.Condition.text);
+                    Assert.AreEqual(LevelPlan.Desc(cd), s.ConditionLine.text); Assert.IsNotEmpty(s.ConditionLine.text);
+                    Assert.AreEqual(SplashWords.TwistName(t), s.Twist.text);
+                    Assert.AreEqual(LevelPlan.Desc(t), s.TwistLine.text); Assert.IsNotEmpty(s.TwistLine.text);
+                }
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+        }
+
+        [Test]
+        public void TheTwistCard_IsShownOnAnUplinkRaid_ButHiddenOnAConvoyAndASabotage()
+        {
+            var s = DropSplash.Create(null);
+            try
+            {
+                var plan = LevelPlan.For(3, 2);
+                s.Fill(Step(1, 0), 3, plan); Assert.IsTrue(s.TwistShown, "an Uplink raid");
+                s.Fill(Step(2, 0), 3, plan); Assert.IsFalse(s.TwistShown, "a Convoy has no twist");
+                s.Fill(Step(2, 2), 3, plan); Assert.IsFalse(s.TwistShown, "a Sabotage has no twist");
+                s.Fill(OpStamp.None, 3, plan); Assert.IsTrue(s.TwistShown, "no op: the climb's Uplink raid");
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+        }
+
         [Test]
         public void TheSplash_LettersTheScenesWords_OnScreen()
         {
@@ -161,7 +199,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual("freight-yard", s.Picture.Scene.name, "Sabotage drops into the freight yard");
                 Assert.AreEqual("OP 2 · SABOTAGE", s.Level.text); Assert.AreEqual("FOUNDRY BELT", s.District.text);
                 Assert.AreEqual(SplashWords.Sabotage, s.Job.text); Assert.AreEqual("DROP IN · SABOTAGE", s.DropLabel.text);
-                Assert.IsNotEmpty(s.Twist.text);
+                Assert.IsNotEmpty(s.Twist.text); Assert.IsFalse(s.TwistShown, "Sabotage: no twist card");
                 Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "nothing to click: it drops in by itself");
             }
             finally { Object.DestroyImmediate(s.gameObject); }
