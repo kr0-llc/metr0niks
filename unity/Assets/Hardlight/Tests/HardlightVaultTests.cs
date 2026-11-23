@@ -275,14 +275,16 @@ namespace Hardlight.Tests
         // ---- the stash
 
         [Test]
-        public void TheStash_IsTenAndTwentyFive_AtAlertOne()
+        public void TheStash_IsTen_AtAlertOne_AtEveryVault()
         {
-            var r = Quiet(); StandAt(r, r.Mechs[0], Street(r), 80f);
-            r.DevCrackVault(Street(r).Index);
-            Assert.AreEqual(VaultTune.StreetCubes, VaultCubes(r));
-            var p = Quiet(); StandAt(p, p.Mechs[0], Podium(p), 80f);
-            p.DevCrackVault(Podium(p).Index);
-            Assert.AreEqual(VaultTune.PodiumCubes, VaultCubes(p));
+            // GDD-D178 (kr0 2026-11-23): one vault type, the podium door included
+            foreach (int i in new[] { Street(Quiet()).Index, Podium(Quiet()).Index })
+            {
+                var r = Quiet(); StandAt(r, r.Mechs[0], r.Vaults[i], 80f);
+                r.DevCrackVault(i);
+                Assert.AreEqual(VaultTune.Cubes, VaultCubes(r), $"vault {i}");
+                Assert.AreEqual(10, VaultTune.Cubes);
+            }
         }
 
         [Test]
@@ -293,7 +295,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(14, VaultCubes(r));
             var p = Quiet(1, HlTune.Seed, 3); StandAt(p, p.Mechs[0], Podium(p), 80f);
             p.DevCrackVault(Podium(p).Index);
-            Assert.AreEqual(35, VaultCubes(p));
+            Assert.AreEqual(14, VaultCubes(p), "the podium door's vault is no bigger");
         }
 
         [Test]
@@ -303,8 +305,8 @@ namespace Hardlight.Tests
             StandAt(r, r.Mechs[0], v, 2.5f); StandAt(r, r.Mechs[1], v, 90f);
             r.DevCrackVault(v.Index, 1);
             Run(r, 6 * Hz);
-            Assert.AreEqual(VaultTune.StreetCubes, r.Stats.Total(0).ScrapVault, "the pilot at the door picks them up");
-            Assert.AreEqual(VaultTune.StreetCubes, r.Mechs[0].Scrap);
+            Assert.AreEqual(VaultTune.Cubes, r.Stats.Total(0).ScrapVault, "the pilot at the door picks them up");
+            Assert.AreEqual(VaultTune.Cubes, r.Mechs[0].Scrap);
             Assert.AreEqual(0, r.Mechs[1].Scrap, "the breacher far off gets none");
         }
 
@@ -317,7 +319,7 @@ namespace Hardlight.Tests
             r.DevCrackVault(v.Index);
             Run(r, 6 * Hz);
             int wallet = r.Mechs[0].Scrap;
-            Assert.AreEqual(VaultTune.StreetCubes, wallet);
+            Assert.AreEqual(VaultTune.Cubes, wallet);
             // the real bank: op 1 (First Light) taken once, then run again as a Sweep
             var c = new Campaign(CampaignSave.NewCampaign(7), RulesProfile.Default);
             RaidResult Out(int scrap) => new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = c.CurrentOp.Id, OpStep = c.Progress.Step, Kind = c.CurrentOp.Route[c.Progress.Step] };
@@ -720,13 +722,13 @@ namespace Hardlight.Tests
             Assert.AreEqual(SalvageRules.Pick(l.CratePool, r.Seed, 0, 1), m.CrateItem);
         }
 
-        // ---- the extras (GDD-D178: every vault drops one pod; the podium crate 1 in 3, a street crate 1 in 6, under EX-8)
+        // ---- the extras (GDD-D178: one vault type: every vault drops one pod and holds a crate 1 in 6, under EX-8)
 
         // The pod a vault's stream rolls: the crate roll first, then the pod's type (the stash and the spot come after).
         static PodType StreamPod(Raid r, Vault v)
         {
             var vr = Raid.VaultStream(r.Seed, v.Index);
-            vr.Range(0, v.Street ? VaultTune.StreetCrateOdds : VaultTune.CrateOdds);
+            vr.Range(0, VaultTune.CrateOdds);
             return PodRules.RollType(r.Rules, ref vr);
         }
 
@@ -784,24 +786,17 @@ namespace Hardlight.Tests
             Assert.AreEqual(a.X, b.X); Assert.AreEqual(a.Z, b.Z); CollectionAssert.AreEqual(sa, sb);
             // the stash's spray is drawn right after the crate roll and the pod's type, as before GDD-D178
             var r2 = Quiet(1, 7); var v2 = Street(r2);
-            var vr = Raid.VaultStream(7, v2.Index); vr.Range(0, VaultTune.StreetCrateOdds); PodRules.RollType(r2.Rules, ref vr);
+            var vr = Raid.VaultStream(7, v2.Index); vr.Range(0, VaultTune.CrateOdds); PodRules.RollType(r2.Rules, ref vr);
             float vx = (vr.Float() - .5f) * 12; Assert.AreEqual(vx, sa[0]);
         }
 
         [Test]
-        public void ThePodiumVault_HoldsACrate_OneTimeInThree()
-        {
-            int idx = Podium(Quiet()).Index, crates = 0;
-            for (int seed = 1; seed <= 600; seed++) if (Raid.VaultCrate(seed, idx, false)) crates++;
-            Assert.That(crates / 600f, Is.InRange(0.28f, 0.39f));
-        }
-
-        [Test]
-        public void AStreetVault_HoldsACrate_OneTimeInSix()
+        public void EveryVault_HoldsACrate_OneTimeInSix()
         {
             var q = Quiet(); int crates = 0, n = 0;
-            foreach (var v in q.Vaults) if (v.Street) for (int seed = 1; seed <= 600; seed++) { n++; if (Raid.VaultCrate(seed, v.Index, true)) crates++; }
-            Assert.That(crates / (float)n, Is.InRange(0.13f, 0.20f));
+            foreach (var v in q.Vaults) for (int seed = 1; seed <= 600; seed++) { n++; if (Raid.VaultCrate(seed, v.Index)) crates++; }
+            Assert.AreEqual(2400, n, "all four vaults, the podium door's too");
+            Assert.That(crates / (float)n, Is.InRange(0.14f, 0.195f));
         }
 
         static Loadout Needy() { var l = Loadout.Starter(); l.CratePool = SalvageRules.Pool(CampaignSave.NewCampaign(7)); return l; }
@@ -809,25 +804,19 @@ namespace Hardlight.Tests
         static int CrateSeed(bool street = false)
         {
             var q = Quiet(); int idx = street ? Street(q).Index : Podium(q).Index;
-            int s = 1; while (!Raid.VaultCrate(s, idx, street)) s++; return s;
+            int s = 1; while (!Raid.VaultCrate(s, idx)) s++; return s;
         }
 
         [Test]
-        public void ThePodiumVault_DropsItsRolledCrate_WhenAPilotCanTakeOne()
+        public void AVault_DropsItsRolledCrate_WhenAPilotCanTakeOne()
         {
-            var r = Quiet(1, CrateSeed(), 1, new[] { Needy() }); var v = Podium(r);
-            r.DevCrackVault(v.Index);
-            Assert.IsTrue(v.Crate); Assert.IsTrue(v.Pod);
-            Assert.AreEqual(1, r.Crates.Count);
-        }
-
-        [Test]
-        public void AStreetVault_DropsItsRolledCrate_WhenAPilotCanTakeOne()
-        {
-            var r = Quiet(1, CrateSeed(true), 1, new[] { Needy() }); var v = Street(r);
-            r.DevCrackVault(v.Index);
-            Assert.IsTrue(v.Crate); Assert.IsTrue(v.Pod);
-            Assert.AreEqual(1, r.Crates.Count);
+            foreach (bool street in new[] { false, true })
+            {
+                var r = Quiet(1, CrateSeed(street), 1, new[] { Needy() }); var v = street ? Street(r) : Podium(r);
+                r.DevCrackVault(v.Index);
+                Assert.IsTrue(v.Crate); Assert.IsTrue(v.Pod);
+                Assert.AreEqual(1, r.Crates.Count);
+            }
         }
 
         [Test]
@@ -843,12 +832,85 @@ namespace Hardlight.Tests
         public void TwoRolledVaultCrates_ForOneNeedyPilot_DropOnlyOne()
         {
             var q = Quiet(); int pi = Podium(q).Index, si = Street(q).Index;
-            int s = 1; while (!(Raid.VaultCrate(s, pi, false) && Raid.VaultCrate(s, si, true))) s++;
+            int s = 1; while (!(Raid.VaultCrate(s, pi) && Raid.VaultCrate(s, si))) s++;
             var r = Quiet(1, s, 1, new[] { Needy() });
             StandAt(r, r.Mechs[0], r.Vaults[pi], 90f);
             r.DevCrackVault(pi); r.DevCrackVault(si);
             Assert.AreEqual(1, r.Crates.Count, "one crate item a pilot a mission");
             Assert.IsTrue(r.Vaults[pi].Crate); Assert.IsFalse(r.Vaults[si].Crate);
+        }
+
+        // ---- the pod's spot: each fallback (review 2026-11-23)
+
+        static float Plan(Raid r, int n, float x, float z) => (float)Math.Sqrt((r.Nav.NX[n] - x) * (r.Nav.NX[n] - x) + (r.Nav.NZ[n] - z) * (r.Nav.NZ[n] - z));
+
+        [Test]
+        public void ThePodSpot_FallsBackTo4To12m_WhenNoRingCellSeesTheDoor()
+        {
+            // a door point a few metres inside a vault's wall: no 6-8 m cell has a line to it, a street cell 4-12 m out does
+            var r = Quiet(); var vr = new SplitMix(1);
+            foreach (var v in r.Vaults)
+                for (int dz = -6; dz <= 6; dz++)
+                    for (int dx = -6; dx <= 6; dx++)
+                    {
+                        float x = v.X + dx, z = v.Z + dz;
+                        int n = r.vaultPodNode(x, v.Floor, z, ref vr);
+                        if (r.LastPodPass != 1) continue;
+                        float d = Plan(r, n, x, z);
+                        Assert.That(d, Is.InRange(4f, 12f));
+                        Assert.LessOrEqual(Math.Abs(r.Nav.NY[n] - v.Floor), 2f);
+                        return;
+                    }
+            Assert.Fail("no door point round the vaults needed the 4-12 m pass");
+        }
+
+        [Test]
+        public void ThePodSpot_FallsBackToTheDoorsNode_WhenNoCellIsOnItsFloor()
+        {
+            var r = Quiet(); var v = Street(r); var vr = new SplitMix(1);
+            float floor = v.Floor + 40f;   // high above the street: no node within 2 m of that height round the door
+            int n = r.vaultPodNode(v.X, floor, v.Z, ref vr);
+            Assert.AreEqual(2, r.LastPodPass);
+            Assert.AreEqual(r.Nav.NodeAt(v.X, floor, v.Z), n);
+            Assert.GreaterOrEqual(n, 0);
+        }
+
+        [Test]
+        public void ThePodSpot_IsNone_OffTheMap_AndNoPodDrops()
+        {
+            var r = Quiet(); var vr = new SplitMix(1);
+            Assert.AreEqual(-1, r.vaultPodNode(-200f, 1f, -200f, ref vr));
+            Assert.AreEqual(-1, r.LastPodPass);
+        }
+
+        [Test]
+        public void AMechOnTheRolledSpot_MovesThePodToAFreeCell()
+        {
+            var a = Quiet(2, 7); var va = Street(a);
+            a.DevCrackVault(va.Index);
+            var first = a.Pods[a.Pods.Count - 1];
+            var b = Quiet(2, 7); var vb = Street(b);
+            b.DevTeleport(b.Mechs[1], first.X, first.Z, first.Y);
+            b.DevCrackVault(vb.Index);
+            var o = b.Pods[b.Pods.Count - 1];
+            Assert.AreEqual(0, b.LastPodPass);
+            float dm = (float)Math.Sqrt((o.X - b.Mechs[1].X) * (o.X - b.Mechs[1].X) + (o.Z - b.Mechs[1].Z) * (o.Z - b.Mechs[1].Z));
+            Assert.GreaterOrEqual(dm, HlTune.SupplyMechClear - 1e-3f, "never under a mech");
+            Assert.That((float)Math.Sqrt((o.X - vb.X) * (o.X - vb.X) + (o.Z - vb.Z) * (o.Z - vb.Z)), Is.InRange(VaultTune.PodLo, VaultTune.PodHi));
+        }
+
+        [Test]
+        public void TheSameMechPositions_GiveTheSameSpot()
+        {
+            Pod Crack()
+            {
+                var r = Quiet(2, 11); var v = Street(r);
+                StandAt(r, r.Mechs[0], v, 3f); StandAt(r, r.Mechs[1], v, 7f);
+                r.DevCrackVault(v.Index);
+                return r.Pods[r.Pods.Count - 1];
+            }
+            var p = Crack(); var q = Crack();
+            Assert.AreEqual(p.X, q.X); Assert.AreEqual(p.Y, q.Y); Assert.AreEqual(p.Z, q.Z); Assert.AreEqual(p.Type, q.Type);
         }
 
         [Test]
@@ -938,7 +1000,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, host.PodsDropped, "one pod a vault, not one a pilot");
             Assert.AreEqual(host.PodsDropped, guest.PodsDropped);
             Assert.AreEqual(host.Mechs[1].Scrap, guest.Mechs[1].Scrap);
-            Assert.AreEqual(VaultTune.StreetCubes, host.Stats.Total(1).ScrapVault, "cubes in the picker's wallet");
+            Assert.AreEqual(VaultTune.Cubes, host.Stats.Total(1).ScrapVault, "cubes in the picker's wallet");
             Assert.AreEqual(0, host.Stats.Total(0).ScrapVault);
         }
     }

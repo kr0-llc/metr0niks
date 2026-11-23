@@ -13,7 +13,7 @@ namespace Hardlight.Sim
         public const float ReachDy = 4f;            // ... and this of the door's floor in height
         public const float HeavyR = 3f;             // a heavy's impact point within this of the door's centre (3D)
         public const float FirerR = 12f;            // ... fired by a mech within this of the door's centre (3D) with a clear line to it
-        public const int StreetCubes = 10, PodiumCubes = 25;   // the stash at alert 1, x LevelScale.Scrap (+20% an alert)
+        public const int Cubes = 10;                // GDD-D178 (kr0 2026-11-23, one vault type): every vault's stash at alert 1, x LevelScale.Scrap (+20% an alert)
         public const int NoiseBase = 20, NoisePerCam = 10, CamNoise = 2;   // Crackdown points: a breach, each standing watcher, a broken camera
         public const float CamHitR = 1.0f;          // a weapon ray this close to a camera breaks it
         public const int SquadDrones = 2, SquadWalkersPerCam = 1;
@@ -23,7 +23,7 @@ namespace Hardlight.Sim
         public const float CapBonusTime = 60f;      // the pre-Uplink patrol cap is CrackWaveCap + 1 this long after a breach (refreshed, never stacked)
         public const float NoLeash = 30f;           // a squad unit never lifts off (crackLeash) in its first seconds
         public const float WalkerCatchUp = 3.5f;    // a squad walker's catch-up (a trickle unit's is HlTune.CatchUpMul 2): 2.37 x 3.5 beats a walking mech's 8 m/s
-        public const int CrateOdds = 3, StreetCrateOdds = 6;   // GDD-D178: the podium vault holds a crate 1 time in 3, a street vault 1 time in 6 (when a pilot can take one, EX-8)
+        public const int CrateOdds = 6;             // GDD-D178: every vault holds a crate 1 time in 6 (when a pilot can take one, EX-8)
         public const float PodLo = 6f, PodHi = 8f;  // GDD-D178 (EX-1): every vault's pod lands this far out from the door (in plan), so a held breach does not take it at once
     }
 
@@ -36,7 +36,7 @@ namespace Hardlight.Sim
         public float X { get; internal set; }
         public float Floor { get; internal set; }
         public float Z { get; internal set; }                                 // the door: centre in plan and its floor (sim units)
-        public bool Street { get; internal set; }                             // a street vault (10 cubes); false: the podium vault (25 cubes). Both drop a pod and maybe a crate (GDD-D178)
+        public bool Street { get; internal set; }                             // placement only: false for the door by the podium (Band 5). Loot is the same for every vault (GDD-D178)
         public int Band { get; internal set; }                                // the climb's band (2 to 4 for a street vault, 5 for the podium's)
         public int[] Cams { get; internal set; } = Array.Empty<int>();        // the cameras that watch it (indices into Raid.Cameras)
         public bool Cracked { get; internal set; }
@@ -260,15 +260,15 @@ namespace Hardlight.Sim
             // the stash, the pod and the crate: the vault's own stream (raid seed, vault index). Draw order (GDD-D178 keeps it): the crate roll, the pod's
             // type, the stash's spray, then the pod's spot, so the stash lands as before D178
             var vr = VaultStream(Seed, v.Index);
-            bool crateRoll = vr.Range(0, v.Street ? VaultTune.StreetCrateOdds : VaultTune.CrateOdds) == 0;   // first, so VaultCrate reads it without the stash
+            bool crateRoll = vr.Range(0, VaultTune.CrateOdds) == 0;   // first, so VaultCrate reads it without the stash
             var podType = PodRules.RollType(Rules, ref vr);
-            int n = (int)Math.Round((v.Street ? VaultTune.StreetCubes : VaultTune.PodiumCubes) * LevelScale.Scrap(Rules, LevelNo));
+            int n = (int)Math.Round(VaultTune.Cubes * LevelScale.Scrap(Rules, LevelNo));
             float sy = v.Floor + 2f;
             for (int k = 0; k < n; k++)
                 Scraps.Add(new ScrapCube { X = v.X, Y = sy, Z = v.Z, Vx = (vr.Float() - .5f) * 12, Vz = (vr.Float() - .5f) * 12, Vy = 7 + vr.Float() * 5, Worth = 1, Source = RaidStats.SrcVault });
             v.Cubes = n;
             Emit(HlEv.ScrapDropped, n, 2, v.X, sy, v.Z);   // B 2: a vault's stash
-            int pn = vaultPodNode(v, ref vr);   // GDD-D178: every vault drops one pod, 6 to 8 m out from the door (EX-1)
+            int pn = vaultPodNode(v.X, v.Floor, v.Z, ref vr);   // GDD-D178: every vault drops one pod, 6 to 8 m out from the door (EX-1)
             if (pn >= 0)
             {
                 var o = new Pod { Id = ++podIds, Type = podType, X = Nav.NX[pn], Y = Nav.NY[pn], Z = Nav.NZ[pn], T = 0 };   // lands on the next tick
@@ -295,28 +295,33 @@ namespace Hardlight.Sim
         // GDD-D178 (EX-1): a free street cell PodLo to PodHi m out from the door (in plan), on the door's floor, clear of every living mech and in a
         // straight line from the door (out along the spray, never round a corner); the vault's stream picks one. With none, any node 4 to 12 m out on
         // the floor; with none, the node at the door; -1 when there is no node at all (no pod).
-        int vaultPodNode(Vault v, ref SplitMix vr)
+        /// <summary>Which rule placed the last vault pod: 0 the 6-8 m ring, 1 the 4-12 m fallback, 2 the door's node, -1 none (tests).</summary>
+        internal int LastPodPass { get; private set; }
+
+        internal int vaultPodNode(float x, float floor, float z, ref SplitMix vr)
         {
+            float doorY = floor + VaultSites.DoorMid;
             for (int pass = 0; pass < 2; pass++)
             {
                 float lo = pass == 0 ? VaultTune.PodLo : 4f, hi = pass == 0 ? VaultTune.PodHi : 12f;
                 vaultPodCands.Clear();
-                int c0 = Math.Max(0, (int)Math.Floor((v.X - hi) / Nav.S)), c1 = Math.Min(Nav.NW - 1, (int)Math.Floor((v.X + hi) / Nav.S));
-                int r0 = Math.Max(0, (int)Math.Floor((v.Z - hi) / Nav.S)), r1 = Math.Min(Nav.ND - 1, (int)Math.Floor((v.Z + hi) / Nav.S));
+                int c0 = Math.Max(0, (int)Math.Floor((x - hi) / Nav.S)), c1 = Math.Min(Nav.NW - 1, (int)Math.Floor((x + hi) / Nav.S));
+                int r0 = Math.Max(0, (int)Math.Floor((z - hi) / Nav.S)), r1 = Math.Min(Nav.ND - 1, (int)Math.Floor((z + hi) / Nav.S));
                 for (int cz = r0; cz <= r1; cz++)
                     for (int cx = c0; cx <= c1; cx++)
                         foreach (int n in Nav.Cols[cz * Nav.NW + cx])
                         {
-                            if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - v.Floor) > 2f) continue;
-                            float d2 = Dist2(Nav.NX[n], Nav.NZ[n], v.X, v.Z);
+                            if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - floor) > 2f) continue;
+                            float d2 = Dist2(Nav.NX[n], Nav.NZ[n], x, z);
                             if (d2 < lo * lo || d2 > hi * hi) continue;
-                            if (pass == 0 && (!nodeClearOfMechs(n) || !Los(v.X, v.DoorY, v.Z, Nav.NX[n], Nav.NY[n] + 1.5f, Nav.NZ[n]))) continue;
+                            if (pass == 0 && (!nodeClearOfMechs(n) || !Los(x, doorY, z, Nav.NX[n], Nav.NY[n] + 1.5f, Nav.NZ[n]))) continue;
                             vaultPodCands.Add(n);
                         }
-                if (vaultPodCands.Count > 0) return vaultPodCands[vr.Range(0, vaultPodCands.Count)];
+                if (vaultPodCands.Count > 0) { LastPodPass = pass; return vaultPodCands[vr.Range(0, vaultPodCands.Count)]; }
             }
-            int at = Nav.NodeAt(v.X, v.Floor, v.Z);
-            return at >= 0 && Nav.Alive[at] ? at : -1;
+            int at = Nav.NodeAt(x, floor, z);
+            if (at >= 0 && Nav.Alive[at]) { LastPodPass = 2; return at; }
+            LastPodPass = -1; return -1;
         }
 
         int crackAlive() { int n = 0; foreach (var e in Enemies) if (e.Alive && e.Crack) n++; return n; }
@@ -388,8 +393,8 @@ namespace Hardlight.Sim
 
         /// <summary>A vault's own stream (raid seed, vault index): the crate's roll, the pod's type, the stash's spray, then the pod's spot.</summary>
         public static SplitMix VaultStream(int seed, int index) => new SplitMix(unchecked((seed ^ VaultSites.Stream) * 31 + index * 7919 + 1));
-        /// <summary>GDD-D178: whether vault index of a raid with this seed holds a crate (when a pilot can take one): 1 in 3 at the podium, 1 in 6 on the street.</summary>
-        public static bool VaultCrate(int seed, int index, bool street) { var vr = VaultStream(seed, index); return vr.Range(0, street ? VaultTune.StreetCrateOdds : VaultTune.CrateOdds) == 0; }
+        /// <summary>GDD-D178: whether vault index of a raid with this seed holds a crate (when a pilot can take one): 1 in 6, every vault alike.</summary>
+        public static bool VaultCrate(int seed, int index) { var vr = VaultStream(seed, index); return vr.Range(0, VaultTune.CrateOdds) == 0; }
 
         /// <summary>A squad unit still inside its first NoLeash seconds (RaidCrackdown.crackLeash skips it).</summary>
         internal bool squadFresh(Enemy e) => e.Vault >= 0 && Tick - e.SquadAt < Ticks(VaultTune.NoLeash);
