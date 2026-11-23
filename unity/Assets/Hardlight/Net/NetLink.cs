@@ -98,11 +98,11 @@ namespace Hardlight.Netplay
         public void Cancel() { Flow?.Cancel(); Reset(); Flow = null; }
 
         // The local pilot as the lobby shows it and the host builds the raid from.
-        public void SetLocalPilot(string name, int level, int highest, Loadout loadout)
+        public void SetLocalPilot(string name, int level, int highest, Loadout loadout, int crackOp = 0, int crack = 0)
         {
             Name = name;
-            if (Host != null) Host.SetLocal(name, level, highest, loadout);
-            else if (Client != null) Client.SetLocal(name, level, highest, loadout);
+            if (Host != null) Host.SetLocal(name, level, highest, loadout, crackOp, crack);   // GDD-D158: the pilot's op in progress and its Crackdown meter
+            else if (Client != null) Client.SetLocal(name, level, highest, loadout, crackOp, crack);
         }
 
         public void Leave()

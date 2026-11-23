@@ -21,6 +21,7 @@ namespace Hardlight.Tests
             public NetConfig Cfg = new NetConfig();
             public DesyncReport LastDesync; public int Desyncs;
             public int EndAt = -1; public bool EndOnlyHost;                   // the raid "leaves Playing" at this tick on every machine: each calls its own EndRaid
+            public byte HostEnd;                                             // round 4: how the host's raid ended (NetHost.RecordEnd before its EndRaid; 0 none)
             public readonly Dictionary<NetPeer, int> Setups = new Dictionary<NetPeer, int>();
             public readonly Dictionary<NetPeer, RaidSetup> SetupOf = new Dictionary<NetPeer, RaidSetup>();   // the last Setup each machine built from (TDD-D50 c)
             // co-op dev: the host's console stamps one of these into each of its next inputs (as HlRunner.SampleLocal does); a guest's
@@ -100,7 +101,7 @@ namespace Hardlight.Tests
                     if (Probe != null) { if (!Probes.ContainsKey(p)) Probes[p] = new Dictionary<int, int>(); Probes[p][r.Tick] = Probe(r); }
                     var rr = r; var pp = p;
                     p.AfterStep(r.Tick, () => { var h = rr.StateHash(); Hashes[pp][rr.Tick] = h; return h; });
-                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) { h.EndRaid(); break; } else if (!EndOnlyHost) { ((NetClient)p).EndRaid(); break; } }
+                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) { if (HostEnd != 0) h.RecordEnd(HostEnd, r.CrackdownPts); h.EndRaid(); break; } else if (!EndOnlyHost) { ((NetClient)p).EndRaid(); break; } }
                 }
             }
 
@@ -326,6 +327,105 @@ namespace Hardlight.Tests
             Assert.IsFalse(NetHost.DevSetup(null)); Assert.IsFalse(NetHost.DevSetup(new RaidSetup()));
             Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Rules = RulesProfile.WardenUplink }));
             Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Move = HlMoveTune.Default.With(m => m.GunRange = 100f) }));
+        }
+
+        // ---- GDD-D158 (protocol 32), EX-2: an op room plays at the highest meter among the pilots whose own op is the room's op; a climb room
+        // at the host's climb clock. The meter rides as RaidSetup.CrackStart; PilotSet carries each pilot's op and meter.
+
+        [Test]
+        public void Setup_CarriesCrackStart_AndBuildsWithIt()
+        {
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 2, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = 2800 };
+            var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreEqual(2800, back.CrackStart);
+            Assert.IsNull(back.Rules, "the meter is not in the wire rules");
+            Assert.IsFalse(NetHost.DevSetup(back), "a meter never makes a dev room");
+            var r = back.Build();
+            Assert.AreEqual(2800, r.Rules.CrackStart); Assert.AreEqual(2800, r.CrackdownStart);
+            Assert.AreEqual(2800, back.NewLog().Rules.CrackStart, "the log builds the same raid");
+            var plain = new RaidSetup { Seed = 1, Players = 1, Level = 1, Loadouts = new[] { Loadout.Starter() } };
+            Assert.AreEqual(0, plain.CrackStart); Assert.IsNull(plain.RulesFor(), "no meter: the wire rules as they are");
+        }
+
+        [Test]
+        public void Setup_ACrackStartOutOfRange_IsRefused()
+        {
+            var s = new RaidSetup { Seed = 1, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = CampaignSave.MaxCrack + 1 };
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
+            s.CrackStart = -1;
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
+        }
+
+        static Rig OpRoom(int hostOp, int hostCrack, int guestOp, int guestCrack, out NetClient c)
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 });
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), hostOp, hostCrack);
+            c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), guestOp, guestCrack);
+            rig.Host.SetOp(2, 0, (byte)StepKind.Convoy, 2); rig.Run(0.5);
+            return rig;
+        }
+
+        [Test]
+        public void RoomCrack_IsTheHighestMeter_AmongThePilotsOfTheRoomsOp()
+        {
+            var rig = OpRoom(2, 1200, 2, 3100, out var c);
+            Assert.AreEqual(3100, rig.Host.RoomCrack(), "the guest's meter is higher");
+            rig.Host.SetLocalCrack(2, 4000); Assert.AreEqual(4000, rig.Host.RoomCrack());
+            rig.StartRaid();
+            Assert.AreEqual(4000, rig.Host.Setup.CrackStart); Assert.AreEqual(4000, rig.SetupOf[c].CrackStart, "the guest reads it off the wire");
+        }
+
+        [Test]
+        public void RoomCrack_IgnoresAPilotFromAnotherOp()   // EX-2: a high meter from op 3 never starts op 2's room
+        {
+            var rig = OpRoom(2, 500, 3, 9000, out _);
+            Assert.AreEqual(500, rig.Host.RoomCrack());
+            rig.Host.SetLocalCrack(0, 0); Assert.AreEqual(0, rig.Host.RoomCrack(), "a host with no op in progress brings no meter either");
+        }
+
+        [Test]
+        public void RoomCrack_IgnoresADisconnectedPilot()
+        {
+            var rig = OpRoom(2, 500, 2, 9000, out _);
+            Assert.AreEqual(9000, rig.Host.RoomCrack());
+            foreach (var p in rig.Host.Pilots) if (p.Slot != 0) p.Connected = false;
+            Assert.AreEqual(500, rig.Host.RoomCrack());
+        }
+
+        [Test]
+        public void RoomCrack_InAClimbRoom_IsTheHostsClimbClockAlone()   // a free raid: the guest's op meter never counts
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 });
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), -1, 700);
+            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 2, 9000); rig.Run(0.5);
+            Assert.AreEqual(0, rig.Host.OpId); Assert.AreEqual(700, rig.Host.RoomCrack());
+        }
+
+        [Test]
+        public void APilotSetResend_UpdatesTheRoomsMeter()   // PushPilot after a mission: the new meter reaches the host on the next push
+        {
+            var rig = OpRoom(2, 400, 2, 600, out var c);
+            Assert.AreEqual(600, rig.Host.RoomCrack());
+            c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 2, 2500); rig.Run(0.5);
+            Assert.AreEqual(2500, rig.Host.RoomCrack(), "the guest's PilotSet carried its new meter");
+            c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 0, 0); rig.Run(0.5);
+            Assert.AreEqual(400, rig.Host.RoomCrack(), "the guest left its op: its meter no longer counts");
+        }
+
+        [Test]
+        public void TwoPilotsAtDifferentMeters_BuildTheRoomsMeter_AndHashAlike_Over600Ticks()
+        {
+            foreach (var (host, guest) in new[] { (2000, 500), (500, 2000) })
+            {
+                var rig = OpRoom(2, host, 2, guest, out var c);
+                rig.StartRaid();
+                Assert.AreEqual(2000, rig.Host.Setup.CrackStart); Assert.AreEqual(2000, rig.SetupOf[c].CrackStart, "both machines build at the room's meter");
+                Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick >= 600 && rig.Raids[c].Tick >= 600, 20), "600 ticks on both");
+                Assert.AreEqual(HlTune.CrackTierOf(2000), rig.Raids[rig.Host].CrackdownTier, "tier 3 from the start");
+                Assert.AreEqual(rig.Raids[rig.Host].CrackdownStart, rig.Raids[c].CrackdownStart);
+                AssertSameHashes(rig, rig.Host, c, 5);
+                Assert.AreEqual(0, rig.Desyncs);
+            }
         }
 
         [Test]
@@ -819,6 +919,79 @@ namespace Hardlight.Tests
             Assert.IsFalse(Hardlight.Runtime.HlGame.LeftBehind(true, true, again), "a raid that ended here is not");
         }
 
+        // ---- GDD-D158 round 4 (exploit-hunter EX-1, EX-2): the host records how its raid ended for each guest; a rejoin takes it
+
+        static NetClient DropThenRejoinAfterTheEnd(Rig rig, string token, byte end)
+        {
+            var c = rig.Add(token); rig.Host.SetOp(2, 2, (byte)StepKind.Strike, 2); rig.Run(0.5);
+            rig.StartRaid(); rig.Run(1);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(0.5);                       // the guest pulls the cable (or its game crashes)
+            rig.HostEnd = end; rig.EndAt = rig.Raids[rig.Host].Tick + 10;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby, 5)); rig.EndAt = -1;
+            var again = rig.Add(token);                                      // the same token: a rejoin, or a restarted game
+            Assert.IsTrue(rig.RunUntil(() => again.Welcomed && again.HostInLobby, 4));
+            return again;
+        }
+
+        [Test]
+        public void AGuestWhoDropped_AndRejoinsAfterAWipe_IsToldTheRaidWasLost()
+        {
+            var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-wipe", NetHost.EndLost);
+            Assert.IsTrue(again.TakeRoomEnd(out var end, out int op, out int step, out int crack));
+            Assert.AreEqual(NetHost.EndLost, end); Assert.AreEqual(2, op); Assert.AreEqual(2, step, "the raid's op step, as at its start"); Assert.AreEqual(rig.Raids[rig.Host].CrackdownPts, crack, "the raid's end meter");
+            Assert.IsFalse(again.TakeRoomEnd(out _, out _, out _, out _), "taken once");
+        }
+
+        [Test]
+        public void AGuestWhoDropped_AndRejoinsAfterAnExtract_IsToldItExtracted()
+        {
+            var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-out", NetHost.EndExtracted);
+            Assert.IsTrue(again.TakeRoomEnd(out var end, out int op, out _, out _));
+            Assert.AreEqual(NetHost.EndExtracted, end); Assert.AreEqual(2, op);
+            Assert.AreEqual(NetHost.EndExtracted, rig.Host.EndFor("tok-out").End); Assert.AreEqual(NetHost.EndNone, rig.Host.EndFor("someone").End);
+        }
+
+        [Test]
+        public void ARaidWithNoRecordedEnd_SendsNoResult()   // the room ended without a result (a raid that banked nothing): the op stays as it was
+        {
+            var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-none", NetHost.EndNone);
+            Assert.IsFalse(again.TakeRoomEnd(out _, out _, out _, out _));
+            var fresh = new Rig(); var c = fresh.Add("tok-new"); fresh.Run(0.5);
+            Assert.IsTrue(c.Welcomed); Assert.IsFalse(c.TakeRoomEnd(out _, out _, out _, out _), "a first join carries none");
+        }
+
+        [Test]
+        public void ALaterWelcome_WithNoRecord_DropsAnUntakenResult()   // review round 2 item 4: no stale result outlives a Welcome
+        {
+            var rig = new Rig(); var c = rig.Add("tok-stale"); rig.Run(0.5); Assert.IsTrue(c.Welcomed);
+            var ht = rig.Wires[rig.Host]; int to = rig.Wires[c].LocalId;
+            ht.Send(to, new W(MsgKind.Welcome).I(1).Str(HlBuild.Id).B(NetHost.EndLost).I(2).I(0).I(900).Done()); rig.Run(0.2);
+            ht.Send(to, new W(MsgKind.Welcome).I(1).Str(HlBuild.Id).Done()); rig.Run(0.2);
+            Assert.IsFalse(c.TakeRoomEnd(out _, out _, out _, out _), "the later Welcome had no result, so the earlier one is gone");
+            ht.Send(to, new W(MsgKind.Welcome).I(1).Str(HlBuild.Id).B(NetHost.EndLost).I(2).I(0).I(900).Done()); rig.Run(0.2);
+            Assert.IsTrue(c.TakeRoomEnd(out var e, out int op, out _, out int crack)); Assert.AreEqual(NetHost.EndLost, e); Assert.AreEqual(2, op); Assert.AreEqual(900, crack);
+        }
+
+        [Test]
+        public void TheNextRaid_ClearsTheRecord_ForThePilotsInIt()
+        {
+            var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-next", NetHost.EndLost);
+            Assert.AreEqual(NetHost.EndLost, rig.Host.EndFor("tok-next").End);
+            rig.HostEnd = 0; rig.StartRaid();
+            Assert.AreEqual(NetHost.EndNone, rig.Host.EndFor("tok-next").End, "a pilot in a new raid takes that raid's result, never an older one");
+            rig.Host.RecordEnd(NetHost.EndExtracted);
+            Assert.AreEqual(NetHost.EndExtracted, rig.Host.EndFor("tok-next").End);
+        }
+
+        [Test]
+        public void RecordEnd_OnlyInARaid_AndOnlyARealEnd()
+        {
+            var rig = new Rig(); rig.Add("tok-x"); rig.Run(0.5);
+            rig.Host.RecordEnd(NetHost.EndLost); Assert.AreEqual(NetHost.EndNone, rig.Host.EndFor("tok-x").End, "the lobby records nothing");
+            rig.StartRaid(); rig.Host.RecordEnd(7); Assert.AreEqual(NetHost.EndNone, rig.Host.EndFor("tok-x").End);
+            rig.Host.RecordEnd(NetHost.EndLost); Assert.AreEqual(0, rig.Host.EndFor("tok-x").Op, "a climb room's raid is op 0");
+        }
+
         [Test]
         public void MidRaid_ARejoinWaitingForItsStartIsNotLeftBehind()
         {
@@ -874,7 +1047,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(54, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(57, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -1059,7 +1232,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(54, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(57, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

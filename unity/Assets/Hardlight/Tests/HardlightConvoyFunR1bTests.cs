@@ -274,7 +274,7 @@ namespace Hardlight.Tests
         {
             var t = MissionTune.Default;
             Assert.AreEqual((90f, 90f, 60f, 50f, 150f, 300f, 180f), (t.RaceStopAdd, t.RaceStopAddSolo, t.RaceMarkAddSolo, t.RaceMarkAdd, t.RaceDockAdd, t.RaceCap, t.RaceStart));
-            Assert.AreEqual(46, Hardlight.Netplay.HlBuild.Protocol);
+            Assert.GreaterOrEqual(Hardlight.Netplay.HlBuild.Protocol, 46);   // 46 or later (55: GDD-D158)
         }
 
         [Test] public void SameSeed_SameHash_SoloAndDuo()

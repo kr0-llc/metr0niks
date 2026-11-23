@@ -28,6 +28,10 @@ namespace Metr0niks.Core
         // and the chapel arts seen (Collection.ChapelIds). Set the moment they are shown (Campaign.SeeSafehouse), never on a dev campaign;
         // a new campaign starts them empty. Validate refuses a bit past the tables.
         public int VowsSeen, Chapels;
+        // GDD-D158 (5), exploit-hunter EX-5: the monsters whose Stolen plans this pilot has ever acquired, a bit per Stops.Unit (Stops.ExposedMaskAll).
+        // Set the first time (Campaign.TakePlans, never on a dev campaign) and kept for good, even when the op is lost: the monster page's
+        // weak-point lore. Save version 10, code version 15.
+        public int PlansLore;
     }
 
     // One player's campaign file (versioned JSON data; the Runtime's HlSaveStore writes it with a temp file and a rename).
@@ -35,7 +39,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 12;   // 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 13;   // 13: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public int Opening = Metr0niks.Core.Opening.All;   // GDD-D181: the opening's beats done (Opening bits); HlGame.NewCampaign starts a player's campaign at 0
@@ -49,6 +53,10 @@ namespace Metr0niks.Core
         // The op step the in-raid mark was set for (Foundry 6a, exploit-hunter EX-7): -1 a climb or dev raid, 0 unknown (a file from before
         // 6a), else the op id with InRaidStep its route step. ResolveInterrupted loses only this pilot's own step. A missing field reads 0.
         public int InRaidOp, InRaidStep;
+        // The in-raid mark is a co-op raid's (GDD-D158 round 4, exploit-hunter EX-1 and EX-2): a crash or a drop there takes the host's
+        // recorded result when the pilot rejoins the room (OpFlow.RoomEnd); the load holds it (ResolveInterrupted(holdCoop)) and the next
+        // raid this pilot starts resolves it as lost. A JSON save without the field reads false, so no version bump (TDD-D50's bool rule).
+        public bool InRaidCoop;
         public SaveRecords Records = new SaveRecords();
         public byte[] Hand = Loadout.DefaultHand();   // the Netsight hand, three power ids (Loadout.Hand); an old save without it reads as the default
         public byte[] NetMk = { 1, 1, 1, 1, 1, 1 };   // each Netsight ability's level 1..3 by power id (1, 3, 4, 5 used); never lost on a death
@@ -73,6 +81,10 @@ namespace Metr0niks.Core
         // from a raid (HlGame.EndDevRaid) and the resume code carries the mark (op flag bit 2). Set by Campaign.MarkDev; only a new
         // campaign starts clean. A JSON save without the field reads false, so no version bump.
         public bool Dev;
+        // GDD-D158 (Accepted, kr0 2026-11-21): the climb's own Crackdown clock (the op's lives in OpProgress.Crack). A climb raid starts at it and
+        // banks its end meter into it; it goes back to 0 whenever the climb starts at level 1 (Campaign.ClimbCrackNow). 0..MaxCrack.
+        public int ClimbCrack;
+        public const int MaxCrack = int.MaxValue / 2;   // = HlTune.CrackMax (test-pinned): the meter has no top tier, only this guard
 
         public static CampaignSave NewCampaign(int climbSeed)
         {
@@ -95,6 +107,8 @@ namespace Metr0niks.Core
             if (opBad != null) return opBad;
             if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
+            if (ClimbCrack < 0 || ClimbCrack > MaxCrack) return $"climb Crackdown {ClimbCrack} is out of range";
+            if (Records != null && (Records.PlansLore & ~Stops.ExposedMaskAll) != 0) return "the Stolen plans lore holds an unknown unit type";
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
             if (Records != null && (Records.PostersOwed & ~Records.Posters) != 0) return "a poster bonus is owed for a cut not collected";
@@ -166,12 +180,11 @@ namespace Metr0niks.Core
             if (Version < 6 && Records != null) { Records.VowsSeen = 0; Records.Chapels = 0; }   // GDD-D144: a version 5 save has seen nothing yet
             if (Version < 7)   // GDD-D153: no run counted, no stop answered, no Wipe, nothing exposed or bought; an op in progress counts as run 1 (no back-compat promised, kr0)
             {
-                OpState.StopDone = 0; OpState.Wipe = false; OpState.Exposed = 0; OpState.StallBought = 0;
+                OpState.StopDone = 0; OpState.Exposed = 0; OpState.StallBought = 0;
                 OpState.Run = OpState.InOp ? 1 : 0;
             }
             if (Version < 8) { OpState.StopDone = 0; OpState.StallBought = 0; }   // a version 7 save drew Chapels only and kept StallBought by stall slot: no choice carries over
             if (Version < 11) Opening = Metr0niks.Core.Opening.All;   // GDD-D181: a save from before the opening has played past it
-            if (Version < 9) OpState.Heat = false;   // a version 8 save has no Heat; its Exposed bits stay (the five types keep their bits)
             if (Version < 10)   // GDD-D172: six ops became four in story order; ops 1 and 2 keep their districts, the old ops 3 to 6 (other districts) are dropped
             {
                 uint keep = Ops.Bit(1) | Ops.Bit(2);
@@ -179,6 +192,12 @@ namespace Metr0niks.Core
                 OpState.Unlocked = (OpState.Unlocked & keep) | Ops.UnlockedBy(OpState.Done);
                 if (OpState.InOp && OpState.Op > 2) OpState.Clear();
                 for (int i = 2; i < OpState.Paid.Length; i++) OpState.Paid[i] = 0;
+            }
+            if (Version < 13)   // GDD-D158: a version 12 save starts every clock at 0 and keeps no Stolen plans outside an op (no shim: the per-raid meter had nothing to carry)
+            {
+                ClimbCrack = 0; OpState.Crack = 0;
+                if (!OpState.InOp) OpState.Exposed = 0;
+                if (Records != null) Records.PlansLore = 0;
             }
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };

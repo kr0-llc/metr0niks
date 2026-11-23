@@ -70,8 +70,8 @@ namespace Hardlight.Runtime.Feel
         /// The NEW chip's text: the whole new-poster pay (PropNewPay) when the tear paid its +1, else only the bonus (past the cap).
         public static string NewPayText(float v) => NewPosterText + (v >= 1f ? HlTune.PropNewPay : Collection.NewPosterBonus);
 
-        /// The monsters to announce now: killed by the local pilot this raid, not in the bestiary, not shown yet; the Warden only while its switch is on in the
-        /// shipped rules (the bestiary cannot take it otherwise: CampaignExtensions.Collected).
+        /// The monsters to announce now: killed by the local pilot this raid, not in the bestiary, not shown yet; the Warden only where its card fills
+        /// (CampaignExtensions.WardenFiled: the Foundry Uplink, or the switch shipped; the bestiary cannot take it otherwise).
         public static int MonstersToAnnounce(int killed, int bestiary, int shown, bool wardenOn)
         {
             int m = killed & ~bestiary & ~shown & Collection.MonsterMaskAll;
@@ -246,7 +246,7 @@ namespace Hardlight.Runtime.Feel
             if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.FilesNothingNow || runner.Game.Phase != Phase.Raid) return;
             if (Mission.ConvoyRaceText.CardsHold(raid)) return;   // Convoy fun round 1 (finding 14): the card waits while a stop, a clamp or the last load is live, then shows
             int atDrop = BestiaryAtDrop;
-            int fresh = PropagandaFeel.MonstersToAnnounce(raid.KilledMask(runner.LocalIdx), atDrop, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
+            int fresh = PropagandaFeel.MonstersToAnnounce(raid.KilledMask(runner.LocalIdx), atDrop, monstersShown, CampaignExtensions.WardenFiled(raid));   // GDD-D187: the Foundry Uplink's Warden counts
             if (fresh == 0) return;
             int bit = 0; while ((fresh & (1 << bit)) == 0) bit++;
             monstersShown |= 1 << bit; NewMonsterCards++;

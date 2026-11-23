@@ -14,7 +14,7 @@ namespace Metr0niks.Core
 
     // Who waits at the uplink node (kr0 2026-11-16: "teams of snipers for now. reuse other bosses"). Named OpBoss so it never
     // clashes with a Hardlight boss type in a file that imports both namespaces.
-    public enum OpBoss : byte { Juggernaut, SniperTeam, SniperTeamLarge, SniperTeamAndJuggernaut }
+    public enum OpBoss : byte { Juggernaut, SniperTeam, SniperTeamLarge, SniperTeamAndJuggernaut, Warden }   // appended only, never renumbered (GDD-D187: Warden)
 
     // Each district's signature rule (campaign spec section 4). The raid reads it; Core only carries it.
     public enum DistrictRule : byte { None, DeckSpans, FurnaceDraft, SniperEveryBlock, PairedDrones }
@@ -45,7 +45,7 @@ namespace Metr0niks.Core
                 Requires = new int[0], Boss = OpBoss.Juggernaut, Rule = DistrictRule.DeckSpans },
             new OpDef { Id = 2, District = DistrictId.FoundryBelt, Alert = 2,
                 Route = new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink },
-                Requires = new[] { 1 }, Boss = OpBoss.SniperTeam, Rule = DistrictRule.FurnaceDraft },
+                Requires = new[] { 1 }, Boss = OpBoss.Warden, Rule = DistrictRule.FurnaceDraft },   // GDD-D187 (Proposed, ship-first): the Warden at the Foundry Uplink
             new OpDef { Id = 3, District = DistrictId.MinistryCore, Alert = 4,
                 Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Uplink },
                 Requires = new[] { 2 }, Boss = OpBoss.SniperTeamLarge, Rule = DistrictRule.SniperEveryBlock },

@@ -36,7 +36,7 @@ namespace Metr0niks.Core.Tests
             var op = Ops.Get(2);
             Assert.AreEqual(DistrictId.FoundryBelt, op.District); Assert.AreEqual(2, op.Alert);
             CollectionAssert.AreEqual(new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink }, op.Route);
-            Assert.AreEqual(OpBoss.SniperTeam, op.Boss); Assert.AreEqual(DistrictRule.FurnaceDraft, op.Rule);
+            Assert.AreEqual(OpBoss.Warden, op.Boss); Assert.AreEqual(DistrictRule.FurnaceDraft, op.Rule);   // GDD-D187
         }
 
         // GDD-D153 (1): routes are data; every step that is not a mission is an Unknown stop ("?"). S = Sabotage (StepKind.Strike), ? = Unknown.

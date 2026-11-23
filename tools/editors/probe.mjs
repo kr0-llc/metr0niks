@@ -8,7 +8,7 @@ export const limits = () => ({
   utestMax: num(process.env.UTEST_MAX_RUNNERS, UTEST_MAX),
   startFreeGB: num(process.env.HL_EDITOR_START_FREE_GB, START_FREE_GB),
 });
-export const editors = () => listAll(execFileSync('ps', ['-eo', 'pid,ppid,etimes,args'], { encoding: 'utf8' }));
+export const editors = () => listAll(execFileSync('ps', ['-eo', 'pid,ppid,etimes,args'], { encoding: 'utf8', maxBuffer: 1 << 28 }));
 export const mem = () => { try { return memFromMeminfo(fs.readFileSync('/proc/meminfo', 'utf8')); } catch { return { availGB: NaN, totalGB: NaN, swapUsedShare: 0 }; } };
 export function shm(dir = '/dev/shm') {
   try { const s = fs.statfsSync(dir); return { share: 1 - s.bfree / s.blocks, usedGB: ((s.blocks - s.bfree) * s.bsize) / 2 ** 30 }; } catch { return { share: 0, usedGB: 0 }; }

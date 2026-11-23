@@ -414,12 +414,12 @@ namespace Hardlight.Tests
         [Test]
         public void TheCrackdownBar_ShimmersOnlyInTheLast10PercentBeforeTheNextTier()
         {
-            int t1 = HlTune.CrackTiers[0], t2 = HlTune.CrackTiers[1], last = HlTune.CrackTiers.Length;
+            int t1 = HlTune.CrackTierAt(1), t2 = HlTune.CrackTierAt(2);   // GDD-D158: no top tier (implementer compile fix)
             Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 / 2, 0));
             Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 - 1, 0));
             Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 + 1, 1), "just past a tier is calm again");
             Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t2 - 1, 1));
-            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(HlTune.CrackMax, last), "nothing after MAX");
+            Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(HlTune.CrackTierAt(41) - 1, 40), "there is always a next tier");
             Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Shimmer(0.2f, false, false));
         }
 

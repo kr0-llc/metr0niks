@@ -287,6 +287,55 @@
         "place.extraction-point",
         "faction.government"
       ]
+    },
+    {
+      "event": "RelaysNearby",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.relay-relaysnearby",
+      "variants": [
+        "Wave 3 down. Look out for relays. Use Netsight to find them.",
+        "The Uplink is still locked. You need to splice the relays. Use Netsight to find them.",
+        "We need to splice all relays nearby to unlock the Uplink. Find them with Netsight!"
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government",
+        "term.netsight"
+      ]
+    },
+    {
+      "event": "RelaysLocked",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.relay-relayslocked",
+      "variants": [
+        "No relays, no way to hack that Uplink. Find them with Netsight!"
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government",
+        "term.netsight"
+      ]
+    },
+    {
+      "event": "UplinkOpen",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.relay-uplinkopen",
+      "variants": [
+        "Relays are ours. Uplink is open. Go.",
+        "Lock is gone. Get to the Uplink.",
+        "Splices held. Terminal is open, pilot."
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government"
+      ],
+      "edited": "HUD font has no apostrophe: 'Terminal's' spelled out in the game copy (kr0 accepted it as written)"
     }
   ]
 }

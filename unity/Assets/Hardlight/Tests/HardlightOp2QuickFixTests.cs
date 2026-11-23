@@ -44,14 +44,14 @@ namespace Hardlight.Tests
             StringAssert.DoesNotContain("GARAGE", PlayerWords.ToStop);
         }
 
-        [Test] public void AnOpDeath_SaysTheOpIsKept_AndNamesTheStopItWasRevealedAs()
+        [Test] public void AnOpDeath_SaysOpLost_AndNamesTheStopItWasRevealedAs()
         {
             var c = new Campaign(CampaignSave.NewCampaign(7)); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 7));
             c.Progress.Step = 1;   // back at the first Unknown stop (the checkpoint)
             var stamp = new OpStamp { OpId = 2, Step = 2, Kind = StepKind.Strike, Alert = 2 };
-            var d = ReportScreen.OpDestroyedLines(Snap(), stamp, 1, 50, c);
-            StringAssert.StartsWith("OP KEPT · BACK TO STEP 2 ", d.reached);
-            StringAssert.DoesNotContain("OP LOST", d.reached); StringAssert.DoesNotContain("UNKNOWN", d.reached);
+            var d = ReportScreen.OpDestroyedLines(Snap(), stamp, 1, 50, camp: c);
+            StringAssert.StartsWith("OP LOST · BACK TO STEP 2 ", d.reached);   // GDD-D158: the op is lost; the naming still holds for any step
+            StringAssert.DoesNotContain("UNKNOWN", d.reached);
             var t = Stops.TypeAt(c.Progress.OpSeed, c.Progress.Run, Ops.Get(2).Route, 1);
             if (t.HasValue) StringAssert.Contains(Stops.Title(t.Value), d.reached);
         }

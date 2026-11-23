@@ -23,10 +23,10 @@ namespace Hardlight.Sim
         public const float LandFrom = 30f, LandMechClear = 20f;
         public const float LandStompR = 16f, LandStompDmg = 18f;
 
-        // ---- health: base x the level's walker growth x the Juggernaut's ease (HlRoster.BossEase): hull 1,950, 3,510, 4,641, 5,304, 5,967; legs 775 ..; platforms 300 ..
+        // ---- health: base x the level's walker growth x the Juggernaut's ease (HlRoster.BossEase, x0.5 / 0.9 / 1.19 / 1.36 / 1.53 at levels 1 to 5): at alert 2 (the Foundry Uplink, GDD-D187) hull 2,700, legs 918, platforms 405
         // As tuned (second probe pass 2026-11-18: hull 4600 -> 3900, legs 1900 -> 1550; level-1 pair, parts about 98 s vs hull only about 136 s; solo parts 180 to 315 s, hull only about 274 s). First pass (W1 probe; D133's start was 1400 / 300 / 240): a level-1 pair breaking the parts kills in about 100 s, a pair shooting
         // only the hull (both riders up: x0.25 with the light gun) in about 170 s; the legs carry the fight, the collapse (x2, armour ignored) ends it.
-        public const float HullHp = 3900f, LegHp = 1550f, PlatHp = 600f;
+        public const float HullHp = 3000f, LegHp = 1020f, PlatHp = 450f;   // GDD-D187 retune for the Foundry Uplink (alert 2: 2,700 / 918 / 405; the plan's LegHp 850 +20% after the probe: tuning-runs/2026-11-23-foundry-warden.md); was 3900 / 1550 / 600
         public const float RiderHullMul = 0.5f;                // the hull takes half while any rider rides (light guns do half again: the armour, HlTune.WalkerMinigun)
 
         // ---- walking

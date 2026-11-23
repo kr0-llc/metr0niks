@@ -1,0 +1,135 @@
+=== LegHp 850 ===
+HlWarden LegHp 850, PlatHp 450, HullHp 3000 (x0.9 at alert 2)
+Foundry alert 2 pair, kit starter, plan parts:
+  seed 1: kill 77.7 s, four legs 61.5 s, collapse 61.5 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 78.5 s, four legs 58.2 s, collapse 58.2 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 77.4 s, four legs 61.2 s, collapse 61.2 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 77.9 s, four legs 61.7 s, collapse 61.7 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 77.5 s, four legs 61.3 s, collapse 61.3 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 78.4 s, four legs 58.1 s, collapse 58.1 s, legs 4, platforms 0, riders shot 2
+  kill median 77.8 s, min 77.4, max 78.5; four legs median 61.3 s (6 of 6)
+Foundry alert 2 solo, kit starter, plan parts:
+  seed 1: kill 162.8 s, four legs 125.8 s, collapse 125.8 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 163.2 s, four legs 126.1 s, collapse 126.1 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 162.7 s, four legs 125.7 s, collapse 125.7 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 162.6 s, four legs 125.6 s, collapse 125.6 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 162.3 s, four legs 125.4 s, collapse 125.4 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 162.1 s, four legs 125.3 s, collapse 125.3 s, legs 4, platforms 0, riders shot 2
+  kill median 162.6 s, min 162.1, max 163.2; four legs median 125.7 s (6 of 6)
+Foundry alert 2 pair, kit starter, plan hull only:
+  seed 1: kill 219.0 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 2: kill 214.1 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 3: kill 219.5 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill 213.8 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 5: kill 213.6 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 6: kill 214.6 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  kill median 214.4 s, min 213.6, max 219.5
+Foundry alert 2 solo, kit starter, plan hull only:
+  seed 1: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 2: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 3: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 5: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 6: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  kill median 400.0 s, min 400.0, max 400.0
+Foundry alert 2 pair, kit op-2 (ace garage), plan parts:
+  seed 1: kill 66.1 s, four legs 50.7 s, collapse 50.7 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 77.7 s, four legs 64.2 s, collapse 64.2 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 69.2 s, four legs 56.5 s, collapse 56.5 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 67.9 s, four legs 57.6 s, collapse 57.6 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 66.4 s, four legs 50.6 s, collapse 50.6 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 82.2 s, four legs 65.9 s, collapse 65.9 s, legs 4, platforms 0, riders shot 2
+  kill median 68.6 s, min 66.1, max 82.2; four legs median 57.6 s (6 of 6)
+Foundry alert 2 solo, kit op-2 (ace garage), plan parts:
+  seed 1: kill 123.3 s, four legs 97.6 s, collapse 97.6 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 200.9 s, four legs 180.3 s, collapse 180.3 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 195.7 s, four legs 174.6 s, collapse 174.6 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 142.9 s, four legs 114.8 s, collapse 114.8 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 157.1 s, four legs 120.4 s, collapse 120.4 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 162.1 s, four legs 125.3 s, collapse 125.3 s, legs 4, platforms 0, riders shot 2
+  kill median 159.6 s, min 123.3, max 200.9; four legs median 125.3 s (6 of 6)
+Foundry alert 2 pair, kit op-2 (ace garage), plan hull only:
+  seed 1: kill 183.6 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 2: kill 130.9 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 3: kill 130.7 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill 167.5 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 5: kill 198.1 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 6: kill 135.2 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  kill median 151.4 s, min 130.7, max 198.1
+Foundry alert 2 solo, kit op-2 (ace garage), plan hull only:
+  seed 1: kill 321.8 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 2: kill 198.9 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 3: kill 198.9 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill 370.0 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 5: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 6: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  kill median 345.9 s, min 198.9, max 400.0
+
+
+=== LegHp 1020 (shipped) ===
+HlWarden LegHp 1020, PlatHp 450, HullHp 3000 (x0.9 at alert 2)
+Foundry alert 2 pair, kit starter, plan parts:
+  seed 1: kill 87.6 s, four legs 71.3 s, collapse 71.3 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 87.3 s, four legs 71.0 s, collapse 71.0 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 87.3 s, four legs 71.0 s, collapse 71.0 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 87.9 s, four legs 71.5 s, collapse 71.5 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 87.3 s, four legs 71.1 s, collapse 71.1 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 87.3 s, four legs 71.0 s, collapse 71.0 s, legs 4, platforms 0, riders shot 2
+  kill median 87.3 s, min 87.3, max 87.9; four legs median 71.1 s (6 of 6)
+Foundry alert 2 solo, kit starter, plan parts:
+  seed 1: kill 185.3 s, four legs 148.4 s, collapse 148.4 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 185.6 s, four legs 148.6 s, collapse 148.6 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 185.1 s, four legs 148.3 s, collapse 148.3 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 185.0 s, four legs 148.2 s, collapse 148.2 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 184.7 s, four legs 148.0 s, collapse 148.0 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 184.5 s, four legs 147.9 s, collapse 147.9 s, legs 4, platforms 0, riders shot 2
+  kill median 185.0 s, min 184.5, max 185.6; four legs median 148.3 s (6 of 6)
+Foundry alert 2 pair, kit starter, plan hull only:
+  seed 1: kill 219.0 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 2: kill 214.3 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 3: kill 219.5 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill 213.8 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 5: kill 214.2 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 6: kill 207.0 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  kill median 214.2 s, min 207.0, max 219.5
+Foundry alert 2 solo, kit starter, plan hull only:
+  seed 1: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 2: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 3: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 5: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 6: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  kill median 400.0 s, min 400.0, max 400.0
+Foundry alert 2 pair, kit op-2 (ace garage), plan parts:
+  seed 1: kill 75.0 s, four legs 61.5 s, collapse 61.5 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 90.7 s, four legs 77.7 s, collapse 77.7 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 77.6 s, four legs 64.4 s, collapse 64.4 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 78.0 s, four legs 67.4 s, collapse 67.4 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 74.9 s, four legs 61.3 s, collapse 61.3 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 93.6 s, four legs 79.3 s, collapse 79.3 s, legs 4, platforms 0, riders shot 2
+  kill median 77.8 s, min 74.9, max 93.6; four legs median 67.4 s (6 of 6)
+Foundry alert 2 solo, kit op-2 (ace garage), plan parts:
+  seed 1: kill 139.5 s, four legs 117.2 s, collapse 117.2 s, legs 4, platforms 0, riders shot 2
+  seed 2: kill 226.6 s, four legs 206.1 s, collapse 206.1 s, legs 4, platforms 0, riders shot 2
+  seed 3: kill 235.7 s, four legs 205.5 s, collapse 205.5 s, legs 4, platforms 0, riders shot 2
+  seed 4: kill 162.5 s, four legs 134.4 s, collapse 134.4 s, legs 4, platforms 0, riders shot 2
+  seed 5: kill 181.0 s, four legs 140.5 s, collapse 140.5 s, legs 4, platforms 0, riders shot 2
+  seed 6: kill 184.5 s, four legs 147.9 s, collapse 147.9 s, legs 4, platforms 0, riders shot 2
+  kill median 182.7 s, min 139.5, max 235.7; four legs median 147.9 s (6 of 6)
+Foundry alert 2 pair, kit op-2 (ace garage), plan hull only:
+  seed 1: kill 187.1 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 2: kill 130.9 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 3: kill 130.7 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill 177.3 s, four legs no, collapse none, legs 1, platforms 0, riders shot 0
+  seed 5: kill 198.1 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 6: kill 135.2 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  kill median 156.3 s, min 130.7, max 198.1
+Foundry alert 2 solo, kit op-2 (ace garage), plan hull only:
+  seed 1: kill 321.8 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 2: kill 198.9 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 3: kill 198.9 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 4: kill 370.0 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 5: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  seed 6: kill not within 400 s, four legs no, collapse none, legs 0, platforms 0, riders shot 0
+  kill median 345.9 s, min 198.9, max 400.0
+

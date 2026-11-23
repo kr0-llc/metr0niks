@@ -17,23 +17,49 @@ namespace Hardlight.Runtime.Ui
     }
 
     /// <summary>GDD-D153: the Defector's and the Night Bazaar's words on the stop screen. LORE-WRITER: placeholders in the game's voice; the deal
-    /// names are working names (St0len OEM Plans keeps its zero).</summary>
+    /// names are Expunge records and Stolen plans (GDD-D154).</summary>
     public static class StopText
     {
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
-        public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
-        public const string WipeLine = "Next mission, Crackdown climbs half as fast (tier 1 at 10:00, not 5:00) till you extract.";   // GF-7: in tiers, as the GDD says it
-        // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 10, the damage, the cost, the price.
-        // The body is two short lines; a boss has one weak point of its own, so it is not "1 in 10".
-        public const string PlansCost = "Crackdown starts at tier 2 next mission, until you extract.";
+        // GDD-D158 (kr0 2026-11-21): the deals are Expunge records and Stolen plans, and both move this op's Crackdown meter. kr0: the
+        // player must understand the trade-off, so each card ends on the move in tiers, and the confirm line (the second press) repeats it.
+        public const string ExpungeName = "EXPUNGE RECORDS", PlansName = "STOLEN PLANS";
+        public static readonly string ExpungeLine = $"The officer burns your file: Crackdown {Signed(-Stops.ExpungeCrack)} at once.";
+        public const string ExpungeNone = "Nothing to expunge: Crackdown is at 0.";
+        public const string WarnHex = "e0263f";   // State red (HlPalette.GovRed): the warning is the State's
+        static string Pts(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        static string Signed(int n) => (n >= 0 ? "+" : "-") + Pts(System.Math.Abs(n));
+        /// <summary>GF-6, Stolen plans: "WARNING: Crackdown TIER a -> TIER b (+1,250) for this op." from the op's meter now (GDD-D158: no top
+        /// tier). Plain text (the card and the prompt colour it).</summary>
+        public static string PlansWarning(int now, int add = Stops.PlansCrack)
+        {
+            int a = Hardlight.Sim.HlTune.CrackTierOf(System.Math.Max(0, now));
+            int b = Hardlight.Sim.HlTune.CrackTierOf((int)System.Math.Min(CampaignSave.MaxCrack, (long)System.Math.Max(0, now) + add));
+            string move = b > a ? $"TIER {a} -> TIER {b}" : $"stays TIER {a}";
+            return $"WARNING: Crackdown {move} ({Signed(add)}) for this op.";   // GDD-D158 (5): the plans belong to this op
+        }
+        /// <summary>GF-6, Expunge records mirrors it: "Crackdown TIER a -> TIER b (-1,000)." or "Crackdown stays TIER a (-1,000)."; at 0, ExpungeNone.</summary>
+        public static string ExpungeWarning(int now, int take = Stops.ExpungeCrack)
+        {
+            if (now <= 0) return ExpungeNone;
+            int a = Hardlight.Sim.HlTune.CrackTierOf(now), b = Hardlight.Sim.HlTune.CrackTierOf(System.Math.Max(0, now - take));
+            string move = b < a ? $"TIER {a} -> TIER {b}" : $"stays TIER {a}";
+            return $"Crackdown {move} ({Signed(-take)}).";
+        }
+        /// <summary>A warning line set in State red and bold, as the card and the confirm line show it.</summary>
+        public static string Red(string line) => $"<color=#{WarnHex}><b>{line}</b></color>";
+        public static string ExpungeCard(int price, int now) => $"<size=24><b>{ExpungeName}</b></size>   <b>{price} scrap</b>\n{ExpungeLine}\n<b>{ExpungeWarning(now)}</b>";
+        // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 10, the damage, the price, and (GDD-D154)
+        // the Crackdown warning in State red as its last line. A boss has one weak point of its own, so it is not "1 in 10".
         public static string PlansTitle(int unit, int price) => $"<size=24><b>{PlansName}: {Stops.UnitName(unit).ToUpperInvariant()}</b></size>   <b>{price} scrap</b>";
         public static string PlansLine(int unit) => unit == (int)Stops.Unit.Juggernaut || unit == (int)Stops.Unit.Warden
-            ? $"Its weak point takes x{Stops.PlansDamage:0.#} more.\n{PlansCost}"
-            : $"1 in {Stops.PlansOneIn} carry a yellow weak point: hits on it do x{Stops.PlansDamage:0.#}.\n{PlansCost}";
-        public static string PlansCard(int unit, int price) => PlansTitle(unit, price) + "\n" + PlansLine(unit);
+            ? $"Its weak point takes x{Stops.PlansDamage:0.#} more."
+            : $"1 in {Stops.PlansOneIn} carry a yellow weak point: hits on it do x{Stops.PlansDamage:0.#}.";
+        public static string PlansCard(int unit, int price, int now) => PlansTitle(unit, price) + "\n" + PlansLine(unit) + "\n" + Red(PlansWarning(now));
         /// <summary>The line over the cards while a deal is selected (the first press): what it costs and how to confirm or back out.</summary>
         public static string PayLine(string what, int price) => $"PAY {price} SCRAP FOR {what.ToUpperInvariant()}? Press it again. Esc cancels.";
-        public const string FlaggedLine = "CRACKDOWN STARTS AT TIER 2";
+        /// <summary>The second press's line: the price and how to confirm, then the card's Crackdown line again (State red for Stolen plans).</summary>
+        public static string ConfirmLine(string what, int price, string warning, bool red) => PayLine(what, price) + "\n" + (red ? Red(warning) : $"<b>{warning}</b>");
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
 
         public const string BazaarPrompt = "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on.";   // LORE-WRITER
@@ -515,20 +541,22 @@ namespace Hardlight.Runtime.Ui
                 VowsLine.text = stock.Length == 0 ? StopText.StallEmpty : BoughtText(c, stock);   // GF-9: nothing left to sell says so plainly
                 if (stock.Length == 0) open = false;   // no cards, no buy prompt, no WALK ON: repair only
             }
-            else if (stop == StopType.Defector)   // GDD-D153 (8): Wipe the file, and St0len OEM Plans while a type is left to expose
+            else if (stop == StopType.Defector)   // GDD-D153 (8), GDD-D154: Expunge records, and Stolen plans while a type is left to expose
             {
                 open = c.DefectorOpen;
                 if (open)
                 {
                     plans = c.PlansOffer();
                     if (pending > plans.Length) pending = -1;
-                    SetCard(cards++, $"<size=24><b>{StopText.WipeName}</b></size>   <b>{c.WipePrice()} scrap</b>\n{StopText.WipeLine}", c.Save.Bank >= c.WipePrice());
-                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice()), c.Save.Bank >= c.PlansPrice());
+                    SetCard(cards++, StopText.ExpungeCard(c.WipePrice(), c.Progress.Crack), c.Save.Bank >= c.WipePrice() && c.Progress.Crack > 0);   // greyed at 0: nothing to expunge
+                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice(), c.Progress.Crack), c.Save.Bank >= c.PlansPrice());
                     if (pending >= 0 && !Cards[pending].interactable) pending = -1;   // the bank fell short while it was selected
                 }
                 else { pending = -1; plans = new int[0]; }
-                Prompt.text = pending >= 0 ? StopText.PayLine(pending == 0 ? StopText.WipeName : StopText.PlansName + " " + Stops.UnitName(plans[pending - 1]), DealPrice(pending)) : StopText.DefectorPrompt;
-                VowsLine.text = DealsText(p);
+                Prompt.text = pending < 0 ? StopText.DefectorPrompt
+                    : pending == 0 ? StopText.ConfirmLine(StopText.ExpungeName, DealPrice(0), StopText.ExpungeWarning(c.Progress.Crack), false)
+                    : StopText.ConfirmLine(StopText.PlansName + " " + Stops.UnitName(plans[pending - 1]), DealPrice(pending), StopText.PlansWarning(c.Progress.Crack), true);   // GF-6: the warning again before the pay
+                VowsLine.text = DealsText(p, c.Progress.Crack);
             }
             else
             {
@@ -614,12 +642,10 @@ namespace Hardlight.Runtime.Ui
             Cards[i].gameObject.SetActive(true); HlUi.SetText(Cards[i], text); Cards[i].interactable = live;   // greyed when the bank is short
         }
 
-        /// The Defector met again (or answered): the Wipe held and the types exposed so far.
-        public static string DealsText(OpProgress p)
+        /// The Defector met again (or answered): this op's Crackdown tier now (GDD-D158) and the types exposed this op.
+        public static string DealsText(OpProgress p, int crack)
         {
-            var sb = new StringBuilder(p.Wipe ? "FILE WIPED for the next mission · " : "");
-            if (p.Heat) sb.Append(StopText.FlaggedLine).Append(" · ");
-            sb.Append("EXPOSED: ");
+            var sb = new StringBuilder(CrackdownStrip.CampaignLine(crack)).Append(" · EXPOSED: ");
             bool any = false;
             for (int u = 0; u < Stops.ExposedTypes; u++) if ((p.Exposed >> u & 1) != 0) { if (any) sb.Append(", "); sb.Append(Stops.UnitName(u)); any = true; }
             if (!any) sb.Append("none");
@@ -629,9 +655,9 @@ namespace Hardlight.Runtime.Ui
         // ---- the Defector's two presses (GDD-D153 (8), kr0: "the player must clearly know before choosing"): the first press selects a deal and shows
         // what it costs, the second on the same card pays; another card moves the selection, Esc or walking on cancels it.
         int pending = -1;
-        /// <summary>The deal card selected by the first press (0 the Wipe, 1.. the Plans on offer), -1 none.</summary>
+        /// <summary>The deal card selected by the first press (0 Expunge records, 1.. the Plans on offer), -1 none.</summary>
         public int PendingDeal => pending;
-        /// <summary>The price the card asks (the Wipe, or any Plans: flat).</summary>
+        /// <summary>The price the card asks (Expunge records, or any Plans: flat).</summary>
         public int DealPrice(int card) { var c = game != null ? game.Campaign : null; return c == null ? 0 : card == 0 ? c.WipePrice() : c.PlansPrice(); }
         /// <summary>Esc: backs out of a selected deal (nothing paid). True when a selection was cleared.</summary>
         public bool CancelDeal() { if (pending < 0) return false; pending = -1; msg = ""; Refresh(); return true; }
@@ -641,7 +667,7 @@ namespace Hardlight.Runtime.Ui
             var img = b.GetComponent<Image>(); if (img != null && b.interactable) img.color = on ? Sodium : HlUi.Paper;
         }
 
-        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, then the Plans on offer; two presses), a good at the Bazaar.
+        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Expunge records, then the Plans on offer; two presses), a good at the Bazaar.
         public string DoTake(int card)
         {
             string err;
@@ -663,9 +689,10 @@ namespace Hardlight.Runtime.Ui
                 if (!game.Campaign.DefectorOpen) { pending = -1; return "no deal is offered here"; }
                 if (card < 0 || card > plans.Length) return "no such deal";
                 if (game.Campaign.Save.Bank < DealPrice(card)) { msg = "not enough scrap"; Refresh(); return msg; }
+                if (card == 0 && game.Campaign.Progress.Crack <= 0) { msg = "no records to expunge"; Refresh(); return msg; }   // greyed: never selects
                 if (pending != card) { pending = card; msg = ""; Refresh(); return null; }   // the first press only selects: the card shows its price and asks again
                 pending = -1;
-                err = card == 0 ? game.TakeWipe() : game.TakePlans(plans[card - 1]);
+                err = card == 0 ? game.TakeExpunge() : game.TakePlans(plans[card - 1]);
             }
             else
             {

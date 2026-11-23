@@ -130,7 +130,8 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: GDD-D182: no bail-out (the pickup state left the race hash, the bail fields left MissionTune). Was 3259786944200775057.
         // Re-recorded 2026-11-23 (Editor, Mono, verifier) after merging main, cause: Convoy fun rounds 1, 1b, D182 on top of main's slice F2 ground pass (12396788138363969818 on main); protocol 50. Was 9296571128824675391 on this branch.
         // Re-recorded 2026-11-23 (Editor, Mono, verifier) after merging main again, cause: main's GDD-D189/D190 (no Bulwarks; Overclock) and GDD-D185 mission modifiers on top of the Convoy rounds; protocol 52. Was 16761079299944215050.
-        const ulong FoundryConvoyPair = 1573597487421769459UL;
+        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: truck footprint (web feedback 308a8877: mechs and ground enemies pushed out of the truck's box, the hunted truck ranged to its side, the depot's E from the box, the clamp's hit centre 3 m up); protocol 54. Was 1573597487421769459.
+        const ulong FoundryConvoyPair = 3534142686261024894UL;
 
         [Test]
         public void FoundryConvoyPairKeepsItsStateHash()
