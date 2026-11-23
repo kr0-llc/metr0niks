@@ -277,7 +277,7 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
             CollectionAssert.AreEquivalent(new[] { "rail", "cryo" }, b.Sold);
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(Rich()), RulesProfile.Default, out b)); Assert.AreEqual(0, b.Sold.Count, "nothing sold");
-            var bad = Recode(CampaignCode.Encode(Rich()), x => x[x.Count - 4] |= 1);   // bit 0 is the minigun, a starter
+            var bad = Recode(CampaignCode.Encode(Rich()), x => x[x.Count - CampaignCode.SoldBytes - CampaignCode.CrackBytes] |= 1);   // bit 0 is the minigun, a starter; version 18 appends the Crackdown block after the mask
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(bad, RulesProfile.Default, out _));
         }
     }

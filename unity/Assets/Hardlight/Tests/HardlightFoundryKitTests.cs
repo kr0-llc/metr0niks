@@ -1782,7 +1782,7 @@ namespace Hardlight.Tests
             for (int i = 0; i < 12; i++) Assert.IsFalse(w[i], "no windows without the recipe's Windows (the shed)");
         }
 
-        [Test]
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void HallStreetFaces_HalfTheMiddleBaysAreWindows_InRunsOfThreeOrMore_NotSingles_Seeds1To60()
         {
             long winBays = 0, midBays = 0; int runs = 0, cut = 0;
@@ -1968,7 +1968,7 @@ namespace Hardlight.Tests
             return false;
         }
 
-        [Test]
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void K4_TenementsAndWorkshopBlocks_HaveABaseFloorsAndATop_FromTheirRecipes_Seeds1To60()
         {
             int tenements = 0, workshops = 0, streetBays = 0, streetShops = 0, canopies = 0, escapes = 0, plated = 0, decks = 0;

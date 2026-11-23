@@ -92,7 +92,7 @@ namespace Hardlight.Runtime.Ui
             y -= 68; Row(card, "set.reduced", y); Reduced = Chip(card, y, () => SetReduced(!FeelSettings.Reduced));
             LocBind.Bind(HlUi.Label(card, Loc.T("set.f8"), 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft), "set.f8");
             Back = LocBind.Bind(HlUi.Button(frame, Loc.T("set.back"), new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44), "set.back");
-            ShowPage(Page.Game); built = true;
+            ShowPage(Page.Game); if (!built) Loc.Follow(this, OnLang); built = true;
         }
 
         void BuildDisplay(Transform card)
@@ -238,8 +238,7 @@ namespace Hardlight.Runtime.Ui
             filling = false;
         }
 
-        void OnEnable() { Loc.Changed += OnLang; }
-        void OnDisable() { Loc.Changed -= OnLang; }
+        void OnEnable() { OnLang(); }   // the switch itself reaches it through Loc.Follow (set at build)
         void OnLang() { if (built) Refresh(); }   // the static words follow through LocBind; the chips and values re-read here
 
         bool shownReduced;

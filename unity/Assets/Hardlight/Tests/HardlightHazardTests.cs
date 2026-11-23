@@ -483,11 +483,11 @@ namespace Hardlight.Tests
 
         // ---- review round 1 (S2, S3, S5, nit 5)
 
-        // S3: the slag pours toward the site's posted guards. On foundry.json (M4: the walled Convoy lane south of the gallery, H1's pour strip)
-        // only one vat finds an open street square to its south within PoolPourR (z 76-82); the others pour off the west end and the north side
-        // (GF-1's any-side pass). Every pool is on the street and off the gallery, and at least one lies south, flush. The ground guard posts at
-        // z 69, 7 m past that pool, so it no longer burns (it did on the generated layout): a design call for the Foundry thread, not asserted.
-        [Test] public void Site1sCharge_PoursTowardItsGarrison_OnTheStreetOffTheGallery()
+        // S3: the slag pours toward the site's posted guards, and the ground guard burns. On foundry.json (M4: the walled Convoy lane south of the
+        // gallery, H1's pour strip) only one vat finds an open street square to its south within PoolPourR (z 76-82); the others pour off the west
+        // end and the north side (GF-1's any-side pass). Every pool is on the street and off the gallery, at least one lies south, flush, and site
+        // 1's ground guard posts in it (226, 78; Foundry thread 2026-11-23: moved from 221, 68, 7 m past the pour, so the charge burns it again).
+        [Test] public void Site1sCharge_PoursTowardItsGarrison_AndThePostedGroundGuardBurns()
         {
             var spec = RaidSpec.Strike(2).With(s2 => s2.Tune = s2.Tune.With(t => { t.FuseTime = 1f; t.GuardSight = 0.5f; t.GuardHear = 0.5f; }));
             var r = new Raid(spec, 77, 1, true, 4);
@@ -516,7 +516,7 @@ namespace Hardlight.Tests
                 if (p.Z1 == gal.Z0) south++;
             }
             Assert.Greater(south, 0, "some slag pours south, the garrison's side: " + all);
-            TestContext.WriteLine($"site 1 pour: {all}; the posted guard burned: {burned}");
+            Assert.IsTrue(burned, "the posted guard burned in the slag: " + all);
         }
 
         // S2: a pulse does not flash the enemy, and its EnemyHit is tagged B -2 so the views keep it quiet; damage and credit are unchanged.
