@@ -120,6 +120,9 @@ namespace Hardlight.Runtime.Ui
         public GameObject Default => StartButton.gameObject;
         readonly List<Image> chips = new List<Image>();
         readonly List<Text> chipTexts = new List<Text>();
+        readonly bool[] chipPulse = new bool[6];   // GDD-D153: a "?" chip that breathes (not the current step, which is the Krew's pink)
+        public bool ChipPulsing(int i) => i >= 0 && i < chipPulse.Length && chipPulse[i];
+        public RectTransform ChipRect(int i) => chips[i].rectTransform;
 
         public static CityMapScreen Create(HlGame g)
         {
@@ -392,10 +395,12 @@ namespace Hardlight.Runtime.Ui
             {
                 bool on = i < op.Route.Length;
                 chips[i].gameObject.SetActive(on);
+                chipPulse[i] = false; chips[i].rectTransform.localScale = Vector3.one;
                 if (!on) continue;
                 var k = op.Route[i]; bool rest = Ops.IsRestStop(k);
-                chipTexts[i].text = $"{i + 1}  {StopFeel.RouteName(k)}";   // GDD-D153 (11): an Unknown step is "?" on the route
+                chipTexts[i].text = StopFeel.ChipText(i, k);   // GDD-D153 (11): an Unknown step is "?" on the route
                 chips[i].color = current && p.Step == i ? White : rest ? Sodium : Grey;
+                chipPulse[i] = rest && !(current && p.Step == i);
             }
             GuardLine.text = $"AT THE UPLINK: {GuardName(op.Boss)}";
             RuleLine.text = Rule[Selected];
@@ -615,6 +620,14 @@ namespace Hardlight.Runtime.Ui
         void Animate(float t)
         {
             var pc = pulse.color; pc.a = 0.1f + 0.3f * (0.5f + 0.5f * Mathf.Sin(t * 3f)); pulse.color = pc;   // the current district breathes
+            bool reduced = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            for (int i = 0; i < chips.Count && i < chipPulse.Length; i++)   // the "?" stops on the route breathe (StopFeel.ChipBreath)
+            {
+                if (!chipPulse[i]) continue;
+                float b = StopFeel.ChipBreath(t, i, reduced);
+                chips[i].rectTransform.localScale = Vector3.one * StopFeel.ChipPulseScale(b);
+                chips[i].color = StopFeel.ChipColour(Sodium, b);
+            }
             for (int id = 1; id <= Ops.Count; id++)
             {
                 var n = nodes[id]; bool taken = n.State == NodeState.Done;

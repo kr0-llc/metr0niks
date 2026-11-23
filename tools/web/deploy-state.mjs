@@ -5,7 +5,7 @@
 //   publish <deployDir> <buildOut> <head> <seconds> <log>   release + link + swap + prune + state.json (result ok)
 //   fail <deployDir> <head> <seconds> <log>             records the failure, keeps the old release
 import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { decide, countEditors, freeGBFromMeminfo, MIN_FREE_GB, publish, recordFailure, readState, writeState } from './deploy-lib.mjs';
+import { decide, countEditors, freeGBFromMeminfo, MIN_FREE_GB, COOLDOWN_MIN, publish, recordFailure, readState, writeState } from './deploy-lib.mjs';
 
 const [cmd, ...a] = process.argv.slice(2);
 const stateFile = d => path.join(d, 'state.json');
@@ -14,7 +14,8 @@ if (cmd === 'decide') {
   const [dir, head, changed, editors] = a; const st = readState(stateFile(dir));
   let free = NaN; try { free = freeGBFromMeminfo(fs.readFileSync('/proc/meminfo', 'utf8')); } catch {}
   const min = Number(process.env.HL_DEPLOY_MIN_FREE_GB) || MIN_FREE_GB;
-  const d = decide(st, head, changed === '1', Number(editors), free, min);
+  const cd = process.env.HL_DEPLOY_COOLDOWN_MIN; const cool = cd !== undefined && cd !== '' && Number.isFinite(Number(cd)) ? Number(cd) : COOLDOWN_MIN;
+  const d = decide(st, head, changed === '1', Number(editors), free, min, Date.now(), cool);
   if (d.advance) writeState(stateFile(dir), { ...st, commit: head, checkedAt: new Date().toISOString() });  // docs-only push: nothing to build, remember the commit
   if (d.action === 'skip' && d.reason !== 'up to date') logLine(dir, `skip ${head.slice(0, 8)}: ${d.reason}`);
   console.log(d.action === 'build' ? 'build' : 'skip ' + d.reason);

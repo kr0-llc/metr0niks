@@ -7,7 +7,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The M2 additions to the raid HUD: the condition as a small tag in the vitals panel's header (UI build S2), a contract strip that shows
+    // The M2 additions to the raid HUD: a contract strip that shows
     // for 3 s at each step (GDD-D86: the full contract card lives in the pause; level and seed moved there too), pod markers with their
     // countdown (on screen only: off screen the pod is HlPodFx's edge arrow alone, quiet beacons rec 2) and the breather strip naming the next wave. The Extract prompt at 100%
     // (GDD-D102) is HlHud's UPLINK READY strip now; the ZONE CHARGED card is gone.
@@ -16,14 +16,12 @@ namespace Hardlight.Runtime.Ui
         /// A pod tag's label: the shout font at 32 (about 21 px at 720; it was the letter font at 26, 17 px at 720, release pass 2026-11-18).
         public const int PodLabelSize = 32;
         HlGame game; HlRunner run;
-        Text chip, strip;
+        Text strip;
         public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
-        public Image Chip { get; private set; }
         public float StripLeft { get; private set; }
         public const float StripTime = 3f;
         Image stripBack;
         RectTransform markers;
-        bool? chipCoop; string chipFor;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
         // What each text shows now, as a key: a string is built and set only when its key changes (as HlHud does), not every frame.
         readonly List<long> podKeys = new List<long>();
@@ -35,7 +33,7 @@ namespace Hardlight.Runtime.Ui
             var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); if (s.isActiveAndEnabled) s.Listen(true); return s;   // OnEnable ran before run was set
         }
 
-        /// The in-raid Settings modal is open: this canvas (the chip, the strip, the pod tags) hides with the HUD (U2).
+        /// The in-raid Settings modal is open: this canvas (the strip, the pod tags) hides with the HUD (U2).
         public void SetModal(bool on) { var c = GetComponent<Canvas>(); if (c.enabled == on) c.enabled = !on; }
 
         readonly System.Collections.Generic.List<Vector2> placedTags = new System.Collections.Generic.List<Vector2>();
@@ -44,10 +42,6 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            // the condition as a small tag under the HUD's cast list (UI S4)
-            Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Note, ChipAt(false), new Vector2(200, ChipH), new Vector2(0, 1));
-            chip = HlUi.Label(Chip.transform, "", 22, HlUi.Dark, Vector2.zero, new Vector2(400, ChipH), TextAnchor.MiddleCenter);
-            chip.horizontalOverflow = HorizontalWrapMode.Overflow;
             // the contract strip: top centre, only when the contract moves
             stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -100), new Vector2(900, 64), new Vector2(0.5f, 1));   // under the WAVE counter (top centre, to y -91), not over it (QA UX-3)
             ContractStrip = HlUi.Label(stripBack.transform, "", 32, HlUi.Ink0, Vector2.zero, new Vector2(860, 60), TextAnchor.MiddleCenter);
@@ -58,9 +52,6 @@ namespace Hardlight.Runtime.Ui
 
         /// How many pods get an on-screen tag: the nearest one (kr0 2026-11-23, 1fd59c3a: "a lot of noise").
         public const int TaggedPods = 1;
-        public const float ChipH = 28f;
-        /// The condition tag's top-left corner (canvas units, top-left anchor): under the cast list (UI S4, the vitals panel is gone).
-        public static Vector2 ChipAt(bool coop) => new Vector2(HlHud.VitalsX, HlHud.ConditionTop);
 
         bool listening;
         public bool Listening => listening;
@@ -116,15 +107,7 @@ namespace Hardlight.Runtime.Ui
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
             var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech (review 2026-11-07)
-            string cond = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
-            bool coop = r.Mechs.Count > 1;
-            if (cond != chipFor || coop != chipCoop)
-            {
-                chipFor = cond; chipCoop = coop; chip.text = cond;
-                var ct = Chip.rectTransform; ct.anchoredPosition = ChipAt(coop); ct.sizeDelta = new Vector2(Mathf.Min(HlHud.BarW, chip.preferredWidth + 24f), ChipH);
-            }
             bool street = run.Hud != null ? run.Hud.StreetShown : HlHud.StreetVisible(m);   // the HUD's own map view, not the sim's later InMap (review S2 S4)
-            Chip.gameObject.SetActive(cond.Length > 0 && street);
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings

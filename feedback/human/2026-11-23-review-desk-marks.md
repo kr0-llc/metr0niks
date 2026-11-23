@@ -16,3 +16,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-convoy-bail-pad | Convoy level: where the bail-out pickup stands | see-note |  | let's get rid of the fork for now. let's simplify. | 2026-11-23T02:47:42.168Z |
 | dec-gdd-d179 | GDD-D179 (2026-11-23) | accept |  |  | 2026-11-23T06:14:44.744Z |
 | dec-tdd-d53 | TDD-D53 (2026-11-23) | accept |  |  | 2026-11-23T06:14:58.209Z |
+| art-asset-064 | ASSET-064 Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup) | drop |  | lets drop this for now | 2026-11-23T07:15:05.241Z |
+| art-asset-103 | ASSET-103 State patrol car: near-future silhouette and repaint (parked street car) | drop |  | remove the car for now. we will draw again some other time. | 2026-11-23T08:55:37.440Z |

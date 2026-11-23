@@ -18,6 +18,22 @@ namespace Hardlight.Runtime.Ui
         public const string UnknownMark = "?";
         public static string RouteName(StepKind k) => k == StepKind.Unknown ? UnknownMark : OpFlow.Name(k);
 
+        // ---- the "?" on the city map's route (kr0 2026-11-21: the "?" stops must read as animated): each "?" chip breathes, a little apart
+        public const float ChipHz = 1.2f, ChipScale = 0.07f, ChipGlow = 0.5f, ChipStagger = 0.35f;
+        public const int ChipMarkSize = 26;   // the "?" is drawn larger than the chip's 17 pt step names
+
+        /// The route chip's text for step i: missions keep their names; an Unknown step's "?" is larger and bold (rich text).
+        public static string ChipText(int i, StepKind k) => k == StepKind.Unknown ? $"{i + 1}  <size={ChipMarkSize}><b>{UnknownMark}</b></size>" : $"{i + 1}  {OpFlow.Name(k)}";
+
+        /// The breath of a "?" chip, 0 to 1, at real time t for chip i (staggered so two "?" chips do not pulse as one). Reduced effects: 0, steady.
+        public static float ChipBreath(float t, int i, bool reduced) => reduced ? 0f : 0.5f - 0.5f * Mathf.Cos((t + i * ChipStagger) * 2f * Mathf.PI * ChipHz);
+
+        /// The chip's scale for a breath: 1 to 1 + ChipScale.
+        public static float ChipPulseScale(float breath) => 1f + ChipScale * breath;
+
+        /// The chip's colour for a breath: the stop amber, up to ChipGlow of the way to white at the top of the breath.
+        public static Color ChipColour(Color amber, float breath) => Color.Lerp(amber, Color.white, ChipGlow * breath);
+
         // ---- the "?" reveal
         public const float RevealTime = 0.8f, RevealHold = 0.25f, ReducedReveal = 0.3f, MarkFrom = 1f, MarkTo = 1.6f;
 

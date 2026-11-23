@@ -270,7 +270,8 @@ namespace Hardlight.Tests
             Assert.AreEqual("MINISTRY CORE", map.Title.text);
             StringAssert.Contains("ALERT 4", map.Sub.text);
             Assert.AreEqual(6, map.ChipCount);
-            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  ?", map.ChipText(1)); Assert.AreEqual("4  ?", map.ChipText(3)); Assert.AreEqual("6  Uplink raid", map.ChipText(5));
+            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual(StopFeel.ChipText(1, StepKind.Unknown), map.ChipText(1)); Assert.AreEqual(StopFeel.ChipText(3, StepKind.Unknown), map.ChipText(3));
+            Assert.IsTrue(map.ChipPulsing(1) && map.ChipPulsing(3), "the \"?\" chips breathe"); Assert.IsFalse(map.ChipPulsing(0) || map.ChipPulsing(5), "the missions do not"); Assert.AreEqual("6  Uplink raid", map.ChipText(5));
             StringAssert.StartsWith("AT THE UPLINK", map.GuardLine.text); StringAssert.Contains("sniper team", map.GuardLine.text);
             StringAssert.Contains("broadcast antennae", map.ObjectiveText.text, "the Krew's objective there (LORE-D13)");
             Assert.AreEqual("STATE UPLINK", map.UplinkLine.text);

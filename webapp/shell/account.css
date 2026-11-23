@@ -17,3 +17,9 @@
 .acct-opt span{font:13px/1.35 var(--body)}
 .acct-opt:hover,.acct-opt:focus-visible{background:var(--pink);outline:0}
 .acct-opt:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.acct-update{font:400 15px/1 var(--disp);letter-spacing:.1em;color:var(--ink);background:var(--pink);border:2px solid #000;padding:6px 12px 4px;cursor:pointer;box-shadow:2px 2px 0 #000;animation:acct-pulse 1.6s ease-in-out infinite}
+.acct-update:hover,.acct-update:focus-visible{background:var(--paper);outline:0}
+@media (prefers-reduced-motion:reduce){.acct-update{animation:none}}
+@keyframes acct-pulse{50%{box-shadow:2px 2px 0 #000,0 0 0 4px rgba(255,79,154,.35)}}
+.acct-update{margin-left:auto}
+.acct-update + .acct{margin-left:0}

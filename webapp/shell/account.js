@@ -96,7 +96,7 @@ async function boot() {
         const boot = first;
         if (first) { first = false; resolve(); }
         emit();
-        if (!boot && gameStarted && st.uid !== was) notice(st.uid ? "Signed in. Reload to play from your cloud save." : "Signed out. The game now saves in this browser only.");
+        if (!boot && gameStarted && st.uid !== was) { if (st.uid) notice("Signed in. Reload to play from your cloud save."); else if (!signingOut) { signingOut = true; clearLocalSave().then(() => location.reload()); } }
       });
     });
   } catch (e) {
@@ -174,7 +174,39 @@ function landing() {
   document.body.appendChild(wrap);
   wrap.querySelector('[data-k="google"]').focus();
 }
-async function signOut() { if (fb) await fb.a.signOut(fb.auth); }
+// Signing out resets the game (kr0, 2026-11-23): the signed-in player's local copy of the save (Unity's IndexedDB files under
+// .../hardlight/) is deleted, so the next player on this browser starts fresh and a different account never inherits it, then
+// the page reloads into guest mode. The cloud copy stays with the account.
+async function clearLocalSave() {
+  await new Promise((resolve) => {
+    let req; try { req = indexedDB.open("/idbfs"); } catch (e) { resolve(); return; }
+    req.onerror = () => resolve();
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (e) {} };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("FILE_DATA")) { db.close(); resolve(); return; }
+      const tx = db.transaction("FILE_DATA", "readwrite"), store = tx.objectStore("FILE_DATA");
+      const cur = store.openCursor();
+      cur.onsuccess = () => {
+        const c = cur.result; if (!c) return;
+        if (/\/hardlight\/player-[0-9][^/]*$/.test(String(c.key))) c.delete();
+        c.continue();
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = tx.onabort = () => { db.close(); resolve(); };
+    };
+  });
+}
+let signingOut = false;
+async function signOut() {
+  if (!fb || signingOut) return;
+  if (gameStarted && !confirm("Sign out? The game here resets. Your save stays with your Google account.")) return;
+  signingOut = true;
+  try { await fb.a.signOut(fb.auth); } catch (e) { console.warn("[account] sign out", e); }
+  await clearLocalSave();
+  try { sessionStorage.removeItem(CHOICE_KEY); } catch (e) {}
+  location.reload();
+}
 
 // ---- the account chip in the page header
 let chip, note, lastSync = "";
@@ -207,6 +239,35 @@ function notice(text) {
   note.textContent = text; note.hidden = false;
   clearTimeout(note._t); note._t = setTimeout(() => { note.hidden = true; }, 8000);
 }
+
+// ---- update button: when /version names a newer build than the one this page loaded, an UPDATE button appears in the
+// header. Pressing it reloads the page (index.html is no-cache and the Build files are hashed, so the new build loads).
+// A signed-in player's save is already in the cloud after every save point; a raid in progress is lost, so it asks first.
+const UPDATE_EVERY_MS = 120000;
+let myBuild = null, upd = null;
+async function checkUpdate() {
+  let v = null;
+  try { const r = await fetch("/version", { cache: "no-store" }); if (r.ok) v = await r.json(); } catch (e) {}
+  if (!v || !v.buildId) return;
+  if (myBuild === null) { myBuild = v.buildId; return; }
+  if (v.buildId !== myBuild) showUpdate(v.buildId);
+}
+function showUpdate(id) {
+  if (!upd) {
+    const top = document.querySelector("header.top"); if (!top) return;
+    upd = document.createElement("button"); upd.type = "button"; upd.className = "acct-update";
+    upd.onclick = () => {
+      if (gameStarted && !confirm("Load the new version now? A raid in progress will be lost.")) return;
+      location.reload();
+    };
+    top.insertBefore(upd, top.querySelector(".acct") || top.querySelector(".badge"));
+    notice("A new version of Metr0niks is ready. Press UPDATE when you are done with this raid.");
+  }
+  upd.textContent = "UPDATE"; upd.title = "New build " + id + ": reload to play it";
+}
+checkUpdate();
+setInterval(checkUpdate, UPDATE_EVERY_MS);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 
 const HlAccount = {
   ready: null, pending: null,

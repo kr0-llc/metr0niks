@@ -169,6 +169,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheWave5Cap_Is4AtLevel1_6From2()
+        {   // GDD-D186 (kr0 2026-11-23): fewer minors at once in the early boss fight
+            Assert.AreEqual(4, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1).Wave5CapNow);
+            Assert.AreEqual(HlTune.Wave5Cap, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 2).Wave5CapNow);
+            Assert.AreEqual(HlTune.Wave5Cap, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 3).Wave5CapNow);
+        }
+
+        [Test]
         public void Crackdown_Tier1At300_ThenEvery750()
         {
             Assert.AreEqual(300, HlTune.CrackTiers[0]);

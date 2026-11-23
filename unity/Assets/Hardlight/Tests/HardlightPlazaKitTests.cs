@@ -130,7 +130,7 @@ namespace Hardlight.Tests
 
         static int ExpectedMounts(District d)
         {
-            int n = 0; foreach (var p in d.Level.Props) if (PlazaKitTable.Of(PlazaKitTable.SlotOf(p.Kind)).HasMesh) n++;
+            int n = 0; foreach (var p in d.Level.Props) if (PlazaKitTable.Of(PlazaKitTable.SlotOf(p.Kind)).HasMesh && p.Kind != PropKind.Patrol) n++;
             return n + 3;
         }
 
