@@ -35,3 +35,11 @@ Dressing only (kr0, question 2): nothing here detects, blocks, collides, hashes 
 
 ## Captures
 22, 23, D7, D7b, C2 (tour cameras), D9 camera mast with cone, E1 fortress, E2 State screen, E3 drone dock; `plan.txt` has the full placement list.
+
+## Round 3 (lead review): what the frames show
+- **Deck**: the Undercity's podium deck is now State concrete (`6a7080`), a view-only colour override of the Podium ink material in `DistrictView.Kit.cs` (`FoundryDiscTone`, the Undercity branch). No map, voxel, Gen or hash change. Lane lines kept; a thin red rim strip runs along the west edge.
+- **Fortress**: masses are megablock scale now (70 m wide, 64 m tall, 48 m deep, legs 25 m apart) in a run along the west edge. Only 3 whole footprints are bare slab ((545, 41), (579, 113), (545, 461)); the rest of the edge has podium buildings, the plaza and the stair. So the run has gaps; a wall needs those buildings moved (map) or masses that sit on them. 2 big flat red-and-white banners (12 x 7 m x 2) sit on every other mass's slum-facing front.
+- **Lit signs**: State screens are 6 (street-facing megablock faces) plus 2 banners = 8 emissive State graphics, none of them HlDressing lit signs (separate meshes). If the 146 cap counts them: 8.
+- **Night** (D9, E1, C2 at `look night on` with rain): masses read as dark violet-grey concrete with thin red leg slots against the sky, the banner reads strongly; the red slots stay thin lines.
+- **Cone**: at 0.05 vertex alpha both day and night frames still showed a pale wedge (it looks wide because the camera stands 9 m from the lens). Lowered to 0.025 (x6 at night, at most 0.15) and NOT re-shot: verify in D9.
+- Not done: the annex red stripe (S1's trim) and the plaza overlay (none).

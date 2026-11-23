@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Dressing
     public sealed class UndercityStateView : MonoBehaviour
     {
         public const string RootName = "uc-state";
-        public const float Region = 128f, CullDist = 240f, ConeLen = 26f, ConeSlope = 0.30f, Pitch = 24f;
+        public const float Region = 128f, CullDist = 240f, ConeLen = 25f, ConeSlope = 0.12f, Pitch = 24f;
         public static UndercityStateView Instance { get; private set; }
 
         public StPlan Plan { get; private set; }
@@ -99,7 +99,7 @@ namespace Hardlight.Runtime.Dressing
             // the kit pieces
             foreach (var pc in Plan.Pieces)
             {
-                string name = pc.Kind == StKind.Leg ? "st-leg" : pc.Kind == StKind.Fortress ? "st-fortress" : pc.Kind == StKind.Mast ? "st-mast" : pc.Kind == StKind.Dock ? "st-dock" : "st-screen";
+                string name = pc.Kind == StKind.Leg ? "st-leg" : pc.Kind == StKind.Fortress ? "st-fortress" : pc.Kind == StKind.Mast ? "st-mast" : pc.Kind == StKind.Dock ? "st-dock" : pc.Kind == StKind.Banner ? "st-banner" : "st-screen";
                 var mesh = UcStateRefs.Get(name); if (mesh == null) continue;
                 var M = Matrix4x4.TRS(pc.Pos, Quaternion.Euler(0f, pc.Yaw, 0f), new Vector3(pc.Scale, pc.Scale, pc.Scale * pc.ScaleZ));
                 Append(A(lit, pc.Pos.x), mesh, 0, M); if (mesh.subMeshCount > 1) Append(A(glow, pc.Pos.x), mesh, 1, M);
@@ -117,6 +117,7 @@ namespace Hardlight.Runtime.Dressing
                 }
                 foreach (var b in Plan.CladBoxes) A(lit, b.center.x).Box(b.center, b.size, tones[2]);
             }
+            foreach (var r in Plan.Rim) A(glow, r.center.x).Box(r.center, r.size, Lin(UndercityState.State));
             var root = transform;
             Draws = 0; Triangles = 0;
             foreach (var kv in lit) Emit(root, "lit " + kv.Key, kv.Value, litMat, true);
@@ -240,7 +241,7 @@ namespace Hardlight.Runtime.Dressing
         public static Mesh ConeMesh()
         {
             const int N = 12;
-            var v = new List<Vector3> { Vector3.zero }; var c = new List<Color> { new Color(1f, 0.96f, 0.84f, 0.20f) }; var t = new List<int>();
+            var v = new List<Vector3> { Vector3.zero }; var c = new List<Color> { new Color(1f, 0.96f, 0.84f, 0.025f) }; var t = new List<int>();
             for (int i = 0; i < N; i++)
             {
                 float a = 2f * Mathf.PI * i / N;
@@ -268,6 +269,8 @@ namespace Hardlight.Runtime.Dressing
                     foreach (var h in heads) { bool on = (h.Pivot.position - p).sqrMagnitude < CullDist * CullDist; if (h.Pivot.gameObject.activeSelf != on) h.Pivot.gameObject.SetActive(on); }
                 }
             }
+            float nb = Mathf.Clamp01(Shader.GetGlobalFloat("_HlNightBlend"));   // 0 when unset
+            if (coneMat != null) coneMat.color = new Color(1f, 1f, 1f, Mathf.Lerp(1f, 6f, nb));   // 0.05 at the lens by day (double sided: about 0.1 seen), at most 0.25 at night
             float t = Time.time;
             foreach (var h in heads) if (h.Pivot.gameObject.activeSelf) h.Pivot.rotation = Quaternion.Euler(Pitch, SweepYaw(h.Cam, t), 0f);
         }

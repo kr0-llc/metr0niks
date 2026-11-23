@@ -1,7 +1,8 @@
-plan: cams 30 (crossings 12, overpass 8, roofs 10), legs 8, fortress 2, docks 10, screens 12, annexes 2, clad quads 132, boxes 22, slab row 20
-view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 70662
-  Fortress at (537.50, 21.00, 64.50) yaw 270 word 0
-  Fortress at (537.50, 21.00, 300.50) yaw 270 word 0
+plan: cams 30 (crossings 12, overpass 8, roofs 10), legs 8, fortress 3, docks 10, screens 6, annexes 2, clad quads 132, boxes 22, slab row 20
+view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 19894
+  Fortress at (545.50, 21.00, 41.50) yaw 270 word 0
+  Fortress at (579.50, 21.00, 113.50) yaw 270 word 0
+  Fortress at (545.50, 21.00, 461.50) yaw 270 word 0
   Screen at (498.50, 13.00, 343.00) yaw 0 word 3
   Dock at (411.50, 40.02, 260.50) yaw 90 word 0
   Screen at (406.50, 13.00, 296.00) yaw 0 word 2
@@ -14,14 +15,8 @@ view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 70662
   Dock at (485.50, 40.02, 277.50) yaw 180 word 0
   Screen at (460.00, 13.00, 287.50) yaw 270 word 0
   Dock at (433.50, 40.02, 178.50) yaw 90 word 0
-  Screen at (403.50, 13.00, 166.00) yaw 180 word 2
-  Screen at (389.00, 13.00, 124.50) yaw 270 word 1
-  Screen at (427.50, 13.00, 87.00) yaw 0 word 0
-  Screen at (405.50, 13.00, 428.00) yaw 180 word 2
   Dock at (481.50, 74.02, 21.50) yaw 180 word 0
-  Screen at (498.50, 13.00, 13.00) yaw 180 word 2
   Dock at (488.50, 40.02, 130.50) yaw 0 word 0
-  Screen at (460.00, 13.00, 125.50) yaw 270 word 1
   Dock at (505.50, 49.02, 438.50) yaw 0 word 0
   Dock at (504.50, 49.02, 399.50) yaw 0 word 0
   cam site 0 head (410.28, 11.20, 84.90) yaw 7
@@ -54,17 +49,21 @@ view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 70662
   cam site 2 head (505.50, 59.20, 502.20) yaw 0
   cam site 2 head (476.50, 39.20, 222.20) yaw 0
   cam site 2 head (462.80, 37.20, 12.50) yaw 270
-off 22-off: draws 695, triangles 749344, setpass 61
-off 23-off: draws 521, triangles 650612, setpass 59
-off D7-off: draws 3217, triangles 835203, setpass 82
-off D7b-off: draws 2007, triangles 566299, setpass 65
-off C2-off: draws 8988, triangles 1929938, setpass 129
-on 22-state-annex-vault: draws 709, triangles 916626, setpass 62
-on 23-podium-approach: draws 535, triangles 894434, setpass 59
-on D7-state-annex-cameras: draws 3272, triangles 1027865, setpass 90
-on D7b-state-podium: draws 2023, triangles 848535, setpass 65
-on C2-high-se: draws 9081, triangles 2060802, setpass 129
-on D9-camera-mast-cone: draws 1465, triangles 849422, setpass 66
-on E1-fortress: draws 1848, triangles 694080, setpass 64
-on E2-state-screen: draws 3749, triangles 1428543, setpass 102
-on E3-drone-dock: draws 3509, triangles 1075250, setpass 79
+off 22-off: draws 714, triangles 896538, setpass 71
+off 23-off: draws 528, triangles 713890, setpass 65
+off D7-off: draws 3241, triangles 919127, setpass 86
+off D7b-off: draws 2042, triangles 720497, setpass 69
+off C2-off: draws 8990, triangles 2121360, setpass 131
+on 22-state-annex-vault: draws 722, triangles 946160, setpass 71
+on 23-podium-approach: draws 543, triangles 782338, setpass 65
+on D7-state-annex-cameras: draws 3295, triangles 976153, setpass 91
+on D7b-state-podium: draws 2058, triangles 792189, setpass 69
+on C2-high-se: draws 9103, triangles 2160168, setpass 137
+on D9-camera-mast-cone: draws 1512, triangles 854654, setpass 69
+on E1-fortress: draws 1996, triangles 866435, setpass 71
+on E4-wall-from-the-avenue: draws 3444, triangles 1296803, setpass 88
+on E2-state-screen: draws 3734, triangles 1251433, setpass 105
+on E3-drone-dock: draws 3574, triangles 1151901, setpass 81
+night N-D9-camera-mast-cone: draws 1513, triangles 855652, setpass 71
+night N-E1-fortress: draws 1998, triangles 867705, setpass 73
+night N-C2-high-se: draws 9005, triangles 2158798, setpass 127

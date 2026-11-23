@@ -79,7 +79,7 @@ class Piece:
         self._face(list(reversed(B)), col, glow)
 
     # -- pack pieces -----------------------------------------------------------------------------------------------
-    def bash(self, src, at, scale, yaw=0.0, recolour=None, keep=None, decimate=None):
+    def bash(self, src, at, scale, yaw=0.0, recolour=None, keep=None, decimate=None, min_area=0.0):
         """Append a pack piece (an object from pack_01 or pack_08): scaled (sx, sy, sz in its own axes), turned yaw degrees about Z, moved to
         `at` (the point its bounding-box floor centre lands on). recolour(face_normal_z, area, aspect, role) -> (hex, glow) or None to drop."""
         me = src.data
@@ -100,6 +100,7 @@ class Piece:
             role = mats[f.material_index] if f.material_index < len(mats) else ''
             role = 'glow' if 'Glow' in role else ('glass' if 'Glass' in role else 'lit')
             n = f.normal; area = f.calc_area()
+            if area < min_area and role != 'glow': continue   # S8 round 2: tiny detail faces go (the ink pass turns them into noise and the layer has a triangle budget)
             es = [e.calc_length() for e in f.edges] or [1.0]
             aspect = max(es) / max(0.01, min(es))
             r = recolour(n.z, area, aspect, role) if recolour else (GM, False)
@@ -173,16 +174,16 @@ def pieces(P1, P8):
 
     # 1. st-leg: the splayed plinth leg on the podium's west wall and the tower feet. Back face on z = 0 (against the wall), x centred.
     p = Piece('st-leg')
-    p.bash(P1['KitA_Foundation_Island'], (0, -1.2, 0), (0.46, 0.1, 1.2), recolour=lambda nz, a, s, r: (CONL if nz > 0.7 else CON, False))
+    p.bash(P1['KitA_Foundation_Island'], (0, -1.2, 0), (0.46, 0.1, 1.2), recolour=lambda nz, a, s, r: (CONL if nz > 0.7 else CON, False), min_area=0.3)
     p.frustum((0, -1.2, 1.8), (4.6, 2.4), (2.6, 0.9, 0.0), 16.6, CON, skip=('-y',))
     p.box((0, -0.05, 10.5), (0.5, 0.1, 11.0), RED, glow=True)         # the thin red slot, 0.5 m wide and 11 m tall, flush on the wall plane
     p.frustum((0, -0.8, 18.4), (3.4, 1.6), (3.0, 1.4, 0.0), 1.0, GM, skip=('-y',))
-    p.bash(P1['KitA_Rooftop_BullnoseCap'], (0, -0.9, 19.4), (0.44, 0.64, 0.55), recolour=lambda nz, a, s, r: (GMD if nz < 0.2 else GM, False))
+    p.bash(P1['KitA_Rooftop_BullnoseCap'], (0, -0.9, 19.4), (0.44, 0.64, 0.55), recolour=lambda nz, a, s, r: (GMD if nz < 0.2 else GM, False), min_area=0.3)
     out.append(p)
 
     # 2. st-fortress: the dark mass on four splayed legs (a command block over the slab). 36 x 30, top at 33 m.
     p = Piece('st-fortress')
-    p.bash(P8['Retro_Night_Neon_Block_B'], (0, 0, 12.0), (0.68, 1.05, 0.45), recolour=dark_state, decimate=True)
+    p.bash(P8['Retro_Night_Neon_Block_B'], (0, 0, 12.0), (0.68, 1.05, 0.45), recolour=dark_state, decimate=True, min_area=0.7)
     for sx in (-1, 1):
         for sy in (-1, 1):
             p.frustum((sx * 12.5, sy * 10.0, 0), (6.4, 6.4), (4.4, 4.4), 11.4, CON)
@@ -190,13 +191,13 @@ def pieces(P1, P8):
             p.box((sx * 12.5, sy * (10.0 + 2.72), 5.8), (0.45, 0.2, 7.0), RED, glow=True)    # a thin red slot up each leg's outer face (the legs taper: flush at mid height)
     for sx in (-1, 1):                                                # the slots between the legs, on the underside's deep shadow
         p.box((sx * 6.0, 0.0, 11.9), (0.5, 22.0, 0.2), RED, glow=True)
-    p.bash(P1['KitA_Rooftop_ManifoldCap'], (6.0, 4.0, 12.0 + 14.0), (0.5, 0.5, 0.5), recolour=dark_state, decimate=True)
+    p.bash(P1['KitA_Rooftop_ManifoldCap'], (6.0, 4.0, 12.0 + 14.0), (0.5, 0.5, 0.5), recolour=dark_state, decimate=True, min_area=1.0)
     out.append(p)
 
     # 3. st-mast: the camera mast, 10.4 m. Foot plate and cabinet, pole, arm; the head (st-camhead) turns on the pivot at (0, 0.7, 10.2).
     p = Piece('st-mast')
     p.box((0, 0, 0.2), (1.6, 1.6, 0.4), CON)
-    p.bash(P1['KitB_Pod_05_EndCap'], (0, -0.5, 0.4), (0.17, 0.17, 0.2), recolour=lambda nz, a, s, r: (GM if r == 'lit' else GMD, False))
+    p.bash(P1['KitB_Pod_05_EndCap'], (0, -0.5, 0.4), (0.17, 0.17, 0.2), recolour=lambda nz, a, s, r: (GM if r == 'lit' else GMD, False), min_area=0.1)
     p.prism((0, 0.3, 0.4), 0.2, 9.9, 8, GM, rt=0.14)
     p.box((0, 0.3, 5.0), (0.5, 0.5, 0.3), GMD)                            # a collar mid-pole
     p.box((0, 0.5, 10.15), (0.5, 1.0, 0.35), GMD)                          # the arm to the pivot
@@ -205,7 +206,7 @@ def pieces(P1, P8):
 
     # 4. st-camhead: the camera head, pivot at the origin, looking +Z (glTF), housing from an intake wing, a white lens.
     p = Piece('st-camhead')
-    p.bash(P1['KitA_Pod_06_IntakeWing'], (0, 0.0, -0.45), (0.2, 0.18, 0.19), recolour=lambda nz, a, s, r: (GMD if nz < 0 else (GML if nz > 0.7 else GM), False))
+    p.bash(P1['KitA_Pod_06_IntakeWing'], (0, 0.0, -0.45), (0.2, 0.18, 0.19), recolour=lambda nz, a, s, r: (GMD if nz < 0 else (GML if nz > 0.7 else GM), False), min_area=0.12)
     p.box((0, -1.05, 0.0), (0.7, 0.2, 0.7), LENS, glow=True)             # the lens
     p.box((0, -0.9, 0.0), (0.9, 0.2, 0.9), GMD)
     p.box((0, 0.2, 0.62), (1.0, 1.6, 0.12), GM)                           # a hood
@@ -213,7 +214,7 @@ def pieces(P1, P8):
 
     # 5. st-dock: a drone dock on a megablock roof, 10 x 10 pad, a hangar hood on one side, a docked drone, sodium edge lights.
     p = Piece('st-dock')
-    p.bash(P1['KitA_Foundation_Island'], (0, 0, 0), (0.72, 0.4, 0.34), recolour=lambda nz, a, s, r: (CONL if nz > 0.7 else CON, False))
+    p.bash(P1['KitA_Foundation_Island'], (0, 0, 0), (0.72, 0.4, 0.34), recolour=lambda nz, a, s, r: (CONL if nz > 0.7 else CON, False), min_area=1.0)
     ring = []
     for i in range(16):
         a0 = 2 * math.pi * i / 16; ring.append(a0)
@@ -221,7 +222,7 @@ def pieces(P1, P8):
     for i in range(8):
         a0 = 2 * math.pi * i / 8 + math.pi / 8
         p.box((math.cos(a0) * 4.5, math.sin(a0) * 4.5, 0.6), (0.4, 0.4, 0.2), SOD, glow=True)
-    p.bash(P1['KitA_Rooftop_Parapet_U'], (0, 3.6, 0.5), (1.0, 0.42, 1.0), yaw=0, recolour=lambda nz, a, s, r: (GMD if r != 'lit' else (CON if nz > 0.7 else GM), False))
+    p.bash(P1['KitA_Rooftop_Parapet_U'], (0, 3.6, 0.5), (1.0, 0.42, 1.0), yaw=0, recolour=lambda nz, a, s, r: (GMD if r != 'lit' else (CON if nz > 0.7 else GM), False), min_area=0.8)
     p.box((0, 0, 0.95), (1.5, 1.5, 0.4), GM)                              # the docked drone: body, four arms, four rotors
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -237,7 +238,7 @@ def pieces(P1, P8):
     p.box((0, -0.92, H / 2), (W - 1.2, 0.1, H - 1.2), REDD, glow=True)     # the panel, a dim State red field
     for sx in (-1, 1): p.box((sx * (W / 2 - 0.3), -1.0, H / 2), (0.6, 0.35, H), GM)
     for z in (0.3, H - 0.3): p.box((0, -1.0, z), (W, 0.35, 0.6), GM)
-    p.bash(P1['KitA_Rooftop_ConduitTrench'], (0, -0.7, H), (1.0, 0.25, 0.3), recolour=lambda nz, a, s, r: (GM if r == 'lit' else GMD, False))
+    p.bash(P1['KitA_Rooftop_ConduitTrench'], (0, -0.7, H), (1.0, 0.25, 0.3), recolour=lambda nz, a, s, r: (GM if r == 'lit' else GMD, False), min_area=0.5)
     # the eye (State pictogram, ASSET-100): a white ring and a pupil, flat on the panel
     cz = H * 0.66
     for i in range(24):
@@ -246,6 +247,23 @@ def pieces(P1, P8):
     for i in range(12):
         a0 = 2 * math.pi * i / 12
         p.box((math.cos(a0) * 1.0, -1.0, cz + math.sin(a0) * 1.0), (0.7, 0.08, 0.7), WHITE, glow=True)
+    out.append(p)
+
+    # 7. st-banner: a big flat State red field with the white eye, 12 x 7 m, for a fortress face that looks toward the slums. The back slab (1.5 m)
+    #    is buried in the mass, 0.1 m of red field and the white marks stand proud of the front. Back plane on z = 0 (the runtime sinks it).
+    p = Piece('st-banner')
+    W, H = 12.0, 7.0
+    p.box((0, -0.75, H / 2), (W, 1.5, H), GMD, skip=('+y',))
+    p.box((0, -1.55, H / 2), (W - 1.0, 0.1, H - 0.8), REDD, glow=True)
+    for sx in (-1, 1): p.box((sx * (W / 2 - 0.25), -1.6, H / 2), (0.5, 0.2, H), GM)
+    for z in (0.2, H - 0.2): p.box((0, -1.6, z), (W, 0.2, 0.4), GM)
+    cz = H * 0.52
+    for i in range(24):
+        a0 = 2 * math.pi * i / 24
+        p.box((math.cos(a0) * 3.0, -1.62, cz + math.sin(a0) * 1.55), (0.7, 0.08, 0.42), WHITE, glow=True)
+    for i in range(12):
+        a0 = 2 * math.pi * i / 12
+        p.box((math.cos(a0) * 0.7, -1.62, cz + math.sin(a0) * 0.7), (0.5, 0.08, 0.5), WHITE, glow=True)
     out.append(p)
     return out
 
@@ -272,7 +290,7 @@ def export(ob, path):
 
 
 DISSOLVE_DEG = 12.0
-BUDGET = {'st-leg': 1400, 'st-fortress': 4600, 'st-mast': 400, 'st-camhead': 400, 'st-dock': 1800, 'st-screen': 800}
+BUDGET = {'st-leg': 1400, 'st-fortress': 4600, 'st-mast': 400, 'st-camhead': 400, 'st-dock': 1800, 'st-screen': 800, 'st-banner': 600}
 
 
 def main():

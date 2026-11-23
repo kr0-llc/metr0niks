@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     // (kr0, question 2): nothing here detects, blocks, collides, hashes or reads the sim's streams; every pick is a pure function of the grid and
     // the position. The cameras are not the sim's vault cameras (VaultFx: red lens, red cone): a pale white lens and a pale warm cone that never
     // change colour. `UndercityState.Plan(district)` is what the view (UndercityState.View.cs) builds and the tests read.
-    public enum StKind : byte { Leg, Fortress, Mast, Dock, Screen }
+    public enum StKind : byte { Leg, Fortress, Mast, Dock, Screen, Banner }
 
     public struct StPiece
     {
@@ -42,7 +42,8 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<StCam> Cams = new List<StCam>();
         public readonly List<StQuad> Clad = new List<StQuad>();      // the annex's skin: panels, and slot quads (Tone 3)
         public readonly List<Bounds> CladBoxes = new List<Bounds>();  // pilasters and cornices (centre and size; axis aligned)
-        public int Legs, Fortresses, Docks, Screens, Annexes, Crossings, Overpass, Roofs, SlabRow, CladFaces;
+        public readonly List<Bounds> Rim = new List<Bounds>();        // the red strip along the podium's west rim (glow)
+        public int Legs, Fortresses, Banners, Docks, Screens, Annexes, Crossings, Overpass, Roofs, SlabRow, CladFaces;
         public int Count(StKind k) { int n = 0; foreach (var p in Pieces) if (p.Kind == k) n++; return n; }
     }
 
@@ -51,12 +52,17 @@ namespace Hardlight.Runtime.Dressing
         // ---- the look: the State palette (art/bible.md State family: red, gunmetal, white, grey, sodium orange; never pink or cyan)
         public const string Gunmetal = "5b6272", GunmetalLift = "646c7c", GunmetalDeep = "3e4350", Concrete = "9a9ea9", State = "e5301e", Lens = "f4f0e6";
         public static bool Enabled = true;
+        /// The podium deck as State concrete (DistrictView.Kit.cs paints the Podium ink material with it on the Undercity; view only, no voxel or map change).
+        public const string DeckGrey = "6a7080";
 
         // ---- sizes the plan keeps clear (metres)
         public const int LegEvery = 22, LegReach = 2, Margin = 6;
         public const float LegScaleZ = 0.62f;                       // 2.45 m of foot, 1.5 m of it into the street
         public const int FortressW = 36, FortressD = 32, FortressH = 34;   // st-fortress bounds, rotated to face -x: 32 along x, 36 along z
-        public const int MaxCrossings = 12, MaxOverpass = 8, MaxRoofMasts = 10, MaxDocks = 10, MaxScreens = 12;
+        public const float FortressScale = 2.0f, FortressDepth = 0.8f;   // megablock scale: 70 m wide, 64 m tall, 48 m deep, a wall of them along the west edge
+        public const int MaxFortresses = 7;
+        public const float BannerY = 22f, BannerFront = 14.62f, BannerSink = 3f;   // the banner's centre height and the mass's front plane in the piece frame; sunk 3 m
+        public const int MaxCrossings = 12, MaxOverpass = 8, MaxRoofMasts = 10, MaxDocks = 10, MaxScreens = 6;   // the district is capped at 146 lit signs: the State screens are few, on street-facing megablock faces only
         public const float MastHeight = 10.4f;                      // st-mast; the head pivot is MastHead above the foot
         public const float MastHead = 10.2f;
 
@@ -149,39 +155,64 @@ namespace Hardlight.Runtime.Dressing
             var ex = lv.Extract; int pc = lv.PlazaSt + RaidGen.St / 2;
             var tops = new short[g.W - px, g.D];
             for (int x = px; x < g.W; x++) for (int z = 0; z < g.D; z++) tops[x - px, z] = (short)Top(g, x, z, g.H - 1);
-            int halfX = FortressD / 2 + 2, halfZ = FortressW / 2 + 2;
-            for (int side = -1; side <= 1; side += 2)
+            int halfX = Mathf.CeilToInt(15f * FortressScale * FortressDepth) + 2, halfZ = Mathf.CeilToInt(17.4f * FortressScale) + 2;
+            // a continuous run along the west edge toward the slums: a target every one mass width, each takes the nearest bare footprint within
+            // 36 m of it (so the gaps stay small); the plaza, the stair approach, the extraction disc and the other podium buildings stay clear
+            var targets = new List<Vector2>();
+            for (int z = halfZ + 4; z < g.D - halfZ - 4; z += 2 * halfZ - 4) targets.Add(new Vector2(px + halfX + 4, z));
+            foreach (var tg in targets)
             {
+                if (p.Fortresses >= MaxFortresses) break;
                 float bestScore = float.MaxValue; int bx = -1, bz = -1;
-                for (int cx = px + halfX + 4; cx < g.W - halfX - 4; cx += 4)
-                    for (int cz = halfZ + 4; cz < g.D - halfZ - 4; cz += 4)
+                for (int cx = (int)tg.x; cx <= (int)tg.x + 36; cx += 2)
+                    for (int cz = (int)tg.y - 36; cz <= (int)tg.y + 36; cz += 2)
                     {
-                        if ((cz < pc ? -1 : 1) != side) continue;
-                        if (Math.Abs(cz - pc) < 60) continue;
+                        if (cx < px + halfX + 2 || cx > g.W - halfX - 2 || cz < halfZ + 2 || cz > g.D - halfZ - 2) continue;
+                        if (cx - halfX < px + 90 && Math.Abs(cz - pc) < 50 + halfZ) continue;                            // the hologram plaza and the stair approach stay open
                         if (ex != null && Math.Sqrt((cx - ex[0]) * (cx - ex[0]) + (cz - ex[2]) * (cz - ex[2])) < lv.ExtractR + 8 + 26) continue;
                         if (Hits(lv.Hospital, cx, cz, halfX, halfZ, 10) || Hits(lv.Station, cx, cz, halfX, halfZ, 10) || Hits(lv.Vault, cx, cz, halfX, halfZ, 10) || Hits(lv.Forecourt, cx, cz, halfX, halfZ, 10)) continue;
+                        if (OverlapsMass(p, cx, cz, halfX, halfZ)) continue;
                         bool bare = true;
-                        for (int x = cx - halfX; x <= cx + halfX && bare; x += 2)
-                            for (int z = cz - halfZ; z <= cz + halfZ && bare; z += 2) if (tops[x - px, z] != slab) bare = false;
-                        if (!bare || !AirBox(g, cx - halfX, cz - halfZ, cx + halfX, cz + halfZ, slab + 1, slab + FortressH + 2)) continue;
-                        if (CloseToPiece(p, cx, cz, 60)) continue;
-                        float score = (cx - (px + 60)) + 0.35f * Math.Abs(cz - (pc + side * 120));
+                        for (int x = cx - halfX; x <= cx + halfX && bare; x++)
+                            for (int z = cz - halfZ; z <= cz + halfZ && bare; z++) if (tops[x - px, z] != slab) bare = false;   // whole footprint is slab: every leg foot and no overhang past the edge
+                        if (!bare || !AirBox(g, cx - halfX, cz - halfZ, cx + halfX, cz + halfZ, slab + 1, slab + (int)(FortressH * FortressScale) + 2)) continue;
+                        float score = (cx - tg.x) * (cx - tg.x) + 0.5f * (cz - tg.y) * (cz - tg.y);
                         if (score < bestScore) { bestScore = score; bx = cx; bz = cz; }
                     }
                 if (bx < 0) continue;
-                p.Pieces.Add(new StPiece { Kind = StKind.Fortress, Pos = new Vector3(bx + 0.5f, surf, bz + 0.5f), Yaw = YawOf(1), Scale = 1f, ScaleZ = 1f });
+                var pos = new Vector3(bx + 0.5f, surf, bz + 0.5f);
+                p.Pieces.Add(new StPiece { Kind = StKind.Fortress, Pos = pos, Yaw = YawOf(1), Scale = FortressScale, ScaleZ = FortressDepth });
                 p.Fortresses++;
+                // every other mass carries the big flat red and white banner on its slum-facing front
+                if ((p.Fortresses & 1) == 1)
+                {
+                    var at = pos + Quaternion.Euler(0f, YawOf(1), 0f) * new Vector3(0f, BannerY * FortressScale, BannerFront * FortressScale * FortressDepth - BannerSink);
+                    p.Pieces.Add(new StPiece { Kind = StKind.Banner, Pos = at, Yaw = YawOf(1), Scale = FortressScale, ScaleZ = 1f });
+                    p.Banners++;
+                }
             }
+            // (c) the red edge strip along the west rim of the slab (glow; where the rim is plain and the stair is not)
+            int run0 = -1;
+            for (int z = 4; z <= g.D - 4; z++)
+            {
+                bool rim = (z < lv.StairSt - 2 || z > lv.StairSt + RaidGen.St + 2) && g.Get(px, slab, z) != 0 && g.Get(px, slab + 1, z) == 0 && g.Get(px - 1, slab, z) == 0;
+                if (rim && run0 < 0) run0 = z;
+                if ((!rim || z == g.D - 4) && run0 >= 0)
+                {
+                    int len = z - run0; if (len >= 6) p.Rim.Add(new Bounds(new Vector3(px + 0.45f, surf + 0.05f, run0 + len * 0.5f), new Vector3(0.9f, 0.1f, len)));
+                    run0 = -1;
+                }
+            }
+        }
+
+        static bool OverlapsMass(StPlan p, int cx, int cz, int hx, int hz)
+        {
+            foreach (var q in p.Pieces) if (q.Kind == StKind.Fortress && Math.Abs(q.Pos.x - cx) < 2 * hx - 4 && Math.Abs(q.Pos.z - cz) < 2 * hz - 4) return true;
+            return false;
         }
 
         static bool Hits(int[] r, int cx, int cz, int hx, int hz, int pad)
             => r != null && r.Length >= 4 && cx + hx + pad > r[0] && cx - hx - pad < r[0] + r[2] && cz + hz + pad > r[1] && cz - hz - pad < r[1] + r[3];
-
-        static bool CloseToPiece(StPlan p, float x, float z, float within)
-        {
-            foreach (var q in p.Pieces) if (q.Kind == StKind.Fortress && (q.Pos.x - x) * (q.Pos.x - x) + (q.Pos.z - z) * (q.Pos.z - z) < within * within) return true;
-            return false;
-        }
 
         // ================================================================================================== the vault annex
         // The building each civic vault door is set in, as a State skin: gunmetal panels with thin red slots, pilasters and a cornice over its

@@ -69,11 +69,32 @@ namespace Hardlight.Tests
             foreach (var pc in P.Pieces)
             {
                 int x = Mathf.FloorToInt(pc.Pos.x), z = Mathf.FloorToInt(pc.Pos.z);
-                if (pc.Kind == StKind.Screen) continue;                  // hangs on a wall, not a floor
+                if (pc.Kind == StKind.Screen || pc.Kind == StKind.Banner) continue;   // hang on a wall, not a floor
                 if (pc.Kind == StKind.Leg) x = Mathf.FloorToInt(pc.Pos.x) - 1;
                 int top = UndercityState.Top(g, x, z, Mathf.FloorToInt(pc.Pos.y) - 1);   // the highest solid at or under its foot
                 Assert.That(Mathf.Abs(top + 1f - pc.Pos.y), Is.LessThan(0.1f), $"{pc.Kind} at {pc.Pos}: floor top {top + 1}");
             }
+        }
+
+        [Test] public void EveryFortressMass_StandsOnFourLegs_OnSolidSlab()
+        {
+            var g = D.Grid; int n = 0;
+            foreach (var pc in P.Pieces)
+            {
+                if (pc.Kind != StKind.Fortress) continue; n++;
+                // legs at (+-12.5, +-10) in the piece frame (local x to world z, local z to world -x for yaw 270), scaled
+                for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    float fx = pc.Pos.x - sz * 10f * pc.Scale * pc.ScaleZ, fz = pc.Pos.z + sx * 12.5f * pc.Scale;
+                    int top = UndercityState.Top(g, Mathf.FloorToInt(fx), Mathf.FloorToInt(fz), g.H - 1);
+                    Assert.That(Mathf.Abs(top + 1f - pc.Pos.y), Is.LessThan(0.35f), $"leg foot at ({fx:0.0}, {fz:0.0})");
+                }
+                int hx = Mathf.CeilToInt(15f * pc.Scale * pc.ScaleZ), hz = Mathf.CeilToInt(17.4f * pc.Scale);
+                for (int x = (int)pc.Pos.x - hx; x <= (int)pc.Pos.x + hx; x += 2) for (int z = (int)pc.Pos.z - hz; z <= (int)pc.Pos.z + hz; z += 2)
+                    Assert.That(Mathf.Abs(UndercityState.Top(g, x, z, g.H - 1) + 1f - pc.Pos.y), Is.LessThan(0.35f), $"mass overhangs lower ground at ({x}, {z})");
+            }
+            Assert.That(n, Is.GreaterThanOrEqualTo(3), "a run of fortress masses along the west edge");
+            Assert.That(P.Banners, Is.InRange(1, 4), "a few big banners, not many small ones");
         }
 
         [Test] public void Screens_StandOnWholeWall_WithStreetInFront()
