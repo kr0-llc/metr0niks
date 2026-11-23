@@ -340,7 +340,11 @@ def main():
         table[pid] = row
         print('%-18s tri %4d / %3d  %g x %g x %g' % (pid, row['tri0'], row['tri1'], m['w'], m['d'], m['h']))
     if not only:
-        json.dump(table, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'props-pieces.json'), 'w'), indent=1, sort_keys=True)
+        tp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'props-pieces.json')
+        if os.path.exists(tp):   # keep the r2 rows (build_props_r2.py writes them)
+            for k, v in json.load(open(tp)).items():
+                if v.get('round') == 'r2' and k not in table: table[k] = v
+        json.dump(table, open(tp, 'w'), indent=1, sort_keys=True)
     for e in errors: print('ERROR', e)
     if errors: sys.exit(1)
 

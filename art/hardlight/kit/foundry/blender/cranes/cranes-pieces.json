@@ -815,5 +815,261 @@
   "voxels": [],
   "w": 30,
   "walkable": []
+ },
+ "yard-gantry-bridge-parked": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -14.9,
+    0,
+    -2.4
+   ],
+   [
+    14.9,
+    4.8,
+    2.4
+   ]
+  ],
+  "bounds1": [
+   [
+    -14.9,
+    0,
+    -2.4
+   ],
+   [
+    14.9,
+    4.4,
+    2.4
+   ]
+  ],
+  "bounds2": [
+   [
+    -14.9,
+    0,
+    -2.4
+   ],
+   [
+    14.9,
+    4.4,
+    2.4
+   ]
+  ],
+  "box": [
+   [
+    -15,
+    0.0,
+    -2.6
+   ],
+   [
+    15,
+    4.8,
+    2.6
+   ]
+  ],
+  "budget": [
+   1000,
+   300,
+   100
+  ],
+  "budget0": 1000,
+  "budget1": 300,
+  "budget2": 100,
+  "depth": 5.2,
+  "dir": "FoundryKit/Cranes",
+  "files": [
+   "art/drafts/ASSET-097/r2/meshes/kit-f-yard-gantry-bridge-parked-lod0.glb",
+   "art/drafts/ASSET-097/r2/meshes/kit-f-yard-gantry-bridge-parked-lod1.glb",
+   "art/drafts/ASSET-097/r2/meshes/kit-f-yard-gantry-bridge-parked-lod2.glb"
+  ],
+  "h": 4.8,
+  "kind": "crane",
+  "mount": {
+   "at": [
+    0,
+    14.2,
+    16.6
+   ],
+   "note": "origin on the crane rails' top at x 0, parked at z 16.6 (end trucks to z 19.0, the north stops' inner face 19.1)",
+   "parent": "yard-gantry-parked",
+   "parked": true
+  },
+  "notes": "Parked: trolley centred (x 0), hook beam hoisted into the slot between the girders, its hooks' lowest point 0.1 m over the rails (world 14.3, over the 14 m deck: nothing under 12). D: hides when its holder chunk falls.",
+  "pending_id": true,
+  "pivot": "see mount",
+  "recipe": "Bridge: Rust mass (girders), Ochre trim (end trucks, trolley, hook beam, hazard), glass gunmetal (wheels, ropes), kit amber glow",
+  "round": "r2",
+  "set": "f",
+  "status": "review",
+  "tri0": 319,
+  "tri1": 82,
+  "tri2": 42,
+  "truth": "D",
+  "voxels": [],
+  "w": 30,
+  "walkable": []
+ },
+ "yard-gantry-parked": {
+  "asset": "ASSET-097",
+  "bounds0": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    15.175,
+    20
+   ]
+  ],
+  "bounds1": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    14.8,
+    20
+   ]
+  ],
+  "bounds2": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    14,
+    20
+   ]
+  ],
+  "box": [
+   [
+    -15,
+    0,
+    -20
+   ],
+   [
+    15,
+    15.2,
+    20
+   ]
+  ],
+  "budget": [
+   2000,
+   700,
+   200
+  ],
+  "budget0": 2000,
+  "budget1": 700,
+  "budget2": 200,
+  "depth": 40,
+  "dir": "FoundryKit/Cranes",
+  "files": [
+   "art/drafts/ASSET-097/r2/meshes/kit-f-yard-gantry-parked-lod0.glb",
+   "art/drafts/ASSET-097/r2/meshes/kit-f-yard-gantry-parked-lod1.glb",
+   "art/drafts/ASSET-097/r2/meshes/kit-f-yard-gantry-parked-lod2.glb"
+  ],
+  "h": 15.2,
+  "kind": "crane",
+  "notes": "The r1 yard-gantry voxels are a ring; Gen writes a closed 30 x 40 slab, so this skin closes it: runways and end girders 12-14, a grated infill 13-14 on nine cross beams 12-13 between them. Nothing under 12 but the legs (K10).",
+  "parent_of": "yard-gantry-bridge-parked",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0",
+  "recipe": "Runway: Rust mass (legs, runway and end girders, cross beams), Ochre trim (deck top on the roof strip, rails, stops, railings, ladder, hazard), plinth concrete at the feet, glass gunmetal (girder and infill undersides), kit amber glow (floods on the runways' inner faces)",
+  "round": "r2",
+  "set": "f",
+  "status": "review",
+  "tri0": 992,
+  "tri1": 136,
+  "tri2": 44,
+  "truth": "S",
+  "voxels": [
+   [
+    -15,
+    0,
+    -20,
+    -13,
+    12,
+    -18
+   ],
+   [
+    13,
+    0,
+    -20,
+    15,
+    12,
+    -18
+   ],
+   [
+    -15,
+    0,
+    18,
+    -13,
+    12,
+    20
+   ],
+   [
+    13,
+    0,
+    18,
+    15,
+    12,
+    20
+   ],
+   [
+    -15,
+    12,
+    -20,
+    15,
+    14,
+    20
+   ]
+  ],
+  "w": 30,
+  "walkable": [
+   {
+    "note": "the whole deck (rails 0.2 proud on the runway centrelines, end stops and railings are D)",
+    "rect": [
+     -15,
+     -20,
+     15,
+     20
+    ],
+    "y": 14
+   }
+  ],
+  "world": {
+   "centre": [
+    261,
+    305
+   ],
+   "deck_t": 2,
+   "deck_y": 14,
+   "leg": 2,
+   "legs": [
+    [
+     246,
+     285
+    ],
+    [
+     274,
+     285
+    ],
+    [
+     246,
+     323
+    ],
+    [
+     274,
+     323
+    ]
+   ],
+   "note": "skin over FoundryGen's own boxes (replace mode, no Gen change): legs 2 x 2 from those corners, y 0-12; deck x 246-276, z 285-325, y 12-14",
+   "stop": 5
+  }
  }
 }
