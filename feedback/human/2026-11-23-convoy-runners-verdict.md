@@ -5,5 +5,6 @@ Transcribed from the project thread (Convoy round 2). Asked: accept or reject th
 | Item | Verdict | kr0's words | At |
 | --- | --- | --- | --- |
 | GDD-D195 (9) truck runners | Accepted | "Accept" | 2026-11-23T21:07:06Z |
+| GDD-D195 (9b) peel height band (a pilot peels within 10 m only when within 4 m of the runner's height) | Accepted | "Keep the height check" (decision card) | 2026-11-23T21:09Z |
 
-Not covered by this verdict: the peel height band added by the review fix 9d8e3087 (GDD-D195 (9b), Proposed), the other GDD-D195 rows, and the four Convoy desk questions.
+Not covered by these verdicts: the other GDD-D195 rows, and the four Convoy desk questions.
