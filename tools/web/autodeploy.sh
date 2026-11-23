@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto deploy of the latest main to the local web server (see tools/web/README.md "Auto deploy"). Run by the systemd timer
 # metr0niks-autodeploy.timer every 10 minutes, or by hand: systemctl --user start metr0niks-autodeploy.service
-# Thin on purpose: the decisions (changed paths, retries, Editor cap, release pruning, link swap) live in tools/web/deploy-lib.mjs.
+# Thin on purpose: the decisions (changed paths, retries, free-memory floor, release pruning, link swap) live in tools/web/deploy-lib.mjs.
 # Env: HL_DEPLOY_CLONE (default ~/Developer/Metr0niks-web, a throwaway clone that this script resets to origin/main), HL_DEPLOY_DIR.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,7 +23,7 @@ head="$(git rev-parse origin/main)"
 git reset --hard --quiet "$head" && git clean -fdq -e unity/Library -e unity/Builds   # throwaway clone: follow main, drop whatever Unity rewrote
 # Stable copies in $deploy/bin: the script and the server must not change under a running process. Refreshed only once the deploy tools exist on main.
 if [ -f tools/web/deploy-lib.mjs ] && [ "$here" = "$deploy/bin" ]; then
-  for f in autodeploy.sh deploy-lib.mjs deploy-state.mjs serve.mjs; do
+  for f in autodeploy.sh deploy-lib.mjs deploy-state.mjs serve.mjs landing.html; do
     cmp -s "tools/web/$f" "$here/$f" || { cp "tools/web/$f" "$here/.$f.new" && mv -f "$here/.$f.new" "$here/$f"; }   # atomic rename: a running copy keeps its old inode
   done
 fi

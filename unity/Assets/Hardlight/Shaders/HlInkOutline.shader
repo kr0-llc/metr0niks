@@ -48,7 +48,24 @@ Shader "Hardlight/InkOutline"
             // Fog from above (fix round W, item d; HlFogRules.HighGlobal, set by HlLook from the camera's height over the Foundry street;
             // zero at eye height and wherever no look runs): x the share of the neon haze cut, y how far the haze colour goes from the
             // lavender lobes to the sky top's indigo, z the share of the far world line fade cut. A plain global: no keyword, no variant.
+            // w (industrial scale fix pass, 2026-11-21): the sky skyline's drop, in elevation (HlFogRules.SkyDrop): as the camera rises the
+            // painted skyline sinks as a city about 900 m out would, so from the high orbit it stands on the far ground, not over a pale gap
+            // in the sky (playtest s7: "a ring of skyline buildings hangs upside down across the sky"). 0 at eye height and off the Foundry.
             float4 _HlHighFog;
+            // The furnace works' sky (Foundry industrial scale slice C fix pass, 2026-11-21; HlOutskirts.SkyDip, zero off the Foundry or with
+            // the heroes off): x the works' azimuth (radians, atan2(x, z)), y the sector's half width, z the share of the painted towers' height
+            // kept in it. The skyscrapers painted behind the works stood twice their height on screen and made them read small; in the
+            // sector the skyline drops to low industrial roofs (ASSET-090 r2's background). A plain global: no keyword, no variant, ~8 ALU on sky pixels.
+            float4 _HlSkyDip;
+            // Two more sectors (Foundry industrial scale grow pass, 2026-11-21, tech-artist): the nuclear plant's (north, from the north street)
+            // and the assembly bay's (east-south-east, from Stop 8), the same form; zero vectors leave the skyline as it is. ~16 ALU more on sky pixels.
+            float4 _HlSkyDipN, _HlSkyDipE;
+
+            float HlSkyDipK(float az, float4 d)
+            {
+                float a = abs(atan2(sin(az - d.x), cos(az - d.x)));
+                return lerp(1.0, d.z, (1.0 - smoothstep(d.y * 0.6, d.y, a)) * step(0.0001, d.y));
+            }
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -284,13 +301,17 @@ Shader "Hardlight/InkOutline"
                     float3 wpos = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
                     float3 dir = normalize(wpos - _WorldSpaceCameraPos);
                     float az = atan2(dir.x, dir.z);
-                    float el = dir.y;
+                    float el = dir.y + _HlHighFog.w;
                     float3 hazeCol = lerp(_InkSkyBottom.rgb, _HlSky.rgb + HlNeonLobes(uv) * 0.8, 0.35);   // night: the skyline haze takes the lobe under it
                     float colF = floor(az * 22.0), colN = floor(az * 41.0 + 7.0);
                     float hF = 0.07 + 0.16 * InkNoise2(float2(colF, 3.0)) + 0.10 * step(0.82, InkNoise2(float2(colF, 9.0)));
                     float hN = 0.025 + 0.12 * InkNoise2(float2(colN, 5.0)) + 0.07 * step(0.8, InkNoise2(float2(colN, 1.0)));
                     float colM = floor(az * 31.0 + 3.0);
                     float hM = 0.045 + 0.15 * InkNoise2(float2(colM, 7.0)) + 0.08 * step(0.85, InkNoise2(float2(colM, 2.0)));
+                    float dipA = abs(atan2(sin(az - _HlSkyDip.x), cos(az - _HlSkyDip.x)));
+                    float dip = lerp(1.0, _HlSkyDip.z, (1.0 - smoothstep(_HlSkyDip.y * 0.6, _HlSkyDip.y, dipA)) * step(0.0001, _HlSkyDip.y));
+                    dip *= HlSkyDipK(az, _HlSkyDipN) * HlSkyDipK(az, _HlSkyDipE);   // the plant's and the bay's sectors (grow pass)
+                    hF *= dip; hN *= dip; hM *= dip;   // the works' sector: low roofs behind the furnace (HlOutskirts.SkyDip)
                     float midB = step(el, hM) * step(0.0, el + 0.05);
                     float far = step(el, hF) * step(0.0, el + 0.05);
                     float nearB = step(el, hN) * step(0.0, el + 0.05);

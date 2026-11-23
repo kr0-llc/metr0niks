@@ -1,0 +1,584 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-mag-winch-reel-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "question": "Will the GDD-D168 mag-winch rework feel good: the ring launch, then up to 3 RMB press-hold-release reel pulses (8 m at 30 m/s), the 3 s latch window, and a 1.5 s stun on a Perfect launch? Where will players be confused or frustrated, and what feedback does each beat need?",
+    "scope": [
+      "BOARD.md#mag-winch-latch-and-reel-pulses-plan-architect-2026-11-21-thread-rework-the-mag-winch",
+      "decisions/gdd-decisions.md#GDD-D168",
+      "design/gdd.md#heavy-weapons-and-the-timing-ring",
+      "design/prototypes/hardlight.md"
+    ],
+    "change_ref": "BOARD.md: ### Mag-winch latch and reel pulses: plan (architect, 2026-11-21)",
+    "budget": {
+      "max_findings": 10
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "BOARD.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "design/prototypes/hardlight.md"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/HlTune.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidItems.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs"
+    },
+    {
+      "path": "unity/Assets/Core/Campaign/Parts.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/StunFx.cs"
+    },
+    {
+      "path": ".claude/skills/game-feel/SKILL.md"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper the latch-and-pulse loop is responsive (pulse on the release tick, no ring, no ATB) and on-theme, but 3 x 8 m cannot deliver the Player moment (a 40 m drone ends 16 m away), the 1.5 s stun runs out during a relaxed reel, the pile follow-up is impossible (same arm), and a 4th mash click says DENIED. Fix those four before build.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "3 pulses x 8 m = 24 m: a drone latched at 33 to 41 m ends 9 to 17 m away, never in the minigun's face",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 96,
+          "quote": "I nail the ring on a drone at 40 m, it freezes stunned, and three quick right-clicks drag it clank, clank, clank into my minigun's face"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 88,
+          "quote": "Pulse: light target `KnockT = 8/30 s`, `KV` 30 m/s toward the mech, stopping at `WinchStandoff`"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+          "line": 166,
+          "quote": "WinchStandoff = 7f, WinchReelMax = 36f, WinchTime = 0.3f"
+        }
+      ],
+      "recommendation": "Make the full reel reach standoff from the Perfect range: either the third pulse reels home to WinchStandoff whatever the distance (a 'finisher' pulse), or WinchPulseDist 11 (3 x 11 = 33 m: 41 m ends at 8 m). Today's one-shot yank lands a 40 m drone at 7 m; the rework must not feel like a nerf after three clicks of work.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Perfect launch on a drone at 35 to 41 m, then 3 pulses",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I clicked three times and the drone is still across the street; the old winch did this in one go."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 1,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "latched_at_m": 41,
+            "after_3_pulses_m": 17,
+            "today_one_shot_m": 7
+          },
+          {
+            "latched_at_m": 40,
+            "after_3_pulses_m": 16,
+            "today_one_shot_m": 7
+          },
+          {
+            "latched_at_m": 33,
+            "after_3_pulses_m": 9,
+            "today_one_shot_m": 7
+          },
+          {
+            "latched_at_m": 20,
+            "after_3_pulses_m": 7,
+            "pulses_that_move": 2
+          },
+          {
+            "latched_at_m": 12,
+            "after_3_pulses_m": 7,
+            "pulses_that_move": 1
+          }
+        ],
+        "knobs": [
+          {
+            "param": "WinchPulseDist",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs",
+            "now": "8 (planned)",
+            "try": "11, or 8 with the 3rd pulse reeling all the way to WinchStandoff"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "The 1.5 s Perfect stun starts at the latch and ends as a relaxed reel finishes: no punish window",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 97,
+          "quote": "a Perfect's stun visibly lasts through the reel and leaves at least 0.5 s to punish"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 97,
+          "quote": "three pulses fit comfortably in 3 s (about 0.4 s a pulse at a relaxed click)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 89,
+          "quote": "a Perfect launch passes `PileStun` 1.5 s for non-bosses"
+        }
+      ],
+      "recommendation": "Give the winch its own stun length or clock: WinchStun 2.0 s, or freeze the stun timer while a pulse's KnockT runs (a yanked drone cannot act anyway), so the stun always leaves about 0.5 s after the last yank. The existing halo (StunFx, lives exactly as long as the stun) will then show the window honestly; keep it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Perfect latch -> 3 pulses -> punish",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "It arrived in front of me and woke up at once; the Perfect bought me nothing."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "cadence": "relaxed 0.4 s (plan's own figure)",
+            "releases_s": "0.4, 0.8, 1.2",
+            "last_yank_ends_s": 1.47,
+            "stun_left_s": 0.03
+          },
+          {
+            "cadence": "brisk 0.27 s (matches yank)",
+            "releases_s": "0.25, 0.52, 0.78",
+            "last_yank_ends_s": 1.05,
+            "stun_left_s": 0.45
+          },
+          {
+            "cadence": "mash with buffer",
+            "releases_s": "0.15, 0.42, 0.68",
+            "last_yank_ends_s": 0.95,
+            "stun_left_s": 0.55
+          }
+        ],
+        "knobs": [
+          {
+            "param": "WinchStun (new, split from PileStun)",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs",
+            "now": "PileStun 1.5",
+            "try": "2.0, or stun clock paused during a pulse's KnockT"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "Player moment's 'pile follow-up' is impossible: the winch and the pile share the Arm-L heavy slot",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 96,
+          "quote": "on a walker the same three clicks slam me into its chest for the pile follow-up."
+        },
+        {
+          "path": "unity/Assets/Core/Campaign/Parts.cs",
+          "line": 9,
+          "quote": "// Arm-L, the heavy (RMB)"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 185,
+          "quote": "Light guns do half damage to armoured enemies (walkers, Bulwarks, the Juggernaut) unless they pierce (rail rifle)."
+        }
+      ],
+      "recommendation": "Rewrite the walker half of the Player moment and its fun criterion around what a winch pilot actually has: a gap-closer into a stunned walker for a light-gun burst (x1.5 staggered offsets the x0.5 armour), a shotgun point-blank, or in co-op the partner's pile. Grade the build captures against that, not the pile.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Walker latch -> mech pulled in -> follow-up",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I got dragged into the walker's chest and had nothing big to hit it with."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "high",
+      "title": "A 4th mash click after the cable lets go hits the ATB gate and says DENIED on the best beat",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs",
+          "line": 71,
+          "quote": "if (p.Over > 0 || p.Retract > 0 || !Atb.Ready(Rules, p.Atb)) { if (p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); } }"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 97,
+          "quote": "no pulse ever eats a ring or says DENIED"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 93,
+          "quote": "4th release does nothing and starts no ring"
+        }
+      ],
+      "recommendation": "Swallow RMB presses silently for a short grace after WinchRelease (and for the whole Retract after a Miss latch): no HeavyDenied, no RingStart. Test it after the latch has ended, not only during the 3rd yank. Players overshoot click counts; the third clunk must be the last sound they hear.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "3rd pulse lands, player clicks once more",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I nailed the reel and the game buzzed DENIED at me."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "WinchGrace (new)",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs",
+            "now": "none",
+            "try": "0.5 s after WinchRelease; whole Retract after a Miss latch"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Pulse uses the ring's own gesture: ring-trained 1 s holds lose the 3rd pulse; a held auto-Miss may fire a stray pulse",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 190,
+          "quote": "The ring reaches its target 1.0 s after the press. Release to fire"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 88,
+          "quote": "a pulse fires on the **release edge** (`!down` after a held press)"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs",
+          "line": 83,
+          "quote": "else if (TimingRing.Closed(Rules, p.Ring)) firePile(p, Grade.Miss);"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 91,
+          "quote": "`HlHud.cs` three pulse pips and a 3 s arc at the crosshair while latched"
+        }
+      ],
+      "recommendation": "(a) Count a pulse only for a press that began after the latch (a button still held from an auto-Miss launch must not reel). (b) Make the latched state look nothing like the ring: a draining arc in another colour plus pips, no shrinking ring, and a press cue (drum clutch tick, cable creak) on the press so a short click is clearly enough. (c) Onboarding: the first latch shows 'CLICK RMB \u00b7 REEL' at the pips once.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Latched, before pulse 1",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I held each click like the ring and the cable let go before my third pull."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "hold_per_pulse_s": 0.15,
+            "pulses_in_3s": 3
+          },
+          {
+            "hold_per_pulse_s": 1.0,
+            "releases_s": "1.05, 2.1, 3.15",
+            "pulses_in_3s": 2
+          }
+        ],
+        "knobs": [
+          {
+            "param": "WinchLatch",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs",
+            "now": "3 (planned)",
+            "try": "keep 3 if (a) and (b) land; 3.5 only if build captures show ring-length holds"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Dead pulses: once a drone sits at the 7 m standoff the remaining clicks move nothing",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 93,
+          "quote": "drone 8 m in 8/30 s (+-1 tick), stops at 7 m"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 89,
+          "quote": "press and release on alternate ticks until 3 pulses (light target farther than 10 m, or wall/heavy)"
+        }
+      ],
+      "recommendation": "When a pulse ends at the standoff (or the mech at its stop short of a wall or walker), let go at once with a 'home' release (a new WinchRelease B, a solid drum-lock clunk) instead of leaving live pulses that do nothing. The autopilot already treats under 10 m as not worth reeling; players will read a click with no motion as a bug.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Latch at 12 to 20 m",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I clicked and nothing happened; is it broken?"
+        },
+        "rubric": {
+          "readable": 0,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "WinchRelease B",
+            "file": "unity/Assets/Hardlight/Sim/HlEvents.cs",
+            "now": "0 spent, 1 timeout, 2 gone, 3 dead/overheat/snap",
+            "try": "add 4 home (target at standoff or mech at its stop)"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Mech pulses outrun the dash (30 vs 22 m/s) as three jerky stop-starts",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 287,
+          "quote": "the dash is a 22 m/s burst for 0.4 s (about 9 m), 1.3 s between dashes"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 88,
+          "quote": "wall or heavy: `ShoveT/ShoveX/Z` on the mech, 8 m toward the anchor or the enemy, stopping `R + MechRadius + 1` short (horizontal only, as `reelMech`)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 91,
+          "quote": "`WinchReel` (clank plus ratchet, trauma, pitch up a pulse; no hit-stop)"
+        }
+      ],
+      "recommendation": "Views: on a mech-moves pulse use a directional camera push toward the anchor and a short FOV widen (speed), not random trauma; keep trauma for an enemy-pull arrival. Escalate: pulse 3 louder and lower than 1 and 2 (pitch-up only on 1 to 2). Sim: if a buffered release is queued, chain the next yank with no zero-speed tick between, so a fast player gets one smooth 16 to 24 m hook; consider an ease-out on each yank. Fun criterion 'hook, not teleport' needs the cable visibly taut on the release tick before the mech lands.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Wall or walker latch, mech pulses",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The camera shook three times and I was suddenly somewhere else."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "WinchPulseSpeed",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs",
+            "now": "30 (planned)",
+            "try": "30 for enemy pulls; 24 to 26 for mech pulls, or 30 with ease-out"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "High anchors drag the mech flat into the wall base, not up",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 87,
+          "quote": "if the knock path cannot move a perched sniper, keep it heavy and log the gap"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 301,
+          "quote": "yanks a sniper off its perch"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 95,
+          "quote": "vertical reel or roof grapple"
+        }
+      ],
+      "recommendation": "Decide the sniper before build: it must stay light and fall (the GDD promises it); a sniper treated as heavy pulls the pilot to the base of its tower, the opposite of the promise. For walls, show where the pull will stop (a ground tick under the anchor while latched) so a high hit reads as 'to the wall', not a failed grapple. Vertical reel stays out of scope; the view should not imply it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Latch above head height (roof edge, sniper perch)",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I hooked the sniper and it pulled me into the wall under him."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 1
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Sound budget: the cue table is at 127 of 128 RateGate slots; two new winch Sfx may not fit",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/StunFx.cs",
+          "line": 39,
+          "quote": "crackle (not an Sfx: the cue table holds 127 of the RateGate's 128 slots)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 91,
+          "quote": "`ItemCues.cs`/`FeelCues.cs`/`HlSynth.cs` `WinchReel` (clank plus ratchet"
+        }
+      ],
+      "recommendation": "Plan the reel clank and the release snap the way the stun crackle was done (HlSynth voices driven from ItemFx, not new Sfx slots), or name which slot is freed. The pulse clank is the core audio layer of this beat; it must not be dropped or rate-gated at build time.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Each pulse and the release",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The reel is silent, so it feels weightless."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "One 'cable snap' for every release reason; a Miss latch shows the retract while the cable still holds",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 90,
+          "quote": "new `WinchRelease` (A mech, B 0 pulses spent, 1 timeout, 2 target gone, 3 mech dead/overheat/snap, X..Z anchor)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 91,
+          "quote": "`WinchRelease` (cable snap)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 87,
+          "quote": "A Miss launch latches too (its `Retract` only blocks the next ring)."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 199,
+          "quote": "A Miss retracts the pile-bunker and mag-winch for 1.5 s."
+        }
+      ],
+      "recommendation": "Map B to distinct cues: spent (and home, GF-6) = heavy drum lock, pips flash; timeout = cable sags slack with a low fizzle and the arc greys (you left pulses on the table); target gone = cable whips free; snap/overheat = sharp twang. On a Miss latch, hold the drum's retract animation until WinchRelease so the arm does not say 'failed' while it still works.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Cable lets go",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "Did it run out or did I finish? And why did it say Miss when it still pulled?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Co-op readability: whether the partner can read a guest's cable, pulses and stunned target (PilotScope cases); Tandem chaining a winch Perfect stun with a partner Perfect (2.5 s) and stun-lock risk (exploit-hunter).",
+    "Minute and raid level: whether the winch pick beats pile or Buster in the garage, and wall pulses as a free 24 m no-heat move every ATB (exploit-hunter owns the abuse; balance not swept).",
+    "ATB refilling to Ready during a latch on high-power builds or combo x4 (likely no clash at base 6 s, not computed per build).",
+    "Hit-stop of the big stun (StunCues.Hold 5 frames) landing on the latch and its interaction with an immediate first pulse.",
+    "Campaign level: no effect on the district map, garage or losing a raid beyond Parts text.",
+    "design/prototypes/hardlight.md has no winch line yet (plan's implementer claims it); controls and camera not checked against it.",
+    "All feel claims are on_paper; build mode needs captures of a drone, walker and wall reel, solo and co-op, plus a click-cadence log."
+  ]
+}

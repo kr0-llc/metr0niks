@@ -683,6 +683,24 @@ namespace Hardlight.Tests.Dev
             }
             finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
         }
+        // Industrial scale slice A (reviewer round 1, should fix 6): `look heroes` is kept out of LookProfile.Names (the look-list tests pin
+        // it) but shows in `look`, in Tab completion, in the help line and in the error text
+        [Test] public void Look_Heroes_ShowsInDescribeCompletionHelpAndError()
+        {
+            var c = Console(NewRaid());
+            try
+            {
+                CollectionAssert.DoesNotContain(Hardlight.Runtime.Dressing.LookProfile.Names, "heroes", "not in the pinned switch list");
+                StringAssert.Contains("heroes on", c.Run("look"));
+                StringAssert.Contains("heroes off", c.Run("look heroes off")); Assert.IsFalse(Hardlight.Runtime.Dressing.LookProfile.Heroes);
+                StringAssert.Contains("heroes on", c.Run("look heroes on")); Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Heroes);
+                Assert.AreEqual("look heroes ", c.Complete("look hero"));
+                Assert.AreEqual("look heroes o", c.Complete("look heroes "), "on and off share their first letter");
+                StringAssert.Contains(" heroes;", c.Run("help"));
+                StringAssert.Contains("heroes on|off", c.Run("look frobnicate on"));
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
+        }
         // Cyberpunk lighting round 1: `look neon on|off` flips the neon switch alone and says so
         [Test] public void Look_NeonFlipsAloneAndSaysSo()
         {
@@ -991,7 +1009,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void DevAssembly_ExistsInTheEditorAndDevelopmentBuildsOnly()
         {
             var asmdef = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight", "Dev", "Hardlight.Dev.asmdef"));
-            StringAssert.Contains("UNITY_EDITOR || DEVELOPMENT_BUILD", asmdef, "a release player compiles it out");
+            StringAssert.Contains("UNITY_EDITOR || DEVELOPMENT_BUILD || HL_DEVCONSOLE", asmdef, "a plain release player compiles it out; only the hosted web build defines HL_DEVCONSOLE (kr0 2026-11-23)");
             // and nothing that ships references it: only the dev tests do
             foreach (var f in Directory.GetFiles(Application.dataPath, "*.asmdef", SearchOption.AllDirectories))
             {

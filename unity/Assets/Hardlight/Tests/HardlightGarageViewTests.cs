@@ -119,7 +119,26 @@ namespace Hardlight.Tests
             c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
             c.Save.Bank = 0; Assert.AreEqual($"NEED {Parts.Price(Parts.Get("rail"), c.Rules)} MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "rail"), "no part is locked by level (GDD-D88)");
             Assert.AreEqual(PlayerWords.EmptySlot, GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder at the start says so (r4: not FITTED)");
-            c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
+            c.Save.Fitted[(int)Slot.Shoulder] = "cryo"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
+        }
+
+        [Test]
+        public void TheEmptyTile_HasNoStatePill_EvenWhenTheSlotIsEmpty()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            Assert.IsNull(c.FittedIn(Slot.Shoulder), "the shoulder starts empty");
+            Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null), "kr0 2026-11-21: the empty row showed a FITTED pill");
+            c.Save.Fitted[(int)Slot.Shoulder] = "cryo"; Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null));
+            Assert.AreEqual(PlayerWords.Fitted, GarageScreen.CardState(c, Slot.Shoulder, Parts.Get("cryo")));
+        }
+
+        [Test]
+        public void DaosCounter_ShowsOnlyOnceOpen_NeverInCoopOrUnderTheTip()
+        {
+            Assert.IsFalse(GarageScreen.ShowCounter(false, false, false), "no locked 'Opens after First Light' button");
+            Assert.IsTrue(GarageScreen.ShowCounter(false, false, true));
+            Assert.IsFalse(GarageScreen.ShowCounter(true, false, true), "co-op");
+            Assert.IsFalse(GarageScreen.ShowCounter(false, true, true), "the first-visit tip");
         }
 
         [Test]
@@ -156,7 +175,7 @@ namespace Hardlight.Tests
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var s = GarageScreen.Create(g); s.Refresh(); s.RefreshCounter();
                 Assert.IsTrue(s.HintUp, "0 scrap, no extract: the tip shows");
-                Assert.IsFalse(s.CounterShown, "and the Opens... pill is not under it");
+                Assert.IsFalse(s.CounterShown, "and the counter is not under it");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }
@@ -363,7 +382,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheBoughtLine_Pops_AndSettles()
         {
-            Assert.Greater(Hardlight.Runtime.Feel.GarageFx.LineScale(0f, false), 1.3f);
+            Assert.Greater(Hardlight.Runtime.Feel.GarageFx.LineScale(0f, false), 1.15f); Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageFx.LinePopTime, 0.25f, "inside the 0.25 s cap (game-feel GF-4)");
             Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(Hardlight.Runtime.Feel.GarageFx.LinePopTime, false));
             Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(0f, true));
             Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageCues.For(Hardlight.Runtime.Feel.GarageHook.Buy).ThenAfter, 0.1f, "the clamp inside 0.1 s");
@@ -372,24 +391,25 @@ namespace Hardlight.Tests
         // ---- garage rework (kr0 2026-11-20: "C with elements of A ... turnstile hero by dragging recenter on item selection or change")
 
         [Test]
-        public void TheTurntable_SwaysWhenIdle_HoldsWhileDragged_AndFacesTheSlotOnRecenter()
+        public void TheTurntable_HasNoIdleSway_AndHoldsWhileDragged()
         {
+            Assert.AreEqual(0f, GarageMech.SwayDeg, "kr0 2026-11-23: no sway by default");
+            Assert.AreEqual(GarageMech.BaseYaw, gm.TurnYaw(12.3f), 1e-4f, "idle, the frame faces the lens whatever the time");
             Assert.AreEqual(0f, GarageMech.SwayWeight(100f, true), "no sway while dragging");
-            Assert.AreEqual(0f, GarageMech.SwayWeight(GarageMech.SwayRest, false), "and for a moment after");
-            Assert.AreEqual(1f, GarageMech.SwayWeight(GarageMech.SwayRest + GarageMech.SwayBack, false), "then the sway is back");
             Assert.AreEqual(0f, GarageMech.RecenterYaw(Slot.Core));
             Assert.Less(GarageMech.RecenterYaw(Slot.ArmR) * GarageMech.RecenterYaw(Slot.ArmL), 0f, "the two arms turn opposite ways");
             Assert.LessOrEqual(Mathf.Abs(GarageMech.RecenterYaw(Slot.ArmR)), 45f, "never more than a quarter turn off the lens");
         }
 
         [Test]
-        public void ADraggedFrame_RecentersOnAPick()
+        public void ATurnedFrame_KeepsItsFacingOnAPickAndASlotChange()
         {
             gm.Show(Loadout.Starter(), Slot.Core, false);
             gm.Drag(90f); Assert.AreEqual(90f, gm.DragYaw, 1e-4f); Assert.IsTrue(gm.Dragging);
             gm.EndDrag(); Assert.IsFalse(gm.Dragging);
             gm.Show(GarageMech.Shown(Loadout.Starter(), Slot.ArmR, "shotgun"), Slot.ArmR, true);
-            Assert.IsFalse(gm.Dragging, "a pick takes the frame back from the drag");
+            Assert.AreEqual(90f, gm.DragYaw, 1e-4f, "a pick and a slot change leave the facing where the player turned it (17921464)");
+            Assert.AreEqual(GarageMech.BaseYaw + 90f, gm.TurnYaw(50f), 1e-3f);
         }
 
         [Test]
@@ -418,6 +438,45 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ALongPartName_ShrinksToOneLineInsideItsTile()
+        {
+            var go = new GameObject("tile"); 
+            try
+            {
+                var t = HlUi.Label(go.transform, "", GarageScreen.MinText, Color.white, Vector2.zero, new Vector2(GarageScreen.TileW - 12, 28), TextAnchor.MiddleCenter, true);
+                GarageScreen.FitTileWord(t, "CRYO-VENT HEATSINK");
+                Assert.GreaterOrEqual(t.fontSize, GarageScreen.TileNameMin, "never below the readable size (GF-1)");
+                StringAssert.StartsWith("CRYO-VENT", t.text, "a name too long for the tile keeps its leading words");
+                Assert.AreEqual(HorizontalWrapMode.Overflow, t.horizontalOverflow, "one line, never a second that spills out of the tile");
+                Assert.LessOrEqual(t.preferredWidth, t.rectTransform.sizeDelta.x - 16f, "it fits the tile, with room for the outline and slant");
+                GarageScreen.FitTileWord(t, "EMPTY");
+                Assert.AreEqual(GarageScreen.MinText, t.fontSize, "a short name keeps the full size");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void LoadoutEnter_ActsFromACardOrNoFocus_NeverWhenAnotherButtonHasIt()
+        {
+            var card = new GameObject("card").AddComponent<UnityEngine.UI.Button>(); var drop = new GameObject("drop").AddComponent<UnityEngine.UI.Button>();
+            try
+            {
+                var rows = new List<UnityEngine.UI.Button> { null, card };
+                Assert.IsTrue(GarageScreen.EnterActs(null, rows), "no focus: Enter buys or fits");
+                Assert.IsTrue(GarageScreen.EnterActs(card.gameObject, rows), "a focused card: Enter buys or fits it");
+                Assert.IsFalse(GarageScreen.EnterActs(drop.gameObject, rows), "DROP IN, COLLECTION or the action itself: the EventSystem's submit presses it, once");
+            }
+            finally { Object.DestroyImmediate(card.gameObject); Object.DestroyImmediate(drop.gameObject); }
+        }
+
+        [Test]
+        public void TheKeyLine_StaysPut_UpTo16x9Width_AndSlidesLeftOnWideScreens()
+        {
+            Assert.AreEqual(-290f, GarageScreen.KeyLineX(1920f)); Assert.AreEqual(-290f, GarageScreen.KeyLineX(1728f), "16:10 is no wider than 16:9 on the canvas");
+            Assert.AreEqual(-590f, GarageScreen.KeyLineX(2520f), "21:9: under the slot tiles, clear of the kr0 tag");
+        }
+
+        [Test]
         public void TheBayPlate_CoversTheView_NeverStretched()
         {
             float pa = 2752f / 1536f;
@@ -432,6 +491,8 @@ namespace Hardlight.Tests
                 Assert.LessOrEqual(off.x - ls.x / 2f, -w / 2f + 1e-3f, aspect + ": still covers the left edge"); Assert.GreaterOrEqual(off.x + ls.x / 2f, w / 2f - 1e-3f, aspect + ": and the right");
                 Assert.LessOrEqual(off.y - ls.y / 2f, -h / 2f + 1e-3f, aspect + ": the foot"); Assert.GreaterOrEqual(off.y + ls.y / 2f, h / 2f - 1e-3f, aspect + ": the top");
                 Assert.AreEqual(pa, ls.x / ls.y, 1e-4f, aspect + ": never stretched");
+                var pad = Hardlight.Runtime.Garage.GarageBayPlate.PadLocal(ls, off, 60f);
+                Assert.AreEqual((Hardlight.Runtime.Garage.GarageBayPlate.PadV - 0.5f) * h, pad.y, h * 0.02f, aspect + ": the pad sits at its 16:9 height, so the frame keeps its size and its feet stay on screen (GF-2)");
             }
         }
 

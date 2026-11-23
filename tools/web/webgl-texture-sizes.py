@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WebGL-only texture size override for the mesh textures (Assets/Hardlight/Art/Meshes/Tex/*.jpg).
+"""WebGL-only texture size override for the mesh textures (Assets/Hardlight/Art/Meshes/Tex/*.jpg, and the .png atlases).
 Writes the buildTarget: WebGL platformSettings entry (overridden: 1, maxTextureSize N) in each .meta and touches nothing else:
 the Standalone and Default entries, the sources and the desktop builds stay as they are. Idempotent.
   python3 tools/web/webgl-texture-sizes.py --dry-run   # print the plan and the diff size, write nothing
@@ -12,6 +12,7 @@ DEFAULT = 1024
 SIZES = [  # small or far props: 512; everything else (mechs, bosses, big vehicles): DEFAULT
     ('tick-', 512), ('riot-drone', 512), ('breaker-barrels', 512), ('street-mast', 512), ('street-vending', 512),
     ('street-kiosk', 512), ('street-barricade', 512), ('ac-unit', 512), ('dumpster-crates', 512), ('rubble-pile', 512),
+    ('foundry-ground', 1024),  # the Foundry floor's atlas G (slice F1): 1024 on the web, 30 px/m (look paper s5)
 ]
 def size_for(name):
     for p, s in SIZES:
@@ -36,7 +37,7 @@ def main():
     dry, revert = '--dry-run' in sys.argv, '--revert' in sys.argv
     tot_b = tot_a = 0; groups = {}
     for f in sorted(os.listdir(ROOT)):
-        if not f.endswith('.jpg.meta'): continue
+        if not (f.endswith('.jpg.meta') or f.endswith('.png.meta')): continue
         name = f[:-9]; p = os.path.join(ROOT, f); t = open(p).read()
         s = size_for(name); n = patch(t, s, revert)
         if n is None: print('NO WebGL entry in', f); continue

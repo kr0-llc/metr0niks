@@ -77,7 +77,8 @@ namespace Hardlight.Tests
             var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r, "the cutter has a rig");
             Assert.IsFalse(rig.Lance.GetChild(0).gameObject.activeSelf, "it replaces the pile-bunker's lance");
             Assert.IsTrue(rig.Barrels.GetChild(0).gameObject.activeSelf, "the Arm-R minigun keeps its barrels");
-            Assert.IsTrue(r.CellFill.IsChildOf(rig.ArmR), "the cell is on the heavy arm");
+            var foreR = Deep(rig.transform, "ForearmR"); Assert.NotNull(foreR, "the heavy forearm exists");
+            Assert.IsTrue(r.CellFill.IsChildOf(foreR), "the cell is on the heavy arm");   // r5/r6: the forearm rides the kept arm (TripoRig item anchors)
             Assert.AreEqual(1f, r.CellFill.localScale.z, 0.02f, "a full cell");
             Assert.IsFalse(Shown(r.Flame), "no flame until it is held");
             Aim(PilotInput.Heavy); run.StepTicks(120);   // 2 s of beam
@@ -107,6 +108,35 @@ namespace Hardlight.Tests
             yield return Capture("items2-winch");
         }
 
+        // GDD-D168 (the mag-winch reel): the launch latches a drone and the cable is drawn from the arm for as long as the latch holds; a
+        // pulse plays its voice; after WinchRelease the held cable is gone (PolishFx animates it letting go).
+        [UnityTest]
+        public IEnumerator Winch_DrawsItsCableWhileLatched_AndItIsGoneAfterTheRelease()
+        {
+            yield return Load("winch");
+            var feel = Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeel>(); Assert.NotNull(feel, "the feel layer runs");
+            var raid = run.Raid; var m = raid.Mechs[0];
+            Raid.Muzzle(m, out float tx, out float ty, out float tz, raid.Move);
+            var dir = new Vector3(m.AimX - tx, m.AimY - ty, m.AimZ - tz).normalized;
+            var at = new Vector3(tx, ty, tz) + dir * 20f;   // a drone 20 m out on the launch line, frozen so it waits there
+            raid.Enemies.Add(new Enemy { Id = ++raid.EnemyIds, Kind = EnemyKind.Drone, X = at.x, Y = at.y, Z = at.z, Hp = 1000, MaxHp = 1000, R = HlTune.DroneRadius, H = 2, Cd = 999, Stag = 999f });
+            m.Atb = RulesProfile.Default.AtbFill;
+            Aim(PilotInput.Heavy); run.StepTicks(60); Aim(); run.StepTicks(1);   // a 1.0 s hold: the ring's Perfect
+            Assert.AreNotEqual(0, m.WinchOn, "the launch latched");
+            yield return Frames(6);
+            Assert.IsTrue(feel.Items.CableShown(0), "the cable is drawn while latched");
+            int plays = feel.Items.WinchPlays;
+            Aim(PilotInput.Heavy); run.StepTicks(1); Aim(); run.StepTicks(1);     // one click: a reel pulse
+            yield return Frames(3);
+            Assert.Greater(feel.Items.WinchPlays, plays, "the clutch and the pulse play their voices");
+            Assert.IsTrue(feel.Items.CableShown(0) || m.WinchOn == 0, "still drawn while the latch holds");
+            run.StepTicks(240);                                                   // past the 3 s latch
+            Assert.AreEqual(0, m.WinchOn, "the cable let go");
+            yield return Frames(3);
+            Assert.IsFalse(feel.Items.CableShown(0), "the held cable is gone after WinchRelease");
+            Assert.AreEqual(0, feel.Items.CablesShown);
+        }
+
         [UnityTest]
         public IEnumerator Rail_ReplacesTheMinigunOnTheLightArm_AndThePileBunkerStays()
         {
@@ -122,7 +152,7 @@ namespace Hardlight.Tests
         {
             yield return Load("mortar");
             var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r.TurretYaw);
-            var body = rig.TorsoPitch.Find("Body");
+            var body = rig.TorsoPitch.Find("ItemShoulder") ?? rig.TorsoPitch.Find("Body");   // r5/r6: seated on the light-gun pauldron
             Assert.IsTrue(r.TurretYaw.IsChildOf(body));
             Assert.Greater(body.InverseTransformPoint(r.TurretYaw.position).y, 1.1f, "it sits above the shoulder, off the cockpit");
             foreach (float off in new[] { 0f, Mathf.PI, -Mathf.PI / 2 })
@@ -144,8 +174,9 @@ namespace Hardlight.Tests
             yield return Load("nanite");
             var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r.Field);
             var m = run.Raid.Mechs[0];
-            Assert.IsTrue(r.Field.IsChildOf(rig.TorsoPitch.Find("Body")), "the window is on the chest");
-            Assert.That(Mathf.Abs(rig.TorsoPitch.Find("Body").InverseTransformPoint(r.Field.position).x), Is.LessThan(0.05f), "in the middle");
+            var chest = rig.TorsoPitch.Find("ItemChest") ?? rig.TorsoPitch.Find("Body");   // r5/r6: on the torso's front
+            Assert.IsTrue(r.Field.IsChildOf(chest), "the window is on the chest");
+            Assert.That(Mathf.Abs(chest.InverseTransformPoint(r.Field.position).x), Is.LessThan(0.05f), "in the middle");
             Look(new Vector3(0.5f, 0.2f, 5.0f), new Vector3(0f, -0.1f, 0.8f), 30f);
             yield return Frames(10);
             float idleA = r.HandBase[0].localEulerAngles.z; yield return Frames(20); float idleB = r.HandBase[0].localEulerAngles.z;
@@ -160,6 +191,13 @@ namespace Hardlight.Tests
             yield return Capture("items2-nanite");
             // ItemRig: glow = 1.1 + 1.8 work + 0.3 sin(t 2.2), so full work swings 2.6 to 3.2 with the wall clock and idle never passes 1.4: test the gap, not the phase
             Assert.Greater(glowWork, 2.5f, "the field burns brighter while it works");
+        }
+
+        static Transform Deep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var f = Deep(c, name); if (f != null) return f; }
+            return null;
         }
     }
 }

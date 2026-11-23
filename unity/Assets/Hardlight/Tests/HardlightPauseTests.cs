@@ -81,7 +81,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheContractStrip_ShowsAStepAndTheDone_ButNotOtherEvents()
+        public void TheContractStrip_IsOffTheRaidHud_ProgressLivesInThePause()
+        {
+            Assert.IsFalse(LoopHud.ShowContractStrip, "kr0 2026-11-23: the contract is out of the HUD, Esc shows its progress");
+        }
+
+        [Test]
+        public void TheContractStripText_ShowsAStepAndTheDone_ButNotOtherEvents()
         {
             var plan = new LevelPlan { Contract = Contract.BringItDown };
             StringAssert.Contains("1 of 2", LoopHud.StripText(new HlEvent { Type = HlEv.ContractStep, A = 1, B = 2 }, plan, RulesProfile.Default));

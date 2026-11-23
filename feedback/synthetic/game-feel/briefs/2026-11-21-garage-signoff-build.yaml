@@ -1,0 +1,27 @@
+request_id: 2026-11-21-garage-signoff-build
+mode: build
+question: "Is the finished garage (layout A, juicer r7 tile beats, the sign-off fixes) ready for kr0 to sign off? Grade it against the garage plans' Player moment and Fun criteria: mech, picked card and DROP IN read in that order in under 2 s; nothing covers the mech; every label readable at 1080p (and still readable at 1280x720 and 21:9); select, buy, fit and slot-change beats land within 0.1 s and stay under 0.25 s; reduced effects removes the motion but keeps the colour cues; the W/S/A/D + Enter loadout keys work without menu-focus surprises."
+scope:
+  - archive/board-2026-11-21.md#garage-ui-rework-plan   # lines 530-546: Player moment, Fun criteria
+  - archive/board-2026-11-21.md#garage-finish-plan   # lines 547-600
+  - design/prototypes/hardlight.md#garage
+  - unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs
+  - unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs
+  - feedback/human/2026-11-21-review-desk-marks.md
+change_ref: 39c37851
+evidence:
+  - art/hardlight/garage-pass/rework/46-r7-juice-select-a-16x9.png   # juicer r7 beats, a/b/c = start, mid, rest
+  - art/hardlight/garage-pass/rework/47-r7-juice-buy-a-16x9.png
+  - art/hardlight/garage-pass/rework/48-r7-juice-fit-a-16x9.png
+  - art/hardlight/garage-pass/rework/49-r7-juice-slot-stagger-a-16x9.png
+  - art/hardlight/garage-pass/rework/50-r7-juice-buy-mid-21x9.png
+  - art/hardlight/garage-pass/rework/51-final-16x10-parts.png        # sign-off captures: 16:10, 1280x720, 21:9, 16:9 (parts, powers, next)
+  - art/hardlight/garage-pass/rework/52-final-1280x720-parts.png
+  - art/hardlight/garage-pass/rework/53-final-21x9-parts.png
+  - art/hardlight/garage-pass/rework/54-final-16x9-parts.png
+  - art/hardlight/garage-pass/rework/55-final-ws-enter-buy-16x9.png  # W, S then Enter bought and fitted in play
+  - art/hardlight/garage-pass/rework/56-final-reduced-buy-50ms-vs-rest.png   # reduced effects: 50 ms after a buy (left) vs at rest (right)
+  - art/hardlight/garage-pass/rework/57-final-video-frames.jpg       # garage-live-final.mp4 at 0, 2, 4 ... 29 s (select, buy, W/S, slot change, fit, drag-turn, DROP IN hover)
+  - art/hardlight/garage-pass/rework/58-final-video-buy-mid.jpg      # full-res frame mid-buy
+  - art/hardlight/garage-pass/rework/59-final-video-dropin-hover.jpg # full-res frame, DROP IN hovered
+budget: { max_findings: 10 }

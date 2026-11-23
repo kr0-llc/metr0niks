@@ -1,6 +1,6 @@
 // tools/web/deploy-lib.mjs and deploy-state.mjs: the decisions behind autodeploy.sh (no git, no Unity).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
-import { decide, countEditors, recordFailure, pruneList, releaseName, publish, linkOldBuild, swapSymlink, readState, ownFiles, WATCHED, MAX_EDITORS, MAX_ATTEMPTS } from '../../tools/web/deploy-lib.mjs';
+import { decide, countEditors, recordFailure, pruneList, releaseName, publish, linkOldBuild, swapSymlink, readState, ownFiles, WATCHED, MIN_FREE_GB, freeGBFromMeminfo, MAX_ATTEMPTS } from '../../tools/web/deploy-lib.mjs';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const H = 'a'.repeat(40), H2 = 'b'.repeat(40);
 
@@ -10,9 +10,13 @@ ok(decide({}, H, true, 0).action === 'build', 'first run builds');
 ok(decide({ commit: H, buildId: 'x' }, H2, false, 0).action === 'skip' && decide({ commit: H, buildId: 'x' }, H2, false, 0).advance === true, 'docs-only push: skip and advance');
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 0).action === 'build', 'Unity change: build');
 ok(decide({ commit: H, buildId: 'x' }, H, true, 0).action === 'skip', 'already deployed: skip');
-// editor cap
-ok(decide({ commit: H, buildId: 'x' }, H2, true, MAX_EDITORS - 1).action === 'build', '4 Editors: build');
-ok(/Editors open/.test(decide({ commit: H, buildId: 'x' }, H2, true, MAX_EDITORS).reason), '5 Editors: skip and say why');
+// no Editor cap: free memory decides
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 12, 40).action === 'build', '12 Editors with 40 GB free: build');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 2, MIN_FREE_GB - 1).action === 'skip', 'under the memory floor: skip');
+ok(/GB free \(needs 16\) with 2 Unity Editors/.test(decide({ commit: H, buildId: 'x' }, H2, true, 2, 15).reason), 'the skip says why');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 30, NaN).action === 'build', 'unknown memory does not block');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 3, 20, 24).action === 'skip', 'the floor can be raised');
+ok(Math.abs(freeGBFromMeminfo('MemTotal: 131072000 kB\nMemAvailable:   33554432 kB\n') - 32) < 1e-9 && Number.isNaN(freeGBFromMeminfo('')), 'MemAvailable parsed in GB');
 // retries: 3 attempts per commit, then wait for a newer one
 let st = {}; for (let i = 1; i <= MAX_ATTEMPTS; i++) { ok(decide(st, H, true, 0).action === 'build', 'attempt ' + i); st = recordFailure(st, H, 't'); }
 ok(st.failed.attempts === 3 && decide(st, H, true, 0).action === 'skip', 'after 3 failures the same commit is not retried');
@@ -57,14 +61,17 @@ ok(fs.readFileSync(path.join(dep, 'current', 'index.html'), 'utf8') === '14', 'c
 swapSymlink(path.join(dep, 'current'), path.join(dep, 'releases', left[0])); ok(fs.realpathSync(path.join(dep, 'current')).endsWith(left[0]) && !fs.readdirSync(dep).some(x => x.includes('.tmp-')), 'swap (rollback) leaves no temp link');
 
 // CLI: decide / publish / fail with state.json
-const cli = (...a) => execFileSync('node', [path.resolve('tools/web/deploy-state.mjs'), ...a], { encoding: 'utf8' }).trim();
+// a tiny memory floor by default so the checks do not depend on this machine's free memory
+const cliEnv = (min, ...a) => execFileSync('node', [path.resolve('tools/web/deploy-state.mjs'), ...a], { encoding: 'utf8', env: { ...process.env, HL_DEPLOY_MIN_FREE_GB: min } }).trim();
+const cli = (...a) => cliEnv('0.001', ...a);
 const d2 = path.join(tmp, 'd2'); fs.mkdirSync(d2);
 ok(cli('decide', d2, H, '1', '0') === 'build', 'cli: first build');
 mk(path.join(tmp, 'c1'), { 'build-id.txt': '2026-11-18.aaaaaaa\n', 'index.html': 'c' });
 ok(/deployed 2026-11-18.aaaaaaa/.test(cli('publish', d2, path.join(tmp, 'c1'), H, '42', '/log/x')), 'cli: publish');
 let s = readState(path.join(d2, 'state.json')); ok(s.commit === H && s.buildId === '2026-11-18.aaaaaaa' && s.result === 'ok' && s.seconds === 42 && s.log === '/log/x' && s.size > 0 && s.finishedAt, 'state.json has commit, buildId, finishedAt, seconds, result, size, log');
 ok(cli('decide', d2, H2, '0', '0').startsWith('skip') && readState(path.join(d2, 'state.json')).commit === H2, 'cli: docs-only push advances the commit without building');
-ok(/Editors open/.test(cli('decide', d2, H2 + 'x', '1', '5')), 'cli: five Editors: skip');
+ok(cli('decide', d2, H2 + 'x', '1', '20') === 'build', 'cli: twenty Editors with memory free: build');
+ok(/GB free \(needs 1000000\) with 5 Unity Editors open/.test(cliEnv('1000000', 'decide', d2, H2 + 'x', '1', '5')), 'cli: under the memory floor: skip and say why');
 const H3 = 'c'.repeat(40); for (let i = 0; i < 3; i++) cli('fail', d2, H3, '9', '/log/f');
 s = readState(path.join(d2, 'state.json')); ok(s.failed.attempts === 3 && s.buildId === '2026-11-18.aaaaaaa' && fs.existsSync(path.join(d2, 'current')), 'cli: failure keeps the old release and counts attempts');
 ok(cli('decide', d2, H3, '1', '0').startsWith('skip'), 'cli: third failure stops the retries');

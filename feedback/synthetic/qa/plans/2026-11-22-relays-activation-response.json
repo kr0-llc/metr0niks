@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-22-relays-activation-response",
+  "note": "Break-it, sequence at the activation (AH-5, AH-6): alert 3, god, from the drop. Play waves 1 to 4 by hand without killall or a wave jump (both wipe relay guards, AH-10). Splice 2 of 3; at the third, stand 20 m from its guards so the site stays alerted and its response clock runs, then go and hold E at the terminal timed so a response is due. After Activated: any ResponseDrop, any relay unit alive, or wave 5's groups holding back with fewer than 6 minors on the map is the bug (sequence). Also: wave 4 must clear with every relay guard alive.",
+  "level": 3,
+  "flags": { "god": true, "infinite": ["ammo"] },
+  "netsight": true,
+  "script": [ { "t": 2, "cmd": "log state" } ],
+  "check": true
+}

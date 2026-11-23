@@ -265,7 +265,7 @@ namespace Hardlight.Tests
             yield return Click(Find("BACK"));
             Assert.AreEqual(Phase.Title, game.Phase, "BACK goes to the title");
             Assert.AreSame(campaign, game.Campaign, "the campaign is kept");
-            Find("CONTINUE · ALERT 2");
+            Find("CONTINUE");
             game.ShowGarage();
             for (int i = 0; i < 3; i++) yield return null;
             PressAndRelease(keyboard.escapeKey);

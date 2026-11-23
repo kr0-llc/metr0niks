@@ -149,9 +149,13 @@ namespace Hardlight.Tests
         [Test]
         public void FoundryLaneDashes_LieOnlyOnStreetsAndTheConvoyLane()
         {
+            // Since slice F1 the Foundry floor draws its own lane lines and the dressing's dashes are off while it draws
+            // (HlDressing.FoundryFloor). The dash rule below is the floor-off fallback, so test it with the floor off.
             var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
             var decals = new List<HlDressing.Decal>(); var piles = new List<HlDressing.Pile>();
-            HlDressing.PlaceGround(d, ViewSeed, decals, piles);
+            bool was = GroundPlan.On;
+            try { GroundPlan.On = false; HlDressing.PlaceGround(d, ViewSeed, decals, piles); }
+            finally { GroundPlan.On = was; }
             var p = d.Level.Foundry.Profile; var on = FoundryStructure.LaneBand(p); foreach (var st in p.Streets) on.Add(st.Area);
             int dashes = 0;
             foreach (var dc in decals)
@@ -162,7 +166,14 @@ namespace Hardlight.Tests
                 for (int dx = -1; dx <= 1 && !ok; dx++) for (int dz = -1; dz <= 1 && !ok; dz++) foreach (var q in on) if (q.Contains(x + dx, z + dz)) { ok = true; break; }   // a dash is jittered half a metre
                 Assert.IsTrue(ok, $"a lane dash at {dc.Pos} off every street and the lane");
             }
-            Assert.Greater(dashes, 0, "control: the streets keep their dashes");
+            Assert.Greater(dashes, 0, "control: with the floor off the streets keep their dashes");
+            // with the floor drawing, no dressing dash at all (the floor's lane lines replace them)
+            if (HlDressing.FoundryFloor(d))
+            {
+                HlDressing.PlaceGround(d, ViewSeed, decals, piles);
+                int on2 = 0; foreach (var dc in decals) if (dc.Kind == HlDressing.DecalKind.Paint) on2++;
+                Assert.AreEqual(0, on2, "with the Foundry floor drawing, the dressing lays no lane dashes");
+            }
         }
 
         // ---- the final captures' rain report: with no `look rain` typed, `look` says the district decides, not "rain off"

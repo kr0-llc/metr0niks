@@ -324,7 +324,9 @@ namespace Hardlight.Tests
             {
                 rig.Tick();
                 var cross = rig.Piece("Combat/Crosshair");
-                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("HoldTrack", 190f), ("Hold", 190f), ("Text", 320f), ("Timing", 120f), ("Text", 1600f) };   // the S2 tree: rings, cross, the hold ring and label, timing, the grade
+                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("HoldTrack", 190f), ("Hold", 190f), ("Text", 320f), ("Timing", 120f),
+                    ("WinchTrack", 230f), ("WinchArc", 230f), ("WinchPip0", 16f), ("WinchPip1", 16f), ("WinchPip2", 16f), ("Text", 420f), ("HeatTrack", 160f), ("HeatArc", 160f),   // U3: heat on the reticle, a left arc inside the winch ring; GDD-D168 (9ed10d08): the latched winch's arc, pips and hint ride the crosshair, hidden until latched
+                    ("Text", 1600f) };   // the S2 tree: rings, cross, the hold ring and label, timing, the grade
                 Assert.AreEqual(want.Length, cross.childCount, "the crosshair group keeps its children");
                 for (int i = 0; i < want.Length; i++)
                 {
@@ -609,7 +611,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBiggerCrackdownStrip_StillFitsUnderTheScrapCount_InItsKeepOutBox()
+        public void TheCrackdownStrip_SitsAboveTheScrapCount_InItsKeepOutBox()
         {
             using (var rig = new Rig())
             {
@@ -618,11 +620,11 @@ namespace Hardlight.Tests
                 foreach (var canvas in Canvases)
                 {
                     var scrap = At(rig.Hud.ScrapRoot, root, canvas); var strip = At(rig.Hud.Crackdown.Root, root, canvas);
-                    Assert.LessOrEqual(strip.yMax, scrap.yMin - 8f, $"{canvas}: clear of the scrap count");
+                    Assert.GreaterOrEqual(strip.yMin, scrap.yMax + 8f, $"{canvas}: kr0 2026-11-23: the Crackdown meter on top, the scrap count under it");
                     HlHud.BusyFor(canvas, new HlHud.HudUp { Scrap = true }, busy);
                     var box = busy[0];
                     Assert.GreaterOrEqual(strip.xMin, box.xMin - 0.5f, $"{canvas}: inside the scrap's keep-out box"); Assert.LessOrEqual(strip.xMax, box.xMax + 0.5f, $"{canvas}");
-                    Assert.GreaterOrEqual(strip.yMin, box.yMin - 0.5f, $"{canvas}: the box reaches the plate's foot");
+                    Assert.LessOrEqual(strip.yMax, box.yMax + 0.5f, $"{canvas}: the box reaches the plate's top"); Assert.GreaterOrEqual(scrap.yMin, box.yMin - 0.5f, $"{canvas}: and the scrap count's foot");
                     Assert.Greater(strip.yMin, canvas.y * 0.5f, $"{canvas}: still in the top half");
                 }
             }

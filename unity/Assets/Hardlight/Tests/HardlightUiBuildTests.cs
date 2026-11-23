@@ -61,6 +61,14 @@ namespace Hardlight.Tests
         // ---- no IMGUI in the player's path
 
         [Test]
+        public void TheTitleButton_ReadsJustContinue_WithACampaign()
+        {
+            Assert.AreEqual("CONTINUE", TitleScreen.PrimaryLabel(7), "no alert text (fc37fec1)");
+            Assert.AreEqual("CONTINUE", TitleScreen.PrimaryLabel(1));
+            Assert.AreEqual("NEW CAMPAIGN", TitleScreen.PrimaryLabel(0));
+        }
+
+        [Test]
         public void NoRuntimeType_DeclaresOnGUI()
         {
             var bad = typeof(HlGame).Assembly.GetTypes()
@@ -114,7 +122,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("NEW CAMPAIGN", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsFalse(title.NewClimbWord.gameObject.activeSelf, "no second NEW CLIMB in the small words");
             WithCampaign(2); title.Show(true);
-            Assert.AreEqual("CONTINUE · ALERT 2", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("CONTINUE", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsTrue(title.NewClimbWord.gameObject.activeSelf);
         }
 
@@ -534,7 +542,7 @@ namespace Hardlight.Tests
         [Test]
         public void Netsight_ControlsCardFromSlots()
         {
-            Assert.AreEqual("<b>MOUSE</b> aim · <b>[1] [2]</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street", PlayerWords.MapControls(2));
+            Assert.AreEqual("<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>[1] [2]</b> cast · <b>R</b> trace · <b>TAB</b> back", PlayerWords.MapControls(2));
             StringAssert.Contains("<b>[1] [2] [3]</b> cast", PlayerWords.MapControls(3));
             var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
             Assert.AreEqual(PlayerWords.MapControls(2), map.ControlsText);
@@ -795,21 +803,70 @@ namespace Hardlight.Tests
         public void Garage_PowersHint_SlotsAndUpgradePrice()
         {
             var s = Garage(); var c = g.Campaign;
-            int price = c.NetUpgradePrice(NetsightRules.Blackout);
-            Assert.Greater(price, 0);
-            Assert.AreEqual($"Two slots. Click a power to swap it; UPGRADE {price} on a selected one.", s.PowersHint.text, "canon garage-powers-v1");
+            Assert.Greater(c.NetUpgradePrice(NetsightRules.Blackout), 0);
+            Assert.AreEqual("Two slots. Pick a slot, then a power to fit it.", s.PowersHint.text, "3fcfcd51: the slots are on the left, so pick a slot first");
             Object.DestroyImmediate(g.gameObject); g = new GameObject("game").AddComponent<HlGame>();
             StringAssert.StartsWith("Three slots.", Garage(3, 5).PowersHint.text, "NC-7: the slot count from the open slots");
         }
 
         [Test]
-        public void Garage_PowerClick_SwapsThroughPickPower()
+        public void Garage_PowerClick_FitsThePickedSlot_AndASlotClickPicksTheSlot()
         {
             var s = Garage(); var c = g.Campaign; c.Save.NetUnlocked[NetsightRules.Supply] = true; s.OpenTab(GarageScreen.Tab.Powers);
-            s.PowerCard(NetsightRules.Decoy).onClick.Invoke();            // slotted: selects slot 2
-            s.PowerCard(NetsightRules.Supply).onClick.Invoke();           // unslotted: into the selected slot
+            Assert.AreEqual(0, s.PowerSlotSelected, "slot 1 is picked first");
+            s.PowerSlotTile(1).onClick.Invoke();                          // slot 2 (holds Decoy)
+            Assert.AreEqual(1, s.PowerSlotSelected);
+            s.PowerCard(NetsightRules.Supply).onClick.Invoke();           // a power goes into the picked slot
             Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[0]);
             Assert.AreEqual("2", s.PowerKey(NetsightRules.Supply)); Assert.AreEqual("", s.PowerKey(NetsightRules.Decoy));
+            Assert.AreEqual("SUPPLY", s.PowerSlotName(1), "the slot tile shows what it holds");
+            s.PowerCard(NetsightRules.Blackout).onClick.Invoke();         // a power that sits in another slot swaps places: the hand never repeats
+            Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[0]);
+        }
+
+        // kr0 2026-11-23 (3fcfcd51): "left panel with all the power slots 1, 2, 3, R. The right panel has the powers you can select. Include
+        // description of the powers that's missing right now."
+        [Test]
+        public void Garage_PowersLeftPanel_HasSlots1_2_3_R_AndRightRowsDescribeEachPower()
+        {
+            var s = Garage(); var c = g.Campaign; s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsTrue(s.PowerSlotsPanel.gameObject.activeSelf, "the slots show on POWERS");
+            Assert.AreEqual("BLACKOUT", s.PowerSlotName(0)); Assert.AreEqual("DECOY", s.PowerSlotName(1));
+            Assert.AreEqual("LOCKED", s.PowerSlotName(2), "the third slot is not open yet"); Assert.AreEqual("TRACE", s.PowerSlotName(3), "R is Trace, always");
+            var keys = s.PowerSlotsPanel.GetComponentsInChildren<Text>(true).Where(t => t.transform.parent.name == "Key").Select(t => t.text).ToArray();
+            CollectionAssert.AreEqual(new[] { "1", "2", "3", "R" }, keys);
+            s.PowerSlotTile(2).onClick.Invoke();
+            Assert.AreEqual(0, s.PowerSlotSelected, "a locked slot is not picked ...");
+            StringAssert.StartsWith("Locked", s.PowersMessage.text, "... it says where it comes from");
+            s.PowerSlotTile(3).onClick.Invoke(); Assert.AreEqual(3, s.PowerSlotSelected, "R is picked: Trace is selected, never fitted");
+            c.Save.HandOpen = 3; s.RefreshHand();
+            Assert.AreEqual("EMPTY", s.PowerSlotName(2), "an open third slot with no power");
+            s.OpenTab(GarageScreen.Tab.Parts); Assert.IsFalse(s.PowerSlotsPanel.gameObject.activeSelf, "POWERS only");
+            s.OpenTab(GarageScreen.Tab.Powers);
+            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping })
+            {
+                var d = s.PowerDescText(id);
+                Assert.IsNotEmpty(d, "power " + id + " has a description");
+                Assert.Greater(d.Length, 40, "a sentence, not a label");
+            }
+            StringAssert.Contains("24 m", s.PowerDescText(NetsightRules.Blackout), "the numbers come from the tune");
+            StringAssert.Contains("60 m", s.PowerDescText(NetsightRules.Decoy));
+            StringAssert.Contains("25%", s.PowerDescText(NetsightRules.Ping));
+            var holo = RectOf(s.PowersHolo);
+            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping })
+            {
+                var row = (RectTransform)s.PowerCard(id).transform;
+                var rr = new Rect(holo.center + row.anchoredPosition - row.sizeDelta / 2f, row.sizeDelta);
+                Assert.IsTrue(holo.Contains(rr.min) && holo.Contains(rr.max), "row inside the right panel");
+            }
+            Assert.IsFalse(RectOf(s.PowerSlotsPanel).Overlaps(holo), "left and right panels apart");
+            Assert.IsFalse(RectOf(s.PowerSlotsPanel).Overlaps(RectOf((RectTransform)s.Scrap.transform.parent)), "clear of the scrap chip");
+            Assert.IsFalse(RectOf(s.PowerSlotsPanel).Overlaps(RectOf((RectTransform)s.DropButton.transform)));
+            foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
+            {
+                var r = RectOf(s.PowerSlotsPanel);
+                Assert.IsTrue(r.xMin >= -canvas.x / 2 && r.xMax <= canvas.x / 2 && r.yMin >= -canvas.y / 2 && r.yMax <= canvas.y / 2, $"{canvas}: the slots panel at {r}");
+            }
         }
 
         [Test]
@@ -889,7 +946,7 @@ namespace Hardlight.Tests
         public void Garage_FrameStrip_ShowsBothFramesArt_LongshotGreyedAndStamped()
         {
             var s = Garage(); var f = s.Frames;
-            Assert.IsTrue(f.gameObject.activeInHierarchy, "the FRAME strip is up on PARTS");
+            Assert.IsTrue(f.gameObject.activeInHierarchy, "the FRAME tile is up on PARTS");
             foreach (var c in GarageFrames.Cards())
             {
                 var pic = f.Picture(c.Id);
@@ -900,11 +957,33 @@ namespace Hardlight.Tests
             var longshot = f.Card(GarageFrames.Longshot);
             Assert.AreEqual(GarageFrames.Greyed, f.Picture(GarageFrames.Longshot).color, "greyed");
             Assert.IsNotNull(longshot.Find("Veil"), "under the hatch");
-            Assert.AreEqual(PlayerWords.NotYetAvailable, Texts(longshot).First(t => t.name == "NotYet").text);
+            Assert.AreEqual(PlayerWords.ComingSoon, Texts(longshot).First(t => t.name == "NotYet").text);
             Assert.AreEqual(Color.white, f.Picture(GarageFrames.Breaker).color, "the Breaker in full colour");
             Assert.IsTrue(Texts(f.Card(GarageFrames.Breaker)).Any(t => t.text == PlayerWords.YourFrame));
-            Assert.IsEmpty(f.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");
+            Assert.IsEmpty(f.List.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");
+            Assert.AreEqual(1, f.GetComponentsInChildren<Selectable>(true).Length, "the FRAME tile is the one button, like a slot tile");
             s.OpenTab(GarageScreen.Tab.Powers); Assert.IsFalse(f.gameObject.activeInHierarchy, "PARTS only");
+        }
+
+        // kr0 2026-11-23 (3979c72b): the frame choices work like the other slots: the FRAME tile swaps the data column to a scroll of frames.
+        [Test]
+        public void Garage_FrameTile_SwapsTheColumnToTheFrameList_AndASlotTileSwapsItBack()
+        {
+            var s = Garage(); var f = s.Frames;
+            Assert.IsFalse(s.FrameOpen); Assert.IsTrue(s.Panel.gameObject.activeSelf); Assert.IsFalse(f.List.gameObject.activeSelf, "the part shelf by default");
+            f.Tile.onClick.Invoke();
+            Assert.IsTrue(s.FrameOpen); Assert.IsFalse(s.Panel.gameObject.activeSelf, "the shelf gives way"); Assert.IsTrue(f.List.gameObject.activeSelf, "to the frame list");
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, f.Tile.transform.Find("Rim").GetComponent<Image>().color, "the FRAME tile is the picked slot");
+            Assert.AreEqual(RectOf(s.Panel), RectOf(f.List), "the list sits where the shelf was");
+            Assert.IsNotNull(f.List.GetComponentInChildren<ScrollRect>(true), "scrollable");
+            Assert.IsNotNull(f.Card(GarageFrames.Breaker)); Assert.IsNotNull(f.Card(GarageFrames.Longshot));
+            for (int i = 0; i < 6; i++)
+                Assert.AreNotEqual(Hardlight.InkKit.Ink.Pink, s.Rail.GetChild(i).Find("Rim").GetComponent<Image>().color, "no part slot tile is lit while the frames show");
+            s.Rail.GetChild(1).GetComponent<Button>().onClick.Invoke();
+            Assert.IsFalse(s.FrameOpen); Assert.IsTrue(s.Panel.gameObject.activeSelf); Assert.IsFalse(f.List.gameObject.activeSelf, "a slot tile brings the shelf back");
+            f.Tile.onClick.Invoke(); s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsFalse(f.List.gameObject.activeSelf, "the frame list is PARTS only");
+            s.OpenTab(GarageScreen.Tab.Parts); Assert.IsTrue(f.List.gameObject.activeSelf, "and is still the picked slot when PARTS opens again");
         }
 
         [Test]

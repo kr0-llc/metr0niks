@@ -29,6 +29,7 @@ namespace Hardlight.Sim
                 if (d < td && d < 110 && r.Los(p.X, p.Y + r.Move.EyeHeight, p.Z, e.X, e.CentreY, e.Z)) { td = d; tgt = e; }
             }
             float mx = 0, mz = 0, ax, ay, az; byte b = 0;
+            var rg = r.Phase == ExtractPhase.Approach && r.RelaysLocked ? RelayGoal(r, p) : null;   // GDD-D167 (AH-7): the relays come before the terminal
             Raid.Forward(p.Leg, out float fx, out float fz);
             if (tgt != null)
             {
@@ -82,6 +83,7 @@ namespace Hardlight.Sim
                 float gx = goal[0], gy = goal[1] + 1, gz = goal[2], sd = 70 * 70;
                 bool holding = r.Phase == ExtractPhase.Charge;   // GDD-D101: in the charge the zone comes first; only scrap and pods inside it
                 if (r.Phase >= ExtractPhase.Approach && r.Phase <= ExtractPhase.Charge) { gx = r.ExtractX; gy = r.ExtractY + 1; gz = r.ExtractZ; }   // after wave 4: the point
+                if (rg != null) RelaySpot(rg, out gx, out gy, out gz);   // ... or the next relay while the terminal is locked
                 foreach (var s in r.Scraps)   // pick up scrap within reach first
                 {
                     float d2 = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
@@ -209,13 +211,14 @@ namespace Hardlight.Sim
             float moved = (p.X - lastX) * (p.X - lastX) + (p.Z - lastZ) * (p.Z - lastZ);
             lastX = p.X; lastZ = p.Z;
             if ((mx != 0 || mz != 0) && moved < 0.0004f) stuckT += dt; else stuckT = 0;
-            if (stuckT > 0.6f && p.JetCd <= 0) { b |= PilotInput.Jet; stuckT = 0; }
+            bool underRelay = rg != null && rg.Kind != Hardlight.Gen.RelayKind.Roof && (rg.X - p.X) * (rg.X - p.X) + (rg.Z - p.Z) * (rg.Z - p.Z) < 30f * 30f;   // GDD-D167: a jet there lands on the deck over it
+            if (stuckT > 0.6f && p.JetCd <= 0 && !underRelay) { b |= PilotInput.Jet; stuckT = 0; }
             // no progress for 4 s (rocking between two nodes): skip to the next route point
             if ((progressT += dt) > 4f)
             {
                 if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null)
                 {
-                    routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet;
+                    routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); if (!underRelay) b |= PilotInput.Jet;
                     // after wave 4 the goal is the point, not the Route, so skipping a route point changes nothing: side-step out of the snag instead
                     if (r.Phase == ExtractPhase.Approach && !r.InReach(p)) { escapeT = 1.5f; escapeSign = -escapeSign; }
                 }
@@ -225,7 +228,37 @@ namespace Hardlight.Sim
             // GDD-D101: in the charge, stay in the zone: a move that leaves its inner part turns back to the point. GDD-D103: before the activation,
             // within ApproachPull of the terminal walk to it (still shooting) and stay in its reach while holding E.
             bool zone = r.Phase == ExtractPhase.Charge;
-            if (r.Phase == ExtractPhase.Approach)
+            bool splicing = false;
+            if (rg != null)
+            {   // GDD-D167 (AH-7): walk (or jet) to the relay, then stand in its reach holding E, still firing
+                float cx = rg.X - p.X, cz = rg.Z - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
+                if (r.InRelayReach(p, rg)) { mx = 0; mz = 0; splicing = true; b &= unchecked((byte)~PilotInput.Dash); }
+                else if (rg.Kind != Hardlight.Gen.RelayKind.Roof && p.Grounded && p.Y > rg.Floor + 3f && cd < 30f)
+                {   // up on the deck or canopy over it: walk off the edge, away from it, and come in underneath
+                    if (cd > 0.1f) { mx = -cx / cd; mz = -cz / cd; } else { mx = 1f; mz = 0f; }
+                    b &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet));
+                }
+                else if (rg.Kind == Hardlight.Gen.RelayKind.Roof && rg.HasJet && p.Y < rg.Floor - 2f)
+                {
+                    float jx = rg.JetX - p.X, jz = rg.JetZ - p.Z, jd = (float)Math.Sqrt(jx * jx + jz * jz);
+                    b &= unchecked((byte)~PilotInput.Dash);
+                    if (!p.Grounded) { if (cd > 0.1f) { mx = cx / cd; mz = cz / cd; } }   // in the air: over the roof edge
+                    else if (jd > 1.2f)
+                    {
+                        Steer(r, p, rg.JetX, rg.JetY + 1, rg.JetZ, out mx, out mz);
+                        if ((mx == 0 && mz == 0) || jd < 6f) { mx = jx / jd; mz = jz / jd; }
+                    }
+                    else { if (p.JetCd <= 0 && p.Over <= 0 && (p.Prev & PilotInput.Jet) == 0) b |= PilotInput.Jet; if (cd > 0.1f) { mx = cx / cd; mz = cz / cd; } }   // on the jet cell: up and across
+                }
+                else if (!avoiding)
+                {
+                    Steer(r, p, rg.X, rg.Floor + 1, rg.Z, out float sx, out float sz);
+                    if (sx != 0 || sz != 0) { mx = sx; mz = sz; }
+                    else if (cd > 0.1f) { mx = cx / cd; mz = cz / cd; }   // review R7 soak: the nav walk to the last node (a straight line can run into a barricade by the relay)
+                    if (cd < 12f) b &= unchecked((byte)~PilotInput.Dash);
+                }
+            }
+            else if (r.Phase == ExtractPhase.Approach)
             {
                 float cx = r.ExtractX - p.X, cz = r.ExtractZ - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
                 if (r.InReach(p) ? cd > HlTune.TerminalReach * 0.5f : cd < ApproachPull)
@@ -252,9 +285,42 @@ namespace Hardlight.Sim
                     if (cd > r.ZoneFull * 0.85f) b &= unchecked((byte)~PilotInput.Dash);   // a dash near the edge would leave the zone
                 }
             }
+            // GDD-D168: latched with the mag-winch, press and release RMB on alternate ticks until the pulses are spent (a light target only while it is
+            // farther than 10 m: it stops at the standoff anyway)
+            if (p.WinchOn != 0)
+            {
+                bool pulse = p.WinchLeft > 0;
+                if (pulse && p.WinchOn == 1)
+                    foreach (var e in r.Enemies) if (e.Id == p.WinchId) { pulse = (e.X - p.X) * (e.X - p.X) + (e.Z - p.Z) * (e.Z - p.Z) > 100f; break; }
+                if (pulse && !p.WinchHeld) b |= PilotInput.Heavy; else b &= unchecked((byte)~PilotInput.Heavy);
+                if (p.Heat > 85f) b &= unchecked((byte)~PilotInput.Fire);   // an overheat would drop the cable
+            }
             var inp = PilotInput.Make(mx, mz, ax, ay, az, b);
-            if (r.Phase == ExtractPhase.Approach && r.InReach(p)) inp.Ext |= PilotInput.Use;   // hold E at the terminal: start the boss (GDD-D103)
+            if (r.Phase == ExtractPhase.Approach && (splicing || (rg == null && r.InReach(p)))) inp.Ext |= PilotInput.Use;   // hold E at the terminal: start the boss (GDD-D103); or at a relay (GDD-D167)
             return inp;
+        }
+
+        /// <summary>GDD-D167 (AH-7): the relay to splice next: the nearest unspliced one, leaving out the Roof relays while enough others stand (alert 3: any 2 of 3).</summary>
+        public static Relay RelayGoal(Raid r, Mech p)
+        {
+            int left = 0, ground = 0;
+            foreach (var x in r.Relays) if (!x.Spliced) { left++; if (x.Kind != Hardlight.Gen.RelayKind.Roof) ground++; }
+            bool skipRoof = ground >= r.RelaysNeeded;
+            Relay best = null; float bd = float.MaxValue;
+            foreach (var x in r.Relays)
+            {
+                if (x.Spliced || (skipRoof && x.Kind == Hardlight.Gen.RelayKind.Roof)) continue;
+                float d = (x.X - p.X) * (x.X - p.X) + (x.Z - p.Z) * (x.Z - p.Z);
+                if (d < bd) { bd = d; best = x; }
+            }
+            return best;
+        }
+
+        // Where to walk for a relay: its spot, or a Roof relay's jet cell.
+        static void RelaySpot(Relay g, out float x, out float y, out float z)
+        {
+            if (g.Kind == Hardlight.Gen.RelayKind.Roof && g.HasJet) { x = g.JetX; y = g.JetY + 1; z = g.JetZ; }
+            else { x = g.X; y = g.Floor + 1; z = g.Z; }
         }
 
         // Down a flow field to a point (refreshed once a second): the direction to walk.

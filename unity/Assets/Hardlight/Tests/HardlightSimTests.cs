@@ -440,7 +440,7 @@ namespace Hardlight.Tests
         [Test]
         public void Waves_FollowTheGddTableWithAnEliteInTheBossSlot()
         {
-            int[] totals = { 4, 5, 4, 5, 6 };   // one drone fewer a wave from wave 2 on since the roster joined (GDD-D71); GDD-D138: a walker in wave 1, a fourth drone in wave 2
+            int[] totals = { 3, 3, 3, 4, 5 };   // GDD-D179: wave 5 one drone fewer   // GDD-D171: waves 1 to 4 lighter (were 4, 5, 4, 5). Before: one drone fewer a wave from wave 2 on since the roster joined (GDD-D71); GDD-D138: a walker in wave 1, a fourth drone in wave 2
             for (int w = 0; w < 5; w++) Assert.AreEqual(totals[w], RulesProfile.Default.Waves[w][0] + RulesProfile.Default.Waves[w][1] + RulesProfile.Default.Waves[w][2]);
             Assert.AreEqual(1, RulesProfile.Default.Waves[2][2]); Assert.AreEqual(1, RulesProfile.Default.Waves[4][2]);
         }

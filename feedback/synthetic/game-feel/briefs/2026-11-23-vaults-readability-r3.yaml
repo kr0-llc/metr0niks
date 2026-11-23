@@ -1,0 +1,15 @@
+request_id: 2026-11-23-vaults-readability-r3
+mode: build
+question: "After kr0's playtest (no point to vaults, no feedback, Krew silent, Netsight not obvious): is the point of a vault clear, is there feedback on approach, breach and payoff, and can a new pilot find it without knowing Netsight?"
+scope:
+  - BOARD.md#undercity-vaults-and-cameras-plan
+  - unity/Assets/Hardlight/Runtime/Feel/VaultFx.Beats.cs
+  - unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs
+  - unity/Assets/Hardlight/Resources/Text/krew-comms.json
+change_ref: e6d078f4
+evidence:
+  - art/hardlight/playtest/vaults-r3/callout-tab-prompt.png
+  - art/hardlight/playtest/vaults-r3/marker-street.png
+  - art/hardlight/playtest/vaults-r3/breach-banner.png
+  - art/hardlight/playtest/vaults-r3/breach-krew-line.png
+budget: { max_findings: 5 }

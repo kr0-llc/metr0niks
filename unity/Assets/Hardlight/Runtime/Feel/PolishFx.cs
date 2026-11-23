@@ -9,14 +9,15 @@ namespace Hardlight.Runtime.Feel
 {
     // The juice leftovers (views only, reads sim events and the raid's lists, never writes a rule):
     //   plasma cutter  a jittering heat-shimmer ribbon along the beam and orange cut sparks where it bites
-    //   mag-winch      the cable sags on the throw, pulls taut as it reels, and on a tear snaps and whips back
+    //   mag-winch      a launch that latches nothing sags and falls back, a tear snaps and whips back; the held cable is ItemFx's, and when it
+    //                  lets go (WinchRelease) it goes a way per reason: spent and home reel in, timeout drops slack, gone whips free, snap breaks
     //   jump jets      a hot core and a long pink-cyan streak behind the pack for as long as the jets burn
     //   Blackout       static flicker over every shut-off enemy, a reboot flash and chime, a thud for a drone that lands dead
     // Pooled lines; nothing is created per frame once the pools have grown.
     public sealed class PolishFx : MonoBehaviour
     {
         HlRunner runner; HlFeel feel;
-        Material shimmerMat, cableMat, flameMat, coreMat;
+        Material shimmerMat, cableMat, flameMat, coreMat, letMat;
         readonly Stack<LineRenderer> pool = new Stack<LineRenderer>();
         readonly List<Shimmer> shimmers = new List<Shimmer>();
         readonly List<Cable> cables = new List<Cable>();
@@ -26,18 +27,43 @@ namespace Hardlight.Runtime.Feel
         static readonly Color Cut = new Color(1f, 0.62f, 0.2f), Pink = new Color(1f, 0.31f, 0.6f);
 
         struct Shimmer { public LineRenderer Lr; public Vector3 A, B; public float T, Life; }
-        struct Cable { public LineRenderer Lr; public Vector3 A, B; public float T, Life; public bool Snap; public int Mech; }
+        struct Cable { public LineRenderer Lr; public Vector3 A, B; public float T, Life; public bool Snap; public int Mech; public int Let; public float Sag0; }
 
         public const float CableLife = 0.55f;
 
         // How slack the winch cable is at progress u in 0..1 of its life: it throws slack, then comes taut as it reels.
         public static float Sag(float u, bool snap) => snap ? Mathf.Lerp(0.5f, 0.02f, Mathf.Clamp01(u / 0.6f)) : 0.5f * (1f - u) * (1f - u);
 
+        /// How long the held cable takes to let go, by WinchRelease B (GDD-D168): 0 for a dead, revived or teleported pilot (it just goes).
+        public static float LetGoLife(int why)
+        {
+            switch (why)
+            {
+                case WinchCues.Spent: case WinchCues.Home: return 0.18f;   // the drum winds it in
+                case WinchCues.Timeout: return 0.45f;                       // it drops slack and fades
+                case WinchCues.Gone: return 0.28f;                          // the free end whips back
+                case WinchCues.Snap: return 0.4f;                           // it breaks in the middle
+                default: return 0f;
+            }
+        }
+        /// Live let-go cables (tests).
+        public int LettingGo { get { int n = 0; foreach (var c in cables) if (c.Let >= 0) n++; return n; } }
+
+        /// The held cable (ItemFx) letting go: from the arm a to the anchor b, slack sag0 (a share of its length) at the moment.
+        public void LetGo(int mech, Vector3 a, Vector3 b, int why, float sag0)
+        {
+            float life = LetGoLife(why); if (life <= 0f) return;
+            var lr = Line(letMat, 0.3f, 14);
+            cables.Add(new Cable { Lr = lr, A = a, B = b, T = life, Life = life, Snap = why == WinchCues.Snap, Mech = mech, Let = why, Sag0 = sag0 });
+            if (why == WinchCues.Snap) feel.Bursts.Emit(Burst.Sparks, Vector3.Lerp(a, b, 0.5f), 18, Vector3.up, 1.4f);   // it breaks in the middle; no shake (GF-7: self, not an impact)
+        }
+
         public void Init(HlRunner r, HlFeel f)
         {
             runner = r; feel = f;
             shimmerMat = InkVolumeFactory.Blob(PInk.Orange * 1.6f, 1f, 0f);
             cableMat = InkVolumeFactory.Blob(PInk.Hex("c9c6d3") * 1.8f, 1f, 0f);
+            letMat = InkVolumeFactory.Blob(PInk.Cyan * 0.9f, 1f, 0f);   // the held cable's dim cyan (ItemFx, GF-7 build), so it lets go as itself
             flameMat = InkVolumeFactory.Blob(Pink * 2.4f, 1f, 0f);
             coreMat = PInk.Glow(PInk.Hex("fff0d0"), 3f, PInk.Cyan);
             sphere = PrimitiveMeshes.Get(PrimitiveType.Sphere);
@@ -72,10 +98,11 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.WinchHook:
                     {
+                        if (e.B >= 1 && e.B <= 3) break;                  // it latched: ItemFx holds the cable until the release (GDD-D168)
                         var from = MuzzleOf(e.A, at);
                         var lr = Line(cableMat, 0.3f, 14);
                         bool snap = e.B == 4;
-                        cables.Add(new Cable { Lr = lr, A = from, B = at, T = CableLife, Life = CableLife, Snap = snap, Mech = e.A });
+                        cables.Add(new Cable { Lr = lr, A = from, B = at, T = CableLife, Life = CableLife, Snap = snap, Mech = e.A, Let = -1 });
                         break;
                     }
                 case HlEv.EnemyOff:
@@ -122,6 +149,8 @@ namespace Hardlight.Runtime.Feel
                 if (c.T <= 0) { Free(c.Lr); cables.RemoveAt(i); continue; }
                 float u = 1f - c.T / c.Life;
                 var a = MuzzleOf(c.Mech, c.A); var b = c.B;
+                if (c.Let >= 0 && c.Let != WinchCues.Snap) { LetGoDraw(c, a, u); cables[i] = c; continue; }
+                if (c.Let == WinchCues.Snap) u = 0.6f + 0.4f * u;   // a held cable snapping is already taut: it breaks at once
                 float sag = Sag(u, c.Snap) * Vector3.Distance(a, b) * 0.25f;
                 // a tear: past 60 % the cable lets go and both halves whip back to their ends
                 float cut = c.Snap && u > 0.6f ? (u - 0.6f) / 0.4f : 0f;
@@ -135,10 +164,40 @@ namespace Hardlight.Runtime.Feel
                 }
                 // taut cable hums: a little width pulse while it reels; thinner as it nears its end
                 c.Lr.widthMultiplier = 0.3f * (c.Snap && u > 0.6f ? 1f - cut : 1f) * (1f + 0.15f * Mathf.Sin(Time.time * 60f) * u);
-                if (c.Snap && u > 0.6f && u - dt / c.Life <= 0.6f) { feel.Bursts.Emit(Burst.Sparks, Vector3.Lerp(a, b, 0.5f), 18, Vector3.up, 1.4f); feel.CameraFx.Shake.Add(0.2f); }
+                if (c.Let < 0 && c.Snap && u > 0.6f && u - dt / c.Life <= 0.6f) { feel.Bursts.Emit(Burst.Sparks, Vector3.Lerp(a, b, 0.5f), 18, Vector3.up, 1.4f); feel.CameraFx.Shake.Add(0.2f); }
                 cables[i] = c;
             }
             Jets(); Blackout(dt);
+        }
+
+        // spent and home: the end runs back into the arm; timeout: the cable sags to the street and thins out; gone: the free end swings back
+        // toward the arm in a whip (a travelling wave), thinning
+        void LetGoDraw(Cable c, Vector3 a, float u)
+        {
+            int n = c.Lr.positionCount; var b = c.B;
+            var side = Vector3.Cross(b - a, Vector3.up); side = side.sqrMagnitude > 1e-4f ? side.normalized : Vector3.right;
+            float len = Vector3.Distance(a, b);
+            for (int k = 0; k < n; k++)
+            {
+                float t = k / (float)(n - 1), bow = 4f * t * (1f - t); Vector3 p;
+                switch (c.Let)
+                {
+                    case WinchCues.Timeout:
+                        p = Vector3.Lerp(a, b, t) + Vector3.down * len * Mathf.Lerp(c.Sag0, 0.6f, u) * bow;
+                        break;
+                    case WinchCues.Gone:
+                        {
+                            float reach = 1f - u * u;   // the free end comes home
+                            p = Vector3.Lerp(a, b, t * reach) + side * Mathf.Sin(t * 9f - u * 22f) * 1.6f * t * (1f - u) + Vector3.down * len * 0.1f * bow * u;
+                            break;
+                        }
+                    default:   // spent, home: wound in
+                        p = Vector3.Lerp(a, b, t * (1f - u)) + Vector3.down * len * c.Sag0 * (1f - u) * bow;
+                        break;
+                }
+                c.Lr.SetPosition(k, p);
+            }
+            c.Lr.widthMultiplier = 0.3f * (c.Let == WinchCues.Timeout || c.Let == WinchCues.Gone ? 1f - u : 1f);
         }
 
         // A flame per jetting mech: a hot cream core and a streak, from the torso's back down, pulsing.

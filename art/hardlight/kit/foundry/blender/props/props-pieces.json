@@ -1,0 +1,582 @@
+{
+ "bottle-rack": {
+  "bounds0": [
+   [
+    -1,
+    0,
+    -0.5
+   ],
+   [
+    1,
+    1.3,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -1,
+    0,
+    -0.5
+   ],
+   [
+    1,
+    1.3,
+    0.5
+   ]
+  ],
+  "budget0": 150,
+  "budget1": 40,
+  "cls": "clutter",
+  "d": 1,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 1.5,
+  "hide_cover": false,
+  "note": "2 x 1 x 1.5, eight gas bottles in a frame; clutter, no voxels",
+  "tri0": 136,
+  "tri1": 10,
+  "voxel_boxes": [],
+  "w": 2,
+  "walkable_tops": []
+ },
+ "bund-wall": {
+  "bounds0": [
+   [
+    -4,
+    0,
+    -0.6
+   ],
+   [
+    4,
+    2,
+    0.6
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0,
+    -0.5
+   ],
+   [
+    4,
+    2,
+    0.5
+   ]
+  ],
+  "budget0": 300,
+  "budget1": 40,
+  "cls": "set",
+  "d": 1.2,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 2.0,
+  "hide_cover": true,
+  "note": "8 m low retaining wall round a tank",
+  "tri0": 92,
+  "tri1": 18,
+  "voxel_boxes": [
+   {
+    "x0": -4,
+    "x1": 4,
+    "y0": 0,
+    "y1": 2,
+    "z0": -0.5,
+    "z1": 0.5
+   }
+  ],
+  "w": 8,
+  "walkable_tops": [
+   {
+    "note": "coping",
+    "x0": -4,
+    "x1": 4,
+    "y": 2.0,
+    "z0": -0.5,
+    "z1": 0.5
+   }
+  ]
+ },
+ "fan-unit": {
+  "bounds0": [
+   [
+    -1.5,
+    0,
+    -1.5
+   ],
+   [
+    1.5,
+    3,
+    1.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.5,
+    0,
+    -1.5
+   ],
+   [
+    1.5,
+    3,
+    1.5
+   ]
+  ],
+  "budget0": 300,
+  "budget1": 60,
+  "cls": "set",
+  "d": 3,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 3,
+  "hide_cover": true,
+  "note": "3 x 3 x 3 cooling fan on legs",
+  "tri0": 154,
+  "tri1": 32,
+  "voxel_boxes": [
+   {
+    "x0": -1.5,
+    "x1": 1.5,
+    "y0": 0,
+    "y1": 3,
+    "z0": -1.5,
+    "z1": 1.5
+   }
+  ],
+  "w": 3,
+  "walkable_tops": [
+   {
+    "note": "fan guard ring and spokes",
+    "r": 1.3,
+    "shape": "disc",
+    "y": 3.0
+   }
+  ]
+ },
+ "height-gate": {
+  "bounds0": [
+   [
+    -12,
+    0,
+    -1.5
+   ],
+   [
+    12,
+    16,
+    1.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -12,
+    0,
+    -1.5
+   ],
+   [
+    12,
+    16,
+    1.5
+   ]
+  ],
+  "budget0": 700,
+  "budget1": 150,
+  "cls": "large",
+  "d": 3,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 16,
+  "hide_cover": true,
+  "note": "24 m gate, 14 m clear under the beam, hazard bands as geometry, glow warning lamps",
+  "street_clear": {
+   "height": 14,
+   "note": "nothing with |x| < 10 below y = 14: the legs stand off the street",
+   "width": 20
+  },
+  "tri0": 376,
+  "tri1": 28,
+  "voxel_boxes": [
+   {
+    "x0": -12,
+    "x1": -10,
+    "y0": 0,
+    "y1": 14,
+    "z0": -1.5,
+    "z1": 1.5
+   },
+   {
+    "x0": 10,
+    "x1": 12,
+    "y0": 0,
+    "y1": 14,
+    "z0": -1.5,
+    "z1": 1.5
+   },
+   {
+    "x0": -12,
+    "x1": 12,
+    "y0": 14,
+    "y1": 16,
+    "z0": -1,
+    "z1": 1
+   }
+  ],
+  "w": 24,
+  "walkable_tops": [
+   {
+    "note": "the beam; ladder on the west leg front",
+    "x0": -12,
+    "x1": 12,
+    "y": 16,
+    "z0": -1,
+    "z1": 1
+   }
+  ]
+ },
+ "sandbags": {
+  "bounds0": [
+   [
+    -2,
+    0,
+    -0.5
+   ],
+   [
+    2,
+    1.2,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -2,
+    0,
+    -0.5
+   ],
+   [
+    2,
+    1.2,
+    0.5
+   ]
+  ],
+  "budget0": 150,
+  "budget1": 20,
+  "cls": "clutter",
+  "d": 1,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 1.2,
+  "hide_cover": false,
+  "note": "4 m stepped sandbag wall, bags alternate mass and trim",
+  "tri0": 66,
+  "tri1": 10,
+  "voxel_boxes": [
+   {
+    "x0": -2,
+    "x1": 2,
+    "y0": 0,
+    "y1": 1,
+    "z0": -0.5,
+    "z1": 0.5
+   }
+  ],
+  "w": 4,
+  "walkable_tops": [
+   {
+    "note": "top row, 2 m",
+    "x0": -1,
+    "x1": 1,
+    "y": 1.2,
+    "z0": -0.5,
+    "z1": 0.5
+   }
+  ]
+ },
+ "tank-car": {
+  "bounds0": [
+   [
+    -8,
+    0,
+    -1.5
+   ],
+   [
+    8,
+    4.5,
+    1.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -8,
+    0,
+    -1.5
+   ],
+   [
+    8,
+    4.5,
+    1.5
+   ]
+  ],
+  "budget0": 700,
+  "budget1": 150,
+  "cls": "large",
+  "d": 3,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 4.5,
+  "hide_cover": true,
+  "no_red": true,
+  "note": "16 x 3 x 4.5 rail tank car; mass and trim roles only (K24: never State red)",
+  "tri0": 380,
+  "tri1": 68,
+  "voxel_boxes": [
+   {
+    "x0": -8,
+    "x1": 8,
+    "y0": 0,
+    "y1": 4,
+    "z0": -1.5,
+    "z1": 1.5
+   }
+  ],
+  "w": 16,
+  "walkable_tops": [
+   {
+    "note": "walkway over the barrel; dome at the middle",
+    "x0": -6,
+    "x1": 6,
+    "y": 3.75,
+    "z0": -0.4,
+    "z1": 0.4
+   }
+  ]
+ },
+ "tank-farm-tank-12": {
+  "bounds0": [
+   [
+    -6,
+    0,
+    -6
+   ],
+   [
+    6,
+    14,
+    6
+   ]
+  ],
+  "bounds1": [
+   [
+    -6,
+    0,
+    -6
+   ],
+   [
+    6,
+    14,
+    6
+   ]
+  ],
+  "budget0": 700,
+  "budget1": 150,
+  "cls": "large",
+  "d": 12,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 14,
+  "hide_cover": true,
+  "note": "8 and 12 m tanks; shell and deck to H-1, a 1 m rail on the deck",
+  "tri0": 476,
+  "tri1": 72,
+  "voxel_boxes": [
+   {
+    "x0": -6,
+    "x1": 6,
+    "y0": 0,
+    "y1": 13,
+    "z0": -6,
+    "z1": 6
+   }
+  ],
+  "w": 12,
+  "walkable_tops": [
+   {
+    "note": "roof deck inside the rail; hatch 0.6 m off centre; ladder gap on +z",
+    "r": 5.5,
+    "shape": "disc",
+    "y": 13.0
+   }
+  ]
+ },
+ "tank-farm-tank-8": {
+  "bounds0": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    10,
+    4
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    10,
+    4
+   ]
+  ],
+  "budget0": 700,
+  "budget1": 150,
+  "cls": "large",
+  "d": 8,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 10,
+  "hide_cover": true,
+  "note": "8 and 12 m tanks; shell and deck to H-1, a 1 m rail on the deck",
+  "tri0": 432,
+  "tri1": 72,
+  "voxel_boxes": [
+   {
+    "x0": -4,
+    "x1": 4,
+    "y0": 0,
+    "y1": 9,
+    "z0": -4,
+    "z1": 4
+   }
+  ],
+  "w": 8,
+  "walkable_tops": [
+   {
+    "note": "roof deck inside the rail; hatch 0.6 m off centre; ladder gap on +z",
+    "r": 3.5,
+    "shape": "disc",
+    "y": 9.0
+   }
+  ]
+ },
+ "transformer": {
+  "bounds0": [
+   [
+    -2,
+    0,
+    -1.3
+   ],
+   [
+    2,
+    4,
+    1.3
+   ]
+  ],
+  "bounds1": [
+   [
+    -2,
+    0,
+    -1.3
+   ],
+   [
+    2,
+    4,
+    1.3
+   ]
+  ],
+  "budget0": 300,
+  "budget1": 60,
+  "cls": "set",
+  "d": 3,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 4,
+  "hide_cover": true,
+  "note": "4 x 3 x 4 oil transformer, three bushing insulators on the lid; the bushings are not walkable",
+  "tri0": 218,
+  "tri1": 34,
+  "voxel_boxes": [
+   {
+    "x0": -2,
+    "x1": 2,
+    "y0": 0,
+    "y1": 3,
+    "z0": -1.5,
+    "z1": 1.5
+   }
+  ],
+  "w": 4,
+  "walkable_tops": []
+ },
+ "yard-mast-16": {
+  "bounds0": [
+   [
+    -1.8,
+    0,
+    -1
+   ],
+   [
+    1.8,
+    16,
+    1
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.8,
+    0,
+    -1
+   ],
+   [
+    1.8,
+    16,
+    1
+   ]
+  ],
+  "budget0": 400,
+  "budget1": 100,
+  "cls": "large",
+  "d": 2,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 16,
+  "hide_cover": false,
+  "note": "16 m mast, two sodium heads (glow role underside and lens), ladder on +z; a pole: no cover, no voxels",
+  "tri0": 174,
+  "tri1": 64,
+  "voxel_boxes": [],
+  "w": 4,
+  "walkable_tops": []
+ },
+ "yard-mast-20": {
+  "bounds0": [
+   [
+    -1.8,
+    0,
+    -1
+   ],
+   [
+    1.8,
+    20,
+    1
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.8,
+    0,
+    -1
+   ],
+   [
+    1.8,
+    20,
+    1
+   ]
+  ],
+  "budget0": 400,
+  "budget1": 100,
+  "cls": "large",
+  "d": 2,
+  "frame": "footprint centre on y = 0, +X along, +Z forward",
+  "h": 20,
+  "hide_cover": false,
+  "note": "20 m mast, two sodium heads (glow role underside and lens), ladder on +z; a pole: no cover, no voxels",
+  "tri0": 184,
+  "tri1": 64,
+  "voxel_boxes": [],
+  "w": 4,
+  "walkable_tops": []
+ }
+}

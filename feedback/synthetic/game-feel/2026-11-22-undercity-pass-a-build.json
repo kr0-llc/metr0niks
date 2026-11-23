@@ -1,0 +1,195 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-22-undercity-pass-a-build",
+  "date": "2026-11-22",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-22-undercity-pass-a-build.yaml",
+    "question": "Does look undercity on beat off at the game camera, move toward the canon fight street, keep enemy lamps and pickups readable and the lane open below 12 m?",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md#undercity-visible-pass-plan" },
+    { "path": "design/plans/2026-11-22-undercity-improvement.md" },
+    { "path": "art/levels/megacity/canon/undercity-fight-street-v1.jpg" },
+    { "path": "art/levels/megacity/canon/undercity-sign-kit-v1.jpg" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/insertion-street-on.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/insertion-street-off.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/wave1-street-on.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/wave1-street-off.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/night-rain-on.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/night-rain-off.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/wave1-night-on.png" },
+    { "path": "art/hardlight/playtest/undercity-pass-a/wave1-night-off.png" },
+    { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.Signs.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.Street.cs" }
+  ],
+  "verdict": "concerns",
+  "summary": "Night on clearly beats off (rain, sign pools, lit stalls); day on is busier but only a little better. Lane stays open below 12 m. Not pass: no capture shows an enemy or a pickup, two on-poses are stale round-1 frames with beige discs that read as floor pads, pink dominates the sign mix, and the roof frame back reads as an emplacement.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "No capture shows an enemy or a pickup: the red-lamp and pickup read at 60 to 100 m is unproven",
+      "evidence": [
+        { "path": "art/hardlight/playtest/undercity-pass-a/wave1-street-on.png", "quote": "HUD reads 'WAVE 1/4 · 4 LEFT' but no walker or drone is in frame; OVERCLOCK 40 M and REPAIR 90 M are edge arrows, the pods themselves are off screen." },
+        { "path": "BOARD.md", "line": 223, "quote": "enemy red lamps and tells read at 60 to 100 m against the signs" }
+      ],
+      "recommendation": "Recapture wave1-street and wave1-night on/off with the camera turned toward the walker at (52, 263) so it stands 60 to 100 m away in front of a sign wall, plus one pose with a pod pickup in frame beside stall signs. Until then 'readable' stays 1.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "wave 1 street, spotting the first walker",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "That red light down the street was a sign, the walker was beside it" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "insertion-street-on and night-rain-on are round-1 frames: opaque beige discs dot the street like pressure pads",
+      "evidence": [
+        { "path": "art/hardlight/playtest/undercity-pass-a/insertion-street-on.png", "quote": "Build stamp 2a92b05d (wave1 frames are c891bc1e). About 15 flat beige ovals line both kerbs and step into the street at mech scale; they are not on the off frame." },
+        { "path": "art/hardlight/playtest/undercity-pass-a/night-rain-on.png", "quote": "Same beige ovals at night, the right-hand row (x 760 to 810) sits beside the mech's path like a line of floor plates." },
+        { "path": "BOARD.md", "line": 238, "quote": "The round 1 opaque patch is gone ... Recaptured `wave1-street-{on,off}.png` and `wave1-night-{on,off}.png`" }
+      ],
+      "recommendation": "Recapture insertion-street and night-rain with the round 2 build. If any opaque disc remains at either pose, it is a hazard misread (mine, pad, pickup spot) and the gate moves to block.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "insertion street, first look",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I walked around those orange plates thinking they were mines" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Pink dominates the sign mix; canon's amber, violet, cyan and lime blades are barely seen at the game camera",
+      "evidence": [
+        { "path": "art/levels/megacity/canon/undercity-fight-street-v1.jpg", "quote": "Tall amber, violet, white and cyan blades climb both facades; lit amber shop mouths, cyan and lime fascias at the street; pink is one small tag." },
+        { "path": "art/hardlight/playtest/undercity-pass-a/wave1-night-on.png", "quote": "The brightest signs are a pink column on the right wall and the old pink vertical on the left; amber shows only as small plates, no violet, cyan or lime blade reads." },
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.Signs.cs", "line": 22, "quote": "default: return UcColour.Crew;" }
+      ],
+      "recommendation": "Weight shop kinds so crew pink is about 10% (food 35, repair 25, bar 30) and draw blades 6 to 9 m with a brighter field so amber and violet carry the frame. From 40 degrees above, blades on arms are seen edge-on: favour wall-flat verticals and fascias on faces the camera sees.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "walking a street between waves",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It's the same pink street as before with more stuff on it" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": {
+          "columns": ["shop kind", "share now", "try"],
+          "rows": [["Food amber", "25%", "35%"], ["Repair cyan/lime", "25%", "25%"], ["Bar violet/white", "25%", "30%"], ["Crew pink", "25% + kept old pink verticals", "10%"]]
+        },
+        "knobs": [
+          { "param": "shop kind pick", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.Street.cs", "now": "(UcShop)(fh % 4u), uniform", "try": "weighted 35/25/30/10 food/repair/bar/crew" },
+          { "param": "BladeMin, BladeMax", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs", "now": "5, 8", "try": "6, 9" },
+          { "param": "FieldGain", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs", "now": "0.6", "try": "0.8" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "A pink stall-sign stack hugs the wall at mech height beside the pink OVERCLOCK arrow and the mech's pink trim",
+      "evidence": [
+        { "path": "art/hardlight/playtest/undercity-pass-a/wave1-street-on.png", "quote": "Six pink square signs in a column at x 715 to 760, directly right of the mech; the pink OVERCLOCK 40 M arrow sits just below-left. Off has none." }
+      ],
+      "recommendation": "Pink is crew and pickup colour. Keep crew-pink signs off the first 4 m above the kerb (stall band) and off any wall within about 10 m of a pod spawn; let them live in the blade band only. Pairs with GF-3's lower crew share.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "wave 1, grabbing a pod by a shopfront",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I went for the pink glow and it was a noodle shop" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "crew colour allowed bands", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.Signs.cs", "now": "all bands", "try": "Blade and Roof bands only; stall band picks food/repair/bar" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "The roof frame's back is a dark slab on legs; with the dish beside it it reads as a roof emplacement",
+      "evidence": [
+        { "path": "art/hardlight/playtest/undercity-pass-a/wave1-street-on.png", "quote": "Right roof, top: a black slab on two dark legs and a grey tilted dish on a black base; at a glance a turret or sniper nest on the roof where snipers do lurk." },
+        { "path": "BOARD.md", "line": 236, "quote": "(f) The roof frame's back is a flat dark slab, not canon frame 8's lattice." }
+      ],
+      "recommendation": "Give the frame back canon frame 8's open lattice in Structure grey (light enough to read as scaffold) and lift the dish base off black. Roof clutter must never share the silhouette or value of a State turret or perch.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "scanning roofs for snipers",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I wasted a jet and a clip on a billboard" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "RoofFrame back mesh", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs", "now": "flat dark slab", "try": "lattice bars, Structure 3b4048 lifted one value step" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "By day on beats off only a little: shop mouths do not glow, the warmth is goods and awnings",
+      "evidence": [
+        { "path": "art/hardlight/playtest/undercity-pass-a/wave1-street-off.png", "quote": "Off: bare shutters and two signs on the left block. On adds counters, goods and awnings at the wall foot; no lit interior reads." },
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs", "line": 43, "quote": "public const float FieldGain = 0.6f, CoreCream = 0.6f, MouthGain = 0.42f, MouthInner = 0.24f," }
+      ],
+      "recommendation": "Canon's strongest beat is the lit shop mouth. Carry DaySignFloor to the mouth glow too and raise MouthGain, so a warm band shows under the awning by day. The night frames already deliver.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "insertion and wave 1 by day",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "Day looks like the old district with market crates" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "MouthGain", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs", "now": "0.42", "try": "0.6" },
+          { "param": "DaySignFloor applied to mouth glow", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs", "now": "signs only", "try": "signs and mouths" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Rain splash rings fill the lane at night; check they cannot pass for telegraph or marker rings",
+      "evidence": [
+        { "path": "art/hardlight/playtest/undercity-pass-a/wave1-night-on.png", "quote": "Dozens of thin white circles across the street floor, up to mech-foot size, next to the dashed rings seen in both on and off frames (x 372, 829, 846)." }
+      ],
+      "recommendation": "Capture one wave-1 night frame with an enemy area telegraph live. If rings compete, shrink splash rings, tint them toward the floor value or fade them under 20 m from the mech.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "night run to the Uplink",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I didn't see the strike ring in the rain" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Lane open below 12 m: checked, no finding; nothing hangs over the street in any frame (counters stay at the wall foot)",
+    "Jet-height roofline pose (asked in the plan's Specialists line, not captured)",
+    "Hitch on load and on a collapse; GPU ms; one web frame (none measured)",
+    "Pieces riding a falling chunk in motion (no video); sign flicker and stutter in motion",
+    "Co-op, quality low, reduced effects",
+    "RAG queries not run (no Bash): art:find 'undercity sign', 'roof frame'; lore:ask 'Undercity market'"
+  ]
+}

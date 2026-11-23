@@ -178,6 +178,17 @@ namespace Hardlight.Tests
             Assert.That(endA, Is.GreaterThan(0f));
         }
 
+        [Test] public void GhostPath_AheadIsCyan_BehindIsGrey_AndTheTruckIsScaledUp()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); r.Truck.Arc = 40f; r.Truck.Rolling = true; v.Tick(1f / 60f, r, 0);
+            int done = v.DashesDone; Assert.That(done, Is.GreaterThanOrEqualTo(5));
+            var ahead = v.DashColour(done + 2); var behind = v.DashColour(done - 2); var far = v.DashColour(done + ConvoyView.GhostDashes + 3);
+            Assert.That(ahead.b, Is.GreaterThan(ahead.r), "the ghost ahead is cyan"); Assert.That(ahead.a, Is.GreaterThanOrEqualTo(ConvoyLook.GhostLow - 0.01f));
+            Assert.That(Mathf.Abs(behind.r - behind.b), Is.LessThan(0.1f), "behind is grey"); Assert.That(behind.a, Is.EqualTo(ConvoyLook.DashAlpha).Within(0.01f));
+            Assert.That(far.r, Is.EqualTo(ConvoyLook.Bone.r).Within(0.01f), "beyond the ghost stays bone");
+            Assert.That(v.TruckScale.x, Is.EqualTo(ConvoyLook.TruckScale).Within(0.001f));
+        }
+
         [Test] public void Uplink_BuildsNothing()
         {
             var r = RaidFixtures.Quiet(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);

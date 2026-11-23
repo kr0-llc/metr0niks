@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The Netsight overlay's paper-map layer (Netsight redesign, the juicer's pass): a screen-space canvas under the HUD that turns the
     // hologram into the board's tactical map. Cream paper frame with ink border, corner marks, a title strip, a compass and a legend;
-    // a dark wash with a hatch and a vignette in place of the black void; pictogram markers for crew, enemies, pods and marked pillars;
+    // a dark wash with a hatch in place of the black void; pictogram markers for crew, enemies, pods and marked pillars;
     // the cursor reticle with the hand's cost chips, a denied flash, ink-splat stamps for casts, and a fixed hint strip at the bottom.
     // Views only: it draws what NetsightView hands it and reads nothing it may change.
     public sealed class NetsightScreen : MonoBehaviour
@@ -23,8 +23,8 @@ namespace Hardlight.Runtime.Ui
         public const float OpenTime = 0.06f, CloseTime = 0.04f, FlapSlide = 40f, PopTime = 0.28f, StampTime = 2.2f, DeniedTime = 0.5f;
 
         Canvas canvas; Font letter, shout;
-        RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
-        Image reticle, hatch, vignette; Text titleText, deniedText;
+        RectTransform root, markers, vaultLayer, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
+        Image reticle, hatch; Text titleText, deniedText;
         public static readonly Color HeaderCyan = new Color(0.1f, 0.56f, 0.63f);
         Sprite panel, ringSprite;
         float t; bool target;                                   // 0 closed .. 1 open
@@ -109,11 +109,11 @@ namespace Hardlight.Runtime.Ui
         {
             panel = InkUiArt.Panel(); ringSprite = InkUiArt.Ring(6f, 0, 3f);
             root = Node(transform, "root");
-            // ground: hatch and vignette over the street, under the markers
+            // ground: hatch over the street, under the markers
             var map = Node(root, "map"); mapGroup = map.gameObject.AddComponent<CanvasGroup>();
             hatch = Strip(map, "hatch", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.27f, 0.88f, 1f, 0.06f), NetsightArt.Hatch()); hatch.type = Image.Type.Tiled;
-            vignette = Strip(map, "vignette", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(Wash.r, Wash.g, Wash.b, 0.92f), NetsightArt.Vignette());
-            fx = Node(map, "stamps"); markers = Node(map, "markers");
+            // no vignette image: it drew as a dark oval over the middle of the map (kr0 web feedback ae7fd045, 2026-11-23)
+            fx = Node(map, "stamps"); vaultLayer = Node(map, "vaults"); markers = Node(map, "markers");   // the vaults under the crew and enemy pictograms
             // the paper frame: four flaps that fold in
             paperGroup = root.gameObject.AddComponent<CanvasGroup>();
             var frame = Node(root, "frame");
@@ -178,6 +178,8 @@ namespace Hardlight.Runtime.Ui
             compassN = Words(compass, "N", shout, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 62), new Vector2(40, 36), TextAnchor.MiddleCenter, true).rectTransform;
             compassN.GetComponent<Text>().color = PInk.Pink;
             BuildLegend(flapRight);
+            vaults = new NetsightVaults(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D166: the vault boxes, camera lines and VAULTS n OF 4
+            relays = new NetsightRelays(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D167: the relay masts, links to the terminal and RELAYS n OF N
             legendCap = Box(flapRight, "legend cap", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(210, 56), paper, panel).rectTransform;
             Words(legendCap, PlayerWords.LegendCap, letter, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, false);
             // the reticle, the cost chips and the denied text
@@ -194,8 +196,14 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the legend: only what is on the map now (UI build S3, kr0 2026-11-03: no permanent eight rows)
 
-        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128 }
-        public const int LegendRows = 8;
+        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128, Vault = 256, Camera = 512, Relay = 1024 }
+        public const int LegendRows = 11;
+        const int DashRow = 7, VaultRow = 8, CameraRow = 9, RelayRow = 10;
+        NetsightVaults vaults; NetsightRelays relays;
+        /// GDD-D167: the Uplink relays on the map (First Light's pulse and a re-seat's old spot are set through it).
+        public NetsightRelays Relays => relays;
+        /// GDD-D166: the State vaults on the map (the nudge's pulse is set through it).
+        public NetsightVaults Vaults => vaults;
         RectTransform legendCard; readonly RectTransform[] legendLines = new RectTransform[LegendRows];
         public LegendRow LegendShown { get; private set; } = (LegendRow)(-1);
 
@@ -243,7 +251,19 @@ namespace Hardlight.Runtime.Ui
             }
             var dash = Node(legendCard, "row dashes"); dash.anchorMin = dash.anchorMax = new Vector2(0, 1); dash.pivot = new Vector2(0, 0.5f); dash.sizeDelta = new Vector2(300, 36);
             Words(dash, "<color=#1aa6c9><b>- - -</b></color>  Blackout, Trace, Decoy", letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(270, 30), TextAnchor.MiddleLeft, false);
-            legendLines[LegendRows - 1] = dash;
+            legendLines[DashRow] = dash;
+            var vault = Node(legendCard, "row vault"); vault.anchorMin = vault.anchorMax = new Vector2(0, 1); vault.pivot = new Vector2(0, 0.5f); vault.sizeDelta = new Vector2(300, 36);
+            Box(vault, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), MarkAmber, NetsightArt.Crate());
+            Words(vault, NetsightVaults.LegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            legendLines[VaultRow] = vault;
+            var camRow = Node(legendCard, "row camera"); camRow.anchorMin = camRow.anchorMax = new Vector2(0, 1); camRow.pivot = new Vector2(0, 0.5f); camRow.sizeDelta = new Vector2(300, 36);
+            Box(camRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(18, 18), EnemyRed, NetsightArt.Disc());
+            Words(camRow, NetsightVaults.CameraLegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            legendLines[CameraRow] = camRow;   // GDD-D166, GF-5: the price of a standing camera
+            var relayRow = Node(legendCard, "row relay"); relayRow.anchorMin = relayRow.anchorMax = new Vector2(0, 1); relayRow.pivot = new Vector2(0, 0.5f); relayRow.sizeDelta = new Vector2(300, 36);
+            Box(relayRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), PodCyan, NetsightArt.Beacon());
+            Words(relayRow, NetsightRelays.LegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            legendLines[RelayRow] = relayRow;   // GDD-D167
             ShowLegend(LegendRow.None);
         }
 
@@ -358,6 +378,12 @@ namespace Hardlight.Runtime.Ui
 
         Vector2 ToCanvas(Vector3 sp) => new Vector2(sp.x, sp.y) / Mathf.Max(0.01f, canvas.scaleFactor);
 
+        /// A world point on the map canvas (false: behind the lens or well off screen). NetsightVaults places its boxes with it.
+        internal bool ProjectPoint(Vector3 world, out Vector2 pos) => Project(world, out pos);
+        /// The map camera's screen point of a world point (z below 0: behind the lens) and the canvas scale, for the vault chevrons.
+        internal Vector3 ScreenPointOf(Vector3 world) => cam.WorldToScreenPoint(world);
+        internal float CanvasScale => Mathf.Max(0.01f, canvas.scaleFactor);
+
         bool Project(Vector3 world, out Vector2 pos)
         {
             var sp = cam.WorldToScreenPoint(world); pos = ToCanvas(sp);
@@ -428,7 +454,7 @@ namespace Hardlight.Runtime.Ui
 
         static void Trim(List<Marker> pool, int used) { for (int i = used; i < pool.Count; i++) if (pool[i].Rt.gameObject.activeSelf) { pool[i].Rt.gameObject.SetActive(false); pool[i].Id = int.MinValue; } }
 
-        /// Crew, enemies, pods, marked pillars and decoys as pictograms (reads the raid, changes nothing).
+        /// Crew, enemies, pods, marked pillars, decoys and the State vaults (NetsightVaults) as pictograms (reads the raid, changes nothing).
         public void DrawMarkers(Raid raid, int localIdx)
         {
             float now = Time.unscaledTime;
@@ -496,7 +522,9 @@ namespace Hardlight.Runtime.Ui
             }
             Trim(holos, k);
             int pings = DrawFlags(now);
-            ShowLegend(LegendFor(raid, pings));
+            vaults.Draw(raid, localIdx, now);
+            relays.Draw(raid, localIdx, now);
+            ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid) | NetsightRelays.LegendFor(raid));
         }
 
         // The crew Flags (GDD-D91; FlagView hides its world markers while the map is open): the same inked diamond, in the owner's colour,

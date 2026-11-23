@@ -1,0 +1,646 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-22-convoy-playtest-build",
+  "date": "2026-11-22",
+  "mode": "build",
+  "brief": {
+    "question": "Convoy race (Slice A, GDD-D161) as built on main 14e693c6: mission legibility per beat, pacing, reward cadence and agency, immersion, co-op, D169 pieces ranked, small changes before D169; solo and co-op.",
+    "scope": [
+      "unity/Assets/Hardlight/Sim/MissionTune.cs",
+      "art/hardlight/playtest/2026-11-22-convoy-playtest/",
+      "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+      "decisions/gdd-decisions.md#GDD-D161",
+      "decisions/gdd-decisions.md#GDD-D169"
+    ],
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "unity/Assets/Hardlight/Sim/MissionTune.cs"
+    },
+    {
+      "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/"
+    },
+    {
+      "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-solo.md"
+    },
+    {
+      "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-coop.md"
+    },
+    {
+      "path": "feedback/synthetic/game-feel/2026-11-22-convoy-revision-d169.json"
+    }
+  ],
+  "verdict": "block",
+  "summary": "Block for Convoy as op 2 step 1: no honest solo run passed the fork, an impound reads MECH DESTROYED, the bail pickup is unmarked, the clock is capped for two acts then wins act 3, clamps have no tell. Land those fixes and solo armour/dock knobs before GDD-D169.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Solo Convoy cannot be finished: 0 of 5 ace runs reached the fork; the furnace gate is a cliff",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 8,
+          "quote": "~113 truck 0/1080, mech 5/100. Truck dmg: unattributed melee 1069."
+        },
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 12,
+          "quote": "298.2 StopStart fork T109 truck659 | 320.8 truck 0"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-10-truck-lost-report.jpg",
+          "quote": "the truck-lost report after the furnace gate (run A1)"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 73,
+          "quote": "public float SoloTruckArmor = 1.25f, SoloGarrisonScale = 0.7f;"
+        }
+      ],
+      "recommendation": "Make the truck survivable before adding a loop. Turn on SoloGateRespEnd (built, off), raise SoloTruckArmor to 1.5, and give solo a lower truck pull (TruckAggro 1.0 solo) so the pilot can pull walkers off. Verifier: rerun seeds 4 to 7 at alert 1 and 2 with the same ace; target the fork reached in at least 3 of 5 and a full delivery in at least 1 of 5 with no god. A human will do better than the ace; if the ace delivers 3 of 5, stop tuning.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "furnace gate, rail crossing to the fork, dock",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I cleared three stops, stood at the console, and the truck was gone in 40 s with no warning."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 0
+        },
+        "curve": {
+          "honest_solo_runs": "A1 truck lost 113 s; A2 fork 321 s; A3 mech dead 347 s; A4 mech dead 85 s; A5 mech dead 317 s; 0 of 5 past the fork",
+          "mech_damage_per_run": "69 to 98 of 100 (walker ram 24 to 71, orbs 23 to 70)",
+          "truck_damage_per_run": "930 to 1,403 of 1,000 to 1,080 (drone orbs 461 to 975, melee 238 to 1,069)"
+        },
+        "knobs": [
+          {
+            "param": "SoloTruckArmor",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "1.25",
+            "try": "1.5"
+          },
+          {
+            "param": "SoloGateRespEnd",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "0 (off)",
+            "try": "1"
+          },
+          {
+            "param": "TruckAggro (solo)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "1.25",
+            "try": "1.0 for one pilot"
+          }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "The IMPOUND clock is idle for two acts (capped, 35 to 90 s a run thrown away), then wins by itself in act 3",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 11,
+          "quote": "35.8 weigh-gate done +94 (12.1 lost) T240 | 87.3 furnace gate done +51 (53.6 lost) T240 | 167.0 rail crossing done +80 (25.3 lost) T240"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 29,
+          "quote": "666.4 ClamperDrop T21 | 677.6-680.0 ClampTell x3 | 682.0 ClampOn T5.7 | 687.7 OVERTIME (budget 60)"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 153,
+          "quote": "public float RaceCap = 240f;"
+        }
+      ],
+      "recommendation": "Bank what acts 1 and 2 over-pay and spend it in act 3: RaceCap 240 to 300, solo marker add 60 to 75, and a solo dock arrival add of 150 (new knob; today it shares RaceStopAdd). Keep RaceStart at 180 until GF-1 is fixed (a shorter start punishes a run that is already losing); revisit 150 after. Target: the clock under 2:00 at least once before the fork, no overtime before the dock on a clean run.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "acts 1 and 2 against act 3",
+        "dimension": "pacing",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The clock never mattered, then in the last leg it was over before I could do anything."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 1
+        },
+        "curve": {
+          "lost_to_cap_s": "weigh-gate 3 to 12, furnace gate 20 to 58, rail crossing 2 to 25",
+          "leg_times_run_G": "depot to weigh 0:20, weigh 0:13, to gate 0:27, gate 0:58, to rail 0:58, rail 0:44, rail to fork 2:12, fork 0:09, fork to dock 5:48",
+          "act3": "5:48 of driving against about 4:00 at the fork plus 2 x 1:00 markers: overtime at 11:28, impound at 14:36 even with god"
+        },
+        "knobs": [
+          {
+            "param": "RaceCap",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "240",
+            "try": "300"
+          },
+          {
+            "param": "RaceMarkAddSolo",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "60",
+            "try": "75"
+          },
+          {
+            "param": "dock arrival add, solo (new)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "105 (RaceStopAddSolo)",
+            "try": "150"
+          }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "The bail pickup has no world marker, and a Krew line says go back to the truck",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-17-bail-lit-stalled-line-contradicts.jpg",
+          "quote": "two small pink lines 'BAIL OUT - HALF PAY - ALL HOLD E 30S (0/1)' under the clock; Spooky J: 'Truck is stalled. Get back to it.'; edge arrow on the REPAIR pod"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 37,
+          "quote": "pilot walked to BailX/BailZ (no marker on screen) and held E -> EXTRACTED"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 165,
+          "quote": "public float BailWindow = 30f, BailPayShare = 0.5f;"
+        }
+      ],
+      "recommendation": "Before D169: a pink ring and beam at the pickup (copy the Strike pickup), an edge arrow with metres, a hold ring, a Dao line when it lights, and Spooky J's 'stalled' line muted while the bail is lit. The 30 s window is fine once it can be seen; keep it. Tell the player what the choice is: 'PICKUP IS LIT. LEAVE FOR HALF, OR PUSH ON.'",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "fork cleared, bail lit",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "It said I could bail and I could not find where."
+        },
+        "rubric": {
+          "readable": 0,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "bail marker, ring and Dao line (new)",
+            "file": "Runtime/MissionViews/ConvoyView.cs, Ui/MissionHud.cs, Ui/Comms.cs",
+            "now": "none",
+            "try": "ring, beam, edge arrow with metres, one Dao line"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "high",
+      "title": "An impound reads MECH DESTROYED with the mech at 100 armour; in co-op the partner is 'still in the mission'",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-27-impound-says-mech-destroyed.jpg",
+          "quote": "receipt headed MECH DESTROYED; run K2 report: mech 100/100, Truck.Alive true"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/coop-09-host-impound-says-mech-destroyed.jpg",
+          "quote": "same wrong title on the host; the guest shows it too (coop-10)"
+        },
+        {
+          "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-coop.md",
+          "line": 30,
+          "quote": "`ReportScreen.Snapshot` sets `TruckLost` only when `!r.Truck.Alive`"
+        }
+      ],
+      "recommendation": "Add a TRUCK IMPOUNDED title from the Impounded event; on a Lost raid drop the partner's 'still in the mission' line. The mission's one failure that is about the clock must say so, or the clock is never learned. One-line fix, land first.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "impound report",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I didn't die. Why does it say my mech was destroyed?"
+        },
+        "rubric": {
+          "readable": 0,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "PlayerWords.TruckImpounded and snapshot flag (new)",
+            "file": "Runtime/Ui/ReportScreen.cs",
+            "now": "falls through to MechDestroyed",
+            "try": "TRUCK IMPOUNDED"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "high",
+      "title": "Nobody explains the clock, adds land with no pop, and refusal toasts cover the one number that matters",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-07-stop-clear-no-add-pop-3m51.jpg",
+          "quote": "clock 3:51 under a small 'IMPOUND'; no +1:45, no MAX after a stop clear"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-26-overtime-hidden-by-toast.jpg",
+          "quote": "'Overhea OVERTIME s locked': the heat toast sits on the clock and the OVERTIME word"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/coop-03-host-depot-toast-over-clock.jpg",
+          "quote": "'Heavy n[3:00]charged': a toast on the clock at the depot, in co-op"
+        }
+      ],
+      "recommendation": "Three small changes: a +1:45 pop at the clock on every add (and 'MAX -0:35' when the cap eats some, which also teaches players the cap is a reason to push on); a one-time subtitle at the truck's first roll, 'THE STATE IMPOUNDS THE TRUCK AT 0:00. CLEAR STOPS FOR TIME.'; move refusal toasts under the heat bar while a Convoy clock shows. Make OVERTIME a banner of its own with the budget bar, not a word in the clock.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "stop clear, marker, overtime",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "A countdown to what? And why did it jump?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "add pop, MAX line, first-roll subtitle, toast anchor (new)",
+            "file": "Ui/HlHud.cs, Ui/MissionHud.cs",
+            "now": "none; toasts at the clock",
+            "try": "pop with the add value, toast under the heat bar"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "high",
+      "title": "A clamp is a time tax, not a skill check: no tell, 5 of 6 clampers bolted under a pilot that shot every one it saw",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 31,
+          "quote": "Clampers: 6 dropped, 5 bolted, 1 killed before the bolt. Clamp on the truck 3.5 to 6 s each."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-13-clamped-no-clamp-on-truck.jpg",
+          "quote": "chip 'CLAMPED - SHOOT IT OFF'; no clamp prop, no bolt ring, no clamp armour bar on the truck; the clamper is a plain red walker in the blob"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 162,
+          "quote": "public float ClampBolt = 2f, ClampReach = 5f;"
+        }
+      ],
+      "recommendation": "Give the player a window and a picture. Solo: ClampBolt 3 s and ClampAhead 60 m. Show a clamp prop on the clamper, a ring that fills over the bolt time, a clamp armour bar once on, and Dz33 'Clamper dropping, ahead of the truck.' Cost of a clamp is cheap at 3.5 to 6 s, so keep that; the point is the player should win about half of them by playing well.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "clamper lands ahead of the truck",
+        "dimension": "agency",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I never saw it coming, and I never had a chance to stop it."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": {
+          "clamps_run_G": "6 dropped, 5 bolted, 3.5 to 6 s each, about 25 s of truck time over 14.6 min"
+        },
+        "knobs": [
+          {
+            "param": "ClampBolt (solo)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "2",
+            "try": "3"
+          },
+          {
+            "param": "ClampAhead (solo)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "40",
+            "try": "60"
+          }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "high",
+      "title": "The dock: unload takes 154 s for a 90 s bar, and ends in a 16-enemy wall; the last beat is a wait, not a win",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 34,
+          "quote": "Unload 154 s for a 90 s bar (last load at 0.6, contested fill x0.33, one clamp)."
+        },
+        {
+          "path": "feedback/synthetic/qa/runs-2026-11-22-convoy/solo-runs.txt",
+          "line": 30,
+          "quote": "816.5 OVERTIME again (dock unloading, 16 enemies alive) | ~876 lost (budget out)"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-21-dock-arrival-drone-wall.jpg",
+          "quote": "dock arrival behind a wall of drones"
+        }
+      ],
+      "recommendation": "Solo: DockUnload 90 to 70 and DockContestFill 0.33 to 0.5; LastLoadDropsCap 4 to 2 solo. Show the unload bar and 'CONTESTED' on screen. The delivery receipt must carry its win: delivery pay, time left (RaceTimePay) and a bail line.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "dock, last load, delivery",
+        "dimension": "pacing",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I got the truck to the dock and then lost it to a progress bar."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": {
+          "dock_only_run_D": "delivered with 85.7 s left after 154 s of unload; receipt: EXTRACTED, no delivery or time pay line"
+        },
+        "knobs": [
+          {
+            "param": "DockUnload (solo)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "90",
+            "try": "70"
+          },
+          {
+            "param": "DockContestFill",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "0.33",
+            "try": "0.5"
+          },
+          {
+            "param": "LastLoadDropsCap (solo)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "4",
+            "try": "2"
+          }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "A stop clear is not yet a win: no add pop, +time is capped away, no Krew line, no pay line on the receipt",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-29-furnace-gate-clear.jpg",
+          "quote": "gate cleared: no banner, no clock pop (see sp-11: truck still stalled, 4:00 line)"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-24-delivered-report-no-pay-lines.jpg",
+          "quote": "delivery receipt reads EXTRACTED, no delivery or time pay"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 154,
+          "quote": "public float RaceStopAdd = 105f, RaceStopAddSolo = 105f;"
+        }
+      ],
+      "recommendation": "Stop reward: a clear banner 'GATE OPEN +1:45 · TRUCK +25%' with a short sting and a Dao line, and the receipt lines for stops, markers, time and bail. The best-feeling beat in the build is the stop's own guidance (red 'GATE SHUT' chip to cyan 'HOLD E' ring); finish the loop with the payoff. Agency: a player can play around the clamps only by being near the clamper's landing lane, and the 12 m leash fits that; fine once GF-6 is done.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "stop cleared",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I cleared the gate and nothing happened."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "stop-clear banner and receipt lines (new)",
+            "file": "Ui/MissionHud.cs, Ui/ReportScreen.cs",
+            "now": "none",
+            "try": "banner with +time and truck repair; receipt line per ConvoyDelivered, RaceTimePay, BailOut"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "high",
+      "title": "Co-op: every lever is set against the duo, the pair bot loses the truck at the dock, and a split duo gets no cue",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-coop.md",
+          "line": 50,
+          "quote": "pair seeds 4 to 6 lose the truck while unloading (7 to 9 deliver)"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/coop-07-host-0m32-far-from-truck.jpg",
+          "quote": "strip 'NO PILOT NEAR - GET IN THE RING' with both mechs far from the truck and no ring drawn"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/coop-14-host-down-banner-over-partner-card.jpg",
+          "quote": "down banner runs under the objective strip; last clause 'IF YOUR TEAM EXTRACTS, YOU GO WITH IT'"
+        }
+      ],
+      "recommendation": "Before D169: duo TruckArmor 1.15 (or the dock contest scaled by living pilots), then rerun the pair seeds 4 to 9. Chip text 'GET BACK TO THE TRUCK 12 M' with a distance on the arrow; name the mission in the lobby (OP 2 - FOUNDRY BELT - CONVOY); a Convoy down line. A duo that works stops without the clock being held by the partner needs a cue for who is holding; the D169 Krew radio is the clean fix. The co-op balance claim is on paper plus the pair tests; I did not see a human duo play it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "duo splits a stop and the truck",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "We split up and nobody told us the truck stopped and the clock was running."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": {
+          "duo_vs_solo": "truck x1.0 vs x1.25 plus 20 s shield; barricade 700 vs 350; clamp 150 vs 105; stop holds x1 vs x0.67; marker +45 vs +60; fuse 3 s vs 5 s",
+          "no_desync": "StateHash equal 21 of 21, 5 of 5, 13 of 13; rejoin inside 60 s passes"
+        },
+        "knobs": [
+          {
+            "param": "TruckArmor (duo)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "x1.0",
+            "try": "x1.15"
+          },
+          {
+            "param": "NO PILOT NEAR chip and arrow distance (new)",
+            "file": "Ui/MissionHud.cs",
+            "now": "'GET IN THE RING' with no ring",
+            "try": "'GET BACK TO THE TRUCK 12 M'"
+          }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "medium",
+      "title": "Immersion: the route reads as a test lane, the truck is slow, the run is 14.6 min vs 10 to 12",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-04-depot-truck-rolling-clock-2m58.jpg",
+          "quote": "a flat grey slab under a cyan ring and a lane dash; only the clock, strip and a marker say 'heist'"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-22-convoy-playtest/sp-22-dock-unloading-truck-model.jpg",
+          "quote": "the dock shows three crates; the truck is a dark box until here"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 17,
+          "quote": "public float TruckSpeed = 3f, TruckArmor = 800f;"
+        }
+      ],
+      "recommendation": "Immersion is mostly D169's radio and alarms (unbuilt; audio was muted in the runs, so sound is unjudged). Before it: raise the truck's visual weight (clamp prop, armour damage states, a siren light on the cab once the clock is under 1:00), keep 3 m/s (the leash and the clamp window depend on it), and trim act 3. Truck aggro pulls every enemy into one blob around the truck (sp-14, sp-21) where the truck and clamper vanish; a screen-space outline on the truck and the clamper would help.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "act 3 leg, 5:48 with no stop",
+        "dimension": "downtime",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "Six minutes of walking beside a box."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 2
+        },
+        "curve": {
+          "run_G": "14.6 min; fork to dock 5:48; two markers add 60 each",
+          "gdd_target": "10 to 12 min"
+        },
+        "knobs": [
+          {
+            "param": "siren light, damage states, truck and clamper outline (new)",
+            "file": "Runtime/MissionViews/ConvoyView.cs",
+            "now": "none",
+            "try": "cab siren under 1:00; outline on truck and clamper"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "medium",
+      "title": "D169 ranked by impact per effort: radio and acts first, shield next, cells and turrets last",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/game-feel/2026-11-22-convoy-revision-d169.json",
+          "quote": "GF-1: The fetch loop taxes solo, not duo: each solo cell run parks the truck 35 to 50 s of clock"
+        },
+        {
+          "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-solo.md",
+          "line": 46,
+          "quote": "No line for: the clock start, stop clears, the clamper, the clamp, 0:30, overtime, the bail, markers, truck armour low, the dock, the last load, the impound."
+        }
+      ],
+      "recommendation": "1) Dz33 and Dao radio at key events (low effort; fixes the clock, clamp, bail, dock and impound legibility). 2) Three acts with a banner, +time and shield or truck top-up (medium; fixes the cap waste, pacing and gives stops a win). 3) Convoy Netsight layer with the 5 s drop marker (medium; answers 'which enemy matters' and the drop blob). 4) Shield generator (medium to high; helps the melting truck, but only after GF-1's armour knob proves the tuning, since it is a second armour layer). 5) Energy cells (high; a solo fetch loop that parks the truck; do not build until a solo run can be won). 6) Hackable turrets (highest; a new threat that out-damages drones; last). Ship 1 and 2 with the small fixes; hold 4 to 6 until the solo sweep passes.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "next Convoy slices",
+        "dimension": "pacing",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "They added more things to do on a mission I could not finish."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "build order",
+            "file": "decisions/gdd-decisions.md (GDD-D169)",
+            "now": "all six together",
+            "try": "radio, acts, Netsight; then shield; then cells and turrets after the solo sweep"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "A human at the controls: runs were a scripted ace pilot and a kiter, so the 0 of 5 solo result is a bound, not a measure of a person.",
+    "Audio (every run muted): Krew voices, sirens and sound cues are unjudged.",
+    "Co-op feel and balance: no human duo reached stops, clamps, the fork, the bail or the dock (autopilot ran ahead); balance claims are on paper and from pair tests.",
+    "Branch B (855 m last leg); the fork gives no reason to pick A or B (sp-15), flagged only.",
+    "Camera inside a wall in tight spots (sp-25), the dev-console restart dropping an Uplink (sp-03), 'NEW MONSTER' card over the gate fight (sp-08), CONTRACT toast over the fork strip (sp-15): UI and QA tickets, not feel.",
+    "Exploit paths (cap parking, bail abuse): exploit-hunter."
+  ]
+}

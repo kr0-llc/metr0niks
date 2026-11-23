@@ -8,7 +8,7 @@ kr0 asked to review buying three BigMediumSmall (BMS) "Artist Series" collection
 | [Chiba City](https://www.bigmediumsmall.com/chibacity) | $250 (same code) | 450+ items: 8 hero building assemblies, 8 city blocks, 9 background buildings, 200+ set dressing, roads, 5 carts, 3 rigged hero people, 130 posed people (80k to 150k tris each) | Blender 3.6+, OBJ, FBX, Unreal; USD and Houdini only in the bundle |
 | [Industrial Zone](https://www.bigmediumsmall.com/industrialzone) | $250 (same code) | 150+ items: 10 hero buildings (refinery look), 75+ modular building parts, 10 ground pieces, 33 set dressing, 6 cable runs, forklift, 2 rigged people, UE5 demo scene | Blender 3.0+, OBJ, FBX, Unreal; Houdini only in the bundle |
 
-**License** ([EULA](https://www.bigmediumsmall.com/license-agreement)): commercial game use allowed; Individual tier for one person; no reselling or redistributing the models as models. No AI clause, so a Scenario repaint of renders is not forbidden. **No Unity support is stated** anywhere: FBX in, but every material is rebuilt by hand.
+**License** ([EULA](https://www.bigmediumsmall.com/license-agreement)): commercial game use allowed; Individual tier for one person; no reselling or redistributing the models as models. The EULA page has no AI clause, but the listings mark the packs "no AI use" (correction 2026-11-22): never run their renders or models through Scenario, Gemini, Trellis or any image model. **No Unity support is stated** anywhere: FBX in, but every material is rebuilt by hand.
 
 ## Fit with Hardlight
 

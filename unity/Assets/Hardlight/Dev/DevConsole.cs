@@ -75,7 +75,7 @@ namespace Hardlight.Dev
         {
             { "starter",    new string[] { null, "minigun", "pile", null, "jets", "mk1" } },
             { "tank",       new string[] { "slag", "shotgun", "buster", "cryo", "treads", "mk3" } },
-            { "sniper",     new string[] { "composite", "rail", "winch", "magnet", "strider", "fusion" } },
+            { "sniper",     new string[] { "composite", "rail", "winch", "uplink", "strider", "fusion" } },
             { "demolition", new string[] { "slag", "minigun", "plasma", "mortar", "treads", "mk3" } },
             { "runner",     new string[] { "composite", "minigun", "pile", "vent", "strider", "fusion" } },
             { "brawler",    new string[] { "nanite", "shotgun", "buster", "cryo", "strider", "mk2" } },
@@ -172,6 +172,7 @@ namespace Hardlight.Dev
             Add("level", "N", "set the climb alert 1..5 (in a mission: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
             Add("wave", "N", "jump the mission to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
             Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
+            Add("race", "SECONDS", "in a Convoy: set the IMPOUND clock (0 or more seconds; 0 starts overtime at once); the clock runs from there", NetPolicy.Off, a => Race(Num(a, 1)), taints: Taint.SoloRaid);
             Add("seed", "S", "set the mission seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart(), taints: Taint.Campaign);
             Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)), taints: Taint.Campaign);
@@ -180,7 +181,7 @@ namespace Hardlight.Dev
             Add("heat", "N", "set the mech's heat 0..100", NetPolicy.Off, a => Heat(Num(a, 1)), taints: Taint.SoloRaid);
             Add("armor", "N", "set the mech's armour (above the max raises the max)", NetPolicy.Off, a => Armor(Num(a, 1)), taints: Taint.SoloRaid);
             Add("atb", "full|empty", "fill or empty the heavy's ATB", NetPolicy.Off, a => Atb(Arg(a, 1)), taints: Taint.SoloRaid);
-            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)), taints: Taint.Campaign);
+            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)), taints: Taint.Campaign);
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)), taints: Taint.Campaign);
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)), taints: Taint.Campaign);
             Add("hand", "P1 P2 [P3]", "set the Netsight powers in the slots: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a), taints: Taint.Campaign);
@@ -200,7 +201,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit; kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity heroes; undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("photo", "on|off", "photo mode: the HUD off and every world guide hidden (Strike beacons and outlines, the Convoy route, the torso reticle and its line, the extract column, the build stamp); off restores them", NetPolicy.Any, a => Photo(a), false);
@@ -212,7 +213,7 @@ namespace Hardlight.Dev
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
-            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)), taints: Taint.Campaign);
+            Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
 
@@ -277,7 +278,7 @@ namespace Hardlight.Dev
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
             int lvl = g.Campaign.Save.Level;
             run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
-            if (Ctx.Net) return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : "Convoy") + " (start it from the lobby); banks nothing";
+            if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : "Convoy") + " (start it from the lobby); banks nothing"; }
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
             return name + " (Foundry Belt, banks nothing): " + res;
@@ -299,6 +300,37 @@ namespace Hardlight.Dev
             for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
             var err = g.PickOp(id); if (err != null) throw new Exception(OpError(id, err));
             return "op " + id + ": " + g.Phase;
+        }
+        /// `op next`: a dev campaign banks no mission, so its op step never advances by playing (TDD-D50); this moves the op in progress on one
+        /// step by hand, banking nothing. A stop is left, a mission is skipped, the last step takes the op's node and ends it.
+        public string DevOpNext()
+        {
+            var g = NeedGame();
+            if (g.Phase == Phase.Raid) throw new Exception("leave the mission first");
+            if (g.Campaign == null || g.Campaign.CurrentOp == null) throw new Exception("no op in progress (`op N` starts one)");
+            EnsureSandbox();
+            MarkDevCampaign();   // TDD-D50: a hand-moved op is a dev campaign
+            string line = AdvanceOpStep(g.Campaign, out bool opDone);
+            g.Save(g.Campaign.Save);
+            if (opDone) g.ShowCityMap(); else if (g.Campaign.AtRestStop) g.ShowRestStop(); else g.ShowGarage();
+            return line;
+        }
+
+        /// The campaign side of `op next` (no scene needed): a stop is left, a mission skipped, the last step takes the op's node and ends the op.
+        /// Nothing is banked, so no scrap, wear or crate moves. A step that is a stop is checkpointed.
+        public static string AdvanceOpStep(Campaign c, out bool opDone)
+        {
+            var p = c.Progress; var op = c.CurrentOp; opDone = false;
+            if (op == null) throw new Exception("no op in progress (`op N` starts one)");
+            if (c.AtRestStop) c.LeaveRestStop(); else p.Step++;
+            if (p.Step >= op.Route.Length)
+            {
+                if (Ops.Unlockable(op.Id, p.Done) && p.IsUnlocked(op.Id)) p.Take(op.Id);
+                p.Clear(); opDone = true;
+                return "op " + op.Id + " done";
+            }
+            if (c.AtRestStop) c.ReachRestStop();
+            return "op " + op.Id + ": step " + (p.Step + 1) + " " + OpFlow.Name(op.Route[p.Step]);
         }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
         HlGame NeedGame() { var g = Ctx.Game; if (g == null) throw new Exception("needs the running game (not available here)"); return g; }
@@ -345,6 +377,16 @@ namespace Hardlight.Dev
             int b = string.Equals(branch, "b", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
             r.DevConvoyTo(n, b);
             return "stop " + n + (n > 4 ? (b == 2 ? " (branch b)" : " (branch a)") : "");
+        }
+
+        string Race(float seconds)
+        {
+            var r = NeedRaid();
+            if (r.Spec.Kind != RaidKind.Convoy || r.Truck == null) throw new Exception("race needs a Convoy mission (try `convoy`)");
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
+            if (seconds < 0f) throw new Exception("race SECONDS: 0 or more");
+            r.DevRace(seconds);
+            return "IMPOUND clock " + seconds.ToString("0.#") + " s";
         }
 
         public string SetSeed(string text)
@@ -777,7 +819,7 @@ namespace Hardlight.Dev
                 }
                 else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
             }
-            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|shader plain|ink|cel|celall|flat|flatsteps 1..4|flatshadow 0.2..0.9|flatgrade 0..1|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
+            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|shader plain|ink|cel|celall|flat|flatsteps 1..4|flatshadow 0.2..0.9|flatgrade 0..1|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + "|heroes on|off|ground on|off"); }
             // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
             var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds" || wn == "boards" || wn == "props" || wn == "boardwords") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();

@@ -2,6 +2,46 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-foundry-industrial-huge",
+      "kind": "question",
+      "title": "Foundry industrial zone: which hero next, keep or fix each painting?",
+      "ask": "Your ask: make the industrial part huge (giant war machines for the State, a nuclear plant). Six specs, each now with an r2 ink night painting (Scenario, 13 CU each, 78 CU) and an r1 Blender scale block-out (0 CU): key street ASSET-093, nuclear plant 088 (dome with a faint green glow, sawtooth turbine hall, switchyard), hero cooling tower 089, blast furnace with chimney and three stove halls 090, pipe run into a riveted filter box 091, war-machine assembly bay with gantry crane and a half-built State mech 092. Slice A (cooling tower, chimney, long pipe run, drawn past the north edge) is being built now from these. 1) Which hero structure should be built after slice A? 2) Mark keep or fix on each r2 painting and r1 block-out (ASSET-093 to 092 art items); a kept painting becomes the 2D reference for building that piece. Note on size: the specs say tower 115 m and chimney about 100 m; slice A builds 140 m and 150 m per the plan. Say which you want.",
+      "options": [
+        "Nuclear plant next",
+        "Assembly bay next",
+        "Both, plant first",
+        "Other order (say in the note)"
+      ],
+      "images": [
+        "art/levels/foundry-belt/canon/industrial-key-street-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-nuclear-plant-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg",
+        "art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg",
+        "art/drafts/ASSET-093/r1/ASSET-093-r1-scale-key.png",
+        "art/drafts/ASSET-088/r1/ASSET-088-r1-scale-nuclear.png",
+        "art/drafts/ASSET-089/r1/ASSET-089-r1-scale-cooling.png",
+        "art/drafts/ASSET-090/r1/ASSET-090-r1-scale-chimney.png",
+        "art/drafts/ASSET-091/r1/ASSET-091-r1-scale-pipes.png",
+        "art/drafts/ASSET-092/r1/ASSET-092-r1-scale-assembly.png"
+      ],
+      "links": [
+        "art/specs/ASSET-093-foundry-industrial-key-art.md",
+        "art/specs/ASSET-088-foundry-nuclear-plant.md",
+        "art/specs/ASSET-089-foundry-cooling-tower-hero.md",
+        "art/specs/ASSET-090-foundry-blast-furnace-chimney.md",
+        "art/specs/ASSET-091-foundry-pipe-run-filter.md",
+        "art/specs/ASSET-092-foundry-war-machine-assembly-bay.md",
+        "art/hardlight/kit/foundry/refs-industrial/README.md"
+      ],
+      "from": "Foundry industrial zone, make it huge",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-22",
+      "answer": "kr0 (Review Desk 2026-11-22): \"continue with your own recommendations until the level is complete.\" Built in order: slice A tower, stack and pipe run; B nuclear plant; C blast furnace; D assembly bay (all on main). Sizes as built. Next by the crew's own plan: floor F1b, F2 walkable trenches and ramps, E pipes, conveyors and cranes in play, G war-machine works."
+    },
+    {
       "id": "q-garage-r3",
       "kind": "question",
       "title": "Garage with the painted bay and webcam portraits: layout final?",
@@ -2631,6 +2671,174 @@
       "status": "answered",
       "answered": "2026-11-21",
       "answer": "kr0 2026-11-21 in the project thread: \"A\". Built: the slot's parts as picture tiles two across under the stats, BUY or FIT and UPGRADE at the panel's foot (art/hardlight/garage-pass/rework/38..41-r5-layout-A-*)."
+    },
+    {
+      "id": "q-garage-signoff",
+      "kind": "question",
+      "title": "New garage: sign off?",
+      "ask": "The garage is finished: layout A, the tile beats, and a sign-off pass. The Longshot reads COMING SOON everywhere. W/S picks a part, A/D the slot, Enter buys or fits (Enter used to press COLLECTION by mistake). Every label fits at 16:9, 16:10, 1280x720 and 21:9, and at 21:9 the frame keeps its size with its feet on screen. Reduced effects turns the motion off and keeps the colours. The video is 30 s of play, music off: pick, buy, W/S, slot change, fit, drag-turn, DROP IN hover. Game-feel said concerns, not block: three small polish items stay open (DROP IN is louder than the picked card, no DROP IN hover, the drag hint disc sits on the mech). The rail rifle on the mech is still a stand-in until it gets a mesh.",
+      "options": [
+        "Sign off",
+        "Changes first"
+      ],
+      "links": [
+        "feedback/synthetic/game-feel/2026-11-21-garage-signoff-build.md",
+        "art/hardlight/garage-pass/rework/"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/54-final-16x9-parts.png",
+        "art/hardlight/garage-pass/rework/51-final-16x10-parts.png",
+        "art/hardlight/garage-pass/rework/53-final-21x9-parts.png",
+        "art/hardlight/garage-pass/rework/52-final-1280x720-parts.png"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-final.mp4"
+      ],
+      "from": "implementer (garage thread)",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-22",
+      "answer": "Sign off (kr0, Review Desk 2026-11-22). The new garage (layout A, juicer pass, final checks) is accepted. Open polish items stay on BOARD; the rail rifle mesh is in the backlog."
+    },
+    {
+      "id": "q-convoy-act3-leg",
+      "kind": "question",
+      "title": "Convoy level: the fork-to-dock leg is too long",
+      "ask": "From the fork to the dock the truck rolls 5:28 (about 985 m at 3 m/s), longer than the four legs before it together (about 4:00); in the playtest it was the quietest stretch and ran the clock out. Round 1 adds time (markers 1:15 solo, cap 5:00) but the route still takes 11 to 14 min against the 10 to 12 the GDD wants. Recommended: shorten the leg to about 3:30 (the dock moves to the near side of the quay). Speeding the truck up after the fork changes the 3 m/s rule and would need a decision row.",
+      "options": [
+        "Shorten to about 3:30",
+        "Add a minor stop on it",
+        "Faster truck after the fork",
+        "Keep it"
+      ],
+      "images": [
+        "art/levels/foundry-belt/canon/district-map-v1-convoy.jpg"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "feedback/synthetic/qa/2026-11-22-convoy-playtest-solo.md"
+      ],
+      "from": "architect (Convoy fun rounds)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-furnace-gate",
+      "kind": "question",
+      "title": "Convoy level: the furnace gate approach",
+      "ask": "The furnace gate (checkpoint 1) was where every solo run died: the truck waits in the open in front of the gate while the pilot clears the guards and walks 52 m to the console, and drones strip it in about 40 s. Round 1 tunes the truck and the gate's drones; the layout can help too. Recommended: a covered bay for the truck (a shed wall on the open side) plus the console at about 30 m.",
+      "options": [
+        "Covered bay and console at 30 m",
+        "Console at 30 m only",
+        "Flank catwalk to the console",
+        "Keep the layout"
+      ],
+      "images": [
+        "art/levels/foundry-belt/canon/district-map-v1-convoy.jpg"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "tuning-runs/2026-11-21-convoy-gate-solo.md"
+      ],
+      "from": "architect (Convoy fun rounds)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-bail-pad",
+      "kind": "question",
+      "title": "Convoy level: where the bail-out pickup stands",
+      "ask": "After the fork the Krew pickup lights 20 m off the truck on whatever street spot is nearest, so it can land anywhere and no one found it in the playtest. Round 1 adds a pink ring, beam and arrow. Should it also have a fixed place? Recommended: a fixed pad on the fork plaza with a Krew van, so the choice reads as 'turn off here or push on'.",
+      "options": [
+        "Fixed pad on the fork plaza",
+        "End of the lane not taken",
+        "Anywhere 20 m off the truck (now)"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "feedback/synthetic/qa/2026-11-22-convoy-playtest-summary.md"
+      ],
+      "from": "architect (Convoy fun rounds)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-dock-bay",
+      "kind": "question",
+      "title": "Convoy level: the dock layout",
+      "ask": "The dock is an open quay: the last load comes from every side, up to 16 enemies reached the truck solo, and the unload crawls while any enemy is within 10 m. Round 1 trims the last load and speeds the unload solo. Recommended: a walled bay with two gates, so a solo pilot holds a side and a duo takes one gate each.",
+      "options": [
+        "Walled bay with two gates",
+        "Crane perch over the truck",
+        "Container cover on the quay",
+        "Keep the open quay"
+      ],
+      "images": [
+        "art/levels/foundry-belt/canon/district-map-v1-convoy.jpg"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "art/specs/ASSET-097-foundry-cranes.md"
+      ],
+      "from": "architect (Convoy fun rounds)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-fork-choice",
+      "kind": "question",
+      "title": "Convoy level: a reason to pick lane A or B",
+      "ask": "At the fork the team picks lane A or B, but the lanes give no reason to choose. Recommended: A is short and hot (more drops, a route marker with its time), B is long and quiet (a repair pod, no clamper). Round 1 only fixes the lock so one pilot brushing a ring no longer picks for the team.",
+      "options": [
+        "Short hot lane vs long quiet lane",
+        "Marker on one, pod on the other",
+        "Keep them alike"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md"
+      ],
+      "from": "architect (Convoy fun rounds)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-lane-cover",
+      "kind": "question",
+      "title": "Convoy level: cover along the route",
+      "ask": "The truck only rolls with a pilot within 12 m, and the lanes are open slabs, so drones and walkers have clear shots at both and the fights turn into one blob on the truck. Recommended: low cover (containers, slag carts, barriers) every 60 to 80 m along the lane edges, inside the 12 m ring, so a pilot can screen the truck and break sight lines.",
+      "options": [
+        "Cover every 60 to 80 m",
+        "Cover at the stops only",
+        "Keep the lanes open"
+      ],
+      "links": [
+        "design/plans/2026-11-23-convoy-fun-rounds.md",
+        "feedback/synthetic/qa/2026-11-22-convoy-playtest-solo.md"
+      ],
+      "from": "architect (Convoy fun rounds)",
+      "added": "2026-11-23",
+      "status": "open"
+    },
+    {
+      "id": "q-collection-at-tear",
+      "kind": "question",
+      "title": "Posters join the collection at the tear: confirm, and two details",
+      "ask": "From your web report I3 (\"once art is unlocked in a raid it stays, even if the pilot dies\"), a torn new poster now joins your collection the moment you tear it and stays on a death; the 9-scrap bonus still pays only on an extract (GDD-D177, on main). Two details: (1) a poster collected in a lost raid keeps its 9 owed, but as built it pays only when you tear that same poster again on a later extract; should it instead pay on your next extract whatever you tear? (2) Monsters still go in the bestiary only on a bank: should they follow the posters? Reply e.g. \"keep, next extract, yes\".",
+      "options": [
+        "Keep D177 as built",
+        "Owed bonus pays on the next extract",
+        "Monsters follow posters too",
+        "Revert to bank only"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/human/web/2026-11-22-triage.md"
+      ],
+      "from": "thread Expand first district and Uplink exploration",
+      "added": "2026-11-23",
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"Monsters follow posters too\". Built: a monster joins the pilot's bestiary at the kill and stays through a death, a lost raid or a quit; monsters carry no bonus, so nothing is owed; co-op files each machine's own pilot; dev raids file nothing; an ADDED TO BESTIARY card (name, n OF 7) stacks above the ADDED TO COLLECTION card. The poster bonus stays as built (D177)."
     }
   ]
 }

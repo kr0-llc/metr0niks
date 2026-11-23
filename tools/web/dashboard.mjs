@@ -1,7 +1,8 @@
 // The private Metr0niks dashboard (TDD-D44): usage, heat maps, feedback and raids from the data folder serve.mjs fills.
 //   node tools/web/dashboard.mjs        http://127.0.0.1:8378   (data in HL_WEB_DATA or ~/.local/share/metr0niks-web)
 // LOCAL ONLY: binds 127.0.0.1 and refuses anything else. The public tunnel points at serve.mjs (8377), never here.
-// Read-only on the data folder except feedback/<id>/report.json, whose status field the Feedback tab sets.
+// Read-only on the data folder except feedback/<id>/report.json (the status the Feedback tab sets) and triage-decisions.json (kr0's board calls).
+// The Feedback tab has three views: Inbox (live), Triage (feedback/triage.json in the repo, written by Claude) and Board (kr0's decisions).
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pickMinimap } from './minimaps/view.mjs';
@@ -65,7 +66,7 @@ export function usageSummary(events) {
 }
 
 // The load funnel (page-level events from the web template, then the game's own events). Pure: events in, numbers out.
-//   visits (distinct sid with page_view) -> load_start -> load_done (distinct sid), then the game's events from surface "web":
+//   visits (distinct sid with page_view) -> load_start -> load_done (distinct sid), then the game's events from surface "web" or "firebase":
 //   session_start -> raid_start -> raid_end (distinct uid: the game cannot see the page's sid). drop = share lost from the step before, 0 to 100.
 export const FUNNEL_STEPS = [['visits', 'Visits'], ['load_start', 'Load started'], ['load_done', 'Loaded'], ['session_start', 'Game session'], ['raid_start', 'Raid started'], ['raid_end', 'Raid ended']];
 const pageStep = { visits: 'page_view', load_start: 'load_start', load_done: 'load_done' };
@@ -79,7 +80,7 @@ export function funnelOf(events) {
     if (e.event === 'load_done' && Number.isFinite(e.ms)) loadMs.push(e.ms);
     if (e.event === 'page_hidden_before_load') hidden++;
     if (e.event === 'load_error') errors++;
-    if (e.surface === 'web' && e.uid && sets[e.event] && !pageStep[e.event]) sets[e.event].add(String(e.uid));
+    if ((e.surface === 'web' || e.surface === 'firebase') && e.uid && sets[e.event] && !pageStep[e.event]) sets[e.event].add(String(e.uid));
   }
   const steps = []; let prev = 0;
   FUNNEL_STEPS.forEach(([key, label], i) => {
@@ -133,6 +134,33 @@ export function setStatus(data, id, status) {
   j.status = status; fs.writeFileSync(file, JSON.stringify(j, null, 2)); return j;
 }
 
+// ---- triage: Claude writes feedback/triage.json (in the repo), kr0's calls live in <data>/triage-decisions.json ----
+export const TRIAGE_FILE = path.join(here, '../../feedback/triage.json');
+export const DECISIONS = ['board', 'later', 'drop', 'ask'];
+export const readTriage = (file = TRIAGE_FILE) => { const j = readJson(file); return j && typeof j === 'object' ? { updated: j.updated ?? null, summary: j.summary ?? '', items: j.items && typeof j.items === 'object' ? j.items : {}, routing: Array.isArray(j.routing) ? j.routing : [] } : { updated: null, summary: '', items: {}, routing: [] }; };
+export const readDecisions = data => { const j = readJson(path.join(data, 'triage-decisions.json')); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; };
+export function setDecision(data, id, decision, note = '') {
+  if (decision !== '' && !DECISIONS.includes(decision)) throw Object.assign(new Error('bad decision'), { status: 400 });
+  if (typeof id !== 'string' || !idOk(id)) throw Object.assign(new Error('bad id'), { status: 400 });
+  const root = path.resolve(data, 'feedback'), dir = path.resolve(root, id);
+  if (!dir.startsWith(root + path.sep) || !fs.existsSync(dir)) throw Object.assign(new Error('not found'), { status: 404 });
+  const d = readDecisions(data);
+  if (decision === '') delete d[id]; else d[id] = { decision, note: String(note || '').slice(0, 500), at: new Date().toISOString() };
+  const f = path.join(data, 'triage-decisions.json'); fs.writeFileSync(f + '.tmp', JSON.stringify(d, null, 2)); fs.renameSync(f + '.tmp', f);
+  return d[id] ?? null;
+}
+// What kr0 put on the board, as markdown grouped by workstream (the dashboard's copy button and /api/board.md).
+export function boardMarkdown(triage, decisions, feedback = []) {
+  const byId = Object.fromEntries(feedback.map(r => [r.id, r])), groups = {};
+  for (const [id, d] of Object.entries(decisions)) {
+    if (d.decision !== 'board') continue;
+    const t = triage.items[id] || {}, r = byId[id] || {};
+    (groups[t.route || 'Unrouted'] ??= []).push(`- ${t.title || String(r.text || id).slice(0, 90)} (${r.surface || t.source || '?'}, ${id})${d.note ? ': ' + d.note : ''}`);
+  }
+  const keys = Object.keys(groups).sort();
+  return keys.length ? keys.map(k => `### ${k}\n${groups[k].join('\n')}`).join('\n\n') + '\n' : 'Nothing on the board yet.\n';
+}
+
 // ---- server ----
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 const hostOk = h => /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(h || '');   // refuses DNS-rebinding names
@@ -147,10 +175,10 @@ export function create(data) {
       if (!hostAllowed(req.headers.host, req.headers)) return send(res, 403, { error: 'local only' });
       const url = new URL(req.url, 'http://x'), p = url.pathname;
       if (req.method === 'POST') {
-        const m = /^\/api\/feedback\/([^/]+)\/status$/.exec(p); if (!m) return send(res, 404, { error: 'not found' });
+        const m = /^\/api\/feedback\/([^/]+)\/status$/.exec(p), dm = /^\/api\/triage\/([^/]+)\/decision$/.exec(p); if (!m && !dm) return send(res, 404, { error: 'not found' });
         const parts = []; let n = 0;
         req.on('data', c => { n += c.length; if (n < 4096) parts.push(c); });
-        req.on('end', () => { try { const b = JSON.parse(Buffer.concat(parts).toString('utf8')); const j = setStatus(data, decodeURIComponent(m[1]), b.status); send(res, 200, { ok: true, status: j.status }); } catch (e) { send(res, e.status || 400, { error: e.message }); } });
+        req.on('end', () => { try { const b = JSON.parse(Buffer.concat(parts).toString('utf8')); if (dm) { const d = setDecision(data, decodeURIComponent(dm[1]), b.decision ?? '', b.note); return send(res, 200, { ok: true, decision: d }); } const j = setStatus(data, decodeURIComponent(m[1]), b.status); send(res, 200, { ok: true, status: j.status }); } catch (e) { send(res, e.status || 400, { error: e.message }); } });
         return;
       }
       if (req.method !== 'GET') return send(res, 405, { error: 'method' });
@@ -174,6 +202,8 @@ export function create(data) {
       if (mm) { const f = path.join(MINIMAP_DIR, mm[1]); if (!minimapNames().includes(mm[1])) return send(res, 404, { error: 'not found' }); return send(res, 200, fs.readFileSync(f)); }
       if (p === '/minimaps/view.mjs') return send(res, 200, fs.readFileSync(path.join(MINIMAP_DIR, 'view.mjs')), 'text/javascript; charset=utf-8');
       if (p === '/api/feedback') return send(res, 200, readFeedback(data));
+      if (p === '/api/triage') return send(res, 200, { triage: readTriage(), decisions: readDecisions(data), decisionValues: DECISIONS });
+      if (p === '/api/board.md') return send(res, 200, boardMarkdown(readTriage(), readDecisions(data), readFeedback(data)), 'text/markdown; charset=utf-8');
       const s = /^\/api\/feedback\/([^/]+)\/shot\.png$/.exec(p);
       if (s) { const id = decodeURIComponent(s[1]); const root = path.resolve(data, 'feedback'), f = path.resolve(root, idOk(id) ? id : '..', 'shot.png'); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return send(res, 404, { error: 'not found' }); return send(res, 200, fs.readFileSync(f), 'image/png'); }
       send(res, 404, { error: 'not found' });

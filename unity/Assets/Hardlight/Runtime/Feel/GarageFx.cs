@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hardlight.Runtime.Garage;
 using Hardlight.Runtime.Ui;
 using Metr0niks.Core;
@@ -99,6 +100,79 @@ namespace Hardlight.Runtime.Feel
 
         /// A glint at the chosen slot: up in 60 ms, gone by GlintTime (a fade in both modes).
         public static float Glint(float t) => t < 0f || t >= GlintTime ? 0f : t < 0.06f ? t / 0.06f : 1f - (t - 0.06f) / (GlintTime - 0.06f);
+
+        // ---- the part tiles of layout A (garage juice r7, kr0 2026-11-21: "motion and feedback on click, buy and swap"). Every one of
+        // these is over by TileFeelMax; reduced effects zero every scale and every ease (what is left is a colour fade).
+
+        /// No tile motion lasts longer than this.
+        public const float TileFeelMax = 0.25f;
+        /// A picked tile: held pressed in at SquashIn for SquashHold (so even a 30 fps frame shows it), springs past to SquashOver at
+        /// SquashPeak, rests by SquashTime.
+        public const float SquashIn = 0.96f, SquashOver = 1.03f, SquashHold = 0.04f, SquashPeak = 0.1f, SquashTime = 0.2f;
+        /// The pink rim settles in over RimTime (from cream on a pick, from the crew's teal on a fit).
+        public const float RimTime = 0.14f;
+        /// The tile's state pill (price, OWNED, FITTED): the new one pops from PillFrom, the one it left fades back in.
+        public const float PillFrom = 1.4f, PillTime = 0.2f, PillFade = 0.18f;
+        /// The action button: a buy punches it harder than a fit (proportional: a purchase is the bigger moment).
+        public const float PunchBuy = 0.12f, PunchFit = 0.06f, PunchUp = 0.04f, PunchTime = 0.2f;
+        /// The stat bars ease to their new fill over BarTime; the change number pops from SignFrom and flashes white to its colour.
+        public const float BarTime = 0.22f, SignFrom = 1.3f, SignTime = 0.2f;
+        /// A tile grid built or reopened: each tile StaggerStep after the last (never later than StaggerCap), fading in and growing from StaggerFrom over StaggerIn.
+        public const float StaggerStep = 0.03f, StaggerCap = 0.12f, StaggerIn = 0.12f, StaggerFrom = 0.94f;
+
+        static float EaseOut(float u) { u = Clamp01(u); return 1f - (1f - u) * (1f - u); }
+
+        /// The picked tile's scale t seconds after the click. Reduced, before and after: 1.
+        public static float Squash(float t, bool reduced)
+        {
+            if (reduced || t < 0f || t >= SquashTime) return 1f;
+            if (t < SquashHold) return SquashIn;
+            if (t < SquashPeak) return SquashIn + (SquashOver - SquashIn) * EaseOut((t - SquashHold) / (SquashPeak - SquashHold));
+            float u = (t - SquashPeak) / (SquashTime - SquashPeak);
+            return SquashOver + (1f - SquashOver) * Ease(u);
+        }
+
+        /// How far the rim has turned to its new colour, 0..1 (a colour fade: the same in both modes).
+        public static float RimSettle(float t) => t < 0f ? 0f : EaseOut(t / RimTime);
+
+        /// The new state pill's scale. Reduced, before and after: 1.
+        public static float PillPop(float t, bool reduced) => reduced || t < 0f || t >= PillTime ? 1f : PillFrom + (1f - PillFrom) * EaseOut(t / PillTime);
+
+        /// The pill the FITTED word left: its alpha, 0 to 1 over PillFade (a fade in both modes).
+        public static float PillAlpha(float t) => t < 0f ? 0f : Clamp01(t / PillFade);
+
+        /// The action button's extra scale: up to 1 + strength in PunchUp, back to 1 by PunchTime. Reduced, before and after: 1.
+        public static float Punch(float t, float strength, bool reduced)
+        {
+            if (reduced || t < 0f || t >= PunchTime) return 1f;
+            if (t < PunchUp) return 1f + strength * (t / PunchUp);
+            float u = (t - PunchUp) / (PunchTime - PunchUp);
+            return 1f + strength * (1f - u) * (1f - u);
+        }
+
+        /// A stat bar's fill t seconds after it was told to go from `from` to `to`: eased out, exactly `to` at BarTime. Reduced: `to` at once.
+        public static float BarEase(float from, float to, float t, bool reduced)
+        {
+            if (reduced || t >= BarTime) return to;
+            if (t <= 0f) return from;
+            float u = 1f - t / BarTime;
+            return to + (from - to) * u * u * u;
+        }
+
+        /// The change number's scale. Reduced, before and after: 1.
+        public static float SignPop(float t, bool reduced) => reduced || t < 0f || t >= SignTime ? 1f : SignFrom + (1f - SignFrom) * EaseOut(t / SignTime);
+
+        /// How white the change number still is, 1 to 0 over SignTime: one flash, never a second (a colour fade in both modes).
+        public static float SignFlash(float t) => t < 0f || t >= SignTime ? 0f : 1f - t / SignTime;
+
+        /// When tile i starts to come in after the grid opens.
+        public static float StaggerDelay(int i) => i <= 0 ? 0f : Mathf.Min(i * StaggerStep, StaggerCap);
+
+        /// Tile i's alpha t seconds after the grid opened. Reduced: 1 (the tiles are just there).
+        public static float StaggerAlpha(float t, int i, bool reduced) => reduced ? 1f : Clamp01((t - StaggerDelay(i)) / StaggerIn);
+
+        /// Tile i's scale t seconds after the grid opened. Reduced: 1.
+        public static float StaggerScale(float t, int i, bool reduced) => reduced ? 1f : StaggerFrom + (1f - StaggerFrom) * EaseOut((t - StaggerDelay(i)) / StaggerIn);
     }
 
     // The garage's feel layer (Garage finish slice b): a watcher like UiFeel. It reads the garage through its hooks (GarageScreen.OnFit,
@@ -188,9 +262,10 @@ namespace Hardlight.Runtime.Feel
             if (kind == GarageHook.Buy) { countFrom = lastBank; countTo = now; countT = 0f; popT = 0f; countShown = int.MinValue; }
             lastBank = now;
             Fire(GarageCues.For(kind), slot);
+            TilesOnFit(slot, id, kind == GarageHook.Buy);
         }
 
-        public void OnSelect(Slot slot, string id) => Fire(GarageCues.For(GarageHook.Select), slot);
+        public void OnSelect(Slot slot, string id) { Fire(GarageCues.For(GarageHook.Select), slot); TilesOnSelect(id); }
 
         public void OnShown(Slot slot, bool previewing)
         {
@@ -201,6 +276,7 @@ namespace Hardlight.Runtime.Feel
         public void OnTab(GarageScreen.Tab t)
         {
             Fire(GarageCues.For(GarageHook.Tab), Slot.Core);
+            if (t == GarageScreen.Tab.Parts) StartStagger();
             var crew = stage != null ? stage.CrewMotion : null;
             if (crew != null) crew.Beat(t == GarageScreen.Tab.Parts ? GarageCrew.Work.Weld : t == GarageScreen.Tab.Powers ? GarageCrew.Work.Rig : GarageCrew.Work.Counter);
             if (t == GarageScreen.Tab.Powers && stage != null && stage.Ambient != null) stage.Ambient.Rush(GarageAmbient.RigScreens);
@@ -259,6 +335,7 @@ namespace Hardlight.Runtime.Feel
             TickFades(dt, reduced);
             TickCount(dt, reduced);
             TickLine(dt, reduced);
+            TickTiles(dt, reduced, inBay);
             TickBeats(dt, inBay);
             TickLoops(dt, inBay);
             if (inBay && g.Campaign != null && countT < 0f) lastBank = g.Campaign.Save.Bank;   // a repair or an upgrade moves the bank too
@@ -355,9 +432,9 @@ namespace Hardlight.Runtime.Feel
             fade.gameObject.SetActive(false);
         }
 
-        // round 4 GF-2: the BOUGHT / FITTED line pops (1.35x, back over 0.3 s); reduced effects: no scale
+        // round 4 GF-2: the BOUGHT / FITTED line pops (1.2x, back over 0.2 s); reduced effects: no scale
         float lineT = -1f;
-        public const float LinePop = 0.35f, LinePopTime = 0.3f;
+        public const float LinePop = 0.2f, LinePopTime = 0.2f;   // sign-off pass (game-feel GF-4): inside the 0.25 s cap
         public static float LineScale(float t, bool reduced) => reduced || t < 0f || t >= LinePopTime ? 1f : 1f + LinePop * (1f - t / LinePopTime) * (1f - t / LinePopTime);
         void TickLine(float dt, bool reduced)
         {
@@ -407,6 +484,208 @@ namespace Hardlight.Runtime.Feel
                 ventT = 3.2f + Mathf.PerlinNoise(Time.unscaledTime * 0.37f, 3.1f) * 2.5f;
                 stage.Ambient.Puff(mech.VentWorld, Vector3.up * 0.45f + Vector3.right * 0.35f + Vector3.forward * 0.3f, 2, 0.6f);   // round 3: smaller, drifting back and aside, not toward the lens
             }
+        }
+
+        // ---- the part tiles (layout A, r7): a pick squashes the tile and settles the pink rim; a buy or fit pops FITTED on the new tile,
+        // fades the old tile's pill back in and punches the action button; the stat bars ease and the change number flashes; a new grid
+        // staggers in. Views only: everything here reads GarageScreen's handles and puts the transforms and colours back when it ends.
+
+        readonly List<CanvasGroup> rowGroups = new List<CanvasGroup>();
+        int lastBuilds = -1; float staggerT = -1f;
+        int squashIdx = -1; float squashT = -1f;
+        int rimIdx = -1; float rimT = -1f; Color rimFrom, rimTo;
+        int pillIdx = -1; float pillT = -1f; int fadeIdx = -1; float fadeT = -1f;
+        float punchT = -1f, punchStrength;
+        string fittedWas; Slot fittedSlot; bool tilesLive;
+        const int BarCount = 3;
+        readonly float[] barFromN = new float[BarCount], barFromP = new float[BarCount], barToN = new float[BarCount], barToP = new float[BarCount];
+        readonly float[] barT = { -1f, -1f, -1f }, wroteN = { float.NaN, float.NaN, float.NaN }, wroteP = { float.NaN, float.NaN, float.NaN };
+        readonly float[] signT = { -1f, -1f, -1f }; readonly string[] signWas = new string[BarCount]; readonly Color[] signBase = new Color[BarCount];
+
+        int CardIndex(string id)
+        {
+            if (screen == null) return -1;
+            for (int i = 0; i < screen.CardCount; i++) if (screen.CardId(i) == id) return i;
+            return -1;
+        }
+
+        void TilesOnSelect(string id)
+        {
+            int i = CardIndex(id); if (i < 0) return;
+            if (squashIdx >= 0 && squashIdx != i) RestFace(squashIdx);
+            squashIdx = i; squashT = 0f;
+            StartRim(i, Color.white);
+        }
+
+        void TilesOnFit(Slot slot, string id, bool buy)
+        {
+            punchT = 0f; punchStrength = buy ? GarageMotion.PunchBuy : GarageMotion.PunchFit;
+            if (screen == null) return;
+            int now = CardIndex(id), old = fittedSlot == slot ? CardIndex(fittedWas) : -1;
+            if (pillIdx >= 0) RestPill(pillIdx);
+            if (fadeIdx >= 0) RestPill(fadeIdx);
+            pillIdx = now; pillT = now >= 0 ? 0f : -1f;
+            fadeIdx = old != now ? old : -1; fadeT = fadeIdx >= 0 ? 0f : -1f;
+            if (now >= 0) StartRim(now, HlUi.Done);   // the crew's teal, settling to the picked pink
+            fittedWas = id; fittedSlot = slot;
+        }
+
+        void StartRim(int i, Color from)
+        {
+            if (rimIdx >= 0 && rimIdx != i && rimIdx < screen.CardCount) screen.CardRim(rimIdx).color = rimTo;
+            rimIdx = i; rimT = 0f; rimFrom = from; rimTo = screen.CardRim(i).color;   // Refresh already coloured it: that is where it settles
+        }
+
+        void StartStagger() { staggerT = 0f; }
+
+        void TickTiles(float dt, bool reduced, bool inBay)
+        {
+            if (screen == null) return;
+            bool on = inBay && screen.isActiveAndEnabled && screen.Current == GarageScreen.Tab.Parts;
+            if (!on) { if (tilesLive) EndTiles(); return; }
+            tilesLive = true;
+            int n = screen.CardCount;
+            if (screen.CardBuilds != lastBuilds)
+            {
+                lastBuilds = screen.CardBuilds;
+                squashIdx = rimIdx = pillIdx = fadeIdx = -1; squashT = rimT = pillT = fadeT = -1f;   // the old tiles are gone
+                rowGroups.Clear();
+                var rows = screen.Rows;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var go = rows[i].gameObject;
+                    if (!go.TryGetComponent<CanvasGroup>(out var g)) g = go.AddComponent<CanvasGroup>();   // once per build, never per frame
+                    rowGroups.Add(g);
+                }
+                StartStagger();
+            }
+            // the grid comes in tile by tile
+            float staggerEnd = GarageMotion.StaggerDelay(n - 1) + GarageMotion.StaggerIn;
+            if (staggerT >= 0f)
+            {
+                staggerT += dt;
+                bool done = reduced || staggerT >= staggerEnd;
+                for (int i = 0; i < rowGroups.Count && i < n; i++)
+                    if (rowGroups[i] != null) rowGroups[i].alpha = done ? 1f : GarageMotion.StaggerAlpha(staggerT, i, reduced);
+                if (done) staggerT = -1f;
+            }
+            // the picked tile's squash, over its stagger scale while the grid is still coming in
+            if (squashT >= 0f) { squashT += dt; if (squashT >= GarageMotion.SquashTime) squashT = -1f; }
+            if (staggerT >= 0f || squashIdx >= 0)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (staggerT < 0f && i != squashIdx) continue;
+                    float k = (staggerT >= 0f ? GarageMotion.StaggerScale(staggerT, i, reduced) : 1f) * (i == squashIdx && squashT >= 0f ? GarageMotion.Squash(squashT, reduced) : 1f);
+                    screen.CardFace(i).localScale = new Vector3(k, k, 1f);
+                }
+                if (squashT < 0f) squashIdx = -1;
+            }
+            // the rim settles to its colour
+            if (rimT >= 0f && rimIdx >= 0 && rimIdx < n)
+            {
+                rimT += dt;
+                screen.CardRim(rimIdx).color = Color.LerpUnclamped(rimFrom, rimTo, GarageMotion.RimSettle(rimT));
+                if (rimT >= GarageMotion.RimTime) { screen.CardRim(rimIdx).color = rimTo; rimT = -1f; rimIdx = -1; }
+            }
+            // FITTED pops in on the new tile; the old tile's pill fades back in with its new word
+            if (pillT >= 0f && pillIdx >= 0 && pillIdx < n)
+            {
+                pillT += dt;
+                float k = GarageMotion.PillPop(pillT, reduced);
+                screen.CardPill(pillIdx).rectTransform.localScale = new Vector3(k, k, 1f); screen.CardStateText(pillIdx).rectTransform.localScale = new Vector3(k, k, 1f);
+                if (pillT >= GarageMotion.PillTime) { RestPill(pillIdx); pillT = -1f; pillIdx = -1; }
+            }
+            if (fadeT >= 0f && fadeIdx >= 0 && fadeIdx < n)
+            {
+                fadeT += dt;
+                PillAlpha(fadeIdx, GarageMotion.PillAlpha(fadeT));
+                if (fadeT >= GarageMotion.PillFade) { RestPill(fadeIdx); fadeT = -1f; fadeIdx = -1; }
+            }
+            // the action button punches (over UiPress's own hover scale, which it sets again in its Update)
+            var act = screen.ActionButton;
+            if (punchT >= 0f && act != null)
+            {
+                punchT += dt;
+                float k = act.transform.localScale.x * GarageMotion.Punch(punchT, punchStrength, reduced);
+                act.transform.localScale = new Vector3(k, k, 1f);
+                if (punchT >= GarageMotion.PunchTime) punchT = -1f;
+            }
+            TickBars(dt, reduced);
+            if (game != null && game.Campaign != null) { fittedSlot = screen.CurrentSlot; fittedWas = game.Campaign.FittedIn(fittedSlot); }
+        }
+
+        // the bars: whenever Refresh sets a new fill, ease from what is on screen to it; the change number pops and flashes once
+        void TickBars(float dt, bool reduced)
+        {
+            for (int i = 0; i < BarCount; i++)
+            {
+                var b = screen.StatBarView(i); if (b == null) continue;
+                float nNow = b.Now.fillAmount, pNow = b.Preview.fillAmount;
+                if (float.IsNaN(wroteN[i])) { wroteN[i] = nNow; wroteP[i] = pNow; }
+                else if (nNow != wroteN[i] || pNow != wroteP[i])
+                {
+                    barFromN[i] = wroteN[i]; barFromP[i] = wroteP[i];   // from what is on screen, mid-ease or not
+                    barToN[i] = nNow; barToP[i] = pNow; barT[i] = 0f;
+                }
+                if (barT[i] >= 0f)
+                {
+                    barT[i] += dt;
+                    float a = GarageMotion.BarEase(barFromN[i], barToN[i], barT[i], reduced), c = GarageMotion.BarEase(barFromP[i], barToP[i], barT[i], reduced);
+                    b.Now.fillAmount = a; b.Preview.fillAmount = c; wroteN[i] = a; wroteP[i] = c;
+                    if (reduced || barT[i] >= GarageMotion.BarTime) barT[i] = -1f;
+                }
+                var sign = screen.StatSign(i); if (sign == null) continue;
+                string st = sign.text;
+                if (!ReferenceEquals(st, signWas[i]))
+                {
+                    if (st != signWas[i] && st.Length > 0) { signT[i] = 0f; signBase[i] = sign.color; }
+                    signWas[i] = st;
+                }
+                if (signT[i] >= 0f)
+                {
+                    signT[i] += dt;
+                    float k = GarageMotion.SignPop(signT[i], reduced);
+                    sign.rectTransform.localScale = new Vector3(k, k, 1f);
+                    sign.color = Color.Lerp(signBase[i], Color.white, GarageMotion.SignFlash(signT[i]));
+                    if (signT[i] >= GarageMotion.SignTime) { signT[i] = -1f; sign.rectTransform.localScale = Vector3.one; sign.color = signBase[i]; }
+                }
+            }
+        }
+
+        void PillAlpha(int i, float a)
+        {
+            var p = screen.CardPill(i); var c = p.color; c.a = a; p.color = c;
+            var t = screen.CardStateText(i); var d = t.color; d.a = a; t.color = d;
+        }
+
+        void RestPill(int i)
+        {
+            if (screen == null || i < 0 || i >= screen.CardCount) return;
+            screen.CardPill(i).rectTransform.localScale = Vector3.one; screen.CardStateText(i).rectTransform.localScale = Vector3.one;
+            PillAlpha(i, 1f);
+        }
+
+        void RestFace(int i) { if (screen != null && i >= 0 && i < screen.CardCount) screen.CardFace(i).localScale = Vector3.one; }
+
+        // the tab closed or the garage went: every tile, pill, rim, bar and number back at rest
+        void EndTiles()
+        {
+            tilesLive = false;
+            int n = screen.CardCount;
+            for (int i = 0; i < n; i++) { RestFace(i); RestPill(i); }
+            foreach (var g in rowGroups) if (g != null) g.alpha = 1f;
+            if (rimIdx >= 0 && rimIdx < n) screen.CardRim(rimIdx).color = rimTo;
+            for (int i = 0; i < BarCount; i++)
+            {
+                var b = screen.StatBarView(i);
+                if (b != null && barT[i] >= 0f) { b.Now.fillAmount = barToN[i]; b.Preview.fillAmount = barToP[i]; }
+                wroteN[i] = wroteP[i] = float.NaN; barT[i] = -1f;
+                var s = screen.StatSign(i);
+                if (s != null && signT[i] >= 0f) { s.rectTransform.localScale = Vector3.one; s.color = signBase[i]; }
+                signT[i] = -1f;
+            }
+            staggerT = squashT = rimT = pillT = fadeT = punchT = -1f; squashIdx = rimIdx = pillIdx = fadeIdx = -1;
         }
 
         // ---- sound: own voices so the menus' four are never stolen by the bay

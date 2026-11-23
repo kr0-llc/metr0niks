@@ -326,7 +326,9 @@ namespace Hardlight.Tests
         [Test]
         public void NoOvertimePath_ExistsInTheSim()   // GDD-D102
         {
-            Assert.IsNull(typeof(Raid).GetField("Overtime"), "no Raid.Overtime");
+            // GDD-D161 (Accepted 2026-11-21): Raid.Overtime is the Convoy race's IMPOUND overtime (RaidConvoyRace), never the Uplink extraction's; a raid with no truck never runs the race
+            Assert.AreEqual(typeof(bool), typeof(Raid).GetField("Overtime").FieldType, "Raid.Overtime is only the Convoy race's flag");
+            var plain = new Raid(HlTune.Seed, 1); plain.DevRace(0f); Assert.IsFalse(plain.Overtime, "a raid with no truck has no race, so no overtime");
             Assert.IsFalse(Enum.IsDefined(typeof(ExtractPhase), "Overtime"), "no Overtime phase");
             Assert.IsNull(typeof(PilotInput).GetField("Overtime"), "no Overtime button");
             Assert.IsNull(typeof(RulesProfile).GetField("OvertimeScrap"), "no Overtime scrap multiplier");
@@ -349,7 +351,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheSave_RoundTrips()
         {
-            var c = Fresh(321); c.Buy("magnet"); c.Owned("magnet").Wear = 0.25f; c.Save.Level = 4; c.Save.Highest = 4;
+            var c = Fresh(321); c.Buy("composite"); c.Owned("composite").Wear = 0.25f; c.Save.Level = 4; c.Save.Highest = 4;
             var store = new HlSaveStore(TempDir());
             store.Write(c.Save);
             var back = store.Load();

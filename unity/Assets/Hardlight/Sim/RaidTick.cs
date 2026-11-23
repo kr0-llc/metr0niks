@@ -200,7 +200,8 @@ namespace Hardlight.Sim
         }
 
         // A dash (how 0) flings every tick riding this mech off and stuns it; a heavy (how 1) smashes them with the pile's damage.
-        void shakeTicks(Mech p, int how, Grade grade)
+        // how: 0 flung (dash, jet, vent), 1 smashed by a heavy, 3 thrown off by a partner's mag-winch (GDD-D170 (8): flung like 0, credited to `by`)
+        void shakeTicks(Mech p, int how, Grade grade, int by = -1)
         {
             foreach (var e in Enemies)
             {
@@ -210,7 +211,7 @@ namespace Hardlight.Sim
                 if (how == 1) { hitEnemy(e, Move.PileDmg, p.Idx, HitKind.Heavy, grade); continue; }
                 float a = e.Id * 2.4f;                                                   // thrown clear, a different way each
                 e.KnockT = HlTune.KnockTime; e.KVx = DetMath.Sin(a) * HlRoster.TickShakeDist / HlTune.KnockTime; e.KVz = DetMath.Cos(a) * HlRoster.TickShakeDist / HlTune.KnockTime;
-                e.KStruct = 0; e.KnockBy = p.Idx; e.Stag = HlRoster.TickShakeStun;
+                e.KStruct = 0; e.KnockBy = by >= 0 ? by : p.Idx; e.Stag = HlRoster.TickShakeStun;
             }
         }
     }

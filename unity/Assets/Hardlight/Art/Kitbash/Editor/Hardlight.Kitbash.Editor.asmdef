@@ -1,0 +1,16 @@
+{
+    "name": "Hardlight.Kitbash.Editor",
+    "rootNamespace": "Hardlight.Kitbash",
+    "references": [
+        "Hardlight.Runtime"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

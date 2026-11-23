@@ -1,0 +1,235 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-23-convoy-fun-r1-plan",
+  "date": "2026-11-23",
+  "mode": "plan",
+  "inputs_read": [
+    { "path": "design/plans/2026-11-23-convoy-fun-rounds.md" },
+    { "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-summary.md" },
+    { "path": "tools/schemas/README.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper round 1 targets the right causes (melting truck, capped clock, invisible clamp and bail) and its views fix the blocked readable and fair axes. Concerns: solo levers stack with no ceiling, the clock arithmetic is off by a minute, D175 is left open, and bot-only criteria cannot show fun.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Nine solo levers stack with no upper bound; solo can overshoot to trivial and beat duo",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 35, "quote": "`SoloTruckArmor` | 1.25 | **1.5**" },
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 21, "quote": "reaches the fork in at least 3 of 5 and delivers in at least 1" }
+      ],
+      "recommendation": "Add a ceiling to criterion 1: solo ace at alert 2 delivers in at most 4 of 5 (and a non-ace bot or human fails at least some). If the sweep overshoots, back out in this order: RaceDockAddSolo 150 to 125, DockContestFillSolo 0.5 to 0.4, SoloTruckAggro 1.0 to 1.1. Also state that solo must not be easier than duo; duo gets armour 1.15 and a 105 dock add while solo gets 1.5 and 150.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "solo furnace gate to dock",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "I stopped worrying about the truck after the gate; the clock never mattered" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "solo_armor": "1.25 to 1.5", "duo_armor": "1.0 to 1.15", "solo_dock_add": "105 to 150 (+43%)", "solo_marker_add": "60 to 75", "cap": "240 to 300", "solo_unload": "90 to 70", "contest_fill": "0.33 to 0.5" },
+        "knobs": [
+          { "param": "RaceDockAddSolo", "file": "MissionTune.cs", "now": 105, "try": "125 first, 150 only if the sweep still loses at the dock" },
+          { "param": "DockContestFillSolo", "file": "MissionTune.cs", "now": 0.33, "try": "0.4" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Clock check does not add up: the plan's dock arrival of 1:30 computes to about 0:29",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 51, "quote": "fork about 3:59 (no add capped); act 3: about 6:00 with clamps, markers +2:30, so the dock arrives at about 1:30" }
+      ],
+      "recommendation": "Recompute: 3:59 + 2:30 - 6:00 = 0:29, not 1:30. Either the 6:00 or the 1:30 is wrong. At 0:29 one clamp that sits 10 s puts a clean run into overtime before the dock, which breaks criterion 3. Fix the arithmetic, then pick the margin on purpose (suggest dock arrival 0:45 to 1:30 for the ace) and re-pick RaceMarkAddSolo or the cap from it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "act 3 fork to dock",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "I did everything right and still hit overtime before the dock" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "fork_clock": "3:59", "marker_adds": "+2:30", "act3_time": "6:00", "computed_dock_clock": "0:29", "plan_dock_clock": "1:30" },
+        "knobs": [
+          { "param": "RaceMarkAddSolo", "file": "MissionTune.cs", "now": 75, "try": "90 if the dock arrival is under 0:45" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "D175 (delivered truck is safe) is left unbuilt while criterion 7 needs fair at least 1",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 99, "quote": "[GDD-D175](../../decisions/gdd-decisions.md) (a delivered truck is safe): Proposed, not built." },
+        { "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-summary.md", "line": 33, "quote": "A destroyed truck still loses the mission after DELIVERED (no guard after delivery)" }
+      ],
+      "recommendation": "A won mission that flips to a loss after DELIVERED is a fair 0 by the rubric. Ask kr0 to accept D175 in round 1 (it is a one-line guard) or state that criterion 7 is graded with that hole known. Drop-cap 2 and armour 1.5 make it rarer but do not remove it.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "dock, after DELIVERED",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The screen said delivered, then I lost the mission" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 0 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Player moment says pull enemies off the truck, but the truck stops when the pilot leaves 12 m",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 17, "quote": "you win by pulling enemies off the truck, not a 40 s melt" },
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 37, "quote": "An enemy picks the truck only if it is no farther than the nearest mech" }
+      ],
+      "recommendation": "The pilot stays within 12 m for the truck to roll, so aggro 1.0 only changes targets when a mech is nearer than the truck. Armour 1.5 will do most of the work; aggro 1.0 may be near-invisible. Have the sweep log truck damage taken by aggro 1.25 vs 1.0 at equal armour, so the plan learns which lever earns its place, and name what the player does to pull (strafe wide, stand in front).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "furnace gate fight",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I ran in circles and the enemies still went for the truck" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "SoloTruckAggro", "file": "MissionTune.cs", "now": 1.25, "try": "1.0 as planned; confirm by A/B at armour 1.5" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Criteria use scripted aces and 3-of-5 counts: noisy, and they cannot show it is fun",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 21, "quote": "the QA ace at alert 2, seeds 4 to 8: reaches the fork in at least 3 of 5 and delivers in at least 1, no god, no dev jumps." },
+        { "path": "feedback/synthetic/qa/2026-11-22-convoy-playtest-summary.md", "line": 16, "quote": "the hands are scripted bots, not a human" }
+      ],
+      "recommendation": "Widen to seeds 4 to 13 at alerts 1 and 2 and report counts. Add a weaker bot (slower reaction, no aimbot) so the result is a band: ace wins most, weak bot wins some. Add one human gate: kr0 or the playtester plays one solo run and one duo run by hand and answers 'could I tell what to do at each beat' per stop. Bot clock times (criterion 4) will undercount human length.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "round 1 acceptance",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "The numbers passed but the run still felt unwinnable by hand" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Criterion 3 forbids overtime for clean runs: the clock may stop being a race",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 23, "quote": "no clean run (no clamp left on more than 10 s) goes to overtime before the dock." }
+      ],
+      "recommendation": "Keep the floor, add a ceiling: a clean ace run reaches the dock with 0:30 to 1:30 left, and a run that stalls 60 s or more at a stop goes to overtime. If every clean run ends with over 2 minutes, the cap 300 and +1:45 adds have removed the pressure. Measure the minimum clock across the run, not only the end.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "all acts, clock",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "The clock is just a number; I never feel hurried" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "cap": 300, "stop_add": 105, "start": 180 },
+        "knobs": [
+          { "param": "RaceCap", "file": "MissionTune.cs", "now": 240, "try": "270 if clean runs finish with over 2:00" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Clamp skill check is solo-only; duo clamp stays 40 m and 2 s with no kill-rate target",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 26, "quote": "ace kills the clamper before it bolts in at least half the clamp attempts (was 1 of 6)." },
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 66, "quote": "duo 40 m and 2 s unchanged" }
+      ],
+      "recommendation": "Duo has no clamp readability or win target, and two pilots are more likely to split. Add: the pair bot kills the clamper before bolt in at least a third of attempts. Add a ceiling for solo (at most 80 percent) so a 60 m, 3 s window does not make the clamp a non-event.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "clamper approach and bolt",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The clamp got on again and I never saw the clamper" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "solo_ahead_m": "40 to 60", "solo_bolt_s": "2 to 3", "solo_leash_m": "45 to 70", "duo": "40 m, 2 s, 45 m" },
+        "knobs": [
+          { "param": "ClampBolt (duo)", "file": "MissionTune.cs", "now": 2, "try": "2.5 if the pair kill rate stays under a third" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "Radio may slip to round 2 whole, yet the Player moment promises Dao at the fork",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 17, "quote": "At the fork Dao says the pickup is lit and a pink beam shows where; you choose: bail for half, or push on." },
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 92, "quote": "If the radio does not fit the juicer pass after items 1 to 7, it moves to round 2 whole." }
+      ],
+      "recommendation": "Make the Dao bail-lit line and Dz33 clock-start line a minimum slice that cannot slip (plain fallback words are enough), since the summary's top immersion complaint is a silent crew. Move the rest of the radio to round 2 if needed. Otherwise rewrite the Player moment so it does not promise a line.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "fork and bail decision",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "Nobody told me the bail was an option" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Round 1 leaves the dull 985 m last leg and the crawling truck, so length 11 to 14 min may drag",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 115, "quote": "The fork-to-dock leg is 5:28 of rolling (about 985 m), longer than the four legs before it together" },
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 101, "quote": "Level changes: wait on kr0's answers below." }
+      ],
+      "recommendation": "Raising the clock (cap, marker add) makes the 6:00 leg safer but not more interesting. Add a criterion: no stretch over 90 s with no stop, clamp, add or radio line during act 3. If kr0 does not answer q-convoy-act3-leg this round, the juicer's radio and marker pops are the only beats there. Put q-convoy-act3-leg first in the ask.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "act 3, fork to dock",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "I walked beside a slow truck for six minutes" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 0, "on_theme": 1, "fair": 1 },
+        "curve": { "act3_s": 328, "acts_1_2_s": "about 240", "target_length_min": "11 to 14" },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "Readable criterion is binary captures; no check that the cues survive a live fight",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 25, "quote": "each of these is visible without the strip: the clamper before it bolts (prop and marker), the bolt ring" }
+      ],
+      "recommendation": "Capture in mid-fight with 8 or more enemies on screen, not at rest, and add a fork-split chip and the left-pilot case to the list. Add one time test: from the bolt ring starting, a first-time viewer names it within 2 s (playtester read-out).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "clamp bolt in a crowd",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I could not see the ring under the enemies" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Overheat lock being constant and the 3 m/s truck speed (summary Feel): no round 1 knob, not scored",
+    "Fork reasons to pick a lane (q-convoy-fork-choice): waits on kr0",
+    "Left-pilot exploit angles (leave to bail alone): exploit-hunter's plan pass",
+    "Any real feel: no capture, play log or sweep supplied; everything here is on paper"
+  ]
+}

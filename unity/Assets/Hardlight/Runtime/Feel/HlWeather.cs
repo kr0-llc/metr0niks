@@ -34,7 +34,11 @@ namespace Hardlight.Runtime.Feel
         /// Down the screen, leaning RainSlant to the right: parallel streaks whatever the camera's pitch (pure, for the tests).
         public static Vector3 RainFall(Vector3 camUp, Vector3 camRight) => (-camUp + camRight * RainSlant).normalized;
         /// Where the view meets the street at floorY (a level or upward view: 24 m ahead).
-        public static Vector3 GroundAhead(Vector3 eye, Vector3 forward, float floorY) => eye + forward * (forward.y < -0.15f ? (eye.y - floorY) / -forward.y : 24f);
+        /// Slice C fix pass (tech-artist, 2026-11-21; capture set "a floating speckle cloud over the corridor"): from a high photo or orbit
+        /// camera the ground point ahead lay 150 to 250 m off, so the rain box hung far out over the map edge, its hairline streaks read as a
+        /// cloud of dots. The reach is capped at RainReach (over the chase camera's own 55 m at rest), so the box stays by the lens.
+        public const float RainReach = 60f;
+        public static Vector3 GroundAhead(Vector3 eye, Vector3 forward, float floorY) => eye + forward * (forward.y < -0.15f ? Mathf.Min((eye.y - floorY) / -forward.y, RainReach) : 24f);
         public static float RainWidthAt(float distance) { float t = Mathf.Clamp01((distance - RainNear) / (RainFull - RainNear)); return RainWidth * t * t * (3f - 2f * t); }
         public static readonly Color Sodium = HlPalette.Hex("ffb347"), Ink = new Color(0.10f, 0.09f, 0.16f), Post = HlPalette.Hex("1d1b2c");
         /// Rain stroke colour (round 2: pale ink rain in lamp light, a value above the facades, not black hairlines).

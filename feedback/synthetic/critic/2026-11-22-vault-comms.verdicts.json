@@ -1,0 +1,112 @@
+{
+ "request_id": "2026-11-22-vault-comms",
+ "round": 1,
+ "verdicts": [
+  {
+   "id": "dialogue.vault-nearby.4",
+   "status": "pass",
+   "score": 0.88
+  },
+  {
+   "id": "dialogue.vault-nearby.2",
+   "status": "pass",
+   "score": 0.82
+  },
+  {
+   "id": "dialogue.vault-nearby.1",
+   "status": "pass",
+   "score": 0.78
+  },
+  {
+   "id": "dialogue.vault-nearby.3",
+   "status": "pass",
+   "score": 0.72
+  },
+  {
+   "id": "dialogue.vault-nearby.5",
+   "status": "pass",
+   "score": 0.4
+  },
+  {
+   "id": "dialogue.vault-cameras.3",
+   "status": "pass",
+   "score": 0.86
+  },
+  {
+   "id": "dialogue.vault-cameras.1",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "dialogue.vault-cameras.2",
+   "status": "pass",
+   "score": 0.76
+  },
+  {
+   "id": "dialogue.vault-cameras.4",
+   "status": "pass",
+   "score": 0.62
+  },
+  {
+   "id": "dialogue.vault-cameras.5",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "dialogue.vault-cracked.1",
+   "status": "pass",
+   "score": 0.88
+  },
+  {
+   "id": "dialogue.vault-cracked.2",
+   "status": "pass",
+   "score": 0.86
+  },
+  {
+   "id": "dialogue.vault-cracked.4",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "dialogue.vault-cracked.3",
+   "status": "pass",
+   "score": 0.68
+  },
+  {
+   "id": "dialogue.vault-cracked.5",
+   "status": "pass",
+   "score": 0.58
+  },
+  {
+   "id": "bark.vault-sealed.3",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.vault-sealed.1",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.vault-sealed.5",
+   "status": "pass",
+   "score": 0.66
+  },
+  {
+   "id": "bark.vault-sealed.4",
+   "status": "pass",
+   "score": 0.64
+  },
+  {
+   "id": "bark.vault-sealed.2",
+   "status": "pass",
+   "score": 0.55
+  }
+ ],
+ "regenerate": false,
+ "avoid": [
+  "Dao: 'cubes come to me' (cubes go to each pilot's own wallet, banked on extract)",
+  "'no cameras, no walkers' (drones still land)",
+  "invented 'lockdown' mechanism"
+ ]
+}

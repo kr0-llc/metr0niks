@@ -27,6 +27,33 @@ namespace Hardlight.Tests
             Assert.Greater(PropagandaFeel.NewChipScale, 1f); Assert.Greater(PropagandaFeel.NewChipLife, PropagandaFeel.ChipLife); Assert.LessOrEqual(PropagandaFeel.NewChipLife, 2f);
         }
 
+        // ---- I3 and U4: the cut is filed at the tear; the card says so, the pay chip still follows the bonus
+
+        [Test] public void ACutNotInTheCollectionIsAddedToIt() { Assert.IsTrue(PropagandaFeel.AddsToCollection(4, 0b1, 0)); }
+        [Test] public void ARepeatIsNeverAddedToTheCollection()
+        {
+            Assert.IsFalse(PropagandaFeel.AddsToCollection(0, 0b1, 0), "already in the save");
+            Assert.IsFalse(PropagandaFeel.AddsToCollection(4, 0, 1 << 4), "torn earlier this raid");
+            Assert.IsFalse(PropagandaFeel.AddsToCollection(255, 0, 0), "no collection cut");
+        }
+        [Test] public void ACutFiledInALostRaidIsNotAddedAgainButStillPaysTheNewBonus()
+        {
+            Assert.IsFalse(PropagandaFeel.AddsToCollection(2, 0b100, 0));
+            Assert.IsTrue(PropagandaFeel.PaysNewBonus(2, 0b100, 0b100, 0), "owed: the NEW POSTER +10 chip shows again");
+            Assert.IsFalse(PropagandaFeel.PaysNewBonus(2, 0b100, 0, 0), "paid: a plain +1");
+        }
+        [Test] public void TheAddedCardNamesTheFamilyAndTheCount()
+        {
+            Assert.AreEqual("STATE POSTER · 3 OF 14", PropagandaFeel.AddedLine(1, 0b111));
+            Assert.AreEqual("MEGACORP AD · 1 OF 14", PropagandaFeel.AddedLine(Collection.StateCuts, 1 << Collection.StateCuts));
+        }
+        [Test] public void TheAddedCardSitsUnderTheMonsterCardAndOnScreen()
+        {
+            Assert.Less(PropagandaFeel.AddedAt.y + PropagandaFeel.AddedSize.y / 2, PropagandaFeel.MonsterAt.y - PropagandaFeel.MonsterSize.y / 2, "stacked under the bestiary card, no overlap");
+            Assert.Greater(PropagandaFeel.AddedAt.y - PropagandaFeel.AddedSize.y / 2, 60f, "off the crosshair");
+            Assert.Less(PropagandaFeel.AddedSize.x / 2, 960f);
+        }
+
         // ---- the NEW MONSTER card
 
         [Test] public void AMonsterKilledAndNotInTheBestiaryIsAnnounced() { Assert.AreEqual(1 << Collection.Walker, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, 0, 0, true)); }
@@ -47,7 +74,20 @@ namespace Hardlight.Tests
         }
         [Test] public void TheMonsterCardSitsInsideTheHudAndOffTheCrosshair()
         {
-            Assert.Greater(PropagandaFeel.MonsterAt.y, 150f); Assert.Less(PropagandaFeel.MonsterAt.y + 32f, 540f - 120f, "under the top bars");
+            Assert.Greater(PropagandaFeel.MonsterAt.y, 150f); Assert.Less(PropagandaFeel.MonsterAt.y + PropagandaFeel.MonsterSize.y / 2, 540f - 120f, "under the top bars");
+        }
+        [Test] public void TheBestiaryCardNamesTheMonsterAndTheCount()
+        {
+            Assert.AreEqual("ADDED TO BESTIARY", PropagandaFeel.BestiaryText);
+            Assert.AreEqual(CollectionScreen.MonsterName(Collection.Walker).ToUpperInvariant() + " · 3 OF " + Collection.Monsters,
+                PropagandaFeel.BestiaryLine(Collection.Walker, (1 << Collection.Walker) | (1 << Collection.Drone) | (1 << Collection.Tick)));
+        }
+        [Test] public void AMonsterFiledThisRaidIsStillAnnouncedOnce()   // the kill files it into the save at once; the card compares with the bestiary at the drop
+        {
+            int atDrop = 0, shown = 0;
+            Assert.AreEqual(1 << Collection.Walker, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, atDrop, shown, true));
+            shown |= 1 << Collection.Walker;
+            Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, atDrop, shown, true), "never twice");
         }
 
         // ---- the report
@@ -65,7 +105,7 @@ namespace Hardlight.Tests
             var r = ReportScreen.Receipt(new ReportScreen.Snap { Total = new WaveStats { ScrapKills = 10 } }, 10, 0, 0, 0);
             Assert.IsFalse(r.Lines.Exists(l => l.Label != null && l.Label.StartsWith("NEW")));
         }
-        [Test] public void TheNewRowSaysPosterOrPosters() { Assert.AreEqual("NEW · 1 poster", ReportScreen.NewPostersLine(1)); Assert.AreEqual("NEW · 3 posters", ReportScreen.NewPostersLine(3)); }
+        [Test] public void TheReceiptLineSaysThePosterBonusPaid() { Assert.AreEqual("POSTER BONUS ×1", ReportScreen.NewPostersLine(1)); Assert.AreEqual("POSTER BONUS ×3", ReportScreen.NewPostersLine(3)); }
         [Test] public void TheCollectionLineCountsTheSave() { Assert.AreEqual("Collection: 3 of 14", ReportScreen.CollectionLine(0b10101, 0, 1)); }
         [Test] public void AQuietRaidHasNoCollectionLine() { Assert.IsNull(ReportScreen.CollectionLine(0b10101, 0, 0)); }
         [Test] public void TheStripPinsOneAfterAnotherAfterTheCount()

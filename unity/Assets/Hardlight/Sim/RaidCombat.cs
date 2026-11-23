@@ -42,6 +42,7 @@ namespace Hardlight.Sim
             if (hit != null) { kind = 1; hitEnemy(hit, Move.GunDmg, p.Idx, HitKind.Light, Grade.None); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 0, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             addHeat(p, Move.GunHeat);
         }
 
@@ -63,6 +64,13 @@ namespace Hardlight.Sim
         void updatePile(Mech p, float dt, bool press, bool down)
         {
             p.PileT -= dt; p.Retract = Math.Max(0, p.Retract - dt); p.Cue -= dt;
+            if (p.WinchOn != 0) { p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo); updateWinch(p, dt, press, down); return; }   // GDD-D168: latched, RMB reels (no ring); the ATB keeps filling
+            if (p.WinchGrace > 0 && p.Ring < 0)   // GF-4: just after the cable lets go a press is swallowed (no ring, no HeavyDenied)
+            {
+                p.WinchGrace = Math.Max(0, p.WinchGrace - dt);
+                p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo);
+                return;
+            }
             if (p.Ring < 0)
             {
                 p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo);
@@ -106,6 +114,7 @@ namespace Hardlight.Sim
                 if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
                 Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
                 propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+                camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             }
             addHeat(p, HlTune.ShotgunHeat);
         }
@@ -130,7 +139,9 @@ namespace Hardlight.Sim
             if (wall) { best = wd; hit = null; }
             float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
+            vaultStrike(p.Idx, bx, by, bz); camBlast(p.Idx, bx, by, bz, HlTune.BusterBlast);   // GDD-D166: the shell on a door; the blast takes cameras
             bool connected = false;
             if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !hit.Called; }   // EX-3: a called unit pays no Perfect
             foreach (var e in Enemies)
@@ -155,6 +166,8 @@ namespace Hardlight.Sim
             return connected;
         }
 
+        readonly List<int> ownRiders = new List<int>();   // the ticks riding the winch pilot as its launch fires (filled per launch, no garbage)
+
         internal void firePile(Mech p, Grade grade)
         {
             var release = grade;   // GDD-D159: the release grade still sets the lance's struct damage into walls
@@ -164,6 +177,7 @@ namespace Hardlight.Sim
             if (perfect) setCombo(p, Combo.AfterPerfect(Rules, p.Combo));   // the +BwPerfect Bandwidth waits for the heavy to connect (GDD-D77)
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
+            if (p.Stats.Heavy == HeavyKind.Winch) { ownRiders.Clear(); foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == p.Idx) ownRiders.Add(e.Id); }   // GDD-D170 (8), K-3: never hooked by its own pilot's cable
             shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
             if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(p, perfect, fireBuster(p, grade)); return; }
             if (p.Stats.Heavy == HeavyKind.Winch) { perfectPays(p, perfect, fireWinch(p, grade)); return; }
@@ -184,7 +198,10 @@ namespace Hardlight.Sim
             int done = -1;
             foreach (float h in LanceHeights)
             {
-                propRay(p.Idx, p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius);   // GDD-D135: up to where the wall stops the lance
+                float lx = p.X + ca * Move.MechRadius * .5f, lz = p.Z + sa * Move.MechRadius * .5f;
+                float pl = District.Ray(lx, p.Y + h, lz, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius;
+                propRay(p.Idx, lx, p.Y + h, lz, ca, 0, sa, pl);   // GDD-D135: up to where the wall stops the lance
+                camRay(p.Idx, lx, p.Y + h, lz, ca, 0, sa, pl); vaultStrike(p.Idx, lx + ca * pl, p.Y + h, lz + sa * pl);   // GDD-D166: the cameras on its way, its end on a door
                 if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;
@@ -219,8 +236,11 @@ namespace Hardlight.Sim
 
         // ---- the hit path (GDD-D48): base x power x upgrade x Overclock (GDD-D107) x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
-        public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false, float stun = HlTune.StaggerTime)
+        bool staggerWritten;   // set by the last hitEnemy when it wrote a stagger (the winch's stun flag reads it; not state, not hashed)
+
+        public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false, float stun = HlTune.StaggerTime, bool noStagger = false, bool noTandemStun = false)
         {
+            staggerWritten = false;
             if (!e.Alive) return 0;
             if (e.Kind == EnemyKind.Bulwark && shieldStops(e, by, kind, grade)) return 0;   // behind the shield: no damage, no stagger
             float d = base_;
@@ -256,9 +276,10 @@ namespace Hardlight.Sim
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
-            if (perfectHeavy && !e.Fixed && !e.Steadfast)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
+            if (perfectHeavy && !e.Fixed && !e.Steadfast && !noStagger)   // GDD-D168 (EX-6): noStagger skips the whole block (a winch Perfect on a boss); GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
             {
-                e.Stag = stun + (tandem ? Rules.TandemStagger : 0f);   // GDD-D159: the pile's Perfect passes PileStun
+                e.Stag = stun + (tandem && !noTandemStun ? Rules.TandemStagger : 0f);   // GDD-D170 (5): a winch stun takes no Tandem stagger; GDD-D159: the pile's Perfect passes PileStun
+                staggerWritten = true; if (e.WinchStun) { e.WinchStun = false; e.WinchLock = HlTune.WinchStunLock; }   // R3-2: the winch stun it replaced ends here, so its lockout starts   // EX-2 (build): any stagger written here is not a winch stun (fireWinch sets the flag again after its own)
                 var was = e.State;
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D146: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
@@ -327,7 +348,8 @@ namespace Hardlight.Sim
         void killBot(Enemy b)
         {
             if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
-            if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
+            bool held = b.HeldBy != 0;   // GDD-D174 (EX-1, EX-2): a held unit's kill pays like a shut-off one's (GDD-D76: the normal half even on a Perfect)
+            if (held) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
             killedBy(b);   // GDD-D141 (kr0 2026-11-20): the last pilot to damage it files the monster in their bestiary (RaidPropaganda.cs)
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
@@ -336,7 +358,7 @@ namespace Hardlight.Sim
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
-                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
+                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && !held && b.Vault < 0 && !b.Relay,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect (GDD-D174: so does one in the Juggernaut's fist); GDD-D166 (EX-6): a vault squad unit never doubles; GDD-D167: nor a relay unit
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
@@ -346,7 +368,7 @@ namespace Hardlight.Sim
             if (b.Called) count = 0;                             // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
             if (pl != null && !b.Called)
             {
-                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
+                pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
@@ -356,6 +378,7 @@ namespace Hardlight.Sim
             if (b.Kind >= EnemyKind.Sniper) rosterDown(b);
             for (int k = 0; k < count; k++)
                 Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6, Worth = 1, Source = RaidStats.SrcKill });
+            if (KillWave && b.Kind != EnemyKind.Boss) WaveKills++;   // GDD-D171: any mob killed counts toward the wave (a boss and its parts do not)
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
@@ -398,7 +421,7 @@ namespace Hardlight.Sim
                 float nx = ux * c0 - uz * s0, nz = ux * s0 + uz * c0; ux = nx; uz = nz;
             }
             b.KnockT = HlTune.KnockTime; b.KVx = ux * dist / HlTune.KnockTime; b.KVz = uz * dist / HlTune.KnockTime;
-            b.KStruct = structural; b.KnockBy = by;
+            b.KStruct = structural; b.KnockBy = by; b.YankBy = 0;   // EX-4 (build): a knock that is not a winch yank takes the yank's fall credit away
             Emit(HlEv.Knock, b.Id, by, b.X, b.CentreY, b.Z, dist, Grade.None, ux, 0, uz);
         }
 
@@ -409,9 +432,10 @@ namespace Hardlight.Sim
             float dx = b.KVx * dt, dz = b.KVz * dt; bool hitWall;
             if (b.Kind != EnemyKind.Drone)
             {
-                bool g = true;
+                bool g = true; float y0 = b.Y;
                 int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, dx, dz, b.R, b.H, Move.Gravity, dt);
                 hitWall = bl != 0;
+                if (!g && b.YankBy != 0) b.FallFrom = Math.Max(b.FallFrom, y0);   // GDD-D170 (4), review 2: a yanked sniper's fall counts from its perch
             }
             else
             {

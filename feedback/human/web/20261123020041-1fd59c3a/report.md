@@ -1,0 +1,42 @@
+# Feedback 20261123020041-1fd59c3a
+
+- Surface: web
+- Build: 2026-11-22.d139e8a5
+- Level: 1
+- Tick: 20746
+- Seeds: raid 782128866, district 4
+- Mech: 238.9, 176.7
+- Box: x 0.132, y 0.632, w 0.286, h 0.324 (0..1 of the image, origin top left)
+- Received: 2026-11-23T02:00:41.143Z
+- Guest: 4f2fe059e7ef4dd0835f547226bb1db6
+
+## Text
+
+```
+there's a lot of noise with these.
+```
+
+## Screenshot
+
+![screenshot](shot.png)
+
+## System
+
+```
+Build: 2026-11-22.d139e8a5
+Unity: 6000.6.5f1
+Platform: WebGLPlayer
+OS: Unknown OS Unknown OS Version
+CPU: n/a, 1 threads, 0 MHz
+GPU: ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3090/PCIe/SSE2, OpenGL 4.5.0) (WebKit)
+Graphics API: OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))
+VRAM: 512 MB
+RAM: 669 MB
+Screen: 3840x2160 @ 60 Hz, dpi 192
+Window: 2715x1522, Windowed
+Render size: 2715x1522 (scale 1)
+Quality: Mobile
+VSync: on (setting on)
+Target frame rate: -1
+Perf log: off
+```
