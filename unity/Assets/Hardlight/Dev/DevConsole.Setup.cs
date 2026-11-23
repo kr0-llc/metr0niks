@@ -22,7 +22,7 @@ namespace Hardlight.Dev
         /// The invariant oracles (`check`); DevWatch runs them once a raid second while `check watch on`.
         public readonly DevChecks Checks = new DevChecks();
 
-        public static readonly string[] SetupKeys = { "level", "wave", "seed", "loadout", "fit", "mk", "netmk", "elites", "spawn", "bw", "scrap", "rscrap", "hand", "god", "freeze", "infinite", "cam", "item", "check", "frame" };
+        public static readonly string[] SetupKeys = { "level", "wave", "seed", "loadout", "fit", "mk", "netmk", "elites", "spawn", "bw", "scrap", "rscrap", "hand", "god", "freeze", "truckgod", "infinite", "cam", "item", "check", "frame" };
 
         void RegisterSetup()
         {
@@ -259,6 +259,7 @@ namespace Hardlight.Dev
                         }
                     case "god": s.flags.god = OptOnOff(); break;
                     case "freeze": s.flags.freeze = OptOnOff(); break;
+                    case "truckgod": s.flags.truckgod = OptOnOff(); break;
                     case "infinite":
                         {
                             var w = One(k).ToLowerInvariant();
@@ -355,7 +356,7 @@ namespace Hardlight.Dev
         public static bool IsRaidLine(string line)
         {
             var w = (line ?? "").Trim().Split(' ')[0].ToLowerInvariant();
-            return w == "god" || w == "freeze" || w == "infinite" || w == "wave" || w == "spawn" || w == "killall" || w == "clear" || w == "boss";
+            return w == "god" || w == "freeze" || w == "truckgod" || w == "infinite" || w == "wave" || w == "spawn" || w == "killall" || w == "clear" || w == "boss";
         }
 
         /// A co-op spawn line without `ahead M` or `at X Z` (review #5): co-op drops 25 m ahead of the host (a boss 40 m). dropped says whether any went.
@@ -391,6 +392,7 @@ namespace Hardlight.Dev
             {
                 case "god": NetQueue.DeferFlag(DevOps.God, OnOff(a, 1)); return "god " + Arg(a, 1) + Later;
                 case "freeze": NetQueue.DeferFlag(DevOps.Freeze, OnOff(a, 1)); return "freeze " + Arg(a, 1) + Later;
+                case "truckgod": NetQueue.DeferFlag(DevOps.TruckGod, OnOff(a, 1)); return "truckgod " + Arg(a, 1) + Later;
                 case "infinite":
                     {
                         byte bit;

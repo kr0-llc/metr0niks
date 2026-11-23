@@ -209,7 +209,15 @@ float3 HlGround(float3 a, float3 ws, float distC, float2 gx, float2 gy)
         float orot = HlBits(t0.g, 3.0, 2.0); float sub = t0.b;
         float2 ot = HlTileOf(l, orot, false), st = ot;
         float cell = 12.0; bool inWin = true;
-        if (ok > 1.5 && ok < 2.5) { cell = 13.0; inWin = sub < 0.5 ? ot.y > 6.2 : (sub < 1.5 ? (ot.x < 4.0 && ot.y < 4.0) : true); }
+        if (ok > 1.5 && ok < 2.5)   // the bay line's window, in step maths: the old bool ?: (sub < 0.5 ? ot.y > 6.2 : ...) became a select on a
+        {                           // bool that the GLCore translator wrote as "GetBitcastOp" in the no-fog variant; Netsight turns fog off, so the
+                                    // first frame of Netsight on the Foundry floor failed that variant and crashed the SRP Batcher (2026-11-23)
+            cell = 13.0;
+            float wTop = 1.0 - step(ot.y, 6.2);                                    // ot.y > 6.2
+            float wCorner = (1.0 - step(4.0, ot.x)) * (1.0 - step(4.0, ot.y));     // ot.x < 4 and ot.y < 4
+            float s0 = 1.0 - step(0.5, sub), s1 = 1.0 - step(1.5, sub);            // sub < 0.5, sub < 1.5
+            inWin = s0 * wTop + (1.0 - s0) * (s1 * wCorner + (1.0 - s1)) > 0.5;
+        }
         else if (ok > 2.5 && ok < 3.5)   // F1's cell digits: no plan emits them since F1b (Numeral strips); kept, as dropping the branch
         {                                // tripped the GLCore translator's GetBitcastOp error on this shader
             cell = 14.0; bool tens = ot.x < 4.0;

@@ -3,8 +3,11 @@
 //   npm run editor:slot              waits until fewer than the cap are open and enough memory is free, then exits 0
 //   npm run editor:slot -- status    prints the count, the cap and free memory (exit 0 if a slot is free now, 1 if not)
 //   --timeout <min>                  give up after this many minutes (default 60; exit 3)
+//   --project <unity dir>            also move that project's Temp/__Backupscenes aside (if no Editor has it open), so the
+//                                    Editor does not stop on "Scene Backup Detected" with nobody there to answer
 // Env: HL_EDITOR_CAP (6), HL_EDITOR_START_FREE_GB (12).
 import { slot } from './cap-lib.mjs';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { editors, mem, limits, sleep } from './probe.mjs';
 
 const argv = process.argv.slice(2);
@@ -17,6 +20,14 @@ if (argv[0] === 'status') {
   for (const e of eds) console.log(`  ${e.batch ? 'batch' : 'edit '} pid ${e.pid}  ${Math.round(e.ageSec / 60)} min  ${e.project}`);
   console.log(`cap ${L.cap} Editors (utest runners at most ${L.utestMax}); a new one needs ${L.startFreeGB} GB free`);
   process.exit(r.ok ? 0 : 1);
+}
+const pi = argv.indexOf('--project');
+if (pi >= 0) {
+  const u = path.resolve(argv[pi + 1]); const b = path.join(u, 'Temp/__Backupscenes');
+  if (fs.existsSync(b) && !editors().some(e => e.project === u)) {
+    const to = path.join(os.homedir(), '.local/share/metr0niks-editors/scene-backups', `${u.replace(/^\/+/, '').replace(/[^A-Za-z0-9._-]+/g, '_')}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+    fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(b, to); console.log(`moved scene backups to ${to}`);
+  }
 }
 const until = Date.now() + timeoutMin * 60000; let said = '';
 for (;;) {

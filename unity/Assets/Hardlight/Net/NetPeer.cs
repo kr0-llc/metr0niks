@@ -21,6 +21,7 @@ namespace Hardlight.Netplay
         public double PauseAllowance = NetPause.PauseAllowance;   // paused seconds per pilot per raid (EX-2, kr0's starting value)
         public string Build;                      // tests: a pretend build id; null = HlBuild.Id
         public string MathTag;                    // tests: a pretend DetMath fingerprint tag; null = HlBuild.MathTag (TDD-D36)
+        public string MapTag;                     // tests: a pretend map hash; null = HlBuild.MapTag (Foundry map M2: the authored maps' hash)
     }
 
     public sealed class DesyncReport
@@ -99,6 +100,7 @@ namespace Hardlight.Netplay
         public bool Quiet;                         // the raid is over: say nothing more (the log still hears it)
         protected string BuildId => Cfg.Build ?? HlBuild.Id;
         protected string MathId => Cfg.MathTag ?? HlBuild.MathTag;
+        protected string MapId => Cfg.MapTag ?? HlBuild.MapTag;
 
         public abstract void Pump();
         public abstract void AfterStep(int tick, Func<ulong> hash);

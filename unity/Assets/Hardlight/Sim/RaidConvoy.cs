@@ -99,6 +99,7 @@ namespace Hardlight.Sim
             RaceT = Tune.RaceStart;  // GDD-D161: the IMPOUND clock shows its start and holds until the truck leaves the depot (raceStart)
             Branch = 1;   // GDD-D183: no fork, the route is branch A from the start
             Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 1, Branch = 1 };   // act 1: a wipe before the first stop resumes on the road with its drops, not at the depot
+            initConvoyMap();   // GDD-D195: the authored map's doors and hazards (none until the kit thread's loader hands them over)
             Emit(HlEv.ConvoyStart, m.Stops.Length - 2, 0, Truck.X, Truck.Y, Truck.Z);
             beginStop(0);
         }
@@ -110,6 +111,7 @@ namespace Hardlight.Sim
             if (Truck == null || State != RaidState.Playing) return;
             readPartners(inputs);   // fun round 1: a dropped partner (Away) or one gone for good (Left), off the host's input
             if (State != RaidState.Playing) return;
+            updateConvoyHazards();   // GDD-D195 (RaidConvoyHazards): this tick's pilot hits on the triggers, the tells, the fires
             if (Calm > 0) Calm = Math.Max(0, Calm - dt);
             if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
             if (shuntPend)
@@ -300,7 +302,7 @@ namespace Hardlight.Sim
 
         internal void hitTruck(float dmg, int by, float x, float y, float z)
         {
-            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0 || Delivered) return;   // GDD-D175 (kr0, 2026-11-23): a delivered truck takes no damage (shots still stop on it)
+            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Dev.TruckGod || Truck.Shield > 0 || Delivered) return;   // GDD-D175 (kr0, 2026-11-23): a delivered truck takes no damage (shots still stop on it)
             Truck.Armor -= dmg;
             Emit(HlEv.TruckHit, by, 0, x, y, z, dmg);
             if (Truck.Armor > 0) return;
@@ -497,7 +499,7 @@ namespace Hardlight.Sim
         bool ticksOn => reached >= 5 || Act >= 3;
 
         // One segment drop: a small group from the act's table at 40 to 70 m from the truck on a node the walkers can reach.
-        void segmentDrop(bool spire = false)
+        internal void segmentDrop(bool spire = false)
         {
             segCount++;
             int n = Tune.SegDropSize + Math.Max(0, Mechs.Count - 1);
@@ -507,6 +509,7 @@ namespace Hardlight.Sim
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
             bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)
             if (clamp && kinds.Count > 1) kinds.RemoveAt(0);   // it lands on its own, ahead of the truck on the route (dropClamper); the rest as ever
+            if (doorsOn && DoorSpawn(kinds) != null) { if (clamp) dropClamper(0); return; }   // GDD-D195 (1): out of a door ahead
             int c = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, kinds.Contains(EnemyKind.Walker) || kinds.Contains(EnemyKind.Bulwark), spire);
             if (c < 0) return;
             spawnGroup(kinds, Nav.NX[c], Nav.NZ[c], Nav.NY[c]);
@@ -553,8 +556,9 @@ namespace Hardlight.Sim
         }
 
         // One body `ahead` metres along the route (negative: behind), `side` metres across the lane.
-        void spawnAhead(EnemyKind kind, bool elite, float ahead, float side)
+        internal void spawnAhead(EnemyKind kind, bool elite, float ahead, float side)
         {
+            if (doorsOn && kind != EnemyKind.Sniper && doorOne(kind, elite)) return;   // GDD-D195 (1): a door ahead, never behind the truck before the dock
             routeAt(Branch == 2 ? 1 : 0, Math.Max(0f, Math.Min(routeEnd - 2f, Truck.Arc + ahead)), out float x, out float z, out float dx, out float dz);
             x += -dz * side; z += dx * side;
             int n = Nav.NodeAt(x, Truck.Y, z);
@@ -565,7 +569,7 @@ namespace Hardlight.Sim
         }
 
         // The six recipes (GF-6). Newcomers a recipe wants but the raid has not reached yet drop as their predecessors.
-        void ambush(int recipe, int leg)
+        internal void ambush(int recipe, int leg)
         {
             int act = Math.Max(1, Act); bool bul = HlRoster.BulwarksOn && lastDone >= 3 && (leg != 3 || Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0), sn = reached >= 4, tk = ticksOn;   // GDD-D161 (GF-2): no Bulwark on the solo stop 3 to 4 leg
             int extra = Math.Max(0, Mechs.Count - 1);
@@ -605,6 +609,7 @@ namespace Hardlight.Sim
 
         void dropAtPocket(EnemyKind kind, int[] p)
         {
+            if (doorsOn && doorOne(kind, false)) return;   // GDD-D195 (1): the doors are the side openings
             int n = Nav.NodeAt(p[2], p[3], p[4]);
             if (n < 0 || !Nav.Alive[n]) n = pickAroundTruck(35f, 60f, kind != EnemyKind.Drone, false);
             if (n >= 0) dropIn(kind, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
@@ -653,6 +658,8 @@ namespace Hardlight.Sim
             if (Cp != null) { h.U((ulong)Cp.No); h.U((ulong)Cp.Next); h.U((ulong)Cp.Phase); h.F(Cp.Arc); h.F(Cp.Armor); h.U((ulong)Cp.Branch); h.U((ulong)Cp.Lifts); h.F(Cp.Fill); h.B(Cp.Loaded); h.U((ulong)Cp.Act); }
             HashStops(ref h);
             HashRace(ref h);
+            HashDoors(ref h);          // GDD-D195: only when the map has doors
+            HashConvoyHazards(ref h);  // GDD-D195: only once a hazard has been tripped
         }
     }
 }

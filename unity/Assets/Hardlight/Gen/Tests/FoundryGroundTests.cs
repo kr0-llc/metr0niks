@@ -9,8 +9,8 @@ namespace Hardlight.Gen.Tests
     // every test generates a seed, checks it and lets it go.
     public class FoundryGroundTests
     {
-        static DistrictProfile P { get { var p = DistrictProfile.Foundry; p.Industry = false; return p; } }   // slice E apart: it places off the ground pass (FoundryIndustryTests)
-        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Ground = false; p.Industry = false; return p; } }
+        static DistrictProfile P { get { var p = DistrictProfile.Foundry; p.Industry = false; p.Works = false; return p; } }   // slice E apart: it places off the ground pass (FoundryIndustryTests)
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Ground = false; p.Industry = false; p.Works = false; return p; } }
         static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; yield return 4242; }
         static FoundryLevel On(int seed) => FoundryGen.Generate(seed, 1, P);
         static FoundryLevel Without(int seed) => FoundryGen.Generate(seed, 1, Off);
@@ -22,6 +22,7 @@ namespace Hardlight.Gen.Tests
         // wall trenches again (F1b's faces); was 1 c333196b4c7d91a0, 4242 a3a2b633005e7e22.
         [TestCase(1, "62bf7f988f3431a4")]
         [TestCase(4242, "ff57162af3780cda")]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void MatchesTheRecordedGroundHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");
@@ -32,6 +33,7 @@ namespace Hardlight.Gen.Tests
         // ---- 1. determinism and isolation
 
         [Test]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void TheGroundIsOnInTheFoundryProfile_AndOffLeavesNoCutNoDockAndNoDraw()
         {
             Assert.IsTrue(P.Ground);
@@ -41,6 +43,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void TheSameSeedGivesTheSameGround_AndItDrawsOnItsOwnStream()
         {
             var a = On(7); var b = On(7);
@@ -51,6 +54,7 @@ namespace Hardlight.Gen.Tests
 
         // Every layout and structure draw, hall, mark and structure piece is as with the pass off (K2): the pass runs last on its own stream.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void K2_EveryDrawHallMarkAndPieceIsAsWithoutTheGround_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -67,6 +71,7 @@ namespace Hardlight.Gen.Tests
 
         // The grid with the pass on differs from off only in the listed cut cells (the y 0 floor voxel gone) and dock boxes (y 1 filled).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void TheGroundWritesOnlyItsCutsAndDocks_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -91,6 +96,7 @@ namespace Hardlight.Gen.Tests
         // ---- 2. placement (FG7, FG10 in voxels)
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void EveryCutIsTwoWideOneDeep_ThreeToFourMetresOffItsBuildingFace_InsideTheMargin_AndCutsAndDocksStayOffEveryKeepOutReachDiscAndMarkSquare_Seeds1To60()
         {
             int runs = 0, open = 0; var log = new List<string>();
@@ -142,6 +148,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void EveryRunKeepsTwoMetresAtBothEnds_OpenLengthsFourToEight_GratesAtMostSeventyPercent_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -168,6 +175,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void EveryDockIsEightByFourByOne_AgainstAHallFace_WithAFreeApron_OffEveryCut_AndEverySeedHasEnough_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -205,6 +213,7 @@ namespace Hardlight.Gen.Tests
 
         // The dock's front sits on two bays of the kit's lattice (KitPlan.Face: corner + bays x 4 m + corner, counted from the face's origin).
         [Test]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void EveryDockFrontIsTwoBaysOfTheFaceLattice()
         {
             var f = On(4242); var p = f.Profile;
@@ -225,6 +234,7 @@ namespace Hardlight.Gen.Tests
         // EX-1: a dock never crosses a 12 m street-chunk line out from its wall: every dock cell shares District's street chunk cell
         // (x / DockBlock, z / DockBlock) with the wall cell behind it, so it breaks with its hall's wall, never as a chunk of its own.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void EveryDockCellSharesItsWallCellsStreetBlock_Seeds1To60()
         {
             int n = 0;
@@ -249,6 +259,7 @@ namespace Hardlight.Gen.Tests
 
         // The shed and the smelter take wall trenches as F1b drew them (TrenchRects after the halls), on some seeds.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void TheShedAndTheSmelterTakeWallTrenches_AsF1bDrewThem()
         {
             int shed = 0, smelter = 0;
@@ -270,6 +281,7 @@ namespace Hardlight.Gen.Tests
 
         // Every column within TruckLaneW / 2 + 4 of both Convoy branches is the same with the pass on and off.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void EveryColumnNearTheConvoyRouteIsAsWithoutTheGround_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -293,6 +305,7 @@ namespace Hardlight.Gen.Tests
         // The mech walk (a 7 m footprint) from the insertion reaches every street, plaza and pad cell it reached without the pass, and the
         // middle of every open length (it walks over the cut, never into it).
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's ground pass (seed pins, sweeps, toggles); op 2 is the one file, whose trench cuts and docks FoundryMapLintTests lints; moves to archive/ with FoundryGround")]
         public void TheWalkReachesWhatItReachedWithoutTheGround_AndCrossesEveryOpenLength_Seeds1To60()
         {
             bool[] bufOn = null, bufOff = null; int besideAll = 0;

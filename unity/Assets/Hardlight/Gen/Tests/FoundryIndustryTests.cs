@@ -10,8 +10,8 @@ namespace Hardlight.Gen.Tests
     // rule per test, engine-free. The shapes against the pieces jsons are checked by npm test (tests/hardlight/industry-shapes-check.mjs).
     public class FoundryIndustryTests
     {
-        static DistrictProfile P => DistrictProfile.Foundry;
-        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Industry = false; return p; } }
+        static DistrictProfile P { get { var p = DistrictProfile.Foundry; p.Works = false; return p; } }   // slice G pins and checks its own (FoundryWorksTests)
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Industry = false; p.Works = false; return p; } }
         static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; yield return 4242; }
         static FoundryLevel On(int seed, int alert = 2) => FoundryGen.Generate(seed, 1, P, alert);
         static FoundryLevel Without(int seed, int alert = 2) => FoundryGen.Generate(seed, 1, Off, alert);
@@ -27,6 +27,7 @@ namespace Hardlight.Gen.Tests
         // Recorded 2026-11-23 (Editor batch, Mono), cause: slice E, the industry pass (the first record; re-record only with a cause line).
         [TestCase(1, "0000000000000000")]
         [TestCase(4242, "0000000000000000")]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void MatchesTheRecordedIndustryHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");
@@ -37,6 +38,7 @@ namespace Hardlight.Gen.Tests
         // ---- 1. determinism and isolation
 
         [Test]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void TheIndustryIsOnInTheFoundryProfile_AndOffLeavesNoPieceAndNoDraw()
         {
             Assert.IsTrue(P.Industry);
@@ -46,6 +48,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void TheSameSeedGivesTheSameIndustry_AndItDrawsOnItsOwnStream()
         {
             var a = On(7); var b = On(7);
@@ -56,6 +59,7 @@ namespace Hardlight.Gen.Tests
 
         // Every layout, structure and ground draw, hall, mark, structure piece, trench and dock is as with the pass off (K2).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void K2_EveryDrawMarkPieceTrenchAndDockIsAsWithoutTheIndustry_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -74,6 +78,7 @@ namespace Hardlight.Gen.Tests
         // The grid with the pass on differs from off only inside the S boxes of the pieces it lists (K1's skin writes none), and every S box is
         // solid with its piece's ink.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void TheIndustryWritesOnlyItsSolidBoxes_AndEveryOneIsSolid_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -105,6 +110,7 @@ namespace Hardlight.Gen.Tests
         // ---- 2. the truth rule (S at or under 14 m and every top off the street; D over open ground only high, and only the D kinds)
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void TheSolidRule_NoSolidCellOverOpenGround_DPartsAreTheViewOnlyKinds_AndHangAtLeast12mOverOpenGround_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -131,6 +137,7 @@ namespace Hardlight.Gen.Tests
         // Every S top higher than IndSolidMax lies off every street, plaza, lane, rail and pad (the rule's other half: "every top off the
         // street"), and every D part over the street is the bridge span or a height gate at IndSolidMax or more.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void TheSolidRule_TopsOver14AreOffTheStreet_AndOnlyTheSpanAndTheGatesCrossAStreet_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -156,6 +163,7 @@ namespace Hardlight.Gen.Tests
         // at every height, at alerts 1 to 3
 
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void NothingWalkableOverTheConvoyLane_EveryLaneColumnIsAsWithoutTheIndustry_Seeds1To60_Alerts1To3()
         {
             foreach (int alert in new[] { 1, 2, 3 })
@@ -186,6 +194,7 @@ namespace Hardlight.Gen.Tests
         // ---- 4. placement: off every keep-out (the named exceptions apart), the band, the marks, the perches, F2's cuts and docks
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void EverySolidPieceIsOffEveryKeepOutMarkPerchTrenchAndDock_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -209,6 +218,7 @@ namespace Hardlight.Gen.Tests
 
         // Rule 3 and K8: no piece, S or D, crosses a sight line a sniper can reach or a skyline line.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void NoPieceCrossesASniperSightLineOrASkylineLine_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -226,6 +236,7 @@ namespace Hardlight.Gen.Tests
 
         // R1 runs x R1X0..R1X1 on the north edge, an end housing at each end (K19), a cradle under every module, the pipe's walk at 6 m.
         [Test]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void R1_TheGasMainEndsInTwoHousings_ACradleUnderEveryModule_ABellowsEvery64m()
         {
             var f = On(4242); var p = f.Profile; var r1 = f.Industry.FindAll(pc => pc.Group == "R1");
@@ -242,6 +253,7 @@ namespace Hardlight.Gen.Tests
         // C1: perpendicular to the north street, its span over the street and pavements at IndSolidMax or more, its towers off the street and
         // the lane band + 4 m, its two gates 16 to 32 m off; built on seeds 1 to 60 and 4242 at alerts 1 to 3 (else listed with the gate).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void C1_ThePipeBridgeIsBuiltOnEverySeed_SpanOver14_TowersOffTheStreet_GatesOff16To32()
         {
             var bare = new StringBuilder();
@@ -275,6 +287,7 @@ namespace Hardlight.Gen.Tests
 
         // Every group the plan lists is built on seeds 1 to 60 and 4242 (none dropped by a keep-out).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void EveryGroupIsBuiltOnEverySeed_NoneDropped_Seeds1To60()
         {
             var log = new StringBuilder();
@@ -290,6 +303,7 @@ namespace Hardlight.Gen.Tests
 
         // Every D part that hangs from S voxels names holder cells that are solid in the grid (the view hides the part when one falls).
         [Test]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void EveryHangingDPartNamesSolidHolderCells()
         {
             var f = On(4242); var g = f.Level.Grid; int n = 0;
@@ -303,6 +317,7 @@ namespace Hardlight.Gen.Tests
         // ---- the Stop 5 deck: K1 is a skin over Gen's own legs and closed 30 x 40 deck (the r2 parked gantry's voxels, no Gen change)
 
         [Test]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void K1_TheStop5DeckIsClosed_TheSkinsBoxesAreGensOwnVoxels_WithTheIndustryOnAndOff()
         {
             foreach (var f in new[] { On(4242), Without(4242) })
@@ -330,6 +345,7 @@ namespace Hardlight.Gen.Tests
         // ---- 5. Strike and Uplink untouched: each compound's cells, the chimney fall, the tunnel and its approach, the disc
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void StrikeCompoundsChimneyFallTunnelAndDiscAreAsWithoutTheIndustry_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -348,6 +364,7 @@ namespace Hardlight.Gen.Tests
         // pocket, Sabotage spot and mission spot it reached without E it still reaches; no new walker-proof pocket a mech fits near E's pieces.
 
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void K14_TheReachIsAsWithoutTheIndustry_AndEveryPocketAndSpotStaysReachable_Seeds1To60()
         {
             bool[] bufOn = null, bufOff = null;
@@ -376,6 +393,7 @@ namespace Hardlight.Gen.Tests
 
         const int WalkerNear = 4;
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's industry pass (seed pins, sweeps, toggles); op 2 is the one file, whose kit pieces FoundryMapLintTests lints (K14 pockets, solid rule, R1, C1, holders); moves to archive/ with FoundryIndustry")]
         public void K14_TheIndustryMakesNoGroundPocketAMechFitsAndAWalkerCannotReach_Seeds1To60()
         {
             bool[] buf = null; var fail = new StringBuilder();

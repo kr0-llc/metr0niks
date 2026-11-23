@@ -63,7 +63,7 @@ namespace Hardlight.Web.Editor
         }
 
         public static RaidLevel Level(string kind, int level, int seed)
-            => kind == "uplink" ? RaidGen.Generate(seed, 1) : FoundryGen.Generate(seed, 1, DistrictProfile.Foundry, level).Level;
+            => kind == "uplink" ? RaidGen.Generate(seed, 1) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, level).Level;
 
         public static string Build(string kind, int level, int seed)
         {
