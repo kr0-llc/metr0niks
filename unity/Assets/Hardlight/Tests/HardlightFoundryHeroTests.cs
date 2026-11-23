@@ -304,12 +304,15 @@ namespace Hardlight.Tests
                 // slice D (the State's works): gunmetal on the bay, the crane's plate and the machine; State red on the machine only (K24)
                 var gunmetal = new HashSet<Color32>(new C32Eq()); var stateRed = new HashSet<Color32>(new C32Eq());
                 for (int t = 0; t < 3; t++) foreach (float k in FoundryHeroes.Shades) { gunmetal.Add(FoundryHeroes.Shade(FoundryHeroes.Gunmetal(t), k)); stateRed.Add(FoundryHeroes.Shade(FoundryHeroes.StateRed(t), k)); }
+                var works = new HashSet<Color32>(new C32Eq()); int worksCols = 0;
+                foreach (WorksRole role in System.Enum.GetValues(typeof(WorksRole))) foreach (float k in FoundryHeroes.Shades) works.Add(FoundryHeroes.Shade(FoundryHeroes.WorksColour(role), k));
                 var setParts = Plain(); int reds = 0, guns = 0, waters = 0;
                 foreach (int i in mesh.GetTriangles(0))
                 {
                     var hp = PartOf(setParts, i);
                     if (hp == HeroPart.Water) { Assert.IsTrue(new C32Eq().Equals(FoundryHeroes.Shade(dv.KitColourOf(RInk.Indigo, D.Grid.W - 1, 0), FoundryHeroes.WaterShade), cols[i]), $"the water is the district's water ink (Indigo) at its deep shade, not {cols[i]}"); waters++; continue; }
                     if (hp >= FoundryHeroes.BayFirst && gunmetal.Contains(cols[i])) { guns++; continue; }
+                    if (hp >= FoundryHeroes.FurnaceFirst && hp < FoundryHeroes.BayFirst && works.Contains(cols[i])) { worksCols++; continue; }   // kr0 2026-11-23: the works' own palette
                     if (stateRed.Contains(cols[i])) { Assert.AreEqual(HeroPart.WarMachine, hp, "State red only on the war machine"); reds++; continue; }
                     Assert.IsTrue(allowed.Contains(cols[i]), $"set vertex colour {cols[i]} on {hp} is not a Stone, Rust, Ochre or Slate role (or slice D's gunmetal)");
                     Assert.IsFalse(banned.Contains(cols[i]), "no GovRed, pink or cyan");
@@ -319,7 +322,7 @@ namespace Hardlight.Tests
                 var lamp = DistrictView.HeroLamp; int lamps = 0, greens = 0, warms = 0; var parts = Plain();
                 var green = FoundryHeroes.ReactorGlow; var glaze = FoundryHeroes.HallGlazingGlow; var ribbon = FoundryHeroes.HallRibbonGlow; var eq = new C32Eq();
                 var slag = FoundryHeroes.SlagGlow; int slags = 0; var heat = FoundryHeroes.HeatGlow; int heats = 0; var chest = FoundryHeroes.MachineLampGlow; int chests = 0;
-                var mon = FoundryHeroes.MonitorGlow; int mons = 0; var flare = FoundryHeroes.FlareGlow; int flares = 0;
+                var mon = FoundryHeroes.MonitorGlow; int mons = 0; var flare = FoundryHeroes.FlareGlow; int flares = 0; var core = FoundryHeroes.FlareCoreGlow; int cores = 0;
                 foreach (int i in mesh.GetTriangles(1))
                 {
                     var hp = PartOf(parts, i);
@@ -329,6 +332,7 @@ namespace Hardlight.Tests
                     if (eq.Equals(cols[i], heat)) { Assert.AreEqual(HeroPart.Stoves, hp, "the works' heat only on the stoves' hot rings"); heats++; continue; }
                     if (eq.Equals(cols[i], mon)) { Assert.AreEqual(HeroPart.Furnace, hp, "the boosted heat only on the cast house monitor"); mons++; continue; }
                     if (eq.Equals(cols[i], flare)) { Assert.AreEqual(HeroPart.Furnace, hp, "the flare only on the head frame"); flares++; continue; }
+                    if (eq.Equals(cols[i], core)) { Assert.AreEqual(HeroPart.Furnace, hp, "the flare's core only on the head frame"); cores++; continue; }
                     if (eq.Equals(cols[i], glaze) || eq.Equals(cols[i], ribbon)) { Assert.AreEqual(HeroPart.TurbineHall, hp, "the warm glazing only on the hall"); warms++; continue; }
                     if (eq.Equals(cols[i], chest)) { Assert.AreEqual(HeroPart.WarMachine, hp, "the red chest lamps only on the war machine"); chests++; continue; }
                     Assert.Fail($"glow vertex colour {cols[i]} on {hp} is not Sodium, the reactor green, the hall's amber, the tap holes' slag or the works' heat");
@@ -337,7 +341,8 @@ namespace Hardlight.Tests
                 Assert.AreEqual(FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs * 6, heats, "each stove's hot ring");
                 Assert.AreEqual(3 * 6, mons, "the monitor's three lit faces (furnace read 2026-11-23: MonitorBoost)");
                 Assert.AreEqual(4 * 6, flares, "the flare's two crossed quads, both faces");
-                Assert.IsFalse(eq.Equals(mon, heat) || eq.Equals(flare, mon) || eq.Equals(flare, slag), "the monitor and the flare are their own levels");
+                Assert.AreEqual(4 * 6, cores, "the flare's white-hot core: two crossed quads, both faces (tech-artist 2026-11-23)");
+                Assert.IsFalse(eq.Equals(mon, heat) || eq.Equals(flare, mon) || eq.Equals(flare, slag) || eq.Equals(core, flare), "the monitor, the flare and its core are their own levels");
                 Assert.IsFalse(eq.Equals(heat, slag), "the heat is its own hue level, not the tap holes' slag");
                 Assert.AreEqual(6 * 6, chests, "six chest lamps, one lit quad each (slice D)");
                 Assert.Greater(lamps, 0, "there are service lamps"); Assert.Greater(greens, 0, "the dome's slits glow green"); Assert.Greater(warms, 0, "the hall's glazing is lit");
@@ -876,11 +881,12 @@ namespace Hardlight.Tests
         // cause: the grow pass under the relaxed K25 (tech-artist; orchestrator: "pins for B and C move on purpose"): the works through
         // WorksSite (S 1.3 about (-130, 400)), the catcher and scrubbers lower in design. Slice D and the water append after the gas plant.
 
-        // Re-recorded 2026-11-23 (batch EditMode), cause: kr0's "Taller furnace only" (K25's furnace exception): the shaft to 55, the head
+        // Re-recorded 2026-11-23 (batch EditMode), cause: the tech-artist's flare (FlareH 8, FlareW 5.5, taper 0.5, a white-hot core pair) and
+        // MonitorBoost 2.2; was 0x9a078e5cc5b648c0. Before: kr0's "Taller furnace only" (K25's furnace exception): the shaft to 55, the head
         // frame's deck to 77, the skip bridge and uptakes with them; was 0x08dac1c8500b5bdb. Before (2026-11-23): the furnace in-play read: the
         // cast house monitor in MonitorGlow (HeatLevel x MonitorBoost 2.5) and the gas flare on the deck (FlareGlow). Was 0x727b6cd1724da386.
         /// <summary>Slices A, B and C's hash, the taller furnace (batch EditMode, 2026-11-23).</summary>
-        const ulong SliceABCPin = 0x9a078e5cc5b648c0UL;
+        const ulong SliceABCPin = 0xa05a52c28db29884UL;
 
         [Test]
         public void SliceC_MeshData_IsPinned_GrowPass20261121()
@@ -1491,6 +1497,36 @@ namespace Hardlight.Tests
                     }
                 return true;
             }
+        }
+
+        // kr0 2026-11-23, "Soot rust and gunmetal" (the tech-artist's option B): with the works' palette on (the live view), each works part wears
+        // its roles (shaded by the lathes' steps) and none keeps the kit's district colours; off (tests, pins), the works use colour() as before.
+        [Test]
+        public void TheWorks_WearSootRustAndGunmetal_WithTheWorksPaletteOn()
+        {
+            Color32 Big(byte ink, int tone, float x) => new Color32((byte)(40 + ink * 9), (byte)(60 + tone * 50), 90, 255);
+            var on = FoundryHeroes.Build(Big, new Color32(255, 154, 46, 255), true, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.9f), worksPalette: true);
+            var eq = new C32Eq();
+            bool Wears(HeroPart hp, WorksRole role)
+            {
+                var c = FoundryHeroes.WorksColour(role);
+                for (int i = on.V0[(int)hp]; i < on.V1[(int)hp]; i++)
+                    foreach (float k in new[] { 1f, FoundryHeroes.ShadowShade, FoundryHeroes.MidShade, FoundryHeroes.GrimeShade, FoundryHeroes.ShadowShade * FoundryHeroes.GrimeShade, FoundryHeroes.MidShade * FoundryHeroes.GrimeShade })
+                        if (eq.Equals(on.C[i], k == 1f ? c : FoundryHeroes.Shade(c, k))) return true;
+                return false;
+            }
+            Assert.IsTrue(Wears(HeroPart.Furnace, WorksRole.SootRust), "the furnace shell and cast house in soot rust #643834");
+            Assert.IsTrue(Wears(HeroPart.Furnace, WorksRole.Hearth), "the hearth band #4a2c2a");
+            Assert.IsTrue(Wears(HeroPart.Furnace, WorksRole.GunmetalDark), "the head frame, throat and roofs in GunmetalDark #22232e");
+            Assert.IsTrue(Wears(HeroPart.Stoves, WorksRole.GunmetalLight), "the stove drums in GunmetalLight #5c6074");
+            Assert.IsTrue(Wears(HeroPart.Stoves, WorksRole.DomeGrey), "the stove dome caps in grey #8a8f9c");
+            Assert.IsTrue(Wears(HeroPart.Chimney, WorksRole.SootRust), "the chimney in soot rust");
+            Assert.IsTrue(Wears(HeroPart.Chimney, WorksRole.Bone), "the chimney's bands in Bone #e8dcc4");
+            // no works vertex keeps the kit's Rust or Slate (the district map's brick and teal)
+            var kit = new HashSet<Color32>(eq);
+            foreach (byte ink in new[] { Hardlight.Gen.Ink.Rust, Hardlight.Gen.Ink.Slate }) for (int t = 0; t < 3; t++) kit.Add(Big(ink, t, 0f));
+            foreach (var hp in new[] { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney, HeroPart.GasPlant })
+                for (int i = on.V0[(int)hp]; i < on.V1[(int)hp]; i++) Assert.IsFalse(kit.Contains(on.C[i]), $"{hp}: a kit Rust or Slate vertex left");
         }
 
         [Test]
