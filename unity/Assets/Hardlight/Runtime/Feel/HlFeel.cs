@@ -367,6 +367,7 @@ namespace Hardlight.Runtime.Feel
                 Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Round2.Clear(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Warden.Clear(); Deck.Clear(); Tandem.Clear(); Throw.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
                 // (the graded-material sets are reset by ActorViews.Init, which also rebuilds the shared enemy materials and the pool: one owner)
                 Dressing.Build(runner.Raid.District, runner.Seed);
+                Hardlight.Runtime.Dressing.UndercityLandmark.Mount(Dressing.transform, runner.Raid.District);   // the Undercity's State hologram and ad screens (S9, view only)
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }
         }
