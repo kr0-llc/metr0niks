@@ -110,7 +110,21 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(hp.anchoredPosition.y + hp.sizeDelta.y / 2, 540f - GarageScreen.Bezel, "under the bezel");
             float feedsLeft = GarageScreen.ColX + GarageScreen.ColW / 2 - 3f * GarageScreen.FeedW - 2f * GarageScreen.FeedGap;
             Assert.Less(hp.anchoredPosition.x + hp.sizeDelta.x / 2, feedsLeft, "clear of the crew feeds");
-            Assert.IsTrue(s.HintUp, "first visit: the tip is there");
+            Assert.IsFalse(s.HintUp, "feedback e7c09bdd: no first-visit tip bar, ever");
+        }
+
+        [Test]
+        public void TheSlotNudge_NeverMovesTheViewUpOrDown()   // feedback 4d4d1b25
+        {
+            var n = Hardlight.Runtime.Garage.GarageMech.LevelNudge(new Vector3(0.4f, 1.2f, -0.3f));
+            Assert.AreEqual(0f, n.y); Assert.AreEqual(0.4f, n.x, 1e-4f); Assert.AreEqual(-0.3f, n.z, 1e-4f);
+        }
+
+        [Test]
+        public void ADraftTag_IsNeverShown()   // feedback 9366bb2a
+        {
+            Assert.AreEqual("So you're Spooky's new pilot.", Hardlight.Runtime.Ui.Transmission.StripDraft("[Draft] So you're Spooky's new pilot."));
+            Assert.AreEqual("Plain line.", Hardlight.Runtime.Ui.Transmission.StripDraft("Plain line."));
         }
 
         // ---- V1: the F2 screenshot kept its colours (the old GPU downscale encoded them twice)

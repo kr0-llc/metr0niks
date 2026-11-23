@@ -167,15 +167,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void OnAFirstVisit_TheTipTakesThePillsPlace_SoTheyNeverOverlap()
+        public void OnAFirstVisit_NoTipBarShows()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var s = GarageScreen.Create(g); s.Refresh(); s.RefreshCounter();
-                Assert.IsTrue(s.HintUp, "0 scrap, no extract: the tip shows");
-                Assert.IsFalse(s.CounterShown, "and the counter is not under it");
+                Assert.IsFalse(s.HintUp, "0 scrap, no extract: no tip bar (feedback e7c09bdd)");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

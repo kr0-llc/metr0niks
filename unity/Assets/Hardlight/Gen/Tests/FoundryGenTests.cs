@@ -77,8 +77,11 @@ namespace Hardlight.Gen.Tests
         // Re-recorded 2026-11-21 (Editor, interactive, Mono), seed 42 only, cause: the K5 housing colour rule (architect budget ruling item 4,
         // s13 029c26fb; mass colour only, no new draw); seed 4 and the draws did not move. Was 69cb28d6db3db67d.
         [TestCase(42, "7376e17c609b56b5")]
-        public void MatchesTheRecordedHash(int seed, string hash) =>
-            Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
+        public void MatchesTheRecordedHash(int seed, string hash)
+        {
+            var p = DistrictProfile.Foundry; p.Ground = false;   // the layout and structure; slice F2's ground pass pins its own (FoundryGroundTests)
+            Assert.AreEqual(hash, FoundryGen.Generate(seed, 1, p).Level.Grid.Hash().ToString("x16"));
+        }
 
         // The layout stream's draw count and a digest of the mission layout (site rects, guard posts, the Convoy's stops and pockets), so a
         // change to either stream shows here even when the voxels come out alike. Recorded with the grid pins above.

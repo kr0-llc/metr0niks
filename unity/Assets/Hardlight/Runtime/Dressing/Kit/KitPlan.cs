@@ -397,7 +397,7 @@ namespace Hardlight.Runtime.Dressing
             var res = new KitPlanResult();
             if (f == null || f.Level == null || f.Level.Grid == null || f.Profile == null || f.Level.VoxPerM != 1) return res;
             var sights = SightLines(f);
-            var b = new B { G = f.Level.Grid, P = f.Profile, Res = res, Marks = f.Level.Marks, Sights = sights };
+            var b = new B { G = f.Level.Grid, P = f.Profile, Res = res, Marks = f.Level.Marks, Sights = sights, Docks = f.Docks };
             res.L = f.Profile.L; res.D = f.Profile.D;
             res.Guard = GuardCells(f.Profile, f.Mission);
             for (int i = 0; i < f.Halls.Count; i++) b.Building(f.Halls[i], Hall, seed);
@@ -440,6 +440,8 @@ namespace Hardlight.Runtime.Dressing
         sealed partial class B
         {
             public VoxelGrid G; public DistrictProfile P; public KitPlanResult Res; public List<Mark> Marks;
+            public List<GroundDock> Docks;   // slice F2: Gen's loading docks; the bays a hall's dock stands on always take its roller door
+            int dockRows;                    // slice F2: while a dock's door is placed, its front rows under this height may hold the dock
             readonly List<int> cells = new List<int>();
             Rng R;                        // never readonly: Rng is a mutable struct
             public List<Sight> Sights;    // K11 rule 3: a canopy group that would cross one is left out whole
@@ -478,6 +480,12 @@ namespace Hardlight.Runtime.Dressing
                     // yard gate); a hall's personnel door is on one short face (the side door on the other, `door-metal-side`, waits on kr0 and
                     // is not placed). A door goes in the first bay from its draw that is clear.
                     var door = new int[bays];                    // 0 none, 1 a roller's first bay, 2 its second, 3 a personnel door
+                    // slice F2's hook: a Gen loading dock on this hall face holds its two bays, and its roller door stands on the dock's top
+                    int dockBay = -1, dockH = 0;
+                    if (rec.Kind == KitBuilding.Hall && Docks != null)
+                        foreach (var dk in Docks)
+                            if (dk.Hall == index && dk.Face == f && dk.Bay >= 0 && dk.Bay + 1 < bays && door[dk.Bay] == 0 && door[dk.Bay + 1] == 0)
+                            { dockBay = dk.Bay; dockH = dk.H; door[dockBay] = 1; door[dockBay + 1] = 2; }
                     bool rollerFace = recipe.Rollers && (recipe.RollerFace < 0 ? len == longLen : f == recipe.RollerFace);
                     if (rollerFace && bays >= 4)
                     {
@@ -516,7 +524,10 @@ namespace Hardlight.Runtime.Dressing
                     for (int i = 0; i < bays; i++)
                     {
                         int u = c0 + i * KitCatalog.Bay;
-                        if (door[i] == 1 && Wall(KitCatalog.BayLoadingDoor, KitZone.Base, f, ox, oz, u, 2 * KitCatalog.Bay, 0, recipe.Base, 0))
+                        dockRows = i == dockBay ? dockH : 0;   // a dock's door: its lowest rows stand behind the dock's voxels, so its sill reads at the dock's top
+                        bool roller = door[i] == 1 && Wall(KitCatalog.BayLoadingDoor, KitZone.Base, f, ox, oz, u, 2 * KitCatalog.Bay, 0, recipe.Base, 0);
+                        dockRows = 0;
+                        if (roller)
                         {
                             info.Doors++; at[i, 0] = Pv(KitCatalog.BayLoadingDoor, 0); if (i + 1 < bays) at[i + 1, 0] = at[i, 0];
                             if (recipe.Clutter) Canopy(f, ox, oz, u, 2 * KitCatalog.Bay);
@@ -738,7 +749,7 @@ namespace Hardlight.Runtime.Dressing
                     for (int dy = 0; dy < hgt; dy++)
                     {
                         byte c = G.Get(bx, 1 + y + dy, bz);
-                        if (c == 0 || Neon(c) || G.Get(fx, 1 + y + dy, fz) != 0) { if (!clutter) Res.Skipped++; return false; }
+                        if (c == 0 || Neon(c) || (G.Get(fx, 1 + y + dy, fz) != 0 && y + dy >= dockRows)) { if (!clutter) Res.Skipped++; return false; }
                         bool su = du % KitCatalog.Bay == 0 || du == w - 1, sy = dy % KitCatalog.Floor == 0 || dy == hgt - 1;
                         if (su && sy) cells.Add(G.Index(bx, 1 + y + dy, bz));
                     }

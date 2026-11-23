@@ -70,8 +70,16 @@ namespace Hardlight.Runtime.Ui
         /// Says a line; done runs when it closes (clicked through or skipped). Lines queue behind the one up.
         public void Say(KrewSpeaker who, string text, Action done = null)
         {
+            text = StripDraft(text);
             queue.Enqueue(new Line { Who = who, Text = text, Done = done });
             if (now == null) Next();
+        }
+
+        /// Feedback 9366bb2a: no line shows a "[Draft]" status tag, whatever its source text says. The text files keep their status.
+        public static string StripDraft(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            return text.Replace("[Draft]", "").Replace("[draft]", "").TrimStart();
         }
 
         void Next()

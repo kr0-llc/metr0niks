@@ -187,6 +187,13 @@ namespace Hardlight.Gen
         public int SightLaneR, SightLaneStep, SightDiscOut;   // sight lines (section 13 rule 3): each Perch, SniperSpot and Turret to lane points this close, every step m, and to the terminal and this far out from it
         public int BridgeW, BridgeT, BridgeSpanMax, BridgeUnder, BridgeEdgeIn, BridgeJointMax, BridgeMarkM;   // the conveyor bridge
         public int BridgeLipJoint;          // a landing lip stops this far (metres) from the bridge end: the joint a mech crosses on foot (section 13, fix round W)
+        // ---- ground relief (slice F2, FoundryGround): wall trench cuts (the floor voxel removed, 1 m deep) and loading docks (a 1 m step), on
+        // their own stream after the structure. Ground false is for tests (the world as before F2). Every number is a T.
+        public bool Ground;
+        public int DockPerHall, DockW, DockD, DockH, DockApron, DockSide, DockHead, DockMin;   // DockSide: free metres either side; DockHead: clear rows over dock and apron; DockMin: the least docks a seed should get (tests)
+        public int DockBlock;               // District's street chunk cell (Sim HlTune.StreetChunk, 12 m; Gen cannot see Sim): a dock never crosses its line out from the wall (EX-1)
+        public int GroundBay, GroundCorner;  // the kit's bay lattice (KitCatalog.Bay, CornerMin; Gen cannot see Runtime): a dock's front is two bays
+        public int TrenchOff, TrenchMin, TrenchKeep, TrenchGapDock, GrateLo, GrateHi, OpenLo, OpenHi, GrateMaxPct, MarkClearM;   // TrenchOff: the run's line off the face (cut cells Off - 1 and Off); TrenchKeep: kept floor at each end
         public int BridgeChunk;             // District's upper chunk cell (Sim HlTune.UpperChunk, 8 m; Gen cannot see Sim): the bridge's joint end stops outside that hall's cell
 
         // The Undercity as RaidGen draws it today: read only, so nothing moves (RaidGenTests pins unchanged). Fields RaidGen has
@@ -353,6 +360,9 @@ namespace Hardlight.Gen
             FlueW = 2, FlueH = 8, FluesHi = 2, TankW = 4, TankH = 5, ShackH = 3, PlantH = 2, CoverEdgeIn = 4, CoverMarkM = 8, CoverTries = 8, CoverRoofCap = 28, CoverPerchM = 24,
             SightLaneR = 102, SightLaneStep = 8, SightDiscOut = 40,   // SightLaneR: the sniper's longest pick (HlRoster.SniperRangeHi)
             BridgeW = 4, BridgeT = 4, BridgeSpanMax = 25, BridgeUnder = 14, BridgeEdgeIn = 4, BridgeJointMax = 3, BridgeMarkM = 8, BridgeChunk = 8, BridgeLipJoint = 2,
+            Ground = true,
+            DockPerHall = 1, DockW = 8, DockD = 4, DockH = 1, DockApron = 3, DockSide = 1, DockHead = 8, DockMin = 4, DockBlock = 12, GroundBay = 4, GroundCorner = 2,
+            TrenchOff = 4, TrenchMin = 12, TrenchKeep = 2, TrenchGapDock = 2, GrateLo = 2, GrateHi = 6, OpenLo = 4, OpenHi = 8, GrateMaxPct = 70, MarkClearM = 4,
         };
 
         // Strike sites at an alert (D129: 3, or StrikeSitesHigh at alert StrikeHighAlert and up).

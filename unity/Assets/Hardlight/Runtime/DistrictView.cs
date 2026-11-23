@@ -175,6 +175,7 @@ namespace Hardlight.Runtime
             var g = district.Grid; int key = cz * g.ChunksX + cx;
             PlazaHide(cx, cz);
             try { GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows); } finally { PlazaRestore(); }
+            AppendCutFloors(g, cx, cz, buffers);   // slice F2: a ground cut's bottom, in the street ink's own submesh (DistrictView.Ground.cs)
             if (!columns.TryGetValue(key, out var col))
             {
                 if (buffers.Quads == 0) return;

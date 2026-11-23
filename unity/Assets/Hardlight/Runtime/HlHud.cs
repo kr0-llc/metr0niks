@@ -38,7 +38,7 @@ namespace Hardlight.Runtime
         public const float RowArmour = -4f, RowHeat = -42f, RowHeavy = -78f, RowBw = -112f, RowHeader = RowArmour;
         public const int Segments = 10;
         public const float CastTop = -196f, CastStep = 37f, CastH = 32f, CastW = 300f, ConditionTop = -386f;   // canvas units from the top: the cast list, then the condition tag (LoopHud)
-        public const float ScrapTop = Ui.CrackdownStrip.Top + Ui.CrackdownStrip.Head, ScrapW = 240f, ScrapH = 70f;   // the Crackdown strip at the top right and the scrap count (a gear and the number) under it (kr0 2026-11-23)
+        public const float ScrapTop = Ui.CrackdownStrip.Top + Ui.CrackdownStrip.Head, ScrapW = Ui.CrackdownStrip.W, ScrapH = 70f;   // feedback 6ae4c2f1: one column, the scrap plate as wide as the Crackdown plate;   // the Crackdown strip at the top right and the scrap count (a gear and the number) under it (kr0 2026-11-23)
         public const float ScrapY = 1080f - ScrapTop - ScrapH;   // its foot from the bottom at 1080 p
         public const float ExtractTop = 222f, ExtractW = 640f, ExtractH = 88f;   // the Uplink strip (beat and sub line in one card) top centre; slimmed from 820 x 104 (kr0 2026-11-23, ee8d4dcf: it took too much of the centre)
         public const float BossTrackW = 700f, BossTrackX = 0f, BossTrackY = 4f;  // the boss bar's track under JUGGERNAUT, centred in the bar (y from its middle)
@@ -358,11 +358,11 @@ namespace Hardlight.Runtime
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -ToastY(false)));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
             // the scrap count top right (UI S4, canon hud-v1): a gear (the shout font has no ⚙) and the number, outlined, no panel
-            var sp = Img(combatRoot, "Scrap", null, new Color(0, 0, 0, 0), new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
+            var sp = Img(combatRoot, "Scrap", null, Ui.CrackdownStrip.Plate, new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
             scrapRoot = sp.rectTransform;
-            var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + 34, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
+            var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + Ui.CrackdownStrip.Pad + 30, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
-            scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(30, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 70, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
+            scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
             crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count (above it), so the map hides both
 
             // title card

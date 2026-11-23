@@ -44,7 +44,7 @@ namespace Hardlight.Sim
         public bool Stand(int x, int y, int z)
         {
             int clear = clearM, foot = HlTune.NavFoot;
-            if (y < 1 || g.Get(x, y - 1, z) == 0) return false;
+            if (y < 1 || (g.Get(x, y - 1, z) == 0 && !OverCut(x, y, z))) return false;
             for (int k = 0; k < clear; k++) if (g.Get(x, y + k, z) != 0) return false;
             for (int dz = -foot; dz <= foot; dz++)
                 for (int dx = -foot; dx <= foot; dx++)
@@ -54,6 +54,22 @@ namespace Hardlight.Sim
                     for (int k = 1; k < clear; k++) if (g.Get(cx, y + k, cz) != 0) return false;
                 }
             return true;
+        }
+
+        // Over a ground cut (slice F2, the Foundry's wall trenches): a cell at y 1 whose floor voxel is cut away stands on the street when any
+        // cell of its NavFoot square keeps its floor voxel, which is what RaidWorld.FloorAt gives a walker there (it walks over a 2 m cut and
+        // never drops in). Only y 0 holes count, and only the Foundry's ground pass makes them.
+        public bool OverCut(int x, int y, int z)
+        {
+            if (y != 1 || g.Get(x, 0, z) != 0) return false;
+            int foot = HlTune.NavFoot;
+            for (int dz = -foot; dz <= foot; dz++)
+                for (int dx = -foot; dx <= foot; dx++)
+                {
+                    int cx = x + dx, cz = z + dz;
+                    if (cx >= 0 && cz >= 0 && cx < g.W && cz < g.D && g.Get(cx, 0, cz) != 0) return true;
+                }
+            return false;
         }
 
         // Rebakes every column whose cell lies in the box (metres, inclusive).
@@ -72,7 +88,7 @@ namespace Hardlight.Sim
                     int x = cx * S + 1, z = cz * S + 1;
                     for (int y = 1; y < g.H - 1; y++)
                     {
-                        if (g.Get(x, y - 1, z) == 0 || g.Get(x, y, z) != 0) continue;
+                        if ((g.Get(x, y - 1, z) == 0 && !OverCut(x, y, z)) || g.Get(x, y, z) != 0) continue;
                         if (!Stand(x, y, z)) continue;
                         int id;
                         if (free.Count > 0) { id = free.Pop(); NX[id] = x; NY[id] = y; NZ[id] = z; Alive[id] = true; }

@@ -12,7 +12,10 @@ namespace Hardlight.Gen.Tests
     public class FoundryStructureTests
     {
         static DistrictProfile P => DistrictProfile.Foundry;
-        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Structure = false; return p; } }
+        // Off: the section 12 district (no structure, and no ground pass, slice F2, which would read other keep-outs without the structure).
+        // On is the whole district, the ground pass included, so every K check runs with it; NoGround pins the structure hash alone.
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Structure = false; p.Ground = false; return p; } }
+        static DistrictProfile NoGround { get { var p = DistrictProfile.Foundry; p.Ground = false; return p; } }
         static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; }
         static FoundryLevel On(int seed) => FoundryGen.Generate(seed);
         static FoundryLevel Without(int seed) => FoundryGen.Generate(seed, 1, Off);
@@ -33,7 +36,7 @@ namespace Hardlight.Gen.Tests
         [TestCase(4242, "65b6ab311a4faa2c")]
         public void MatchesTheRecordedStructureHash(int seed, string hash)
         {
-            string h = On(seed).Level.Grid.Hash().ToString("x16");
+            string h = FoundryGen.Generate(seed, 1, NoGround).Level.Grid.Hash().ToString("x16");   // the structure alone (slice F2's ground pass pins its own)
             if (hash == "0000000000000000") Assert.Inconclusive($"record in the Editor: seed {seed} = \"{h}\"");
             Assert.AreEqual(hash, h);
         }
@@ -86,10 +89,12 @@ namespace Hardlight.Gen.Tests
                 foreach (var x in on.Fillers) mine.Add(x.Rect);
                 foreach (var x in on.RoofCover) mine.Add(x.Rect);
                 if (on.Bridge.Built) { mine.Add(on.Bridge.Rect); if (on.Bridge.Lip.W > 0) mine.Add(on.Bridge.Lip); }   // the landing lip is part of the bridge piece
+                foreach (var d in on.Docks) mine.Add(d.Rect);   // slice F2's ground pass: the docks (the cuts are checked below)
                 for (int i = 0; i < a.Cells.Length; i++)
                 {
                     if (a.Cells[i] == b.Cells[i]) continue;
                     int x = i % a.W, z = (i / a.W) % a.D, y = i / (a.W * a.D);
+                    if (y == 0 && FoundryGround.IsCut(on, x, z)) continue;
                     Assert.IsTrue(mine.Exists(r => r.Contains(x, z)), $"seed {seed}: cell {x},{y},{z} changed outside every structure piece");
                     Assert.Greater(y, 0, $"seed {seed}: the street row at {x},{z}");
                 }
