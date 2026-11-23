@@ -57,6 +57,7 @@ namespace Hardlight.Runtime.Dressing
                     s = i;
                 }
             }
+            Overhead(c, list);
         }
 
         static int Along(in Face f) => f.Dir < 2 ? f.Z : f.X;
@@ -89,6 +90,8 @@ namespace Hardlight.Runtime.Dressing
                 uint h = H(m.X, m.Y, m.Z, m.Dir, c.Seed);
                 bay.Mouth = Mouth(c, bay, h, list);
                 Signs(c, bay, h, list);
+                Clutter(c, bay, h, list);
+                if (b == 0 || b == bays - 1) CornerStack(c, bay, h, b == 0, list);
             }
         }
 
@@ -139,6 +142,256 @@ namespace Hardlight.Runtime.Dressing
             if (b.Dir < 2) at.z = sign.Pos.z; else at.x = sign.Pos.x;
             at.y = b.Y + 0.02f;
             list.Add(new UcPiece { Shape = UcShape.Puddle, Band = UcBand.Ground, Pos = at, Size = new Vector3(2.2f + ((h >> 7) & 3) * 0.3f, 0f, depth), Dir = b.Dir, Floor = b.Y, Colour = sign.Colour, Lit = true, Chunk = ChunkAt(c, b.X + DX[b.Dir], b.Y - 1, b.Z + DZ[b.Dir]), Cx = b.X, Cy = b.Y, Cz = b.Z, Shop = sign.Shop });
+        }
+    
+        // ---- S7, Undercity look swarm (BOARD "Undercity look swarm"; critique "Slums read as favela or cyberpunk"): the favela's layers.
+
+        /// Nothing hangs lower than this over a street (a mech and the chase camera pass under); spans are lanes of 7 to 23 m.
+        public const float HangLow = 9.5f;
+        public const int SpanMin = 7, SpanMax = 23;
+        public const int ClutterShare = 38, StackShare = 75;
+        public const float OverheadGauge = 0.16f, WallInset = 0.45f;   // OverheadGauge: the wire of an overhead piece (roof lines keep LineGauge)   // a cable's end sits this far inside the wall voxel, so a kit face set back up to a metre still reads tied
+
+        /// A cable web, laundry line, tarp or string of lights between two wall faces, or a swag along one wall, is told apart by its fields:
+        /// Shape CableLine or LaundryLine, Size = (gauge, tarp drop in m, bulb spacing in m), Colour Canvas for a tarp and Warm for lights.
+        public static bool IsTarp(in UcPiece p) => p.Band == UcBand.Line && p.Size.y > 0.05f;
+        public static bool IsLights(in UcPiece p) => p.Band == UcBand.Line && p.Size.z > 0.05f;
+        /// An overhead piece (not a roof line): Group 0.
+        public static bool IsOverhead(in UcPiece p) => p.Band == UcBand.Line && p.Group == 0;
+
+        // The columns of the slum kit lots (bands 1 and 2): where the overhead layer hangs and which roofs the kit roof pass dresses.
+        static bool[] SlumMask(Ctx c, int W, int D)
+        {
+            var m = new bool[W * D];
+            foreach (var l in c.Lv.Under.Lots)
+            {
+                if (l.Kind != Hardlight.Gen.UcLotKind.Kit || (l.Band != 1 && l.Band != 2)) continue;
+                for (int z = Mathf.Max(0, l.KZ); z < Mathf.Min(D, l.KZ + l.KD); z++)
+                    for (int x = Mathf.Max(0, l.KX); x < Mathf.Min(W, l.KX + l.KW); x++) m[z * W + x] = true;
+            }
+            return m;
+        }
+
+        /// The level the overhead layer finds a span's two faces at; a kit's walls set back above its shop base, so the faces are read here.
+        public const int RefY = 11;
+
+        static int SolidUp(Hardlight.Gen.VoxelGrid g, int x, int z, int y0) { int h = 0; while (y0 + h < g.H && g.Get(x, y0 + h, z) != 0) h++; return h; }
+
+        // Overhead layer: over each street run (read at RefY) of 7 to 23 m between two slum walls, a cable web, laundry line, tarp or string of
+        // lights every few metres (more on a busy street, almost none on a quiet one), always 9.5 m or more over the floor, tied to a wall voxel
+        // at each end and never through a solid. A run wider than 23 m (a fight street, a plaza) gets only swags along its walls, never across.
+        static void Overhead(Ctx c, List<UcPiece> list)
+        {
+            if (c.Lv.Under == null) return;
+            var g = c.G; int W = c.MaxX, D = g.D;
+            if (W < 8) return;
+            var slum = SlumMask(c, W, D);
+            var last = new Dictionary<long, int>();
+            for (int axis = 0; axis < 2; axis++)
+            {
+                int nu = axis == 0 ? W : D, nv = axis == 0 ? D : W;
+                for (int v = 2; v < nv - 2; v++)
+                {
+                    int u0 = 2;
+                    while (u0 < nu - 3)
+                    {
+                        int x = axis == 0 ? u0 : v, z = axis == 0 ? v : u0;
+                        if (g.Get(x, RefY, z) != 0) { u0++; continue; }
+                        int u1 = u0, street = g.Get(x, 1, z) == 0 ? 1 : 0;
+                        while (u1 + 1 < nu - 2)
+                        {
+                            int xx = axis == 0 ? u1 + 1 : v, zz = axis == 0 ? v : u1 + 1;
+                            if (g.Get(xx, RefY, zz) != 0) break;
+                            u1++; if (g.Get(xx, 1, zz) == 0) street++;
+                        }
+                        int F = u1 - u0 + 1;
+                        int ua = u0 - 1, ub = u1 + 1;
+                        int ax = axis == 0 ? ua : v, az = axis == 0 ? v : ua, bx = axis == 0 ? ub : v, bz = axis == 0 ? v : ub;
+                        if (street * 2 >= F && ua >= 1 && ub < nu - 1 && (slum[az * W + ax] || slum[bz * W + bx]))
+                        {
+                            if (F >= SpanMin && F <= SpanMax) Span(c, axis, v, u0, u1, last, list);
+                            else if (F > SpanMax) { Swag(c, axis, v, u0, 0, ua, slum, last, list); Swag(c, axis, v, u1, 1, ub, slum, last, list); }
+                        }
+                        u0 = u1 + 2;
+                    }
+                }
+            }
+        }
+
+        static float Rand01(uint h, int salt) { uint x = (h + (uint)salt * 0x9E3779B1u) * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 1023u) / 1023f; }
+
+        // One run's span at v: its street style (quiet, mid, busy) sets the spacing, the placement hash the chance and the kind.
+        static void Span(Ctx c, int axis, int v, int u0, int u1, Dictionary<long, int> last, List<UcPiece> list)
+        {
+            var g = c.G; int F = u1 - u0 + 1;
+            long key = ((long)axis << 50) | ((long)u0 << 25) | (uint)u1;
+            uint sh = H(axis, u0, u1, 8000, c.Seed);
+            int style = (int)(sh % 100u);   // < 30 quiet, < 65 mid, else busy
+            int spacing = style < 30 ? 14 : style < 65 ? 7 : 3;
+            if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
+            uint h = H(v, u0, u1, 8100 + axis, c.Seed);
+            if ((h % 100u) >= (style < 30 ? 65u : 92u)) return;
+            int ua = u0 - 1, ub = u1 + 1;
+            int ax = axis == 0 ? ua : v, az = axis == 0 ? v : ua, bx = axis == 0 ? ub : v, bz = axis == 0 ? v : ub;
+            int upA = SolidUp(g, ax, az, RefY), upB = SolidUp(g, bx, bz, RefY);
+            uint kind = (h >> 10) % 100u;
+            bool tarp = kind >= 84 && F >= 8 && F <= 18 && style >= 30;
+            bool laundry = !tarp && kind >= 38 && kind < 64, lights = !tarp && kind >= 64 && kind < 84;
+            float drop = tarp ? 1.2f + Rand01(h, 4) * 0.9f : 0f;
+            float sag = 0.35f + F * 0.03f;
+            float lo = Mathf.Max(HangLow + sag + drop + 0.3f, RefY + 0.5f), hi = Mathf.Min(Mathf.Min(RefY + upA, RefY + upB) - 1.2f, lo + 5f);
+            if (hi < lo) return;
+            float yA = lo + Rand01(h, 14) * (hi - lo), yB = Mathf.Clamp(yA + (Rand01(h, 20) - 0.5f) * 3f, lo, hi);
+            if (!Clear(g, axis, v, u0, u1, yA, yB, sag + drop)) return;
+            last[key] = v;
+            bool web = !laundry && !lights && !tarp;
+            Wire(c, axis, v, u0, u1, yA, yB, sag, drop, laundry ? UcShape.LaundryLine : UcShape.CableLine, tarp ? UcColour.Canvas : lights ? UcColour.Warm : laundry ? UcColour.Laundry : UcColour.Structure,
+                lights ? 1.1f + Rand01(h, 22) * 0.5f : 0f, h, list);
+            if (web)
+            {
+                // the web: a second cable crossing the first, a metre or two on, tied a little lower
+                int v2 = v + 1 + (int)((h >> 24) % 2u);
+                int ax2 = axis == 0 ? ua : v2, az2 = axis == 0 ? v2 : ua, bx2 = axis == 0 ? ub : v2, bz2 = axis == 0 ? v2 : ub;
+                float y2A = Mathf.Clamp(yB - 0.6f, lo, hi), y2B = Mathf.Clamp(yA - 0.4f, lo, hi);
+                if (v2 < (axis == 0 ? g.D : c.MaxX) - 2 && Tied(g, ax2, az2, y2A) && Tied(g, bx2, bz2, y2B) && Clear(g, axis, v2, u0, u1, y2A, y2B, sag))
+                    Wire(c, axis, v2, u0, u1, y2A, y2B, sag * 0.9f, 0f, UcShape.CableLine, UcColour.Structure, 0f, h >> 3, list);
+            }
+        }
+
+        // The cell an end sits in, and half a metre above and below it, is solid.
+        static bool Tied(Hardlight.Gen.VoxelGrid g, int x, int z, float y) => g.Get(x, Mathf.FloorToInt(y - 0.45f), z) != 0 && g.Get(x, Mathf.FloorToInt(y + 0.45f), z) != 0;
+
+        // The span's cells from the lower of the two ends minus the sag to a metre over the higher are all empty (no deck, skywalk or bridge),
+        // and both ends are tied to a solid.
+        static bool Clear(Hardlight.Gen.VoxelGrid g, int axis, int v, int u0, int u1, float yA, float yB, float below)
+        {
+            int ylo = Mathf.FloorToInt(Mathf.Min(yA, yB) - below - 0.6f), yhi = Mathf.CeilToInt(Mathf.Max(yA, yB) + 0.6f);
+            for (int u = u0; u <= u1; u++)
+                for (int y = ylo; y <= yhi; y++)
+                    if (g.Get(axis == 0 ? u : v, y, axis == 0 ? v : u) != 0) return false;
+            int ua = u0 - 1, ub = u1 + 1;
+            return Tied(g, axis == 0 ? ua : v, axis == 0 ? v : ua, yA) && Tied(g, axis == 0 ? ub : v, axis == 0 ? v : ub, yB);
+        }
+
+        static void Wire(Ctx c, int axis, int v, int u0, int u1, float yA, float yB, float sag, float drop, UcShape shape, UcColour colour, float bulbs, uint h, List<UcPiece> list)
+        {
+            int ua = u0 - 1, ub = u1 + 1;
+            var a = axis == 0 ? new Vector3(u0 - WallInset, yA, v + 0.5f) : new Vector3(v + 0.5f, yA, u0 - WallInset);
+            var b = axis == 0 ? new Vector3(u1 + 1f + WallInset, yB, v + 0.5f) : new Vector3(v + 0.5f, yB, u1 + 1f + WallInset);
+            int ax = axis == 0 ? ua : v, az = axis == 0 ? v : ua, bx = axis == 0 ? ub : v, bz = axis == 0 ? v : ub;
+            list.Add(new UcPiece
+            {
+                Shape = shape, Band = UcBand.Line, Pos = a, End = b, Sag = sag, Size = new Vector3(OverheadGauge, drop, bulbs), Dir = -1, Floor = 1f, Colour = colour, Lit = bulbs > 0f,
+                Chunk = ChunkAt(c, ax, Mathf.FloorToInt(yA), az), Chunk2 = ChunkAt(c, bx, Mathf.FloorToInt(yB), bz), Cx = ax, Cy = 1, Cz = az, Group = 0
+            });
+        }
+
+        // A swag along one wall of a wide run (side 0: the wall at the low end, facing +u; side 1: the high end, facing -u): bunting, a string of
+        // lights or a laundry line tied to the face at both ends, bowing out from it, so a plaza's middle and a fight street's lane stay open.
+        static void Swag(Ctx c, int axis, int v, int uFace, int side, int uWall, bool[] slum, Dictionary<long, int> last, List<UcPiece> list)
+        {
+            var g = c.G;
+            long key = ((long)(8 + axis) << 50) | ((long)side << 45) | ((long)uFace << 20) | 1L;
+            uint sh = H(axis, uFace, side, 8300, c.Seed);
+            int style = (int)(sh % 100u);
+            int spacing = style < 40 ? 28 : 15;
+            if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
+            uint h = H(v, uFace, side, 8400 + axis, c.Seed);
+            if ((h % 100u) >= 50u) return;
+            int len = 7 + (int)((h >> 8) % 7u);
+            int nv = axis == 0 ? g.D : c.MaxX;
+            if (v + len >= nv - 2) return;
+            int dir = axis == 0 ? (side == 0 ? 0 : 1) : (side == 0 ? 2 : 3);
+            // the wall holds from RefY up, with open air in front of it, along the whole swag
+            int up = int.MaxValue;
+            int uOut = side == 0 ? uWall + 1 : uWall - 1;   // the open cell in front
+            for (int k = 0; k <= len; k++)
+            {
+                int wx = axis == 0 ? uWall : v + k, wz = axis == 0 ? v + k : uWall, ox = axis == 0 ? uOut : v + k, oz = axis == 0 ? v + k : uOut;
+                if (!slum[wz * c.MaxX + wx] || g.Get(wx, RefY, wz) == 0 || g.Get(ox, RefY, oz) != 0) return;
+                up = Mathf.Min(up, SolidUp(g, wx, wz, RefY));
+            }
+            float sag = 0.5f + Rand01(h, 12) * 0.5f, bow = 0.6f + Rand01(h, 22) * 0.5f;
+            uint kind = (h >> 16) % 100u;
+            bool lights = kind < 50, tarp = kind >= 50 && kind < 75;
+            float drop = tarp ? 1.0f + Rand01(h, 3) * 0.6f : 0f;
+            float lo = Mathf.Max(HangLow + sag + drop + 0.8f, RefY + 0.5f), hi = Mathf.Min(RefY + up - 1.2f, lo + 3.5f);
+            if (hi < lo) return;
+            float y = lo + Rand01(h, 26) * (hi - lo);
+            float y2 = Mathf.Clamp(y + (Rand01(h, 6) - 0.5f) * 1.2f, lo, hi);
+            for (int k = 0; k <= len; k++)   // the bow and the cloth stand in open air along the whole swag
+            {
+                int ox = axis == 0 ? uOut : v + k, oz = axis == 0 ? v + k : uOut;
+                for (int d = 0; d < 2; d++)
+                    for (int yy = Mathf.FloorToInt(Mathf.Min(y, y2) - sag - drop - 0.5f); yy <= Mathf.CeilToInt(Mathf.Max(y, y2) + 0.5f); yy++)
+                        if (g.Get(ox + (axis == 0 ? d * (side == 0 ? 1 : -1) : 0), yy, oz + (axis == 1 ? d * (side == 0 ? 1 : -1) : 0)) != 0) return;
+            }
+            int wxa = axis == 0 ? uWall : v, wza = axis == 0 ? v : uWall, wxb = axis == 0 ? uWall : v + len, wzb = axis == 0 ? v + len : uWall;
+            if (!Tied(g, wxa, wza, y) || !Tied(g, wxb, wzb, y2)) return;
+            last[key] = v;
+            float face = side == 0 ? uFace : uFace + 1f;   // the wall's face plane (uFace is the open run end: u0 or u1)
+            float uEnd = side == 0 ? face - 0.15f : face + 0.15f;   // the end points stand 0.15 m inside the wall face
+            var a = axis == 0 ? new Vector3(uEnd, y, v + 0.5f) : new Vector3(v + 0.5f, y, uEnd);
+            var b = axis == 0 ? new Vector3(uEnd, y2, v + len + 0.5f) : new Vector3(v + len + 0.5f, y2, uEnd);
+            list.Add(new UcPiece
+            {
+                Shape = !lights && !tarp ? UcShape.LaundryLine : UcShape.CableLine, Band = UcBand.Line, Pos = a, End = b, Sag = sag, Size = new Vector3(OverheadGauge, drop, lights ? 1.2f : 0f),
+                Dir = dir, Proud = bow, Floor = 1f, Colour = tarp ? UcColour.Canvas : lights ? UcColour.Warm : UcColour.Laundry, Lit = lights,
+                Chunk = ChunkAt(c, wxa, Mathf.FloorToInt(y), wza), Chunk2 = ChunkAt(c, wxb, Mathf.FloorToInt(y2), wzb), Cx = wxa, Cy = 1, Cz = wza, Group = 0
+            });
+        }
+
+        // Kerb clutter along a wall foot (crates, barrels, sacks, a bin): on bays with no shop mouth, at most 1.1 m deep and never past the
+        // street's kerb, so the lane keeps its full width and an alley its mech passage. A Counter piece in Canvas, trampled like a stall.
+        static void Clutter(Ctx c, in BayAt b, uint h, List<UcPiece> list)
+        {
+            if (!b.Ground || b.Mouth || b.NearVault || b.NearCamera || b.Wall < 3 || b.Free < 5) return;
+            if (((h >> 8) % 100u) >= ClutterShare) return;
+            float deep = Mathf.Min(1.1f, b.Kerb, Kerb(HlDressing.FreeRun(c.G, b.X, b.Y, b.Z, b.Dir)), b.Free * 0.12f);   // the kerb at the bay's middle cell too (the lane rule measures there)
+            if (deep < 0.6f) return;
+            uint k = H(b.X, b.Y, b.Z, 640 + b.Dir, c.Seed);
+            float w = 1.3f + ((k >> 4) & 3) * 0.45f, ht = 0.9f + ((k >> 6) & 3) * 0.3f;
+            var side = new Vector3(-b.N.z, 0f, b.N.x);
+            float along = Mathf.Clamp(((k >> 8) & 7) / 7f * 2.4f - 1.2f, -(Bay * 0.5f - w * 0.5f), Bay * 0.5f - w * 0.5f);
+            var pos = b.Face + side * along + b.N * (deep * 0.5f) + Vector3.up * (ht * 0.5f);
+            list.Add(new UcPiece
+            {
+                Shape = UcShape.Counter, Band = UcBand.Mouth, Pos = pos, Size = new Vector3(w, ht, deep), Dir = b.Dir, Proud = deep, Floor = b.Y, Colour = UcColour.Canvas, Lit = false,
+                Chunk = ChunkAt(c, b.X + DX[b.Dir], b.Y - 1, b.Z + DZ[b.Dir]), Cx = b.X, Cy = b.Y, Cz = b.Z, Shop = b.Shop
+            });
+        }
+
+        /// A pile (UcShape.Counter in Canvas) is kerb clutter, not a stall's counter.
+        public static bool IsPile(in UcPiece p) => p.Shape == UcShape.Counter && p.Colour == UcColour.Canvas;
+
+        // Blade signs stacked 2 to 4 high on a tenement corner (the end bay of a front), out over the street, one word each from the shop's kind.
+        // Flagged Big so the sign-density rule leaves them out of its count.
+        static void CornerStack(Ctx c, in BayAt b, uint h, bool lowEnd, List<UcPiece> list)
+        {
+            if (!b.Neon || b.NearVault || !b.Street || b.Wall < 10) return;
+            uint k = H(b.X, b.Y, b.Z, 660 + b.Dir, c.Seed);
+            if ((k % 100u) >= StackShare) return;
+            float cap = Mathf.Min(BladeProud, b.Kerb, b.Free * 0.4f);
+            if (cap < 0.8f) return;
+            var colour = ShopColour(b.Shop, k >> 8);
+            var side = new Vector3(-b.N.z, 0f, b.N.x);
+            float sgn = Vector3.Dot(side, b.Dir < 2 ? Vector3.forward : Vector3.right) >= 0f ? 1f : -1f;   // side's direction along the run (+z or +x)
+            float along = (lowEnd ? -sgn : sgn) * (Bay * 0.5f - 0.4f);
+            int want = 2 + (int)((k >> 12) % 3u);
+            float y = 4.2f, top = Mathf.Min(b.Wall - 0.8f, 21f);
+            int placed = 0;
+            for (int i = 0; i < want; i++)
+            {
+                float ht = 2.2f + ((k >> (16 + 2 * i)) & 3) * 0.3f;
+                if (y + ht > top) break;
+                var p = new UcPiece { Shape = UcShape.SignBlade, Band = UcBand.Blade, Size = new Vector3(0.3f, ht, cap), Colour = colour, Lit = true, Flicker = FlickerOf(k >> (8 + i)), Big = true };
+                p.Pos = b.Face + side * along + b.N * (cap * 0.5f) + Vector3.up * (y + ht * 0.5f);
+                p.Dir = b.Dir; p.Proud = cap; p.Floor = b.Y; p.Cx = b.X; p.Cy = b.Y; p.Cz = b.Z; p.Shop = b.Shop;
+                p.Chunk = ChunkAt(c, b.X, Mathf.Min(b.Y + Mathf.FloorToInt(y + ht * 0.5f), b.Y + b.Wall - 1), b.Z);
+                PickWords(c, ref p, colour, (k >> 5) + (uint)i * 7919u);
+                list.Add(p);
+                y += ht + 0.35f; placed++;
+            }
         }
     }
 }
