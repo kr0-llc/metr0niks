@@ -64,7 +64,12 @@ namespace Hardlight.Gen.Maps
                 o.Done();
             }
             foreach (var o in root.Objs("relays"))
-            { s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = o.Int("alert") }); o.Done(); }
+            {
+                int al = o.Int("alert");
+                if (al < 1 || al > 3) throw new FormatException("$.relays: alert " + al + " (1, 2 or 3)");
+                s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = al, Id = o.Str("id", null) });
+                o.Done();
+            }
             foreach (var o in root.Objs("pockets"))
             {
                 s.Pockets.Add(new MapPocket { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), R = o.Int("r"), Band = o.Int("band"), Waves = o.Ints("waves", true) ?? new int[0] });
@@ -107,8 +112,21 @@ namespace Hardlight.Gen.Maps
             // the deck, the podium and the uplink area are still RaidGen's code, drawn from the map's fixed stream (MapSeed), as are the vault and
             // relay sites (VaultSites, RelaySites). So the whole district is a function of the file: the run seed moves nothing in it.
             if (spec == null) throw new ArgumentNullException(nameof(spec));
-            if (spec.Map != "undercity") throw new NotSupportedException("AuthoredMap.Build knows the undercity map only (the Foundry's is its thread's)");
+            if (spec.Map != "undercity" && spec.Map != "foundry") throw new NotSupportedException("AuthoredMap.Build knows the undercity and foundry maps");
             if (spec.Bands == null || spec.Bands.Length != 4) throw new FormatException("map bands: 4 values");
+            if (spec.Map == "foundry")
+            {
+                // Foundry map M2 (design/plans/2026-11-23-foundry-authored-map.md): the lots through FoundryKitShapes (cuts included), the solid kit
+                // pieces and prims, then the facts, the mission and the vault and relay spots from the file. The seed only names the level's dressing.
+                var fs = shapes as FoundryKitShapes ?? new FoundryKitShapes();
+                var flv = FoundryMapLevel.Ground(spec, seed);
+                foreach (var lot in spec.Lots) FoundryKitShapes.Stamp(flv.Grid, lot, fs.TryGet(lot.Shape, out var k) ? k : throw new FormatException("foundry lot '" + lot.Shape + "': unknown piece"));
+                FoundryMapLevel.StampSolids(spec, flv.Grid);
+                var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
+                FoundryMapLevel.Finish(spec, flv, f);
+                FoundryMapMissions.SpotMarks(spec, flv.Marks);
+                return flv;
+            }
             return RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
         }
 

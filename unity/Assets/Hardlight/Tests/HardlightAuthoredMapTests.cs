@@ -89,6 +89,22 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, vaults, "four vaults");
         }
 
+        // The map's own relays are the level's (RelaySites.PlaceAuthored, not the placer), ids are unique, and GDD-D180 holds for every tier.
+        [Test]
+        public void TheRelaysAreTheMapsAndKeepD180()
+        {
+            var s = Spec; var lv = AuthoredMap.Build(s, UcKitShapes.Provider, 1);
+            Assert.Greater(s.Relays.Count, 0);
+            var ids = new HashSet<string>();
+            foreach (var r in s.Relays) Assert.IsTrue(r.Id == null || ids.Add(r.Id), $"relay id {r.Id} twice");
+            int marks = 0;
+            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Relay) marks++;
+            Assert.AreEqual(s.Relays.Count, marks);
+            foreach (var r in s.Relays) Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Relay && m.X == r.X && m.Z == r.Z), $"relay {r.Id}");
+            var bad = RelaySites.Violations(lv);
+            Assert.IsEmpty(bad, string.Join("; ", bad));
+        }
+
         [Test]
         public void TheSameMapBuildsTheSameGridForAnySeed()
         {

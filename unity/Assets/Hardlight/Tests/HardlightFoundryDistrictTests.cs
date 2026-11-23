@@ -41,8 +41,10 @@ namespace Hardlight.Tests
             var d = new District(4, new List<HlEvent>());
             Assert.AreEqual(ProfileId.Undercity, d.Level.Profile);
             Assert.IsNull(d.Level.Mission);
-            Assert.AreEqual(RaidGen.Generate(4).Grid.Hash(), d.Level.Grid.Hash());
-            Assert.IsTrue(d.Level.Marks.TrueForAll(m => m.Kind <= MarkKind.Glass), "no Foundry mark kind on the Undercity (review L5)");
+            // Undercity pass C: the default district is the one authored Undercity map (GDD-D196), not RaidGen's seeded layout.
+            Assert.AreEqual(Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, 4).Grid.Hash(), d.Level.Grid.Hash());
+            // Relay (GDD-D167) is shared by both districts and sits after the Foundry kinds in the enum; the authored Undercity always places its relays.
+            Assert.IsTrue(d.Level.Marks.TrueForAll(m => m.Kind <= MarkKind.Glass || m.Kind == MarkKind.Relay), "no Foundry mark kind on the Undercity (review L5)");
         }
     }
 }

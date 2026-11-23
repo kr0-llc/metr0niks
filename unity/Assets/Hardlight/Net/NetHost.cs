@@ -483,6 +483,12 @@ namespace Hardlight.Netplay
                 UnityEngine.Debug.Log($"[Hardlight.Net] refused a pilot on build {build}: math tag {math}, host {MathId} (TDD-D36)");
                 Send(peer, new W(MsgKind.Reject).I((int)NetErr.MathMismatch).Str(MathId).Done()); return;
             }
+            string maps = r.Str();   // protocol 62 (Foundry map M2): the same build must also carry the same authored map files (District.MapNames)
+            if (maps != MapId)
+            {
+                UnityEngine.Debug.Log($"[Hardlight.Net] refused a pilot on build {build}: map hash {maps}, host {MapId}");
+                Send(peer, new W(MsgKind.Reject).I((int)NetErr.VersionMismatch).Str(BuildId).Done()); return;
+            }
             int slot = -1;
             for (int i = 1; i < PilotList.Count; i++) if (PilotList[i].Token == token && token != "") slot = i;
             if (slot >= 0 && PilotList[slot].Connected)

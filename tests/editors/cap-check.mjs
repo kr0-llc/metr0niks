@@ -45,3 +45,17 @@ const files = [{ name: 'udsMemabc123', ageMin: 30 }, { name: 'sem.udsMemabc123',
 const st = staleShm(files, new Set(['udsMemdef456']), pid => pid === 43);
 ok(st.join() === 'udsMemabc123,sem.udsMemabc123,mono.42', 'stale: unheld Unity segments past 5 min and mono files of dead pids; never other apps or held ones');
 console.log(`editors-cap-check: ${n} checks pass`);
+
+// Unattended Editors: modal dialogs
+import('../../tools/editors/cap-lib.mjs').then(({ isBlockingDialog, windows, stuckOnDialog }) => {
+  let k = 0; const ok2 = (c, m) => { assert.ok(c, m); k++; };
+  ok2(['Scene Backup Detected', 'Enter Safe Mode?', 'Unity Bug Reporter', 'Script Updating Consent'].every(isBlockingDialog), 'known blocking dialogs');
+  ok2(!['Unity', 'Unity - unity - CrashSite - Windows, Mac, Linux - Unity 6.6', 'Hold on...', 'Claude'].some(isBlockingDialog), 'main windows, progress bars and other apps are not');
+  const w = windows('0x09a00142  0 3306282 kr0-linux Scene Backup Detected\n0x02a003ed -1 2988553 kr0-linux Unity - unity - Untitled\n0x0bc00007  0 2976187 kr0-linux ');
+  ok2(w.length === 3 && w[0].pid === 3306282 && w[0].title === 'Scene Backup Detected' && w[2].title === '', 'wmctrl -lp parsed');
+  const eds = [{ pid: 3306282, project: '/a/unity' }, { pid: 2988553, project: '/b/unity' }];
+  const r1 = stuckOnDialog(eds, w, {}); ok2(!r1.stuck.length && r1.seen['0x09a00142'] === 3306282, 'first sighting: remember, do not close');
+  const r2 = stuckOnDialog(eds, w, r1.seen); ok2(r2.stuck.length === 1 && r2.stuck[0].project === '/a/unity', 'same dialog a run later: stuck');
+  ok2(!stuckOnDialog(eds, [w[1]], r1.seen).stuck.length, 'dialog answered: not stuck');
+  console.log(`editors-dialog-check: ${k} checks pass`);
+});

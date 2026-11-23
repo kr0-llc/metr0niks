@@ -72,7 +72,7 @@ namespace Hardlight.Sim
         public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2)
         {
             Events = events ?? new List<HlEvent>();
-            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
+            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? (Gen.Maps.AuthoredMap.Has("foundry") ? FoundryFromFile(alert) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level) : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
                 : RaidGen.Generate(seed, 1);
             Grid = Level.Grid;
             ChunkOf = new ushort[Grid.Cells.Length];
@@ -90,6 +90,21 @@ namespace Hardlight.Sim
         }
 
         public int Anchored;
+
+        // Foundry map M2: op 2 is the one authored map Resources/Maps/foundry.json (baked from FoundryGen on DistrictProfile.FoundrySeed), built
+        // through the shared AuthoredMap.Build; the raid seed moves nothing in it. The alert only sets how many Strike sites the op asks for.
+        static RaidLevel FoundryFromFile(int alert)
+        {
+            var lv = Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("foundry"), new Gen.Maps.FoundryKitShapes(), DistrictProfile.FoundrySeed);
+            lv.Mission.SitesWanted = DistrictProfile.Foundry.StrikeSitesAt(alert);
+            return lv;
+        }
+
+        /// <summary>Every authored map the build ships, by name (Resources/Maps/&lt;name&gt;.json): the co-op handshake hashes them all (AuthoredMap.HashAll).</summary>
+        public static readonly string[] MapNames = { "foundry", "undercity" };
+
+        /// <summary>The handshake's map hash: two peers whose map files differ in any byte refuse to play together.</summary>
+        public static ulong MapsHash() => Gen.Maps.AuthoredMap.HashAll(MapNames);
 
         // Foundry Strike sites (slice 5): the chunk that holds each site's support up (Site.SupportChunk; -1 for a site whose column is empty).
         // The first block over the ground at the support's column; the Strike's charge brings it (and what rests on it) down.
