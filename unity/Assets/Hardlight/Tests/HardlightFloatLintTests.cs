@@ -64,7 +64,7 @@ namespace Hardlight.Tests
                 var mr = mf.GetComponent<MeshRenderer>();
                 if (mr == null || !mr.enabled || mf.sharedMesh == null) continue;
                 string name = mf.name; bool skip = false;
-                foreach (var s in Skipped) if (name == s) skip = true;
+                foreach (var s in Skipped) if (name == s || PathOf(mf.transform, root).Contains(s)) skip = true;
                 if (skip) continue;
                 var top = mf.transform; while (top.parent != null && top.parent != root) top = top.parent;
                 if (!regionIds.TryGetValue(top, out int region)) regionIds[top] = region = regionIds.Count;
