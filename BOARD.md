@@ -31,6 +31,7 @@ One row per goal item, in kr0's order. "Parked" means built on a branch and wait
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | First level pacing and Elite rework | `Sim/{Raid,RaidCombat,RaidWorld,RaidDev,HlTune}.cs` (wave count, spacing lines only), `Core/Profile/RulesProfile.cs` (wave rows), `Runtime/Ui/Comms.cs`, `Runtime/EnemyViews/Elite*.cs`, `Runtime/ActorViews.cs` (Elite bolt look), `Runtime/Editor/EliteProbe.cs` | Done 2026-11-22 on main (protocol 39): [GDD-D171](decisions/gdd-decisions.md) pacing and the Elite view rework; numbers wait on kr0's play. Claims released |
+| Assignment #06 Style Guide Agent (course, 2026-11-22) | `tools/style/`, `tests/tools/style-check.mjs`, `submissions/assignment-6-style-guide-agent/` | **On main 2026-11-22.** 18 cited rules, generator/evaluator/refiner loop (`npm run style:loop`), two logged runs passing (91.4 to 97.3, 85.7 to 97.4); kr0 submits SUMMARY.md |
 | Expand first district and Uplink exploration | Vaults and relays claims released (both Done 2026-11-22) | Vaults and relays on main |
 | Build Foundry Belt modular city kit | `art/specs/ASSET-079-*`, `art/drafts/ASSET-079/`, the kit views; `Gen/` only for kit slices | Fix round W on main; slice 2 Blender set next; slices 3 and 4 wait on `q-foundry-kit-*`; [TDD-D52](decisions/tdd-decisions.md) Proposed |
 | Finish the garage experience | none (files released) | Sign-off pass on main 2026-11-21; waits on kr0's `q-garage-signoff` |
