@@ -13,6 +13,7 @@ Shader "Hardlight/Holo"
         _DimMin ("Strength when dim", Range(0,1)) = 0.07
         _Glow ("Scanline glow", Float) = 2.2
         _Rate ("Scanline lines per metre", Float) = 0.45
+        _Base ("Resting brightness", Float) = 0.85
     }
     SubShader
     {
@@ -27,7 +28,7 @@ Shader "Hardlight/Holo"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate;
+                float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate, _Base;
             CBUFFER_END
             float _HlNightBlend;
             struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float3 uv1 : TEXCOORD1; };
@@ -48,7 +49,7 @@ Shader "Hardlight/Holo"
                 float edge = pow(saturate(1.0 - t), 12.0);              // a bright leading edge that trails off below it
                 float gap = lerp(1.0, smoothstep(0.0, 0.3, frac(i.positionWS.y * _Rate * 2.0 + 0.5)), i.uv1.y * 0.45);   // the dark seams between lines
                 float night = 1.0 + 0.6 * saturate(_HlNightBlend);
-                float lift = 0.85 + _Glow * i.uv1.y * edge;            // 0.85 at rest: under the bloom threshold; over 1 only on a bright line
+                float lift = _Base + _Glow * i.uv1.y * edge;            // _Base at rest, more on a bright line
                 float a = i.color.a * i.uv1.x * gap * dim * (1.0 + 0.5 * i.uv1.y * edge);
                 return half4(i.color.rgb * lift * night, saturate(a));
             }
