@@ -59,6 +59,22 @@ namespace Hardlight.Runtime
         /// <summary>The spec the op flow builds for `s` on campaign `c` (both callers: the solo drop and the co-op room op): a Sweep share lights no Krew pickup.</summary>
         public static RaidSpec SpecFor(Campaign c, OpStamp s) => SpecFor(s, SweepShare(c, s));
 
+        /// GDD-D185 (2): the facts the modifier pools read for a mission of district d (MissionMods.Fits): the spec the step builds (SpecFor:
+        /// its profile and its furnace draft) and the spans and band-3 deck of the district that spec builds (CampaignExtensions.DistrictFacts).
+        public static MissionFacts Facts(DistrictId d, StepKind k, int alert)
+        {
+            int id = 0; foreach (var o in Ops.All) if (o.District == d) { id = o.Id; break; }
+            var spec = id > 0 ? SpecFor(new OpStamp { OpId = id, Kind = k, Alert = alert }) : null;
+            var profile = spec != null ? spec.Profile : ProfileId.Undercity;
+            int level = Math.Max(1, Math.Min(RulesProfile.Default.MaxLevel, alert));   // Raid.LevelNo: the level the district is built at
+            CampaignExtensions.DistrictFacts(profile, level, out int spans, out bool deck);
+            return new MissionFacts { Spans = spans, Deck = deck, FurnaceDraft = spec != null && spec.FurnaceDraftOn };
+        }
+
+        /// GDD-D185: the modifiers op step s rolls for this pilot's save (solo, and the host's for a room), with this build's district facts.
+        public static LevelPlan PlanFor(Campaign c, OpStamp s, int rolledSeed) =>
+            s.IsOp && c != null ? MissionMods.ForOp(c.Save, s.OpId, s.Step, rolledSeed, Facts, c.Rules) : null;
+
         // ---- the release gate on views (release pass 2026-11-18, playtester run 2 finding 1): a kind whose rules are built (Ops.KindBuilt)
         // but whose views are not (no truck, route or stop for the Convoy; no site or charge for the Strike, until the Foundry juicer slice
         // V-c lands; they have, 2026-11-19, so every kind ships built) must not be played. View-side only: Core's Ops table is untouched. The dev `op N` command sets DevViewsBypass so the

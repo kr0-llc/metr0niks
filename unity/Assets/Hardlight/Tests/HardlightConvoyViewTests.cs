@@ -267,15 +267,6 @@ namespace Hardlight.Tests
             Assert.That(ConvoyLook.RingQuiet(true, 0, false, StopKind.Depot), Is.False);
         }
 
-        [Test] public void TheMissionCard_ShowsAWaveTwist_OnlyForAnUplinkStep()
-        {
-            var convoy = new OpStamp { OpId = 2, Step = 0, Alert = 2, Kind = Metr0niks.Core.StepKind.Convoy };
-            var uplink = new OpStamp { OpId = 2, Step = 4, Alert = 2, Kind = Metr0niks.Core.StepKind.Uplink };
-            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine("OP 2", convoy, Metr0niks.Core.Twist.Wave4Elite), Is.EqualTo("OP 2"), "a Convoy has no waves");
-            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine("OP 2", uplink, Metr0niks.Core.Twist.Wave4Elite), Does.StartWith("OP 2 · twist: "));
-            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine(null, OpStamp.None, Metr0niks.Core.Twist.Wave4Elite), Does.StartWith("twist: "), "the dev climb keeps its twist");
-        }
-
         [Test] public void AfterTheDelivery_TheChipSendsYouToTheExit_NotToTheCab()
         {
             var r = ConvoyFixtures.Make(); var m = r.Mechs[0];

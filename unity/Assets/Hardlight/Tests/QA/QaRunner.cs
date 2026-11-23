@@ -17,7 +17,7 @@ namespace Hardlight.Tests.QA
         public abstract IQaPolicy Pilot(int mech, int seed);
         public virtual bool VerifyReplay => false;                              // co-op: replay the tape and compare the StateHash
 
-        protected static void BuyAll(Campaign c, params string[] ids) { foreach (var id in ids) if (c.CanBuy(id)) c.Buy(id); }
+        protected static void BuyAll(Campaign c, params string[] ids) { foreach (var id in ids) if (c.CanBuy(id) && c.Buy(id) == null) c.Fit(Parts.Get(id).Slot, id); }   // GDD-D184: buy, then fit
         protected static void Spend(Campaign c, string weapon) { while (c.UpgradePrice(weapon) > 0 && c.Save.Bank >= c.UpgradePrice(weapon)) c.Upgrade(weapon); }
     }
 

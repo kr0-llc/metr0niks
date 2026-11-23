@@ -5,9 +5,10 @@ namespace Metr0niks.Core
 {
     public enum Contract : byte { BringItDown, FullCombo, WreckingCrew }
     public enum Condition : byte { Reinforced, HeatWave, ScrapStorm }
-    public enum Twist : byte { DeeperInsertion, Wave5Elsewhere, Wave4Elite }
+    // None (GDD-D185 (2), appended: the byte rides the Setup wire and the hash): a Convoy or a Sabotage draws no twist.
+    public enum Twist : byte { DeeperInsertion, Wave5Elsewhere, Wave4Elite, None }
 
-    // One level's contract, condition and twist, drawn from the climb seed on its own RNG, never the same contract or
+    // The climb's (dev only) draw; op missions draw through MissionMods (GDD-D185). One level's contract, condition and twist, drawn from the climb seed on its own RNG, never the same contract or
     // condition two levels running (M2 plan). A contract the level can't satisfy is never drawn (GDD Contracts): the caller may
     // pass its own feasibility test, else Feasible reads the rules (Core stays engine-free).
     public sealed class LevelPlan
@@ -76,7 +77,9 @@ namespace Metr0niks.Core
         public static string Name(Condition c) => c == Condition.Reinforced ? "Reinforced" : c == Condition.HeatWave ? "Heat wave" : "Scrap storm";
         public static string Desc(Condition c) => c == Condition.Reinforced ? "Chunks hold longer; collapse scrap doubles"
             : c == Condition.HeatWave ? "Heat drains 30% slower; the ATB fills 15% faster" : "Scrap +30%; one more drone a wave";
-        public static string Desc(Twist t) => t == Twist.DeeperInsertion ? "You drop in one band further on"
+        /// GDD-D185 (2): on a Convoy or a Sabotage (no waves) Scrap storm is only its scrap, and says so.
+        public static string Desc(Condition c, bool waves) => !waves && c == Condition.ScrapStorm ? "Scrap drops +30%" : Desc(c);
+        public static string Desc(Twist t) => t == Twist.None ? "" : t == Twist.DeeperInsertion ? "You drop in one band further on"
             : t == Twist.Wave5Elsewhere ? "Wave 4 lands in another band" : "An Elite walker joins wave 4";
     }
 

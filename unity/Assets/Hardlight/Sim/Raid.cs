@@ -305,7 +305,12 @@ namespace Hardlight.Sim
             if (p.Overclock > 0)
             {
                 p.Overclock = Math.Max(0, p.Overclock - dt);
-                if (p.Overclock <= 0) Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);   // GDD-D107: back to normal speed, damage and heat
+                if (p.Overclock <= 0)
+                {   // GDD-D107: back to normal speed and damage. GDD-D189: the taker overheats now (heat 100, the usual lockout, x OverclockEndLockMul); B 1 marks it forced
+                    Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);
+                    p.Heat = 100; p.Over = Rules.HeatLockout * Rules.OverclockEndLockMul; Stats.At(p.Idx, Wave).Overheats++;
+                    Emit(HlEv.Overheat, p.Idx, 1, p.X, p.Y, p.Z);
+                }
             }
             updateStill(p);   // GDD-D97: standing still runs the combo timer at StillComboRate
             if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt * (p.Still ? Rules.StillComboRate : 1f))) setCombo(p, 1);
@@ -416,7 +421,8 @@ namespace Hardlight.Sim
 
         void addHeat(Mech p, float h)
         {
-            p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul * (p.Overclock > 0 ? Rules.OverclockHeat : 1f));   // GDD-D107: an Overclock builds heat faster
+            if (p.Overclock > 0) return;   // GDD-D189: an Overclock builds no heat at all (the gun, heavy, dash, jet, items, ticks, the Heat wave)
+            p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul);
             if (p.Heat >= 100 && p.Over <= 0) { p.Over = Rules.HeatLockout; Stats.At(p.Idx, Wave).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
         }
 
@@ -652,6 +658,7 @@ namespace Hardlight.Sim
             w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
+            if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
             if (boss && elites > 0) elites--;

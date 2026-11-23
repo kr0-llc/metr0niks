@@ -117,7 +117,7 @@ namespace Hardlight.Runtime.Ui
         /// The tab's count line: "POSTERS 3 OF 14".
         public static string TabLabel(Tab t, int mask) => t == Tab.Posters
             ? $"POSTERS {Collection.Count(mask & Collection.PosterMaskAll)} OF {Collection.PosterCuts}"
-            : t == Tab.Monsters ? $"MONSTERS {Collection.Count(mask & Collection.MonsterMaskAll)} OF {Collection.Monsters}"
+            : t == Tab.Monsters ? $"MONSTERS {Collection.Count(mask & Collection.MonsterMaskAll)} OF {Collection.MonsterTotal(mask)}"
             : $"VOWS {Collection.Count(mask & Vows.AllMask)} OF {Vows.All.Length}";
 
         /// A vow's kind as its card prints it.
@@ -377,6 +377,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < cards.Length; i++)
             {
                 var t = cards[i]; bool seen = Collected(beasts, i); var e = Bestiary[i];
+                t.Rt.gameObject.SetActive(Collection.MonsterShown(i, beasts));   // GDD-D190: no card for a Bulwark while it is off, unless one is filed
                 var tex = PortraitOf(i);
                 t.Pic.texture = tex; t.Pic.uvRect = new Rect(0, 0, 1, 1);
                 t.Pic.color = tex == null ? Shadow : seen ? Color.white : ShadowTint;

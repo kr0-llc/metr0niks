@@ -27,6 +27,7 @@ namespace Hardlight.Runtime.Ui
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
+        OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
 
     public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }
@@ -96,11 +97,13 @@ namespace Hardlight.Runtime.Ui
         // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
         public const string TicksInbound = "Ticks on the street. Dash to shake them off you.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
+        public const string OverclockFirst = "Careful overclocking you will end up overheated!";   // GDD-D189: kr0's line; the lines file carries it verbatim
 
         public static string For(CommsBeat b)
         {
             switch (b)
             {
+                case CommsBeat.OverclockFirst: return OverclockFirst;
                 case CommsBeat.GetToUplink: return GetToUplink;
                 case CommsBeat.InReach: return InReach;
                 case CommsBeat.Activated: return Activated;
@@ -131,7 +134,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
-                case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
+                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
@@ -285,6 +288,10 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.Overclock:   // GDD-D189: once per device, kept with the seen tips (the tips reset plays it again)
+                    if (!(LocalIdx < 0 || e.A == LocalIdx) || TipSettings.Seen(OverclockSeenId)) return CommsBeat.None;
+                    if (Once(CommsBeat.OverclockFirst) == CommsBeat.None) return CommsBeat.None;
+                    TipSettings.MarkSeen(OverclockSeenId); return CommsBeat.OverclockFirst;
                 case HlEv.ConvoyStart: return Once(CommsBeat.ConvoyStart);
                 case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork || e.B == (int)Hardlight.Gen.StopKind.Checkpoint ? Once(CommsBeat.ForkAhead) : CommsBeat.None;   // GDD-D183: checkpoint 2
                 case HlEv.ConvoyDelivered: return Once(CommsBeat.ConvoyDelivered);
@@ -333,6 +340,7 @@ namespace Hardlight.Runtime.Ui
             => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered && r.Truck.Alive && r.Truck.Arc > 1f
                && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);   // fun round 1: quiet while the Krew pickup is lit (the pilots are at the ring, not lost)
 
+        const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
         public void Clear() => said = 0;
     }

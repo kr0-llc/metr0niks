@@ -115,7 +115,11 @@ namespace Hardlight.Sim
                 q.Armor += got;
                 Emit(HlEv.Repaired, q.Idx, 0, q.X, q.Y, q.Z, got);
             }
-            else { q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime); }
+            else
+            {
+                if (q.Over > 0) { q.Over = 0; Emit(HlEv.Cooled, q.Idx); }   // GDD-D189: taking an Overclock ends a lockout at once
+                q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime);
+            }
             if (o.TruckShare > 0 && Truck != null) repairTruck(o.TruckShare);
             PodsTakenByMechs++; Stats.At(q.Idx, Wave).PodsTaken++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);

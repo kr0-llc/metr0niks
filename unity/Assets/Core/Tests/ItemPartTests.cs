@@ -63,7 +63,7 @@ namespace Metr0niks.Core.Tests
                 if (Parts.IsStarter(p.Id)) continue;
                 var c = Fresh(P.MaxBank);
                 Assert.AreEqual(1, c.Save.Highest); Assert.IsTrue(c.CanBuy(p.Id), p.Id);
-                Assert.IsNull(c.Buy(p.Id), p.Id); Assert.AreEqual(p.Id, c.FittedIn(p.Slot));
+                Assert.IsNull(c.Buy(p.Id), p.Id); Assert.IsNull(c.Fit(p.Slot, p.Id), p.Id); Assert.AreEqual(p.Id, c.FittedIn(p.Slot));
             }
         }
 
@@ -98,7 +98,7 @@ namespace Metr0niks.Core.Tests
             var c = Fresh(500);
             foreach (var id in new[] { "winch", "mortar", "vent" }) Assert.IsTrue(Parts.Get(id).IsWeapon, id);
             Assert.IsFalse(Parts.Get("nanite").IsWeapon); Assert.IsFalse(Parts.Get("mk2").IsWeapon);
-            Assert.IsNull(c.Buy("mortar")); Assert.IsNull(c.Upgrade("mortar"));
+            Assert.IsNull(c.Buy("mortar")); Assert.IsNull(c.Fit(Slot.Shoulder, "mortar")); Assert.IsNull(c.Upgrade("mortar"));
             Assert.AreEqual(1f + P.UpgradeDmg, c.ToLoadout().Derive(P).ActiveUp, 1e-5f);
             c.Buy("nanite"); Assert.AreEqual("only weapons upgrade", c.Upgrade("nanite"));
         }
@@ -107,7 +107,7 @@ namespace Metr0niks.Core.Tests
         public void ADeathNeverTakesAnOwnedPartBack()
         {
             var c = Fresh(1000);
-            Assert.IsNull(c.Buy("rail")); c.BeginRaid(); c.Lose();
+            Assert.IsNull(c.Buy("rail")); c.Fit(Slot.ArmR, "rail"); c.BeginRaid(); c.Lose();
             Assert.IsTrue(c.Owns("rail")); Assert.AreEqual("rail", c.FittedIn(Slot.ArmR));
         }
 
@@ -115,13 +115,13 @@ namespace Metr0niks.Core.Tests
         public void ANanitePartIsAPlainShopPart()
         {
             var c = Fresh(Parts.Price(Parts.Get("nanite"), P));
-            Assert.IsTrue(c.CanBuy("nanite")); Assert.IsNull(c.Buy("nanite")); Assert.AreEqual("nanite", c.FittedIn(Slot.Core));
+            Assert.IsTrue(c.CanBuy("nanite")); Assert.IsNull(c.Buy("nanite")); Assert.IsNull(c.Fit(Slot.Core, "nanite")); Assert.AreEqual("nanite", c.FittedIn(Slot.Core));
         }
 
         [Test]
         public void AVersion2SaveWithASalvagedNaniteAndAnOwnedRail_LoadsWithTheSameLoadoutAndHash()
         {
-            var c = Fresh(P.MaxBank); c.Buy("rail"); c.Buy("nanite");
+            var c = Fresh(P.MaxBank); c.Buy("rail"); c.Buy("nanite"); c.Fit(Slot.ArmR, "rail"); c.Fit(Slot.Core, "nanite"); c.Save.NewIds.Clear();
             ulong want = c.ToLoadout().Hash(); int bank = c.Save.Bank;
             var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":" + CampaignSave.CurrentVersion, "\"Version\":2").Replace("\"NewIds\":[]", "\"Salvaged\":[\"nanite\"]");
             StringAssert.Contains("\"Salvaged\":[\"nanite\"]", json);

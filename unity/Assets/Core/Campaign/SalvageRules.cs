@@ -33,7 +33,7 @@ namespace Metr0niks.Core
             for (int i = 0; i < Parts.All.Length; i++)
             {
                 var p = Parts.All[i];
-                if (Parts.IsStarter(p.Id) || Owns(save, p.Id)) continue;
+                if (Parts.IsStarter(p.Id) || Owns(save, p.Id) || IsSold(save, p.Id)) continue;   // GDD-D184 (3): a sold part never comes back from a crate
                 m |= 1UL << i;
             }
             if (!SupplyUnlocked(save)) m |= 1UL << SupplyBit;
@@ -69,7 +69,7 @@ namespace Metr0niks.Core
             if (IsPart(item))
             {
                 string id = Parts.All[item - 1].Id;
-                if (Owns(save, id)) return false;
+                if (Owns(save, id) || IsSold(save, id)) return false;   // GDD-D184 (3): never a sold part (the pool already skips it)
                 save.Owned.Add(new OwnedPart { Id = id }); Mark(save, id); return true;
             }
             if (item == SupplyItem)
@@ -85,6 +85,11 @@ namespace Metr0niks.Core
         public static string NewId(int item) => IsPart(item) ? PartId(item) : item == SupplyItem ? CampaignSave.NewSupply : item == Slot3Item ? CampaignSave.NewSlot3 : null;
         public static bool IsNew(CampaignSave save, string id) => save.NewIds != null && save.NewIds.Contains(id);
         public static void MarkSeen(CampaignSave save, string id) { if (save.NewIds != null) save.NewIds.Remove(id); }
+
+        /// GDD-D184 (3): the pilot has sold this part to Dao at least once (CampaignSave.Sold). A crate never gives it again.
+        public static bool IsSold(CampaignSave save, string id) => save.Sold != null && save.Sold.Contains(id);
+        /// Shows the New chip on an item (a crate item, or a part bought from Dao, GDD-D184 (2)).
+        public static void MarkNew(CampaignSave save, string id) => Mark(save, id);
 
         static void Mark(CampaignSave save, string id) { if (save.NewIds == null) save.NewIds = new List<string>(); if (!save.NewIds.Contains(id)) save.NewIds.Add(id); }
         static bool SupplyUnlocked(CampaignSave save) => save.NetUnlocked != null && save.NetUnlocked.Length == NetsightRules.IdCount && save.NetUnlocked[NetsightRules.Supply];

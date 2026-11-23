@@ -94,7 +94,7 @@ namespace Metr0niks.Core
         public static int[] PlansOffer(int opSeed, int run, int step, int exposed, bool wardenOn)
         {
             var open = new List<int>(ExposedTypes);
-            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0 && (wardenOn || u != (int)Unit.Warden)) open.Add(u);
+            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0 && (wardenOn || u != (int)Unit.Warden) && (Collection.BulwarksOn || u != (int)Unit.Bulwark)) open.Add(u);   // GDD-D190: no Plan for a Bulwark while it is off
             var rng = Stream(0xDEF3C7UL, opSeed, run, step, 0);
             var pick = new List<int>(PlansCards);
             while (pick.Count < PlansCards && open.Count > 0)
@@ -105,8 +105,8 @@ namespace Metr0niks.Core
             return pick.ToArray();
         }
 
-        // How many types the Plans can still expose in all: 8 with the Warden, 7 without.
-        public static int Offerable(bool wardenOn) => wardenOn ? ExposedTypes : ExposedTypes - 1;
+        // How many types the Plans can still expose in all: 8 with the Warden, 7 without; one fewer while Bulwarks are off (GDD-D190).
+        public static int Offerable(bool wardenOn) => (wardenOn ? ExposedTypes : ExposedTypes - 1) - (Collection.BulwarksOn ? 0 : 1);
 
         // A mob's weak-point roll, 1 in PlansOneIn: a stateless hash of the raid seed and the mob's id with its own salt, so the draw never moves
         // the raid's Rng and the same raid rolls the same mobs.

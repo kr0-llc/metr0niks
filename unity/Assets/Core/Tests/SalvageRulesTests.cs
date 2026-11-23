@@ -251,5 +251,17 @@ namespace Metr0niks.Core.Tests
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(UnityEngine.JsonUtility.ToJson(Fresh()).Replace("\"CrateTaken\":false,", "").Replace(",\"CrateTaken\":false", ""));
             Assert.IsFalse(old.CrateTaken);
         }
+
+        // GDD-D184 (3): a part the pilot sold never comes back from a crate (no crate-to-sale farm).
+        [Test] public void ASoldPart_NeverComesBackFromACrate()
+        {
+            var s = Fresh(); var c = new Campaign(s, P); s.Bank = 1000;
+            Assert.IsNull(c.Buy("rail")); Assert.IsNull(c.Sell("rail"));
+            int rail = SalvageRules.PartItem("rail");
+            Assert.IsFalse(SalvageRules.InPool(SalvageRules.Pool(s), rail), "not in the pool");
+            for (int seed = 1; seed < 400; seed++) Assert.AreNotEqual(rail, SalvageRules.Pick(SalvageRules.Pool(s), seed, 0, 1));
+            Assert.IsFalse(SalvageRules.Apply(s, rail), "and never applied"); Assert.IsFalse(c.Owns("rail"));
+            Assert.IsTrue(SalvageRules.InPool(SalvageRules.Pool(s), SalvageRules.PartItem("shotgun")), "an unsold part still can");
+        }
     }
 }

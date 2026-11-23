@@ -21,7 +21,7 @@ namespace Hardlight.Runtime
             public const string NoMech = "No mech? I got a few spare frames. Pick one and hit EQUIP.";
             public const string GoodChoice = "Good choice. Talk to Dz33 to get your Netsight calibrated.";
             public const string Netsight = "Your AI implant is weak sauce. This is all I got for you. Click each power to calibrate it. Press Tab in your mech to use them.";
-            public const string Dao = "[Draft] So you're Spooky's new pilot. Here's 30 scrap for showing up. My stall's still being built, come back later.";
+            public const string Dao = "[Draft] So you're Spooky's new pilot. Here's 30 scrap for showing up. I buy, I sell, I don't ask where it came from.";
             public const string SkipHint = "TAB · SKIP THE GARAGE INTRO";
         }
 
@@ -96,14 +96,13 @@ namespace Hardlight.Runtime
     }
 
     /// The garage's opening beats (GDD-D181): EQUIP in DROP IN's place until a frame is on, the mech hidden until then, the powers to calibrate,
-    /// Dao's greeting and his tab under construction, DROP IN held until the garage beats are done. View and flow only; the rules are Campaign's.
+    /// Dao's greeting (his tab is his shop, DaoMenu, GDD-D184), DROP IN held until the garage beats are done. View and flow only; the rules are Campaign's.
     public sealed class GarageOpening : MonoBehaviour
     {
         HlGame game; GarageScreen g; bool noMechQueued;
-        Button equip; RectTransform calCard, daoCard; Text calText;
+        Button equip; RectTransform calCard; Text calText;
         public Button EquipButton => equip;
         public RectTransform CalibrateCard => calCard;
-        public RectTransform DaoCard => daoCard;
 
         public static GarageOpening Attach(HlGame game, GarageScreen g)
         {
@@ -121,10 +120,6 @@ namespace Hardlight.Runtime
             calCard = HlUi.Img(root, "Calibrate", HlUi.Panel, HlUi.Paper, new Vector2(-30, 420), new Vector2(560, 110), new Vector2(0.5f, 0.5f)).rectTransform;
             HlUi.Label(calCard, "CALIBRATE NETSIGHT", 26, HlUi.Ink0, new Vector2(0, 28), new Vector2(520, 34), TextAnchor.MiddleCenter, true);
             calText = HlUi.Label(calCard, "", 20, HlUi.Ink0, new Vector2(0, -18), new Vector2(520, 50), TextAnchor.MiddleCenter);
-            daoCard = HlUi.Img(root, "UnderConstruction", HlUi.Panel, HlUi.Paper, new Vector2(GarageScreen.NoteX, GarageScreen.NoteY), new Vector2(GarageScreen.ColW - 40f, 300f), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(daoCard, "DAO'S STALL", 40, HlUi.Ink0, new Vector2(0, 80), new Vector2(460, 50), TextAnchor.MiddleCenter, true);
-            HlUi.Label(daoCard, "UNDER CONSTRUCTION", 34, PInk.Pink, new Vector2(0, 20), new Vector2(460, 44), TextAnchor.MiddleCenter, true);
-            HlUi.Label(daoCard, "Buying and selling with Dao is coming.", 20, HlUi.Ink0, new Vector2(0, -50), new Vector2(460, 60), TextAnchor.MiddleCenter);
             g.DropBlocker = DropHeld;
             g.AfterRefresh += Restyle;
             g.OnTab += OnTab;
@@ -186,7 +181,6 @@ namespace Hardlight.Runtime
         {
             if (C == null) return;
             bool solo = Solo, framed = !solo || C.OpeningHas(Opening.FrameEquipped), done = !solo || C.OpeningGarageDone;
-            daoCard.gameObject.SetActive(g.Current == GarageScreen.Tab.NextRaid && solo);   // kr0 2026-11-23: Dao's tab is under construction after his greeting
             if (solo && game.DropOpensMap()) HlUi.SetText(g.DropButton, "DROP IN");
             if (done) { equip.gameObject.SetActive(false); calCard.gameObject.SetActive(false); pulsePowers = false; g.PowersLink.transform.localScale = Vector3.one; return; }   // past the opening: the garage's own rules
             equip.gameObject.SetActive(!framed && g.Current == GarageScreen.Tab.Parts);

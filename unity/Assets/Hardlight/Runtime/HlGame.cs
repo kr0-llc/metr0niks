@@ -49,7 +49,7 @@ namespace Hardlight.Runtime
         public bool SeedIsTyped => SeedCode.TryParseCode(RulesProfile.Default, SeedText, out _, out _);
         public void RollSeed() { PendingSeed = SeedCode.Roll(Environment.TickCount, Guid.NewGuid().GetHashCode()); ApplySeed(); }
         void ApplySeed() { if (Campaign != null) Campaign.ApplyCode(SeedText, PendingSeed); }   // a replay code also sets the level
-        public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
+        public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); }
 
         HlRunner run;
         TitleScreen title; DropSplash splash; SettingsScreen settings; Feel.HlMusic music; GarageScreen garage; ReportScreen report; PauseScreen pause; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
@@ -82,6 +82,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last mission was left mid-way: it counts as a death."; }
             }
+            LangSettings.Apply();   // GDD-D192: the saved language (or the system's on a first start) before any screen reads a word
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); collection = CollectionScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
@@ -269,7 +270,7 @@ namespace Hardlight.Runtime
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save; LastReport = null;
             int seed = op.IsOp ? OpSeed(op) : ChosenSeed; RaidSeed = seed;
             int level = op.IsOp ? op.Alert : save.Level;   // an op raid plays at the op's alert (alert n = level n)
-            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
+            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = op.IsOp ? OpPlan(op) : LevelPlan.For(seed, level);   // GDD-D185: an op mission rolls its own modifiers; the dev climb keeps its draw
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             if (op.IsOp) run.Spec = OpFlow.SpecFor(Campaign, op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)

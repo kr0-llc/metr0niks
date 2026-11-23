@@ -158,7 +158,7 @@ namespace Hardlight.Tests
             var rules = RulesProfile.Default; var s = DropSplash.Create(null);
             try
             {
-                foreach (var c in LevelPlan.All) foreach (Condition cd in System.Enum.GetValues(typeof(Condition))) foreach (Twist t in System.Enum.GetValues(typeof(Twist)))
+                foreach (var c in LevelPlan.All) foreach (Condition cd in System.Enum.GetValues(typeof(Condition))) foreach (Twist t in MissionMods.Twists)   // Twist.None hides the card
                 {
                     var plan = new LevelPlan { Level = 3, Contract = c, Condition = cd, Twist = t };
                     s.Fill(Step(1, 0), 1, plan, BossKind.Juggernaut, rules);

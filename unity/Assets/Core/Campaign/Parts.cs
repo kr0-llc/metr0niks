@@ -79,5 +79,27 @@ namespace Metr0niks.Core
         // Repair All rate by rarity (GDD-D18): ceil(price x wear x rate).
         public static float RepairRate(Rarity r) => r == Rarity.Common ? 0.25f : r == Rarity.Rare ? 0.5f : 0.75f;
         public static int RepairPrice(PartDef p, float wear, RulesProfile rules) => wear <= 0 ? 0 : (int)Math.Ceiling(Price(p, rules) * (double)wear * RepairRate(p.Rarity) - 1e-4);
+
+        // ---- selling to Dao (GDD-D184 (3), Proposed): a sale returns SellPercent of the garage price, rounded down, minus what repairing
+        // its wear would cost, plus SellPercent of the scrap paid for its Mk upgrades, rounded down, never below 1. The garage price is the
+        // base wherever the part came from (a Night Bazaar buy at 2x, a free crate part), and no vow changes it: a sale never returns more
+        // than a buy cost, and repairing before a sale gains nothing (the repair cost comes back off the price).
+        public const int SellPercent = 40;
+
+        /// The scrap paid to take a weapon from Mk I to `mk` (0 for Mk I and for a part that does not upgrade).
+        public static int UpgradeSpent(PartDef p, int mk, RulesProfile rules)
+        {
+            if (p == null || !p.IsWeapon) return 0;
+            int sum = 0; for (int k = 1; k < mk && k <= 2; k++) sum += UpgradePrice(p, k, rules);
+            return sum;
+        }
+
+        /// What Dao pays for this part at this Mk and wear. Whether it may be sold at all (starter, fitted) is Campaign.SellRefusal's.
+        public static int SellPrice(PartDef p, int mk, float wear, RulesProfile rules)
+        {
+            if (p == null) return 0;
+            int v = Price(p, rules) * SellPercent / 100 - RepairPrice(p, wear, rules) + UpgradeSpent(p, mk, rules) * SellPercent / 100;
+            return Math.Max(1, v);
+        }
     }
 }
