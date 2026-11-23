@@ -21,11 +21,17 @@ namespace Hardlight.Runtime
         {
             Dir = dir ?? System.IO.Path.Combine(Application.persistentDataPath, "hardlight");
             Player = player;
-            if (dir == null && player == 0) Cloud = HlCloud.DefaultSink();   // TDD-D53: only the real save folder (null = persistentDataPath) on WebGL; never a test, sandbox or -hlsavedir folder
+            if (WantsCloud(dir, player)) Cloud = HlCloud.DefaultSink();   // TDD-D53: only the real save folder (null = persistentDataPath) on WebGL; never a test, sandbox or -hlsavedir folder
         }
 
         // ---- cloud save (TDD-D53). Cloud is null except in a WebGL player on the real folder. Pushes wait for CloudDecided, so an early write can never overwrite a newer cloud save.
         public IAccountSink Cloud;
+        /// Only the real save folder (null = persistentDataPath) of player 0 can follow an account.
+        public static bool WantsCloud(string dir, int player) => dir == null && player == 0;
+        bool decidedSigned; string decidedUid;
+        /// The last adoption replaced a different local file (backed up first).
+        public bool AdoptedOverLocal { get; private set; }
+        bool CanPush => Cloud != null && CloudDecided && decidedSigned && Cloud.State() == 2 && Cloud.Uid() == decidedUid;
         public bool CloudDecided { get; private set; }
         public string CloudBad { get; private set; }   // set when the cloud JSON failed Validate; the local save stays
 
@@ -38,11 +44,14 @@ namespace Hardlight.Runtime
             if (st == 0) return null;
             CloudDecided = true;
             if (st != 2) return null;
+            decidedSigned = true; decidedUid = Cloud.Uid();
             string cj = Cloud.PendingJson(); bool cloudPresent = !string.IsNullOrEmpty(cj);
             double cms = cloudPresent ? Cloud.PendingSavedAt() : 0;
             bool local = File.Exists(Path);
             double lms = local ? HlCloud.ToUtcMs(File.GetLastWriteTimeUtc(Path)) : 0;
-            switch (HlCloud.Decide(local, lms, cloudPresent, cms))
+            bool same = false;
+            if (local && cloudPresent) { try { same = File.ReadAllText(Path) == cj; } catch (Exception) { } }
+            switch (HlCloud.Decide(local, lms, cloudPresent, cms, same))
             {
                 case CloudChoice.PushLocal:
                     try { Cloud.Push(File.ReadAllText(Path)); } catch (Exception e) { LastError = "the save can't be read: " + e.Message; }
@@ -53,6 +62,7 @@ namespace Hardlight.Runtime
                     if (local && !Backup()) return null;
                     try { Directory.CreateDirectory(Dir); File.WriteAllText(Path, cj); }
                     catch (Exception e) { LastError = "the save can't be written: " + e.Message; return null; }
+                    AdoptedOverLocal = local;
                     return s;
                 default: return null;
             }
@@ -102,7 +112,7 @@ namespace Hardlight.Runtime
                 if (File.Exists(Path)) File.Replace(TempPath, Path, null);
                 else File.Move(TempPath, Path);
                 LastError = null;
-                if (Cloud != null && CloudDecided && Cloud.State() == 2) Cloud.Push(json);
+                if (CanPush) Cloud.Push(json);
                 return true;
             }
             catch (Exception e) { LastError = "the save can't be written: " + e.Message; return false; }

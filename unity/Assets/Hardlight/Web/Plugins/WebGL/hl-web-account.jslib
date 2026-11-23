@@ -19,6 +19,13 @@ mergeInto(LibraryManager.library, {
       return s && s.uid ? 2 : 1;
     } catch (e) { return 1; }
   },
+  HlAccountUid: function () {
+    var s = '';
+    try { var A = window.HlAccount, st = A && A.state(); s = st && st.uid ? String(st.uid) : ''; } catch (e) { s = ''; }
+    var n = lengthBytesUTF8(s) + 1, ptr = _malloc(n);
+    stringToUTF8(s, ptr, n);
+    return ptr;
+  },
   HlAccountPendingJson: function () {
     try {
       var A = window.HlAccount, p = A && A.pending;

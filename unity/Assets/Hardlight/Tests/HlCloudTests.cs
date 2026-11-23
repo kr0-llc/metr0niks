@@ -15,6 +15,7 @@ namespace Hardlight.Tests
         sealed class Fake : IAccountSink
         {
             public int St = 2; public string Json; public double At; public readonly List<string> Pushed = new List<string>(); public int Started;
+            public string UidV = "u1"; public string Uid() => UidV;
             public int State() => St; public string PendingJson() => Json; public double PendingSavedAt() => At;
             public void Push(string j) { Pushed.Add(j); } public void GameStarted() { Started++; }
         }
@@ -102,6 +103,57 @@ namespace Hardlight.Tests
             var st = Store(f, dir);
             Assert.IsNull(st.TryAdoptCloud());
             Assert.AreEqual(10, new HlSaveStore(dir).Load().Bank);
+        }
+
+        [Test] public void Decide_IdenticalContent_DecidesNothing() => Assert.AreEqual(CloudChoice.Nothing, HlCloud.Decide(true, Now, true, Now + 99999, true));
+
+        [Test] public void Adopt_IdenticalCloudAndLocal_NoBackupNoAdopt()
+        {
+            var dir = TempDir(); new HlSaveStore(dir).Write(Save(3, 10));
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "player-0.json"), new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var f = new Fake { Json = File.ReadAllText(Path.Combine(dir, "player-0.json")), At = HlCloud.ToUtcMs(DateTime.UtcNow) };
+            var st = Store(f, dir);
+            Assert.IsNull(st.TryAdoptCloud()); Assert.AreEqual(0, st.Backups().Length); Assert.IsFalse(st.AdoptedOverLocal);
+        }
+
+        [Test] public void Adopt_OverADifferentLocal_SaysSo()
+        {
+            var dir = TempDir(); new HlSaveStore(dir).Write(Save(3, 10));
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "player-0.json"), new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var st = Store(new Fake { Json = Json(Save(9, 5)), At = HlCloud.ToUtcMs(DateTime.UtcNow) }, dir);
+            Assert.NotNull(st.TryAdoptCloud()); Assert.IsTrue(st.AdoptedOverLocal);
+        }
+
+        [Test] public void Adopt_CloudOnly_IsNotAnOverwrite()
+        {
+            var st = Store(new Fake { Json = Json(Save(9, 5)), At = Now });
+            Assert.NotNull(st.TryAdoptCloud()); Assert.IsFalse(st.AdoptedOverLocal);
+        }
+
+        // ---- the guest who signs in later (review item 2)
+
+        [Test] public void Write_DecidedAsGuest_ThenSignedIn_PushesNothing()
+        {
+            var f = new Fake { St = 1, UidV = "" }; var st = Store(f);
+            st.TryAdoptCloud(); f.St = 2; f.UidV = "u1";
+            st.Write(Save(3, 10));
+            Assert.AreEqual(0, f.Pushed.Count);
+        }
+
+        [Test] public void Write_DecidedSignedIn_Pushes_AndNotAfterAnAccountSwitch()
+        {
+            var f = new Fake { St = 2, UidV = "u1" }; var st = Store(f);
+            st.TryAdoptCloud();
+            st.Write(Save(3, 10)); Assert.AreEqual(1, f.Pushed.Count);
+            f.UidV = "u2"; st.Write(Save(3, 11)); Assert.AreEqual(1, f.Pushed.Count, "another account never gets this campaign");
+            f.St = 1; f.UidV = ""; st.Write(Save(3, 12)); Assert.AreEqual(1, f.Pushed.Count);
+        }
+
+        [Test] public void WantsCloud_OnlyTheRealFolderOfPlayerZero()
+        {
+            Assert.IsTrue(HlSaveStore.WantsCloud(null, 0));
+            Assert.IsFalse(HlSaveStore.WantsCloud("x", 0));
+            Assert.IsFalse(HlSaveStore.WantsCloud(null, 1));
         }
 
         // ---- Write

@@ -22,7 +22,8 @@ namespace Hardlight.Runtime
         // (rest stop, checkpoint, armour: code v5's op block), lives in memory and moves between sessions as the resume code
         // (CampaignCode). The disk save (HlSaveStore and its write points, -hlsavedir, the sandbox, timestamped backups) stays behind this
         // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
-        // (PlayerPrefs) always persist.
+        // (PlayerPrefs) always persist. Exception (kr0 2026-11-23, TDD-D53): on WebGL a player signed in with Google gets it on for the session
+        // (HlGame.Cloud: the save follows the account); guests and pages without an account stay resume-code only.
         public static bool PersistCampaign = false;
         public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); SyncCollection(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops), and the collection
         Phase phase;
