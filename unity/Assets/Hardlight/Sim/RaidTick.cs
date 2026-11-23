@@ -169,7 +169,7 @@ namespace Hardlight.Sim
         {
             b.Alive = false; b.Hp = 0; b.Latch = -1;
             Emit(HlEv.TickBoom, b.Id, p.Idx, b.X, b.Y, b.Z, HlRoster.TickBlastDmg * b.DmgMul);
-            hitMech(p, HlRoster.TickBlastDmg * b.DmgMul, 2, b.X, b.Y, b.Z);
+            hitMech(p, HlRoster.TickBlastDmg * b.DmgMul, 2, b.X, b.Y, b.Z, b.Id);
         }
 
         // True when the mech's aim point is on its own body: a shot or beam aimed that close is aimed at the ticks riding it.

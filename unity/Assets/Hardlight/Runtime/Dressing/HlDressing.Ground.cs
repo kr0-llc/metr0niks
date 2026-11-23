@@ -123,7 +123,9 @@ namespace Hardlight.Runtime.Dressing
                                 for (int s = 0; s < n; s++)
                                 {
                                     float len = 1.1f + ((h >> (11 + s)) & 3) * 0.4f;
-                                    Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack, DecalKind.Crack);
+                                    // S1 (float lint): a stroke lies only where there is road under its middle (it zigzags up to 6 m from its cell, over a roof edge)
+                                    int sx = Mathf.FloorToInt(p.x), sz = Mathf.FloorToInt(p.z);
+                                    if (g.Get(sx, y, sz) != 0 && g.Get(sx, y + 1, sz) == 0) Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack, DecalKind.Crack);
                                     p += Quaternion.Euler(0, yaw, 0) * Vector3.forward * len * 0.9f;
                                     yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
                                 }
