@@ -140,6 +140,13 @@ namespace Hardlight.Runtime.Ui
             mapRt = vp.rectTransform; vp.gameObject.AddComponent<RectMask2D>();
             map = NewGraphic(mapRt, "City"); pulse = NewGraphic(mapRt, "Pulse");
             for (int id = 1; id <= Ops.Count; id++) BuildNode(id);
+            { // GDD-D181: the Krew's garage node, a pink square on the globe with its name
+                var gimg = HlUi.Img(mapRt, "Garage", HlUi.Panel, PInk.Pink, Vector2.zero, new Vector2(44, 44), new Vector2(0.5f, 0.5f)); gimg.raycastTarget = true;
+                garageNode = gimg.gameObject.AddComponent<Button>(); garageNode.transition = Selectable.Transition.None;
+                var gnav = garageNode.navigation; gnav.mode = Navigation.Mode.None; garageNode.navigation = gnav;
+                garageNode.onClick.AddListener(() => ClickNode(Garage)); gimg.gameObject.AddComponent<UiHoverTick>();
+                garageLabel = HlUi.Label(mapRt, GarageName + "\n<size=18>OPEN</size>", 24, White, Vector2.zero, new Vector2(260, 64), TextAnchor.MiddleCenter, true, 2f);
+            }
 
             HlUi.Label(root, "CITY MAP", 54, White, new Vector2(-760, 498), new Vector2(300, 60), TextAnchor.MiddleLeft, true, 2f);
             Brand.Style(HlUi.Label(root, "", 22, Grey, new Vector2(-380, 494), new Vector2(560, 32), TextAnchor.MiddleLeft), Brand.WordmarkCaps + " · ONE CITY THE SIZE OF A PLANET");
@@ -152,6 +159,7 @@ namespace Hardlight.Runtime.Ui
 
             HlUi.Button(root, "BACK TO GARAGE", new Vector2(-760, -500), new Vector2(280, 44), HlUi.Paper, () => { if (game != null) game.ShowGarage(); }, 20, false);
             HlUi.Label(root, "1-4 pick a district   Esc garage", 18, Grey, new Vector2(-250, -500), new Vector2(500, 28), TextAnchor.MiddleCenter, false, 1f);
+            skipHint = HlUi.Label(root, "TAB · SKIP THE GARAGE INTRO", 20, Sodium, new Vector2(200, -500), new Vector2(380, 28), TextAnchor.MiddleCenter, true, 1.5f);
 
             BuildPanel(root);
         }
@@ -211,7 +219,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.Label(card, "KREW OBJECTIVE", 22, Sodium, new Vector2(0, 340), new Vector2(440, 28), TextAnchor.MiddleLeft, true);
             ObjectiveText = HlUi.Label(card, "", 21, White, new Vector2(0, 280), new Vector2(440, 88), TextAnchor.UpperLeft);
             UplinkLine = HlUi.Label(card, "", 26, StateRed, new Vector2(0, 212), new Vector2(440, 34), TextAnchor.MiddleLeft, true, 1.5f);
-            HlUi.Label(card, "ROUTE", 22, Sodium, new Vector2(0, 170), new Vector2(440, 28), TextAnchor.MiddleLeft, true);
+            opHeads.Add(HlUi.Label(card, "ROUTE", 22, Sodium, new Vector2(0, 170), new Vector2(440, 28), TextAnchor.MiddleLeft, true));
             for (int i = 0; i < 6; i++)   // up to six steps, three to a row
             {
                 var ch = HlUi.Img(card, "Chip " + i, HlUi.Panel, Grey, new Vector2(-150 + (i % 3) * 150, 126 - (i / 3) * 50), new Vector2(140, 42), new Vector2(0.5f, 0.5f));
@@ -220,7 +228,7 @@ namespace Hardlight.Runtime.Ui
             }
             GuardLine = HlUi.Label(card, "", 20, White, new Vector2(0, 36), new Vector2(440, 30), TextAnchor.MiddleLeft);
             RuleLine = HlUi.Label(card, "", 20, Grey, new Vector2(0, 2), new Vector2(440, 30), TextAnchor.MiddleLeft);
-            HlUi.Label(card, "WHAT IT GIVES", 22, Sodium, new Vector2(0, -42), new Vector2(440, 28), TextAnchor.MiddleLeft, true);
+            opHeads.Add(HlUi.Label(card, "WHAT IT GIVES", 22, Sodium, new Vector2(0, -42), new Vector2(440, 28), TextAnchor.MiddleLeft, true));
             GivesHead = HlUi.Label(card, "", 24, White, new Vector2(0, -76), new Vector2(440, 32), TextAnchor.MiddleLeft, true);
             GivesBody = HlUi.Label(card, "", 19, Grey, new Vector2(0, -116), new Vector2(440, 50), TextAnchor.UpperLeft);
             Note = HlUi.Label(card, "", 18, Sodium, new Vector2(0, -172), new Vector2(440, 50), TextAnchor.UpperLeft);
@@ -243,7 +251,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on)
         {
-            if (on) { Selected = DefaultSelection(Progress); msg = ""; }
+            if (on) { Selected = Opening ? Garage : DefaultSelection(Progress); msg = ""; }
             gameObject.SetActive(on);
             if (on) Refresh();
         }
@@ -259,11 +267,22 @@ namespace Hardlight.Runtime.Ui
             return Ops.FirstLight;
         }
 
-        public NodeState State(int id) => StateOf(Progress, id);
+        public NodeState State(int id) => Opening ? NodeState.Locked : StateOf(Progress, id);   // GDD-D181: every district stays locked until the garage beats are done
+
+        // ---- the Krew's garage (GDD-D181): an extra node, open from the start and for the whole campaign; its card's button opens the garage
+        public const int Garage = 0;
+        public static readonly Vector2 GarageSpot = new Vector2(-12f, -12f);
+        public const string GarageName = "KREW'S GARAGE";
+        /// The opening is running: only the garage is open.
+        public bool Opening => game != null && game.OpeningActive;
+        public bool GarageSelected => Selected == Garage;
+        Button garageNode; Text garageLabel; Text skipHint; readonly List<Text> opHeads = new List<Text>();
+        public Button GarageNode => garageNode;
 
         /// A click or key on a district: a locked one does nothing at all; an open or taken one becomes the selected op. True when the selection changed.
         public bool Select(int id)
         {
+            if (id == Garage) { if (Selected == Garage) return false; Selected = Garage; msg = ""; Refresh(); return true; }
             if (Ops.Get(id) == null || State(id) == NodeState.Locked || id == Selected) return false;
             Selected = id; msg = ""; Refresh();
             return true;
@@ -272,7 +291,7 @@ namespace Hardlight.Runtime.Ui
         void ClickNode(int id) { if (Select(id)) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick); }
 
         /// Whether the card's main button can be pressed now: the selected op is open or taken and no other op is in progress.
-        public bool StartEnabled { get { var p = Progress; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected) && (Ops.Startable(Selected) || (p.InOp && p.Op == Selected)) && !Viewless(Selected); } }
+        public bool StartEnabled { get { var p = Progress; if (Selected == Garage) return game != null; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected) && (Ops.Startable(Selected) || (p.InOp && p.Op == Selected)) && !Viewless(Selected); } }
 
         /// Release gate (playtester run 2, finding 1): the op's rules are built but a step has no views (OpFlow.ViewsBuilt), so it cannot be started or resumed.
         static bool Viewless(int id) => Ops.Startable(id) && !OpFlow.Playable(id);
@@ -306,6 +325,7 @@ namespace Hardlight.Runtime.Ui
         public string PressStart()
         {
             if (!StartEnabled) return "not available";
+            if (Selected == Garage) { game.ShowGarage(); return null; }   // GDD-D181: GO TO GARAGE
             var err = game.PickOp(Selected);
             if (err != null) { msg = err; Refresh(); }
             return err;
@@ -337,8 +357,8 @@ namespace Hardlight.Runtime.Ui
         public void Refresh()
         {
             var p = Progress;
-            if (Selected < 1 || Selected > Ops.Count) Selected = DefaultSelection(p);
-            for (int id = 1; id <= Ops.Count; id++) nodes[id].State = StateOf(p, id);
+            if (Selected < Garage || Selected > Ops.Count || (Selected != Garage && State(Selected) == NodeState.Locked && !(p != null && p.InOp))) Selected = Opening ? Garage : DefaultSelection(p);
+            for (int id = 1; id <= Ops.Count; id++) nodes[id].State = State(id);
             Rebuild();
             FillCards(p);
             FillPanel(p);
@@ -352,7 +372,7 @@ namespace Hardlight.Runtime.Ui
                 var col = soon ? Grey : ColorOf(st);
                 c.Name.text = OpFlow.Name(Ops.Get(id).District).ToUpperInvariant();
                 c.Name.color = st == NodeState.Locked ? Grey : White;
-                c.Word.text = NodeWord(p, id); c.Word.color = col;
+                c.Word.text = (Opening ? "LOCKED" : NodeWord(p, id)); c.Word.color = col;
                 c.Uplink.text = UplinkWord(p, id); c.Uplink.color = st == NodeState.Done ? White : StateRed;
                 c.Number.color = col;
                 c.Edge.color = sel ? White : A(col, st == NodeState.Locked ? 0.5f : 1f);
@@ -362,6 +382,8 @@ namespace Hardlight.Runtime.Ui
 
         void FillPanel(OpProgress p)
         {
+            if (Selected == Garage) { FillGaragePanel(); return; }
+            ShowOpRows(true);
             var op = Ops.Get(Selected);
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
@@ -395,6 +417,31 @@ namespace Hardlight.Runtime.Ui
             LeaveButton.gameObject.SetActive(p != null && p.InOp);
             if (p != null && p.InOp) HlUi.SetText(LeaveButton, LeaveLabel(p.Op));
             { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
+        }
+
+        void ShowOpRows(bool on)
+        {
+            UplinkLine.gameObject.SetActive(on); GuardLine.gameObject.SetActive(on); RuleLine.gameObject.SetActive(on);
+            GivesHead.gameObject.SetActive(on); GivesBody.gameObject.SetActive(on);
+            foreach (var t in opHeads) t.gameObject.SetActive(on);
+            if (!on) foreach (var ch in chips) ch.gameObject.SetActive(false);
+        }
+
+        // GDD-D181: the Krew's garage card. GO TO GARAGE opens the garage; during the opening it is the only way on.
+        void FillGaragePanel()
+        {
+            ShowOpRows(false);
+            BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
+            Title.text = GarageName;
+            Sub.text = "SPOOKY J · DZ33 · DAO\nALWAYS OPEN  ·  the Undercity, under the viaducts";
+            ObjectiveText.text = Opening ? "Get in your mech. Spooky J has spare frames, and Dz33 will calibrate your Netsight." : "Refit with Spooky J, set your Netsight powers with Dz33, see Dao.";
+            Note.text = Opening ? "Every district opens once you have a mech and a calibrated Netsight." : "";
+            Msg.text = msg;
+            HlUi.SetText(StartButton, "GO TO GARAGE");
+            StartButton.interactable = true; StartButton.image.color = PInk.Pink;
+            startText.fontSize = 40; startText.color = Color.white; startLock.gameObject.SetActive(false);
+            LeaveButton.gameObject.SetActive(false);
+            codeButton.gameObject.SetActive(false);
         }
 
         /// The card's two-line sub head (review 2026-11-18: the in-progress coming-soon card wrapped to three): the op, district and alert, then
@@ -541,10 +588,18 @@ namespace Hardlight.Runtime.Ui
                 n.Hit.anchoredPosition = (lo + hi) * 0.5f; n.Hit.sizeDelta = hi - lo;
                 n.Hit.GetComponent<NodeHit>().Poly = ring;   // map-viewport space; the hit area is the outline, not its box
                 n.Label.rectTransform.anchoredPosition = new Vector2(mp.x, hi.y + 30f);
-                n.Label.text = $"{id} · {OpFlow.Name(Ops.Get(id).District).ToUpperInvariant()}\n<size=18>{NodeWord(p, id)}</size>";
+                n.Label.text = $"{id} · {OpFlow.Name(Ops.Get(id).District).ToUpperInvariant()}\n<size=18>{(Opening ? "LOCKED" : NodeWord(p, id))}</size>";
                 n.Label.color = st == NodeState.Done ? White : soon ? Grey : st == NodeState.Open ? Sodium : Grey;
                 n.Lock.gameObject.SetActive(st == NodeState.Locked);
                 n.Lock.anchoredPosition = mp + new Vector2(0, 30f);
+            }
+            if (garageNode != null)
+            {
+                var gp = Globe(GarageSpot.x, GarageSpot.y); var gv = new Vector2(gp.x, gp.y);
+                ((RectTransform)garageNode.transform).anchoredPosition = gv;
+                garageLabel.rectTransform.anchoredPosition = gv + new Vector2(0, -52);
+                garageLabel.color = Selected == Garage ? Sodium : White;
+                garageNode.GetComponent<Image>().color = Selected == Garage ? White : PInk.Pink;
             }
             map.SetVerticesDirty(); pulse.SetVerticesDirty();
         }
@@ -556,6 +611,9 @@ namespace Hardlight.Runtime.Ui
             if (game == null || game.Phase != Phase.CityMap) return;
             var k = Keyboard.current;
             if (k != null) for (int i = 0; i < Ops.Count; i++) if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) ClickNode(i + 1);
+            if (k != null && Opening && k.tabKey.wasPressedThisFrame && !game.Transmission.Busy) game.SkipOpeningNow();   // GDD-D181: Tab skips the garage intro
+            if (skipHint != null) skipHint.gameObject.SetActive(Opening);
+            if (garageNode != null) garageNode.transform.localScale = Vector3.one * (Opening ? 1f + 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f)) : 1f);
             Animate(Time.unscaledTime);
         }
 

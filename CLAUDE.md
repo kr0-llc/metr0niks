@@ -10,7 +10,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 1. Read `BOARD.md`: the goal, who owns which files, what is open.
 2. Read only the sections of `design/gdd.md` (the game as it plays: Hardlight is the game; no decision logs or tech details) and `design/tdd.md` (general) your task needs, plus the spec and TDD of the prototype you work on in `design/prototypes/`.
-3. Load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`) and pick a track. **Full crew** when the change is large: it touches `Sim/`, `Net/`, the save format or economy numbers, spans more than one system or about 3 files of game logic, is a new mechanic or slice, a GDD rule change, or carries co-op risk. **Quick fix** for the rest (bug, UI or text tweak, view-only tuning, tools, docs): one coder agent on a smaller model, no architect, juicer or reviewer; Claude checks the diff and runs compile and scoped tests. Escalate to the full crew if a quick fix hits a full-crew trigger. kr0 does not need to ask for the crew.
+3. Load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`) and pick a track. **Full crew** when the change is large: it touches `Sim/`, `Net/`, the save format or economy numbers, spans more than one system or about 3 files of game logic, is a new mechanic or slice, a GDD rule change, or carries co-op risk. **Quick fix** for the rest (bug, UI or text tweak, view-only tuning, tools, docs): one coder agent on a smaller model, no architect, juicer or reviewer; Claude checks the diff and runs compile and scoped tests. Escalate to the full crew if a quick fix hits a full-crew trigger. kr0 does not need to ask for the crew. **One review round per slice** (kr0 2026-11-23): one reviewer pass, one fix pass, one verify; minor items fold into the next slice. Unity tests run only through `npm run utest` (`tools/utest/README.md`): `--changed` while building, `--final` once at a slice set's last check; never a full suite twice on one tree.
 4. Finish by updating `BOARD.md`.
 
 ## The team
@@ -22,7 +22,7 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | architect | Plans the change against the GDD and TDD | A plan on `BOARD.md`; a decision row if a rule changes |
 | implementer | Builds the plan, with a test per rule it touches | `unity/Assets/Metr0niks/{Sim,Runtime,Tests}` (`game/` once TDD-D22 is accepted), `tests/` |
 | juicer | Feel layer in views only: hit-stop, camera, particles, audio; never `Sim/` | `unity/Assets/Metr0niks/{Runtime,Shaders}` |
-| reviewer | Synthetic feedback against the GDD and the plan | `feedback/synthetic/` |
+| reviewer | Synthetic feedback against the GDD and the plan, one round per slice | `feedback/synthetic/` |
 | verifier | `npm test`, Unity tests, plays it, captures, hands evidence to game-feel | Pushes to main, updates `BOARD.md` |
 | exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
 | narrative-consistency | Flags lore vs motive vs rule contradictions (read-only) | `feedback/synthetic/narrative-consistency/` |

@@ -57,7 +57,7 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 | --- | --- |
 | Editor up? | `unity status` (open with `unity open`, wait for ready) |
 | Compile | `unity recompile` (zero errors) |
-| Tests | `unity command test run --mode EditMode --filter Hardlight` (PlayMode: `--mode PlayMode --async_tests true`, then `unity command test status`) |
+| Tests | `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel batchmode; `--class A,B`, `--final` once at a set's last check, `--playmode`; `tools/utest/README.md`). Never one Editor per class; `unity command test run` only for one quick class in an Editor you already have open |
 | Play | `unity command start` / `unity command stop` |
 | Poke state | `unity command eval` on the `GameRunner` instance, e.g. set `Autopilot = true` |
 | Errors | `unity command console get --level error` |
@@ -65,7 +65,7 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 
 Composite recipes:
 
-- **Build check** (implementer, juicer): recompile, EditMode tests, console errors empty.
+- **Build check** (implementer, juicer): `npm run utest -- --changed --no-here` (it compiles first; a compile error shows in its log tail). With an Editor already open: `unity recompile`, console errors empty.
 - **Play check** (verifier): build check, open the plan's scene, start, autopilot or scripted input for 60 s, console errors, one capture per Player moment, stop.
 - **Visual change** (juicer): capture before and after from the same camera; both go in the Feedback map.
 

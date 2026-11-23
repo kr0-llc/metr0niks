@@ -46,6 +46,34 @@ namespace Metr0niks.Core
         }
         public OwnedPart Owned(string id) { foreach (var o in Save.Owned) if (o.Id == id) return o; return null; }
         public bool Owns(string id) => Owned(id) != null;
+
+        // ---- the new campaign's opening (GDD-D181): which beats are done, and the three that change the save
+        public int OpeningBits => Save.Opening;
+        public bool OpeningHas(int bit) => Opening.Has(Save.Opening, bit);
+        /// The garage beats are done (a frame equipped, every power calibrated): DROP IN goes live and the Undercity opens on the map.
+        public bool OpeningGarageDone => Opening.GarageDone(Save.Opening);
+        public void MarkOpening(int bit) => Save.Opening |= bit & Opening.All;
+        /// Beat 3: EQUIP on the first frame. Every default part goes on (the starter loadout), and the frame counts as chosen.
+        public void EquipFirstFrame()
+        {
+            for (int i = 0; i < Parts.SlotCount; i++)
+            {
+                var st = Parts.Starter[i]; if (st == null) continue;
+                if (!Owns(st)) Save.Owned.Add(new OwnedPart { Id = st });
+                Save.Fitted[i] = st;
+            }
+            MarkOpening(Opening.FrameEquipped);
+        }
+        /// Beat 6: Dao's first visit gives Opening.DaoGift scrap, once a campaign. True when it paid now.
+        public bool MeetDao()
+        {
+            if (OpeningHas(Opening.DaoMet)) return false;
+            MarkOpening(Opening.DaoMet);
+            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Opening.DaoGift);
+            return true;
+        }
+        /// Tab at the start: skip the first garage visit (frame equipped with its defaults, powers calibrated). Dao's greeting still waits.
+        public void SkipOpening() { if (!OpeningHas(Opening.FrameEquipped)) EquipFirstFrame(); MarkOpening(Opening.SkipBits); }   // a refit made after EQUIP stays
         public string FittedIn(Slot s) => Save.Fitted[(int)s];
 
         public Loadout ToLoadout()

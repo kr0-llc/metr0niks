@@ -59,6 +59,10 @@ namespace Hardlight.Runtime.Feel
         public const int MaxWaves = 3, MaxCracks = 3, CracksPer = 7, CrackPoints = 4;
         public const float CrackLife = 6f, CrackFade = 2f;
         public const float WaveWidth = 1.1f, WaveHeight = 0.12f;   // a flat ribbon on the ground: a jumping mech clears it by metres
+        // kr0 2026-11-23 ("the shockwave seems arbitrary ... needs like a shockwave or dustwave"): the ring now pushes a dust front. A wide, soft band of dust
+        // rides just behind the red line, and dust kicks up along the front as it runs, so the blow reads as a wave rolling over the street, not a line appearing.
+        public const float BandWidth = 4.5f, BandAlpha = 0.55f, DustEvery = 0.05f; public const int DustPoints = 12, DustPer = 2;
+        public static readonly Color BandColour = new Color(0.62f, 0.56f, 0.5f);   // street dust: warm grey (palette grey and sodium-lit concrete)
 
         public static bool Locked(float tLeft) => tLeft <= LockSeconds;
 
@@ -230,11 +234,13 @@ namespace Hardlight.Runtime.Feel
         public IncomingView Incoming { get; private set; }
         public SmashTellView Tell { get; private set; }
         public SprayFx Spray { get; private set; }
-        sealed class Wave { public LineRenderer Lr; public float Age, R = SmashFeel.WaveR, Speed = SmashFeel.WaveSpeed; public Vector3 C; public readonly float[] Delta = new float[ThrowFeel.HeightSamples]; }
+        sealed class Wave { public LineRenderer Lr, Band; public float DustT; public float Age, R = SmashFeel.WaveR, Speed = SmashFeel.WaveSpeed; public Vector3 C; public readonly float[] Delta = new float[ThrowFeel.HeightSamples]; }
         sealed class Crack { public LineRenderer[] Lines = new LineRenderer[SmashFeel.CracksPer]; public float Age; public bool Used; }
         readonly List<Wave> waves = new List<Wave>(); readonly Stack<Wave> freeWaves = new Stack<Wave>();
         readonly List<Crack> cracks = new List<Crack>(); readonly Stack<Crack> freeCracks = new Stack<Crack>();
-        Material waveMat, crackMat; static Vector3[] unit; readonly Vector3[] buf = new Vector3[48];
+        Material waveMat, crackMat, bandMat;
+        static Vector3[] unit; readonly Vector3[] buf = new Vector3[48];
+        public int DustKicks { get; private set; }   // kr0 2026-11-23: dust puffs kicked up along wave fronts (tests read it)
         int crackSerial;
         // a held drone the sim let fall (BossGripBreak V 3): sparks follow it down
         int fallId; float fallT, fallEmit;
@@ -265,7 +271,7 @@ namespace Hardlight.Runtime.Feel
         {
             Tell.End(); Incoming.End(); Spray.Clear(); fallId = 0;
             if (feel != null && feel.Audio != null) { feel.Audio.StopAll(Sfx.SmashWarn); feel.Audio.StopAll(Sfx.IncomingDrone); }
-            for (int i = waves.Count - 1; i >= 0; i--) { waves[i].Lr.gameObject.SetActive(false); freeWaves.Push(waves[i]); }
+            for (int i = waves.Count - 1; i >= 0; i--) { waves[i].Lr.gameObject.SetActive(false); waves[i].Band.gameObject.SetActive(false); freeWaves.Push(waves[i]); }
             waves.Clear();
             for (int i = cracks.Count - 1; i >= 0; i--) { Hide(cracks[i]); freeCracks.Push(cracks[i]); }
             cracks.Clear();
@@ -372,6 +378,7 @@ namespace Hardlight.Runtime.Feel
             waveMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "smash wave" };
             waveMat.renderQueue = 3500; waveMat.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);   // above the dust puffs, never lost behind them (it lives 0.65 s)
             crackMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "smash crack" };
+            bandMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "smash dust band" };
             if (unit == null) { unit = new Vector3[48]; for (int i = 0; i < 48; i++) { float a = i * Mathf.PI * 2f / 48; unit[i] = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); } }
         }
 
@@ -388,9 +395,12 @@ namespace Hardlight.Runtime.Feel
                 var lr = new GameObject("smash wave").AddComponent<LineRenderer>(); lr.transform.SetParent(transform, false);
                 lr.sharedMaterial = waveMat; lr.useWorldSpace = true; lr.loop = true; lr.positionCount = 48; lr.shadowCastingMode = ShadowCastingMode.Off;
                 lr.alignment = LineAlignment.TransformZ; lr.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);     // a ribbon lying flat on the ground: a jump clears it
-                w = new Wave { Lr = lr };
+                var band = new GameObject("smash dust band").AddComponent<LineRenderer>(); band.transform.SetParent(transform, false);
+                band.sharedMaterial = bandMat; band.useWorldSpace = true; band.loop = true; band.positionCount = 48; band.shadowCastingMode = ShadowCastingMode.Off;
+                band.alignment = LineAlignment.TransformZ; band.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+                w = new Wave { Lr = lr, Band = band };
             }
-            w.Lr.gameObject.SetActive(true); w.Age = 0f; w.C = c; w.R = radius; w.Speed = speed;
+            w.Lr.gameObject.SetActive(true); w.Band.gameObject.SetActive(true); w.DustT = 0f; w.Age = 0f; w.C = c; w.R = radius; w.Speed = speed;
             if (raid != null) ThrowFeel.SampleGround(raid, c.x, c.z, c.y, radius, w.Delta); else System.Array.Clear(w.Delta, 0, w.Delta.Length);
             waves.Add(w);
             if (feel != null && !LookGate.LowQuality) { feel.Bursts.Floor(c.y - 0.5f); feel.Bursts.Emit(Burst.DustRing, c, ThrowFeel.Count(36, FeelSettings.Reduced), Vector3.zero, Mathf.Min(radius, SmashFeel.WaveR) * 0.7f); }
@@ -439,12 +449,29 @@ namespace Hardlight.Runtime.Feel
             {
                 var w = waves[i]; w.Age += dt;
                 float life = w.R / w.Speed;
-                if (SmashFeel.WaveDone(w.Age, life)) { w.Lr.gameObject.SetActive(false); freeWaves.Push(w); waves.RemoveAt(i); continue; }
+                if (SmashFeel.WaveDone(w.Age, life)) { w.Lr.gameObject.SetActive(false); w.Band.gameObject.SetActive(false); freeWaves.Push(w); waves.RemoveAt(i); continue; }
                 float r = Mathf.Max(0.3f, SmashFeel.WaveRadius(w.Age, w.R, w.Speed));
                 for (int k = 0; k < 48; k++) { buf[k] = w.C + unit[k] * r; buf[k].y += ThrowFeel.RingDelta(w.Delta, k, 48, r, w.R); }
                 w.Lr.SetPositions(buf);
                 w.Lr.widthMultiplier = SmashFeel.WaveWidth * Mathf.Lerp(1.4f, 0.8f, Mathf.Clamp01(w.Age / life));
                 var col = HlPalette.GovFlash; col.a = SmashFeel.WaveAlpha(w.Age, life); w.Lr.startColor = w.Lr.endColor = col;
+                // the dust band: wide and soft, a little inside the red front, thinning as it spreads
+                float br = Mathf.Max(0.3f, r - SmashFeel.BandWidth * 0.35f);
+                for (int k = 0; k < 48; k++) { buf[k] = w.C + unit[k] * br; buf[k].y += ThrowFeel.RingDelta(w.Delta, k, 48, br, w.R) - 0.04f; }
+                w.Band.SetPositions(buf);
+                w.Band.widthMultiplier = SmashFeel.BandWidth * Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(w.Age / life));
+                var bc = SmashFeel.BandColour; bc.a = SmashFeel.BandAlpha * SmashFeel.WaveAlpha(w.Age, life) * Mathf.Lerp(1f, 0.5f, Mathf.Clamp01(w.Age / life)); w.Band.startColor = w.Band.endColor = bc;
+                // dust kicked up along the front while it runs
+                if (w.Age <= life && (w.DustT -= dt) <= 0f)
+                {
+                    w.DustT = SmashFeel.DustEvery;
+                    if (feel != null && !LookGate.LowQuality && !FeelSettings.Reduced)
+                    {
+                        int step = 48 / SmashFeel.DustPoints, off = (int)(w.Age * 97f) % step;   // a shifting start, so the puffs don't line up into spokes
+                        for (int k = off; k < 48; k += step) feel.Bursts.Emit(Burst.Dust, buf[k] + (unit[k] * SmashFeel.BandWidth * 0.35f) + Vector3.up * 0.3f, SmashFeel.DustPer, unit[k] + Vector3.up * 0.6f, 1.6f, SmashFeel.BandColour);
+                    }
+                    DustKicks++;
+                }
             }
             for (int i = cracks.Count - 1; i >= 0; i--)
             {
@@ -478,7 +505,7 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        void OnDestroy() { Kill(waveMat); Kill(crackMat); }
+        void OnDestroy() { Kill(waveMat); Kill(crackMat); Kill(bandMat); }
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
     }
 }
