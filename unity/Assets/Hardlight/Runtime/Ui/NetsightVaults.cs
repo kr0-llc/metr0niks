@@ -284,7 +284,7 @@ namespace Hardlight.Runtime.Ui
 
         Image MakePing()
         {
-            var img = HlUi.Img(host, "squad ping", RingSprite(), CamRed, Vector2.zero, Vector2.one * 30f, Vector2.zero);
+            var img = HlUi.Img(host, "squad drop mark", RingSprite(), CamRed, Vector2.zero, Vector2.one * 30f, Vector2.zero);
             img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             return img;
         }
