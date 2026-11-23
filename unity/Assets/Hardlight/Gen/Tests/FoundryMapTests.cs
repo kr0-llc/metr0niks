@@ -330,15 +330,27 @@ namespace Hardlight.Gen.Tests
             var h = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Sweep)))[1];
             Assert.AreEqual(("H8", "sweep", 5, 16, 200, 340, 6), (h.Id, h.Kind, h.Stop, h.Arm, h.From, h.To, h.Height));
             CollectionAssert.AreEqual(new[] { 268, 0, 340 }, h.Pivot); CollectionAssert.AreEqual(new[] { 270, 11, 326 }, h.Trigger);
-            Assert.AreEqual(new Rect2(252, 324, 285, 357), FoundryMapMissions.SweepBox(h));
+            Assert.AreEqual((4, 4), (h.Seconds, h.Width), "a sweep's defaults: 4 s, a 4 m band");
+            Assert.AreEqual(new Rect2(250, 322, 287, 359), FoundryMapMissions.SweepBox(h), "the circle grown by half the band");
+            var w = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Sweep.Replace("\"height\": 6", "\"height\": 6, \"seconds\": 3, \"width\": 6"))))[1];
+            Assert.AreEqual((3, 6), (w.Seconds, w.Width));
         }
 
         [TestCase("\"from\": 200, \"to\": 340", "\"from\": 340, \"to\": 200")]
         [TestCase("\"arm\": 16", "\"arm\": 0")]
         [TestCase("\"pivot\": [268,0,340]", "\"pivot\": [268,340]")]
+        [TestCase("\"height\": 6", "\"height\": 6, \"seconds\": 0")]
+        [TestCase("\"height\": 6", "\"height\": 6, \"width\": 0")]
         public void ASweepWithABadField_IsRefused(string from, string to)
         {
             var h = AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Sweep.Replace(from, to)));
+            Assert.Throws<FormatException>(() => FoundryMapMissions.Hazards(h));
+        }
+
+        [Test]
+        public void AWidthOnAPour_IsRefused()
+        {
+            var h = AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", "\"blocks\": [140,0,104,48,3,8], \"width\": 4"));
             Assert.Throws<FormatException>(() => FoundryMapMissions.Hazards(h));
         }
 
@@ -355,7 +367,7 @@ namespace Hardlight.Gen.Tests
             for (int i = 0; i < a.Count; i++)
             {
                 Assert.AreEqual((a[i].Id, a[i].Kind, a[i].Stop, a[i].Armour, a[i].Door, a[i].Missions, a[i].Seconds), (b[i].Id, b[i].Kind, b[i].Stop, b[i].Armour, b[i].Door, b[i].Missions, b[i].Seconds), a[i].Id);
-                Assert.AreEqual((a[i].Arm, a[i].From, a[i].To, a[i].Height), (b[i].Arm, b[i].From, b[i].To, b[i].Height), a[i].Id);
+                Assert.AreEqual((a[i].Arm, a[i].From, a[i].To, a[i].Height, a[i].Width), (b[i].Arm, b[i].From, b[i].To, b[i].Height, b[i].Width), a[i].Id);
                 foreach (var (x, y) in new[] { (a[i].Trigger, b[i].Trigger), (a[i].Rects, b[i].Rects), (a[i].Disc, b[i].Disc), (a[i].Blocks, b[i].Blocks), (a[i].Clears, b[i].Clears), (a[i].Pivot, b[i].Pivot) })
                     CollectionAssert.AreEqual(x, y, a[i].Id);
             }

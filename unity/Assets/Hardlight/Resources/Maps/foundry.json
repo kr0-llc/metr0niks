@@ -286,7 +286,8 @@
   {"shape": "foundry/block/rust-w2-d2-h12", "x": 216, "z": 236, "y": 0},
   {"shape": "foundry/block/rust-w2-d2-h12", "x": 216, "z": 260, "y": 0},
   {"shape": "foundry/block/rust-w2-d2-h12", "x": 216, "z": 280, "y": 0},
-  {"shape": "foundry/block/rust-w2-d3-h2", "x": 220, "z": 76, "y": 8}],
+  {"shape": "foundry/block/rust-w2-d3-h2", "x": 220, "z": 76, "y": 8},
+  {"shape": "foundry/block/rust-w2-d2-h12", "x": 269, "z": 90, "y": 0}],
 "landmarks": [
   {"kind": "extract", "x": 512, "y": 0, "z": 352, "r": 55},
   {"kind": "turret", "x": 490, "y": 0, "z": 415},
@@ -863,7 +864,7 @@
   {"leg": 2, "side": 1, "x": 256, "y": 0, "z": 86, "cover": 1},
   {"leg": 2, "side": -1, "x": 268, "y": 0, "z": 46, "cover": 1},
   {"leg": 3, "side": 1, "x": 350, "y": 0, "z": 92, "cover": 1},
-  {"leg": 3, "side": -1, "x": 276, "y": 0, "z": 92, "cover": 0},
+  {"leg": 3, "side": -1, "x": 276, "y": 0, "z": 92, "cover": 1},
   {"leg": 4, "side": 1, "x": 180, "y": 0, "z": 229, "cover": 1},
   {"leg": 4, "side": -1, "x": 180, "y": 0, "z": 322, "cover": 1},
   {"leg": 5, "side": 1, "x": 252, "y": 0, "z": 344, "cover": 1},
@@ -1053,7 +1054,7 @@
   {"id": "H4", "kind": "drop", "stop": 5, "trigger": [264,11,327], "rects": [248,321,272,333], "blocks": [258,0,325,12,4,6], "missions": "convoy"},
   {"id": "H6", "kind": "pour", "stop": 7, "trigger": [434,2,230], "rects": [430,210,444,250], "seconds": 12, "missions": "convoy"},
   {"id": "H7", "kind": "pour", "stop": 2, "trigger": [221,9,76], "rects": [222,74,238,82], "missions": "convoy"},
-  {"id": "H8", "kind": "sweep", "stop": 5, "trigger": [270,11,326], "pivot": [268,0,340], "arm": 16, "from": 200, "to": 340, "height": 6, "missions": "convoy"}],
+  {"id": "H8", "kind": "sweep", "stop": 3, "trigger": [270,12,92], "pivot": [270,0,91], "arm": 10, "from": 0, "to": 180, "height": 6, "seconds": 4, "width": 4, "missions": "convoy"}],
 "doors": [
   {"id": "D1", "pos": [200,0,101], "facing": 3, "mouth": [196,94,204,100], "hatchY": 10, "routeM": 154},
   {"id": "D2", "pos": [350,0,97], "facing": 3, "mouth": [346,91,354,97], "hatchY": 10, "routeM": 274},
