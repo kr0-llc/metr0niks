@@ -29,19 +29,44 @@ namespace Hardlight.Tests
             }
         }
 
+        // Lots overlap in the plan only as a stack (Undercity look S6): the upper lot stands on the roof of the lower one, its footprint inside the
+        // lower footprint, starting at or above three fifths of the lower body's height (only roof spikes pass into it).
         [Test]
         public void LotsSitInBoundsWithoutOverlaps()
         {
-            var s = Spec; var rects = new List<int[]>();
+            var s = Spec; var rects = new List<int[]>();   // x, z, w, d, y, top
+            int stacked = 0;
             foreach (var l in s.Lots)
             {
                 UcKitShapes.Provider.TryGet(l.Shape, out var k);
-                int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct);
-                Assert.That(l.X >= 0 && l.Z >= 0 && l.X + w <= s.L && l.Z + d <= s.D && l.Y + KitStamp.Top(k, l.ScalePct) <= s.H, $"{l.Shape} at {l.X},{l.Z}");
-                foreach (var r in rects) Assert.IsFalse(l.X < r[0] + r[2] && r[0] < l.X + w && l.Z < r[1] + r[3] && r[1] < l.Z + d, $"{l.Shape} at {l.X},{l.Z} overlaps a lot at {r[0]},{r[1]}");
-                rects.Add(new[] { l.X, l.Z, w, d });
+                int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct), top = KitStamp.Top(k, l.ScalePct);
+                Assert.That(l.X >= 0 && l.Z >= 0 && l.X + w <= s.L && l.Z + d <= s.D && l.Y + top <= s.H, $"{l.Shape} at {l.X},{l.Z}");
+                foreach (var r in rects)
+                {
+                    if (!(l.X < r[0] + r[2] && r[0] < l.X + w && l.Z < r[1] + r[3] && r[1] < l.Z + d)) continue;
+                    bool on = l.Y >= r[4] + r[5] * 3 / 5 && l.X >= r[0] && l.Z >= r[1] && l.X + w <= r[0] + r[2] && l.Z + d <= r[1] + r[3];
+                    Assert.IsTrue(on, $"{l.Shape} at {l.X},{l.Z} overlaps a lot at {r[0]},{r[1]} and does not stand on its roof");
+                    stacked++;
+                }
+                rects.Add(new[] { l.X, l.Z, w, d, l.Y, top });
             }
+            Assert.Greater(stacked, 0, "the map has stacked composites");
             foreach (var p in s.Prims) Assert.That(p.X >= 0 && p.Z >= 0 && p.X + p.W <= s.L && p.Z + p.D <= s.D && p.Y + p.H <= s.H, $"prim at {p.X},{p.Z}");
+        }
+
+        // No kit piece is over 8 % of the buildings (the ramen shop was 23 of 125), and every lot carries its own recolour index (Undercity look S6).
+        [Test]
+        public void NoPieceIsOverEightPercentAndEveryBuildingHasATint()
+        {
+            var s = Spec; var count = new Dictionary<string, int>(); var tints = new HashSet<int>();
+            foreach (var l in s.Lots)
+            {
+                count[l.Shape] = (count.TryGetValue(l.Shape, out int c) ? c : 0) + 1;
+                Assert.That(l.Tint, Is.InRange(1, 255), $"{l.Shape} at {l.X},{l.Z}");
+                if (s.Lots.Count < 255) Assert.IsTrue(tints.Add(l.Tint), $"tint {l.Tint} is on two buildings");
+            }
+            foreach (var kv in count) Assert.LessOrEqual(kv.Value * 100, 8 * s.Lots.Count, $"{kv.Key} is {kv.Value} of {s.Lots.Count} buildings");
+            Assert.GreaterOrEqual(count.Count, 18, "the map uses at least 18 different kit pieces");
         }
 
         // Streets west of the avenue's kerb: nothing at street level and 12 m of headroom over every cell.

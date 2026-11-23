@@ -33,8 +33,19 @@ for m in re.finditer(r'Key = "([^"]+)",.*?W = (\d+), D = (\d+),.*?\n\s*Runs = "(
         for j in range(n): t = max(t, runs[o + 2 + 3 * j])
         tops.append(t); o += 1 + 3 * n
     hist = {}
-    for t in tops: hist[t] = hist.get(t, 0) + 1
+    hmax = max(tops)
+    for t in tops:
+        if t * 10 >= hmax * 6: hist[t] = hist.get(t, 0) + 1   # S2's bake keeps openings: columns well under the roof (an open court, a passage) are not the roof
     SHAPES[key.split('/')[-1]]['mode'] = max(hist, key=lambda t: (hist[t], t))
+
+# every piece's runs per column (y0, y1) for the exact y = 1 raster the narrow-slot rule reads (RaidGenTests.NoNarrowSlotsBetweenBuildings)
+RUNS = {}
+for m in re.finditer(r'Key = "([^"]+)",.*?W = (\d+), D = (\d+),.*?\n\s*Runs = "([^"]*)"', open(GCS).read()):
+    key, w, d, runs = m.group(1), int(m.group(2)), int(m.group(3)), base64.b64decode(m.group(4))
+    o, cols = 0, []
+    for c in range(w * d):
+        n = runs[o]; cols.append([(runs[o + 1 + 3 * j], runs[o + 2 + 3 * j]) for j in range(n)]); o += 1 + 3 * n
+    RUNS[key.split('/')[-1]] = cols
 
 ROT = {2: 0, 0: 1, 3: 2, 1: 3}   # face (0 +x, 1 -x, 2 +z, 3 -z) -> rot, for Front 2
 
@@ -48,18 +59,54 @@ def top(piece, pct): return sc(SHAPES[piece]['H'], pct)
 
 lots, yards, errors = [], [], []
 
-def put(piece, x, z, face, note='', pct=100):
+COUNT = {}
+RESERVED = {}   # roof-route pieces still to be placed (they count toward the cap before they stand)
+def cnt(p): return sum(1 for o in lots if o['_p'] == p) + RESERVED.get(p, 0)
+def put(piece, x, z, face, note='', pct=100, fixed=False, y=0):
     w, d = fp(piece, face, pct)
     if top(piece, pct) > 95: errors.append(f'{piece} at {pct}% is {top(piece, pct)} m'); return None
-    for o in lots:
+    for o in ([] if y else lots):
         if x < o['x'] + o['_w'] and o['x'] < x + w and z < o['z'] + o['_d'] and o['z'] < z + d:
             errors.append(f'{piece} at {x},{z} overlaps {o["_p"]} at {o["x"]},{o["z"]} {note}')
             return None
     lot = dict(shape=SHAPES[piece]['key'], x=x, z=z, rot=ROT[face])
     if pct != 100: lot['scalePct'] = pct
-    lot.update(_w=w, _d=d, _p=piece, _h=top(piece, pct))
+    if y: lot['y'] = y
+    lot.update(_w=w, _d=d, _p=piece, _h=top(piece, pct) + y, _fixed=fixed, _pct=pct)
     lots.append(lot)
     return (w, d)
+
+# ---- variety (S6, 2026-11-23): 'S' (a shop) and 'T' (a tenement) tokens in a frontage resolve to the least-used piece of their class, never the
+# neighbour's, at a rotating scale, so no piece passes the cap (8 % of the buildings) and neighbours step in height.
+CAP = 14   # pre-cut cap per piece; balance() below enforces 8 % of the finished map
+SHOPS = ['Tokyo_01_Bicycle_Shop', 'Tokyo_03_Purple_Corner_Shop', 'Tokyo_04_Twin_Tank_Diner', 'Tokyo_06_Curved_Izakaya', 'Tokyo_08_Narrow_Ramen_Shop']
+PODS = ['PodTower_A', 'PodTower_B', 'PodTower_C']
+TENS = ['Tokyo_02_Yellow_Arch_Tower', 'Tokyo_05_Stairway_Alley_Block', 'Tokyo_07_Tall_Olive_Tenement', 'cyberpunk_tower']
+PCT_S, PCT_T = [200, 150, 200, 150, 200, 100, 150], [200, 150, 200, 200, 150]
+rN = [0, 0, 0]
+def pick_piece(cls, prev, local):
+    """The least-used piece of the class that is under the cap, never the neighbour's; the other class when its own is full; None when all are."""
+    rN[2] += 1
+    for pool in ((SHOPS, TENS) if cls == 'S' else (PODS, TENS, SHOPS) if cls == 'P' else (TENS, SHOPS)):
+        ok = [i for i in range(len(pool)) if local.get(pool[i], 0) < CAP]
+        if not ok: continue
+        ok.sort(key=lambda i: (local.get(pool[i], 0) + (50 if pool[i] == prev else 0), (i + rN[2]) % len(pool)))
+        return pool[ok[0]]
+    return None
+def resolve_all(seq, pct):
+    out, prev, local = [], None, {p_: cnt(p_) for p_ in SHOPS + TENS + PODS}
+    for t in seq:
+        if t in ('S', 'T'):
+            piece = pick_piece(t, prev, local)
+            if piece is None: out.append(14); continue
+            prev = piece; local[piece] = local.get(piece, 0) + 1
+            if piece in SHOPS: q = PCT_S[rN[0] % len(PCT_S)]; rN[0] += 1
+            else: q = PCT_T[rN[1] % len(PCT_T)]; rN[1] += 1
+            out.append((piece, q))
+        else:
+            out.append(t)
+            if isinstance(t, str): prev = t
+    return out
 
 SETBACK = [0, 2, 0, 3, 1, 0, 2, 0, 1]   # metres back from the street line, cycled: the street wall is never ruler-straight
 # Wide fight streets (deep playtest 2026-11-23: walls in the 20 m streets hid the mech and its attackers; open intersections played well):
@@ -73,6 +120,7 @@ def frontage(a0, a1, line, face, seq, note='', pct=200, setback=True):
     (face 3: the street is at lower z and the buildings start at line; face 2: they end at line); face 0/1: along z. The longest head of
     seq that fits is used; the leftover widens its gaps (or stays at the end)."""
     along = 0 if face in (2, 3) else 1
+    seq = resolve_all(seq, pct)
     def tok(t): return (t, pct) if isinstance(t, str) else t
     def width(t):
         if isinstance(t, int): return t
@@ -97,6 +145,10 @@ def frontage(a0, a1, line, face, seq, note='', pct=200, setback=True):
         a += w if along == 0 else d; placed += w if along == 0 else d
     return placed / max(1, a1 - a0)
 
+# The terminal's z (S6, 2026-11-23): the Deeper insertion is the avenue at (337, 418); the extraction point must be half the district (384 m)
+# from it (RaidGenTests.TheExtractionPointIsHalfTheDistrictFromTheDeeperInsertion). At z 262 it measured 0.48; at 230 it is 0.54.
+TERMINAL_Z = 230
+
 # ---- the frame (from the map file: the authored streets, bands and the west ramp stay)
 M = json.load(open(MAP))
 L, D = M['bounds']['L'], M['bounds']['D']
@@ -118,31 +170,34 @@ A2, S5, O7, TW = 'Tokyo_02_Yellow_Arch_Tower', 'Tokyo_05_Stairway_Alley_Block', 
 PA, PB, PC = 'PodTower_A', 'PodTower_B', 'PodTower_C'
 WB = 'Kowloon_Hero_Walled_Block'
 
+RESERVED.update({'Tokyo_08_Narrow_Ramen_Shop': 5, 'Tokyo_04_Twin_Tank_Diner': 2, 'Tokyo_05_Stairway_Alley_Block': 2, 'Tokyo_02_Yellow_Arch_Tower': 2,
+                 'Tokyo_06_Curved_Izakaya': 1, 'Tokyo_03_Purple_Corner_Shop': 1})   # the three roof routes' pieces (below)
+
 # ---- landmarks by hand
 # The walled block (s14): 4 Kowloon hero blocks (100%) round a 20 m gate street, row 2 (z 215..301), x 204..284; the gate x 234..254.
 wr0, wr1 = ROWS[2][0] + WIDEN, ROWS[2][1] - WIDEN
-put(WB, 204, wr0, 3, 'walled SW'); put(WB, 254, wr0, 3, 'walled SE')
-put(WB, 204, wr1 - fp(WB, 2)[1], 2, 'walled NW'); put(WB, 254, wr1 - fp(WB, 2)[1], 2, 'walled NE')
+put(WB, 204, wr0, 3, 'walled SW', fixed=True); put(WB, 254, wr0, 3, 'walled SE', fixed=True)
+put(WB, 204, wr1 - fp(WB, 2)[1], 2, 'walled NW', fixed=True); put(WB, 254, wr1 - fp(WB, 2)[1], 2, 'walled NE', fixed=True)
 yards.append(dict(kind='street', x=234, z=wr0, w=20, d=wr1 - wr0))           # the gate street
 yards.append(dict(kind='yard', x=204, z=wr0 + 25, w=80, d=wr1 - wr0 - 50))   # the walled court between the halves
 # The market square: its hall (150%) on the north side facing it, a yellow arch tower and a tower (200%) beside the hall; on the south side
 # a run of shops facing the square.
-put('Hero_Stack_Megablock', MARKET[0] + 1, MARKET[1] + MARKET[3], 3, 'market hall', 150)
+put('Hero_Stack_Megablock', MARKET[0] + 1, MARKET[1] + MARKET[3], 3, 'market hall', 150, fixed=True)
 frontage(MARKET[0], MARKET[0] + MARKET[2], MARKET[1], 2, [T6, T3, ('Tokyo_02_Yellow_Arch_Tower', 150)], 'market south', 200, False)
 
 # Hand-made frontage sequences: clusters of 3 to 5 sharing walls, an 8 m alley between clusters, now and then a 12 to 16 m yard;
 # a tall tenement (2x: 46 to 48 m) every cluster or two.
-F = [
- [T3, T1, O7, T8, 8, T6, T4, A2],
- [T6, T8, A2, T1, 8, T4, S5, T3],
- [S5, T4, T1, T3, 12, O7, T6, T8],
- [T1, A2, T8, T4, 8, T3, T6, S5, T1],
- [T4, T6, T8, O7, 8, T1, T3, A2],
- [T8, T3, S5, 8, T6, O7, T1, 14, T4, T8],
- [A2, T6, T1, T8, 8, S5, T3, T4],
- [T1, T4, O7, 8, T8, T3, T6, A2, T1],
+F = [   # S a shop, T a tenement (resolved to the least-used piece of the class), a number a gap in metres (14: an alley a mech passes; never 8)
+ ['S', 'S', 'T', 'S', 14, 'S', 'S', 'T'],
+ ['S', 'S', 'T', 'S', 14, 'S', 'T', 'S'],
+ ['T', 'S', 'S', 'S', 12, 'T', 'S', 'S'],
+ ['S', 'T', 'S', 'S', 14, 'S', 'S', 'T', 'S'],
+ ['S', 'S', 'S', 'T', 14, 'S', 'S', 'T'],
+ ['S', 'S', 'T', 14, 'S', 'T', 'S', 14, 'S', 'S'],
+ ['T', 'S', 'S', 'S', 14, 'T', 'S', 'S'],
+ ['S', 'S', 'T', 14, 'S', 'S', 'S', 'T', 'S'],
 ]
-SIDE = [[T3, O7], [T6, A2], [S5, T8], [T4, T1], [O7, T6], [T8, S5]]
+SIDE = [['S', 'T'], ['S', 'T'], ['T', 'S'], ['S', 'S'], ['T', 'S'], ['S', 'T']]
 fN = [0]
 def nextF(): fN[0] += 1; return F[(fN[0] * 5) % len(F)]
 def nextSide(): fN[0] += 1; return SIDE[(fN[0] * 7) % len(SIDE)]
@@ -157,7 +212,8 @@ def block(row, x0, x1, z0, z1, south=True, north=True, west=True, east=True, inn
     if east: frontage(z0 + R, z1 - R, x1, 0, nextSide(), f'r{row} x{x0} e')
     cx0, cx1, cz0, cz1 = x0 + R + 8, x1 - R - 8, z0 + R + 8, z1 - R - 8
     if inner and cx1 - cx0 >= 14 and cz1 - cz0 >= 14:
-        piece, q = INNER[iN[0] % len(INNER)]; iN[0] += 1
+        piece = pick_piece('P' if iN[0] % 2 else 'T', None, {p_: cnt(p_) for p_ in SHOPS + TENS + PODS}); q = (PCT_T[iN[0] % len(PCT_T)] if piece not in PODS else 150); iN[0] += 1
+        if piece is None: return
         w, d = fp(piece, 2, q)
         if w <= cx1 - cx0 and d <= cz1 - cz0:
             put(piece, (cx0 + cx1 - w) // 2, (cz0 + cz1 - d) // 2, 2 if row % 2 else 3, 'inner', q)
@@ -241,13 +297,14 @@ for rt in ROUTES:
 CUT = DIAG + PAVE + PLAZAS + LANES + ROUTE_RECTS
 lots[:] = [o for o in lots if not any(o['x'] < r_['x'] + r_['w'] and r_['x'] < o['x'] + o['_w'] and o['z'] < r_['z'] + r_['d'] and r_['z'] < o['z'] + o['_d'] for r_ in CUT)
            or o['_p'] == WB]
+RESERVED.clear()
 PLATES, STEPS, COVER = [], [], []
 def rim(x, y, z, w, d):   # a roof deck's 1-cell edge in the darker Rail ink, in the deck's own layer (flush: nothing to trip on)
     return [dict(kind='box', ink='Rail', x=x, y=y, z=z, w=w, h=1, d=1), dict(kind='box', ink='Rail', x=x, y=y, z=z + d - 1, w=w, h=1, d=1),
             dict(kind='box', ink='Rail', x=x, y=y, z=z + 1, w=1, h=1, d=d - 2), dict(kind='box', ink='Rail', x=x + w - 1, y=y, z=z + 1, w=1, h=1, d=d - 2)]
 for ri, rt in enumerate(ROUTES):
     for k, (piece, q, x_, z_, face) in enumerate(rt):
-        put(piece, x_, z_, face, f'roof route {ri + 1}', q)
+        put(piece, x_, z_, face, f'roof route {ri + 1}', q, fixed=True)
         w, d = fp(piece, face, q); S = mode(piece, q)
         PLATES.append(dict(kind='box', ink='Stone', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))   # Stone draws the State grey in the Undercity band (Slate draws Transit teal)
         PLATES.extend(rim(x_, S - 1, z_, w, d))
@@ -262,24 +319,58 @@ for ri, rt in enumerate(ROUTES):
         COVER.append(dict(kind='box', ink='Ochre', x=last['x'] + cxo, y=last['y'], z=last['z'] + last['d'] // 2 - 1, w=4, h=2, d=2))
 
 
-# ---- gateways: where an 8 to 14 m alley runs between two 2x buildings of 20 m or more on one frontage, a span joins them from 12 m up (a mech walks
-# under it; NavClear is 11), as deep as the shallower of the two. Voxel prims (the view may skin them later). The first four by position.
-GATES = []
-cands = []
-for a_ in lots:
-    if a_['rot'] % 2 or a_['x'] >= KERB: continue
-    for b_ in lots:
-        if b_ is a_ or b_['rot'] != a_['rot'] or abs(b_['z'] - a_['z']) > 4: continue
-        gap = b_['x'] - a_['x'] - a_['_w']
-        if 8 <= gap <= 20 and a_['_h'] >= 20 and b_['_h'] >= 20:
-            cands.append((a_['z'], a_['x'], a_, b_, gap))
-cands.sort(key=lambda c: (c[0], c[1]))
-for c in cands[::max(1, len(cands) // 4)][:4]:
-    _, _, a_, b_, gap = c
-    h = min(a_['_h'], b_['_h']) - 2 - 12
-    z_ = max(a_['z'], b_['z']); d_ = min(a_['z'] + a_['_d'], b_['z'] + b_['_d']) - z_
-    GATES.append(dict(kind='box', ink='Cream', x=a_['x'] + a_['_w'], y=12, z=z_, w=gap, h=h, d=d_))
-print(f'{len(GATES)} gateways over alleys, the diagonal in {len(DIAG)} steps')
+
+
+# ---- stepped heights (S6): no two neighbours within 2 m of one height in the slum: a slum lot whose neighbour matches takes another scale of the
+# same piece (smaller, so it still fits its lot), anchored to the same street edge.
+def neighbours(o):
+    out = []
+    for q in lots:
+        if q is o or q.get('y') or q['x'] >= KERB: continue
+        gx = max(q['x'] - (o['x'] + o['_w']), o['x'] - (q['x'] + q['_w'])); gz = max(q['z'] - (o['z'] + o['_d']), o['z'] - (q['z'] + q['_d']))
+        if max(gx, gz) <= 14 and min(gx, gz) < 1: out.append(q)
+    return out
+def step_heights():
+    n_ = 0
+    for o in sorted(lots, key=lambda o: (o['z'], o['x'])):
+        if o['_fixed'] or o.get('y') or o['x'] >= KERB or o['_p'] not in SHOPS + TENS: continue
+        nh = [q['_h'] for q in neighbours(o)]
+        if all(abs(o['_h'] - h) > 2 for h in nh): continue
+        face = FACE_OF[o['rot']]
+        for pct in (150, 100, 200):
+            if pct == o['_pct']: continue
+            w, d = fp(o['_p'], face, pct)
+            if w > o['_w'] or d > o['_d'] or any(abs(top(o['_p'], pct) - h) <= 2 for h in nh): continue
+            nx = o['x'] + (o['_w'] - w) // 2 if face in (2, 3) else (o['x'] if face == 1 else o['x'] + o['_w'] - w)
+            nz = o['z'] + (o['_d'] - d) // 2 if face in (0, 1) else (o['z'] if face == 3 else o['z'] + o['_d'] - d)
+            i = lots.index(o); lots.remove(o); put(o['_p'], nx, nz, face, 'step', pct); lots.insert(i, lots.pop()); n_ += 1; break
+    return n_
+
+# ---- the cap (S6: no piece over 8 % of the buildings; the ramen shop was 23 of 125): over it, a slum lot of the commonest piece is swapped for a
+# different piece that fits its footprint (same facing, anchored to the same street edge), or goes if none fits. Roof-route lots, the walled block
+# and the market hall never move or change.
+FACE_OF = {0: 2, 1: 0, 2: 3, 3: 1}
+def balance(extra=0):
+    for _ in range(300):
+        n_ = len(lots) + extra; lim = n_ * 8 // 100
+        over = sorted(((cnt(p_), p_) for p_ in SHAPES if cnt(p_) > lim), reverse=True)
+        if not over: return lim
+        piece = over[0][1]
+        vic = [o for o in lots if o['_p'] == piece and not o['_fixed'] and not o.get('y') and o['x'] >= 16 and o['x'] + o['_w'] <= KERB]
+        if not vic: errors.append(f'{piece} is over the cap and cannot be changed'); return lim
+        o = sorted(vic, key=lambda o: ((o['x'] * 31 + o['z'] * 17) % 97, o['x'], o['z']))[0]
+        face = FACE_OF[o['rot']]; done = False
+        for q_ in sorted([p_ for p_ in SHOPS + TENS + PODS if p_ != piece], key=lambda p_: (cnt(p_), p_)):
+            if cnt(q_) + 1 > lim: continue
+            for pct in dict.fromkeys([o['_pct'], 150, 100, 200]):
+                w, d = fp(q_, face, pct)
+                if w > o['_w'] or d > o['_d'] or top(q_, pct) > 64: continue
+                nx = o['x'] + (o['_w'] - w) // 2 if face in (2, 3) else (o['x'] if face == 1 else o['x'] + o['_w'] - w)
+                nz = o['z'] + (o['_d'] - d) // 2 if face in (0, 1) else (o['z'] if face == 3 else o['z'] + o['_d'] - d)
+                lots.remove(o); put(q_, nx, nz, face, 'balance', pct); done = True; break
+            if done: break
+        if not done: lots.remove(o)
+    return lim
 
 # ---- band 4: megablocks flush to the lanes (the west column at AvB, the east column on the podium wall), pairs and twins, ~50% cover
 def mega(piece, x, z, face): put(piece, x, z, face, 'band 4')
@@ -303,22 +394,211 @@ mega('Retro_Curved_Drum_Tower', podX - 22, r[4][0], 3); mega('Retro_Curved_Drum_
 mega('Retro_Cylindrical_Silo_Cluster', E_, D - 8 - 18, 2); mega('PodTower_B', E_, r[4][0], 3)
 mega('Retro_Cylindrical_Silo_Cluster', E_, r[3][0], 3)
 
-# ---- band 4's open ground, each piece with a purpose: freight yards of containers (prims, 12 x 3 x 3, stacked to 6, in rows on 8 m aisles),
-# car parks (cars 5 x 2 x 2), plazas. The free cells come from an occupancy raster of the lots with a 4 m margin.
-occ = [[False] * D for _ in range(L)]
-for o in lots:
-    for x in range(max(0, o['x'] - 4), min(L, o['x'] + o['_w'] + 4)):
-        col = occ[x]
-        for z in range(max(0, o['z'] - 4), min(D, o['z'] + o['_d'] + 4)): col[z] = True
-def free(x, z, w, d): return all(not occ[i][j] for i in range(x, x + w) for j in range(z, z + d))
-def take(x, z, w, d):
-    for i in range(x, x + w):
-        for j in range(z, z + d): occ[i][j] = True
+FACE_OF = {0: 2, 1: 0, 2: 3, 3: 1}
+NSTEP = step_heights()
+CAPLIM = balance()
+print(f'{NSTEP} slum lots re-scaled to step the heights; cap {CAPLIM} per piece')
+# ---- the kerb lots: the State's voxel lots along the avenue (x 286..302, 16 m deep), table by hand (z, d, base ink, upper ink, upper height, roof ink, rim ink)
+KERB_LOTS = [(0, 43, 'Stone', 'Slate', 9, 'Slate', 'Slate'), (43, 44, 'Slate', 'Cream', 6, 'Slate', 'Cream'), (107, 44, 'Stone', 'Cream', 6, 'Slate', 'Cream'),
+             (151, 44, 'Slate', 'Cream', 6, 'Slate', 'Cream'), (321, 43, 'Slate', 'Cream', 9, 'Slate', 'Cream'), (364, 44, 'Stone', 'Slate', 9, 'Slate', 'Slate'),
+             (428, 42, 'Stone', 'Cream', 6, 'Slate', 'Cream'), (470, 42, 'Slate', 'Cream', 9, 'Slate', 'Cream')]
+keep = []
+RAMP = [r_ for r_ in M['ramps']][0]    # the west on-ramp (x 306, z 346..386): a kerb lot beside it runs flush to its foot, no 4 m crack
+for kz, kd, bi, ui, uh, ri_, rm in KERB_LOTS:
+    kw = avA - KERB if RAMP['z'] < kz + kd and kz < RAMP['z'] + RAMP['l'] else 16
+    keep += [dict(kind='box', ink=bi, x=KERB, y=0, z=kz, w=kw, h=8, d=kd), dict(kind='box', ink=ui, x=KERB, y=8, z=kz, w=kw, h=uh, d=kd),
+             dict(kind='box', ink=ri_, x=KERB, y=8 + uh, z=kz, w=kw, h=1, d=kd)]
+    ry = 8 + uh + 1
+    keep += [dict(kind='box', ink=rm, x=KERB, y=ry, z=kz, w=kw, h=1, d=1), dict(kind='box', ink=rm, x=KERB, y=ry, z=kz + kd - 1, w=kw, h=1, d=1),
+             dict(kind='box', ink=rm, x=KERB, y=ry, z=kz, w=1, h=1, d=kd), dict(kind='box', ink=rm, x=KERB + kw - 1, y=ry, z=kz, w=1, h=1, d=kd)]
 # The State annex on the east lane (s14 band-3 vault; VaultSites wants a Slate, Stone or Indigo wall within AvB - 20 .. AvB + 12): the v1
 # megablocks wear the kit's own colours, so a plain 8 m State base block stands flush to the lane in row 2's south-west corner.
-ANNEX = [dict(kind='box', ink='Slate', x=avB, y=0, z=ROWS[2][0] + 6, w=14, h=8, d=18), dict(kind='box', ink='Stone', x=avB, y=8, z=ROWS[2][0] + 6, w=14, h=6, d=18)]
+ANNEX = [dict(kind='box', ink='Slate', x=avB, y=0, z=ROWS[2][0] + 6, w=14, h=8, d=14), dict(kind='box', ink='Stone', x=avB, y=8, z=ROWS[2][0] + 6, w=14, h=6, d=14)]
+
+# ---- the narrow-slot rule (RaidGenTests.NoNarrowSlotsBetweenBuildings, GDD: slum buildings never leave a gap a mech cannot pass): at one metre up,
+# free ground between two walls is 12 m or more across, or none. Read exactly from the kit shapes' runs (S2's bake keeps openings), so the
+# composer sees what the test sees. Slum lots move to close a gap; what is left is filled with a plain party wall (a voxel box, Slate).
+import numpy as np
+PODX_ = podX
+_cells = {}
+def cells_of(o):
+    key = (o['_p'], o.get('scalePct', 100), o['rot'])
+    if key in _cells: return _cells[key]
+    s_ = SHAPES[o['_p']]; pct = o.get('scalePct', 100); r_ = o['rot']; W0, D0 = s_['W'], s_['D']
+    sw, sd = max(1, sc(W0, pct)), max(1, sc(D0, pct)); wx, wz = (sw, sd) if r_ % 2 == 0 else (sd, sw)
+    cols = RUNS[o['_p']]; ii, kk = [], []
+    for k in range(wz):
+        for i in range(wx):
+            A, B = 2 * i + 1 - wx, 2 * k + 1 - wz
+            U, V = [(A, B), (-B, A), (-A, -B), (B, -A)][r_ & 3]
+            sx, sz = (U + sw - 1) // 2, (V + sd - 1) // 2
+            lx = min(W0 - 1, (2 * sx + 1) * W0 // (2 * sw)); lz = min(D0 - 1, (2 * sz + 1) * D0 // (2 * sd))
+            if any(sc(y0, pct) <= 1 < sc(y1, pct) for (y0, y1) in cols[lz * W0 + lx]): ii.append(i); kk.append(k)
+    _cells[key] = (np.array(ii, int), np.array(kk, int)); return _cells[key]
+
+def build_raster(prims_):
+    SOL = np.zeros((L, D), bool); OWN = np.full((L, D), -1, np.int32)
+    for idx, o in enumerate(lots):
+        if o.get('y', 0): continue
+        ii, kk = cells_of(o); SOL[o['x'] + ii, o['z'] + kk] = True; OWN[o['x'] + ii, o['z'] + kk] = idx
+    for p_ in prims_:
+        if p_['y'] <= 1 < p_['y'] + p_['h']: SOL[p_['x']:p_['x'] + p_['w'], p_['z']:p_['z'] + p_['d']] = True; OWN[p_['x']:p_['x'] + p_['w'], p_['z']:p_['z'] + p_['d']] = -2
+    return SOL, OWN
+
+DECK0, DECK1 = 319, 372      # the avenue (RaidGen's deck, ramps and pillars) is not modelled here: its columns are skipped
+def scan_rows(SOL, zs):
+    out = []
+    for z in zs:
+        if z < 1 or z > D - 2: continue
+        idx = np.flatnonzero(SOL[:PODX_, z])
+        if len(idx) < 2: continue
+        gaps = np.diff(idx) - 1
+        for j in np.flatnonzero((gaps > 0) & (gaps < 12)): out.append(('x', z, int(idx[j]) + 1, int(idx[j + 1]) - 1))
+    return out
+def scan_cols(SOL, xs):
+    out = []
+    for x in xs:
+        if x < 0 or x >= PODX_ or DECK0 <= x < DECK1: continue
+        idx = np.flatnonzero(SOL[x, :])
+        if len(idx) < 2: continue
+        gaps = np.diff(idx) - 1
+        for j in np.flatnonzero((gaps > 0) & (gaps < 12)): out.append(('z', x, int(idx[j]) + 1, int(idx[j + 1]) - 1))
+    return out
+def scan_all(SOL): return scan_rows(SOL, range(1, D - 1)) + scan_cols(SOL, range(PODX_))
+def nbad(runs): return sum(r_[3] - r_[2] + 1 for r_ in runs)
+
+AVOID = [dict(x=0, z=zz, w=L, d=20) for zz in EW] + DIAG + PAVE + PLAZAS + LANES + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
+    [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + \
+    [y_ for y_ in yards if y_['kind'] == 'street'] + [dict(x=XC, z=0, w=20, d=D)]
+def hits(a_, b_): return a_['x'] < b_['x'] + b_['w'] and b_['x'] < a_['x'] + a_['w'] and a_['z'] < b_['z'] + b_['d'] and b_['z'] < a_['z'] + a_['d']
+
+PR0 = keep + ANNEX
+def movable(o): return not o['_fixed'] and not o.get('y', 0) and o['x'] + o['_w'] <= KERB and o['x'] >= 16
+def can_move(o, nx, nz):
+    r_ = dict(x=nx, z=nz, w=o['_w'], d=o['_d'])
+    if nx < 16 or nz < 8 or nz + o['_d'] > D - 8 or nx + o['_w'] > KERB: return False
+    if any(q is not o and hits(r_, dict(x=q['x'], z=q['z'], w=q['_w'], d=q['_d'])) for q in lots): return False
+    if any(hits(r_, a_) for a_ in AVOID): return False
+    if any(p_['y'] == 0 and hits(r_, p_) for p_ in PR0): return False
+    return True
+
+def rect_of(o): return dict(x=o['x'], z=o['z'], w=o['_w'], d=o['_d'])
+def overlap1(a_, b_, ax):   # the rects overlap along the other axis
+    return (a_['z'] < b_['z'] + b_['d'] and b_['z'] < a_['z'] + a_['d']) if ax == 'x' else (a_['x'] < b_['x'] + b_['w'] and b_['x'] < a_['x'] + a_['w'])
+def chain_of(i, ax, sign):
+    """The lots a lot would push: those touching its far side (a 1 m crack or less), transitively; None when one cannot move."""
+    out, todo = [i], [i]
+    while todo:
+        c = lots[todo.pop()]; rc = rect_of(c)
+        for j, q in enumerate(lots):
+            if j in out: continue
+            rq = rect_of(q)
+            if not overlap1(rc, rq, ax): continue
+            gap = (c['x'] - (q['x'] + q['_w'])) if (ax == 'x' and sign > 0) else (q['x'] - (c['x'] + c['_w'])) if ax == 'x' else \
+                  (c['z'] - (q['z'] + q['_d'])) if sign > 0 else (q['z'] - (c['z'] + c['_d']))
+            if 0 <= gap <= 1:
+                if not movable(q) or len(out) >= 6: return None
+                out.append(j); todo.append(j)
+    return out
+def can_move_set(idxs, dx, dz):
+    for i in idxs:
+        o = lots[i]; nx, nz = o['x'] + dx, o['z'] + dz; r_ = dict(x=nx, z=nz, w=o['_w'], d=o['_d'])
+        if nx < 16 or nz < 8 or nz + o['_d'] > D - 8 or nx + o['_w'] > KERB: return False
+        if any(j not in idxs and hits(r_, rect_of(q)) for j, q in enumerate(lots)): return False
+        if any(hits(r_, a_) for a_ in AVOID) or any(p_['y'] == 0 and hits(r_, p_) for p_ in PR0): return False
+    return True
+def rect_gap(i, j, ax, sign):
+    if j < 0: return 99
+    a_, b_ = lots[i], lots[j]
+    return (b_['x'] - a_['x'] - a_['_w'] if sign > 0 else a_['x'] - b_['x'] - b_['_w']) if ax == 'x' else (b_['z'] - a_['z'] - a_['_d'] if sign > 0 else a_['z'] - b_['z'] - b_['_d'])
+
+SOL, OWN = build_raster(PR0)
+moved, moves = {}, 0
+for it in range(3000):
+    runs = scan_all(SOL)
+    if not runs: break
+    groups = {}
+    for (ax, f_, a0, a1) in runs:
+        A, B = (OWN[a0 - 1, f_], OWN[a1 + 1, f_]) if ax == 'x' else (OWN[f_, a0 - 1], OWN[f_, a1 + 1])
+        groups.setdefault((ax, int(A), int(B)), []).append(a1 - a0 + 1)
+    done = False
+    for (ax, A, B), gl in sorted(groups.items(), key=lambda kv: (-sum(kv[1]), kv[0])):
+        if A == B: continue
+        for mover, other, sign in ((A, B, 1), (B, A, -1)):
+            if mover < 0 or not movable(lots[mover]) or moved.get(mover, 0) >= 5: continue
+            rg = rect_gap(mover, other, ax, sign)
+            for sh in sorted({min(gl), max(gl), rg} - {0}):
+                if sh > rg or sh <= 0: continue
+                for single in (True, False):
+                    idxs = [mover] if single else chain_of(mover, ax, sign)
+                    if not idxs or (not single and len(idxs) == 1): continue
+                    dx, dz = (sign * sh, 0) if ax == 'x' else (0, sign * sh)
+                    if not can_move_set(idxs, dx, dz): continue
+                    xs0 = min(lots[i]['x'] for i in idxs) - 1; xs1 = max(lots[i]['x'] + lots[i]['_w'] for i in idxs) + 1 + abs(dx)
+                    zs0 = min(lots[i]['z'] for i in idxs) - 1; zs1 = max(lots[i]['z'] + lots[i]['_d'] for i in idxs) + 1 + abs(dz)
+                    xs0 -= abs(dx); zs0 -= abs(dz)
+                    before = nbad(scan_rows(SOL, range(zs0, zs1))) + nbad(scan_cols(SOL, range(xs0, xs1)))
+                    for i in idxs:
+                        ii, kk = cells_of(lots[i]); SOL[lots[i]['x'] + ii, lots[i]['z'] + kk] = False; OWN[lots[i]['x'] + ii, lots[i]['z'] + kk] = -1
+                    for i in idxs:
+                        ii, kk = cells_of(lots[i]); SOL[lots[i]['x'] + dx + ii, lots[i]['z'] + dz + kk] = True; OWN[lots[i]['x'] + dx + ii, lots[i]['z'] + dz + kk] = i
+                    after = nbad(scan_rows(SOL, range(zs0, zs1))) + nbad(scan_cols(SOL, range(xs0, xs1)))
+                    if after < before:
+                        for i in idxs: lots[i]['x'] += dx; lots[i]['z'] += dz; moved[i] = moved.get(i, 0) + 1
+                        moves += 1; done = True; break
+                    for i in idxs:
+                        ii, kk = cells_of(lots[i]); SOL[lots[i]['x'] + dx + ii, lots[i]['z'] + dz + kk] = False; OWN[lots[i]['x'] + dx + ii, lots[i]['z'] + dz + kk] = -1
+                    for i in idxs:
+                        ii, kk = cells_of(lots[i]); SOL[lots[i]['x'] + ii, lots[i]['z'] + kk] = True; OWN[lots[i]['x'] + ii, lots[i]['z'] + kk] = i
+                if done: break
+            if done: break
+        if done: break
+    if not done: break
+left = scan_all(SOL)
+print(f'narrow slots: {moves} lot moves, {nbad(left)} cells left to fill')
+if os.environ.get('S6DEBUG'):
+    gg = {}
+    for (ax, f_, a0, a1) in left:
+        A, B = (OWN[a0 - 1, f_], OWN[a1 + 1, f_]) if ax == 'x' else (OWN[f_, a0 - 1], OWN[f_, a1 + 1])
+        gg.setdefault((ax, int(A), int(B)), []).append(a1 - a0 + 1)
+    for k, v in sorted(gg.items(), key=lambda kv: -sum(kv[1]))[:40]:
+        na = lots[k[1]]['_p'][:14] + str((lots[k[1]]['x'], lots[k[1]]['z'], lots[k[1]]['_fixed'])) if k[1] >= 0 else k[1]
+        nb_ = lots[k[2]]['_p'][:14] + str((lots[k[2]]['x'], lots[k[2]]['z'], lots[k[2]]['_fixed'])) if k[2] >= 0 else k[2]
+        print(k[0], na, '|', nb_, 'gaps', min(v), max(v), 'n', len(v))
+
+# ---- gateways (after the moves: the alleys are where the lots ended up)
+# ---- gateways: where an 8 to 14 m alley runs between two 2x buildings of 20 m or more on one frontage, a span joins them from 12 m up (a mech walks
+# under it; NavClear is 11), as deep as the shallower of the two. Voxel prims (the view may skin them later). The first four by position.
+GATES = []
+cands = []
+for a_ in lots:
+    if a_['rot'] % 2 or a_['x'] >= KERB: continue
+    for b_ in lots:
+        if b_ is a_ or b_['rot'] != a_['rot'] or abs(b_['z'] - a_['z']) > 4: continue
+        gap = b_['x'] - a_['x'] - a_['_w']
+        if 8 <= gap <= 20 and a_['_h'] >= 20 and b_['_h'] >= 20:
+            cands.append((a_['z'], a_['x'], a_, b_, gap))
+cands.sort(key=lambda c: (c[0], c[1]))
+for c in cands[::max(1, len(cands) // 4)][:4]:
+    _, _, a_, b_, gap = c
+    h = min(a_['_h'], b_['_h']) - 2 - 12
+    z_ = max(a_['z'], b_['z']); d_ = min(a_['z'] + a_['_d'], b_['z'] + b_['_d']) - z_
+    GATES.append(dict(kind='box', ink='Cream', x=a_['x'] + a_['_w'], y=12, z=z_, w=gap, h=h, d=d_))
+print(f'{len(GATES)} gateways over alleys, the diagonal in {len(DIAG)} steps')
+
+
+
+# ---- band 4's open ground, each piece with a purpose: freight yards of containers (prims, 12 x 3 x 3, stacked to 6), car parks (cars 5 x 2 x 2),
+# plazas. Every block is whole (containers in back-to-back pairs touching, cars touching) and stands 12 m or more from everything, so no crack
+# of 1 to 11 m is left between them (the narrow-slot rule). The free cells come from an occupancy raster of the lots with a 12 m margin.
+MARG = 12
+occ = np.zeros((L, D), bool)
+for o in lots:
+    occ[max(0, o['x'] - MARG):o['x'] + o['_w'] + MARG, max(0, o['z'] - MARG):o['z'] + o['_d'] + MARG] = True
 for a_ in ANNEX:
-    if a_['y'] == 0: take(a_['x'] - 4, a_['z'] - 4, a_['w'] + 8, a_['d'] + 8)
+    if a_['y'] == 0: occ[a_['x'] - MARG:a_['x'] + a_['w'] + MARG, a_['z'] - MARG:a_['z'] + a_['d'] + MARG] = True
+def free(x, z, w, d): return x >= 0 and z >= 0 and x + w <= L and z + d <= D and not occ[x:x + w, z:z + d].any()
+def take(x, z, w, d): occ[max(0, x - MARG):x + w + MARG, max(0, z - MARG):z + d + MARG] = True
 FILL = []
 AREAS = [  # x0, x1, z0, z1, kind
     (avB, XC, ROWS[0][0] + 8, ROWS[0][1], 'freight'), (XC + 20, podX, ROWS[1][0], ROWS[1][1], 'plaza'),
@@ -331,14 +611,76 @@ for ai, (x0, x1, z0, z1, kind) in enumerate(AREAS):
     if kind == 'plaza':
         yards.append(dict(kind='plaza', x=x0, z=z0, w=x1 - x0, d=z1 - z0)); continue
     yards.append(dict(kind='yard', x=x0, z=z0, w=x1 - x0, d=z1 - z0))
-    bw, bd, bh, aisle = (12, 3, 3, 8) if kind == 'freight' else (5, 2, 2, 8)
-    for zp in range(z0 + 4, z1 - 2 * bd - 3, 2 * bd + 1 + aisle):           # rows in back-to-back pairs on an aisle
-        for z in (zp, zp + bd + 1):
-            for x in range(x0 + 4, x1 - bw - 3, bw + 2):
-                if not free(x, z, bw, bd): continue
-                h = bh * (2 if kind == 'freight' and (x // 14 + z // 4 + ai) % 3 == 0 else 1)
-                FILL.append(dict(kind='box', ink=INKS[(x // 14 + z // 5 + ai) % len(INKS)], x=x, y=0, z=z, w=bw, h=h, d=bd)); take(x, z, bw, bd)
+    bw, bd, bh, nb = (12, 3, 3, 2) if kind == 'freight' else (5, 2, 2, 4)      # a block: nb units along x, two rows back to back (a pair)
+    blk_d = 2 * bd
+    for z in range(z0 + 4, z1 - blk_d - 3, blk_d + 12):
+        for x in range(x0 + 4, x1 - bw - 3, 6):
+            nbu = next((n_ for n_ in range(nb, 0, -1) if x + bw * n_ <= x1 - 3 and free(x, z, bw * n_, blk_d)), 0)
+            if not nbu: continue
+            blk_w = bw * nbu
+            for u in range(nbu):
+                for row_ in (0, 1):
+                    h = bh * (2 if kind == 'freight' and (x // 14 + z // 4 + ai + u) % 3 == 0 else 1)
+                    FILL.append(dict(kind='box', ink=INKS[(x // 14 + z // 5 + ai + u + row_) % len(INKS)], x=x + u * bw, y=0, z=z + row_ * bd, w=bw, h=h, d=bd))
+            take(x, z, blk_w, blk_d)
 print(f'band 4 fill: {sum(1 for f in FILL if f["w"] == 12)} containers, {sum(1 for f in FILL if f["w"] == 5)} cars')
+
+# ---- party walls: every crack the moves could not close (a notch between two curved footprints, a 4 m step) is filled, whole, up to the lower of
+# the two buildings (4 to 14 m), in Slate: a voxel box the kit mesh hides. Repeated until the rule holds (a wall can make a new crack).
+PARTY = []
+for rnd in range(8):
+    SOL, OWN = build_raster(PR0 + FILL + PARTY)
+    runs = scan_all(SOL)
+    if not runs: break
+    mask = np.zeros((L, D), bool)
+    for (ax, f_, a0, a1) in runs:
+        if ax == 'x': mask[a0:a1 + 1, f_] = True
+        else: mask[f_, a0:a1 + 1] = True
+    done_ = np.zeros((L, D), bool)
+    for z in range(D):
+        for x in range(L):
+            if not mask[x, z] or done_[x, z]: continue
+            x1 = x
+            while x1 + 1 < L and mask[x1 + 1, z] and not done_[x1 + 1, z]: x1 += 1
+            z1 = z
+            while z1 + 1 < D and mask[x:x1 + 1, z1 + 1].all() and not done_[x:x1 + 1, z1 + 1].any(): z1 += 1
+            done_[x:x1 + 1, z:z1 + 1] = True
+            hs = []
+            for (nx_, nz_) in ((x - 1, z), (x1 + 1, z), (x, z - 1), (x, z1 + 1)):
+                if 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] >= 0: q_ = lots[OWN[nx_, nz_]]; hs.append(min(q_['_h'], mode(q_['_p'], q_['_pct']) - 2))   # never above a roof route's deck
+                elif 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] == -2: hs.append(8)
+            PARTY.append(dict(kind='box', ink='Slate', x=x, y=0, z=z, w=x1 - x + 1, h=max(4, min(14, min(hs) if hs else 6)), d=z1 - z + 1))
+SOL, OWN = build_raster(PR0 + FILL + PARTY)
+print(f'party walls: {len(PARTY)} boxes; narrow cells left: {nbad(scan_all(SOL))}')
+
+
+# ---- stacked composites (S6 variety): on every fifth or so tall slum lot, one or two whole kit buildings stand on its roof, centred, each turned
+# a different way: the upper's voxels stamp from the base roof's commonest height (a lot with a y; KitStamp stamps it as any lot). Never on a
+# roof route, the walled block or the market hall, never within 32 m of the avenue kerb (the gradient), and never past 64 m.
+UPPER = [(p_, 100) for p_ in ('PodTower_A', 'PodTower_B', 'PodTower_C')] + [(p_, 100) for p_ in SHOPS] + [('Tokyo_02_Yellow_Arch_Tower', 100), ('Tokyo_07_Tall_Olive_Tenement', 100)]
+def stack_on(base, tier, seed):
+    bw, bd, yb = base['_w'], base['_d'], base.get('y', 0) + mode(base['_p'], base['_pct'])
+    order = sorted(range(len(UPPER)), key=lambda i: (cnt(UPPER[i][0]), (i + seed) % len(UPPER)))
+    for i in order:
+        piece, q = UPPER[i]
+        if cnt(piece) >= CAP: continue
+        for k in range(4):
+            face = (seed + k) % 4
+            w, d = fp(piece, face, q)
+            if w > bw - 4 or d > bd - 4 or yb + top(piece, q) > 64 or top(piece, q) < 6: continue
+            return put(piece, base['x'] + (bw - w) // 2, base['z'] + (bd - d) // 2, face, f'stack {tier}', q, y=yb), lots[-1]
+    return None, None
+eligible = [o for o in lots if o['_p'] in SHOPS + TENS and not o['_fixed'] and not o.get('y') and o['x'] >= 40 and o['x'] + o['_w'] <= KERB - 32 and o['_pct'] >= 150
+            and o['_w'] >= 14 and o['_d'] >= 14]
+nstack = 0
+for o in sorted(eligible, key=lambda o: (o['z'], o['x'])):
+    seed = (o['x'] * 7 + o['z'] * 13) // 3
+    if seed % 2: continue
+    r1, up = stack_on(o, 1, seed)
+    if not r1: continue
+    nstack += 1
+    if seed % 3 == 0: stack_on(up, 2, seed + 1)
+print(f'stacks: {nstack} of {len(eligible)} eligible slum lots; {sum(1 for o in lots if o.get("y"))} upper buildings')
 
 rects = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC)] + DIAG + PAVE + PLAZAS + \
     [dict(kind='street', x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='street', x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
@@ -356,8 +698,7 @@ area = (podX - avB - 20) * sum(b - a for a, b in ROWS)
 print(f'band 4 cover {100 * cov / area:.0f} %')
 
 # ---- write: keep the frame, replace lots, keep only the kerb lots of rows 0, 1, 3 and 4 (row 2's lane side is the walled block's apron)
-keep = [p for p in M['prims'] if KERB <= p['x'] < avA and not (ROWS[2][0] <= p['z'] < ROWS[2][1])]
-M['prims'] = keep + GATES + ANNEX + FILL + PLATES + COVER
+M['prims'] = keep + GATES + ANNEX + FILL + PARTY + PLATES + COVER
 cross = []
 for row, (z0, z1) in enumerate(ROWS):
     for xs in (X1R[row], X2R[row]): cross.append(dict(kind='street', x=xs, z=z0, w=20, d=z1 - z0))
@@ -370,12 +711,44 @@ M['_doc'] = ('The Undercity, pass C (kr0 2026-11-23): one authored map, 768 x 51
 # ---- the Uplink relays (GDD-D197, kr0 2026-11-23: "the map has n number of relays placed around the map. They all have to be activated"):
 # exactly 3, by hand, spread over the map; every one is needed at every alert.
 s0 = STEPS[0]
+def flat_spot(step, S, r_=3):
+    """The roof cell of a route roof nearest its centre whose (2 r + 1) square holds no kit column above the roof plate (S2's bake leaves spikes
+    a metre over the commonest roof height; a relay standing in one is buried)."""
+    o = next(q for q in lots if q['x'] == step['x'] and q['z'] == step['z'] and not q.get('y'))
+    s_ = SHAPES[o['_p']]; pct = o.get('scalePct', 100); rr = o['rot']; W0, D0 = s_['W'], s_['D']
+    sw, sd = max(1, sc(W0, pct)), max(1, sc(D0, pct)); wx, wz = (sw, sd) if rr % 2 == 0 else (sd, sw)
+    top_ = np.zeros((wx, wz), int)
+    for k in range(wz):
+        for i in range(wx):
+            A, B = 2 * i + 1 - wx, 2 * k + 1 - wz
+            U, V = [(A, B), (-B, A), (-A, -B), (B, -A)][rr & 3]
+            sx, sz = (U + sw - 1) // 2, (V + sd - 1) // 2
+            lx = min(W0 - 1, (2 * sx + 1) * W0 // (2 * sw)); lz = min(D0 - 1, (2 * sz + 1) * D0 // (2 * sd))
+            top_[i, k] = max([sc(y1, pct) for (y0, y1) in RUNS[o['_p']][lz * W0 + lx]] or [0])
+    best = None
+    for i in range(r_, wx - r_):
+        for k in range(r_, wz - r_):
+            if top_[i - r_:i + r_ + 1, k - r_:k + r_ + 1].max() <= S:
+                dd = (i - wx / 2) ** 2 + (k - wz / 2) ** 2
+                if best is None or dd < best[0]: best = (dd, i, k)
+    return (step['x'] + best[1], step['z'] + best[2]) if best else None
+rx, rz = next((sp for sp in (flat_spot(s0, s0['y'], r_) for r_ in (3, 2, 1, 0)) if sp), None)
 M['relays'] = [   # kr0 2026-11-23 16:34Z: "Let's make it 3 relays to activate for all uplink missions" (GDD-D197): exactly 3, all needed
-    dict(id='slum-roof', x=s0['x'] + s0['w'] // 2, y=s0['y'], z=s0['z'] + s0['d'] // 2),   # the insertion roof route's first roof (one jet from the street)
+    dict(id='slum-roof', x=rx, y=s0['y'], z=rz),   # the insertion roof route's first roof (one jet from the street)
     dict(id='overpass', x=avA + 24, y=0, z=470),                                           # under the transit deck, north of the insertion street
     dict(id='megablocks', x=XC + 10, y=0, z=300),                                          # band 4's north-south street, by the freight yard
 ]
+# ---- the recolour index (S6 request D): each building gets its own int 1..255 (unique while there are under 255 buildings; neighbours differ), read
+# as MapLot.Tint -> UcLot.Tint by the kit view and the shader (a hue and value offset per building).
+for i, o in enumerate(lots): o['tint'] = (i * 97 + 13) % 255 + 1
+hist = sorted(((p_, cnt(p_)) for p_ in SHAPES if cnt(p_)), key=lambda kv: -kv[1]); nb_total = len(lots)
+print(f'variety histogram, {nb_total} buildings (cap 8 % = {nb_total * 8 // 100}):')
+for k, v in hist: print(f'  {k:34s} {v:3d}  {100 * v / nb_total:4.1f} %')
+if hist[0][1] * 100 > 8 * nb_total: errors.append(f'{hist[0][0]} is {hist[0][1]} of {nb_total} buildings, over 8 %')
+if errors: print('\n'.join(errors)); sys.exit(1)
 M['lots'] = [{k: v for k, v in o.items() if not k.startswith('_')} for o in lots]
+for l_ in M['landmarks']:
+    if l_['kind'] == 'terminal': l_['z'] = TERMINAL_Z
 M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'roofstep'] + STEPS
 
 def dump(m):
