@@ -124,7 +124,7 @@ namespace Hardlight.LabTests
             for (int i = 0; i < alive.Count; i++) Assert.That(alive[i].Hp, Is.EqualTo(hp[i]), "a unit already alive keeps its hit points");
             Assert.That(raid.Move.DroneHp, Is.EqualTo(400f)); Assert.That(raid.Rules.LvDmg, Is.EqualTo(0.4f));
             var e2 = raid.SpawnAt(EnemyKind.Drone, false, raid.Mechs[0].X + 20f, raid.Mechs[0].Z);
-            Assert.That(e2.Hp, Is.EqualTo(400f * LevelScale.DroneHp(raid.Rules, raid.LevelNo)).Within(0.01f), "the next spawn takes the new number");
+            Assert.That(e2.Hp, Is.EqualTo(400f * LevelScale.DroneHp(raid.Rules, raid.LevelNo) * HlTune.CrackHpMul(raid.CrackdownScaleTier)).Within(0.01f), "the next spawn takes the new number");
         }
 
         [Test]

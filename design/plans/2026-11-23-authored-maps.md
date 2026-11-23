@@ -17,9 +17,9 @@ kr0, 2026-11-23: "for maps. we don't need to support multiple different maps or 
 | `streets` | Rects `kind` (street, lane, plaza, yard, alley), `x, z, w, d`: ground the validator keeps clear |
 | `decks` | The overpass, station and canopies as today's `Deck`: `kind, alongX, a0, w, l0, l1, top, floor, pairs[]`, optional `skin` (a kit key the view lays over each span, e.g. pack_03) |
 | `ramps` | `x, z, w, l, y0, y1, dir` (0 +x, 1 −x, 2 +z, 3 −z), optional `ink` |
-| `landmarks` | `kind` (hospital, metro, terminal, extract, podium, monument ...) with a box `x, y, z, w, d, h` or a point; `r` for the extraction zone |
+| `landmarks` | `kind` (hospital, metro, terminal, extract, podium, monument ...) with a box `x, y, z, w, d, h` or a point; `r` for the extraction zone. Undercity kinds: `spine`, `stair`, `terminal` (z read by Build), and `roofstep` (a roof route's step: its roof's footprint `x, z, w, d`, its standing height `y`, the route number in `r`, in climbing order; the map test checks each rise within one jet and each gap 6 m or less) |
 | `vaults` | Door `x, y, z`, `dir` (the face), `band`, `cams[]` (2 points) |
-| `relays` | `x, y, z, alert`: the alert whose relay set holds the spot (1, 2, or 3 for alert 3 on; list a spot once per set), optional `id` (a unique label; added 2026-11-23, not a format bump). When the list is not empty Build places exactly these (`RelaySites.PlaceAuthored`, fallback chains computed) and `RelaySites.Violations` checks GDD-D180 in the map test |
+| `relays` | `x, y, z`, optional `id` (a unique label): GDD-D197, the map's N relays, every one needed to open the Uplink at every alert. Build places exactly these (`RelaySites.PlaceAuthored`: kind from the cell, a Roof when one jet from a walkable cell reaches it; no tiers or fallback chains) and `RelaySites.AuthoredViolations` checks reach, the clear disc, the edges and unique spots in the map test. An older `alert` key is read and ignored. Without a list the generated D167/D180 placement stays (the fallback) |
 | `pockets` | `x, y, z, r, band`, optional `waves[]` (empty means every wave of its band) |
 | `prims` | Voxel-only pieces that are not kit pieces: `kind` box or ramp, `ink` (a name from `Gen/Ink.cs`), `x, y, z, w, h, d, dir` |
 

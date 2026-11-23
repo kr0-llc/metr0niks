@@ -240,7 +240,7 @@ namespace Hardlight.Tests
         public void ThePriceChip_ShowsFrom12m_WhileACameraStands()
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, 1); var v = r.Vaults[1]; var m = r.Mechs[0];
-            r.DevTeleport(m, v.X, v.Z + 30f, v.Floor);
+            m.X = v.X; m.Z = v.Z + 30f; m.Y = v.Floor;   // placed, not teleported: a teleport onto a blocked spot lands the mech elsewhere (the hand-made Undercity)
             Assert.AreEqual(-1, VaultFeel.PriceVault(r, m), "not from 30 m");
             m.X = v.X; m.Z = v.Z + 11f; m.Y = v.Floor;
             Assert.AreEqual(1, VaultFeel.PriceVault(r, m), "from 12 m, outside the 4 m reach");

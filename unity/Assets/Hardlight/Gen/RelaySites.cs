@@ -371,39 +371,77 @@ namespace Hardlight.Gen
 
         // ================= authored relays (Undercity pass C: an authored map's `relays`; design/plans/2026-11-23-authored-maps.md)
 
-        /// <summary>Places the relays an authored map names: each spot is x, y (metres above the street, as Mark.Y), z and its tier mask (Tier1, Tier2,
-        /// Tier3 bits; spots on one cell merge). Kind from the cell (Pocket, Under, else Street; a Roof needs its jet cell, so not here), relax 0, and
-        /// the fallback chain as placed relays get it, on this stream. The sites are the author's: Violations says what GDD-D180 thinks of them.</summary>
+        /// <summary>GDD-D197 (kr0 2026-11-23: "the map has n number of relays placed around the map. They all have to be activated"): places the relays
+        /// an authored map names, x, y (metres above the street, as Mark.Y), z each. No tiers, spacing, loop cap or fallback chain: every relay
+        /// stands at every alert (Holds[0] has every tier bit) and the lock asks for all of them (RaidLevel.RelaysAuthored). Kind from the cell
+        /// (Pocket, Under, Street; Roof with its jet cell when the feet cannot walk there but one jet reaches it).</summary>
         public static void PlaceAuthored(RaidLevel lv, IList<int[]> spots)
         {
             if (lv.Grid == null || lv.Extract == null) return;
             var w = new Walk(lv.Grid, 0);
             int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
             var fromT = tNode >= 0 ? w.Dijkstra(tNode) : null;
-            var doors = new List<int[]>();
-            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Vault) doors.Add(new[] { m.X, m.Z });
-            var R = new Rng(lv.Seed ^ Stream);
-            var placed = new List<Mark>();
             foreach (var sp in spots)
             {
-                int x = sp[0], y = sp[1], z = sp[2], tier = sp[3];
-                int at = placed.FindIndex(o => o.X == x && o.Z == z && o.Y == y);
-                if (at >= 0) { placed[at].Holds[0] |= tier; continue; }
-                var kind = lv.PocketAt(x + 0.5f, z + 0.5f) >= 0 ? RelayKind.Pocket : Covered(lv.Grid, x, y + 1, z) ? RelayKind.Under : RelayKind.Street;
+                int x = sp[0], y = sp[1], z = sp[2];
                 var holds = new int[6 + 3 * Fallbacks];
                 for (int k = 0; k < holds.Length; k++) holds[k] = -1;
-                holds[0] = tier; holds[1] = (int)kind; holds[2] = 0;
+                var kind = lv.PocketAt(x + 0.5f, z + 0.5f) >= 0 ? RelayKind.Pocket : Covered(lv.Grid, x, y + 1, z) ? RelayKind.Under : RelayKind.Street;
+                holds[0] = Tier1 | Tier2 | Tier3; holds[1] = (int)kind; holds[2] = 0;
                 if (fromT != null)
                 {
-                    var fb = Chain(lv, w, fromT, doors, new Cand { X = x, Y = y + 1, Z = z, Kind = kind }, ref R);
-                    for (int k = 0; k < fb.Count; k++) { holds[6 + 3 * k] = w.X[fb[k]]; holds[7 + 3 * k] = w.Y[fb[k]]; holds[8 + 3 * k] = w.Z[fb[k]]; }
+                    int n0 = w.NodeNear(x, y + 1, z);
+                    if (n0 < 0 || fromT[n0] == int.MaxValue)   // not walked to: a roof, if one jet from a reachable cell reaches it
+                    {
+                        int j = JetCell(lv.Grid, w, fromT, x, y + 1, z);
+                        if (j >= 0) { holds[1] = (int)RelayKind.Roof; holds[3] = w.X[j]; holds[4] = w.Y[j]; holds[5] = w.Z[j]; }
+                    }
                 }
-                placed.Add(new Mark(MarkKind.Relay, x, y, z, holds));
+                lv.Marks.Add(new Mark(MarkKind.Relay, x, y, z, holds));
             }
-            lv.Marks.AddRange(placed);
+            lv.RelaysAuthored = true;
         }
 
-        /// <summary>What GDD-D180 says of a level's relays (authored or placed): one line per broken clause, empty when every relay and tier keeps
+        /// <summary>GDD-D197: what is wrong with an authored map's relays: one line per relay no walk or single jet reaches from the terminal, one
+        /// inside the Uplink's clear disc, within EdgeIn of an edge, or on another's spot. Empty when all is well.</summary>
+        public static List<string> AuthoredViolations(RaidLevel lv)
+        {
+            var bad = new List<string>(); var g = lv.Grid;
+            int tx = lv.Extract[0], tz = lv.Extract[2];
+            var w = new Walk(g, 0);
+            var fromT = w.Dijkstra(w.NodeNear(tx, lv.Extract[1] + 1, tz));
+            var seen = new HashSet<long>();
+            foreach (var m in lv.Marks)
+            {
+                if (m.Kind != MarkKind.Relay) continue;
+                string at = $"relay {m.X},{m.Y},{m.Z}";
+                if (!seen.Add(((long)m.X << 40) | ((long)m.Y << 20) | (uint)m.Z)) bad.Add($"{at}: two relays on one spot");
+                if (Dist(m.X, m.Z, tx, tz) < RaidGen.ClearR) bad.Add($"{at}: inside the Uplink's clear disc");
+                if (m.X < EdgeIn || m.Z < EdgeIn || m.X > g.W - 1 - EdgeIn || m.Z > g.D - 1 - EdgeIn) bad.Add($"{at}: within {EdgeIn} m of an edge");
+                int n = w.NodeNear(m.X, Floor(m), m.Z);
+                if ((n < 0 || fromT[n] == int.MaxValue) && !HasJet(m, out _, out _, out _)) bad.Add($"{at}: no walk or single jet from the terminal reaches it");
+            }
+            return bad;
+        }
+
+        // The reachable cell a single jet from which reaches a roof spot (feet y), or -1 (RelaySites' Roof rule: within JetReach, rise RiseLo up to
+        // the jet peak less GenMargin, a clear column and line).
+        static int JetCell(VoxelGrid g, Walk w, int[] fromT, int x, int y, int z)
+        {
+            float maxRise = JetPeak() - GenMargin; int best = -1; float bd = float.MaxValue;
+            foreach (int j in w.Around(x, z, JetReach))
+            {
+                if (fromT[j] == int.MaxValue) continue;
+                int rise = y - w.Y[j];
+                if (rise < RiseLo || rise > maxRise) continue;
+                float d = Dist(w.X[j], w.Z[j], x, z);
+                if (d >= bd || !JetClear(g, w.X[j], w.Y[j], w.Z[j], x, y, z)) continue;
+                bd = d; best = j;
+            }
+            return best;
+        }
+
+        /// <summary>What GDD-D180 says of a generated level's relays (RelaySites.Place, the fallback for maps without an authored list): one line per broken clause, empty when every relay and tier keeps
         /// the strict rules. Loop: the strict cap (350 m) is reported, and the relaxed cap (450 m, EX-12) is named when the loop is under it.</summary>
         public static List<string> Violations(RaidLevel lv)
         {
@@ -424,7 +462,7 @@ namespace Hardlight.Gen
                 if (VaultSites.OffRoute(lv, m.X + 0.5f, m.Z + 0.5f) < OffLo) bad.Add($"{at}: under {OffLo} m off the Route");
                 if (!VaultOk(m.X, m.Z, doors, podDoor, PodVaultApart)) bad.Add($"{at}: too near a vault door");
                 int n = w.NodeNear(m.X, Floor(m), m.Z);
-                if (n < 0 || fromT[n] == int.MaxValue) bad.Add($"{at}: not reached on foot from the terminal");
+                if ((n < 0 || fromT[n] == int.MaxValue) && !HasJet(m, out _, out _, out _)) bad.Add($"{at}: not reached on foot (or by one jet) from the terminal");
             }
             foreach (int tier in new[] { Tier1, Tier2, Tier3 })
             {
@@ -491,6 +529,7 @@ namespace Hardlight.Gen
                 cs.Add(c);
             }
             var fields = new Dictionary<int, int[]>(); long best = long.MaxValue;
+            if (cs.Count == 1) return ShareOf(fromS, fromT, sNode, tNode, cs[0].Node, cs[0].JetRise);   // one relay (GDD-D197: the other is far)
             for (int i = 0; i < cs.Count; i++) for (int j = i + 1; j < cs.Count; j++) best = Math.Min(best, Loop(w, fromS, fromT, sNode, tNode, cs[i], cs[j], fields));
             return best;
         }
