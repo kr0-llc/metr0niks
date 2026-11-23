@@ -102,13 +102,16 @@ namespace Hardlight.Tests
         [Test]
         public void APack_CallsAtMostTwice_AWave()
         {
-            // The walker-pack test's roof (seed 4): a mech up out of reach with a lurking pack, its called drones shot down as they land.
+            // A mech up out of reach on a roof with a lurking pack, its called drones shot down as they land.
+            // Re-recorded 2026-11-23, cause "Undercity pass C: authored map": the old seed-4 roof (76, 262) is gone; a 17 m slum roof at
+            // (120, 50) on undercity.json, the walkers 8 m south on the street. Was (76, 262) with walkers at (76, 282) and (60, 280).
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
             r.Dev.God = true; r.WavesOn = false;
             var m = r.Mechs[0];
-            m.X = 76; m.Z = 262; m.Y = r.FloorAt(76, 262, HlTune.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            m.X = 120; m.Z = 50; m.Y = r.FloorAt(120, 50, HlTune.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            Assert.Greater(m.Y, 12f, "up on a roof");
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
-            r.SpawnAt(EnemyKind.Walker, false, 76, 282); r.SpawnAt(EnemyKind.Walker, false, 60, 280);
+            r.SpawnAt(EnemyKind.Walker, false, 120, 58); r.SpawnAt(EnemyKind.Walker, false, 104, 58);
             int calls = 0;
             for (int t = 0; t < 90 * Hz; t++)
             {
