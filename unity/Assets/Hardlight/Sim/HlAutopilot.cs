@@ -303,6 +303,8 @@ namespace Hardlight.Sim
         /// <summary>GDD-D167 (AH-7): the relay to splice next: the nearest unspliced one, leaving out the Roof relays while enough others stand (alert 3: any 2 of 3).</summary>
         public static Relay RelayGoal(Raid r, Mech p)
         {
+            // GF-4 (game-feel 2026-11-23): follow the trail's planned order (the shortest whole tour) when it names an unspliced relay
+            if (r.TrailGoalRelay >= 0 && r.TrailGoalRelay < r.Relays.Count && !r.Relays[r.TrailGoalRelay].Spliced) return r.Relays[r.TrailGoalRelay];
             int left = 0, ground = 0;
             foreach (var x in r.Relays) if (!x.Spliced) { left++; if (x.Kind != Hardlight.Gen.RelayKind.Roof) ground++; }
             bool skipRoof = ground >= r.RelaysNeeded;
