@@ -146,7 +146,8 @@ namespace Hardlight.Runtime.Ui
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             var b = img.gameObject.AddComponent<Button>(); b.targetGraphic = label;
             var cs = b.colors; cs.highlightedColor = new Color(1f, 0.8f, 0.9f); cs.selectedColor = new Color(1f, 0.75f, 0.88f); cs.pressedColor = new Color(0.8f, 0.8f, 0.8f); b.colors = cs;
-            var focus = label.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(4, -4);
+            // the focus edge is ink round pink words (a pink edge on pink letters smeared them into a doubled, garbled label)
+            var focus = label.gameObject.AddComponent<Outline>(); var ring = (colour ?? Paper) == PInk.Pink ? Ink0 : PInk.Pink; ring.a = 0f; focus.effectColor = ring; focus.effectDistance = new Vector2(2, -2);
             img.gameObject.AddComponent<FocusRing>().Ring = focus;
             b.onClick.AddListener(() => { Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick); click(); });
             img.gameObject.AddComponent<UiHoverTick>();
@@ -188,22 +189,25 @@ namespace Hardlight.Runtime.Ui
             return f;
         }
 
-        /// A horizontal ink slider (Settings): a white track, a pink fill and a round ink handle; arrows move it when it has the focus.
+        /// A thin horizontal ink slider (Settings): a slim white rail, a pink fill and a small round ink handle, no end buttons; arrows move it when it has the focus.
+        /// The track itself is a clear 40 px strip so the click target stays easy to hit.
         public static Slider Slider(Transform parent, Vector2 pos, float width, float min, float max, Action<float> changed)
         {
-            var track = Img(parent, "Slider", Panel, Color.white, pos, new Vector2(width, 40), Mid); track.raycastTarget = true;
-            var fillArea = Node(track.rectTransform, "Fill Area"); fillArea.offsetMin = new Vector2(8, 8); fillArea.offsetMax = new Vector2(-8, -8);
+            var track = Img(parent, "Slider", null, new Color(1, 1, 1, 0), pos, new Vector2(width, 40), Mid); track.raycastTarget = true;
+            var rail = Img(track.rectTransform, "Rail", Panel, Color.white, Vector2.zero, new Vector2(0, 14), Mid);
+            var rr = rail.rectTransform; rr.anchorMin = new Vector2(0, 0.5f); rr.anchorMax = new Vector2(1, 0.5f); rr.offsetMin = new Vector2(0, -7); rr.offsetMax = new Vector2(0, 7);
+            var fillArea = Node(track.rectTransform, "Fill Area"); fillArea.offsetMin = new Vector2(8, 15); fillArea.offsetMax = new Vector2(-8, -15);
             var fillImg = Img(fillArea, "Fill", Fill, PInk.Pink, Vector2.zero, Vector2.zero, Vector2.zero);
             fillImg.type = Image.Type.Simple;
             var fr = fillImg.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = new Vector2(0, 1); fr.offsetMin = fr.offsetMax = Vector2.zero; fr.pivot = Mid;
-            var handleArea = Node(track.rectTransform, "Handle Area"); handleArea.offsetMin = new Vector2(16, 0); handleArea.offsetMax = new Vector2(-16, 0);
-            var handle = Img(handleArea, "Handle", Ring, Ink0, Vector2.zero, new Vector2(44, 0), Mid);
-            var hr = handle.rectTransform; hr.anchorMin = new Vector2(0, 0); hr.anchorMax = new Vector2(0, 1); hr.sizeDelta = new Vector2(44, 12); hr.anchoredPosition = Vector2.zero;
+            var handleArea = Node(track.rectTransform, "Handle Area"); handleArea.offsetMin = new Vector2(14, 0); handleArea.offsetMax = new Vector2(-14, 0);
+            var handle = Img(handleArea, "Handle", Panel, Color.white, Vector2.zero, new Vector2(30, 30), Mid);
+            var hr = handle.rectTransform; hr.anchorMin = hr.anchorMax = new Vector2(0, 0.5f); hr.sizeDelta = new Vector2(30, 30); hr.anchoredPosition = Vector2.zero;
             handle.raycastTarget = true;
             var s = track.gameObject.AddComponent<InkSlider>();
             s.fillRect = fr; s.handleRect = hr; s.targetGraphic = handle; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             s.minValue = min; s.maxValue = max; s.wholeNumbers = true;
-            var focus = track.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(5, -5);
+            var focus = rail.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(4, -4);   // the ring draws on the rail (a clear track draws nothing)
             track.gameObject.AddComponent<FocusRing>().Ring = focus;
             s.onValueChanged.AddListener(v => changed(v));
             return s;
