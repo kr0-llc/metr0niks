@@ -144,7 +144,6 @@ dialog::backdrop { background: rgba(10,10,14,.92); }
 #lb img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; display: block; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
 #lb p a { color: #9fe3ef; margin-left: 10px; }
 .meta.stale { border-color: var(--pink); color: var(--pink); opacity: 1; }
-#syncb { font: 600 12px var(--body); color: inherit; background: none; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
 #lb p { position: fixed; left: 0; right: 0; bottom: 0; color: #eee; font: 12px var(--mono); margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(10,10,14,.7); overflow-wrap: anywhere; }
 .ro-note { font-size: 12px; color: var(--muted); font-style: italic; }
 .mark-shown { font: 600 12px var(--body); padding: 3px 10px; border-radius: 4px; background: var(--ink); color: var(--paper); text-transform: capitalize; }
@@ -209,7 +208,7 @@ canvas.m3d { display: block; width: 100%; height: 400px; background: var(--chip)
   <button type="button" id="menu" aria-expanded="false" aria-controls="side">Menu</button>
   <div class="brand"><h1>Metr<span class="z">0</span>niks Desk</h1></div>
   <span id="cur"></span>
-  <span class="meta" id="meta"></span><button type="button" id="syncb" hidden title="Ask Claude to rebuild this desk from main now">Sync now</button><span class="status" id="status">Connecting…</span>
+  <span class="meta" id="meta"></span><span class="status" id="status">Connecting…</span>
   <input type="search" id="q" placeholder="Filter this view by title, id or lore id" aria-label="Filter this view">
 </div></header>
 <div class="shell">
@@ -668,12 +667,10 @@ function submitPage() {
   }
   return box;
 }
-// The desk is a snapshot of main. Older than 12 hours, it says so; Sync now fires the sync task (review/desk.json `sync`).
+// The desk is a snapshot of main. Older than 12 hours, it says so. No sync task: kr0 asks a thread to sync (review/README.md, Sync).
 function stale() { const t = Date.parse(String(D.built).replace(' ', 'T')); return !isNaN(t) && Date.now() - t > 12 * 3600e3; }
-(() => { const b = document.getElementById('syncb'); if (!D.sync) return; b.hidden = false;
-  b.onclick = async () => { b.disabled = true; b.textContent = 'Syncing…'; const n = await notify(null, D.sync); b.textContent = n === 'sent' ? 'Sync asked · reload in ~15 min' : 'Sync not sent: ' + n; }; })();
-async function notify(sid, trig) {
-  const N = trig || D.notify; if (!N) return 'off';
+async function notify(sid) {
+  const N = D.notify; if (!N) return 'off';
   let mcp = null; try { mcp = await window.claude?.use?.('mcp'); } catch (e) { mcp = null; }
   if (!mcp) return 'connector not available here';
   try { await mcp.callTool(N.server, N.tool, { trigger_id: N.trigger_id }); return 'sent'; }
@@ -755,7 +752,7 @@ function home() {
 const audioUrl = it => it.audio.served;
 function audioBox(it) {
   const a = el('audio', { controls: true, preload: 'none', src: audioUrl(it), 'aria-label': 'Play ' + it.title });
-  const msg = el('p', { class: 'detail', hidden: true }, 'Cannot load this file here: the desk has not served it yet (press Sync now), or it is open offline. It is in the repo at ' + it.audio.source + '.');
+  const msg = el('p', { class: 'detail', hidden: true }, 'Cannot load this file here: the desk has not served it yet (ask Claude to sync the desk), or it is open offline. It is in the repo at ' + it.audio.source + '.');
   a.addEventListener('error', () => { msg.hidden = false; });
   a.addEventListener('play', () => { radioPause(); document.querySelectorAll('audio').forEach(o => { if (o !== a) o.pause(); }); });
   return el('div', { class: 'aud' }, a, msg);
@@ -784,7 +781,7 @@ function radioFade(inA, outA, secs) {
 function radioPlayIndex(i, fade) {
   const it = BYID[radio.queue[i]]; if (!it) return;
   radio.idx = i; radio.cur = it.id; radio.on = true;
-  if (!radio.a) { radio.a = radioEl(); radio.b = radioEl(); for (const x of [radio.a, radio.b]) { x.addEventListener('timeupdate', () => radioTick(x)); x.addEventListener('ended', () => { if (x === radio.front) radioNext(false); }); x.addEventListener('error', () => { if (x === radio.front) { radioMsg('Cannot load ' + (BYID[radio.cur]?.title || 'the track') + ': the desk has not served audio yet (press Sync now).'); } }); } radio.front = radio.b; }
+  if (!radio.a) { radio.a = radioEl(); radio.b = radioEl(); for (const x of [radio.a, radio.b]) { x.addEventListener('timeupdate', () => radioTick(x)); x.addEventListener('ended', () => { if (x === radio.front) radioNext(false); }); x.addEventListener('error', () => { if (x === radio.front) { radioMsg('Cannot load ' + (BYID[radio.cur]?.title || 'the track') + ': the desk has not served audio yet (ask Claude to sync the desk).'); } }); } radio.front = radio.b; }
   const out = radio.front, inn = out === radio.a ? radio.b : radio.a;
   document.querySelectorAll('audio').forEach(o => o.pause());
   radioLoad(inn, it); radio.front = inn; radioMsg('');
