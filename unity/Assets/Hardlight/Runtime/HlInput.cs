@@ -70,8 +70,17 @@ namespace Hardlight.Runtime
                     if (px != 0 || pz != 0)
                     {
                         var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
-                        var pan = Chase.NetPan + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
+                        var before = Chase.NetPan;
+                        var pan = before + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
                         Chase.NetPan = ClampPan(pan, Chase.MechFeetXZ, raidForCursor);
+                        // the map cursor rides along with the pan, so it stays where the player put it on the screen (kr0 web feedback d491c8da: it was left behind off screen)
+                        if (Net != null)
+                        {
+                            var moved = Chase.NetPan - before;
+                            var c = ClampCursor(Net.Cursor + new Vector3(moved.x, 0, moved.y), raidForCursor);
+                            c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
+                            Net.Cursor = c;
+                        }
                     }
                 }
                 if (m != null)

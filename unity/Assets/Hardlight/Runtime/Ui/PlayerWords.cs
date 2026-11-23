@@ -136,7 +136,7 @@ namespace Hardlight.Runtime.Ui
         public const string LegendCap = "L · LEGEND";
         public const string NeedBandwidth = "You need more bandwidth";
         /// The controls card bottom left: the cast keys follow the open slots.
-        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>{CastKeyCaps(slots)}</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street";
+        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>{CastKeyCaps(slots)}</b> cast · <b>R</b> trace · <b>TAB</b> back";
         /// "[1] [2]" or "[1] [2] [3]": each key in its own brackets, so the row never reads as "12" (release pass 2026-11-18).
         public static string CastKeyCaps(int slots) => Clamp(slots) >= 3 ? "[1] [2] [3]" : "[1] [2]";
         /// A power card's words: the name, the cost in cyan.
