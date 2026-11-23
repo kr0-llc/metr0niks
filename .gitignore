@@ -20,3 +20,8 @@ art/hardlight/kit/kitbash/previews/
 webapp/public/
 webapp/.firebase/
 webapp/*.log
+
+# Local API keys (template: .env.example)
+.env
+.env.*
+!.env.example
