@@ -352,7 +352,15 @@ namespace Hardlight.Runtime.Dressing
             {
                 // ASSET-102: a long kit shack on a footprint long the other way turns a quarter (UndercityKitbash.QuarterTurn), not stretched
                 if (UndercityKitbash.QuarterTurn(kit.bounds, s)) { yaw *= Quaternion.Euler(0f, 90f, 0f); s = new Vector3(s.z, s.y, s.x); }
-                AppendKit(lit, kit, p.Pos, yaw, s, H(Plaster[p.Variant % Plaster.Length])); return;
+                AppendKit(lit, kit, p.Pos, yaw, s, H(Plaster[p.Variant % Plaster.Length]));
+                // a kit shack keeps the placeholder's lit window on the neon material (night glow; the region keeps its neon mesh)
+                if (p.Shape == UcShape.RoofShack)
+                {
+                    var fn = yaw * Vector3.forward; var fr = SignGlyphs.RightOf(fn);
+                    var at = new Vector3(p.Pos.x, p.Floor, p.Pos.z) + fn * (s.z * 0.5f + 0.04f) + fr * (s.x * 0.18f) + Vector3.up * Mathf.Min(s.y - 0.8f, 1.7f);
+                    SignGlyphs.SolidQuad(neon, at, fr, Vector3.up, fn, 1.0f, 0.6f, UndercityPlan.ColourOf(UcColour.Warm) * MouthGain, 2f);
+                }
+                return;
             }
             var dark = FrameInk; var id = yaw;
             Vector3 L(float x, float y, float z) => f + yaw * new Vector3(x, y, z);
@@ -519,7 +527,7 @@ namespace Hardlight.Runtime.Dressing
             OldPinkSigns = SteppedAsideRoofs = SteppedAsideShutters = 0;
             builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality; builtUcKit = LookProfile.UcKit; builtUcFloor = LookProfile.UcFloor;
             UndercityKitbash.Sync(builtUc && builtUcKit);   // ASSET-102: kr0's kitbash in the swap table (`look uckit`)
-            if (!builtUc) return;
+            if (!builtUc) { PlaceHousing(d); return; }
             if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; }
             Uc.AddRange(ucCache);
             TallBlades(d);
@@ -551,6 +559,7 @@ namespace Hardlight.Runtime.Dressing
             ucSpill = new List<Item>(SpillItems);
             ucSpill.RemoveAll(it => ucHidden.Contains((it.Kind, it.Pos)));
             for (int i = 0; i < ucSpill.Count; i++) ucSpill[i] = UcTint(ucSpill[i]);
+            PlaceHousing(d);   // pass B: the housing kit (UndercityHousingView), after pass A's pieces (a storefront steps aside for a shop mouth)
             foreach (var p in Uc)
             {
                 if (!p.IsSign || !p.Lit) continue;
@@ -621,7 +630,7 @@ namespace Hardlight.Runtime.Dressing
 
         int UcRegion(in UcPiece p) => UndercityDressing.OnRoof(p) && ucGroupRegion.TryGetValue(p.Group, out var k) ? k : RegionOf(p.Pos);
 
-        void UcRegionKeys(HashSet<int> keys) { foreach (var p in Uc) keys.Add(UcRegion(p)); }
+        void UcRegionKeys(HashSet<int> keys) { foreach (var p in Uc) keys.Add(UcRegion(p)); HousingRegionKeys(keys); }
 
         bool UcDraws(int i, int region, int chunk)
         {
@@ -634,6 +643,7 @@ namespace Hardlight.Runtime.Dressing
         // Into the region's (or the falling chunk's) lit, neon and halo builders, before they are emitted.
         void DrawUndercity(int region, int chunk)
         {
+            DrawHousing(region, chunk);
             if (!builtUc || Uc.Count == 0) return;
             var font = UndercityPlan.Font;
             for (int i = 0; i < Uc.Count; i++)
@@ -644,6 +654,7 @@ namespace Hardlight.Runtime.Dressing
         void UcTake(int chunk)
         {
             foreach (var p in Uc) if (p.Chunk == chunk || p.Chunk2 == chunk) dirtyRegions.Add(UcRegion(p));
+            HousingTake(chunk);
         }
 
         // The neon pools (day to night, HlNeonSpill switches them): the new blade and roof signs stand in for the old ones that stepped aside.
