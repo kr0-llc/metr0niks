@@ -119,7 +119,7 @@ namespace Hardlight.Tests
             c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
             c.Save.Bank = 0; Assert.AreEqual($"NEED {Parts.Price(Parts.Get("rail"), c.Rules)} MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "rail"), "no part is locked by level (GDD-D88)");
             Assert.AreEqual(PlayerWords.EmptySlot, GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder at the start says so (r4: not FITTED)");
-            c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
+            c.Save.Fitted[(int)Slot.Shoulder] = "cryo"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
         }
 
         [Test]
@@ -128,8 +128,8 @@ namespace Hardlight.Tests
             var c = new Campaign(CampaignSave.NewCampaign(7));
             Assert.IsNull(c.FittedIn(Slot.Shoulder), "the shoulder starts empty");
             Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null), "kr0 2026-11-21: the empty row showed a FITTED pill");
-            c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null));
-            Assert.AreEqual(PlayerWords.Fitted, GarageScreen.CardState(c, Slot.Shoulder, Parts.Get("magnet")));
+            c.Save.Fitted[(int)Slot.Shoulder] = "cryo"; Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null));
+            Assert.AreEqual(PlayerWords.Fitted, GarageScreen.CardState(c, Slot.Shoulder, Parts.Get("cryo")));
         }
 
         [Test]

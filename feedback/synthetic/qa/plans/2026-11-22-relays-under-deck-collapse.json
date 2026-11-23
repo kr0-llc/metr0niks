@@ -1,0 +1,10 @@
+{
+  "name": "2026-11-22-relays-under-deck-collapse",
+  "note": "Break-it, relay fail-safe (AH-1, AH-2, AH-4): alert 2, demolition, god, infinite ammo, from the drop (no wave jump: a jump clears the relay guards, AH-10). Open Netsight, walk to the Under relay below the station deck and bring the deck span down on it with heavies; then break the street cells round it (its fallback chain). Watch for RELAY MOVED within 5 s of the rubble landing, the guards and the ring moving with it, and the HUD n OF N. A relay that stays put under rubble with no splice possible for 60 s is the bug (softlock). Repeat with the span landing beside it, so rubble stands 3 m up within 4 m.",
+  "level": 2, "loadout": "demolition",
+  "flags": { "god": true, "infinite": ["ammo", "heat"] },
+  "netsight": true,
+  "camera": "far",
+  "commands": ["log state"],
+  "check": true
+}

@@ -255,7 +255,7 @@ namespace Hardlight.Tests.QA
         {
             var r = new Raid(seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { lo }, level);
             r.Dev.God = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(new[] { Idle(r.Mechs[0]) }); r.Events.Clear();
             r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
             for (int t = 0; t < 240 && r.Phase == ExtractPhase.Approach; t++) { r.Step(new[] { Idle(r.Mechs[0], true) }); r.Events.Clear(); }

@@ -5469,19 +5469,18 @@
       "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
     },
     "art-asset-087": {
-      "mark": "fix",
-      "note": "keep the starred one. redo nanite, mortar, and let's just drop magnet because it's a dumb item. the jet should work as is. if the art reflects that then keep that art too.",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-087/r1/mk3-mounted.jpg",
-        "art/drafts/ASSET-087/r1/mk2-mounted.jpg",
-        "art/drafts/ASSET-087/r1/mk1-mounted.jpg",
+        "art/drafts/ASSET-087/r2/nanite-mounted.jpg",
         "art/drafts/ASSET-087/r1/cryo-mounted.jpg",
+        "art/drafts/ASSET-087/r1/composite-mounted.jpg",
         "art/drafts/ASSET-087/r1/fusion-mounted.jpg",
-        "art/drafts/ASSET-087/r1/composite-mounted.jpg"
+        "art/drafts/ASSET-087/r2/nanite-a.jpg"
       ],
-      "submission": "sub-20261122021328-046",
-      "rev": "82df9999",
-      "at": "2026-11-22T02:13:22.212Z",
+      "submission": "sub-20261122224634-639",
+      "rev": "051417a2",
+      "at": "2026-11-22T22:45:57.436Z",
       "done": false
     },
     "art-asset-090": {
@@ -5583,6 +5582,139 @@
       "at": "2026-11-22T03:07:50.337Z",
       "done": true,
       "done_note": "Accepted 2026-11-22; status set in decisions/lore-decisions.md"
+    },
+    "art-asset-100": {
+      "mark": "keep",
+      "note": "marked.",
+      "keep": [
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board1-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board2-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board3-a.jpg"
+      ],
+      "submission": "sub-20261122035024-837",
+      "rev": "d4ff9bc1",
+      "at": "2026-11-22T03:30:17.836Z",
+      "done": true,
+      "done_note": "Starred images moved to art/levels/megacity/canon/ (undercity-fight-street-v1, undercity-stack-terrace-v1, undercity-sign-kit-v1), spec status canon (art/README.md section 5); art/CANON.md rebuilt."
+    },
+    "art-asset-102": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "61e62b21",
+      "at": "2026-11-22T18:38:00.687Z",
+      "done": true,
+      "done_note": "Spec status canon with the 14 kitbash GLBs under unity/Assets/Hardlight/Art/Kitbash/ listed as canon (art/README.md section 5); art/CANON.md rebuilt."
+    },
+    "dec-gdd-d173": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "6a982884",
+      "at": "2026-11-22T18:38:40.912Z",
+      "done": false
+    },
+    "dec-gdd-d174": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "2600c9f5",
+      "at": "2026-11-22T18:38:41.879Z",
+      "done": false
+    },
+    "art-asset-101": {
+      "mark": "fix",
+      "note": "This doesn't matter so much I rather have Chinese or English words.",
+      "keep": [],
+      "submission": "sub-20261122224634-639",
+      "rev": "8e7e7f4e",
+      "at": "2026-11-22T22:46:29.921Z",
+      "done": true,
+      "done_note": "r2 on main 28e92957: signs show real English and traditional Chinese shop words (Noto Sans CJK shapes) on the Undercity signs and the kit; back on the desk for a mark"
+    },
+    "dec-gdd-d175": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "932a5862",
+      "at": "2026-11-23T01:33:36.201Z",
+      "done": false
+    },
+    "dec-gdd-d176": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123024745-913",
+      "rev": "d32714c5",
+      "at": "2026-11-23T02:47:17.209Z",
+      "done": false
+    },
+    "q-collection-at-tear": {
+      "mark": "Monsters follow posters too",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "c9daccfe",
+      "at": "2026-11-23T01:36:49.924Z",
+      "done": false
+    },
+    "q-convoy-act3-leg": {
+      "mark": "Shorten to about 3:30",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "d08d5107",
+      "at": "2026-11-23T01:33:54.315Z",
+      "done": false
+    },
+    "q-convoy-dock-bay": {
+      "mark": "see-note",
+      "note": "walled bay with two gates and a crane perch over the truck.",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "fece8065",
+      "at": "2026-11-23T01:35:12.694Z",
+      "done": false
+    },
+    "q-convoy-fork-choice": {
+      "mark": "see-note",
+      "note": "fuck it keep it simple. don't have this fork.",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "e06d30e0",
+      "at": "2026-11-23T01:35:34.689Z",
+      "done": false
+    },
+    "q-convoy-furnace-gate": {
+      "mark": "Covered bay and console at 30 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "41b4c21f",
+      "at": "2026-11-23T01:34:11.561Z",
+      "done": false
+    },
+    "q-convoy-lane-cover": {
+      "mark": "Cover every 60 to 80 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "b9bae5b0",
+      "at": "2026-11-23T01:36:03.531Z",
+      "done": false
+    },
+    "q-convoy-bail-pad": {
+      "mark": "see-note",
+      "note": "let's get rid of the fork for now. let's simplify.",
+      "keep": [],
+      "submission": "sub-20261123024745-913",
+      "rev": "2bd1bef9",
+      "at": "2026-11-23T02:47:42.168Z",
+      "done": false
     }
   }
 }

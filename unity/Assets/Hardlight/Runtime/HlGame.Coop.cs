@@ -89,7 +89,7 @@ namespace Hardlight.Runtime
             int me = run.LocalIdx;
             string line = e.Type == Hardlight.Sim.HlEv.Revived
                 ? ReviveText.Revived(e, me, PilotLabel(e.A), PilotLabel(e.B))
-                : ReviveText.Short(e, me, PilotLabel(e.A), ReviveText.When(run.Raid));
+                : ReviveText.Short(e, me, PilotLabel(e.A), ReviveText.When(run.Raid), run.Raid.Truck != null);
             Link.Toasts.Push(line, NetLink.Now, e.Type == Hardlight.Sim.HlEv.ReviveShort);
         }
 

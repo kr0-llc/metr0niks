@@ -91,6 +91,10 @@ namespace Hardlight.Sim
         public const float DropHeight = 45f, DropGravity = 40f;
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
+        // kr0 2026-11-22 (playtest): mobs keep a margin past touching so they don't travel as one pile (RaidWorld.Spread). Inside the margin a pair
+        // closes SpaceK of the gap a tick (soft, so a group spreads over about half a second instead of snapping).
+        public const float SpaceGapBody = 3.5f, SpaceGapTick = 2.2f, SpaceGapDrone = 2.5f, SpaceK = 0.15f;
+
         // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
         public const float SpawnFar = 70f, SpawnNear = 46f, SpawnMaxPath = 115f;   // 60 to 100 m along the nav path when the band allows (was 90 to 150: on the 400 x 336 m district a moving player met the first walker after ~60 s, QA run 3 QA-3; target 25 to 35 s)
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
@@ -178,7 +182,7 @@ namespace Hardlight.Sim
 
         // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
         public const float ZoneRadius = 55f;       // the zone at full size: a ring of 55 m around the terminal (= RaidGen.ExtractR; GDD-D122, kr0 2026-11-16 "a bit bigger"; 45 from 2026-11-14, 30, 16 and 12 before)
-        public const float ZoneGrowTime = 11f;     // GDD-D103, D122: the zone grows out of the terminal from 0 to ZoneRadius over 11 s after the activation (5 m/s at the rim, as 45 m over 9 s did), while wave 5 drops
+        public const float ZoneGrowTime = 8f;      // GDD-D103, D122, D173: the zone grows out of the terminal from 0 to ZoneRadius over 8 s after the activation (6.9 m/s at the rim; 11 s before), full the tick the Juggernaut lands (BossLandDelay)
         public const float NightTime = 45f;        // GDD-D111 look: the district dims from day to night over this many seconds from the activation (Raid.NightBlend); a view value, no rule reads it
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
@@ -210,8 +214,12 @@ namespace Hardlight.Sim
         public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
         public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
         public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
-        public const int CrackMax = 1000;           // the meter stops here
-        public static readonly int[] CrackTiers = { 150, 300, 450, 600, 750 };   // the meter's points at tiers 1 to 5 (time alone: 2:30, 5:00, ...)
+        // GDD-D179 (kr0 2026-11-23: "mobs should have less health in lower crackdown levels"): every mob but a boss lands with this share of its health,
+        // by the Crackdown tier at its landing (tier 0 to 5); full health from tier 3. D158's growth from tier 5 comes on top when it is built.
+        public static readonly float[] CrackHpMul = { 0.7f, 0.8f, 0.9f, 1f, 1f, 1f };
+        public const int CrackMax = 9999;           // the meter stops here (GDD-D158: no top in play; this only bounds the integer)
+        // GDD-D158 (2), built 2026-11-22 for kr0's "gets hard really fast": tier 1 at 300, then every 750 (time alone: 5:00, 17:30, 30:00, ...). Were 150 apart (2:30, 5:00, ...).
+        public static readonly int[] CrackTiers = { 300, 1050, 1800, 2550, 3300 };
         public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f };   // seconds between patrols, by tier (0: none)
         public static readonly int[] CrackGroup = { 0, 1, 2, 2, 3, 3 };          // units a patrol, by tier
         public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier

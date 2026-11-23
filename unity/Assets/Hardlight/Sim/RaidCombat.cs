@@ -166,6 +166,8 @@ namespace Hardlight.Sim
             return connected;
         }
 
+        readonly List<int> ownRiders = new List<int>();   // the ticks riding the winch pilot as its launch fires (filled per launch, no garbage)
+
         internal void firePile(Mech p, Grade grade)
         {
             var release = grade;   // GDD-D159: the release grade still sets the lance's struct damage into walls
@@ -175,6 +177,7 @@ namespace Hardlight.Sim
             if (perfect) setCombo(p, Combo.AfterPerfect(Rules, p.Combo));   // the +BwPerfect Bandwidth waits for the heavy to connect (GDD-D77)
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
+            if (p.Stats.Heavy == HeavyKind.Winch) { ownRiders.Clear(); foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == p.Idx) ownRiders.Add(e.Id); }   // GDD-D170 (8), K-3: never hooked by its own pilot's cable
             shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
             if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(p, perfect, fireBuster(p, grade)); return; }
             if (p.Stats.Heavy == HeavyKind.Winch) { perfectPays(p, perfect, fireWinch(p, grade)); return; }
@@ -345,7 +348,8 @@ namespace Hardlight.Sim
         void killBot(Enemy b)
         {
             if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
-            if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
+            bool held = b.HeldBy != 0;   // GDD-D174 (EX-1, EX-2): a held unit's kill pays like a shut-off one's (GDD-D76: the normal half even on a Perfect)
+            if (held) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
             killedBy(b);   // GDD-D141 (kr0 2026-11-20): the last pilot to damage it files the monster in their bestiary (RaidPropaganda.cs)
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
@@ -354,7 +358,7 @@ namespace Hardlight.Sim
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
-                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && b.Vault < 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect; GDD-D166 (EX-6): a vault squad unit never doubles
+                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && !held && b.Vault < 0 && !b.Relay,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect (GDD-D174: so does one in the Juggernaut's fist); GDD-D166 (EX-6): a vault squad unit never doubles; GDD-D167: nor a relay unit
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
@@ -364,7 +368,7 @@ namespace Hardlight.Sim
             if (b.Called) count = 0;                             // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
             if (pl != null && !b.Called)
             {
-                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
+                pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
@@ -374,6 +378,7 @@ namespace Hardlight.Sim
             if (b.Kind >= EnemyKind.Sniper) rosterDown(b);
             for (int k = 0; k < count; k++)
                 Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6, Worth = 1, Source = RaidStats.SrcKill });
+            if (KillWave && b.Kind != EnemyKind.Boss) WaveKills++;   // GDD-D171: any mob killed counts toward the wave (a boss and its parts do not)
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);

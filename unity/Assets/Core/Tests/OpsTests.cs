@@ -7,7 +7,7 @@ namespace Metr0niks.Core.Tests
     {
         static uint Bits(params int[] ids) { uint b = 0; foreach (int id in ids) b |= Ops.Bit(id); return b; }
 
-        [Test] public void TheTable_HasSixOpsInIdOrder_EachOnItsOwnDistrict_EachEndingInAnUplinkRaid()
+        [Test] public void TheTable_HasFourOpsInStoryOrder_EachOnItsOwnDistrict_EachEndingInAnUplinkRaid()
         {
             Assert.AreEqual(Ops.Count, Ops.All.Length);
             for (int i = 0; i < Ops.All.Length; i++)
@@ -19,7 +19,8 @@ namespace Metr0niks.Core.Tests
                 Assert.IsTrue(Ops.IsRaid(op.Route[0]), $"op {op.Id} starts with a raid");
                 Assert.That(op.Alert, Is.InRange(1, 5));
             }
-            Assert.IsNull(Ops.Get(0)); Assert.IsNull(Ops.Get(7));
+            Assert.IsNull(Ops.Get(0)); Assert.IsNull(Ops.Get(5));
+            Assert.AreEqual(4, Ops.Count, "GDD-D172: Undercity, Foundry Belt, Ministry Core, Glass Quarter");
         }
 
         [Test] public void Op1_IsFirstLight_TheUndercitysUplinkRaidAsToday()
@@ -44,10 +45,8 @@ namespace Metr0niks.Core.Tests
             const StepKind S = StepKind.Strike, C = StepKind.Convoy, Q = StepKind.Unknown, U = StepKind.Uplink;
             CollectionAssert.AreEqual(new[] { U }, Ops.Get(1).Route, "op 1 Undercity: Uplink");
             CollectionAssert.AreEqual(new[] { C, Q, S, Q, U }, Ops.Get(2).Route, "op 2 Foundry Belt: Convoy, ?, Sabotage, ?, Uplink");
-            CollectionAssert.AreEqual(new[] { S, Q, C, Q, U }, Ops.Get(3).Route, "op 3 Night Bazaar: Sabotage, ?, Convoy, ?, Uplink");
-            CollectionAssert.AreEqual(new[] { S, C, Q, S, Q, U }, Ops.Get(4).Route, "op 4 Stacks: Sabotage, Convoy, ?, Sabotage, ?, Uplink");
-            CollectionAssert.AreEqual(new[] { S, Q, C, Q, U }, Ops.Get(5).Route, "op 5 Glass Quarter: Sabotage, ?, Convoy, ?, Uplink");
-            CollectionAssert.AreEqual(new[] { S, Q, C, Q, S, U }, Ops.Get(6).Route, "op 6 Ministry Core: Sabotage, ?, Convoy, ?, Sabotage, Uplink");
+            CollectionAssert.AreEqual(new[] { S, Q, C, Q, S, U }, Ops.Get(3).Route, "op 3 Ministry Core: Sabotage, ?, Convoy, ?, Sabotage, Uplink");
+            CollectionAssert.AreEqual(new[] { S, Q, C, Q, U }, Ops.Get(4).Route, "op 4 Glass Quarter: Sabotage, ?, Convoy, ?, Uplink");
         }
 
         [Test] public void NoKnownStopsRemain_TheStepKindsAreFourMissionsAndTheUnknownStop()
@@ -56,27 +55,27 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(3, (int)StepKind.Unknown); Assert.AreEqual(4, (int)StepKind.Hold);   // the co-op op kind byte (HlBuild.Protocol 28)
         }
 
-        [Test] public void TheAlerts_Are1_2_2_3_4_5()
+        [Test] public void TheAlerts_Are1_2_4_5_AndTheDistrictsRunInStoryOrder_GddD172()
         {
-            CollectionAssert.AreEqual(new[] { 1, 2, 2, 3, 4, 5 }, System.Array.ConvertAll(Ops.All, o => o.Alert));
+            CollectionAssert.AreEqual(new[] { 1, 2, 4, 5 }, System.Array.ConvertAll(Ops.All, o => o.Alert));
+            CollectionAssert.AreEqual(new[] { DistrictId.Undercity, DistrictId.FoundryBelt, DistrictId.MinistryCore, DistrictId.GlassQuarter }, System.Array.ConvertAll(Ops.All, o => o.District));
+            Assert.AreEqual(4, System.Enum.GetValues(typeof(DistrictId)).Length, "no Night Bazaar or Stacks district");
         }
 
-        [Test] public void TheUnlockGraph_Is1_Then2And3_Then4NeedingBoth_Then5_Then6()
+        [Test] public void TheUnlockGraph_IsALine_1_Then2_Then3_Then4()
         {
             Assert.AreEqual(Bits(1), Ops.UnlockedBy(0));
-            Assert.AreEqual(Bits(1, 2, 3), Ops.UnlockedBy(Bits(1)));
-            Assert.AreEqual(Bits(1, 2, 3), Ops.UnlockedBy(Bits(1, 2)), "op 4 needs both 2 and 3");
-            Assert.AreEqual(Bits(1, 2, 3), Ops.UnlockedBy(Bits(1, 3)), "op 4 needs both 2 and 3");
-            Assert.AreEqual(Bits(1, 2, 3, 4), Ops.UnlockedBy(Bits(1, 2, 3)));
-            Assert.AreEqual(Bits(1, 2, 3, 4, 5), Ops.UnlockedBy(Bits(1, 2, 3, 4)));
-            Assert.AreEqual(Ops.AllBits, Ops.UnlockedBy(Bits(1, 2, 3, 4, 5)));
-            Assert.IsFalse(Ops.Unlockable(0, Ops.AllBits)); Assert.IsFalse(Ops.Unlockable(7, Ops.AllBits));
+            Assert.AreEqual(Bits(1, 2), Ops.UnlockedBy(Bits(1)));
+            Assert.AreEqual(Bits(1, 2, 3), Ops.UnlockedBy(Bits(1, 2)));
+            Assert.AreEqual(Bits(1, 2, 4), Ops.UnlockedBy(Bits(1, 3)), "each op needs only the one before it");
+            Assert.AreEqual(Ops.AllBits, Ops.UnlockedBy(Bits(1, 2, 3)));
+            Assert.IsFalse(Ops.Unlockable(0, Ops.AllBits)); Assert.IsFalse(Ops.Unlockable(5, Ops.AllBits));
         }
 
-        [Test] public void Bits_AreOpNAtBitNMinus1_AndNothingPastOp6()
+        [Test] public void Bits_AreOpNAtBitNMinus1_AndNothingPastOp4()
         {
-            Assert.AreEqual(1u, Ops.Bit(1)); Assert.AreEqual(32u, Ops.Bit(6));
-            Assert.AreEqual(0u, Ops.Bit(0)); Assert.AreEqual(0u, Ops.Bit(7)); Assert.AreEqual(63u, Ops.AllBits);
+            Assert.AreEqual(1u, Ops.Bit(1)); Assert.AreEqual(8u, Ops.Bit(4));
+            Assert.AreEqual(0u, Ops.Bit(0)); Assert.AreEqual(0u, Ops.Bit(5)); Assert.AreEqual(15u, Ops.AllBits);
         }
 
         // The RulesProfile Campaign block's defaults, pinned to the Foundry Belt build plan section 13 (TDD-D41): changing one is
@@ -109,7 +108,7 @@ namespace Metr0niks.Core.Tests
             foreach (DistrictId d in System.Enum.GetValues(typeof(DistrictId))) Assert.AreEqual(d == DistrictId.Undercity || d == DistrictId.FoundryBelt, Ops.DistrictBuilt(d), d.ToString());
             Assert.IsTrue(Ops.Startable(1)); Assert.IsTrue(Ops.Startable(2));
             for (int id = 3; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id + "'s district is not built");
-            Assert.IsFalse(Ops.DistrictBuilt((DistrictId)0)); Assert.IsFalse(Ops.DistrictBuilt((DistrictId)7));
+            Assert.IsFalse(Ops.DistrictBuilt((DistrictId)0)); Assert.IsFalse(Ops.DistrictBuilt((DistrictId)5));
         }
 
         [Test] public void StartOp_RefusesAnOpWhoseDistrictIsNotBuilt_AndStartsItOnceItIs()
@@ -121,7 +120,7 @@ namespace Metr0niks.Core.Tests
                 c.Progress.Take(2);
                 var err = c.StartOp(3); StringAssert.Contains("not built yet", err); StringAssert.Contains("district", err);
                 Assert.IsFalse(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Run, "a refused start is no run"); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
-                Ops.SetDistrictBuilt(DistrictId.NightBazaar, true);
+                Ops.SetDistrictBuilt(DistrictId.MinistryCore, true);
                 Assert.IsNull(c.StartOp(3)); Assert.IsTrue(c.Progress.InOp);
             }
             finally { Ops.ResetBuilt(); }
@@ -136,7 +135,7 @@ namespace Metr0niks.Core.Tests
                 Assert.IsTrue(Ops.KindBuilt(StepKind.Hold));
             }
             finally { Ops.ResetBuilt(); }
-            Assert.IsFalse(Ops.KindBuilt(StepKind.Hold)); Assert.IsFalse(Ops.DistrictBuilt(DistrictId.Stacks));
+            Assert.IsFalse(Ops.KindBuilt(StepKind.Hold)); Assert.IsFalse(Ops.DistrictBuilt(DistrictId.GlassQuarter));
         }
 
         [Test] public void AnOpsSeed_IsFixedByTheBaseAndTheOp_AndInRange()

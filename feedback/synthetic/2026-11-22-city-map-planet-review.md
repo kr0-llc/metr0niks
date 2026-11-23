@@ -1,0 +1,20 @@
+# Review: city map planet, four districts (b2713235), 2026-11-22
+
+Scope: GDD-D172, LORE-D13, Ops.cs, CampaignSave.Migrate, CampaignCode v15, CityMapScreen. Read-only. No rule port from `tests/reference-sim` is touched (campaign layer only).
+
+## Findings, ranked
+
+1. **Missing test: the version < 10 Migrate block has none.** `unity/Assets/Core/Campaign/CampaignSave.cs:156-162`. `CampaignOpSaveTests` was updated for the new table but no test loads a version 9 save with ops 3 to 6 done, an op 4 in progress, or `Paid` bytes on ops 3 and 4 and checks `Done`, `Unlocked`, `Clear()` and `Validate`. Failure: a regression there strands real saves with "an op is done before the ops it needs" and nobody notices. Add: v9 JSON with Done {1,2,5}, InOp op 4; expect Done {1,2}, Unlocked {1,2,3}, InOp false, Validate null.
+2. **Stale TDD claims (hardlight-tdd.md).** Line 267 says "six `OpDef`s"; line 262 still says "the 33-byte op block" but `CampaignCode.OpBytes` = 7 + Ops.Count + 20 = 31 now (`CampaignCode.cs:31`). A reader building a code reader by the doc reads 2 bytes too many. Fix both numbers.
+3. **Player promises for op rewards changed without a rule behind them.** `CityMapScreen.cs:45-46`: op 3 "Tree tiers 2 and 3", op 4 "Alternate signature moves ... Then the State hits back: hold the Uplinks". Old rows were three separate rewards (tier 2, tier 3, moves) plus a "finale"; they were merged into two rows to fit four ops. GDD has no op-to-reward table, so nothing says what op 3 or 4 grants, and "the State hits back: hold the Uplinks" is a finale the GDD does not promise (Hold is not in any route). Failure: the card promises a tree tier the build does not grant. Either have gdd-keeper state the rewards or cut the lines to what is built (op 2's COMING SOON line shows the pattern kr0 set on 2026-11-20).
+4. **GDD-D172 (5) is Proposed but the GDD already states it as fact.** `design/gdd.md:34` and `:654` assert Ministry Core before Glass Quarter, alerts 1/2/4/5, and "the drones lose their link to central command". The decision row says there is no gameplay rule for that, and every mission still fields drones, so the line reads as a promise the sim breaks. Ask kr0 to accept (5), or mark the antenna line as story, not rule. Alert 3 is now skipped by the campaign (2 to 4): confirm on purpose, since the jump is the biggest in the table.
+5. **Silent no-op on locked districts.** `CityMapScreen.cs:264`: a click or digit key on a locked district returns false with no sound or message. Fun risk: with only ops 1 and 2 playable, 3 and 4 are the first thing a tester presses. Show a one-line Msg ("Take the Foundry Belt first").
+6. **Co-op: op ids 3 to 6 changed meaning with no protocol bump.** `HlBuild.cs:14` still 39. Safe today because ops 3 and 4 are unbuilt and BuildId must match, but note it for the slice that builds Ministry Core.
+7. **Minor.** `CityMapScreen.cs:253-256` `DefaultSelection` returns op 1 when all four are done (comment says "last one taken"); `Rebuild` redoes ~4,500 lattice cells and `Vector3.Angle` per cell on every Select; fine for a menu, cache the lattice if it hitches. Commit trailer says Opus 5.5, not an issue for the code.
+
+## Checked and clean
+
+- Ops.cs: table, Requires chain 1 to 4, `AllBits`, `Districts` array (4 entries), enum renumber (DistrictRule values are not on the wire or saved; only `OpsTests` and Ops.cs use them).
+- Migrate arithmetic: `FillMissing` runs first and truncates `Paid` to 4, so the loop from index 2 is in range; `Unlocked` recomputed from `Done`; `Clear()` for Op > 2.
+- Player text: no "BOSS" on screen (`GuardName`, "AT THE UPLINK"); Night Bazaar appears only as a stop in GDD, glossary, lore (`place.night-bazaar.md`, `place.the-city.md`); no "six districts", "Stacks" or tilt/zoom left in GDD, lore or `Runtime`. (Other "stacks" hits are the Warden's exhaust and design/city-planning.md's own Stacks zone, which may need a note that it is not a campaign district.)
+- Layout: strip cards -778..278 clear the right card at 460; digit keys 1 to 4 line up with `Ops.Count`.

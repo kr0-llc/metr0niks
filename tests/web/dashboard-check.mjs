@@ -1,6 +1,6 @@
 // tools/web/dashboard.mjs and feedback-pull.mjs: aggregation, heat binning, local-only bind, status writes, pull once.
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
-import { create, listen, usageSummary, loadFunnel, funnelOf, FUNNEL_STEPS, heatLayer, setStatus, HOST } from '../../tools/web/dashboard.mjs';
+import { create, listen, usageSummary, loadFunnel, funnelOf, FUNNEL_STEPS, heatLayer, setStatus, setDecision, readDecisions, readTriage, boardMarkdown, TRIAGE_FILE, HOST } from '../../tools/web/dashboard.mjs';
 import { fitView, toCanvas, toWorld, cellRect, pickMinimap, decodeMap, cellColour } from '../../tools/web/minimaps/view.mjs';
 import { minimapNames, MINIMAP_DIR, hostAllowed } from '../../tools/web/dashboard.mjs';
 import { pull } from '../../tools/web/feedback-pull.mjs';
@@ -140,6 +140,22 @@ ok(JSON.parse(fs.readFileSync(path.join(data, 'feedback/fb1/report.json'), 'utf8
 r = pull(data, out); ok(r.done.length === 0, 'second pull finds nothing');
 fs.writeFileSync(path.join(data, 'feedback/fb1/report.json'), JSON.stringify(rep)); fs.writeFileSync(path.join(out, 'fb1/report.md'), 'mine');
 r = pull(data, out); ok(r.skipped[0] === 'fb1' && fs.readFileSync(path.join(out, 'fb1/report.md'), 'utf8') === 'mine' && JSON.parse(fs.readFileSync(path.join(data, 'feedback/fb1/report.json'), 'utf8')).status === 'new', 'never overwrites');
+// triage: decisions are the only other write, boardMarkdown groups the board calls by route
+{
+  assert.throws(() => setDecision(data, '../raids/b1/r1', 'board')); n++; assert.throws(() => setDecision(data, 'nope', 'board')); n++; assert.throws(() => setDecision(data, 'fb1', 'maybe')); n++;
+  const d1 = setDecision(data, 'fb1', 'board', 'first'); ok(d1.decision === 'board' && readDecisions(data).fb1.note === 'first', 'decision saved');
+  const tri = { items: { fb1: { title: 'Fix X', route: 'Garage' } }, routing: [] };
+  const md = boardMarkdown(tri, readDecisions(data), [{ id: 'fb1', surface: 'web' }]); ok(/### Garage\n- Fix X \(web, fb1\): first/.test(md), 'board markdown groups by route');
+  setDecision(data, 'fb1', 'later'); ok(/Nothing on the board/.test(boardMarkdown(tri, readDecisions(data), [])), 'only board calls are listed');
+  setDecision(data, 'fb1', ''); ok(!('fb1' in readDecisions(data)), 'empty decision clears');
+  const t = readTriage(TRIAGE_FILE); ok(Object.keys(t.items).length > 0 && Object.values(t.items).every(i => ['blocker', 'bug', 'ux', 'feel', 'idea', 'note'].includes(i.severity) && i.title), 'feedback/triage.json items have a severity and a title');
+  ok(t.routing.every(r => r.items.every(id => id in t.items)), 'routing only names triaged items');
+  const srv2 = await listen(create(data), 0); const port2 = srv2.address().port;
+  const post = (u, b) => new Promise(res => { const q = http.request({ host: HOST, port: port2, path: u, method: 'POST' }, r => { r.resume(); res(r.statusCode); }); q.end(JSON.stringify(b)); });
+  ok(await post('/api/triage/fb1/decision', { decision: 'board' }) === 200 && await post('/api/triage/fb1/decision', { decision: 'x' }) === 400 && await post('/api/triage/zz/decision', { decision: 'board' }) === 404, 'decision endpoint');
+  const g = await new Promise(res => http.get({ host: HOST, port: port2, path: '/api/board.md' }, r => { let b = ''; r.on('data', c => b += c); r.on('end', () => res(b)); })); ok(/fb1/.test(g), '/api/board.md lists the board call');
+  srv2.close();
+}
 // the CLI refuses a public host
 let refused = false; try { execFileSync('node', ['tools/web/dashboard.mjs', '--host', '0.0.0.0'], { env: { ...process.env, HL_WEB_DATA: data, HL_DASH_PORT: '0' }, stdio: 'pipe' }); } catch (e) { refused = e.status === 1 && /local only/.test(String(e.stderr)); }
 ok(refused, 'CLI refuses 0.0.0.0');

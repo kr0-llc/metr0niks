@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-22-relays-coop-reseat-hash",
+  "note": "Break-it, co-op desync (AH-8): two machines, host runs this. Alert 2, god on for both. Neither pilot goes near a relay or fires within 40 m of one; the host breaks the ground under one relay's site (or drops the deck over the Under relay) so it re-seats with no splice and no alert. Both run log state at the same tick before and after the RELAY MOVED toast; then the guest splices the moved relay to 40%, lets go, and both log state again. Any hash difference is the bug (desync).",
+  "level": 2, "loadout": "demolition",
+  "flags": { "god": true, "infinite": ["ammo"] },
+  "netsight": true,
+  "commands": ["log state"],
+  "check": true
+}

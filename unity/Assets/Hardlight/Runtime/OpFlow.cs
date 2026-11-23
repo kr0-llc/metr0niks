@@ -34,14 +34,15 @@ namespace Hardlight.Runtime
         public const float FoundryUplinkSniperRefill = 20f;   // GDD-D143 (kr0, 2026-11-20): while the boss lives a dead sniper is replaced after this long (4 alive at most)
         public const int FoundryUplinkSnipers = 3;   // GDD-D143: the Foundry Uplink is the Juggernaut plus this many more snipers
 
-        public static RaidSpec SpecFor(OpStamp s)
+        /// `sweepShare` (GDD-D161, EX-1): the step pays the Sweep share (a Sweep, or a step already paid in full: !Campaign.StepPaysFull()), so the Convoy lights no Krew pickup (BailWindow 0).
+        public static RaidSpec SpecFor(OpStamp s, bool sweepShare = false)
         {
             if (!s.IsOp) return null;
             var def = Ops.Get(s.OpId);
             if (def == null || def.District != DistrictId.FoundryBelt) return null;
             switch (s.Kind)
             {
-                case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);
+                case StepKind.Convoy: { var c = RaidSpec.Convoy(s.Alert); if (sweepShare) c.Tune = c.Tune.With(t => t.BailWindow = 0f); return c; }   // GDD-D161 EX-1: no bail on a Sweep or a paid replay
                 case StepKind.Strike: return RaidSpec.Strike(s.Alert);
                 case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert, Tune = MissionTune.Default.With(t => { t.UplinkSnipers = FoundryUplinkSnipers; t.UplinkSniperRefill = FoundryUplinkSniperRefill; }) };
                 default: return null;
@@ -126,8 +127,6 @@ namespace Hardlight.Runtime
             switch (d)
             {
                 case DistrictId.FoundryBelt: return "Foundry Belt";
-                case DistrictId.NightBazaar: return "Night Bazaar";
-                case DistrictId.Stacks: return "Stacks";
                 case DistrictId.GlassQuarter: return "Glass Quarter";
                 case DistrictId.MinistryCore: return "Ministry Core";
                 default: return "Undercity";

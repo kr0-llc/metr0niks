@@ -1,3 +1,4 @@
+using PInk = Hardlight.InkKit.Ink;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
@@ -163,6 +164,51 @@ namespace Hardlight.Tests
         {
             Assert.That(got.r, Is.EqualTo(want.r).Within(1e-4f)); Assert.That(got.g, Is.EqualTo(want.g).Within(1e-4f));
             Assert.That(got.b, Is.EqualTo(want.b).Within(1e-4f)); Assert.That(got.a, Is.EqualTo(want.a).Within(1e-4f));
+        }
+
+        // U3 (web triage 2026-11-22): heat on the reticle, a left arc in the crosshair group. Views only.
+        [Test]
+        public void ReticleHeat_FillsWithHeat_AndWarnsNearTheLock()
+        {
+            using (var rig = new Rig(Loadout.Starter()))
+            {
+                var m = rig.Raid.Mechs[0];
+                m.Heat = 40f; rig.Tick();
+                Assert.IsTrue(rig.Hud.HeatRingShown);
+                Assert.AreEqual(0.4f, rig.Hud.HeatRingFill, 0.01f, "the arc fills with heat");
+                var cool = rig.Hud.HeatRingColour; Assert.AreEqual(PInk.Cyan.r, cool.r, 0.01f); Assert.AreEqual(PInk.Cyan.b, cool.b, 0.01f, "crew cyan while cool");
+                m.Heat = 90f; rig.Tick();
+                Assert.AreEqual(0.9f, rig.Hud.HeatRingFill, 0.01f);
+                var hot = rig.Hud.HeatRingColour;
+                Assert.Greater(hot.r, cool.r + 0.3f, "warming toward the bar's orange from 60%"); Assert.Less(hot.b, cool.b - 0.3f);
+                Assert.IsTrue(ReticleHeat.Warn(0.6f, false)); Assert.IsFalse(ReticleHeat.Warn(0.59f, false));
+                Assert.AreEqual(HudText.HeatColour(1f, false).r, ReticleHeat.Colour(1f, false).r, 0.01f, "full heat is the heat bar's warning orange");
+            }
+        }
+
+        [Test]
+        public void ReticleHeat_InTheLockout_ShowsFullOrange_AndBlinksOnlyWithEffectsOn()
+        {
+            bool was = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            try
+            {
+                using (var rig = new Rig(Loadout.Starter()))
+                {
+                    var m = rig.Raid.Mechs[0]; m.Heat = 0f; m.Over = 2f;
+                    Hardlight.Runtime.Feel.FeelSettings.Reduced = false; rig.Tick();
+                    Assert.AreEqual(1f, rig.Hud.HeatRingFill, 0.01f, "the lockout reads as a full ring, though heat is 0");
+                    Assert.AreEqual(PInk.Orange.r, rig.Hud.HeatRingColour.r, 0.01f); Assert.AreEqual(PInk.Orange.b, rig.Hud.HeatRingColour.b, 0.01f);
+                    float lo = 9f, hi = 0f;
+                    for (float t = 0f; t < 1f; t += 0.02f) { float a = ReticleHeat.Alpha(true, t, false); lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a); }
+                    Assert.Less(lo, 0.6f); Assert.Greater(hi, 0.95f, "it blinks");
+                    Assert.LessOrEqual(ReticleHeat.BlinkHz, 3f, "never a strobe");
+                    Hardlight.Runtime.Feel.FeelSettings.Reduced = true; rig.Tick();
+                    for (float t = 0f; t < 1f; t += 0.02f) Assert.AreEqual(1f, ReticleHeat.Alpha(true, t, true), "reduced effects: solid");
+                    Assert.AreEqual(1f, rig.Hud.HeatRingColour.a, 0.001f);
+                    Assert.AreEqual(1f, ReticleHeat.Alpha(false, 0.1f, false), "not locked: solid");
+                }
+            }
+            finally { Hardlight.Runtime.Feel.FeelSettings.Reduced = was; }
         }
     }
 }

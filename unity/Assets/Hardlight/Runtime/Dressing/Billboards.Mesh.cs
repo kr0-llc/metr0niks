@@ -17,6 +17,9 @@ namespace Hardlight.Runtime.Dressing
         /// HlNeonSpill's candidates: the dressing's Items followed by the lit board faces (plaza screen, ad tower), as ad signs. Items itself
         /// never changes with the boards.
         public readonly List<Item> SpillItems = new List<Item>();
+        List<Item> ucSpill;   // the Undercity pass's copy of SpillItems (hidden shutters out, shop neon tinted, lit signs in); null off the Undercity
+        /// What the neon spill picks from: the Undercity copy when that look is built, else SpillItems.
+        public List<Item> SpillCandidates => ucSpill ?? SpillItems;
 
         // Dao pays for propaganda (GDD-D135): the Place indices of the boards torn down this raid. A torn board is left out of its region's mesh (the region is
         // rebuilt) or, for a pole or roof board, its object is hidden. Kept across a look rebuild of the same district; cleared for a new one.
@@ -30,7 +33,7 @@ namespace Hardlight.Runtime.Dressing
         {
             if (place < 0 || place >= Boards.Count || !tornBoards.Add(place)) return false;
             var b = Boards[place];
-            if (b.Lit) SpillItems.RemoveAll(it => it.Ad && it.Chunk == b.Chunk && it.Pos == b.Pos);   // a torn screen throws no light
+            if (b.Lit) { SpillItems.RemoveAll(it => it.Ad && it.Chunk == b.Chunk && it.Pos == b.Pos); ucSpill?.RemoveAll(it => it.Ad && it.Chunk == b.Chunk && it.Pos == b.Pos); }   // a torn screen throws no light
             if (b.Standalone)
             {
                 for (int i = 0; i < stands.Count; i++) if (stands[i].Index == place && stands[i].Go != null) stands[i].Go.SetActive(false);
@@ -50,7 +53,7 @@ namespace Hardlight.Runtime.Dressing
 
         void PlaceBoards(District d, int seed)
         {
-            Boards.Clear(); SpillItems.Clear(); SpillItems.AddRange(Items);
+            Boards.Clear(); ucSpill = null; SpillItems.Clear(); SpillItems.AddRange(Items);
             if (!ReferenceEquals(tornFor, d)) { tornBoards.Clear(); tornFor = d; }
             if (!LookProfile.Boards) return;
             Boards.AddRange(Billboards.Place(d, seed, Items));

@@ -146,5 +146,31 @@ namespace Hardlight.Sim
         {
             get { uint h = 2166136261; foreach (var f in WireFields) { foreach (char c in f.Name) { h ^= c; h *= 16777619; } h ^= 0xFF; h *= 16777619; } return h; }
         }
+
+        // ==== The Convoy race (GDD-D161, plan 2026-11-21-convoy-race.md section 3; Slice A). This thread's block: the hazards thread owns the rest of the file. ====
+        // The wire and the hash read these like every other field (by name order), so the block's place in the file does not matter.
+        public float RaceStart = 180f;                   // seconds on the IMPOUND clock when the truck first leaves the depot
+        public float RaceCap = 240f;                     // the most the clock holds (GF-5, EX-9): an add past it is lost
+        public float RaceStopAdd = 105f, RaceStopAddSolo = 105f;   // a cleared stop (and the dock arrival) adds this, two pilots alive / one alive (the pair stays so kr0 can split them)
+        public float RaceMarkAdd = 45f, RaceMarkAddSolo = 60f;     // a route marker adds this, two pilots alive / one alive (GF-6: read at the moment)
+        public int RaceMarkStops = (1 << 5) | (1 << 7);  // the old stop spots used as route markers on the fork-to-dock leg (the plate store and the slag spill)
+        public float RaceTimePay = 1f;                   // scrap per 10 s left at the delivery, x the alert scrap scale (GF-1)
+        public int ConvoySkip = (1 << 5) | (1 << 6) | (1 << 7) | (1 << 8);   // stops the truck rolls past with no work (plate store, refuel, slag spill, quay gate); a dev jump still begins one
+        public float OvertimeFuse = 3f, OvertimeFuseSolo = 5f;     // seconds with nobody holding before the impound, by pilots in the mission (GF-3)
+        public float OvertimeBudget = 60f;               // the longest one overtime lasts, held or not (EX-2)
+        public int ClampEvery = 3;                       // from act 2 on, every Nth segment drop leads with a clamper
+        public float ClampBolt = 2f, ClampReach = 5f;    // a clamper this long within this many metres of the truck bolts its clamp on
+        public float ClampHp = 150f, ClampSoloScale = 0.7f, ClampHitR = 2f;   // the clamp's armour (x the alert's walker health scale; x the solo share), and how near an aim line must pass it
+        public int BailAfterStop = 4;                    // the stop whose clear lights the Krew pickup (kr0, Q1: the fork)
+        public float BailWindow = 30f, BailPayShare = 0.5f;        // seconds the pickup stays lit (0: no bail, the op flow's Sweep or paid replay, EX-1); its share of the delivery pay
+        public float BailR = 6f, BailHold = 2f, BailOff = 20f;     // the pickup ring's radius, E held this long by every living pilot in it, its distance off the truck spot
+        public int Act3After = 4;                        // act 3 starts when this stop is cleared (the fork; ActStart2 still starts it at the slag spill if that stop runs)
+        public int SoloLeg3Bulwark = 0;                  // 1: the first Bulwark stands on the stop 3 to 4 leg solo too (GF-2: off)
+        public float SoloBarricadeScale = 0.5f;          // the barricade's armour x this for a solo pilot (700 to 350; was a Raid static at 0.6)
+        public float ClampAhead = 40f;                   // a segment drop's clamper lands this far ahead of the truck on the route, in the lane (the truck drives into it)
+        public float RaceForkPod = 0.3f;                 // R3: the fork's clear lays a repair pod on its plaza that mends this share of the truck's armour when a pilot takes it (0: none)
+        public float RaceStopRepair = 0.25f;             // the truck's armour share a cleared stop mends in the race (R3: the refuel's +30% is gone; replaces StopRepair 0.15 for the Convoy)
+        public float ClampLeash = 45f, ClampLeashT = 4f; // a carrying clamper farther than this from the truck for this long is recalled and lands ahead again
+        // ==== end of the Convoy race block ====
     }
 }

@@ -38,14 +38,14 @@ namespace Hardlight.Runtime.Feel
         {
             public LineRenderer Lr; public bool On, Clutch; public float Since, Sag = WinchCues.IdleSag, Flash; public Vector3 A, End;
             public Breaker Rig; public Transform Drum; public float DrumAt, DrumTo;
-            public int ArriveId = -1; public float ArriveT = -1f, ArriveTrauma, FootT = -1f;
+            public int ArriveId = -1; public float ArriveT = -1f, ArriveTrauma, FootT = -1f, ClackT = -1f, ClackPitch = 1f;
         }
         readonly List<Held> held = new List<Held>();
         const int CablePts = 16;
         readonly Vector3[] cableBuf = new Vector3[CablePts];
         Material cableLit, heldMat, footMat;
         readonly AudioSource[] winchVoices = new AudioSource[4]; int nextWinch;
-        readonly AudioClip[] winchClips = new AudioClip[(int)WinchCues.Voice.DrumLock + 1];
+        readonly AudioClip[] winchClips = new AudioClip[(int)WinchCues.Voice.LockClack + 1];
         Raid seenRaid;
 
         /// Tests: whether mech i's held cable is drawn, how many are, how many winch voices played and the last one.
@@ -267,6 +267,7 @@ namespace Hardlight.Runtime.Feel
             {   // the enemy flies in: its landing (Y2 s on) is the thump and the only winch shake
                 h.ArriveId = m.WinchId; h.ArriveT = Mathf.Max(0.01f, e.Y2); h.ArriveTrauma = mine ? WinchCues.ArriveTrauma(n, fin) : 0f;
             }
+            if (fin) { h.ClackT = WinchCues.ClackAt(e.Y2); h.ClackPitch = WinchCues.ReelPitch(n); }   // R-7: the lock clack lands as the yank ends
             if (mine && WinchCues.FootRing(e.B)) h.FootT = Mathf.Max(0.01f, e.Y2);   // at the yank's end: where am I against the walker
         }
 
@@ -278,6 +279,7 @@ namespace Hardlight.Runtime.Feel
             var from = h.On ? h.A : MuzzleOf(e.A, end);
             var at = e.B == WinchCues.Gone ? end : e.B == WinchCues.Snap ? Vector3.Lerp(from, end, 0.5f) : from;
             Voice(WinchCues.ReleaseVoice(e.B), WinchCues.ReleaseVolume(e.B), 1f, at, mine);
+            if (h.ClackT >= 0f) { if (WinchCues.ClackOnRelease(e.B)) Voice(WinchCues.Voice.LockClack, WinchCues.ReelVolume(3), h.ClackPitch, from, mine); h.ClackT = -1f; }   // R-7: a pull stopped early locks on the release
             if (e.B == WinchCues.Home) { feel.Bursts.Emit(Burst.Sparks, from, 10, Vector3.up, 0.9f, PInk.Cyan); h.DrumTo += WinchCues.Notch; }   // the drum locks
             if (h.On && e.B != WinchCues.Off) feel.Polish.LetGo(e.A, from, end, e.B, h.Sag);
             Stop(h);
@@ -292,7 +294,7 @@ namespace Hardlight.Runtime.Feel
         void Winches(float dt)
         {
             var raid = runner != null ? runner.Raid : null;
-            if (raid != seenRaid) { seenRaid = raid; for (int i = 0; i < held.Count; i++) { Stop(held[i]); held[i].Rig = null; held[i].ArriveT = -1f; } }
+            if (raid != seenRaid) { seenRaid = raid; for (int i = 0; i < held.Count; i++) { Stop(held[i]); held[i].Rig = null; held[i].ArriveT = -1f; held[i].ClackT = -1f; held[i].FootT = -1f; } }
             if (raid == null) return;
             var actors = runner.Actors;
             for (int i = 0; i < raid.Mechs.Count; i++)
@@ -304,6 +306,7 @@ namespace Hardlight.Runtime.Feel
                 if (rig != h.Rig) { h.Rig = rig; h.Drum = ItemMounts.WinchDrum(rig); h.DrumAt = h.DrumTo = 0f; }
                 if (h.Drum != null) { h.DrumAt = Mathf.Lerp(h.DrumAt, h.DrumTo, 1f - Mathf.Exp(-16f * dt)); h.Drum.localRotation = Quaternion.Euler(h.DrumAt, 0f, 0f); }
                 Arrive(h, raid, dt);
+                if (h.ClackT >= 0f && (h.ClackT -= dt) <= 0f) { h.ClackT = -1f; Voice(WinchCues.Voice.LockClack, WinchCues.ReelVolume(3), h.ClackPitch, h.On ? h.A : new Vector3(m.X, m.Y + HlTune.ChestY, m.Z), i == runner.LocalIdx); }
                 if (h.FootT >= 0f && (h.FootT -= dt) <= 0f) { h.FootT = -1f; AddRing(new Vector3(m.X, m.Y + 0.3f, m.Z), WinchCues.FootRingRadius, WinchCues.FootRingLife, footMat); }
                 bool on = m.WinchOn != 0 && !m.Dead;
                 if (!on) { if (h.On) Stop(h); continue; }

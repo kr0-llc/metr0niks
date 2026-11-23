@@ -23,6 +23,8 @@ namespace Hardlight.Runtime.Ui
         Image frame, armor, heat, atb, arrow; Text title, state, dist, tag, revive, banner; RectTransform root, canvas, bars;
         long shownKey = long.MinValue, bannerKey = long.MinValue;
         string shownTitle, shownState; int shownTitleP = -1, shownPing = -1, shownDist = -1;   // the last strings shown: Text.text is set only when one changes
+        /// The down banner sits low on the screen (it was at the top, over the partner card, objective panel and Convoy clock) (op 2 co-op M2).
+        public const float BannerY = -330f;
         public string BannerText => banner != null && banner.gameObject.activeSelf ? banner.text : "";   // tests read what the screen says
         RectTransform cardRoot;
         public bool CardShown => cardRoot != null && cardRoot.gameObject.activeInHierarchy;   // HlHud.BusyFor keeps the boss bar off it
@@ -48,7 +50,7 @@ namespace Hardlight.Runtime.Ui
             armor = Mini(bars, "ARM", PInk.Pink, 16); heat = Mini(bars, "HEAT", HudText.HeatCool, -16); atb = Mini(bars, "HVY", PInk.Cyan, -48);
             revive = HlUi.Label(card.rectTransform, "", 22, HlUi.Ink0, new Vector2(0, -16), new Vector2(Size.x - 28f, 90), TextAnchor.MiddleLeft);
             revive.gameObject.SetActive(false);
-            banner = HlUi.Label(root, "", 38, PInk.Pink, new Vector2(0, 440), new Vector2(1700, 56), TextAnchor.MiddleCenter, true, 3f);
+            banner = HlUi.Label(root, "", 38, PInk.Pink, new Vector2(0, BannerY), new Vector2(1700, 56), TextAnchor.MiddleCenter, true, 3f);
             banner.gameObject.SetActive(false);
             state = HlUi.Label(card.rectTransform, "", 22, PInk.Pink, new Vector2(Size.x * 0.5f - 74f, 52), new Vector2(120, 30), TextAnchor.MiddleRight);
             arrow = HlUi.Img(root, "EdgeArrow", HlUi.Ring, Guest, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f));
@@ -78,7 +80,7 @@ namespace Hardlight.Runtime.Ui
             {
                 int has = r.Mechs[watch].Scrap;
                 long key = (((long)when * 8 + watch) * 100000 + price) * 1000000 + has;
-                if (key != bannerKey) { bannerKey = key; banner.text = ReviveText.Banner(watch == p ? partnerName : "Pilot " + (watch + 1), when, price, has); }
+                if (key != bannerKey) { bannerKey = key; banner.text = ReviveText.Banner(watch == p ? partnerName : "Pilot " + (watch + 1), when, price, has, r.Truck != null); }
             }
         }
 

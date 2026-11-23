@@ -1,0 +1,26 @@
+request_id: 2026-11-22-undercity-pass-a-build
+mode: build
+question: >
+  Undercity visible pass, sub-slice A (view only). Does look undercity on beat off at the game camera, does it move
+  toward the canon fight street, do enemy red lamps and pickups still read, does the lane look open below 12 m, and
+  is there clutter that hurts readability or reads as a hazard?
+scope:
+  - "BOARD.md#Undercity visible pass: plan"
+  - design/plans/2026-11-22-undercity-improvement.md
+  - art/levels/megacity/canon/undercity-fight-street-v1.jpg
+  - art/levels/megacity/canon/undercity-sign-kit-v1.jpg
+  - unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityDressing.cs
+  - unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.cs
+  - unity/Assets/Hardlight/Runtime/Dressing/Undercity/UndercityPlan.Signs.cs
+change_ref: branch district, not pushed (tech-artist tuning round 2)
+evidence:
+  - art/hardlight/playtest/undercity-pass-a/insertion-street-on.png
+  - art/hardlight/playtest/undercity-pass-a/insertion-street-off.png
+  - art/hardlight/playtest/undercity-pass-a/wave1-street-on.png
+  - art/hardlight/playtest/undercity-pass-a/wave1-street-off.png
+  - art/hardlight/playtest/undercity-pass-a/night-rain-on.png
+  - art/hardlight/playtest/undercity-pass-a/night-rain-off.png
+  - art/hardlight/playtest/undercity-pass-a/wave1-night-on.png
+  - art/hardlight/playtest/undercity-pass-a/wave1-night-off.png
+budget:
+  max_findings: 12

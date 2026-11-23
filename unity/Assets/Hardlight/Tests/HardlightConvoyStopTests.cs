@@ -141,10 +141,10 @@ namespace Hardlight.Tests
             var r = Make(); r.DevConvoyTo(4); r.Enemies.Clear(); r.Garrisons.Clear();
             var bot = new ConvoyBot(r) { Lane = 1 };
             int s0 = r.Mechs[0].Scrap; var ev = new List<HlEvent>(); bool lull = false;
-            for (int t = 0; t < 60 * 140 && r.NextStop < 6 && r.State == RaidState.Playing; t++)
+            for (int t = 0; t < 60 * 140 && r.Truck.Arc < r.StopArc(5) && r.State == RaidState.Playing; t++)   // GDD-D161: the plate store is rolled past; branch A rejoins at its spot
             {
                 r.Step(bot.Tick()); ev.AddRange(r.Events); r.Events.Clear();
-                if (r.Branch == 1 && r.Calm > 24f && r.NextStop == 5 && r.CurStop < 0) lull = true;
+                if (r.Branch == 1 && r.Calm > 24f && r.CurStop < 0) lull = true;
             }
             Assert.IsTrue(lull, "a 25 s lull at the end of branch A");
             Assert.GreaterOrEqual(r.Mechs[0].Scrap - s0, 30 + 6, "+30 for the lane and the stop's pay");
@@ -157,7 +157,7 @@ namespace Hardlight.Tests
             r.DevConvoyLeave();
             var bot = new ConvoyBot(r) { Lane = 2 };
             bool pod = false; int drops = 0; int lastSeg = 0; float pre = -1;
-            for (int t = 0; t < 60 * 150 && r.NextStop < 6 && r.State == RaidState.Playing; t++)
+            for (int t = 0; t < 60 * 150 && r.Truck.Arc < r.StopArc(5) && r.State == RaidState.Playing; t++)
             {
                 r.Step(bot.Tick());
                 if (r.Pods.Any(p => p.TruckShare > 0)) pod = true;
@@ -200,7 +200,7 @@ namespace Hardlight.Tests
             var ev = new List<HlEvent>(); bool done = false;
             for (int t = 0; t < 60 * 45 && !done; t++) { Follow(r); r.Step(null); ev.AddRange(r.Events); r.Events.Clear(); done = ev.Any(e => e.Type == HlEv.StopDone); }
             Assert.AreEqual(0, ev.Count(e => e.Type == HlEv.EnemySpawn));
-            Assert.AreEqual(100f + r.Truck.MaxArmor * (0.30f + 0.15f), r.Truck.Armor, 2f);
+            Assert.AreEqual(100f + r.Truck.MaxArmor * (0.30f + r.Tune.RaceStopRepair), r.Truck.Armor, 2f);   // the stop's own mend: RaceStopRepair (GDD-D161, R3)
             Assert.AreEqual(40f, r.Clock, 1f);
         }
 
@@ -221,7 +221,7 @@ namespace Hardlight.Tests
                 if (r.ValvesBroken == 3) maxLead = Math.Max(maxLead, r.Truck.Arc - (r.CrustMoved + hold));
                 if (r.ValvesBroken < 3) Assert.AreEqual(hold, r.Truck.Arc, 0.01f, "the lane is blocked until the valves break");
             }
-            Assert.AreEqual(3, Count(ev, HlEv.ValveBroken)); Assert.AreEqual(8, r.NextStop, "the spill cleared");
+            Assert.AreEqual(3, Count(ev, HlEv.ValveBroken)); Assert.AreEqual(9, r.NextStop, "the spill cleared (the quay gate is rolled past, GDD-D161)");
             Assert.AreEqual(24f, r.Clock - tOpen, 1.5f, "the lane clears 24 s after the third valve");
             Assert.LessOrEqual(maxLead, 20f, "the truck stays behind the front (it starts 20 m back)");
         }
@@ -267,7 +267,7 @@ namespace Hardlight.Tests
                 r.Step(new[] { PilotInput.Make(0, 0, b[0], r.Truck.Y + 2f, b[2], PilotInput.Fire) }); ev.AddRange(r.Events); r.Events.Clear(); r.Enemies.Clear();
             }
             Assert.IsFalse(r.BarOn); Assert.AreEqual(1, Count(ev, HlEv.BarricadeDown));
-            Assert.AreEqual(700f * Raid.SoloBarricadeScale / (Hardlight.Sim.HlTune.GunDmg * Hardlight.Sim.HlTune.GunRate), r.Clock - t0, 1.5f, "about 9.5 s for one mech at the solo scale (8 s for two at 700)");
+            Assert.AreEqual(700f * r.Tune.SoloBarricadeScale / (Hardlight.Sim.HlTune.GunDmg * Hardlight.Sim.HlTune.GunRate), r.Clock - t0, 1.5f, "about 9.5 s for one mech at the solo scale (8 s for two at 700)");
         }
 
         [Test]
@@ -279,9 +279,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheFirstBulwarkStandsInTheAvenueOnTheStopThreeToFourLeg()
+        public void TheFirstBulwarkStandsInTheAvenueOnTheStopThreeToFourLeg()   // with two pilots (GDD-D161, GF-2: not solo; HardlightConvoyRaceTests.T23)
         {
-            var r = Make(); r.DevConvoyTo(3); r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Truck.Shield = 0;
+            var r = Make(2); r.DevConvoyTo(3); r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Truck.Shield = 0;
             bool bulwark = false;
             for (int t = 0; t < 60 * 60 && !bulwark; t++) { Follow(r); r.Step(null); r.Events.Clear(); bulwark = r.Enemies.Any(e => e.Kind == EnemyKind.Bulwark); }
             Assert.IsTrue(bulwark);

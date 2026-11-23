@@ -6,7 +6,8 @@ namespace Hardlight.Gen
     // Append only: the values are hashed and pinned. Gate .. RoofEdge are the Foundry's (FoundryMarkKind, same names and order; the
     // hookup maps by name): the Foundry puts its layout marks and the mission marks on RaidLevel.Marks after the standard ones.
     public enum MarkKind { Insert, Uplink, Patrol, Turret, Camera, Vault, Extract, Pillar, Glass,
-        Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit, Barricade, Valve, Crane, Train, Pocket, Ambush, PodPad, SniperSpot, RoofEdge }
+        Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit, Barricade, Valve, Crane, Train, Pocket, Ambush, PodPad, SniperSpot, RoofEdge,
+        Relay }   // Relay: GDD-D167, an Uplink relay (RelaySites)
 
     // A point of interest in whole metres (y up from the street top). Holds: the deck spans a pillar carries.
     public struct Mark
@@ -115,6 +116,7 @@ namespace Hardlight.Gen
             b.Build();
             b.G.MarkAllDirty();
             VaultSites.Place(b.Lv);   // GDD-D166: the street vaults and every vault's cameras, on their own stream (no voxel, no layout draw)
+            RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
             return b.Lv;
         }
 

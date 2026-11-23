@@ -26,11 +26,10 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void APartCostsItsGddPriceTimesTheScale_AndTheMagnetPartPullsFurther()
+        public void APartCostsItsGddPriceTimesTheScale()
         {
             foreach (var p in Parts.All) Assert.AreEqual((int)Math.Round(p.Cost * P.PriceScale), Parts.Price(p, P), p.Id);
-            var l = Loadout.Starter(); l.Fitted[(int)Slot.Shoulder] = "magnet";
-            Assert.AreEqual(P.MagnetPartRange, l.Derive(P).Magnet);
+            Assert.AreEqual(P.ScrapMagnet, Loadout.Starter().Derive(P).Magnet);
         }
 
         [Test]

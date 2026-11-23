@@ -54,6 +54,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.TickLatched:
                     return new Cue { Sound = Sfx.TickLatch, Volume = 0.6f, Pitch = 1f, Burst = Burst.Sparks, Count = 5, Trauma = 0.04f, Gap = 0.05f };
                 case HlEv.TickShaken:
+                    if (WinchCues.TickThrown(e.V)) return new Cue { Sound = Sfx.TickShake, Volume = WinchCues.ThrownVolume, Pitch = WinchCues.ThrownPitch, Gap = 0.05f, World = true };   // GDD-D170 (8): a light knock-off; RosterFx draws the cyan spray
                     return new Cue { Sound = Sfx.TickShake, Volume = 0.5f, Pitch = e.V >= 1f ? 0.8f : 1.2f, Burst = Burst.Sparks, Count = 6, Gap = 0.05f, World = true };
                 case HlEv.ShieldBlock:
                     return new Cue { Sound = Sfx.ShieldBlock, Volume = 0.5f, Pitch = 1f, Burst = Burst.Sparks, Count = 3, Gap = 0.06f, World = true };

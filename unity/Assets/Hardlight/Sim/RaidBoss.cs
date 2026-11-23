@@ -369,14 +369,20 @@ namespace Hardlight.Sim
             return best;
         }
 
-        // The drone it will grab: the nearest to the boss on the floor plan within GrabReach, GrabLo to GrabHi above its feet; alive, not dropping, not shut off, not held; ties by the lower Id.
+        // What it will grab (GDD-D174): a drone GrabLo to GrabHi above its feet or a plain walker on its floor (GrabWalkerLo to GrabWalkerHi), the nearest to the
+        // boss on the floor plan within GrabReach; alive, not dropping, not shut off, not held; ties by the lower Id. Never the Riot Captain, a Bulwark, a sniper,
+        // a tick, a boss or a Warden part, nor an unalerted garrison guard, nor a walker knocked back, seated on a Warden or on a mech's mag-winch (latched, stunned or yanked: no stealing a catch).
         Enemy grabbable(Enemy b)
         {
             Enemy best = null; float bd = HlRoster.GrabReach * HlRoster.GrabReach;
             foreach (var d in Enemies)
             {
-                if (!d.Alive || d.Kind != EnemyKind.Drone || d.Dropping || d.Off > 0 || d.OffFall || d.HeldBy != 0 || d.Thrown) continue;
-                float up = d.Y - b.Y; if (up < HlRoster.GrabLo || up > HlRoster.GrabHi) continue;
+                if (!d.Alive || d.Dropping || d.Off > 0 || d.OffFall || d.HeldBy != 0 || d.Thrown) continue;
+                if (d.Site >= 0 && !d.Alerted) continue;   // GDD-D174 (review item 3): a garrison guard at its post (unalerted) is never grabbed
+                float up = d.Y - b.Y;
+                if (d.Kind == EnemyKind.Drone) { if (up < HlRoster.GrabLo || up > HlRoster.GrabHi) continue; }
+                else if (d.Kind != EnemyKind.Walker || d.Elite || d.KnockT > 0 || d.Climbing || d.Host != 0 || d.WinchStun || d.YankBy != 0 || winched(d)
+                         || up < HlRoster.GrabWalkerLo || up > HlRoster.GrabWalkerHi) continue;
                 float d2 = Dist2(d.X, d.Z, b.X, b.Z);
                 if (d2 > bd || (best != null && d2 >= bd)) continue;   // the list runs in Id order, so a tie keeps the lower Id
                 bd = d2; best = d;
@@ -389,8 +395,19 @@ namespace Hardlight.Sim
             var t = throwTarget(b); if (t == null) return false;
             var d = grabbable(b); if (d == null) return false;
             b.State = EState.Grab; b.T = HlRoster.GrabTime; b.Grip = d.Id; d.HeldBy = b.Id; d.Wind = 0; b.Vx = 0; b.Vz = 0;
+            if (d.Kind == EnemyKind.Walker)   // GDD-D174: a lifted walker drops its ram, sprint, stomp or tell and its pack role; if the grip breaks it lands and hunts afresh
+            {
+                d.State = EState.Hunt; d.T = 0; d.HitDone = false; d.Vx = 0; d.Vy = 0; d.Vz = 0;
+                if (d.Pk != 0) packOff(d);
+            }
             Emit(HlEv.BossGrab, b.Id, d.Id, d.X, d.Y, d.Z, HlRoster.GrabTime);
             return true;
+        }
+
+        bool winched(Enemy d)
+        {
+            foreach (var q in Mechs) if ((q.WinchOn == 1 || q.WinchOn == 3) && q.WinchId == d.Id) return true;
+            return false;
         }
 
         Enemy gripOf(Enemy b)
@@ -464,7 +481,8 @@ namespace Hardlight.Sim
             Emit(HlEv.BossThrow, b.Id, d.Id, x, y, z, flight, Grade.None, b.Ax, b.Ay, b.Az);
         }
 
-        // The held drone was shot dead (killBot): the grip breaks, the boss recovers and its throw cooldown starts over. The drone then dies as usual (it pays its normal kill).
+        // The held drone was shot dead (killBot): the grip breaks, the boss recovers and its throw cooldown starts over. The drone then dies as usual: it pays the
+        // normal half even on a Perfect, like a shut-off unit (GDD-D174, EX-1/EX-2; killBot reads HeldBy before this clears it).
         void gripShot(Enemy d)
         {
             Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
@@ -480,14 +498,35 @@ namespace Hardlight.Sim
             var d = gripOf(b);
             b.Grip = 0; b.ThrowCd = throwCooldown(b); b.Volley = 0;
             if (b.State == EState.Grab || b.State == EState.Throw) { b.State = EState.Hunt; b.T = 0; }
-            if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, why); }
+            if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; gripFloor(b, d); Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, why); }
         }
 
         // The boss died holding it: the drone falls.
         void dropHeld(Enemy b)
         {
             var d = gripOf(b); b.Grip = 0;
-            if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; }
+            if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; gripFloor(b, d); }
+        }
+
+        // GDD-D174 (EX-5): a walker let go from the fist falls from 17.75 m up and 2.2 m out, so a roof can be under it. If it would land more than GrabWalkerHi
+        // above the boss's feet, it falls at the nearest column (square rings out from where it is, rows then columns: one fixed order) whose floor lies within
+        // GrabWalkerLo..GrabWalkerHi of the boss's feet; none within GripFloorScan, at the boss's own spot. It still lands as a drop (the landing hit, D174).
+        void gripFloor(Enemy b, Enemy d)
+        {
+            if (d.Kind == EnemyKind.Drone) return;
+            float lo = b.Y + HlRoster.GrabWalkerLo, hi = b.Y + HlRoster.GrabWalkerHi;
+            float f = FloorAt(d.X, d.Z, d.R, d.Y); if (f <= hi) return;
+            int cx = (int)Math.Floor(d.X), cz = (int)Math.Floor(d.Z);
+            for (int k = 1; k <= HlRoster.GripFloorScan; k++)
+                for (int z = cz - k; z <= cz + k; z++)
+                    for (int x = cx - k; x <= cx + k; x++)
+                    {
+                        if (Math.Abs(z - cz) != k && Math.Abs(x - cx) != k) continue;   // the ring only
+                        float fx = x + 0.5f, fz = z + 0.5f, fl = FloorAt(fx, fz, d.R, d.Y);
+                        if (fl < lo || fl > hi) continue;
+                        d.X = fx; d.Z = fz; return;
+                    }
+            d.X = b.X; d.Z = b.Z;
         }
 
         // Thrown drones in flight: a ballistic arc to the aim point, a burst there (or on whatever solid it meets coming down). Mechs only; no map damage, no shove.
@@ -632,6 +671,7 @@ namespace Hardlight.Sim
             Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
             d.HeldBy = 0; d.Dropping = true; d.Vy = 0;
             if (b == null) return;
+            gripFloor(b, d);
             b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b); b.Volley = 0;
             Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, 3f);
         }

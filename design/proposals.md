@@ -22,10 +22,39 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Undercity pass B: left out (2026-11-23, architect, BOARD "Undercity pass B: plan")
+
+From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-improvement-layout.md), for a later pass:
+- **Layout A5:** one 8 m alley and one yard (24 m or more, with a trash heap) per row, in place of the random empty lots.
+- **Layout A6:** the street kit. Crossings, mech-size kerb cover every 48 to 64 m (closes review item M3), and the State metro mouth.
+- **Plank bridges:** between roofs, breakable.
+- **Walled block roof:** a stair tower and light wells. After Round 2 the roof is an ordinary roof a jet reaches from the mound.
+- **Canon pieces still missing (city-planner CP-9, 2026-11-23):**
+  - the terrace mound's retaining wall and cliff face;
+  - sodium kerb lamps (street light only, few);
+  - cables and laundry across the street at the new heights;
+  - balconies on the tenement faces.
+- **A State checkpoint gate:** in GovRed, the only gate that may carry red.
+- **Phase C landmarks:** the water tower plaza, the neon gate arch, the megablock edge wall and the market square.
+- **Stall stumps:** under the deck.
+- **The highway leg:** with the neon district.
+- **GDD text:** after kr0 plays pass B, the gdd-keeper could name the tenement, walled block and terrace mound in The district's Shape line. That is a text addition only, and only with kr0's yes.
+
+### Juggernaut throws: left out of GDD-D174 (2026-11-22, architect, playtest fixes plan)
+
+- Ticks, snipers or wrecks as throw ammo (D174 throws drones and plain walkers only).
+- A walker throw with its own damage (today it bursts like a thrown drone).
+- Thrown enemies hurting enemies where they land (today the burst hurts mechs only).
+- A shorter E hold for the Uplink activation.
+
 ### Foundry industrial scale follow-ups (architect, 2026-11-21, not adopted)
 
 - **Smelter skin:** reskin the in-play s12 smelter as the blast-furnace front (stove-hall cladding, curved flue pipes) so the furnace reads in play, not only past the west edge. View only on the existing voxels; needs a look pass and kr0's word.
 - **Camera look-up beat:** at the gameplay camera's 12° resting pitch the 140 m cooling tower loses its top. A short look-up beat (the camera tilts up a few degrees on entering the north street rise, or on the drop splash) would frame the heroes whole. A camera feel change: kr0's word first.
+
+### Convoy fun round 1: left out (2026-11-23, architect, exploit-hunter EX-3)
+
+- **An idle partner vetoes the bail.** The bail needs every living pilot in the ring holding E (GDD-D161), so a connected partner who wanders off or never presses E blocks it for the whole 30 s. Round 1 only stops a *dropped* partner from blocking it (`Away`). Idea: once every other living pilot has held E in the ring for 5 s, the host (or any holder) may bail alone, and the absent pilot is left behind with no pay. That changes a rule, so it needs kr0's word. Plan: [design/plans/2026-11-23-convoy-fun-rounds.md](plans/2026-11-23-convoy-fun-rounds.md).
 
 ### Convoy ideas from kr0's pasted guide (2026-11-21, not adopted)
 
@@ -76,6 +105,8 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 ### Content
 
+- **The drones go dark after the Ministry Core (2026-11-22, city map thread, from [LORE-D13](../decisions/lore-decisions.md)):** once op 3 is taken, State drones lose central command. A possible rule: in the Glass Quarter and on Sweeps of earlier districts, State drones wander without a target until a mech comes within 20 m, or fire half as often; megacorp drones (the Glass Quarter's paired drones) are unaffected. A rule change, so kr0's call.
+- **The Krew's goal in the Glass Quarter (2026-11-22):** kr0 named the first three districts' goals; the fourth is open. Candidates: free the megacorps' data vaults, or turn their towers' screens to the Krew's broadcast.
 - **Convoy condition:** a scrap truck crosses the map on wave 2 and pays out if stopped. Raised by the [fun pass critique](../feedback/synthetic/2026-10-28-fun-pass-critique.md) as a sector condition that changes a decision; not added.
 - **Metro Lab follow-ups (2026-11-02, architect):** after the first Metro Lab slice (BOARD.md plan), in rough order: 1 m voxels streamed near the camera with 2 m beyond; seam-face culling between chunks; chunk-level destruction (sky bridges, the tram viaduct and interchange spans as support-graph pieces, as Hardlight M1 does for Raid Lab); Netsight marks and routes for the three areas; enemy spawn zones and a drivable 8 m mech for a scale playtest; a Warden fight placed in the plaza siege; more area kinds (canal, tower-top, rail yard). None adopted.
 

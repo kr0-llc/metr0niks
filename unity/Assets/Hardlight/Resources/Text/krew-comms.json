@@ -187,6 +187,94 @@
         "faction.government",
         "place.extraction-point"
       ]
+    },
+    {
+      "event": "TicksInbound",
+      "speaker": "spooky-j",
+      "variants": [
+        "Ticks on the street. Dash to shake them off you.",
+        "Tick pack. They latch on. Dash and they fly.",
+        "Little crawlers inbound. Dash if one grabs you."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.tick-drone"
+      ]
+    },
+    {
+      "event": "TickLatched",
+      "speaker": "spooky-j",
+      "variants": [
+        "Tick on your hull. Dash. Now.",
+        "One is on you. Dash, shake it.",
+        "You are wearing a tick. Dash it off."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.tick-drone"
+      ]
+    },
+    {
+      "event": "VaultNearby",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.vault-nearby.4",
+      "variants": [
+        "Amber door, State scrap. TAB shows it. Squad follows."
+      ],
+      "lore": [
+        "char.dz33",
+        "term.netsight",
+        "term.scrap",
+        "faction.government"
+      ],
+      "edited": "game-feel r3 2026-11-23: 10 words at most (was the critic pick dialogue.vault-nearby.4)"
+    },
+    {
+      "event": "VaultCameras",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.vault-cameras.3",
+      "variants": [
+        "Each camera left up is one more walker. Break them."
+      ],
+      "lore": [
+        "char.dz33",
+        "enemy.police-walker",
+        "faction.government"
+      ],
+      "edited": "game-feel r3 2026-11-23: 10 words at most (was the critic pick dialogue.vault-cameras.3)"
+    },
+    {
+      "event": "VaultCracked",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.vault-cracked.1",
+      "variants": [
+        "Scrap and a pod. Bank it. Squad inbound."
+      ],
+      "lore": [
+        "char.dz33",
+        "term.scrap",
+        "place.extraction-point",
+        "enemy.riot-drone",
+        "faction.government"
+      ],
+      "edited": "GDD-D178 vault loot 2026-11-23: every vault drops a pod, so the line says it (was 'Door is open. Bank the cubes at extract. Squad inbound.'; game-feel r3: 10 words at most)"
+    },
+    {
+      "event": "VaultSealed",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.vault-sealed.3",
+      "variants": [
+        "Doors sealed. Whatever is in there stays."
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government"
+      ]
     }
   ]
 }

@@ -85,7 +85,7 @@ namespace Hardlight.Sim
         SniperHop,       // A enemy; X..Z where it leaps from; X2..Z2 the new perch; V seconds in the air
         SniperFell,      // A enemy; X..Z; V fall damage (its perch broke under it)
         TickLatched,     // A enemy, B mech; X..Z
-        TickShaken,      // A enemy, B mech, V 0 flung off by a dash, jet or vent / 1 smashed by a heavy or the beam starting / 2 shot point-blank; X..Z
+        TickShaken,      // A enemy, B mech, V 0 flung off by a dash, jet or vent / 1 smashed by a heavy or the beam starting / 2 shot point-blank / 3 thrown off B's mech by a partner's mag-winch (GDD-D170 (8); the tick's KnockBy is the winch pilot); X..Z
         ShieldBlock,     // A Bulwark, B mech (-1 none); X..Z
         ShieldBreak,     // A Bulwark; V seconds down
         ShieldUp,        // A Bulwark (the shield is back)
@@ -236,6 +236,21 @@ namespace Hardlight.Sim
         // ---- the mag-winch reel (GDD-D168, RaidItems); appended at the end, never renumber
         WinchReel,       // GDD-D168: A mech, B 1 an enemy pulled to the mech / 2 the mech pulled to the wall / 3 the mech pulled to a heavy enemy; X..Z the target or anchor; X2 the yank's metres; Y2 its seconds; V pulses left after it
         WinchRelease,    // GDD-D168: A mech, B 0 pulses spent / 1 timeout / 2 target gone (dead, lifted, dropping) / 3 overheat or snap / 4 mech dead, revived or teleported / 5 home: the drum locks, a pulled target is at the 7 m stop (GDD-D170); X..Z the anchor (or the target's last point)
+        // ==== the Convoy race (GDD-D161, RaidConvoyRace) and the Relink spike (GDD-D162, Slice B: reserved, unused until it lands); this thread's block, appended at the end, never renumber ====
+        RaceClock,       // A 1 the IMPOUND clock starts (the truck leaves the depot); X..Z the truck; V seconds on it
+        RaceAdd,         // A seconds added (after the cap), B 0 a stop / 1 the dock arrival / 2 a route marker, X2 the stop or marker index; X..Z the truck; V seconds lost to the cap (> 0: show MAX)
+        Overtime,        // A 1 overtime starts (the clock hit 0) / 0 an add ended it; V the budget seconds
+        Impounded,       // A 0 the fuse ran out / 1 the budget ran out; X..Z the truck. RaidLost follows the same tick
+        ClamperDrop,     // A the clamper's enemy id, B 0 a drop / 1 it lands ahead again after a recall (ClampOff B 3 came first); X..Z where it lands (EnemySpawn fires too)
+        ClampTell,       // A the clamper, B 0 the bolt starts (V its seconds) / 1 broken off (it left the reach, was staggered or shut off); X..Z the clamper
+        ClampOn,         // A the clamper (a plain walker from now), V the clamp's armour; X..Z the truck. The truck stops (TruckMove B 6)
+        ClampOff,        // A the mech that shot it off (-1 none), B 0 shot off / 1 the clamper died before the bolt (A its id) / 2 the cargo was delivered first (A its id) / 3 recalled, too far behind (A its id; it lifts off, no scrap); X..Z the truck
+        BailLit,         // the Krew pickup lights: X..Z the ring; V its seconds
+        BailDark,        // the window closed unused (or the cargo was delivered); X..Z the ring
+        BailOut,         // A scrap paid to each living pilot (the delivery share); X..Z the ring. Extracted follows the same tick
+        RaceTimePay,     // A scrap paid to each pilot with the truck at the delivery; V the seconds left on the clock
+        Relinked,        // Slice B (reserved): A the mech, B the spike's owner; X..Z where it stands; V its armour
+        RelinkHold,      // Slice B (reserved): A the partner, B the downed mech; V share 0 to 1
     }
 
     public struct HlEvent

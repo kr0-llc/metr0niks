@@ -110,4 +110,11 @@ r = await fetch(b7 + '/..%2Fstate.json'); ok(r.status === 404, 'data beside the 
 r = await fetch(b7 + '/..%2F..%2Ffeedback%2Fx.json'); ok(r.status === 404, 'feedback data is not served');
 const s8 = create(d7, d7); await new Promise(r => s8.listen(0, '127.0.0.1', r));
 r = await fetch('http://127.0.0.1:' + s8.address().port + '/feedback/x.json'); ok(r.status === 404, 'root equal to the data folder serves nothing'); s7.close(); s8.close();
+// kr0.space landing: / on the apex host is landing.html, the play host and other paths are the build
+const http = await import('node:http');
+const getHost = (p, h) => new Promise((res, rej) => http.get(base + p, { headers: { Host: h } }, r => { let b = ''; r.on('data', c => b += c); r.on('end', () => res({ status: r.statusCode, csp: r.headers['content-security-policy'], b })); }).on('error', rej));
+let lr = await getHost('/', 'kr0.space'); ok(lr.status === 200 && /play\.kr0\.space/.test(lr.b) && /itch\.io/.test(lr.b) && /<title>Metr0niks<\/title>/.test(lr.b) && /default-src 'self'/.test(lr.csp), 'apex / is the landing page with the CSP');
+lr = await getHost('/', 'www.kr0.space:443'); ok(/play\.kr0\.space/.test(lr.b), 'www with a port is the landing page too');
+lr = await getHost('/', 'play.kr0.space'); ok(lr.b === '<p>hi', 'play host gets the game');
+lr = await getHost('/Build/a.wasm.br', 'kr0.space'); ok(lr.status === 200 && lr.b === 'x', 'apex still serves build files (fonts, art)');
 srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-server-check: ${n} checks pass`);

@@ -11,7 +11,8 @@
         "Hardlight.Ink",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Hardlight.Kitbash.Editor"
     ],
     "includePlatforms": [
         "Editor"

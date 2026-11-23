@@ -31,7 +31,7 @@ namespace Hardlight.Tests
             var l = new Loadout[players]; for (int i = 0; i < players; i++) l[i] = Loadout.Starter();
             var r = new Raid(seed, players, true, seed, HlTune.MechSpeed, l, level);
             r.Dev.God = god; r.Dev.Freeze = freeze;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));
             Assert.AreEqual(ExtractPhase.Approach, r.Phase, "wave 4 is clear");
             r.Events.Clear();
@@ -237,7 +237,7 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: GDD-D138 (faster walkers and drone fire in the wave-5 groups); the pre-D138 Sim kept the old pin.
         // Re-recorded 2026-11-19 (Editor, interactive, Mono), cause: the smarter mobs (GDD-D145..D147; the wave-5 boss hurls and calls drones, the groups fight as squads). Was 4336532004587929389.
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility. Was 10870213766915523900
-        const ulong ScriptedWave5 = 16816427070125319542UL;   // re-recorded 2026-11-21 (Editor, interactive, Mono), cause: GDD-D159 pile-bunker Perfect (whiff = Miss, PileStun 1.5 s, PileReach 1.8; protocol 29) on top of GDD-D153 weak points and GDD-D155 lulls; was 2472525950495601598
+        const ulong ScriptedWave5 = 3175163212298335397UL;   // re-recorded 2026-11-22 (batch, Mono), cause: GDD-D167: the fixture splices the relays before the wave-4 jump, so HashRelays writes, on top of main's D171, D173 and D174; protocol 42; was 1097375966282265659. Before: re-recorded 2026-11-22 after merging main (batch, Mono), cause: main's GDD-D171 waves together with GDD-D174 (Proposed) walker throws (the pay rule alone keeps the hash); protocol 40; was 7082649341328701755 on this branch, 16816427070125319542 on main. Before that: cause GDD-D174 (Proposed) the wave-5 Juggernaut grabs and hurls walkers from the level-3 groups; the zone growth change (D173) alone keeps the old hash; protocol 39; was 16816427070125319542. Earlier: re-recorded 2026-11-21 (Editor, interactive, Mono), cause: GDD-D159 pile-bunker Perfect (whiff = Miss, PileStun 1.5 s, PileReach 1.8; protocol 29) on top of GDD-D153 weak points and GDD-D155 lulls; was 2472525950495601598
         [Test]
         public void AScriptedWave5_ThroughTheLandingTheFirstSmashAndTheNextGroup_KeepsItsStateHash()
         {

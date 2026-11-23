@@ -35,7 +35,8 @@ namespace Hardlight.Runtime
         readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>(), podCrates = new List<Transform>(), podBeams = new List<Transform>();
         Material podRepairMat, podClockMat, podBeamMat; Mesh cyl;
         readonly List<(LineRenderer lr, float t)> tracers = new List<(LineRenderer, float)>();
-        Material orbMat, scrapMat, tracerMat, markMat;
+        Material orbMat, scrapMat, tracerMat, markMat, eliteTracerMat;
+        readonly HashSet<int> eliteIds = new HashSet<int>();   // kr0 2026-11-22: the Elites' ids this frame, so their bolts draw as minigun tracers
         Mesh cube, sphere;
 
         public sealed class MechView
@@ -58,6 +59,7 @@ namespace Hardlight.Runtime
                 podBeamMat = InkVolumeFactory.Blob(PInk.Cyan * 2f, 0f, 0f);
                 var tc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = tc.GetComponent<MeshFilter>().sharedMesh; Kill(tc);
                 tracerMat = InkVolumeFactory.Blob(PInk.Hex("ffd9a8") * 2f, 1f, 0f);
+                eliteTracerMat = InkVolumeFactory.Blob(EliteTracerColor * 2f, 1f, 0f);   // the player's tracer, in sodium orange
                 markMat = PInk.Glow(PInk.Orange, 2.5f, PInk.Orange);
                 var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = tmp.GetComponent<MeshFilter>().sharedMesh; Kill(tmp);
                 tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); sphere = tmp.GetComponent<MeshFilter>().sharedMesh; Kill(tmp);
@@ -234,11 +236,20 @@ namespace Hardlight.Runtime
             heldNow.Clear();
             foreach (var ev in enemies.Values) { ev.Render(alpha); if (ev.Last != null && ev.Last.HeldBy != 0) heldNow.Add(ev); }   // GDD-D111: the drones in the Juggernaut's fist
             Sync(orbs, raid.Orbs.Count, orbMat, sphere, 1.1f);
+            eliteIds.Clear(); foreach (var en in raid.Enemies) if (en.K != null) eliteIds.Add(en.Id);
             for (int i = 0; i < raid.Orbs.Count; i++)
             {
                 var o = raid.Orbs[i]; var tr = orbs[i];
                 tr.position = new Vector3(o.X + o.Vx * FixedClock.Dt * alpha, o.Y + o.Vy * FixedClock.Dt * alpha, o.Z + o.Vz * FixedClock.Dt * alpha);
-                if (o.Red) { tr.rotation = Quaternion.LookRotation(new Vector3(o.Vx, o.Vy, o.Vz)); tr.localScale = BoltScale; }   // GDD-D105: a ricochet bolt is a streak
+                bool tracer = o.Red && eliteIds.Contains(o.From);
+                var mr = tr.GetComponent<MeshRenderer>(); var want = tracer ? eliteTracerMat : orbMat;
+                if (mr.sharedMaterial != want) mr.sharedMaterial = want;
+                if (tracer)
+                {   // kr0 2026-11-22 ("its bullets look dumb"): an Elite's minigun bolt is a tracer streak like the player's, its head on the bolt (the sim's bolt is unchanged)
+                    var dir = new Vector3(o.Vx, o.Vy, o.Vz).normalized;
+                    tr.rotation = Quaternion.LookRotation(dir); tr.localScale = TracerScale; tr.position -= dir * TracerScale.z * 0.45f;
+                }
+                else if (o.Red) { tr.rotation = Quaternion.LookRotation(new Vector3(o.Vx, o.Vy, o.Vz)); tr.localScale = BoltScale; }   // GDD-D105: a ricochet bolt is a streak
                 else { tr.rotation = Quaternion.identity; tr.localScale = Vector3.one * 1.1f; }
             }
             // drop pods (M2): a beam marks where one lands, then the crate falls in over the 3 s marker
@@ -286,7 +297,10 @@ namespace Hardlight.Runtime
         readonly Stack<LineRenderer> free = new Stack<LineRenderer>();
 
         const float RicochetSpark = 4f;                                     // metres of red spark off the Juggernaut's shield on a ricochet
-        static readonly Vector3 BoltScale = new Vector3(0.6f, 0.6f, 2.8f);   // a ricochet bolt: a red streak along its flight
+        static readonly Vector3 BoltScale = new Vector3(0.6f, 0.6f, 2.8f);
+        /// An Elite's minigun bolt drawn as a tracer: thin and long (metres), sodium orange (kr0's palette), the player's tracer material.
+        public static readonly Vector3 TracerScale = new Vector3(0.28f, 0.28f, 6f);
+        public static readonly Color EliteTracerColor = PInk.Hex("ffa64a");   // a ricochet bolt: a red streak along its flight
 
         void Tracer(Vector3 a, Vector3 b, Material m = null)
         {

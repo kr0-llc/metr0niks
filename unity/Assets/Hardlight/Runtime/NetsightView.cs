@@ -10,7 +10,7 @@ namespace Hardlight.Runtime
 {
     // Netsight (M3, way A; Tab toggles it since the 2026-11-02 redesign; the paper-map pass is the juicer's): while the overlay is open the district turns into a
     // cyan hologram over a dark teal ground grid (the same chunk meshes drawn with Hardlight/Netsight) and NetsightScreen puts the board's cream frame, legend
-    // and pictogram markers over it. Each standing pillar carries amber load lines to the spans it holds, a marked pillar flashes amber, and the hand's footprints
+    // and pictogram markers over it. Each standing pillar carries slate load lines to the spans it holds, a marked pillar flashes amber, and the hand's footprints
     // (Blackout, Ping, Decoy, Supply, Mark) are ink dashes on the ground that follow the cursor and stay where a power was cast. The map cursor sits on the ground
     // or a pillar; a range line runs from the casting mech to it. Reads the sim only; the powers go through PilotInput.
     public sealed class NetsightView : MonoBehaviour
@@ -60,7 +60,7 @@ namespace Hardlight.Runtime
                 root = new GameObject("netsight marks").transform; root.SetParent(transform, false);
                 amber = DashMat(new Color(1f, 0.76f, 0.28f));
                 loads = new GameObject("load lines").AddComponent<LineRenderer>();
-                loads.transform.SetParent(root, false); loads.sharedMaterial = amber; loads.widthMultiplier = 0.5f; loads.shadowCastingMode = ShadowCastingMode.Off;
+                loads.transform.SetParent(root, false); loads.sharedMaterial = DashMat(LoadColour); loads.widthMultiplier = 0.5f; loads.shadowCastingMode = ShadowCastingMode.Off;
                 var hud = runner != null ? runner.Hud : null;
                 Map = NetsightScreen.Create(transform, hud != null ? hud.Letter : null, hud != null ? hud.Shout : null);
             }
@@ -76,7 +76,10 @@ namespace Hardlight.Runtime
             return dashMats[c] = m;
         }
 
-        // Amber load lines from every standing pillar's cap to the centre of the spans it holds (RaidLab's Netsight view).
+        /// The load lines' colour: slate (art palette detail wash #8a93a3), not amber: on this map amber means a State vault or an Elite (game-feel r2 GF-3).
+        public static readonly Color LoadColour = new Color(0.541f, 0.576f, 0.639f);
+
+        // Slate load lines from every standing pillar's cap to the centre of the spans it holds (RaidLab's Netsight view).
         void BuildLoadLines()
         {
             var pts = new List<Vector3>();

@@ -23,7 +23,7 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 14;   // 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 15;   // 15: four ops, not six (GDD-D172), so the op block's paid bytes shrink; 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
         // The op block at the end of the body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark, 8 the Wipe, 16 the Heat), crate ops,
@@ -36,6 +36,9 @@ namespace Metr0niks.Core
         /// GDD-D153 (8) reworked: the Plans' Heat held (OpProgress.Heat), bit 4 of the op block's flag byte (version 14).
         public const int HeatFlag = 16;
         public const int TornBytes = 4;         // Records.Torn, int32, after the op block
+        /// I3: SaveRecords.PostersOwed rides bits OwedShift.. of the poster int, so a version 15 code from before it still reads (owed 0) and an
+        /// older build refuses a code that owes a bonus (an unknown cut) rather than misreading it. Holds while PosterCuts <= OwedShift.
+        public const int OwedShift = 16, OwedLow = (1 << OwedShift) - 1;
         public const int CollectionBytes = 8;   // Records.Posters and .Bestiary, int32 each, after Torn (version 7)
         /// Everything after the crate-taken flag: the op block, the Torn tally and the collection masks. The op block starts at
         /// body.Count - OpBlockBytes.
@@ -70,7 +73,7 @@ namespace Metr0niks.Core
             for (int i = 0; i < Ops.Count; i++) w.Write(p.Paid != null && i < p.Paid.Length ? p.Paid[i] : (byte)0);
             w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.Run);
             w.Write(r.Torn);
-            w.Write(r.Posters); w.Write(r.Bestiary);   // version 7
+            w.Write(r.Posters | (r.PostersOwed << OwedShift)); w.Write(r.Bestiary);   // version 7; I3: the owed bonuses ride the poster int's high bits (no version bump)
             w.Write(s.Vows);   // version 8
             w.Write((byte)p.StopDone); w.Write((byte)p.Exposed); w.Write((ushort)p.StallBought);   // version 11, StallBought a ushort since 13 (Validate keeps each inside its width)
             w.Write(r.VowsSeen); w.Write(r.Chapels);   // version 9
@@ -125,7 +128,8 @@ namespace Metr0niks.Core
                 p.CarriedArmor = r.ReadInt32(); p.CheckpointArmor = r.ReadInt32(); p.OpSeed = r.ReadInt32(); p.SeedBase = r.ReadInt32(); p.Run = r.ReadInt32();
                 s.OpState = p;
                 s.Records.Torn = r.ReadInt32();
-                s.Records.Posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
+                int posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
+                s.Records.Posters = posters & OwedLow; s.Records.PostersOwed = (int)((uint)posters >> OwedShift);   // I3: a code without owed bits reads 0 owed
                 s.Vows = r.ReadInt32();
                 p.StopDone = r.ReadByte(); p.Exposed = r.ReadByte(); p.StallBought = r.ReadUInt16();   // version 11; StallBought a ushort since 13
                 s.Records.VowsSeen = r.ReadInt32(); s.Records.Chapels = r.ReadInt32();   // version 9

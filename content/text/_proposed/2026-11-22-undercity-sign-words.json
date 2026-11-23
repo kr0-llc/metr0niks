@@ -1,0 +1,98 @@
+{
+  "request_id": "2026-11-22-undercity-sign-words",
+  "status": "proposed",
+  "source": "lore-writer, 2026-11-22, 2026-11-22-undercity-sign-words",
+  "notes": "Replaces the invented ASSET-101 r1 glyphs (kr0 fix, 2026-11-22). en is at most 10 characters including spaces; zh is at most 4 characters, traditional script, Hong Kong usage where it differs. Food stays processed or cooked (term.nutrient-plus: processed food is the only food), so no fresh fruit, fish or meat signs. 'flag' marks entries whose Chinese is colloquial, punning or easy to misread.",
+  "kinds": {
+    "food": [
+      { "en": "NOODLES", "zh": "麵", "zh_script": "traditional", "meaning": "noodles", "grounded_in": ["place.night-bazaar", "place.the-city"] },
+      { "en": "NOODLE BAR", "zh": "麵館", "zh_script": "traditional", "meaning": "noodle house, noodle shop", "grounded_in": ["place.night-bazaar", "place.the-city"] },
+      { "en": "RICE", "zh": "飯", "zh_script": "traditional", "meaning": "cooked rice; also 'a meal'", "grounded_in": ["place.night-bazaar"] },
+      { "en": "CONGEE", "zh": "粥", "zh_script": "traditional", "meaning": "rice porridge (congee)", "grounded_in": ["place.night-bazaar"] },
+      { "en": "SOUP", "zh": "湯", "zh_script": "traditional", "meaning": "soup, broth", "grounded_in": ["place.night-bazaar"] },
+      { "en": "TEA", "zh": "茶", "zh_script": "traditional", "meaning": "tea", "grounded_in": ["place.night-bazaar"] },
+      { "en": "SNACKS", "zh": "小食", "zh_script": "traditional", "meaning": "snacks, small eats (Hong Kong usage)", "grounded_in": ["place.night-bazaar"] },
+      { "en": "TAKEAWAY", "zh": "外賣", "zh_script": "traditional", "meaning": "takeaway, delivery food", "grounded_in": ["place.night-bazaar"] },
+      { "en": "RATIONS", "zh": "口糧", "zh_script": "traditional", "meaning": "rations, food allowance", "grounded_in": ["term.nutrient-plus"] },
+      { "en": "HOT FOOD", "zh": "熱食", "zh_script": "traditional", "meaning": "hot food, cooked food", "grounded_in": ["place.night-bazaar", "term.nutrient-plus"] }
+    ],
+    "repair": [
+      { "en": "REPAIR", "zh": "修理", "zh_script": "traditional", "meaning": "repair, fix", "grounded_in": ["place.garage"] },
+      { "en": "MECH FIX", "zh": "機甲維修", "zh_script": "traditional", "meaning": "mech repair (機甲 = mecha, 維修 = maintenance and repair)", "grounded_in": ["place.garage", "faction.crew"] },
+      { "en": "PARTS", "zh": "零件", "zh_script": "traditional", "meaning": "parts, components", "grounded_in": ["char.dao-mandela", "place.night-bazaar"] },
+      { "en": "SCRAP", "zh": "廢鐵", "zh_script": "traditional", "meaning": "scrap metal (literally 'waste iron')", "grounded_in": ["term.scrap"] },
+      { "en": "SALVAGE", "zh": "回收", "zh_script": "traditional", "meaning": "recycling, reclaim, buy-back of used goods", "grounded_in": ["term.scrap", "char.dao-mandela"] },
+      { "en": "WELDING", "zh": "電焊", "zh_script": "traditional", "meaning": "electric (arc) welding", "grounded_in": ["place.garage"] },
+      { "en": "CABLES", "zh": "電線", "zh_script": "traditional", "meaning": "electric wire, cable", "grounded_in": ["place.garage"] },
+      { "en": "TOOLS", "zh": "工具", "zh_script": "traditional", "meaning": "tools", "grounded_in": ["place.garage"] },
+      { "en": "ELECTRICAL", "zh": "電器", "zh_script": "traditional", "meaning": "electrical appliances, electrics", "grounded_in": ["place.night-bazaar"] }
+    ],
+    "bar": [
+      { "en": "BAR", "zh": "酒吧", "zh_script": "traditional", "meaning": "bar, pub", "grounded_in": ["place.night-bazaar"] },
+      { "en": "BEER", "zh": "啤酒", "zh_script": "traditional", "meaning": "beer", "grounded_in": ["place.night-bazaar"] },
+      { "en": "LIQUOR", "zh": "酒", "zh_script": "traditional", "meaning": "alcohol in general (wine, spirits)", "grounded_in": ["place.night-bazaar"] },
+      { "en": "CHEERS", "zh": "乾杯", "zh_script": "traditional", "meaning": "cheers, bottoms up (literally 'dry cup')", "grounded_in": ["place.night-bazaar"] },
+      { "en": "ALL NIGHT", "zh": "通宵", "zh_script": "traditional", "meaning": "all night, open through the night", "grounded_in": ["place.night-bazaar"] },
+      { "en": "KARAOKE", "zh": "唱K", "zh_script": "traditional", "meaning": "karaoke (colloquial 'sing K')", "flag": "Colloquial mixed form, Chinese plus a Latin K; very common in Hong Kong and fits the Chinglish signs. If a pure-Chinese form is wanted use 卡拉OK (5 characters, too long) or drop it.", "grounded_in": ["place.night-bazaar"] },
+      { "en": "MAHJONG", "zh": "麻雀", "zh_script": "traditional", "meaning": "mahjong (Cantonese usage); literally 'sparrow'", "flag": "Deliberate bilingual pun: in Hong Kong 麻雀 means mahjong, elsewhere a Mandarin reader sees 'sparrow'. Mandarin standard is 麻將.", "grounded_in": ["place.night-bazaar"] },
+      { "en": "NET CAFE", "zh": "網吧", "zh_script": "traditional", "meaning": "internet cafe", "flag": "網吧 is the mainland-leaning term; Hong Kong also says 網吧 but 網咖 is the Taiwan form. Accurate either way.", "grounded_in": ["place.night-bazaar"] },
+      { "en": "NIGHTCLUB", "zh": "夜總會", "zh_script": "traditional", "meaning": "nightclub (in Hong Kong often a hostess club)", "grounded_in": ["place.night-bazaar"] }
+    ],
+    "clinic": [
+      { "en": "CLINIC", "zh": "診所", "zh_script": "traditional", "meaning": "clinic", "grounded_in": ["place.the-city"] },
+      { "en": "PHARMACY", "zh": "藥房", "zh_script": "traditional", "meaning": "pharmacy, chemist", "grounded_in": ["place.the-city"] },
+      { "en": "DOCTOR", "zh": "醫生", "zh_script": "traditional", "meaning": "doctor", "grounded_in": ["place.the-city"] },
+      { "en": "DENTIST", "zh": "牙科", "zh_script": "traditional", "meaning": "dentistry, dental clinic", "grounded_in": ["place.the-city"] },
+      { "en": "EYES", "zh": "眼科", "zh_script": "traditional", "meaning": "eye clinic, ophthalmology", "grounded_in": ["place.the-city"] },
+      { "en": "HERBS", "zh": "中藥", "zh_script": "traditional", "meaning": "Chinese (herbal) medicine", "grounded_in": ["place.the-city"] },
+      { "en": "BONESETTER", "zh": "跌打", "zh_script": "traditional", "meaning": "traditional bone-setting and bruise medicine (short for 跌打醫館)", "flag": "Short form; standing alone on a sign it is understood in Hong Kong, but a reader outside Cantonese culture may only read 'fall, hit'.", "grounded_in": ["place.the-city"] },
+      { "en": "FIRST AID", "zh": "急救", "zh_script": "traditional", "meaning": "first aid, emergency treatment", "grounded_in": ["place.the-city"] },
+      { "en": "X-RAY", "zh": "X光", "zh_script": "traditional", "meaning": "X-ray", "grounded_in": ["place.the-city"] }
+    ],
+    "pawn": [
+      { "en": "PAWN", "zh": "押", "zh_script": "traditional", "meaning": "pawn, pledge; the single character on Hong Kong pawnshop signs", "grounded_in": ["place.night-bazaar"] },
+      { "en": "PAWNSHOP", "zh": "當舖", "zh_script": "traditional", "meaning": "pawnshop", "flag": "當舖 is the Hong Kong spelling; 當鋪 is the standard traditional form. Both correct.", "grounded_in": ["place.night-bazaar"] },
+      { "en": "CASH", "zh": "現金", "zh_script": "traditional", "meaning": "cash", "grounded_in": ["place.night-bazaar"] },
+      { "en": "GOLD", "zh": "金", "zh_script": "traditional", "meaning": "gold", "grounded_in": ["place.night-bazaar"] },
+      { "en": "WE BUY", "zh": "收購", "zh_script": "traditional", "meaning": "we buy, buying in", "grounded_in": ["char.dao-mandela", "place.night-bazaar"] },
+      { "en": "LOANS", "zh": "貸款", "zh_script": "traditional", "meaning": "loans", "grounded_in": ["place.night-bazaar"] },
+      { "en": "SECONDHAND", "zh": "二手", "zh_script": "traditional", "meaning": "secondhand, used", "grounded_in": ["place.night-bazaar"] },
+      { "en": "PHONES", "zh": "手機", "zh_script": "traditional", "meaning": "mobile phones", "grounded_in": ["place.night-bazaar"] },
+      { "en": "DON'T ASK", "zh": "不問", "zh_script": "traditional", "meaning": "no questions asked (literally 'not asking')", "flag": "不問 alone is terse and reads as 'don't ask / doesn't ask'; the full idiom would be 不問來源 ('no questions about the source', 4 characters) if the longer form fits. Leans on Dao's line 'I won't ask whose it was.'", "grounded_in": ["char.dao-mandela", "place.night-bazaar"] }
+    ],
+    "hotel": [
+      { "en": "HOTEL", "zh": "酒店", "zh_script": "traditional", "meaning": "hotel (Hong Kong usage)", "flag": "In Hong Kong 酒店 means hotel; a Mandarin reader may first read 'wine shop'. Use 旅館 if that pun is unwanted.", "grounded_in": ["place.the-city"] },
+      { "en": "HOSTEL", "zh": "旅館", "zh_script": "traditional", "meaning": "inn, small hotel", "grounded_in": ["place.the-city"] },
+      { "en": "GUESTHOUSE", "zh": "賓館", "zh_script": "traditional", "meaning": "guesthouse", "grounded_in": ["place.the-city"] },
+      { "en": "ROOMS", "zh": "房間", "zh_script": "traditional", "meaning": "rooms", "grounded_in": ["place.the-city"] },
+      { "en": "BEDSPACE", "zh": "床位", "zh_script": "traditional", "meaning": "bed space, a rented bunk", "grounded_in": ["place.the-city"] },
+      { "en": "CAPSULES", "zh": "膠囊旅館", "zh_script": "traditional", "meaning": "capsule hotel", "grounded_in": ["place.the-city"] },
+      { "en": "HOURLY", "zh": "時租", "zh_script": "traditional", "meaning": "rented by the hour", "grounded_in": ["place.night-bazaar"] },
+      { "en": "VACANCY", "zh": "有房", "zh_script": "traditional", "meaning": "rooms available", "grounded_in": ["place.the-city"] },
+      { "en": "NO VACANCY", "zh": "客滿", "zh_script": "traditional", "meaning": "full, no vacancy", "grounded_in": ["place.the-city"] },
+      { "en": "SHOWERS", "zh": "浴室", "zh_script": "traditional", "meaning": "bathroom, shower room", "grounded_in": ["place.the-city"] }
+    ],
+    "market": [
+      { "en": "MARKET", "zh": "市場", "zh_script": "traditional", "meaning": "market", "grounded_in": ["place.night-bazaar"] },
+      { "en": "NIGHT MKT", "zh": "夜市", "zh_script": "traditional", "meaning": "night market", "grounded_in": ["place.night-bazaar"] },
+      { "en": "STALL", "zh": "檔口", "zh_script": "traditional", "meaning": "market stall (Cantonese usage)", "grounded_in": ["place.night-bazaar", "char.dao-mandela"] },
+      { "en": "CHEAP", "zh": "平", "zh_script": "traditional", "meaning": "cheap (Cantonese); also 'flat, level, peace'", "flag": "Cantonese sense; a Mandarin reader sees 'flat' or 'peace'. Bilingual pun, keep it if puns are welcome. 便宜 is the Mandarin word.", "grounded_in": ["place.night-bazaar"] },
+      { "en": "BIG SALE", "zh": "大減價", "zh_script": "traditional", "meaning": "big sale, prices slashed", "grounded_in": ["place.night-bazaar"] },
+      { "en": "WHOLESALE", "zh": "批發", "zh_script": "traditional", "meaning": "wholesale", "grounded_in": ["place.night-bazaar"] },
+      { "en": "GROCERY", "zh": "雜貨", "zh_script": "traditional", "meaning": "sundries, general goods", "grounded_in": ["place.night-bazaar"] },
+      { "en": "EVERYTHING", "zh": "百貨", "zh_script": "traditional", "meaning": "general merchandise (literally 'hundred goods')", "grounded_in": ["place.night-bazaar"] },
+      { "en": "UMBRELLAS", "zh": "雨傘", "zh_script": "traditional", "meaning": "umbrellas", "grounded_in": ["place.the-city"] },
+      { "en": "BATTERIES", "zh": "電池", "zh_script": "traditional", "meaning": "batteries", "grounded_in": ["place.night-bazaar"] }
+    ],
+    "crew": [
+      { "en": "kr0", "zh": "kr0", "zh_script": "latin", "meaning": "kr0 easter-egg sign; the 0 in pink #ff4f9a", "flag": "No Chinese form: kr0 is a name and is never translated. Show the en field only; zh repeats it so a zh-only slot still renders the name.", "grounded_in": ["faction.crew"] },
+      { "en": "FREE", "zh": "自由", "zh_script": "traditional", "meaning": "free, freedom", "grounded_in": ["faction.crew"] },
+      { "en": "RESIST", "zh": "反抗", "zh_script": "traditional", "meaning": "resist, fight back", "grounded_in": ["faction.crew"] },
+      { "en": "FRIENDS", "zh": "朋友", "zh_script": "traditional", "meaning": "friends; marks a crew-friendly shop", "grounded_in": ["faction.crew"] },
+      { "en": "MECHS", "zh": "機甲", "zh_script": "traditional", "meaning": "mechs, mecha", "grounded_in": ["faction.crew", "place.garage"] },
+      { "en": "SELF-BUILT", "zh": "自製", "zh_script": "traditional", "meaning": "self-made, homemade", "grounded_in": ["faction.crew", "term.scrap"] },
+      { "en": "SIGNAL", "zh": "信號", "zh_script": "traditional", "meaning": "signal (the pirate broadcast)", "grounded_in": ["faction.crew", "place.the-city"] },
+      { "en": "OFFLINE", "zh": "離線", "zh_script": "traditional", "meaning": "offline, off the network", "grounded_in": ["faction.crew"] }
+    ]
+  }
+}

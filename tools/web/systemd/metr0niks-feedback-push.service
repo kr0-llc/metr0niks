@@ -1,0 +1,8 @@
+[Unit]
+Description=Metr0niks: push new player feedback from the game server to main
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.local/share/metr0niks-web/deploy/bin/feedback-push.sh
+TimeoutStartSec=10min
+Nice=10

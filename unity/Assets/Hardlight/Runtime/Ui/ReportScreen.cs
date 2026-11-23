@@ -118,8 +118,10 @@ namespace Hardlight.Runtime.Ui
         public static string ContinueLabel(bool cityMap, bool restStop) => cityMap ? PlayerWords.ToCityMap : restStop ? PlayerWords.ToStop : PlayerWords.BackToGarage;
 
         /// A Convoy's destroyed truck ends the raid with the mech alive: the line says the truck, not the mech (op 2 playthrough).
-        public static string DestroyedWordFor(bool truckLost) => truckLost ? PlayerWords.TruckLost : PlayerWords.MechDestroyed;
-        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath, bool truckLost = false) => nothingBankedDeath ? DestroyedWordFor(truckLost) : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+        public static string DestroyedWordFor(bool truckLost, bool impounded = false) => impounded ? PlayerWords.TruckImpounded : truckLost ? PlayerWords.TruckLost : PlayerWords.MechDestroyed;
+        /// A Convoy's delivery says DELIVERED and a bail BAILED OUT · HALF PAY (op 2 playtest); every other extract keeps EXTRACTED.
+        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath, bool truckLost = false, bool impounded = false, bool delivered = false, bool bailed = false)
+            => nothingBankedDeath ? DestroyedWordFor(truckLost, impounded) : delivered ? PlayerWords.Delivered : bailed ? PlayerWords.BailedOut : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
 
         public void Open(Raid r)
         {
@@ -133,7 +135,7 @@ namespace Hardlight.Runtime.Ui
             Shown.Clear();
             if (died)
             {
-                destroyedWord.text = DestroyedWordFor(snap.TruckLost);
+                destroyedWord.text = DestroyedWordFor(snap.TruckLost, snap.Impounded);
                 var op = g.RaidOp; var prog = g.Campaign.Progress;
                 var d = op.IsOp   // release pass (run 2, finding 2): an op raid's death is not the climb's; it goes back to the op's last rest stop
                     ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : op.Step, s.Bank, g.Campaign)
@@ -144,11 +146,11 @@ namespace Hardlight.Runtime.Ui
             }
             else
             {
-                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath, snap.TruckLost);   // review m1: a death that banked nothing is no extract
+                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath, snap.TruckLost, snap.Impounded, snap.Delivered, snap.Bailed);   // review m1: a death that banked nothing is no extract
                 HlUi.SetText(cont, ContinueLabel(g.ReportGoesToCityMap, g.ReportGoesToRestStop));   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
-                int fresh = g.NewPostersLastRaid;   // GDD-D140: the cuts this extract added to the collection (their bonus is in the bank)
+                int fresh = g.Campaign != null ? g.Campaign.LastBonusCuts : 0;   // GDD-D140: the cuts whose new-poster bonus this extract banked (I3: they joined the collection at the tear, maybe in a lost raid)
                 var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid), g.LastBankedNothing || g.IsDevCampaign);   // GDD-D140 note: both collections on the paper
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
@@ -237,7 +239,8 @@ namespace Hardlight.Runtime.Ui
         public static string DaoLine(int boards) => $"DAO PAYS · {boards} {(boards == 1 ? "board" : "boards")}";
 
         /// The NEW row: "NEW · 2 posters" (the value column carries the bonus, "+18").
-        public static string NewPostersLine(int n) => $"NEW · {n} {(n == 1 ? "poster" : "posters")}";
+        /// The receipt line: the poster bonus this extract paid (it counts cuts filed in earlier lost raids too, which the NEW strip does not).
+        public static string NewPostersLine(int n) => $"POSTER BONUS ×{n}";
 
         /// The bestiary row (not scrap): "NEW IN BESTIARY · 2", the monsters this extract banked for the first time.
         public static string NewMonstersLine(int n) => $"NEW IN BESTIARY · {n}";
@@ -347,16 +350,20 @@ namespace Hardlight.Runtime.Ui
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.
         public static string PartnerLine(PartnerRow p, string name)
-            => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {(p.Down ? "went down" : p.Extracted ? "made it out" : "still in the mission")} · {p.Scrap} scrap carried";
+            => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {PartnerState(p)} · {p.Scrap} scrap carried";
+
+        /// Where a partner ended: down, out, or (the raid over for everyone, no extract) the truck impounded or the mission lost; else still in it.
+        public static string PartnerState(PartnerRow p) => p.Down ? "went down" : p.Extracted ? "made it out" : p.Impounded ? "truck impounded" : p.RaidLost ? "mission lost" : "still in the mission";
 
         public struct WaveRow { public int Wave, Kills, Perfect, Scrap; public float Dealt, Taken, Time; }
 
         /// The report's numbers for one pilot, copied out of the raid (Total is a fresh record, Rows a fresh list).
-        public struct PartnerRow { public int Slot; public bool Down, Extracted; public int Scrap; }
+        public struct PartnerRow { public int Slot; public bool Down, Extracted, RaidLost, Impounded; public int Scrap; }
         public sealed class Snap
         {
             public int Slot; public WaveStats Total; public List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>();
             public bool ContractDone; public int ContractProgress, ContractGoal;
+            public bool Impounded, Delivered, Bailed;   // a Convoy's clock ran out (GDD-D161), the truck got out, the team left at the pickup
             public bool TruckLost;   // a Convoy's truck was destroyed (the raid is lost with the mech alive)
             public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
         }
@@ -368,10 +375,14 @@ namespace Hardlight.Runtime.Ui
             if (r == null) return s;
             s.ContractDone = r.ContractDone; s.ContractProgress = r.ContractProgress; s.ContractGoal = r.ContractGoal;
             s.TruckLost = r.Truck != null && !r.Truck.Alive && r.State == RaidState.Lost;
+            bool lost = r.State == RaidState.Lost, anyAlive = false; foreach (var m in r.Mechs) if (!m.Dead) anyAlive = true;
+            s.Impounded = r.Truck != null && r.Truck.Alive && lost && r.RaceOn && !r.Delivered && anyAlive;   // the fuse or budget ran out: the truck lives, the mission is lost
+            s.Delivered = r.Truck != null && r.Delivered && r.State == RaidState.Extracted;
+            s.Bailed = r.Truck != null && !r.Delivered && r.State == RaidState.Extracted;
             s.Wave = r.Wave; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
             bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)
-            for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Extracted = out_ && !r.Mechs[i].Dead, Scrap = r.Mechs[i].Scrap });
+            for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Extracted = out_ && !r.Mechs[i].Dead, RaidLost = lost, Impounded = s.Impounded, Scrap = r.Mechs[i].Scrap });
             return s;
         }
         public static Snap Snapshot(RaidStats stats, int slot)

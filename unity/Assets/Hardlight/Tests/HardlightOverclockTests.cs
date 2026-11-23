@@ -179,7 +179,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Assert.That(r.PodsDue, Is.GreaterThan(0), "wave 4 has pods due");
             var m = r.Mechs[0];
             r.Pods.Add(new Pod { Id = 99, Type = PodType.Repair, X = m.X + 40, Y = m.Y, Z = m.Z, Landed = true });

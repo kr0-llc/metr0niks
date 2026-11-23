@@ -54,7 +54,7 @@ namespace Hardlight.Tests
         {
             yield return Load();
             var raid = run.Raid; raid.Dev.God = true; raid.Dev.Freeze = true;
-            raid.DevJumpWave(4); raid.Queue.Clear(); raid.Held.Clear(); raid.ClearEnemies();
+            raid.DevSpliceRelays(); raid.DevJumpWave(4); raid.Queue.Clear(); raid.Held.Clear(); raid.ClearEnemies();
             yield return Ticks(raid, 2);
             Assert.AreEqual(ExtractPhase.Approach, raid.Phase, "wave 4 is clear");
             raid.DevTeleport(raid.Mechs[0], raid.ExtractX + 1.5f, raid.ExtractZ);
@@ -86,7 +86,7 @@ namespace Hardlight.Tests
         {
             yield return Load();
             var raid = run.Raid; raid.Dev.God = true; raid.Dev.Freeze = true;
-            raid.DevJumpWave(4); raid.Queue.Clear(); raid.Held.Clear(); raid.ClearEnemies();
+            raid.DevSpliceRelays(); raid.DevJumpWave(4); raid.Queue.Clear(); raid.Held.Clear(); raid.ClearEnemies();
             yield return Ticks(raid, 2);
             raid.DevTeleport(raid.Mechs[0], raid.ExtractX + 12f, raid.ExtractZ);
             yield return Ticks(raid, 2);

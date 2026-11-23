@@ -60,7 +60,7 @@ namespace Hardlight.Runtime.Feel
     // when a pulled enemy arrives (ItemFx, Y2 seconds after the pulse). Proportional: the last pulse is the biggest.
     public static class WinchCues
     {
-        public enum Voice : byte { None, Clutch, Reel, ReelFinal, Arrive, Spent, Timeout, Gone, Snap, Off, DrumLock }
+        public enum Voice : byte { None, Clutch, Reel, ReelFinal, Arrive, Spent, Timeout, Gone, Snap, Off, DrumLock, LockClack }   // LockClack: the last pulse's lock, its own voice (R-7)
 
         /// Release reasons (WinchRelease B): spent, timeout, target gone, overheat or snap, dead/revived/teleported, home (the drum locks).
         public const int Spent = 0, Timeout = 1, Gone = 2, Snap = 3, Off = 4, Home = 5;
@@ -74,6 +74,21 @@ namespace Hardlight.Runtime.Feel
         public static float ReelPitch(int n) => 0.94f + 0.12f * (n - 1);
         public static float ReelVolume(int n) => 0.6f + 0.15f * (n - 1);
         public static Voice ReelVoice(float leftAfter) => Final(leftAfter) ? Voice.ReelFinal : Voice.Reel;
+
+        /// R-7 (D170 (7) review): the last pulse's lock clack lands when its yank ends, Y2 s after the pulse (a mech reeled home can run
+        /// about 1 s), not at a fixed time in the clip. A pull the sim stops early (at the stop distance) ends the latch with B 0 or B 5
+        /// first: the clack lands on that release instead, once.
+        public static float ClackAt(float yankSeconds) => yankSeconds > 0.05f ? yankSeconds : 0.05f;
+        public static bool ClackOnRelease(int b) => b == Spent || b == Home;
+
+        /// GDD-D170 (8), kr0 2026-11-22: a latch on a tick riding a partner throws every tick off that partner (TickShaken V 3, B the partner,
+        /// the tick's KnockBy the winch pilot). It is the winch pilot's throw, not the partner's shake-off and not a point-blank shot: no muzzle
+        /// flash or red flare, no rider-owned cue, a light knock-off in the cable's cyan (the hooked tick's WinchHook follows in the same tick).
+        public static bool TickThrown(float v) => v >= 2.5f;
+        /// The point-blank shot that shook a tick off (V 2 only): the muzzle flash and the red flare.
+        public static bool TickPointBlank(float v) => v >= 1.5f && v < 2.5f;
+        public const float ThrownVolume = 0.35f, ThrownPitch = 1.05f;
+        public const int ThrownSparks = 8;
 
         /// True when the pulse moves the pilot (a wall or a heavy enemy) rather than the target.
         public static bool MechPull(int b) => b == 2 || b == 3;

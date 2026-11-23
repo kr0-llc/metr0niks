@@ -127,22 +127,27 @@ namespace Hardlight.Tests
         [Test]
         public void Sniper_FallsWhenItsPerchBreaks_TakesDamageAndAStun_ThenLooksForANewOne()
         {
-            var r = Quiet(); var m = Plaza(r); var s = Perched(r);
-            var perch = r.District.Chunks[s.Perch]; float hp = s.Hp, y0 = s.Y;
-            r.District.Break(perch);
-            foreach (var c in r.District.Chunks)   // the sniper is big now: a neighbouring roof within a short drop under its feet would catch it, so that goes too
-                if (c.State == ChunkState.Standing && c.MaxY + 1 >= y0 - HlRoster.SniperFallMin && s.X > c.MinX - HlRoster.SniperRadius && s.X < c.MaxX + 1 + HlRoster.SniperRadius && s.Z > c.MinZ - HlRoster.SniperRadius && s.Z < c.MaxZ + 1 + HlRoster.SniperRadius) r.District.Break(c);
-            bool fell = false;
-            var trace = new System.Text.StringBuilder();
-            for (int i = 0; i < 240 && !fell; i++) { r.Step(new[] { Stand(m) }); fell = Has(r, HlEv.SniperFell); foreach (var e in r.Events) if (e.A == s.Id || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkBroken) trace.Append(i + ":" + e.Type + " "); if (i % 20 == 0) trace.Append("[y" + s.Y.ToString("0.0") + " " + s.State + "] "); r.Events.Clear(); }
-            Assert.IsTrue(fell, "it hit the street: state " + s.State + " y " + s.Y + " from " + y0 + " perch " + s.Perch + " fallFrom " + s.FallFrom + " stag " + s.Stag + " hp " + s.Hp + "/" + hp + " " + trace);
-            Assert.Less(s.Y, y0 - HlRoster.SniperFallMin);
-            Assert.That(s.Hp, Is.LessThanOrEqualTo(hp - HlRoster.SniperFallDmg + 0.5f), "the fall hurt");
-            Assert.Greater(s.Stag, 0f, "and stunned it"); Assert.AreEqual(-1, s.Perch);
-            s.Retry = 0; s.JumpIn = 0;
-            bool hop = false;
-            for (int i = 0; i < 400 && !hop; i++) { r.Step(new[] { Stand(m) }); hop = Has(r, HlEv.SniperHop); }
-            Assert.IsTrue(hop, "once it can move it jumps back up to a roof");
+            HlTune.CrackdownOn = false;   // GDD-D179's low-Crackdown health would change this run's kills; the rule here is the sniper's fall
+            try
+            {
+                var r = Quiet(); var m = Plaza(r); var s = Perched(r);
+                var perch = r.District.Chunks[s.Perch]; float hp = s.Hp, y0 = s.Y;
+                r.District.Break(perch);
+                foreach (var c in r.District.Chunks)   // the sniper is big now: a neighbouring roof within a short drop under its feet would catch it, so that goes too
+                    if (c.State == ChunkState.Standing && c.MaxY + 1 >= y0 - HlRoster.SniperFallMin && s.X > c.MinX - HlRoster.SniperRadius && s.X < c.MaxX + 1 + HlRoster.SniperRadius && s.Z > c.MinZ - HlRoster.SniperRadius && s.Z < c.MaxZ + 1 + HlRoster.SniperRadius) r.District.Break(c);
+                bool fell = false;
+                var trace = new System.Text.StringBuilder();
+                for (int i = 0; i < 240 && !fell; i++) { r.Step(new[] { Stand(m) }); fell = Has(r, HlEv.SniperFell); foreach (var e in r.Events) if (e.A == s.Id || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkBroken) trace.Append(i + ":" + e.Type + " "); if (i % 20 == 0) trace.Append("[y" + s.Y.ToString("0.0") + " " + s.State + "] "); r.Events.Clear(); }
+                Assert.IsTrue(fell, "it hit the street: state " + s.State + " y " + s.Y + " from " + y0 + " perch " + s.Perch + " fallFrom " + s.FallFrom + " stag " + s.Stag + " hp " + s.Hp + "/" + hp + " " + trace);
+                Assert.Less(s.Y, y0 - HlRoster.SniperFallMin);
+                Assert.That(s.Hp, Is.LessThanOrEqualTo(hp - HlRoster.SniperFallDmg + 0.5f), "the fall hurt");
+                Assert.Greater(s.Stag, 0f, "and stunned it"); Assert.AreEqual(-1, s.Perch);
+                s.Retry = 0; s.JumpIn = 0;
+                bool hop = false;
+                for (int i = 0; i < 400 && !hop; i++) { r.Step(new[] { Stand(m) }); hop = Has(r, HlEv.SniperHop); }
+                Assert.IsTrue(hop, "once it can move it jumps back up to a roof");
+            }
+            finally { HlTune.CrackdownOn = true; }
         }
 
         [Test]
@@ -566,10 +571,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Roster_IsIntroducedInOrder_SniperThenTicksThenBulwarkThenBoss()
-        {
+        public void Roster_IsIntroducedInOrder_TicksThenBulwarkThenSniper()
+        {   // GDD-D171 (kr0 2026-11-22): wave 2 opens with ticks and has no sniper; the rooftop sniper is first met at the Uplink (wave 5) at level 1
             int sniper = FirstWave(3), tick = FirstWave(4), bulwark = FirstWave(5);
-            Assert.AreEqual(2, sniper, "a sniper from wave 2 at level 1"); Assert.LessOrEqual(sniper, tick); Assert.Less(tick, bulwark);
+            Assert.AreEqual(2, tick, "ticks from wave 2 at level 1"); Assert.Less(tick, bulwark); Assert.LessOrEqual(bulwark, sniper);
+            Assert.AreEqual(5, sniper, "the sniper at the Uplink");
             Assert.GreaterOrEqual(bulwark, 4, "Bulwarks from wave 4");
         }
 
@@ -581,10 +587,10 @@ namespace Hardlight.Tests
 
         [Test]
         public void LevelOne_WaveOne_HoldsRiotDronesAndOneWalker_NoRoster()
-        {   // GDD-D138: a walker joins wave 1 (was drones only); still no sniper, tick, Bulwark or Elite
+        {   // GDD-D138: a walker joins wave 1 (was drones only); still no sniper, tick, Bulwark or Elite. GDD-D171: two drones (was three)
             int drones = 0, walkers = 0;
             foreach (var k in QueueOf(1, 1)) { if (k == 0) drones++; else if (k == 1) walkers++; else Assert.Fail("only drones and walkers in wave 1, got kind " + k); }
-            Assert.AreEqual(3, drones); Assert.AreEqual(1, walkers);
+            Assert.AreEqual(2, drones); Assert.AreEqual(1, walkers);
         }
 
         // ================================================================== the autopilot against the roster

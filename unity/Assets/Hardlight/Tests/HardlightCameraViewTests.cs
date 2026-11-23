@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Hardlight.Tests
 {
     // The camera views (kr0, 2026-11-02): one rule per test. The views only move the lens; the aim ray is cast from the camera (HlInput.Aim),
-    // so the sim input never depends on which view is on.
+    // except in the top-down view, whose ray starts at the pivot (HlAim.TopDownRay).
     public class HardlightCameraViewTests
     {
         const float D = 21f, Min = 10f, H = 9.5f, S = 4.2f, F = 58f;
@@ -39,6 +39,37 @@ namespace Hardlight.Tests
             var p = V(CameraView.TopDown);
             Assert.GreaterOrEqual(p.PitchMin, 40f); Assert.AreEqual(0f, p.Shoulder); Assert.Greater(p.Distance, D);
             Assert.AreEqual(CameraViews.PitchLo, V(CameraView.Chase).PitchMin, "the other views keep the free pitch range");
+        }
+
+        // kr0 playtest 2026-11-22 (20261122073236-c73bb887, "the reticle is stuck on the character"): in the top-down view the screen-centre
+        // ray came down 2 to 5 m past the feet whatever the mouse did. Its aim ray now starts at the pivot and the pitch sets the reach.
+        static Vector3 FloorHit(Vector3 o, Vector3 d) => o + d * (o.y / -d.y);
+
+        [Test]
+        public void TopDown_TheCameraCentreRay_LandsOnTheMech()
+        {
+            var p = V(CameraView.TopDown); var pivot = new Vector3(0, p.Height, 0);
+            foreach (float pitch in new[] { p.PitchMin, p.PitchMax })
+            {
+                var d = Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward;   // the lens sits on the pivot's line (no shoulder): the ray passes the pivot
+                Assert.Less(FloorHit(pivot, d).magnitude, 6f, "the old ray: the reticle never leaves the mech (the bug)");
+            }
+        }
+
+        [Test]
+        public void TopDown_TheAimRay_ReachesOutAlongTheHeading_AndThePitchSetsHowFar()
+        {
+            var p = V(CameraView.TopDown); var feet = Vector3.zero; var pivot = feet + Vector3.up * p.Height;
+            HlAim.TopDownRay(pivot, feet, 0f, p.PitchMin, p.PitchMin, p.PitchMax, out var o, out var far);
+            Assert.AreEqual(pivot, o, "from the pivot, so walls behind the mech never take the shot");
+            var hitFar = FloorHit(o, far);
+            Assert.AreEqual(HlAim.TopFar, hitFar.z, 0.01f, "the flattest pitch aims TopFar ahead"); Assert.AreEqual(0f, hitFar.x, 0.01f);
+            HlAim.TopDownRay(pivot, feet, 0f, p.PitchMax, p.PitchMin, p.PitchMax, out _, out var near);
+            Assert.AreEqual(HlAim.TopNear, FloorHit(o, near).z, 0.01f, "the steepest pitch aims TopNear ahead");
+            HlAim.TopDownRay(pivot, feet, 90f, p.PitchMin, p.PitchMin, p.PitchMax, out _, out var east);
+            Assert.AreEqual(HlAim.TopFar, FloorHit(o, east).x, 0.01f, "the heading follows the camera's yaw");
+            HlAim.TopDownRay(pivot, feet, 0f, p.PitchMin - 20f, p.PitchMin, p.PitchMax, out _, out var deck);
+            Assert.AreEqual(HlAim.TopFar, FloorHit(o, deck).z, 0.01f, "a pitch under the range (a deck's clamp) keeps the far reach");
         }
 
         [Test]

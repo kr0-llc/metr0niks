@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -89,6 +90,65 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, Downs(r).Count);
             r.propRay(0, 130f, 3, 5, -1, 0, 0, 30);      // a shot that stops on the wall face (x = 100) crosses the pad: one poster
             Assert.AreEqual(1, Downs(r).Count); Assert.AreEqual(1, Downs(r)[0].A);
+        }
+
+        // ---- the mortar's splash tears too (GDD-D135: one hit from any weapon; protocol 43)
+
+        [Test] public void Sphere_ReachesABoxInsideTheRadius_AndMissesOneOutsideIt()
+        {
+            var b = Box(10, 0, -1, 11, 2, 1);
+            Assert.IsTrue(Raid.PropSphere(8.5f, 1, 0, 1.6f, b), "1.5 m from the near face, radius 1.6");
+            Assert.IsTrue(Raid.PropSphere(10.5f, 1, 0, 0.1f, b), "the centre inside the box");
+            Assert.IsFalse(Raid.PropSphere(8.5f, 1, 0, 1.4f, b), "1.5 m away, radius 1.4");
+            Assert.IsFalse(Raid.PropSphere(9.5f, 3.5f, 2.5f, 1.5f, b), "off the corner: 0.5, 1.5 and 1.5 m is 2.18 m");
+        }
+
+        [Test] public void APropBlast_TearsTheBoardsItReaches_CreditedToTheShooter()
+        {
+            var r = Quiet();
+            r.SetPropaganda(new[] { Box(10, 0, -1, 11, 2, 1), Box(30, 0, -1, 31, 2, 1) });
+            int before = r.Mechs[0].Scrap;
+            r.propBlast(0, 9f, 1f, 0f, r.Move.MortarSplash);
+            var downs = Downs(r);
+            Assert.AreEqual(1, downs.Count, "only the near board"); Assert.AreEqual(0, downs[0].A); Assert.AreEqual(0, downs[0].B);
+            Assert.IsTrue(r.Propaganda[0].Down); Assert.IsFalse(r.Propaganda[1].Down);
+            Assert.AreEqual(before + HlTune.PropPay, r.Mechs[0].Scrap);
+        }
+
+        [Test] public void APropBlast_NeverTearsABoardTwice()
+        {
+            var r = Quiet();
+            r.SetPropaganda(new[] { Box(10, 0, -1, 11, 2, 1) });
+            r.propBlast(0, 10.5f, 1f, 0f, 2f); r.propBlast(0, 10.5f, 1f, 0f, 2f);
+            Assert.AreEqual(1, Downs(r).Count);
+        }
+
+        [Test] public void AMortarShellLanding_TearsTheBoardUnderIt()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            r.SetPropaganda(new[] { Box(m.X + 20, m.Y, m.Z - 0.5f, m.X + 21, m.Y + 2, m.Z + 0.5f) });
+            r.Shells.Add(new Shell { X = m.X + 19.5f, Y = m.Y + 1f, Z = m.Z, T = 0.001f, By = 0, Idx = 0 });
+            r.Events.Clear(); r.Step(new[] { PilotInput.Make(0, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
+            var downs = Downs(r);
+            Assert.AreEqual(1, downs.Count, "the splash tears the board"); Assert.AreEqual(0, downs[0].B);
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.MortarImpact));
+        }
+
+        [Test] public void AMortarShellOnTwoBoards_IsDeterministic_SameBoardsTornSameHash()
+        {
+            Raid Run()
+            {
+                var r = Quiet(); var m = r.Mechs[0];
+                r.SetPropaganda(new[] { Box(m.X + 20, m.Y, m.Z - 0.5f, m.X + 21, m.Y + 2, m.Z + 0.5f), Box(m.X + 20, m.Y, m.Z + 1.5f, m.X + 21, m.Y + 2, m.Z + 2.5f), Box(m.X + 60, m.Y, m.Z, m.X + 61, m.Y + 2, m.Z + 1) });
+                r.Shells.Add(new Shell { X = m.X + 19.5f, Y = m.Y + 1f, Z = m.Z + 1f, T = 0.001f, By = 0, Idx = 0 });
+                r.Events.Clear(); r.Step(new[] { PilotInput.Make(0, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
+                return r;
+            }
+            var a = Run(); var b = Run();
+            Assert.AreEqual(2, Downs(a).Count, "one shell, both boards in the splash; the far one stands");
+            CollectionAssert.AreEqual(Downs(a).Select(d => d.B).ToArray(), Downs(b).Select(d => d.B).ToArray(), "the same boards torn");
+            Assert.AreEqual(a.PropagandaCuts(0), b.PropagandaCuts(0));
+            Assert.AreEqual(a.StateHash(), b.StateHash());
         }
 
         // ---- the minigun tears and Dao pays
@@ -334,6 +394,36 @@ namespace Hardlight.Tests
             Hardlight.Runtime.Dressing.LookProfile.SetAll(false);
             var off = Hardlight.Runtime.Dressing.PropagandaTargets.Hash(Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, 4));
             Assert.AreEqual(on, off);
+        }
+
+        // Playtest B3 (kr0 web report 20261118202417-22e97478: "couldn't destroy a pole billboard with propaganda"). GDD: one hit from any weapon
+        // tears any board down. Every board of every kind (pole boards too), over seeds, torn by one ray aimed at the board's view centre from the
+        // street in front of it, through the raid's own propRay (the one call every weapon ray makes).
+        [Test] public void EveryBoardOfEveryKind_IsTornByOneRayAtItsViewCentre()
+        {
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            var kinds = new HashSet<Hardlight.Runtime.Dressing.BoardKind>();
+            foreach (int seed in new[] { 1, 4, 7, 42, HlTune.Seed })
+            {
+                var r = new Raid(seed, 1, waves: false);
+                var d = r.District;
+                var boards = Hardlight.Runtime.Dressing.Billboards.Place(d, seed, Hardlight.Runtime.Dressing.HlDressing.Place(d, seed));
+                var list = Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, seed);
+                Assert.AreEqual(boards.Count, list.Count);
+                r.SetPropaganda(list);
+                for (int i = 0; i < boards.Count; i++)
+                {
+                    var b = boards[i]; kinds.Add(b.Kind);
+                    var o = Hardlight.Runtime.Dressing.Billboards.Outward(b.Dir);
+                    // a street-level eye 8 m out in front of the face, aimed at the picture's centre
+                    float ox = b.Pos.x + o.x * 8f, oz = b.Pos.z + o.z * 8f, oy = b.StreetY + 1.5f;
+                    float dx = b.Pos.x - ox, dy = b.Pos.y - oy, dz = b.Pos.z - oz, len = (float)System.Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    r.Events.Clear();
+                    r.propRay(0, ox, oy, oz, dx / len, dy / len, dz / len, len + 0.5f);
+                    Assert.IsTrue(r.Propaganda[i].Down, $"seed {seed} board {i} ({b.Kind}) at {b.Pos} stays up after a ray at its view centre");
+                }
+            }
+            Assert.IsTrue(kinds.Contains(Hardlight.Runtime.Dressing.BoardKind.Pole), "no pole board in the sweep");
         }
 
         // count and FNV per raid seed, recorded on kr0's Unity machine; re-record only on a deliberate placement change. Collection round 2

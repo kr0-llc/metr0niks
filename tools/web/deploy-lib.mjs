@@ -3,19 +3,23 @@
 import fs from 'node:fs'; import path from 'node:path';
 
 export const WATCHED = ['unity/Assets', 'unity/Packages', 'unity/ProjectSettings'];  // a push that touches none of these never rebuilds
-export const MAX_EDITORS = 5;      // this machine runs at most 5 Unity Editors (standing rule); at 5 the deploy waits
+// No cap on open Editors (standing rule: one per worktree, as many as the PC handles). The deploy waits on free memory instead:
+// a WebGL build tree peaks near 8 GB (measured 2026-11-22, Unity + il2cpp + wasm-opt) and swap on kr0-linux is small, so it starts
+// only with 16 GB available (MemAvailable). Override with HL_DEPLOY_MIN_FREE_GB.
+export const MIN_FREE_GB = 16;
 export const MAX_ATTEMPTS = 3;     // one commit is tried 3 times, then left alone until a newer commit arrives
 export const KEEP = 3;             // releases kept on disk
 
-// state: the parsed state.json (or {}). changed: did WATCHED change between state.commit and head. editors: open Editors now.
-// Returns { action: 'build' | 'skip', reason }.
-export function decide(state, head, changed, editors) {
+// state: the parsed state.json (or {}). changed: did WATCHED change between state.commit and head. editors: open Editors now (logged only).
+// freeGB: MemAvailable in GB (undefined or NaN: unknown, do not block). minFree: the floor. Returns { action: 'build' | 'skip', reason }.
+export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE_GB) {
   state = state || {};
   if (state.failed && state.failed.commit === head && state.failed.attempts >= MAX_ATTEMPTS)
     return { action: 'skip', reason: `commit ${head.slice(0, 8)} failed ${state.failed.attempts} times; waiting for a newer commit` };
   if (state.commit === head && state.buildId) return { action: 'skip', reason: 'up to date' };
   if (state.commit && !changed) return { action: 'skip', reason: `no change under ${WATCHED.join(' ')} since ${state.commit.slice(0, 8)}`, advance: true };
-  if (editors >= MAX_EDITORS) return { action: 'skip', reason: `${editors} Unity Editors open (max ${MAX_EDITORS}); will retry` };
+  if (Number.isFinite(freeGB) && freeGB < minFree)
+    return { action: 'skip', reason: `${freeGB.toFixed(1)} GB free (needs ${minFree}) with ${editors} Unity Editors open; will retry` };
   return { action: 'build', reason: state.commit ? 'Unity inputs changed' : 'first build' };
 }
 
@@ -30,6 +34,12 @@ export function countEditors(psText, exclude = '') {
     n++;
   }
   return n;
+}
+
+// MemAvailable from /proc/meminfo text, in GB (NaN if missing).
+export function freeGBFromMeminfo(text) {
+  const m = String(text).match(/^MemAvailable:\s+(\d+)\s*kB/m);
+  return m ? Number(m[1]) / 1048576 : NaN;
 }
 
 // Failure bookkeeping: same commit again adds one attempt; a new commit starts at 1.

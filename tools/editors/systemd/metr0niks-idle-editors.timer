@@ -1,0 +1,10 @@
+[Unit]
+Description=Metr0niks: check for idle Unity Editors every 5 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Unit=metr0niks-idle-editors.service
+
+[Install]
+WantedBy=timers.target

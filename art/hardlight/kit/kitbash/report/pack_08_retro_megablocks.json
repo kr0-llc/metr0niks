@@ -1,0 +1,91 @@
+{
+ "glb_bytes": 1794864,
+ "kit": [],
+ "lettering_left": 0,
+ "pack": "pack_08_retro_megablocks",
+ "pieces": [
+  {
+   "base": "Retro_Bridged_Alley_Block_A",
+   "new": "Retro_Bridged_Alley_Block_A",
+   "old": "Retro_Bridged_Alley_Block_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3862,
+   "tris_before": 3864
+  },
+  {
+   "base": "Retro_Curved_Drum_Tower",
+   "new": "Retro_Curved_Drum_Tower",
+   "old": "Retro_Curved_Drum_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 6184,
+   "tris_before": 6184
+  },
+  {
+   "base": "Retro_Cylindrical_Silo_Cluster",
+   "new": "Retro_Cylindrical_Silo_Cluster",
+   "old": "Retro_Cylindrical_Silo_Cluster",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1560,
+   "tris_before": 1560
+  },
+  {
+   "base": "Retro_Mega_Wedge_Ramp",
+   "new": "Retro_Mega_Wedge_Ramp",
+   "old": "Retro_Mega_Wedge_Ramp",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4868,
+   "tris_before": 4868
+  },
+  {
+   "base": "Retro_Night_Neon_Block_B",
+   "new": "Retro_Night_Neon_Block_B",
+   "old": "Retro_Night_Neon_Block_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3504,
+   "tris_before": 3504
+  },
+  {
+   "base": "Retro_Podium_Command_Spire",
+   "new": "Retro_Podium_Command_Spire",
+   "old": "Retro_Podium_Command_Spire",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2224,
+   "tris_before": 2224
+  },
+  {
+   "base": "Retro_Skyscraper_Cantilever_B",
+   "new": "Retro_Skyscraper_Cantilever_B",
+   "old": "Retro_Skyscraper_Cantilever_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2686,
+   "tris_before": 2692
+  },
+  {
+   "base": "Retro_Skyscraper_Olive_A",
+   "new": "Retro_Skyscraper_Olive_A",
+   "old": "Retro_Skyscraper_Olive_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1611,
+   "tris_before": 1612
+  }
+ ],
+ "tris_after": 26499,
+ "tris_before": 26508,
+ "unknown_materials": []
+}

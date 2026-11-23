@@ -1,0 +1,199 @@
+- id: dialogue.vault-nearby.1
+  slot: VaultNearby
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultNearby (first State vault comes in range; once a mission)"
+  text: "State vault, off the street. Scrap cubes behind the door. TAB for Netsight, it's marked. Cracking it brings a squad."
+  grounded_in: [char.dz33, term.netsight, term.scrap, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-nearby.2
+  slot: VaultNearby
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultNearby (first State vault comes in range; once a mission)"
+  text: "Netsight, TAB. See that door? State vault. Ten cubes, give or take. Hold E on it and they send company."
+  grounded_in: [char.dz33, term.netsight, term.scrap, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-nearby.3
+  slot: VaultNearby
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultNearby (first State vault comes in range; once a mission)"
+  text: "Optional job. State vault, close. TAB, Netsight, find the door. Cubes for the Krew, a response squad for you."
+  grounded_in: [char.dz33, term.netsight, term.scrap, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-nearby.4
+  slot: VaultNearby
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultNearby (first State vault comes in range; once a mission)"
+  text: "Procedure says State scrap stays locked. TAB, Netsight shows the vault. Open it, the cubes are ours, and a squad comes looking."
+  grounded_in: [char.dz33, term.netsight, term.scrap, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-nearby.5
+  slot: VaultNearby
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.VaultNearby (first State vault comes in range; once a mission)"
+  text: "The State keeps scrap in a box near you. TAB, find it. Cubes come to me. A squad comes for you."
+  grounded_in: [char.dao-mandela, term.netsight, term.scrap, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cameras.1
+  slot: VaultCameras
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCameras (a standing vault camera has the pilot in view before the breach)"
+  text: "Two cameras on that door. Shoot them first. Fewer walkers come."
+  grounded_in: [char.dz33, enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cameras.2
+  slot: VaultCameras
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCameras (a standing vault camera has the pilot in view before the breach)"
+  text: "Cameras have you. One shot each. Smaller squad."
+  grounded_in: [char.dz33, enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cameras.3
+  slot: VaultCameras
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCameras (a standing vault camera has the pilot in view before the breach)"
+  text: "Each camera left up is one more walker on you. Break them, then the door."
+  grounded_in: [char.dz33, enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cameras.4
+  slot: VaultCameras
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCameras (a standing vault camera has the pilot in view before the breach)"
+  text: "Procedure says cameras call the walkers. No cameras, no walkers."
+  grounded_in: [char.dz33, enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cameras.5
+  slot: VaultCameras
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.VaultCameras (a standing vault camera has the pilot in view before the breach)"
+  text: "Those cameras cost you a walker each. Shoot them. Cheapest fix you'll buy tonight."
+  grounded_in: [char.dao-mandela, enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cracked.1
+  slot: VaultCracked
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCracked (a vault door opens and sprays its cubes)"
+  text: "Door's open. Grab the cubes, bank them at extract. Response squad is already dropping."
+  grounded_in: [char.dz33, term.scrap, place.extraction-point, enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cracked.2
+  slot: VaultCracked
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCracked (a vault door opens and sprays its cubes)"
+  text: "Cracked. Those cubes are yours until you go down. Get them home. Squad inbound."
+  grounded_in: [char.dz33, term.scrap, place.extraction-point, enemy.riot-drone]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cracked.3
+  slot: VaultCracked
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCracked (a vault door opens and sprays its cubes)"
+  text: "Open. Scoop the cubes. The State logged it, so the squad is on your back. Move."
+  grounded_in: [char.dz33, term.scrap, enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cracked.4
+  slot: VaultCracked
+  kind: dialogue
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultCracked (a vault door opens and sprays its cubes)"
+  text: "Vault's open. Cubes only count if you get out. Drones inbound, hunting you."
+  grounded_in: [char.dz33, term.scrap, place.extraction-point, enemy.riot-drone]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: dialogue.vault-cracked.5
+  slot: VaultCracked
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.VaultCracked (a vault door opens and sprays its cubes)"
+  text: "Scrap on the floor. Pick it up, bring it home, then it's ours. Company's coming."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point, enemy.riot-drone]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: bark.vault-sealed.1
+  slot: VaultSealed
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultSealed (the Uplink activation seals every unopened vault; optional)"
+  text: "Uplink's live. Vault doors just sealed."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: bark.vault-sealed.2
+  slot: VaultSealed
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultSealed (the Uplink activation seals every unopened vault; optional)"
+  text: "Hack tripped the lockdown. Vaults are shut."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: bark.vault-sealed.3
+  slot: VaultSealed
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultSealed (the Uplink activation seals every unopened vault; optional)"
+  text: "Doors sealed. Whatever's in there stays."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: bark.vault-sealed.4
+  slot: VaultSealed
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.VaultSealed (the Uplink activation seals every unopened vault; optional)"
+  text: "Vaults locked. Should have shopped earlier."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"
+
+- id: bark.vault-sealed.5
+  slot: VaultSealed
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.VaultSealed (the Uplink activation seals every unopened vault; optional)"
+  text: "Vaults sealed. Bank what you carry."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-22, 2026-11-22-vault-comms"

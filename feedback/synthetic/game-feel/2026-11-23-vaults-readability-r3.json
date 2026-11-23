@@ -1,0 +1,136 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-23-vaults-readability-r3",
+  "date": "2026-11-23",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-23-vaults-readability-r3.yaml",
+    "question": "After kr0's playtest: is a vault's point clear, is there feedback on approach, breach and payoff, can a new pilot find it without knowing Netsight?",
+    "budget": { "max_findings": 5 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md#undercity-vaults-and-cameras-plan" },
+    { "path": "unity/Assets/Hardlight/Resources/Text/krew-comms.json" },
+    { "path": "art/hardlight/playtest/vaults-r3/callout-tab-prompt.png" },
+    { "path": "art/hardlight/playtest/vaults-r3/marker-street.png" },
+    { "path": "art/hardlight/playtest/vaults-r3/breach-banner.png" },
+    { "path": "art/hardlight/playtest/vaults-r3/breach-krew-line.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "All three complaints are answered in captures: the Krew names the vault and TAB, an in-world marker leads to it, the breach banner states cubes and banking. Gaps: the call-out never states the price, the TAB prompt overlaps the marker, the Krew line truncates at 22 pt. Captures are staged, not played.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "The price is only learned at the door: the call-out sells the reward but never says a squad follows",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Resources/Text/krew-comms.json", "line": 223, "quote": "State scrap stays locked. TAB, Netsight shows the vault. Open it, the cubes are ours." },
+        { "path": "art/hardlight/playtest/vaults-r3/breach-banner.png", "quote": "Banner 'VAULT CRACKED · +10 CUBES + POD · BANK THEM AT EXTRACT' and card 'RESPONSE SQUAD INBOUND · 4' appear only after the hold." }
+      ],
+      "recommendation": "Fold the price into the nearby or cameras line so it is known before the detour: a few words that open it means a squad comes and cameras make it bigger. The cameras line already says this but only fires within 30 m.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "first vault call-out",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I opened it for cubes and four things dropped on me" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "VaultNearby variant", "file": "unity/Assets/Hardlight/Resources/Text/krew-comms.json", "now": "no mention of a squad", "try": "add 'Opening it calls a squad.' (lore-writer to word it)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The TAB prompt sits on top of the vault marker chip and the call-out can fire mid-wave",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults-r3/callout-tab-prompt.png", "quote": "'TAB · NETSIGHT SHOWS THE VAULT' covers the 'VAULT 63 M' chip and diamond; header reads 'WAVE 1/4 · 3 LEFT', so the call-out is mid wave 1." }
+      ],
+      "recommendation": "Move the prompt off the marker (or hold the marker back for the prompt's 4 s). Confirm the mid-wave-1 call-out is a staged capture: the BOARD says First Light waits for wave 1's clear.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "call-out + 0 s",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Two things shouted at once and I read neither" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "TAB prompt anchor", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Beats.cs", "now": "y +200 over the marker's screen spot", "try": "fixed slot clear of the marker (marker fade-in after the prompt)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "The Krew line at 22 pt is small and cut off on the first read",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults-r3/callout-tab-prompt.png", "quote": "Dz33 card: the second row 'it, the cubes are ours.' is half clipped by the card's bottom edge." },
+        { "path": "art/hardlight/playtest/vaults-r3/breach-krew-line.png", "quote": "'Door is open. Grab the cubes, bank them at extract. Response' then 'squad is already dropping.' in small clipped type." }
+      ],
+      "recommendation": "Shorten both lines to 10 words or fewer, or give the card one more row. The banner carries the payoff, so the Krew can be brief.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "Krew card",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "The Krew said something and it vanished before I could read it" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Comms card line size / row count", "file": "unity/Assets/Hardlight/Runtime/Ui/Comms.cs", "now": "best-fit 30 to 22 pt, 2 rows", "try": "3 rows or lines under 10 words" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "The payoff counts +10 cubes with no sense of its worth",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults-r3/breach-banner.png", "quote": "Banner says '+10 CUBES + POD'; the wallet counter at top right reads 10 and cubes lie on the street." }
+      ],
+      "recommendation": "Accept as is for alert 1, but watch kr0's next play: if 10 reads small beside a 60 to 100 extract, the vault needs a bigger, longer cube burst, not a bigger number.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "breach + 1 s",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "Ten cubes for that, and a squad?" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": "street vault 10 cubes x alert step against a 60 to 100 alert-1 extract (BOARD plan)",
+        "knobs": [
+          { "param": "VaultTune street stash", "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "now": "10", "try": "hold unless the next playtest says small" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Netsight is no longer needed to find the vault, but the nudge still says it is",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults-r3/marker-street.png", "quote": "Amber diamond 'VAULT 39 M' over the door, red camera cone and glow, visible from the street without Netsight." }
+      ],
+      "recommendation": "Good: the marker answers complaint 3. Lead the Krew line with the marker ('amber door ahead') and keep TAB second.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "approach",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "Which way is the vault?" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "VaultNearby wording", "file": "unity/Assets/Hardlight/Resources/Text/krew-comms.json", "now": "TAB first", "try": "marker first, TAB second" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "A played run: captures are staged, no kr0 replay.",
+    "Audio (siren, radio click) and the lens beat: stills only.",
+    "Co-op and alert 2 and 3 call-outs."
+  ]
+}

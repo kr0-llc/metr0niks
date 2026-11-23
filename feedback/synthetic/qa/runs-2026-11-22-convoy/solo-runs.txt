@@ -1,0 +1,41 @@
+# Convoy race solo runs, 2026-11-22 (playtester, Editor play on main 14e693c6, audio muted, sandbox save).
+# Pilot: QaOpPilot Ace (moves, kites, aimed fire, truck threat first) driven through HlRunner.ScriptedInput from a BeforeStep hook,
+# plus: a living carrying clamper is chased and shot; a bolted clamp is shot off from 7 m behind the truck; bail taken only when asked.
+# Columns: sim seconds, event, A, B, V, T = IMPOUND clock after the event, mech armour, truck armour. Damage via QaHitAttrib (MechHit) and TruckHit (by -1 = melee on the truck as hunt target).
+
+## A1 ace, alert 2, seed 4 (convoy 4), no god -> TRUCK LOST at the furnace gate, ~113 s
+12.7 RaceClock T180 | 32.7 StopStart weigh-gate T160 | 45.6 StopDone, RaceAdd +93 (12.1 lost to cap) T240 | 71.6 StopStart furnace gate T214 truck1080
+~113 truck 0/1080, mech 5/100. Truck dmg: unattributed melee 1069. Mech dmg: walker-ram 71, walker-stomp 24.
+
+## A2 ace, alert 2, seed 5 -> TRUCK LOST at the fork, 321 s
+35.8 weigh-gate done +94 (12.1 lost) T240 | 87.3 furnace gate done +51 (53.6 lost) T240 | 167.0 rail crossing done +80 (25.3 lost) T240
+278.3 ClamperDrop | 283.8 ClampTell | 285.8 ClampOn (clamp 126) T121 | 291.7 ClampOff (shot off) T115 | 298.2 StopStart fork T109 truck659 | 320.8 truck 0
+Truck dmg: drone orbs 975, melee 428. Mech dmg 69: drone-orb 45, walker-ram 24. Mech 31/100 at the end.
+
+## A3 ace, alert 2, seed 6 -> MECH DEAD before the fork, 347 s
+44.6 weigh done (3.4 lost) | 116.3 gate done (33.4 lost) | 219.7 rail done (1.6 lost); truck 327/1080 at the death. Truck dmg: drone 461, melee 832.
+
+## A4 ace, alert 2, seed 7 -> MECH DEAD at the furnace gate, 85 s (truck 842/1080)
+
+## A5 ace, alert 1, seed 4 -> MECH DEAD at the fork, 317 s
+36.0 weigh (12 lost) | 83.2 gate (57.8 lost) | 167.7 rail (20.5 lost) | 289.9 ClamperDrop | 298.7 ClampOn | 303.3 ClampOff | fork; truck 570/1000
+Mech dmg: drone-orb 70, walker-stomp 28. Truck dmg: drone 665, melee 264.
+
+## G full route, ace, alert 2, seed 4, god on (mech and truck take no damage) -> IMPOUNDED at the dock, ~876 s (14.6 min)
+23.0 weigh start T160 | 35.9 weigh done +93 (12.1 lost) T240 | 63.2 gate start T213 | 120.8 gate done +85 (20.1 lost) T240
+178.9 rail start T182 | 222.7 rail done +102 (3.1 lost) T240 | 336.4 ClamperDrop T126 | 343.9 ClampOn | 349.7 ClampOff | 354.3 fork start T108
+363.1 fork done, BailLit 30 s T204.7 | 393.1 BailDark | 438.4 ClamperDrop | 446.9 ClampOn | 450.8 ClampOff | 476.7 marker 1 +60 T151
+522.3 ClamperDrop | 531.3 ClampOn | 534.8 ClampOff | 540.8 ClamperDrop | 557.2 clamper killed before the bolt | 571.7 marker 2 +60 T116
+666.4 ClamperDrop T21 | 677.6-680.0 ClampTell x3 | 682.0 ClampOn T5.7 | 687.7 OVERTIME (budget 60) | 687.8 ClampOff
+711.5 dock arrival +105, overtime ends (36.2 budget left) T105 | 816.5 OVERTIME again (dock unloading, 16 enemies alive) | ~876 lost (budget out)
+Clampers: 6 dropped, 5 bolted, 1 killed before the bolt. Clamp on the truck 3.5 to 6 s each.
+
+## D dock only (stop 9, tp to the truck, god on, clock 240 at arrival, 43.5 lost to cap)
+4.5 dock start | 73.7 ClamperDrop | 79.2 recalled, lands again | 82.7 ClampOn | 87.3 ClampOff | 158.7 delivered: RaceTimePay 10 (85.7 s left), ConvoyDelivered 96
+Unload 154 s for a 90 s bar (last load at 0.6, contested fill x0.33, one clamp). Report: EXTRACTED, no delivery or time pay line.
+
+## B bail (stop 4, god on, tp to the fork) -> fork done 21.2 +78 (26.7 lost) T240, BailLit; pilot walked to BailX/BailZ (no marker on screen) and held E -> EXTRACTED
+
+## K bad run, kiter (never fires), alert 2, seed 5, no god -> MECH DEAD at the furnace gate, ~70 s (31 armour at the gate start)
+## K2 bad run, kiter, seed 5, god on, from stop 3 -> clamp bolts after 4 broken tells (363.3, T29.7), OVERTIME 393.0, fuse out within ~5 s (kiter > 12 m from the truck)
+Report title: MECH DESTROYED with the mech at 100/100 and the truck alive (Raid.State Lost, Truck.Alive true, OtBudget ~0).

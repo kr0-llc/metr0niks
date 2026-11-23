@@ -44,6 +44,15 @@ canvas{background:#08080a;border:3px solid var(--paper);box-shadow:5px 5px 0 var
 .facts{display:flex;gap:10px 24px;flex-wrap:wrap;margin:10px 0 2px;padding-top:8px;border-top:2px dashed #00000033;font-size:13px}.facts b{font:400 20px var(--disp);letter-spacing:.04em;margin-left:4px}
 .note{font-size:12px;color:var(--dim);margin:6px 0 14px}
 @media(max-width:700px){.fb{grid-template-columns:1fr}.fr{grid-template-columns:90px minmax(0,1fr) 190px}}
+
+.sub{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap;align-items:center}.sub button{font:400 18px var(--disp);letter-spacing:.05em;padding:4px 14px;border:3px solid #000;background:var(--paper);cursor:pointer}.sub button.on{background:var(--pink);color:#fff}
+.chip{display:inline-block;font:400 14px var(--disp);letter-spacing:.05em;padding:1px 8px;border:2px solid #000;background:var(--paper2);margin-right:6px}.chip.blocker{background:#ff4f9a;color:#fff}.chip.newb{background:#ffe066}
+.tri{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:10px 12px;margin:0 0 12px;background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 #000}.tri img{width:150px;border:2px solid #000;display:block}
+.tri.d-board{outline:4px solid var(--pink)}.tri.d-drop{opacity:.55}
+.dec{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.dec button{font:400 15px var(--disp);letter-spacing:.05em;padding:2px 10px;border:2px solid #000;background:var(--paper2);cursor:pointer}.dec button.on{background:#000;color:#fff}.dec button.on.board{background:var(--pink)}.dec input{flex:1;min-width:140px;font:13px inherit;padding:3px 6px;border:2px solid #000}
+.toast{position:fixed;right:14px;bottom:14px;background:#ffe066;color:#000;border:3px solid #000;padding:8px 14px;font:400 18px var(--disp);box-shadow:4px 4px 0 #000}
+pre.md{background:var(--paper);color:var(--pt);border:3px solid #000;padding:12px;white-space:pre-wrap}
+@media(max-width:700px){.tri{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>Metr<span class="z">0</span>niks<small>dashboard</small></h1><nav id="nav" role="tablist" aria-label="Dashboard sections"></nav><span class="tag">LOCAL ONLY</span></header>
 <main id="m"></main>
@@ -76,12 +85,41 @@ function paint(cv,h,m){const g=cv.getContext('2d');if(!h.w||!h.d){g.fillStyle='#
 const v=fitView(h.w,h.d,960,680);cv.width=v.width;cv.height=v.height;const c=cv.getContext('2d');
 if(m)drawMap(c,m,v);else{c.fillStyle='#0f0f13';c.fillRect(0,0,v.width,v.height);c.strokeStyle='#1d1d25';for(let x=0;x<=h.w;x+=40){c.beginPath();c.moveTo(x*v.s,0);c.lineTo(x*v.s,v.height);c.stroke()}for(let z=0;z<=h.d;z+=40){c.beginPath();c.moveTo(0,z*v.s);c.lineTo(v.width,z*v.s);c.stroke()}}
 drawHeat(c,h,v,m?0.8:1);c.fillStyle='#8b8a93';c.fillText(`${h.w} x ${h.d} m, cell ${h.cell} m, z runs up (north)`,8,14)}
-async function feedback(){const f=await api('/api/feedback');const st=['new','triaged','planned','fixed','wontfix'];
-$('#m').innerHTML=f.length?f.map(r=>{const b=r.box&&typeof r.box=='object'?r.box:null;return`<div class="fb"><div class="shot">${r.hasShot?`<img src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">`:'<span class="dim">no screenshot</span>'}${b&&r.hasShot?`<i style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%"></i>`:''}</div>
-<div><b>${esc(r.text)||'<span class="dim">(no text)</span>'}</b><div class="dim">${esc(r.received)} | ${esc(r.surface)} | build ${esc(r.build)} | level ${esc(r.level)} | tick ${esc(r.tick)}${r.mech?` | mech ${esc(r.mech.x)}, ${esc(r.mech.z)}`:''}</div>
-<p>Status <select data-id="${esc(r.id)}">${(st.includes(r.status)?st:[...st,r.status]).map(s=>`<option ${s==r.status?'selected':''}>${esc(s)}</option>`).join('')}</select> <span class="dim">${esc(r.id)}</span></p>
-<details><summary class="dim">system</summary><pre>${esc(r.system)}</pre></details></div></div>`}).join(''):'<p class="dim">No feedback yet.</p>';
-$('#m').onchange=async e=>{const s=e.target;if(!s.dataset.id)return;const r=await fetch(`/api/feedback/${encodeURIComponent(s.dataset.id)}/status`,{method:'POST',body:JSON.stringify({status:s.value})});s.style.outline=r.ok?'2px solid #4a4':'2px solid #c44'}}
+let fbTab='Inbox',fbSig='',fbTimer=null;
+const SEV=['blocker','bug','ux','feel','idea','note'],DECS=['board','later','drop','ask'];
+async function feedback(){clearInterval(fbTimer);await fbRender();fbTimer=setInterval(fbPoll,8000)}
+async function fbPoll(){if(tab!='Feedback'){clearInterval(fbTimer);return}const f=await api('/api/feedback').catch(()=>null);if(!f)return;const sig=f.map(r=>r.id+r.status).join();if(sig==fbSig)return;const el=document.activeElement;if(el&&/INPUT|TEXTAREA|SELECT/.test(el.tagName))return;const added=f.length-fbN;await fbRender();if(added>0){const t=document.createElement('div');t.className='toast';t.textContent=`${added} new report${added>1?'s':''}`;document.body.append(t);setTimeout(()=>t.remove(),4000)}}
+let fbN=0;
+async function fbRender(){const[f,t]=await Promise.all([api('/api/feedback'),api('/api/triage')]);fbN=f.length;fbSig=f.map(r=>r.id+r.status).join();
+const T=t.triage,D=t.decisions,items=T.items,fresh=f.filter(r=>!items[r.id]),onBoard=f.filter(r=>D[r.id]&&D[r.id].decision=='board'),undecided=f.filter(r=>items[r.id]&&!items[r.id].onBoard&&!D[r.id]);
+const sub=[['Inbox',`Inbox (${f.length})`],['Triage',`Triage${fresh.length?` (${fresh.length} untriaged)`:''}`],['Board',`Board (${onBoard.length})`]];
+const head=`<div class="sub">${sub.map(([k,l])=>`<button data-sub="${k}" class="${k==fbTab?'on':''}">${l}</button>`).join('')}<span class="dim">${f.length} reports, ${fresh.length} untriaged, ${undecided.length} awaiting your call. Live: checks every 8 s.</span></div>`;
+const shot=r=>r.hasShot?`<img loading="lazy" src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">`:'';
+const decBar=r=>{const d=D[r.id]||{};return`<div class="dec" data-id="${esc(r.id)}">${DECS.map(k=>`<button data-d="${k}" class="${d.decision==k?'on '+k:''}">${k=='board'?'Put on board':k=='later'?'Later':k=='drop'?'Drop':'Ask me'}</button>`).join('')}<input placeholder="note" value="${esc(d.note||'')}" maxlength="500"></div>`};
+const card=r=>{const i=items[r.id]||{};return`<div class="tri d-${esc((D[r.id]||{}).decision||'')}"><div>${shot(r)}</div><div><span class="chip ${esc(i.severity)}">${esc(i.severity||'untriaged')}</span><span class="chip">${esc(r.surface)}</span>${i.onBoard?`<span class="chip" title="${esc(i.onBoard)}" style="background:#9be28f">on BOARD</span>`:''}<b>${esc(i.title||r.text||'(no text)')}</b>
+<div class="dim">${esc(i.theme||'')}${i.route?` &rarr; ${esc(i.route)}`:''} | build ${esc(r.build)} | ${esc(r.received)}${i.dupOf?` | same as ${esc(String(i.dupOf).slice(-8))}`:''}</div>${i.title&&r.text?`<p>"${esc(r.text)}"</p>`:''}${i.note?`<p>${esc(i.note)}</p>`:''}${i.onBoard?`<p class="dim">${esc(i.onBoard)}</p>`:''}${decBar(r)}</div></div>`};
+let body='';
+if(fbTab=='Inbox'){body=f.length?f.map(r=>{const b=r.box&&typeof r.box=='object'?r.box:null,i=items[r.id];return`<div class="fb"><div class="shot">${r.hasShot?`<img src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">`:'<span class="dim">no screenshot</span>'}${b&&r.hasShot?`<i style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%"></i>`:''}</div>
+<div>${i?`<span class="chip ${esc(i.severity)}">${esc(i.severity)}</span>`:'<span class="chip newb">not triaged</span>'}<b>${esc(r.text)||'<span class="dim">(no text)</span>'}</b><div class="dim">${esc(r.received)} | ${esc(r.surface)} | build ${esc(r.build)} | level ${esc(r.level)} | tick ${esc(r.tick)}${r.mech?` | mech ${esc(r.mech.x)}, ${esc(r.mech.z)}`:''}</div>
+<p>Status <select data-id="${esc(r.id)}">${(['new','triaged','planned','fixed','wontfix'].includes(r.status)?['new','triaged','planned','fixed','wontfix']:['new','triaged','planned','fixed','wontfix',r.status]).map(s=>`<option ${s==r.status?'selected':''}>${esc(s)}</option>`).join('')}</select> <span class="dim">${esc(r.id)}</span></p>
+<details><summary class="dim">system</summary><pre>${esc(r.system)}</pre></details></div></div>`}).join(''):'<p class="dim">No feedback yet.</p>'}
+else if(fbTab=='Triage'){const byTheme={};for(const r of f)if(items[r.id])(byTheme[items[r.id].theme||'Other']??=[]).push(r);
+const ord=r=>SEV.indexOf(items[r.id].severity),themes=Object.keys(byTheme).sort((a,b)=>Math.min(...byTheme[a].map(ord))-Math.min(...byTheme[b].map(ord))||a.localeCompare(b));
+body=`<p class="dim">${T.updated?`Triage written ${esc(T.updated)} by Claude.`:'No triage written yet.'} Ask Claude to "triage new feedback" to refresh it.</p>${T.summary?`<div class="tri" style="grid-template-columns:1fr"><div>${esc(T.summary).replace(/\n/g,'<br>')}</div></div>`:''}`
++(fresh.length?`<h2>Not triaged yet (${fresh.length})</h2>${fresh.map(card).join('')}`:'')
++themes.map(k=>`<h2>${esc(k)} (${byTheme[k].length})</h2>${byTheme[k].sort((a,b)=>ord(a)-ord(b)).map(card).join('')}`).join('')
++(T.routing.length?`<h2>Suggested routing</h2><table><tr><th>Workstream</th><th>Items</th></tr>${T.routing.map(x=>`<tr><td>${esc(x.workstream)}</td><td>${esc(x.note||'')}${(x.items||[]).map(id=>`<span class="chip">${esc(String(id).slice(-8))}</span>`).join('')}</td></tr>`).join('')}</table>`:'')}
+else{const groups={};for(const r of onBoard)(groups[(items[r.id]||{}).route||'Unrouted']??=[]).push(r);const other=f.filter(r=>D[r.id]&&D[r.id].decision!='board');
+body=`<p class="dim">What you put on the board, by workstream. Tell Claude "update the board from feedback" and it writes these onto BOARD.md.</p><div class="sub"><button id="copymd">Copy as BOARD rows</button></div>`
++(onBoard.length?Object.keys(groups).sort().map(k=>`<h2>${esc(k)} (${groups[k].length})</h2>${groups[k].map(card).join('')}`).join(''):'<p class="dim">Nothing on the board yet. Use "Put on board" in the Triage view.</p>')
++(other.length?`<h2>Not on the board (${other.length})</h2>${other.map(card).join('')}`:'')}
+$('#m').innerHTML=head+body;
+document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{fbTab=b.dataset.sub;fbRender()});
+const cm=$('#copymd');if(cm)cm.onclick=async()=>{const md=await fetch('/api/board.md').then(r=>r.text());try{await navigator.clipboard.writeText(md);cm.textContent='Copied'}catch{$('#m').insertAdjacentHTML('beforeend',`<pre class="md">${esc(md)}</pre>`)}};
+const save=async(box,d,note)=>{const id=box.dataset.id;const r=await fetch(`/api/triage/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision:d,note})});if(r.ok)fbRender()};
+$('#m').querySelectorAll('.dec').forEach(box=>{box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const cur=(D[box.dataset.id]||{}).decision;save(box,cur==b.dataset.d?'':b.dataset.d,box.querySelector('input').value)});
+box.querySelector('input').onchange=e=>{const cur=(D[box.dataset.id]||{}).decision;if(cur)save(box,cur,e.target.value)}});
+$('#m').onchange=async e=>{const s=e.target;if(!s.dataset.id||s.tagName!='SELECT')return;const r=await fetch(`/api/feedback/${encodeURIComponent(s.dataset.id)}/status`,{method:'POST',body:JSON.stringify({status:s.value})});s.style.outline=r.ok?'2px solid #4a4':'2px solid #c44'}}
 async function raids(){const r=await api('/api/raids');$('#m').innerHTML=`<table><tr><th>received</th><th>build</th><th>surface</th><th>level</th><th>kind</th><th>outcome</th><th>seconds</th><th>mechs</th><th>map</th><th></th></tr>${r.map(x=>`<tr><td>${esc(x.received)}</td><td>${esc(x.build)}</td><td>${esc(x.surface)}</td><td>${esc(x.level)}</td><td>${esc(x.kind)}</td><td>${esc(x.outcome)}</td><td>${esc(x.seconds)}</td><td>${esc(x.mechs)}</td><td><canvas class="th" data-th="${esc(x.id)}" width="96" height="68"></canvas></td><td><a href="#" data-r="${esc(x.id)}">heat map</a></td></tr>`).join('')}</table>`;
 (async()=>{for(const cv of [...document.querySelectorAll('canvas.th')].slice(0,20)){const q=new URLSearchParams({layer:'players',raid:cv.dataset.th}),h=await api('/api/heat?'+q);if(!h.w)continue;const m=await getMap(h.map),v=fitView(h.w,h.d,96,68);cv.width=v.width;cv.height=v.height;const c=cv.getContext('2d');if(m)drawMap(c,m,v);else{c.fillStyle='#0f0f13';c.fillRect(0,0,v.width,v.height)}drawHeat(c,h,v,.9)}})();
 $('#m').onclick=e=>{const id=e.target.dataset&&e.target.dataset.r;if(id){e.preventDefault();go('Heat maps',id)}}}

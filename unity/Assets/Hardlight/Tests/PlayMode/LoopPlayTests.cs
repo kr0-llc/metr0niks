@@ -37,7 +37,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Phase.Title, game.Phase);
             game.NewCampaign(); game.Campaign.Save.Bank = 60; game.ShowGarage();
             Assert.AreEqual(Phase.Garage, game.Phase);
-            Assert.IsNull(game.Campaign.Buy("magnet"));
+            Assert.IsNull(game.Campaign.Buy("composite"));
             int bankAfterBuy = game.Campaign.Save.Bank;
             game.DropIn();
             Assert.AreEqual(Phase.Raid, game.Phase);

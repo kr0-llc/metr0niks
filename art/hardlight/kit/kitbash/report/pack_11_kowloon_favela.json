@@ -1,0 +1,847 @@
+{
+ "glb_bytes": 4228584,
+ "kit": [
+  {
+   "bytes": 34208,
+   "name": "uc-kit-WaterTank-1",
+   "parts": [
+    "Kowloon_WaterTank_Rust_Barrel"
+   ],
+   "shape": "WaterTank",
+   "size": [
+    1.32,
+    2.88,
+    1.47
+   ],
+   "tris_after": 512,
+   "tris_before": 512,
+   "variant": 1
+  },
+  {
+   "bytes": 51300,
+   "name": "uc-kit-WaterTank-2",
+   "parts": [
+    "Kowloon_WaterTank_Blue_Twin"
+   ],
+   "shape": "WaterTank",
+   "size": [
+    2.95,
+    4.3,
+    1.72
+   ],
+   "tris_after": 592,
+   "tris_before": 1060,
+   "variant": 2
+  },
+  {
+   "bytes": 49904,
+   "name": "uc-kit-RoofShack-0",
+   "parts": [
+    "Kowloon_Shack_Roof_Penthouse"
+   ],
+   "shape": "RoofShack",
+   "size": [
+    5.01,
+    4.15,
+    3.64
+   ],
+   "tris_after": 600,
+   "tris_before": 856,
+   "variant": 0
+  },
+  {
+   "bytes": 53040,
+   "name": "uc-kit-RoofShack-1",
+   "parts": [
+    "Kowloon_Shack_Corrugated_2x4"
+   ],
+   "shape": "RoofShack",
+   "size": [
+    4.36,
+    3.5,
+    3.5
+   ],
+   "tris_after": 600,
+   "tris_before": 1144,
+   "variant": 1
+  },
+  {
+   "bytes": 58928,
+   "name": "uc-kit-RoofShack-2",
+   "parts": [
+    "Kowloon_Shack_Corner_Bay"
+   ],
+   "shape": "RoofShack",
+   "size": [
+    4.85,
+    4.28,
+    5.47
+   ],
+   "tris_after": 600,
+   "tris_before": 1468,
+   "variant": 2
+  },
+  {
+   "bytes": 29656,
+   "name": "uc-kit-Dish-0",
+   "parts": [
+    "Kowloon_Dish_Cluster"
+   ],
+   "shape": "Dish",
+   "size": [
+    2.21,
+    3.34,
+    1.15
+   ],
+   "tris_after": 396,
+   "tris_before": 396,
+   "variant": 0
+  },
+  {
+   "bytes": 16556,
+   "name": "uc-kit-Dish-3",
+   "parts": [
+    "Kowloon_Solar_Patch_Rack"
+   ],
+   "shape": "Dish",
+   "size": [
+    2.7,
+    1.99,
+    1.9
+   ],
+   "tris_after": 228,
+   "tris_before": 228,
+   "variant": 3
+  }
+ ],
+ "lettering_left": 0,
+ "pack": "pack_11_kowloon_favela",
+ "pieces": [
+  {
+   "base": "Kowloon_AC_Wall_Cluster",
+   "new": "Kowloon_AC_Wall_Cluster",
+   "old": "Kowloon_AC_Wall_Cluster",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 668,
+   "tris_before": 668
+  },
+  {
+   "base": "Kowloon_Alley_Gate_Arch",
+   "new": "Kowloon_Alley_Gate_Arch",
+   "old": "Kowloon_Alley_Gate_Arch",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1480,
+   "tris_before": 1480
+  },
+  {
+   "base": "Kowloon_Cable_Web_Span",
+   "new": "Kowloon_Cable_Web_Span",
+   "old": "Kowloon_Cable_Web_Span",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1976,
+   "tris_before": 1976
+  },
+  {
+   "base": "Kowloon_Catwalk_4m",
+   "new": "Kowloon_Catwalk_4m",
+   "old": "Kowloon_Catwalk_4m",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 428,
+   "tris_before": 428
+  },
+  {
+   "base": "Kowloon_Catwalk_8m",
+   "new": "Kowloon_Catwalk_8m",
+   "old": "Kowloon_Catwalk_8m",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 728,
+   "tris_before": 728
+  },
+  {
+   "base": "Kowloon_Dish_Cluster",
+   "new": "Kowloon_Dish_Cluster",
+   "old": "Kowloon_Dish_Cluster",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 396,
+   "tris_before": 396
+  },
+  {
+   "base": "Kowloon_Hero_Walled_Block",
+   "lettering_left": 0,
+   "new": "Kowloon_Hero_Walled_Block",
+   "old": "Kowloon_Hero_Walled_Block",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.86,
+         3.58
+        ],
+        "words": [
+         {
+          "en": "CAPSULES",
+          "script": "zh",
+          "zh": "\u81a0\u56ca\u65c5\u9928"
+         }
+        ]
+       },
+       "removed_faces": 362
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.66,
+         2.48
+        ],
+        "words": [
+         {
+          "en": "BAR",
+          "script": "zh",
+          "zh": "\u9152\u5427"
+         }
+        ]
+       },
+       "removed_faces": 216
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.18
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "zh",
+          "zh": "\u96fb\u710a"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.38
+        ],
+        "words": [
+         {
+          "en": "REPAIR",
+          "script": "zh",
+          "zh": "\u4fee\u7406"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.66,
+         2.98
+        ],
+        "words": [
+         {
+          "en": "SCRAP",
+          "script": "zh",
+          "zh": "\u5ee2\u9435"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.86,
+         3.78
+        ],
+        "words": [
+         {
+          "en": "UMBRELLAS",
+          "script": "zh",
+          "zh": "\u96e8\u5098"
+         }
+        ]
+       },
+       "removed_faces": 376
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.58
+        ],
+        "words": [
+         {
+          "en": "NO VACANCY",
+          "script": "zh",
+          "zh": "\u5ba2\u6eff"
+         }
+        ]
+       },
+       "removed_faces": 362
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.73,
+         3.18
+        ],
+        "words": [
+         {
+          "en": "BAR",
+          "script": "zh",
+          "zh": "\u9152\u5427"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.65,
+         2.58
+        ],
+        "words": [
+         {
+          "en": "GROCERY",
+          "script": "zh",
+          "zh": "\u96dc\u8ca8"
+         }
+        ]
+       },
+       "removed_faces": 250
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.58
+        ],
+        "words": [
+         {
+          "en": "CABLES",
+          "script": "zh",
+          "zh": "\u96fb\u7dda"
+         }
+        ]
+       },
+       "removed_faces": 376
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.66,
+         2.78
+        ],
+        "words": [
+         {
+          "en": "CABLES",
+          "script": "zh",
+          "zh": "\u96fb\u7dda"
+         }
+        ]
+       },
+       "removed_faces": 236
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.73,
+         3.38
+        ],
+        "words": [
+         {
+          "en": "ELECTRICAL",
+          "script": "zh",
+          "zh": "\u96fb\u5668"
+         }
+        ]
+       },
+       "removed_faces": 306
+      }
+     ]
+    }
+   ],
+   "tris_after": 32199,
+   "tris_before": 50556
+  },
+  {
+   "base": "Kowloon_Illegal_Sign_Cluster",
+   "lettering_left": 0,
+   "new": "Kowloon_Illegal_Sign_Cluster",
+   "old": "Kowloon_Illegal_Sign_Cluster",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.3,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "both",
+          "zh": "\u96fb\u710a"
+         }
+        ]
+       },
+       "removed_faces": 20
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.45,
+         0.5
+        ],
+        "words": [
+         {
+          "en": "PARTS",
+          "script": "both",
+          "zh": "\u96f6\u4ef6"
+         }
+        ]
+       },
+       "removed_faces": 42
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.3,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "LIQUOR",
+          "script": "both",
+          "zh": "\u9152"
+         }
+        ]
+       },
+       "removed_faces": 20
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.45,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "NIGHTCLUB",
+          "script": "zh",
+          "zh": "\u591c\u7e3d\u6703"
+         }
+        ]
+       },
+       "removed_faces": 14
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.42,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "PHARMACY",
+          "script": "both",
+          "zh": "\u85e5\u623f"
+         }
+        ]
+       },
+       "removed_faces": 14
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.42,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "CHEERS",
+          "script": "both",
+          "zh": "\u4e7e\u676f"
+         }
+        ]
+       },
+       "removed_faces": 14
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.4,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "DENTIST",
+          "script": "both",
+          "zh": "\u7259\u79d1"
+         }
+        ]
+       },
+       "removed_faces": 28
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.42,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "VACANCY",
+          "script": "both",
+          "zh": "\u6709\u623f"
+         }
+        ]
+       },
+       "removed_faces": 14
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.88,
+         2.01
+        ],
+        "words": [
+         {
+          "en": "STALL",
+          "script": "zh",
+          "zh": "\u6a94\u53e3"
+         }
+        ]
+       },
+       "removed_faces": 282
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.53,
+         0.41
+        ],
+        "words": [
+         {
+          "en": "LIQUOR",
+          "script": "both",
+          "zh": "\u9152"
+         }
+        ]
+       },
+       "removed_faces": 56
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.3,
+         0.3
+        ],
+        "words": [
+         {
+          "en": "CAPSULES",
+          "script": "both",
+          "zh": "\u81a0\u56ca\u65c5\u9928"
+         }
+        ]
+       },
+       "removed_faces": 20
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.3,
+         0.54
+        ],
+        "words": [
+         {
+          "en": "LOANS",
+          "script": "zh",
+          "zh": "\u8cb8\u6b3e"
+         }
+        ]
+       },
+       "removed_faces": 70
+      }
+     ]
+    }
+   ],
+   "tris_after": 3891,
+   "tris_before": 1880
+  },
+  {
+   "base": "Kowloon_Laundry_Cage",
+   "new": "Kowloon_Laundry_Cage",
+   "old": "Kowloon_Laundry_Cage",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 208,
+   "tris_before": 208
+  },
+  {
+   "base": "Kowloon_Pipe_Ladder_Riser",
+   "new": "Kowloon_Pipe_Ladder_Riser",
+   "old": "Kowloon_Pipe_Ladder_Riser",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 492,
+   "tris_before": 492
+  },
+  {
+   "base": "Kowloon_Shack_Bridge_Pod",
+   "new": "Kowloon_Shack_Bridge_Pod",
+   "old": "Kowloon_Shack_Bridge_Pod",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1212,
+   "tris_before": 1212
+  },
+  {
+   "base": "Kowloon_Shack_Cantilever_Cage",
+   "new": "Kowloon_Shack_Cantilever_Cage",
+   "old": "Kowloon_Shack_Cantilever_Cage",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 948,
+   "tris_before": 948
+  },
+  {
+   "base": "Kowloon_Shack_Concrete_Shaft",
+   "new": "Kowloon_Shack_Concrete_Shaft",
+   "old": "Kowloon_Shack_Concrete_Shaft",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 448,
+   "tris_before": 448
+  },
+  {
+   "base": "Kowloon_Shack_Corner_Bay",
+   "new": "Kowloon_Shack_Corner_Bay",
+   "old": "Kowloon_Shack_Corner_Bay",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1468,
+   "tris_before": 1468
+  },
+  {
+   "base": "Kowloon_Shack_Corrugated_2x4",
+   "new": "Kowloon_Shack_Corrugated_2x4",
+   "old": "Kowloon_Shack_Corrugated_2x4",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1144,
+   "tris_before": 1144
+  },
+  {
+   "base": "Kowloon_Shack_Roof_Penthouse",
+   "new": "Kowloon_Shack_Roof_Penthouse",
+   "old": "Kowloon_Shack_Roof_Penthouse",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 856,
+   "tris_before": 856
+  },
+  {
+   "base": "Kowloon_Shack_Tarp_Stall",
+   "lettering_left": 0,
+   "new": "Kowloon_Shack_Tarp_Stall",
+   "old": "Kowloon_Shack_Tarp_Stall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         0.78,
+         1.53
+        ],
+        "words": [
+         {
+          "en": "SNACKS",
+          "script": "zh",
+          "zh": "\u5c0f\u98df"
+         }
+        ]
+       },
+       "removed_faces": 152
+      }
+     ]
+    }
+   ],
+   "tris_after": 830,
+   "tris_before": 1036
+  },
+  {
+   "base": "Kowloon_Shack_Twin_Stack",
+   "new": "Kowloon_Shack_Twin_Stack",
+   "old": "Kowloon_Shack_Twin_Stack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1464,
+   "tris_before": 1464
+  },
+  {
+   "base": "Kowloon_Solar_Patch_Rack",
+   "new": "Kowloon_Solar_Patch_Rack",
+   "old": "Kowloon_Solar_Patch_Rack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 228,
+   "tris_before": 228
+  },
+  {
+   "base": "Kowloon_Stair_ZigZag_Flight",
+   "new": "Kowloon_Stair_ZigZag_Flight",
+   "old": "Kowloon_Stair_ZigZag_Flight",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 744,
+   "tris_before": 744
+  },
+  {
+   "base": "Kowloon_Street_Cart_Stall",
+   "new": "Kowloon_Street_Cart_Stall",
+   "old": "Kowloon_Street_Cart_Stall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 640,
+   "tris_before": 640
+  },
+  {
+   "base": "Kowloon_WaterTank_Blue_Twin",
+   "new": "Kowloon_WaterTank_Blue_Twin",
+   "old": "Kowloon_WaterTank_Blue_Twin",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1040,
+   "tris_before": 1060
+  },
+  {
+   "base": "Kowloon_WaterTank_Rust_Barrel",
+   "new": "Kowloon_WaterTank_Rust_Barrel",
+   "old": "Kowloon_WaterTank_Rust_Barrel",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 512,
+   "tris_before": 512
+  }
+ ],
+ "tris_after": 54000,
+ "tris_before": 70572,
+ "unknown_materials": []
+}

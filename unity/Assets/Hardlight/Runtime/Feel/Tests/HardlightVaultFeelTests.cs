@@ -1,6 +1,7 @@
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -45,10 +46,10 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, r.Vaults.Count, "three street vaults and the podium vault");
             var map = Map(out _);
             map.DrawMarkers(r, 0);
-            Assert.AreEqual("VAULTS LEFT 4", map.Vaults.CountShown);
+            Assert.AreEqual(NetsightVaults.CountRich(4), map.Vaults.CountShown);
             Crack(r, r.Vaults[1]);
             map.DrawMarkers(r, 0);
-            Assert.AreEqual("VAULTS LEFT 3", map.Vaults.CountShown);
+            Assert.AreEqual(NetsightVaults.CountRich(3), map.Vaults.CountShown);
         }
 
         [Test]
@@ -205,7 +206,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheConeThinsUpClose() { Assert.AreEqual(0.3f, VaultFeel.ConeNear(4f), 1e-4f); Assert.AreEqual(1f, VaultFeel.ConeNear(11f), 1e-4f); }
 
-        [Test] public void TheLensEase_TakesFourTenthsEachWay() { Assert.AreEqual(1f, VaultFeel.Ease(0f, true, VaultFeel.EaseTime)); Assert.AreEqual(0f, VaultFeel.Ease(1f, false, VaultFeel.EaseTime)); Assert.AreEqual(2.5f, VaultFeel.EaseSide); Assert.AreEqual(1.5f, VaultFeel.EaseUp); }
+        [Test] public void TheLensEase_TakesFourTenthsEachWay() { Assert.AreEqual(1f, VaultFeel.Ease(0f, true, VaultFeel.EaseTime)); Assert.AreEqual(0f, VaultFeel.Ease(1f, false, VaultFeel.EaseTime)); Assert.AreEqual(3.5f, VaultFeel.EaseSide); Assert.AreEqual(1.5f, VaultFeel.EaseUp); }
 
         [Test] public void AWatchLine_GoesGreyOnceTheCameraOrItsVaultIsDone() { Assert.IsTrue(NetsightVaults.LineLive(false, false, false)); Assert.IsFalse(NetsightVaults.LineLive(true, false, false)); Assert.IsFalse(NetsightVaults.LineLive(false, true, false)); Assert.IsFalse(NetsightVaults.LineLive(false, false, true)); }
 
@@ -231,6 +232,24 @@ namespace Hardlight.Tests
 
         [Test] public void TheDoorGlow_ReachesSixtyMetres() { Assert.AreEqual(60f, VaultFeel.GlowR); }
 
+        [Test] public void TheCountCard_InkWordsWithAnAmberNumber() { Assert.AreEqual("VAULTS LEFT <color=#d98200>3</color>", NetsightVaults.CountRich(3)); }
+
+        [Test] public void ThePriceChip_RedsOnlyTheSquad() { Assert.AreEqual("<color=#ff2a3c>SQUAD 4</color> · 2 CAMERAS", VaultFeel.PriceChip(2)); Assert.AreEqual(30, VaultFeel.PriceFont); }
+
+        [Test]
+        public void ThePriceChip_ShowsFrom12m_WhileACameraStands()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, 1); var v = r.Vaults[1]; var m = r.Mechs[0];
+            r.DevTeleport(m, v.X, v.Z + 30f, v.Floor);
+            Assert.AreEqual(-1, VaultFeel.PriceVault(r, m), "not from 30 m");
+            m.X = v.X; m.Z = v.Z + 11f; m.Y = v.Floor;
+            Assert.AreEqual(1, VaultFeel.PriceVault(r, m), "from 12 m, outside the 4 m reach");
+        }
+
+        [Test] public void TheSquadCard_IsBone34() { Assert.AreEqual(34, VaultFeel.CallFont); Assert.AreEqual(0.3f, VaultFeel.UnderCardAlpha); }
+
+        [Test] public void TheNetsightLoadLines_AreNotAmber() { Assert.IsFalse(Hardlight.Runtime.NetsightView.LoadColour.r > 0.9f && Hardlight.Runtime.NetsightView.LoadColour.b < 0.4f, "amber on this map means a vault or an Elite"); }
+
         [Test] public void TheSquadCallout_CountsTwoDronesAndAWalkerPerStandingCamera() { Assert.AreEqual(4, VaultFeel.SquadSize(2)); Assert.AreEqual(2, VaultFeel.SquadSize(0)); Assert.AreEqual("RESPONSE SQUAD INBOUND · 4", VaultFeel.SquadText(4)); }
 
         [Test] public void TheBreachBurst_StaysUnderItsCap_AndReducedEffectsHalveIt()
@@ -245,6 +264,249 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0f, VaultFeel.CallAlpha(0f, VaultFeel.CallLife)); Assert.AreEqual(0f, VaultFeel.CallAlpha(VaultFeel.CallLife, VaultFeel.CallLife));
             Assert.AreEqual(1f, VaultFeel.CallAlpha(1f, VaultFeel.CallLife));
+        }
+
+        // ---- the feel pass after kr0's playtest (2026-11-22): the Krew calls the vaults out, the key prompt, the street marker, the payoff
+
+        static Raid Quiet() { var r = Undercity(); r.ClearEnemies(); r.Queue.Clear(); return r; }
+        static void Put(Mech m, float x, float z) { m.X = x; m.Z = z; }
+        static VaultBeats Beats(Raid r) { var b = new VaultBeats(); b.Clear(r); return b; }
+
+        [Test]
+        public void VaultNearby_IsSaidOnce_WhenAShutVaultComesWithin60m()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            Put(m, v.X + 500f, v.Z);
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "nothing from far off");
+            Put(m, v.X + VaultBeats.NearbyR - 5f, v.Z);
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
+            for (int i = 0; i < 5; i++) Assert.AreNotEqual(CommsBeat.VaultNearby, b.Step(r, m, true), "once a raid");
+        }
+
+        [Test]
+        public void AVaultLine_NeverSpeaksMidWaveDrop()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            Put(m, v.X + 40f, v.Z);
+            r.Queue.Add(0);
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "a wave is landing");
+            r.Queue.Clear();
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true), "said once it has landed");
+        }
+
+        [Test]
+        public void AVaultLine_WaitsForAFreeKrewCard()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            Put(m, v.X + 40f, v.Z);
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, false), "never over a line that is showing or waiting");
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
+        }
+
+        [Test]
+        public void TheKrewCard_IsFreeOnlyWithNothingShowingOrWaiting()
+        {
+            var q = new CommsQueue { Lines = _ => "words" };
+            Assert.IsTrue(q.Free);
+            q.Push(CommsBeat.Activated, false);
+            Assert.IsFalse(q.Free);
+        }
+
+        [Test]
+        public void VaultCameras_IsSaidOncePerVault_WithinACamerasWatch()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            var c = r.Cameras[v.Cams[0]];
+            Put(m, c.X + 1f, c.Z);
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true), "the vault first");
+            Assert.AreEqual(CommsBeat.VaultCameras, b.Step(r, m, true), "then its cameras");
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "once for this vault");
+        }
+
+        [Test]
+        public void VaultCameras_IsQuiet_WhenEveryCameraIsDown()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            var c = r.Cameras[v.Cams[0]];
+            Put(m, c.X + 1f, c.Z);
+            b.Step(r, m, true);
+            foreach (var ci in v.Cams) typeof(VaultCamera).GetProperty("Broken").GetSetMethod(true).Invoke(r.Cameras[ci], new object[] { true });   // test only: as a shot would
+            for (int i = 0; i < 5; i++) Assert.AreNotEqual(CommsBeat.VaultCameras, b.Step(r, m, true));
+        }
+
+        [Test]
+        public void VaultCracked_IsSaidOnTheBreach()
+        {
+            var r = Undercity(); var v = r.Vaults[1];
+            Crack(r, v);
+            r.ClearEnemies(); r.Queue.Clear();
+            var b = Beats(r); b.OnBreach(r.Tick);
+            Assert.AreEqual(CommsBeat.VaultCracked, b.Step(r, r.Mechs[0], true));
+            Assert.AreNotEqual(CommsBeat.VaultCracked, b.Step(r, r.Mechs[0], true), "once a breach");
+        }
+
+        [Test]
+        public void VaultCracked_MayFollowAVaultLine_ButNeverCutsAnotherBeat()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var b = Beats(r);
+            Put(m, r.Vaults[0].X + 500f, r.Vaults[0].Z);
+            b.OnBreach(r.Tick);
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, false, false), "a more important line is up");
+            Assert.AreEqual(CommsBeat.VaultCracked, b.Step(r, m, false, true), "only a vault line is up: the breach follows it");
+        }
+
+        [Test]
+        public void VaultSealed_IsSaidAtTheActivation_WithAVaultStillShut()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var b = Beats(r);
+            Put(m, r.Vaults[0].X + 500f, r.Vaults[0].Z);
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, true));
+            r.Phase = ExtractPhase.Boss;
+            Assert.AreEqual(CommsBeat.VaultSealed, b.Step(r, m, true));
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "once");
+        }
+
+        [Test]
+        public void TheKeyPrompt_ShowsOncePerSession()
+        {
+            VaultBeats.ResetSession();
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1];
+            Put(m, v.X + 40f, v.Z);
+            var b = Beats(r);
+            Assert.IsFalse(b.TabDue, "not before a call-out");
+            b.Step(r, m, true);
+            Assert.IsTrue(b.TakeTab(), "the first call-out of the session");
+            Assert.IsFalse(b.TakeTab(), "handed over once");
+            var r2 = Quiet(); var b2 = Beats(r2); var m2 = r2.Mechs[0];
+            Put(m2, r2.Vaults[1].X + 40f, r2.Vaults[1].Z);
+            Assert.AreEqual(CommsBeat.VaultNearby, b2.Step(r2, m2, true));
+            Assert.IsFalse(b2.TakeTab(), "never again this session");
+            VaultBeats.ResetSession();
+        }
+
+        [Test] public void TheKeyPrompt_NamesNetsightAndTheBoundKey() { Assert.AreEqual("TAB · NETSIGHT SHOWS THE VAULT", VaultFeel.TabPrompt()); Assert.AreEqual("N · NETSIGHT SHOWS THE VAULT", VaultFeel.TabPrompt("N")); }
+
+        [Test]
+        public void TheMarker_ComesOnlyAfterACallOut_AndGoesOnTheBreach()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            Put(m, v.X + 500f, v.Z);
+            b.Step(r, m, true);
+            Assert.IsFalse(b.MarkerOn, "no marker before the Krew calls a vault out");
+            Put(m, v.X + 40f, v.Z);
+            b.Step(r, m, true);
+            Assert.IsTrue(b.MarkerOn);
+            b.OnBreach(r.Tick);
+            Assert.IsFalse(b.MarkerOn, "gone on a breach");
+        }
+
+        [Test]
+        public void TheMarker_GoesAtTheSeal()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r);
+            Put(m, v.X + 40f, v.Z);
+            b.Step(r, m, true);
+            Assert.IsTrue(b.MarkerOn);
+            r.Phase = ExtractPhase.Boss;
+            b.Step(r, m, true);
+            Assert.IsFalse(b.MarkerOn);
+        }
+
+        [Test]
+        public void FirstLightsNudge_SaysVaultNearby_FromAnyDistance()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var b = Beats(r);
+            Put(m, r.Vaults[0].X + 500f, r.Vaults[0].Z);
+            b.Force();
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
+            Assert.IsTrue(b.MarkerOn, "the marker leads the way");
+        }
+
+        [Test]
+        public void AtFirstLight_NoVaultIsCalledOut_BeforeWave1sNudge()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r); b.WaitForNudge = true;
+            Put(m, v.X + 20f, v.Z);
+            for (int i = 0; i < 5; i++) Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "wave 1 first");
+            b.Force();
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
+        }
+
+        [Test]
+        public void EveryVaultLine_IsTenWordsAtMost_SoTheCardNeverClips()
+        {
+            var k = KrewLines.Load();
+            foreach (var b in new[] { CommsBeat.VaultNearby, CommsBeat.VaultCameras, CommsBeat.VaultCracked, CommsBeat.VaultSealed })
+                for (int i = 0; i < k.VariantCount(b); i++) Assert.LessOrEqual(k.Variant(b, i).Split(' ').Length, 10, k.Variant(b, i));
+        }
+
+        [Test]
+        public void TheVaultCrackedLine_SaysThePod_InTenWordsAtMost()
+        {
+            var k = KrewLines.Load();   // GDD-D178: every vault drops a pod, so Dz33 says it
+            for (int i = 0; i < k.VariantCount(CommsBeat.VaultCracked); i++)
+            {
+                var line = k.Variant(CommsBeat.VaultCracked, i);
+                Assert.LessOrEqual(line.Split(' ').Length, 10, line);
+                StringAssert.Contains("pod", line.ToLowerInvariant());
+            }
+        }
+
+        [Test]
+        public void TheMarker_StaysUnderTheCallSlot()
+        {
+            float callBottomFromTop = 540f - (VaultFeel.CallAt.y - 30f);
+            Assert.GreaterOrEqual(VaultFeel.MarkerTop - 22f, callBottomFromTop, "the diamond's top edge clears the key prompt's card");
+        }
+
+        [Test] public void TheCounterPop_IsBig() { Assert.GreaterOrEqual(VaultFeel.CounterFont, 80); Assert.AreEqual(VaultFeel.CounterPopScale, VaultFeel.CounterScale(0f, false), 1e-4f); }
+
+        [Test] public void TheMarker_FadesInside15m() { Assert.AreEqual(1f, VaultFeel.MarkerAlpha(15f)); Assert.AreEqual(0f, VaultFeel.MarkerAlpha(VaultFeel.MarkerGone)); Assert.AreEqual("VAULT 85 M", VaultFeel.MarkerText(85)); }
+
+        [Test]
+        public void TheBanner_SaysWhatTheVaultPaid_AndWhereToBankIt()
+        {
+            // GDD-D178: every vault drops a pod, named; the crate when one dropped
+            Assert.AreEqual("VAULT CRACKED · +10 CUBES + REPAIR POD · BANK THEM AT EXTRACT", VaultFeel.Banner(10, PodType.Repair, false));
+            Assert.AreEqual("VAULT CRACKED · +10 CUBES + OVERCLOCK POD · BANK THEM AT EXTRACT", VaultFeel.Banner(10, PodType.Overclock, false));
+            Assert.AreEqual("VAULT CRACKED · +25 CUBES + REPAIR POD + CRATE · BANK THEM AT EXTRACT", VaultFeel.Banner(25, PodType.Repair, true));
+            Assert.AreEqual("VAULT CRACKED · +25 CUBES + OVERCLOCK POD + CRATE · BANK THEM AT EXTRACT", VaultFeel.Banner(25, PodType.Overclock, true));
+            Assert.AreEqual("VAULT CRACKED · +14 CUBES · BANK THEM AT EXTRACT", VaultFeel.Banner(14, null, false), "no node for a pod: no pod named");
+        }
+
+        [Test]
+        public void TheCounter_IsTheSimsStash()
+        {
+            var r = Undercity(); var v = r.Vaults[1];
+            Crack(r, v);
+            Assert.Greater(v.Cubes, 0);
+            Assert.AreEqual("+" + v.Cubes + " CUBES", VaultFeel.CubesText(v.Cubes));
+            StringAssert.Contains(VaultFeel.CubesText(v.Cubes), VaultFeel.Banner(v.Cubes, v.PodType, v.Crate));
+            Assert.IsTrue(v.Pod);
+            StringAssert.Contains(VaultFeel.PodName(v.PodType) + " POD", VaultFeel.Banner(v.Cubes, v.PodType, v.Crate), "the banner names the sim's pod");
+        }
+
+        [Test]
+        public void TheBreachersLensBeat_PullsBackIn300ms_AndSettles()
+        {
+            Assert.AreEqual(0f, VaultFeel.Beat(0f)); Assert.AreEqual(1f, VaultFeel.Beat(VaultFeel.BeatOut), 1e-4f);
+            Assert.AreEqual(0f, VaultFeel.Beat(VaultFeel.BeatOut + VaultFeel.BeatHold + VaultFeel.BeatBackTime));
+            Assert.AreEqual(0.5f, VaultFeel.BeatScale(true)); Assert.AreEqual(0.3f, VaultFeel.BeatOut);
+        }
+
+        [Test] public void TheCounterPop_IsNoneUnderReducedEffects() { Assert.AreEqual(1f, VaultFeel.CounterScale(0f, true)); Assert.Greater(VaultFeel.CounterScale(0f, false), 1f); Assert.AreEqual(1f, VaultFeel.CounterScale(VaultFeel.CounterPop, false), 1e-4f); }
+
+        [Test] public void TheSquadCard_SitsUnderTheBanner() { Assert.Less(VaultFeel.SquadAt.y + 30f, VaultFeel.CallAt.y - 30f + 1e-3f); }
+
+        [Test]
+        public void TheLinesFile_HasTheFourVaultLines_SaidByDz33()
+        {
+            var k = KrewLines.Load();
+            foreach (var b in new[] { CommsBeat.VaultNearby, CommsBeat.VaultCameras, CommsBeat.VaultCracked, CommsBeat.VaultSealed })
+            {
+                Assert.IsTrue(k.Has(b), b + " has words");
+                Assert.AreEqual(KrewSpeaker.Dz33, k.Speaker(b));
+            }
         }
     }
 }

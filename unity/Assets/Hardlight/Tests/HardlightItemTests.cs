@@ -330,6 +330,7 @@ namespace Hardlight.Tests
             float yaw = ClearYaw(r, m, 90f); Along(m, yaw, 30f, out float tx, out _, out float tz); float ty = m.Y + HlTune.WalkerHeight / 2;
             Along(m, yaw, 30f + HlTune.MortarSplash, out float ex, out _, out float ez); Along(m, yaw, 30f + HlTune.MortarSplash + 6f, out float fx, out _, out float fz);
             var centre = Post(r, tx, ty, tz); var edge = Post(r, ex, ty, ez); var far = Post(r, fx, ty, fz);
+            r.SpaceMul = 0f;   // GDD-D171's spacing margin would ease posts this close apart; the test measures the splash, so they hold their marks
             r.Step(new[] { At(tx, ty, tz, PilotInput.Ability) });
             for (int i = 0; i < 50; i++) r.Step(new[] { At(tx, ty, tz, 0) });   // the first shell has landed (0.8 s), the second has not (1.1 s)
             Assert.AreEqual(1000 - Math.Round(HlTune.MortarCentre * mul), centre.Hp, 0.01f, "30 x power at the centre");
@@ -613,18 +614,23 @@ namespace Hardlight.Tests
         [Test]
         public void TheAutopilotUsesTheNewWeapons()
         {
-            var seen = new Dictionary<HlEv, int>(); var shots = new Dictionary<float, int>();
-            Play(Level3(With("plasma", "mortar")), 2400, seen, shots);
-            Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired");
-            Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
-            seen.Clear(); shots.Clear();
-            Play(Level3(With("winch", "mortar")), 2400, seen, shots);
-            Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
-            Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
-            seen.Clear(); shots.Clear();
-            Play(Level3(With("rail", "vent")), 4800, seen, shots);   // GDD-D138: 80 s (was 40): with the new wave numbers the vent's three-close trigger no longer comes inside 40 s on this seed
-            Assert.That(shots.ContainsKey(3f) && shots[3f] > 3, "the rail fired");
-            Assert.Greater(seen.ContainsKey(HlEv.VentDump) ? seen[HlEv.VentDump] : 0, 0, "the vent fired");
+            HlTune.CrackdownOn = false;   // GDD-D179's low-Crackdown health would change this run's kills; the rule here is the autopilot's weapon use
+            try
+            {
+                var seen = new Dictionary<HlEv, int>(); var shots = new Dictionary<float, int>();
+                Play(Level3(With("plasma", "mortar")), 2400, seen, shots);
+                Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired");
+                Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
+                seen.Clear(); shots.Clear();
+                Play(Level3(With("winch", "mortar")), 2400, seen, shots);
+                Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
+                Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
+                seen.Clear(); shots.Clear();
+                Play(Level3(With("rail", "vent")), 4800, seen, shots);   // GDD-D138: 80 s (was 40): with the new wave numbers the vent's three-close trigger no longer comes inside 40 s on this seed
+                Assert.That(shots.ContainsKey(3f) && shots[3f] > 3, "the rail fired");
+                Assert.Greater(seen.ContainsKey(HlEv.VentDump) ? seen[HlEv.VentDump] : 0, 0, "the vent fired");
+            }
+            finally { HlTune.CrackdownOn = true; }
         }
     }
 }

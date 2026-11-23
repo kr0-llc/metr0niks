@@ -72,6 +72,7 @@ namespace Hardlight.Sim
         public bool OffFall;                              // a shut-off drone still falling to the floor
         public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
         public float DmgMul = 1;                          // level scaling and Elite
+        public bool Spill;                                // GDD-D171: left up when its wave's kill count was met: hunts on, holds no wave, pays as a wave unit
         public bool Trickle;                              // GDD-D101: dropped by the approach or charge trickle: never marked (so no straggler recall), pays TrickleScrap
         public bool Overclocked;                          // took an Overclock pod: a drone fires EnemyOverclockMul as often (a walker gains nothing)
         public int PodId = -1;                            // the pod a drone is going for
@@ -174,7 +175,14 @@ namespace Hardlight.Sim
         public readonly List<byte> Held = new List<byte>();    // GDD-D155: wave 4's later groups, behind the live one (groups split by 255)
         public float LullT;                                    // GDD-D155: seconds to the next held group (0 none running)
         /// GDD-D155: a unit of the wave itself (not the trickle, a Crackdown patrol, a called drone or a garrison response): only these hold a wave open.
-        public static bool isWaveUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack;
+        public static bool isWaveUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack && !e.Spill;
+        /// GDD-D171 (kr0 2026-11-22: "the wave counter should count kills"): waves 1 to 4 end on a kill count, not on their own units. WaveQuota is
+        /// the wave's roster size at its start; WaveKills counts every mob killed since (any kind, any source: a patrol, a called drone, a wave unit).
+        public int WaveQuota, WaveKills;
+        /// GDD-D171: true while the wave in play ends on kills (waves 1 to 4 of the Waves phase).
+        public bool KillWave => WavesOn && Phase == ExtractPhase.Waves && Wave >= 1 && Wave < Rules.Waves.Length && WaveQuota > 0;
+        /// GDD-D171: the HUD's "k LEFT" in a kill wave: kills still needed (never below 0).
+        public int KillsLeft => Math.Max(0, WaveQuota - WaveKills);
         /// GDD-D155: units still to land (held groups) plus the live queue.
         public int Unlanded => Queue.Count + HeldCount;
         public int HeldCount { get { int n = 0; foreach (var k in Held) if (k != 255) n++; return n; } }
@@ -260,6 +268,7 @@ namespace Hardlight.Sim
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
             updateObjective(dt, inputs);   // the kind's own rules: the Uplink's waves and extraction, the Strike's charges, the Convoy's truck
             if (Garrisons.Count > 0) updateGarrisons(dt);
+            updateRelays(inputs);   // GDD-D167 (RaidRelays): the guards' posts and sites, the fail-safe, the splices
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             squadTick();   // GDD-D145 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
@@ -638,7 +647,7 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
-            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); Held.Clear(); LullT = 0; FinalClear = false; foreach (var m in Mechs) m.PackCalls = 0;
+            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); Held.Clear(); LullT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0; foreach (var m in Mechs) m.PackCalls = 0;
             w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
@@ -658,15 +667,18 @@ namespace Hardlight.Sim
                 for (int k = 0; k < snipers; k++) Held.Add(3);
                 for (int k = 0; k < drones - d1; k++) Held.Add(0);
                 if (ticks > 0) { Held.Add(255); for (int k = 0; k < ticks; k++) Held.Add(4); }
-                planPods(n); Emit(HlEv.WaveStart, n); return;
+                WaveQuota = Unlanded; planPods(n); Emit(HlEv.WaveStart, n); return;
             }
+            bool ticksFirst = n == 2;   // GDD-D171 (kr0 2026-11-22): wave 2 opens with its tick pack (the Krew's first dash tip rides on it)
+            if (ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
             if (boss) Queue.Add(6);
             for (int k = 0; k < elites; k++) Queue.Add(2);
             for (int k = 0; k < bulwarks; k++) Queue.Add(5);
             for (int k = 0; k < walkers; k++) Queue.Add(1);
             for (int k = 0; k < snipers; k++) Queue.Add(3);
             for (int k = 0; k < drones; k++) Queue.Add(0);
-            for (int k = 0; k < ticks; k++) Queue.Add(4);
+            if (!ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
+            WaveQuota = Unlanded;
             planPods(n);
             Emit(HlEv.WaveStart, n);
         }
@@ -682,6 +694,13 @@ namespace Hardlight.Sim
             if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
             WaveT += dt; Stats.At(0, Wave).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;   // the trickle, patrols, called and response drones are not the wave (GDD-D155)
+            if (KillWave && WaveKills >= WaveQuota && (alive > 0 || Unlanded > 0))
+            {
+                // GDD-D171: the count is met. Nothing more of this wave lands; its units still up spill over and keep hunting (they no longer hold a wave).
+                Queue.Clear(); Held.Clear(); LullT = 0;
+                foreach (var e in Enemies) if (isWaveUnit(e)) e.Spill = true;
+                alive = 0;
+            }
             if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
             {
                 wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
@@ -718,7 +737,7 @@ namespace Hardlight.Sim
                 else if (Wave == Rules.Waves.Length - 1) openExtract();                           // GDD-D101: wave 4 is clear, the point lights (the revive check runs first)
                 else { reviveCheck(); Breather = Rules.WaveBreather; }                             // G: a down partner comes back at the clear of waves 1 to 3
             }
-            else if (alive <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
+            else if ((KillWave ? Math.Min(alive, KillsLeft) : alive) <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
                 foreach (var e in Enemies) if (isWaveUnit(e) && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
         }
 
@@ -901,7 +920,7 @@ namespace Hardlight.Sim
 
         // Lab hook: removes every living enemy at once with no scrap, no kill credit, no stats and no event (there is no
         // despawn event; views follow the Enemies list). Orbs already in flight keep flying. A replay cannot reproduce it.
-        public void ClearEnemies() => Enemies.Clear();
+        public void ClearEnemies() { Enemies.Clear(); relaysDevReset(); }   // GDD-D167 (AH-10): the relays post their guards again
 
         Enemy dropIn(EnemyKind kind, bool elite, float x, float z, float floorY)
         {
@@ -927,6 +946,7 @@ namespace Hardlight.Sim
                 e.Hp = Move.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
+            if (HlTune.CrackdownOn && kind != EnemyKind.Boss) e.Hp *= HlTune.CrackHpMul[Math.Min(CrackdownTier, HlTune.CrackHpMul.Length - 1)];   // GDD-D179: lighter mobs at a low Crackdown
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             rollExposed(e);   // GDD-D153 (8): the St0len OEM Plans' weak-point marker (RaidCombat); a Warden's own marker is set in wardenBody
@@ -1050,6 +1070,7 @@ namespace Hardlight.Sim
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
+            if (WaveKills != 0 || WaveQuota != 0) { h.U(0xD171); h.U((ulong)WaveKills); h.U((ulong)WaveQuota); }   // GDD-D171
             if (Held.Count > 0 || LullT > 0) { h.U(0x4E1D); h.U((ulong)Held.Count); foreach (var k in Held) h.U(k); h.F(LullT); }   // GDD-D155: wave 4's groups
             foreach (var p in Mechs)
             {
@@ -1082,6 +1103,7 @@ namespace Hardlight.Sim
                 if (e.WinchStun || e.WinchLock > 0 || e.YankBy != 0) { h.U(0x3C6); h.B(e.WinchStun); h.F(e.WinchLock); h.U((ulong)e.YankBy); }   // GDD-D170
                 if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
+                if (e.Spill) h.U(0x5B11);   // GDD-D171: a wave unit left up after its wave's kill count was met
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
                 if (e.Exposed) h.U(0xE805);   // GDD-D153 (8): a marked weak-point mob (only a raid under the Plans sets it)
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
@@ -1113,6 +1135,8 @@ namespace Hardlight.Sim
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
+            HashRelays(ref h);       // GDD-D167: nothing until a relay is posted, held, moved or found unreachable
+            HashHunters(ref h);      // GDD-D167 (relays build audit EX-2): nothing until a downed pilot's hunters lift off
             h.U(District.Hash());
             return h.Value;
         }
