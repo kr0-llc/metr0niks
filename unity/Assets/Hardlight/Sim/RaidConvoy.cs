@@ -529,6 +529,12 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
             if (HlRoster.BulwarksOn && Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
+            if (Mechs.Count == 1 && Tune.SoloLegWalkerScale < 1f)   // round 2 sweep: fewer walkers on a solo pilot's legs (the drones stay)
+            {
+                int w = 0; foreach (var k in kinds) if (k == EnemyKind.Walker) w++;
+                int keep = w == 0 ? 0 : Math.Max(1, (int)Math.Round(w * Tune.SoloLegWalkerScale));
+                for (int i = kinds.Count - 1; i >= 0 && w > keep; i--) if (kinds[i] == EnemyKind.Walker) { kinds.RemoveAt(i); w--; }
+            }
             bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)
             if (clamp && kinds.Count > 1) kinds.RemoveAt(0);   // it lands on its own, ahead of the truck on the route (dropClamper); the rest as ever
             if (doorsOn && DoorSpawn(kinds) != null) { if (clamp) dropClamper(0); return; }   // GDD-D195 (1): out of a door ahead

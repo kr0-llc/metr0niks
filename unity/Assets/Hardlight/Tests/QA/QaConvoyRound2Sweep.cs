@@ -20,19 +20,19 @@ namespace Hardlight.Tests.QA
     {
         const float HandsRange = 70f;
 
-        [Test, Explicit, Timeout(1800000)]   // Explicit: utest leaves it out of --final and --changed; run it by --class. The run takes about 18 min (the default 180 s timeout fails the test after it has written its lines)
+        [Test, Explicit, Timeout(3600000)]   // Explicit: utest leaves it out of --final and --changed; run it by --class. The run takes about 18 min (the default 180 s timeout fails the test after it has written its lines)
         public void Sweep()
         {
             var root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             var outp = Path.Combine(root, "tuning-runs", "2026-11-23-convoy-r2-sweep.jsonl");
             File.WriteAllText(outp, "");
             for (int seed = 4; seed <= 13; seed++)
-                foreach (var who in new[] { "ace-hands", "ace-nohands", "ace-hands-9c", "pair" })
+                foreach (var who in new[] { "ace-hands", "ace-hands-9c", "ace-hands-w075", "ace-hands-w050", "pair" })
                 {
                     var o = Run(who, seed, 2);
                     var line = QaJson.Write(o).Replace("\n", " ").Replace("  ", "").Trim();
                     File.AppendAllText(outp, line + "\n");
-                    TestContext.Out.WriteLine(line);
+                    TestContext.Out.WriteLine(line); UnityEngine.Debug.Log("[r2sweep] " + line);   // keeps the Editor log moving (the sentinel closed a quiet 21 min run as hung)
                 }
         }
 
@@ -86,14 +86,18 @@ namespace Hardlight.Tests.QA
             var sw = Stopwatch.StartNew();
             Raid r; QaOpPilot pilot = null; ConvoyBot bot = null;
             bool hands = who.StartsWith("ace-hands");
-            if (who == "pair") { r = new Raid(RaidSpec.Convoy(alert), seed, 2, true, seed); bot = new ConvoyBot(r); }
+            if (who == "pair") { r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = MissionTune.Default.With(t => { })), seed, 2, true, seed); bot = new ConvoyBot(r); }
             else
             {
-                r = new Raid(RaidSpec.Convoy(alert), seed, 1, true, seed, null, new[] { QaOpRun.LoadoutFor(QaStyle.Ace, seed, 2) });
+                // each run builds its own tune (a switch set on the shared MissionTune.Default leaked into every later run, 2026-11-23)
+                var tune = MissionTune.Default.With(t => { if (who.EndsWith("-9c")) t.TruckRunPeel = 0f; if (who.EndsWith("-w075")) t.SoloLegWalkerScale = 0.75f; if (who.EndsWith("-w050")) t.SoloLegWalkerScale = 0.5f; });   // GDD-D195 (9c), Proposed: runners peel only on a hit
+                r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = tune), seed, 1, true, seed, null, new[] { QaOpRun.LoadoutFor(QaStyle.Ace, seed, 2) });
                 pilot = new QaOpPilot(0, seed, QaStyle.Ace);
-                if (who.EndsWith("-9c")) r.Tune.TruckRunPeel = 0f;   // GDD-D195 (9c), Proposed: runners peel only on a hit
             }
             float dt = FixedClock.Dt; int cap = (int)(1500f * FixedClock.Hz); var inp1 = new PilotInput[1];
+            Assert.AreEqual(who.EndsWith("-9c") ? 0f : 10f, r.Tune.TruckRunPeel, who + " seed " + seed + ": the run's own peel switch (a leak fails here)");
+            Assert.AreEqual(10f, MissionTune.Default.TruckRunPeel, "the shared default is never touched");
+            Assert.AreNotSame(MissionTune.Default, r.Tune, "each run owns its tune");
             int nh = r.Hazards.Count; var acc = new Acc[nh]; for (int i = 0; i < nh; i++) acc[i] = new Acc();
             var idxOf = new Dictionary<int, int>(); for (int i = 0; i < nh; i++) idxOf[r.Hazards[i].Rec.Id] = i;
             var runnerIds = new HashSet<int>();
