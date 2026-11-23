@@ -23,7 +23,18 @@ namespace Hardlight.Tests
         void Goto(Mech m, float x, float z, float dt, bool snap = false)
         {
             float dx = x - m.X, dz = z - m.Z, d = (float)Math.Sqrt(dx * dx + dz * dz), s = Speed * dt;
-            if (snap || d <= s) { m.X = x; m.Z = z; } else { m.X += dx / d * s; m.Z += dz / d * s; }
+            if (snap || d <= s) { m.X = x; m.Z = z; }
+            else
+            {
+                float nx = m.X + dx / d * s, nz = m.Z + dz / d * s;
+                var t = R.Truck;   // protocol 54's solid truck box: a straight walk through it is pushed back every tick, so step round it on its near side
+                if (t != null && R.TruckGap(nx, nz) < HlTune.MechRadius + 0.5f)
+                {
+                    float px = -t.Dz, pz = t.Dx; if ((m.X - t.X) * px + (m.Z - t.Z) * pz < 0f) { px = -px; pz = -pz; }
+                    nx = m.X + px * s; nz = m.Z + pz * s;
+                }
+                m.X = nx; m.Z = nz;
+            }
             m.Y = R.FloorAt(m.X, m.Z, 3f, m.Y + 4f); m.Vx = m.Vz = 0;
         }
 
