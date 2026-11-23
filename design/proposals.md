@@ -22,6 +22,18 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Undercity pass B: left out (2026-11-23, architect, BOARD "Undercity pass B: plan")
+
+From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-improvement-layout.md), for a later pass:
+- **Layout A5:** one 8 m alley and one yard (24 m or more, with a trash heap) per row, in place of the random empty lots.
+- **Layout A6:** the street kit. Crossings, mech-size kerb cover every 48 to 64 m (closes review item M3), and the State metro mouth.
+- **Plank bridges:** between roofs, breakable.
+- **Walled block roof as a play space:** a stair tower, light wells and a shack field you can reach.
+- **Phase C landmarks:** the water tower plaza, the neon gate arch, the megablock edge wall and the market square.
+- **Stall stumps:** under the deck.
+- **The highway leg:** with the neon district.
+- **GDD text:** after kr0 plays pass B, the gdd-keeper could name the tenement, walled block and terrace mound in The district's Shape line. That is a text addition only, and only with kr0's yes.
+
 ### Juggernaut throws: left out of GDD-D174 (2026-11-22, architect, playtest fixes plan)
 
 - Ticks, snipers or wrecks as throw ammo (D174 throws drones and plain walkers only).
