@@ -1,0 +1,11 @@
+[Unit]
+Description=Metr0niks: check every minute that Claude desktop is running
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=metr0niks-claude-watchdog.service
+
+[Install]
+WantedBy=timers.target
