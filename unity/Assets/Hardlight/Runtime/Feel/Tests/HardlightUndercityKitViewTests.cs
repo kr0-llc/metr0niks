@@ -97,7 +97,7 @@ namespace Hardlight.Tests
             try
             {
                 Assert.That(dr.KitBuildings, Is.GreaterThan(0));
-                Assert.That(Materials(on), Is.LessThanOrEqualTo(Materials(off)), "+0 materials");
+                Assert.That(Materials(on), Is.LessThanOrEqualTo(Materials(off) + 1), "at most +1 material: the kit buildings' own (S5 kitMat)");
                 var b0 = dr.KitBuckets[0]; int other = -1;
                 foreach (var b in dr.KitBuckets) if (b.Chunk != b0.Chunk) { other = b.Chunk; break; }
                 Assert.That(dr.KitBucketsShown(b0.Chunk), Is.GreaterThan(0));

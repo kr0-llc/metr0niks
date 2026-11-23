@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
     public static class RaceLines
     {
         // Plain fallback words (the lore-writer's critic picks, content/text/_proposed/2026-11-23-convoy-radio.yaml, status proposed until kr0
-        // accepts them). The HUD's letter font has no apostrophe, so contractions are spelled out; the fork's line now names checkpoint 2
+        // accepts them). Apostrophes are fine (the HUD letter font, Patrick Hand SC, has them; e6796223); the fork's line now names checkpoint 2
         // (GDD-D183). The 1b gate, deck and quay calls and the depot line have no draft yet: plain words from the plan, never lore beyond LORE-D12.
         public static string[] For(RaceBeat b)
         {
@@ -31,18 +31,18 @@ namespace Hardlight.Runtime.Ui
             {
                 case RaceBeat.ClockStart: return new[] { "Clock is running. Move the truck.", "Clock is on. State impounds it at zero.", "Impound clock live. Clear stops for time." };
                 case RaceBeat.Left30: return new[] { "Thirty seconds. Do the math.", "Half a minute. Stops add time.", "Thirty left. Find a stop." };
-                case RaceBeat.Overtime: return new[] { "Zero. Overtime. Stay near the truck.", "Clock is out. Stay close, hold position.", "Overtime. Do not leave the truck." };
+                case RaceBeat.Overtime: return new[] { "Zero. Overtime. Stay near the truck.", "Clock is out. Stay close, hold position.", "Overtime. Don't leave the truck." };
                 case RaceBeat.ClampBolted: return new[] { "Clamp on the truck. Shoot it off.", "They bolted a clamp. Break it.", "Truck is clamped. Fire at the clamp." };
-                case RaceBeat.ClampOff: return new[] { "Clamp is gone. Truck is free.", "Clean shot. Truck is rolling again.", "Clamp off. Do not let another on." };
+                case RaceBeat.ClampOff: return new[] { "Clamp is gone. Truck is free.", "Clean shot. Truck is rolling again.", "Clamp off. Don't let another on." };
                 case RaceBeat.StopClear: return new[] { "Stop cleared. Time added.", "Clean. Clock is up. Keep moving.", "Stop is ours. Clock grows. Go." };
-                case RaceBeat.DockGateWest: return new[] { "West gate, they are coming in." };
-                case RaceBeat.DockGateEast: return new[] { "East gate, they are coming in." };
+                case RaceBeat.DockGateWest: return new[] { "West gate, they're coming in." };
+                case RaceBeat.DockGateEast: return new[] { "East gate, they're coming in." };
                 case RaceBeat.CraneDeck: return new[] { "Crane deck over the truck. Jet up." };
                 case RaceBeat.QuayApproach: return new[] { "Quay coming up. Dock is close." };
                 case RaceBeat.Depot: return new[] { "State mech cores. Get them to my fixers." };
-                case RaceBeat.Armour25: return new[] { "Truck at a quarter. That is my cargo.", "Quarter armour. Cargo is not free.", "That truck is twenty-five percent truck." };
-                case RaceBeat.Dock: return new[] { "Dock is ahead. Nearly paid.", "Dock in sight. Do not dent it now.", "Reach the dock and I pay." };
-                case RaceBeat.LastLoad: return new[] { "Final crate. Hold the line.", "Last one aboard. Do not let them near.", "One load left. Then we are paid." };
+                case RaceBeat.Armour25: return new[] { "Truck at a quarter. That's my cargo.", "Quarter armour. Cargo isn't free.", "That truck is twenty-five percent truck." };
+                case RaceBeat.Dock: return new[] { "Dock is ahead. Nearly paid.", "Dock in sight. Don't dent it now.", "Reach the dock and I pay." };
+                case RaceBeat.LastLoad: return new[] { "Final crate. Hold the line.", "Last one aboard. Don't let them near.", "One load left. Then we're paid." };
                 case RaceBeat.HazardNear: return new[] { "Amber lamp. Shoot it when they bunch.", "Lit lamp ahead. Save it for a crowd." };
                 case RaceBeat.HazardPour: return new[] { "Slag is down. Stay out of it.", "Hot floor. Let them walk in." };
                 case RaceBeat.HazardCrush: return new[] { "Flattened. Good trade.", "That landed on them. Clean." };
