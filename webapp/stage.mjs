@@ -2,11 +2,13 @@
 // Stages a hosted WebGL build into webapp/public for Firebase Hosting (TDD-D53).
 //   node webapp/stage.mjs [buildDir]    default: the live self-hosted release, ~/.local/share/metr0niks-web/deploy/current
 // Copies the build, adds the account layer (shell/ -> public/account/), links it from index.html, and writes
-// version.json ({ buildId, deployedAt }, served at /version by a rewrite). public/ is generated: never edit it.
+// version.json ({ buildId, deployedAt }, served at /version by a rewrite), and decodes Brotli files (see below).
+// public/ is generated: never edit it.
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const MARK = "<!-- hl-account -->";
@@ -42,6 +44,13 @@ export function stage(buildDir, outDir = path.join(here, "public")) {
     const list = raw.startsWith("[") ? JSON.parse(raw) : raw.split(/\r?\n/);
     const keep = new Set(list.map((s) => path.basename(String(s).trim())).filter(Boolean));
     if (keep.size) for (const f of fs.readdirSync(path.join(outDir, "Build"))) if (!keep.has(f)) fs.rmSync(path.join(outDir, "Build", f));
+  }
+  // Firebase Hosting drops or rewrites a custom Content-Encoding (it compresses responses itself), so a .br file
+  // reaches the browser undecoded. Ship the decoded bytes under the same names; the CDN compresses them on the wire.
+  for (const f of fs.readdirSync(path.join(outDir, "Build"))) {
+    if (!f.endsWith(".br")) continue;
+    const p = path.join(outDir, "Build", f);
+    fs.writeFileSync(p, zlib.brotliDecompressSync(fs.readFileSync(p)));
   }
   copyDir(path.join(here, "shell"), path.join(outDir, "account"));
   const idx = path.join(outDir, "index.html");

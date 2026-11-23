@@ -9,11 +9,11 @@ The self-hosted build on kr0-linux (`tools/web/`, TDD-D51) keeps running; this f
 
 | File | What |
 | --- | --- |
-| `firebase.json` | Hosting (`public/`, Brotli `Content-Encoding` headers, long cache on hashed `Build/` files, `/version` rewrite) and Firestore rules |
-| `.firebaserc` | Project id `metr0niks` (change it if the console shows a different id) |
+| `firebase.json` | Hosting (`public/`, content types, long cache on hashed `Build/` files, `/version` rewrite) and Firestore rules. No `Content-Encoding` headers: Firebase drops or rewrites them, so `stage.mjs` decodes the `.br` files and the CDN compresses on the wire |
+| `.firebaserc` | Project id `metr0niks`. Live at https://metr0niks.web.app (web app `Metr0niks web`) |
 | `firestore.rules` | Owner-only save slots `player-0` to `player-9`, JSON up to 900 KB, server timestamp; everything else closed |
 | `shell/account.js`, `account.css` | The account layer: the header chip (Guest / Sign in with Google / Sign out) and `window.HlAccount` for the game |
-| `shell/firebase-config.js` | The web app config from the console (public by design). While `apiKey` is `REPLACE_ME` the page is guest only |
+| `shell/firebase-config.js` | The web app config (public by design). With `apiKey` set to `REPLACE_ME` the page is guest only |
 | `stage.mjs` | Builds `public/` from a WebGL build: copies it, adds `account/`, links it in `index.html`, writes `version.json` |
 | `public/` | Generated, git-ignored |
 
