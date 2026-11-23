@@ -347,7 +347,7 @@ namespace Hardlight.Gen.Tests
             if (k == StopKind.PlateStore) foreach (var l in p.GantryLegs) o.Add(new Rect2(l[0], l[1], l[0] + p.GantryLeg, l[1] + p.GantryLeg));
             // slice M4: the chokes' posts in a plaza, and the furnace bay's east wall and the run's wall stub beside it (the plaza runs to x 236 to hold the crane's container)
             foreach (var r in M4Lane.Fixtures()) if (r.Overlaps(p.StopPlaza[stop])) o.Add(r);
-            if (k == StopKind.CraneGate) { o.Add(new Rect2(230, 42, 232, 54)); o.Add(new Rect2(232, 52, 236, 54)); o.Add(M4Lane.Catwalk); }   // M4b: the flank catwalk 8 m up
+            if (k == StopKind.CraneGate) { o.Add(new Rect2(230, 42, 232, 54)); o.Add(new Rect2(232, 52, 236, 54)); o.Add(M4Lane.Catwalk); o.Add(M4Lane.CatwalkPlank); }   // M4b: the flank catwalk 8 m up; city-planner 2026-11-23: the plank from the bay roof down to it
             return o;
         }
 
@@ -1048,6 +1048,21 @@ namespace Hardlight.Gen.Tests
                     for (int j = i + 1; j < all.Count; j++)
                         Assert.GreaterOrEqual(h.GapSq(all[j]), (long)p.CanyonLo * p.CanyonLo, $"seed {seed}: canyon between {h} and {all[j]}");
                 }
+            }
+        }
+
+        // Undercity thread 2026-11-23: a guard posted beyond the 40 m gunfire hearing range from a site's support never wakes to the charge's
+        // shots; every Strike site posts one within HearPostR of its support (site 0: 176,64, about 29 m from the support at 173,93).
+        const float HearPostR = 40f;
+        [Test]
+        public void EveryStrikeSite_PostsAGuardWithinHearingOfItsSupport()
+        {
+            var m = F.Mission;
+            for (int i = 0; i < m.Strike.Length; i++)
+            {
+                var s = m.Strike[i]; float best = float.MaxValue;
+                foreach (var q in s.Posts) best = Math.Min(best, (float)Math.Sqrt((q[0] - s.Support[0]) * (q[0] - s.Support[0]) + (q[2] - s.Support[2]) * (q[2] - s.Support[2])));
+                Assert.LessOrEqual(best, HearPostR, $"site {i}: the nearest post is {best:0} m from its support at {s.Support[0]},{s.Support[2]}");
             }
         }
 
@@ -1968,6 +1983,7 @@ namespace Hardlight.Gen.Tests
             public static readonly Rect2 PinchOpen = new Rect2(300, 111, 340, 121);
             public static readonly Rect2[] PinchBlocks = { new Rect2(300, 104, 340, 111), new Rect2(300, 121, 340, 128) };
             public static readonly Rect2 Catwalk = new Rect2(190, 40, 230, 44);
+            public static readonly Rect2 CatwalkPlank = new Rect2(206, 44, 210, 54);   // city-planner 2026-11-23 edit 3: bay roof to the catwalk relay, top 12
             public const int CatwalkY = 8;
             public static bool InPinchBlock(int x, int z) { foreach (var r in PinchBlocks) if (r.Contains(x, z)) return true; return false; }
 

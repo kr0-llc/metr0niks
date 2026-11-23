@@ -52,15 +52,14 @@ float InkFbm2(float2 p)
 // amount (0 = off, 1 = full): amt.x palette, amt.y grime, amt.z streaks, amt.w panels; windows is the sixth. night is the global night
 // blend (0 when unset). albedo is the linear surface colour in and out; emis is the HDR light to add after lighting (zero by day).
 // Palette: red, gunmetal, white, grey and sodium orange only. No pink, no cyan. Rust is browner and darker than State red.
-void InkKitShade(inout float3 albedo, out float3 emis, float3 ws, float3 n, float4 amt, float windows, float night, float dist)
+void InkKitShade(inout float3 albedo, out float3 emis, float3 ws, float3 n, float4 amt, float windows, float night, float dist, float wallFlag, float2 faceUV)
 {
     emis = 0;
+    float2 fwUV = fwidth(faceUV) + 1e-4;   // derivatives stay outside the branches
     float3 an = abs(n);
     float wall = 1.0 - smoothstep(0.25, 0.5, an.y);
     float u = an.x > an.z ? ws.z : ws.x;
     float axis = an.x > an.z ? 31.7 : 0.0;
-    float2 wc = float2(u / 3.2, ws.y / 3.6);
-    float fx = fwidth(wc.x) + 1e-4, fy = fwidth(wc.y) + 1e-4;   // derivatives stay outside the branches
 
     // 1. palette remap: desaturate, then tint toward gunmetal, concrete, sodium-lit ochre or rust, by a smooth ~40 m hash of the position
     if (amt.x > 0.001)
@@ -107,18 +106,24 @@ void InkKitShade(inout float3 albedo, out float3 emis, float3 ws, float3 n, floa
         albedo *= 1.0 + q * 0.12 * saturate(amt.w) * wall * saturate(1.6 - dist / 90.0);
     }
 
-    // 5. lit window slots and light strips: off for most cells, steady, lit by the night blend (cells come on one by one as it rises)
-    if (windows > 0.001 && night > 0.001 && wall > 0.001 && ws.y > 2.5)
+    // 5. lit window slots and light strips, on real wall panels only (wallFlag is the vertex alpha UndercityKitView sets on big flat faces; faceUV is
+    // that face's own bay and floor coordinate, whole numbers at the cell edges, so slots sit in rows and columns and never touch a corner).
+    // About 30% of cells light at full night, warm sodium and tungsten most, some white, a few teal; steady; cells come on one by one as night rises.
+    if (windows > 0.001 && night > 0.001 && wallFlag > 0.5 && wall > 0.001 && ws.y > 2.5)
     {
-        float2 id = floor(wc), f = frac(wc);
-        float r = InkHash12(id * 1.77 + axis + 3.1), r2 = InkHash12(id * 2.91 + axis + 9.7);
-        float share = 0.22 * smoothstep(0.0, 0.7, night);
+        float2 id = floor(faceUV), f = frac(faceUV);
+        float face = an.x > an.z ? ws.x : ws.z;
+        float2 hid = id + frac(face * 0.37) * 57.0;
+        float r = InkHash12(hid * 1.77 + 3.1), r2 = InkHash12(hid * 2.91 + 9.7);
+        float share = 0.3 * smoothstep(0.0, 0.7, night);
         float on = step(1.0 - share, r);
-        bool strip = r2 > 0.85;
-        float2 lo = strip ? float2(0.08, 0.47) : float2(0.22, 0.4), hi = strip ? float2(0.92, 0.53) : float2(0.78, 0.55);
-        float m = smoothstep(lo.x - fx, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fx, f.x)) * smoothstep(lo.y - fy, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fy, f.y));
-        float3 col = strip ? float3(1.0, 0.93, 0.8) : (r2 > 0.55 ? float3(1.0, 0.45, 0.06) : float3(1.0, 0.7, 0.3));   // white strip, sodium or tungsten slot
-        emis = col * (m * on * wall * saturate(windows) * 2.4 * saturate(1.5 - dist / 130.0));
+        bool strip = r2 > 0.93;
+        float2 lo = strip ? float2(0.06, 0.47) : float2(0.2, 0.4), hi = strip ? float2(0.94, 0.53) : float2(0.8, 0.58);
+        float m = smoothstep(lo.x - fwUV.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fwUV.x, f.x)) * smoothstep(lo.y - fwUV.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fwUV.y, f.y));
+        float k = frac(r2 * 7.31);
+        float3 col = strip ? float3(1.0, 0.93, 0.8)
+                   : (k < 0.3 ? float3(1.0, 0.45, 0.06) : (k < 0.68 ? float3(1.0, 0.7, 0.3) : (k < 0.88 ? float3(1.0, 0.95, 0.85) : float3(0.2, 0.62, 0.55))));   // sodium, tungsten, white, teal
+        emis = col * (m * on * saturate(windows) * 2.4 * saturate(1.5 - dist / 130.0));
     }
 }
 

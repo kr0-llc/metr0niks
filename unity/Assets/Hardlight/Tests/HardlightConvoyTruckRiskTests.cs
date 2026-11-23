@@ -113,5 +113,21 @@ namespace Hardlight.Tests
             var back = MissionTune.FromArray(t.With(x => x.TruckRunShare = 1f).ToArray());
             Assert.AreEqual(1f, back.TruckRunShare);
         }
+
+        [Test]
+        public void ARamOnTheTruck_NamesItsAttacker_AndTheStateHashDoesNotCareWho()   // stats attribution only (the sweep's runner share)
+        {
+            Raid Hit(int by)
+            {
+                var r = Stage(1, 1); r.Truck.Shield = 0f; r.Events.Clear();
+                r.hitMech(r.TruckMech, 5f, 1, r.Truck.X, r.Truck.Y + 2f, r.Truck.Z, by);
+                return r;
+            }
+            var a = Hit(-1); var b = Hit(77);
+            var ev = b.Events.First(e => e.Type == HlEv.TruckHit);
+            Assert.AreEqual(77, ev.A, "the TruckHit names the attacker");
+            Assert.AreEqual(a.Truck.Armor, b.Truck.Armor, "the same damage");
+            Assert.AreEqual(a.StateHash(), b.StateHash(), "who hit it is not state");
+        }
     }
 }

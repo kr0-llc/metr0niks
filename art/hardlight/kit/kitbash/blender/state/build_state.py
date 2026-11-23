@@ -114,6 +114,58 @@ class Piece:
             for l in nf.loops: l[self.lay] = c
         b.free()
 
+
+    def detail(self, min_area=9.0):
+        """Scale for a big plain wall of the mass (round 4): large flat panel divisions (thin dark strips), one thin red slot and a row of narrow lit
+        window slits per big axis-aligned vertical face. Boxes stand 0.12 to 0.25 m proud; slit and slot are emissive, steady, no pink or cyan."""
+        SLIT = 'ffd9a0'
+        self.bm.normal_update(); self.bm.faces.index_update(); self.bm.faces.ensure_lookup_table()
+        seen = set(); islands = []
+        for f0 in list(self.bm.faces):                                               # coplanar islands of triangles (the pack's faces were triangulated)
+            if f0.index in seen or f0.material_index != 0 or abs(f0.normal.z) > 0.1: continue
+            n0 = f0.normal
+            if abs(n0.x) < 0.97 and abs(n0.y) < 0.97: continue
+            plane0 = f0.verts[0].co.x if abs(n0.x) > 0.97 else f0.verts[0].co.y
+            stack = [f0]; isl = []; seen.add(f0.index)
+            while stack:
+                f = stack.pop(); isl.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index in seen or g.material_index != 0: continue
+                        if g.normal.dot(n0) < 0.99: continue
+                        pl = g.verts[0].co.x if abs(n0.x) > 0.97 else g.verts[0].co.y
+                        if abs(pl - plane0) > 0.05: continue
+                        seen.add(g.index); stack.append(g)
+            islands.append((isl, n0))
+        print('DETAIL islands', len(islands), sorted((round(sum(f.calc_area() for f in i), 1) for i, n in islands), reverse=True)[:8])
+        for isl, n in islands:
+            if sum(f.calc_area() for f in isl) < min_area: continue
+            if abs(n.x) > 0.97: ax = 'x'
+            else: ax = 'y'
+            vs = [v.co for f in isl for v in f.verts]
+            z0, z1 = min(v.z for v in vs), max(v.z for v in vs)
+            u = [v.y for v in vs] if ax == 'x' else [v.x for v in vs]
+            u0, u1 = min(u), max(u)
+            w, h = u1 - u0, z1 - z0
+            if w < 3.5 or h < 3.5 or sum(f.calc_area() for f in isl) < 0.4 * w * h: continue      # a plain rectangle only
+            print('DETAIL face', ax, round(w, 1), round(h, 1))
+            sgn = 1 if (n.x if ax == 'x' else n.y) > 0 else -1
+            p0 = vs[0].x if ax == 'x' else vs[0].y
+            def B(uc, zc, wu, hz, d, col, glow=False):
+                off = p0 + sgn * (d / 2 + 0.02)
+                if ax == 'x': self.box((off, uc, zc), (d, wu, hz), col, glow=glow)
+                else: self.box((uc, off, zc), (wu, d, hz), col, glow=glow)
+            k = 1
+            while u0 + k * 8.0 < u1 - 2.0:                                           # vertical panel divisions every 8 m
+                B(u0 + k * 8.0, (z0 + z1) / 2, 0.35, h - 0.6, 0.25, GMD); k += 1
+            k = 1
+            while z0 + k * 9.0 < z1 - 2.0:                                           # horizontal belts every 9 m
+                B((u0 + u1) / 2, z0 + k * 9.0, w - 0.6, 0.4, 0.22, GMD); k += 1
+            B((u0 + u1) / 2, z0 + h * 0.62, w * 0.7, 0.3, 0.16, RED, True)           # the thin red slot
+            n_s = int(w // 4.0)
+            for i in range(n_s):                                                      # narrow lit window slits
+                B(u0 + (i + 0.5) * w / max(1, n_s), z0 + h * 0.3, 0.45, min(2.4, h * 0.2), 0.14, SLIT, True)
+
     def finish(self, cap=None):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
         me = bpy.data.meshes.new(self.name); self.bm.to_mesh(me); self.bm.free()
@@ -184,6 +236,7 @@ def pieces(P1, P8):
     # 2. st-fortress: the dark mass on four splayed legs (a command block over the slab). 36 x 30, top at 33 m.
     p = Piece('st-fortress')
     p.bash(P8['Retro_Night_Neon_Block_B'], (0, 0, 12.0), (0.68, 1.05, 0.45), recolour=dark_state, decimate=True, min_area=0.7)
+    p.detail()
     for sx in (-1, 1):
         for sy in (-1, 1):
             p.frustum((sx * 12.5, sy * 10.0, 0), (6.4, 6.4), (4.4, 4.4), 11.4, CON)
@@ -290,7 +343,7 @@ def export(ob, path):
 
 
 DISSOLVE_DEG = 12.0
-BUDGET = {'st-leg': 1400, 'st-fortress': 4600, 'st-mast': 400, 'st-camhead': 400, 'st-dock': 1800, 'st-screen': 800, 'st-banner': 600}
+BUDGET = {'st-leg': 1400, 'st-fortress': 7000, 'st-mast': 400, 'st-camhead': 400, 'st-dock': 1800, 'st-screen': 800, 'st-banner': 600}
 
 
 def main():

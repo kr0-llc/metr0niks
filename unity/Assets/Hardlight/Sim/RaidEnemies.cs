@@ -290,7 +290,7 @@ namespace Hardlight.Sim
                 if (p != null && !b.HitDone && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) < (b.R + Move.MechRadius + .3f) * (b.R + Move.MechRadius + .3f))
                 {
                     b.HitDone = true;
-                    hitMech(p, Move.WalkerDmg * dmgMul, 1, p.X, p.Y + Move.ChestY, p.Z);
+                    hitMech(p, Move.WalkerDmg * dmgMul, 1, p.X, p.Y + Move.ChestY, p.Z, b.Id);
                     if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = b.Cx * HlTune.WalkerShove / 0.3f; p.ShoveZ = b.Cz * HlTune.WalkerShove / 0.3f; }
                 }
                 if (bl != 0 && District.Ray(b.X, b.Y + 2, b.Z, b.Cx, 0, b.Cz, b.R + 2, out int hx, out int hy, out int hz, out _))

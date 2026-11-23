@@ -618,11 +618,11 @@ namespace Hardlight.Tests
             try
             {
                 var seen = new Dictionary<HlEv, int>(); var shots = new Dictionary<float, int>();
-                Play(Level3(With("plasma", "mortar")), 2400, seen, shots);
-                Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired");
+                Play(Level3(With("plasma", "mortar")), 4800, seen, shots);   // 80 s (was 40): on the rebuilt Undercity (collision, protocol 84) the first wave reaches the mech later; 40 s saw 2 plasma shots
+                Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired " + (shots.ContainsKey(2f) ? shots[2f] : 0));
                 Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
                 seen.Clear(); shots.Clear();
-                Play(Level3(With("winch", "mortar")), 2400, seen, shots);
+                Play(Level3(With("winch", "mortar")), 4800, seen, shots);   // 80 s, as above
                 Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
                 Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
                 seen.Clear(); shots.Clear();

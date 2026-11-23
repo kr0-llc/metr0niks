@@ -436,9 +436,9 @@ namespace Hardlight.Sim
             Emit(HlEv.Combo, p.Idx, n);
         }
 
-        internal void hitMech(Mech q, float dmg, int how, float x, float y, float z)
+        internal void hitMech(Mech q, float dmg, int how, float x, float y, float z, int by = -1)
         {
-            if (q == TruckMech) { hitTruck(dmg, -1, x, y, z); return; }   // the Convoy truck as a hunt target
+            if (q == TruckMech) { hitTruck(dmg, by, x, y, z); return; }   // the Convoy truck as a hunt target; `by` the attacker's id (TruckHit's A, stats only)
             if (q.Dead || dmg <= 0 || Dev.God) return;
             q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
