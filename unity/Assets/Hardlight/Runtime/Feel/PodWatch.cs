@@ -142,6 +142,8 @@ namespace Hardlight.Runtime.Feel
             float s = Mathf.Min((w * 0.5f - margin) / Mathf.Max(Mathf.Abs(d.x), 1e-4f), (h * 0.5f - my) / Mathf.Max(Mathf.Abs(d.y), 1e-4f));
             pos = onScreen ? new Vector2(screen.x, screen.y) : c + d * s;
             if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
+            // kr0 2026-11-23 (1fd59c3a): the mech stands low and near the middle; a pointer for a pod behind or below slides out to the side of it
+            if (!onScreen && pos.y < h * MechZoneTop && Mathf.Abs(pos.x - c.x) < w * MechZoneHalf) pos.x = c.x + (d.x < 0f ? -1f : 1f) * w * MechZoneHalf;
             if (!onScreen && pos.x > PartnerL * k && pos.x < PartnerR * k && pos.y > h - PartnerH * k) pos.y = h - PartnerH * k;   // and below the partner card (co-op; harmless solo)
             if (!onScreen && pos.x > w - ScrapL * k && pos.y < h - ScrapTopY * k && pos.y > h - ScrapFootY * k) pos.y = h - ScrapFootY * k;   // and off the scrap count
             if (!onScreen && keepOut.width > 0f && pos.x > keepOut.xMin - ArrowRoom * k && pos.x < keepOut.xMax + ArrowRoom * k

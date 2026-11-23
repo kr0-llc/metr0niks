@@ -56,6 +56,8 @@ namespace Hardlight.Runtime.Ui
             markers = HlUi.Node(root, "Pods");
         }
 
+        /// How many pods get an on-screen tag: the nearest one (kr0 2026-11-23, 1fd59c3a: "a lot of noise").
+        public const int TaggedPods = 1;
         public const float ChipH = 28f;
         /// The condition tag's top-left corner (canvas units, top-left anchor): under the cast list (UI S4, the vitals panel is gone).
         public static Vector2 ChipAt(bool coop) => new Vector2(HlHud.VitalsX, HlHud.ConditionTop);
@@ -81,9 +83,13 @@ namespace Hardlight.Runtime.Ui
 
         void OnDisable() { Listen(false); StripLeft = 0; if (stripBack != null) stripBack.gameObject.SetActive(false); }
 
-        // A contract step, done or failed puts the strip up for StripTime seconds.
+        /// kr0 2026-11-23 (web feedback 6697a057): the contract is out of the raid HUD; its progress lives in the Esc menu (PauseScreen). The strip code stays, off.
+        public const bool ShowContractStrip = false;
+
+        // A contract step, done or failed would put the strip up for StripTime seconds (off: ShowContractStrip).
         public void OnSim(HlEvent e)
         {
+            if (!ShowContractStrip) return;
             var r = run != null ? run.Raid : null;
             string s = StripText(e, r != null ? r.Plan : null, r != null ? r.Rules : RulesProfile.Default);
             if (s == null) return;
@@ -133,7 +139,8 @@ namespace Hardlight.Runtime.Ui
             // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
             markers.gameObject.SetActive(street);
             int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size; placedTags.Clear();
-            // look 6: only the nearest two pods are tagged, and a tag fades out near the mech (under 6 m) or over the middle of the screen
+            // kr0 2026-11-23 (web feedback 1fd59c3a): only the nearest pod is tagged, the rest were noise on the mech
+            // look 6: only the nearest pod is tagged (it was two), and a tag fades out near the mech (under 6 m) or over the middle of the screen
             int n1 = -1, n2 = -1; float d1 = float.MaxValue, d2 = float.MaxValue;
             for (int pi = 0; pi < r.Pods.Count; pi++)
             {
@@ -143,7 +150,7 @@ namespace Hardlight.Runtime.Ui
             // quiet beacons rec 2: a tag only while the pod is on screen (Feel.PodWatch.OnScreen, the test HlPodFx's arrows use the other way round);
             // two tags closer than 80 px merge into one 2 PODS; tags stay out of the HUD's beat band (HlHud.BeatBand)
             tagAt.Clear(); int tn = 0;
-            for (int nn = 0; nn < 2; nn++)
+            for (int nn = 0; nn < TaggedPods; nn++)
             {
                 int pi = nn == 0 ? n1 : n2;
                 if (pi < 0) continue;
