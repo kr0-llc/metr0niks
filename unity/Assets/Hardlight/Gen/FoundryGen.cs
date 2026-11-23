@@ -55,6 +55,11 @@ namespace Hardlight.Gen
         public readonly List<GroundTrenchRun> Trenches = new List<GroundTrenchRun>();   // wall trench runs (cuts are their Open spans)
         public readonly List<GroundDock> Docks = new List<GroundDock>();                // loading docks, at most DockPerHall a hall
         public int GroundDraws;                                                // the ground stream's draws
+        // The industry pass (FoundryIndustry, slice E): pipes, the ore line, cranes and the tank farm, S as voxels and D as view records,
+        // on its own stream after the ground pass. View facts, unhashed (the grid they wrote is what the sim hashes).
+        public readonly List<IndustryPiece> Industry = new List<IndustryPiece>();
+        public readonly List<string> IndustryDropped = new List<string>();     // each piece group a keep-out dropped, and why
+        public int IndustryDraws;                                              // the industry stream's draws
     }
 
     // A wall trench run (slice F2): along x (a north or south hall face) or z, on the world line Line (the cut cells are Line - 1 and Line,
@@ -119,6 +124,8 @@ namespace Hardlight.Gen
             if (p.Structure) FoundryStructure.Build(b.F, seed, b.Keep, b.Plazas);
             // slice F2's ground pass, after the structure and on its own stream: every rect, mark, spot and piece above stays as it was
             if (p.Ground) FoundryGround.Build(b.F, seed);
+            // slice E's industry pass, after the ground and on its own stream: it keeps off every trench run and dock laid above
+            if (p.Industry) FoundryIndustry.Build(b.F, seed);
             b.G.MarkAllDirty();
             return b.F;
         }

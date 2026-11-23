@@ -107,6 +107,7 @@ namespace Hardlight.Runtime.Ui
             reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -108), new Vector2(LineW, 60), TextAnchor.MiddleCenter, true);
             newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -262), new Vector2(600, 100), PInk.Pink, Continue, 56);
             BuildNewStrip(root);
+            BuildCrack(root);
         }
 
         public void Show(bool on) { gameObject.SetActive(on); }
@@ -138,7 +139,7 @@ namespace Hardlight.Runtime.Ui
                 destroyedWord.text = DestroyedWordFor(snap.TruckLost, snap.Impounded);
                 var op = g.RaidOp; var prog = g.Campaign.Progress;
                 var d = op.IsOp   // release pass (run 2, finding 2): an op raid's death is not the climb's; it goes back to the op's last rest stop
-                    ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : op.Step, s.Bank, g.Campaign)
+                    ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : 0, s.Bank, r != null ? r.CrackdownPts : 0, r != null && r.Rules != null && r.Rules.WeakPoints != 0, g.Campaign)   // GDD-D158: a lost op starts over at step 1
                     : DestroyedLines(snap, snap.Level > 0 ? snap.Level : g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);   // review S4: the raid's level (a co-op guest can play below its own)
                 lost.text = d.lost; kept.text = d.kept; reached.text = d.reached;
                 HlUi.SetText(newClimb, op.IsOp ? PlayerWords.BackToGarage : PlayerWords.NewClimb);
@@ -170,6 +171,7 @@ namespace Hardlight.Runtime.Ui
             if (!died) { var coll = CollectionLine(s.Records != null ? s.Records.Posters : 0, g.NewMonstersLastRaid, (snap.Total ?? new WaveStats()).Propaganda); if (coll != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(coll); }   // GDD-D140/D141: where the collection stands now
             if (!died) { var torn = TornLine((snap.Total ?? new WaveStats()).Propaganda, s.Records != null ? s.Records.Torn : 0); if (torn != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(torn); }   // GDD-D135: this pilot's tally, under the receipt
             partner.text = sb.ToString();
+            OpenCrack(r, died);
         }
 
         readonly List<(RectTransform rt, Vector2 at)> above = new List<(RectTransform, Vector2)>(), below = new List<(RectTransform, Vector2)>();
@@ -192,6 +194,89 @@ namespace Hardlight.Runtime.Ui
             var l = leader[i]; float len = Mathf.Max(0f, right - left);
             l.sizeDelta = new Vector2(len, 4); l.anchoredPosition = new Vector2((left + right) * 0.5f, -12);
             l.gameObject.SetActive(len > 8f);
+        }
+
+        // ---- the op's Crackdown line (GDD-D158, juicer 2026-11-21): what this mission added to the op's meter, never missed. A State-red
+        // stamp beside the receipt: "+N CRACKDOWN" counting up once BANKED has settled, a low tick per 100 points, then "TIER a -> TIER b"
+        // slamming in when the tier moved ("TIER a", quiet, when it did not). A death loses the op and its meter, so the OP LOST card names the
+        // tier lost instead; a raid that banks nothing (a dev raid, campaign or room) and a raid that gained nothing show no line. Reduced
+        // effects: no count and no slam.
+        public const float CrackCount = 0.8f;   // the count's length, after BANKED
+        public const int CrackTickEvery = 100;
+        public static readonly Color CrackRed = Hardlight.Runtime.Feel.HlPalette.GovRed;
+        RectTransform crackBox; Text crackGain, crackTier; int crackGained, crackFrom, crackTo, crackTicks; float crackT = 99f, crackDelay; bool crackMoved;
+        public RectTransform CrackStamp => crackBox;
+        public Text CrackGainText => crackGain;
+        public Text CrackTierText => crackTier;
+        public bool CrackShown => crackBox != null && crackBox.gameObject.activeSelf;
+        float CrackSettled => crackDelay + CrackCount + Feel.UiMotion.StampSlam;
+
+        /// <summary>"+640 CRACKDOWN" (thousands with a comma).</summary>
+        public static string CrackGainLine(int n) => "+" + n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " CRACKDOWN";
+        /// <summary>"TIER 3 -> TIER 4" when the mission moved the campaign tier, else "TIER 3".</summary>
+        public static string CrackTierLine(int before, int after)
+        {
+            int a = HlTune.CrackTierOf(before), b = HlTune.CrackTierOf(after);
+            return b != a ? $"TIER {a} -> TIER {b}" : $"TIER {a}";
+        }
+        /// <summary>The count's value t seconds after the report opened: 0 until delay, then linear to gained over CrackCount (so the ticks
+        /// come evenly, one per CrackTickEvery); the whole gain at once under reduced effects.</summary>
+        public static int CrackShownAt(float t, float delay, int gained, bool reduced)
+            => reduced || gained <= 0 ? System.Math.Max(0, gained) : t - delay >= CrackCount - 1e-4f ? gained : Mathf.FloorToInt(gained * Mathf.Clamp01((t - delay) / CrackCount));   // the end is exact: float error must not floor 640 to 639
+        /// <summary>True when the report shows a Crackdown line: the raid banked (not a dev raid, campaign or room) and gained points.</summary>
+        public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
+
+        void BuildCrack(Transform root)
+        {
+            crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, new Vector2(560, 250), new Vector2(420, 150), Mid).rectTransform;
+            crackBox.localRotation = Quaternion.Euler(0, 0, -4f);
+            crackGain = HlUi.Label(crackBox, "", 50, CrackRed, new Vector2(0, 28), new Vector2(400, 66), TextAnchor.MiddleCenter, true);
+            crackTier = HlUi.Label(crackBox, "", 36, CrackRed, new Vector2(0, -38), new Vector2(400, 50), TextAnchor.MiddleCenter, true);
+            crackBox.gameObject.SetActive(false);
+        }
+
+        void OpenCrack(Raid r, bool died)
+        {
+            var g = game; int after = r != null ? r.CrackdownPts : 0;   // GDD-D158: the raid's end meter (a lost op starts its meter over)
+            crackGained = r != null ? r.CrackdownGained : 0;
+            bool devConvoy = r != null && r.Spec != null && r.Spec.Kind != RaidKind.Uplink && !g.RaidOp.IsOp;   // as HlGame.EndDevRaid reads it
+            bool banked = r != null && HlGame.NothingBankedNote(r.Dev.Used || devConvoy, g.IsDevCampaign, g.RaidDevRoom) == null;
+            bool on = !died && CrackLineShown(banked, crackGained);   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
+            crackBox.gameObject.SetActive(on);
+            if (!on) { crackT = 99f; return; }
+            crackTo = after; crackFrom = System.Math.Max(0, after - crackGained);
+            crackMoved = HlTune.CrackTierOf(crackFrom) != HlTune.CrackTierOf(crackTo);
+            crackTier.text = CrackTierLine(crackFrom, crackTo);
+            crackBox.anchoredPosition = new Vector2(560, 250);   // right of the receipt, never over it
+            crackBox.SetAsLastSibling();
+            crackDelay = CountTime; crackT = 0f; crackTicks = 0;
+            PoseCrack();
+        }
+
+        void TickCrack(float dt)
+        {
+            if (crackBox == null || !crackBox.gameObject.activeSelf || crackT >= CrackSettled + 0.5f) return;
+            crackT += dt; PoseCrack();
+        }
+
+        void PoseCrack()
+        {
+            bool reduced = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            int shown = CrackShownAt(crackT, crackDelay, crackGained, reduced);
+            crackGain.text = CrackGainLine(shown);
+            int ticks = shown / CrackTickEvery;
+            if (ticks > crackTicks && !reduced && crackT < CrackSettled) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick, 0.25f, 0.7f);   // the State's low tick, one per 100
+            crackTicks = ticks;
+            float since = crackT - crackDelay - (reduced ? 0f : CrackCount);   // the tier line lands as the count ends
+            bool tierIn = since >= 0f || reduced;
+            if (crackTier.gameObject.activeSelf != tierIn)
+            {
+                crackTier.gameObject.SetActive(tierIn);
+                if (tierIn && crackMoved && !reduced) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.UiCues.Stamp(false));   // the stamp's thud, lower: the State's
+            }
+            float sc = tierIn && crackMoved ? StopFeel.StampScale(Mathf.Max(0f, since), reduced) : 1f;
+            crackTier.rectTransform.localScale = new Vector3(sc, sc, 1f);
+            var c = CrackRed; c.a = crackMoved ? 1f : 0.7f; if (crackTier.color != c) crackTier.color = c;   // no move: the tier reads quieter
         }
 
         // ---- the receipt (pure)
@@ -330,10 +415,12 @@ namespace Hardlight.Runtime.Ui
             return (lost, PlayerWords.DestroyedKept(bank), PlayerWords.DestroyedReached(Mathf.Max(1, level), Mathf.Max(1, wave)));
         }
 
-        /// The destroyed card for an op raid (release pass 2026-11-18): LOST says the raid's scrap and the step's progress, not the climb;
-        /// the big line says OP KEPT and the step the op goes back to (Campaign.LoseRaid: the last rest stop). A wave count only for an
-        /// Uplink raid (a Convoy or a Strike has no waves). stepNow is the op's step after the loss.
-        public static (string lost, string kept, string reached) OpDestroyedLines(Snap s, OpStamp op, int stepNow, int bank, Campaign camp = null)
+        /// The OP LOST card (GDD-D158, Campaign.LoseOp; juicer 2026-11-21, fun criterion "OP LOST reads as fair: it shows what was kept"):
+        /// LOST names the mission's scrap (and crate), the op's route, its Crackdown tier (crackLost: the raid's end meter, when above 0) and
+        /// its Stolen plans (plans: the raid fought with exposed types); KEPT lists everything that stays: the bank, parts, vows, stall goods,
+        /// unlocks and the collection. The big line says OP LOST and where the op starts again (stepNow: its step after the loss, step 1;
+        /// a stop already met is named by its type through camp, never UNKNOWN). A wave count only for an Uplink raid (a Convoy or a Strike has no waves).
+        public static (string lost, string kept, string reached) OpDestroyedLines(Snap s, OpStamp op, int stepNow, int bank, int crackLost = 0, bool plans = false, Campaign camp = null)
         {
             var def = Ops.Get(op.OpId);
             int to = def != null ? Mathf.Clamp(stepNow, 0, def.Route.Length - 1) : 0;
@@ -343,10 +430,14 @@ namespace Hardlight.Runtime.Ui
             { var t = Stops.TypeAt(prog.OpSeed, prog.Run, def.Route, to); if (t.HasValue) toName = Stops.Title(t.Value).ToUpperInvariant(); }
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
-            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate} and this {OpFlow.Name(op.Kind)}'s progress{wave}";
-            string reached = $"{PlayerWords.OpKept} · BACK TO STEP {to + 1} {toName}";   // the op is kept at its checkpoint (Campaign.LoseRaid, GDD-D153 (2)): only the mission is lost
-            return (lost, PlayerWords.DestroyedKept(bank), reached);
+            string crack = crackLost > 0 ? $", its Crackdown TIER {HlTune.CrackTierOf(crackLost)}" : "";
+            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}, the op's route{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
+            string reached = $"{PlayerWords.OpLost} · BACK TO STEP {to + 1} {toName}";
+            return (lost, OpLostKept(bank), reached);
         }
+
+        /// <summary>What a lost op keeps (GDD-D158 (6)): "KEPT: 340 banked scrap, your parts, vows, stall goods, unlocks and collection".</summary>
+        public static string OpLostKept(int bank) => $"<b>KEPT:</b> {bank} banked scrap, your parts, vows, stall goods, unlocks and collection";
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.
         public static string PartnerLine(PartnerRow p, string name)
@@ -449,6 +540,7 @@ namespace Hardlight.Runtime.Ui
 
         void Update()
         {
+            TickCrack(Time.unscaledDeltaTime);
             if (stripN > 0 && stripT <= StripDelay + StripMax * StripStagger + StripSlide) { stripT += Time.unscaledDeltaTime; PoseStrip(); }
             if (!counting) return;
             t += Time.unscaledDeltaTime;
@@ -457,7 +549,7 @@ namespace Hardlight.Runtime.Ui
             bank.text = ShownTake.ToString();
         }
 
-        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } if (stripN > 0 && stripT < StripDelay) { stripT = StripDelay; PoseStrip(); } }
+        public void Skip() { if (crackT < CrackSettled) { crackT = CrackSettled; PoseCrack(); } if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } if (stripN > 0 && stripT < StripDelay) { stripT = StripDelay; PoseStrip(); } }
         /// Where BACK TO THE GARAGE and NEW CLIMB go: the garage (a death already put the climb back to level 1); tests swap it.
         public System.Action Leave;
         void Continue() { Skip(); if (Leave != null) Leave(); else game.ShowGarage(); }

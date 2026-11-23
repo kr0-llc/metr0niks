@@ -23,7 +23,7 @@ namespace Hardlight.Tests
             Assert.IsNull(OpFlow.SpecFor(Stamp(2, 1)), "an Unknown stop is no mission");
             var s3 = OpFlow.SpecFor(Stamp(2, 2)); Assert.AreEqual(RaidKind.Strike, s3.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s3.Profile); Assert.IsTrue(s3.FurnaceDraftOn);
             Assert.IsNull(OpFlow.SpecFor(Stamp(2, 3)));
-            var s5 = OpFlow.SpecFor(Stamp(2, 4)); Assert.AreEqual(OpFlow.FoundryUplinkSnipers, s5.Tune.UplinkSnipers); Assert.AreEqual(RaidKind.Uplink, s5.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s5.Profile); Assert.IsTrue(s5.FurnaceDraftOn);
+            var s5 = OpFlow.SpecFor(Stamp(2, 4)); Assert.AreEqual(BossKind.Warden, s5.Boss, "GDD-D187"); Assert.AreEqual(0, s5.Tune.UplinkSnipers); Assert.AreEqual(RaidKind.Uplink, s5.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s5.Profile); Assert.IsTrue(s5.FurnaceDraftOn);
             Assert.IsNull(OpFlow.SpecFor(OpStamp.None)); Assert.IsNull(OpFlow.SpecFor(Stamp(1, 0)), "First Light stays the plain Undercity raid");
             Assert.IsNull(OpFlow.SpecFor(new OpStamp { OpId = 3, Step = 0, Kind = StepKind.Strike, Alert = 2 }), "other districts play the plain raid until their slice");
         }
@@ -48,7 +48,7 @@ namespace Hardlight.Tests
             foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
             r.DevJumpWave(r.Rules.Waves.Length);
             for (int t = 0; t < 60 * 90; t++) r.Step(null);
-            Assert.IsTrue(r.Enemies.Any(e => e.Alive && e.Kind == EnemyKind.Boss) || r.Wave >= r.Rules.Waves.Length, "the last wave's boss (the Juggernaut for now) is on the field");
+            Assert.IsTrue(r.Enemies.Any(e => e.Alive && e.Kind == EnemyKind.Boss) || r.Wave >= r.Rules.Waves.Length, "the last wave's boss (the Warden, GDD-D187) is on the field");
         }
 
         [Test] public void Op2_TheHostsSpecRidesTheSetupWire_ForEveryRaidStep()
@@ -58,7 +58,7 @@ namespace Hardlight.Tests
                 var spec = OpFlow.SpecFor(Stamp(2, step));
                 var s = new RaidSetup { Seed = 9, DistrictSeed = 4, Level = 2, Players = 2, Plan = LevelPlan.For(9, 2), Loadouts = new[] { Loadout.Starter(), Loadout.Starter() }, Spec = spec };
                 var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
-                Assert.AreEqual(spec.Kind, back.Spec.Kind); Assert.AreEqual(spec.Profile, back.Spec.Profile); Assert.AreEqual(spec.Rule, back.Spec.Rule); Assert.AreEqual(2, back.BuildSpec.Alert);
+                Assert.AreEqual(spec.Kind, back.Spec.Kind); Assert.AreEqual(spec.Profile, back.Spec.Profile); Assert.AreEqual(spec.Rule, back.Spec.Rule); Assert.AreEqual(spec.Boss, back.Spec.Boss); Assert.AreEqual(2, back.BuildSpec.Alert);
             }
         }
     }

@@ -104,7 +104,7 @@ namespace Hardlight.Sim
             w.Boss = BossKind.Warden; w.W = new WardenState();
             w.Exposed = (Rules.WeakPoints & ExposedBit(w)) != 0;   // GDD-D153 (8): dropIn marked it as a Juggernaut would; the Warden has its own bit
             w.R = HlWarden.HitR; w.H = 2f * HlWarden.HitY;
-            w.Hp = w.MaxHp = HlWarden.HullHp * LevelScale.WalkerHp(Rules, LevelNo) * HlRoster.BossEase(LevelNo);   // 2,300, 4,140, 5,474, 6,256, 7,038 (as tuned)
+            w.Hp = w.MaxHp = HlWarden.HullHp * LevelScale.WalkerHp(Rules, LevelNo) * HlRoster.BossEase(LevelNo);   // GDD-D187: 2,700 at alert 2 (the Foundry Uplink)
         }
 
         /// <summary>Touch-down (landRoster): its legs, platforms and riders, its first timers.</summary>

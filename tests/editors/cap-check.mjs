@@ -31,10 +31,10 @@ ok(pressure(calm, 9).level === 1 && pressure({ ...calm, shmShare: 0.8 }).level =
 
 const ed = (pid, o) => ({ pid, project: `/p${pid}`, batch: true, ageSec: 600, orphan: false, keep: false, idle: false, ...o });
 ok(plan([ed(1, { orphan: true }), ed(2, { orphan: true, ageSec: 60 })], 0).map(c => c.pid).join() === '1', 'orphaned batch run past 5 min closes with no pressure; a fresh one is left');
-ok(plan([ed(1, { ageSec: 100 * 60 })], 0).length === 1 && plan([ed(1, { ageSec: 30 * 60 })], 0).length === 0, 'a batch run over 90 min is hung');
+ok(plan([ed(1, { ageSec: 160 * 60 })], 0).length === 1 && plan([ed(1, { ageSec: 100 * 60 })], 0).length === 0, 'a batch run over 150 min is hung; a 100 min full-pass shard is not');
 const mix = [ed(1, { batch: false, ageSec: 9000, idle: false }), ed(2, { batch: false, ageSec: 8000, idle: true }), ed(3, { ageSec: 300 }), ed(4, { ageSec: 900 })];
-ok(plan(mix, 1).map(c => c.pid).join() === '4', 'level 1: the oldest batch run first');
-ok(plan(mix, 2).map(c => c.pid).join() === '4,3', 'level 2: two, batch runs before interactive');
+ok(plan(mix, 1).map(c => c.pid).join() === '3', 'level 1: the newest batch run first (it loses the least work)');
+ok(plan(mix, 2).map(c => c.pid).join() === '3,4', 'level 2: two, batch runs before interactive');
 ok(plan(mix.filter(e => !e.batch), 2).map(c => c.pid).join() === '2', 'then idle interactive Editors; a busy one is never closed');
 ok(plan([ed(1, { orphan: true, keep: true, ageSec: 9e3 }), ed(2, { batch: false, idle: true, keep: true })], 2).length === 0, 'kept Editors (kr0 checkout, hl-keep-open) are never closed');
 const many = Array.from({ length: 8 }, (_, i) => ed(i + 1, { ageSec: 100 + i }));

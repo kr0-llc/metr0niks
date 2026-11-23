@@ -291,3 +291,327 @@ The bail pad's place (`q-convoy-bail-pad`, open); D169 (7) banners, energy, cell
 - **Not measured here:** the weaker bot, the hand-played runs (8), the captures with 8+ enemies (5), and the Away/Left drop runs. Bail criteria are moot (GDD-D182).
 
 **What the numbers say (no knob changed here):** solo is not winnable on this build and the pair is too safe. In the plan's back-off order nothing applies (no ceiling is passed for solo). Next round's candidates, for the architect: the solo pilot's survival on the furnace gate leg (the honest ace dies 1.3 to 2.5 min in, so the gate's drones and walkers outgun one mech), then the solo truck in act 3 (`SoloTruckArmor` above 1.5, or fewer act-3 walkers solo), then the pair (a less perfect bot first: the scripted pair cannot lose, so its 6 of 6 is a ceiling of the model). Checkpoint 2 at 2:34 to 2:53 and a solo dock at 1:23 to 2:05 say the stop add can come down for solo once the truck lives (the plan's 5 s steps). The probe's runs that did not deliver also failed their EditMode test after writing every row (a Unity log error mid-run, not read); the rows are whole.
+
+---
+
+## Round 2: authored corridor and hazards (architect, 2026-11-23)
+
+kr0 (2026-11-23, verbatim): "i think the convoy game is still very bad. the route is too open and there are no hazards to help." and "for maps. we don't need to support multiple different maps or generating them we need a few solid well designed maps that use the kr0 kit and the new foundry kits".
+
+### Scope after the split (read this first; it overrides the draft below)
+
+The coordinator split the work on 2026-11-23: the kit thread ("Build Foundry Belt modular city kit", plan `design/plans/2026-11-23-foundry-authored-map.md` on main d6cee2e7 / dbc28b5a, **GDD-D194** Proposed) owns the **map**: one fixed Foundry map in `foundry.json`, the route, stops and length unchanged (about 1,185 m), slice **M4** (lane narrowed to 24 m streets with 16 m chokes, cover blocks moved with 60 to 80 m spacing kept, the dock crane perch moved off the truck) and slice **M5** (six one-shot hazards H1 to H6 that pilots shoot, Convoy only: the props, their placement and their trigger spots). Its M5 hazard table is a draft marked "rules owned by the Convoy thread". **This round owns the Convoy gameplay on that map:** how D183's beats sit on D194's lane and chokes, the truck path, spawn doors and pressure per choke, the clock, the hazard **rules** in the sim, the dev truck toggle. Rule row: [GDD-D195](../../decisions/gdd-decisions.md), beside D194 (it does not restate the map).
+
+**Therefore the draft sections further down titled "The map (authored, fixed; no generation)" and "Hazards", its sketch, its stop table, its file claims on `Gen/` and `Runtime/Dressing/Kit/`, the build order and the questions are superseded by this section and kept only as the design ideas handed to the kit thread** (the corridor sizes, door placement and hazard families in them are input for the kit thread, not claims).
+
+**Gap, said plainly:** this step had no shell, so it could not fetch main and did not read the kit plan or main's D194 text. The rules below come from the coordinator's summary of them. Before step 2, the implementer (or the orchestrator) reads M4 and M5 and maps each of H1 to H6 onto one of the four families below by its `kind` in `foundry.json`. A hazard that fits no family goes to the kit thread as a question; the implementer does not invent rules for it.
+
+**D194 is Accepted** (kr0, 2026-11-23, with the option "hazards crush drones": the stack topple and the plate drop also kill drones flying under 20 m). The accepted wording is on main and was not read here (no shell); the drop rule below carries the drone clause.
+
+#### Player moment
+
+The truck grinds down a 24 m steel street with hall fronts close on both sides. You know where the State comes from: a red-framed door 50 m ahead rattles up and a roof hatch blinks. You don't trade shots with the swarm at the door. You shoot the ladle's latch and slag floods the mouth as the walkers step out. At each of D194's chokes there is one hazard worth saving for the moment the drop is in it. Each fires once, so spending it is a choice. Solo, the hazards buy you the time a second gun would.
+
+#### Fun criteria (game-feel grades; verifier measures)
+
+1. **Solo winnable:** round 1 criterion 1 stands. The QA ace, seeds 4 to 13, honest armour, with "hazard hands" (it fires a hazard when 3 or more enemies are in its area): reaches checkpoint 2 in at least 6 of 10 and delivers 2 to 8 of 10. Without hazard hands it delivers at least 2 fewer.
+2. **Duo:** never harder than solo. The scripted pair delivers at most 9 of 10.
+3. **Known directions:** every leg walker spawns within 6 m of a door mouth. In game-feel's capture review, a pilot facing ahead sees the lit door or hatch before 8 of 10 drops open.
+4. **Hazards are tools:** on the ace's delivered runs, hazard kills are 15 to 40% of route kills, at least 4 of the 6 hazards fire per run, and a hazard kills the pilot who fired it in at most 1 of 10 runs.
+5. **Tight, not cramped:** a mech passes the truck on either side in every 24 m stretch, and at every 16 m choke (scripted). No walker sits stuck behind the truck in a choke for more than 5 s (no softlock). Capture each choke mid-fight with 8 or more enemies on screen.
+6. **Length and clock:** the route is unchanged, so 1b's targets stand: a delivered solo run takes 10 to 12 min, and the ace reaches the dock with 0:30 to 1:30 on the clock.
+7. **Readable:** every armed hazard reads at 40 m (its trigger lamp and floor footprint), and every trip gives at least 1.0 s of telegraph before anything is hurt.
+8. **Verdict:** game-feel not `block`, with fair and readable both at least 1. One hand-played solo run and one duo run with truck god off.
+
+#### D183's beats on D194's lane (gameplay requirements; mismatches are questions for the kit thread)
+
+| Beat | Gameplay needs from the map | Pressure (who comes, from where) |
+| --- | --- | --- |
+| Depot | Unchanged | None until the clock starts |
+| Weigh-gate (minor) | A 16 m choke at or just past the truck spot. The capture ring stays 30 to 45 m from the truck (F4) | 1b's garrison on its posts, plus one drop from the nearest door beyond the choke |
+| Furnace gate (checkpoint 1) | The covered bay (D183 (4)). The console 29 to 31 m away. A choke on the bay's far mouth, so the response drones and walkers come from one side | 1b's garrison; the response drones launch from the furnace hall's hatch; `SoloGateRespEnd` 1 as built. The 1b sweep's pilot-killer leg: the 24 m lane and one front are the fix, no number changes before the sweep |
+| Rail crossing (minor) plus barricade | Rail band across the lane; the signal box ring 30 to 45 m away | Half-waves out of a door at the spur mouth, never across the open band from both sides |
+| Checkpoint 2 | The held ring off the lane inside the plaza; the plaza's entries are chokes; the sniper perch with a lane onto the ring | The heavier garrison (1b) from the plaza's doors; the sniper |
+| Act 3 (about 3:30) and its two markers | Doors along the leg | Each marker's drop is led by a clamper from the door nearest `ClampAhead` (60 m solo, 40 m duo) |
+| Dock (checkpoint 3) | Walled bay, two gates, crane deck. **Clash:** D183 (5) puts the perch over the truck (kr0's own desk answer); M4 moves it off the truck. Asked of kr0 (`q-convoy-dock-perch`); until kr0 answers, the sim keeps "a pilot on the deck counts as with the truck" only while the deck stands within `PayDy` and 12 m of the truck | 1b's gate picker, unchanged |
+
+**Truck path.** The route, `TruckAt` and speed are unchanged. In a 24 m street the truck band (8 m) has 8 m margins, so the 12 m ring covers the street wall to wall when a pilot is level with the truck. In a 16 m choke the margins are 4 m: a mech (3.1 m) passes the truck and a walker (5.2 m) does not. A walker blocked by the truck's box re-paths or hits the truck, and the test above pins that it never stalls.
+
+#### Spawn doors (GDD-D195 (1), Proposed)
+
+The doors come from `foundry.json` (the kit thread places them; field list below). A leg's walkers, its clamper and the Elite come out of the doors whose route metre is 30 to 120 m ahead of the truck: the nearest first, then alternating. Riot drones launch from the hatch over the chosen door. If no door is in that band, the next door ahead is used. Garrisons stay on their authored posts. Before the dock, nothing spawns behind the truck. A door that a drop hazard has shut is skipped. Counts and timings are unchanged from rounds 1 and 1b; only the place changes. Code goes in a new `Sim/RaidConvoyDoors.cs`, and `spawnAhead` and the act drops call it.
+
+#### Clock
+
+The route is unchanged, so 1b's clock stands: start 3:00, cap 5:00, stop add 1:30, markers 1:00 solo and 0:50 duo, dock 2:30. The tighter lane changes the fights, not the distance. After M4 lands, the verifier re-derives the leg medians and moves the adds in 5 s steps, in 1b's tuning order, under kr0's go to tune.
+
+#### Hazard rules (GDD-D195 (2); the sim; they replace M5's draft table)
+
+**Common to all six:**
+- **Trigger.** A pilot's hits on the hazard's trigger box (primary, heavy or splash) deal `HazardTripHp` 40, about a one-second burst, so one stray round never trips it. Enemy fire and other hazards never count.
+- **Credit and pay.** The pilot who dealt the last of the 40 is `By`, and each kill is a collapse kill credited to them, as slag pools are (GDD-D165).
+- **One shot.** A hazard fires once, then stays spent: its prop is wrecked and its lamp dark.
+- **Telegraph.** `HazardTell` 1.2 s from the trip to the first damage. The floor footprint is drawn from the start whenever a pilot is within 60 m.
+- **The truck is never hurt,** and neither is a clamp on it. The kit data must keep every drop rect and burst disc off the truck lane band, and a test pins that.
+- **Determinism.** No RNG and no trig. Damage is pulsed every 0.5 s as pools are. The state is hashed only once a hazard has been tripped (as `HashHazards`).
+- **Knobs.** Appended to `MissionTune`'s Convoy race block, so the wire count changes and the protocol bumps.
+
+| Family (`kind`) | Effect after the tell | Enemies | Mechs | Notes |
+| --- | --- | --- | --- | --- |
+| `pour` (slag ladle, vat) | A pool over the data's area rect for 8 s (one `SlagPool` per rect, through a small `PourAt(rect, y, by)` helper in `Sim/RaidHazards.cs`) | Ground enemies 25 a second | 10 a second and +8 heat a second | D165's numbers; drones are untouched |
+| `drop` (crane jib, chimney, pipe bridge) | Everything in the fall rect is hit once. If the data names a door, that door is shut for the rest of the mission. If the data marks `blocks`, the fallen piece stands as solid rubble (nav rebuilt once, at the landing tick) | 600 to every ground enemy (walkers, the clamper, the Elite). **Drones flying under 20 m over the rect are killed outright** (kr0 accepted D194 with "hazards crush drones": the stack topple and the plate drop; we apply it to every `drop`) | 60, and shoved 8 m out of the rect | The rect must never cross the truck lane band |
+| `burst` (tank, transformer) | A blast disc of radius r from the data (default 10 m) | 300 at the centre falling linearly to 150 at the edge | 40 at most, same falloff | One tick |
+| `live` (rail, cable) | The data's band is live for 6 s | Ground enemies on it 40 a second | 15 a second and +10 heat a second while grounded; none when more than 1 m up | Drones are untouched |
+
+**Events for the juicer and the kit thread's props** (appended to `HlEvents`, never renumbered):
+- `HazardTripped(id, by, kind, tellTicks)`: the prop starts its tell.
+- `HazardFire(id)`: the prop tips, falls, bursts or goes live.
+- `HazardEnd(id)`: the pool cools or the band dies.
+- `DoorOpen(door, kind)`: walker or hatch.
+- `DoorShut(door, by hazard id)`.
+- Views also read `Raid.Hazards[i].State/T` and `Raid.Doors[i]`.
+
+**Fields we need in `foundry.json`** (exposed by the kit thread's loader on `FoundryLevel` as typed arrays; the sim reads them at raid start and hashes what it reads):
+- **Per hazard:** `id`, `kind` (`pour|drop|burst|live`), `stop` (the leg it serves), `trigger {x,y,z,w,h,d}`, and the area for its kind: `rects [{x0,z0,x1,z1,y}]` for pour, drop and live, or `disc {x,y,z,r}` for burst. A drop may add `door` (an id) and `blocks` (bool).
+- **Per door:** `id`, `x,y,z`, `facing`, `mouth {x0,z0,x1,z1}`, `hatchY`, `routeM` (or let the sim compute it).
+- **The dock:** `deck {x,y,z,halfX,halfZ}`, `gates [rect]`, and the gate spawn fallbacks (as 1b's `DockGateSpawn`).
+
+#### Dev mode: truck god
+
+As drafted below ("Dev mode: the truck takes no damage"). It is independent of the map and ships first.
+
+#### Files (paths under `unity/Assets/Hardlight/`; none overlaps the kit thread)
+
+**Implementer:**
+- `Sim/RaidDev.cs` (`TruckGod`)
+- `Sim/RaidConvoy.cs` (truck damage guard, deck rule)
+- `Sim/RaidConvoyStops.cs`, `Sim/RaidConvoyRace.cs` (door calls)
+- new `Sim/RaidConvoyDoors.cs`
+- new `Sim/RaidConvoyHazards.cs`
+- `Sim/RaidHazards.cs` (the `PourAt` helper only; the hazards row on the BOARD released it)
+- `Sim/HlEvents.cs` (appended)
+- `Sim/MissionTune.cs` (race block, appended)
+- `Net/HlBuild.cs` (protocol line, at push)
+- `Dev/{DevConsole,DevConsole.Setup,DevConsole.Complete,DevScenario}.cs`
+- `Tests/ConvoyBot.cs`, `Tests/QA/{QaOpPilot,QaConvoyFunProbe}.cs`
+- new `Tests/{HardlightTruckGodTests,HardlightConvoyDoorTests,HardlightConvoyHazardTests,HardlightConvoyChokeTests}.cs`
+- the Convoy suites' coordinates, once M4 moves things
+- spec lines (`hardlight.md` Convoy race and dev console) and `hardlight-tdd.md` sections 7 and 10
+
+**Not touched (the kit thread's):** `Gen/*`, `foundry.json`, `DistrictProfile`, `FoundryGen`, `ConvoyLevel`, `Runtime/Dressing/Kit/*`, the hazard prop scripts, `hardlight-tdd.md` section 4's map lines.
+
+**Juicer:**
+- `Runtime/MissionViews/ConvoyView.cs` (door lamps and hatch blinks, the trip keycap)
+- `Runtime/HlHud.cs` (`DevNames` line only)
+- `Runtime/Ui/RaceRadio.cs` and `Resources/Text/krew-race-comms.json` (door and hazard calls)
+- `Runtime/Feel/RaceCues.cs`
+- new `Runtime/Feel/ConvoyHazardTells.cs`: floor footprints, tell rings and the trigger lamp highlight, never the props themselves. If the kit thread's props already draw footprints, this file shrinks to the keycap and the HUD.
+- new `Runtime/Feel/Tests/HardlightConvoyHazardFeelTests.cs`
+
+#### Build order (push each step as it compiles; one review round)
+
+| Step | Waits on | What |
+| --- | --- | --- |
+| 1 | **Nothing; ships now** | Truck god: flag, `DevOps` bit 32, damage guard, console and scenario, `HardlightTruckGodTests`; the juicer's `DevNames` line. Protocol main + 1 |
+| 2 | The kit slice that makes a Convoy load the authored map, then **M4** | Retarget the Convoy suites to the new coordinates; truck path and choke tests (`HardlightConvoyChokeTests`); the dock deck rule as kr0 answers. FoundryConvoyPair re-records once with a cause line |
+| 3 | Door records in `foundry.json` (M4, or whichever slice the kit thread names) | `RaidConvoyDoors.cs`, `DoorOpen`/`DoorShut`, `HardlightConvoyDoorTests`. Push |
+| 4 | Sim can start on test fixtures now; wiring waits on **M5**'s trigger spots | `RaidConvoyHazards.cs`, knobs, events, `HardlightConvoyHazardTests`, the QA ace's hazard hands. Protocol + 1 |
+| 5 | Steps 3 and 4 (events) | Juicer views, radio and cues. The kit thread's props read the same events |
+| 6 | | Reviewer (one pass) and one fix pass |
+| 7 | | Verifier: the sweep (ace with and without hazard hands; acegod with `truckgod`; the pair), captures and hand runs; then game-feel build mode |
+
+#### Tests (scoped `npm run utest -- --changed`; `--final` once)
+
+- **Truck god:** see the draft below.
+- **Doors:** every leg walker within 6 m of a door mouth 30 to 120 m ahead; drones at the hatch; the solo clamper from the door nearest 60 m ahead; shut doors skipped; nothing behind the truck before the dock.
+- **Hazards, per family:**
+  - Below 40 trip HP it does not trip.
+  - Tripped, it waits 1.2 s before damage.
+  - It hits the right area with the numbers above.
+  - The truck and a clamp are untouched.
+  - Enemy fire never trips it.
+  - It is one shot.
+  - A drop shuts its door; a `blocks` drop rebuilds nav once.
+  - A drop kills a riot drone flying 19 m over its rect, and does not touch one at 21 m or one outside the rect (D194 "hazards crush drones", the stack topple and the plate drop).
+  - Kills are credited to `By`.
+- **Hazard data (on the real map):** each M5 record maps to a family. Drop rects and burst discs miss the truck lane band and every ring.
+- **Co-op and hashing:** host and replay hash equal for a trip; an untouched raid hashes as with no hazards.
+- **Chokes:** a mech passes the truck at every choke; no walker stalls more than 5 s.
+- **Pins:** same seed, same hash.
+- **Must not move:** every non-Convoy pin. If one does: stop and report.
+
+#### Questions
+
+For kr0 (desk; one item each):
+- `q-convoy-dock-perch`, the D183 (5) vs M4 clash.
+- `q-convoy-hazard-mechs`
+- `q-convoy-spawn-doors`
+- `q-convoy-weigh-door`
+
+For the kit thread (not kr0; the orchestrator passes them on):
+- **K1:** Which slice adds the doors, with the fields above?
+- **K2:** The `kind` of each of H1 to H6. Does any fit none of pour, drop, burst, live?
+- **K3:** Keep every drop rect and burst disc off the 8 m truck band and the stop rings.
+- **K4:** Why the dock perch moved off the truck (camera, crane geometry?). kr0's answer decides.
+- **K5:** Is there a 16 m choke at or just past each beat in the table above?
+- **K6:** The id clash. Branch `Metr0niks-district-c` (Undercity pass C) also writes a GDD-D194 (the Undercity at 768 x 512 m); one of the two must renumber when it lands.
+
+#### Specialists
+
+- **game-feel:** plan mode now; build mode is the gate.
+- **exploit-hunter:** plan mode now. Look at hazard kills paying out, a drop shutting a door that a garrison or the dock needs, truck god leaking into a banked run, and a deck camp if the perch moves; build mode after step 4.
+- **narrative-consistency:** none.
+
+---
+
+*Pre-split draft (superseded where the section above says so):*
+
+Rule row (draft id, now GDD-D195): the authored map, the corridor and the hazards are kr0's ask; the numbers, the spawn doors and the shorter acts 1 and 2 are Proposed, built for play as D176 was. Beats kept from [GDD-D183](../../decisions/gdd-decisions.md): depot, weigh-gate (minor), checkpoint 1 the furnace gate (covered bay, console at 30 m), rail crossing (minor) and barricade, checkpoint 2 (held ring), act 3 about 3:20 with two markers, checkpoint 3 the walled dock with two gates and the crane deck. No fork, no bail-out ([GDD-D182](../../decisions/gdd-decisions.md)), delivered truck safe ([GDD-D175](../../decisions/gdd-decisions.md)). Rules: GDD The campaign (Convoy); spec `design/prototypes/hardlight.md` (Convoy race); TDD `design/prototypes/hardlight-tdd.md` sections 4 (Foundry Belt technical rules), 7 (netcode), 10 (testing); TDD-D52 (voxels are the truth, the kit is a view). Map practice: `research/2026-11-21-mech-map-camera-guide.md` (Tactical Walker street 12 to 18 m, 12 m headroom, jet apex about 15 m, chamfered corners), `design/city-planning.md` sections 2 (every edge built, never a dead end), 12, 13. Art: ASSET-079 and ASSET-081 kit set f, ASSET-085 landmarks (`ladle-gantry`, `state-booth`), ASSET-094 ground (`buffer-stop`, `bollard`, `loading-ramp`), ASSET-095 pipes (`pipe-bridge`, `pipe-rack-*`), ASSET-096 conveyor (`conveyor-gallery`, `transfer-tower`), ASSET-097 cranes (`portal-crane`, `portal-crane-jib`, `yard-gantry`), ASSET-098 works, ASSET-099 props (`bund-wall`, `height-gate`, `transformer`, `yard-mast-*`, `tank-car`), ASSET-102 kitbash (kr0's kit). RAG ids are from reading the specs and piece tables; `lore:ask` / `art:find` were not run in this step (no shell).
+
+**Why round 1b failed, in one line:** the route ran round a 600 x 480 m generated district on 24 to 32 m streets with plazas, so enemies came from every side, the pilot fought in the open and died on the furnace leg (honest ace 3 of 10 to checkpoint 2, 0 of 10 delivered). Round 2 closes the space instead of tuning numbers.
+
+### Player moment
+
+The truck grinds down a steel canyon 20 m wide; walls and hall fronts close on both sides, and you always know where the State comes from: a red-framed roller door 50 m ahead rattles up, a roof hatch blinks. You do not trade shots with the swarm at the door: you shoot the ladle's latch overhead and a sheet of slag floods the mouth as the walkers step out. At the rail crossing you smash the breaker box with your heavy and the rails crackle under the walkers crossing the tracks while you hold the signal box ring. At checkpoint 2 one pilot holds the ring while the other holds E on the crane lever; the jib comes down on the north door, crushes what is in it, and that door stays shut. Solo, the same tools buy you the time a second gun would.
+
+### Fun criteria (game-feel grades; verifier measures)
+
+1. **Solo winnable (round 1 criterion 1 stands):** QA ace, seeds 4 to 13, honest armour, with "hazard hands" (fires a hazard when 3 or more enemies are inside its area): reaches checkpoint 2 in at least 6 of 10, delivers 2 to 8 of 10. The same ace with no hazard hands delivers at least 2 fewer than with them (hazards must matter).
+2. **Duo never harder than solo; the scripted pair delivers at most 9 of 10** (round 1 criterion 2).
+3. **Known directions:** every walker that spawns on a leg spawns within 6 m of a door mouth; game-feel's capture review: on each leg a pilot facing ahead sees where the next drop comes from (lit door or hatch) before it opens, in at least 8 of 10 drops.
+4. **Hazards are tools, not autopilot:** in the ace's delivered runs, hazard kills are 15 to 40% of route kills (floor: they matter; ceiling: they do not replace shooting); each hazard kind fires at least once a run; no hazard kills the pilot who fired it in more than 1 of 10 runs.
+5. **Tight, not cramped:** no stumble on the truck's flank (a mech passes the truck on either side in every 20 m stretch, scripted); the chase lens never sits inside a wall for more than 0.5 s on the route (camera probe, captured); a capture of each chokepoint mid-fight with 8 or more enemies on screen.
+6. **Length:** delivered solo 9 to 11 min (median), act 3 rolling 3:10 to 3:30; clock checks of round 1 criterion 3 (dock margin 0:30 to 1:30 for the ace) re-derived from the new leg times.
+7. **Readable:** every armed hazard reads at 40 m in the Foundry light (lamp and floor footprint); every trigger has at least 1.0 s of telegraph before it hurts anything; a capture of each.
+8. **Game-feel verdict** not `block`; fair and readable at least 1; hand-played solo and duo runs (truck god off) before Done.
+
+### The map (authored, fixed; no generation)
+
+One map, `ConvoyYard`, used by every Convoy in the Foundry Belt (op 2; later ops' Convoys get their own authored maps). It is data, not a generator: a table of boxes, stops, doors, perches, cover niches and hazards in a new `Gen/ConvoyMapData.cs`, built into voxels by a new pure `Gen/ConvoyMap.cs` (integer metres, no RNG, no engine types). The seed still drives the sim (drops, garrisons, clamps); it never changes the map. Map 380 x 260 x 64 m (the Foundry grid is 600 x 480 x 96), so the level also builds and meshes faster.
+
+**Sizes (GDD-D194 (2)):** corridor 20 m wall to wall (truck lane 8 m in the middle, 6 m mech margin each side, so a pilot anywhere abreast of the truck is inside its 12 m ring); chokepoints 16 m (4 m margins: a mech still passes the truck); 12 m clear headroom over every corridor cell, 13 m under the covered bay, the tunnel and the crane deck; walls 8 m (yard walls with a 3 m catwalk on top) or 16 to 24 m (hall fronts in kit set f); outer corners chamfered 8 m (two 4 m bays, camera guide 3.3), route fillets R 12; no straight run of corridor longer than 120 m without a gate, tunnel or turn; every map edge is a hall back or a tunnel portal, never an open end (city-planning section 2).
+
+**Top-down sketch** (north up, 20 m per character; `.` corridor, `#` halls and walls, `S` depot yard, `k` minor stop truck spot, `K` checkpoint truck spot, `r` a stop's ring, `c` the furnace console, `G` a gate (choke), `Z` the barricade, `T` the conveyor tunnel, `~` slag channel, `B` the slag bridge, `=` rail, `M` route marker, `L` slag ladle, `C` crane drop, `R` rail breaker box, `X` dock bay, `Q` quay):
+
+```
+ x:  0   40   80  120  160  200  240  280  320  360 380
+z260 ###################
+z240 ######~~###..MC..##    G: act 3 east leg (z 230), marker 2, crane C2 over door D13
+z220 ######~~###.####.##    F: north leg (x 230)          H: dock approach (x 330)
+z200 ##..M.BBL...####.#Q    E: act 3 north leg (z 190): marker 1, slag bridge, ladle L2, bridge head gate
+z180 ##T###~~#######XGXQ    D: tunnel under the conveyor gallery (x 50, z 140-180); dock north gate
+z160 ##T###~~#######XKGQ    dock truck spot (330, 150), east gate onto the quay
+z140 ##.###.C.######XXXQ    checkpoint 2 yard (x 126-174, z 90-140): crane C1 over its north door D7
+z120 ##....G.K.Z..#####Q    C: act 2/3 west leg (z 110): checkpoint 2 (160, 110), barricade (215, 110)
+z100 ######r..###=R====#    checkpoint 2 ring (134, 93); rail band (z 80-96) and spur east; breaker R1
+z 80 ############kr#####    rail crossing truck spot (250, 62); signal box ring (280, 60)
+z 60 SSS#######c#.D#####    furnace console (205, 56); B: north leg (x 250); door D4
+z 40 SSS.kG...K.L.######    A: act 1 (z 30): weigh-gate (96, 30) and gate wall (x 100), furnace bay (178-202), ladle L1
+z 20 SSS###r############    weigh-gate ring (135, 14) in the scale yard
+```
+
+**Route** (centreline, right-angle corners, fillet R 12): (30, 30) depot, east to (250, 30), north to (250, 110), west to (50, 110), north to (50, 190), east to (230, 190), north to (230, 230), east to (330, 230), south to (330, 150) the dock. About **980 m** (round 1b 1,185 m): act 1 160 m, act 2 230 m, act 3 590 m (3:17 rolling at 3 m/s).
+
+| # | Stop | Truck spot | Kind, ring or console | Chokepoint and cover |
+| --- | --- | --- | --- | --- |
+| 0 | depot | (30, 30) | Depot (Krew yard 60 x 60, walled, the insertion pad inside) | yard gate 16 m onto A |
+| 1 | weigh-gate | (96, 30) | Capture, ring r 8 at (135, 14) in the scale yard off the south wall (38 m) | **choke 1:** a 4 m State wall across A with a 16 m gate at x 100 (`state-booth`, `height-gate`); the scale yard is a 30 x 16 m side bay |
+| 2 | furnace gate (checkpoint 1) | (190, 30) | CraneGate; console at (205, 56) in a north side bay, 30 m | **choke 2:** covered bay 24 m long (roof underside 13 m, wall on the south side), crane hook east of it; ladle **L1** over the corridor corner apron at x 228 to 248 |
+| 3 | rail crossing | (250, 62) | RailCrossing; signal box ring r 8 at (280, 60) in an east side bay (30 m); the train runs on the band z 80 to 96 from the east edge's tunnel portal to a `buffer-stop` at x 236 | level crossing; breaker box **R1** at (266, 100); the stop's half-waves come off the spur mouth (door D5, x 300) |
+| - | barricade | (215, 110) | as built (350 solo / 700 duo) | |
+| 4 | checkpoint 2 | (160, 110) | Checkpoint ring r 8 at (134, 93), 31 m, inside the yard; sniper perch on the hall roof south of the yard (20 m) with a lane onto the ring | **choke 3:** the yard (48 x 50, 8 m walls with catwalks) with 16 m gates east (x 174) and west (x 126); crane **C1** lever at (150, 100), jib over door D7 (150, 140) |
+| 5, 6 | markers 1 and 2 | (90, 190), (270, 230) | route markers (`RaceMarkStops`) | |
+| - | tunnel | x 50, z 140 to 180 | under the conveyor gallery (deck top 14 m: a jet perch) | covered stretch |
+| - | slag bridge | x 120 to 160 on z 190 | a 20 m deck over the slag channel (x 124 to 156, floor 6 m down, cooled crust: a mech that falls in jets out); bridge head gate at x 160 to 166 | **choke 4:** the bridge and its head gate; ladle **L2** over the bridge's east end |
+| 7 | dock (checkpoint 3) | (330, 150) | Dock: walled bay x 306 to 354, z 120 to 180, 6 m walls, crane deck 11 m over the truck (as 1b); gates north (route) and east (quay) | **choke 5:** the two dock gates; door D13 and crane **C2** on the east leg before it |
+
+Stop indices: the sim's stop list is 8 entries (0 to 7 above, markers as stops 5 and 6 skipped like today's); `StopKinds`, `StopNames`, `TruckAt`, `ControlAt`, `StopPlaza` come from the map data, so `RaidConvoy*` keep reading the profile. The skipped plate store, refuel, slag spill and quay gate stops go (no spot on this map).
+
+**Cover:** a niche every 60 to 80 m on straight corridor, alternating sides: the wall steps back 4 m for 12 m and a `bund-wall` block (12 m long, 1.5 m thick, 4 m tall) stands at 8.5 to 10 m off the centreline, so a pilot behind it is inside the ring and a mech fits behind it (4 m to the niche wall); none in a chokepoint, on the rail band or a hazard area. Plaza cover: two blocks at the furnace bay mouth, two in the checkpoint 2 yard (1b's four).
+
+**Flanks:** yard-wall catwalks 3 m wide on 8 m walls (act 1 south wall x 110 to 170, the rail crossing's east side, the checkpoint 2 yard, act 3 north leg x 60 to 110, the east leg's south wall), the tunnel's gallery deck (14 m) and the crane deck. Jets reach all of them (8 m rise, apex about 15 m); walkers cannot (no ramp), drones and snipers can. A pilot on a catwalk is 10 to 13 m off the centreline: in the ring only when level with the truck (2D distance, as today).
+
+**Spawn doors (GDD-D194 (3), Proposed):** 13 doors (8 m State roller doors with a red frame lamp, `bay-loading-door` skinned State) and a roof hatch over each. D1 (70, 40) N, D2 (140, 20) S, D3 (215, 40) N, D4 (260, 50) E, D5 spur mouth (300, 88), D6 (230, 120) N, D7 checkpoint 2 north (150, 140), D8 (90, 100) S, D9 (60, 160) E in the tunnel, D10 (100, 200) N, D11 bridge head (172, 180) S, D12 (240, 210) E, D13 (290, 220) S; the dock's two gates keep 1b's picker. A leg's drops (walkers, clamper, Elite) come out of the doors whose route metre is 30 to 120 m ahead of the truck, nearest first then alternating; riot drones launch from the hatch over the chosen door. A door a crane has shut is skipped. Garrisons stand on authored posts as today (`MissionLayout` marks from the map data). Before the dock nothing spawns behind the truck.
+
+### Hazards (GDD-D194 (4); sim, deterministic, no RNG)
+
+All three hit enemies hard, mechs lightly, **never the truck** (and never a clamp on it). A kill is a collapse kill credited to the pilot who fired the hazard (as slag pools today, GDD-D165), so it pays and counts as that pilot's. Each is a sim object (`ConvoyHazard`: kind, area, state, timer, by) in a new `Sim/RaidConvoyHazards.cs`, hashed only once one has been fired (as `HashHazards`), so an untouched raid hashes the same.
+
+| Hazard | Where | Trigger | Telegraph | Area and effect | Rearm |
+| --- | --- | --- | --- | --- | --- |
+| **Slag ladle** (L1, L2) | L1 over the furnace gate's east apron (corridor corner, x 228 to 248), where the furnace drop's walkers come in from D3 and D4; L2 over the slag bridge's east end, in front of door D11 | **Shot:** any pilot's hit on the ladle's latch (a 2 x 2 x 2 m box target 10 m up on the gantry, hit like a board: primary, heavy or splash). Enemy fire never trips it | Armed: the ladle glows amber and a hazard-yellow dashed footprint shows on the floor whenever a pilot is within 60 m. Fired: 1.2 s tip (creak, stream), then the pool | A pool 20 m across the corridor x 10 m along it, 8 s: ground enemies 25 a second, mechs 10 a second and +8 heat a second (D165's numbers), riot drones untouched, the truck untouched | 45 s after the pool ends (a fresh ladle swings in; the glow returns) |
+| **Crane drop** (C1, C2) | C1: the checkpoint 2 yard, jib over door D7's mouth; C2: the east leg, jib over door D13's mouth | **E:** hold E 1.5 s at the release lever (4 m; same hold as the furnace console; letting go keeps the progress; two pilots do not stack) | 2.0 s creak: a red beacon spins on the crane, a siren, and the fall rectangle is drawn red-dashed on the floor | A fall rect 36 x 10 m across the door's mouth, never over the truck lane band: everything in it takes 600 (walkers, the clamper, the Elite; drones under 10 m), a mech takes 60 and is shoved 8 m out of the rect; the jib stays as rubble cover and **the door is shut for the rest of the mission** | One shot |
+| **Live rail** (R1) | The rail crossing: the rail band z 80 to 96 across the corridor (x 240 to 260) and the spur to its mouth (x 260 to 300), where the stop's half-waves cross | **Heavy:** a heavy-arm hit on the breaker box at (266, 100) (the Breaker's strike or pile bunker, a mag-winch launch; primary fire does nothing) | Armed: box lamp white. Fired: 1.0 s of arcs crawling down the rails (white and hazard yellow, never cyan), then live | 6 s live: ground enemies on the band 40 a second, a grounded mech on it 15 a second and +10 heat a second (airborne, more than 1 m up: none), drones untouched, the truck untouched | 30 s after it goes dead |
+
+Knobs are appended to `MissionTune`'s Convoy race block (values above; names `Ladle*`, `Crane*`, `Rail*`), so a sweep can move them; wire count changes, protocol bump. Not built: steam (GDD-D163 dropped it); hazards on Sabotage or the Uplink; a hazard that hurts the truck.
+
+### Dev mode: the truck takes no damage
+
+Console `truckgod on|off` (also `set truckgod on` before a run, and `"truckgod": true` in a `Dev/Scenarios/*.json` flags block and the QA probe), off by default and off in normal play. `DevFlags.TruckGod` (sim): `hitTruck` and every truck damage path leave the armour unchanged; clamps still bolt and stop the truck, the clock still runs, so a playtest agent still meets every beat. Co-op: `DevOps.TruckGod = 32` rides the host's input like `god`. Hashed only when on (`if (TruckGod) h.U(0xDE9)`, appended, so every existing hash stays). Taints the raid as `god` does (`Taint.SoloRaid`: banks nothing). The HUD's dev line names it ("truck god"). Spec line in `design/prototypes/hardlight.md` (dev console), not the GDD.
+
+### What happens to the generator, goldens and tests
+
+- **Bypassed, not deleted (this round):** `District`'s constructor takes the raid kind; a Convoy on `ProfileId.FoundryBelt` builds `ConvoyMap.Build(alert)` instead of `FoundryGen.Generate`. Sabotage and the Uplink keep the generated Foundry, untouched, so **no Foundry Strike or Uplink pin moves**. `ConvoyLevel.cs` (1b's bay, dock and cover voxels) and the Convoy route in `DistrictProfile.Foundry` stay in the generated district for now (removing them moves every Foundry pin); they go when kr0's next authored maps replace the generated Foundry (`design/proposals.md`). Retired for the Convoy: `MissionSites`' Convoy legs and ambush pockets on the generated map, `QuayBerth`, the four skipped stops.
+- **Profile:** `DistrictProfile.ConvoyYard` (a new factory, its own block in `DistrictProfile.cs`) carries the Convoy fields (route, stops, rings, dock, gates, deck, cover) from `ConvoyMapData`; `Level.Profile` stays `FoundryBelt` (looks, lights, roster, pay), `Level.Foundry.Profile` is `ConvoyYard`. `FoundryLevel` gains the map's boxes, doors, hazards and catwalks (unhashed view data; the sim hashes what it reads).
+- **Goldens:** FoundryConvoyPair and the Convoy pair replays re-record once per sim step, each with the cause line "Round 2 step n: authored Convoy map (GDD-D194), protocol N". Must not move: Level1Solo, Level1SoloWithElite, Level3Pair, DeckJuggernaut, ScriptedWave5, TandemRevivePair and every Foundry Strike and Uplink pin; if one does, stop and report. New pin: the map's grid hash.
+- **Protocol:** each sim step pushes at main + 1 (main is 54 at this writing; re-read `Net/HlBuild.cs` right before each push).
+- **Tests that pinned the generated route** (FunR1b bay, dock, cover; Convoy stop spots; truck body spots; garrison spots) move to the map's coordinates; the 1b `ConvoyLevel` gen tests stay as they are (the generated district still builds it).
+
+### Files (paths under `unity/Assets/Hardlight/`; implementer and juicer never share one)
+
+- **Implementer (Sim, Gen, Dev, Tests):** new `Gen/ConvoyMap.cs`, `Gen/ConvoyMapData.cs`, `Gen/Tests/ConvoyMapTests.cs`; `Gen/DistrictProfile.cs` (`ConvoyYard` block only); `Gen/FoundryGen.cs` (`FoundryLevel` fields only); `Sim/District.cs` (constructor switch); `Sim/Raid.cs` (line 226: pass `Spec.Kind`); `Sim/RaidConvoy.cs`, `Sim/RaidConvoyStops.cs`, `Sim/RaidConvoyRace.cs` (doors); new `Sim/RaidConvoyHazards.cs`; `Sim/HlEvents.cs` (appended events `HazardArmed`, `HazardFire`, `HazardLive`, `HazardEnd`, `DoorOpen`, `DoorShut`); `Sim/MissionTune.cs` (race block, appended); `Sim/RaidDev.cs` (`TruckGod`); `Net/HlBuild.cs`; `Dev/{DevConsole,DevConsole.Setup,DevConsole.Complete,DevScenario,DevChecks}.cs`; `Tests/ConvoyBot.cs`, `Tests/QA/{QaOpPilot,QaConvoyFunProbe}.cs`; new `Tests/{HardlightConvoyMapRaidTests,HardlightConvoyDoorTests,HardlightConvoyHazardTests,HardlightTruckGodTests}.cs`; the Convoy suites and protocol pins named below; spec and TDD lines (`hardlight.md` Convoy race and dev console; `hardlight-tdd.md` sections 4, 7, 10).
+- **Juicer and tech-artist (Runtime, Shaders, audio):** new `Runtime/Dressing/Kit/ConvoyMapDressing.cs` (kit pieces on the map's boxes: set f hall fronts and piers, sawtooth roofs, `bund-wall` cover, `state-booth` and `height-gate` at the weigh-gate, `ladle-gantry` at L1 and L2, `portal-crane` and jib at C1 and C2, `conveyor-gallery` over the tunnel, `yard-gantry` as the dock deck, `pipe-bridge` and `pipe-rack-*` over corridor stretches above 12 m, `buffer-stop` and `transformer` at the rail, `yard-mast-*` lights; kr0's kitbash ASSET-102 for roof clutter and the Krew depot); `Runtime/DistrictView.Kit.cs` (skip the generated kit when the level is the map: one hook); `Runtime/Dressing/Kit/ConvoyLevelDressing.cs` (not drawn on the map); new `Runtime/Feel/ConvoyHazardFx.cs` (armed glow, footprints, tip, pour, creak, beacon, fall, arcs) and `Runtime/Feel/Tests/HardlightConvoyHazardFeelTests.cs`; `Runtime/MissionViews/ConvoyView.cs` (door lamps and hatch blinks from `DoorOpen`; E keycap at the crane lever; a SHOOT keycap on an armed ladle latch within 40 m); `Runtime/MissionHud.cs` (none unless a chip is needed); `Runtime/HlHud.cs` (`DevNames` line only); `Runtime/Ui/RaceRadio.cs` and `Resources/Text/krew-race-comms.json` (Dz33: "Ladle overhead. Drop it on them." the first time a pilot nears an armed hazard; "Door's opening, ahead left." on a door; plain words until the lore-writer's draft); `Runtime/Feel/RaceCues.cs` (creak, pour, siren, arc hum).
+
+### Build order (push each step to main as soon as it compiles and its scoped tests pass; one review round for the whole round)
+
+1. **Truck god** (implementer, small): `DevFlags.TruckGod`, `DevOps` bit 32, the truck damage guard, console, setup key, scenario flag, `HardlightTruckGodTests`; juicer's one `DevNames` line rides with it or follows. Protocol main + 1. Push. Playtest agents can use it from here.
+2. **The map, plain** (implementer): `ConvoyMapData`, `ConvoyMap`, `ConvoyYard`, the `District` switch, map-authored mission marks (posts, sniper perches, garrison spots, dock gate spawns), `ConvoyMapTests`, `HardlightConvoyMapRaidTests`, the Convoy suites retargeted, FoundryConvoyPair re-recorded. The voxel mesher draws it in Ink colours: playable. Protocol + 1. Push.
+3. **Spawn doors** (implementer): the door picker for drops, clampers and the Elite; `DoorOpen`/`DoorShut` events; `HardlightConvoyDoorTests`. Push.
+4. **Hazards** (implementer): `RaidConvoyHazards.cs`, the knobs, events, `HardlightConvoyHazardTests`, the QA ace's hazard hands. Protocol + 1. Push.
+5. **Views** (juicer, in parallel from step 2 for dressing, step 4 for hazard fx; tech-artist reviews the look): `ConvoyMapDressing`, `ConvoyHazardFx`, door lamps, keycaps, radio, cues. Plain view first: art never blocks.
+6. **Reviewer** (one pass over steps 1 to 5), one fix pass.
+7. **Verifier:** the stepped sweep on seeds 4 to 13 (ace with and without hazard hands, acegod with `truckgod`, the pair), captures for criteria 3, 5, 7, the hand-played runs; evidence to game-feel (build mode).
+
+### Tests (EditMode through `npm run utest -- --changed`; `--final` once at the round's last check)
+
+- **`ConvoyMapTests` (Gen):** grid hash pinned; built twice, same bytes; route 950 to 1,050 m, acts 150 to 170, 220 to 240, 570 to 610 m; at every route metre the corridor is 20 m clear (16 m at the five chokes), `LaneClearH` up and 12 m headroom (13 m under the bay, tunnel and deck); no straight run over 120 m without a gate, tunnel or turn; rings 30 to 45 m from their truck spots; the console 29 to 31 m; every door's mouth opens on the corridor with a nav node; every catwalk has a jet path from the corridor (rise at most 8 m, gap at most 6 m) and no foot path; nav walk depot to dock for a mech and a walker (through the bridge, never the channel floor); a mech fits past the truck on both sides at every truck spot; cover niches 60 to 80 m apart outside chokes, rail band and hazard areas, each block 8.5 to 10 m off the centreline; no walkable cell leads off the map; each crane's fall rect misses the truck lane band and every ring; each ladle's pool spans the corridor; the rail band crosses the lane.
+- **`HardlightConvoyMapRaidTests`:** a Convoy on the Foundry builds the map (`Level.Foundry.Profile` is `ConvoyYard`), a Foundry Strike and Uplink build the same grid hash as before; two seeds, same grid, different drops; the scripted pair delivers on seeds 4 to 9; same seed same hash (solo, duo).
+- **`HardlightConvoyDoorTests`:** every leg walker lands within 6 m of a door mouth 30 to 120 m ahead; drones at its hatch; the solo clamper from the door nearest 60 m ahead; a shut door is skipped; nothing spawns behind the truck before the dock; the dock's gate picker unchanged.
+- **`HardlightConvoyHazardTests`:** ladle: one pilot hit tips it after 1.2 s, the pool's rect, enemy 25 a second credited to the shooter, mech 10 a second plus heat, the truck's armour unchanged, enemy fire never trips it, rearmed 45 s after the pool ends and not before; crane: 1.5 s hold, 2.0 s creak, 600 to everything in the rect, 60 and a shove to a mech, the door shut, one shot, released progress kept; rail: a heavy hit fires it and a primary hit does not, 1.0 s then 6 s live, ground enemies 40 a second, a jetting mech untouched and a grounded one 15 a second plus heat, drones and the truck untouched, rearmed after 30 s; host and replay hash equal for each trigger in co-op; an untouched raid hashes as with no hazards.
+- **`HardlightTruckGodTests`:** off by default; on, 60 s of fire leaves the armour unchanged while a clamp still bolts and stops the truck; co-op bit rides the input, host and replay agree; off, every Convoy hash is unchanged; the raid banks nothing.
+- **Retargeted:** `HardlightConvoyFunR1Tests`, `HardlightConvoyFunR1bTests` (bay, dock, deck, cover asserts on the map), `HardlightConvoyTests`, `HardlightConvoyStopTests`, `HardlightConvoyRaceTests`, `HardlightConvoyGateSoloTests`, `HardlightConvoyTruckBodyTests`, `HardlightGarrisonTests` (Convoy spots), `HardlightConvoyBailSpecTests` (moot parts retired), `NetCoreTests`, `HardlightGoldenHash`, `DevConsoleTests` (`truckgod` row), protocol pins. Feel: `HardlightConvoyHazardFeelTests` (footprint shown within 60 m, telegraph at least 1.0 s, no cyan on a State hazard), `HardlightConvoyRaceFeelTests` (door call).
+
+Unity skills: builders load `metr0niks-unity` and `unity:unity-cli`; the juicer also `unity:ui`. No new package.
+
+### Out of scope
+
+Authored maps for the Foundry's Sabotage and Uplink and removing the Convoy route and `ConvoyLevel` from `FoundryGen` (proposed for kr0); D169's shield, energy, cells, turrets and Netsight layer; the weigh-gate as a factory door with terminals (asked, `q-convoy-weigh-door`); clock retuning beyond re-deriving round 1b's adds from the new leg times (the sweep sets them under kr0's tune go); co-op numbers beyond criterion 2.
+
+### Specialists
+
+- **game-feel:** plan mode now (corridor width, hazard telegraphs, the hazard kill share band), build mode on the verifier's sweep and captures: the gate.
+- **exploit-hunter:** plan mode now (hazard farming at a parked truck, the crane shutting a door the dock or a garrison needs, catwalk camping, a hazard trip by an enemy, truck god leaking into a banked run), build mode after step 4.
+- **narrative-consistency:** none (State industrial hazards, no lore change; radio lines go through the critic).
+- **city-planner** (review only): the map's edges and portals, corridor and choke widths, the slag channel and bridge against section 2. **tech-artist** reviews the kit dressing.
+
+### Level questions for kr0 (`review/questions.json`)
+
+| Id | Ask |
+| --- | --- |
+| `q-convoy-map-length` | The authored route is about 980 m (1b: 1,185 m): acts 1 and 2 are shorter, act 3 keeps its 3:20. Keep it shorter (recommended), or stretch acts 1 and 2 back? |
+| `q-convoy-hazard-mechs` | Hazards hurt mechs lightly (pool 10 a second, crane 60, rail 15 a second) and never the truck. Recommended: as planned. Or: enemies only; or full damage to mechs too. |
+| `q-convoy-spawn-doors` | Enemies on the route come out of fixed lit doors and roof hatches ahead of the truck, never from behind. Recommended: doors and hatches only. Or: doors plus a dropship now and then; or keep air drops anywhere ahead. |
+| `q-convoy-weigh-door` | Your report 97ad40e7: make the weigh-gate the mega factory's giant door, opened by hacking terminals on both sides. Recommended: yes, as round 2b on this map (two terminals, one each side of the wall). Or: keep the gate and ring. |
+
+### Art suggestions (for the art-director; plain view ships first, art never blocks)
+
+| Piece | One-line spec suggestion | Canon refs | Kit today |
+| --- | --- | --- | --- |
+| Yard wall with catwalk | 8 m concrete yard wall in 4 m bays, a 3 m steel catwalk with railings on top, ladder rungs (dressing only) | ASSET-081 gaps list (`yard-wall`, `fence`, `yard-gate` not built), ASSET-079 | Missing |
+| State spawn door | 8 m roller door (`bay-loading-door`) in a gunmetal frame with a red lamp bar and hazard bands; a roof drone hatch above it that blinks red | ASSET-006 red light bar, ASSET-085 `state-booth` palette (GovRed trim) | Door exists, State frame and hatch missing |
+| Tippable ladle | The `ladle-gantry`'s ladle as its own piece on a trolley, a red-and-yellow latch box (the shot target), tilt pose, pour stream | ASSET-085 `ladle-gantry`, ASSET-090 blast furnace | Gantry exists; ladle, latch and tilt missing |
+| Crane drop | `portal-crane-jib` fallen pose (rubble cover), a release lever console with a hazard cage | ASSET-097 cranes | Jib exists; fallen pose and lever missing |
+| Live rail | Third rail with insulators along the band, a breaker box (transformer-sized, white lamp), arc decals | ASSET-099 `transformer`, ASSET-094 `buffer-stop` | Missing |
+| Slag channel and bridge | 32 m channel walls with cooled crust floor and glow seams; a 20 m steel deck bridge with 1 m parapets and a head gate tower | ASSET-090, ASSET-095 `pipe-bridge` | Missing |
+| Conveyor tunnel | `conveyor-gallery` as a 40 m covered underpass with portal frames at both ends | ASSET-096 | Gallery exists; portal frame missing |
+| Corridor chamfer bay | A 45 degree 8 m corner bay for set f halls (camera guide 3.3) | ASSET-081 | Missing |

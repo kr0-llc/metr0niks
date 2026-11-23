@@ -119,7 +119,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void ALostOpRaidAfterATear_KeepsTheCut()
         {
             var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight)); c.Save.InRaid = true; c.CollectTorn(0b100);
-            c.LoseRaid();
+            c.LoseOp();   // GDD-D158: a lost op raid loses the op; the collection stays
             Assert.AreEqual(0b100, c.Save.Records.Posters);
         }
 
@@ -201,7 +201,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void ALostOpRaidAfterAKill_KeepsTheMonster()
         {
             var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight)); c.Save.InRaid = true; c.CollectKilled(1 << Collection.Bulwark);
-            c.LoseRaid();
+            c.LoseOp();   // GDD-D158: a lost op raid loses the op; the collection stays
             Assert.AreEqual(1 << Collection.Bulwark, c.Save.Records.Bestiary);
         }
 

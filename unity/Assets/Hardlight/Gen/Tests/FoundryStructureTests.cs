@@ -14,10 +14,11 @@ namespace Hardlight.Gen.Tests
         static DistrictProfile P => DistrictProfile.Foundry;
         // Off: the section 12 district (no structure, and no ground pass, slice F2, which would read other keep-outs without the structure).
         // On is the whole district, the ground pass included, so every K check runs with it; NoGround pins the structure hash alone.
-        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Structure = false; p.Ground = false; return p; } }
-        static DistrictProfile NoGround { get { var p = DistrictProfile.Foundry; p.Ground = false; return p; } }
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Structure = false; p.Ground = false; p.Industry = false; return p; } }
+        static DistrictProfile NoGround { get { var p = DistrictProfile.Foundry; p.Ground = false; p.Industry = false; return p; } }
+        static DistrictProfile NoIndustry { get { var p = DistrictProfile.Foundry; p.Industry = false; return p; } }   // slice E checks its own K rows (FoundryIndustryTests)
         static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; }
-        static FoundryLevel On(int seed) => FoundryGen.Generate(seed);
+        static FoundryLevel On(int seed) => FoundryGen.Generate(seed, 1, NoIndustry);
         static FoundryLevel Without(int seed) => FoundryGen.Generate(seed, 1, Off);
         static double Sq(double v) => v * v;
 

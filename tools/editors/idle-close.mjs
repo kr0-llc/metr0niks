@@ -11,7 +11,7 @@ const stateFile = path.join(dir, 'state.json'); const log = s => { fs.appendFile
 const keepProjects = (process.env.HL_IDLE_KEEP || path.join(os.homedir(), 'Developer/Metr0niks/unity')).split(':').filter(Boolean);
 const hz = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' })) || 100;
 const editors = [];
-for (const e of listEditors(execFileSync('ps', ['-eo', 'pid,args'], { encoding: 'utf8' }))) {
+for (const e of listEditors(execFileSync('ps', ['-eo', 'pid,args'], { encoding: 'utf8', maxBuffer: 1 << 28 }))) {
   try { editors.push({ ...e, ...cpuFromStat(fs.readFileSync(`/proc/${e.pid}/stat`, 'utf8'), hz), keep: fs.existsSync(path.join(e.project, KEEP_FILE)) }); } catch {}
 }
 let state = {}; try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}

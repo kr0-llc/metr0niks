@@ -128,7 +128,7 @@ namespace Metr0niks.Core.Tests
             {
                 var c = Op2(seed); Assert.IsNull(c.StartOp(2, seed));
                 var before = MissionMods.ForOp(c.Save, 2, 0, 0, Bare, P);
-                c.BeginRaid(); c.LoseRaid();
+                c.BeginRaid(); c.LoseOp();   // GDD-D158
                 if (!Same(before, MissionMods.ForOp(c.Save, 2, 0, 0, Bare, P))) differ++;
             }
             Assert.Greater(differ, 60, "a lost mission is a lost op: its retry draws anew");

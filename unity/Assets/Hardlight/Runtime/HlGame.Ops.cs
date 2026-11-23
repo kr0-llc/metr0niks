@@ -52,6 +52,7 @@ namespace Hardlight.Runtime
         bool PrepareSoloDrop(out OpStamp stamp)
         {
             stamp = OpStamp.None;
+            ResolveHeldCoop();   // round 4: never rejoined, so a solo raid resolves it first
             if (DevClimb) { RaidOp = OpStamp.None; return true; }   // the dev climb raid (H2)
             var d = OpFlow.SoloDrop(Campaign, PendingSeed, out stamp);   // the roll, never a typed seed, becomes the seed base (EX-6)
             if (d == OpFlow.Drop.CityMap) { RaidOp = OpStamp.None; ShowCityMap(); return false; }
@@ -97,8 +98,64 @@ namespace Hardlight.Runtime
             return OpStamp.None;
         }
 
-        // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step.
-        void BeginRaidMark(int seed) { if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step); else Campaign.BeginRaid(seed, -1, 0); }
+        // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own op (GDD-D158 (4)).
+        void BeginRaidMark(int seed)
+        {
+            if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step); else Campaign.BeginRaid(seed, -1, 0);
+        }
+        /// <summary>Tests (no scene): stamps the raid as DropIn and StartNetDrop do, for this op step.</summary>
+        public void BeginRaidMark(OpStamp op, int seed) { RaidOp = op; BeginRaidMark(seed); }
+
+        // ---- the op's Crackdown meter (GDD-D158, Accepted by kr0 2026-11-21)
+
+        /// <summary>The meter a raid of this stamp ends into (Campaign.EndCrack): the op's id for an op raid (only a pilot whose own op it is takes
+        /// it, EX-2), -1 the climb's clock for a solo or hosted climb, 0 none for a guest in a climb room (a free raid touches neither).</summary>
+        public static int CrackOpFor(OpStamp op, bool netGuest) => op.IsOp ? op.OpId : netGuest ? 0 : -1;
+        bool NetGuestNow => run != null && run.NetLive && Link != null && Link.Host == null;
+
+        /// <summary>A mission's end meter: called first in OnExtracted and EndByDeath, after EndDevRaid (a raid that banks nothing keeps no meter
+        /// either), before the extract or the loss is applied: the raid's end meter becomes this op's (every pilot whose op is the room's takes
+        /// the room's same end meter, EX-2), or the climb's. A lost op then starts it over at 0 (Campaign.LoseOp). Returns the raid's gain (the
+        /// report's +N), 0 when no meter took it.</summary>
+        public int BankCrackdown(Hardlight.Sim.Raid raid)
+        {
+            if (Campaign == null || raid == null) return 0;
+            return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts) ? raid.CrackdownGained : 0;
+        }
+        void BankCrackdown() => BankCrackdown(run != null ? run.Raid : null);
+
+        /// <summary>GDD-D158 round 4 (EX-1, EX-2): applies the host's recorded result of this pilot's last raid in the room (OpFlow.RoomEnd) to
+        /// the in-raid mark a drop or a crash left, saves, and says so. False when it did not match this pilot's mark.</summary>
+        public bool ApplyRoomEnd(byte end, int op, int step, int crack = 0)
+        {
+            if (Campaign == null || !OpFlow.RoomEnd(Campaign, end, op, step, crack, out var note)) return false;
+            Save(Campaign.Save);
+            Toast = note;
+            if (Link != null) Link.Toasts.Push(note, NetLink.Now, end == NetHost.EndLost);
+            return true;
+        }
+        // Takes the result the host sent on this pilot's Welcome, if any, and applies it. True when it changed the save.
+        bool TakeRoomEnd() { var cl = Link != null ? Link.Client : null; return cl != null && cl.TakeRoomEnd(out var e, out var op, out var st, out var cr) && ApplyRoomEnd(e, op, st, cr); }
+
+        /// <summary>Round 4/5: a held co-op mark the pilot never rejoined for (kr0: a crash is a wipe) is resolved as lost before a solo
+        /// drop, a pick on the city map or leaving the op. True when it resolved one.</summary>
+        public bool ResolveHeldCoop()
+        {
+            if (Campaign == null || !Campaign.CoopEndPending) return false;
+            Campaign.ResolveInterrupted(); Save(Campaign.Save); Toast = "Your cut-off co-op mission counts as lost.";
+            return true;
+        }
+
+        // The host's side: how the room's raid ended, for a guest who dropped or crashed and rejoins (NetHost.RecordEnd). Before EndRaid.
+        void RecordRoomEnd(byte end) { if (run != null && run.NetLive && Link != null && Link.Host != null) Link.Host.RecordEnd(end, run.Raid != null ? run.Raid.CrackdownPts : 0); }
+
+        /// <summary>GDD-D158 (4), exploit-hunter EX-1: a mission someone else ended (the host left, the room ended without this pilot): no death,
+        /// no loss and no meter: this pilot's op stays as it was at the mission's start. The in-raid mark clears so a restart is no crash.</summary>
+        public void KeepOpAfterRoomEnd()
+        {
+            if (Campaign == null) return;
+            Campaign.Save.InRaid = false; Campaign.Save.InRaidCoop = false; Save(Campaign.Save);   // round 5: both marks together
+        }
 
         // After run.Restart (solo) or the net start: the carried armour (solo only).
         void AfterOpStart(bool solo)
@@ -120,7 +177,7 @@ namespace Hardlight.Runtime
         {
             int idx = run.LocalIdx;
             var res = OpFlow.Result(run.Raid, idx, RaidOp, true);
-            res.Coop = run.NetLive;   // EX-6: a co-op extract never spends the Wipe
+            res.Coop = run.NetLive;   // a co-op raid (OpFlow and the campaign read it)
             if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
@@ -184,6 +241,7 @@ namespace Hardlight.Runtime
         /// City map: start or resume op id (one op at a time: another op in progress must be left first). Null, or why not.
         public string PickOp(int id)
         {
+            ResolveHeldCoop();   // round 5: a held co-op mark never blocks the map (StartOp refuses in a raid)
             var p = Campaign.Progress;
             bool resume = p != null && p.InOp && p.Op == id;   // the op in progress plays on from its step: StartOp would rewind it to the checkpoint
             if (Ops.Get(id) != null && !Ops.DistrictBuilt(Ops.Get(id).District)) return OpFlow.NotBuiltLine(id);   // GDD-D153 (1): never resume an op whose district is not built (a hand-made code)
@@ -197,7 +255,7 @@ namespace Hardlight.Runtime
         }
 
         /// City map: leave the op in progress (plan 16.11). Null, or why not.
-        public string LeaveCurrentOp() { var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }
+        public string LeaveCurrentOp() { ResolveHeldCoop(); var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }
 
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
@@ -254,9 +312,9 @@ namespace Hardlight.Runtime
         /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
         public string SkipVow() { var err = Campaign.SkipVow(StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
 
-        /// The Defector (GDD-D153 (8)): Wipe the file. Null, or why not. Solo only (a co-op stop is a Chapel).
-        public string TakeWipe() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakeWipe(); if (err == null) Save(Campaign.Save); return err; }
-        /// The Defector (GDD-D153 (8)): St0len OEM Plans for the offered unit type (Stops.Unit). Null, or why not.
+        /// The Defector (GDD-D158 (6)): Expunge records, -1,000 Crackdown. Null, or why not. Solo only (a co-op stop is a Chapel).
+        public string TakeExpunge() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakeExpunge(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector (GDD-D158 (5)): Stolen plans for the offered unit type (Stops.Unit), +1,250 Crackdown. Null, or why not.
         public string TakePlans(int unit) { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakePlans(unit); if (err == null) Save(Campaign.Save); return err; }
         /// The Defector: walk on with no deal.
         public string WalkOnFromDefector() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.WalkOnFromDefector(); if (err == null) Save(Campaign.Save); return err; }
@@ -274,7 +332,8 @@ namespace Hardlight.Runtime
         public string WalkOnFromStall() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.WalkOnFromStall(); if (err == null) Save(Campaign.Save); return err; }
 
         // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
-        // Defector's Wipe, exposed types and Plans' Heat (GDD-D153 (8), Campaign.StopRules). Null (the run's own default) when none of them applies.
+        // exposed types (GDD-D153 (8)) and this op's Crackdown meter as the start (GDD-D158; Campaign.StopRules). Null (the
+        // run's own default) when none of them applies.
         public RulesProfile SoloRaidRules(RulesProfile kept)
         {
             var r = kept;
@@ -318,6 +377,7 @@ namespace Hardlight.Runtime
             if (s.IsOp) { run.Spec = OpFlow.SpecFor(Campaign, s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
+            h.SetLocalCrack(s.IsOp ? s.OpId : -1, Math.Max(0, Campaign.CrackFor(s.IsOp ? s.OpId : -1)));   // GDD-D158: the host's meter for the room's op, or its climb clock
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }
 

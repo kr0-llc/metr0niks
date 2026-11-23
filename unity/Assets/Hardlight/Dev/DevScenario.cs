@@ -17,7 +17,7 @@ namespace Hardlight.Dev
     [Serializable]
     public sealed class DevScenario
     {
-        [Serializable] public sealed class Flags { public bool god, noclip, freeze; public List<string> infinite = new List<string>(); }
+        [Serializable] public sealed class Flags { public bool god, noclip, freeze, truckgod; public List<string> infinite = new List<string>(); }
         [Serializable] public sealed class Step { public float t; public string cmd; }
 
         public string name = "";
@@ -99,6 +99,7 @@ namespace Hardlight.Dev
             if (flags.god) DoMark("god", () => c.Flag("god", true));
             if (flags.noclip) DoMark("noclip", () => c.Flag("noclip", true));
             if (flags.freeze) DoMark("freeze", () => c.Flag("freeze", true));
+            if (flags.truckgod) DoMark("truckgod", () => c.Flag("truckgod", true));
             foreach (var w in flags.infinite ?? new List<string>()) { var what = w.ToLowerInvariant(); DoMark("infinite " + what, () => c.Flag("inf" + what, true)); }
             if (wave > 0) Do("wave", () => c.Exec("wave " + wave));
             foreach (var sp in spawns) { var line = "spawn " + sp; Do(line, () => c.Exec(line)); }
@@ -138,6 +139,7 @@ namespace Hardlight.Dev
             var l = new List<string>();
             if (flags.god) l.Add("god on");
             if (flags.freeze) l.Add("freeze on");
+            if (flags.truckgod) l.Add("truckgod on");
             foreach (var w in flags.infinite ?? new List<string>()) l.Add("infinite " + w.ToLowerInvariant() + " on");
             if (wave > 0) l.Add("wave " + wave);
             foreach (var sp in spawns) l.Add("spawn " + sp);

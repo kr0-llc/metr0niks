@@ -238,6 +238,17 @@ namespace Hardlight.Tests
             StringAssert.Contains("Warden", SplashWords.Job(StepKind.Uplink, BossKind.Warden));
         }
 
+        // GDD-D187: the Foundry Uplink's spec asks for the Warden, so its splash names the Warden; First Light's (no spec) still the Juggernaut.
+        [Test]
+        public void TheFoundryUplinkSplash_NamesTheWarden()
+        {
+            var foundry = Step(2, Ops.Get(2).Route.Length - 1);
+            Assert.AreEqual(StepKind.Uplink, foundry.Kind);
+            Assert.AreEqual(BossKind.Warden, SplashWords.UplinkBoss(null, OpFlow.SpecFor(foundry)));
+            StringAssert.Contains("Warden", SplashWords.Job(foundry.Kind, SplashWords.UplinkBoss(null, OpFlow.SpecFor(foundry))));
+            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(null, OpFlow.SpecFor(Step(1, 0))), "First Light: the Juggernaut");
+        }
+
         [Test]
         public void NoSplashString_SaysBoss()
         {

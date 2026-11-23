@@ -115,6 +115,10 @@ namespace Hardlight.Sim
         public const int NavStep = 2;
         public const int NavClear = 11, NavFoot = 2, NavMaxUp = 2, NavMaxDrop = 6;
         public const float FlowEvery = 0.5f;
+        // Undercity pass C (the 768 x 512 map, coordinator's call 2026-11-23, not kr0's): a refresh costs about 12 ms there, so a broken chunk's nav
+        // rebake and flow wait for the next multiple of FlowDirtyTicks (at most 0.1 s) instead of running on every tick with damage: on average
+        // under 2 ms a tick even under steady destruction (about 0.4 ms a tick with none). Stateless (Tick only), so every peer agrees.
+        public const int FlowDirtyTicks = 6;
         // ==== M2, the loop (BOARD.md "Hardlight M2, the loop: plan") ====
 
         // ---- garage and economy
@@ -216,16 +220,83 @@ namespace Hardlight.Sim
         public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
         public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
         public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
-        // GDD-D179 (kr0 2026-11-23: "mobs should have less health in lower crackdown levels"): every mob but a boss lands with this share of its health,
-        // by the Crackdown tier at its landing (tier 0 to 5); full health from tier 3. D158's growth from tier 5 comes on top when it is built.
-        public static readonly float[] CrackHpMul = { 0.7f, 0.8f, 0.9f, 1f, 1f, 1f };
-        public const int CrackMax = 9999;           // the meter stops here (GDD-D158: no top in play; this only bounds the integer)
-        // GDD-D158 (2), built 2026-11-22 for kr0's "gets hard really fast": tier 1 at 300, then every 750 (time alone: 5:00, 17:30, 30:00, ...). Were 150 apart (2:30, 5:00, ...).
-        public static readonly int[] CrackTiers = { 300, 1050, 1800, 2550, 3300 };
-        public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f };   // seconds between patrols, by tier (0: none)
-        public static readonly int[] CrackGroup = { 0, 1, 2, 2, 3, 3 };          // units a patrol, by tier
-        public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier
-        public const int CrackWalkerTier = 2, CrackEliteTier = 4;               // a patrol leads with a walker from tier 2, with an Elite (one alive at a time) from tier 4
+        // GDD-D158 (Accepted, kr0 2026-11-21): one meter per op (OpProgress.Crack; the climb's own, CampaignSave.ClimbCrack); a raid starts at it
+        // (RulesProfile.CrackStart). It never stops: tier 1 at CrackFirst, then a tier every CrackStep, with no top. The tables below are by tier
+        // row 0..CrackTableTop; past the top row only the stat scale grows (CrackRow clamps).
+        public const int CrackMax = int.MaxValue / 2;   // a guard, not a top (= CampaignSave.MaxCrack, test-pinned)
+        public const int CrackFirst = 300, CrackStep = 750;
+        public const int CrackTableTop = 12;
+        public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f, 10f, 10f, 10f, 10f, 10f, 10f, 10f };   // seconds between patrols, by tier row (0: none)
+        public static readonly int[] CrackCredits = { 0, 1, 4, 6, 10, 12, 15, 18, 21, 24, 27, 30, 33 };   // a patrol's budget, by tier row (CrackGroupPlan)
+        public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 8, 8 };                // patrol units alive at most, by tier row
+        public static readonly int[] CrackElites = { 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3 };             // patrol Elites alive at most, by tier row
+        public const int CrackMaxGroup = 3;                                   // never more than 3 units a patrol (GDD-D158 (3))
+        public const int CrackCostDrone = 1, CrackCostWalker = 3, CrackCostBulwark = 4, CrackCostElite = 6;
+        public const int CrackUpgradeFrom = 5;                                // from tier 5 spare credits upgrade units, never add one
+        public const int CrackScaleFrom = 5;                                  // from tier 5 every enemy but the boss lands tougher
+        public const float CrackHpStep = 0.08f, CrackDmgStep = 0.06f;         // x (1 + step x (tier - 4)) on health and damage, from CrackScaleFrom
+        public const int CrackWaveExtraFrom = 6, CrackWaveExtraMax = 3, CrackWaveWalkerFrom = 8;   // extra wave mobs: +1 every 2 tiers from 6, at most 3; walkers from 8
+        public const float CrackFirstMin = 30f;     // game-feel GF-5: no patrol lands in a raid's first 30 s, whatever the start tier
+        /// <summary>The tier of a meter at pts: 0 below CrackFirst, then 1 + one a CrackStep, with no top. Pure; the HUD, the report and the stop
+        /// cards read it too.</summary>
+        public static int CrackTierOf(int pts) => pts < CrackFirst ? 0 : 1 + (pts - CrackFirst) / CrackStep;
+        /// <summary>The meter's points at the start of a tier (0 for tier 0).</summary>
+        public static int CrackTierAt(int tier) => tier <= 0 ? 0 : CrackFirst + (tier - 1) * CrackStep;
+        /// <summary>How far a meter at pts is from its tier's threshold to the next one, 0..1 (the HUD bar).</summary>
+        public static float CrackTierShare(int pts)
+        {
+            int tier = CrackTierOf(pts);
+            int lo = CrackTierAt(tier), span = tier == 0 ? CrackFirst : CrackStep;
+            return System.Math.Max(0f, System.Math.Min(1f, (pts - lo) / (float)span));
+        }
+        /// <summary>The table row of a tier: the tier, at most CrackTableTop.</summary>
+        public static int CrackRow(int tier) => tier <= 0 ? 0 : tier >= CrackTableTop ? CrackTableTop : tier;
+        // GDD-D179 (kr0 2026-11-23: "mobs should have less health in lower crackdown levels"): every mob but a boss lands with this share of its
+        // health at tiers 0, 1 and 2; full health at tiers 3 and 4; D158's growth from tier 5 (CrackHpMul).
+        public static readonly float[] CrackLowHp = { 0.7f, 0.8f, 0.9f };
+        /// <summary>The health factor every enemy but the boss lands with at this tier: GDD-D179's share below tier 3 (CrackLowHp), 1 at tiers 3
+        /// and 4, and GDD-D158's growth from tier 5. The damage factor: 1 below tier 5, then D158's growth.</summary>
+        public static float CrackHpMul(int tier) => tier < 0 ? CrackLowHp[0] : tier < CrackLowHp.Length ? CrackLowHp[tier] : tier < CrackScaleFrom ? 1f : 1f + CrackHpStep * (tier - (CrackScaleFrom - 1));
+        public static float CrackDmgMul(int tier) => tier < CrackScaleFrom ? 1f : 1f + CrackDmgStep * (tier - (CrackScaleFrom - 1));
+        /// <summary>The extra mobs a wave fields at this tier: +1 every 2 tiers from tier 6, at most 3.</summary>
+        public static int CrackWaveExtra(int tier) => tier < CrackWaveExtraFrom ? 0 : System.Math.Min(CrackWaveExtraMax, (tier - (CrackWaveExtraFrom - 2)) / 2);
+
+        /// <summary>A patrol's units at this tier (queue codes, strongest first: 2 Elite walker, 5 Bulwark, 1 walker, 0 drone), at most n
+        /// (the room left under the caps) and CrackMaxGroup. The tier's credits buy strongest first, Elites only while fewer than the row's
+        /// CrackElites live (elitesAlive); from CrackUpgradeFrom the spare credits upgrade the weakest unit (drone to walker to Bulwark to
+        /// Elite) and never add one. Pure; returns the count written to kinds (length 3 or more).</summary>
+        public static int CrackGroupPlan(int tier, int n, int elitesAlive, byte[] kinds)
+        {
+            int row = CrackRow(tier);
+            n = System.Math.Min(n, CrackMaxGroup);
+            if (row == 0 || n <= 0) return 0;
+            int credits = CrackCredits[row], eliteRoom = CrackElites[row] - elitesAlive, k = 0;
+            while (k < n)
+            {
+                if (eliteRoom > 0 && credits >= CrackCostElite) { kinds[k++] = 2; credits -= CrackCostElite; eliteRoom--; }
+                else if (credits >= CrackCostWalker) { kinds[k++] = 1; credits -= CrackCostWalker; }
+                else if (credits >= CrackCostDrone) { kinds[k++] = 0; credits -= CrackCostDrone; }
+                else break;
+            }
+            if (tier >= CrackUpgradeFrom)
+                for (bool up = true; up;)
+                {
+                    up = false;
+                    for (int rank = 0; rank < 3 && !up; rank++)   // the weakest first: drones, then walkers, then Bulwarks
+                    {
+                        byte from = rank == 0 ? (byte)0 : rank == 1 ? (byte)1 : (byte)5;
+                        byte to = rank == 0 ? (byte)1 : rank == 1 ? (byte)5 : (byte)2;
+                        int cost = CrackCost(to) - CrackCost(from);
+                        if (credits < cost || (to == 2 && eliteRoom <= 0)) continue;
+                        for (int i = 0; i < k; i++) if (kinds[i] == from) { kinds[i] = to; credits -= cost; if (to == 2) eliteRoom--; up = true; break; }
+                    }
+                }
+            // strongest first (insertion sort on a group of at most 3)
+            for (int i = 1; i < k; i++) for (int j = i; j > 0 && CrackCost(kinds[j]) > CrackCost(kinds[j - 1]); j--) { byte s = kinds[j]; kinds[j] = kinds[j - 1]; kinds[j - 1] = s; }
+            return k;
+        }
+        /// <summary>A queue code's patrol cost (CrackGroupPlan).</summary>
+        public static int CrackCost(byte code) => code == 2 ? CrackCostElite : code == 5 ? CrackCostBulwark : code == 1 ? CrackCostWalker : CrackCostDrone;
         public const float CrackLeash = 160f;       // a patrol unit this far from every living mech lifts off (no scrap)
 
         // ---- GDD-D145 (Proposed, built under ship-first 2026-11-19): riot drones fight as a squad and punish a pilot who stands still (RaidSquad).

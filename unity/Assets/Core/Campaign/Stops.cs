@@ -15,15 +15,15 @@ namespace Metr0niks.Core
     public static class Stops
     {
         // ---- the tunables (kr0 retunes here; the GDD-D153 row is the plain-words record). Slices 2 (Defector) and 3 (Night Bazaar) read them.
-        public const int WipeScale = 40;               // Wipe the file: 40 x the alert's scrap scale (48 at alert 2 ... 72 at alert 5)
-        public const int PlansScale = 60;              // St0len OEM Plans: 60 x the alert's scrap scale (72 ... 108)
+        public const int WipeScale = 40;               // Expunge records (was Wipe the file): 40 x the alert's scrap scale (48 at alert 2 ... 72 at alert 5)
+        public const int PlansScale = 60;              // Stolen plans: 60 x the alert's scrap scale (72 ... 108)
         public const float PlansDamage = 1.5f;         // every hit on a marked mob, a step after Trace in the damage order (kr0 2026-11-20: was 1.25; a boss only while its weak point is open)
         public const int PlansOneIn = 10;              // a mob of an exposed type carries the marker 1 time in 10 (10%, kr0 2026-11-21), rolled at its spawn (Stops.PlansRoll)
         public const int PlansCap = 6;                 // at most this many marked mobs alive (a boss never counts)
         public const int PlansSmallCap = 2;            // ... of which at most this many drones and ticks together
         public const int PlansCards = 2;                // the Defector offers at most this many Plans, as many cards
-        public const int PlansHeat = 1050;             // Plans start the next mission's Crackdown at this many points (tier 2 = HlTune.CrackTiers[1]), until a solo extract
-        public const float WipeTimeEvery = 2f;         // under a Wipe the Crackdown meter climbs one point from time every 2 s (was 1 s)
+        public const int PlansCrack = 1250;            // GDD-D158 (5): Stolen plans add this many points to this op's Crackdown meter at once (kr0 2026-11-21)
+        public const int ExpungeCrack = 1000;          // GDD-D158 (6): Expunge records takes this many off this op's meter at once, never below 0
         public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price
         public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each
         public const int BazaarRepairPerScrap = 2;     // the stall repairs 1 scrap per 2 armour, Tithe or not
@@ -75,15 +75,15 @@ namespace Metr0niks.Core
         // The number of Unknown stops on a route.
         public static int CountOn(StepKind[] route) { int n = 0; if (route != null) foreach (var k in route) if (k == StepKind.Unknown) n++; return n; }
 
-        // ---- Meet the Defector (GDD-D153 (8), slice 2): two deals, pick one or walk on, paid from the bank
+        // ---- Meet the Defector (GDD-D153 (8), slice 2; GDD-D158): Expunge records or Stolen plans, pick one or walk on, paid from the bank
 
-        // The eight State unit types the St0len OEM Plans can expose, a bit each in OpProgress.Exposed and RulesProfile.WeakPoints. The order rides
+        // The eight State unit types the Stolen plans can expose, a bit each in OpProgress.Exposed and RulesProfile.WeakPoints. The order rides
         // the save and the code: never reorder. The Warden is offered only while the rules field it (Plans offer's wardenOn).
         public enum Unit : byte { Walker, Bulwark, Sniper, RiotCaptain, Juggernaut, Drone, Tick, Warden }
         static readonly string[] unitNames = { "Police walker", "Bulwark", "Rooftop sniper", "Riot Captain", "Juggernaut", "Riot drone", "Tick drone", "Warden" };
         public static string UnitName(int unit) => unit >= 0 && unit < unitNames.Length ? unitNames[unit] : "?";
 
-        // A deal's price: its scale x the alert's scrap scale (LevelScale.Scrap), rounded half up. Wipe 48, 56, 64, 72 and Plans 72, 84, 96, 108 at
+        // A deal's price: its scale x the alert's scrap scale (LevelScale.Scrap), rounded half up. Expunge 48, 56, 64, 72 and Plans 72, 84, 96, 108 at
         // alerts 2 to 5 under the default profile.
         public static int WipePrice(RulesProfile rules, int alert) => DealPrice(WipeScale, rules, alert);
         public static int PlansPrice(RulesProfile rules, int alert) => DealPrice(PlansScale, rules, alert);

@@ -26,7 +26,7 @@ namespace Hardlight.Tests.QA
             {
                 case "convoy": return RaidSpec.Convoy(2);
                 case "strike": return RaidSpec.Strike(2);
-                default: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = 2, Tune = MissionTune.Default.With(t => { t.UplinkSnipers = 3; t.UplinkSniperRefill = 20f; }) };
+                default: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = 2, Boss = BossKind.Warden };   // GDD-D187: the Warden, the default tune
             }
         }
 

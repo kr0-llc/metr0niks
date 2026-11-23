@@ -59,6 +59,7 @@ Budgets: clutter 150 / 20-40, set pieces 300 / 60, large 700 / 150, masts 400 / 
 | Run | What | Result | kr0's marks |
 | --- | --- | --- | --- |
 | r1 | Blender build, 22 GLBs, day and night preview | for review | |
+| r2 | Blender build (slice E asks, `design/plans/2026-11-22-foundry-industry-e.md` s5): modular height gate, D. `height-gate-post` (1 x 1, 14; tri 90 / 28 / 10), `height-gate-beam-4` (4 m, 14-16; tri 46 / 12 / 8), `height-gate-beam-end` (over a post; tri 34 / 18 / 8), assembly rows `height-gate-24` and `height-gate-32` (posts just outside the street). 9 GLBs `art/drafts/ASSET-099/r2/meshes/`, sheet `art/drafts/ASSET-099/r2/props-r2-sheet.png`, script `props/build_props_r2.py`; the build checks the street stays clear under 14 and the beam is unbroken | **review** (r1 stays canon). Known: a lone beam-4 tile shows its open ends (closed by the ends in a gate) | |
 
 ## Prompt
 

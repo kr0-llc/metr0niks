@@ -508,7 +508,7 @@ namespace Hardlight.Tests
             Run(r, (int)(VaultTune.CapBonusTime * Hz) + 1);   // the bonus is over: the cap is 2 again
             int squad = Squad(r, v);
             Assert.GreaterOrEqual(squad, 2);
-            r.DevCrackdown(HlTune.CrackTiers[2]);   // tier 3: a patrol of 2 due within CrackEvery[3]
+            r.DevCrackdown(HlTune.CrackTierAt(3));   // tier 3: a patrol of 2 due within CrackEvery[3]
             Run(r, (int)(HlTune.CrackEvery[3] * Hz) + 2);
             int patrol = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack && e.Vault < 0) patrol++;
             Assert.AreEqual(0, patrol);
@@ -696,7 +696,7 @@ namespace Hardlight.Tests
                 Run(r, (int)(VaultTune.QueueGap * Hz) + 1);
                 Assert.AreEqual(2, Squad(r, v));
                 if (late) Run(r, (int)(VaultTune.CapBonusTime * Hz));
-                r.DevCrackdown(HlTune.CrackTiers[0]);   // tier 1: one unit a patrol, every 40 s
+                r.DevCrackdown(HlTune.CrackTierAt(1));   // tier 1: one unit a patrol, every 40 s
                 Assert.AreEqual(1, r.CrackdownTier);
                 Assert.AreEqual(late ? 0 : 1, r.VaultCapBonus);
                 Run(r, (int)(HlTune.CrackEvery[1] * Hz) + 2);

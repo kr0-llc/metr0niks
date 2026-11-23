@@ -310,8 +310,8 @@ namespace Hardlight.Sim
 
         /// <summary>GDD-D120: room left under the cap now (drops still owed by a group count as taken).</summary>
         public int Wave5Room => Math.Max(0, Wave5CapNow - Wave5Minors() - w5Left);
-        /// <summary>GDD-D120's cap at this raid's level (GDD-D186: lower at level 1).</summary>
-        public int Wave5CapNow => LevelNo <= HlTune.Wave5LowLevels ? HlTune.Wave5CapLow : HlTune.Wave5Cap;
+        /// <summary>GDD-D120's cap at this raid's level (GDD-D186: lower at level 1; GDD-D187: lower round the Warden, whose riders, legs and platforms are outside the cap).</summary>
+        public int Wave5CapNow => LevelNo <= HlTune.Wave5LowLevels || WardenWave ? HlTune.Wave5CapLow : HlTune.Wave5Cap;
 
         // GDD-D116, D120: wave 5's queue after the activation (updateWave calls it while the queue holds anything). The point lander drops first, on the staged
         // tick; the rest lands in groups that only fill up to Wave5Cap: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or

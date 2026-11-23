@@ -432,7 +432,7 @@ namespace Hardlight.Tests
         {
             var r = New(1, 1, HlTune.Seed, false); var m = r.Mechs[0];
             for (int k = 0; k < HunterTune.CapEarly; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, m.X + 30f + 3 * k, m.Z); e.Dropping = false; e.Trickle = true; }
-            r.DevCrackdown(HlTune.CrackTiers[HlTune.CrackTiers.Length - 1]);
+            r.DevCrackdown(HlTune.CrackTierAt(5));
             r.Events.Clear();
             Run(r, 40 * Hz, God);
             foreach (var ev in r.Events) Assert.AreNotEqual(HlEv.CrackdownDrop, ev.Type);
@@ -447,7 +447,7 @@ namespace Hardlight.Tests
             for (int k = 0; k < HunterTune.CapWalk; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, lone.X + 20f + 2 * k, lone.Z); e.Dropping = false; e.Crack = true; e.Trickle = true; }
             Assert.AreEqual(0, r.HunterRoom(lone));
             Assert.AreSame(r.Mechs[1], r.trickleTarget(), "EX-11: the less pressed pilot");
-            r.DevCrackdown(HlTune.CrackTiers[HlTune.CrackTiers.Length - 1]);
+            r.DevCrackdown(HlTune.CrackTierAt(5));
             int most = 0;
             for (int t = 0; t < 60 * Hz; t++)
             {
@@ -477,7 +477,7 @@ namespace Hardlight.Tests
         {
             var r = New(3); ToApproach(r, God); var m = r.Mechs[0]; var g = r.Relays[0];
             r.DevTeleport(m, g.X + 10f, g.Z);
-            r.DevCrackdown(HlTune.CrackTiers[HlTune.CrackTiers.Length - 1]);
+            r.DevCrackdown(HlTune.CrackTierAt(5));
             int worst = int.MinValue;
             for (int t = 0; t < 90 * Hz; t++)
             {

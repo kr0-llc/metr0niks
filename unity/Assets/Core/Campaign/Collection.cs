@@ -44,6 +44,16 @@ namespace Metr0niks.Core
         /// once per cut per save. Hardlight's HlTune.PropNewPay reads it (PropPay + NewPosterBonus), so the number lives in one place.
         public const int NewPosterBonus = 9;
 
+        /// GDD-D158 (5): the Stolen plans' weak-point lore, a page addition per Stops.Unit (bit i of Records.PlansLore), shown the first time the
+        /// pilot acquires that type's plans and kept for good. Placeholder text keys until kr0 picks from
+        /// content/text/_proposed/2026-11-21-stolen-plans-lore.candidates.yaml (the slots there use these ids).
+        public static readonly string[] PlansLoreIds = { "police-walker", "bulwark", "rooftop-sniper", "riot-captain", "juggernaut", "riot-drone", "tick-drone", "warden" };
+        public const int PlansLoreTypes = 8, PlansLoreMaskAll = (1 << PlansLoreTypes) - 1;   // = Stops.ExposedTypes, Stops.ExposedMaskAll (test-pinned)
+        /// The lore text key of a unit type's Stolen plans page ("lore.plans.police-walker"), or null for an unknown type.
+        public static string PlansLoreKey(int unit) => unit >= 0 && unit < PlansLoreIds.Length ? "lore.plans." + PlansLoreIds[unit] : null;
+        /// True when this pilot has acquired the type's Stolen plans at least once (its lore shows on the monster page).
+        public static bool HasPlansLore(SaveRecords r, int unit) => r != null && Has(r.PlansLore, unit);
+
         /// The poster index of a cut id, or -1 (an unknown id).
         public static int PosterIndex(string cutId) => cutId == null ? -1 : Array.IndexOf(PosterIds, cutId);
 

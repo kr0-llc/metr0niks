@@ -188,6 +188,7 @@ namespace Hardlight.Dev
             Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", NetPolicy.Lobby, a => Unlock(Arg(a, 1)), taints: Taint.Campaign);
             Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", NetPolicy.Off, a => Cast(a), taints: Taint.SoloRaid);
             Add("god", "on|off", "no damage taken", NetPolicy.HostRaid, a => Flag("god", OnOff(a, 1)), true, a => NetFlag("god", OnOff(a, 1)), taints: Taint.SoloRaid);
+            Add("truckgod", "on|off", "the Convoy truck takes no damage; clamps and the clock still run (playtest aid; the raid banks nothing)", NetPolicy.HostRaid, a => Flag("truckgod", OnOff(a, 1)), true, a => NetFlag("truckgod", OnOff(a, 1)), taints: Taint.SoloRaid);
             Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", NetPolicy.Off, a => Flag("noclip", OnOff(a, 1)), taints: Taint.SoloRaid);
             Add("freeze", "on|off", "enemies do not act", NetPolicy.HostRaid, a => Flag("freeze", OnOff(a, 1)), true, a => NetFlag("freeze", OnOff(a, 1)), taints: Taint.SoloRaid);
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), taints: Taint.SoloRaid);
@@ -197,7 +198,7 @@ namespace Hardlight.Dev
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"), taints: Taint.SoloRaid);
-            Add("crackdown", "N", "set the Crackdown meter to N points (tiers at " + string.Join(" ", System.Array.ConvertAll(HlTune.CrackTiers, t => t.ToString())) + ", max " + HlTune.CrackMax + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(HlTune.CrackMax, Int(a, 1))), "crackdown " + Int(a, 1)), taints: Taint.SoloRaid);
+            Add("crackdown", "N", "set the Crackdown meter to N points (tier 1 at " + HlTune.CrackFirst + ", then one every " + HlTune.CrackStep + ", no top; co-op up to " + short.MaxValue + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(short.MaxValue, Int(a, 1))), "crackdown " + Int(a, 1)), taints: Taint.SoloRaid);
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("relays", "[splice N|all|tp N]", "the Uplink's relays (GDD-D167): list each with its place, state and distance from you; splice N (or all) splices it as the sim does (host only in co-op); tp N stands you at it (solo)", NetPolicy.Any, a => Relays(a), false);
@@ -639,6 +640,7 @@ namespace Hardlight.Dev
                 case "infheat": f.InfHeat = on; break;
                 case "infbandwidth": f.InfBandwidth = on; break;
                 case "infammo": f.InfAmmo = on; break;
+                case "truckgod": f.TruckGod = on; break;
                 default: throw new Exception("infinite heat|bandwidth|ammo, or god, noclip, freeze");
             }
             r.Dev = f; Session.Flags = f; Session.Flags.Used = false;   // a raid's co-op dev mark stays with that raid
@@ -669,6 +671,7 @@ namespace Hardlight.Dev
                 case "infheat": bit = DevOps.InfHeat; break;
                 case "infbandwidth": bit = DevOps.InfBandwidth; break;
                 case "infammo": bit = DevOps.InfAmmo; break;
+                case "truckgod": bit = DevOps.TruckGod; break;
                 default: throw new Exception("infinite heat|bandwidth|ammo, or god, freeze");
             }
             NetQueue.SetFlag(r, bit, on);
@@ -972,7 +975,7 @@ namespace Hardlight.Dev
             if (g != null && g.Campaign != null) sb.Append(",\"bank\":").Append(g.Campaign.Save.Bank);
             var d = r.Dev;
             sb.Append(",\"flags\":{\"god\":").Append(B(d.God)).Append(",\"noclip\":").Append(B(d.NoClip)).Append(",\"freeze\":").Append(B(d.Freeze))
-              .Append(",\"infHeat\":").Append(B(d.InfHeat)).Append(",\"infBandwidth\":").Append(B(d.InfBandwidth)).Append(",\"infAmmo\":").Append(B(d.InfAmmo)).Append('}');
+              .Append(",\"infHeat\":").Append(B(d.InfHeat)).Append(",\"infBandwidth\":").Append(B(d.InfBandwidth)).Append(",\"infAmmo\":").Append(B(d.InfAmmo)).Append(",\"truckGod\":").Append(B(d.TruckGod)).Append('}');
             sb.Append(DevChecks.RaceJson(r));   // Convoy fun round 1 (audit F6): the race's fields; nothing for another mission
             sb.Append(",\"hash\":\"").Append(r.StateHash().ToString("x16", Inv)).Append("\"}");
             return sb.ToString();

@@ -219,7 +219,7 @@ namespace Hardlight.Sim
         {
             Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
-            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D133's switch, asked for by the spec: only the boss table changes, a custom profile keeps the rest
+            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D187 (D133's switch, asked for by the spec): the Warden is wave 5's boss and wave 3 keeps its Elite (no Juggernaut); only the boss table changes, a custom profile keeps the rest
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
@@ -228,7 +228,7 @@ namespace Hardlight.Sim
             Nav = new Nav(District.Grid) { BossHeight = Move.BossHeight };
             WavesOn = waves && Spec.Kind == RaidKind.Uplink;   // Strike and Convoy raids run no waves: their objectives drop their own enemies
             Stats = new RaidStats(Math.Max(1, players));
-            if (HlTune.CrackdownOn && Rules.CrackStart > 0) CrackdownPts = Math.Min(HlTune.CrackMax, Rules.CrackStart);   // GDD-D153 (8): the Plans' Heat; the first tick raises the tier and says so (updateCrackdown)
+            if (HlTune.CrackdownOn && Rules.CrackStart > 0) CrackdownPts = Math.Min(HlTune.CrackMax, Rules.CrackStart);   // GDD-D158: the op's meter; the first tick sets its tier silently (updateCrackdown)
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
             float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6;
             int hist = Math.Max(1, (int)Math.Round(Rules.StillWindow / HlTune.StillSample));
@@ -266,7 +266,7 @@ namespace Hardlight.Sim
                 updatePlayer(Mechs[i], dt, awayInput(i, inputs != null && i < inputs.Length ? inputs[i] : default));   // Convoy fun round 1: an Away partner stands still
             District.Step(dt);
             ApplyLandings();
-            if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
+            if (District.NavDirty.Count > 0 && Tick % HlTune.FlowDirtyTicks == 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();   // pass C: damage refreshes on the FlowDirtyTicks beat
             updateObjective(dt, inputs);   // the kind's own rules: the Uplink's waves and extraction, the Strike's charges, the Convoy's truck
             if (Garrisons.Count > 0) updateGarrisons(dt);
             updateRelays(inputs);   // GDD-D167 (RaidRelays): the guards' posts and sites, the fail-safe, the splices
@@ -663,6 +663,9 @@ namespace Hardlight.Sim
             if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
+            // GDD-D158 (3): from tier 6 a wave fields extra mobs, +1 every 2 tiers, at most 3: drones, walkers from tier 8
+            int crackTier = HlTune.CrackdownOn ? CrackdownScaleTier : 0;
+            int extra = HlTune.CrackWaveExtra(crackTier); byte extraCode = crackTier >= HlTune.CrackWaveWalkerFrom ? (byte)1 : (byte)0;
             if (boss && elites > 0) elites--;
             // drop order (GDD Wave pacing): the boss slot, then Bulwarks and walkers, snipers, drones, and last the tick pack (it lands together)
             if (n == 4 && HlTune.Wave4Groups >= 3)
@@ -677,7 +680,8 @@ namespace Hardlight.Sim
                 for (int k = 0; k < snipers; k++) Held.Add(3);
                 for (int k = 0; k < drones - d1; k++) Held.Add(0);
                 if (ticks > 0) { Held.Add(255); for (int k = 0; k < ticks; k++) Held.Add(4); }
-                WaveQuota = Unlanded; planPods(n); Emit(HlEv.WaveStart, n); return;
+                for (int k = 0; k < extra; k++) Held.Add(extraCode);   // GDD-D158 (3): wave 4's Crackdown extras join its last group
+                WaveQuota = Unlanded; planPods(n); Emit(HlEv.WaveStart, n); return;   // GDD-D171: the quota counts the Crackdown extras too
             }
             bool ticksFirst = n == 2;   // GDD-D171 (kr0 2026-11-22): wave 2 opens with its tick pack (the Krew's first dash tip rides on it)
             if (ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
@@ -687,6 +691,7 @@ namespace Hardlight.Sim
             for (int k = 0; k < walkers; k++) Queue.Add(1);
             for (int k = 0; k < snipers; k++) Queue.Add(3);
             for (int k = 0; k < drones; k++) Queue.Add(0);
+            for (int k = 0; k < extra; k++) Queue.Add(extraCode);   // GDD-D158 (3): the Crackdown extras, before the tick pack (it lands together)
             if (!ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
             WaveQuota = Unlanded;
             planPods(n);
@@ -804,8 +809,8 @@ namespace Hardlight.Sim
             switch (band)
             {
                 case 0: return true;                     // anywhere (a redeploy)
-                case 1: return x < lv.AvA;
-                case 2: return x >= lv.AvA && x < lv.AvB && y < RaidGen.DeckY;
+                case 1: return x < (lv.SlumMid > 0 ? lv.SlumMid : lv.AvA);   // Undercity pass C: the slum holds bands 1 and 2 (GDD-D196)
+                case 2: return x >= (lv.SlumMid > 0 ? lv.SlumMid : lv.AvA) && x < lv.AvB && y < RaidGen.DeckY;
                 case 3: return x >= lv.DeckX - 2 && x < lv.AvB + 10 && y >= RaidGen.DeckY;
                 case 4: return x >= lv.AvB && x < lv.PodX && y < RaidGen.PodY;
                 default: return x >= lv.PodX - 4;
@@ -974,7 +979,12 @@ namespace Hardlight.Sim
                 e.Hp = Move.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
-            if (HlTune.CrackdownOn && kind != EnemyKind.Boss) e.Hp *= HlTune.CrackHpMul[Math.Min(CrackdownTier, HlTune.CrackHpMul.Length - 1)];   // GDD-D179: lighter mobs at a low Crackdown
+            if (HlTune.CrackdownOn && kind != EnemyKind.Boss && kind != EnemyKind.Part)   // GDD-D179: lighter below tier 3; GDD-D158 (3): tougher from tier 5
+            {
+                int ct = CrackdownScaleTier;
+                e.Hp *= HlTune.CrackHpMul(ct);
+                if (ct >= HlTune.CrackScaleFrom) e.DmgMul *= HlTune.CrackDmgMul(ct);
+            }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             rollExposed(e);   // GDD-D153 (8): the St0len OEM Plans' weak-point marker (RaidCombat); a Warden's own marker is set in wardenBody

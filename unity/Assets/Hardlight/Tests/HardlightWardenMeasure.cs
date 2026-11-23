@@ -48,14 +48,17 @@ namespace Hardlight.Tests
 
         // One run: (kill seconds after landing or -1, collapse seconds or -1, legs broken, riders shot, platforms broken).
         static (float kill, float collapse, int legs, int riders, int plats) Run(int seed, int players, bool parts)
+            => Run(BossStage.Activate(HardlightWardenTests.AtApproach(players, 1, true, null, seed)), players, parts).Item1;
+
+        // (the run, and the seconds from the landing at which the fourth leg broke, or -1)
+        static ((float kill, float collapse, int legs, int riders, int plats), float legsAt) Run(Raid r, int players, bool parts)
         {
             // the real arrival: the point lit and activated, the staged landing in the Uplink's clear yard (a dev jump drops it among the buildings,
             // where the street blocks the shots: the first probe's 360 s hull-only runs)
-            var r = BossStage.Activate(HardlightWardenTests.AtApproach(players, 1, true, null, seed));
             var w = HardlightWardenTests.LandBoss(r);
-            if (w == null || w.W == null) return (-1, -1, 0, 0, 0);
+            if (w == null || w.W == null) return ((-1, -1, 0, 0, 0), -1);
             foreach (var e in r.Enemies) if (e != w && e.Host != w.Id && e.Owner != w.Id && e.Kind != EnemyKind.Part) e.Alive = false;
-            int land = r.Tick; float kill = -1, collapse = -1; int legs = 0, riders = 0, plats = 0;
+            int land = r.Tick; float kill = -1, collapse = -1, legsAt = -1; int legs = 0, riders = 0, plats = 0;
             var f = new PilotInput[players];
             for (int t = 0; t < Cap * Hz && kill < 0; t++)
             {
@@ -64,14 +67,44 @@ namespace Hardlight.Tests
                 foreach (var e in r.Events)
                 {
                     if (e.Type == HlEv.WardenCollapse && e.B == 0 && collapse < 0) collapse = (r.Tick - land) / (float)Hz;
-                    if (e.Type == HlEv.WardenLegBreak) legs++;
+                    if (e.Type == HlEv.WardenLegBreak && ++legs == 4) legsAt = (r.Tick - land) / (float)Hz;
                     if (e.Type == HlEv.RiderFall && e.B == 1) riders++;
                     if (e.Type == HlEv.WardenPlatformBreak) plats++;
                     if (e.Type == HlEv.EnemyKilled && e.A == w.Id) kill = (r.Tick - land) / (float)Hz;
                 }
                 r.Events.Clear();
             }
-            return (kill, collapse, legs, riders, plats);
+            return ((kill, collapse, legs, riders, plats), legsAt);
+        }
+
+        // GDD-D187 probe (BOARD plan "Warden at the Foundry Uplink", tuning): the op-2 Uplink spec at alert 2, the starter kit and an op-2 kit
+        // (QaOpRun.LoadoutFor Ace at level 2), solo and pair, parts and hull only. Target: a pair breaking the legs in about 100 s, solo median
+        // under 4 min, hull only clearly slower than parts.
+        [Test, Explicit("probe: kill times, no assertion")]
+        public void KillTimes_FoundryUplink_Level2()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"HlWarden LegHp {HlWarden.LegHp}, PlatHp {HlWarden.PlatHp}, HullHp {HlWarden.HullHp} (x0.9 at alert 2)");
+            foreach (bool op2Kit in new[] { false, true })
+                foreach (bool parts in new[] { true, false })
+                    foreach (int players in new[] { 2, 1 })
+                    {
+                        var kills = new System.Collections.Generic.List<float>(); var legT = new System.Collections.Generic.List<float>();
+                        sb.AppendLine($"Foundry alert 2 {(players == 2 ? "pair" : "solo")}, kit {(op2Kit ? "op-2 (ace garage)" : "starter")}, plan {(parts ? "parts" : "hull only")}:");
+                        for (int seed = 1; seed <= 6; seed++)
+                        {
+                            var lo = new Loadout[players];
+                            for (int i = 0; i < players; i++) lo[i] = op2Kit ? QA.QaOpRun.LoadoutFor(QA.QaStyle.Ace, seed + 500 * i, 2) : Loadout.Starter();
+                            var r = BossStage.Activate(HardlightFoundryWardenTests.AtApproach(seed, players, lo));
+                            var ((kill, collapse, legs, riders, plats), legsAt) = Run(r, players, parts);
+                            sb.AppendLine($"  seed {seed}: kill {(kill < 0 ? "not within " + Cap + " s" : kill.ToString("0.0") + " s")}, four legs {(legsAt < 0 ? "no" : legsAt.ToString("0.0") + " s")}, collapse {(collapse < 0 ? "none" : collapse.ToString("0.0") + " s")}, legs {legs}, platforms {plats}, riders shot {riders}");
+                            kills.Add(kill < 0 ? Cap : kill); if (legsAt >= 0) legT.Add(legsAt);
+                        }
+                        kills.Sort(); legT.Sort();
+                        sb.AppendLine($"  kill median {(kills[2] + kills[3]) / 2f:0.0} s, min {kills[0]:0.0}, max {kills[5]:0.0}" + (legT.Count > 0 ? $"; four legs median {legT[legT.Count / 2]:0.0} s ({legT.Count} of 6)" : ""));
+                    }
+            TestContext.WriteLine(sb.ToString());
+            Assert.Pass(sb.ToString());
         }
 
         [Test, Explicit("probe: kill times, no assertion")]

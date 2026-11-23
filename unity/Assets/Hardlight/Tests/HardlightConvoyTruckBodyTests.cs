@@ -71,7 +71,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheProtocolIsBumpedForTheTruckFootprint() { Assert.AreEqual(54, HlBuild.Protocol); }
+        public void TheProtocolIsBumpedForTheTruckFootprint() { Assert.GreaterOrEqual(HlBuild.Protocol, 54); }   // 54: the truck footprint; 55: GDD-D158 the op Crackdown
 
         // ---- the views' rules (pure)
 
