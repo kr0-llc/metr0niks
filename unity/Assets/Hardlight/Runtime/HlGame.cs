@@ -270,7 +270,7 @@ namespace Hardlight.Runtime
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save; LastReport = null;
             int seed = op.IsOp ? OpSeed(op) : ChosenSeed; RaidSeed = seed;
             int level = op.IsOp ? op.Alert : save.Level;   // an op raid plays at the op's alert (alert n = level n)
-            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
+            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = op.IsOp ? OpPlan(op) : LevelPlan.For(seed, level);   // GDD-D185: an op mission rolls its own modifiers; the dev climb keeps its draw
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             if (op.IsOp) run.Spec = OpFlow.SpecFor(op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)

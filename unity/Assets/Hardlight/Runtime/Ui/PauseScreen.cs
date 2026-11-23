@@ -22,6 +22,7 @@ namespace Hardlight.Runtime.Ui
         /// GDD-D185 (6): the mission's condition and twist under the contract note, each a name and its line. The twist row hides on a Convoy or a Sabotage.
         public Text ConditionName, ConditionDesc, TwistName, TwistDesc;
         public RectTransform Modifiers { get; private set; }
+        public RectTransform CodePanel { get; private set; }
         public bool TwistRowShown => TwistName != null && TwistName.transform.parent.gameObject.activeSelf;
         public Image Shade { get; private set; }
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
@@ -80,10 +81,10 @@ namespace Hardlight.Runtime.Ui
             { var v = Progress.Value; v.rectTransform.SetParent(Card, false); v.rectTransform.anchoredPosition = new Vector2(0, -70); v.rectTransform.sizeDelta = new Vector2(530, 34); v.alignment = TextAnchor.MiddleLeft; }
             Reward = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -112), new Vector2(530, 44), TextAnchor.MiddleLeft);
             LevelLine = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -170), new Vector2(530, 70), TextAnchor.UpperLeft);
-            Modifiers = HlUi.Img(Root, "Modifiers", HlUi.Panel, HlUi.Paper, new Vector2(20, -128), new Vector2(580, 236), Mid).rectTransform;
-            ModRow(Modifiers, "ConditionRow", "pz.condition", 62, out ConditionName, out ConditionDesc);
-            ModRow(Modifiers, "TwistRow", "pz.twist", -56, out TwistName, out TwistDesc);
-            var code = HlUi.Img(Root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(20, -334), new Vector2(580, 150), Mid).rectTransform;
+            Modifiers = HlUi.Img(Root, "Modifiers", HlUi.Panel, HlUi.Paper, new Vector2(20, ModTop - ModRows / 2f), new Vector2(580, ModRows), Mid).rectTransform;
+            ModRow(Modifiers, "ConditionRow", "pz.condition", ModRowY, out ConditionName, out ConditionDesc);
+            ModRow(Modifiers, "TwistRow", "pz.twist", -ModRowY, out TwistName, out TwistDesc);
+            var code = CodePanel = HlUi.Img(Root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(20, -334), new Vector2(580, 150), Mid).rectTransform;
             SaveCode = HlUi.Button(code, Loc.T("pz.savecode"), new Vector2(0, 22), new Vector2(360, 72), PInk.Pink, CopyCode, 40);
             CodeLine = HlUi.Label(code, "", 24, PInk.Cyan, new Vector2(0, -42), new Vector2(540, 36));
 
@@ -96,7 +97,11 @@ namespace Hardlight.Runtime.Ui
             SetConfirm(false);
         }
 
-        // One modifier row: a pink header, the name beside it, and the line under (up to two lines).
+        // The Modifiers panel (slice A review items 2 and 3): its top ModGap under the contract note (whose bottom is at -10), two rows tall with
+        // the twist, one row tall without it (ShowTwistRow), so the Code panel under it never touches it.
+        public const float ModGap = 8f, ModTop = -10f - ModGap, ModRows = 230f, ModRow1 = 118f, ModRowY = 57f;
+
+        // One modifier row: a pink header, the name beside it, and the line under (up to two lines, best-fit down to 20).
         static void ModRow(RectTransform panel, string id, string headKey, float y, out Text name, out Text desc)
         {
             var row = HlUi.Node(panel, id); row.anchorMin = row.anchorMax = Mid; row.pivot = Mid; row.anchoredPosition = new Vector2(0, y); row.sizeDelta = new Vector2(560, 110);
@@ -104,6 +109,25 @@ namespace Hardlight.Runtime.Ui
             name = HlUi.Label(row, "", 38, HlUi.Ink0, new Vector2(90, 40), new Vector2(360, 44), TextAnchor.MiddleLeft, true);
             desc = HlUi.Label(row, "", 26, HlUi.Ink0, new Vector2(0, -18), new Vector2(530, 64), TextAnchor.UpperLeft);
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+            desc.resizeTextForBestFit = true; desc.resizeTextMinSize = 20; desc.resizeTextMaxSize = 26;
+        }
+
+        // Shows or hides the twist row and sizes the panel to the rows it shows (the condition row centred when it is alone).
+        void ShowTwistRow(bool on)
+        {
+            TwistName.transform.parent.gameObject.SetActive(on);
+            float h = on ? ModRows : ModRow1;
+            Modifiers.sizeDelta = new Vector2(Modifiers.sizeDelta.x, h);
+            Modifiers.anchoredPosition = new Vector2(Modifiers.anchoredPosition.x, ModTop - h / 2f);
+            ((RectTransform)ConditionName.transform.parent).anchoredPosition = new Vector2(0, on ? ModRowY : 0f);
+        }
+
+        /// The mission kind a raid plays, from its own spec (no spec: the plain Uplink raid). Slice A review item 1: never from the op stamp,
+        /// so a dev Convoy or Sabotage outside an op hides its twist row too.
+        public static StepKind KindOf(Raid r)
+        {
+            var k = r != null && r.Spec != null ? r.Spec.Kind : RaidKind.Uplink;
+            return k == RaidKind.Convoy ? StepKind.Convoy : k == RaidKind.Strike ? StepKind.Strike : StepKind.Uplink;
         }
 
         /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).
@@ -162,7 +186,7 @@ namespace Hardlight.Runtime.Ui
                 int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
                 Reward.text = r.ContractDone && paidMe > 0 ? Loc.T("pz.paid", paidMe) : r.ContractDone ? Loc.T("pz.paidall") : Loc.T("pz.reward", pay);
                 LevelLine.text = where;
-                ConditionName.text = LevelPlan.Name(r.Plan.Condition); ConditionDesc.text = SplashWords.ConditionLine(r.Plan);
+                ConditionName.text = LevelPlan.Name(r.Plan.Condition); ConditionDesc.text = SplashWords.ConditionLine(r.Plan, kind ?? KindOf(r));
                 TwistName.text = SplashWords.TwistName(r.Plan.Twist); TwistDesc.text = SplashWords.TwistLine(r.Plan);
             }
             else
@@ -172,9 +196,8 @@ namespace Hardlight.Runtime.Ui
                 LevelLine.text = where;
                 ConditionName.text = Loc.T("pz.none"); ConditionDesc.text = ""; TwistName.text = Loc.T("pz.none"); TwistDesc.text = "";
             }
-            // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown (a climb or no op is an Uplink raid)
-            var stamp = game != null ? game.RaidOp : OpStamp.None;
-            TwistName.transform.parent.gameObject.SetActive(SplashWords.TwistShown(kind ?? (stamp.IsOp ? stamp.Kind : StepKind.Uplink)));
+            // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown; nor with no plan or Twist.None (review items 1, 5)
+            ShowTwistRow(SplashWords.TwistShown(kind ?? KindOf(r), r.Plan));
             int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
             var l = r.Mechs[me].Loadout;
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }
