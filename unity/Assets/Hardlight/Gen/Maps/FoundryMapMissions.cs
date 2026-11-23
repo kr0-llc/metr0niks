@@ -236,7 +236,7 @@ namespace Hardlight.Gen.Maps
         {
             // GDD-D197 (kr0 2026-11-23: "Every uplink missions has relays. It's part of the uplink def."): an authored map's relays go through
             // RelaySites.PlaceAuthored, as the Undercity's do: every relay stands at every alert, its kind (Street, Under, Pocket, or Roof with its
-            // jet cell) read off the grid, and the lock asks for all of them (RaidLevel.RelaysAuthored). Vaults as below. Call after Finish (the
+            // jet cell) read off the grid, and the lock asks for all of them (GDD-D197). Vaults as below. Call after Finish (the
             // extract and the grid are set).
             var vaultsOnly = new MapSpec(); foreach (var v in spec.Vaults) vaultsOnly.Vaults.Add(v);
             SpotMarks(vaultsOnly, lv.Marks);
