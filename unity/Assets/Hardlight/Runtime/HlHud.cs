@@ -38,9 +38,9 @@ namespace Hardlight.Runtime
         public const float RowArmour = -4f, RowHeat = -42f, RowHeavy = -78f, RowBw = -112f, RowHeader = RowArmour;
         public const int Segments = 10;
         public const float CastTop = -196f, CastStep = 37f, CastH = 32f, CastW = 300f, ConditionTop = -386f;   // canvas units from the top: the cast list, then the condition tag (LoopHud)
-        public const float ScrapTop = 290f, ScrapW = 240f, ScrapH = 70f;   // the scrap count top right (a gear and the number), under the combo
+        public const float ScrapTop = Ui.CrackdownStrip.Top + Ui.CrackdownStrip.Head, ScrapW = 240f, ScrapH = 70f;   // the Crackdown strip at the top right and the scrap count (a gear and the number) under it (kr0 2026-11-23)
         public const float ScrapY = 1080f - ScrapTop - ScrapH;   // its foot from the bottom at 1080 p
-        public const float ExtractTop = 222f, ExtractW = 820f, ExtractH = 104f;   // the Uplink strip (beat and sub line in one card) top centre
+        public const float ExtractTop = 222f, ExtractW = 640f, ExtractH = 88f;   // the Uplink strip (beat and sub line in one card) top centre; slimmed from 820 x 104 (kr0 2026-11-23, ee8d4dcf: it took too much of the centre)
         public const float BossTrackW = 700f, BossTrackX = 0f, BossTrackY = 4f;  // the boss bar's track under JUGGERNAUT, centred in the bar (y from its middle)
         public const int BeatSize = 30;                          // the boss beat under the bar (UI S4), the shout font
         public const float TickH = 12f, TickY = BarH * 0.5f + 10f;   // a Bandwidth marker: a ▼ over the bar's top rim, its point 4 px above the rim
@@ -333,10 +333,12 @@ namespace Hardlight.Runtime
             { // the Uplink strip: where the boss bar sits (the boss bar is never up while it shows: its beat goes to the top line); the beat, the sub
               // line under it in the same card, the charge or Extract fill along its foot; the sub's ahead arrow (the fonts have no triangle)
                 var xp = Img(combatRoot, "Extract", panel, paper, new Vector2(0, -ExtractTop), new Vector2(ExtractW, ExtractH), new Vector2(0.5f, 1)); extractRoot = xp.rectTransform;
-                extractText = Label(extractRoot, "", shout, 40, PInk.Ink0, new Vector2(0, 20), 0f); extractText.rectTransform.sizeDelta = new Vector2(ExtractW - 40f, 50);
-                extractSub = Label(extractRoot, "", shout, 30, SubCyan, new Vector2(0, -22), 0f); extractSub.rectTransform.sizeDelta = new Vector2(ExtractW - 40f, 38);
-                subArrow = Img(extractSub.rectTransform, "Ahead", Hardlight.Runtime.Ui.NetsightArt.Beacon(), SubCyan, Vector2.zero, new Vector2(30, 30), new Vector2(0.5f, 0.5f)); subArrow.gameObject.SetActive(false);
-                var tr = Img(extractRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.3f), new Vector2(0, 8), new Vector2(ExtractW - 60f, 10), new Vector2(0.5f, 0));
+                extractText = Label(extractRoot, "", shout, 34, PInk.Ink0, new Vector2(0, 17), 0f); extractText.rectTransform.sizeDelta = new Vector2(ExtractW - 32f, 42);
+                extractText.resizeTextForBestFit = true; extractText.resizeTextMinSize = 22; extractText.resizeTextMaxSize = 34;   // the long beats ("UPLINK CHARGED · DROP THE JUGGERNAUT") shrink to fit the slimmer card
+                extractSub = Label(extractRoot, "", shout, 24, SubCyan, new Vector2(0, -19), 0f); extractSub.rectTransform.sizeDelta = new Vector2(ExtractW - 32f, 32);
+                extractSub.resizeTextForBestFit = true; extractSub.resizeTextMinSize = 16; extractSub.resizeTextMaxSize = 24;
+                subArrow = Img(extractSub.rectTransform, "Ahead", Hardlight.Runtime.Ui.NetsightArt.Beacon(), SubCyan, Vector2.zero, new Vector2(24, 24), new Vector2(0.5f, 0.5f)); subArrow.gameObject.SetActive(false);
+                var tr = Img(extractRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.3f), new Vector2(0, 8), new Vector2(ExtractW - 60f, 8), new Vector2(0.5f, 0));
                 tr.rectTransform.anchorMin = tr.rectTransform.anchorMax = new Vector2(0.5f, 0); tr.rectTransform.pivot = new Vector2(0.5f, 0); tr.rectTransform.anchoredPosition = new Vector2(0, 8);
                 extractFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
                 { var f = extractFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; extractFill.type = Image.Type.Filled; extractFill.fillMethod = Image.FillMethod.Horizontal; }
@@ -361,7 +363,7 @@ namespace Hardlight.Runtime
             var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + 34, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(30, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 70, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
-            crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count, so the map hides both
+            crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count (above it), so the map hides both
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -548,7 +550,7 @@ namespace Hardlight.Runtime
             float cx = canvas.x * 0.5f, cy = canvas.y * 0.5f;
             if (up.Vitals) into.Add(VitalsRect(canvas));                                   // the panel with its key caps (they sit inside its width)
             if (up.Vitals) into.Add(new Rect(VitalsX, canvas.y + CastTop - CastRows * CastStep, CastW, CastRows * CastStep));   // the cast list under the bars
-            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - ScrapW, canvas.y - ScrapTop - ScrapH - Ui.CrackdownStrip.Foot, ScrapW, ScrapH + Ui.CrackdownStrip.Foot));   // with the Crackdown strip under it (GDD-D137)
+            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - Mathf.Max(ScrapW, Ui.CrackdownStrip.W), canvas.y - ScrapTop - ScrapH, Mathf.Max(ScrapW, Ui.CrackdownStrip.W), ScrapH + Ui.CrackdownStrip.Head));   // with the Crackdown strip above it (GDD-D137)
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
             for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) { var e = Ui.EffectChips.RectOf(i); into.Add(new Rect(e.x, canvas.y + e.y, e.width, e.height)); }

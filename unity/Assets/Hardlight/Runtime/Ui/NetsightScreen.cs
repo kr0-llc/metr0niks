@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The Netsight overlay's paper-map layer (Netsight redesign, the juicer's pass): a screen-space canvas under the HUD that turns the
     // hologram into the board's tactical map. Cream paper frame with ink border, corner marks, a title strip, a compass and a legend;
-    // a dark wash with a hatch and a vignette in place of the black void; pictogram markers for crew, enemies, pods and marked pillars;
+    // a dark wash with a hatch in place of the black void; pictogram markers for crew, enemies, pods and marked pillars;
     // the cursor reticle with the hand's cost chips, a denied flash, ink-splat stamps for casts, and a fixed hint strip at the bottom.
     // Views only: it draws what NetsightView hands it and reads nothing it may change.
     public sealed class NetsightScreen : MonoBehaviour
@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Ui
 
         Canvas canvas; Font letter, shout;
         RectTransform root, markers, vaultLayer, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
-        Image reticle, hatch, vignette; Text titleText, deniedText;
+        Image reticle, hatch; Text titleText, deniedText;
         public static readonly Color HeaderCyan = new Color(0.1f, 0.56f, 0.63f);
         Sprite panel, ringSprite;
         float t; bool target;                                   // 0 closed .. 1 open
@@ -109,10 +109,10 @@ namespace Hardlight.Runtime.Ui
         {
             panel = InkUiArt.Panel(); ringSprite = InkUiArt.Ring(6f, 0, 3f);
             root = Node(transform, "root");
-            // ground: hatch and vignette over the street, under the markers
+            // ground: hatch over the street, under the markers
             var map = Node(root, "map"); mapGroup = map.gameObject.AddComponent<CanvasGroup>();
             hatch = Strip(map, "hatch", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.27f, 0.88f, 1f, 0.06f), NetsightArt.Hatch()); hatch.type = Image.Type.Tiled;
-            vignette = Strip(map, "vignette", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(Wash.r, Wash.g, Wash.b, 0.92f), NetsightArt.Vignette());
+            // no vignette image: it drew as a dark oval over the middle of the map (kr0 web feedback ae7fd045, 2026-11-23)
             fx = Node(map, "stamps"); vaultLayer = Node(map, "vaults"); markers = Node(map, "markers");   // the vaults under the crew and enemy pictograms
             // the paper frame: four flaps that fold in
             paperGroup = root.gameObject.AddComponent<CanvasGroup>();

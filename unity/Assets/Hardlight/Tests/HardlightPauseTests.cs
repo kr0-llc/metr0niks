@@ -28,6 +28,33 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ThePause_ShowsTheConditionAndTheTwist_EachWithItsLine()
+        {
+            var r = With(Contract.WreckingCrew, 3);   // Heat wave, Elite on wave 4
+            p.Fill(r, 0);
+            Assert.AreEqual("Heat wave", p.ConditionName.text); Assert.AreEqual(LevelPlan.Desc(Condition.HeatWave), p.ConditionDesc.text);
+            Assert.AreEqual("Elite on wave 4", p.TwistName.text); Assert.AreEqual(LevelPlan.Desc(Twist.Wave4Elite), p.TwistDesc.text);
+            Assert.IsTrue(p.TwistRowShown, "an Uplink raid rolls a twist");
+        }
+
+        [Test]
+        public void ThePause_EveryConditionAndTwist_HasANonEmptyLine()
+        {
+            foreach (Condition c in System.Enum.GetValues(typeof(Condition))) Assert.IsNotEmpty(LevelPlan.Desc(c), c.ToString());
+            foreach (Twist t in System.Enum.GetValues(typeof(Twist))) Assert.IsNotEmpty(LevelPlan.Desc(t), t.ToString());
+        }
+
+        [Test]
+        public void ThePause_HidesTheTwistRow_OnAConvoyAndASabotage()
+        {
+            var r = With(Contract.FullCombo);
+            p.Fill(r, 0, false, null, StepKind.Convoy); Assert.IsFalse(p.TwistRowShown, "Convoy");
+            p.Fill(r, 0, false, null, StepKind.Strike); Assert.IsFalse(p.TwistRowShown, "Sabotage");
+            p.Fill(r, 0, false, null, StepKind.Uplink); Assert.IsTrue(p.TwistRowShown, "Uplink");
+            Assert.AreEqual("Heat wave", p.ConditionName.text, "the condition shows on every kind");
+        }
+
+        [Test]
         public void ThePause_SaysDoneOnceTheContractIsPaid()
         {
             var r = With(Contract.FullCombo); r.ContractDone = true; r.Stats.At(0, 1).ScrapContract = 17;
@@ -62,26 +89,32 @@ namespace Hardlight.Tests
             var r = With(Contract.WreckingCrew, 3);
             p.Fill(r, 0);
             StringAssert.Contains("ALERT 3", p.LevelLine.text);
-            StringAssert.Contains(LevelPlan.Name(Condition.HeatWave), p.LevelLine.text);
             StringAssert.DoesNotContain("seed", p.LevelLine.text, "canon pause-v1: no seed");
             Assert.IsFalse(p.LevelLine.text.Contains("\n"), "one short line");
         }
 
         // commit 2b (GDD-D86, built at kr0's word): the contract card is off the HUD; a strip shows at each step
         [Test]
-        public void TheRaidHud_HasNoContractCard_OnlyAConditionChipAndAStrip()
+        public void TheRaidHud_HasNoContractCard_AndNoConditionChip_OnlyTheStrip()
         {
             var hud = LoopHud.Create(null, null);
             try
             {
                 foreach (var t in hud.GetComponentsInChildren<Transform>(true)) Assert.AreNotEqual("ContractCard", t.name);
-                Assert.IsNotNull(hud.Chip); Assert.IsFalse(hud.ContractStrip.transform.parent.gameObject.activeSelf, "the strip starts hidden");
+                foreach (var t in hud.GetComponentsInChildren<Transform>(true)) Assert.AreNotEqual("ConditionChip", t.name, "GDD-D185 (6): the condition chip is gone from the HUD");
+                Assert.IsFalse(hud.ContractStrip.transform.parent.gameObject.activeSelf, "the strip starts hidden");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }
 
         [Test]
-        public void TheContractStrip_ShowsAStepAndTheDone_ButNotOtherEvents()
+        public void TheContractStrip_IsOffTheRaidHud_ProgressLivesInThePause()
+        {
+            Assert.IsFalse(LoopHud.ShowContractStrip, "kr0 2026-11-23: the contract is out of the HUD, Esc shows its progress");
+        }
+
+        [Test]
+        public void TheContractStripText_ShowsAStepAndTheDone_ButNotOtherEvents()
         {
             var plan = new LevelPlan { Contract = Contract.BringItDown };
             StringAssert.Contains("1 of 2", LoopHud.StripText(new HlEvent { Type = HlEv.ContractStep, A = 1, B = 2 }, plan, RulesProfile.Default));

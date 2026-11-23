@@ -46,6 +46,34 @@ namespace Metr0niks.Core
         }
         public OwnedPart Owned(string id) { foreach (var o in Save.Owned) if (o.Id == id) return o; return null; }
         public bool Owns(string id) => Owned(id) != null;
+
+        // ---- the new campaign's opening (GDD-D181): which beats are done, and the three that change the save
+        public int OpeningBits => Save.Opening;
+        public bool OpeningHas(int bit) => Opening.Has(Save.Opening, bit);
+        /// The garage beats are done (a frame equipped, every power calibrated): DROP IN goes live and the Undercity opens on the map.
+        public bool OpeningGarageDone => Opening.GarageDone(Save.Opening);
+        public void MarkOpening(int bit) => Save.Opening |= bit & Opening.All;
+        /// Beat 3: EQUIP on the first frame. Every default part goes on (the starter loadout), and the frame counts as chosen.
+        public void EquipFirstFrame()
+        {
+            for (int i = 0; i < Parts.SlotCount; i++)
+            {
+                var st = Parts.Starter[i]; if (st == null) continue;
+                if (!Owns(st)) Save.Owned.Add(new OwnedPart { Id = st });
+                Save.Fitted[i] = st;
+            }
+            MarkOpening(Opening.FrameEquipped);
+        }
+        /// Beat 6: Dao's first visit gives Opening.DaoGift scrap, once a campaign. True when it paid now.
+        public bool MeetDao()
+        {
+            if (OpeningHas(Opening.DaoMet)) return false;
+            MarkOpening(Opening.DaoMet);
+            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Opening.DaoGift);
+            return true;
+        }
+        /// Tab at the start: skip the first garage visit (frame equipped with its defaults, powers calibrated). Dao's greeting still waits.
+        public void SkipOpening() { if (!OpeningHas(Opening.FrameEquipped)) EquipFirstFrame(); MarkOpening(Opening.SkipBits); }   // a refit made after EQUIP stays
         public string FittedIn(Slot s) => Save.Fitted[(int)s];
 
         public Loadout ToLoadout()
@@ -462,9 +490,8 @@ namespace Metr0niks.Core
             return bad;
         }
 
-        // Scrap to repair this much armour at a Chapel: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
-        // repairs cost 34, never 0).
-        public int SafehouseRepairPrice(int armour) { int per = Math.Max(1, VowedRules.RepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        // kr0 2026-11-23: "it doesn't make sense to pay to repair at the chapel": the Chapel repairs for free (the Night Bazaar's stall still charges).
+        public int SafehouseRepairPrice(int armour) => 0;
 
         // Repairs up to this much armour at a Chapel (capped at the mech's max) and pays for it. Repair stays open after the stop's choice
         // (GDD-D153 (4)). Returns null or why not. coop: the co-op Chapel (GDD-D153 (10)).
@@ -684,8 +711,10 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // Scrap to repair this much armour at the stall: 1 per BazaarRepairPerScrap armour, rounded up, Tithe or not.
-        public int StallRepairPrice(int armour) { int per = Math.Max(1, Stops.BazaarRepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2; Tithe makes it 1), rounded up.
+        public int StallRepairPrice(int armour) { int per = StallArmourPerScrap; return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, doubled in price (halved here) by the Tithe vow (kr0 2026-11-23: the Chapel is free, so Tithe's repair price moved to the stall).</summary>
+        public int StallArmourPerScrap => Math.Max(1, Stops.BazaarRepairPerScrap * Math.Max(1, VowedRules.RepairPerScrap) / 4);
 
         // Repairs up to this much armour at the Night Bazaar (capped at the mech's max) and pays for it. Open before and after the choice.
         public string StallRepair(int armour)

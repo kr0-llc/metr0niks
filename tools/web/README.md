@@ -10,6 +10,7 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 | `dashboard.mjs` + `dashboard.html` | `node tools/web/dashboard.mjs` the private dashboard on **http://127.0.0.1:8378**. |
 | `unity/Assets/WebGLTemplates/Metr0niks/` | The page the hosted build ships in (`HardlightBuild` sets `PlayerSettings.WebGL.template = "PROJECT:Metr0niks"` under `-hlWebHosted` only and restores it): ink black, cream frame, slashed-zero wordmark, DEV BUILD badge with the id from `/version`, loading screen with canon key art (ASSET-052 poster), real progress bar, rotating tips, controls card, bug-report hint, phone and no-WebGL2 message, error card with Reload, fullscreen button, and the page-level usage events (next section). Self-hosted font (Bangers, OFL) and images in `TemplateData/`; no CDN. |
 | `feedback-pull.mjs` | `npm run feedback:pull` copies new feedback into the repo for triage. |
+| `firebase-pull.mjs` | `npm run firebase:pull` copies what Firebase players sent (Firestore `intake`) into the data folder as surface `firebase`; run first by `feedback-push.sh`. See `webapp/README.md`. |
 | `feedback-push.sh`, `feedback-route.mjs` | kr0-linux pushes new feedback to main every 15 minutes; `npm run feedback:route` lists reports not yet triaged and routed (section feedback:push). |
 
 ## Auto deploy (main to the local server)
@@ -19,6 +20,7 @@ Every push to main that changes the game is built and served by itself. A user t
 **What it does each run:** `flock` (two runs never overlap), `git fetch origin main` in the deploy clone, then `deploy-state.mjs decide`:
 - compares the last deployed commit (`state.json`) with origin/main for `unity/Assets unity/Packages unity/ProjectSettings` only; a docs, tools or lore push does not rebuild (the commit is just remembered);
 - skips and logs when less than 16 GB of memory is available (`MemAvailable`; set `HL_DEPLOY_MIN_FREE_GB` to change it). There is no cap on open Unity Editors: a WebGL build peaks near 8 GB, so free memory is what matters. The log line names the Editor count (the deploy clone's own batch run is not counted);
+- skips while the last finished build is younger than 45 minutes (cooldown; `HL_DEPLOY_COOLDOWN_MIN`, 0 turns it off). A build costs 22 to 33 CPU-minutes over about 13 minutes, and busy evenings had pushed one every 10 to 20 minutes, taking about 2 cores from agents' Unity runs all day; the build also runs under `nice -n 10`;
 - after a failed build keeps the old release and retries the same commit at most 3 times; a newer commit starts again;
 - otherwise `git reset --hard origin/main` in the clone, `bash tools/web/build.sh`, and on success a new release folder, the previous release's OWN `Build/*` files hard-linked in (a player who loaded the old page can still fetch its hashed files). Each release records the files its build produced in `.own`, and only those go forward, so a release holds its own files plus the previous one's and old data files (120 MB each) are freed when their release is pruned, `current` repointed atomically (temp symlink, `mv -T` style rename), the newest 3 releases kept, `state.json` and `deploy.log` written.
 

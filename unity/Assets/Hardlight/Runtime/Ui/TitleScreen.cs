@@ -106,8 +106,8 @@ namespace Hardlight.Runtime.Ui
             devTag.gameObject.SetActive(game.IsDevCampaign);   // TDD-D50
         }
 
-        /// The pink button: CONTINUE · LEVEL n with a campaign (level > 0), NEW CLIMB without.
-        public static string PrimaryLabel(int level) => level > 0 ? $"CONTINUE · ALERT {level}" : "NEW CAMPAIGN";
+        /// The pink button: CONTINUE with a campaign (level > 0), NEW CAMPAIGN without.
+        public static string PrimaryLabel(int level) => level > 0 ? "CONTINUE" : "NEW CAMPAIGN";   // kr0 2026-11-23 (fc37fec1): just CONTINUE, no alert text on the button
 
         void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
 
@@ -128,7 +128,7 @@ namespace Hardlight.Runtime.Ui
         void CopyCode() { game.CopyResumeCode(); HlUi.SetText(copy, "COPIED"); }
         void Go() { var g = pending; pending = null; Ask.Show(false); g?.Invoke(); }
 
-        void StartNewClimb() { game.NewCampaign(); game.ShowGarage(); }
+        void StartNewClimb() { game.StartNewCampaign(); }   // GDD-D181: the opening plays (dark, Dz33, the city map with the garage open)
 
         void Load()
         {

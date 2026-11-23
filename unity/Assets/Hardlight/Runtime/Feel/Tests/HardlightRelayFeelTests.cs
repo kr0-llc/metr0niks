@@ -344,6 +344,19 @@ namespace Hardlight.Tests
 
         [Test] public void TheCountCard_SaysRelaysNOfN() { Assert.AreEqual("RELAYS 1 OF 2", NetsightRelays.CountText(1, 2)); }
 
+        [Test] public void AStreetChip_SaysRelayStreet() { Assert.AreEqual("RELAY · STREET", NetsightRelays.ChipText(Hardlight.Gen.RelayKind.Street, false)); }
+
+        [Test] public void AStreetRelay_HasItsOwnGlyph_DistinctFromTheOtherKinds()
+        {
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (Hardlight.Gen.RelayKind k in System.Enum.GetValues(typeof(Hardlight.Gen.RelayKind))) Assert.IsTrue(names.Add(NetsightRelays.GlyphName(k)), k + " shares a glyph");
+            Assert.AreEqual("diamond", NetsightRelays.GlyphName(Hardlight.Gen.RelayKind.Street));
+        }
+
+        [Test] public void TheEdgeChevron_ReadsAFarRelayInWholeMetres() { Assert.AreEqual("RELAY 400 M", NetsightRelays.EdgeText(400)); }
+
+        [Test] public void TheNextRelayLine_ReadsAFarRelay() { Assert.AreEqual("NEXT RELAY 297 M", RelayFeel.NextRelay(297)); }
+
         [Test] public void AChip_NamesTheKind() { Assert.AreEqual("RELAY · UNDER DECK", NetsightRelays.ChipText(Hardlight.Gen.RelayKind.Under, false)); }
 
         [Test]

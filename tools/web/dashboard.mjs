@@ -66,7 +66,7 @@ export function usageSummary(events) {
 }
 
 // The load funnel (page-level events from the web template, then the game's own events). Pure: events in, numbers out.
-//   visits (distinct sid with page_view) -> load_start -> load_done (distinct sid), then the game's events from surface "web":
+//   visits (distinct sid with page_view) -> load_start -> load_done (distinct sid), then the game's events from surface "web" or "firebase":
 //   session_start -> raid_start -> raid_end (distinct uid: the game cannot see the page's sid). drop = share lost from the step before, 0 to 100.
 export const FUNNEL_STEPS = [['visits', 'Visits'], ['load_start', 'Load started'], ['load_done', 'Loaded'], ['session_start', 'Game session'], ['raid_start', 'Raid started'], ['raid_end', 'Raid ended']];
 const pageStep = { visits: 'page_view', load_start: 'load_start', load_done: 'load_done' };
@@ -80,7 +80,7 @@ export function funnelOf(events) {
     if (e.event === 'load_done' && Number.isFinite(e.ms)) loadMs.push(e.ms);
     if (e.event === 'page_hidden_before_load') hidden++;
     if (e.event === 'load_error') errors++;
-    if (e.surface === 'web' && e.uid && sets[e.event] && !pageStep[e.event]) sets[e.event].add(String(e.uid));
+    if ((e.surface === 'web' || e.surface === 'firebase') && e.uid && sets[e.event] && !pageStep[e.event]) sets[e.event].add(String(e.uid));
   }
   const steps = []; let prev = 0;
   FUNNEL_STEPS.forEach(([key, label], i) => {

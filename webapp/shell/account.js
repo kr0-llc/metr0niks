@@ -1,7 +1,7 @@
 // Metr0niks web app account layer (TDD-D53). Loaded by the staged index.html before the game loader runs.
 //
 // Two modes:
-//   guest  - no sign-in, no Firebase call at all; the game saves in the browser (IndexedDB) as it does today.
+//   guest  - no sign-in; the game saves in the browser (IndexedDB) as it does today. Reports still go to Firestore.
 //   google - Google sign-in through Firebase Auth; the save also lives in Firestore at users/{uid}/saves/player-0,
 //            so it follows the player to any browser.
 //
@@ -32,8 +32,49 @@ function configured() {
 function emit() { for (const fn of listeners) { try { fn(state()); } catch (e) { console.warn("[account]", e); } } render(); }
 function state() { return { mode: st.mode, uid: st.uid, name: st.name }; }
 
+// ---- reports (usage events, raid telemetry, feedback) caught by intake.js go to Firestore: intake/{auto id}
+const CAPS = { "/api/event": 4096, "/api/raid": 900000, "/api/feedback": 900000 };
+function setSink(fn) {
+  const I = window.HlIntake; if (!I) return;
+  I.sink = fn;
+  for (const item of I.queue.splice(0)) fn(item);
+}
+// The feedback screenshot is a full-size PNG (up to 4 MB); a Firestore document holds 1 MB, so it is redrawn smaller.
+async function shrinkShot(b64) {
+  try {
+    const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode();
+    for (const w of [1280, 960, 720, 480]) {
+      const c = document.createElement("canvas"); const k = Math.min(1, w / img.naturalWidth);
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const out = c.toDataURL("image/png").split(",")[1];
+      if (out.length < 700000) return out;
+    }
+  } catch (e) { console.warn("[account] screenshot", e); }
+  return null;
+}
+async function sendReport(item) {
+  if (!fb) { item.done(false); return; }
+  try {
+    let body = item.body;
+    const j = JSON.parse(body);
+    if (j && typeof j === "object") {
+      if (!j.surface || j.surface === "web") j.surface = "firebase";
+      if (item.route === "/api/feedback" && typeof j.shot === "string" && j.shot.length > 700000) {
+        const small = await shrinkShot(j.shot); if (small) j.shot = small; else delete j.shot;
+      }
+      body = JSON.stringify(j);
+    }
+    if (body.length > CAPS[item.route]) { item.done(false); return; }
+    // The SDK keeps retrying a write it cannot deliver (offline, no database), so the game is told "failed" after 20 s.
+    const write = fb.f.addDoc(fb.f.collection(fb.db, "intake"), { route: item.route, body, uid: st.uid || "", received: fb.f.serverTimestamp() });
+    const ok = await Promise.race([write.then(() => true), new Promise((r) => setTimeout(() => r(false), 20000))]);
+    item.done(ok);
+  } catch (e) { console.warn("[account] report not sent", item.route, e); item.done(false); }
+}
+
 async function boot() {
-  if (!configured()) { render(); return; }
+  if (!configured()) { setSink((item) => item.done(false)); render(); return; }
   try {
     const [app, a, f] = await Promise.all([
       import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")
@@ -42,6 +83,7 @@ async function boot() {
     const auth = a.getAuth(fbApp);
     await a.setPersistence(auth, a.browserLocalPersistence);
     fb = { auth, db: f.getFirestore(fbApp), a, f };
+    setSink(sendReport);
     await new Promise((resolve) => {
       let first = true;
       a.onAuthStateChanged(auth, async (user) => {
@@ -59,7 +101,7 @@ async function boot() {
     });
   } catch (e) {
     console.warn("[account] Firebase did not start; guest only", e);
-    fb = null; st = { mode: "guest", uid: "", name: "" }; render();
+    fb = null; setSink((item) => item.done(false)); st = { mode: "guest", uid: "", name: "" }; render();
   }
 }
 
@@ -98,9 +140,39 @@ function writeSave(slot, json, build) {
 }
 
 async function signIn() {
-  if (!fb) return;
-  try { await fb.a.signInWithPopup(fb.auth, new fb.a.GoogleAuthProvider()); }
-  catch (e) { if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") notice("Sign-in failed: " + (e.code || e.message)); }
+  if (!fb) return false;
+  try { await fb.a.signInWithPopup(fb.auth, new fb.a.GoogleAuthProvider()); return true; }
+  catch (e) {
+    if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request")
+      notice(e.code === "auth/operation-not-allowed" ? "Google sign-in is not switched on yet. Play as a guest for now." : "Sign-in failed: " + (e.code || e.message));
+    return false;
+  }
+}
+
+// ---- the landing modal: Guest or Sign in with Google. Shown once per visit to a signed-out visitor while the game
+// loads behind it; a signed-in player never sees it. The choice is kept for the browser tab (sessionStorage).
+const CHOICE_KEY = "hl_acct_choice";
+function landing() {
+  if (!fb || st.mode === "google") return;
+  try { if (sessionStorage.getItem(CHOICE_KEY)) return; } catch (e) {}
+  const wrap = document.createElement("div"); wrap.className = "acct-land";
+  wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "acct-land-h");
+  wrap.innerHTML = `<div class="acct-card">
+      <h2 id="acct-land-h">HOW DO YOU WANT TO PLAY?</h2>
+      <p>The game is loading behind this.</p>
+      <div class="acct-opts">
+        <button type="button" class="acct-opt" data-k="google"><b>SIGN IN WITH GOOGLE</b><span>Your save is kept in the cloud. Pick it up in any browser.</span></button>
+        <button type="button" class="acct-opt" data-k="guest"><b>PLAY AS GUEST</b><span>No account. Your save stays in this browser only.</span></button>
+      </div>
+      <small>Signing in shares your Google name and email with Metr0niks, only to keep your save.</small>
+    </div>`;
+  const close = (k) => { try { sessionStorage.setItem(CHOICE_KEY, k); } catch (e) {} wrap.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") close("guest"); };
+  wrap.querySelector('[data-k="guest"]').onclick = () => close("guest");
+  wrap.querySelector('[data-k="google"]').onclick = async () => { if (await signIn()) close("google"); };
+  document.addEventListener("keydown", esc);
+  document.body.appendChild(wrap);
+  wrap.querySelector('[data-k="google"]').focus();
 }
 async function signOut() { if (fb) await fb.a.signOut(fb.auth); }
 
@@ -143,6 +215,8 @@ const HlAccount = {
   gameStarted() { gameStarted = true; }
 };
 window.HlAccount = HlAccount;
-HlAccount.ready = boot();
+HlAccount.ready = boot().then(() => {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", landing); else landing();
+});
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => render());
 else render();

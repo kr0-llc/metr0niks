@@ -9,15 +9,23 @@ export const WATCHED = ['unity/Assets', 'unity/Packages', 'unity/ProjectSettings
 export const MIN_FREE_GB = 16;
 export const MAX_ATTEMPTS = 3;     // one commit is tried 3 times, then left alone until a newer commit arrives
 export const KEEP = 3;             // releases kept on disk
+// Cooldown (2026-11-23, Unity speed thread): a WebGL build costs 22 to 33 CPU-minutes over about 13 minutes, and busy evenings pushed
+// one every 10 to 20 minutes, so the deploy held about 2 of the 16 cores away from agents' Unity tests all day. A new build now
+// starts only once COOLDOWN_MIN minutes have passed since the last finished one (HL_DEPLOY_COOLDOWN_MIN; 0 turns it off).
+export const COOLDOWN_MIN = 45;
 
 // state: the parsed state.json (or {}). changed: did WATCHED change between state.commit and head. editors: open Editors now (logged only).
 // freeGB: MemAvailable in GB (undefined or NaN: unknown, do not block). minFree: the floor. Returns { action: 'build' | 'skip', reason }.
-export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE_GB) {
+// now (ms) and cooldownMin: a build is held while the last finished one (state.finishedAt) is younger than cooldownMin minutes.
+export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE_GB, now = Date.now(), cooldownMin = COOLDOWN_MIN) {
   state = state || {};
   if (state.failed && state.failed.commit === head && state.failed.attempts >= MAX_ATTEMPTS)
     return { action: 'skip', reason: `commit ${head.slice(0, 8)} failed ${state.failed.attempts} times; waiting for a newer commit` };
   if (state.commit === head && state.buildId) return { action: 'skip', reason: 'up to date' };
   if (state.commit && !changed) return { action: 'skip', reason: `no change under ${WATCHED.join(' ')} since ${state.commit.slice(0, 8)}`, advance: true };
+  const since = state.finishedAt ? (now - Date.parse(state.finishedAt)) / 60000 : Infinity;
+  if (cooldownMin > 0 && state.buildId && since < cooldownMin)
+    return { action: 'skip', reason: `cooldown: last build finished ${Math.floor(since)} min ago (waits ${cooldownMin}); will retry` };
   if (Number.isFinite(freeGB) && freeGB < minFree)
     return { action: 'skip', reason: `${freeGB.toFixed(1)} GB free (needs ${minFree}) with ${editors} Unity Editors open; will retry` };
   return { action: 'build', reason: state.commit ? 'Unity inputs changed' : 'first build' };
