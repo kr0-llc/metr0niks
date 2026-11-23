@@ -139,7 +139,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Math.Min(RulesProfile.Default.DroneCap, (int)Math.Round(wave4[0] * 1.3f)), d);   // drones x 1.3, under the cap
             Assert.AreEqual(1f + 2 * RulesProfile.Default.LvWalkerHp, LevelScale.WalkerHp(RulesProfile.Default, 3), 1e-5f);
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, null, 3); r.Wave = 1; r.Spawn(0);
-            Assert.AreEqual(HlTune.DroneHp * LevelScale.DroneHp(RulesProfile.Default, 3), r.Enemies[0].MaxHp, 1e-3f);
+            Assert.AreEqual(HlTune.DroneHp * LevelScale.DroneHp(RulesProfile.Default, 3) * HlTune.CrackHpMul(r.CrackdownScaleTier), r.Enemies[0].MaxHp, 1e-3f);   // GDD-D179: low-Crackdown landing health
         }
 
         [Test]
