@@ -39,3 +39,13 @@ Shipped defaults on `kitMat`: palette 0.85, grime 0.6, panels 0.5, streaks 0 (of
 - Streaks off: they read as soft wash blotches on the flat walls (compare-streaks-off-vs-on-12).
 - Windows off: slots land on sign boards, awnings and thin parts (compare-windows-off-vs-on-night-D1). Redo with a wall mask in the night tuning pass after S3.
 - The capture frames in this folder were shot with every float at 1, before this pick; the shipped values were not re-shot.
+
+## Night pass (windows, wall mask, State windows)
+Captures in `night/` (S3's night merged in a local test branch, not committed): `night-D1|D2|C1|12`, `close-sign`, `close-awning`, `street-A|B` (slots on a big wall), `night-hospital-25|25b`, `night-station-24`, `motion-strip-night-12`, `compare-windows-off-vs-on-D1|C1` (the pair frames differ in haze/rain timing, so weak evidence; the street frames show the slots clearly).
+- Wall mask: UndercityKitView.FindWalls (connected coplanar vertical faces, >=12 m2, >=3 m each way, >=50% of their rectangle) sets vertex alpha 1; uv0 carries the face's bay and floor coordinates (whole numbers at the cell edges). Signs, awnings and the lamp arm took no slot in `close-sign`, `close-awning`.
+- ~30% of cells lit at full night, sodium / tungsten / white / teal, strips 7% of cells. `KitShadeWindows` = 1.
+- State and civic windows: HlInkLit `_StateWindows` (default 1) turns the pink and cyan lit-window accents of facade kinds 2 to 5 (clinic, transit, State annex, megacorp) into warm white and white; scoped by facade kind, so it applies wherever those kinds are used (any district), and noodle (1), the old cell (0), the Foundry hall (6) and the kit neon are unchanged. Not seen in a capture: the hospital and station frames are too far to read windows.
+- Seen: the hospital's cyan cross and strips (night-hospital-25) come from the kit neon mesh (glow faces), not from windows; that is S8 or kit-data territory. The plaza paving reads flat brown in `night-station-24` / `night-hospital-25` (not from S5).
+- S4 ring towers: `UndercitySkyline.cs` draws them with `litMat` and has no wall flag or bay uvs; lit windows there need S4's file to build the same two channels (or a ring-specific window path). Not done.
+- Windows at 10 m look large and slanted on oblique walls at street-A; at C1 and 12 they read as rows.
+- Tests: HardlightUndercityKitViewTests and HardlightDayNightLookTests passed; HardlightBuildingsLookTests failed one: `Roofs_EachRoofIsStillOneObject` (10 expected, 6 found), a roof-merge test I did not touch; not checked on main.

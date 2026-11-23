@@ -14,7 +14,7 @@ namespace Hardlight.Tests
     public class HardlightDressingRuleTests
     {
         // PIN42 re-recorded 2026-11-14 (GDD-D109): the 94 m pad reserve moves seed 42's towers (seed 4's did not move). Was 2528 and 4598304.9.
-        const int PIN4C = 3245, PIN42C = 3889; const double PIN4S = 5216946.8, PIN42S = 5988899.9;   // re-pinned 2026-11-23 (Undercity pass B): the Undercity's new massing (no dressing rule changed); were 3569, 2866, 5735739.8, 4532540.2.   // re-pinned 2026-11-18 (buildings pass): seed 42's megacorp ad face is megacorp cyan/magenta under sign words, never crew pink (colour only; count and positions unchanged). Was 4532541.6   // re-recorded 2026-11-16 (plaza merge): the 480 m district (GDD-D121) has more buildings; no dressing rule changed
+        const int PIN4C = 8638, PIN42C = 8753; const double PIN4S = 18773791.9, PIN42S = 18955003.5;   // re-pinned 2026-11-23 (Undercity pass C, GDD-D196): the hand-made 768 x 512 map has far more walls; no dressing rule changed; were 3245, 3889, 5216946.8, 5988899.9.   // re-pinned 2026-11-23 (Undercity pass B): the Undercity's new massing (no dressing rule changed); were 3569, 2866, 5735739.8, 4532540.2.   // re-pinned 2026-11-18 (buildings pass): seed 42's megacorp ad face is megacorp cyan/magenta under sign words, never crew pink (colour only; count and positions unchanged). Was 4532541.6   // re-recorded 2026-11-16 (plaza merge): the 480 m district (GDD-D121) has more buildings; no dressing rule changed
         static readonly int[] Seeds8 = { 1, 2, 3, 4, 5, 6, 7, 8 };
         static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
         static readonly Dictionary<int, List<HlDressing.Item>> items = new Dictionary<int, List<HlDressing.Item>>();
@@ -281,13 +281,21 @@ namespace Hardlight.Tests
             }
         }
 
+        // A density cap at the original rate: 60 lit signs over the old 480 x 336 m district (0.372 per 1,000 m2), scaled by the district's own footprint
+        // (about 146 on the 768 x 512 Undercity). Was a flat 60 a map; kr0 away, lead's ruling 2026-11-23.
         [Test]
-        public void Signs_UnderSixtyLitSignsAMap()
+        public void Signs_LitSignsAMapStayUnderTheOriginalDensity()
         {
+            {
+                var l = new List<HlDressing.Item>(); foreach (var it in Items(1)) if (IsLit(it)) l.Add(it);
+                l.Sort((a, b) => (a.Size.x * a.Size.y).CompareTo(b.Size.x * b.Size.y));
+                for (int i = 0; i < 14 && i < l.Count; i++) Debug.Log($"HLTRIM {l[i].Kind} area {l[i].Size.x * l[i].Size.y:0.0} at {l[i].Pos} bld {l[i].Bld} dir {l[i].Dir}");
+            }
             foreach (var seed in Seeds8)
             {
                 int lit = 0; foreach (var it in Items(seed)) if (IsLit(it)) lit++;
-                Assert.Less(lit, 60, "seed " + seed);
+                var g = D(seed).Grid; double cap = 60.0 / (480 * 336) * (g.W * g.D);
+                Assert.Less(lit, cap, $"seed {seed}: {lit} lit signs on {g.W} x {g.D} m (cap {cap:0})");
             }
         }
 

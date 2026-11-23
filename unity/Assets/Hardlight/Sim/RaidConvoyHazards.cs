@@ -63,6 +63,25 @@ namespace Hardlight.Sim
         /// <summary>The map's hazards, in record order (empty: none).</summary>
         public readonly List<ConvoyHazard> Hazards = new List<ConvoyHazard>();
         /// <summary>Hazards that have fired, counted once per group (H2a and H2b are one): the fun criterion's "N of M fire".</summary>
+        // A crew wipe's resume (convoyResume; anomaly F10): the field is cleared and the retried leg replays its beats, so every slag pool goes,
+        // a hazard at the checkpoint's next stop or beyond is armed again as at the leg's start, one behind it that was telling or live is spent,
+        // and a door that a re-armed drop had shut opens. All of it is hashed state already (hazards, doors, pools).
+        internal void resumeConvoyHazards(int next)
+        {
+            Pools.Clear();
+            foreach (var hz in Hazards)
+            {
+                bool running = hz.State == HazardState.Tell || hz.State == HazardState.Live;
+                if (hz.Rec.Stop >= next)
+                {
+                    if (hz.State != HazardState.Armed && running) Emit(HlEv.HazardEnd, hz.Rec.Id, (int)hz.Rec.Kind, hz.Rec.CX, hz.Rec.CY, hz.Rec.CZ);
+                    hz.State = HazardState.Armed; hz.Hit = 0f; hz.By = -1; hz.T = 0; hz.TellTicks = 0; hz.PoolIds.Clear(); hz.SweepHit.Clear(); hz.Angle = hz.Rec.From; hz.SweepTicks = 0;
+                    foreach (var d in Doors) if (d.Shut && d.ShutBy == hz.Rec.Id) { d.Shut = false; d.ShutBy = -1; Emit(HlEv.DoorOpen, d.Rec.Id, 0, d.Rec.X, d.Rec.Y, d.Rec.Z); }
+                }
+                else if (running) { hz.State = HazardState.Spent; hz.PoolIds.Clear(); Emit(HlEv.HazardEnd, hz.Rec.Id, (int)hz.Rec.Kind, hz.Rec.CX, hz.Rec.CY, hz.Rec.CZ); }
+            }
+        }
+
         public int HazardGroupsFired { get { var g = new HashSet<string>(); foreach (var h in Hazards) if (h.State == HazardState.Live || h.State == HazardState.Spent) g.Add(h.Rec.Group); return g.Count; } }
         /// <summary>The number of hazard groups on the map (the M of "N of M").</summary>
         public int HazardGroups { get { var g = new HashSet<string>(); foreach (var h in Hazards) g.Add(h.Rec.Group); return g.Count; } }

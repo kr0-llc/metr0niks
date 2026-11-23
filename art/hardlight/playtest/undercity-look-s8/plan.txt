@@ -1,0 +1,70 @@
+plan: cams 30 (crossings 12, overpass 8, roofs 10), legs 8, fortress 3, docks 10, screens 6, annexes 2, clad quads 132, boxes 22, slab row 20
+view: draws 7 (+30 heads, +30 cones, culled past 240 m), triangles 25510
+  Fortress at (545.50, 21.00, 41.50) yaw 270 word 0
+  Fortress at (579.50, 21.00, 113.50) yaw 270 word 0
+  Fortress at (545.50, 21.00, 461.50) yaw 270 word 0
+  Screen at (498.50, 13.00, 343.00) yaw 0 word 3
+  Dock at (411.50, 40.02, 260.50) yaw 90 word 0
+  Screen at (406.50, 13.00, 296.00) yaw 0 word 2
+  Dock at (399.50, 82.02, 80.50) yaw 270 word 0
+  Screen at (396.50, 13.00, 83.00) yaw 0 word 3
+  Dock at (427.50, 82.02, 435.50) yaw 90 word 0
+  Screen at (436.00, 13.00, 437.50) yaw 90 word 1
+  Dock at (503.50, 49.02, 495.50) yaw 0 word 0
+  Screen at (493.00, 13.00, 492.50) yaw 270 word 1
+  Dock at (485.50, 40.02, 277.50) yaw 180 word 0
+  Screen at (460.00, 13.00, 287.50) yaw 270 word 0
+  Dock at (433.50, 40.02, 178.50) yaw 90 word 0
+  Dock at (481.50, 74.02, 21.50) yaw 180 word 0
+  Dock at (488.50, 40.02, 130.50) yaw 0 word 0
+  Dock at (505.50, 49.02, 438.50) yaw 0 word 0
+  Dock at (504.50, 49.02, 399.50) yaw 0 word 0
+  cam site 0 head (410.28, 11.20, 84.90) yaw 7
+  cam site 0 head (14.15, 11.20, 505.47) yaw -68
+  cam site 0 head (252.43, 11.20, 297.80) yaw -32
+  cam site 0 head (480.83, 11.20, 505.50) yaw 64
+  cam site 0 head (14.52, 11.20, 189.84) yaw -24
+  cam site 0 head (14.41, 11.20, 302.78) yaw -33
+  cam site 0 head (433.80, 11.20, 134.57) yaw 58
+  cam site 0 head (403.25, 11.20, 219.10) yaw 176
+  cam site 0 head (233.34, 11.20, 36.28) yaw -139
+  cam site 0 head (98.12, 11.20, 483.63) yaw -104
+  cam site 0 head (157.49, 11.20, 452.84) yaw 24
+  cam site 0 head (90.28, 11.20, 170.34) yaw -132
+  cam site 1 head (322.50, 25.20, 37.20) yaw 0
+  cam site 1 head (351.50, 25.20, 91.20) yaw 0
+  cam site 1 head (322.50, 25.20, 147.80) yaw 180
+  cam site 1 head (351.50, 25.20, 199.80) yaw 180
+  cam site 1 head (322.50, 25.20, 252.20) yaw 0
+  cam site 1 head (351.50, 25.20, 304.20) yaw 0
+  cam site 1 head (322.50, 25.20, 409.80) yaw 180
+  cam site 1 head (351.50, 25.20, 463.80) yaw 180
+  cam site 2 head (493.80, 87.20, 338.50) yaw 270
+  cam site 2 head (392.50, 28.20, 242.80) yaw 180
+  cam site 2 head (401.50, 92.20, 66.80) yaw 180
+  cam site 2 head (501.50, 33.20, 178.80) yaw 180
+  cam site 2 head (394.50, 20.20, 9.80) yaw 180
+  cam site 2 head (435.20, 92.20, 437.50) yaw 90
+  cam site 2 head (421.80, 39.20, 243.50) yaw 270
+  cam site 2 head (505.50, 59.20, 502.20) yaw 0
+  cam site 2 head (476.50, 39.20, 222.20) yaw 0
+  cam site 2 head (462.80, 37.20, 12.50) yaw 270
+off 22-off: draws 691, triangles 890562, setpass 70
+off 23-off: draws 526, triangles 716099, setpass 64
+off D7-off: draws 3251, triangles 999611, setpass 86
+off D7b-off: draws 2008, triangles 658952, setpass 66
+off C2-off: draws 8973, triangles 2146946, setpass 132
+on 22-state-annex-vault: draws 704, triangles 940254, setpass 71
+on 23-podium-approach: draws 541, triangles 799345, setpass 64
+on D7-state-annex-cameras: draws 3306, triangles 1056651, setpass 93
+on D7b-state-podium: draws 2030, triangles 746772, setpass 68
+on C2-high-se: draws 9081, triangles 2196860, setpass 140
+on D9-camera-mast-cone: draws 1501, triangles 816506, setpass 70
+on E1-fortress: draws 1977, triangles 898708, setpass 70
+on E4-wall-from-the-avenue: draws 3384, triangles 1261509, setpass 88
+on E2-state-screen: draws 3747, triangles 1320038, setpass 103
+on E3-drone-dock: draws 3543, triangles 1170561, setpass 84
+night N-D9-camera-mast-cone: draws 1497, triangles 817374, setpass 70
+night N-E1-fortress: draws 1978, triangles 899968, setpass 71
+night N-D7b-state-podium: draws 2026, triangles 747900, setpass 68
+night N-C2-high-se: draws 9068, triangles 2197736, setpass 136

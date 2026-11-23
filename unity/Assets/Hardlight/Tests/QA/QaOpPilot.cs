@@ -238,6 +238,14 @@ namespace Hardlight.Tests.QA
             // gate's console 37 m off and fired a 30 m shotgun at the guard walker ramming the truck until the truck died.
             var th = r.Spec.Kind == RaidKind.Convoy && !NoTruckFirst ? TruckThreat(r) : null;
             if (th != null) g = new QaGoal { Has = true, X = th.X, Z = th.Z, Leash = 10f, Aim = true, Ax = th.X, Ay = th.CentreY, Az = th.Z };
+            // Convoy round 2 sweep: a hurt pilot (under 70%) fetches a landed repair pod within 50 m on its level when nothing is on the truck, as a player
+            // would; the stop's field-repair pod (GDD-D195 (8)) was never taken, so the ace's armour only ever went down.
+            if (th == null && r.Spec.Kind == RaidKind.Convoy && p.Armor < 0.7f * p.MaxArmor)
+            {
+                Pod best = null; float bd = 50f * 50f;
+                foreach (var pod in r.Pods) { if (!pod.Landed || pod.Type != PodType.Repair || Math.Abs(pod.Y - p.Y) > 3f) continue; float d = (pod.X - p.X) * (pod.X - p.X) + (pod.Z - p.Z) * (pod.Z - p.Z); if (d < bd) { bd = d; best = pod; } }
+                if (best != null) g = new QaGoal { Has = true, X = best.X, Z = best.Z, Leash = 1f, Exact = true };
+            }
             var a = ap.Next(r);                                // the autopilot: aim, fire, and (Uplink) the route
             float gd = g.Has ? (float)Math.Sqrt((g.X - p.X) * (g.X - p.X) + (g.Z - p.Z) * (g.Z - p.Z)) : 0f;
             float fmx, fmz; byte b;
