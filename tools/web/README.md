@@ -12,6 +12,30 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 | `feedback-pull.mjs` | `npm run feedback:pull` copies new feedback into the repo for triage. |
 | `feedback-push.sh`, `feedback-route.mjs` | kr0-linux pushes new feedback to main every 15 minutes; `npm run feedback:route` lists reports not yet triaged and routed (section feedback:push). |
 
+## Services on kr0-linux (start, stop, check)
+
+Every background job of the web stack is a systemd **user** unit (no sudo). Copies of the units live in `tools/web/systemd/`; the installed ones are in `~/.config/systemd/user/`. Install steps are in each section below. After changing a unit file: `systemctl --user daemon-reload`.
+
+| Unit | What it does | When it runs |
+| --- | --- | --- |
+| `metr0niks-web.service` | `serve.mjs`: the game and `/api/*` posts on 127.0.0.1:8377 | always on |
+| `metr0niks-dashboard.service` | the private dashboard on 127.0.0.1:8378 | always on |
+| `metr0niks-tunnel.service` | Cloudflare tunnel from kr0.space and play.kr0.space to 8377 | always on |
+| `metr0niks-autodeploy.timer` (runs `.service`) | builds the latest main and publishes it (section Auto deploy) | every 10 min, 2 min after boot |
+| `metr0niks-feedback-push.timer` (runs `.service`) | pushes new player feedback to main for the Review Desk task (section feedback:push) | every 15 min, 5 min after boot |
+
+| To | Command |
+| --- | --- |
+| See all of them | `systemctl --user list-units 'metr0niks-*'` and `systemctl --user list-timers 'metr0niks-*'` (next run) |
+| Start a service, and on every login | `systemctl --user enable --now <unit>` |
+| Stop a service until you start it again | `systemctl --user stop <unit>` |
+| Stop it for good (not after reboot either) | `systemctl --user disable --now <unit>` |
+| Restart a service | `systemctl --user restart <unit>` |
+| Pause a timer (the job stops running; a run in progress finishes) | `systemctl --user stop <name>.timer`; resume with `systemctl --user start <name>.timer` |
+| Run a timer's job once now | `systemctl --user start <name>.service` |
+| Read its log | `journalctl --user -u <name> -n 50` (add `-f` to follow) |
+| Keep them running after logout | `loginctl enable-linger $USER` (once) |
+
 ## Auto deploy (main to the local server)
 
 Every push to main that changes the game is built and served by itself. A user timer runs `autodeploy.sh` every 10 minutes (and 2 minutes after boot; `Persistent=true` catches up after sleep).
@@ -83,7 +107,7 @@ Look: the Metr0niks look (ink, cream panels, hot pink, halftone, the display fon
 
 Feedback lands only on kr0-linux (the data folder is never served), so cloud threads cannot pull it. `feedback-push.sh`, run by `metr0niks-feedback-push.timer` every 15 minutes, runs `feedback:pull` in its own clone (`~/Developer/Metr0niks-feedback`) and pushes any new reports to main ("Feedback: push N new player report(s)"). A failed push keeps the local commit and retries next run (rebase, never reset), because pull has already marked the reports `pulled`.
 
-**Install** (once, on kr0-linux): `cp tools/web/feedback-push.sh ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/metr0niks-feedback-push.* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-feedback-push.timer`. Check: `journalctl --user -u metr0niks-feedback-push -n 20`.
+**Install** (once, on kr0-linux): `cp tools/web/feedback-push.sh ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/metr0niks-feedback-push.* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-feedback-push.timer`. Check: `systemctl --user list-timers metr0niks-feedback-push.timer` (next run), `journalctl --user -u metr0niks-feedback-push -n 20`, `git -C ~/Developer/Metr0niks-feedback log --oneline -3`. Push now: `systemctl --user start metr0niks-feedback-push.service`. Pause: `systemctl --user stop metr0niks-feedback-push.timer` (resume with `start`); stop for good: `systemctl --user disable --now metr0niks-feedback-push.timer`. Reports keep landing in the data folder while it is paused and go up on the next run.
 
 `npm run feedback:route [-- --json]` lists reports in `feedback/human/web/<id>/` that no triage has routed yet (state in `feedback/human/web/routed.json`). The "Metr0niks Review Desk submit" scheduled task (fired by the desk's Submit, and twice a day) triages them into `feedback/human/web/<date>-triage.md`, routes them through the coordinator, then records them with `npm run feedback:route -- --mark <date>-triage.md <id>...`.
 
