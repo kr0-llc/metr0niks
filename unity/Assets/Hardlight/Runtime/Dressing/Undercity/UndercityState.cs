@@ -55,6 +55,29 @@ namespace Hardlight.Runtime.Dressing
         /// The podium deck as State concrete (DistrictView.Kit.cs paints the Podium ink material with it on the Undercity; view only, no voxel or map change).
         public const string DeckGrey = "6a7080";
 
+        /// The State civic look for the podium's building inks (round 4): pale concrete, gunmetal and white, small red and sodium accents, no pink and
+        /// no cyan. DistrictView.Kit.cs paints the Podium band's ink materials with it on the Undercity (view only: the voxels keep their inks).
+        /// null: this ink keeps its colour. The glow inks take it as their emission too.
+        public static string PodiumRole(byte ink)
+        {
+            switch (ink)
+            {
+                case Hardlight.Gen.Ink.Glass: return "a9adb8";      // pale concrete
+                case Hardlight.Gen.Ink.Stone: return "b3b6bf";
+                case Hardlight.Gen.Ink.Cream: return "c4c3c6";
+                case Hardlight.Gen.Ink.Indigo: return "4b515c";     // gunmetal
+                case Hardlight.Gen.Ink.Slate: return "5b6272";
+                case Hardlight.Gen.Ink.AwnTeal: return "3e4350";
+                case Hardlight.Gen.Ink.AwnRed: return "b8283c";     // State red
+                case Hardlight.Gen.Ink.Magenta: return "c8283c";
+                case Hardlight.Gen.Ink.NeonPink: return "e5301e";
+                case Hardlight.Gen.Ink.NeonCyan: return "ff9a2e";   // sodium
+                case Hardlight.Gen.Ink.WinCyan: return "efe9d8";    // a white window
+                case Hardlight.Gen.Ink.Tram: return "d8d8dc";
+                default: return null;
+            }
+        }
+
         // ---- sizes the plan keeps clear (metres)
         public const int LegEvery = 22, LegReach = 2, Margin = 6;
         public const float LegScaleZ = 0.62f;                       // 2.45 m of foot, 1.5 m of it into the street
