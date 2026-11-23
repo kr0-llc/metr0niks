@@ -91,6 +91,7 @@ namespace Hardlight.Runtime.Dressing
                 bay.Mouth = Mouth(c, bay, h, list);
                 Signs(c, bay, h, list);
                 Clutter(c, bay, h, list);
+                KerbAwning(c, bay, h, list);
                 if (b == 0 || b == bays - 1) CornerStack(c, bay, h, b == 0, list);
             }
         }
@@ -149,7 +150,7 @@ namespace Hardlight.Runtime.Dressing
         /// Nothing hangs lower than this over a street (a mech and the chase camera pass under; lead steering 2026-11-23: 11 m); spans are lanes of 7 to 23 m.
         public const float HangLow = 11f;
         public const int SpanMin = 7, SpanMax = 23;
-        public const int ClutterShare = 38, PlazaClutterShare = 70, StackShare = 75;
+        public const int ClutterShare = 60, AwningShare = 80, PlazaClutterShare = 88, StackShare = 75;
         public const float OverheadGauge = 0.09f, WallInset = 0.45f;   // OverheadGauge: the wire of an overhead piece (roof lines keep LineGauge)   // a cable's end sits this far inside the wall voxel, so a kit face set back up to a metre still reads tied
 
         /// A cable web, laundry line, tarp or string of lights between two wall faces, or a swag along one wall, is told apart by its fields:
@@ -227,7 +228,7 @@ namespace Hardlight.Runtime.Dressing
             long key = ((long)axis << 50) | ((long)u0 << 25) | (uint)u1;
             uint sh = H(axis, u0, u1, 8000, c.Seed);
             int style = (int)(sh % 100u);   // < 30 quiet, < 65 mid, else busy
-            int spacing = style < 30 ? 24 : style < 65 ? 13 : 7;
+            int spacing = style < 30 ? 16 : style < 65 ? 9 : 5;
             if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
             uint h = H(v, u0, u1, 8100 + axis, c.Seed);
             if ((h % 100u) >= (style < 30 ? 65u : 92u)) return;
@@ -359,18 +360,18 @@ namespace Hardlight.Runtime.Dressing
         // The plaza's walls get a sail now and then (a run of 28 m or more across), reaching 5 to 7 m, never into the 16 m lane's middle.
         static void Sail(Ctx c, int axis, int v, int uFace, int side, int uWall, int F, bool[] slum, Dictionary<long, int> last, List<UcPiece> list)
         {
-            if (F < 28) return;
+            if (F < 26) return;
             var g = c.G;
             long key = ((long)(12 + axis) << 50) | ((long)side << 45) | ((long)uFace << 20) | 2L;
             uint sh = H(axis, uFace, side, 8500, c.Seed);
-            int spacing = (int)(sh % 100u) < 40 ? 34 : 18;
+            int spacing = (int)(sh % 100u) < 40 ? 22 : 12;
             if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
             uint h = H(v, uFace, side, 8600 + axis, c.Seed);
-            if ((h % 100u) >= 55u) return;
+            if ((h % 100u) >= 80u) return;
             int len = 9 + (int)((h >> 8) % 5u);
             int nv = axis == 0 ? g.D : c.MaxX;
             if (v + len >= nv - 2) return;
-            int reach = Mathf.Min(7, (F - 18) / 2); if (reach < 5) return;
+            int reach = Mathf.Min(7, (F - 16) / 2); if (reach < 5) return;
             reach = 5 + (int)((h >> 12) % (uint)(reach - 4));
             int dir = axis == 0 ? (side == 0 ? 0 : 1) : (side == 0 ? 2 : 3);
             int step = side == 0 ? 1 : -1;
@@ -422,6 +423,26 @@ namespace Hardlight.Runtime.Dressing
             {
                 Shape = UcShape.Counter, Band = UcBand.Mouth, Pos = pos, Size = new Vector3(w, ht, deep), Dir = b.Dir, Proud = deep, Floor = b.Y, Colour = UcColour.Canvas, Lit = false,
                 Chunk = ChunkAt(c, b.X + DX[b.Dir], b.Y - 1, b.Z + DZ[b.Dir]), Cx = b.X, Cy = b.Y, Cz = b.Z, Shop = b.Shop
+            });
+        }
+
+        /// A kerb awning (S7, lead round 3): a faded canvas run over the kerb, 4 to 6 m up, one per bay without a shop mouth, never past the kerb (the lane
+        /// middle stays open). UcShape.Awning flagged Big; its colour comes from the faded palette by Variant.
+        public static bool IsKerbAwning(in UcPiece p) => p.Shape == UcShape.Awning && p.Big;
+
+        static void KerbAwning(Ctx c, in BayAt b, uint h, List<UcPiece> list)
+        {
+            if (!b.Ground || b.Mouth || b.NearVault || b.NearCamera || b.StateFabric || b.Wall < 8 || b.Free < 8) return;
+            if (((h >> 14) % 100u) >= AwningShare) return;
+            float deep = Mathf.Min(1.9f, b.Kerb, Kerb(HlDressing.FreeRun(c.G, b.X, b.Y, b.Z, b.Dir)), b.Free * 0.2f);
+            if (deep < 0.8f) return;
+            uint k = H(b.X, b.Y, b.Z, 680 + b.Dir, c.Seed);
+            float y = 4.2f + ((k >> 4) & 7) / 7f * 1.4f;
+            if (y + 0.5f > b.Wall) return;
+            list.Add(new UcPiece
+            {
+                Shape = UcShape.Awning, Band = UcBand.Mouth, Pos = b.Face + b.N * (deep * 0.5f) + Vector3.up * y, Size = new Vector3(3.9f, 0.15f, deep), Dir = b.Dir, Proud = deep, Floor = b.Y,
+                Colour = UcColour.Canvas, Lit = false, Big = true, Chunk = ChunkAt(c, b.X, Mathf.Min(b.Y + Mathf.FloorToInt(y), b.Y + b.Wall - 1), b.Z), Cx = b.X, Cy = b.Y, Cz = b.Z, Shop = b.Shop
             });
         }
 

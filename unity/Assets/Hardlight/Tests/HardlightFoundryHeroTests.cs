@@ -1137,7 +1137,7 @@ namespace Hardlight.Tests
         /// hides the stoves. Each part is still in sight from 2 of its 3 points and from 3 or more of all 17.</summary>
         static readonly (HeroPart part, string point)[] FurnaceBlocked =
         {
-            (HeroPart.Chimney, "west road 260"), (HeroPart.Stoves, "smelter yard"),   // the furnace's exception dropped: taller (kr0 2026-11-23) it clears the west buildings
+            (HeroPart.Stoves, "smelter yard"),   // the furnace's exception dropped (taller, kr0 2026-11-23) and the chimney's (H1 narrowed to 28 m, the city-planner, 2026-11-23)
         };
 
         [Test]
