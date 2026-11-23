@@ -12,6 +12,7 @@ namespace Hardlight.Tests
     // View rules only; the sim and the generator are untouched. One rule per test. Seeds 1 to 40 are placed once (a district a second)
     // and only their boards, keep-out points, insertion and faces are kept.
     [Timeout(900000)]
+    [Category("Nightly")]   // test pyramid (tests/sim/README.md): 40 seeds placed, about 6 min
     public class HardlightBoardsTests
     {
         sealed class Run { public int Seed; public List<Board> Boards; public List<Vector4> Keep; public Vector3 Insert; public List<Billboards.Face> AdFaces; public double Ms; public string Prof; }
