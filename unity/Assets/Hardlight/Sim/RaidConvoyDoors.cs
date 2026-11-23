@@ -199,6 +199,7 @@ namespace Hardlight.Sim
         }
 
         // A runner gives the truck up once a living pilot stands within TruckRunPeel of it (a pilot's hit does the same, in hitEnemy). Once a tick.
+        const float RunPeelDy = 4f;   // the peel's height band: the same floor, a step or a low ledge
         internal void peelRunners()
         {
             if (Doors.Count == 0) return;
@@ -207,7 +208,7 @@ namespace Hardlight.Sim
             {
                 if (!e.Runner) continue;
                 if (!e.Alive) { e.Runner = false; continue; }
-                foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2) { e.Runner = false; break; }
+                foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && Dist2(m.X, m.Z, e.X, e.Z) <= r2 && Math.Abs(m.Y - e.Y) <= RunPeelDy) { e.Runner = false; break; }   // review: a pilot on a roof or the crane deck does not peel the street below
             }
         }
 

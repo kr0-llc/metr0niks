@@ -544,15 +544,22 @@ namespace Hardlight.Sim
         // The node `n` when a walker fits on it; else the nearest alive node within 12 m of (cx, cz) it does fit on (the group's centre side first); else `n`. No draw.
         int openNodeNear(int n, float cx, float cz)
         {
-            if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlTune.WalkerRadius, HlTune.WalkerHeight)) return n;
-            int best = -1; float bd = 144f;
+            if (walkerFits(n)) return n;
+            int best = -1; float bd = 30f * 30f;   // review: 12 m left some M4 spots with no fit (the blocked node was kept); 30 m, same level
             for (int k = 0; k < Nav.Count; k++)
             {
                 if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - Nav.NY[n]) > 3f) continue;
                 float d = Dist2(Nav.NX[k], Nav.NZ[k], cx, cz);
-                if (d < bd && !Blocked(Nav.NX[k], Nav.NZ[k], Nav.NY[k], HlTune.WalkerRadius, HlTune.WalkerHeight)) { bd = d; best = k; }
+                if (d < bd && walkerFits(k)) { bd = d; best = k; }
             }
             return best >= 0 ? best : n;
+        }
+
+        // A walker's body stands on node k: the floor under it (as dropIn lands it) and its box clear.
+        bool walkerFits(int k)
+        {
+            float feet = FloorAt(Nav.NX[k], Nav.NZ[k], HlTune.WalkerRadius, Nav.NY[k] + 0.5f);
+            return Math.Abs(feet - Nav.NY[k]) <= 1.5f && !Blocked(Nav.NX[k], Nav.NZ[k], feet, HlTune.WalkerRadius, HlTune.WalkerHeight);
         }
 
         // The group lands round a centre in a sunflower spiral, 4 m apart (a node under each, the centre's when there is none).
