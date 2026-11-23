@@ -2764,7 +2764,9 @@
       ],
       "from": "architect (Convoy fun rounds)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-23",
+      "answer": "kr0 (Review Desk 2026-11-23): \"let's get rid of the fork for now. let's simplify.\" The fork is removed (GDD-D178, round 1b); the bail lights at checkpoint 2 (the old fork plaza) on a fixed pad there, marked by the ring, beam and arrow."
     },
     {
       "id": "q-convoy-dock-bay",
