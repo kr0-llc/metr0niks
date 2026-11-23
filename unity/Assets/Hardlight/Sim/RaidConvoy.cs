@@ -13,6 +13,13 @@ namespace Hardlight.Sim
         public float Armor, MaxArmor, Shield;    // Shield: seconds of no damage left (solo: the TruckShield when a stop's timer starts)
         public bool Alive = true, Loaded, Rolling;
         public byte Why;                         // while not Rolling: why (HlEv.TruckMove): 0 no pilot near, 1 stop work, 2 blocked, 3 contested, 4 spill, 5 waiting at a gate
+
+        /// The truck's solid footprint (web feedback 2026-11-23, 308a8877 and da200013: mechs and enemies clipped into it): a box on the ground, HalfW across
+        /// and HalfL along its heading (Dx, Dz) about (X, Z), BoxH tall. It matches the drawn truck (ConvoyLook.TruckScale x its parts, wheels included).
+        /// UseGap: the cab's use reach for the depot's E, metres from the box's side (the box keeps a mech's centre MechRadius out).
+        public const float HalfW = 3.6f, HalfL = 6.2f, BoxH = 4.8f, UseGap = 4f;
+        /// The clamp's hit centre over the truck's floor (the view's clamp straddles the bed there).
+        public const float ClampY = 3f;
     }
 
     /// <summary>A checkpoint (every cleared stop, each lift, the dock at 50%): what a resume restores. Phase 0 the stop Next-1 is cleared; 1 the plate store's lift Lifts is done; 2 the dock is half unloaded.</summary>
@@ -74,7 +81,7 @@ namespace Hardlight.Sim
                 }
             }
             float scale = LevelScale.Dmg(Rules, LevelNo);
-            float soloArm = Mechs.Count == 1 ? Tune.SoloTruckArmor : 1f;
+            float soloArm = Mechs.Count == 1 ? Tune.SoloTruckArmor : Mechs.Count == 2 ? Tune.DuoTruckArmor : 1f;   // fun round 1: x1.5 solo, x1.15 duo (Mechs.Count, EX-2)
             Truck = new ConvoyTruck { MaxArmor = Tune.TruckArmor * scale * soloArm, Armor = Tune.TruckArmor * scale * soloArm };
             TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
             placeTruck(0f);
@@ -84,12 +91,14 @@ namespace Hardlight.Sim
             for (int i = 0; i < stopGarr.Length; i++) stopGarr[i] = -1;
             stopGarr[1] = placeGarrison(1, 1, Tune.Stop1GarrisonShare, false);
             stopGarr[2] = placeGarrison(2, 1, 1f, false);
+            if (m.Stops[4].Kind == StopKind.Checkpoint) stopGarr[4] = placeGarrison(4, 2, 1f, LevelNo >= 2);   // GDD-D183 (2, GF-2): checkpoint 2, a full act-2 wave and a Bulwark from alert 2
             if (!StopSkipped(8)) stopGarr[8] = placeGarrison(8, 3, 1f, true);   // GDD-D161: the quay gate is rolled past; its garrison is not placed
             legRecipe = new int[m.Stops.Length][]; legFired = new int[m.Stops.Length];
             initStops(m);
             BarHp = barricadeHp();   // EX-4: one function for the start and a resume
             RaceT = Tune.RaceStart;  // GDD-D161: the IMPOUND clock shows its start and holds until the truck leaves the depot (raceStart)
-            Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 1 };   // act 1: a wipe before the first stop resumes on the road with its drops, not at the depot
+            Branch = 1;   // GDD-D183: no fork, the route is branch A from the start
+            Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 1, Branch = 1 };   // act 1: a wipe before the first stop resumes on the road with its drops, not at the depot
             Emit(HlEv.ConvoyStart, m.Stops.Length - 2, 0, Truck.X, Truck.Y, Truck.Z);
             beginStop(0);
         }
@@ -99,6 +108,8 @@ namespace Hardlight.Sim
         void updateConvoy(float dt, PilotInput[] inputs)
         {
             if (Truck == null || State != RaidState.Playing) return;
+            readPartners(inputs);   // fun round 1: a dropped partner (Away) or one gone for good (Left), off the host's input
+            if (State != RaidState.Playing) return;
             if (Calm > 0) Calm = Math.Max(0, Calm - dt);
             if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
             if (shuntPend)
@@ -109,8 +120,8 @@ namespace Hardlight.Sim
             updateStop(dt, inputs);
             moveTruck(dt);
             if (CurStop < 0 && NextStop <= LastStopIdx && Truck.Arc >= stopArc(NextStop) - 0.01f) beginStop(NextStop);
-            updateRace(dt); updateClamp(dt); updateBail(dt, inputs);   // GDD-D161 (RaidConvoyRace): the clock, overtime, the clamp, the pickup
-            if (State != RaidState.Playing) { TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; return; }   // impounded or bailed out
+            updateRace(dt); updateClamp(dt);   // GDD-D161 (RaidConvoyRace): the clock, overtime, the clamp (GDD-D182: no pickup)
+            if (State != RaidState.Playing) { TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; return; }   // impounded
             updateDrops(dt);
             updateExit(dt, inputs);
             TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; TruckMech.Dead = !Truck.Alive;
@@ -119,7 +130,7 @@ namespace Hardlight.Sim
         bool anyNearTruck()
         {
             float r2 = Tune.ConvoyNearR * Tune.ConvoyNearR;
-            foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2 && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy) return true;
+            foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && (Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2 && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy || OnDeck(m))) return true;   // an Away mech holds nothing (fun round 1); the dock's crane deck counts (1b)
             return false;
         }
 
@@ -202,25 +213,94 @@ namespace Hardlight.Sim
             }
         }
 
+        // ---- the truck as a body (web feedback 2026-11-23): a box that mechs and ground enemies are pushed out of every tick, after Separate
+
+        /// Plan distance from (x, z) to the truck's box: 0 on or inside it.
+        public float TruckGap(float x, float z)
+        {
+            if (Truck == null) return float.MaxValue;
+            float dx = x - Truck.X, dz = z - Truck.Z;
+            float f = Math.Abs(dx * Truck.Dx + dz * Truck.Dz) - ConvoyTruck.HalfL, s = Math.Abs(dx * Truck.Dz - dz * Truck.Dx) - ConvoyTruck.HalfW;
+            if (f <= 0f && s <= 0f) return 0f;
+            f = Math.Max(0f, f); s = Math.Max(0f, s);
+            return (float)Math.Sqrt(f * f + s * s);
+        }
+
+        /// The point of the truck's box nearest to (x, z) in plan (the point itself when inside).
+        public void TruckNearest(float x, float z, out float nx, out float nz)
+        {
+            float dx = x - Truck.X, dz = z - Truck.Z;
+            float f = Math.Max(-ConvoyTruck.HalfL, Math.Min(ConvoyTruck.HalfL, dx * Truck.Dx + dz * Truck.Dz));
+            float s = Math.Max(-ConvoyTruck.HalfW, Math.Min(ConvoyTruck.HalfW, dx * Truck.Dz - dz * Truck.Dx));
+            nx = Truck.X + Truck.Dx * f + Truck.Dz * s; nz = Truck.Z + Truck.Dz * f - Truck.Dx * s;
+        }
+
+        // A body of radius r inside the box grown by r is pushed out along the shallower of the two axes (the other one if that spot is walled). False: not inside.
+        bool truckPushOut(ref float x, ref float z, float y, float r, float h)
+        {
+            float dx = x - Truck.X, dz = z - Truck.Z;
+            float f = dx * Truck.Dx + dz * Truck.Dz, s = dx * Truck.Dz - dz * Truck.Dx;
+            float hl = ConvoyTruck.HalfL + r, hw = ConvoyTruck.HalfW + r;
+            if (Math.Abs(f) >= hl || Math.Abs(s) >= hw) return false;
+            float pf = hl - Math.Abs(f), ps = hw - Math.Abs(s);
+            float fx = Truck.X + Truck.Dx * (f >= 0f ? hl : -hl) + Truck.Dz * s, fz = Truck.Z + Truck.Dz * (f >= 0f ? hl : -hl) - Truck.Dx * s;   // out the nearer end
+            float sx = Truck.X + Truck.Dx * f + Truck.Dz * (s >= 0f ? hw : -hw), sz = Truck.Z + Truck.Dz * f - Truck.Dx * (s >= 0f ? hw : -hw);   // out the nearer side
+            bool sideFirst = ps <= pf;
+            float ax = sideFirst ? sx : fx, az = sideFirst ? sz : fz, bx = sideFirst ? fx : sx, bz = sideFirst ? fz : sz;
+            if (!Blocked(ax, az, y, r, h)) { x = ax; z = az; return true; }
+            if (!Blocked(bx, bz, y, r, h)) { x = bx; z = bz; return true; }
+            return false;   // walled in both ways: leave it (the truck rolls on and frees it)
+        }
+
+        // Every living mech and grounded enemy within the truck's height band is pushed out of its box. Drones fly over it; snipers perch; latched,
+        // climbing, fixed, carried and dropping bodies are not pushed (as Separate).
+        void truckSolid()
+        {
+            if (Truck == null) return;
+            float y0 = Truck.Y - 1f, y1 = Truck.Y + ConvoyTruck.BoxH;
+            foreach (var m in Mechs)
+            {
+                if (m.Dead || m.Y >= y1 || m.Y + Move.MechHeight <= y0) continue;
+                truckPushOut(ref m.X, ref m.Z, m.Y, Move.MechRadius, Move.MechHeight);
+            }
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Dropping || e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Boss || e.Fixed || e.Latch >= 0 || e.Climbing || Carried(e)) continue;
+                if (e.Y >= y1 || e.Y + e.H <= y0) continue;
+                truckPushOut(ref e.X, ref e.Z, e.Y, e.R, e.H);
+            }
+        }
+
+        // The truck as a hunt target stands at the box point nearest the enemy about to think, so a ram, a bash or an orb is ranged to the truck's side,
+        // not its centre (which the footprint keeps out of reach). Put back on the centre after the enemies have moved.
+        void truckFace(Enemy b)
+        {
+            if (TruckMech == null || Truck == null) return;
+            TruckNearest(b.X, b.Z, out TruckMech.X, out TruckMech.Z); TruckMech.Y = Truck.Y;
+        }
+
+        void truckCentre() { if (TruckMech != null && Truck != null) { TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; } }
+
         // ---- the truck as a target
 
         // The enemy's hunted body: the nearest living mech, or the truck while it is no more than TruckAggro times farther (the stay-near anchor soaks for it). Any other raid: the nearest mech.
-        Mech huntTarget(Enemy b)
+        internal Mech huntTarget(Enemy b)
         {
             var m = nearestPlayer(b.X, b.Z);
-            if (Truck == null || !Truck.Alive) return m;
+            if (Truck == null || !Truck.Alive || Delivered) return m;   // GDD-D175: a delivered truck is no longer a target
             if (ClamperId != 0 && b.Id == ClamperId) return TruckMech;   // GDD-D161: a clamper ignores mechs and walks to the truck
+            if (b.Kind == EnemyKind.Drone) { var pm = PerchMech(b.X, b.Z); if (pm != null) return pm; }   // within PerchRange (review #7)   // GDD-D183 (EX-3): at the dock a drone hunts a pilot on the crane deck first
             if (m == null) return TruckMech;
-            float k = Tune.TruckAggro;
+            float k = Mechs.Count == 1 ? Tune.SoloTruckAggro : Tune.TruckAggro;   // fun round 1 (GF-4): a solo pilot inside the ring draws the fire
             return Dist2(b.X, b.Z, Truck.X, Truck.Z) <= Dist2(b.X, b.Z, m.X, m.Z) * k * k ? TruckMech : m;
         }
 
         // The flow goals gain the truck's node, so enemies hunting it walk to it.
-        void convoyGoals(List<int> g) { if (Truck != null && Truck.Alive) g.Add(Nav.NodeAt(Truck.X, Truck.Y, Truck.Z)); }
+        void convoyGoals(List<int> g) { if (Truck != null && Truck.Alive && !Delivered) g.Add(Nav.NodeAt(Truck.X, Truck.Y, Truck.Z)); }
 
-        void hitTruck(float dmg, int by, float x, float y, float z)
+        internal void hitTruck(float dmg, int by, float x, float y, float z)
         {
-            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0) return;
+            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0 || Delivered) return;   // GDD-D175 (kr0, 2026-11-23): a delivered truck takes no damage (shots still stop on it)
             Truck.Armor -= dmg;
             Emit(HlEv.TruckHit, by, 0, x, y, z, dmg);
             if (Truck.Armor > 0) return;
@@ -232,7 +312,7 @@ namespace Hardlight.Sim
 
         bool orbHitsTruck(Orb o)
         {
-            if (Truck == null || !Truck.Alive || Dist2(o.X, o.Z, Truck.X, Truck.Z) > Tune.TruckR * Tune.TruckR || o.Y < Truck.Y - 1f || o.Y > Truck.Y + Tune.TruckH) return false;
+            if (Truck == null || !Truck.Alive || TruckGap(o.X, o.Z) > 0.5f || o.Y < Truck.Y - 1f || o.Y > Truck.Y + Tune.TruckH) return false;   // the box (web feedback 2026-11-23), was the TruckR cylinder
             hitTruck(o.Dmg, o.From, o.X, o.Y, o.Z);
             return true;
         }
@@ -241,8 +321,8 @@ namespace Hardlight.Sim
         void bashTruck(Enemy b)
         {
             if (Truck == null || !Truck.Alive) return;
-            float dx = Truck.X - b.X, dz = Truck.Z - b.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
-            if (d <= HlRoster.BashHitR + Tune.TruckR && InFront(b, Truck.X, Truck.Z)) hitTruck(HlRoster.BashDmg * b.DmgMul, b.Id, Truck.X, Truck.Y + 2f, Truck.Z);
+            TruckNearest(b.X, b.Z, out float nx, out float nz);   // reach to the box's side (web feedback 2026-11-23), was BashHitR + TruckR from the centre
+            if (TruckGap(b.X, b.Z) <= HlRoster.BashHitR && InFront(b, nx, nz)) hitTruck(HlRoster.BashDmg * b.DmgMul, b.Id, Truck.X, Truck.Y + 2f, Truck.Z);
         }
 
         void repairTruck(float share)
@@ -280,7 +360,7 @@ namespace Hardlight.Sim
         {
             // only a pilot with the truck is paid: within PayR (the point mech at a control sits farther out than the stay-near radius) and PayDy of it
             foreach (var q in Mechs)
-                if (!q.Dead && Dist2(q.X, q.Z, Truck.X, Truck.Z) <= Tune.PayR * Tune.PayR && Math.Abs(q.Y - Truck.Y) <= Tune.PayDy)
+                if (!q.Dead && (Dist2(q.X, q.Z, Truck.X, Truck.Z) <= Tune.PayR * Tune.PayR && Math.Abs(q.Y - Truck.Y) <= Tune.PayDy || OnDeck(q)))
                 { q.Scrap += amount; Stats.At(q.Idx, Wave).ScrapContract += amount; }
         }
 
@@ -390,7 +470,7 @@ namespace Hardlight.Sim
             }
             // the newcomers (GF-4): the first Bulwark stands in the avenue ahead on the stop 3 to 4 leg
             // GDD-D161 (GF-2): not solo unless SoloLeg3Bulwark (a solo pilot meets it in the act 3 drops)
-            if (leg == 3 && !bulwarkSpawned && at >= 0.20f) { bulwarkSpawned = true; if (Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0) spawnAhead(EnemyKind.Bulwark, false, 50f, 0f); }
+            if (HlRoster.BulwarksOn && leg == 3 && !bulwarkSpawned && at >= 0.20f) { bulwarkSpawned = true; if (Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0) spawnAhead(EnemyKind.Bulwark, false, 50f, 0f); }
             // branch A is the heavy ambush: roof snipers both sides
             if (leg == 4 && Branch == 1 && (legFired[leg] & 4) == 0 && at >= 0.45f)
             {
@@ -423,7 +503,7 @@ namespace Hardlight.Sim
             int n = Tune.SegDropSize + Math.Max(0, Mechs.Count - 1);
             var kinds = new List<EnemyKind>();
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
-            if (Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
+            if (HlRoster.BulwarksOn && Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
             bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)
             if (clamp && kinds.Count > 1) kinds.RemoveAt(0);   // it lands on its own, ahead of the truck on the route (dropClamper); the rest as ever
@@ -487,7 +567,7 @@ namespace Hardlight.Sim
         // The six recipes (GF-6). Newcomers a recipe wants but the raid has not reached yet drop as their predecessors.
         void ambush(int recipe, int leg)
         {
-            int act = Math.Max(1, Act); bool bul = lastDone >= 3 && (leg != 3 || Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0), sn = reached >= 4, tk = ticksOn;   // GDD-D161 (GF-2): no Bulwark on the solo stop 3 to 4 leg
+            int act = Math.Max(1, Act); bool bul = HlRoster.BulwarksOn && lastDone >= 3 && (leg != 3 || Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0), sn = reached >= 4, tk = ticksOn;   // GDD-D161 (GF-2): no Bulwark on the solo stop 3 to 4 leg
             int extra = Math.Max(0, Mechs.Count - 1);
             int pk = leg == 4 && Branch == 2 ? 9 : leg;
             float sx = Truck.X, sz = Truck.Z;

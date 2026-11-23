@@ -344,12 +344,12 @@ namespace Hardlight.Tests
             Assert.AreEqual("http://pref", HlWeb.ResolveBaseUrl("", "http://pref", "http://def"));
             Assert.AreEqual("http://pref", HlWeb.ResolveBaseUrl(null, " http://pref/ ", "http://def"));
             Assert.AreEqual("http://def", HlWeb.ResolveBaseUrl("", null, "http://def"));
-            Assert.AreEqual("https://kr0-home.tail0245a1.ts.net", HlWeb.ResolveBaseUrl("", "", HlWeb.DefaultBaseUrl), "off WebGL the default is the hosted intake");
+            Assert.AreEqual("firestore://metr0niks", HlWeb.ResolveBaseUrl("", "", HlWeb.DefaultBaseUrl), "off WebGL the default is the Firestore intake");
         }
 
-        [Test] public void DefaultBaseUrl_IsHttpsWithoutATrailingSlash()
+        [Test] public void DefaultBaseUrl_IsFirestoreWithoutATrailingSlash()
         {
-            StringAssert.StartsWith("https://", HlWeb.DefaultBaseUrl); Assert.IsFalse(HlWeb.DefaultBaseUrl.EndsWith("/"));
+            StringAssert.StartsWith("firestore://", HlWeb.DefaultBaseUrl); Assert.IsFalse(HlWeb.DefaultBaseUrl.EndsWith("/"));
         }
 
         [Test] public void DefaultBaseUrl_DoesNotTurnOnTelemetryWithoutASurface()

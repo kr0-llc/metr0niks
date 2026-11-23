@@ -82,7 +82,7 @@ namespace Hardlight.Tests
 
         [Test] public void EveryStop_ShowsItsShape()
         {
-            var expectRings = new Dictionary<StopKind, int> { { StopKind.Capture, 1 }, { StopKind.CraneGate, 1 }, { StopKind.RailCrossing, 1 }, { StopKind.Fork, 2 }, { StopKind.PlateStore, 0 }, { StopKind.Refuel, 0 }, { StopKind.SlagSpill, 0 }, { StopKind.QuayGate, 1 }, { StopKind.Dock, 0 } };
+            var expectRings = new Dictionary<StopKind, int> { { StopKind.Capture, 1 }, { StopKind.CraneGate, 1 }, { StopKind.RailCrossing, 1 }, { StopKind.Fork, 2 }, { StopKind.Checkpoint, 1 }, { StopKind.PlateStore, 0 }, { StopKind.Refuel, 0 }, { StopKind.SlagSpill, 0 }, { StopKind.QuayGate, 1 }, { StopKind.Dock, 0 } };
             for (int stop = 1; stop <= 9; stop++)
             {
                 var r = ConvoyFixtures.Stage(stop, keepGuards: true); var v = NewView(); v.Bind(r);
@@ -169,11 +169,7 @@ namespace Hardlight.Tests
             var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r);
             Assert.That(v.RouteDashes, Is.GreaterThan(100), "a dash every 4 m along the whole route");
             Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f), "to the dock");
-            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(0));
-            r.Branch = 2;
-            var e = new HlEvent { Type = HlEv.BranchLocked, A = 1 }; v.OnSim(e, r);
-            Assert.That(v.RouteBranch, Is.EqualTo(2), "rebuilt for branch B");
-            Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f));
+            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(1), "GDD-D183: one route, branch A from the start (the branch B rebuild is retired with the fork)");
             Assert.That(v.Built, Is.True);
             Assert.That(endA, Is.GreaterThan(0f));
         }
@@ -269,15 +265,6 @@ namespace Hardlight.Tests
             Assert.That(ConvoyLook.RingQuiet(false, 1, true, StopKind.Capture), Is.True, "the truck's ring steps back");
             Assert.That(ConvoyLook.RingQuiet(false, 1, true, StopKind.Refuel), Is.False, "the refuel is at the truck");
             Assert.That(ConvoyLook.RingQuiet(true, 0, false, StopKind.Depot), Is.False);
-        }
-
-        [Test] public void TheMissionCard_ShowsAWaveTwist_OnlyForAnUplinkStep()
-        {
-            var convoy = new OpStamp { OpId = 2, Step = 0, Alert = 2, Kind = Metr0niks.Core.StepKind.Convoy };
-            var uplink = new OpStamp { OpId = 2, Step = 4, Alert = 2, Kind = Metr0niks.Core.StepKind.Uplink };
-            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine("OP 2", convoy, Metr0niks.Core.Twist.Wave4Elite), Is.EqualTo("OP 2"), "a Convoy has no waves");
-            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine("OP 2", uplink, Metr0niks.Core.Twist.Wave4Elite), Does.StartWith("OP 2 · twist: "));
-            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine(null, OpStamp.None, Metr0niks.Core.Twist.Wave4Elite), Does.StartWith("twist: "), "the dev climb keeps its twist");
         }
 
         [Test] public void AfterTheDelivery_TheChipSendsYouToTheExit_NotToTheCab()

@@ -6,13 +6,15 @@ import { mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pickChanged, resolveClass, lpt, predictWall, median, filterArg, classPassed, DEFAULT_SECS, SHARD_OVERHEAD } from './lib/core.mjs';
 import * as io from './lib/io.mjs';
+import { slot } from '../editors/cap-lib.mjs';
+import { editors as liveEditors, mem as liveMem, limits as capLimits } from '../editors/probe.mjs';
 
 const TOOL = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(TOOL, '../..');
 const f1 = (n) => (+n).toFixed(1);
 
 export function parseArgs(argv) {
-  const o = { jobs: +process.env.UTEST_JOBS || 3, here: true, classes: [], dirs: [] };
+  const o = { jobs: +process.env.UTEST_JOBS || 2, here: true, classes: [], dirs: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]; const next = () => argv[++i];
     if (a === '--changed') o.changed = true; else if (a === '--since') o.since = next();
@@ -103,46 +105,53 @@ export async function main(argv) {
   const cand = [];
   if (o.here) { if (existsSync(join(here, 'Library'))) cand.push(here); else console.log('note: this checkout has no unity/Library; not used as a runner'); }
   for (const p of io.poolFolders()) if (p !== here) cand.push(p);
-  let free = cand.filter((p) => !busy.has(p) && !io.isLocked(p));
-  // Every runner busy (other agents' shards): wait for one instead of failing (UTEST_WAIT_MIN, default 30; 0 fails at once).
-  const waitMin = process.env.UTEST_WAIT_MIN === undefined ? 30 : Number(process.env.UTEST_WAIT_MIN);
-  if (!o.plan && toRun.length && cand.length && !free.length && waitMin > 0) {
-    console.log(`all ${cand.length} runner folders busy; waiting up to ${waitMin} min for one`);
-    const until = Date.now() + waitMin * 60000; const nap = new Int32Array(new SharedArrayBuffer(4));
-    while (!free.length && Date.now() < until) {
-      Atomics.wait(nap, 0, 0, 15000);
-      const b2 = io.busyProjects(); free = cand.filter((p) => !b2.has(p) && !io.isLocked(p));
-    }
-    if (free.length) console.log(`runner free after ${f1((Date.now() - (until - waitMin * 60000)) / 1000)}s`);
-  }
-  const jobs = Math.min(o.jobs, o.plan && !free.length ? o.jobs : free.length, toRun.length);
+  const free = cand.filter((p) => !busy.has(p) && !io.isLocked(p));
+  // Shards are a queue (2026-11-23): o.jobs shards always, each takes the next runner folder that frees up, so a run started
+  // while other agents hold folders still splits its work. A shard waits up to UTEST_WAIT_MIN (default 60) for a folder.
+  const waitMin = process.env.UTEST_WAIT_MIN === undefined ? 60 : Number(process.env.UTEST_WAIT_MIN);
+  const jobs = Math.max(1, Math.min(o.jobs, capLimits().utestMax, Math.max(1, cand.length), toRun.length));
   const items = toRun.map((n) => ({ name: n, secs: dur[n] ?? DEFAULT_SECS }));
-  const shards = toRun.length ? lpt(items, Math.max(1, jobs)) : [];
+  const shards = toRun.length ? lpt(items, jobs) : [];
   const serialWall = items.reduce((a, b) => a + b.secs, 0) + items.length * SHARD_OVERHEAD;
-  console.log(`runners free: ${free.length}/${cand.length}${cand.length ? '' : ' (none; run --pool-init or open this checkout with a Library)'}  jobs ${shards.length}`);
+  console.log(`runners free now: ${free.length}/${cand.length}${cand.length ? '' : ' (none; run --pool-init or open this checkout with a Library)'}  shards ${shards.length}`);
   shards.forEach((s, i) => console.log(`shard ${i + 1}: ~${f1(s.secs + SHARD_OVERHEAD)}s  ${s.items.map((x) => x.name.split('.').pop()).join(', ')}`));
-  console.log(`predicted wall ${f1(predictWall(shards))}s (serial one-run-per-class would be ~${f1(serialWall)}s); ${cached.length} cached`);
+  console.log(`predicted wall ${f1(predictWall(shards))}s with ${shards.length} runners (serial one-run-per-class would be ~${f1(serialWall)}s); ${cached.length} cached`);
   if (o.plan) return;
   if (!toRun.length) { console.log('all selected classes cached pass'); return; }
-  if (!shards.length || jobs < 1) { console.error('no free runner folder'); process.exit(3); }
+  if (!cand.length) { console.error('no runner folder'); process.exit(3); }
 
   const start = new Date(); const stamp = start.toISOString().replace(/[:.]/g, '-');
   const bin = io.unityBin(ROOT); const style = process.env.UTEST_FILTER || 'plain';
-  const locks = []; let rsyncSecs = 0;
-  const jobsRun = shards.map((s, i) => ({ s, i, folder: free[i] }));
-  for (const j of jobsRun) {
-    const lock = io.tryLock(j.folder);
-    if (!lock) { console.error(`folder got busy: ${j.folder}`); process.exit(3); }
-    locks.push(lock);
-    if (j.folder !== here) rsyncSecs += io.rsyncSources(here, j.folder);
-  }
-  const unlockAll = () => locks.forEach(io.unlock);
+  const locks = new Set(); let rsyncSecs = 0;
+  const unlockAll = () => { locks.forEach(io.unlock); locks.clear(); };
   process.on('SIGINT', () => { unlockAll(); process.exit(130); });
+  process.on('SIGTERM', () => { unlockAll(); process.exit(143); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function acquire(i) {
+    const until = Date.now() + waitMin * 60000; let said = '';
+    for (;;) {
+      // Machine-wide Editor cap (tools/editors/README.md, 2026-11-23): a shard starts only when fewer than HL_EDITOR_CAP Editors are open,
+      // fewer than UTEST_MAX_RUNNERS test runs are going (any checkout's) and enough memory is free. Otherwise it waits like a busy folder.
+      const gate = slot(liveEditors(), liveMem().availGB, { ...capLimits(), utest: true, isPool: (p) => cand.includes(p) });
+      const b2 = io.busyProjects();
+      if (gate.ok) for (const p of cand) { if (b2.has(p)) continue; const lock = io.tryLock(p); if (lock) { locks.add(lock); return { folder: p, lock }; } }
+      if (Date.now() > until) return null;
+      const why = gate.ok ? 'a free runner folder' : `an Editor slot (${gate.reason})`;
+      if (said !== why) { console.log(`shard ${i + 1}: waiting for ${why}`); said = why; }
+      await sleep(10000 + i * 1000);
+    }
+  }
   const dir = join(io.cacheRoot(), 'runs', stamp); mkdirSync(dir, { recursive: true });
-  const out = await Promise.all(jobsRun.map(async (j) => {
-    const base = join(dir, `shard${j.i + 1}`);
-    const r = await io.runShard({ bin, project: j.folder, platform, filter: filterArg(j.s.items.map((x) => x.name), style), xml: `${base}.xml`, log: `${base}.log` });
-    return { ...j, ...r, xml: `${base}.xml`, log: `${base}.log`, res: io.readResults(`${base}.xml`) };
+  const out = await Promise.all(shards.map(async (s, i) => {
+    const base = join(dir, `shard${i + 1}`);
+    const got = await acquire(i);
+    if (!got) return { s, i, folder: '(none)', wall: 0, code: -1, error: `no runner folder free in ${waitMin} min`, xml: `${base}.xml`, log: `${base}.log`, res: null };
+    try {
+      if (got.folder !== here) rsyncSecs += io.rsyncSources(here, got.folder);
+      console.log(`shard ${i + 1}: running in ${got.folder}`);
+      const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style), xml: `${base}.xml`, log: `${base}.log` });
+      return { s, i, folder: got.folder, ...r, xml: `${base}.xml`, log: `${base}.log`, res: io.readResults(`${base}.xml`) };
+    } finally { io.unlock(got.lock); locks.delete(got.lock); }
   }));
   unlockAll();
 

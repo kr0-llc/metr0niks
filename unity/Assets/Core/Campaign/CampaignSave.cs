@@ -39,7 +39,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 12;   // 12: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 13;   // 13: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public int Opening = Metr0niks.Core.Opening.All;   // GDD-D181: the opening's beats done (Opening bits); HlGame.NewCampaign starts a player's campaign at 0
@@ -69,6 +69,9 @@ namespace Metr0niks.Core
         // GDD-D92: a crate item has been extracted in this climb, so later raids of the climb carry no crate. Cleared when a climb ends (finished, or
         // a death that drops the level). A missing field reads false, so no version bump; the resume code carries it (version 4), or pasting a code would be a second crate.
         public bool CrateTaken;
+        // GDD-D184 (3), save version 12: every part id this pilot has sold to Dao, ever (buying it back keeps the mark). A salvage crate never
+        // gives one of these again (SalvageRules.Pool). A version 11 save reads it empty (nothing was ever sold). Never a starter part.
+        public List<string> Sold = new List<string>();
         public const string NewSupply = "supply", NewSlot3 = "slot3";
         // The campaign's ops (TDD-D40): done and unlocked ops, and the place in the op being played. The op table is code data (Ops.All).
         public OpProgress OpState = OpProgress.Fresh();
@@ -125,6 +128,13 @@ namespace Metr0niks.Core
                 if (!seen.Add(o.Id)) return $"part {o.Id} owned twice";
                 if (o.Mk < 1 || o.Mk > 3) return $"{o.Id} Mk {o.Mk} out of range";
                 if (o.Wear < 0 || o.Wear > 1 || float.IsNaN(o.Wear)) return $"{o.Id} wear out of range";
+            }
+            var sold = new HashSet<string>();
+            foreach (var id in Sold ?? new List<string>())
+            {
+                if (Parts.Get(id) == null) return $"sold part {id} is not a part";
+                if (Parts.IsStarter(id)) return $"starter part {id} cannot have been sold";
+                if (!sold.Add(id)) return $"part {id} marked sold twice";
             }
             foreach (var id in NewIds ?? new List<string>()) if (id != NewSupply && id != NewSlot3 && Parts.Get(id) == null) return $"new marker {id} is not an item";
             if (HandOpen < 2 || HandOpen > MaxHandOpen) return $"hand slots {HandOpen} out of range";
@@ -183,7 +193,7 @@ namespace Metr0niks.Core
                 if (OpState.InOp && OpState.Op > 2) OpState.Clear();
                 for (int i = 2; i < OpState.Paid.Length; i++) OpState.Paid[i] = 0;
             }
-            if (Version < 12)   // GDD-D158: a version 11 save starts every clock at 0 and keeps no Stolen plans outside an op (no shim: the per-raid meter had nothing to carry)
+            if (Version < 13)   // GDD-D158: a version 12 save starts every clock at 0 and keeps no Stolen plans outside an op (no shim: the per-raid meter had nothing to carry)
             {
                 ClimbCrack = 0; OpState.Crack = 0;
                 if (!OpState.InOp) OpState.Exposed = 0;
@@ -200,6 +210,7 @@ namespace Metr0niks.Core
                 if (closed) Hand = Loadout.MigrateHand(Hand);
             }
             if (NewIds == null) NewIds = new List<string>();
+            if (Sold == null) Sold = new List<string>();   // GDD-D184: a version 11 save sold nothing
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
             // a part that moved slot (the plasma cutter went from Arm-R to Arm-L, 2026-11-02): fit it where it belongs, the starter back where it was
             for (int i = 0; i < Fitted.Length; i++)

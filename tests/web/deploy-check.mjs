@@ -16,10 +16,12 @@ ok(decide({ commit: H, buildId: 'x' }, H, true, 0).action === 'skip', 'already d
   ok(decide(st, H2, true, 0, 99, 16, t, 0).action === 'build', 'cooldown 0: off');
   ok(decide({ commit: H }, H2, true, 0, 99, 16, t, 45).action === 'build', 'no finished build yet: no cooldown'); }
 // no Editor cap: free memory decides
-ok(decide({ commit: H, buildId: 'x' }, H2, true, 12, 40).action === 'build', '12 Editors with 40 GB free: build');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 5, 40).action === 'build', '5 Editors with 40 GB free: build');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 6, 40).action === 'skip' && /cap 6/.test(decide({ commit: H, buildId: 'x' }, H2, true, 6, 40).reason), 'Editor cap full: the build waits');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 8, 40, 16, Date.now(), 0, 10).action === 'build', 'the cap can be raised');
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 2, MIN_FREE_GB - 1).action === 'skip', 'under the memory floor: skip');
 ok(/GB free \(needs 16\) with 2 Unity Editors/.test(decide({ commit: H, buildId: 'x' }, H2, true, 2, 15).reason), 'the skip says why');
-ok(decide({ commit: H, buildId: 'x' }, H2, true, 30, NaN).action === 'build', 'unknown memory does not block');
+ok(decide({ commit: H, buildId: 'x' }, H2, true, 3, NaN).action === 'build', 'unknown memory does not block');
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 3, 20, 24).action === 'skip', 'the floor can be raised');
 ok(Math.abs(freeGBFromMeminfo('MemTotal: 131072000 kB\nMemAvailable:   33554432 kB\n') - 32) < 1e-9 && Number.isNaN(freeGBFromMeminfo('')), 'MemAvailable parsed in GB');
 // retries: 3 attempts per commit, then wait for a newer one
@@ -76,10 +78,12 @@ ok(/deployed 2026-11-18.aaaaaaa/.test(cli('publish', d2, path.join(tmp, 'c1'), H
 let s = readState(path.join(d2, 'state.json')); ok(s.commit === H && s.buildId === '2026-11-18.aaaaaaa' && s.result === 'ok' && s.seconds === 42 && s.log === '/log/x' && s.size > 0 && s.finishedAt, 'state.json has commit, buildId, finishedAt, seconds, result, size, log');
 ok(cli('decide', d2, H2, '0', '0').startsWith('skip') && readState(path.join(d2, 'state.json')).commit === H2, 'cli: docs-only push advances the commit without building');
 ok(/^skip cooldown/.test(execFileSync('node', [path.resolve('tools/web/deploy-state.mjs'), 'decide', d2, H2 + 'x', '1', '0'], { encoding: 'utf8', env: { ...process.env, HL_DEPLOY_MIN_FREE_GB: '0.001', HL_DEPLOY_COOLDOWN_MIN: '' } }).trim()), 'cli: default cooldown holds a build right after a publish');
-ok(cli('decide', d2, H2 + 'x', '1', '20') === 'build', 'cli: twenty Editors with memory free: build');
+ok(cli('decide', d2, H2 + 'x', '1', '20').startsWith('skip 20 Unity Editors open (cap'), 'cli: twenty Editors: the build waits for the cap');
+ok(cli('decide', d2, H2 + 'x', '1', '2') === 'build', 'cli: two Editors with memory free: build');
 ok(/GB free \(needs 1000000\) with 5 Unity Editors open/.test(cliEnv('1000000', 'decide', d2, H2 + 'x', '1', '5')), 'cli: under the memory floor: skip and say why');
 const H3 = 'c'.repeat(40); for (let i = 0; i < 3; i++) cli('fail', d2, H3, '9', '/log/f');
 s = readState(path.join(d2, 'state.json')); ok(s.failed.attempts === 3 && s.buildId === '2026-11-18.aaaaaaa' && fs.existsSync(path.join(d2, 'current')), 'cli: failure keeps the old release and counts attempts');
 ok(cli('decide', d2, H3, '1', '0').startsWith('skip'), 'cli: third failure stops the retries');
 ok(/FAILED/.test(fs.readFileSync(path.join(d2, 'deploy.log'), 'utf8')) && /ok /.test(fs.readFileSync(path.join(d2, 'deploy.log'), 'utf8')), 'deploy.log is appended to');
+ok((await import('../../tools/web/deploy-lib.mjs')).EDITOR_CAP === (await import('../../tools/editors/cap-lib.mjs')).CAP, 'deploy Editor cap matches tools/editors/cap-lib.mjs');
 fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-deploy-check: ${n} checks pass`);

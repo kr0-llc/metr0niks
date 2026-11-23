@@ -52,8 +52,8 @@ namespace Hardlight.Tests
             foreach (int alert in new[] { 1, 2, 4 })
             {
                 var r = Make(1, 4, alert);
-                Assert.AreEqual(800f * 1.25f * LevelScale.Dmg(r.Rules, alert), r.Truck.MaxArmor, 0.01f, "solo: x1.25");
-                Assert.AreEqual(800f * LevelScale.Dmg(r.Rules, alert), Make(2, 4, alert).Truck.MaxArmor, 0.01f, "co-op: x1");
+                Assert.AreEqual(800f * 1.5f * LevelScale.Dmg(r.Rules, alert), r.Truck.MaxArmor, 0.01f, "solo: x1.5 (Convoy fun round 1)");
+                Assert.AreEqual(800f * 1.15f * LevelScale.Dmg(r.Rules, alert), Make(2, 4, alert).Truck.MaxArmor, 0.01f, "duo: x1.15 (Convoy fun round 1)");
             }
         }
 

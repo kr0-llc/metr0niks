@@ -268,7 +268,7 @@ namespace Hardlight.Tests
         {
             Open(WithDone(1, 2)); Assert.AreEqual(3, map.Selected, "the map opens on the current district");
             Assert.AreEqual("MINISTRY CORE", map.Title.text);
-            StringAssert.Contains("ALERT 4", map.Sub.text);
+            StringAssert.DoesNotContain("ALERT", map.Sub.text);
             Assert.AreEqual(6, map.ChipCount);
             Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual(StopFeel.ChipText(1, StepKind.Unknown), map.ChipText(1)); Assert.AreEqual(StopFeel.ChipText(3, StepKind.Unknown), map.ChipText(3));
             Assert.IsTrue(map.ChipPulsing(1) && map.ChipPulsing(3), "the \"?\" chips breathe"); Assert.IsFalse(map.ChipPulsing(0) || map.ChipPulsing(5), "the missions do not"); Assert.AreEqual("6  Uplink raid", map.ChipText(5));
@@ -509,9 +509,9 @@ namespace Hardlight.Tests
         public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()
         {
             BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.MinistryCore, true);
-            var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT · ALERT 1", GarageScreen.StatusLine(c));
+            var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT", GarageScreen.StatusLine(c));
             c.Progress.Take(1); Assert.AreEqual("1 OF 4 NODES TAKEN", GarageScreen.StatusLine(c));
-            c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6 · ALERT 4", GarageScreen.StatusLine(c));
+            c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6", GarageScreen.StatusLine(c));
         }
 
         [Test]

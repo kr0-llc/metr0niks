@@ -10,7 +10,7 @@ using static Hardlight.Tests.ConvoyFixtures;
 namespace Hardlight.Tests
 {
     // The Convoy race (GDD-D161, plan design/plans/2026-11-21-convoy-race.md section 6, tests 1 to 26; Slice A): the IMPOUND clock, overtime, clamps,
-    // the five-stop route, the solo act-2 leg, the bail-out and the wipe after the delivery. Scripted frames; one rule per test.
+    // the five-stop route, the solo act-2 leg and the wipe after the delivery (the bail-out is retired, GDD-D182). Scripted frames; one rule per test.
     public class HardlightConvoyRaceTests
     {
         static int Count(List<HlEvent> ev, HlEv t) => ev.Count(e => e.Type == t);
@@ -45,7 +45,8 @@ namespace Hardlight.Tests
         // The first clamper of a rolling act-2 truck past the fork (every drop due), alone on the field and staggered (it waits) once it lands; the truck is held (no pilot near).
         static (Raid r, Enemy c) Clamper(int players = 1)
         {
-            var r = Spec(new MissionTune().With(t => t.ClampEvery = 1), players); r.DevConvoyTo(4, 1); r.Branch = 1; r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Act = 2; r.Truck.Armor = 1e6f; r.DevRace(10000f);   // every drop a clamper
+            // the clamp mechanics on the pre-round-1 numbers for every team (2 s bolt, 40 m ahead, 45 m leash, no carry recall); the solo numbers are HardlightConvoyFunR1Tests
+            var r = Spec(new MissionTune().With(t => { t.ClampEvery = 1; t.ClampBoltSolo = 2f; t.ClampAheadSolo = 40f; t.ClampLeashSolo = 45f; t.ClampCarryMax = 0f; }), players); r.DevConvoyTo(4, 1); r.Branch = 1; r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Act = 2; r.Truck.Armor = 1e6f; r.DevRace(10000f);   // every drop a clamper
             for (int t = 0; t < 200 * 60; t++)
             {
                 r.Step(new[] { RaidFixtures.Idle(r.Mechs[0]) }.Concat(r.Mechs.Skip(1).Select(m => RaidFixtures.Idle(m))).ToArray()); r.Events.Clear();
@@ -71,14 +72,12 @@ namespace Hardlight.Tests
         public void TheRaceNumbers()
         {
             var t = new MissionTune();
-            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(240f, t.RaceCap); Assert.AreEqual(105f, t.RaceStopAdd); Assert.AreEqual(105f, t.RaceStopAddSolo);
-            Assert.AreEqual(45f, t.RaceMarkAdd); Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
+            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo);   // 1b (GDD-D183 (7))
+            Assert.AreEqual(50f, t.RaceMarkAdd); Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
             Assert.AreEqual((1 << 5) | (1 << 6) | (1 << 7) | (1 << 8), t.ConvoySkip);
             Assert.AreEqual(3f, t.OvertimeFuse); Assert.AreEqual(5f, t.OvertimeFuseSolo); Assert.AreEqual(60f, t.OvertimeBudget);
             Assert.AreEqual(3, t.ClampEvery); Assert.AreEqual(2f, t.ClampBolt); Assert.AreEqual(5f, t.ClampReach);
             Assert.AreEqual(150f, t.ClampHp); Assert.AreEqual(0.7f, t.ClampSoloScale); Assert.AreEqual(2f, t.ClampHitR);
-            Assert.AreEqual(4, t.BailAfterStop); Assert.AreEqual(30f, t.BailWindow); Assert.AreEqual(0.5f, t.BailPayShare);
-            Assert.AreEqual(6f, t.BailR); Assert.AreEqual(2f, t.BailHold); Assert.AreEqual(20f, t.BailOff);
             Assert.AreEqual(4, t.Act3After); Assert.AreEqual(0, t.SoloLeg3Bulwark); Assert.AreEqual(0.5f, t.SoloBarricadeScale);
         }
 
@@ -102,29 +101,26 @@ namespace Hardlight.Tests
                 var r = Stage(1, n); r.DevRace(50f); var c = Ctl(r, 1); for (int i = 0; i < n; i++) Put(r, i, c[0], c[2]);
                 var ev = Run(r, 16);
                 var add = ev.Single(e => e.Type == HlEv.RaceAdd);
-                Assert.AreEqual(105, add.A, n + " pilots"); Assert.AreEqual(0, add.B, "a stop"); Assert.AreEqual(1f, add.X2);
+                Assert.AreEqual(90, add.A, n + " pilots");   // 1b: 90 Assert.AreEqual(0, add.B, "a stop"); Assert.AreEqual(1f, add.X2);
             }
             var d = Make(); d.DevRace(50f); d.Events.Clear(); d.DevConvoyTo(9);
             var dock = d.Events.Single(e => e.Type == HlEv.RaceAdd);
-            Assert.AreEqual(105, dock.A); Assert.AreEqual(1, dock.B, "the dock arrival"); Assert.AreEqual(155f, d.RaceT, 1e-3f);
+            Assert.AreEqual(150, dock.A); Assert.AreEqual(1, dock.B, "the dock arrival (RaceDockAdd, Convoy fun round 1)"); Assert.AreEqual(200f, d.RaceT, 1e-3f);
         }
 
         [Test]
         public void T03_EachRouteMarkerAddsSixtySoloAndFortyFiveWithTwoOnceAtItsOwnArc()
         {
-            foreach (int branch in new[] { 1, 2 })
+            foreach (int branch in new[] { 1 })   // GDD-D183: no fork, branch B retired
                 foreach (int n in new[] { 1, 2 })
                 {
                     var r = PastFork(n, branch);
                     var ev = RollToDock(r).Where(e => e.Type == HlEv.RaceAdd && e.B == 2).ToList();
                     Assert.AreEqual(new[] { 5f, 7f }, ev.Select(e => e.X2).ToArray(), "branch " + branch + ", " + n + " pilots: the plate store's and the slag spill's spots, once each");
-                    foreach (var e in ev) Assert.AreEqual(n == 1 ? 60f : 45f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not");
+                    foreach (var e in ev) Assert.AreEqual(n == 1 ? 60f : 50f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not (1b: 60 solo, 50 duo)");
                     Assert.IsTrue(r.MarkPassed(5) && r.MarkPassed(7));
                 }
-            // branch B's markers sit at its own arcs
-            var b = PastFork(1, 2); float at5 = -1;
-            RollToDock(b, d => { if (at5 < 0 && d.MarkPassed(5)) at5 = d.Truck.Arc; });
-            Assert.AreEqual(b.StopArc(5), at5, 0.2f); Assert.AreNotEqual(b.Level.Mission.Stops[5].Arc, b.Level.Mission.Stops[5].ArcB);
+            // branch B's own marker arcs: retired with the fork (GDD-D183)
         }
 
         [Test]
@@ -132,16 +128,16 @@ namespace Hardlight.Tests
         {
             var r = PastFork(2, 1); r.Mechs[1].Armor = 0; r.Mechs[1].Dead = true;
             var ev = RollToDock(r).Where(e => e.Type == HlEv.RaceAdd && e.B == 2).ToList();
-            Assert.AreEqual(2, ev.Count); foreach (var e in ev) Assert.AreEqual(60f, e.A + e.V, 1e-3f, "a lone survivor gets the solo add (GF-6)");
+            Assert.AreEqual(2, ev.Count); foreach (var e in ev) Assert.AreEqual(60f, e.A + e.V, 1e-3f, "a lone survivor gets the solo add (GF-6; 1b: 60)");
         }
 
         [Test]
         public void T04_TheClockNeverPassesTheCap_AnAddPastItIsLost()
         {
-            var r = Stage(1); r.DevRace(230f); Put(r, 0, Ctl(r, 1)[0], Ctl(r, 1)[2]);
+            var r = Stage(1); r.DevRace(290f); Put(r, 0, Ctl(r, 1)[0], Ctl(r, 1)[2]);
             float most = 0f; var ev = Run(r, 16, each: d => most = Math.Max(most, d.RaceT));
             var add = ev.Single(e => e.Type == HlEv.RaceAdd);
-            Assert.AreEqual(240f, most, 0.05f); Assert.Greater(add.V, 60f, "most of the 105 is lost (MAX)"); Assert.AreEqual(105f, add.A + add.V, 0.6f);
+            Assert.AreEqual(300f, most, 0.05f); Assert.Greater(add.V, 60f, "most of the 90 is lost (MAX)"); Assert.AreEqual(90f, add.A + add.V, 0.6f);
         }
 
         // ---- 5 to 9: overtime
@@ -197,7 +193,7 @@ namespace Hardlight.Tests
             Run(r, 1); Assert.IsTrue(r.Overtime);
             var ev = Run(r, 12, each: d => d.Enemies.Clear());
             Assert.IsFalse(r.Overtime); Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.Overtime && e.A == 0));
-            Assert.Greater(r.RaceT, 95f, "105 from zero, less the seconds since");
+            Assert.Greater(r.RaceT, 80f, "90 from zero (1b), less the seconds since");
             r.DevRace(0.02f); Far(r); Run(r, 0.1f, each: Far);
             Assert.IsTrue(r.Overtime); Assert.AreEqual(60f, r.OtBudget, 0.2f); Assert.AreEqual(r.FuseFull, r.OtFuse, 0.2f);
         }
@@ -233,7 +229,7 @@ namespace Hardlight.Tests
         [Test]
         public void T12_StopsFiveToEightNeverStartOnEitherBranchAndTheQuayGarrisonIsNotPlaced()
         {
-            foreach (int branch in new[] { 1, 2 })
+            foreach (int branch in new[] { 1 })   // GDD-D183: no fork, branch B retired
             {
                 var r = PastFork(1, branch); Assert.AreEqual(9, r.NextStop);
                 var ev = RollToDock(r);
@@ -279,7 +275,7 @@ namespace Hardlight.Tests
         [Test]
         public void T13c_OnBranchBAndUnderACalmThatHoldsTheDropsEachMarkerStillGetsItsClamper()
         {
-            foreach (int branch in new[] { 1, 2 })
+            foreach (int branch in new[] { 1 })   // GDD-D183: no fork, branch B retired
                 foreach (bool calm in new[] { false, true })
                 {
                     var r = PastFork(1, branch); r.Act = 3; r.DevRace(10000f);
@@ -414,78 +410,8 @@ namespace Hardlight.Tests
             Assert.Greater(r.DockFill, 0.2f);
         }
 
-        // ---- 19 to 22: the bail-out
+        // ---- 19 to 22: the bail-out, retired (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad"): T19 to T22
 
-        static Raid ClearFork(int players = 1)
-        {
-            var r = Stage(4, players); var c = Ctl(r, 4, 0);
-            for (int i = 0; i < players; i++) Put(r, i, c[0], c[2]);
-            Run(r, 2.5f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(1, r.Branch, "the fork is cleared"); r.Events.Clear();
-            return r;
-        }
-
-        [Test]
-        public void T19_TheForkClearedLightsTheBailPickupForThirtySecondsThenItGoesDark()
-        {
-            var r = ClearFork(); Assert.IsTrue(r.BailLit); Assert.AreEqual(29.75f, r.BailT, 0.3f, "30 s from the fork's clear");
-            float d = (float)Math.Sqrt((r.BailX - r.Truck.X) * (r.BailX - r.Truck.X) + (r.BailZ - r.Truck.Z) * (r.BailZ - r.Truck.Z));
-            Assert.AreEqual(20f, d, 5f, "about 20 m off the truck spot");
-            float left = r.BailT; var ev = Run(r, left - 0.2f, each: q => q.Enemies.Clear()); Assert.IsTrue(r.BailLit);
-            ev = Run(r, 0.5f, each: q => q.Enemies.Clear()); Assert.IsFalse(r.BailLit); Assert.AreEqual(1, Count(ev, HlEv.BailDark));
-        }
-
-        [Test]
-        public void T20_SoloEHeldTwoSecondsInTheRingExtractsAtHalfTheDeliveryPayPlusTheStopPay()
-        {
-            var r = ClearFork(); int before = r.Mechs[0].Scrap; Assert.Greater(before, 0, "the fork's stop pay is carried");
-            Put(r, 0, r.BailX, r.BailZ);
-            var ev = Run(r, 2.5f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Extracted, r.State);
-            int pay = (int)Math.Round(80 * 0.5f * LevelScale.Scrap(r.Rules, r.LevelNo));
-            Assert.AreEqual(pay, ev.Single(e => e.Type == HlEv.BailOut).A); Assert.AreEqual(before + pay, r.Mechs[0].Scrap); Assert.AreEqual(r.Mechs[0].Scrap, r.Banked);
-
-            var q2 = ClearFork(2); Down(q2.Mechs[1]); Put(q2, 0, q2.BailX, q2.BailZ);
-            Run(q2, 2.5f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Extracted, q2.State, "a downed pilot is not needed"); Assert.AreEqual(q2.Mechs[0].Scrap, q2.Banked, "and banks nothing (GDD-D136)");
-        }
-
-        [Test]
-        public void T21_WithTwoLivingPilotsBothMustHoldEInTheRing()
-        {
-            var r = ClearFork(2); Put(r, 0, r.BailX, r.BailZ); Put(r, 1, r.Truck.X - 4, r.Truck.Z);
-            Run(r, 3f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Playing, r.State, "one in the ring does not bail for both (EX-6)"); Assert.IsTrue(r.InBail(0)); Assert.IsFalse(r.InBail(1));
-            Put(r, 1, r.BailX + 1f, r.BailZ);
-            Run(r, 2.5f, use: true, each: q => q.Enemies.Clear());
-            Assert.AreEqual(RaidState.Extracted, r.State);
-        }
-
-        [Test]
-        public void T21b_ThePickupRingAndAStopsControlReadTheFloor_NotARoofOverThem()
-        {
-            var r = ClearFork(); var m = r.Mechs[0];
-            Put(r, 0, r.BailX, r.BailZ); m.Y = r.BailY; Assert.IsTrue(r.InBail(0));
-            m.Y = r.BailY + 20f; Assert.IsFalse(r.InBail(0), "20 m over the pickup is not in it");
-            var s = Stage(3); var c = Ctl(s, 3); Put(s, 0, c[0], c[2]); var q = s.Mechs[0]; q.Y = c[1];   // on the ring's floor (Put lands on the top surface, which can be a roof)
-            Assert.IsTrue(s.Holds(q), "in the signal box ring");
-            q.Y += 20f; Assert.IsFalse(s.Holds(q), "20 m over the ring does not hold");
-        }
-
-        [Test]
-        public void T22_NoBailOnASweepOrPaidReplay_BeforeTheFork_OrAfterTheDelivery()
-        {
-            var sweep = Spec(new MissionTune().With(t => t.BailWindow = 0f)); sweep.DevConvoyTo(4); sweep.Enemies.Clear();
-            var c = Ctl(sweep, 4); Put(sweep, 0, c[0], c[2]); var ev = Run(sweep, 2.5f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(1, sweep.Branch); Assert.IsFalse(sweep.BailLit, "EX-1: the op flow sets BailWindow 0 on a Sweep or paid replay"); Assert.AreEqual(0, Count(ev, HlEv.BailLit));
-
-            var early = Stage(3); var e = Ctl(early, 3); Put(early, 0, e[0], e[2]); Run(early, 25, each: d => d.Enemies.Clear());
-            Assert.AreEqual(4, early.NextStop, "stop 3 cleared"); Assert.IsFalse(early.BailLit, "not before the fork");
-
-            var late = ClearFork(); late.DevConvoyTo(9); late.DockFill = 0.99f; late.LastLoadOn = true;
-            Run(late, 3, each: d => { Follow(d); d.Enemies.Clear(); });
-            Assert.IsTrue(late.Delivered); Assert.IsFalse(late.BailLit, "dark at the delivery");
-        }
 
         // ---- 23 to 26
 
@@ -533,7 +459,6 @@ namespace Hardlight.Tests
             ulong a = h(null);
             Assert.AreEqual(a, h(null));
             Assert.AreNotEqual(a, h(r => r.RaceT += 1f), "the clock is hashed");
-            Assert.AreNotEqual(a, h(r => r.BailLit = !r.BailLit), "the pickup is hashed");
         }
     }
 }

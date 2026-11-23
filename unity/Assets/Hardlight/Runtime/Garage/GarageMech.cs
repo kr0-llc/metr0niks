@@ -169,6 +169,10 @@ namespace Hardlight.Runtime.Garage
         /// The turntable's yaw now: the base, the player's turn (eased to its target), and the idle sway when nobody is turning it.
         public float TurnYaw(float t) => BaseYaw + dragYaw + SwayWeight(t - lastDrag, dragging) * Mathf.Sin(t * SwaySpeed) * SwayDeg;
 
+        /// Feedback 4d4d1b25: picking items must not make the mech grow or shrink in the frame. The camera's slot nudge keeps its sideways drift but never
+        /// moves the view up or down (the height change the player saw), so the mech stands at one height and size whichever slot or item is picked.
+        public static Vector3 LevelNudge(Vector3 n) => new Vector3(n.x, 0f, n.z);
+
         /// A part clamped on: the frame drops on its slings and settles (GarageMotion.Jolt, scaled 0..1). Reduced effects: nothing.
         public void Jolt(float amp) { joltAt = Time.unscaledTime; joltAmp = Mathf.Clamp01(amp); }
 
@@ -180,7 +184,7 @@ namespace Hardlight.Runtime.Garage
             if (lamp != null) lamp.intensity = 2.2f * Feel.GarageMotion.Lamp(t, reduced) + (t - joltAt < 0.25f ? 3f * (1f - (t - joltAt) / 0.25f) : 0f);
             if (!dragging) dragYaw = Mathf.Lerp(dragYaw, targetYaw, 1f - Mathf.Exp(-RecenterRate * Time.unscaledDeltaTime));
             var centre = new Vector3(0f, 2.4f, 0f);
-            var want = Turntable.TransformVector((SlotPoint(FocusSlot) - centre) * ActorViews.MechScale) * NudgeShare;
+            var want = LevelNudge(Turntable.TransformVector((SlotPoint(FocusSlot) - centre) * ActorViews.MechScale) * NudgeShare);
             CamNudge = Vector3.Lerp(CamNudge, want, 1f - Mathf.Exp(-NudgeRate * Time.unscaledDeltaTime));
         }
     }

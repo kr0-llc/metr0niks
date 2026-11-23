@@ -307,7 +307,7 @@ namespace Metr0niks.Core.Tests
             c.BeginRaid(); c.LoseOp(); Assert.IsTrue(c.CanRefit(), "a death at the start retries from the garage");
             Extract(c, 0, Full - 20); Assert.IsFalse(c.CanRefit());          // op 2's first raid paid: now at its first stop (a Chapel)
             int bank = c.Save.Bank; string fitted = c.FittedIn(Slot.Core);
-            Assert.AreEqual(Campaign.RefitRefused, c.Buy("slag2"), "buy"); Assert.AreEqual(Campaign.RefitRefused, c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]), "fit");
+            Assert.AreEqual(Campaign.RefitRefused, c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]), "fit");   // GDD-D184: buying from Dao stays open mid-op (it fits nothing; CampaignTests)
             Assert.AreEqual(Campaign.RefitRefused, c.Upgrade("slag"), "weapon upgrade"); Assert.AreEqual(Campaign.RefitRefused, c.UpgradeNet(1), "Netsight upgrade");
             Assert.AreEqual(Campaign.RefitRefused, c.SetHand(0, 1), "loadout hand");
             StringAssert.Contains("Chapel", Campaign.RefitRefused); StringAssert.DoesNotContain("Safehouse", Campaign.RefitRefused);
@@ -316,6 +316,20 @@ namespace Metr0niks.Core.Tests
             c.LeaveRestStop(); Assert.IsFalse(c.CanRefit(), "still mid-op after the stop");
             c.BeginRaid(); c.LoseOp(); Assert.IsTrue(c.CanRefit(), "GDD-D158: a lost op starts over, so the garage refits again");
             c.LeaveOp(); Assert.IsTrue(c.CanRefit(), "leaving the op opens the garage again");
+        }
+
+        // GDD-D184 (2), exploit-hunter EX-1/EX-2: Dao trades under the refit rule: between ops and at an op's start, never once it has moved on.
+        [Test] public void Dao_BuysAndSells_BetweenOpsAndAtAnOpsStart_NeverMidOp()
+        {
+            var c = WithTaken(1); c.Save.Bank = P.MaxBank / 2;
+            Assert.IsNull(c.Buy("slag"), "between ops"); Assert.IsNull(c.Buy("cryo"));
+            Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.CanRefit()); Assert.IsNull(c.Sell("cryo"), "at the op's start");
+            Extract(c, 0, Full - 20); Assert.IsFalse(c.CanRefit());
+            int bank = c.Save.Bank;
+            Assert.AreEqual(Campaign.DaoClosed, c.Buy("mortar"), "no buy mid-op"); Assert.IsFalse(c.Owns("mortar"));
+            Assert.AreEqual(Campaign.DaoClosed, c.Sell("slag"), "no sale mid-op"); Assert.IsTrue(c.Owns("slag"));
+            Assert.AreEqual(bank, c.Save.Bank, "nothing changed");
+            c.LeaveOp(); Assert.IsNull(c.Sell("slag"), "open again once the op is left");
         }
 
         [Test] public void ARefit_AfterAnOpIsTaken_IsOpenAgain()
@@ -337,7 +351,7 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void ARefitToALowerMax_ClampsTheCarriedArmour_AndTheSaveStillValidates()
         {
-            var c = WithTaken(1); c.Save.Bank = P.MaxBank; Assert.IsNull(c.Buy("slag"));   // +60 armour
+            var c = WithTaken(1); c.Save.Bank = P.MaxBank; Assert.IsNull(c.Buy("slag")); Assert.IsNull(c.Fit(Slot.Core, "slag"));   // +60 armour
             Assert.IsNull(c.StartOp(2)); int big = c.MaxArmorNow(); Assert.Greater(big, Full);
             Extract(c, 0, big);
             Assert.IsNotNull(c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]), "no refits once the op has moved on (kr0 2026-11-18); a hand-edited save is the way to a lower max");

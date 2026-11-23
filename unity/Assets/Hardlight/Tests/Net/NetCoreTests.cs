@@ -525,6 +525,26 @@ namespace Hardlight.Tests
             AssertSameHashes(rig, rig.Host, c, 3); Assert.AreEqual(0, rig.Desyncs);
         }
 
+        // GDD-D185 (5): the host's roll is the room's: the Setup carries it (Twist.None included) and both machines build it and stay in sync
+        [Test]
+        public void Setup_CarriesTheHostsMissionRoll_ToTheGuest()
+        {
+            var plan = new LevelPlan { Level = 1, Contract = Contract.WreckingCrew, Condition = Condition.ScrapStorm, Twist = Twist.None };
+            var rig = new Rig(); rig.Host.PlanSource = () => plan; var c = rig.Add(); rig.StartRaid(); rig.Run(2);
+            var g = rig.Raids[c].Plan;
+            Assert.AreEqual(Contract.WreckingCrew, g.Contract); Assert.AreEqual(Condition.ScrapStorm, g.Condition); Assert.AreEqual(Twist.None, g.Twist);
+            Assert.AreEqual(Twist.None, rig.Raids[rig.Host].Plan.Twist, "the host plays its own roll");
+            AssertSameHashes(rig, rig.Host, c, 2); Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void Setup_WithNoPlanSource_KeepsTheClimbsDraw()
+        {
+            var rig = new Rig(); rig.Host.PlanSource = () => null; rig.Add(); rig.StartRaid();
+            var want = LevelPlan.For(rig.Host.Seed, rig.SetupOf[rig.Host].Level);
+            Assert.AreEqual(want.Contract, rig.SetupOf[rig.Cl[0]].Plan.Contract); Assert.AreEqual(want.Twist, rig.SetupOf[rig.Cl[0]].Plan.Twist);
+        }
+
         [Test]
         public void Setup_DefaultTuneSourceStillGivesTheDefaultRaid()
         {
@@ -1027,7 +1047,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(48, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(55, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -1212,7 +1232,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(48, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(55, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

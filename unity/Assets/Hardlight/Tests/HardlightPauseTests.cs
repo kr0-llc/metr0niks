@@ -41,7 +41,7 @@ namespace Hardlight.Tests
         public void ThePause_EveryConditionAndTwist_HasANonEmptyLine()
         {
             foreach (Condition c in System.Enum.GetValues(typeof(Condition))) Assert.IsNotEmpty(LevelPlan.Desc(c), c.ToString());
-            foreach (Twist t in System.Enum.GetValues(typeof(Twist))) Assert.IsNotEmpty(LevelPlan.Desc(t), t.ToString());
+            foreach (Twist t in MissionMods.Twists) Assert.IsNotEmpty(LevelPlan.Desc(t), t.ToString());   // Twist.None (GDD-D185) is never shown
         }
 
         [Test]
@@ -53,6 +53,45 @@ namespace Hardlight.Tests
             p.Fill(r, 0, false, null, StepKind.Uplink); Assert.IsTrue(p.TwistRowShown, "Uplink");
             Assert.AreEqual("Heat wave", p.ConditionName.text, "the condition shows on every kind");
         }
+
+        // Slice A review item 1: the row follows the raid's own spec, not the op stamp (a dev Convoy outside an op hides it too)
+        [Test]
+        public void ThePause_ReadsTheKindFromTheRaidsOwnSpec()
+        {
+            var plan = new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.ScrapStorm, Twist = Twist.Wave4Elite };
+            var r = new Raid(RaidSpec.Convoy(2), HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, null, plan);
+            p.Fill(r, 0);
+            Assert.IsFalse(p.TwistRowShown, "a Convoy shows no twist row, op or not");
+            Assert.AreEqual(LevelPlan.Desc(Condition.ScrapStorm, false), p.ConditionDesc.text, "Scrap storm on a Convoy is only its scrap");
+        }
+
+        // Slice A review items 5 and 6: no plan, or a plan that drew no twist, shows no twist row
+        [Test]
+        public void ThePause_HidesTheTwistRow_WithNoPlanOrTwistNone()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, null, 2, null);
+            p.Fill(r, 0); Assert.IsFalse(p.TwistRowShown, "no plan");
+            var n = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, null, 2, new LevelPlan { Level = 2, Twist = Twist.None });
+            p.Fill(n, 0); Assert.IsFalse(p.TwistRowShown, "Twist.None");
+        }
+
+        // Slice A review items 2 and 8: the contract note, the Modifiers panel and the Code panel never overlap, with the twist row or without
+        [Test]
+        public void ThePausePanels_CardModifiersAndCode_NeverOverlap()
+        {
+            foreach (var kind in new[] { StepKind.Uplink, StepKind.Convoy })
+            {
+                p.Fill(With(Contract.FullCombo), 0, false, null, kind);
+                Rect card = Box(p.Card), mods = Box(p.Modifiers), code = Box(p.CodePanel);
+                Assert.Greater(card.yMin - mods.yMax, 5f, kind + ": a gap between the note and Modifiers");
+                Assert.Greater(mods.yMin - code.yMax, 5f, kind + ": a gap between Modifiers and Code");
+                Assert.IsFalse(card.Overlaps(mods) || mods.Overlaps(code) || card.Overlaps(code), kind.ToString());
+            }
+            p.Fill(With(Contract.FullCombo), 0, false, null, StepKind.Convoy);
+            Assert.AreEqual(PauseScreen.ModRow1, p.Modifiers.sizeDelta.y, "one row tall without the twist");
+        }
+
+        static Rect Box(RectTransform t) { var c = t.anchoredPosition; var z = t.sizeDelta; return new Rect(c.x - z.x * t.pivot.x, c.y - z.y * t.pivot.y, z.x, z.y); }
 
         [Test]
         public void ThePause_SaysDoneOnceTheContractIsPaid()
@@ -88,7 +127,7 @@ namespace Hardlight.Tests
         {
             var r = With(Contract.WreckingCrew, 3);
             p.Fill(r, 0);
-            StringAssert.Contains("ALERT 3", p.LevelLine.text);
+            StringAssert.DoesNotContain("ALERT", p.LevelLine.text);
             StringAssert.DoesNotContain("seed", p.LevelLine.text, "canon pause-v1: no seed");
             Assert.IsFalse(p.LevelLine.text.Contains("\n"), "one short line");
         }

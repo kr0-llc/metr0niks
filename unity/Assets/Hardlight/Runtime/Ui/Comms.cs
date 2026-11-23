@@ -27,6 +27,7 @@ namespace Hardlight.Runtime.Ui
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
+        OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
 
     public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }
@@ -88,7 +89,7 @@ namespace Hardlight.Runtime.Ui
         // playtest 2026-11-21: a Convoy and a Sabotage mission had no Krew line at all, so a new pilot was told nothing but the strip's words
         public const string ConvoyStart = "Stay close. The truck only rolls with you.";
         public const string TruckStalled = "Truck is stalled. Get back to it.";
-        public const string ForkAhead = "Fork. Stand in lane A or B.";
+        public const string ForkAhead = "Checkpoint 2. Hold the ring.";   // GDD-D183: the fork is gone; the beat now opens checkpoint 2
         public const string ConvoyDelivered = "Cargo is ours. Get to the exit.";
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
@@ -96,11 +97,13 @@ namespace Hardlight.Runtime.Ui
         // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
         public const string TicksInbound = "Ticks on the street. Dash to shake them off you.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
+        public const string OverclockFirst = "Careful overclocking you will end up overheated!";   // GDD-D189: kr0's line; the lines file carries it verbatim
 
         public static string For(CommsBeat b)
         {
             switch (b)
             {
+                case CommsBeat.OverclockFirst: return OverclockFirst;
                 case CommsBeat.GetToUplink: return GetToUplink;
                 case CommsBeat.InReach: return InReach;
                 case CommsBeat.Activated: return Activated;
@@ -131,7 +134,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
-                case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
+                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
@@ -285,8 +288,12 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.Overclock:   // GDD-D189: once per device, kept with the seen tips (the tips reset plays it again)
+                    if (!(LocalIdx < 0 || e.A == LocalIdx) || TipSettings.Seen(OverclockSeenId)) return CommsBeat.None;
+                    if (Once(CommsBeat.OverclockFirst) == CommsBeat.None) return CommsBeat.None;
+                    TipSettings.MarkSeen(OverclockSeenId); return CommsBeat.OverclockFirst;
                 case HlEv.ConvoyStart: return Once(CommsBeat.ConvoyStart);
-                case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork ? Once(CommsBeat.ForkAhead) : CommsBeat.None;
+                case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork || e.B == (int)Hardlight.Gen.StopKind.Checkpoint ? Once(CommsBeat.ForkAhead) : CommsBeat.None;   // GDD-D183: checkpoint 2
                 case HlEv.ConvoyDelivered: return Once(CommsBeat.ConvoyDelivered);
                 case HlEv.StrikeStart: return Once(CommsBeat.SabotageStart);
                 case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);
@@ -331,8 +338,9 @@ namespace Hardlight.Runtime.Ui
         /// chasing kills two blocks away is not looking at the strip).
         public static bool TruckStalled(Raid r)
             => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered && r.Truck.Alive && r.Truck.Arc > 1f
-               && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);
+               && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);   // fun round 1: quiet while the Krew pickup is lit (the pilots are at the ring, not lost)
 
+        const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
         public void Clear() => said = 0;
     }
@@ -435,7 +443,7 @@ namespace Hardlight.Runtime.Ui
         public readonly CommsPicker Picker = new CommsPicker();
         /// The Krew's words (the lines file, else the fallback); a test may swap it.
         public KrewLines Lines = KrewLines.Load();
-        string[] frames; CommsBeat framesFor, lineFor; string line;
+        string[] frames; CommsBeat lineFor; int lineKey, framesKey; string line;
         KrewSpeaker shownSpeaker = (KrewSpeaker)255;
         Raid raid;
         /// The card's top in canvas units (the HUD moves it with the effect chips).
@@ -484,10 +492,25 @@ namespace Hardlight.Runtime.Ui
         public Texture PortraitShown => portrait.enabled ? portrait.texture : null;
         public bool InitialsShown => initials.gameObject.activeSelf;
         public Color NameColour => nameTag.color;
-        public KrewSpeaker Speaker => Lines.Speaker(Queue.Current);
+        public KrewSpeaker Speaker => Queue.Current == CommsBeat.None && extOn ? extWho : Lines.Speaker(Queue.Current);
         public bool Visible => root.gameObject.activeSelf;
         public CommsBeat Showing => Queue.Current;
         public string LineShown => line;
+
+        // ---- the race radio's entry point (RaceRadio, Convoy fun round 1): one line from outside the CommsBeat enum, said when no beat is up or
+        // waiting. A beat that arrives cuts it short; a later race line replaces it once it has been up MinShow.
+        string extLine; KrewSpeaker extWho; float extLife, extShown; bool extOn; int extSerial;
+        /// True when a race line may go up now.
+        public bool CanSay => Queue.Free && (!extOn || extShown >= CommsQueue.MinShow);
+        /// The race line on the card (null when none).
+        public string SaidLine => extOn ? extLine : null;
+        public bool Say(KrewSpeaker who, string words)
+        {
+            if (string.IsNullOrEmpty(words) || !CanSay) return false;
+            extWho = who; extLine = words; extOn = true; extShown = 0f; extSerial++;
+            extLife = TipCardState.Duration(words.Length, false) + CommsQueue.Hold;
+            return true;
+        }
 
         /// Feed every sim event (before any partner filter: the comms are the crew's, not one pilot's). Returns the beat the card takes for it
         /// (None: no beat, or the lines have no words for it, so the HUD's own toast or tip stays: CommsTakeover).
@@ -509,25 +532,28 @@ namespace Hardlight.Runtime.Ui
         /// Returns true on the frame a new line starts (the HUD plays the radio click). canCast: the HUD's TAB light (a power is affordable).
         public bool Tick(Raid r, Mech m, float dt, bool reduced, bool canCast = false)
         {
-            if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; }
+            if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; extOn = false; lineKey = 0; }
             Picker.Raid = r; Picker.LocalIdx = m != null ? m.Idx : -1;
             var w = Picker.Watch(r, m, canCast);
             Watched = w != CommsBeat.None && Queue.Lines(w) != null ? w : CommsBeat.None;
             Queue.Push(w, reduced);
             Queue.Step(dt, reduced);
             var now = Queue.Current;
-            bool started = now != CommsBeat.None && now != lineFor;   // a beat Feed started between frames counts as new on this frame
-            if (now != lineFor) { lineFor = now; line = now == CommsBeat.None ? null : Queue.Lines(now); }
+            if (now != CommsBeat.None) extOn = false;                 // a beat cuts a race line short
+            else if (extOn) { extShown += dt; if (extShown >= extLife) extOn = false; }
+            int key = now != CommsBeat.None ? (int)now : extOn ? 1000 + extSerial : 0;
+            bool started = key != 0 && key != lineKey;   // a beat Feed started between frames counts as new on this frame
+            if (key != lineKey) { lineKey = key; lineFor = now; line = now != CommsBeat.None ? Queue.Lines(now) : extOn ? extLine : null; }
             state.Step(line, false, started ? 0f : dt, reduced);
             bool on = line != null && state.Visible;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
             if (!on) return started;
-            if (framesFor != now || frames == null)
+            if (framesKey != key || frames == null)
             {
-                framesFor = now; frames = new string[line.Length + 1];
+                framesKey = key; frames = new string[line.Length + 1];
                 for (int i = 0; i <= line.Length; i++) frames[i] = CommsLines.Styled(line, i);
             }
-            var who = Lines.Speaker(now);
+            var who = now != CommsBeat.None ? Lines.Speaker(now) : extWho;
             if (who != shownSpeaker)
             {
                 shownSpeaker = who;

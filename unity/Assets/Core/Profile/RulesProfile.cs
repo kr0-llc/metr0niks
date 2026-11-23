@@ -89,8 +89,8 @@ namespace Metr0niks.Core
         public float PodExtra = 0.4f, PodWindowLo = 1.5f, PodWindowHi = 6f, PodRepairOdds = 0.7f, PodHeal = 0.4f;   // Field repair heals 40% of max armour (QA, plan A)
         public int PodTwoFrom = 1;                // plan: 3; tuned to 1 so level 1 is survivable (BOARD.md)
         // Overclock (GDD-D107): for OverclockTime the pilot who takes it attacks OverclockMul faster (light gun fire rate and the heavy's
-        // ATB fill), deals OverclockDmg damage and builds heat OverclockHeat faster. A drone that takes one fires EnemyOverclockMul as often.
-        public float OverclockMul = 1.5f, OverclockDmg = 1.25f, OverclockHeat = 1.5f, OverclockTime = 15f;
+        // ATB fill), deals OverclockDmg damage and builds no heat, then overheats at the end (heat 100, HeatLockout x OverclockEndLockMul, GDD-D189). A drone that takes one fires EnemyOverclockMul as often.
+        public float OverclockMul = 1.5f, OverclockDmg = 1.25f, OverclockEndLockMul = 1f, OverclockTime = 15f;
         public float EnemyOverclockMul = 2f;
 
         // ---- contracts and conditions

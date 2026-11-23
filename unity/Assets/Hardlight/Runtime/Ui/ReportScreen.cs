@@ -120,9 +120,9 @@ namespace Hardlight.Runtime.Ui
 
         /// A Convoy's destroyed truck ends the raid with the mech alive: the line says the truck, not the mech (op 2 playthrough).
         public static string DestroyedWordFor(bool truckLost, bool impounded = false) => impounded ? PlayerWords.TruckImpounded : truckLost ? PlayerWords.TruckLost : PlayerWords.MechDestroyed;
-        /// A Convoy's delivery says DELIVERED and a bail BAILED OUT · HALF PAY (op 2 playtest); every other extract keeps EXTRACTED.
-        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath, bool truckLost = false, bool impounded = false, bool delivered = false, bool bailed = false)
-            => nothingBankedDeath ? DestroyedWordFor(truckLost, impounded) : delivered ? PlayerWords.Delivered : bailed ? PlayerWords.BailedOut : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+        /// A Convoy's delivery says DELIVERED (op 2 playtest; GDD-D182: no bail-out); every other extract keeps EXTRACTED.
+        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath, bool truckLost = false, bool impounded = false, bool delivered = false)
+            => nothingBankedDeath ? DestroyedWordFor(truckLost, impounded) : delivered ? PlayerWords.Delivered : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
 
         public void Open(Raid r)
         {
@@ -147,7 +147,7 @@ namespace Hardlight.Runtime.Ui
             }
             else
             {
-                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath, snap.TruckLost, snap.Impounded, snap.Delivered, snap.Bailed);   // review m1: a death that banked nothing is no extract
+                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath, snap.TruckLost, snap.Impounded, snap.Delivered);   // review m1: a death that banked nothing is no extract
                 HlUi.SetText(cont, ContinueLabel(g.ReportGoesToCityMap, g.ReportGoesToRestStop));   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
@@ -454,7 +454,7 @@ namespace Hardlight.Runtime.Ui
         {
             public int Slot; public WaveStats Total; public List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>();
             public bool ContractDone; public int ContractProgress, ContractGoal;
-            public bool Impounded, Delivered, Bailed;   // a Convoy's clock ran out (GDD-D161), the truck got out, the team left at the pickup
+            public bool Impounded, Delivered;   // a Convoy's clock ran out (GDD-D161), the truck got out
             public bool TruckLost;   // a Convoy's truck was destroyed (the raid is lost with the mech alive)
             public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
         }
@@ -469,7 +469,6 @@ namespace Hardlight.Runtime.Ui
             bool lost = r.State == RaidState.Lost, anyAlive = false; foreach (var m in r.Mechs) if (!m.Dead) anyAlive = true;
             s.Impounded = r.Truck != null && r.Truck.Alive && lost && r.RaceOn && !r.Delivered && anyAlive;   // the fuse or budget ran out: the truck lives, the mission is lost
             s.Delivered = r.Truck != null && r.Delivered && r.State == RaidState.Extracted;
-            s.Bailed = r.Truck != null && !r.Delivered && r.State == RaidState.Extracted;
             s.Wave = r.Wave; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
             bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)

@@ -22,6 +22,13 @@ namespace Metr0niks.Core
         public const int Drone = 0, Walker = 1, Sniper = 2, Tick = 3, Bulwark = 4, Juggernaut = 5, Warden = 6;
         public static readonly string[] MonsterIds = { "drone", "walker", "sniper", "tick", "bulwark", "juggernaut", "warden" };
         public const int Monsters = 7;
+        /// GDD-D190 (kr0, 2026-11-23): Bulwarks are off in every mission. The one switch (Hardlight's HlRoster.BulwarksOn reads it): the wave rows, Strike and
+        /// Convoy garrisons, the Defector's Plans and the bestiary count skip the Bulwark while it is false. A Bulwark already filed stays filed.
+        public static bool BulwarksOn = false;
+        /// A monster the bestiary shows: every one, but an unfiled Bulwark while Bulwarks are off.
+        public static bool MonsterShown(int bit, int filed) => bit != Bulwark || BulwarksOn || Has(filed, Bulwark);
+        /// The bestiary's total ("MONSTERS n OF this"): 6 with Bulwarks off and none filed, else 7.
+        public static int MonsterTotal(int filed) => Monsters - (MonsterShown(Bulwark, filed) ? 0 : 1);
 
         public const int PosterMaskAll = (1 << PosterCuts) - 1, MonsterMaskAll = (1 << Monsters) - 1;
 

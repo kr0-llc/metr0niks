@@ -1,0 +1,47 @@
+// tools/editors/cap-lib.mjs: the Editor cap, the memory pressure levels and what the sentinel closes.
+import assert from 'node:assert/strict';
+import { listAll, memFromMeminfo, slot, pressure, plan, staleShm, CAP } from '../../tools/editors/cap-lib.mjs';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+const ps = ` 11 4196 6000 /home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity -projectpath /a/unity -useHub
+ 12 1 5900 /home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity -batchmode -projectPath /run-2/unity -runTests -testPlatform EditMode
+ 13 9 30 /bin/bash -c pgrep -af "Editor/Unity " -projectpath /x
+ 14 12 50 Unity -adb2 -batchMode -noUpm -name AssetImportWorkerHW0 -projectPath /run-2/unity
+ 15 77 600 /home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity -batchmode -quit -projectPath /web/unity -executeMethod X`;
+const eds = listAll(ps);
+ok(eds.length === 3 && eds.map(e => e.pid).join() === '11,12,15', 'Editors only: no shells, no import workers');
+ok(!eds[0].batch && eds[1].batch && eds[1].tests && !eds[2].tests && eds[1].ppid === 1 && eds[1].ageSec === 5900, 'batch, test run, parent and age read');
+
+const mi = 'MemTotal:       131072000 kB\nMemAvailable:    10485760 kB\nSwapTotal:       8388608 kB\nSwapFree:         838861 kB\n';
+const m = memFromMeminfo(mi); ok(Math.abs(m.availGB - 10) < 1e-9 && Math.abs(m.swapUsedShare - 0.9) < 1e-6, 'MemAvailable in GB and swap share in use');
+
+const E = k => Array.from({ length: k }, (_, i) => ({ pid: i + 1, project: `/p${i}`, batch: false, tests: false, ageSec: 60 }));
+ok(CAP === 6, 'the cap is 6 Editors (kr0-linux, 2026-11-23)');
+ok(slot(E(5), 40).ok && !slot(E(6), 40).ok, 'five open: one more may start; six: wait');
+ok(!slot(E(2), 8).ok && /needs 12/.test(slot(E(2), 8).reason), 'too little free memory: wait');
+ok(slot(E(2), NaN).ok, 'unknown memory does not block');
+const runners = [...E(2), ...[1, 2, 3].map(i => ({ pid: 100 + i, project: `/run-${i}`, batch: true, tests: true, ageSec: 60 }))];
+ok(!slot(runners, 60, { utest: true }).ok && slot(runners, 60).ok, 'three test runs: a fourth utest shard waits, an interactive Editor may still start');
+
+const calm = { availGB: 60, swapUsedShare: 0.2, shmShare: 0.1, load1: 8, cores: 16 };
+ok(pressure(calm, 4).level === 0, 'calm machine: no pressure');
+ok(pressure({ ...calm, availGB: 14 }).level === 1 && pressure({ ...calm, availGB: 14, swapUsedShare: 1 }).level === 2, 'under 16 GB: level 1, with swap full: level 2');
+ok(pressure({ ...calm, availGB: 6 }).level === 2, 'under 8 GB: level 2');
+ok(pressure(calm, 9).level === 1 && pressure({ ...calm, shmShare: 0.8 }).level === 1 && pressure({ ...calm, load1: 60 }).level === 1, 'over the cap, /dev/shm over half, or load over 3 per core: level 1');
+
+const ed = (pid, o) => ({ pid, project: `/p${pid}`, batch: true, ageSec: 600, orphan: false, keep: false, idle: false, ...o });
+ok(plan([ed(1, { orphan: true }), ed(2, { orphan: true, ageSec: 60 })], 0).map(c => c.pid).join() === '1', 'orphaned batch run past 5 min closes with no pressure; a fresh one is left');
+ok(plan([ed(1, { ageSec: 100 * 60 })], 0).length === 1 && plan([ed(1, { ageSec: 30 * 60 })], 0).length === 0, 'a batch run over 90 min is hung');
+const mix = [ed(1, { batch: false, ageSec: 9000, idle: false }), ed(2, { batch: false, ageSec: 8000, idle: true }), ed(3, { ageSec: 300 }), ed(4, { ageSec: 900 })];
+ok(plan(mix, 1).map(c => c.pid).join() === '4', 'level 1: the oldest batch run first');
+ok(plan(mix, 2).map(c => c.pid).join() === '4,3', 'level 2: two, batch runs before interactive');
+ok(plan(mix.filter(e => !e.batch), 2).map(c => c.pid).join() === '2', 'then idle interactive Editors; a busy one is never closed');
+ok(plan([ed(1, { orphan: true, keep: true, ageSec: 9e3 }), ed(2, { batch: false, idle: true, keep: true })], 2).length === 0, 'kept Editors (kr0 checkout, hl-keep-open) are never closed');
+const many = Array.from({ length: 8 }, (_, i) => ed(i + 1, { ageSec: 100 + i }));
+ok(plan(many, 0).length === 2, 'eight open with a cap of six and no memory pressure: close two');
+
+const files = [{ name: 'udsMemabc123', ageMin: 30 }, { name: 'sem.udsMemabc123', ageMin: 30 }, { name: 'udsMemdef456', ageMin: 30 },
+  { name: 'udsMem999', ageMin: 1 }, { name: 'mono.42', ageMin: 30 }, { name: 'mono.43', ageMin: 30 }, { name: 'snap.discord', ageMin: 99 }, { name: 'u1000-Shm_x', ageMin: 99 }];
+const st = staleShm(files, new Set(['udsMemdef456']), pid => pid === 43);
+ok(st.join() === 'udsMemabc123,sem.udsMemabc123,mono.42', 'stale: unheld Unity segments past 5 min and mono files of dead pids; never other apps or held ones');
+console.log(`editors-cap-check: ${n} checks pass`);

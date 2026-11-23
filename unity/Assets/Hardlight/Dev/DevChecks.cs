@@ -84,7 +84,8 @@ namespace Hardlight.Dev
         {
             if (r.State == RaidState.Extracted)
             {
-                if (r.Phase == ExtractPhase.Waves || r.Phase == ExtractPhase.Approach) fails.Add("FAIL sequence: extracted in phase " + r.Phase + ", before the terminal was activated");
+                bool convoyOut = r.Truck != null && r.Delivered;   // Convoy fun round 1 (audit F6): a Convoy leaves by the exit after the delivery, in phase Waves (GDD-D182: no bail-out)
+                if (!convoyOut && (r.Phase == ExtractPhase.Waves || r.Phase == ExtractPhase.Approach)) fails.Add("FAIL sequence: extracted in phase " + r.Phase + ", before the terminal was activated");
                 if (r.ChargeBossId > 0)
                     foreach (var e in r.Enemies)
                         if (e.Alive && e.Id == r.ChargeBossId) { fails.Add("FAIL sequence: extracted with wave 5's " + e.Kind.ToString().ToLowerInvariant() + " " + e.Id + " alive"); break; }
@@ -111,6 +112,11 @@ namespace Hardlight.Dev
             foreach (var e in r.Enemies) { if (!e.Alive) continue; if (e.Kind == EnemyKind.Boss) boss += e.Phase; if (!float.IsNaN(e.Hp) && !float.IsInfinity(e.Hp)) hp += e.Hp; }
             h.U((ulong)(uint)r.Wave); h.U((ulong)(uint)kills); h.U((ulong)r.Phase); h.U((ulong)(uint)(int)Math.Floor(r.Charge * 100f));
             h.U((ulong)(uint)boss); h.U((ulong)(uint)r.Queue.Count); h.U(r.Choosing ? 1UL : 0UL); h.U((ulong)(long)Math.Floor(hp / 10.0));
+            if (r.Truck != null)   // Convoy fun round 1 (audit F6): the truck's metres, the stop's progress, the dock, and the clamp's armour are progress too
+            {
+                h.U((ulong)(long)Math.Floor(r.Truck.Arc)); h.U((ulong)(uint)r.NextStop); h.U((ulong)(long)Math.Floor(r.StopT * 2f)); h.U((ulong)(long)Math.Floor(r.DockFill * 100f));
+                h.U((ulong)(long)Math.Floor(r.ClampHp / 5f)); h.U(r.ClampOn ? 1UL : 0UL); h.U((ulong)(uint)r.ClamperId);
+            }
             return h.Value;
         }
 
@@ -158,6 +164,25 @@ namespace Hardlight.Dev
             if (!active || !GameDriven(r) || r.Dev.Freeze || PilotsHold(r)) return;
             float idle = (r.Tick - progressTick) * FixedClock.Dt;
             if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + ")");
+        }
+
+        /// <summary>`log state`'s Convoy fields (Convoy fun round 1, audit F6; 1b: no fork): the clock, overtime, the fuse and budget, the clamp and clamper, the dock's next gate and a pilot on the crane deck.
+        /// Empty for any other mission. Starts with a comma, for StateJson.</summary>
+        public static string RaceJson(Raid r)
+        {
+            if (r == null || r.Truck == null) return "";
+            var sb = new System.Text.StringBuilder(",\"race\":{");
+            sb.Append("\"on\":").Append(r.RaceOn ? "true" : "false").Append(",\"clock\":").Append(F(r.RaceT)).Append(",\"overtime\":").Append(r.Overtime ? "true" : "false")
+              .Append(",\"fuse\":").Append(F(r.OtFuse)).Append(",\"budget\":").Append(F(r.OtBudget))
+              .Append(",\"truck\":{\"arc\":").Append(F(r.Truck.Arc)).Append(",\"armor\":").Append(F(r.Truck.Armor)).Append(",\"max\":").Append(F(r.Truck.MaxArmor)).Append(",\"rolling\":").Append(r.Truck.Rolling ? "true" : "false").Append(",\"why\":").Append(r.Truck.Why).Append('}')
+              .Append(",\"stop\":").Append(r.CurStop).Append(",\"next\":").Append(r.NextStop).Append(",\"stopT\":").Append(F(r.StopT)).Append(",\"dock\":").Append(F(r.DockFill))
+              .Append(",\"clamp\":{\"on\":").Append(r.ClampOn ? "true" : "false").Append(",\"hp\":").Append(F(r.ClampHp)).Append(",\"clamper\":").Append(r.ClamperId).Append(",\"bolt\":").Append(F(r.ClampBoltT)).Append('}')
+              .Append(",\"dockGate\":").Append(r.DockGateNext).Append(",\"perch\":").Append(r.PerchMech() != null ? r.PerchMech().Idx : -1)
+              .Append(",\"away\":[");
+            bool first = true;
+            for (int i = 1; i < r.Mechs.Count; i++) if (r.IsAway(i)) { if (!first) sb.Append(','); sb.Append(i); first = false; }
+            sb.Append("],\"delivered\":").Append(r.Delivered ? "true" : "false").Append('}');
+            return sb.ToString();
         }
 
         void Observe(Raid r)

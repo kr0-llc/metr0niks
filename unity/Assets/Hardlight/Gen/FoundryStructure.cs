@@ -42,7 +42,7 @@ namespace Hardlight.Gen
             o.AddRange(LaneBand(p));
             o.AddRange(FoundryGen.RailBand(p));
             for (int i = 0; i < p.SiteAnchors.Length; i++) o.Add(p.SiteAnchors[i].Grow(p.SiteJitter[i]));
-            o.Add(p.InsertPad); o.Add(p.Depot); o.Add(p.Dock); o.Add(p.Pickup.Grow(p.PlazaKeyGap)); o.Add(p.YardApron);
+            o.Add(p.InsertPad); o.Add(p.Depot); o.Add(p.Dock); o.Add(p.QuayBerth); o.Add(p.DockQuayMouth); o.Add(p.Pickup.Grow(p.PlazaKeyGap)); o.Add(p.YardApron);
             o.Add(p.PodPad); o.Add(p.PodPadB); o.Add(p.Cache); o.Add(p.ScaleHouse); o.Add(p.Gallery); o.Add(p.Spire); o.Add(p.PipeRack); o.Add(p.FreightCar);
             o.Add(f.Tunnel.Grow(p.KeepM)); o.Add(TunnelApproach(f));
             foreach (var pa in p.PerchAt) o.Add(Deck(p, pa).Grow(p.CoverMarkM));

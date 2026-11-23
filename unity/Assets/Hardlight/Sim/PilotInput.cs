@@ -13,6 +13,12 @@ namespace Hardlight.Sim
             Ability = 128;                    // Q: the shoulder active (siege mortar, flash-vent); read on the press
         public const byte Use = 1;            // Ext bit 0: E held (GDD-D101: hold 2 s in the extraction zone to start the boss); a hold, read every tick
         public byte Ext;                      // the second button byte (Buttons is full); protocol 7
+        // Convoy fun round 1 (protocol 44, no message change): on the HOST's input only (slot 0), bits 1 to 3 say partner slot 1 to 3 is Away (its connection
+        // dropped, the rejoin window still open) and bits 4 to 6 that it Left (the window ran out). Set by the host's game from its net layer's connection
+        // state, never by a key; the sim reads them off slot 0 only, so a guest cannot set them. Logged with the input, so a replay or a rejoin agrees.
+        public static byte AwayBit(int slot) => slot >= 1 && slot <= 3 ? (byte)(1 << slot) : (byte)0;
+        public static byte LeftBit(int slot) => slot >= 1 && slot <= 3 ? (byte)(1 << (slot + 3)) : (byte)0;
+        public PilotInput WithPartners(byte awayAndLeft) { var o = this; o.Ext = (byte)((o.Ext & ~0x7E) | (awayAndLeft & 0x7E)); return o; }
         public bool Using => (Ext & Use) != 0;
         public short MoveX, MoveZ;            // -256..256
         public int AimX, AimY, AimZ;          // 1/16 m

@@ -28,6 +28,7 @@ namespace Hardlight.Runtime.Dressing
                         for (int y = 1; y < g.H - 12; y++)
                         {
                             if (g.Get(x, y, z) == 0 || g.Get(nx, y, nz) != 0 || g.Get(nx, y - 1, nz) == 0) continue;
+                            if (y > 1 && c.Lv.Under != null) continue;   // Undercity pass B: shop fronts on the street floor only (not the mound's treads, the tower's base roof or a roof ledge)
                             bool clear = true;
                             for (int k = 0; k < (int)HlDressing.Headroom && clear; k++) if (g.Get(nx, y + k, nz) != 0) clear = false;
                             if (!clear) continue;
@@ -82,12 +83,20 @@ namespace Hardlight.Runtime.Dressing
                 var face = new Vector3(m.X + 0.5f, m.Y, m.Z + 0.5f) + n * 0.5f;
                 if (m.Dir < 2) face.z = Along(l[i0]) + Bay * 0.5f; else face.x = Along(l[i0]) + Bay * 0.5f;
                 var bay = new BayAt { Face = face, N = n, X = m.X, Y = m.Y, Z = m.Z, Dir = m.Dir, Wall = wall, Free = free, Kerb = Kerb(free), Ground = ground, Street = free >= LaneWidth, Neon = neon, Shop = shop, StateFabric = stateFabric };
-                bay.NearVault = Near(c.Vaults, face.x, face.z, VaultKeep);
+                bay.NearVault = Near(c.Vaults, face.x, face.z, VaultKeep) || VaultLot(c, m.X, m.Z);
                 bay.NearCamera = Near(c.Cameras, face.x, face.z, CameraKeep);
                 uint h = H(m.X, m.Y, m.Z, m.Dir, c.Seed);
                 bay.Mouth = Mouth(c, bay, h, list);
                 Signs(c, bay, h, list);
             }
+        }
+
+        // Undercity pass B (CP-3, EX-6): a wall of the lot a street vault's door is set in stays State (no mouth, no sign) along its whole face.
+        static bool VaultLot(Ctx c, int x, int z)
+        {
+            var u = c.Lv.Under; if (u == null) return false;
+            foreach (var l in u.Lots) if (l.VaultFace && x >= l.X - 1 && x <= l.X + l.W && z >= l.Z - 1 && z <= l.Z + l.D) return true;
+            return false;
         }
 
         struct BayAt

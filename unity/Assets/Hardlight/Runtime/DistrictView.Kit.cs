@@ -394,6 +394,7 @@ namespace Hardlight.Runtime
         void KitChunkGone(int id)
         {
             LandmarkChunkGone(id);   // slice 3: a landmark on that chunk hides and its voxels show
+            GroundChunkGone(id);     // slice F2 fix pass (EX-1): a dock on that chunk stops drawing its plate and hazard edge
             if (fkRoot == null || !fkByOwner.TryGetValue(id, out var list)) return;
             foreach (int i in list)
             {

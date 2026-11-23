@@ -62,7 +62,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(8, r.DroneCap); Assert.AreEqual(0.7f, r.NormalKillScrap);
         }
         [Test] public void Hunted_ChangesOnlyTheTrickles() { var r = Vows.Apply(P, 1 << 6); Assert.AreEqual(Set("ApproachCap", "TrickleCap", "TrickleScrap"), Changed(P, r)); Assert.AreEqual(4, r.ApproachCap); Assert.AreEqual(6, r.TrickleCap); Assert.AreEqual(1f, r.TrickleScrap); }
-        [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockHeat"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockHeat); }
+        [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockEndLockMul"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockEndLockMul); }
         [Test] public void Iron_ChangesOnlyEnemyDamageGrowthAndThePerfectPay() { var r = Vows.Apply(P, 1 << 8); Assert.AreEqual(Set("LvDmg", "PerfectKillScrap"), Changed(P, r)); Assert.AreEqual(0.12f, r.LvDmg); Assert.AreEqual(2.6f, r.PerfectKillScrap); }
         [Test] public void QuickFeet_ChangesOnlyTheDashAndArmour() { var r = Vows.Apply(P, 1 << 9); Assert.AreEqual(Set("DashCooldown", "MechArmor"), Changed(P, r)); Assert.AreEqual(1.0f, r.DashCooldown); Assert.AreEqual(90f, r.MechArmor, 1e-4f); }
 
@@ -138,7 +138,7 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsTwelve() => Assert.AreEqual(12, CampaignSave.CurrentVersion);   // 12: the op Crackdown (GDD-D158)
+        [Test] public void TheSaveVersion_IsThirteen() => Assert.AreEqual(13, CampaignSave.CurrentVersion);   // 13: the op Crackdown (GDD-D158); 12: the parts sold to Dao (GDD-D184)
 
         // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
         [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
@@ -171,13 +171,13 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(s.Validate(P));
         }
 
-        // GDD-D158: save version 12 holds the op and climb meters and the Stolen plans lore; a version 11 save starts them at 0 (no shim)
-        [Test] public void AVersion11Save_StartsTheMetersAtZero_AndDropsStolenPlansOutsideAnOp()
+        // GDD-D158: save version 13 holds the op and climb meters and the Stolen plans lore; a version 12 save starts them at 0 (no shim)
+        [Test] public void AVersion12Save_StartsTheMetersAtZero_AndDropsStolenPlansOutsideAnOp()
         {
-            Assert.AreEqual(12, CampaignSave.CurrentVersion);
-            var s = CampaignSave.NewCampaign(7); s.Version = 11; s.ClimbCrack = 999; s.OpState.Crack = 400; s.OpState.Exposed = 0b11; s.Records.PlansLore = 1;
+            Assert.AreEqual(13, CampaignSave.CurrentVersion);
+            var s = CampaignSave.NewCampaign(7); s.Version = 12; s.ClimbCrack = 999; s.OpState.Crack = 400; s.OpState.Exposed = 0b11; s.Records.PlansLore = 1;
             s.Migrate();
-            Assert.AreEqual(12, s.Version); Assert.AreEqual(0, s.ClimbCrack); Assert.AreEqual(0, s.OpState.Crack); Assert.AreEqual(0, s.OpState.Exposed); Assert.AreEqual(0, s.Records.PlansLore); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(13, s.Version); Assert.AreEqual(0, s.ClimbCrack); Assert.AreEqual(0, s.OpState.Crack); Assert.AreEqual(0, s.OpState.Exposed); Assert.AreEqual(0, s.Records.PlansLore); Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
@@ -204,9 +204,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsSeventeen_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsEighteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(17, CampaignCode.Version);
+            Assert.AreEqual(18, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }

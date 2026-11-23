@@ -28,7 +28,7 @@ namespace Hardlight.Tests
             var r = MakeT(players, t); r.DevConvoyTo(2);
             r.Enemies.RemoveAll(e => e.Site != r.StopGarrisonOf(2)); r.Events.Clear();
             var p = r.Level.Mission.Stops[2].Plaza;
-            for (int i = 0; i < players; i++) Put(r, i, p.CX + 2f * i, p.CZ);
+            for (int i = 0; i < players; i++) Put(r, i, p.CX + 6f + 2f * i, p.CZ);   // 1b: east of the covered bay (its roof ends at x 218), in the guards' sight
             return r;
         }
 
@@ -75,7 +75,7 @@ namespace Hardlight.Tests
             float scale = LevelScale.Dmg(MakeT(2, AllOn).Rules, 2);
             Assert.AreEqual(800f * scale * 1.5f, MakeT(1, AllOn).Truck.MaxArmor, 0.01f, "solo, alert 2: 1,296");
             Assert.AreEqual(1296f, MakeT(1, AllOn).Truck.MaxArmor, 0.5f);
-            Assert.AreEqual(864f, MakeT(2, AllOn).Truck.MaxArmor, 0.5f, "co-op, alert 2: 864 at every rung");
+            Assert.AreEqual(864f * 1.15f, MakeT(2, AllOn).Truck.MaxArmor, 0.5f, "co-op, alert 2: 864 x DuoTruckArmor 1.15 (Convoy fun round 1) at every solo rung");
             Assert.AreEqual(MakeT(2, Old).Truck.MaxArmor, MakeT(2, AllOn).Truck.MaxArmor);
         }
 

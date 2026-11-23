@@ -173,7 +173,7 @@ namespace Hardlight.Tests
             var r = Level(); Put(r, RoofX, 256); var w = Walker(r, 92, 256); Walker(r, 92, 248);
             Steps(r, 6f);
             Assert.IsTrue(w.Lurking);
-            Put(r, 60, 256);   // down the west side of the block: the block stands between them
+            Put(r, 54, 256);   // down the west side of the block: the block stands between them (Undercity pass B: the kerb lot runs x 60 to 86, so 54 is the open lot beside it)
             Assert.IsFalse(Seen(r, w));
             var seen = new List<HlEvent>(); Steps(r, 1f, seen);
             Assert.IsFalse(w.Lurking, "it hunts again");
@@ -323,12 +323,20 @@ namespace Hardlight.Tests
         [Test]
         public void TheSeenClock_RunsOnAcrossANewSpot()   // EX-3: "seen LurkMax in all"
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            var r = Level(); Put(r, RoofX, RoofZ + 4); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);   // Undercity pass B: 2 m from the roof's street edge (its parapet hides the street from the middle)
             Steps(r, 2f);
             Assert.IsTrue(a.Lurking);
             // as if it stood 3 s in sight, then reached a spot the camper sees: it picks a new one, and the clock runs on
-            a.X = 76; a.Z = 282; a.Pk = 3; a.PkX = 76; a.PkZ = 282; a.PkHeld = false; a.PkT = 3f;
-            Assert.IsTrue(Seen(r, a), "in sight there");
+            // Undercity pass B: the district under the roof changed, so the spot in the camper's sight is searched for on the cross street
+            bool found = false;
+            for (int x = 76; x <= 96 && !found; x += 2)
+                for (int z = 282; z >= 268 && !found; z -= 2)
+                {
+                    a.X = x; a.Z = z; a.Y = r.FloorAt(x, z, a.R, 10);
+                    if (Seen(r, a)) { found = true; a.PkX = x; a.PkZ = z; }
+                }
+            a.Pk = 3; a.PkHeld = false; a.PkT = 3f;
+            Assert.IsTrue(found && Seen(r, a), "in sight there");
             var seen = new List<HlEvent>(); Steps(r, HlTune.PackThink + Dt, seen);
             Assert.IsTrue(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id), "a new spot");
             Assert.IsTrue(a.Lurking);

@@ -1,0 +1,166 @@
+{
+ "proposed": true,
+ "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (critic top 3 per slot, feedback/synthetic/critic/2026-11-23-convoy-radio.json); apostrophes spelled out for the HUD letter font; fork line reworded to checkpoint 2 (GDD-D183); DockGate*, CraneDeck, QuayApproach and Depot are juicer fallback words awaiting the lore-writer",
+ "lines": [
+  {
+   "event": "ClockStart",
+   "speaker": "dz33",
+   "variants": [
+    "Clock is running. Move the truck.",
+    "Clock is on. State impounds it at zero.",
+    "Impound clock live. Clear stops for time."
+   ],
+   "lore": [
+    "char.dz33",
+    "faction.government"
+   ]
+  },
+  {
+   "event": "Left30",
+   "speaker": "dz33",
+   "variants": [
+    "Thirty seconds. Do the math.",
+    "Half a minute. Stops add time.",
+    "Thirty left. Find a stop."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "Overtime",
+   "speaker": "dz33",
+   "variants": [
+    "Zero. Overtime. Stay near the truck.",
+    "Clock is out. Stay close, hold position.",
+    "Overtime. Do not leave the truck."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "ClampBolted",
+   "speaker": "dz33",
+   "variants": [
+    "Clamp on the truck. Shoot it off.",
+    "They bolted a clamp. Break it.",
+    "Truck is clamped. Fire at the clamp."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "ClampOff",
+   "speaker": "dz33",
+   "variants": [
+    "Clamp is gone. Truck is free.",
+    "Clean shot. Truck is rolling again.",
+    "Clamp off. Do not let another on."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "StopClear",
+   "speaker": "dz33",
+   "variants": [
+    "Stop cleared. Time added.",
+    "Clean. Clock is up. Keep moving.",
+    "Stop is ours. Clock grows. Go."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "DockGateWest",
+   "speaker": "dz33",
+   "variants": [
+    "West gate, they are coming in."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "DockGateEast",
+   "speaker": "dz33",
+   "variants": [
+    "East gate, they are coming in."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "CraneDeck",
+   "speaker": "dz33",
+   "variants": [
+    "Crane deck over the truck. Jet up."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "QuayApproach",
+   "speaker": "dz33",
+   "variants": [
+    "Quay coming up. Dock is close."
+   ],
+   "lore": [
+    "char.dz33"
+   ]
+  },
+  {
+   "event": "Depot",
+   "speaker": "dao-mandela",
+   "variants": [
+    "State mech cores. Get them to my fixers."
+   ],
+   "lore": [
+    "char.dao-mandela",
+    "LORE-D12"
+   ]
+  },
+  {
+   "event": "Armour25",
+   "speaker": "dao-mandela",
+   "variants": [
+    "Truck at a quarter. That is my cargo.",
+    "Quarter armour. Cargo is not free.",
+    "That truck is twenty-five percent truck."
+   ],
+   "lore": [
+    "char.dao-mandela"
+   ]
+  },
+  {
+   "event": "Dock",
+   "speaker": "dao-mandela",
+   "variants": [
+    "Dock is ahead. Nearly paid.",
+    "Dock in sight. Do not dent it now.",
+    "Reach the dock and I pay."
+   ],
+   "lore": [
+    "char.dao-mandela"
+   ]
+  },
+  {
+   "event": "LastLoad",
+   "speaker": "dao-mandela",
+   "variants": [
+    "Final crate. Hold the line.",
+    "Last one aboard. Do not let them near.",
+    "One load left. Then we are paid."
+   ],
+   "lore": [
+    "char.dao-mandela"
+   ]
+  }
+ ]
+}

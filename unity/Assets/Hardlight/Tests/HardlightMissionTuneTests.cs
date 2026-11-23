@@ -31,7 +31,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, t.LoadLifts); Assert.AreEqual(25f, t.LoadLiftTime);
             Assert.AreEqual(40f, t.RefuelTime); Assert.AreEqual(0.30f, t.RefuelRepair); Assert.AreEqual(0.15f, t.StopRepair);
             Assert.AreEqual(3, t.SpillValves); Assert.AreEqual(120f, t.ValveHp); Assert.AreEqual(1f, t.CrustSpeed); Assert.AreEqual(24f, t.SpillLen);
-            Assert.AreEqual(90f, t.DockUnload); Assert.AreEqual(10f, t.DockContestR); Assert.AreEqual(0.33f, t.DockContestFill); Assert.AreEqual(0.5f, t.DockCheckpointAt);
+            Assert.AreEqual(80f, t.DockUnload); Assert.AreEqual(10f, t.DockContestR); Assert.AreEqual(0.5f, t.DockContestFill); Assert.AreEqual(0.5f, t.DockCheckpointAt);
             Assert.AreEqual(0.6f, t.LastLoadAt); Assert.AreEqual(20f, t.LastLoadDropEvery); Assert.AreEqual(0.95f, t.DockLockAt);
             Assert.AreEqual(0, t.TruckResumes); Assert.AreEqual(10f, t.StopPay);
             Assert.AreEqual(25f, t.GuardSight); Assert.AreEqual(40f, t.GuardHear);
@@ -41,13 +41,15 @@ namespace Hardlight.Tests
             Assert.AreEqual(0.5f, t.GarrisonShare); Assert.AreEqual(2, t.Site3Bulwarks);
             Assert.AreEqual(3, t.TeamSize); Assert.AreEqual(2f / 3f, t.TeamHpShare); Assert.AreEqual(9, t.TeamCubes); Assert.AreEqual(8f, t.TeamMinGap);
             Assert.AreEqual(6f, t.TeamHopLo); Assert.AreEqual(9f, t.TeamHopHi);
-            Assert.AreEqual(4f, t.PoolSize); Assert.AreEqual(8f, t.PoolTime); Assert.AreEqual(25f, t.PoolEnemyDps); Assert.AreEqual(10f, t.PoolMechDps); Assert.AreEqual(8f, t.PoolHeat);
-            Assert.AreEqual(0.5f, t.SoloStopRespMul, "GDD-D169 tuning R1: a solo stop's response at half"); Assert.AreEqual(0f, t.SoloGateRespEnd, "R3 built, off"); Assert.AreEqual(1.25f, t.SoloTruckArmor, "R2 not shipped");
+            Assert.AreEqual(6f, t.PoolSize); Assert.AreEqual(8f, t.PoolTime); Assert.AreEqual(25f, t.PoolEnemyDps); Assert.AreEqual(10f, t.PoolMechDps); Assert.AreEqual(8f, t.PoolHeat);
+            Assert.AreEqual(0.5f, t.SoloStopRespMul, "GDD-D169 tuning R1: a solo stop's response at half"); Assert.AreEqual(1f, t.SoloGateRespEnd, "R3 on (Convoy fun round 1)"); Assert.AreEqual(1.5f, t.SoloTruckArmor, "R2 shipped (Convoy fun round 1)");
             Assert.AreEqual(1.25f, t.TruckAggro); Assert.AreEqual(55f, t.SegDropLo); Assert.AreEqual(85f, t.SegDropHi);
-            Assert.AreEqual(0.45f, t.AmbushAt1); Assert.AreEqual(0.85f, t.AmbushAt2); Assert.AreEqual(1.25f, t.SoloTruckArmor); Assert.AreEqual(0.7f, t.SoloGarrisonScale);
+            Assert.AreEqual(0.45f, t.AmbushAt1); Assert.AreEqual(0.85f, t.AmbushAt2); Assert.AreEqual(1.5f, t.SoloTruckArmor); Assert.AreEqual(0.7f, t.SoloGarrisonScale);
             Assert.AreEqual(0.3f, t.NearGrace); Assert.AreEqual(15f, t.RestClearAfter); Assert.AreEqual(90f, t.RestClearR); Assert.AreEqual(50f, t.PayR); Assert.AreEqual(12f, t.PayDy);
             Assert.AreEqual(8, t.ResponseMax); Assert.AreEqual(3, t.SpillDropsCap); Assert.AreEqual(4, t.LastLoadDropsCap); Assert.AreEqual(3, t.MaxResumes); Assert.AreEqual(60f, t.LockBreak);
-            Assert.AreEqual(1f, t.VentCue); Assert.AreEqual(4f, t.VentJet); Assert.AreEqual(6f, t.VentCalm); Assert.AreEqual(10f, t.VentCool);
+            Assert.AreEqual(1f, t.VentCue); Assert.AreEqual(4f, t.VentJet); Assert.AreEqual(6f, t.VentCalm); Assert.AreEqual(10f, t.VentCool);   // unused, GDD-D163
+            Assert.AreEqual(0.2f, t.PoolPulse); Assert.AreEqual(2f, t.PoolReachY); Assert.AreEqual(8f, t.PoolPourR);
+            Assert.AreEqual(1.5f, t.ChimneyCreak); Assert.AreEqual(0.8f, t.ChimneySwing);
         }
 
         [Test]

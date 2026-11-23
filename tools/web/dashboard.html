@@ -8,8 +8,8 @@
 *{box-sizing:border-box}
 body{margin:0;color:var(--fg);font:14px/1.45 system-ui,sans-serif;background:var(--bg) radial-gradient(circle at 1px 1px,#ff4f9a22 1px,transparent 1.4px) 0 0/9px 9px;min-height:100vh}
 a{color:var(--pink)}.dim{color:var(--dim)}
-.z{color:var(--pink);position:relative;display:inline-block}
-.z::after{content:"";position:absolute;left:50%;top:-.06em;width:.11em;height:1.04em;background:var(--pink);transform:translateX(-50%) rotate(24deg);box-shadow:0 0 0 .05em var(--zgap,var(--bg));border-radius:.02em}
+.z{color:var(--pink);position:relative;display:inline-block;z-index:0}
+.z::after{content:"";position:absolute;z-index:-1;left:50%;top:-.1em;width:.12em;height:1.12em;background:var(--pink);transform:translateX(-50%) rotate(24deg);box-shadow:0 0 0 .05em var(--zgap,var(--bg));border-radius:.02em}
 header{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;padding:12px max(24px,calc(50% - 616px)) 0;border-bottom:3px solid var(--pink);position:relative;margin-bottom:6px}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:3px;background:repeating-linear-gradient(135deg,var(--pink) 0 3px,transparent 3px 9px);opacity:.5}
 h1{font:400 38px/1 var(--disp);letter-spacing:.04em;margin:0 0 8px;color:var(--paper);text-shadow:3px 3px 0 #000}h1 small{font-size:.55em;color:var(--dim);letter-spacing:.08em;text-shadow:none;margin-left:.3em}

@@ -87,7 +87,7 @@ namespace Hardlight.Tests
         {
             var solo = Make(1); var team = Make(2);
             int Guards(Raid r) => r.Enemies.Count(e => e.Site >= 0);
-            Assert.Less(Guards(solo), Guards(team)); Assert.AreEqual(1.25f * team.Truck.MaxArmor, solo.Truck.MaxArmor, 0.01f);
+            Assert.Less(Guards(solo), Guards(team)); Assert.AreEqual(1.5f / 1.15f * team.Truck.MaxArmor, solo.Truck.MaxArmor, 0.01f);   // Convoy fun round 1: x1.5 solo, x1.15 duo
         }
 
         // ---- exploits
@@ -127,7 +127,7 @@ namespace Hardlight.Tests
         {
             var r = Stage(9); r.DockFill = 0.59f; r.Truck.Armor = 1e6f;
             Run(r, 200, each: d => { Follow(d); d.DockFill = Math.Min(d.DockFill, 0.9f); d.Enemies.Clear(); });
-            Assert.AreEqual(4, r.LastDrops);
+            Assert.AreEqual(2, r.LastDrops, "solo: LastLoadDropsCapSolo 2 (Convoy fun round 1; the duo's 4 is HardlightConvoyFunR1Tests)");
         }
 
         [Test]

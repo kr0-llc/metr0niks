@@ -171,7 +171,7 @@ namespace Hardlight.Dev
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
             Add("level", "N", "set the climb alert 1..5 (in a mission: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
             Add("wave", "N", "jump the mission to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
-            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
+            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; one route since GDD-D183, a or b is ignored), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
             Add("race", "SECONDS", "in a Convoy: set the IMPOUND clock (0 or more seconds; 0 starts overtime at once); the clock runs from there", NetPolicy.Off, a => Race(Num(a, 1)), taints: Taint.SoloRaid);
             Add("seed", "S", "set the mission seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart(), taints: Taint.Campaign);
@@ -200,8 +200,9 @@ namespace Hardlight.Dev
             Add("crackdown", "N", "set the Crackdown meter to N points (tier 1 at " + HlTune.CrackFirst + ", then one every " + HlTune.CrackStep + ", no top; co-op up to " + short.MaxValue + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(short.MaxValue, Int(a, 1))), "crackdown " + Int(a, 1)), taints: Taint.SoloRaid);
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
+            Add("relays", "[splice N|all|tp N]", "the Uplink's relays (GDD-D167): list each with its place, state and distance from you; splice N (or all) splices it as the sim does (host only in co-op); tp N stands you at it (solo)", NetPolicy.Any, a => Relays(a), false);
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity heroes; undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity uchousing heroes; uchousing is the Undercity housing kit over the voxel blocks (storefront bays, AC rows, crowns, the walled block's gate and the terrace's shacks; on by default, view only, off shows the voxel massing with the undercity dressing); undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("photo", "on|off", "photo mode: the HUD off and every world guide hidden (Strike beacons and outlines, the Convoy route, the torso reticle and its line, the extract column, the build stamp); off restores them", NetPolicy.Any, a => Photo(a), false);
@@ -215,6 +216,7 @@ namespace Hardlight.Dev
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
+            RegisterHazard();  // hazard: the Foundry's vats, chimney and pools (DevConsole.Hazard.cs)
         }
 
         string Help()
@@ -782,6 +784,58 @@ namespace Hardlight.Dev
             return "at " + F(m.X) + ", " + F(m.Y) + ", " + F(m.Z);
         }
 
+        string Relays(string[] a)
+        {
+            var r = NeedRaid();
+            var sub = a.Length > 1 ? a[1].ToLowerInvariant() : "";
+            var list = r.Relays;
+            if (sub == "")
+            {
+                if (list.Count == 0) return "no relays here (an Uplink raid on the Undercity has them)";
+                var m = Ctx.Mech; var sb = new StringBuilder("relays " + r.RelaysSpliced + "/" + r.RelaysRequired + " spliced (" + list.Count + " placed, terminal " + (r.RelaysLocked ? "locked" : "open") + ")");
+                foreach (var g in list)
+                {
+                    sb.Append("\n  ").Append(g.Index).Append(": ").Append(g.Kind.ToString().ToLowerInvariant()).Append(" (").Append(F(g.X)).Append(", ").Append(F(g.Floor)).Append(", ").Append(F(g.Z)).Append(") ").Append(RelayState(g));
+                    if (m != null) sb.Append(", ").Append(F(Mathf.Sqrt((m.X - g.X) * (m.X - g.X) + (m.Z - g.Z) * (m.Z - g.Z)))).Append(" m");
+                }
+                return sb.ToString();
+            }
+            if (sub == "splice")
+            {
+                if (a.Length < 3) throw new Exception("relays splice N|all");
+                int i = a[2].ToLowerInvariant() == "all" ? -1 : Int(a, 2);
+                if (i >= list.Count) throw new Exception("no relay " + i + " (" + list.Count + " placed)");
+                if (r.Phase != ExtractPhase.Waves && r.Phase != ExtractPhase.Approach) throw new Exception("the relays are spent: the terminal is active");
+                string what = "splice " + (i < 0 ? "all" : i.ToString(Inv));
+                if (Ctx.Net)
+                {
+                    if (Ctx.Guest) return "error: relays splice is host only in co-op";
+                    if (!Ctx.NetRaid) return "error: relays splice needs the co-op mission (drop in first)";
+                    return NetOp(DevOps.Splice, (short)i, what);
+                }
+                int n = r.DevSplice(i); MarkDevCampaign();
+                return what + ": " + n + " spliced, " + r.RelaysSpliced + "/" + r.RelaysRequired + " needed" + (r.RelaysLocked ? "" : " (the terminal is open)");
+            }
+            if (sub == "tp")
+            {
+                if (Ctx.Net) return "error: relays tp is off in co-op";
+                int i = Int(a, 2);
+                if (i < 0 || i >= list.Count) throw new Exception("no relay " + i + " (" + list.Count + " placed)");
+                var m = NeedMech(); var g = list[i];
+                r.DevTeleport(m, g.X, g.Z, g.Floor); MarkDevCampaign();
+                return "at relay " + i + " (" + F(m.X) + ", " + F(m.Y) + ", " + F(m.Z) + ")";
+            }
+            throw new Exception("relays [splice N|all|tp N]");
+        }
+
+        static string RelayState(Relay g)
+        {
+            var s = g.Spliced ? (g.Cut ? "spliced (chain cut)" : "spliced") : g.HoldTicks > 0 ? "unspliced " + (int)(g.Hold * 100) + "%" : "unspliced";
+            if (!g.Spliced && g.Posted) s += ", guarded" + (g.SiteAlerted ? " (awake)" : "");
+            if (g.Moves > 0) s += ", moved x" + g.Moves + " from " + g.HomeKind.ToString().ToLowerInvariant();
+            return s;
+        }
+
         // ---- view
 
         string Cam(string name)
@@ -919,6 +973,7 @@ namespace Hardlight.Dev
             var d = r.Dev;
             sb.Append(",\"flags\":{\"god\":").Append(B(d.God)).Append(",\"noclip\":").Append(B(d.NoClip)).Append(",\"freeze\":").Append(B(d.Freeze))
               .Append(",\"infHeat\":").Append(B(d.InfHeat)).Append(",\"infBandwidth\":").Append(B(d.InfBandwidth)).Append(",\"infAmmo\":").Append(B(d.InfAmmo)).Append('}');
+            sb.Append(DevChecks.RaceJson(r));   // Convoy fun round 1 (audit F6): the race's fields; nothing for another mission
             sb.Append(",\"hash\":\"").Append(r.StateHash().ToString("x16", Inv)).Append("\"}");
             return sb.ToString();
         }

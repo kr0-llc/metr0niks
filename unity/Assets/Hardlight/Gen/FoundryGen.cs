@@ -46,7 +46,27 @@ namespace Hardlight.Gen
         public readonly List<RoofPiece> RoofCover = new List<RoofPiece>();     // flue stacks on halls, tanks, shacks and plant on housing
         public ConveyorBridge Bridge;                                          // at most one (Built false: none fitted)
         public int StructureDraws;                                             // the structure stream's draws
+        // The Convoy level (ConvoyLevel, GDD-D183): every box it wrote (x, y, z, w, h, d in metres above the floor; part bit), and the cover blocks with their route metres
+        public readonly List<int[]> ConvoyBoxes = new List<int[]>();
+        public readonly List<ConvoyCover> Cover = new List<ConvoyCover>();
+        public int[] DeckSpot;                                                 // the dock's crane deck: centre x, top y, centre z (null: not built)
+        public Rect2[] DockGates;                                              // west and east gate openings (the wall cells left open), null: not built
+        // The ground pass (FoundryGround, slice F2): wall trench cuts and loading docks as voxels, on its own stream after the structure pass.
+        public readonly List<GroundTrenchRun> Trenches = new List<GroundTrenchRun>();   // wall trench runs (cuts are their Open spans)
+        public readonly List<GroundDock> Docks = new List<GroundDock>();                // loading docks, at most DockPerHall a hall
+        public int GroundDraws;                                                // the ground stream's draws
     }
+
+    // A wall trench run (slice F2): along x (a north or south hall face) or z, on the world line Line (the cut cells are Line - 1 and Line,
+    // so the run's centre line is the metre boundary at Line), from A0 to A1 (metres, A1 exclusive), off building Hall's face Face (Hall
+    // indexes FoundryGround.TrenchRects: the halls, then the shed and the smelter, as F1b drew them; KitPlan's face numbers: 0 north, 1 east,
+    // 2 south, 3 west). Open: the cut spans (a0, a1 exclusive pairs), the floor voxel removed, 1 m deep; the
+    // rest of the run (2 m at each end, the grates between) keeps its floor voxel.
+    public struct GroundTrenchRun { public bool AlongX; public int Line, A0, A1, Hall, Face; public List<int[]> Open; }
+
+    // A loading dock (slice F2): a DockH m step of voxels in Rect against hall Hall's face Face, its 8 m front on bays Bay and Bay + 1 of the
+    // kit's 4 m bay lattice for that face (KitPlan.Face). Apron: the free floor in front of it.
+    public struct GroundDock { public Rect2 Rect, Apron; public int Hall, Face, Bay, H; }
 
     public enum HousingKind : byte { Tenement, Workshop }
 
@@ -88,6 +108,7 @@ namespace Hardlight.Gen
             if (p == null || p.Id != ProfileId.FoundryBelt) throw new ArgumentException("FoundryGen draws the Foundry Belt profile");
             var b = new B(seed, v, p);
             b.Build();
+            ConvoyLevel.Build(b.F, p);   // GDD-D183 (1b): the furnace bay, the dock's walls and crane deck, the route cover; no draws, before the mission layout reads the grid
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed, alert);
             var lv = b.F.Level;
             lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = b.F;   // Foundry: the layout for the kit view (unhashed)
@@ -96,6 +117,8 @@ namespace Hardlight.Gen
             foreach (var m in b.F.Mission.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
             // section 13's structure, last and on its own stream: every section 12 rect, mark, mission spot and draw above is already decided (K2)
             if (p.Structure) FoundryStructure.Build(b.F, seed, b.Keep, b.Plazas);
+            // slice F2's ground pass, after the structure and on its own stream: every rect, mark, spot and piece above stays as it was
+            if (p.Ground) FoundryGround.Build(b.F, seed);
             b.G.MarkAllDirty();
             return b.F;
         }
@@ -231,7 +254,7 @@ namespace Hardlight.Gen
             else Array.Clear(seen, 0, seen.Length);
             bool Stand(int x, int y, int z)
             {
-                if (g.Get(x, y - 1, z) == 0) return false;
+                if (g.Get(x, y - 1, z) == 0 && !OverCut(x, y, z)) return false;
                 for (int k = 0; k < clear; k++) if (g.Get(x, y + k, z) != 0) return false;
                 for (int dz = -foot; dz <= foot; dz++)
                     for (int dx = -foot; dx <= foot; dx++)
@@ -240,6 +263,16 @@ namespace Hardlight.Gen
                         for (int k = v; k < clear; k++) if (g.Get(x + dx, y + k, z + dz) != 0) return false;
                     }
                 return true;
+            }
+            // over a ground cut (slice F2): the first layer over a cut floor voxel stands on the street when any cell of the foot keeps its
+            // floor (Nav.OverCut's rule), so a 2 m wall trench is walked over, as RaidWorld.FloorAt does
+            bool OverCut(int x, int y, int z)
+            {
+                if (y != 1 || g.Get(x, 0, z) != 0) return false;
+                for (int dz = -foot; dz <= foot; dz++)
+                    for (int dx = -foot; dx <= foot; dx++)
+                        if (g.InBounds(x + dx, 0, z + dz) && g.Get(x + dx, 0, z + dz) != 0) return true;
+                return false;
             }
             var q = new Queue<int>();
             int sx = from[0] * v, sz = from[2] * v;
@@ -255,7 +288,7 @@ namespace Hardlight.Gen
                     if (nx < 0 || nz < 0 || nx >= g.W || nz >= g.D) continue;
                     for (int ny = Math.Min(g.H - 1, y + v); ny >= Math.Max(1, y - maxDrop); ny--)
                     {
-                        if (g.Get(nx, ny - 1, nz) == 0) continue;
+                        if (g.Get(nx, ny - 1, nz) == 0 && !OverCut(nx, ny, nz)) continue;
                         if (Stand(nx, ny, nz)) { int j = g.Index(nx, ny, nz); if (!seen[j]) { seen[j] = true; q.Enqueue(j); } }
                         break;
                     }
@@ -309,7 +342,8 @@ namespace Hardlight.Gen
             public void Build()
             {
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
-                plazas.AddRange(p.StopPlaza);
+                for (int i = 0; i + 1 < p.StopPlaza.Length; i++) plazas.Add(p.StopPlaza[i]);
+                plazas.Add(p.QuayBerth);   // GDD-D183: the layout keeps the quay berth (the old dock) as before; the walled dock is ConvoyLevel's, after the layout, so no hall moves for it
                 var rail = RailBand(p);
                 Rect2 disc = DiscSquare(p);
                 Rect2 a1 = p.SiteAnchors[0], a2 = p.SiteAnchors[1], a3 = p.SiteAnchors[2];
@@ -321,7 +355,8 @@ namespace Hardlight.Gen
 
                 foreach (var s in p.Streets) keep.Add(s.Area);
                 keep.AddRange(rail);
-                keep.Add(p.InsertPad); keep.Add(p.Depot); keep.Add(p.Dock); keep.Add(p.Pickup); keep.Add(p.YardApron); keep.Add(disc);
+                keep.Add(p.InsertPad); keep.Add(p.Depot); keep.Add(p.QuayBerth); keep.Add(p.DockQuayMouth);   // 1b: the walled Dock is not a layout keep (it sits on the apron street, kept already; ConvoyLevel builds it)
+                keep.Add(p.Pickup); keep.Add(p.YardApron); keep.Add(disc);
                 keep.Add(a1.Grow(j)); keep.Add(a2.Grow(j)); keep.Add(a3.Grow(j)); keep.Add(smelterYard); keep.Add(p.Gallery);
                 keep.Add(F.Tunnel.Grow(p.KeepM)); keep.Add(approach); keep.Add(p.Spire); keep.Add(p.PipeRack); keep.Add(p.FreightCar);
                 foreach (var s in p.Site1Steps) keep.Add(new Rect2(s[0], s[1], s[2], s[3]));
@@ -340,8 +375,9 @@ namespace Hardlight.Gen
                 }
                 Outline(p.InsertPad, Ink.Lane);
                 Paint(p.Depot.X0, p.Depot.Z0, p.Depot.W, p.Depot.D, Ink.Pave); Outline(p.Depot, Ink.Lane);
-                Paint(p.Dock.X0, p.Dock.Z0, p.Dock.W, p.Dock.D, Ink.Pave); Outline(p.Dock, Ink.Lane);
-                Paint(p.Dock.X1, p.Dock.Z0, p.L - p.Dock.X1, p.Dock.D, Ink.Indigo);    // the slag barge's water
+                Paint(p.Dock.X0, p.Dock.Z0, p.Dock.W, p.Dock.D, Ink.Pave); Outline(p.Dock, Ink.Lane);   // 1b: the walled dock bay (ConvoyLevel builds its walls)
+                Paint(p.QuayBerth.X0, p.QuayBerth.Z0, p.QuayBerth.W, p.QuayBerth.D, Ink.Pave); Outline(p.QuayBerth, Ink.Lane);   // the quay berth (the old dock): the avenue and dock road still end on it
+                Paint(p.QuayBerth.X1, p.QuayBerth.Z0, p.L - p.QuayBerth.X1, p.QuayBerth.D, Ink.Indigo);    // the slag barge's water
                 Outline(p.Pickup, Ink.Lane);
                 foreach (var pad in new[] { p.PodPad, p.PodPadB }) { Paint(pad.X0, pad.Z0, pad.W, pad.D, Ink.Pave); Outline(pad, Ink.Lane); }
                 Paint(p.Cache.X0, p.Cache.Z0, p.Cache.W, p.Cache.D, Ink.Ochre);   // the refuel cache: a painted bay on the east lane (a box would block the street)

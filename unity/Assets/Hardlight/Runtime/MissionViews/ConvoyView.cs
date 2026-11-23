@@ -32,24 +32,13 @@ namespace Hardlight.Runtime.Mission
         /// The truck's ring steps back (faint line, no fill) while the stop's work is at its own ring, console, signal box or lanes: two bone rings
         /// read as one, and pilots held the truck's instead (playtest 2026-11-21).
         public static bool RingQuiet(bool rolling, int why, bool atStop, StopKind kind)
-            => !rolling && why == 1 && atStop && (kind == StopKind.Capture || kind == StopKind.CraneGate || kind == StopKind.QuayGate || kind == StopKind.RailCrossing || kind == StopKind.Fork);
-
-        /// The polylines of the fork's letters on the ground (x, z in a unit box 0 to 2 high), A and B.
-        public static Vector2[][] Glyph(char c)
-        {
-            if (c == 'A') return new[] { new[] { new Vector2(-1f, 0f), new Vector2(0f, 2f), new Vector2(1f, 0f) }, new[] { new Vector2(-0.5f, 0.8f), new Vector2(0.5f, 0.8f) } };
-            return new[]
-            {
-                new[] { new Vector2(-0.8f, 0f), new Vector2(-0.8f, 2f), new Vector2(0.3f, 2f), new Vector2(0.8f, 1.6f), new Vector2(0.8f, 1.35f), new Vector2(0.3f, 1f), new Vector2(-0.8f, 1f) },
-                new[] { new Vector2(0.3f, 1f), new Vector2(0.9f, 0.7f), new Vector2(0.9f, 0.3f), new Vector2(0.4f, 0f), new Vector2(-0.8f, 0f) },
-            };
-        }
+            => !rolling && why == 1 && atStop && (kind == StopKind.Capture || kind == StopKind.CraneGate || kind == StopKind.QuayGate || kind == StopKind.RailCrossing || kind == StopKind.Checkpoint);
     }
 
     /// The Convoy's world views (Foundry op 2, hand-off A), stand-in meshes: the truck with its lamp and stay-near ring, the route, every stop's fixtures, the barricade and the
     /// exit ring. Views only: it reads `Raid.Truck`, `Level.Mission` and the stop state, and writes nothing back. Inert unless the raid is a Convoy with a truck.
     /// Testable with no runner: `Init(null, null)`, then `Bind`, `OnSim` and `Tick` by hand.
-    public sealed class ConvoyView : MonoBehaviour
+    public sealed partial class ConvoyView : MonoBehaviour
     {
         sealed class Rig
         {
@@ -139,13 +128,13 @@ namespace Hardlight.Runtime.Mission
             if (!Active(raid)) return;
             world = new GameObject("convoy world").transform; world.SetParent(transform, false);
             guides = new GameObject("convoy guides").transform; guides.SetParent(world, false);
-            BuildTruck(raid); BuildRoute(raid); BuildStops(raid); BuildBarricade(raid); BuildExit(raid);
+            BuildTruck(raid); BuildRoute(raid); BuildStops(raid); BuildBarricade(raid); BuildExit(raid); BuildRace(raid);
             Built = true;
         }
 
         void Clear()
         {
-            Built = false; truckPlaced = false;
+            Built = false; truckPlaced = false; ClearRace();
             if (world != null) { Kill(world.gameObject); world = null; }
             foreach (var m in owned) Kill(m); owned.Clear();
             foreach (var m in ownedMeshes) Kill(m); ownedMeshes.Clear();
@@ -333,18 +322,8 @@ namespace Hardlight.Runtime.Mission
                             g.TrainZ0 = g.Train.position.z;
                             break;
                         }
-                    case StopKind.Fork:
-                        for (int k = 0; k < 2 && k < st.Controls.Length; k++)
-                        {
-                            AddRing(st.Controls[k], (float)st.ControlR[k] > 0 ? st.ControlR[k] : T.ControlR);
-                            var at = Ground(r, st.Controls[k]); at.y += ConvoyLook.Lift + 0.05f;
-                            foreach (var line in ConvoyLook.Glyph(k == 0 ? 'A' : 'B'))
-                            {
-                                var lr = Beam(gt, "glyph " + (k == 0 ? 'A' : 'B')); lr.widthMultiplier = 0.4f; lr.positionCount = line.Length;
-                                for (int p = 0; p < line.Length; p++) lr.SetPosition(p, at + new Vector3(line[p].x, 0f, line[p].y - 1f) * ConvoyLook.GlyphSize * 0.5f);
-                                lr.startColor = lr.endColor = ConvoyLook.Bone;
-                            }
-                        }
+                    case StopKind.Checkpoint:   // GDD-D183: checkpoint 2, one held ring (plain view; the juicer dresses it)
+                        AddRing(st.Controls[0], st.ControlR != null && st.ControlR.Length > 0 && st.ControlR[0] > 0 ? st.ControlR[0] : T.ControlR);
                         break;
                     case StopKind.Refuel:
                         {
@@ -401,13 +380,13 @@ namespace Hardlight.Runtime.Mission
             if (raid != bound) Bind(raid);
             if (hud != null) hud.OnSim(e, raid);
             if (!Built) return;
+            OnSimRace(e, raid);
             switch (e.Type)
             {
                 case HlEv.StopStart: progress = 0f; progStop = e.A; liftActive = false; break;
                 case HlEv.StopDone: progress = 0f; progStop = -1; liftActive = false; foreach (var g in rigs) if (g.Index == e.A) { g.Done = true; if (g.Bar != null) g.Bar.gameObject.SetActive(false); } break;
                 case HlEv.StopProgress: progress = e.V; progStop = e.A; break;
                 case HlEv.DockProgress: progress = e.V; break;
-                case HlEv.BranchLocked: Bind(raid); break;
                 case HlEv.BarricadeDown: if (wallRoot != null) wallRoot.SetActive(false); break;
                 case HlEv.CraneHookDown: foreach (var g in rigs) if (g.Hook != null) g.HookT = 0f; break;
                 case HlEv.TrainShunt: foreach (var g in rigs) if (g.Train != null) g.TrainT = 0f; break;
@@ -466,6 +445,7 @@ namespace Hardlight.Runtime.Mission
                 bool inEx = lm != null && Dist2(lm.X, lm.Z, r.ExitX, r.ExitZ) <= T.ExitR * T.ExitR;
                 exitRing.SetRing(at + Vector3.up * ConvoyLook.Lift, T.ExitR, inEx ? T.ExitR : 0f); exitRing.Colour(c, new Color(c.r, c.g, c.b, 0.18f)); SetBeam(exitBeam, at, c, 0.7f);
             }
+            TickRace(dt, r, lm, clock, reduced);   // fun rounds 1 and 1b: the pickup, the clamp, the calling ring, the dressing, the cues and the radio
         }
 
         static float Dist2(float x0, float z0, float x1, float z1) { float dx = x0 - x1, dz = z0 - z1; return dx * dx + dz * dz; }
@@ -509,7 +489,6 @@ namespace Hardlight.Runtime.Mission
                     var s = g.Rings[i]; var c = g.Ctl[i];
                     bool in_ = lm != null && Dist2(lm.X, lm.Z, c[0], c[2]) <= g.R[i] * g.R[i];
                     float share = live && !(g.Kind == StopKind.PlateStore || g.Kind == StopKind.Refuel || g.Kind == StopKind.Dock) ? prog : 0f;
-                    if (live && g.Kind == StopKind.Fork) share = in_ ? Mathf.Clamp01(r.StopT / T.BranchHold) : 0f;
                     Color col;
                     if (!live) col = ConvoyLook.Bone;
                     else if (g.Kind == StopKind.CraneGate || g.Kind == StopKind.QuayGate) col = shut ? ConvoyLook.Red : (in_ || share > 0f) ? ConvoyLook.Cyan : ConvoyLook.Sodium;

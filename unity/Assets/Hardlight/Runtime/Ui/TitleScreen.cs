@@ -10,6 +10,7 @@ namespace Hardlight.Runtime.Ui
     // ask once, since the campaign lives only in memory and its save code. A save that fails its check shows why and offers a reset.
     public sealed class TitleScreen : MonoBehaviour
     {
+        Button collectionWord, pasteBtn, loadBtn; Text haveCode; bool built;
         HlGame game; Button cont, newWord, coopWord, settingsWord, quitWord, reset, copy; Text error, toast, resumeError; InputField resume;
         RectTransform words; GameObject newDot; CanvasGroup main; Text devTag;
         /// TDD-D50: the small DEV tag on the save code card, shown while the campaign in memory carries the dev mark.
@@ -24,7 +25,7 @@ namespace Hardlight.Runtime.Ui
         public Button SettingsWord => settingsWord;
         public InputField ResumeField => resume;
         public GameObject Default => Confirming ? Ask.Buttons[Ask.Buttons.Length - 1].gameObject : cont.gameObject;
-        public const string LostLine = "Your campaign is lost unless you copied its save code.";
+        public static string LostLine => Loc.T("tt.lost");
 
         public static TitleScreen Create(HlGame g)
         {
@@ -44,42 +45,61 @@ namespace Hardlight.Runtime.Ui
             HlUi.Img(root, "Wash", HlUi.SoftCorner, new Color(0.06f, 0.05f, 0.12f, 0.8f), new Vector2(0, 0), new Vector2(1240, 720), Vector2.zero);   // soft-edged, fading up and right
             Brand.Style(HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-500, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f));   // the slashed pink 0 (kr0 2026-11-17)
             // kr0 2026-11-20: the game title is Metr0niks; no HARDLIGHT RAID line under the logo
-            cont = HlUi.Button(root, "CONTINUE", new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
+            cont = HlUi.Button(root, Loc.T("tt.continue"), new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
 
             // the small words, lined up by a layout so a hidden one leaves no gap
             words = HlUi.Img(root, "Words", null, new Color(0, 0, 0, 0), new Vector2(-950, -420), new Vector2(900, 64), new Vector2(0.5f, 0.5f)).rectTransform;
             words.pivot = new Vector2(0f, 0.5f);
             var row = words.gameObject.AddComponent<HorizontalLayoutGroup>(); row.childAlignment = TextAnchor.MiddleLeft; row.spacing = 10;
             row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
-            newWord = HlUi.Word(words, "NEW CAMPAIGN", Vector2.zero, () => AskFirst(StartNewClimb), 44);
+            newWord = HlUi.Word(words, Loc.T("tt.newcampaign"), Vector2.zero, () => AskFirst(StartNewClimb), 44);
             newDot = Dot(words);
-            coopWord = HlUi.Word(words, "CO-OP", Vector2.zero, () => game.OpenLobby(), 44);
+            coopWord = HlUi.Word(words, Loc.T("tt.coop"), Vector2.zero, () => game.OpenLobby(), 44);
             Dot(words);
-            HlUi.Word(words, "COLLECTION", Vector2.zero, () => game.ShowCollection(), 44); Dot(words);   // GDD-D140/D140: the posters and the bestiary
-            settingsWord = HlUi.Word(words, "SETTINGS", Vector2.zero, () => game.SettingsOpen = true, 44);
+            collectionWord = HlUi.Word(words, Loc.T("tt.collection"), Vector2.zero, () => game.ShowCollection(), 44); Dot(words);   // GDD-D140/D140: the posters and the bestiary
+            settingsWord = HlUi.Word(words, Loc.T("tt.settings"), Vector2.zero, () => game.SettingsOpen = true, 44);
             Dot(words);
-            quitWord = HlUi.Word(words, "QUIT", Vector2.zero, () => AskFirst(Quit), 44);
+            quitWord = HlUi.Word(words, Loc.T("tt.quit"), Vector2.zero, () => AskFirst(Quit), 44);
 
             // the save code card (the only save while PersistCampaign is off)
             var card = HlUi.Img(root, "SaveCode", HlUi.Panel, HlUi.Paper, new Vector2(600, -390), new Vector2(640, 220), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(card, "Have a save code?", 34, HlUi.Ink0, new Vector2(-20, 66), new Vector2(560, 50), TextAnchor.MiddleLeft);
+            haveCode = HlUi.Label(card, Loc.T("tt.havecode"), 34, HlUi.Ink0, new Vector2(-20, 66), new Vector2(560, 50), TextAnchor.MiddleLeft);
             devTag = HlUi.Label(card, "DEV", 30, PInk.Pink, new Vector2(250, 66), new Vector2(100, 50), TextAnchor.MiddleCenter, true, 1.5f);   // TDD-D50: a dev campaign
             devTag.name = "DevTag"; devTag.gameObject.SetActive(false);
-            resume = HlUi.Field(card, "Paste it here", new Vector2(-125, -4), new Vector2(330, 70), 30);
-            HlUi.Button(card, "PASTE", new Vector2(115, -4), new Vector2(130, 66), HlUi.Dark, () => { resume.text = GUIUtility.systemCopyBuffer ?? ""; resumeError.text = ""; }, 30);
-            HlUi.Button(card, "LOAD", new Vector2(245, -4), new Vector2(110, 66), PInk.Pink, Load, 32);
+            resume = HlUi.Field(card, Loc.T("tt.pastehere"), new Vector2(-135, -4), new Vector2(310, 70), 30);
+            pasteBtn = HlUi.Button(card, Loc.T("tt.paste"), new Vector2(90, -4), new Vector2(130, 66), HlUi.Dark, () => { resume.text = GUIUtility.systemCopyBuffer ?? ""; resumeError.text = ""; }, 30);
+            loadBtn = HlUi.Button(card, Loc.T("tt.load"), new Vector2(240, -4), new Vector2(150, 66), PInk.Pink, Load, 30);
             resumeError = HlUi.Label(card, "", 24, PInk.Pink, new Vector2(0, -74), new Vector2(600, 56));
 
             error = HlUi.Label(root, "", 30, PInk.Pink, new Vector2(0, 400), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
-            reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, 320), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
+            reset = HlUi.Button(root, Loc.T("tt.resetsave"), new Vector2(0, 320), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
             toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 480), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
 
             Ask = HlUi.MakeConfirm(top, LostLine,
-                ("COPY SAVE CODE", HlUi.Dark, () => CopyCode()),
-                ("GO ON", PInk.Pink, () => Go()),
-                ("BACK", HlUi.Dark, () => CancelAsk()));
+                (Loc.T("tt.copycode"), HlUi.Dark, () => CopyCode()),
+                (Loc.T("tt.goon"), PInk.Pink, () => Go()),
+                (Loc.T("tt.back"), HlUi.Dark, () => CancelAsk()));
             copy = Ask.Buttons[0];
+            built = true;
         }
+
+        // GDD-D192: the words follow the language at once (an open title re-reads them when Settings switches it)
+        void OnEnable() { Loc.Changed += Relabel; Relabel(); }
+        void OnDisable() { Loc.Changed -= Relabel; }
+
+        public void Relabel()
+        {
+            if (!built) return;
+            Fit(newWord, "tt.newcampaign"); Fit(coopWord, "tt.coop"); Fit(collectionWord, "tt.collection"); Fit(settingsWord, "tt.settings"); Fit(quitWord, "tt.quit");
+            LocBind.Bind(pasteBtn, "tt.paste"); LocBind.Bind(loadBtn, "tt.load");
+            haveCode.text = Loc.T("tt.havecode"); ((Text)resume.placeholder).text = Loc.T("tt.pastehere");
+            HlUi.SetText(reset, Loc.T("tt.resetsave"));
+            Ask.Message.text = LostLine;
+            HlUi.SetText(Ask.Buttons[1], Loc.T("tt.goon")); HlUi.SetText(Ask.Buttons[2], Loc.T("tt.back")); HlUi.SetText(copy, Loc.T("tt.copycode"));
+            if (gameObject.activeSelf && game != null) Show(true);
+        }
+
+        static void Fit(Button b, string key) { HlUi.SetText(b, Loc.T(key)); HlUi.FitWord(b); }
 
         static GameObject Dot(Transform parent)
         {
@@ -100,14 +120,14 @@ namespace Hardlight.Runtime.Ui
             var s = game.Campaign?.Save;
             HlUi.SetText(cont, PrimaryLabel(s != null ? s.Level : 0));
             newWord.gameObject.SetActive(s != null); newDot.SetActive(s != null);   // with no campaign the pink button is NEW CLIMB
-            error.text = game.LoadError != null ? "The save can't be loaded: " + game.LoadError : "";
+            error.text = game.LoadError != null ? Loc.T("tt.cantload", game.LoadError) : "";
             reset.gameObject.SetActive(game.LoadError != null);
             toast.text = game.Toast ?? "";
             devTag.gameObject.SetActive(game.IsDevCampaign);   // TDD-D50
         }
 
         /// The pink button: CONTINUE with a campaign (level > 0), NEW CAMPAIGN without.
-        public static string PrimaryLabel(int level) => level > 0 ? "CONTINUE" : "NEW CAMPAIGN";   // kr0 2026-11-23 (fc37fec1): just CONTINUE, no alert text on the button
+        public static string PrimaryLabel(int level) => Loc.T(level > 0 ? "tt.continue" : "tt.newcampaign");   // kr0 2026-11-23 (fc37fec1): just CONTINUE, no alert text on the button
 
         void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
 
@@ -115,7 +135,7 @@ namespace Hardlight.Runtime.Ui
         public void AskFirst(System.Action go)
         {
             if (game.Campaign == null) { go(); return; }
-            pending = go; HlUi.SetText(copy, "COPY SAVE CODE"); Ask.Show(true);
+            pending = go; HlUi.SetText(copy, Loc.T("tt.copycode")); Ask.Show(true);
         }
 
         void Update() { SyncInteractable(); Backdrop.Tick(Time.unscaledDeltaTime); }
@@ -125,7 +145,7 @@ namespace Hardlight.Runtime.Ui
 
         public void CancelAsk() { pending = null; if (Ask != null) Ask.Show(false); }
 
-        void CopyCode() { game.CopyResumeCode(); HlUi.SetText(copy, "COPIED"); }
+        void CopyCode() { game.CopyResumeCode(); HlUi.SetText(copy, Loc.T("tt.copied")); }
         void Go() { var g = pending; pending = null; Ask.Show(false); g?.Invoke(); }
 
         void StartNewClimb() { game.StartNewCampaign(); }   // GDD-D181: the opening plays (dark, Dz33, the city map with the garage open)

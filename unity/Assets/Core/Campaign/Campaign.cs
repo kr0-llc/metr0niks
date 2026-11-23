@@ -96,7 +96,7 @@ namespace Metr0niks.Core
 
         // Refits happen only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op"): no frame, part, loadout or upgrade
         // change once an op has moved on from its start. An Unknown stop offers repair (the Chapel), never a refit. Every refit action below
-        // (SetHand, Buy, Fit, Upgrade, UpgradeNet) answers RefitRefused while this is false; a view reads CanRefit to grey its controls and
+        // (SetHand, Fit, Upgrade, UpgradeNet) answers RefitRefused (Dao's Buy and Sell answer DaoClosed under the same rule, GDD-D184 (2)) while this is false; a view reads CanRefit to grey its controls and
         // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun:
         // the garage is the only screen a pilot who died in First Light can reach, so it must still refit. Repair All of worn parts is
         // upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
@@ -139,10 +139,13 @@ namespace Metr0niks.Core
 
         public bool CanBuy(string id) { var p = Parts.Get(id); return p != null && !Owns(id) && Save.Bank >= Parts.Price(p, Rules); }
 
-        // Buys a part and fits it. Returns null, or why not.
+        // GDD-D184 (2), Proposed: buys a part from Dao. It pays the full garage price and goes in the inventory, not fitted, marked New
+        // (fitting is Spooky J's, Fit). Dao trades under the refit rule (CanRefit: between ops and before an op's first mission), so a buy
+        // mid-op can never shift a Night Bazaar stall's stock (exploit-hunter EX-1). Null, or why not.
+        public const string DaoClosed = "Dao trades between ops: finish or leave the op first";
         public string Buy(string id)
         {
-            if (!CanRefit()) return RefitRefused;
+            if (!CanRefit()) return DaoClosed;
             var p = Parts.Get(id);
             if (p == null) return "unknown part";
             if (Owns(id)) return "already owned";
@@ -150,8 +153,41 @@ namespace Metr0niks.Core
             if (Save.Bank < price) return "not enough scrap";
             Save.Bank -= price;
             Save.Owned.Add(new OwnedPart { Id = id });
-            Save.Fitted[(int)p.Slot] = id;
-            ClampCarried();
+            SalvageRules.MarkNew(Save, id);
+            return null;
+        }
+
+        // ---- selling to Dao (GDD-D184 (3), Proposed)
+
+        /// True while this part sits in one of the mech's slots.
+        public bool IsFitted(string id) { if (id == null) return false; foreach (var f in Save.Fitted) if (f == id) return true; return false; }
+        /// What Dao pays for an owned part now (Parts.SellPrice at its Mk and wear, base rules: no vow changes it); 0 when not owned.
+        public int SellPrice(string id) { var p = Parts.Get(id); var o = Owned(id); return p == null || o == null ? 0 : Parts.SellPrice(p, o.Mk, o.Wear, Rules); }
+        public const string SellStarter = "starter parts can't be sold", SellFitted = "take it off the mech first";
+        /// Null when the part can be sold, else why not: not owned, a starter part, or fitted. Netsight unlocks are not parts and never sell.
+        public string SellRefusal(string id)
+        {
+            if (Parts.Get(id) == null) return "unknown part";
+            if (!Owns(id)) return "not owned";
+            if (Parts.IsStarter(id)) return SellStarter;
+            if (IsFitted(id)) return SellFitted;
+            return null;
+        }
+        public bool CanSell(string id) => SellRefusal(id) == null;
+
+        /// Sells an owned part to Dao: SellPrice goes into the bank (capped at MaxBank), the part leaves the inventory (its Mk and wear with
+        /// it) and is marked sold, so a salvage crate never gives it back; it can be bought again at full price. Null, or why not.
+        public string Sell(string id)
+        {
+            if (!CanRefit()) return DaoClosed;   // GDD-D184 (2), exploit-hunter EX-2: no selling mid-op either
+            var why = SellRefusal(id);
+            if (why != null) return why;
+            int price = SellPrice(id);
+            Save.Owned.Remove(Owned(id));
+            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + price);
+            if (Save.Sold == null) Save.Sold = new List<string>();
+            if (!Save.Sold.Contains(id)) Save.Sold.Add(id);
+            SalvageRules.MarkSeen(Save, id);
             return null;
         }
 

@@ -69,6 +69,14 @@ From the [layout half](../feedback/synthetic/city-planner/2026-11-22-undercity-i
 
 - **An idle partner vetoes the bail.** The bail needs every living pilot in the ring holding E (GDD-D161), so a connected partner who wanders off or never presses E blocks it for the whole 30 s. Round 1 only stops a *dropped* partner from blocking it (`Away`). Idea: once every other living pilot has held E in the ring for 5 s, the host (or any holder) may bail alone, and the absent pilot is left behind with no pay. That changes a rule, so it needs kr0's word. Plan: [design/plans/2026-11-23-convoy-fun-rounds.md](plans/2026-11-23-convoy-fun-rounds.md).
 
+### Convoy round 1b level: left out (2026-11-23, architect, GDD-D183)
+
+- **Dock gates that close:** a pilot holds E 3 s at a gate to drop a shutter that a Bulwark can break, so a solo pilot can seal one side for a while.
+- **The crane drops a container:** from the dock's crane perch a pilot drops a container onto one gate, as the furnace gate's crane does onto its guards.
+- **Destructible cover:** lane cover that a Bulwark's blow or a heavy shot breaks, so the cover thins as act 3 goes on.
+- **The bail pad on checkpoint 2's plaza** with a Krew van: waits on `q-convoy-bail-pad`.
+- **For kr0: is bailing too good? (exploit-hunter EX-2, 1b plan review).** A bail banks the carried scrap plus half the delivery (40) at no risk; pushing on risks everything carried for 80 plus up to 30 time pay. With 150 carried, the push only pays better when the team delivers more than about 3 times in 4 (half the time with nothing carried). Round 1 delivered far less often than that, so bailing may always be right. Options, once the 1b sweep reports the bail rate: keep it (bail is the safe choice by design); a loss keeps part of the carried scrap; a higher bail share only if kr0 wants fewer bails. A rule change: kr0's word first.
+
 ### Convoy ideas from kr0's pasted guide (2026-11-21, not adopted)
 
 kr0 pasted an escort design guide (playtest thread, 2026-11-21). Sorted against the Convoy race ([GDD-D161](../decisions/gdd-decisions.md)), which is built on branch `claude/project-thread-6b4tfn`, not yet on main.

@@ -336,20 +336,23 @@ namespace Hardlight.Runtime.Dressing
         /// top at world (x, z), turned q quarters (GroundPlan.QAx/QAz/QZx/QZz: its +x and +z in the world), written on set F: mass and trim by
         /// role, glow and glass as a dark of the mass (no ground piece lights). Its own frame is the roof frame (+x along, +z across, on y = 0).
         /// Returns the triangles written, or -1 when the GLB did not reach the runtime.
-        public static int AppendGround(KitBuffer b, string glb, float x, float z, int q, Color32 mass, Color32 trim)
+        public static int AppendGround(KitBuffer b, string glb, float x, float z, int q, Color32 mass, Color32 trim) => AppendGround(b, glb, x, z, q, mass, trim, 1f, 1f);
+
+        /// The same, stretched sx along its frame's x and laid with its origin at height y (a trench-open skin: stretched to its span, in the cut at y 0).
+        public static int AppendGround(KitBuffer b, string glb, float x, float z, int q, Color32 mass, Color32 trim, float sx, float y)
         {
             var s = Load(glb);
             if (s == null) return -1;
             q &= 3;
-            var axv = new Vector3(GroundPlan.QAx[q], 0f, GroundPlan.QAz[q]); var azv = new Vector3(GroundPlan.QZx[q], 0f, GroundPlan.QZz[q]);
-            var o = new Vector3(x, 1f, z);
+            var axv = new Vector3(GroundPlan.QAx[q], 0f, GroundPlan.QAz[q]) * sx; var azv = new Vector3(GroundPlan.QZx[q], 0f, GroundPlan.QZz[q]);
+            var o = new Vector3(x, y, z);
             var dark = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
             int v0 = b.V.Count; var list = b.Sub[KitBuffer.SetF];
             for (int i = 0; i < s.V.Length; i++)
             {
                 var v = s.V[i]; var n = s.N[i];
                 b.V.Add(o + axv * v.x + Vector3.up * v.y + azv * v.z);
-                b.N.Add((axv * n.x + Vector3.up * n.y + azv * n.z).normalized);
+                b.N.Add((axv * (n.x / (sx * sx)) + Vector3.up * n.y + azv * n.z).normalized);   // the inverse-transpose of the stretch
                 byte role = s.Role[i];
                 b.C.Add(role == RMass ? mass : role == RTrim ? trim : dark);
                 b.Uv.Add(s.Uv[i]);

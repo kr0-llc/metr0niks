@@ -1,0 +1,11 @@
+[Unit]
+Description=Metr0niks: run the memory sentinel every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=metr0niks-sentinel.service
+
+[Install]
+WantedBy=timers.target

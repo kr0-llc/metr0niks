@@ -395,6 +395,8 @@ Shader "Hardlight/InkLit"
                 // the Foundry industrial floor (slice F1, HlGround.hlsl): slabs, joints, trenches, rails, paint and stains from atlas G per 8 m cell
                 if (_GroundParams.x > 0.5 && _UseVertexColor < 0.5 && n.y > 0.7 && abs(ws.y - _GroundParams.y) < 0.2)
                     albedo = HlGround(albedo, ws, distC, gwx, gwy);
+                else if (_GroundParams.x > 0.5 && _GroundParams.x < 1.5 && _UseVertexColor < 0.5 && ws.y < _GroundParams.y - 0.05)
+                    albedo = HlGroundPit(albedo, ws.y, n.y, distC);   // slice F2: a real trench cut's walls and bottom read as F1b's pit
 
                 // dry-brush wash: long soft streaks on every surface, so flat blocks read hand-painted
                 {

@@ -78,7 +78,11 @@ main { min-width: 0; }
 .last b { color: var(--ink); font-weight: 600; }
 .src { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
 .src a { color: var(--cyan); }
-.body { font-size: 14px; color: var(--muted); white-space: pre-wrap; max-width: 80ch; max-height: 9em; overflow: auto; border-left: 2px solid var(--line); padding-left: 10px; }
+.md.ask, .md.detail { gap: 6px; }
+.md.ask { font-size: 15px; }
+.md.ask p { color: var(--ink); }
+.md blockquote { margin: 0; padding-left: 10px; border-left: 2px solid var(--line); color: var(--muted); }
+.body { font-size: 14px; color: var(--muted); max-width: 80ch; max-height: 9em; overflow: auto; border-left: 2px solid var(--line); padding-left: 10px; }
 .lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lines li { border-left: 2px solid var(--line); padding-left: 10px; font-size: 14px; }
 .lines .who { font: 500 11px var(--mono); color: var(--muted); }
@@ -318,6 +322,8 @@ const partsOf = it => (it.parts || []).map(id => BYID[id]).filter(Boolean);
 const isOpen = it => { if (sent(it)?.mark) return false; const ps = partsOf(it); return !ps.length || !partsOf(it).every(p => sent(p)?.mark); };
 const tagsOf = it => (drafts[it.id] || marks[it.id] || {}).tags || [];
 const sameArr = (a, b) => (a || []).join('\u0001') === (b || []).join('\u0001');
+// Card text is Markdown: rendered with md() (below), the class keeps each block's look.
+const mdIn = (cls, s) => { const b = md(s); b.classList.add(cls); return b; };
 const fmt = s => String(s || '').replace(/`([^`]+)`/g, '$1');
 const normTag = t => String(t).toLowerCase().replace(/^#+/, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
 
@@ -379,13 +385,13 @@ function card(it) {
   const c = el('article', { class: 'card', 'data-mark': it.kind === 'question' && m.mark ? 'answered' : (m.mark || ''), id: 'i-' + it.id });
   const saved = el('span', { class: 'saved' }, stateText(it));
   c.append(el('div', { class: 'top' }, el('span', { class: 'chip k' }, K[it.kind].label), it.status && it.status !== 'proposed' ? el('span', { class: 'chip' }, it.status) : null, el('h2', {}, it.title), stateChip(it)));
-  if (it.ask) c.append(el('p', { class: 'ask' }, fmt(it.ask)));
-  if (it.detail) c.append(el('p', { class: 'detail' }, fmt(it.detail)));
-  if (it.options_considered) c.append(el('p', { class: 'detail' }, 'Options: ' + it.options_considered));
-  if (it.note_in_row) c.append(el('p', { class: 'last' }, el('b', {}, 'Status note: '), it.note_in_row));
+  if (it.ask) c.append(mdIn('ask', it.ask));
+  if (it.detail) c.append(mdIn('detail', it.detail));
+  if (it.options_considered) c.append(mdIn('detail', '**Options:** ' + it.options_considered));
+  if (it.note_in_row) c.append(el('p', { class: 'last' }, el('b', {}, 'Status note: '), ...inline(String(it.note_in_row))));
   if (it.last) c.append(el('p', { class: 'last' }, el('b', {}, 'Your last mark: '), it.last));
   if (it.transcribed && it.transcribed.done) c.append(el('p', { class: 'last' }, el('b', {}, 'Crew acted: '), it.transcribed.done_note || 'done'));
-  if (it.body) c.append(el('div', { class: 'body' }, it.body));
+  if (it.body) c.append(mdIn('body', it.body));
   if (it.parts && it.parts.length) {
     const ps = partsOf(it), done = ps.filter(p => current(p)?.mark).length;
     c.append(el('p', { class: 'last' }, el('b', {}, `${ps.length} ${it.kind === 'text' ? 'lines' : 'facts'}`), ` · ${done} marked. Mark each one, or the whole ${it.kind === 'text' ? 'file' : 'entry'} with the buttons at the bottom.`));
@@ -476,7 +482,7 @@ function partRow(p) {
   const m = current(p) || {};
   const li = el('li', { class: 'part', 'data-mark': m.mark || '', id: 'i-' + p.id });
   li.append(el('div', { class: 'sec' }, p.kind === 'text-line' ? [p.line_id, p.who, p.context].filter(Boolean).join(' · ') : (p.section || 'Fact')));
-  li.append(el('div', { class: 'ptxt' }, fmt(p.text)));
+  li.append(mdIn('ptxt', p.text));
   const row = el('div', { class: 'marks' });
   if (RO) { if (m.mark) row.append(el('span', { class: 'mark-shown' }, 'Your mark: ' + m.mark)); row.append(el('span', { class: 'saved' }, stateText(p))); li.append(row); if (m.note) li.append(el('p', { class: 'last' }, el('b', {}, 'Your note: '), m.note)); return li; }
   for (const o of K[p.kind].options) row.append(el('button', { type: 'button', 'data-v': o, 'aria-pressed': String(m.mark === o), 'aria-label': o + ': ' + p.title, onclick: () => {
@@ -837,12 +843,13 @@ const GH = 'https://github.com/kr0-llc/metr0niks/blob/main/';
 const DEC_FILE = { GDD: 'decisions/gdd-decisions.md', TDD: 'decisions/tdd-decisions.md', LORE: 'decisions/lore-decisions.md' };
 // inline markdown: `code`, **bold**, [text](link), decision ids as links to their decision log
 function inline(t) {
-  const out = []; const re = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)|\b(GDD|TDD|LORE)-D(\d+)\b/g; let last = 0, m;
+  const out = []; const re = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)|\b(GDD|TDD|LORE)-D(\d+)\b|(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])|\b_([^_]+)_\b/g; let last = 0, m;
   while ((m = re.exec(t))) {
     if (m.index > last) out.push(t.slice(last, m.index));
     if (m[1]) out.push(el('code', {}, m[1]));
     else if (m[2]) out.push(el('b', {}, ...inline(m[2])));
     else if (m[3]) out.push(el('a', { href: /^https?:/.test(m[4]) ? m[4] : GH + m[4].replace(/^\.?\//, ''), target: '_blank', rel: 'noopener' }, m[3]));
+    else if (m[7] || m[8]) out.push(el('em', {}, ...inline(m[7] || m[8])));
     else out.push(el('a', { href: GH + DEC_FILE[m[5]], target: '_blank', rel: 'noopener', title: 'Open the ' + m[5] + ' decision log' }, `${m[5]}-D${m[6]}`));
     last = re.lastIndex;
   }
@@ -864,7 +871,8 @@ function md(src) {
     if (/^\s*[-*] /.test(l)) { const ul = el('ul'); while (i < lines.length && /^\s*[-*] /.test(lines[i])) ul.append(el('li', {}, ...inline(lines[i++].replace(/^\s*[-*] /, '')))); box.append(ul); continue; }
     if (/^```/.test(l)) { const code = []; i++; while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]); i++; box.append(el('pre', { class: 'code' }, code.join('\n'))); continue; }
     if (/^\s*\d+[.)] /.test(l)) { const ol = el('ol'); while (i < lines.length && /^\s*\d+[.)] /.test(lines[i])) ol.append(el('li', {}, ...inline(lines[i++].replace(/^\s*\d+[.)] /, '')))); box.append(ol); continue; }
-    if (/^#{1,6}\s/.test(l)) { box.append(el('h4', { class: 'sh' }, l.replace(/^#+\s*/, ''))); i++; continue; }
+    if (/^#{1,6}\s/.test(l)) { box.append(el('h4', { class: 'sh' }, ...inline(l.replace(/^#+\s*/, '')))); i++; continue; }
+    if (/^>\s?/.test(l)) { const q = []; while (i < lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, '')); box.append(el('blockquote', {}, md(q.join('\n')))); continue; }
     const para = []; while (i < lines.length && lines[i].trim() && !lines[i].startsWith('|') && !/^\s*[-*] /.test(lines[i]) && !/^\s*\d+[.)] /.test(lines[i]) && !/^#{1,6}\s/.test(lines[i]) && !/^```/.test(lines[i])) para.push(lines[i++]);
     box.append(el('p', {}, ...inline(para.join(' '))));
   }

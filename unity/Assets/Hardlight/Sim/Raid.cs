@@ -251,6 +251,7 @@ namespace Hardlight.Sim
             RefreshFlow();
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
             initVaults();   // GDD-D166 (review R4): the watchers' lines are read off the grid before any damage
+            initHazards();   // slice 8 (RaidHazards): the Foundry's vats, chimney and immune supports; nothing on a district without their marks
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -262,7 +263,7 @@ namespace Hardlight.Sim
             if (inputs != null && inputs.Length > 0 && (inputs[0].DevFlags & DevOps.Set) != 0) ApplyDevInput(inputs[0]);   // co-op dev: the host's console, same tick everywhere
             if (Dev.Any) devPre();
             for (int i = 0; i < Mechs.Count; i++)
-                updatePlayer(Mechs[i], dt, inputs != null && i < inputs.Length ? inputs[i] : default);
+                updatePlayer(Mechs[i], dt, awayInput(i, inputs != null && i < inputs.Length ? inputs[i] : default));   // Convoy fun round 1: an Away partner stands still
             District.Step(dt);
             ApplyLandings();
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
@@ -281,10 +282,12 @@ namespace Hardlight.Sim
             {
                 if (!Enemies[i].Alive) continue;
                 if (Dev.Freeze && !Enemies[i].Dropping) Enemies[i].Flash -= dt;   // frozen, but a hit flash still clears (view only, not hashed)
-                else updateBot(Enemies[i], dt);
+                else { if (Truck != null) truckFace(Enemies[i]); updateBot(Enemies[i], dt); }   // the Convoy truck is ranged to its box's side (RaidConvoy.truckFace)
                 winchLockTick(Enemies[i], dt);   // GDD-D170 (5)
             }
+            if (Truck != null) truckCentre();
             Separate(); SeparateMechs();
+            if (Truck != null) truckSolid();   // the Convoy truck's footprint (web feedback 2026-11-23): mechs and ground enemies are pushed out of its box
             updateOrbs(dt); if (Spears.Count > 0) updateSpears(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
             updateScrap(dt);
             updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
@@ -304,7 +307,12 @@ namespace Hardlight.Sim
             if (p.Overclock > 0)
             {
                 p.Overclock = Math.Max(0, p.Overclock - dt);
-                if (p.Overclock <= 0) Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);   // GDD-D107: back to normal speed, damage and heat
+                if (p.Overclock <= 0)
+                {   // GDD-D107: back to normal speed and damage. GDD-D189: the taker overheats now (heat 100, the usual lockout, x OverclockEndLockMul); B 1 marks it forced
+                    Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);
+                    p.Heat = 100; p.Over = Rules.HeatLockout * Rules.OverclockEndLockMul; Stats.At(p.Idx, Wave).Overheats++;
+                    Emit(HlEv.Overheat, p.Idx, 1, p.X, p.Y, p.Z);
+                }
             }
             updateStill(p);   // GDD-D97: standing still runs the combo timer at StillComboRate
             if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt * (p.Still ? Rules.StillComboRate : 1f))) setCombo(p, 1);
@@ -415,7 +423,8 @@ namespace Hardlight.Sim
 
         void addHeat(Mech p, float h)
         {
-            p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul * (p.Overclock > 0 ? Rules.OverclockHeat : 1f));   // GDD-D107: an Overclock builds heat faster
+            if (p.Overclock > 0) return;   // GDD-D189: an Overclock builds no heat at all (the gun, heavy, dash, jet, items, ticks, the Heat wave)
+            p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul);
             if (p.Heat >= 100 && p.Over <= 0) { p.Over = Rules.HeatLockout; Stats.At(p.Idx, Wave).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
         }
 
@@ -651,6 +660,7 @@ namespace Hardlight.Sim
             w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
+            if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
             // GDD-D158 (3): from tier 6 a wave fields extra mobs, +1 every 2 tiers, at most 3: drones, walkers from tier 8
@@ -823,6 +833,7 @@ namespace Hardlight.Sim
                 for (int n = 0; n < Nav.Count; n++)
                 {
                     if (!Nav.Alive[n] || !InBand(band, n) || nearZone(n)) continue;
+                    if (first && !firstWaveOk(n)) continue;
                     if (!first && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath) continue;
                     if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;   // a walker must be able to reach a mech (N6)
                     bool near = false, seen = false;
@@ -838,6 +849,7 @@ namespace Hardlight.Sim
                 }
                 if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
             }
+            bool firstWave = band == 1 && Wave <= 1;
             for (int pass = 0; pass < 4; pass++)
             {
                 cands.Clear();
@@ -845,6 +857,7 @@ namespace Hardlight.Sim
                 {
                     if (!Nav.Alive[n] || nearZone(n)) continue;
                     if (pass < 3 && !InBand(band, n)) continue;
+                    if (firstWave && !firstWaveOk(n)) continue;
                     float near = float.MaxValue;
                     foreach (var q in Mechs) if (!q.Dead) near = Math.Min(near, Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
                     near = (float)Math.Sqrt(near);
@@ -858,6 +871,21 @@ namespace Hardlight.Sim
             }
             if (Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, 1000f, walks); if (a >= 0) return a; }
             return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
+        }
+
+        // Undercity pass B (CP-7, EX-2; BOARD "Undercity pass B: plan" Round 2): wave 1 lands, in the Undercity only, on the street floor under open
+        // sky: never on the terrace mound, never under the walled block's gate mass and never within 8 m of its gate. The mound and gate rects come
+        // from the seed (RaidLevel.Under, UndercityGen), so every peer builds the same ones. InBand stays as it was (pods, the Elite pick, the Foundry).
+        public const int FirstWaveGatePad = 8;
+        bool firstWaveOk(int n)
+        {
+            var u = Level.Under;
+            if (u == null || Level.Profile != ProfileId.Undercity) return true;
+            int x = Nav.NX[n], y = Nav.NY[n], z = Nav.NZ[n];
+            if (y != 1 || u.InMound(x, z) || u.NearGate(x, z, FirstWaveGatePad)) return false;
+            var g = Level.Grid;
+            for (int k = y; k < g.H; k++) if (g.Get(x, k, z) != 0) return false;
+            return true;
         }
 
         // The band is far from the mechs (the district is 400 x 336 m, QA run 3: first walker contact after ~100 s): inside it, drop on the nearest quarter of the
@@ -1077,6 +1105,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
+            HashHazards(ref h);   // slice 8: nothing until a vat spills or a dev pool (the topple rides District.Hash)
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
