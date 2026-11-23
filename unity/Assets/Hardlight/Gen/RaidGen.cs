@@ -88,7 +88,7 @@ namespace Hardlight.Gen
     // Bulwarks and the 16 m boss side by side, and there are fewer, bigger buildings. The twin stays as the Raid Lab built it.
     public static class RaidGen
     {
-        public const int L = 768, D = 512, H = 96;   // metres (Undercity pass C, GDD-D194 Proposed, kr0 2026-11-23 "much much bigger": 768 x 512; GDD-D121, kr0 2026-11-16: 480 for the uplink area; 400 from 2026-11-03, 192 x 192 before)
+        public const int L = 768, D = 512, H = 96;   // metres (Undercity pass C, GDD-D196 Proposed, kr0 2026-11-23 "much much bigger": 768 x 512; GDD-D121, kr0 2026-11-16: 480 for the uplink area; 400 from 2026-11-03, 192 x 192 before)
         public const int DeckY = 14, PodY = 20;      // top of the transit deck and of the podium
         public const int St = 20;                    // side street width (was 12): three mech widths, 16 m clear under an awning
         public const int DeckW = 34;                 // the transit deck (was 18): 26 m clear between its pillar rows (4 mech widths)
