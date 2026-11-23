@@ -10,6 +10,11 @@ ok(decide({}, H, true, 0).action === 'build', 'first run builds');
 ok(decide({ commit: H, buildId: 'x' }, H2, false, 0).action === 'skip' && decide({ commit: H, buildId: 'x' }, H2, false, 0).advance === true, 'docs-only push: skip and advance');
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 0).action === 'build', 'Unity change: build');
 ok(decide({ commit: H, buildId: 'x' }, H, true, 0).action === 'skip', 'already deployed: skip');
+{ const t = Date.parse('2026-11-23T12:00:00Z'), st = { commit: H, buildId: 'x', finishedAt: '2026-11-23T11:40:00Z' };
+  ok(decide(st, H2, true, 0, 99, 16, t, 45).action === 'skip' && /cooldown/.test(decide(st, H2, true, 0, 99, 16, t, 45).reason), 'cooldown: a build 20 min ago holds the next');
+  ok(decide(st, H2, true, 0, 99, 16, t + 26 * 60000, 45).action === 'build', 'cooldown over: build');
+  ok(decide(st, H2, true, 0, 99, 16, t, 0).action === 'build', 'cooldown 0: off');
+  ok(decide({ commit: H }, H2, true, 0, 99, 16, t, 45).action === 'build', 'no finished build yet: no cooldown'); }
 // no Editor cap: free memory decides
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 12, 40).action === 'build', '12 Editors with 40 GB free: build');
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 2, MIN_FREE_GB - 1).action === 'skip', 'under the memory floor: skip');
@@ -62,7 +67,7 @@ swapSymlink(path.join(dep, 'current'), path.join(dep, 'releases', left[0])); ok(
 
 // CLI: decide / publish / fail with state.json
 // a tiny memory floor by default so the checks do not depend on this machine's free memory
-const cliEnv = (min, ...a) => execFileSync('node', [path.resolve('tools/web/deploy-state.mjs'), ...a], { encoding: 'utf8', env: { ...process.env, HL_DEPLOY_MIN_FREE_GB: min } }).trim();
+const cliEnv = (min, ...a) => execFileSync('node', [path.resolve('tools/web/deploy-state.mjs'), ...a], { encoding: 'utf8', env: { ...process.env, HL_DEPLOY_MIN_FREE_GB: min, HL_DEPLOY_COOLDOWN_MIN: '0' } }).trim();
 const cli = (...a) => cliEnv('0.001', ...a);
 const d2 = path.join(tmp, 'd2'); fs.mkdirSync(d2);
 ok(cli('decide', d2, H, '1', '0') === 'build', 'cli: first build');
@@ -70,6 +75,7 @@ mk(path.join(tmp, 'c1'), { 'build-id.txt': '2026-11-18.aaaaaaa\n', 'index.html':
 ok(/deployed 2026-11-18.aaaaaaa/.test(cli('publish', d2, path.join(tmp, 'c1'), H, '42', '/log/x')), 'cli: publish');
 let s = readState(path.join(d2, 'state.json')); ok(s.commit === H && s.buildId === '2026-11-18.aaaaaaa' && s.result === 'ok' && s.seconds === 42 && s.log === '/log/x' && s.size > 0 && s.finishedAt, 'state.json has commit, buildId, finishedAt, seconds, result, size, log');
 ok(cli('decide', d2, H2, '0', '0').startsWith('skip') && readState(path.join(d2, 'state.json')).commit === H2, 'cli: docs-only push advances the commit without building');
+ok(/^skip cooldown/.test(execFileSync('node', [path.resolve('tools/web/deploy-state.mjs'), 'decide', d2, H2 + 'x', '1', '0'], { encoding: 'utf8', env: { ...process.env, HL_DEPLOY_MIN_FREE_GB: '0.001', HL_DEPLOY_COOLDOWN_MIN: '' } }).trim()), 'cli: default cooldown holds a build right after a publish');
 ok(cli('decide', d2, H2 + 'x', '1', '20') === 'build', 'cli: twenty Editors with memory free: build');
 ok(/GB free \(needs 1000000\) with 5 Unity Editors open/.test(cliEnv('1000000', 'decide', d2, H2 + 'x', '1', '5')), 'cli: under the memory floor: skip and say why');
 const H3 = 'c'.repeat(40); for (let i = 0; i < 3; i++) cli('fail', d2, H3, '9', '/log/f');
