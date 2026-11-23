@@ -163,7 +163,7 @@ namespace Hardlight.Sim
         /// <summary>The route point `arc` metres along the chosen branch (branch A until one is chosen).</summary>
         public void RoutePoint(float arc, out float x, out float z) { routeAt(Branch == 2 ? 1 : 0, arc, out x, out z, out _, out _); }
 
-        void placeTruck(float arc)
+        internal void placeTruck(float arc)
         {
             Truck.Arc = arc;
             routeAt(Branch == 2 ? 1 : 0, arc, out float x, out float z, out float dx, out float dz);
@@ -171,12 +171,31 @@ namespace Hardlight.Sim
             Truck.Y = FloorAt(x, z, Tune.TruckR, Truck.Y);
         }
 
-        void standNearTruck(Mech m, int i)
+        // A mech stands at (x, z) on floor y: on the lane's floor, its body clear of walls, off the truck's box and 4 m from every mech placed before it.
+        bool mechSpotFree(Mech m, float x, float z, float y)
+        {
+            if (Math.Abs(y - Truck.Y) > 3f || Blocked(x, z, y, Move.MechRadius, Move.MechHeight) || TruckGap(x, z) < Move.MechRadius + 0.5f) return false;
+            foreach (var q in Mechs) { if (q == m) break; if (Dist2(q.X, q.Z, x, z) < 16f) return false; }
+            return true;
+        }
+
+        internal void standNearTruck(Mech m, int i)
         {
             float px = -Truck.Dz, pz = Truck.Dx;                         // across the lane
             float side = (i % 2 == 0 ? 1 : -1) * (6f + (i / 2) * 5f);
             m.X = Truck.X - Truck.Dx * 8f + px * side; m.Z = Truck.Z - Truck.Dz * 8f + pz * side;
-            m.Y = FloorAt(m.X, m.Z, Move.MechRadius, Truck.Y + 4f); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            m.Y = FloorAt(m.X, m.Z, Move.MechRadius, Truck.Y + 4f);
+            if (!mechSpotFree(m, m.X, m.Z, m.Y))   // anomaly F10: in the 10 m pinch 6 m across is inside the lane wall; take the nearest lane node a mech fits on
+            {
+                int best = -1; float bd = 40f * 40f, tx = m.X, tz = m.Z;
+                for (int k = 0; k < Nav.Count; k++)
+                {
+                    if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - Truck.Y) > 3f) continue;
+                    float d = Dist2(Nav.NX[k], Nav.NZ[k], tx, tz);
+                    if (d < bd && mechSpotFree(m, Nav.NX[k], Nav.NZ[k], FloorAt(Nav.NX[k], Nav.NZ[k], Move.MechRadius, Truck.Y + 0.5f))) { bd = d; best = k; }
+                }
+                if (best >= 0) { m.X = Nav.NX[best]; m.Z = Nav.NZ[best]; m.Y = FloorAt(m.X, m.Z, Move.MechRadius, Truck.Y + 0.5f); }
+            } m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
             m.AimX = Truck.X; m.AimY = m.Y + Move.EyeHeight; m.AimZ = Truck.Z;
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
         }
@@ -394,7 +413,7 @@ namespace Hardlight.Sim
         // Everyone is down. Before the delivery: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared) while Resumes < min(MissionTune.MaxResumes,
         // MaxResumes), else the loss; MaxResumes is 0 (kr0 2026-11-21: a team wipe loses the mission), so the first wipe loses. After the delivery: the loss too (GDD-D161).
         // The truck's own death is the loss (hitTruck).
-        bool convoyResume()
+        internal bool convoyResume()
         {
             if (Truck == null || !Truck.Alive || Cp == null) return false;
             if (Delivered) return false;   // GDD-D161 (kr0, q-convoy-after-delivery-wipe): a wipe after the delivery loses the mission like any wipe
@@ -404,6 +423,7 @@ namespace Hardlight.Sim
             placeTruck(Cp.Arc); Truck.Armor = Math.Min(Truck.Armor, Cp.Armor); Truck.Shield = Tune.TruckShield;
             Enemies.RemoveAll(e => !(e.Site >= 0 && e.RespOf < 0 && stopOfGarrison(e.Site) >= Cp.Next));   // only the guards of the stops still ahead stay
             Orbs.Clear(); Lobs.Clear(); Quakes.Clear(); Shells.Clear(); Pods.Clear();
+            resumeConvoyHazards(Cp.Next);   // anomaly F10: pools, hazards and shut doors back to the retried leg's start
             foreach (var g in Garrisons) if (stopOfGarrison(g.Id) < Cp.Next) { g.Alerted = false; g.Calm = 0; }
             int k = 0;
             foreach (var d in Mechs) { standNearTruck(d, k++); ReviveReset(d); d.Armor = Revive.Armor(Rules, d.MaxArmor); }
@@ -509,6 +529,12 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
             if (HlRoster.BulwarksOn && Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
+            if (Mechs.Count == 1 && Tune.SoloLegWalkerScale < 1f)   // round 2 sweep: fewer walkers on a solo pilot's legs (the drones stay)
+            {
+                int w = 0; foreach (var k in kinds) if (k == EnemyKind.Walker) w++;
+                int keep = w == 0 ? 0 : Math.Max(1, (int)Math.Round(w * Tune.SoloLegWalkerScale));
+                for (int i = kinds.Count - 1; i >= 0 && w > keep; i--) if (kinds[i] == EnemyKind.Walker) { kinds.RemoveAt(i); w--; }
+            }
             bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)
             if (clamp && kinds.Count > 1) kinds.RemoveAt(0);   // it lands on its own, ahead of the truck on the route (dropClamper); the rest as ever
             if (doorsOn && DoorSpawn(kinds) != null) { if (clamp) dropClamper(0); return; }   // GDD-D195 (1): out of a door ahead

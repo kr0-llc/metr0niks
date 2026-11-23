@@ -19,6 +19,9 @@ namespace Hardlight.Runtime.Dressing
     /// the cast house monitor and the stoves' hot rings glow in HeatGlow on the existing glow material; the shells carry grime streaks.
     /// Merged into slice A's one mesh on the kit's F and glow materials: no new material, no caster, no collider, no voxel, never hashed
     /// (TDD-D52). Fixed tunables, no Rng.</summary>
+    /// <summary>The blast furnace works' colour roles (kr0 2026-11-23, "Soot rust and gunmetal"; FoundryHeroes.WorksColour).</summary>
+    public enum WorksRole : byte { SootRust, Hearth, GunmetalDark, GunmetalLight, DomeGrey, Bone }
+
     public static partial class FoundryHeroes
     {
         /// <summary>The first of slice C's parts in HeroPart order (slices A and B's are below it).</summary>
@@ -119,9 +122,23 @@ namespace Hardlight.Runtime.Dressing
         /// the monitor's HeatGlow did not read at night, so the cast house monitor burns MonitorBoost times the heat (the glow byte clamps at
         /// the material's gain), and a gas flare stands on the head frame's top deck: a FlareStackH stub and a FlareH flame of two crossed
         /// lit quads (both faces, so it reads from every street), in FlareGlow, white-hot amber. Always lit, like the heat. View only.</summary>
-        public const float MonitorBoost = 2.5f, FlareH = 6f, FlareW = 2.6f, FlareStackH = 3f, FlareStackR = 0.7f;
+        public const float MonitorBoost = 2.2f, FlareH = 8f, FlareW = 5.5f, FlareStackH = 3f, FlareStackR = 0.7f;   // tech-artist 2026-11-23: was 2.5, 6, 2.6
         public static Color32 MonitorGlow => KitMeshes.GlowVertex(DistrictView.KitAmber.linear * (HeatLevel * MonitorBoost), Feel.HlLook.KitAlwaysLit);
         public static Color32 FlareGlow => KitMeshes.GlowVertex(new Color(1f, 0.74f, 0.36f).linear * KitMeshes.GlowGain, Feel.HlLook.KitAlwaysLit);
+        /// <summary>The flare's white-hot core (tech-artist 2026-11-23): an inner crossed pair at FlareCoreW of the width and FlareCoreH of the
+        /// height, (1, 0.92, 0.75) sRGB at the glow cap, so the flame outshines the monitor.</summary>
+        public static Color32 FlareCoreGlow => KitMeshes.GlowVertex(new Color(1f, 0.92f, 0.75f).linear * KitMeshes.GlowGain, Feel.HlLook.KitAlwaysLit);
+        public const float FlareCoreW = 0.45f, FlareCoreH = 0.7f, FlareTaper = 0.5f;
+
+        /// <summary>kr0 2026-11-23, "Soot rust and gunmetal" (the tech-artist's option B, feedback/synthetic/tech-artist/2026-11-23-foundry-
+        /// furnace-look.md): the works' own colours, sRGB hex, as linear vertex colour. Soot rust is Rust 40 % into GunmetalDark; the State's
+        /// gunmetals, grey and bone from the art bible.</summary>
+        public static Color32 WorksColour(WorksRole r) => (Color32)Lin(r switch
+        {
+            WorksRole.SootRust => "643834", WorksRole.Hearth => "4a2c2a", WorksRole.GunmetalDark => "22232e",
+            WorksRole.GunmetalLight => "5c6074", WorksRole.DomeGrey => "8a8f9c", _ => "e8dcc4",
+        });
+        static Color Lin(string hex) { ColorUtility.TryParseHtmlString("#" + hex, out var c); return c.linear; }
 
         static void Furnace(HeroMesh m)
         {
@@ -219,7 +236,7 @@ namespace Hardlight.Runtime.Dressing
         static void FurnaceBody(HeroMesh m)
         {
             float g = Ground, cx = FurnX, cz = FurnZ, x = FurnX;
-            var rust = m.Col(RInk.Rust, 1, x); var rustLow = m.Col(RInk.Rust, 0, x);
+            var rust = m.Works(WorksRole.SootRust, RInk.Rust, 1, x); var rustLow = m.Works(WorksRole.Hearth, RInk.Rust, 0, x);
             // the shell: hearth, bosh, shaft cone, shaded as the towers (shadow and mid steps), grime streaks down from the throat (the
             // towers' fixed pattern), the hearth band darker
             var rings = new List<Vector2> { new Vector2(g - Sink, HearthR) };
@@ -233,7 +250,7 @@ namespace Hardlight.Runtime.Dressing
                 return Shade(band == 0 ? rustLow : rust, k);
             });
             // the throat and its cap
-            var slate = m.Col(RInk.Slate, 1, x); var dark = m.Col(RInk.Slate, 0, x);
+            var slate = m.Works(WorksRole.GunmetalDark, RInk.Slate, 1, x); var dark = m.Works(WorksRole.GunmetalDark, RInk.Slate, 0, x);
             m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + ShaftTopY, ThroatR), new Vector2(g + ThroatTopY, ThroatR) }, FurnSegs, slate, false);
             m.Annulus(cx, g + ThroatTopY, cz, 0f, ThroatR, FurnSegs, dark, true);
             // Ochre bands, proud of the shell
@@ -245,7 +262,7 @@ namespace Hardlight.Runtime.Dressing
             }
             // the cast house: a shed round the hearth, its casting floor running south; Rust walls, a dark Slate roof and monitor; the monitor's
             // glazing lit (HeatGlow) on its two long sides and its south end; the tap holes on the west and north faces (slag; never toward the city)
-            var wall = m.Col(RInk.Rust, 0, x); var roof = m.Col(RInk.Slate, 0, x);
+            var wall = m.Works(WorksRole.SootRust, RInk.Rust, 0, x); var roof = m.Works(WorksRole.GunmetalDark, RInk.Slate, 0, x);
             m.Box(CastX0, g - Sink, CastZ0, CastX1, g + CastH - 0.6f, CastZ1, wall, false, false);
             m.Box(CastX0 - 0.6f, g + CastH - 0.6f, CastZ0 - 0.6f, CastX1 + 0.6f, g + CastH, CastZ1 + 0.6f, roof, false);
             float mz0 = cz - CastMonZ0, mz1 = cz - CastMonZ1, my0 = g + CastH, my1 = my0 + CastMonH;
@@ -287,17 +304,21 @@ namespace Hardlight.Runtime.Dressing
             foreach (var r in rail) m.Beam(new Vector3(r.x, top, r.z), r, 0.25f, ochre);
             // the gas flare on the top deck (furnace read 2026-11-23): a stub, then the flame as two crossed quads, each lit on both faces
             float fx = cx + f * 0.5f, fz = cz - f * 0.5f, fy0 = top + FlareStackH, fy1 = fy0 + FlareH, fw = FlareW * 0.5f;
-            m.Tube(new List<Vector3> { new Vector3(fx, top, fz), new Vector3(fx, fy0, fz) }, FlareStackR, 6, m.Col(RInk.Rust, 0, x), false, true);
+            m.Tube(new List<Vector3> { new Vector3(fx, top, fz), new Vector3(fx, fy0, fz) }, FlareStackR, 6, m.Works(WorksRole.SootRust, RInk.Rust, 0, x), false, true);
             var flare = FlareGlow;
             foreach (var fc in new[] { Vector3.right, Vector3.forward })
             {
                 var side = Vector3.Cross(Vector3.up, fc) * fw;
                 var q0 = new Vector3(fx, fy0, fz) - side; var q1 = new Vector3(fx, fy0, fz) + side;
-                var q2 = new Vector3(fx, fy1, fz) + side * 0.35f; var q3 = new Vector3(fx, fy1, fz) - side * 0.35f;
+                var q2 = new Vector3(fx, fy1, fz) + side * FlareTaper; var q3 = new Vector3(fx, fy1, fz) - side * FlareTaper;
                 m.GlowQuad(q0, q1, q2, q3, fc, flare); m.GlowQuad(q0, q1, q2, q3, -fc, flare);
+                // the white-hot core, a hair in front of the outer flame on each face so it draws over it
+                var cs = side * FlareCoreW; float cy1 = fy0 + FlareH * FlareCoreH; var nudge = fc * 0.05f;
+                var c0 = new Vector3(fx, fy0, fz) - cs; var c1 = new Vector3(fx, fy0, fz) + cs; var c2 = new Vector3(fx, cy1, fz) + cs * FlareTaper; var c3 = new Vector3(fx, cy1, fz) - cs * FlareTaper;
+                m.GlowQuad(c0 + nudge, c1 + nudge, c2 + nudge, c3 + nudge, fc, FlareCoreGlow); m.GlowQuad(c0 - nudge, c1 - nudge, c2 - nudge, c3 - nudge, -fc, FlareCoreGlow);
             }
             // the uptakes: two pipes from the throat's rim rising to meet over it at UptakeY
-            var rustPipe = m.Col(RInk.Rust, 0, x);
+            var rustPipe = m.Works(WorksRole.SootRust, RInk.Rust, 0, x);
             foreach (float s in new[] { -1f, 1f })
                 m.Tube(new List<Vector3> { new Vector3(cx + s * (ThroatR - 1.5f), g + ThroatTopY - 0.5f, cz), new Vector3(cx + s * (ThroatR - 1.5f), g + UptakeY - 4f, cz), new Vector3(cx, g + UptakeY, cz) }, UptakeR, 8, rustPipe, false, false);
             // the downcomer arc to the chimney, and its support towers (four legs and two X braces each; the one over the cast house
@@ -359,8 +380,8 @@ namespace Hardlight.Runtime.Dressing
         static void Stoves(HeroMesh m)
         {
             float g = Ground, x = StoveX;
-            var steel = m.Col(RInk.Slate, 1, x); var steelLit = m.Col(RInk.Slate, 2, x); var rustBand = m.Col(RInk.Rust, 1, x); var streak = m.Col(RInk.Rust, 0, x);
-            var plinth = m.Col(RInk.Stone, 0, x); var flueCol = m.Col(RInk.Slate, 1, x); var mainCol = m.Col(RInk.Rust, 1, x); var dark = m.Col(RInk.Slate, 0, x);
+            var steel = m.Works(WorksRole.GunmetalLight, RInk.Slate, 1, x); var steelLit = m.Works(WorksRole.DomeGrey, RInk.Slate, 2, x); var rustBand = m.Works(WorksRole.SootRust, RInk.Rust, 1, x); var streak = m.Works(WorksRole.Hearth, RInk.Rust, 0, x);
+            var plinth = m.Col(RInk.Stone, 0, x); var flueCol = m.Works(WorksRole.GunmetalDark, RInk.Slate, 1, x); var mainCol = m.Works(WorksRole.SootRust, RInk.Rust, 1, x); var dark = m.Works(WorksRole.GunmetalDark, RInk.Slate, 0, x);
             var heat = HeatGlow;
             int k = 0;
             foreach (float zc in StoveZs)
@@ -429,7 +450,7 @@ namespace Hardlight.Runtime.Dressing
         static void Chimney(HeroMesh m)
         {
             float g = Ground, cx = ChimX, cz = ChimZ, x = ChimX;
-            var rust = m.Col(RInk.Rust, 1, x);
+            var rust = m.Works(WorksRole.SootRust, RInk.Rust, 1, x);
             var rings = new List<Vector2>();
             for (int i = 0; i <= 6; i++) { float y = ChimH * i / 6f; rings.Add(new Vector2(g + (i == 0 ? -Sink : y), ChimR(y))); }
             m.LatheShaded(cx, cz, rings, ChimSegs, (band, seg, upper) =>
@@ -441,11 +462,11 @@ namespace Hardlight.Runtime.Dressing
             });
             // the mouth: a rim, a short inner wall and a dark floor
             float rt = ChimR(ChimH), ri = rt - 0.4f;
-            m.Annulus(cx, g + ChimH, cz, ri, rt, ChimSegs, m.Col(RInk.Slate, 1, x), true);
-            m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + ChimH - 3f, ri), new Vector2(g + ChimH, ri) }, ChimSegs, m.Col(RInk.Slate, 0, x), true);
-            m.Annulus(cx, g + ChimH - 3f, cz, 0f, ri, ChimSegs, m.Col(RInk.Slate, 0, x), true);
+            m.Annulus(cx, g + ChimH, cz, ri, rt, ChimSegs, m.Works(WorksRole.GunmetalDark, RInk.Slate, 1, x), true);
+            m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + ChimH - 3f, ri), new Vector2(g + ChimH, ri) }, ChimSegs, m.Works(WorksRole.GunmetalDark, RInk.Slate, 0, x), true);
+            m.Annulus(cx, g + ChimH - 3f, cz, 0f, ri, ChimSegs, m.Works(WorksRole.GunmetalDark, RInk.Slate, 0, x), true);
             // Ochre bands every ChimBandEvery metres
-            var ochre = m.Col(RInk.Ochre, 2, x);
+            var ochre = m.Works(WorksRole.Bone, RInk.Ochre, 2, x);   // the chimney's bands: Bone in the works' palette
             for (float y = ChimBandEvery; y < ChimH - 2f; y += ChimBandEvery)
             {
                 float r0 = ChimR(y) + 0.3f, r1 = ChimR(y + ChimBandH) + 0.3f;
@@ -469,8 +490,8 @@ namespace Hardlight.Runtime.Dressing
         static void GasPlant(HeroMesh m)
         {
             float g = Ground, x = ScrubX;
-            var steel = m.Col(RInk.Slate, 1, x); var steelLit = m.Col(RInk.Slate, 2, x); var dark = m.Col(RInk.Slate, 0, x);
-            var rust = m.Col(RInk.Rust, 1, x); var rustLow = m.Col(RInk.Rust, 0, x); var ochre = m.Col(RInk.Ochre, 1, x); var stone = m.Col(RInk.Stone, 0, x);
+            var steel = m.Works(WorksRole.GunmetalDark, RInk.Slate, 1, x); var steelLit = m.Works(WorksRole.GunmetalLight, RInk.Slate, 2, x); var dark = m.Works(WorksRole.GunmetalDark, RInk.Slate, 0, x);
+            var rust = m.Works(WorksRole.SootRust, RInk.Rust, 1, x); var rustLow = m.Works(WorksRole.Hearth, RInk.Rust, 0, x); var ochre = m.Col(RInk.Ochre, 1, x); var stone = m.Col(RInk.Stone, 0, x);
             // the dust catcher: a Rust drum on four legs, a hopper under it, a cone over it to the raw-gas pipe
             float cx = CatchX, cz = CatchZ, cr = CatchR;
             var crings = new List<Vector2> { new Vector2(g + CatchLegH - 4f, 2f), new Vector2(g + CatchLegH, cr), new Vector2(g + 16f, cr), new Vector2(g + CatchDrumH, cr), new Vector2(g + CatchTopH, 1.6f) };

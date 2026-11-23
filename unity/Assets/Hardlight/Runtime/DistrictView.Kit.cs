@@ -159,8 +159,19 @@ namespace Hardlight.Runtime
                 if (m == null) continue;
                 var col = BoardPalette.District(RInk.Podium, Raw(RInk.Rgb[RInk.Podium]), (Band)b);
                 if (foundry) col = FoundryDiscColour(col, BoardPalette.District(RInk.Street, Raw(RInk.Rgb[RInk.Street]), (Band)b), DiscTone);
+                // the Undercity's podium deck as State concrete (S8, kr0 2026-11-23: the cream slab is the worst thing on the map): the Podium ink material only, view only
+                if (district != null && district.Level != null && district.Level.Profile == ProfileId.Undercity && Dressing.UndercityState.Enabled && LookProfile.Undercity) col = Dressing.BoardPalette.Hex(Dressing.UndercityState.DeckGrey);
                 m.SetColor("_BaseColor", col);
             }
+            // the State civic look on the podium's buildings (round 4, view only): pale concrete, gunmetal, white, small red and sodium accents
+            if (district != null && district.Level != null && district.Level.Profile == ProfileId.Undercity && Dressing.UndercityState.Enabled && LookProfile.Undercity && inkMats[(int)Dressing.Band.Podium] != null)
+                for (byte i = 1; i < RInk.Rgb.Length; i++)
+                {
+                    var hex = Dressing.UndercityState.PodiumRole(i); var m = inkMats[(int)Dressing.Band.Podium][i];
+                    if (hex == null || m == null) continue;
+                    var c = Dressing.BoardPalette.Hex(hex); m.SetColor("_BaseColor", c);
+                    if (RInk.Glows(i)) m.SetColor("_EmissionColor", c * Dressing.BoardPalette.Glow(i));
+                }
         }
 
         void MountFoundryKit()
