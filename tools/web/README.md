@@ -10,6 +10,7 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 | `dashboard.mjs` + `dashboard.html` | `node tools/web/dashboard.mjs` the private dashboard on **http://127.0.0.1:8378**. |
 | `unity/Assets/WebGLTemplates/Metr0niks/` | The page the hosted build ships in (`HardlightBuild` sets `PlayerSettings.WebGL.template = "PROJECT:Metr0niks"` under `-hlWebHosted` only and restores it): ink black, cream frame, slashed-zero wordmark, DEV BUILD badge with the id from `/version`, loading screen with canon key art (ASSET-052 poster), real progress bar, rotating tips, controls card, bug-report hint, phone and no-WebGL2 message, error card with Reload, fullscreen button, and the page-level usage events (next section). Self-hosted font (Bangers, OFL) and images in `TemplateData/`; no CDN. |
 | `feedback-pull.mjs` | `npm run feedback:pull` copies new feedback into the repo for triage. |
+| `feedback-push.sh`, `feedback-route.mjs` | kr0-linux pushes new feedback to main every 15 minutes; `npm run feedback:route` lists reports not yet triaged and routed (section feedback:push). |
 
 ## Auto deploy (main to the local server)
 
@@ -77,6 +78,14 @@ Look: the Metr0niks look (ink, cream panels, hot pink, halftone, the display fon
 ## feedback:pull
 
 `npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with text, level, build, surface, tick, box and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
+
+## feedback:push and feedback:route
+
+Feedback lands only on kr0-linux (the data folder is never served), so cloud threads cannot pull it. `feedback-push.sh`, run by `metr0niks-feedback-push.timer` every 15 minutes, runs `feedback:pull` in its own clone (`~/Developer/Metr0niks-feedback`) and pushes any new reports to main ("Feedback: push N new player report(s)"). A failed push keeps the local commit and retries next run (rebase, never reset), because pull has already marked the reports `pulled`.
+
+**Install** (once, on kr0-linux): `cp tools/web/feedback-push.sh ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/metr0niks-feedback-push.* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-feedback-push.timer`. Check: `journalctl --user -u metr0niks-feedback-push -n 20`.
+
+`npm run feedback:route [-- --json]` lists reports in `feedback/human/web/<id>/` that no triage has routed yet (state in `feedback/human/web/routed.json`). The "Metr0niks Review Desk submit" scheduled task (fired by the desk's Submit, and twice a day) triages them into `feedback/human/web/<date>-triage.md`, routes them through the coordinator, then records them with `npm run feedback:route -- --mark <date>-triage.md <id>...`.
 
 ## Exposure model (public tunnel)
 
