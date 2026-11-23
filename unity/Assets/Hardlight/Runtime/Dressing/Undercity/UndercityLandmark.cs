@@ -295,7 +295,7 @@ namespace Hardlight.Runtime.Dressing
                 Vector3 C(float x, float y, float lift = 0f) => s.Pos + right * x + up * y + s.N * lift;
                 if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its foot
                 {
-                    b.Op = 1f; b.Scan = 0f; var mc = new Color(0.12f, 0.12f, 0.15f); float x = 0.22f;
+                    b.Op = 1f; b.Scan = 0f; var mc = new Color(0.16f, 0.12f, 0.1f); float x = 0.22f;
                     var foot = new Vector3(s.Pos.x, s.MastFoot, s.Pos.z) - s.N * 0.35f; var topP = new Vector3(foot.x, s.Pos.y, foot.z);
                     b.Nrm = s.N; b.Quad(foot - right * x, foot + right * x, topP + right * x, topP - right * x, mc, 0.95f);
                     var r2 = s.N; b.Nrm = right; b.Quad(foot - r2 * x, foot + r2 * x, topP + r2 * x, topP - r2 * x, mc, 0.95f);
