@@ -99,6 +99,8 @@ namespace Hardlight.Runtime.Ui
         /// GDD-D184 (5): the list's line when nothing but the fitted part is owned for the slot.
         public static string DaoSellsLine => Loc.T("pw.daosellsline");
         public static string NeedMore(int n) => Loc.T("pw.needmore", n);
+        /// A store row short of scrap: how much more, then the price (deep playtest 2026-11-23: rows showed no price).
+        public static string NeedMoreFor(int n, int price) => Loc.T("pw.needmoreprice", n, price);
 
         // ---- Dao's shop (GDD-D184): inventory left, store right
         /// Mid-op the shop is shut (GDD-D184 (2): Dao trades under the refit rule).

@@ -1,5 +1,5 @@
 {
-  "_todo_dao": "GDD-D184 slices C and D (2026-11-23): pw.daosellsline (slice D), pw.tabnext, pw.keystabs, pw.buy and the Dao shop keys pw.locked to pw.sold are English copies; the lore-writer translates them.",
+  "_todo_dao": "GDD-D184 slices C and D (2026-11-23): pw.daosellsline (slice D), pw.tabnext, pw.keystabs, pw.buy, pw.needmoreprice and the Dao shop keys pw.locked to pw.sold are English copies; the lore-writer translates them.",
   "_note": "PROPOSED Spanish first draft (implementer, 2026-11-23, GDD-D191): not checked by a Spanish reader or the lore-writer and critic yet. Same keys as en.json; names of crew, districts and ops stay English.",
   "set.title": "AJUSTES",
   "set.camera": "Vista de cámara",
@@ -134,6 +134,7 @@
   "pw.owned": "TUYA",
   "pw.buy": "BUY · {0}",
   "pw.needmore": "FALTAN {0}",
+  "pw.needmoreprice": "NEED {0} MORE · {1}",
   "pw.locked": "LOCKED",
   "pw.daosellsmore": "DAO SELLS MORE",
   "pw.daosellsline": "Nothing else owned for this slot. Dao sells more.",

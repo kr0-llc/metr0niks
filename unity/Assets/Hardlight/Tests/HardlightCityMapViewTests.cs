@@ -59,6 +59,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheMapsStartAndResume_GoThroughTheDropSplash_ForASoloRaid_NotInCoop()
+        {
+            Assert.IsTrue(HlGame.PickShowsSplash(false, true), "solo, a raid is next: the splash shows the contract, condition and twist");
+            Assert.IsFalse(HlGame.PickShowsSplash(true, true), "co-op stays as it was");
+            Assert.IsFalse(HlGame.PickShowsSplash(false, false), "no raid next: DropIn opens the map or the stop");
+        }
+
+        [Test]
         public void ReleaseGate_FlippingTheViewsFlag_UnlocksOp2()
         {
             OpFlow.SetViewsBuilt(StepKind.Convoy, true); OpFlow.SetViewsBuilt(StepKind.Strike, true);

@@ -118,7 +118,7 @@ namespace Hardlight.Runtime.Ui
         public Text CardStateText(int i) => views[i].State;
         public HlUi.Bar StatBarView(int i) => bars[i];
         public Text StatSign(int i) => signs[i];
-        public Text Chips { get; private set; }                    // Power and Weight, only when the selected part changes them (GDD-D87)
+        public Text Chips { get; private set; }                    // Power and Weight: the real values with the selected part fitted, and the change (GDD-D87, D184 (5))
 
         // the juicer's hooks (GarageFx): a part was picked (the mech previews it), a part was fitted or bought onto the mech
         public event Action<Slot, string> OnSelect, OnFit;
@@ -890,7 +890,7 @@ namespace Hardlight.Runtime.Ui
 
             // the selected part: one plain line, then the one button
             var sel = Parts.Get(selected);
-            Chips.text = ChipText(a, b);
+            Chips.text = StatLine(a, b);
             RefreshDetail(sel);
             line.text = PartLine(sel, slot);
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
@@ -971,6 +971,19 @@ namespace Hardlight.Runtime.Ui
             if (Mathf.Abs(dp) >= 0.5f) s += $"{(dp > 0 ? "+" : "")}{dp:0} POWER";
             if (Mathf.Abs(dw) >= 0.5f) s += (s.Length > 0 ? "   " : "") + $"{(dw > 0 ? "+" : "")}{dw:0} WEIGHT";
             return s;
+        }
+
+        /// GDD-D184 (5): the two stats without a bar, always shown with the mech's real value with the selected part fitted, and the change
+        /// versus the fitted part when there is one: "POWER 115 +15   WEIGHT 60 -14". (Deep playtest 2026-11-23: the bars read 100 for every
+        /// starter part, since only weight changes there, and the change line was blank.)
+        public static string StatLine(MechStats now, MechStats after)
+        {
+            string One(string name, float a, float b)
+            {
+                float d = b - a; string t = $"{name} {b:0}";
+                return Mathf.Abs(d) >= 0.5f ? t + $" {(d > 0 ? "+" : "")}{d:0}" : t;
+            }
+            return One("POWER", now.Power, after.Power) + "   " + One("WEIGHT", now.Weight, after.Weight);
         }
 
         // The one button says what it does: FITTED, FIT or LOCKED (GDD-D184 (5): a part not owned is bought at Dao's, not here).

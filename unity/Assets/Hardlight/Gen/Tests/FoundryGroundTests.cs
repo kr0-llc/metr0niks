@@ -9,8 +9,8 @@ namespace Hardlight.Gen.Tests
     // every test generates a seed, checks it and lets it go.
     public class FoundryGroundTests
     {
-        static DistrictProfile P { get { var p = DistrictProfile.Foundry; p.Industry = false; return p; } }   // slice E apart: it places off the ground pass (FoundryIndustryTests)
-        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Ground = false; p.Industry = false; return p; } }
+        static DistrictProfile P { get { var p = DistrictProfile.Foundry; p.Industry = false; p.Works = false; return p; } }   // slice E apart: it places off the ground pass (FoundryIndustryTests)
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Ground = false; p.Industry = false; p.Works = false; return p; } }
         static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; yield return 4242; }
         static FoundryLevel On(int seed) => FoundryGen.Generate(seed, 1, P);
         static FoundryLevel Without(int seed) => FoundryGen.Generate(seed, 1, Off);

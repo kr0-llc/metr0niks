@@ -10,8 +10,8 @@ namespace Hardlight.Gen.Tests
     // rule per test, engine-free. The shapes against the pieces jsons are checked by npm test (tests/hardlight/industry-shapes-check.mjs).
     public class FoundryIndustryTests
     {
-        static DistrictProfile P => DistrictProfile.Foundry;
-        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Industry = false; return p; } }
+        static DistrictProfile P { get { var p = DistrictProfile.Foundry; p.Works = false; return p; } }   // slice G pins and checks its own (FoundryWorksTests)
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Industry = false; p.Works = false; return p; } }
         static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; yield return 4242; }
         static FoundryLevel On(int seed, int alert = 2) => FoundryGen.Generate(seed, 1, P, alert);
         static FoundryLevel Without(int seed, int alert = 2) => FoundryGen.Generate(seed, 1, Off, alert);

@@ -20,7 +20,7 @@ namespace Hardlight.Gen.Tests
         [OneTimeSetUp]
         public void Bake()
         {
-            p = DistrictProfile.Foundry; p.Industry = false;
+            p = DistrictProfile.Foundry; p.Industry = false; p.Works = false;   // slice G returns as kitPieces in M6 too
             F = FoundryGen.Generate(Seed, 1, p);
             G = F.Level.Grid;
             shapes = new FoundryKitShapes(p);
