@@ -141,14 +141,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EveryPartOfASlot_IsARow_AndDropInSitsBottomRight()
+        public void EveryOwnedPartOfASlot_IsARow_AndDropInSitsBottomRight()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var s = GarageScreen.Create(g); s.Refresh();
-                Assert.AreEqual(GarageScreen.SlotParts(Slot.ArmR).Count, s.Rows.Count);
+                Assert.AreEqual(GarageScreen.ListParts(g.Campaign, Slot.ArmR).Count, s.Rows.Count);
                 var d = (RectTransform)s.DropButton.transform;
                 Assert.Greater(d.anchoredPosition.x, 0); Assert.Less(d.anchoredPosition.y, 0);
             }
@@ -227,15 +227,88 @@ namespace Hardlight.Tests
             WithGarage((g, s) =>
             {
                 Assert.AreEqual(Slot.ArmR, s.CurrentSlot);
-                Assert.IsTrue(s.DaoSellsMoreButton.gameObject.activeSelf, "only the minigun: nothing to swap in");
+                Assert.IsTrue(s.DaoSellsMoreButton.gameObject.activeInHierarchy, "only the minigun: nothing to swap in");
                 s.DaoSellsMoreButton.onClick.Invoke();
                 Assert.AreEqual(GarageScreen.Tab.NextRaid, s.Current, "it opens Dao's shop");
                 g.Campaign.Buy("shotgun"); s.OpenTab(GarageScreen.Tab.Parts); s.Refresh();
-                Assert.IsFalse(s.DaoSellsMoreButton.gameObject.activeSelf, "an owned shotgun to fit");
+                Assert.IsFalse(s.DaoSellsMoreButton.gameObject.activeInHierarchy, "an owned shotgun to fit");
                 var c = g.Campaign; c.Buy("mortar"); c.Fit(Slot.Shoulder, "mortar");
                 Assert.IsFalse(GarageScreen.OwnsSpare(c, Slot.Shoulder), "review minor 3: only the fitted mortar, so Dao sells more (emptying is not a spare)");
                 c.Buy("cryo"); Assert.IsTrue(GarageScreen.OwnsSpare(c, Slot.Shoulder));
             }, 200);
+        }
+
+        // ---- Spooky J's PARTS tab (GDD-D184 (5), slice D): the mech's slots left, stats and the owned parts right
+
+        [Test]
+        public void ThePartsTab_PutsTheSlotsLeft_AndTheStatsAndListRight()
+        {
+            WithGarage((g, s) =>
+            {
+                for (int i = 0; i < 6; i++) Assert.Less(((RectTransform)s.SlotTile((Slot)i).transform).anchoredPosition.x, 0f, "slot " + i + " on the left");
+                Assert.Greater(s.Panel.anchoredPosition.x, 0f, "the stats and the list on the right");
+                Assert.AreEqual(GarageScreen.Bars.Length, 3);
+                foreach (var b in new[] { s.ActionButton, s.UpgradeButton, s.RepairButton }) Assert.AreSame(s.Panel, b.transform.parent, "the buttons are in the right column");
+            }, 200);
+        }
+
+        [Test]
+        public void TheSlotTiles_ShowTheFittedPartsMkAndWear()
+        {
+            WithGarage((g, s) =>
+            {
+                var c = g.Campaign; Assert.AreEqual("", s.TileMk(Slot.ArmR)); Assert.AreEqual("", s.TileWorn(Slot.ArmR));
+                c.Buy("shotgun"); c.Fit(Slot.ArmR, "shotgun"); c.Owned("shotgun").Mk = 2; c.Owned("shotgun").Wear = 0.4f; s.Refresh();
+                Assert.AreEqual(PlayerWords.MkTag(2), s.TileMk(Slot.ArmR)); Assert.AreEqual(PlayerWords.WornTag(40), s.TileWorn(Slot.ArmR));
+                Assert.AreEqual("SHOTGUN", GarageScreen.TileWord(c, Slot.ArmR));
+            }, 200);
+        }
+
+        [Test]
+        public void TheList_ShowsOnlyOwnedParts_NoPrices_AndNoBuyControl()
+        {
+            WithGarage((g, s) =>
+            {
+                var c = g.Campaign;
+                CollectionAssert.AreEqual(new[] { "minigun" }, GarageScreen.ListParts(c, Slot.ArmR).ConvertAll(p => p.Id));
+                Assert.AreEqual(1, s.Rows.Count, "the minigun alone: the shotgun and the rail are Dao's");
+                c.Buy("shotgun"); s.Refresh();
+                Assert.AreEqual(2, s.Rows.Count); Assert.IsNotNull(System.Linq.Enumerable.FirstOrDefault(s.Rows, r => r.name == "Row shotgun"));
+                Assert.IsNull(System.Linq.Enumerable.FirstOrDefault(s.Rows, r => r.name == "Row rail"), "unowned: not listed");
+                foreach (var t in s.Panel.GetComponentsInChildren<UnityEngine.UI.Text>(true)) StringAssert.DoesNotContain("BUY", t.text.ToUpperInvariant(), "no Buy anywhere on PARTS");
+                Assert.AreEqual(PlayerWords.Locked, GarageScreen.ActionLabel(c, Slot.ArmR, "rail"));
+                c.Save.Owned.RemoveAll(o => o.Id == "shotgun"); s.Refresh();
+                Assert.AreEqual(1, s.Rows.Count, "a sold part leaves the list");
+            }, 200);
+        }
+
+        [Test]
+        public void TheOnlyButton_Fits_AndUpgradeAndRepairSitUnderIt()
+        {
+            WithGarage((g, s) =>
+            {
+                var c = g.Campaign; c.Buy("shotgun"); s.Refresh();
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row shotgun").onClick.Invoke();
+                Assert.AreEqual(PlayerWords.Fit, s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text); Assert.IsTrue(s.ActionButton.interactable);
+                s.ActionButton.onClick.Invoke();
+                Assert.AreEqual("shotgun", c.FittedIn(Slot.ArmR));
+                Assert.AreEqual(PlayerWords.Fitted, s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.IsTrue(s.UpgradeButton.gameObject.activeSelf, "UPGRADE · n on a fitted weapon");
+                StringAssert.StartsWith("UPGRADE", s.UpgradeButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                float aBottom = ((RectTransform)s.ActionButton.transform).anchoredPosition.y - GarageScreen.ActionH / 2f;
+                Assert.Less(((RectTransform)s.UpgradeButton.transform).anchoredPosition.y + GarageScreen.SubH / 2f, aBottom, "under the button");
+                Assert.Less(((RectTransform)s.RepairButton.transform).anchoredPosition.y + GarageScreen.SubH / 2f, aBottom, "under the button");
+                c.Owned("shotgun").Wear = 0.5f; c.Save.Bank = 500; s.Refresh();
+                Assert.IsTrue(s.RepairButton.gameObject.activeSelf); StringAssert.StartsWith("Repair", s.RepairButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                s.RepairButton.onClick.Invoke(); Assert.AreEqual(0f, c.Owned("shotgun").Wear, 1e-4f, "REPAIR works from PARTS");
+                int bank = c.Save.Bank; s.UpgradeButton.onClick.Invoke(); Assert.AreEqual(2, c.Owned("shotgun").Mk); Assert.Less(c.Save.Bank, bank);
+            }, 200);
+        }
+
+        [Test]
+        public void TheKeys_StepOnlyOwnedParts()
+        {
+            Assert.AreEqual(0, GarageScreen.StepPart(GarageScreen.ListParts(new Campaign(CampaignSave.NewCampaign(7)), Slot.ArmR).ConvertAll(p => p?.Id), "minigun", 1), "one owned part: W and S stay on it");
         }
 
         [Test]
