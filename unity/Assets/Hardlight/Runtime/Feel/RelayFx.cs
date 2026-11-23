@@ -78,6 +78,11 @@ namespace Hardlight.Runtime.Feel
         public static int Segments(int required) => Mathf.Max(0, required);
         public static int LitSegments(int spliced, int required) => Mathf.Clamp(spliced, 0, Mathf.Max(0, required));
         /// The beacon reads locked: the point is lit (the approach) and the lock still holds.
+        /// GF-8: the sky beam over an unspliced relay in the approach, BeamH tall and BeamW wide (reads to about 450 m).
+        public const float BeamH = 90f, BeamW = 0.9f;
+        /// GF-6: the jet cell's ring (JetRingD across) shows within JetNear of it; the chip within JetChipR while the mech is below the roof.
+        public const float JetRingD = 6f, JetNear = 40f, JetChipR = 12f;
+        public static string JetChip(string key) => "JET \u00b7 " + key;
         public static bool BeaconLocked(Raid r) => r != null && r.State == RaidState.Playing && r.Phase == ExtractPhase.Approach && r.RelaysLocked;
 
         /// The mast's glow at plan distance d: 0 beyond GlowR, rising to 1 at the mast (eased).
@@ -224,6 +229,7 @@ namespace Hardlight.Runtime.Feel
             public Transform Root, Ring; public Material Lamp, Screen, SpillMat; public Renderer Spill; public Renderer[] Notch;
             public int Lit = -1, Moves; public bool Spliced, Posted; public float Flash;
             public Transform Ghost; public Material GhostMat; public float GhostAge = -1f;
+            public GameObject Beam, JetRing;   // GF-8 the sky beam; GF-6 the jet cell's ring (a Roof relay with a jet only)
         }
 
         static readonly Color Gunmetal = HlPalette.Hex("3b4048"), Dark = HlPalette.Hex("24262c");
@@ -235,9 +241,10 @@ namespace Hardlight.Runtime.Feel
         readonly List<Mast> masts = new List<Mast>();
         readonly RelayNudge nudge = new RelayNudge();
         readonly LockedPress press = new LockedPress();
-        Transform world; Material bodyMat, notchOn, notchOff, segOff, segOn, inkMat; Texture2D soft;
+        Transform world; Material bodyMat, notchOn, notchOff, segOff, segOn, inkMat, beamMat; Texture2D soft;
         Transform segRoot; Renderer[] segs = new Renderer[0]; Renderer beaconR; MaterialPropertyBlock mpb; bool tinted; float segFlash = -1f;
-        int lastSpliceTick = -1, lastMoveTick = -1, lastTick = -1, lastHold = -1, lastLitSeg = -1;
+        int lastSpliceTick = -1, lastMoveTick = -1, lastTick = -1, lastHold = -1, lastLitSeg = -1, jetChipFor = -1;
+        bool jetChipShown;
         float holdTickT;
         bool wasLocked;
 
@@ -351,6 +358,19 @@ namespace Hardlight.Runtime.Feel
             Piece(ghost, PrimitiveType.Cylinder, new Vector3(0f, 5f, 0f), new Vector3(1.6f, 5f, 1.6f), ghostMat, "ghost column");
             ghost.gameObject.SetActive(false);
             var m = new Mast { Root = root, Ring = ring, Lamp = lamp, Screen = screen, Spill = spill, SpillMat = spillMat, Notch = notch, Spliced = r.Spliced, Posted = r.Posted, Moves = r.Moves, Ghost = ghost, GhostMat = ghostMat };
+            // GF-8 (game-feel 2026-11-23, the Foundry relay tour): a thin cyan sky beam over the mast, BeamH tall, so an unspliced relay
+            // reads from about 450 m in the approach (more than a screen-edge chevron); view only
+            if (beamMat == null) beamMat = Lit("relay sky beam", Color.Lerp(Cyan, Color.white, 0.2f), Cyan * 2.6f);
+            m.Beam = Piece(root, PrimitiveType.Cylinder, new Vector3(0f, 8f + RelayFeel.BeamH * 0.5f, 0f), new Vector3(RelayFeel.BeamW, RelayFeel.BeamH * 0.5f, RelayFeel.BeamW), beamMat, "sky beam");
+            m.Beam.SetActive(false);
+            // GF-6: a Roof relay's jet cell gets a ring on the floor (the place to jet from), shown near it in the approach
+            if (r.Kind == RelayKind.Roof && r.HasJet)
+            {
+                var jr = new GameObject("jet ring").transform; jr.SetParent(world, false); jr.position = new Vector3(r.JetX, r.JetY + 1.06f, r.JetZ);
+                var jm = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "relay jet ring", mainTexture = soft, color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.8f) };
+                Quad(jr, "ring", jm, Vector3.zero, new Vector3(RelayFeel.JetRingD, 1f, RelayFeel.JetRingD));
+                m.JetRing = jr.gameObject; m.JetRing.SetActive(false);
+            }
             return m;
         }
 
@@ -378,6 +398,16 @@ namespace Hardlight.Runtime.Feel
                 float dist = m != null ? Plan(m.X, m.Z, r.X, r.Z) : float.MaxValue;
                 Shade(mast, r, RelayFeel.Glow(dist), now, calm, dt);
                 TickGhost(mast, dt);
+                bool wanted = RelayFeel.BeaconLocked(raid) && !r.Spliced && !HlPhoto.On;
+                if (mast.Beam != null && mast.Beam.activeSelf != wanted) mast.Beam.SetActive(wanted);
+                if (mast.JetRing != null)
+                {
+                    bool near = wanted && m != null && Plan(m.X, m.Z, r.JetX, r.JetZ) < RelayFeel.JetNear;
+                    if (mast.JetRing.activeSelf != near) mast.JetRing.SetActive(near);
+                    bool chip = near && Plan(m.X, m.Z, r.JetX, r.JetZ) < RelayFeel.JetChipR && m.Y < r.Floor - 2f;
+                    if (chip && !jetChipShown) Tip(RelayFeel.JetChip(KeyMap.KeyLabel(KeyMap.Current.Get(Act.Jet)).ToUpperInvariant()));
+                    if (i == jetChipFor || chip) { jetChipShown = chip; jetChipFor = chip ? i : -1; }
+                }
             }
             Splices(raid, local);
             Hold(raid, m, local, dt);
