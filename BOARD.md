@@ -45,6 +45,8 @@ kr0 put these on the board from the dashboard's Feedback view (Board tab). Sourc
 
 | Thread | Owns files | Status |
 | --- | --- | --- |
+| Speed up Unity agent work (2026-11-23) | `tools/utest/`, `tools/web/{deploy-lib,deploy-state}.mjs`, `tools/web/autodeploy.sh`, `.claude/skills/metr0niks-{crew,unity}/SKILL.md`, `.claude/agents/{implementer,juicer,verifier,tech-artist}.md` (test lines only), CLAUDE.md (crew lines) | Web autodeploy cooldown on main; test runner in progress |
+| Dao shop and mission modifiers (2026-11-23) | Reserves [GDD-D184](decisions/gdd-decisions.md) (Dao buy and sell, Spooky J layout) and [GDD-D185](decisions/gdd-decisions.md) (random per-mission contracts, conditions, twists); code claims follow with the plan | Overview and design first |
 | First level pacing and Elite rework | `Sim/{Raid,RaidCombat,RaidWorld,RaidDev,HlTune}.cs` (wave count, spacing lines only), `Core/Profile/RulesProfile.cs` (wave rows), `Runtime/Ui/Comms.cs`, `Runtime/EnemyViews/Elite*.cs`, `Runtime/ActorViews.cs` (Elite bolt look), `Runtime/Editor/EliteProbe.cs` | Done 2026-11-22 on main (protocol 39): [GDD-D171](decisions/gdd-decisions.md) pacing and the Elite view rework; numbers wait on kr0's play. Claims released |
 | Assignment #06 Style Guide Agent (course, 2026-11-22) | `tools/style/`, `tests/tools/style-check.mjs`, `submissions/assignment-6-style-guide-agent/` | **On main 2026-11-22.** 18 cited rules, generator/evaluator/refiner loop (`npm run style:loop`), two logged runs passing (91.4 to 97.3, 85.7 to 97.4); kr0 submits SUMMARY.md |
 | Expand first district and Uplink exploration | Vaults and relays claims released (both Done 2026-11-22) | Vaults and relays on main |
