@@ -5,7 +5,9 @@ namespace Hardlight.Runtime.Feel
     // The race's sounds (Convoy fun round 1, plan Views 9): a bright tick on a time add, a dull thud for time lost to the cap, a ratchet as a
     // clamper starts its bolt, a two-tone alarm when the clock hits overtime, a soft tick at 0:30. Existing HlSynth recipes through UiSfx (2D, the
     // Settings effects volume; muted in automated runs), never a new clip. Proportional: the add is a quiet tick, overtime is the loud one.
-    // View only: reads events and the clock, never writes a rule.
+    // View only: reads events and the clock, never writes a rule. Round 2 (GDD-D195): the hazard and door sounds are positional, at the event point
+    // with distance falloff, so they live in ConvoyHazardFeel.For/Second and ConvoyHazardTells plays them (a siren sting on a trip, a roar on a pour,
+    // a boom and crumble on a drop, a creak for a shutter, a clank for a hatch, a heavy clang for a sealed door).
     public sealed class RaceCues
     {
         public static readonly Cue AddTick = new Cue { Sound = Sfx.HoldTick, Volume = 0.55f, Pitch = 1.35f };
