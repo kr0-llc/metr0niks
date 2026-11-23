@@ -80,11 +80,13 @@ namespace Hardlight.Tests
             Assert.IsTrue(a1.RelaysLocked);
         }
 
+        // Foundry M7b (GDD-D197): foundry.json lists 6 hand-placed relays, so the Foundry Uplink locks until all 6 are spliced (it had none and an
+        // open terminal before M7b).
         [Test]
-        public void TheFoundryUplink_HasNoRelays_AndAnOpenTerminal()
+        public void TheFoundryUplink_PlacesItsMapsSixRelays_AndLocks()
         {
             var r = new Raid(RaidSpec.Uplink(2).With(s => s.Profile = ProfileId.FoundryBelt), 77, 1, true, 4242);
-            Assert.AreEqual(0, r.RelaysPlaced); Assert.IsFalse(r.RelaysLocked);
+            Assert.AreEqual(6, r.RelaysPlaced); Assert.AreEqual(6, r.RelaysRequired); Assert.IsTrue(r.RelaysLocked);
         }
 
         [Test]
