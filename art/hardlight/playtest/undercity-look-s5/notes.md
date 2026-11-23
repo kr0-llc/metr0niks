@@ -49,3 +49,11 @@ Captures in `night/` (S3's night merged in a local test branch, not committed): 
 - S4 ring towers: `UndercitySkyline.cs` draws them with `litMat` and has no wall flag or bay uvs; lit windows there need S4's file to build the same two channels (or a ring-specific window path). Not done.
 - Windows at 10 m look large and slanted on oblique walls at street-A; at C1 and 12 they read as rows.
 - Tests: HardlightUndercityKitViewTests and HardlightDayNightLookTests passed; HardlightBuildingsLookTests failed one: `Roofs_EachRoofIsStillOneObject` (10 expected, 6 found), a roof-merge test I did not touch; not checked on main.
+
+## Night round 2
+Frames `night/r2-*.jpg` (street-A, street-B, night-C1, megablock-a, megablock-b, hospital, ring-south, ring-east).
+- Panes: 1.2 x 1.6 m with a mullion, rows of exactly 3.5 m from the face's foot (uv0.y), columns along the face tangent (uv0.x, bays of about 2 m), alpha = floors / 128; 38% lit, tall faces (8+ floors) get strip rows; the lit pane is computed before the see-through fade and exempt from it.
+- Seen: at mid range (street-B, megablock-a, ring) panes are crisp rectangles in floor rows. NOT FIXED: street-A (a wall a few metres from the lens) still shows grainy white speckle inside the panes. Pattern looks like the 4x4 Bayer stipple, so something other than the colour-pass clip still stipples there; suspects: the depth prepass hole (HlClipDepth) feeding the outline pass, or the HlBayer clip in the neon/halo passes. The exemption in the colour pass did not clear it. Needs one experiment (disable HlClipDepth for window pixels, or look at the outline pass) on a free token.
+- Ring (ring-south, ring-east): sodium and warm white rows on the far towers (`ringMat`, `_KitWindowStyle` 1, 14% lit); at the south frame the dots are dense and a little grainy at 100+ m; no pink, lilac or cyan dots seen.
+- Civic glow: CivicGlow (cyan and lilac to white, pink to State red, amber kept) for podium-band (5) and hospital lots, in the kit neon copy. The hospital frame did not frame the cross (camera inside podium geometry), so it is NOT confirmed on a capture.
+- Tests: KitView 9/9, DayNightLook 22/22, UndercityHaze 9/9, Outskirts 13/13 pass; two new EditMode tests (FindWalls, CivicGlow). KitView material test now allows +2 (kit and ring materials).
