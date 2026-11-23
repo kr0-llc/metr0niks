@@ -545,10 +545,11 @@ namespace Hardlight.Sim
         int openNodeNear(int n, float cx, float cz, float r = HlTune.WalkerRadius, float h = HlTune.WalkerHeight)
         {
             if (bodyFits(n, r, h)) return n;
+            float lane = Truck != null ? Truck.Y : Nav.NY[n];
             int best = -1; float bd = 30f * 30f;   // review: 12 m left some M4 spots with no fit (the blocked node was kept); 30 m, same level
             for (int k = 0; k < Nav.Count; k++)
             {
-                if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - Nav.NY[n]) > 3f) continue;
+                if (!Nav.Alive[k] || Math.Abs(Nav.NY[k] - lane) > 3f) continue;   // the lane's level (the first node may sit on a roof over it)
                 float d = Dist2(Nav.NX[k], Nav.NZ[k], cx, cz);
                 if (d < bd && bodyFits(k, r, h)) { bd = d; best = k; }
             }
