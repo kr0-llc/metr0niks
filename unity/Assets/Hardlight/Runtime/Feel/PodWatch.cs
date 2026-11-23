@@ -24,8 +24,9 @@ namespace Hardlight.Runtime.Feel
         public static readonly float PartnerL = Ui.PartnerCard.At.x - 14f, PartnerR = Ui.PartnerCard.At.x + Ui.PartnerCard.Size.x + 14f;
         public static readonly float PartnerH = -Ui.PartnerCard.At.y + Ui.PartnerCard.Size.y + ArrowRoom;
         // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
-        public static readonly float ScrapL = HlHud.ScrapW + 40f + 14f;              // px in from the right edge
-        public static readonly float ScrapTopY = HlHud.ScrapTop - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + Ui.CrackdownStrip.Foot + ArrowRoom;   // px down from the top (the Crackdown strip hangs under the count, GDD-D137)
+        public static readonly float ScrapL = Mathf.Max(HlHud.ScrapW, Ui.CrackdownStrip.W) + 40f + 14f;              // px in from the right edge
+        public static readonly float ScrapTopY = Ui.CrackdownStrip.Top - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top (the Crackdown strip sits above the count, GDD-D137)
+        public const float MechZoneTop = 0.5f, MechZoneHalf = 0.22f;   // the screen band the mech stands in: lower half, 22% of the width either side of the middle
         public const float LabelDrop = 72f;                      // px at 1080 p: a top arrow's label sits 52 px under it, 40 px tall
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
 
@@ -141,9 +142,9 @@ namespace Hardlight.Runtime.Feel
             float k = h / 1080f, my = d.y < 0 ? Mathf.Max(margin, HudBottom * k + 40f * k) : margin;   // an arrow low on the screen stays above the hand cards
             float s = Mathf.Min((w * 0.5f - margin) / Mathf.Max(Mathf.Abs(d.x), 1e-4f), (h * 0.5f - my) / Mathf.Max(Mathf.Abs(d.y), 1e-4f));
             pos = onScreen ? new Vector2(screen.x, screen.y) : c + d * s;
-            if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
             // kr0 2026-11-23 (1fd59c3a): the mech stands low and near the middle; a pointer for a pod behind or below slides out to the side of it
             if (!onScreen && pos.y < h * MechZoneTop && Mathf.Abs(pos.x - c.x) < w * MechZoneHalf) pos.x = c.x + (d.x < 0f ? -1f : 1f) * w * MechZoneHalf;
+            if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
             if (!onScreen && pos.x > PartnerL * k && pos.x < PartnerR * k && pos.y > h - PartnerH * k) pos.y = h - PartnerH * k;   // and below the partner card (co-op; harmless solo)
             if (!onScreen && pos.x > w - ScrapL * k && pos.y < h - ScrapTopY * k && pos.y > h - ScrapFootY * k) pos.y = h - ScrapFootY * k;   // and off the scrap count
             if (!onScreen && keepOut.width > 0f && pos.x > keepOut.xMin - ArrowRoom * k && pos.x < keepOut.xMax + ArrowRoom * k

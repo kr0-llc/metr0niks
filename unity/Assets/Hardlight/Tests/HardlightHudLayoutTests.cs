@@ -611,7 +611,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBiggerCrackdownStrip_StillFitsUnderTheScrapCount_InItsKeepOutBox()
+        public void TheCrackdownStrip_SitsAboveTheScrapCount_InItsKeepOutBox()
         {
             using (var rig = new Rig())
             {
@@ -620,11 +620,11 @@ namespace Hardlight.Tests
                 foreach (var canvas in Canvases)
                 {
                     var scrap = At(rig.Hud.ScrapRoot, root, canvas); var strip = At(rig.Hud.Crackdown.Root, root, canvas);
-                    Assert.LessOrEqual(strip.yMax, scrap.yMin - 8f, $"{canvas}: clear of the scrap count");
+                    Assert.GreaterOrEqual(strip.yMin, scrap.yMax + 8f, $"{canvas}: kr0 2026-11-23: the Crackdown meter on top, the scrap count under it");
                     HlHud.BusyFor(canvas, new HlHud.HudUp { Scrap = true }, busy);
                     var box = busy[0];
                     Assert.GreaterOrEqual(strip.xMin, box.xMin - 0.5f, $"{canvas}: inside the scrap's keep-out box"); Assert.LessOrEqual(strip.xMax, box.xMax + 0.5f, $"{canvas}");
-                    Assert.GreaterOrEqual(strip.yMin, box.yMin - 0.5f, $"{canvas}: the box reaches the plate's foot");
+                    Assert.LessOrEqual(strip.yMax, box.yMax + 0.5f, $"{canvas}: the box reaches the plate's top"); Assert.GreaterOrEqual(scrap.yMin, box.yMin - 0.5f, $"{canvas}: and the scrap count's foot");
                     Assert.Greater(strip.yMin, canvas.y * 0.5f, $"{canvas}: still in the top half");
                 }
             }
