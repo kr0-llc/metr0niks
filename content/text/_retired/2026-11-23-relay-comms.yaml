@@ -1,0 +1,24 @@
+# Relay comms barks kr0 rejected on the Review Desk 2026-11-23.
+- id: "bark.relay-relayslocked.1"
+  slot: "RelaysLocked"
+  kind: "bark"
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "Terminal's locked. Splice the relays first."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: "proposed"
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+  critic: "pass 1.15"
+  retired: "kr0, 2026-11-23, Review Desk mark reject (text-2026-11-23-relay-comms)"
+
+- id: "bark.relay-relayslocked.2"
+  slot: "RelaysLocked"
+  kind: "bark"
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "Uplink won't take my patch. Relays first."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: "proposed"
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+  critic: "pass 1.15"
+  retired: "kr0, 2026-11-23, Review Desk mark reject (text-2026-11-23-relay-comms)"
