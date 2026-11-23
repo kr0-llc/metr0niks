@@ -18,8 +18,10 @@ namespace Hardlight.Gen.Tests
         // ---- pins
 
         // Recorded 2026-11-22 (Editor batch, Mono), cause: slice F2, the ground pass (the first record; re-record only with a cause line).
-        [TestCase(1, "c333196b4c7d91a0")]
-        [TestCase(4242, "a3a2b633005e7e22")]
+        // Re-recorded 2026-11-23, cause: the F2 fix pass: docks keep to their wall's 12 m street block (EX-1) and the shed and smelter take
+        // wall trenches again (F1b's faces); was 1 c333196b4c7d91a0, 4242 a3a2b633005e7e22.
+        [TestCase(1, "62bf7f988f3431a4")]
+        [TestCase(4242, "ff57162af3780cda")]
         public void MatchesTheRecordedGroundHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");
@@ -89,18 +91,19 @@ namespace Hardlight.Gen.Tests
         // ---- 2. placement (FG7, FG10 in voxels)
 
         [Test, Timeout(1800000)]
-        public void EveryCutIsTwoWideOneDeep_ThreeToFiveMetresOffItsHallFace_InsideTheMargin_AndOffEveryKeepOut_Seeds1To60()
+        public void EveryCutIsTwoWideOneDeep_ThreeToFourMetresOffItsBuildingFace_InsideTheMargin_AndCutsAndDocksStayOffEveryKeepOutReachDiscAndMarkSquare_Seeds1To60()
         {
             int runs = 0, open = 0; var log = new List<string>();
             foreach (int seed in Seeds())
             {
                 var f = On(seed); var g = f.Level.Grid; var p = f.Profile;
                 var keep = FoundryStructure.HousingKeep(f); keep.Add(FoundryGen.DiscSquare(p));
+                var reach = FoundryGround.Reach(f); var marks = FoundryGround.MarkKeep(f); var rects = FoundryGround.TrenchRects(f); var anchors = FoundryGround.Anchors(p);   // the shed's and smelter's runs may lie in a site anchor
                 int seedOpen = 0;
                 foreach (var t in f.Trenches)
                 {
                     runs++;
-                    var hall = f.Halls[t.Hall];
+                    var hall = rects[t.Hall];
                     int face0 = t.Face == FoundryGround.North ? hall.Z1 : t.Face == FoundryGround.South ? hall.Z0 - 1 : t.Face == FoundryGround.East ? hall.X1 : hall.X0 - 1;
                     int sign = t.Face == FoundryGround.North || t.Face == FoundryGround.East ? 1 : -1;
                     foreach (var o in t.Open)
@@ -114,13 +117,23 @@ namespace Hardlight.Gen.Tests
                                 Assert.AreEqual(0, g.Get(x, 1, z), $"seed {seed}: cut {x},{z} open above");
                                 int off = (b - face0) * sign;
                                 Assert.IsTrue(off >= 3 && off <= 4 && off < p.HallMargin, $"seed {seed}: cut {x},{z} is {off} m off its face");
-                                foreach (var k in keep) Assert.IsFalse(k.Contains(x, z), $"seed {seed}: cut {x},{z} in keep-out {k}");
+                                foreach (var k in keep) if (t.Hall < f.Halls.Count || !anchors.Contains(k)) Assert.IsFalse(k.Contains(x, z), $"seed {seed}: cut {x},{z} in keep-out {k}");
                                 foreach (var st in p.Streets) Assert.IsFalse(st.Area.Contains(x, z));
+                                Assert.IsFalse(FoundryGround.Near(reach, x, z, x + 1, z + 1), $"seed {seed}: cut {x},{z} in a gameplay reach disc");
+                                foreach (var k in marks) Assert.IsFalse(k.Contains(x, z), $"seed {seed}: cut {x},{z} within {p.MarkClearM} m of a ground mark or mission spot {k}");
                             }
                         for (int b = t.Line - 2; b <= t.Line + 1; b += 3)   // the rims keep their floor
                             for (int a = o[0]; a < o[1]; a++) Assert.AreNotEqual(0, g.Get(t.AlongX ? a : b, 0, t.AlongX ? b : a), $"seed {seed}: rim {a},{b}");
                     }
                 }
+                foreach (var d in f.Docks)
+                    for (int z = d.Rect.Z0; z < d.Rect.Z1; z++)
+                        for (int x = d.Rect.X0; x < d.Rect.X1; x++)
+                        {
+                            foreach (var k in keep) Assert.IsFalse(k.Contains(x, z), $"seed {seed}: dock {x},{z} in keep-out {k}");
+                            Assert.IsFalse(FoundryGround.Near(reach, x, z, x + 1, z + 1), $"seed {seed}: dock {x},{z} in a gameplay reach disc");
+                            foreach (var k in marks) Assert.IsFalse(k.Contains(x, z), $"seed {seed}: dock {x},{z} within {p.MarkClearM} m of a ground mark or mission spot {k}");
+                        }
                 open += seedOpen;
                 log.Add($"{seed}:{f.Trenches.Count}/{seedOpen}/{f.Docks.Count}");
             }
@@ -209,6 +222,50 @@ namespace Hardlight.Gen.Tests
             }
         }
 
+        // EX-1: a dock never crosses a 12 m street-chunk line out from its wall: every dock cell shares District's street chunk cell
+        // (x / DockBlock, z / DockBlock) with the wall cell behind it, so it breaks with its hall's wall, never as a chunk of its own.
+        [Test, Timeout(1800000)]
+        public void EveryDockCellSharesItsWallCellsStreetBlock_Seeds1To60()
+        {
+            int n = 0;
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile;
+                foreach (var d in f.Docks)
+                {
+                    int ox = FoundryGround.OutX[d.Face], oz = FoundryGround.OutZ[d.Face];
+                    for (int z = d.Rect.Z0; z < d.Rect.Z1; z++)
+                        for (int x = d.Rect.X0; x < d.Rect.X1; x++)
+                        {
+                            int wx = ox > 0 ? d.Rect.X0 - 1 : ox < 0 ? d.Rect.X1 : x, wz = oz > 0 ? d.Rect.Z0 - 1 : oz < 0 ? d.Rect.Z1 : z;
+                            Assert.AreEqual((wx / p.DockBlock, wz / p.DockBlock), (x / p.DockBlock, z / p.DockBlock), $"seed {seed}: dock {d.Rect} cell {x},{z} off its wall cell {wx},{wz}'s street block");
+                            Assert.AreNotEqual(0, f.Level.Grid.Get(wx, 1, wz), $"seed {seed}: the wall behind {x},{z}");
+                        }
+                    n++;
+                }
+            }
+            Assert.Greater(n, 60, "docks checked");
+        }
+
+        // The shed and the smelter take wall trenches as F1b drew them (TrenchRects after the halls), on some seeds.
+        [Test, Timeout(1800000)]
+        public void TheShedAndTheSmelterTakeWallTrenches_AsF1bDrewThem()
+        {
+            int shed = 0, smelter = 0;
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var rects = FoundryGround.TrenchRects(f);
+                Assert.AreEqual(f.Halls.Count + (f.Shed.W > 0 ? 1 : 0) + (f.Profile.Smelter.W > 0 ? 1 : 0), rects.Count, $"seed {seed}");
+                foreach (var t in f.Trenches)
+                {
+                    if (t.Hall < f.Halls.Count) continue;
+                    if (rects[t.Hall].Equals(f.Shed)) shed++; else if (rects[t.Hall].Equals(f.Profile.Smelter)) smelter++;
+                }
+            }
+            Assert.Greater(shed, 0, "shed runs"); Assert.Greater(smelter, 0, "smelter runs");
+            Assert.Pass($"shed runs {shed}, smelter runs {smelter} over seeds 1-60 and 4242");
+        }
+
         // ---- 4. the truck route
 
         // Every column within TruckLaneW / 2 + 4 of both Convoy branches is the same with the pass on and off.
@@ -238,19 +295,22 @@ namespace Hardlight.Gen.Tests
         [Test, Timeout(3600000)]
         public void TheWalkReachesWhatItReachedWithoutTheGround_AndCrossesEveryOpenLength_Seeds1To60()
         {
-            bool[] bufOn = null, bufOff = null;
+            bool[] bufOn = null, bufOff = null; int besideAll = 0;
             foreach (int seed in Seeds())
             {
                 var on = On(seed); var off = Without(seed); var p = on.Profile; var g = on.Level.Grid;
                 bufOn = FoundryGen.Walk(g, on.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop, bufOn);
                 bufOff = FoundryGen.Walk(off.Level.Grid, off.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop, bufOff);
+                int beside = 0;
                 for (int z = 0; z < g.D; z++)
                     for (int x = 0; x < g.W; x++)
                     {
                         int i = g.Index(x, 1, z);
-                        if (bufOff[i] && !bufOn[i] && !on.Docks.Exists(d => d.Rect.Grow(p.WalkFoot + 1).Contains(x, z)))
-                            Assert.Fail($"seed {seed}: {x},{z} reached without the ground, not with it");
+                        if (!bufOff[i] || bufOn[i] || on.Docks.Exists(d => d.Rect.Contains(x, z))) continue;   // under a dock the walk stands a metre up
+                        if (!on.Docks.Exists(d => d.Rect.Grow(p.WalkFoot + 1).Contains(x, z))) Assert.Fail($"seed {seed}: {x},{z} reached without the ground, not with it");
+                        beside++; besideAll++;   // beside a dock, not under it: a dock that closed a passage would show here
                     }
+                Assert.LessOrEqual(beside, BesideDockMax, $"seed {seed}: {beside} cells beside docks the walk lost");
                 foreach (var t in on.Trenches)
                     foreach (var o in t.Open)
                     {
@@ -258,7 +318,10 @@ namespace Hardlight.Gen.Tests
                         if (bufOff[g.Index(x, 1, z)]) Assert.IsTrue(bufOn[g.Index(x, 1, z)], $"seed {seed}: the walk crosses the open length at {x},{z}");
                     }
             }
+            Assert.Pass($"cells beside a dock (not under it) the walk lost, seeds 1-60 and 4242: {besideAll}");
         }
+        // The walk's 1 m step-up skips the dock's first row, so only the dock's own cells should move up; a few beside it are forgiven.
+        const int BesideDockMax = 8;
 
         // The Undercity and the Arena have every floor voxel (nothing for Nav's ground-cut rule to find).
         [Test]

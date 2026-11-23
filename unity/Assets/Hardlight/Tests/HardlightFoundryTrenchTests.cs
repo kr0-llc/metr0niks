@@ -80,7 +80,8 @@ namespace Hardlight.Tests
             Assert.Greater(cells, 1000, "the sweep met cuts");
         }
 
-        // The mech, put in the middle of every open length, walks out across it and along it under held input in 2 s, its feet never below 1.
+        // The mech, put in the middle of every open length, walks out across it and along it (either way: a run may end at a wall) under held
+        // input in 2 s, its feet never below 1.
         [Test, Timeout(3600000)]
         public void TheMechInTheMiddleOfEveryOpenLength_WalksOutAcrossAndAlong_FeetNeverBelowTheStreet()
         {
@@ -99,6 +100,12 @@ namespace Hardlight.Tests
                         Assert.Greater(Math.Abs((m.X - x) * ox + (m.Z - z) * oz), 4f, $"seed {seed}: walked out across the cut at {x},{z} (now {m.X},{m.Z})");
                         Place(r, m, x, z, 1f);
                         low = Hold(r, m, ax, az, 2f, () => Math.Abs((m.X - x) * ax + (m.Z - z) * az) > 4f);
+                        if (Math.Abs((m.X - x) * ax + (m.Z - z) * az) <= 4f)   // a run may end at a wall (a smelter yard wall): walk the other way
+                        {
+                            Assert.GreaterOrEqual(low, 1f - 1e-4f, $"seed {seed}: the feet in the cut walking along at {x},{z}");
+                            Place(r, m, x, z, 1f);
+                            low = Hold(r, m, -ax, -az, 2f, () => Math.Abs((m.X - x) * ax + (m.Z - z) * az) > 4f);
+                        }
                         Assert.GreaterOrEqual(low, 1f - 1e-4f, $"seed {seed}: the feet in the cut walking along at {x},{z}");
                         Assert.Greater(Math.Abs((m.X - x) * ax + (m.Z - z) * az), 4f, $"seed {seed}: walked along the cut at {x},{z}");
                         n++;
@@ -157,16 +164,17 @@ namespace Hardlight.Tests
                     Place(r, m, x + ox * 9f, z + oz * 9f, 1f);
                     var e = r.SpawnAt(EnemyKind.Tick, false, x, z);
                     Assert.AreEqual(0f, r.FloorAt(x, z, HlRoster.TickRadius, 2f), "the tick's floor is the cut's bottom");
-                    int landed = -1;
+                    int landed = -1, out1 = -1;
                     for (int k = 0; k < 6 * Hz; k++)
                     {
                         r.Step(new[] { new PilotInput() }); r.Events.Clear();
                         if (!e.Alive) break;
                         if (landed < 0 && !e.Dropping && e.Y < 0.5f) landed = k;
-                        if (landed >= 0 && e.Y >= 1f - 1e-3f) break;
+                        if (landed >= 0 && e.Y >= 1f - 1e-3f) { out1 = k; break; }
                     }
                     if (landed < 0) continue;   // it landed on a rim (the drop scatters) or died: nothing to climb out of
                     Assert.GreaterOrEqual(e.Y, 1f - 1e-3f, $"the tick climbed out of the cut at {x},{z}");
+                    Assert.LessOrEqual(out1 - landed, Hz, $"the tick at {x},{z} climbed out {out1 - landed} ticks after landing (the plan's 1 s is {Hz})");
                     n++;
                 }
             Assert.Greater(n, 0, "a tick landed in a cut");
@@ -184,6 +192,110 @@ namespace Hardlight.Tests
             r.Scraps.Add(new ScrapCube { X = x, Y = 3f, Z = z, Worth = 1, Source = RaidStats.SrcKill });
             for (int k = 0; k < 4 * Hz && m.Scrap == before; k++) { r.Step(new[] { new PilotInput() }); r.Events.Clear(); }
             Assert.AreEqual(before + 1, m.Scrap, "picked up from the rim");
+        }
+
+        // ---- EX-1: a dock is part of its hall's wall chunk, never a breakable chunk of its own
+
+        [Test]
+        public void TheDockBlockIsTheStreetChunk()
+        {
+            Assert.AreEqual(HlTune.StreetChunk, DistrictProfile.Foundry.DockBlock);
+        }
+
+        // Every dock cell is carved into the same District chunk as the wall cell behind it (seeds 1 to 60 and 4242).
+        [Test, Timeout(3600000)]
+        public void EveryDockCellIsInItsWallsChunk_Seeds1To60()
+        {
+            int n = 0;
+            var seeds = new List<int>(); for (int s = 1; s <= 60; s++) seeds.Add(s); seeds.Add(Seed);
+            foreach (int seed in seeds)
+            {
+                var d = new District(seed, new List<HlEvent>(), ProfileId.FoundryBelt); var g = d.Grid;
+                foreach (var k in d.Level.Foundry.Docks)
+                {
+                    int ox = FoundryGround.OutX[k.Face], oz = FoundryGround.OutZ[k.Face];
+                    for (int z = k.Rect.Z0; z < k.Rect.Z1; z++)
+                        for (int x = k.Rect.X0; x < k.Rect.X1; x++)
+                        {
+                            int wx = ox > 0 ? k.Rect.X0 - 1 : ox < 0 ? k.Rect.X1 : x, wz = oz > 0 ? k.Rect.Z0 - 1 : oz < 0 ? k.Rect.Z1 : z;
+                            int dock = d.ChunkOf[g.Index(x, 1, z)], wall = d.ChunkOf[g.Index(wx, 1, wz)];
+                            Assert.AreNotEqual(0, dock, $"seed {seed}: dock cell {x},{z} in a chunk");
+                            Assert.AreEqual(wall, dock, $"seed {seed}: dock {k.Rect} cell {x},{z} in chunk {dock}, its wall {wx},{wz} in {wall}");
+                        }
+                    n++;
+                }
+            }
+            Assert.Greater(n, 60, "docks checked");
+        }
+
+        // A dock stands while its voxels do; breaking its (the wall's) chunk takes it, and the view's DockStands says so (no floating edge).
+        [Test]
+        public void BreakingADocksChunk_TakesTheDock_AndItsPieceNoLongerStands()
+        {
+            var d = new District(Seed, new List<HlEvent>(), ProfileId.FoundryBelt); var f = d.Level.Foundry;
+            var g = GroundPlan.Build(f, Seed, KitPlan.Build(f, Seed));
+            var pc = g.Pieces.Find(q => q.Kind == GroundPieceKind.Dock);
+            Assert.AreEqual(GroundPieceKind.Dock, pc.Kind);
+            Assert.IsTrue(Hardlight.Runtime.DistrictView.DockStands(d, pc), "the dock stands at the start");
+            GroundPlan.Footprint(pc, out float x0, out float z0, out _, out _);
+            int x = (int)Math.Round(x0), z = (int)Math.Round(z0);
+            var c = d.Chunks[d.ChunkOf[d.Grid.Index(x, 1, z)]];
+            d.Break(c);
+            Assert.AreEqual(0, d.Grid.Get(x, 1, z), "the dock's cell went with its chunk");
+            Assert.IsFalse(Hardlight.Runtime.DistrictView.DockStands(d, pc), "a broken dock does not stand: its plate and hazard edge go");
+        }
+
+        // How many docks land in a 64 m kit chunk with no set F (their plate and hazard edge cannot draw there: the review's item 5), seeds
+        // 1 to 60 and 4242. A measure for the verifier: capture one if any.
+        [Test, Timeout(3600000)]
+        public void DocksWithNoSetFChunk_Measure()
+        {
+            int docks = 0, bare = 0; var where = new List<string>();
+            var seeds = new List<int>(); for (int s = 1; s <= 60; s++) seeds.Add(s); seeds.Add(Seed);
+            foreach (int seed in seeds)
+            {
+                var f = FoundryGen.Generate(seed); var kit = KitPlan.Build(f, seed); var g = GroundPlan.Build(f, seed, kit);
+                var hasF = new HashSet<int>();
+                foreach (var it in kit.Instances) if (it.Set != KitSet.H) hasF.Add(KitPlan.ChunkKey(it));
+                foreach (var pc in g.Pieces)
+                {
+                    if (pc.Kind != GroundPieceKind.Dock) continue;
+                    docks++;
+                    if (!hasF.Contains(KitPlan.ChunkKey((int)pc.X, (int)pc.Z))) { bare++; where.Add($"{seed}@{pc.X},{pc.Z}"); }
+                }
+            }
+            Assert.Greater(docks, 0);
+            Assert.Pass($"docks {docks}, in a kit chunk with no set F {bare}" + (where.Count > 0 ? ": " + string.Join(" ", where) : ""));
+        }
+
+        // A dock door's bay number reads from the dock's main approach (GroundPlan.ReadFrom: the nearest street's side), else its front.
+        [Test]
+        public void ADockDoorsNumberReadsFromItsMainApproach()
+        {
+            int docks = 0, along = 0;
+            foreach (int seed in ViewSeeds)
+            {
+                var f = FoundryGen.Generate(seed); var kit = KitPlan.Build(f, seed); var g = GroundPlan.Build(f, seed, kit);
+                foreach (var d in GroundPlan.DoorsOf(kit))
+                {
+                    if (GroundPlan.DockOf(f, d) < 0) continue;
+                    GroundPlan.ReadFrom(f, d, out int rx, out int rz);
+                    Assert.IsFalse(rx == -d.Ox && rz == -d.Oz, "never from behind the wall");
+                    foreach (var n in g.Numerals)
+                    {
+                        bool before = d.Ox != 0 ? Math.Abs(n.Cz - d.Cz) < 0.01f : Math.Abs(n.Cx - d.Cx) < 0.01f;
+                        float off = d.Ox != 0 ? (n.Cx - d.Cx) * d.Ox : (n.Cz - d.Cz) * d.Oz;
+                        if (!before || off < 0f || off > 16f) continue;
+                        docks++;
+                        int want = GroundPlan.RotFacing(rx > 0 ? GroundPlan.East : rx < 0 ? GroundPlan.West : rz > 0 ? GroundPlan.North : GroundPlan.South);
+                        int front = GroundPlan.RotFacing(d.Ox > 0 ? GroundPlan.East : d.Ox < 0 ? GroundPlan.West : d.Oz > 0 ? GroundPlan.North : GroundPlan.South);
+                        Assert.IsTrue(n.Rot == want || n.Rot == front, $"seed {seed}: bay {n.Num} reads from {n.Rot}, the approach is {want}");
+                        if (n.Rot == want && want != front) along++;
+                    }
+                }
+            }
+            Assert.Greater(docks, 0, "dock numbers");
+            Assert.Pass($"dock numbers {docks}, read from along the wall {along}");
         }
 
         // ---- the walker's nav over a cut (Sim/Nav.cs's ground-cut rule)
@@ -294,7 +406,7 @@ namespace Hardlight.Tests
                 foreach (var d in f.Docks)
                 {
                     n++;
-                    var pc = g.Pieces.Find(q => q.Kind == GroundPieceKind.Dock && Math.Abs(q.X - (d.Face == FoundryGround.North || d.Face == FoundryGround.East ? d.Rect.X0 : d.Rect.X1)) < 0.01f);
+                    var pc = g.Pieces.Find(q => { if (q.Kind != GroundPieceKind.Dock) return false; GroundPlan.Footprint(q, out float a0, out float b0, out _, out _); return Math.Abs(a0 - d.Rect.X0) < 0.01f && Math.Abs(b0 - d.Rect.Z0) < 0.01f; });
                     Assert.AreEqual(GroundPieceKind.Dock, pc.Kind, $"seed {seed}: dock {d.Rect} has a piece");
                     GroundPlan.Footprint(pc, out float x0, out float z0, out float x1, out float z1);
                     Assert.AreEqual((d.Rect.X0, d.Rect.Z0, d.Rect.X1, d.Rect.Z1), ((int)Math.Round(x0), (int)Math.Round(z0), (int)Math.Round(x1), (int)Math.Round(z1)), $"seed {seed}: the dock's skin fills its voxel box");
@@ -364,6 +476,34 @@ namespace Hardlight.Tests
                         Assert.Less(back, 1e-4f, "nothing on the hall side");
                     }
                 }
+            }
+            Assert.Greater(docks, 0);
+        }
+
+        // A dock's top behind the nosing is a chequer plate: 1 m squares in two steel tones covering the rest of the top (not a bare slab).
+        [Test]
+        public void EveryDocksTopIsAChequerPlateBehindTheNosing()
+        {
+            var f = FoundryGen.Generate(Seed); var g = GroundPlan.Build(f, Seed, KitPlan.Build(f, Seed)); int docks = 0;
+            var plate = new UnityEngine.Color32(150, 156, 164, 255); var hazard = new UnityEngine.Color32(214, 167, 92, 255); var ink = new UnityEngine.Color32(20, 20, 37, 255);
+            foreach (var pc in g.Pieces)
+            {
+                if (pc.Kind != GroundPieceKind.Dock) continue;
+                docks++;
+                var a = new KitBuffer(); var b = new KitBuffer();
+                int qa = Hardlight.Runtime.DistrictView.AppendDockEdge(a, pc, hazard, ink), qb = Hardlight.Runtime.DistrictView.AppendDockEdge(b, pc, hazard, ink, plate);
+                GroundPlan.Footprint(pc, out float x0, out float z0, out float x1, out float z1);
+                float area = 0f; var tones = new HashSet<int>();
+                for (int v = a.V.Count; v < b.V.Count; v += 4)
+                {
+                    var p0 = b.V[v]; var p2 = b.V[v + 2];
+                    Assert.AreEqual(2f + Hardlight.Runtime.DistrictView.DockSkinOff, p0.y, 1e-4f, "on the top");
+                    Assert.IsTrue(Math.Min(p0.x, p2.x) >= x0 - 1e-4f && Math.Max(p0.x, p2.x) <= x1 + 1e-4f && Math.Min(p0.z, p2.z) >= z0 - 1e-4f && Math.Max(p0.z, p2.z) <= z1 + 1e-4f, "inside the box");
+                    area += Math.Abs(p2.x - p0.x) * Math.Abs(p2.z - p0.z); tones.Add(b.C[v].r);
+                }
+                Assert.AreEqual((x1 - x0) * (z1 - z0) - 8f * Hardlight.Runtime.DistrictView.DockNosing, area, 1e-3f, "the plate covers the top but the nosing");
+                Assert.AreEqual(2, tones.Count, "two steel tones: a chequer");
+                Assert.Greater(qb, qa);
             }
             Assert.Greater(docks, 0);
         }

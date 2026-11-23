@@ -42,13 +42,13 @@ namespace Hardlight.Runtime.Dressing
         public bool Painted => Overlay == GroundOverlay.Hazard || Overlay == GroundOverlay.BayLine || Overlay == GroundOverlay.Digits;
     }
 
-    public struct GroundPiece { public GroundPieceKind Kind; public float X, Z; public int Quarter; public string Name; }
+    public struct GroundPiece { public GroundPieceKind Kind; public float X, Z; public int Quarter; public string Name; public float Len; }   // Len: the along length when the skin stretches to it (a trench-open span), else 0: PieceSize's
 
-    public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; public List<int[]> Open; }   // Open: Gen's cut spans (slice F2)
+    public struct GroundTrench { public bool AlongX; public float Line, A0, A1; public int Hall; public List<int[]> Open; }   // Open: a copy of Gen's cut spans (slice F2); Hall: FoundryGround.TrenchRects' index (halls, shed, smelter)
 
     /// A bay number painted before a loading door (F1b): two stencil glyphs of H x 0.4 H on a soot-dark panel, its world rect (the panel's
     /// glyph box, not the panel margin), the turn whose +V edge faces the approach, the building and the zone that counts it.
-    public struct GroundNumeral { public float X0, Z0, X1, Z1, Cx, Cz, H; public byte Rot, Num; public int Building; public GroundZone Zone; }
+    public struct GroundNumeral { public float X0, Z0, X1, Z1, Cx, Cz, H; public byte Rot, Num; public int Building; public GroundZone Zone; public bool WallAlongX; }   // WallAlongX: its door's wall runs along x
 
     public sealed class GroundPlanResult
     {

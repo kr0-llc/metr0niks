@@ -82,17 +82,18 @@ float3 HlGroundNumeral(float3 o, float4 sb, float2 l, float2 gx, float2 gy, floa
 }
 
 // a strip through the cell: a rail track (the rail-band tile on its centreline, two steel heads at the 1.5 m gauge) or a wall trench
-float3 HlGroundStrip(float3 a, float3 street, float4 sb, float2 l, float2 gx, float2 gy, float lineK, float toneK, float wear)
+float3 HlGroundStrip(float3 a, float3 street, float4 sb, float2 l, float2 cam, float2 gx, float2 gy, float lineK, float toneK, float wear)
 {
     float kind = HlBits(sb.r, 0.0, 3.0); bool trench = HlBits(sb.r, 3.0, 1.0) > 0.5;
     if (kind > 3.5) return HlGroundNumeral(a, sb, l, gx, gy, toneK);
-    float along, across; float2 ga, gc;   // screen gradients (d/dx, d/dy) of along and across
+    float along, across, camAcross; float2 ga, gc;   // screen gradients (d/dx, d/dy) of along and across; camAcross: the eye's across
     if (kind < 2.5)
     {
         bool ax = kind < 1.5;
         float al = ax ? l.x : l.y;
         if (al < sb.b / 16.0 || al > sb.a / 16.0) return a;
         across = (ax ? l.y : l.x) - (sb.g / 10.0 - 8.0);
+        camAcross = (ax ? cam.y : cam.x) - (sb.g / 10.0 - 8.0);
         along = al;
         ga = ax ? float2(gx.x, gy.x) : float2(gx.y, gy.y); gc = ax ? float2(gx.y, gy.y) : float2(gx.x, gy.x);
     }
@@ -104,7 +105,7 @@ float3 HlGroundStrip(float3 a, float3 street, float4 sb, float2 l, float2 gx, fl
         float sx = (q < 0.5 || q > 2.5) ? 1.0 : -1.0, sz = q < 1.5 ? 1.0 : -1.0;
         if (d.x * sx < 0.0 || d.y * sz < 0.0) return a;
         float2 rad = d / max(r, 1e-3), tg = float2(-rad.y, rad.x);
-        across = r - R; along = atan2(d.y, d.x) * R;
+        across = r - R; along = atan2(d.y, d.x) * R; camAcross = length(cam - cc) - R;
         ga = float2(dot(tg, gx), dot(tg, gy)); gc = float2(dot(rad, gx), dot(rad, gy));
     }
     float hw = trench ? 1.35 : 1.95;
@@ -124,6 +125,10 @@ float3 HlGroundStrip(float3 a, float3 street, float4 sb, float2 l, float2 gx, fl
         float lip = (1.0 - pit) * (1.0 - smoothstep(1.0 - wl - aa, 1.0 - wl, ac));
         m *= lerp(1.0, 0.62, pit * toneK);
         m = lerp(m, _GroundSteel.rgb * 0.8, lip * 0.35 * toneK);
+        // F2 fix pass: the rim nearer the eye is the edge it looks over into the cut, so its ink is thicker (about 3 px at the resting
+        // pitch 12, where the cut is a sliver): depth reads at p12, not only from above
+        float nearK = step(0.0, across * camAcross);
+        wl = lerp(wl, max(0.16, aa * 2.2), nearK);
         float edge = 1.0 - smoothstep(wl, wl + aa, abs(ac - 1.0));
         m = lerp(m, _GroundInk.rgb, edge * max(lineK, 0.6));
     }
@@ -161,13 +166,14 @@ float3 HlGroundWater(float2 l, float2 w, float land, float lineK, float2 gx, flo
 }
 
 // slice F2: an open trench length is a real 1 m cut (Gen's FoundryGround), so it has no floor top for the strip's pit; its walls and the
-// bottom DistrictView meshes at y 0 (street ink, below the street top) read as the grate pit instead: the street colour at the pit's x 0.62
-// on the bottom and a wall that darkens from the rim down to it, faded with the floor's tone. Street material only (mode 1); a few ALU.
+// bottom DistrictView meshes at y 0 (street ink, below the street top) read as a pit darker than the grates' (F2 fix pass: x 0.34 on the
+// bottom and a wall that darkens from x 0.6 at the rim to 0.3), faded with the floor's tone. Street material only (mode 1); a few ALU.
 float3 HlGroundPit(float3 a, float wy, float ny, float distC)
 {
     float toneK = 1.0 - smoothstep(_GroundParams.w, _GroundParams.w + _GroundTile.w, distC);
     float depth = saturate(_GroundParams.y - wy);            // 0 at the rim, 1 at the bottom (the cut is 1 m deep)
-    float k = lerp(lerp(0.9, 0.55, depth), 0.5, step(0.7, ny));
+    // F2 fix pass: darker, so the far wall (the face the eye sees at pitch 12) reads as a pit from the rim down, under the grates' 0.62
+    float k = lerp(lerp(0.6, 0.3, depth), 0.34, step(0.7, ny));
     return lerp(a, _GroundStreet.rgb * k, toneK);
 }
 
@@ -227,10 +233,11 @@ float3 HlGround(float3 a, float3 ws, float distC, float2 gx, float2 gy)
             else o = HlGroundMix(o, os, wear, lineK, toneK, 1.0, HlBits(t0.g, 5.0, 1.0) > 0.5 ? _GroundGov.rgb : _GroundHazard.rgb);
         }
     }
+    float2 cam = _WorldSpaceCameraPos.xz - cf * 8.0;   // the eye in cell-local metres (a trench's near rim)
     float4 s0 = HlGB(c, 2);
-    if (s0.r > 0.5) o = HlGroundStrip(o, street, s0, l, gx, gy, lineK, toneK, wear);
+    if (s0.r > 0.5) o = HlGroundStrip(o, street, s0, l, cam, gx, gy, lineK, toneK, wear);
     float4 s1 = HlGB(c, 3);
-    if (s1.r > 0.5) o = HlGroundStrip(o, street, s1, l, gx, gy, lineK, toneK, wear);
+    if (s1.r > 0.5) o = HlGroundStrip(o, street, s1, l, cam, gx, gy, lineK, toneK, wear);
     return o;
 }
 

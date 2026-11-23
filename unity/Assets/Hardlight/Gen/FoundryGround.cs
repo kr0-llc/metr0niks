@@ -11,6 +11,10 @@ namespace Hardlight.Gen
     //  - a wall trench run lies TrenchOff m off a hall face (the cut cells are Off - 1 and Off out from the face, 2 m wide), TrenchKeep m of
     //    kept floor at each end, then grates (floor kept) of GrateLo..GrateHi and open lengths (the floor voxel removed, 1 m deep) of
     //    OpenLo..OpenHi. 1 m is under HlTune.StepUp, and 2 m is narrower than every footprint but the tick's, so nothing is ever trapped.
+    //  - wall trenches run along the halls, the flank shed and the smelter (TrenchRects; F1b's view drew those three, so the fix pass after
+    //    F2 gave Gen the shed and smelter faces back; their runs may lie in a site anchor, Anchors), docks only along the halls;
+    //  - a dock never crosses a DockBlock line out from its wall (EX-1): every dock cell shares District's 12 m street chunk with the wall
+    //    cell behind it, so the dock breaks with its hall's wall and never stands as a chunk of its own.
     // Never in a street, the Convoy lane band, a plaza, a pad, the rail band, the slag yard disc, a gameplay mark's reach, a perch ring, a
     // filler, housing or the tunnel and its approach. Integer maths and SplitMix64 draws only; every number is a DistrictProfile field.
     public static class FoundryGround
@@ -58,6 +62,21 @@ namespace Hardlight.Gen
             z = (2 * oz + AlongZ[f] * (2 * u + 1) + (2 * outM + 1) * OutZ[f]) >> 1;
         }
 
+        /// <summary>The buildings that take wall trenches, in GroundTrenchRun.Hall order: the halls (FoundryLevel.Halls' indices), then the
+        /// shed and the smelter where they stand (F1b's TrenchFaces: the kit's halls, shed and smelter).</summary>
+        public static List<Rect2> TrenchRects(FoundryLevel f)
+        {
+            var o = new List<Rect2>(f.Halls);
+            if (f.Shed.W > 0 && f.Shed.D > 0) o.Add(f.Shed);
+            var sm = f.Profile.Smelter;
+            if (sm.W > 0 && sm.D > 0) o.Add(sm);
+            return o;
+        }
+
+        /// <summary>True when a dock's cell (x, z) and the wall cell behind it (wx, wz) lie in one DockBlock street chunk (District.Carve's
+        /// x / 12, z / 12 key), so the dock is part of its hall's wall chunk (EX-1).</summary>
+        public static bool SameBlock(DistrictProfile p, int x, int z, int wx, int wz) => x / p.DockBlock == wx / p.DockBlock && z / p.DockBlock == wz / p.DockBlock;
+
         /// <summary>True when (x, z) is an open trench cell (the floor voxel cut away).</summary>
         public static bool IsCut(FoundryLevel f, int x, int z)
         {
@@ -84,6 +103,43 @@ namespace Hardlight.Gen
             foreach (var m in f.Level.Marks)
                 if (m.Kind == MarkKind.Site || m.Kind == MarkKind.Support || m.Kind == MarkKind.Valve || m.Kind == MarkKind.Gate || m.Kind == MarkKind.Pit)
                     o.Add(new Disc { X4 = 4L * m.X + 2, Z4 = 4L * m.Z + 2, R4 = 16 });
+            return o;
+        }
+
+        /// <summary>The site anchors as HousingKeep grows them (SiteJitter). A hall's runs and every dock keep out of them; the shed's and
+        /// the smelter's runs may lie inside (the smelter stands in its own site's anchor, and F1b drew its trench), still off every reach
+        /// disc and mark square.</summary>
+        public static List<Rect2> Anchors(DistrictProfile p)
+        {
+            var o = new List<Rect2>();
+            for (int i = 0; i < p.SiteAnchors.Length; i++) o.Add(p.SiteAnchors[i].Grow(p.SiteJitter[i]));
+            return o;
+        }
+
+        /// <summary>The MarkClearM square round every ground mark (y 1 or under) and every mission spot on the ground (ambush pockets, lift
+        /// pockets, valves, stop posts and controls, Strike guard posts and street ways in): no cut and no dock there.</summary>
+        public static List<Rect2> MarkKeep(FoundryLevel f)
+        {
+            var o = new List<Rect2>(); int c = f.Profile.MarkClearM;
+            Rect2 Sq(int x, int z) => new Rect2(x - c, z - c, x + c + 1, z + c + 1);
+            foreach (var m in f.Level.Marks) if (m.Y <= 1) o.Add(Sq(m.X, m.Z));
+            var ms = f.Mission;
+            if (ms == null) return o;
+            if (ms.Ambush != null) foreach (var a in ms.Ambush) if (a[3] <= 1) o.Add(Sq(a[2], a[4]));
+            if (ms.LiftPockets != null) foreach (var q in ms.LiftPockets) if (q[1] <= 1) o.Add(Sq(q[0], q[2]));
+            if (ms.Valves != null) foreach (var q in ms.Valves) o.Add(Sq(q[0], q[2]));
+            if (ms.Strike != null)   // a Strike site's guard posts and street way in (inside its anchor: they matter for the shed's and smelter's runs)
+                foreach (var st in ms.Strike)
+                {
+                    if (st.Posts != null) foreach (var q in st.Posts) if (q[1] <= 1) o.Add(Sq(q[0], q[2]));
+                    if (st.Entry != null && st.Entry[1] <= 1) o.Add(Sq(st.Entry[0], st.Entry[2]));
+                }
+            if (ms.Stops != null)
+                foreach (var st in ms.Stops)
+                {
+                    if (st.Posts != null) foreach (var q in st.Posts) o.Add(Sq(q[0], q[2]));
+                    if (st.Controls != null) foreach (var q in st.Controls) o.Add(Sq(q[0], q[q.Length - 1]));
+                }
             return o;
         }
 
@@ -123,32 +179,21 @@ namespace Hardlight.Gen
             public int Draws;
             readonly List<Rect2> keep = new List<Rect2>(), rail, lane;
             readonly List<Disc> reach;
+            readonly List<Rect2> anchors;   // the site anchors: kept for docks and hall runs, not for the shed's and smelter's own walls
+            bool building;                  // the run being placed is on the shed or the smelter (TrenchRects past the halls)
             readonly Dictionary<int, bool> cellOk = new Dictionary<int, bool>();
 
             public S(FoundryLevel f, int seed)
             {
                 this.f = f; p = f.Profile; g = f.Level.Grid; v = (int)g.VoxPerM; R = StreamFor(seed);
                 rail = FoundryGen.RailBand(p); lane = FoundryStructure.LaneBand(p); reach = Reach(f);
-                keep.AddRange(FoundryStructure.HousingKeep(f));
+                anchors = Anchors(p);
+                foreach (var k in FoundryStructure.HousingKeep(f)) if (!anchors.Contains(k)) keep.Add(k);
                 keep.Add(FoundryGen.DiscSquare(p));
                 if (p.HousingAt != null) keep.AddRange(p.HousingAt);
                 foreach (var h in f.Housing) keep.Add(h.Rect.Grow(1));
                 foreach (var fl in f.Fillers) keep.Add(fl.Rect.Grow(1));
-                int c = p.MarkClearM;
-                foreach (var m in f.Level.Marks) if (m.Y <= 1) keep.Add(new Rect2(m.X - c, m.Z - c, m.X + c + 1, m.Z + c + 1));
-                var ms = f.Mission;
-                if (ms != null)
-                {
-                    if (ms.Ambush != null) foreach (var a in ms.Ambush) if (a[3] <= 1) keep.Add(new Rect2(a[2] - c, a[4] - c, a[2] + c + 1, a[4] + c + 1));
-                    if (ms.LiftPockets != null) foreach (var q in ms.LiftPockets) if (q[1] <= 1) keep.Add(new Rect2(q[0] - c, q[2] - c, q[0] + c + 1, q[2] + c + 1));
-                    if (ms.Valves != null) foreach (var q in ms.Valves) keep.Add(new Rect2(q[0] - c, q[2] - c, q[0] + c + 1, q[2] + c + 1));
-                    if (ms.Stops != null)
-                        foreach (var st in ms.Stops)
-                        {
-                            if (st.Posts != null) foreach (var q in st.Posts) keep.Add(new Rect2(q[0] - c, q[2] - c, q[0] + c + 1, q[2] + c + 1));
-                            if (st.Controls != null) foreach (var q in st.Controls) keep.Add(new Rect2(q[0] - c, q[q.Length - 1] - c, q[0] + c + 1, q[q.Length - 1] + c + 1));
-                        }
-                }
+                keep.AddRange(MarkKeep(f));
             }
 
             int Range(int lo, int hiIncl) { Draws++; return R.Range(lo, hiIncl + 1); }
@@ -156,7 +201,12 @@ namespace Hardlight.Gen
             byte Floor(int x, int z) => g.Get(x * v, 0, z * v);
             bool Air(int x, int y, int z) => g.Get(x * v, y * v, z * v) == 0;   // y in metres from the street top (y 1: the first metre over the floor)
             bool In(int x, int z) => x >= 0 && z >= 0 && x < p.L && z < p.D && g.InBounds(x * v, 0, z * v);
-            bool Kept(int x, int z) { foreach (var r in keep) if (r.Contains(x, z)) return true; return false; }
+            bool Kept(int x, int z)
+            {
+                foreach (var r in keep) if (r.Contains(x, z)) return true;
+                if (!building) foreach (var r in anchors) if (r.Contains(x, z)) return true;
+                return false;
+            }
 
             // The floor lattice cell under (x, z) takes a trench: a yard zone at its centre, clear of every reach disc, off the rail band.
             bool CellOk(int x, int z)
@@ -201,6 +251,8 @@ namespace Hardlight.Gen
                     Cell(ox, oz, face, u0 + du, -1, out int x, out int z);   // the wall behind: whole from the street to the door's head
                     if (!In(x, z)) return false;
                     for (int y = 1; y <= p.DockHead; y++) if (Air(x, y, z)) return false;
+                    Cell(ox, oz, face, u0 + du, p.DockD - 1, out int fx, out int fz);   // EX-1: the front cell in the wall cell's street chunk
+                    if (!SameBlock(p, fx, fz, x, z)) return false;
                 }
                 Cell(ox, oz, face, u0, 0, out int ax, out int az); Cell(ox, oz, face, u0 + p.DockW - 1, p.DockD - 1, out int bx, out int bz);
                 Cell(ox, oz, face, u0, p.DockD, out int px, out int pz); Cell(ox, oz, face, u0 + p.DockW - 1, p.DockD + p.DockApron - 1, out int qx, out int qz);
@@ -253,7 +305,7 @@ namespace Hardlight.Gen
                         if (fits.Count == 0) continue;
                         var dock = fits[Range(0, fits.Count - 1)];
                         dock.Hall = hi;
-                        g.FillBox(dock.Rect.X0 * v, 1, dock.Rect.Z0 * v, dock.Rect.X1 * v, 1 + dock.H * v, dock.Rect.Z1 * v, Ink.Stone);
+                        g.FillBox(dock.Rect.X0 * v, v, dock.Rect.Z0 * v, dock.Rect.X1 * v, v + dock.H * v, dock.Rect.Z1 * v, Ink.Stone);   // y in voxels: the first metre over the floor
                         f.Docks.Add(dock);
                         placed++;
                     }
@@ -283,9 +335,10 @@ namespace Hardlight.Gen
 
             public void PlaceTrenches()
             {
-                for (int hi = 0; hi < f.Halls.Count; hi++)
+                var rects = TrenchRects(f);
+                for (int hi = 0; hi < rects.Count; hi++)
                 {
-                    var r = f.Halls[hi];
+                    var r = rects[hi]; building = hi >= f.Halls.Count;
                     for (int face = 0; face < 4; face++)
                     {
                         bool ax = face == North || face == South;
@@ -328,7 +381,7 @@ namespace Hardlight.Gen
                         for (int b = line - 1; b <= line; b++)
                         {
                             int x = ax ? a : b, z = ax ? b : a;
-                            g.FillBox(x * v, 0, z * v, (x + 1) * v, 1, (z + 1) * v, 0);
+                            g.FillBox(x * v, 0, z * v, (x + 1) * v, v, (z + 1) * v, 0);   // the floor metre, y 0 to v voxels
                         }
                 f.Trenches.Add(new GroundTrenchRun { AlongX = ax, Line = line, A0 = a0, A1 = a1, Hall = hall, Face = face, Open = open });
             }

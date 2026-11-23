@@ -155,11 +155,16 @@ namespace Hardlight.Runtime.Dressing
             NumeralRect(d, h, NumeralIn, out x0, out z0, out x1, out z1, out cx, out cz);
 
         /// The same with the glyph box starting `inset` metres off the wall face (NumeralIn, NumeralOut past the wall trench, NumeralDock on a dock's apron).
-        public static void NumeralRect(in Door d, float h, float inset, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz)
+        public static void NumeralRect(in Door d, float h, float inset, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz) =>
+            NumeralRect(d, h, inset, d.Ox, d.Oz, out x0, out z0, out x1, out z1, out cx, out cz);
+
+        /// The same read from side (rx, rz) (the glyphs' bottom toward it): from the front (the door's own out) or along the wall (a dock's
+        /// main approach, ReadFrom); the box still starts `inset` off the wall, centred on the door.
+        public static void NumeralRect(in Door d, float h, float inset, int rx, int rz, out float x0, out float z0, out float x1, out float z1, out float cx, out float cz)
         {
-            float w = 0.8f * h, mid = inset + h * 0.5f;
+            float w = 0.8f * h, ext = (rx != 0) == (d.Ox != 0) ? h : w, mid = inset + ext * 0.5f;   // ext: the box along the door's out
             cx = d.Cx + d.Ox * mid; cz = d.Cz + d.Oz * mid;
-            float hx = d.Ox != 0 ? h * 0.5f : w * 0.5f, hz = d.Ox != 0 ? w * 0.5f : h * 0.5f;
+            float hx = rx != 0 ? h * 0.5f : w * 0.5f, hz = rx != 0 ? w * 0.5f : h * 0.5f;
             x0 = cx - hx; x1 = cx + hx; z0 = cz - hz; z1 = cz + hz;
         }
 
@@ -201,6 +206,26 @@ namespace Hardlight.Runtime.Dressing
             return -1;
         }
 
+        /// The side a door's number reads from (slice F2 fix pass, the dock numeral read only from its front): a dock door's number faces
+        /// the dock's main approach, the side of the street nearest its apron (the front, or either end along the wall; never behind the
+        /// wall); every other door's number reads from its front (its own out).
+        public static void ReadFrom(FoundryLevel f, in Door d, out int rx, out int rz)
+        {
+            rx = d.Ox; rz = d.Oz;
+            if (DockOf(f, d) < 0) return;
+            float px = d.Cx + d.Ox * (NumeralDock + 3f), pz = d.Cz + d.Oz * (NumeralDock + 3f), best = float.MaxValue, bx = 0f, bz = 0f;
+            foreach (var st in f.Profile.Streets)
+            {
+                var r = st.Area;
+                float qx = Math.Max(r.X0, Math.Min(r.X1, px)), qz = Math.Max(r.Z0, Math.Min(r.Z1, pz)), dx = qx - px, dz = qz - pz;
+                if (dx * dx + dz * dz < best) { best = dx * dx + dz * dz; bx = dx; bz = dz; }
+            }
+            if (best == float.MaxValue || best < 1e-6f) return;
+            int cx = Math.Abs(bx) >= Math.Abs(bz) ? Math.Sign(bx) : 0, cz = cx != 0 ? 0 : Math.Sign(bz);
+            if (cx == -d.Ox && cz == -d.Oz) return;   // behind the wall: the front
+            rx = cx; rz = cz;
+        }
+
         /// Where a door's number may start off the wall, nearest first: on a dock's apron (NumeralDock) for a dock door, else at the door's
         /// own apron inside the wall trench (NumeralIn) or past it (NumeralOut).
         public static float[] NumeralInsets(FoundryLevel f, in Door d) => DockOf(f, d) >= 0 ? new[] { NumeralDock } : new[] { NumeralIn, NumeralOut };
@@ -212,20 +237,25 @@ namespace Hardlight.Runtime.Dressing
             {
                 res.Doors++;
                 float x0 = 0, z0 = 0, x1 = 0, z1 = 0, cx = 0, cz = 0, h = 0;
-                foreach (float inset in NumeralInsets(f, d))
+                ReadFrom(f, d, out int rx, out int rz);
+                foreach (var (sx, sz) in rx == d.Ox && rz == d.Oz ? new[] { (rx, rz) } : new[] { (rx, rz), (d.Ox, d.Oz) })   // the approach, else the front
                 {
-                    foreach (float hh in new[] { NumeralH, NumeralHSmall })
+                    foreach (float inset in NumeralInsets(f, d))
                     {
-                        NumeralRect(d, hh, inset, out x0, out z0, out x1, out z1, out cx, out cz);
-                        if (NumeralFits(f, res, x0, z0, x1, z1)) { h = hh; break; }
+                        foreach (float hh in new[] { NumeralH, NumeralHSmall })
+                        {
+                            NumeralRect(d, hh, inset, sx, sz, out x0, out z0, out x1, out z1, out cx, out cz);
+                            if (NumeralFits(f, res, x0, z0, x1, z1)) { h = hh; break; }
+                        }
+                        if (h > 0) break;
                     }
-                    if (h > 0) break;
+                    if (h > 0) { rx = sx; rz = sz; break; }
                 }
                 if (h == 0) continue;
                 var zone = res.At((int)Math.Floor(cx) / Cell, (int)Math.Floor(cz) / Cell).Zone;
                 count.TryGetValue(zone, out int k); k++; if (k > 99) continue; count[zone] = k;
-                byte rot = RotFacing(SideOf(d.Ox, d.Oz));
-                res.Numerals.Add(new GroundNumeral { X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Cx = cx, Cz = cz, H = h, Rot = rot, Num = (byte)k, Building = d.Building, Zone = zone });
+                byte rot = RotFacing(SideOf(rx, rz));
+                res.Numerals.Add(new GroundNumeral { X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Cx = cx, Cz = cz, H = h, Rot = rot, Num = (byte)k, Building = d.Building, Zone = zone, WallAlongX = d.Oz != 0 });
                 res.Numbers++;
                 var s = new GroundStrip { Kind = GroundStripKind.Numeral, Cx = cx, Cz = cz, R = h, Quad = rot, Num = (byte)k };
                 float m = NumeralPad;
@@ -240,7 +270,7 @@ namespace Hardlight.Runtime.Dressing
         {
             foreach (var n in res.Numerals)
             {
-                bool alongX = n.Rot == RotFacing(North) || n.Rot == RotFacing(South);
+                bool alongX = n.WallAlongX;   // along the door's wall (a dock's number may read from along it)
                 foreach (int s in new[] { -1, 1 })
                 {
                     float px = n.Cx + (alongX ? s * (n.X1 - n.X0) * 0.5f + s * 4.5f : 0f), pz = n.Cz + (alongX ? 0f : s * (n.Z1 - n.Z0) * 0.5f + s * 4.5f);
@@ -359,7 +389,7 @@ namespace Hardlight.Runtime.Dressing
                 case GroundPieceKind.Bollard: w = 0.6f; d = 0.6f; h = 1.05f; break;
                 case GroundPieceKind.PumpStub: w = 0.8f; d = 1.2f; h = 1.1f; break;
                 case GroundPieceKind.TrenchEnd: w = 1.2f; d = 2.4f; h = 0.95f; break;
-                case GroundPieceKind.TrenchOpen: w = 1f; d = 2f; h = 0f; break;     // one open metre of a trench (slice F2): the cut, 2 m across
+                case GroundPieceKind.TrenchOpen: w = TrenchOpenLen; d = 2f; h = 0f; break;   // ASSET-094 trench-open, 2 x 8 (slice F2 fix pass): one a span, stretched to its Len, laid at y 0 in the cut
                 case GroundPieceKind.Dock: w = 8f; d = 4f; h = 1f; break;           // a loading dock's voxel box (slice F2), w along its face, d out
                 default: w = 2.6f; d = 1.2f; h = 0.95f; break;
             }
@@ -369,6 +399,7 @@ namespace Hardlight.Runtime.Dressing
         public static void Footprint(in GroundPiece p, out float x0, out float z0, out float x1, out float z1)
         {
             PieceSize(p.Kind, out float w, out float d, out _);
+            if (p.Len > 0f) w = p.Len;
             int q = p.Quarter & 3;
             float ax = p.X + QAx[q] * w + QZx[q] * d, az = p.Z + QAz[q] * w + QZz[q] * d;
             x0 = Math.Min(p.X, ax); x1 = Math.Max(p.X, ax); z0 = Math.Min(p.Z, az); z1 = Math.Max(p.Z, az);

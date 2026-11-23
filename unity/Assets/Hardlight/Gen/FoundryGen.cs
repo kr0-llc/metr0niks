@@ -53,8 +53,9 @@ namespace Hardlight.Gen
     }
 
     // A wall trench run (slice F2): along x (a north or south hall face) or z, on the world line Line (the cut cells are Line - 1 and Line,
-    // so the run's centre line is the metre boundary at Line), from A0 to A1 (metres, A1 exclusive), off hall Hall's face Face (KitPlan's
-    // face numbers: 0 north, 1 east, 2 south, 3 west). Open: the cut spans (a0, a1 exclusive pairs), the floor voxel removed, 1 m deep; the
+    // so the run's centre line is the metre boundary at Line), from A0 to A1 (metres, A1 exclusive), off building Hall's face Face (Hall
+    // indexes FoundryGround.TrenchRects: the halls, then the shed and the smelter, as F1b drew them; KitPlan's face numbers: 0 north, 1 east,
+    // 2 south, 3 west). Open: the cut spans (a0, a1 exclusive pairs), the floor voxel removed, 1 m deep; the
     // rest of the run (2 m at each end, the grates between) keeps its floor voxel.
     public struct GroundTrenchRun { public bool AlongX; public int Line, A0, A1, Hall, Face; public List<int[]> Open; }
 
