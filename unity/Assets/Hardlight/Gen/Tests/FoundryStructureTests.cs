@@ -35,6 +35,7 @@ namespace Hardlight.Gen.Tests
         // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: 1b: Foundry Convoy level (GDD-D183), protocol 45 (ConvoyLevel voxels and the moved dock, quay gate plaza and posts). Were 6144810260d931c2, f7c791688756f964.
         [TestCase(1, "ba4c9f324644d4ba")]
         [TestCase(4242, "65b6ab311a4faa2c")]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void MatchesTheRecordedStructureHash(int seed, string hash)
         {
             string h = FoundryGen.Generate(seed, 1, NoGround).Level.Grid.Hash().ToString("x16");   // the structure alone (slice F2's ground pass pins its own)
@@ -43,6 +44,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void TheStructureIsOnInTheFoundryProfile_AndOffLeavesTheSection12Grid()
         {
             Assert.IsTrue(P.Structure);
@@ -53,6 +55,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void TheSameSeedGivesTheSameStructure_AndItDrawsOnItsOwnStream()
         {
             var a = On(7); var b = On(7);
@@ -64,6 +67,7 @@ namespace Hardlight.Gen.Tests
         // ---- K2: every section 12 rect, mark, mission spot and draw equals the structure-off value
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K2_EverySection12RectMarkMissionSpotAndDrawIsAsWithoutTheStructure_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -80,6 +84,7 @@ namespace Hardlight.Gen.Tests
         // The structure writes only inside its own footprints: every cell that differs from the structure-off grid lies in a housing block (or a
         // filler stack a block cleared), a filler, a roof piece or the bridge.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K2_TheStructureWritesOnlyInsideItsOwnPieces_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -120,6 +125,7 @@ namespace Hardlight.Gen.Tests
         // ---- K9: housing only inside H1 to H6, off every keep-out
 
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K9_EveryHousingBlockIsInsideItsRectOnTheLattice_AndOffEveryKeepOutAndMark_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -150,6 +156,7 @@ namespace Hardlight.Gen.Tests
         static readonly Dictionary<int, int> AlikePinned = new Dictionary<int, int>();
 
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K5_SameKindHousingWithin32m_IsNeverAlikeInBothFloorsAndMassColour_Seeds1To60()
         {
             int pairs = 0, both = 0, toned = 0, genSame = 0; var left = new StringBuilder();
@@ -176,6 +183,7 @@ namespace Hardlight.Gen.Tests
         // ---- K8: height caps and the skyline
 
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K8_HousingKeepsItsCapsAndStaysUnderHalfAStackOrTowerWithin96m_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -218,6 +226,7 @@ namespace Hardlight.Gen.Tests
         // clear with the structure off stays clear with it on (section 13 K8, non-regression; city-planner 2026-11-20). The old three-of-five
         // goal needs a section 12 change: it is logged, not asserted.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K8_EveryRunPointThatSeesASkylineTargetWithoutTheStructureStillSeesIt_Seeds1To60()
         {
             var log = new StringBuilder();
@@ -259,6 +268,7 @@ namespace Hardlight.Gen.Tests
         // list, a zone, the band, a sight or skyline line under the cap), logged per rect; then one alley of at most 8 m per 48 m of front
         // (or part), spent on the unbuilt runs in order. Every other unbuilt cell is a miss, a run shorter than the smallest lot included.
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K6_HousingFrontsAreBuilt80Percent_Seeds1To60()
         {
             var log = new StringBuilder(); var fail = new StringBuilder();
@@ -304,6 +314,7 @@ namespace Hardlight.Gen.Tests
         // buildings (at most CanyonHi) and the front cells within HallMargin of a rail band (a level crossing, the spur along the avenue row; not
         // capped at CanyonHi, each run at most its band plus 2 x HallMargin and logged with its width; s13 K6, round 2); H6 counts as built.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K6_HallRowsAreBuilt70Percent_Avenue_CanyonStreet_NorthStreetAtItsFaceLine_Seeds1To60()
         {
             var log = new StringBuilder(); var fail = new StringBuilder();
@@ -338,6 +349,7 @@ namespace Hardlight.Gen.Tests
         // The north street is measured at the north row's face line, so the kit builds nothing in the strip between that line and the street
         // (section 13 Street wall): no housing block, filler, roof piece or bridge overlaps it.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K6_NothingIsBuiltBetweenTheNorthRowsFaceLineAndTheNorthStreet_Seeds1To60()
         {
             int seen = 0;
@@ -422,6 +434,7 @@ namespace Hardlight.Gen.Tests
         // Its shape: BridgeW wide, BridgeT deep, a span of at most BridgeSpanMax, the top flush with the lower hall roof and the other end (its
         // sawtooth included) within RoofClimb, the underside BridgeUnder or more; at most one; some seeds have one.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K7_TheBridgeIsFlushWithTheLowerRoof_TheOtherWithinAClimb_Underside14_Span25_Seeds1To60()
         {
             int n = 0;
@@ -451,6 +464,7 @@ namespace Hardlight.Gen.Tests
         // Where: from a south-row hall to the facing north-row hall, east of the canyon street (never over x 188-212), the halls overlapping in x by
         // the bridge plus BridgeEdgeIn each side, over no lane or plaza cell.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K7_TheBridgeSpansTheHallRowCanyon_EastOfTheCanyonStreet_OverNoLaneOrPlaza_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -475,6 +489,7 @@ namespace Hardlight.Gen.Tests
         // Its ends stand BridgeMarkM off every mark, and the bridge hangs from one hall: it touches that one and stops a joint (1 to BridgeJointMax
         // m) short of the other, outside the other hall's 8 m chunk cell.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K7_TheBridgeEndsAreOffEveryMark_AndItHangsFromOneHall_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -545,6 +560,7 @@ namespace Hardlight.Gen.Tests
         // joint over 3 m is never a gate now (the lip closes it); a seed is bare only when no pair passes the other gates, and each bare seed x
         // alert is listed with its gates. Before the lip, a seed built only when a pair passed with a 1-3 m raw joint (counted as "before").
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K7_BridgeDiagnostic_EverySeedWhosePairsPassBuilds_BareSeedsListed_Seeds1To60_Alerts1To3_And4242()
         {
             var lines = new List<string>(); var log = new StringBuilder(); int total = 0, before = 0, after = 0, lipped = 0;
@@ -582,6 +598,7 @@ namespace Hardlight.Gen.Tests
         // The lip (s13 K7): in the far hall's own 8 m cell only, against its wall, the bridge's x, top flush with the deck and solid down to the
         // bridge's underside, 1-3 m from the bridge end (the joint), 8 m off every mark, over no lane, plaza or street cell. Seeds 1-60.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K7_TheLandingLip_LiesInTheFarHallsCell_FlushWithTheDeck_OneToThreeMetresFromTheBridge_Seeds1To60()
         {
             int lips = 0;
@@ -623,6 +640,7 @@ namespace Hardlight.Gen.Tests
 
         // Rule 2: every cover piece the structure adds (over 1.5 m tall and 1 m wide) is voxels, solid through its whole box.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K11_EveryCoverPieceIsVoxels_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -645,6 +663,7 @@ namespace Hardlight.Gen.Tests
         // Rule 3 for S cover: no roof piece stands on a line from a Perch, SniperSpot or Turret mark to the lane (both branches, within
         // SightLaneR) or the disc, or on a skyline line (integer sampling, as the generator).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K11_NoRoofCoverCrossesASniperPerchOrTurretLineToTheLaneOrTheDisc_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -660,6 +679,7 @@ namespace Hardlight.Gen.Tests
         // Housing (section 13 Housing, H1 "off their sight lines"): no block crosses a Perch, SniperSpot or Turret line to the lane or the
         // disc, or a skyline line, anywhere from the street to its roof.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K11_NoHousingBlockCrossesASniperPerchOrTurretLine_Seeds1To60()
         {
             int lanes = 0;
@@ -678,6 +698,7 @@ namespace Hardlight.Gen.Tests
         // it), a float voxel raycast (VoxelGrid.Raycast) to the terminal, to the disc's edge towards the mark and to the lanes (both Convoy
         // branches walked here every 6 m, within SightLaneR), each ending 2.5 m up: every ray clear with the structure off stays clear with it on.
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K11_EveryPerchSniperAndTurretRayClearWithoutTheStructureStaysClear_VoxelRaycast_Seeds1To60()
         {
             int rays = 0, clear = 0;
@@ -737,6 +758,7 @@ namespace Hardlight.Gen.Tests
         // Every roof piece stands CoverEdgeIn inside its roof, CoverMarkM off every mark and the bridge, on a level roof; nothing on the shed,
         // whose roof stays flat; flues only on halls, tanks, shacks and plant only on housing, shacks only on tenements.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K12_RoofCoverKeepsThe4mRingAndThe8mMarkRing_TheShedStaysFlat_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -766,6 +788,7 @@ namespace Hardlight.Gen.Tests
         // H6's roof (s13 H6, K12; city-planner round 2): `flat-roof-plant` only, no tank or shack, its top under the lower neighbour hall's roof,
         // CoverPerchM off every Perch and SniperSpot like all roof cover.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K12_H6RoofCoverIsPlantOnly_UnderTheLowerNeighboursRoof_Seeds1To60()
         {
             int n = 0, h6 = 0;
@@ -810,6 +833,7 @@ namespace Hardlight.Gen.Tests
         // support, roof way in and interior; site 3's tunnel), every lift pocket on a roof and the tunnel the walk reached without the structure
         // it still reaches (exploit audit EX-6). F11 (Pickup after the three collapses) runs with the structure on in FoundryGenSweep.
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K14_TheStreetReachIsAsWithoutTheStructure_AndEveryPocketAndSabotageSpotStaysReachable_Seeds1To60()
         {
             bool[] bufOn = null, bufOff = null;
@@ -861,6 +885,7 @@ namespace Hardlight.Gen.Tests
         // A roof lift pocket's surroundings (CoverMarkM around it) stand exactly as without the structure: no roof piece, block or bridge
         // changes how it is reached by lift, climb or jet (section 13 K14; the walk cannot jet, so this is the roof pockets' check).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K14_EveryRoofLiftPocketStandsAsWithoutTheStructure_Seeds1To60()
         {
             int n = 0;
@@ -884,6 +909,7 @@ namespace Hardlight.Gen.Tests
         // (the cooling towers' south-west fence corner, a one-cell sliver on every seed in round 2, is left open in Gen since round 3).
         const int WalkerNear = 4;
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K14_TheStructureMakesNoGroundPocketAMechFitsAndAWalkerCannotReach_Seeds1To60()
         {
             bool[] buf = null; var fail = new StringBuilder();
@@ -930,6 +956,7 @@ namespace Hardlight.Gen.Tests
         // between FillerOpen openings, never on a keep-out, never within YardBackM of a tenement (EX-4); the spur's fence builds on every seed,
         // never across H4's front (EX-7).
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void K14_FillersStandOnlyOnTheirLinesWithTheirOpenings_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -972,6 +999,7 @@ namespace Hardlight.Gen.Tests
         // inside the canyon area, off every grown keep-out, as tall as the lower neighbour hall's roof minus H6Below (or the skyline cap), never
         // a hall. Seeds where it builds are logged; it builds on some seed of 1 to 60.
         [Test, Timeout(900000)]
+        [Ignore("retired by M3: tests the generator's structure pass (seed pins, sweeps, with and without toggles); op 2 is the one file, whose housing, cover and bridge FoundryMapLintTests lints (K5, K7, K8, K9, K11, K12, K14); moves to archive/ with FoundryStructure")]
         public void PlaceH6_BuildsAWorkshopOnTheFreePartOfAnEmptyCanyonSlot_Seeds1To60()
         {
             var log = new StringBuilder(); int n = 0;

@@ -33,6 +33,7 @@ namespace Hardlight.Gen.Tests
         // FoundryStructure pins bit for bit), cause: slice G, the war works pass (the first record; re-record only with a cause line).
         [TestCase(1, "ff88c812a9f5ab90")]
         [TestCase(4242, "6bb7637551e31fae")]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void MatchesTheRecordedWorksHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");
@@ -43,6 +44,7 @@ namespace Hardlight.Gen.Tests
         // ---- 1. determinism and isolation
 
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void TheWorksAreOnInTheFoundryProfile_AndOffLeavesNoPieceAndNoDraw()
         {
             Assert.IsTrue(P.Works);
@@ -52,6 +54,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void TheSameSeedGivesTheSameWorks_AndTheyDrawOnTheirOwnStream()
         {
             var a = On(7); var b = On(7);
@@ -62,6 +65,7 @@ namespace Hardlight.Gen.Tests
 
         // Every layout, structure, ground and industry draw, hall, mark and piece is as with the pass off (K2).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void K2_EveryDrawMarkAndPieceBeforeIsAsWithoutTheWorks_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -78,6 +82,7 @@ namespace Hardlight.Gen.Tests
 
         // The grid with the pass on differs from off only inside the S boxes (now solid, air before) and the cut (now air).
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void TheWorksWriteOnlyTheirSolidBoxesAndTheirCut_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -111,6 +116,7 @@ namespace Hardlight.Gen.Tests
         // never under IndOverMin over open ground (flush tracks apart)
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void TheSolidRule_NoSolidOverOpenGround_DPartsAreTheViewKinds_AndHangHighOverOpenGround_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -139,6 +145,7 @@ namespace Hardlight.Gen.Tests
         // every ConvoyLevel box and cover block, the deck spot and the gates are the same, and no S piece is in a Convoy keep-out
 
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void TheConvoyIsUntouched_LaneColumnsAndEveryConvoyLevelBoxAreAsWithoutTheWorks_Seeds1To60_Alerts1To3()
         {
             foreach (int alert in new[] { 1, 2, 3 })
@@ -180,6 +187,7 @@ namespace Hardlight.Gen.Tests
         // ---- 4. placement: every S piece off every keep-out (E's list and Convoy 1b's), the band, the marks and the perches (K12)
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void EverySolidPieceIsOffEveryKeepOutMarkAndPerch_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -201,6 +209,7 @@ namespace Hardlight.Gen.Tests
         // Convoy 1b's keep-outs by name: the walled dock + 8 and its gates' approach, the crane deck + 4, the quay gate plaza and console + 8,
         // checkpoint 2's ring, the furnace bay + 8, every cover block + 4. Only W6's runway and load (D) pass over the dock.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void NoSolidPieceInConvoy1bsKeepOuts_AndOnlyTheRunwayCrossesTheDock_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -225,6 +234,7 @@ namespace Hardlight.Gen.Tests
 
         // Rule 3 and K8: no piece, S or D (flush tracks apart), crosses a sight line a sniper can reach or a skyline line.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void NoPieceCrossesASniperSightLineOrASkylineLine_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -242,6 +252,7 @@ namespace Hardlight.Gen.Tests
 
         // Every group is built on every seed but the drops the plan allows; the gantry on every seed whose second east hall stands.
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void EveryGroupIsBuiltOnEverySeed_TheGantryWhereverTheSecondHallStands_Seeds1To60()
         {
             var log = new StringBuilder();
@@ -260,6 +271,7 @@ namespace Hardlight.Gen.Tests
 
         // Every D part that hangs from S voxels names holder cells that are solid in the grid (the view hides it when one falls).
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void EveryHangingDPartNamesSolidHolderCells()
         {
             int n = 0, runways = 0;
@@ -278,6 +290,7 @@ namespace Hardlight.Gen.Tests
         // ---- the yards: rows of limbs and racks, at most WorksYardBMax east yards, each at most WorksYardChunkMax chunk cells (Bandwidth)
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void EveryYardStaysUnderItsChunkCap_AndTheEastQuarterHasAtMostThreeYards_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -310,6 +323,7 @@ namespace Hardlight.Gen.Tests
         // the quay gate plaza's keep-out, its top at 14 or less
 
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void W3_TheAlcoveMouthIsOpenItsWholeWidth_AndTheFrameStandsBackFromThePlaza()
         {
             foreach (int seed in Seeds())
@@ -329,6 +343,7 @@ namespace Hardlight.Gen.Tests
         // ---- W4: the stand's decks at 8 and 16 are S, nothing S above 16 (braces D), wrecks 6 m at most, 3 to 5 of them
 
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void W4_TheStandHasDecksAt8And16Only_BracesAbove_WrecksAtMost6m()
         {
             foreach (int seed in Seeds())
@@ -350,6 +365,7 @@ namespace Hardlight.Gen.Tests
         // ---- W5: 2 tank cars and 2 flatcars (a thigh, a tarped torso) between two buffer stops, the turnout reaching the spur's rail band
 
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void W5_TheSidingIsTwoTankCarsAndTwoFlatcarsBetweenBufferStops_JoinedToTheSpur()
         {
             var f = On(4242); var p = f.Profile; var w5 = f.Works.FindAll(pc => pc.Group == "W5" && pc.Solid);
@@ -366,6 +382,7 @@ namespace Hardlight.Gen.Tests
         // RunwayLoadY or more and never over the dock or the lane band
 
         [Test]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void W6_TheRunwayCrossesTheDockAt30_TheLoadHangsAt16OrMoreOffTheDockAndLane()
         {
             int n = 0;
@@ -388,6 +405,7 @@ namespace Hardlight.Gen.Tests
         // ---- 5. Strike and Uplink untouched: each compound's cells, the chimney fall, the tunnel and its approach, the disc
 
         [Test, Timeout(1800000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void StrikeCompoundsChimneyFallTunnelAndDiscAreAsWithoutTheWorks_Seeds1To60()
         {
             foreach (int seed in Seeds())
@@ -406,6 +424,7 @@ namespace Hardlight.Gen.Tests
         // pocket a mech fits near G's pieces (the alcove included)
 
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void K14_TheReachIsAsWithoutTheWorks_AndEveryPocketAndSpotStaysReachable_Seeds1To60()
         {
             bool[] bufOn = null, bufOff = null;
@@ -433,6 +452,7 @@ namespace Hardlight.Gen.Tests
 
         const int WalkerNear = 4;
         [Test, Timeout(3600000)]
+        [Ignore("retired by M3: tests the generator's war works pass (seed pins, sweeps, toggles); op 2 is the one file, whose works pieces FoundryMapLintTests lints (W3 to W6, yards, solid rule, holders); moves to archive/ with FoundryWorks")]
         public void K14_TheWorksMakeNoGroundPocketAMechFitsAndAWalkerCannotReach_Seeds1To60()
         {
             bool[] buf = null; var fail = new StringBuilder();
