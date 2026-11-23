@@ -1,0 +1,26 @@
+rules_version = '2';
+// Metr0niks web app (TDD-D53). Guests never touch Firestore. A Google-signed-in player reads and writes only
+// their own save slots: users/{uid}/saves/{slot}. Nothing else is readable or writable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/saves/{slot} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      function goodSlot() { return slot.matches('player-[0-9]'); }
+      function goodSave() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['json', 'savedAt', 'build', 'bytes', 'v'])
+          && d.json is string && d.json.size() <= 900000
+          && d.bytes is int && d.bytes == d.json.size()
+          && d.build is string && d.build.size() <= 64
+          && d.v == 1
+          && d.savedAt == request.time;
+      }
+      allow read: if owner() && goodSlot();
+      allow create, update: if owner() && goodSlot() && goodSave();
+      allow delete: if owner() && goodSlot();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
