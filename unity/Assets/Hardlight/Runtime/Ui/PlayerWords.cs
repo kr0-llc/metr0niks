@@ -84,7 +84,7 @@ namespace Hardlight.Runtime.Ui
         // powers, char.dao-mandela hands out the contract and sells parts)
         public const string TabParts = "PARTS · SPOOKY J", TabPowers = "POWERS · DZ33", TabNextRaid = "NEXT MISSION · DAO";
         /// The garage's loadout keys on PARTS (r4).
-        public const string GarageKeys = "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT";
+        public const string GarageKeys = "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT   ·   DRAG  TURN";
         public const string GarageKeysPowers = "Q E  CREW   ·   CLICK A POWER TO SWAP IT";
         public const string GarageKeysTabs = "Q E  CREW   ·   1 2 3  PARTS, POWERS, NEXT MISSION";
         /// The action button on an empty slot that is already empty (r4 pass 2: not "FITTED").

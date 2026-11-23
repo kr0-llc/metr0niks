@@ -19,7 +19,7 @@ namespace Hardlight.Runtime.Garage
         /// The frame's soles over its root on the turntable (GarageMech.PadLift less the 0.44 m the soles reach below the rig's origin).
         public const float SoleY = GarageMech.PadLift - 0.44f;
         /// The frame's size on the painted pad (P2: about two thirds of the screen's height, its arms clear of the data column).
-        public const float MechScale = 0.88f;
+        public const float MechScale = 1.0f;   // kr0 2026-11-23 (17921464): "i want to see more of the mech", 0.88 before
 
         static GarageBayPlate current;
         /// True while the painted bay is behind the frame.

@@ -391,24 +391,25 @@ namespace Hardlight.Tests
         // ---- garage rework (kr0 2026-11-20: "C with elements of A ... turnstile hero by dragging recenter on item selection or change")
 
         [Test]
-        public void TheTurntable_SwaysWhenIdle_HoldsWhileDragged_AndFacesTheSlotOnRecenter()
+        public void TheTurntable_HasNoIdleSway_AndHoldsWhileDragged()
         {
+            Assert.AreEqual(0f, GarageMech.SwayDeg, "kr0 2026-11-23: no sway by default");
+            Assert.AreEqual(GarageMech.BaseYaw, gm.TurnYaw(12.3f), 1e-4f, "idle, the frame faces the lens whatever the time");
             Assert.AreEqual(0f, GarageMech.SwayWeight(100f, true), "no sway while dragging");
-            Assert.AreEqual(0f, GarageMech.SwayWeight(GarageMech.SwayRest, false), "and for a moment after");
-            Assert.AreEqual(1f, GarageMech.SwayWeight(GarageMech.SwayRest + GarageMech.SwayBack, false), "then the sway is back");
             Assert.AreEqual(0f, GarageMech.RecenterYaw(Slot.Core));
             Assert.Less(GarageMech.RecenterYaw(Slot.ArmR) * GarageMech.RecenterYaw(Slot.ArmL), 0f, "the two arms turn opposite ways");
             Assert.LessOrEqual(Mathf.Abs(GarageMech.RecenterYaw(Slot.ArmR)), 45f, "never more than a quarter turn off the lens");
         }
 
         [Test]
-        public void ADraggedFrame_RecentersOnAPick()
+        public void ATurnedFrame_KeepsItsFacingOnAPickAndASlotChange()
         {
             gm.Show(Loadout.Starter(), Slot.Core, false);
             gm.Drag(90f); Assert.AreEqual(90f, gm.DragYaw, 1e-4f); Assert.IsTrue(gm.Dragging);
             gm.EndDrag(); Assert.IsFalse(gm.Dragging);
             gm.Show(GarageMech.Shown(Loadout.Starter(), Slot.ArmR, "shotgun"), Slot.ArmR, true);
-            Assert.IsFalse(gm.Dragging, "a pick takes the frame back from the drag");
+            Assert.AreEqual(90f, gm.DragYaw, 1e-4f, "a pick and a slot change leave the facing where the player turned it (17921464)");
+            Assert.AreEqual(GarageMech.BaseYaw + 90f, gm.TurnYaw(50f), 1e-3f);
         }
 
         [Test]
