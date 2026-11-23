@@ -1,0 +1,557 @@
+# HUD, garage, report and Netsight labels, es. Caps stay caps. P1/P2 -> J1/J2 (jugador). Mk stays.
+# status: proposed (lore-writer, 2026-11-23, es-sweep). Names stay English (L2). Not checked by a Spanish reader yet.
+- id: "words.Extracted"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "EXTRACTED"
+  es: "EXTRAÍDO"
+  status: proposed
+- id: "words.ClimbComplete"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "CLIMB COMPLETE"
+  es: "ASCENSO COMPLETO"
+  status: proposed
+- id: "words.MechDestroyed"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "MECH DESTROYED"
+  es: "MECH DESTRUIDO"
+  status: proposed
+- id: "words.TruckLost"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "TRUCK LOST"
+  es: "CAMIÓN PERDIDO"
+  status: proposed
+- id: "words.TruckImpounded"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "TRUCK IMPOUNDED"
+  es: "CAMIÓN INCAUTADO"
+  status: proposed
+- id: "words.Delivered"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "DELIVERED"
+  es: "ENTREGADO"
+  status: proposed
+- id: "words.BailedOut"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "BAILED OUT · HALF PAY"
+  es: "EVACUADO · MITAD DE PAGA"
+  status: proposed
+- id: "words.ReceiptFrom"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "KREW GARAGE"
+  es: "GARAJE KREW"
+  status: proposed
+- id: "words.Banked"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "BANKED"
+  es: "COBRADO"
+  status: proposed
+- id: "words.Failed"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "FAILED"
+  es: "FALLIDO"
+  status: proposed
+- id: "words.Lost"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "LOST"
+  es: "PERDIDO"
+  status: proposed
+- id: "words.Kept"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "KEPT"
+  es: "CONSERVADO"
+  status: proposed
+- id: "words.BackToGarage"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "BACK TO THE GARAGE"
+  es: "VOLVER AL GARAJE"
+  status: proposed
+- id: "words.ToCityMap"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "ON TO THE CITY MAP"
+  es: "AL MAPA DE LA CIUDAD"
+  status: proposed
+- id: "words.ToStop"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "ON TO THE STOP"
+  es: "A LA PARADA"
+  status: proposed
+- id: "words.NewClimb"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "NEW CLIMB"
+  es: "NUEVO ASCENSO"
+  status: proposed
+- id: "words.Rubble"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Rubble"
+  es: "Escombros"
+  status: proposed
+- id: "words.Kills"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Kills ×{n}"
+  es: "Bajas ×{n}"
+  status: proposed
+- id: "words.Spans"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Spans dropped ×{n}"
+  es: "Tramos derribados ×{n}"
+  status: proposed
+- id: "words.Contract"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Contract: {name}"
+  es: "Contrato: {name}"
+  status: proposed
+- id: "words.Revive"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Revive"
+  es: "Reanimación"
+  status: proposed
+- id: "words.Revives"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Revives ×{n}"
+  es: "Reanimaciones ×{n}"
+  status: proposed
+- id: "words.FloorLine"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Left on the floor"
+  es: "Dejado en el suelo"
+  status: proposed
+- id: "words.NotBanked"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Dev mission: not banked"
+  es: "Misión de desarrollo: no se cobra"
+  status: proposed
+- id: "words.OpKept"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "OP KEPT"
+  es: "OP CONSERVADA"
+  status: proposed
+- id: "words.SweepShare"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Sweep share"
+  es: "Parte del barrido"
+  status: proposed
+- id: "words.MissionPay"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Charges and bonuses"
+  es: "Cargas y bonos"
+  status: proposed
+- id: "words.Crate"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Salvage crate: {item}"
+  es: "Caja de rescate: {item}"
+  status: proposed
+- id: "words.DestroyedLost"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "<b>LOST:</b> {scrap} mission scrap{crate} · the climb goes back to alert {n}"
+  es: "<b>PERDIDO:</b> {scrap} de chatarra de la misión{crate} · el ascenso vuelve a la alerta {n}"
+  status: proposed
+- id: "words.DestroyedLost.crate"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: " and the salvage crate's {item}"
+  es: " y lo de la caja de rescate: {item}"
+  status: proposed
+- id: "words.DestroyedKept"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "<b>KEPT:</b> every part you owned, every upgrade and unlock, {n} banked scrap"
+  es: "<b>CONSERVADO:</b> todas tus piezas, mejoras y desbloqueos, {n} de chatarra en el banco"
+  status: proposed
+- id: "words.DestroyedReached"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "YOU REACHED ALERT {a} · WAVE {w}"
+  es: "LLEGASTE A LA ALERTA {a} · OLEADA {w}"
+  status: proposed
+- id: "words.TabParts"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "PARTS · SPOOKY J"
+  es: "PIEZAS · SPOOKY J"
+  status: proposed
+- id: "words.TabPowers"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "POWERS · DZ33"
+  es: "PODERES · DZ33"
+  status: proposed
+- id: "words.TabNextRaid"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "NEXT MISSION · DAO"
+  es: "PRÓXIMA MISIÓN · DAO"
+  status: proposed
+- id: "words.GarageKeys"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT   ·   DRAG  TURN"
+  es: "Q E  KREW   ·   A D  RANURA   ·   W S  PIEZA   ·   ENTER  INSTALAR   ·   ARRASTRAR  GIRAR"
+  status: proposed
+- id: "words.GarageKeysPowers"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Q E  CREW   ·   CLICK A SLOT, THEN A POWER"
+  es: "Q E  KREW   ·   CLIC EN UNA RANURA, LUEGO UN PODER"
+  status: proposed
+- id: "words.GarageKeysTabs"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Q E  CREW   ·   1 2 3  PARTS, POWERS, NEXT MISSION"
+  es: "Q E  KREW   ·   1 2 3  PIEZAS, PODERES, PRÓXIMA MISIÓN"
+  status: proposed
+- id: "words.EmptySlot"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "EMPTY SLOT"
+  es: "RANURA VACÍA"
+  status: proposed
+- id: "words.ScrapChip"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "{n} SCRAP"
+  es: "{n} CHATARRA"
+  status: proposed
+- id: "words.BuyFromDao"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "BUY FROM DAO · {n}"
+  es: "COMPRAR A DAO · {n}"
+  status: proposed
+- id: "words.NeedMore"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "NEED {n} MORE"
+  es: "FALTAN {n}"
+  status: proposed
+- id: "words.TraceSub"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "ALWAYS ON · {n}"
+  es: "SIEMPRE ACTIVO · {n}"
+  status: proposed
+- id: "words.FrameHead"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "FRAME"
+  es: "ARMAZÓN"
+  status: proposed
+- id: "words.YourFrame"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "YOUR FRAME"
+  es: "TU ARMAZÓN"
+  status: proposed
+- id: "words.ComingSoon"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "COMING SOON"
+  es: "PRÓXIMAMENTE"
+  status: proposed
+- id: "words.Collection"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "COLLECTION"
+  es: "COLECCIÓN"
+  status: proposed
+- id: "words.CityMapCaps"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "CITY MAP"
+  es: "MAPA DE LA CIUDAD"
+  status: proposed
+- id: "words.RestStopCaps"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "REST STOP"
+  es: "PUNTO DE DESCANSO"
+  status: proposed
+- id: "words.PickAnOp"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Pick an op at Dao's counter"
+  es: "Elige una op en el mostrador de Dao"
+  status: proposed
+- id: "words.PickAnOpLine"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "The city map picks the next mission."
+  es: "El mapa de la ciudad elige la próxima misión."
+  status: proposed
+- id: "words.RestStopNext"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "The rest stop is next"
+  es: "Sigue el punto de descanso"
+  status: proposed
+- id: "words.Rarity.Common"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "COMMON"
+  es: "COMÚN"
+  status: proposed
+- id: "words.Rarity.Rare"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "RARE"
+  es: "RARO"
+  status: proposed
+- id: "words.Rarity.Epic"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "EPIC"
+  es: "ÉPICO"
+  status: proposed
+- id: "words.Worn"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "WORN {n}%"
+  es: "DESGASTE {n}%"
+  status: proposed
+- id: "words.Bought"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "BOUGHT · {name}"
+  es: "COMPRADO · {name}"
+  status: proposed
+- id: "words.Fitted"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "FITTED · {name}"
+  es: "INSTALADO · {name}"
+  status: proposed
+- id: "words.Emptied"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "{slot} EMPTIED"
+  es: "{slot} VACIADO"
+  status: proposed
+- id: "words.Upgraded"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "UPGRADED · {mk}"
+  es: "MEJORADO · {mk}"
+  status: proposed
+- id: "words.Repaired"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "REPAIRED"
+  es: "REPARADO"
+  status: proposed
+- id: "words.Repaired.one"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "REPAIRED · {name}"
+  es: "REPARADO · {name}"
+  status: proposed
+- id: "words.Repaired.n"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "REPAIRED · {n} PARTS"
+  es: "REPARADO · {n} PIEZAS"
+  status: proposed
+- id: "words.Powers"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Netsight powers"
+  es: "Poderes de Netsight"
+  status: proposed
+- id: "words.PowersCaps"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "NETSIGHT POWERS"
+  es: "PODERES DE NETSIGHT"
+  status: proposed
+- id: "words.Ping"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Ping (middle mouse)"
+  es: "Ping (botón central)"
+  status: proposed
+- id: "words.SaveCode"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "save code"
+  es: "código de guardado"
+  status: proposed
+- id: "words.SaveCodeCaps"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "SAVE CODE"
+  es: "CÓDIGO DE GUARDADO"
+  status: proposed
+- id: "words.PowersHint"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "<b>NETSIGHT POWERS</b>: pick a slot, then a power. {keys} cast at the map cursor."
+  es: "<b>PODERES DE NETSIGHT</b>: elige una ranura y luego un poder. {keys} lanzan en el cursor del mapa."
+  status: proposed
+- id: "words.MapHint"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "<b>TAB</b> CLOSE  ·  <b>{keys}</b> CAST  ·  <b>WHEEL</b> ZOOM"
+  es: "<b>TAB</b> CERRAR  ·  <b>{keys}</b> LANZAR  ·  <b>RUEDA</b> ZOOM"
+  status: proposed
+- id: "words.MapControls"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>{keys}</b> cast · <b>R</b> trace · <b>TAB</b> back"
+  es: "<b>RATÓN</b> apuntar · <b>WASD</b> mover · <b>RUEDA</b> zoom\n<b>{keys}</b> lanzar · <b>R</b> trace · <b>TAB</b> volver"
+  status: proposed
+- id: "words.PowersHoloHint.3"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Three slots. Pick a slot, then a power to fit it."
+  es: "Tres ranuras. Elige una ranura y luego un poder para instalarlo."
+  status: proposed
+- id: "words.PowersHoloHint.2"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "Two slots. Pick a slot, then a power to fit it."
+  es: "Dos ranuras. Elige una ranura y luego un poder para instalarlo."
+  status: proposed
+- id: "words.Inside"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "{n} INSIDE"
+  es: "{n} DENTRO"
+  status: proposed
+- id: "words.MapPilot.you"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "YOU"
+  es: "TÚ"
+  status: proposed
+- id: "words.MapPilot.coop"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "P{n}  (YOU)"
+  es: "J{n}  (TÚ)"
+  status: proposed
+- id: "words.MapPilot.other"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "P{n}"
+  es: "J{n}"
+  status: proposed
+- id: "words.LegendCap"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "L · LEGEND"
+  es: "L · LEYENDA"
+  status: proposed
+- id: "words.NeedBandwidth"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "You need more bandwidth"
+  es: "Necesitas más ancho de banda"
+  status: proposed
+- id: "words.NextRaidLevel"
+  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
+  en: "ALERT {n}"
+  es: "ALERTA {n}"
+  status: proposed
+- id: "hud.HoldText"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "HOLD E · HACK IT"
+  es: "MANTÉN E · HACKEAR"
+  status: proposed
+- id: "hud.HoldPrompt"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "HOLD E"
+  es: "MANTÉN E"
+  status: proposed
+- id: "hud.LockedPrompt"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "LOCKED IN"
+  es: "FIJADO"
+  status: proposed
+- id: "hud.PausedText"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "PAUSED · NOBODY IN THE ZONE"
+  es: "EN PAUSA · NADIE EN LA ZONA"
+  status: proposed
+- id: "hud.StillText"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "STILL · DRAINS x2"
+  es: "QUIETO · BAJA x2"
+  status: proposed
+- id: "hud.GetTo"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "GET TO THE UPLINK"
+  es: "LLEGA AL UPLINK"
+  status: proposed
+- id: "hud.ZoneOpens"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "THE ZONE OPENS"
+  es: "LA ZONA SE ABRE"
+  status: proposed
+- id: "hud.DropBoss"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "DROP THE JUGGERNAUT"
+  es: "DERRIBA AL JUGGERNAUT"
+  status: proposed
+- id: "hud.DropWarden"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "DROP THE WARDEN"
+  es: "DERRIBA AL WARDEN"
+  status: proposed
+- id: "hud.DropElite"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "DROP THE ELITE"
+  es: "DERRIBA AL ÉLITE"
+  status: proposed
+- id: "hud.ThenHold"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "THEN HOLD THE ZONE"
+  es: "LUEGO AGUANTA LA ZONA"
+  status: proposed
+- id: "hud.HoldZone"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "HOLD THE ZONE"
+  es: "AGUANTA LA ZONA"
+  status: proposed
+- id: "hud.Ready"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "UPLINK READY"
+  es: "UPLINK LISTO"
+  status: proposed
+- id: "hud.ExtractEnter"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "EXTRACT ▸ ENTER"
+  es: "EXTRAER ▸ ENTRAR"
+  status: proposed
+- id: "hud.UplinkCharged"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "UPLINK CHARGED"
+  es: "UPLINK CARGADO"
+  status: proposed
+- id: "hud.UplinkCharging"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "UPLINK CHARGING {n}% · HOLD THE ZONE"
+  es: "UPLINK CARGANDO {n}% · AGUANTA LA ZONA"
+  status: proposed
+- id: "hud.ChargedTop"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "CHARGED · DROP THE ELITE"
+  es: "CARGADO · DERRIBA AL ÉLITE"
+  status: proposed
+- id: "hud.NetsightTitle"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "NETSIGHT"
+  es: "NETSIGHT"
+  status: proposed
+- id: "hud.UplinkHacked"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "UPLINK  ·  HACKED"
+  es: "UPLINK  ·  HACKEADO"
+  status: proposed
+- id: "hud.UplinkMetres"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "UPLINK  ·  {m} m"
+  es: "UPLINK  ·  {m} m"
+  status: proposed
+- id: "hud.Blackout"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "BLACKOUT  {n}s"
+  es: "APAGÓN  {n}s"
+  status: proposed
+- id: "hud.SupplyDrop"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "SUPPLY DROP"
+  es: "ENTREGA DE SUMINISTRO"
+  status: proposed
+- id: "hud.Crackdown.tier"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "CRACKDOWN · TIER {n}"
+  es: "REPRESIÓN · NIVEL {n}"
+  status: proposed
+- id: "hud.Crackdown.max"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "CRACKDOWN · MAX"
+  es: "REPRESIÓN · MÁX"
+  status: proposed
+- id: "hud.Flagged"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "FLAGGED"
+  es: "SEÑALADO"
+  status: proposed
+- id: "hud.Wiped"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "WIPED"
+  es: "BORRADO"
+  status: proposed
+- id: "hud.Overclock"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "OVERCLOCK"
+  es: "OVERCLOCK"
+  status: proposed
+- id: "hud.Contract.strip"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "CONTRACT · "
+  es: "CONTRATO · "
+  status: proposed
+- id: "hud.Contract.done"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "CONTRACT DONE · {name}: +{n} scrap"
+  es: "CONTRATO CUMPLIDO · {name}: +{n} de chatarra"
+  status: proposed
+- id: "hud.Wave.cleared"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "WAVE {n} CLEARED"
+  es: "OLEADA {n} DESPEJADA"
+  status: proposed
+- id: "hud.Wave.in"
+  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  en: "WAVE {n} IN {s}: {d} drones"
+  es: "OLEADA {n} EN {s}: {d} drones"
+  status: proposed

@@ -1,0 +1,87 @@
+# Training nudges, es. Keep keys in capitals as on the keyboard (ESPACIO, CLIC IZQ/DER).
+# status: proposed (lore-writer, 2026-11-23, es-sweep). Names stay English (L2). Not checked by a Spanish reader yet.
+- id: "tip.move"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "WASD: walk  ·  mouse: aim"
+  es: "WASD: caminar  ·  ratón: apuntar"
+  status: proposed
+- id: "tip.jetdash"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "SPACE: jets  ·  SHIFT: dash"
+  es: "ESPACIO: propulsores  ·  SHIFT: impulso"
+  status: proposed
+- id: "tip.jet"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "SPACE: jump jets"
+  es: "ESPACIO: propulsores"
+  status: proposed
+- id: "tip.dash"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "SHIFT: dash"
+  es: "SHIFT: impulso"
+  status: proposed
+- id: "tip.fire"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "LMB: fire"
+  es: "CLIC IZQ: disparar"
+  status: proposed
+- id: "tip.heavy.plasma"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "RMB: hold to cut ({name})"
+  es: "CLIC DER: mantén para cortar ({name})"
+  status: proposed
+- id: "tip.heavy.ring"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "RMB: hold, let go on the ring ({name})"
+  es: "CLIC DER: mantén y suelta en el anillo ({name})"
+  status: proposed
+- id: "tip.trace"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "R: Trace shows every enemy near you"
+  es: "R: Trace muestra a todo enemigo cercano"
+  status: proposed
+- id: "tip.netsight"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "Bandwidth ready. TAB opens Netsight"
+  es: "Ancho de banda listo. TAB abre Netsight"
+  status: proposed
+- id: "tip.cast"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "{keys} cast a power at the map cursor"
+  es: "{keys} lanzan un poder al cursor del mapa"
+  status: proposed
+- id: "tip.overheat"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "Heat 100: locked 3 s. Ease off the trigger"
+  es: "Calor 100: bloqueo de 3 s. Afloja el gatillo"
+  status: proposed
+- id: "tip.elite"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "The Riot Captain: an Elite. It may carry a crate"
+  es: "El Capitán Antidisturbios: un élite. Puede llevar una caja"
+  status: proposed
+- id: "tip.crate"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "The Elite dropped a crate: walk into it"
+  es: "El élite soltó una caja: acércate"
+  status: proposed
+- id: "tip.boss"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "The big one is here. Aim for the glowing weak points"
+  es: "Llegó el grande. Apunta a los puntos débiles brillantes"
+  status: proposed
+- id: "tip.zonecharge"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "Stay in the ring to charge it"
+  es: "Quédate en el anillo para cargarlo"
+  status: proposed
+- id: "tip.keys.3"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "1 to 3"
+  es: "1 a 3"
+  status: proposed
+- id: "tip.keys.2"
+  src: "unity/Assets/Hardlight/Runtime/TipNudges.cs"
+  en: "1 and 2"
+  es: "1 y 2"
+  status: proposed

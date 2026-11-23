@@ -1,0 +1,327 @@
+# Krew comms, es. Bark limit 8 words in the HUD fallbacks; transmissions up to 25. Speakers keep their English names.
+# status: proposed (lore-writer, 2026-11-23, es-sweep). Names stay English (L2). Not checked by a Spanish reader yet.
+- id: "comms.GetToUplink.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Get to the Uplink. Then we talk scrap."
+  es: "Ve al Uplink. Luego hablamos de chatarra."
+  status: proposed
+- id: "comms.GetToUplink.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Contract is the Upl1nk. Go earn it."
+  es: "El contrato es el Upl1nk. Ve a ganártelo."
+  status: proposed
+- id: "comms.GetToUplink.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Uplink is lit. That is the job, pilot."
+  es: "Uplink encendido. Ese es el trabajo, piloto."
+  status: proposed
+- id: "comms.InReach.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "In reach. Hold E and patch me in."
+  es: "A tiro. Mantén E y conéctame."
+  status: proposed
+- id: "comms.InReach.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Security says do not touch. Hold E."
+  es: "Seguridad dice que no se toca. Mantén E."
+  status: proposed
+- id: "comms.InReach.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Their censor tower. Hold E, make it ours."
+  es: "Su torre censora. Mantén E, hazla nuestra."
+  status: proposed
+- id: "comms.Activated.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Hack is running. The State noticed. Brace."
+  es: "Hackeo en curso. El Estado lo notó. Agárrate."
+  status: proposed
+- id: "comms.Activated.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "We are in. Something heavy is inbound."
+  es: "Estamos dentro. Viene algo pesado."
+  status: proposed
+- id: "comms.Activated.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Patched in. Procedure says send the big one."
+  es: "Conectados. El protocolo manda al grande."
+  status: proposed
+- id: "comms.Grown.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Hold the zone. Bring the frame back whole."
+  es: "Aguanta la zona. Trae el armazón entero."
+  status: proposed
+- id: "comms.ChargeDone.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Job done. Come home, get paid."
+  es: "Trabajo hecho. Vuelve y cobra."
+  status: proposed
+- id: "comms.NetsightReady.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "You have enough bandwidth. Press TAB for Netsight."
+  es: "Ancho de banda de sobra. TAB abre Netsight."
+  status: proposed
+- id: "comms.NetsightReady.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Netsight is live. Spend it, pilot."
+  es: "Netsight activo. Gástalo, piloto."
+  status: proposed
+- id: "comms.NetsightReady.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "I installed those powers. TAB. Use them."
+  es: "Yo instalé esos poderes. TAB. Úsalos."
+  status: proposed
+- id: "comms.JuggernautIncoming.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Juggernaut. I worked on that thing. The chest core is the weak point."
+  es: "Juggernaut. Yo trabajé en esa cosa. El núcleo del pecho es el punto débil."
+  status: proposed
+- id: "comms.JuggernautIncoming.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "When the shield drops, hit the chest."
+  es: "Cuando caiga el escudo, al pecho."
+  status: proposed
+- id: "comms.JuggernautIncoming.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Heavy forearm, soft chest. Bad design. Exploit it."
+  es: "Antebrazo pesado, pecho blando. Mal diseño. Aprovéchalo."
+  status: proposed
+- id: "comms.ZonePaused.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "We cannot hack the Upl1nk without your proximity relay. Get in the zone, damn it."
+  es: "Sin tu relé de proximidad no hackeamos el Upl1nk. Entra a la zona, maldita sea."
+  status: proposed
+- id: "comms.ZonePaused.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Ring is empty. Security thanks you."
+  es: "Anillo vacío. Seguridad te lo agradece."
+  status: proposed
+- id: "comms.Overheat.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "You cooked the barrels. Ease off."
+  es: "Achicharraste los cañones. Afloja."
+  status: proposed
+- id: "comms.Overheat.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Heat lock. Stop strangling the trigger."
+  es: "Bloqueo por calor. Suelta el gatillo."
+  status: proposed
+- id: "comms.EliteInbound.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Gold trim inbound. That one pays."
+  es: "Viene un dorado. Ese paga."
+  status: proposed
+- id: "comms.EliteInbound.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Elite walker. Bring me what it carries."
+  es: "Caminante élite. Tráeme lo que lleva."
+  status: proposed
+- id: "comms.EliteInbound.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Strip that walker, I will price it."
+  es: "Desguaza ese caminante, yo le pongo precio."
+  status: proposed
+- id: "comms.CrateOpened.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "I will buy that. Once it is home."
+  es: "Eso lo compro. Cuando llegue a casa."
+  status: proposed
+- id: "comms.CrateOpened.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Restricted contraband. Now that is what I am talking about."
+  es: "Contrabando restringido. De eso hablo."
+  status: proposed
+- id: "comms.CrackdownRising.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "State is waking up. Keep it moving."
+  es: "El Estado despierta. Sigue moviéndote."
+  status: proposed
+- id: "comms.CrackdownRising.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Patrols are out. Do not get comfortable."
+  es: "Hay patrullas afuera. No te acomodes."
+  status: proposed
+- id: "comms.CrackdownRising.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "They heard you. Work faster, pilot."
+  es: "Te oyeron. Más rápido, piloto."
+  status: proposed
+- id: "comms.CrackdownHigh.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Crackdown is climbing. Heavies are coming."
+  es: "La represión sube. Vienen pesados."
+  status: proposed
+- id: "comms.CrackdownHigh.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "State traffic is spiking. Elites next."
+  es: "Tráfico del Estado disparado. Siguen los élite."
+  status: proposed
+- id: "comms.CrackdownHigh.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Their dispatch is screaming your name."
+  es: "Su despacho grita tu nombre."
+  status: proposed
+- id: "comms.CrackdownMax.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Full crackdown. Finish it and get out."
+  es: "Represión total. Termina y sal."
+  status: proposed
+- id: "comms.CrackdownMax.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Whole city is on you. Leave now."
+  es: "Toda la ciudad va por ti. Sal ya."
+  status: proposed
+- id: "comms.CrackdownMax.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "No scrap is worth this. Get out."
+  es: "Ninguna chatarra vale esto. Sal."
+  status: proposed
+- id: "comms.TicksInbound.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Ticks on the street. Dash to shake them off you."
+  es: "Garrapatas en la calle. Impúlsate para sacudirlas."
+  status: proposed
+- id: "comms.TicksInbound.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Tick pack. They latch on. Dash and they fly."
+  es: "Manada de garrapatas. Se pegan. Impúlsate y salen volando."
+  status: proposed
+- id: "comms.TicksInbound.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Little crawlers inbound. Dash if one grabs you."
+  es: "Rastreras en camino. Impúlsate si una te agarra."
+  status: proposed
+- id: "comms.TickLatched.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Tick on your hull. Dash. Now."
+  es: "Garrapata en tu casco. Impúlsate. Ya."
+  status: proposed
+- id: "comms.TickLatched.2"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "One is on you. Dash, shake it."
+  es: "Tienes una encima. Impúlsate, sacúdela."
+  status: proposed
+- id: "comms.TickLatched.3"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "You are wearing a tick. Dash it off."
+  es: "Cargas una garrapata. Quítatela impulsándote."
+  status: proposed
+- id: "comms.VaultNearby.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Amber door, State scrap. TAB shows it. Squad follows."
+  es: "Puerta ámbar, chatarra del Estado. TAB la marca. Viene un escuadrón."
+  status: proposed
+- id: "comms.VaultCameras.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Each camera left up is one more walker. Break them."
+  es: "Cada cámara en pie es un caminante más. Rómpelas."
+  status: proposed
+- id: "comms.VaultCracked.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Scrap and a pod. Bank it. Squad inbound."
+  es: "Chatarra y una cápsula. Cóbrala. Escuadrón en camino."
+  status: proposed
+- id: "comms.VaultSealed.1"
+  src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
+  en: "Doors sealed. Whatever is in there stays."
+  es: "Puertas selladas. Lo de adentro se queda."
+  status: proposed
+- id: "comms.GetToUplink.fallback"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Get to the Upl1nk..."
+  es: "Ve al Upl1nk..."
+  status: proposed
+- id: "comms.InReach.fallback"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Hold E. Patch us in."
+  es: "Mantén E. Conéctanos."
+  status: proposed
+- id: "comms.Grown.fallback"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Hold the field."
+  es: "Aguanta el campo."
+  status: proposed
+- id: "comms.ChargeDone.fallback"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Signal is clean. Go."
+  es: "Señal limpia. Ve."
+  status: proposed
+- id: "comms.ConvoyStart"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Stay close. The truck only rolls with you."
+  es: "Pégate al camión. Solo avanza contigo."
+  status: proposed
+- id: "comms.TruckStalled"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Truck is stalled. Get back to it."
+  es: "Camión parado. Vuelve con él."
+  status: proposed
+- id: "comms.ForkAhead"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Fork. Stand in lane A or B."
+  es: "Bifurcación. Párate en el carril A o B."
+  status: proposed
+- id: "comms.ConvoyDelivered"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Cargo is ours. Get to the exit."
+  es: "Carga entregada. A la salida."
+  status: proposed
+- id: "comms.SabotageStart"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Charge every site. Then clear out."
+  es: "Carga cada sitio. Luego sal."
+  status: proposed
+- id: "comms.ChargeSet"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Charge is set. Back off before it blows."
+  es: "Carga puesta. Retrocede antes de que vuele."
+  status: proposed
+- id: "comms.PickupLit"
+  src: "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+  en: "Pickup is lit. Get there and hold E."
+  es: "Recogida encendida. Ve y mantén E."
+  status: proposed
+- id: "comms.RelaysNearby.1"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Wave three down. Relays first. Netsight has them."
+  es: "Tercera oleada caída. Primero los relés. Netsight los tiene."
+  status: proposed
+- id: "comms.RelaysNearby.2"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Uplink's locked tight. Splice the relays. Check Netsight."
+  es: "El Uplink está cerrado. Empalma los relés. Mira Netsight."
+  status: proposed
+- id: "comms.RelaysNearby.3"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Relays ring the Uplink. Find them, splice them."
+  es: "Los relés rodean el Uplink. Encuéntralos, empálmalos."
+  status: proposed
+- id: "comms.RelaysLocked.1"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Terminal's locked. Splice the relays first."
+  es: "Terminal bloqueada. Primero empalma los relés."
+  status: proposed
+- id: "comms.RelaysLocked.2"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Uplink won't take my patch. Relays first."
+  es: "El Uplink rechaza mi parche. Relés primero."
+  status: proposed
+- id: "comms.RelaysLocked.3"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "No relays, no hack. Walk the route."
+  es: "Sin relés no hay hackeo. Recorre la ruta."
+  status: proposed
+- id: "comms.UplinkOpen.1"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Relays are ours. Uplink is open. Go."
+  es: "Relés nuestros. Uplink abierto. Ve."
+  status: proposed
+- id: "comms.UplinkOpen.2"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Lock is gone. Get to the Uplink."
+  es: "Candado fuera. Al Uplink."
+  status: proposed
+- id: "comms.UplinkOpen.3"
+  src: "content/text/_proposed/2026-11-23-relay-comms.yaml"
+  en: "Splices held. Terminal's open, pilot."
+  es: "Empalmes firmes. Terminal abierta, piloto."
+  status: proposed

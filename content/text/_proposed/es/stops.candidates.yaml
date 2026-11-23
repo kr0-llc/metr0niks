@@ -1,0 +1,357 @@
+# Stop cards, es: Chapel (vows), Night Bazaar (goods, repair), Defector (deal), unit names. Vow names are translated (common nouns); the stop titles NIGHT BAZAAR stays English (a place).
+# status: proposed (lore-writer, 2026-11-23, es-sweep). Names stay English (L2). Not checked by a Spanish reader yet.
+- id: "vow.0.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Gardener"
+  es: "Jardinero"
+  status: proposed
+- id: "vow.0.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "A Field repair pod heals 55% of max armour (was 40%)."
+  es: "Una cápsula de reparación de campo cura el 55% del blindaje máximo (antes 40%)."
+  status: proposed
+- id: "vow.1.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Still Water"
+  es: "Aguas Quietas"
+  status: proposed
+- id: "vow.1.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Heat drains 25 a second (was 20); an overheat locks for 2.5 s (was 3)."
+  es: "El calor baja 25 por segundo (antes 20); un recalentamiento bloquea 2,5 s (antes 3)."
+  status: proposed
+- id: "vow.2.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Tithe"
+  es: "Diezmo"
+  status: proposed
+- id: "vow.2.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "+100 scrap now. The Night Bazaar's repairs cost double (1 scrap per armour, was 1 per 2)."
+  es: "+100 de chatarra ya. Las reparaciones del Night Bazaar cuestan el doble (1 de chatarra por blindaje, antes 1 por 2)."
+  status: proposed
+- id: "vow.3.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Glass"
+  es: "Cristal"
+  status: proposed
+- id: "vow.3.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Max armour x0.75. The heavy charges in 4.5 s (was 6)."
+  es: "Blindaje máximo x0,75. El arma pesada carga en 4,5 s (antes 6)."
+  status: proposed
+- id: "vow.4.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Bell"
+  es: "Campana"
+  status: proposed
+- id: "vow.4.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Perfect window +-0.120 s (was 0.086); Good window +-0.22 s (was 0.31)."
+  es: "Ventana Perfecta ±0,120 s (antes 0,086); ventana Buena ±0,22 s (antes 0,31)."
+  status: proposed
+- id: "vow.5.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Swarm"
+  es: "Enjambre"
+  status: proposed
+- id: "vow.5.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Waves hold 2 more drones (cap 8, was 6). Normal kills pay 0.7 scrap (was 0.5)."
+  es: "Las oleadas traen 2 drones más (tope 8, antes 6). Las bajas normales pagan 0,7 de chatarra (antes 0,5)."
+  status: proposed
+- id: "vow.6.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Hunted"
+  es: "Cazado"
+  status: proposed
+- id: "vow.6.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "The trickles keep up to 4 (approach) and 6 (charge) alive, was 2 and 4. Trickle kills pay full scrap (was half)."
+  es: "Los goteos mantienen hasta 4 vivos (aproximación) y 6 (carga), antes 2 y 4. Las bajas de goteo pagan chatarra completa (antes la mitad)."
+  status: proposed
+- id: "vow.7.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Overdrive"
+  es: "Sobremarcha"
+  status: proposed
+- id: "vow.7.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "An Overclock lasts 22 s (was 15) and its heat is x2.0 (was x1.5)."
+  es: "Un Overclock dura 22 s (antes 15) y su calor es x2,0 (antes x1,5)."
+  status: proposed
+- id: "vow.8.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Iron"
+  es: "Hierro"
+  status: proposed
+- id: "vow.8.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Enemy damage grows +12% a level (was +8%). A Perfect kill pays x2.6 (was x2)."
+  es: "El daño enemigo sube +12% por nivel (antes +8%). Una baja Perfecta paga x2,6 (antes x2)."
+  status: proposed
+- id: "vow.9.name"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Quick Feet"
+  es: "Pies Ligeros"
+  status: proposed
+- id: "vow.9.text"
+  src: "unity/Assets/Core/Campaign/Vows.cs"
+  en: "Dash cooldown 1.0 s (was 1.3). Max armour x0.9."
+  es: "Recarga del impulso 1,0 s (antes 1,3). Blindaje máximo x0,9."
+  status: proposed
+- id: "vow.flavour.Gardener"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Water the moss on the pipework. Every pod that comes down comes down kinder."
+  es: "Riega el musgo de las tuberías. Cada cápsula que baja, baja más amable."
+  status: proposed
+- id: "vow.flavour.Still Water"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Sit by the candles until your breathing slows. Your reactor learns it too."
+  es: "Siéntate junto a las velas hasta que tu respiración baje. Tu reactor también lo aprende."
+  status: proposed
+- id: "vow.flavour.Tithe"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Scrap from the offering tin, now. Under the El, word spreads and repairs cost double."
+  es: "Chatarra de la lata de ofrendas, ya. Bajo el El corre la voz y las reparaciones cuestan el doble."
+  status: proposed
+- id: "vow.flavour.Glass"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Thin as the chapel glass. Quick to catch the light when the heavy comes round."
+  es: "Fino como el vitral de la capilla. Atrapa la luz rápido cuando llega el arma pesada."
+  status: proposed
+- id: "vow.flavour.Bell"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Ring true or not at all. The bell forgives a clean stroke, never a lazy one."
+  es: "Suena justo o no suenes. La campana perdona el golpe limpio, nunca el perezoso."
+  status: proposed
+- id: "vow.flavour.Swarm"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Light every candle and the moths come. More riot drones, more scrap in each shell."
+  es: "Enciende todas las velas y llegan las polillas. Más drones antidisturbios, más chatarra en cada carcasa."
+  status: proposed
+- id: "vow.flavour.Hunted"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Leave the chapel door open. More follow you in, and every one pays in full."
+  es: "Deja abierta la puerta de la capilla. Entran más tras de ti y cada uno paga completo."
+  status: proposed
+- id: "vow.flavour.Overdrive"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Burn the candle to the wick. The light lasts; the wax runs twice as hot."
+  es: "Quema la vela hasta el pabilo. La luz dura; la cera arde el doble."
+  status: proposed
+- id: "vow.flavour.Iron"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "The State hits harder every alert. A Perfect kill pays like a feast day."
+  es: "El Estado pega más fuerte con cada alerta. Una baja Perfecta paga como día de fiesta."
+  status: proposed
+- id: "vow.flavour.Quick Feet"
+  src: "content/text/_proposed/2026-11-23-chapel-vows.yaml"
+  en: "Hang one armour plate on the token wall. You will dash sooner without it."
+  es: "Cuelga una placa de blindaje en el muro de fichas. Sin ella te impulsarás antes."
+  status: proposed
+- id: "bazaar.good.Shotgun"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Settles everything up close. Past thirty metres, it settles nothing. Same price."
+  es: "Lo arregla todo de cerca. Pasados treinta metros, nada. Mismo precio."
+  status: proposed
+- id: "bazaar.good.Rail rifle"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Glossy cyan paint still in the grooves. Serials filed off. Don't ask who it lined up last."
+  es: "Pintura cian brillante aún en las ranuras. Seriales limados. No preguntes a quién apuntó la última vez."
+  status: proposed
+- id: "bazaar.good.Bunker-buster"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Holes a building and shoves you back a step. Both come in the price."
+  es: "Perfora un edificio y te empuja un paso atrás. Ambas cosas van en el precio."
+  status: proposed
+- id: "bazaar.good.Industrial mag-winch"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Hauled crates for a megacorp. Now it hauls their drones down. Same cable."
+  es: "Jalaba cajas para una megacorp. Ahora baja sus drones. Mismo cable."
+  status: proposed
+- id: "bazaar.good.Plasma cutter"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Cuts a pillar in a second. Cuts my counter in less. Point it elsewhere."
+  es: "Corta un pilar en un segundo. Mi mostrador, en menos. Apunta a otro lado."
+  status: proposed
+- id: "bazaar.good.Twin-pod siege mortar"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "State siege kit, both pods working. You pay for two, you get two."
+  es: "Equipo de asedio del Estado, las dos vainas sirven. Pagas dos, recibes dos."
+  status: proposed
+- id: "bazaar.good.Cryo flash-vent"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Coolant line patched with a ration sticker. Dumps all your heat in one breath."
+  es: "Línea de refrigerante parchada con una etiqueta de ración. Descarga todo tu calor de un soplo."
+  status: proposed
+- id: "bazaar.good.Supply"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Chip from the jar. Calls a pod where you point. One in three bites the hand first."
+  es: "Chip del frasco. Llama una cápsula adonde apuntes. Una de cada tres muerde primero la mano."
+  status: proposed
+- id: "bazaar.good.Third Netsight slot"
+  src: "content/text/_proposed/2026-11-23-bazaar-goods.yaml"
+  en: "Tracker bypassed. Opens a third Netsight slot. Holds a charge, mostly. No refunds."
+  es: "Rastreador anulado. Abre un tercer espacio de Netsight. Aguanta la carga, casi siempre. Sin reembolsos."
+  status: proposed
+- id: "stopcard.chapel.intro"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "A chapel, a lamp, green things growing in the rust.\nTake a vow for the rest of the campaign, or walk on."
+  es: "Una capilla, una lámpara, cosas verdes creciendo entre el óxido.\nHaz un voto para el resto de la campaña, o sigue."
+  status: proposed
+- id: "stopcard.defector.intro"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on."
+  es: "Un oficial del Estado bajo un paraguas barato. Quiere salir, necesita chatarra.\nUn trato, o sigue."
+  status: proposed
+- id: "stopcard.bazaar.intro"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on."
+  es: "El puesto de Dao bajo el El. Dao salió; los precios no.\nLo que compres se instala ya. O sigue."
+  status: proposed
+- id: "stopcard.bazaar.closed"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Dao's back. The shutter's down: no more sales this visit."
+  es: "Dao volvió. Cortina abajo: no hay más ventas en esta visita."
+  status: proposed
+- id: "stopcard.bazaar.nothing"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Dao has nothing you lack. Repair's still open."
+  es: "Dao no tiene nada que te falte. La reparación sigue abierta."
+  status: proposed
+- id: "stopcard.bazaar.fitted"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Fitted now, the old part stays yours."
+  es: "Instalado ya; la pieza vieja sigue siendo tuya."
+  status: proposed
+- id: "stopcard.bazaar.powerhint"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Netsight power. Goes in an empty slot. "
+  es: "Poder de Netsight. Va en un espacio vacío. "
+  status: proposed
+- id: "stopcard.bazaar.slot3"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Opens your third Netsight slot. "
+  es: "Abre tu tercer espacio de Netsight. "
+  status: proposed
+- id: "stopcard.bazaar.lightarm"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Light arm: replaces your Minigun. <verb>"
+  es: "Brazo ligero: reemplaza tu Minigun. <verb>"
+  status: proposed
+- id: "stopcard.checkpoint"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Checkpoint saved here."
+  es: "Punto de control guardado aquí."
+  status: proposed
+- id: "stopcard.answer"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Answer the vow first."
+  es: "Primero responde al voto."
+  status: proposed
+- id: "stopcard.armour.full"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Armour is full"
+  es: "Blindaje completo"
+  status: proposed
+- id: "stopcard.malfunction"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "MALFUNCTION"
+  es: "AVERÍA"
+  status: proposed
+- id: "stopcard.malfunction.line"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "{Malfunction}: the install surged and burned {lost} armour."
+  es: "{Malfunction}: la instalación se sobrecargó y quemó {lost} de blindaje."
+  status: proposed
+- id: "stopcard.malfunction.odds"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "1 in {n}: surge, lose {pct}% armour."
+  es: "1 de cada {n}: sobrecarga, pierdes {pct}% de blindaje."
+  status: proposed
+- id: "stopcard.plans.odds"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "1 in {n} carry a yellow weak point: hits on it do x{d}.\n{cost}"
+  es: "1 de cada {n} lleva un punto débil amarillo: los golpes ahí hacen x{d}.\n{cost}"
+  status: proposed
+- id: "stopcard.plans.weak"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Its weak point takes x{d} more.\n{cost}"
+  es: "Su punto débil recibe x{d} más.\n{cost}"
+  status: proposed
+- id: "stopcard.crack.tier2.tag"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "CRACKDOWN STARTS AT TIER 2"
+  es: "LA REPRESIÓN EMPIEZA EN NIVEL 2"
+  status: proposed
+- id: "stopcard.crack.tier2"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Crackdown starts at tier 2 next mission, until you extract."
+  es: "La represión empieza en nivel 2 la próxima misión, hasta que extraigas."
+  status: proposed
+- id: "stopcard.crack.slow"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "Next mission, Crackdown climbs half as fast (tier 1 at 10:00, not 5:00) till you extract."
+  es: "La próxima misión, la represión sube a la mitad de velocidad (nivel 1 a los 10:00, no a los 5:00) hasta que extraigas."
+  status: proposed
+- id: "stopcard.continue"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "CONTINUE"
+  es: "CONTINUAR"
+  status: proposed
+- id: "stopcard.bought"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "BOUGHT HERE: "
+  es: "COMPRADO AQUÍ: "
+  status: proposed
+- id: "stopcard.notenough"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "not enough scrap"
+  es: "chatarra insuficiente"
+  status: proposed
+- id: "stop.unit.Police walker"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "Police walker"
+  es: "Caminante policial"
+  status: proposed
+- id: "stop.unit.Bulwark"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "Bulwark"
+  es: "Baluarte"
+  status: proposed
+- id: "stop.unit.sniper"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "Rooftop sniper"
+  es: "Francotirador de azotea"
+  status: proposed
+- id: "stop.unit.Riot Captain"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "Riot Captain"
+  es: "Capitán Antidisturbios"
+  status: proposed
+- id: "stop.unit.Riot drone"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "Riot drone"
+  es: "Dron antidisturbios"
+  status: proposed
+- id: "stop.unit.Tick"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "Tick drone"
+  es: "Dron garrapata"
+  status: proposed
+- id: "stop.title.CHAPEL"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "CHAPEL"
+  es: "CAPILLA"
+  status: proposed
+- id: "stop.title.NIGHT BAZAAR"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "NIGHT BAZAAR"
+  es: "NIGHT BAZAAR"
+  status: proposed
+- id: "stop.title.THE DEFECTOR"
+  src: "unity/Assets/Core/Campaign/Stops.cs"
+  en: "THE DEFECTOR"
+  es: "EL DESERTOR"
+  status: proposed
