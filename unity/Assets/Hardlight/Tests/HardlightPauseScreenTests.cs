@@ -15,7 +15,7 @@ namespace Hardlight.Tests
         public void InOpTwo_ThePauseNamesTheFoundryBeltAndTheMissionType()
         {
             var s = new OpStamp { OpId = 2, Step = 1, Kind = StepKind.Convoy, Alert = 2 };
-            Assert.AreEqual("<b>ALERT 2</b> · FOUNDRY BELT · Convoy", PauseScreen.WhereLine(Plain(2), s));
+            Assert.AreEqual("FOUNDRY BELT · Convoy", PauseScreen.WhereLine(Plain(2), s));
         }
 
         [Test]
@@ -31,13 +31,13 @@ namespace Hardlight.Tests
         public void InFirstLight_ThePauseNamesTheUndercityAndTheUplinkRaid()
         {
             var s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = 1 };
-            Assert.AreEqual("<b>ALERT 1</b> · UNDERCITY · Uplink raid", PauseScreen.WhereLine(Plain(1), s));
+            Assert.AreEqual("UNDERCITY · Uplink raid", PauseScreen.WhereLine(Plain(1), s));
         }
 
         [Test]
         public void OutsideAnOp_ThePausePrintsTheDistrictAlone()
         {
-            Assert.AreEqual("<b>ALERT 3</b> · UNDERCITY", PauseScreen.WhereLine(Plain(3), OpStamp.None));
+            Assert.AreEqual("UNDERCITY", PauseScreen.WhereLine(Plain(3), OpStamp.None));
         }
     }
 }

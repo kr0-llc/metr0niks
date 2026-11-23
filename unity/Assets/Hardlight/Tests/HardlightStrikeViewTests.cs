@@ -320,7 +320,7 @@ namespace Hardlight.Tests
             var r = Make(); var s = r.Strikes[2];
             Assert.AreEqual("SITE 3", StrikeHudText.Pip(s, 3)); Assert.AreEqual(StatePalette.Bone, StrikeHudText.PipColour(s));
             s.G.Alerted = true;
-            Assert.AreEqual("SITE 3 · ALERT", StrikeHudText.Pip(s, 3)); Assert.AreEqual(StrikeLook.Alert, StrikeHudText.PipColour(s));
+            Assert.AreEqual("SITE 3 · ALARM", StrikeHudText.Pip(s, 3)); Assert.AreEqual(StrikeLook.Alert, StrikeHudText.PipColour(s));
             s.State = StrikeSite.Planted; s.Fuse = 12.3f;
             Assert.AreEqual("3 · 13 s", StrikeHudText.Pip(s, 3)); Assert.AreEqual(StrikeLook.Plant, StrikeHudText.PipColour(s));
             s.Disarm = 0.5f;
@@ -333,8 +333,8 @@ namespace Hardlight.Tests
         {
             var r = Make();
             string T(HlEvent e) => StrikeHudText.ToastFor(e, r, out _);
-            Assert.AreEqual("SITE 2 ALERT", T(new HlEvent { Type = HlEv.SiteAlert, A = r.Strikes[1].G.Id, V = 1 }));
-            Assert.AreEqual("SECOND ALERT · DOUBLE RESPONSE", T(new HlEvent { Type = HlEv.SiteAlert, A = r.Strikes[1].G.Id, V = 2 }));
+            Assert.AreEqual("SITE 2 ALARM", T(new HlEvent { Type = HlEv.SiteAlert, A = r.Strikes[1].G.Id, V = 1 }));
+            Assert.AreEqual("SECOND ALARM · DOUBLE RESPONSE", T(new HlEvent { Type = HlEv.SiteAlert, A = r.Strikes[1].G.Id, V = 2 }));
             Assert.AreEqual("QUIET PLANT +25", T(new HlEvent { Type = HlEv.QuietBonus, A = 0, B = 25 }));
             Assert.AreEqual("CHARGE DISARMED", T(new HlEvent { Type = HlEv.ChargeDisarmed, A = 0 }));
             Assert.AreEqual("RESPONSE INBOUND", T(new HlEvent { Type = HlEv.FinalResponse, A = 5 }));
@@ -362,7 +362,7 @@ namespace Hardlight.Tests
             }
             Assert.GreaterOrEqual(seenAt, 0, "the sim raised an alert");
             Assert.AreEqual(seenAt, toastAt, "the toast came on the same tick");
-            StringAssert.Contains("ALERT", v.LastToast);
+            StringAssert.Contains("ALARM", v.LastToast);
             Assert.AreEqual(v.LastToast, v.Hud.ToastText);
         }
 

@@ -186,15 +186,15 @@ namespace Hardlight.Runtime.Ui
                 {
                     bool you = i == feed.LocalSlot;
                     sb.Append("<b>P").Append(i + 1).Append("  ").Append(p.Name).Append("</b>").Append(you ? "   (you)" : "").Append(p.Dev ? DevTag : "").Append('\n');
-                    sb.Append("Level ").Append(p.Level).Append("  ·  Highest ").Append(p.Highest).Append('\n').Append(p.Summary).Append('\n');
+                    sb.Append(p.Summary).Append('\n');
                     if (!you || i != 0) sb.Append(p.PingMs > 0 ? p.PingMs + " ms" : "").Append('\n');
                     sb.Append(p.Ready ? "<color=#1fb6a8>READY</color>" : "not ready");
                 }
                 cardText[i].text = sb.ToString();
             }
             int effective = host != null ? host.EffectiveLevel : cl.EffectiveLevelShown, pick = host != null ? host.HostLevel : cl.HostLevelShown;
-            levelText.text = effective < pick ? $"ALERT {effective}  (host picked {pick}, capped)" : $"ALERT {effective}";
-            lvlDown.gameObject.SetActive(host != null); lvlUp.gameObject.SetActive(host != null);
+            levelText.text = "";   // GDD-D191: no alert on screen; the host's level stays underneath, no net change
+            lvlDown.gameObject.SetActive(false); lvlUp.gameObject.SetActive(false);
             double cd = host != null ? host.CountdownLeft : cl.CountdownShown;
             countText.text = cd >= 0 ? Mathf.CeilToInt((float)cd).ToString() : "";
             var me = feed.LocalSlot >= 0 && feed.LocalSlot < feed.Pilots.Count ? feed.Pilots[feed.LocalSlot] : null;
