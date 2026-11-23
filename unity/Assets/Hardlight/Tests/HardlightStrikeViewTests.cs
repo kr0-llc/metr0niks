@@ -347,8 +347,10 @@ namespace Hardlight.Tests
 
         [Test] public void TheAlertToast_IsRaisedOnTheTickOfSiteAlert()
         {
+            // Site 1's support has a guard 25 m away, inside gunfire hearing (GuardHear 40). Site 0 on the authored Foundry map has its nearest guard 47 m
+            // from its support, so firing there wakes nobody (the old generated layout put the guards by the support).
             var r = Make(); var v = View();
-            Assert.IsTrue(Near(r, 0, 0)); v.Tick(Dt, r, 0);
+            Assert.IsTrue(Near(r, 1, 0)); v.Tick(Dt, r, 0);
             int seenAt = -1, toastAt = -1;
             for (int i = 0; i < 4 * (int)Hz && toastAt < 0; i++)
             {

@@ -109,7 +109,7 @@ namespace Hardlight.Tests
                 switch (p.Band)
                 {
                     case UcBand.RoofClutter:
-                        Add(what, p.Pos, Footprint(g, new Vector3(p.Pos.x, 0f, p.Pos.z), p.Size.x * 0.5f, p.Size.z * 0.5f, 0f, p.Bottom));
+                        Add(what, p.Pos, Footprint(g, new Vector3(p.Pos.x, 0f, p.Pos.z), p.Size.x * 0.5f, p.Size.z * 0.5f, 0f, p.Group >= UndercityPlan.KitGroup ? p.Floor : p.Bottom));   // S7: a slum kit roof piece stands sunk into the voxel roof (to meet the kit mesh); Floor is the voxel surface
                         break;
                     case UcBand.Roof:   // a frame on legs: the legs' feet on the roof under the panel's plan
                         {

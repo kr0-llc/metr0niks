@@ -77,8 +77,12 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1);
             var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
+            bool fadeWas = Hardlight.Runtime.Dressing.LookProfile.Fade;
             try
             {
+                // The clamp rule is the non-fade lens: with LookProfile.Fade on (the shipped default, set by other tests' SetAll) a wall behind the mech
+                // holds the lens FadeKeep 13 m back on purpose and the wall stipples out, so on the authored map's thick kit buildings it sits in a facade.
+                Hardlight.Runtime.Dressing.LookProfile.Fade = false;
                 var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
                 cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f;   // the runner's numbers
                 var d = r.District; int tried = 0, close = 0;
@@ -105,7 +109,7 @@ namespace Hardlight.Tests
                     }
                 Assert.Greater(close, 5, "spots with a facade behind the mech");
             }
-            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+            finally { Hardlight.Runtime.Dressing.LookProfile.Fade = fadeWas; Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
 
         [Test]

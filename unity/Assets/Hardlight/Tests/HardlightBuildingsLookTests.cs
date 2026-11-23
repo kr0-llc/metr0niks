@@ -323,7 +323,8 @@ namespace Hardlight.Tests
             try
             {
                 dr.Build(D(4), 4);
-                var groups = new HashSet<int>(); foreach (var r in dr.Roofs) groups.Add(r.Group);
+                // 2026-11-23 (Undercity look round 3): the Undercity band's roof props are placed but not drawn (the Undercity view draws its own roofs), so only the other bands' roofs count.
+                var groups = new HashSet<int>(); foreach (var r in dr.Roofs) if (Hardlight.Runtime.Dressing.BuildingKinds.BandOf(D(4).Level, Mathf.FloorToInt(r.Pos.x)) != Hardlight.Runtime.Dressing.Band.Undercity) groups.Add(r.Group);
                 int objs = 0; for (int i = 0; i < dr.PropCount; i++) if (dr.PropObject(i) != null && dr.PropObject(i).name.StartsWith("roof ")) objs++;
                 Assert.AreEqual(groups.Count, objs, "one draw per roof: props and crown merge");
             }
