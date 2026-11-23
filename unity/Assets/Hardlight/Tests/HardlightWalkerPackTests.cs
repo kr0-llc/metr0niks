@@ -13,7 +13,12 @@ namespace Hardlight.Tests
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
-        // Seed 4: the crossing (84, 276) in the open cross street (z 268 to 286); a 14 m block stands at x 66 to 84, z 242 to 266 (its roof at y 15).
+        // Re-pinned 2026-11-23, cause "Undercity pass C: authored map" (GDD-D196): the fixture was laid out on the old seed-4 district (a crossing at
+        // (84, 276), a 14 m block north of it with its roof at (76, 262)); that ground is now a building. Every coordinate below is still written in that
+        // frame and the helpers (Put, Walker, At) shift it by (OX, OZ) onto the authored 768 x 512 Undercity, where the same shape stands: the open
+        // E-W street at z 308 (x 80 to 170 clear) and a 23 m block on its north side with a roof at (142, 294). The rule under test is unchanged. Other
+        // spots tried: a few put the lurker's hiding place in the camper's sight, so the pack gave up the lurk (LurkMax) and the call clock reset.
+        const float OX = 66, OZ = 32;
         const float RoofX = 76, RoofZ = 262;
 
         static Raid Level(bool god = true)
@@ -27,6 +32,7 @@ namespace Hardlight.Tests
         static void Put(Raid r, float x, float z)
         {
             var m = r.Mechs[0];
+            x += OX; z += OZ;
             m.X = x; m.Z = z; m.Y = r.FloorAt(x, z, HlTune.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
         }
@@ -37,6 +43,7 @@ namespace Hardlight.Tests
         // A landed walker at (x, z) on the street floor, its ram cooling down unless `ready`.
         static Enemy Walker(Raid r, float x, float z, bool ready = false)
         {
+            x += OX; z += OZ;
             var w = r.SpawnAt(EnemyKind.Walker, false, x, z);
             w.Dropping = false; w.Vy = 0; w.Y = r.FloorAt(x, z, w.R, 10); w.Hp = w.MaxHp = 9999; w.Cd = ready ? 0 : 99; w.SprintCd = 99; w.StompCd = 99;
             return w;
@@ -193,11 +200,11 @@ namespace Hardlight.Tests
         public void ADecoy_BeatsTheLurk()
         {
             var r = Level(); Put(r, RoofX, RoofZ); var w = Walker(r, 76, 282); Walker(r, 92, 256);
-            r.Decoys.Add(new Decoy { X = 60, Y = w.Y, Z = 280, T = 30, By = 0 });
-            float d0 = (float)Math.Sqrt((w.X - 60) * (w.X - 60) + (w.Z - 280) * (w.Z - 280));
+            r.Decoys.Add(new Decoy { X = 60 + OX, Y = w.Y, Z = 280 + OZ, T = 30, By = 0 });
+            float d0 = (float)Math.Sqrt((w.X - 60 - OX) * (w.X - 60 - OX) + (w.Z - 280 - OZ) * (w.Z - 280 - OZ));
             Steps(r, 4f);
             Assert.IsFalse(w.Lurking, "a walker drawn by a Decoy walks at it");
-            Assert.Less((float)Math.Sqrt((w.X - 60) * (w.X - 60) + (w.Z - 280) * (w.Z - 280)), d0 - 5f);
+            Assert.Less((float)Math.Sqrt((w.X - 60 - OX) * (w.X - 60 - OX) + (w.Z - 280 - OZ) * (w.Z - 280 - OZ)), d0 - 5f);
         }
 
         // ---- (4) the call
@@ -329,8 +336,8 @@ namespace Hardlight.Tests
             // as if it stood 3 s in sight, then reached a spot the camper sees: it picks a new one, and the clock runs on
             // Undercity pass B: the district under the roof changed, so the spot in the camper's sight is searched for on the cross street
             bool found = false;
-            for (int x = 76; x <= 96 && !found; x += 2)
-                for (int z = 282; z >= 268 && !found; z -= 2)
+            for (int x = 76 + (int)OX; x <= 96 + (int)OX && !found; x += 2)
+                for (int z = 282 + (int)OZ; z >= 268 + (int)OZ && !found; z -= 2)
                 {
                     a.X = x; a.Z = z; a.Y = r.FloorAt(x, z, a.R, 10);
                     if (Seen(r, a)) { found = true; a.PkX = x; a.PkZ = z; }
@@ -350,14 +357,14 @@ namespace Hardlight.Tests
             Steps(r, 2f);
             Assert.IsTrue(a.Lurking);
             // it holds a point in the camper's sight (held: it would not move on its own)
-            a.X = 76; a.Z = 282; a.Pk = 3; a.PkX = 76; a.PkZ = 282; a.PkHeld = true; a.PkMX = RoofX; a.PkMZ = RoofZ;
+            a.X = 76 + OX; a.Z = 282 + OZ; a.Pk = 3; a.PkX = 76 + OX; a.PkZ = 282 + OZ; a.PkHeld = true; a.PkMX = RoofX + OX; a.PkMZ = RoofZ + OZ;
             Steps(r, Dt);
-            Assert.AreEqual(76f, a.PkX, 1e-4f, "held: it stays");
+            Assert.AreEqual(76f + OX, a.PkX, 1e-4f, "held: it stays");
             a.Hp -= 20; a.LastBy = 0;   // the camper's shot
             var seen = new List<HlEvent>(); Steps(r, Dt, seen);
             Assert.IsTrue(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id), "a new place on the hit's tick");
             Assert.IsTrue(a.Lurking);
-            Assert.Greater((a.PkX - 76) * (a.PkX - 76) + (a.PkZ - 282) * (a.PkZ - 282), 4f, "not where it was hit");
+            Assert.Greater((a.PkX - 76 - OX) * (a.PkX - 76 - OX) + (a.PkZ - 282 - OZ) * (a.PkZ - 282 - OZ), 4f, "not where it was hit");
             Steps(r, 6f);
             Assert.IsTrue(!Seen(r, a) || Dist(r.Mechs[0], a) <= 8f, "out of sight, or at the building's base");
         }
@@ -367,12 +374,12 @@ namespace Hardlight.Tests
         {
             var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
             Steps(r, 2f);
-            a.X = 76; a.Z = 282; a.Pk = 3; a.PkX = 76; a.PkZ = 282; a.PkHeld = true; a.PkMX = RoofX; a.PkMZ = RoofZ;
+            a.X = 76 + OX; a.Z = 282 + OZ; a.Pk = 3; a.PkX = 76 + OX; a.PkZ = 282 + OZ; a.PkHeld = true; a.PkMX = RoofX + OX; a.PkMZ = RoofZ + OZ;
             Steps(r, Dt);
             a.Hp -= 20; a.LastBy = -1;
             var seen = new List<HlEvent>(); Steps(r, Dt, seen);
             Assert.IsFalse(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id));
-            Assert.AreEqual(76f, a.PkX, 1e-4f);
+            Assert.AreEqual(76f + OX, a.PkX, 1e-4f);
         }
 
         [Test]
@@ -381,8 +388,8 @@ namespace Hardlight.Tests
             var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter(), Loadout.Starter() }, 1);
             r.Dev.God = true; r.WavesOn = false;
             var m0 = r.Mechs[0]; var m1 = r.Mechs[1];
-            m0.X = RoofX; m0.Z = RoofZ; m0.Y = r.FloorAt(RoofX, RoofZ, HlTune.MechRadius, 60); m0.Grounded = true;
-            m1.X = 96; m1.Z = 330; m1.Y = r.FloorAt(96, 330, HlTune.MechRadius, 60); m1.Grounded = true;   // far off at first
+            m0.X = RoofX + OX; m0.Z = RoofZ + OZ; m0.Y = r.FloorAt(m0.X, m0.Z, HlTune.MechRadius, 60); m0.Grounded = true;
+            m1.X = 96 + OX; m1.Z = 330 + OZ; m1.Y = r.FloorAt(m1.X, m1.Z, HlTune.MechRadius, 60); m1.Grounded = true;   // far off at first
             var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
             var input = new PilotInput[2];
             void Run(float secs, Action each = null)
@@ -426,15 +433,15 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter(), Loadout.Starter() }, 1);
             r.Dev.God = true; r.WavesOn = false;
-            var m0 = r.Mechs[0]; m0.X = RoofX; m0.Z = RoofZ; m0.Y = r.FloorAt(m0.X, m0.Z, HlTune.MechRadius, 60);
-            var m1 = r.Mechs[1]; m1.X = 96; m1.Z = 318; m1.Y = r.FloorAt(m1.X, m1.Z, HlTune.MechRadius, 60);
+            var m0 = r.Mechs[0]; m0.X = RoofX + OX; m0.Z = RoofZ + OZ; m0.Y = r.FloorAt(m0.X, m0.Z, HlTune.MechRadius, 60);
+            var m1 = r.Mechs[1]; m1.X = 96 + OX; m1.Z = 318 + OZ; m1.Y = r.FloorAt(m1.X, m1.Z, HlTune.MechRadius, 60);
             Walker(r, 76, 282); Walker(r, 60, 280);
-            var b = r.SpawnAt(EnemyKind.Boss, false, 96, 311);
+            var b = r.SpawnAt(EnemyKind.Boss, false, 96 + OX, 311 + OZ);
             bashes = lurks = 0;
             var input = new PilotInput[2];
             for (int t = 0; t < Ticks(20f); t++)
             {
-                if (t == Ticks(14f)) { m0.X = 84; m0.Z = 276; m0.Y = r.FloorAt(84, 276, HlTune.MechRadius, 60); }   // the camper comes down
+                if (t == Ticks(14f)) { m0.X = 84 + OX; m0.Z = 276 + OZ; m0.Y = r.FloorAt(m0.X, m0.Z, HlTune.MechRadius, 60); }   // the camper comes down
                 if (!b.Dropping) { b.LeapCd = b.SmashCd = b.BlockCd = b.CallCd = b.HurlCd = b.QuakeCd = b.ThrowCd = b.Aux = b.Swarm = 99; b.Cd = 99; }
                 for (int i = 0; i < 2; i++) { NoCamp(r.Mechs[i]); input[i] = Idle(r.Mechs[i]); }
                 r.Step(input);
