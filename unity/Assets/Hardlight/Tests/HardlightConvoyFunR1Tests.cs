@@ -41,9 +41,9 @@ namespace Hardlight.Tests
         }
 
         // The first clamper of a rolling act-2 truck past the fork (every drop a clamper), alone and staggered once it lands.
-        static (Raid r, Enemy c, HlEvent drop) Clamper(int players = 1)
+        static (Raid r, Enemy c, HlEvent drop) Clamper(int players = 1, bool doors = true)
         {
-            var r = Spec(new MissionTune().With(t => t.ClampEvery = 1), players); r.DevConvoyTo(4, 1); r.Branch = 1; r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Act = 2; r.Truck.Armor = 1e6f; r.DevRace(10000f);
+            var r = Spec(new MissionTune().With(t => t.ClampEvery = 1), players); if (!doors) r.SetConvoyMap(null); r.DevConvoyTo(4, 1); r.Branch = 1; r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Act = 2; r.Truck.Armor = 1e6f; r.DevRace(10000f);
             HlEvent drop = default; bool got = false;
             for (int t = 0; t < 200 * 60; t++)
             {
@@ -169,12 +169,20 @@ namespace Hardlight.Tests
 
         [Test] public void ASoloClamperLands60MetresAhead_ADuoOne40()
         {
-            foreach (int n in new[] { 1, 2 })
+            foreach (int n in new[] { 1, 2 })   // a map with no doors: on the route, ClampAhead metres ahead
             {
-                var (r, c, drop) = Clamper(n);
+                var (r, c, drop) = Clamper(n, doors: false);
                 float d = (float)Math.Sqrt((drop.X - r.Truck.X) * (drop.X - r.Truck.X) + (drop.Z - r.Truck.Z) * (drop.Z - r.Truck.Z));
                 float want = n == 1 ? 60f : 40f;
                 Assert.That(d, Is.InRange(want - 14f, want + 14f), n + " pilots: lands about " + want + " m ahead (" + d + ")");
+            }
+            foreach (int n in new[] { 1, 2 })   // GDD-D195 (1): the Foundry's doors: out of the authored door nearest that lead (M4's are 57 m out for the duo), at its mouth
+            {
+                var (r, c, drop) = Clamper(n);
+                Assert.Greater(r.Doors.Count, 0, "the Foundry Convoy has doors");
+                float best = float.MaxValue;
+                foreach (var dr in r.Doors) best = Math.Min(best, (float)Math.Sqrt((drop.X - dr.Rec.MouthX) * (drop.X - dr.Rec.MouthX) + (drop.Z - dr.Rec.MouthZ) * (drop.Z - dr.Rec.MouthZ)));
+                Assert.LessOrEqual(best, 12f, n + " pilots: at a door's mouth (" + best + " m)");
             }
         }
 
