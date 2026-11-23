@@ -52,6 +52,10 @@ namespace Hardlight.Runtime.Dressing
         // The Foundry heroes past the north edge (industrial scale slice A, DistrictView.Heroes): `look heroes on|off`, on by default. They mount
         // with the kit, so `look kit off` drops them too. Not in Names (the switch list the look tests pin); Get and Set take it by name.
         public static bool Heroes = true;
+        // The Foundry's smoke and plumes (smoke slice, tech-artist 2026-11-23; HlSmoke, FoundrySmoke): stack smoke, cooling-tower vapour and
+        // furnace fumes over the heroes, drawn while the heroes draw. `look smoke on|off`, on by default; `look old` turns it off, `look new` on.
+        // Like heroes, not in Names (the pinned switch list); Get and Set take it by name.
+        public static bool Smoke = true;
         // The Foundry industrial floor (slice F1, DistrictView.Ground, GroundPlan): atlas G slabs, joints, trenches, rails, paint and stains on
         // the street materials and the ground pieces in the kit's chunks, the Undercity road marks off on the Foundry. `look ground on|off`, on
         // by default; off is the floor as before exactly (the A/B). Like heroes, not in Names (the pinned switch list); Get and Set take it by name.
@@ -166,6 +170,7 @@ namespace Hardlight.Runtime.Dressing
                 case "roofs": return Roofs;
                 case "kit": return Kit;
                 case "heroes": return Heroes;
+                case "smoke": return Smoke;
                 case "ground": return Ground;
                 case "undercity": return Undercity;
                 case "uckit": return UcKit;
@@ -201,6 +206,7 @@ namespace Hardlight.Runtime.Dressing
                 case "roofs": Roofs = on; break;
                 case "kit": Kit = on; break;
                 case "heroes": Heroes = on; break;
+                case "smoke": Smoke = on; break;
                 case "ground": Ground = on; break;
                 case "undercity": Undercity = on; break;
                 case "uckit": UcKit = on; break;
@@ -262,9 +268,9 @@ namespace Hardlight.Runtime.Dressing
             var mode = on ? NightMode.Auto : NightMode.Off;
             // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Smoke = on; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on;
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
@@ -351,6 +357,7 @@ namespace Hardlight.Runtime.Dressing
                 else sb.Append(Get(n) ? "on" : "off");
             }
             sb.Append(" heroes ").Append(Heroes ? "on" : "off");   // kept out of Names (the look-list tests pin it): listed by hand
+            sb.Append(" smoke ").Append(Smoke ? "on" : "off");     // as heroes
             sb.Append(" ground ").Append(Ground ? "on" : "off");   // as heroes
             sb.Append(" undercity ").Append(Undercity ? "on" : "off");   // as heroes
             sb.Append(" uckit ").Append(UcKit ? "on" : "off");   // ASSET-102, as undercity
