@@ -636,6 +636,7 @@ namespace Hardlight.Runtime.Dressing
         {
             var p = Uc[i];
             if (p.Shape == UcShape.Counter && trampledUc.Contains(i)) return false;
+            if (OnGate(p.Pos)) return false;   // Undercity pass C: a skinned gateway carries no pass A piece (UndercityKitView)
             if (chunk == 0) return UcRegion(p) == region && !gone.Contains(p.Chunk) && (p.Chunk2 == 0 || !gone.Contains(p.Chunk2));
             return p.Chunk == chunk && p.Band != UcBand.Line && !gone.Contains(p.Chunk);
         }

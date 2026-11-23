@@ -70,6 +70,10 @@ namespace Hardlight.Runtime.Dressing
         // Undercity pass C: the whole kit buildings (UndercityKitView, DistrictView.UcKit) over the kit lots' voxels. `look ucbldg on|off`, on by
         // default; off shows the baked voxels (the A/B). Not in Names, like undercity.
         public static bool UcBldg = true;
+        // The occlusion fade (Undercity pass C, deep playtest 2026-11-23): the see-through cone opens wider at the lens, never cuts the street
+        // under the mech, and a second cone opens to the nearest enemy (HlLook, HlInk.hlsl). `look fade on|off`, on by default; off is the
+        // see-through as before exactly (the A/B). Not in Names, like undercity.
+        public static bool Fade = true;
         // V3 floor (kr0's web playtest: "the floor is monotone and messy"): the Undercity band's street laid out by UndercityFloor (paver
         // sidewalks and kerb stones, centre-line paint, crossings, manhole covers, drains, squared patches) instead of the scattered marks.
         // `look ucfloor on|off`, on by default; off is the floor as before (the A/B). Not in Names, like undercity.
@@ -167,6 +171,7 @@ namespace Hardlight.Runtime.Dressing
                 case "uckit": return UcKit;
                 case "uchousing": return UcHousing;
                 case "ucbldg": return UcBldg;
+                case "fade": return Fade;
                 case "ucfloor": return UcFloor;
                 case "fog": return Fog;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
@@ -201,6 +206,7 @@ namespace Hardlight.Runtime.Dressing
                 case "uckit": UcKit = on; break;
                 case "uchousing": UcHousing = on; break;
                 case "ucbldg": UcBldg = on; break;
+                case "fade": Fade = on; break;
                 case "ucfloor": UcFloor = on; break;
                 case "fog": Fog = on; break;
             }
@@ -256,9 +262,9 @@ namespace Hardlight.Runtime.Dressing
             var mode = on ? NightMode.Auto : NightMode.Off;
             // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || UcFloor != on || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; UcFloor = on;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on;
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
@@ -350,6 +356,7 @@ namespace Hardlight.Runtime.Dressing
             sb.Append(" uckit ").Append(UcKit ? "on" : "off");   // ASSET-102, as undercity
             sb.Append(" uchousing ").Append(UcHousing ? "on" : "off");   // Undercity pass B, as undercity
             sb.Append(" ucbldg ").Append(UcBldg ? "on" : "off");         // Undercity pass C, as undercity
+            sb.Append(" fade ").Append(Fade ? "on" : "off");             // the occlusion fade, as undercity
             sb.Append(" ucfloor ").Append(UcFloor ? "on" : "off");   // V3 floor, as undercity
             sb.Append(" statefleet ").Append(StateFleet);
             sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
