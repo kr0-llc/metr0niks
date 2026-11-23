@@ -23,7 +23,7 @@ namespace Hardlight.Sim
         float cont, gateT, halfT, hookT, liftT, refuelT, spillDropT, dockDropT, crustArc0, lockT, eliteHp; int halfN, liftPhase, liftLo, liftHi, dockEliteId, spillDrops, lastDrops;
         bool lockBroken;
         bool pinged, shieldGiven, hookDown, ckDock;
-        int dockGate;                                          // GDD-D178 (EX-4): the gate the next last-load surge comes through (0 west, 1 east)
+        int dockGate;                                          // GDD-D180 (EX-4): the gate the next last-load surge comes through (0 west, 1 east)
 
         void initStops(MissionLayout m)
         {
@@ -31,7 +31,7 @@ namespace Hardlight.Sim
             ValveHp = new float[m.Valves.Length];
         }
 
-        float stopArc(int i) => Level.Mission.Stops[i].Arc;   // GDD-D178: one route (branch A); ArcB is the gen tests' only
+        float stopArc(int i) => Level.Mission.Stops[i].Arc;   // GDD-D180: one route (branch A); ArcB is the gen tests' only
 
         void resetStopState()
         {
@@ -86,7 +86,7 @@ namespace Hardlight.Sim
             Emit(HlEv.StopStart, i, (int)st.Kind, Truck.X, Truck.Y, Truck.Z);
             switch (st.Kind)
             {
-                case StopKind.Fork: case StopKind.Checkpoint:   // GDD-D178: checkpoint 2 keeps the fork's calm and sniper
+                case StopKind.Fork: case StopKind.Checkpoint:   // GDD-D180: checkpoint 2 keeps the fork's calm and sniper
                     if (!resumed) { Calm = Math.Max(Calm, Tune.ForkCalm); if (!sniperSpawned) { sniperSpawned = true; spawnSniper(); } }
                     break;
                 case StopKind.SlagSpill:
@@ -157,7 +157,7 @@ namespace Hardlight.Sim
                     break;
                 case StopKind.CraneGate: case StopKind.QuayGate: gate(st, dt, inputs); break;
                 case StopKind.RailCrossing: rail(st, dt); break;
-                case StopKind.Checkpoint:   // GDD-D178 (2): checkpoint 2, the rail crossing's held ring (no train)
+                case StopKind.Checkpoint:   // GDD-D180 (2): checkpoint 2, the rail crossing's held ring (no train)
                     if (ring(st.Controls[0], st.ControlR != null && st.ControlR.Length > 0 ? st.ControlR[0] : Tune.ControlR, Tune.ControlHold * holdScale, dt, 2)) stopDone(CurStop);
                     break;
                 case StopKind.PlateStore: plate(dt); break;
@@ -406,7 +406,7 @@ namespace Hardlight.Sim
             return true;
         }
 
-        // ---- the walled dock (GDD-D178 (5)): the last load comes through the gates, the crane deck
+        // ---- the walled dock (GDD-D180 (5)): the last load comes through the gates, the crane deck
 
         // the district's own Convoy level (built from its profile's ConvoyLevelParts): read off the level, never a fresh DistrictProfile.Foundry
         bool dockWalled => Level.Foundry != null && Level.Foundry.DeckSpot != null && Level.Foundry.DockGates != null;
@@ -442,7 +442,7 @@ namespace Hardlight.Sim
             return f;
         }
 
-        /// <summary>True when mech `m` stands on the dock's crane deck (GDD-D178 (5), EX-1): it counts as with the truck for the stay-near, overtime, the unload and the pay,
+        /// <summary>True when mech `m` stands on the dock's crane deck (GDD-D180 (5), EX-1): it counts as with the truck for the stay-near, overtime, the unload and the pay,
         /// though it stands DeckTop over the truck, past PayDy (the deck sits at DeckY so a mech walks under it).</summary>
         public bool OnDeck(Mech m)
         {
@@ -477,7 +477,7 @@ namespace Hardlight.Sim
         public void DevConvoyTo(int stop, int branch = 1)
         {
             if (Truck == null) return;
-            Branch = 1;   // GDD-D178: one route; the branch argument is ignored
+            Branch = 1;   // GDD-D180: one route; the branch argument is ignored
             lastDone = stop - 1; NextStop = stop; CurStop = -1; Act = stop >= Tune.ActStart2 || stop > Tune.Act3After ? 3 : stop > Tune.ActStart1 ? 2 : 1;
             if (stop > 0) raceStart();   // the clock runs from the depot: a jump past it starts it (at RaceStart)
             if (stop > 3) BarOn = false;

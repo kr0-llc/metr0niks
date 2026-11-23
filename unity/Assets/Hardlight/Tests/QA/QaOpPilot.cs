@@ -173,7 +173,7 @@ namespace Hardlight.Tests.QA
                 case StopKind.Capture: case StopKind.RailCrossing:
                     g.X = st.Controls[0][0]; g.Z = st.Controls[0][2]; g.Leash = 8f; break;
                 case StopKind.Fork: { var c = st.Controls[0]; g.X = c[0]; g.Z = c[2]; g.Exact = true; g.Leash = 2f; break; }
-                case StopKind.Checkpoint: g.X = st.Controls[0][0]; g.Z = st.Controls[0][2]; g.Leash = 6f; break;   // GDD-D178: checkpoint 2's ring
+                case StopKind.Checkpoint: g.X = st.Controls[0][0]; g.Z = st.Controls[0][2]; g.Leash = 6f; break;   // GDD-D180: checkpoint 2's ring
                 case StopKind.CraneGate: { var c = st.Controls[0]; g.X = c[0]; g.Z = c[2]; g.Use = true; g.Exact = true; g.Leash = 3f; g.Aim = true; g.Ax = M.CraneHook[0]; g.Ay = M.CraneHook[1]; g.Az = M.CraneHook[2]; break; }
                 case StopKind.QuayGate: { var c = st.Controls[0]; g.X = c[0]; g.Z = c[2]; g.Use = true; g.Exact = true; g.Leash = 3f; break; }
                 case StopKind.SlagSpill:

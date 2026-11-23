@@ -186,7 +186,7 @@ namespace Hardlight.Sim
             if (b.State == EState.Jump) { stepHop(b, dt); return; }
             sniperBody(b, dt);
             if (b.FallFrom > 0 || b.Stag > 0) { b.Wind = 0; return; }   // falling, or just landed hard
-            var p = PerchMech() ?? nearestPlayer(b.X, b.Z);   // GDD-D178 (EX-3): at the dock a sniper takes a pilot on the crane deck first
+            var p = PerchMech() ?? nearestPlayer(b.X, b.Z);   // GDD-D180 (EX-3): at the dock a sniper takes a pilot on the crane deck first
             if (p == null) return;
             float ex = b.X, ey = b.Y + b.H * 0.8f, ez = b.Z;
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);

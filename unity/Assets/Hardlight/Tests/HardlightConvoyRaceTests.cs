@@ -72,7 +72,7 @@ namespace Hardlight.Tests
         public void TheRaceNumbers()
         {
             var t = new MissionTune();
-            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo);   // 1b (GDD-D178 (7))
+            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo);   // 1b (GDD-D180 (7))
             Assert.AreEqual(50f, t.RaceMarkAdd); Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
             Assert.AreEqual((1 << 5) | (1 << 6) | (1 << 7) | (1 << 8), t.ConvoySkip);
             Assert.AreEqual(3f, t.OvertimeFuse); Assert.AreEqual(5f, t.OvertimeFuseSolo); Assert.AreEqual(60f, t.OvertimeBudget);
@@ -113,7 +113,7 @@ namespace Hardlight.Tests
         [Test]
         public void T03_EachRouteMarkerAddsSixtySoloAndFortyFiveWithTwoOnceAtItsOwnArc()
         {
-            foreach (int branch in new[] { 1 })   // GDD-D178: no fork, branch B retired
+            foreach (int branch in new[] { 1 })   // GDD-D180: no fork, branch B retired
                 foreach (int n in new[] { 1, 2 })
                 {
                     var r = PastFork(n, branch);
@@ -122,7 +122,7 @@ namespace Hardlight.Tests
                     foreach (var e in ev) Assert.AreEqual(n == 1 ? 60f : 50f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not (1b: 60 solo, 50 duo)");
                     Assert.IsTrue(r.MarkPassed(5) && r.MarkPassed(7));
                 }
-            // branch B's own marker arcs: retired with the fork (GDD-D178)
+            // branch B's own marker arcs: retired with the fork (GDD-D180)
         }
 
         [Test]
@@ -231,7 +231,7 @@ namespace Hardlight.Tests
         [Test]
         public void T12_StopsFiveToEightNeverStartOnEitherBranchAndTheQuayGarrisonIsNotPlaced()
         {
-            foreach (int branch in new[] { 1 })   // GDD-D178: no fork, branch B retired
+            foreach (int branch in new[] { 1 })   // GDD-D180: no fork, branch B retired
             {
                 var r = PastFork(1, branch); Assert.AreEqual(9, r.NextStop);
                 var ev = RollToDock(r);
@@ -277,7 +277,7 @@ namespace Hardlight.Tests
         [Test]
         public void T13c_OnBranchBAndUnderACalmThatHoldsTheDropsEachMarkerStillGetsItsClamper()
         {
-            foreach (int branch in new[] { 1 })   // GDD-D178: no fork, branch B retired
+            foreach (int branch in new[] { 1 })   // GDD-D180: no fork, branch B retired
                 foreach (bool calm in new[] { false, true })
                 {
                     var r = PastFork(1, branch); r.Act = 3; r.DevRace(10000f);
@@ -418,7 +418,7 @@ namespace Hardlight.Tests
         {
             var r = Stage(4, players); var c = Ctl(r, 4, 0);
             for (int i = 0; i < players; i++) Put(r, i, c[0], c[2]);
-            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D178: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
+            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D180: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
             Assert.AreNotEqual(4, r.CurStop, "checkpoint 2 is cleared"); r.Events.Clear();
             return r;
         }

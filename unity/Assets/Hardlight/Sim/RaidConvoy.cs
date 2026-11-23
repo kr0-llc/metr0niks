@@ -84,13 +84,13 @@ namespace Hardlight.Sim
             for (int i = 0; i < stopGarr.Length; i++) stopGarr[i] = -1;
             stopGarr[1] = placeGarrison(1, 1, Tune.Stop1GarrisonShare, false);
             stopGarr[2] = placeGarrison(2, 1, 1f, false);
-            if (m.Stops[4].Kind == StopKind.Checkpoint) stopGarr[4] = placeGarrison(4, 2, 1f, LevelNo >= 2);   // GDD-D178 (2, GF-2): checkpoint 2, a full act-2 wave and a Bulwark from alert 2
+            if (m.Stops[4].Kind == StopKind.Checkpoint) stopGarr[4] = placeGarrison(4, 2, 1f, LevelNo >= 2);   // GDD-D180 (2, GF-2): checkpoint 2, a full act-2 wave and a Bulwark from alert 2
             if (!StopSkipped(8)) stopGarr[8] = placeGarrison(8, 3, 1f, true);   // GDD-D161: the quay gate is rolled past; its garrison is not placed
             legRecipe = new int[m.Stops.Length][]; legFired = new int[m.Stops.Length];
             initStops(m);
             BarHp = barricadeHp();   // EX-4: one function for the start and a resume
             RaceT = Tune.RaceStart;  // GDD-D161: the IMPOUND clock shows its start and holds until the truck leaves the depot (raceStart)
-            Branch = 1;   // GDD-D178: no fork, the route is branch A from the start
+            Branch = 1;   // GDD-D180: no fork, the route is branch A from the start
             Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 1, Branch = 1 };   // act 1: a wipe before the first stop resumes on the road with its drops, not at the depot
             Emit(HlEv.ConvoyStart, m.Stops.Length - 2, 0, Truck.X, Truck.Y, Truck.Z);
             beginStop(0);
@@ -214,7 +214,7 @@ namespace Hardlight.Sim
             var m = nearestPlayer(b.X, b.Z);
             if (Truck == null || !Truck.Alive || Delivered) return m;   // GDD-D175: a delivered truck is no longer a target
             if (ClamperId != 0 && b.Id == ClamperId) return TruckMech;   // GDD-D161: a clamper ignores mechs and walks to the truck
-            if (b.Kind == EnemyKind.Drone) { var pm = PerchMech(); if (pm != null) return pm; }   // GDD-D178 (EX-3): at the dock a drone hunts a pilot on the crane deck first
+            if (b.Kind == EnemyKind.Drone) { var pm = PerchMech(); if (pm != null) return pm; }   // GDD-D180 (EX-3): at the dock a drone hunts a pilot on the crane deck first
             if (m == null) return TruckMech;
             float k = Mechs.Count == 1 ? Tune.SoloTruckAggro : Tune.TruckAggro;   // fun round 1 (GF-4): a solo pilot inside the ring draws the fire
             return Dist2(b.X, b.Z, Truck.X, Truck.Z) <= Dist2(b.X, b.Z, m.X, m.Z) * k * k ? TruckMech : m;

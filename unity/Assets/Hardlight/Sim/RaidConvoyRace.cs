@@ -92,7 +92,7 @@ namespace Hardlight.Sim
             if (i <= 0) return;
             raceAdd(Tune.RaceStopAdd, 0, i);   // fun round 1 (EX-2): one value for any team
             if (i == Tune.BailAfterStop) lightBail();
-            if ((Level.Mission.Stops[i].Kind == StopKind.Fork || Level.Mission.Stops[i].Kind == StopKind.Checkpoint) && Tune.RaceForkPod > 0f)   // GDD-D178: checkpoint 2 lays it   // plan R3: the refuel's mend moves to the fork's calm, as a pod a pilot fetches
+            if ((Level.Mission.Stops[i].Kind == StopKind.Fork || Level.Mission.Stops[i].Kind == StopKind.Checkpoint) && Tune.RaceForkPod > 0f)   // GDD-D180: checkpoint 2 lays it   // plan R3: the refuel's mend moves to the fork's calm, as a pod a pilot fetches
             { var pl = Level.Mission.Stops[i].Plaza; layTruckPod(pl.CX, pl.CZ, Tune.RaceForkPod); }
         }
 
@@ -125,7 +125,7 @@ namespace Hardlight.Sim
                 case StopKind.Capture: r = Tune.CaptureR; break;
                 case StopKind.RailCrossing: r = Tune.ControlR; break;
                 case StopKind.CraneGate: case StopKind.QuayGate: r = Tune.ConsoleR; break;
-                case StopKind.Checkpoint: r = st.ControlR != null && st.ControlR.Length > 0 ? st.ControlR[0] : Tune.ControlR; break;   // GDD-D178
+                case StopKind.Checkpoint: r = st.ControlR != null && st.ControlR.Length > 0 ? st.ControlR[0] : Tune.ControlR; break;   // GDD-D180
                 case StopKind.Fork:
                     for (int k = 0; k < st.Controls.Length; k++)
                     {

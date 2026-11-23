@@ -18,7 +18,7 @@ namespace Hardlight.Gen
     }
 
     // What a Convoy stop asks of the crew (GDD-D132 proposed; build plan slice 4 has one handler per kind).
-    public enum StopKind : byte { Depot, Capture, CraneGate, RailCrossing, Fork, PlateStore, Refuel, SlagSpill, QuayGate, Dock, Checkpoint }   // Checkpoint (10, GDD-D178): a held ring, no train; Fork is retired (1b), kept so values never shift
+    public enum StopKind : byte { Depot, Capture, CraneGate, RailCrossing, Fork, PlateStore, Refuel, SlagSpill, QuayGate, Dock, Checkpoint }   // Checkpoint (10, GDD-D180): a held ring, no train; Fork is retired (1b), kept so values never shift
 
     // One Convoy stop (design/city-planning.md section 12 "Stops"): the truck spot (X, Z: the truck's centre on the route), its
     // control spots (x, y, z) with a ring radius each (0: a console or cache), its plaza, its filleted route arc from the depot on
@@ -48,7 +48,7 @@ namespace Hardlight.Gen
         public int[][] Valves;              // the slag spill's three valve posts
         public int[] CraneHook;             // the furnace gate's ladle crane hook (x, deck y, z)
         public int[][] LiftPockets;         // the plate store's lift spawn pockets (x, y, z): two on the ground, one on a hall roof
-        public int[][] Ambush;              // ambush pockets: leg, side (+1 left of travel, -1 right), x, y, z, cover (1: a wall or hall beside it); legs 0..8 on A, 9 is B's old fork leg (marks only since GDD-D178)
+        public int[][] Ambush;              // ambush pockets: leg, side (+1 left of travel, -1 right), x, y, z, cover (1: a wall or hall beside it); legs 0..8 on A, 9 is B's old fork leg (marks only since GDD-D180)
         public int[] Depot, Dock, Pickup;   // Pickup: the Strike's way out off the run's east end
         public Rect2[] Reserve;             // the uplink raid's key spots no mission spot may take: insertion pad, slag yard disc, yard apron
         public int Tries;                   // site redraws taken in all
@@ -141,7 +141,7 @@ namespace Hardlight.Gen
             m.Fork = new[] { A[p.ForkAt][0], 0, A[p.ForkAt][1] }; m.Rejoin = new[] { A[p.RejoinAt][0], 0, A[p.RejoinAt][1] };
             m.ConvoyLen = Round(FoundryGen.LengthMm(A, fr)); m.ConvoyLenB = Round(FoundryGen.LengthMm(B, fr));
 
-            // the lane band, both branches: posts and ambush pockets stand off it (GDD-D178: the truck takes A only, but B's road stays clear of pockets as before, so the housing fronts on it hold)
+            // the lane band, both branches: posts and ambush pockets stand off it (GDD-D180: the truck takes A only, but B's road stays clear of pockets as before, so the housing fronts on it hold)
             var lane = new bool[p.L * p.D]; int lh = p.ConvoyLaneW / 2 + p.WalkFoot;
             foreach (var q in new[] { A, B })
                 for (int k = 0; k + 1 < q.Length; k++)
@@ -201,7 +201,7 @@ namespace Hardlight.Gen
             m.Marks.Add(new FoundryMark(FoundryMarkKind.Crane, (p.GantryLegs[0][0] + p.GantryLegs[3][0] + p.GantryLeg) / 2, p.DeckY, (p.GantryLegs[0][1] + p.GantryLegs[3][1] + p.GantryLeg) / 2, ps));
             int rs = Array.IndexOf(p.StopKinds, StopKind.Refuel), cp = Array.IndexOf(p.StopKinds, StopKind.Checkpoint);
             m.Marks.Add(new FoundryMark(FoundryMarkKind.PodPad, p.PodPad.CX, 0, p.PodPad.CZ, rs));
-            m.Marks.Add(new FoundryMark(FoundryMarkKind.PodPad, p.PodPadB.CX, 0, p.PodPadB.CZ, cp));   // GDD-D178: B's pad stays a mark on the west road (the housing there keeps its held strip); the sim no longer lays a pod on it
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.PodPad, p.PodPadB.CX, 0, p.PodPadB.CZ, cp));   // GDD-D180: B's pad stays a mark on the west road (the housing there keeps its held strip); the sim no longer lays a pod on it
 
             // the plate store's lift pockets: the ground ones as given, then a hall roof found by a scan south from LiftRoofFrom
             var lp = new List<int[]>();
@@ -214,7 +214,7 @@ namespace Hardlight.Gen
             // ambush pockets: two a leg, one each side of the lane, on free floor off the lane and out of the plazas, found by a
             // fixed scan from the leg's middle (no draws: the stream stays the posts')
             var amb = new List<int[]>(); int v = (int)g.VoxPerM;
-            int fs = Array.IndexOf(p.StopKinds, StopKind.Checkpoint);   // GDD-D178: B's leg (9) is still marked from checkpoint 2's spot (the housing on the west road keeps its held strips); the sim never reads it
+            int fs = Array.IndexOf(p.StopKinds, StopKind.Checkpoint);   // GDD-D180: B's leg (9) is still marked from checkpoint 2's spot (the housing on the west road keeps its held strips); the sim never reads it
             for (int leg = 0; leg <= last; leg++)
             {
                 int[][] q; long a0, a1;
