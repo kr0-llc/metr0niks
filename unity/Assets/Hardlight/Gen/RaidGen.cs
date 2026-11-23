@@ -127,7 +127,13 @@ namespace Hardlight.Gen
             b.Build();
             b.G.MarkAllDirty();
             VaultSites.Place(b.Lv);   // GDD-D166: the street vaults and every vault's cameras, on their own stream (no voxel, no layout draw)
-            RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
+            if (map != null && map.Relays.Count > 0)   // Undercity pass C: the map's own relays
+            {
+                var spots = new List<int[]>();
+                foreach (var r in map.Relays) spots.Add(new[] { r.X, r.Y, r.Z, RelaySites.TierOf(r.Alert) });
+                RelaySites.PlaceAuthored(b.Lv, spots);
+            }
+            else RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
             UndercityGen.MarkVaultFaces(b.Lv);   // Undercity pass B: the lots a street vault's door is set in (the views leave them bare)
             return b.Lv;
         }

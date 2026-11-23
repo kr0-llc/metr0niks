@@ -87,7 +87,11 @@ L, D = M['bounds']['L'], M['bounds']['D']
 slumMid, avA, avB, podX = M['bands']
 EW = sorted(s['z'] for s in M['streets'] if s['kind'] == 'street' and s['x'] == 0 and s['w'] == L)   # 87, 195, 301, 408
 ROWS = [(0, EW[0])] + [(EW[i] + 20, EW[i + 1]) for i in range(len(EW) - 1)] + [(EW[-1] + 20, D)]
-X1, X2, XC = 84, 184, 440          # the slum cross streets and band 4's street (20 m each)
+XC = 440                            # band 4's north-south street (20 m)
+# The slum's two north-south cross streets jog from row to row (bent streets; the jogs meet in the east-west streets), so no two blocks are
+# the same size. Row 2's second street stays at 184 (the market and the walled block hold it).
+X1R = [84, 72, 88, 96, 80]
+X2R = [184, 196, 184, 172, 190]
 KERB = avA - 4 - 16                 # 286: the avenue kerb lots (voxel State lots, the band-2 vault faces)
 MARKET = [136, 181, 48, 48]         # the market square: on the spine, west of the second cross street
 R = 18 + 4                          # a 2x frontage's depth plus the deepest setback
@@ -145,6 +149,7 @@ def block(row, x0, x1, z0, z1, south=True, north=True, west=True, east=True, inn
 
 for row, (z0, z1) in enumerate(ROWS):
     z0 = 8 if z0 == 0 else z0; z1 = D - 8 if z1 == D else z1
+    X1, X2 = X1R[row], X2R[row]
     for (x0, x1) in [(16, X1), (X1 + 20, X2), (X2 + 20, KERB)]:
         if row == 2 and x0 == X2 + 20: continue                          # the walled block
         if row == 1 and x0 == X1 + 20:                                   # the market cuts the north side
@@ -155,6 +160,34 @@ for row, (z0, z1) in enumerate(ROWS):
             cover.append(frontage(x0, MARKET[0] - 8, z0, 3, nextF(), 'r2 market s')); continue
         block(row, x0, x1, z0, z1, east=x0 != X2 + 20)
 # row 2 by the walled block's west side and the lane: no frontage (its apron)
+
+# ---- the market cut: a diagonal street from the insertion street's south kerb (x 16..44, z 408) down to the market square's north-west
+# corner (x 136, z 229), stair-stepped 4 m at a time, 28 m wide along x (about 23 m square to its line, so 20 m clear). Every building it
+# crosses goes; its ragged edges are the point.
+DIAG = []
+for z in range(MARKET[1] + MARKET[3], EW[3], 4):
+    cx = 30 + (EW[3] - z) * (MARKET[0] - 30) // (EW[3] - MARKET[1] - MARKET[3])
+    DIAG.append(dict(kind='street', x=cx - 14, z=z, w=28, d=4))
+lots[:] = [o for o in lots if not any(o['x'] < r_['x'] + r_['w'] and r_['x'] < o['x'] + o['_w'] and o['z'] < r_['z'] + r_['d'] and r_['z'] < o['z'] + o['_d'] for r_ in DIAG)]
+
+# ---- gateways: where an 8 to 14 m alley runs between two 2x buildings of 20 m or more on one frontage, a span joins them from 12 m up (a mech walks
+# under it; NavClear is 11), as deep as the shallower of the two. Voxel prims (the view may skin them later). The first four by position.
+GATES = []
+cands = []
+for a_ in lots:
+    if a_['rot'] % 2 or a_['x'] >= KERB: continue
+    for b_ in lots:
+        if b_ is a_ or b_['rot'] != a_['rot'] or abs(b_['z'] - a_['z']) > 4: continue
+        gap = b_['x'] - a_['x'] - a_['_w']
+        if 8 <= gap <= 20 and a_['_h'] >= 20 and b_['_h'] >= 20:
+            cands.append((a_['z'], a_['x'], a_, b_, gap))
+cands.sort(key=lambda c: (c[0], c[1]))
+for c in cands[::max(1, len(cands) // 4)][:4]:
+    _, _, a_, b_, gap = c
+    h = min(a_['_h'], b_['_h']) - 2 - 12
+    z_ = max(a_['z'], b_['z']); d_ = min(a_['z'] + a_['_d'], b_['z'] + b_['_d']) - z_
+    GATES.append(dict(kind='box', ink='Cream', x=a_['x'] + a_['_w'], y=12, z=z_, w=gap, h=h, d=d_))
+print(f'{len(GATES)} gateways over alleys, the diagonal in {len(DIAG)} steps')
 
 # ---- band 4: megablocks flush to the lanes (the west column at AvB, the east column on the podium wall), pairs and twins, ~50% cover
 def mega(piece, x, z, face): put(piece, x, z, face, 'band 4')
@@ -178,7 +211,40 @@ mega('Retro_Curved_Drum_Tower', podX - 22, r[4][0], 3); mega('Retro_Curved_Drum_
 mega('Retro_Cylindrical_Silo_Cluster', E_, D - 8 - 18, 2); mega('PodTower_B', E_, r[4][0], 3)
 mega('Retro_Cylindrical_Silo_Cluster', E_, r[3][0], 3)
 
-rects = [s for s in M['streets'] if s['kind'] == 'street'] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
+# ---- band 4's open ground, each piece with a purpose: freight yards of containers (prims, 12 x 3 x 3, stacked to 6, in rows on 8 m aisles),
+# car parks (cars 5 x 2 x 2), plazas. The free cells come from an occupancy raster of the lots with a 4 m margin.
+occ = [[False] * D for _ in range(L)]
+for o in lots:
+    for x in range(max(0, o['x'] - 4), min(L, o['x'] + o['_w'] + 4)):
+        col = occ[x]
+        for z in range(max(0, o['z'] - 4), min(D, o['z'] + o['_d'] + 4)): col[z] = True
+def free(x, z, w, d): return all(not occ[i][j] for i in range(x, x + w) for j in range(z, z + d))
+def take(x, z, w, d):
+    for i in range(x, x + w):
+        for j in range(z, z + d): occ[i][j] = True
+FILL = []
+AREAS = [  # x0, x1, z0, z1, kind
+    (avB, XC, ROWS[0][0] + 8, ROWS[0][1], 'freight'), (XC + 20, podX, ROWS[1][0], ROWS[1][1], 'plaza'),
+    (avB, XC, ROWS[1][0], ROWS[1][1], 'carpark'), (XC + 20, podX, ROWS[2][0], ROWS[2][1], 'freight'),
+    (avB, XC, ROWS[2][0], ROWS[2][1], 'freight'), (XC + 20, podX, ROWS[3][0], ROWS[3][1], 'carpark'),
+    (avB, XC, ROWS[4][0], ROWS[4][1] - 8, 'plaza'), (XC + 20, podX, ROWS[4][0], ROWS[4][1] - 8, 'freight'),
+]
+INKS = ['Ochre', 'AwnTeal', 'Indigo', 'Cream', 'Slate']
+for ai, (x0, x1, z0, z1, kind) in enumerate(AREAS):
+    if kind == 'plaza':
+        yards.append(dict(kind='plaza', x=x0, z=z0, w=x1 - x0, d=z1 - z0)); continue
+    yards.append(dict(kind='yard', x=x0, z=z0, w=x1 - x0, d=z1 - z0))
+    bw, bd, bh, aisle = (12, 3, 3, 8) if kind == 'freight' else (5, 2, 2, 8)
+    for zp in range(z0 + 4, z1 - 2 * bd - 3, 2 * bd + 1 + aisle):           # rows in back-to-back pairs on an aisle
+        for z in (zp, zp + bd + 1):
+            for x in range(x0 + 4, x1 - bw - 3, bw + 2):
+                if not free(x, z, bw, bd): continue
+                h = bh * (2 if kind == 'freight' and (x // 14 + z // 4 + ai) % 3 == 0 else 1)
+                FILL.append(dict(kind='box', ink=INKS[(x // 14 + z // 5 + ai) % len(INKS)], x=x, y=0, z=z, w=bw, h=h, d=bd)); take(x, z, bw, bd)
+print(f'band 4 fill: {sum(1 for f in FILL if f["w"] == 12)} containers, {sum(1 for f in FILL if f["w"] == 5)} cars')
+
+rects = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC)] + DIAG + \
+    [dict(kind='street', x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='street', x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
 for o in lots:
     for r_ in rects:
         if o['x'] < r_['x'] + r_['w'] and r_['x'] < o['x'] + o['_w'] and o['z'] < r_['z'] + r_['d'] and r_['z'] < o['z'] + o['_d']:
@@ -193,14 +259,25 @@ area = (podX - avB - 20) * sum(b - a for a, b in ROWS)
 print(f'band 4 cover {100 * cov / area:.0f} %')
 
 # ---- write: keep the frame, replace lots, keep only the kerb lots of rows 0, 1, 3 and 4 (row 2's lane side is the walled block's apron)
-keep = [p for p in M['prims'] if p['x'] >= KERB and not (ROWS[2][0] <= p['z'] < ROWS[2][1])]
-M['prims'] = keep
-M['streets'] = [s for s in M['streets'] if s['kind'] == 'street'] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
-    [y for y in yards if y['w'] > 0 and y['d'] > 0]
-M['_doc'] = ('The Undercity, pass C (kr0 2026-11-23): one authored map, 768 x 512, whole kit buildings at 1:1. Composed by hand in '
+keep = [p for p in M['prims'] if KERB <= p['x'] < avA and not (ROWS[2][0] <= p['z'] < ROWS[2][1])]
+M['prims'] = keep + GATES + FILL
+cross = []
+for row, (z0, z1) in enumerate(ROWS):
+    for xs in (X1R[row], X2R[row]): cross.append(dict(kind='street', x=xs, z=z0, w=20, d=z1 - z0))
+M['streets'] = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC and s['d'] == D)] + cross + DIAG + \
+    [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['w'] > 0 and y['d'] > 0]
+M['_doc'] = ('The Undercity, pass C (kr0 2026-11-23): one authored map, 768 x 512, whole kit buildings (the slum at 2x, scalePct). Composed by hand in '
              'tools/maps/undercity_compose.py (city-planning s14): slum blocks of clustered shops and tenements round alleys and yards, the '
              'market square and hall on the spine, the walled block of four Kowloon blocks round its gate street, band-4 megablocks flush to '
-             'the lanes. The avenue, deck, podium, uplink area, vaults and relays are still RaidGen code on AuthoredMap.MapSeed.')
+             'the lanes. The relays are authored here; the avenue, deck, podium, uplink area and vaults are still RaidGen code on AuthoredMap.MapSeed.')
+# ---- the Uplink relays (GDD-D167, D180), by hand. D180's loop cap (the walk from the podium's top through the needed relays to the terminal
+# at most the direct walk + 350 m) keeps alerts 1 and 2 on the podium: every slum, overpass and band-4 spot is 400 m or more over it alone.
+# Alert 3 places 3 and needs any 2, and the cap reads the best pair, so its third relay may stand out west: in the walled block's gate street.
+M['relays'] = [
+    dict(id='a1-west', x=521, y=20, z=129, alert=1), dict(id='a1-east', x=755, y=20, z=310, alert=1),
+    dict(id='a2-west', x=540, y=20, z=300, alert=2), dict(id='a2-east', x=736, y=20, z=160, alert=2),
+    dict(id='a3-walled', x=244, y=0, z=258, alert=3), dict(id='a3-north', x=730, y=20, z=340, alert=3), dict(id='a3-south', x=730, y=20, z=184, alert=3),
+]
 M['lots'] = [{k: v for k, v in o.items() if not k.startswith('_')} for o in lots]
 
 def dump(m):
