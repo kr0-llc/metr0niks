@@ -1,0 +1,184 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-23-convoy-fun-r1b-plan",
+  "date": "2026-11-23",
+  "mode": "plan",
+  "inputs_read": [
+    { "path": "design/plans/2026-11-23-convoy-fun-rounds.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-23-convoy-fun-r1-plan.json" },
+    { "path": "decisions/gdd-decisions.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper the 1b clock arithmetic checks out and the fort dock, covered gate and cover answer kr0's marks. Concerns: checkpoint 2 repeats the rail ring, cover is banned where the fights are, solo walls hide spawns, and 1b stacks on an unmeasured round 1.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Clock maths holds, but the 0:32 act-3 fight allowance and the 1:29 low point are carried, not measured",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 198, "quote": "Solo dock: 2:59 + 2 x 1:00 - 4:00 = **0:59**; pair: 2:59 + 2 x 0:50 - 4:00 = **0:39**" }
+      ],
+      "recommendation": "I redid the sums: 3:00, 3:57, 4:12, 4:00, 2:59, 0:59 and 0:39 all follow, and no cap is hit (peak 4:12, so RaceCap 300 is now inert). But the 0:32 of clamps and fights is round 1's number on a different route, and a slower human has about 0:29 of slack at checkpoint 2 (1:29 low) before act 3 overtime. Gate: re-derive from round 1's measured leg medians (the plan allows it), and add a weaker-bot dock margin floor of 0:15.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "checkpoint 2 to dock",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "I was a bit slow at the rail and the clock ate the last leg" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "clock_after_clear": "3:00, 3:57, 4:12, 4:00, 2:59", "act3_rolling": "3:28 + 0:32", "dock_solo": "0:59", "dock_pair": "0:39", "min_clock": "1:29", "length_est": "10:01 to dock, 11:10 to 12:20 with unload" },
+        "knobs": [
+          { "param": "RaceMarkAddSolo", "file": "MissionTune.cs", "now": 60, "try": "75 if weaker bot arrives under 0:15" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Checkpoint 2 is the rail crossing's held ring minus the train; only the bail makes it a beat",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 177, "quote": "the held ring of the rail crossing (`ring(c, ControlR, ControlHold x holdScale)`, no train) at the old lane-A spot" }
+      ],
+      "recommendation": "Two of the last three stops become the same hold-a-ring task. Give checkpoint 2 its own texture: the kept sniper and calm as a visible lull, an alarm-beacon beat when the ring is held, Dao's bail line on the clear, and a heavier garrison than the rail crossing. Say what the player does differently there (cover and sniper lanes). Also the bail now sits 3:30 from the dock, so half pay is a weaker offer than at the old fork; check that bail rate does not fall to zero.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "checkpoint 2",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "Another ring to stand in; I did not notice it was the big decision" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Cover is barred from stop plazas, where the solo and duo fights are",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 193, "quote": "none in a stop plaza, a fillet, the barricade's clear band, the rail spur's band or a gate." }
+      ],
+      "recommendation": "Cover every 70 m passes by in about 23 s at 3 m/s, in legs that are mostly quiet. The hard fights (gate, checkpoint, dock) are the places it is excluded. Add plaza cover at the furnace bay mouth and checkpoint 2, set off the truck's lane. Also 4 m blocks do little against drones; the Player moment should say cover is against walkers and snipers.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "stop fights and rolling legs",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "The cover is always behind me when the drones come" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "spacing_m": "60 to 80", "seconds_between": "20 to 27", "inner_face_m": "9 to 11 from centreline", "ring_m": 12 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Solo dock: 6 m walls hide spawns and drones fly over; two gates split one pilot",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 192, "quote": "The last load's surges spawn outside the walls, at least 20 m beyond a gate, and walk in through the gates." }
+      ],
+      "recommendation": "Good for the pair (a gate each). For a solo pilot, two 16 m gates plus walls that block the chase camera risk 'I died to something I never saw'. Keep the gate beacons and a Dz33 gate call as required, not follow-up, show a gate arrow with count, and make the crane perch the solo answer (line to both gates, as planned). Walls do not stop riot drones; say so in the criteria, and have the capture show a drone over the wall. Cap solo walkers per gate if the sweep shows the truck dying at one gate.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "dock last load",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "They came through the gate behind the wall and I never saw them" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "walls_m": 6, "gate_m": 16, "spawn_beyond_gate_m": 20, "solo_drops_cap": 2 },
+        "knobs": [
+          { "param": "LastLoadDropsCapSolo", "file": "MissionTune.cs", "now": 2, "try": "keep; tune walker surge per gate instead" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Perch at 14 m over the truck may be the safe camp; criteria only say 'not a safe camp'",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 232, "quote": "the perch is used in at least one hand-played run and is not a safe camp (exploit-hunter)." }
+      ],
+      "recommendation": "Make it measurable: a pilot parked on the perch for the whole last load loses at least half its armour or the truck loses more than a hand-played run; drones and snipers must reach it. If it fails, add a shot angle for the walkers' heavy weapons rather than removing it. Same for the covered bay roof: a drone with no Los to the truck from above may make the furnace gate too easy.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "dock perch, furnace roof",
+        "dimension": "fairness",
+        "risk": { "type": "disengagement", "player_moment": "I sat on the crane and the dock played itself" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "high",
+      "title": "1b stacks cover, bay, fort dock and no fork on round 1's unmeasured levers: ceiling overshoot",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 163, "quote": "Starts after round 1 lands on main (protocol 44); 1b is protocol **45**." },
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 156, "quote": "(The verifier appends: knob values as shipped, the sweep table, the criteria met or missed" }
+      ],
+      "recommendation": "Round 1's result is empty. A roof, cover and a fort all help the solo, while round 1 already raised armour to 1.5; criterion 1's ceiling (at most 8 of 10 solo, pair not above) could be passed before 1b and missed after it. Require round 1's sweep as the baseline, then run 1b's sweep and report the delta per lever. If over the ceiling, add the tuning order for 1b: armour 1.35 first, then aggro 1.15, then dock walker count.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "round 1 to 1b hand-over",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "The convoy won itself" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "SoloTruckArmor", "file": "MissionTune.cs", "now": 1.5, "try": "1.35 if solo delivers over 8 of 10 after 1b" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Act 3 quiet gaps: 3:28 is short enough, but two markers and random clamps carry the beats",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 178, "quote": "skipped; route markers (`RaceMarkStops` unchanged) | act 3 markers" }
+      ],
+      "recommendation": "About 208 s with two marker adds near 70 s apart, plus the quay gate (skipped), should keep the 90 s rule, but the dock is now 625 m with no stop between the last marker and the dock. Keep criterion 9 and have the verifier report the longest gap; add a Dz33 call at the quay approach so the last 150 m is not silent. Cover blocks give a visual rhythm, not a beat.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "act 3 rolling",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "Quiet stretch before the dock" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": { "act3_rolling_s": 208, "markers": 2, "longest_gap_target_s": 90 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Furnace console at 30 m sits on the stay-near lower bound; dash cost is the whole fight tension",
+      "evidence": [
+        { "path": "design/plans/2026-11-23-convoy-fun-rounds.md", "line": 205, "quote": "console 29 to 31 m from the truck spot" }
+      ],
+      "recommendation": "A 30 m dash with the truck under a roof is a good beat if the console is visible from the bay mouth (red beacon planned). Check in the capture that the pilot leaves the 12 m ring for under 15 s and the truck holds. The F4 floor of 30 m is the limit; do not go lower.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "furnace gate console",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I left the truck for the console and lost it" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any real feel: no capture, play log or sweep supplied; everything here is on paper",
+    "q-convoy-bail-pad (open): bail pickup place unchanged",
+    "Exploit angles of perch, gate spawns and D175: exploit-hunter's plan pass",
+    "City layout of gate streets and the quay berth: city-planner"
+  ]
+}
