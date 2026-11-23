@@ -205,12 +205,12 @@ namespace Hardlight.Tests
 
         // ---- the strip
 
-        [Test] public void Strip_TenStamps_MarkDoneCurrentAhead()
+        [Test] public void Strip_Stamps_MarkDoneCurrentAhead_AndHideSkippedStops()
         {
             var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
             Assert.That(v.Hud.Shown, Is.True);
             Assert.That(v.Hud.StampShown(0), Is.EqualTo(1), "at the start the depot is the current stamp");
-            for (int i = 1; i < 10; i++) Assert.That(v.Hud.StampShown(i), Is.EqualTo(2), "stop " + i + " is ahead");
+            for (int i = 1; i < 10; i++) Assert.That(v.Hud.StampShown(i), Is.EqualTo(r.StopSkipped(i) ? -1 : 2), "stop " + i + (r.StopSkipped(i) ? " is skipped: no stamp (deep playtest 2026-11-23)" : " is ahead"));
             r.DevConvoyTo(3); v.Tick(1f / 60f, r, 0);
             for (int i = 0; i < 3; i++) Assert.That(v.Hud.StampShown(i), Is.EqualTo(0), "stop " + i + " is done");
             Assert.That(v.Hud.StampShown(3), Is.EqualTo(1)); Assert.That(v.Hud.StampShown(4), Is.EqualTo(2));

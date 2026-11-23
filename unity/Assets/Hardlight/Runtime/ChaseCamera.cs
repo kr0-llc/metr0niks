@@ -259,12 +259,25 @@ namespace Hardlight.Runtime
         public void SnapLens() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; dist = 0f; shoulderNow = -1; }
 
         public Vector2 MechFeetXZ;   // the followed mech's feet, for clamping the map pan
+
+        // The Convoy's gate lens (deep playtest 2026-11-23: at gates the lens sat inside a Captain's legs or at ground level): ConvoyView eases GateK
+        // 0..1 while a stop is worked near the local pilot. The view stands GatePullK farther back, and the lens never sits lower than GateLensUp over
+        // the mech's feet (off the street, out of a Captain's legs). 0: the plain chase. Views only.
+        public float GateK;
+        public const float GateLensUp = 7f, GatePullK = 0.22f;   // 7 m: near the pivot (7.5), so a lens looking up still keeps the mech in frame
+
+        /// The view's distance at a gate: GatePullK farther back at GateK 1.
+        public static float GateDistance(float distance, float k) => distance * (1f + GatePullK * Mathf.Clamp01(k));
+
+        /// The lens height at a gate: at least GateLensUp * k over the feet (unchanged when already higher).
+        public static float GateLensY(float lensY, float feetY, float k) => Mathf.Max(lensY, feetY + GateLensUp * Mathf.Clamp01(k));
         public void Follow(Vector3 mechFeet, District d, float dt)
         {
             MechFeetXZ = new Vector2(mechFeet.x, mechFeet.z);
             if (haveFeet && IsJump(lastFeet, mechFeet)) SnapLens();
             lastFeet = mechFeet; haveFeet = true;
             var vp = Params();
+            if (GateK > 0f) { vp.Distance = GateDistance(vp.Distance, GateK); vp.MinDistance = GateDistance(vp.MinDistance, GateK); }
             Pitch = Mathf.Clamp(Pitch, vp.PitchMin, vp.PitchMax);
             // under the deck (a ceiling within 12 m over the mech's head) the camera drops to shoulder height and stays
             // level, so it looks along the avenue instead of into the deck's underside
@@ -311,6 +324,11 @@ namespace Hardlight.Runtime
             for (int i = 0; i < 40 && shown > dist && InSolid(Pivot + dir * shown, d); i++) shown = Mathf.Max(dist, shown - 0.5f);   // a push-out past the view's distance stops at a wall
             fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
             var pos = Pivot + dir * shown;
+            if (GateK > 0f)
+            {
+                var lifted = new Vector3(pos.x, GateLensY(pos.y, mechFeet.y, GateK), pos.z);
+                if (!InSolid(lifted, d)) pos = lifted;   // never into a roof (the furnace bay's fades: ConvoyLevelDressing's roof cut)
+            }
             float shownFov = fov;
             bool closing = Netsight < netWas; netWas = Netsight;
             if (OverviewShown(Netsight, closing))

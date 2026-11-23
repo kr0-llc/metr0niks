@@ -97,9 +97,12 @@ namespace Hardlight.Runtime.Mission
             return Chip(r.Truck.Rolling, r.Truck.Why, kind, garr, valves);
         }
 
-        /// The stamp's colour state: 0 done, 1 current, 2 ahead. The current stamp is the stop being worked, else the next one to reach.
+        /// The stamp's colour state: 0 done, 1 current, 2 ahead, -1 hidden. The current stamp is the stop being worked, else the next one to reach.
+        /// A skipped stop the truck rolls past (GDD-D161, Raid.StopSkipped: today 5 to 8) has no stamp (deep playtest 2026-11-23: the strip showed
+        /// ten pips with four that never happen, read as a fork).
         public static int StampState(Raid r, int i)
         {
+            if (r.StopSkipped(i)) return -1;
             int cur = r.CurStop >= 0 ? r.CurStop : r.NextStop;
             if (r.Delivered) return 0;
             if (i == cur) return 1;
@@ -378,6 +381,9 @@ namespace Hardlight.Runtime.Mission
             for (int i = 0; i < stamp.Length; i++)
             {
                 int s = MissionHudText.StampState(r, i);
+                bool stampOn = s >= 0 && i < r.Level.Mission.Stops.Length;
+                if (stamp[i].gameObject.activeSelf != stampOn) stamp[i].gameObject.SetActive(stampOn);
+                if (!stampOn) { stampShown[i] = -1; continue; }
                 stamp[i].rectTransform.anchoredPosition = new Vector2((MissionHudText.StampFrac(r, i) - 0.5f) * 680f, 0f);
                 var c = s == 0 ? ConvoyLook.Cyan : s == 1 ? ConvoyLook.Bone : ConvoyLook.Grey;
                 if (s == 1) c.a = MissionHudText.Pulse(clock, reduced);
