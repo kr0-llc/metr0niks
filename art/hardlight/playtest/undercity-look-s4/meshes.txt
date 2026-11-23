@@ -1,0 +1,55 @@
+skyline: pieces 281 tris 149064 draws 15
+  ground: 8 tris, 16 verts
+  ring s0 r0: 18135 tris, 47541 verts
+  ring s0 r1: 18283 tris, 49971 verts
+  ring s0 r2: 13298 tris, 34420 verts
+  ring s1 r0: 17670 tris, 46322 verts
+  ring s1 r1: 18285 tris, 49597 verts
+  ring s1 r2: 13210 tris, 34748 verts
+  ring s2 r0: 7440 tris, 19504 verts
+  ring s2 r1: 6223 tris, 16833 verts
+  ring s2 r2: 4846 tris, 12410 verts
+  ring s3 r0: 8370 tris, 21942 verts
+  ring s3 r1: 10895 tris, 29589 verts
+  ring s3 r2: 7233 tris, 19465 verts
+  highways: 4656 tris, 9312 verts
+  far light strips: 512 tris, 1024 verts
+piece Tokyo_07_Tall_Olive_Tenement-far: 707 tris bounds (9.81, 22.72, 8.81)
+piece Tokyo_07_Tall_Olive_Tenement: 2799 tris bounds (9.75, 22.80, 8.78)
+piece Tokyo_02_Yellow_Arch_Tower-far: 637 tris bounds (8.81, 23.72, 8.81)
+piece Tokyo_02_Yellow_Arch_Tower: 2400 tris bounds (8.80, 23.80, 8.78)
+piece Retro_Skyscraper_Olive_A-far: 467 tris bounds (24.12, 75.75, 20.91)
+piece Retro_Skyscraper_Olive_A: 1611 tris bounds (24.15, 75.75, 21.14)
+piece Retro_Night_Neon_Block_B-far: 998 tris bounds (50.95, 44.35, 28.38)
+piece Retro_Night_Neon_Block_B: 3504 tris bounds (51.16, 44.35, 28.55)
+piece Retro_Bridged_Alley_Block_A-far: 1106 tris bounds (54.39, 47.05, 29.84)
+piece Retro_Bridged_Alley_Block_A: 3862 tris bounds (54.56, 47.05, 30.00)
+piece Retro_Curved_Drum_Tower-far: 1129 tris bounds (21.46, 48.15, 22.89)
+piece Retro_Curved_Drum_Tower: 4000 tris bounds (21.35, 48.15, 22.88)
+piece Retro_Cylindrical_Silo_Cluster-far: 465 tris bounds (19.01, 23.15, 17.76)
+piece Retro_Cylindrical_Silo_Cluster: 1560 tris bounds (18.90, 23.15, 17.80)
+piece cyberpunk_tower-far: 1404 tris bounds (9.70, 28.67, 8.08)
+piece cyberpunk_tower: 2755 tris bounds (9.70, 28.67, 8.08)
+piece Tokyo_05_Stairway_Alley_Block-far: 560 tris bounds (8.97, 14.78, 8.57)
+piece Tokyo_05_Stairway_Alley_Block: 2000 tris bounds (9.00, 14.80, 8.60)
+piece Retro_Skyscraper_Cantilever_B-far: 756 tris bounds (24.50, 83.55, 21.06)
+piece Retro_Skyscraper_Cantilever_B: 2686 tris bounds (24.50, 83.55, 21.10)
+piece PodTower_A-far: 869 tris bounds (9.74, 28.70, 9.15)
+piece PodTower_A: 3000 tris bounds (9.80, 28.70, 9.20)
+piece PodTower_B-far: 551 tris bounds (10.90, 27.10, 8.07)
+piece PodTower_B: 1876 tris bounds (10.90, 27.15, 8.10)
+piece PodTower_C-far: 872 tris bounds (10.50, 28.05, 9.15)
+piece PodTower_C: 2976 tris bounds (10.50, 28.05, 9.20)
+piece Hero_Stack_Megablock-far: 981 tris bounds (26.85, 19.75, 14.23)
+piece Hero_Stack_Megablock: 3984 tris bounds (26.98, 19.75, 14.39)
+piece Kowloon_Hero_Walled_Block-far: 3261 tris bounds (33.70, 34.74, 24.38)
+piece Kowloon_Hero_Walled_Block: 10064 tris bounds (29.25, 34.14, 24.09)
+piece bg BG_01: 695 tris bounds (22.96, 77.24, 22.96)
+piece bg BG_02: 600 tris bounds (25.02, 55.35, 22.02)
+piece bg BG_03: 600 tris bounds (33.77, 38.30, 31.84)
+piece bg BG_04: 600 tris bounds (22.02, 29.50, 18.02)
+piece bg BG_05: 500 tris bounds (18.42, 29.95, 16.09)
+piece bg BG_06: 600 tris bounds (16.42, 36.15, 15.02)
+piece bg BG_08: 500 tris bounds (20.42, 33.35, 18.42)
+piece bg Mega_01: 2269 tris bounds (109.88, 77.00, 67.88)
+piece bg Mega_02: 1695 tris bounds (64.24, 69.47, 93.95)

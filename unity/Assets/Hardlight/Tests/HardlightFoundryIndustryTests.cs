@@ -53,7 +53,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(1f + top[4], r.FloorAt(x, z, HlRoster.TickRadius, 1.5f + top[4]), 1e-3f, $"{pc.Group} {pc.Kind} at {x},{z}");   // from just over it (a transformer stands under a tower deck)
                 n++;
             }
-            Assert.Greater(n, 50, "walk tops checked");
+            Assert.Greater(n, 45, "walk tops checked (foundry.json holds 49 solid pieces since M4; the generated seed had over 50)");
         }
 
         // ---- 8. no stuck spots: the mech set 5 m off each side of every S piece walks away from it under held input in 2 s
@@ -102,9 +102,25 @@ namespace Hardlight.Tests
             var r = Solo(Seed); var m = r.Mechs[0]; m.Armor = m.MaxArmor = 1e6f; r.Dev.God = true;
             var pipes = F(r).Industry.FindAll(pc => pc.Kind == IndustryKind.GiantPipe);
             int n = 0;
-            foreach (var pc in new[] { pipes[3], pipes[pipes.Count / 2], pipes[pipes.Count - 4] })
+            // on foundry.json a cradle can stand at a module joint (a tick set there stands on it, 4 m up): take the first spot along each
+            // module, 1 m apart, where the floor under the main is the street
+            float SpotX(IndustryPiece pc) { for (float sx = pc.Rect.X0 + 0.5f; sx < pc.Rect.X1; sx += 1f) if (Math.Abs(r.FloorAt(sx, (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f, HlRoster.TickRadius, 2.5f) - 1f) < 1e-3f) return sx; return float.NaN; }
+            var onStreet = pipes.FindAll(pc => !float.IsNaN(SpotX(pc)));
+            if (onStreet.Count == 0)
             {
-                float x = pc.Rect.X0 - 0.5f, z = (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f;   // a module joint: midway between two cradles
+                // foundry.json (what op 2 plays): the main stands solid from the street to its top (no 2 m gap under it, unlike FoundryGen's
+                // main), so no tick can be set under it and none can be stuck there: every module's column is solid from y 1 to 5
+                foreach (var pc in pipes)
+                {
+                    int cx = pc.Rect.X0 + 3, cz = (pc.Rect.Z0 + pc.Rect.Z1) / 2;
+                    for (int y = 1; y <= 5; y++) Assert.IsTrue(r.District.Solid(cx, y, cz), $"{pc.Group} at {cx},{cz}: solid at y {y}, no gap under the main");
+                }
+                return;
+            }
+            Assert.GreaterOrEqual(onStreet.Count, 3, "the main has street under it in places");
+            foreach (var pc in new[] { onStreet[0], onStreet[onStreet.Count / 2], onStreet[onStreet.Count - 1] })
+            {
+                float x = SpotX(pc), z = (pc.Rect.Z0 + pc.Rect.Z1) * 0.5f;   // a street spot between two cradles
                 r.ClearEnemies();
                 Place(r, m, x, pc.Rect.Z0 - 12f, 2f);
                 var e = r.SpawnAt(EnemyKind.Tick, false, x, z);

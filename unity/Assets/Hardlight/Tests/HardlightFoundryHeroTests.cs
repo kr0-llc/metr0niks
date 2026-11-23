@@ -319,19 +319,25 @@ namespace Hardlight.Tests
                 var lamp = DistrictView.HeroLamp; int lamps = 0, greens = 0, warms = 0; var parts = Plain();
                 var green = FoundryHeroes.ReactorGlow; var glaze = FoundryHeroes.HallGlazingGlow; var ribbon = FoundryHeroes.HallRibbonGlow; var eq = new C32Eq();
                 var slag = FoundryHeroes.SlagGlow; int slags = 0; var heat = FoundryHeroes.HeatGlow; int heats = 0; var chest = FoundryHeroes.MachineLampGlow; int chests = 0;
+                var mon = FoundryHeroes.MonitorGlow; int mons = 0; var flare = FoundryHeroes.FlareGlow; int flares = 0;
                 foreach (int i in mesh.GetTriangles(1))
                 {
                     var hp = PartOf(parts, i);
                     if (eq.Equals(cols[i], lamp)) { lamps++; continue; }
                     if (eq.Equals(cols[i], green)) { Assert.AreEqual(HeroPart.Dome, hp, "green only on the dome"); greens++; continue; }
                     if (eq.Equals(cols[i], slag)) { Assert.AreEqual(HeroPart.Furnace, hp, "the slag glow only at the furnace's tap holes"); slags++; continue; }
-                    if (eq.Equals(cols[i], heat)) { Assert.IsTrue(hp == HeroPart.Furnace || hp == HeroPart.Stoves, "the works' heat only on the cast house monitor and the stoves' hot rings"); heats++; continue; }
+                    if (eq.Equals(cols[i], heat)) { Assert.AreEqual(HeroPart.Stoves, hp, "the works' heat only on the stoves' hot rings"); heats++; continue; }
+                    if (eq.Equals(cols[i], mon)) { Assert.AreEqual(HeroPart.Furnace, hp, "the boosted heat only on the cast house monitor"); mons++; continue; }
+                    if (eq.Equals(cols[i], flare)) { Assert.AreEqual(HeroPart.Furnace, hp, "the flare only on the head frame"); flares++; continue; }
                     if (eq.Equals(cols[i], glaze) || eq.Equals(cols[i], ribbon)) { Assert.AreEqual(HeroPart.TurbineHall, hp, "the warm glazing only on the hall"); warms++; continue; }
                     if (eq.Equals(cols[i], chest)) { Assert.AreEqual(HeroPart.WarMachine, hp, "the red chest lamps only on the war machine"); chests++; continue; }
                     Assert.Fail($"glow vertex colour {cols[i]} on {hp} is not Sodium, the reactor green, the hall's amber, the tap holes' slag or the works' heat");
                 }
                 Assert.AreEqual((FoundryHeroes.TapWestZs.Length + 1) * 6, slags, "the three tap holes glow (slice C), nothing else in slag");
-                Assert.AreEqual((3 + FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs) * 6, heats, "the monitor's three lit faces and each stove's hot ring");
+                Assert.AreEqual(FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs * 6, heats, "each stove's hot ring");
+                Assert.AreEqual(3 * 6, mons, "the monitor's three lit faces (furnace read 2026-11-23: MonitorBoost)");
+                Assert.AreEqual(4 * 6, flares, "the flare's two crossed quads, both faces");
+                Assert.IsFalse(eq.Equals(mon, heat) || eq.Equals(flare, mon) || eq.Equals(flare, slag), "the monitor and the flare are their own levels");
                 Assert.IsFalse(eq.Equals(heat, slag), "the heat is its own hue level, not the tap holes' slag");
                 Assert.AreEqual(6 * 6, chests, "six chest lamps, one lit quad each (slice D)");
                 Assert.Greater(lamps, 0, "there are service lamps"); Assert.Greater(greens, 0, "the dome's slits glow green"); Assert.Greater(warms, 0, "the hall's glazing is lit");
@@ -870,8 +876,10 @@ namespace Hardlight.Tests
         // cause: the grow pass under the relaxed K25 (tech-artist; orchestrator: "pins for B and C move on purpose"): the works through
         // WorksSite (S 1.3 about (-130, 400)), the catcher and scrubbers lower in design. Slice D and the water append after the gas plant.
 
-        /// <summary>Slices A, B and C's hash, grow pass (batch EditMode, 2026-11-21).</summary>
-        const ulong SliceABCPin = 0x727b6cd1724da386UL;
+        // Re-recorded 2026-11-23 (batch EditMode), cause: the furnace in-play read (Foundry thread): the cast house monitor in MonitorGlow
+        // (HeatLevel x MonitorBoost 2.5) and the gas flare on the head frame's top deck (a stub and two crossed quads in FlareGlow). Was 0x727b6cd1724da386.
+        /// <summary>Slices A, B and C's hash, the furnace read (batch EditMode, 2026-11-23).</summary>
+        const ulong SliceABCPin = 0x08dac1c8500b5bdbUL;
 
         [Test]
         public void SliceC_MeshData_IsPinned_GrowPass20261121()
@@ -972,7 +980,8 @@ namespace Hardlight.Tests
             var f = m.PartBounds[(int)HeroPart.Furnace];
             float ws = FoundryHeroes.WorksS;
             Assert.That(ws, Is.InRange(1.2f, 1.45f), "the grow pass's works scale");
-            Assert.That(Over(f.max.y), Is.InRange(70f * ws, 72.5f * ws), "the head frame's top as drawn (its rail and corner lamps)");
+            float flareTip = FoundryHeroes.FrameDeckY + FoundryHeroes.FlareStackH + FoundryHeroes.FlareH;   // the furnace read (2026-11-23): the flare stands over the rail and lamps
+            Assert.That(Over(f.max.y), Is.InRange((flareTip - 0.5f) * ws, (flareTip + 0.5f) * ws), "the flare's tip as drawn, over the head frame's deck");
             Assert.AreEqual(52f, FoundryHeroes.CastX1 - FoundryHeroes.CastX0, "the cast house 52 m wide"); Assert.AreEqual(80f, FoundryHeroes.CastZ1 - FoundryHeroes.CastZ0, "and 80 m long");
             Assert.AreEqual(20f, FoundryHeroes.CastH, "20 m walls (they read over the edge wall from the streets)");
             var st = m.PartBounds[(int)HeroPart.Stoves];
@@ -1039,10 +1048,11 @@ namespace Hardlight.Tests
                 for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i++) { if (grimeSet.Contains(m.C[i]) && !plainSet.Contains(m.C[i])) grimed++; else if (plainSet.Contains(m.C[i])) plain++; }
                 Assert.Greater(grimed, 0, $"{hp} carries grime streaks"); Assert.Greater(plain, grimed, $"{hp}: streaks, not a dirty shell");
             }
-            var heat = FoundryHeroes.HeatGlow; int up = 0, ring = 0;
+            var heat = FoundryHeroes.HeatGlow; var mon = FoundryHeroes.MonitorGlow; int up = 0, ring = 0;
+            bool Same(Color32 c, Color32 k) => c.r == k.r && c.g == k.g && c.b == k.b && c.a == k.a;
             for (int t = 0; t < m.Glow.Count; t += 3)
             {
-                int i = m.Glow[t]; var c = m.C[i]; if (c.r != heat.r || c.g != heat.g || c.b != heat.b || c.a != heat.a) continue;
+                int i = m.Glow[t]; var c = m.C[i]; if (!Same(c, heat) && !Same(c, mon)) continue;
                 var hp = PartOf(m, i);
                 float ws = FoundryHeroes.WorksS;
                 if (hp == HeroPart.Furnace) { Assert.That(Over(m.V[i].y), Is.InRange(FoundryHeroes.CastH * ws, (FoundryHeroes.CastH + FoundryHeroes.CastMonH) * ws), "on the monitor"); up++; }

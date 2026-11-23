@@ -9,12 +9,12 @@ Briefs for the 9 work streams of the [Undercity look critique](../reports/2026-1
 | S1 Grounding | Start now | nothing |
 | S2 Collision truth | Start now | nothing |
 | S5 Kit shading | Start now | nothing (night tuning follows S3) |
-| S3 Lighting and night | Brief ready | kr0, question 1 (night and rain as the default) |
-| S4 Haze and distance | Brief ready | kr0, question 5 (run all streams) |
-| S6 Map edits | Brief ready | S2 landed; kr0's "yes D196" |
-| S7 Favela layers | Brief ready | kr0, question 5 |
-| S8 State and surveillance | Brief ready | kr0, questions 2 and 3 |
-| S9 Signs and landmark | Brief ready | kr0, question 4 |
+| S3 Lighting and night | Started 17:35Z | nothing (kr0 2026-11-23: yes to all 5) |
+| S4 Haze and distance | Started 17:35Z | nothing |
+| S6 Map edits | Brief ready | S2 landed (D196 Accepted 2026-11-23) |
+| S7 Favela layers | Started 17:35Z | nothing |
+| S8 State and surveillance | Started 17:35Z | nothing |
+| S9 Signs and landmark | Started 17:35Z | nothing; sign text from the lore-writer still to come |
 
 ## Shared rules (paste at the top of every brief)
 
@@ -69,7 +69,7 @@ Paths below are under `unity/Assets/Hardlight/` unless they start with a top-lev
 
 **Goal:** the 125 flat vertex-colour kit buildings get weight and age in the shader alone, and are ready to glow at night.
 
-**Claims:** `Ink/Shaders/InkLit.shader` (Hardlight/Kit/InkLit), `Ink/Shaders/InkNoise.hlsl`, the kit material and its property block setup. Must not touch `Shaders/HlInk.hlsl`, other shaders or view code; if the per-building tint needs one line in `UndercityKitView.cs`, ask on the board.
+**Claims (corrected by the lead 2026-11-23: the kit buildings draw with Hardlight/InkLit, not Kit/InkLit):** `Shaders/HlInkLit.shader` (the gated `_Kit*` hook only), `Ink/Shaders/InkNoise.hlsl`, and the `kitMat` lines in `Runtime/Dressing/Undercity/UndercityKitView.cs`. Must not touch `Shaders/HlInk.hlsl`, other shaders or view code; if the per-building tint needs one line in `UndercityKitView.cs`, ask on the board.
 
 **Do, each behind its own material float so the lead can tune or switch it off:**
 1. **Palette remap:** pull the kit's toy greens, teals and creams toward the game palette: desaturate, then tint by band toward gunmetal, concrete grey, soot, rust and sodium-lit ochre. Keep hue variety between buildings; a per-building hash from world position gives each one a small value and hue offset. Rust must stay clearly apart from State red (critique: rust roofs read close to State red), so keep rust browner and darker.

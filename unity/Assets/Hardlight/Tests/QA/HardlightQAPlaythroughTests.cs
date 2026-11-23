@@ -11,6 +11,7 @@ namespace Hardlight.Tests.QA
     // The QA pass's headless runner (npm run qa). Plays each persona over N seeds and levels with no rendering and writes
     // one JSON per run to feedback/synthetic/qa/runs/. Reader agents read those files (tools/qa/README.md).
     //   HLQA_SEEDS=4,5,6   HLQA_LEVELS=1,3   HLQA_OUT=<folder>   (defaults below)
+    [Category("Nightly")]   // test pyramid: autopilot playthroughs
     public class HardlightQAPlaythroughTests
     {
         // The Editor is already running, so env vars of the calling shell do not reach it: tools/qa/qa.mjs writes

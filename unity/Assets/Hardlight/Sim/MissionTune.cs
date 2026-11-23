@@ -164,7 +164,7 @@ namespace Hardlight.Sim
         public float OvertimeFuse = 3f, OvertimeFuseSolo = 5f;     // seconds with nobody holding before the impound, by pilots in the mission (GF-3)
         public float OvertimeBudget = 60f;               // the longest one overtime lasts, held or not (EX-2)
         public int ClampEvery = 3;                       // from act 2 on, every Nth segment drop leads with a clamper
-        public float ClampBolt = 2f, ClampReach = 5f;    // a clamper this long within this many metres of the truck bolts its clamp on
+        public float ClampBolt = 2f, ClampReach = 5f;    // a clamper this long within this many metres of the truck's box bolts its clamp on
         public float ClampHp = 150f, ClampSoloScale = 0.7f, ClampHitR = 2f;   // the clamp's armour (x the alert's walker health scale; x the solo share), and how near an aim line must pass it
         // the bail-out's fields (BailAfterStop, BailWindow, BailPayShare, BailR, BailHold, BailOff) are gone with the bail (GDD-D182)
         public int Act3After = 4;                        // act 3 starts when this stop is cleared (the fork; ActStart2 still starts it at the slag spill if that stop runs)
@@ -196,6 +196,9 @@ namespace Hardlight.Sim
         public float StopPodSide = 7f;                   // metres off the truck's left side, level with its centre, where that pod lands
         public float StopAreaPad = 4f;                   // a gate's console waits while a ground enemy stands within this of the stop's plaza (Captains and strays, not only its garrison)
         public float StopEliteHold = 15f;                // ... and while any living Riot Captain (Elite) is within this many metres of the console (deep playtest: no hold progress near a Captain)
+        // ---- GDD-D195 (9), Convoy round 2 step 4: the truck is at risk (deep playtest: the pilot was the weak point, the truck never fell under 987/1200)
+        public float TruckRunShare = 0.5f;               // the share of a leg's door walkers that run for the truck (0.5: every other one); they hunt it until a pilot hurts them or comes near
+        public float TruckRunPeel = 10f;                 // a runner gives up the truck when a pilot is within this many metres of it (or has hit it)
         // ==== end of the Convoy race block ====
     }
 }

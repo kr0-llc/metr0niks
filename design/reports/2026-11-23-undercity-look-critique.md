@@ -150,8 +150,8 @@ Only **S6 Map edits** touches `undercity.json` and `tools/maps/undercity_compose
 
 ## 5. Questions for kr0
 
-1. **Should the Undercity always play at night in rain?** Recommended: yes, with day kept as a dev switch.
-2. **Should State cameras stay dressing only, or spot you?** Recommended: dressing only for now.
-3. **Can S8 kitbash new State buildings in Blender from your kit's pack_01 and pack_08 pieces?** Recommended: yes, with drafts on the Review Desk before they are canon.
-4. **Should one giant hologram over the Uplink be the district landmark?** Recommended: yes, a State propaganda figure, with the text from the lore-writer.
-5. **Run all 9 streams at once on smaller models?** Recommended: yes, with S2 then S6 in sequence and one re-tour at the end.
+1. **Should the Undercity always play at night in rain?** Recommended: yes, with day kept as a dev switch. **kr0 2026-11-23: yes.**
+2. **Should State cameras stay dressing only, or spot you?** Recommended: dressing only for now. **kr0 2026-11-23: yes.**
+3. **Can S8 kitbash new State buildings in Blender from your kit's pack_01 and pack_08 pieces?** Recommended: yes, with drafts on the Review Desk before they are canon. **kr0 2026-11-23: yes.**
+4. **Should one giant hologram over the Uplink be the district landmark?** Recommended: yes, a State propaganda figure, with the text from the lore-writer. **kr0 2026-11-23: yes.**
+5. **Run all 9 streams at once on smaller models?** Recommended: yes, with S2 then S6 in sequence and one re-tour at the end. **kr0 2026-11-23: yes.**

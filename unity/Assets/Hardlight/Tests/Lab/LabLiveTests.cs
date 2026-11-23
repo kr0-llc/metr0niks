@@ -10,6 +10,7 @@ using NUnit.Framework;
 namespace Hardlight.LabTests
 {
     // Lab redesign L4 (TDD-D48): live tuning, the Live/Restart tags and the sweep row.
+    [Category("Nightly")]   // test pyramid: two 300-tick raids per Live knob
     public class LabLiveTests
     {
         static Knob K(string key) => LabKnobs.Find(key) ?? throw new AssertionException("no knob " + key);

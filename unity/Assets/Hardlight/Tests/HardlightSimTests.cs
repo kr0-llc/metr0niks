@@ -209,25 +209,27 @@ namespace Hardlight.Tests
             Assert.That(seconds, Is.InRange(6f, 8f));
         }
 
+        // Rewritten 2026-11-23 (Undercity pass C, GDD-D196): the hand-made map has no free-standing street block, every 12 m street-level chunk carries
+        // storeys above it. The rule is the same (a breached street-level block leaves a standable node inside it); the block is now the first
+        // 12 m chunk with the fewest chunks resting on it, and the run lasts past the creak so what stood on it has fallen before the check.
         [Test]
         public void StreetLevelBreach_IsWalkable()
         {
             var r = Quiet(); var d = r.District;
-            Chunk block = null;
+            Chunk block = null; int bestUp = int.MaxValue;
             foreach (var c in d.Chunks)
             {
-                if (c.Kind != ChunkKind.Block || c.MinY != 1 || c.MaxY > HlTune.StreetBand || c.MaxX - c.MinX < 10 || c.MaxZ - c.MinZ < 10) continue;
-                bool above = false;
-                foreach (int o in c.Links) if (o != District.GroundId && d.Chunks[o].MinY > c.MaxY) above = true;
-                if (!above && c.Cells.Count > 600) { block = c; break; }
+                if (c.Kind != ChunkKind.Block || c.MinY != 1 || c.MaxY > HlTune.StreetBand || c.MaxX - c.MinX < 10 || c.MaxZ - c.MinZ < 10 || c.Cells.Count <= 600) continue;
+                int up = 0; foreach (int o in c.Links) if (o != District.GroundId && d.Chunks[o].MinY > c.MaxY) up++;
+                if (up < bestUp) { bestUp = up; block = c; }
             }
-            Assert.NotNull(block, "no free-standing street block");
+            Assert.NotNull(block, "no street-level block of 12 m");
             Break(r, block);
-            Run(r, 60, q => Idle(q));
+            Run(r, 60 + (bestUp > 0 ? 600 : 0), q => Idle(q));
             bool node = false;
             for (int n = 0; n < r.Nav.Count; n++)
                 if (r.Nav.Alive[n] && r.Nav.NY[n] == 1 && r.Nav.NX[n] > block.MinX + 1 && r.Nav.NX[n] < block.MaxX - 1 && r.Nav.NZ[n] > block.MinZ + 1 && r.Nav.NZ[n] < block.MaxZ - 1) node = true;
-            Assert.IsTrue(node, $"no standable node inside the breach {block.MinX}..{block.MaxX}, {block.MinZ}..{block.MaxZ}");
+            Assert.IsTrue(node, $"no standable node inside the breach {block.MinX}..{block.MaxX}, {block.MinZ}..{block.MaxZ} ({bestUp} chunks stood on it)");
         }
 
         [Test]
