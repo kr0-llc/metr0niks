@@ -305,7 +305,7 @@ namespace Hardlight.Runtime.Dressing
                 var r0 = Roofs[i]; b.Clear();
                 int j = i;
                 for (; j < Roofs.Count && Roofs[j].Group == r0.Group; j++) RoofMesh(b, Roofs[j].Prop, Roofs[j].Pos - r0.Pos, Quaternion.Euler(0, Roofs[j].Yaw, 0));
-                if (LookProfile.Roofs && r0.Rect && CrownSeated(d.Grid, r0)) CrownMesh(b, r0.Kind, new Vector2(r0.Box.x - r0.Pos.x, r0.Box.y - r0.Pos.z), new Vector2(r0.Box.z - r0.Pos.x, r0.Box.w - r0.Pos.z), Hash((int)r0.Box.x, (int)r0.Pos.y, (int)r0.Box.y, 703, seed));
+                if (LookProfile.Roofs && r0.Rect) CrownMesh(b, r0.Kind, new Vector2(r0.Box.x - r0.Pos.x, r0.Box.y - r0.Pos.z), new Vector2(r0.Box.z - r0.Pos.x, r0.Box.w - r0.Pos.z), Hash((int)r0.Box.x, (int)r0.Pos.y, (int)r0.Box.y, 703, seed));
                 var go = new GameObject("roof " + r0.Prop);
                 go.transform.SetParent(propsRoot, false);
                 go.transform.SetPositionAndRotation(r0.Pos, Quaternion.identity);
@@ -313,17 +313,6 @@ namespace Hardlight.Runtime.Dressing
                 props.Add((go, r0.Chunk, 0));
                 i = j;
             }
-        }
-
-        /// S1 (float lint): the crown runs along the box edge, so every cell of that edge must be roof (solid under the crown, open at it);
-        /// a box with a notch, a step or a lower deck on its edge draws no crown (it would hang over the gap).
-        static bool CrownSeated(Hardlight.Gen.VoxelGrid g, in Roof r)
-        {
-            int y = Mathf.RoundToInt(r.Pos.y) - 1, x0 = (int)r.Box.x, z0 = (int)r.Box.y, x1 = (int)r.Box.z, z1 = (int)r.Box.w;
-            bool Cell(int x, int z) => g.Get(x, y, z) != 0 && g.Get(x, y + 1, z) == 0;
-            for (int x = x0; x < x1; x++) if (!Cell(x, z0) || !Cell(x, z1 - 1)) return false;
-            for (int z = z0; z < z1; z++) if (!Cell(x0, z) || !Cell(x1 - 1, z)) return false;
-            return true;
         }
 
         /// How far past the roof edge a megacorp crown fin hangs (m): clear of the mech's body at the edge (kr0 web report c90e851d).
@@ -393,14 +382,14 @@ namespace Hardlight.Runtime.Dressing
                         // ("don't expect to clip through this"): the fin used to stand on the roof 0.4 m in from the edge, where the mech walks, so the
                         // mech's body passed through it. It now hangs out past the edge on two outriggers, 1.7 m clear (the mech's radius is 1.56 m
                         // and its centre stops at the edge), so a mech at the very edge never touches it. View only.
-                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3), gap = FinGap, fy = 1.0f + fh * 0.5f;
+                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3), gap = FinGap, fy = 0.8f + fh * 0.5f;   // S1: the fin's foot overlaps its outriggers (0.57 to 0.87)
                         var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, fy, hi.y + gap) : new Vector3(hi.x + gap, fy, (lo.y + hi.y) * 0.5f);
                         b.Box(c0, id, xLong ? new Vector3(L, fh, 0.6f) : new Vector3(0.6f, fh, L), C("b8b4cc"));
                         b.Box(c0 + Vector3.up * (fh * 0.5f + 0.2f), id, new Vector3(0.5f, 0.4f, 0.5f), SignWords.MegaCyan);
                         foreach (float s in new[] { -0.4f, 0.4f })
                         {
                             var o0 = c0 + (xLong ? Vector3.right : Vector3.forward) * (s * L);
-                            o0.y = 0.9f; if (xLong) o0.z = hi.y + gap * 0.5f - 0.1f; else o0.x = hi.x + gap * 0.5f - 0.1f;
+                            o0.y = 0.72f; if (xLong) o0.z = hi.y + gap * 0.5f - 0.1f; else o0.x = hi.x + gap * 0.5f - 0.1f;
                             b.Box(o0, id, xLong ? new Vector3(0.3f, 0.3f, gap + 0.2f) : new Vector3(gap + 0.2f, 0.3f, 0.3f), dark);
                         }
                         break;
@@ -474,7 +463,7 @@ namespace Hardlight.Runtime.Dressing
                     Bx(new Vector3(0.5f, 5.5f, 0), Quaternion.Euler(0, 0, 25f), new Vector3(0.1f, 2.6f, 0.1f), dark);
                     Bx(new Vector3(-0.4f, 6.6f, 0.3f), Quaternion.Euler(20f, 0, -20f), new Vector3(0.1f, 2.0f, 0.1f), dark);
                     foreach (float yy in new[] { 3.0f, 4.8f, 6.6f }) Bx(new Vector3(0, yy, 0), id, new Vector3(1.4f, 0.08f, 0.08f), dark);
-                    Bx(new Vector3(0.6f, 2.4f, 0.2f), id, new Vector3(0.5f, 0.9f, 0.25f), C("8d90a8"));
+                    Bx(new Vector3(0.32f, 2.4f, 0.2f), id, new Vector3(0.5f, 0.9f, 0.25f), C("8d90a8"));   // S1: the box sits on the mast
                     break;
                 case RoofKind.VentStack:
                     Bx(new Vector3(0, 0.25f, 0), id, new Vector3(3.0f, 0.5f, 2.0f), dark);
@@ -482,7 +471,7 @@ namespace Hardlight.Runtime.Dressing
                     {
                         float hh = 1.6f + (sx + 1f) * 0.6f;
                         Bx(new Vector3(sx, 0.5f + hh * 0.5f, 0), id, new Vector3(0.5f, hh, 0.5f), metal);
-                        Bx(new Vector3(sx, 0.6f + hh, 0), id, new Vector3(0.75f, 0.14f, 0.75f), dark);
+                        Bx(new Vector3(sx, 0.55f + hh, 0), id, new Vector3(0.75f, 0.14f, 0.75f), dark);
                     }
                     break;
                 case RoofKind.Shack:
