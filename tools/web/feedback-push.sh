@@ -19,6 +19,8 @@ git remote set-url origin "$remote"
 git checkout --quiet main 2>/dev/null || git checkout --quiet -B main origin/main
 git fetch --quiet origin main || { echo "git fetch failed"; exit 1; }
 git rebase --quiet origin/main || { git rebase --abort; echo "rebase failed; leaving local commits for a person"; exit 1; }
+# Firebase players first (TDD-D53): Firestore intake -> the data folder; a failure (no login, Firestore off) never stops the push.
+node tools/web/firebase-pull.mjs || echo "firebase:pull skipped"
 out="$(node tools/web/feedback-pull.mjs)" || { echo "pull failed: $out"; exit 1; }
 echo "$out"
 git add feedback/human/web
