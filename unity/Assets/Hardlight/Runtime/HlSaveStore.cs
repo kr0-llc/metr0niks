@@ -47,22 +47,24 @@ namespace Hardlight.Runtime
             decidedSigned = true; decidedUid = Cloud.Uid();
             string cj = Cloud.PendingJson(); bool cloudPresent = !string.IsNullOrEmpty(cj);
             double cms = cloudPresent ? Cloud.PendingSavedAt() : 0;
-            bool local = File.Exists(Path);
+            bool localFile = File.Exists(Path), local = localFile;
+            string lj = null;
+            if (local) { try { lj = File.ReadAllText(Path); } catch (Exception) { } }
+            if (local && (lj == null || Parse(lj, out _) == null)) local = false;   // a local file that fails Parse and Validate counts as absent: never pushed, a valid cloud save replaces it (backed up)
             double lms = local ? HlCloud.ToUtcMs(File.GetLastWriteTimeUtc(Path)) : 0;
-            bool same = false;
-            if (local && cloudPresent) { try { same = File.ReadAllText(Path) == cj; } catch (Exception) { } }
+            bool same = local && cloudPresent && lj == cj;
             switch (HlCloud.Decide(local, lms, cloudPresent, cms, same))
             {
                 case CloudChoice.PushLocal:
-                    try { Cloud.Push(File.ReadAllText(Path)); } catch (Exception e) { LastError = "the save can't be read: " + e.Message; }
+                    Cloud.Push(lj);
                     return null;
                 case CloudChoice.UseCloud:
                     var s = Parse(cj, out var bad);
                     if (s == null) { CloudBad = LastError = "the cloud save is bad: " + bad; return null; }
-                    if (local && !Backup()) return null;
+                    if (localFile && !Backup()) return null;
                     try { Directory.CreateDirectory(Dir); File.WriteAllText(Path, cj); }
                     catch (Exception e) { LastError = "the save can't be written: " + e.Message; return null; }
-                    AdoptedOverLocal = local;
+                    AdoptedOverLocal = localFile;
                     return s;
                 default: return null;
             }

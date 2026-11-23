@@ -26,10 +26,18 @@ namespace Hardlight.Runtime
             var s = st.TryAdoptCloud();
             if (s != null) { if (st.AdoptedOverLocal) Toast = "Loaded your cloud save."; }
             else if (st.CloudBad != null) Debug.LogWarning("[Hardlight] " + st.CloudBad);
-            if (s == null && PersistCampaign) { s = st.Load(); LoadError = s == null ? st.LastError : null; }   // the local file, when the cloud did not take over
+            string cloudErr = s == null ? st.LastError : null;   // the cloud's own error (bad JSON, adopt write), kept when Load runs next
+            if (s == null && PersistCampaign)   // the local file, when the cloud did not take over
+            {
+                s = st.Load();
+                string was = LoadError;
+                LoadError = s == null ? (st.LastError ?? cloudErr) : cloudErr;
+                if (s == null && LoadError != was) ShowTitle();
+            }
+            else if (s == null && cloudErr != null && cloudErr != LoadError) { LoadError = cloudErr; ShowTitle(); }
             if (s == null) return;
             ReplacingCampaign();
-            Campaign = new Campaign(s); LoadError = null;
+            Campaign = new Campaign(s);
             if (Campaign.ResolveInterrupted()) { Save(s); Toast = "Your last mission was left mid-way: it counts as a death."; }
             ShowTitle();
         }

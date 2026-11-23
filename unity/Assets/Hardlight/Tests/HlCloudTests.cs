@@ -156,6 +156,24 @@ namespace Hardlight.Tests
             Assert.IsFalse(HlSaveStore.WantsCloud(null, 1));
         }
 
+        [Test] public void Adopt_InvalidLocal_CountsAsAbsent_ValidCloudWins_WithBackup()
+        {
+            var dir = TempDir(); Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "player-0.json"), "{ broken");
+            var f = new Fake { Json = Json(Save(9, 5)), At = 1 };   // an old cloud time: with a valid local it would lose
+            var st = Store(f, dir);
+            Assert.NotNull(st.TryAdoptCloud());
+            Assert.AreEqual(1, st.Backups().Length);
+            Assert.AreEqual(5, new HlSaveStore(dir).Load().Bank);
+        }
+
+        [Test] public void Adopt_InvalidLocal_NoCloud_IsNeverPushed()
+        {
+            var dir = TempDir(); Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "player-0.json"), "{ broken");
+            var f = new Fake(); var st = Store(f, dir);
+            Assert.IsNull(st.TryAdoptCloud());
+            Assert.AreEqual(0, f.Pushed.Count);
+        }
+
         // ---- Write
 
         [Test] public void Write_PushesTheExactJson_OnceDecided()
