@@ -212,6 +212,18 @@ namespace Hardlight.Gen
         public Rect2 K3Plinth;               // the quay slewing crane's plinth
         public int[] K4At;                   // the quay portal crane's centre (x, z)
         public Rect2 TankFarm;               // the quay tank farm's ring (x, z)
+        // ---- the war works (slice G, FoundryWorks; design/plans/2026-11-23-foundry-war-works-g.md): parts yards, the first east hall's open
+        // front, the test yard, the siding, the section gantry and the power rows, after the industry pass on their own stream. Sites from the
+        // Step 0 free-cell scan (seeds 1-60 and 4242). Works false is for tests (the world as before G). Every number is a T.
+        public bool Works;
+        public int WorksIndM, WorksConvoyM, WorksGateM, WorksDeckM;   // keep-outs: E's footprints, Convoy 1b's dock, plaza and controls, the dock gates' approach, the crane deck
+        public int WorksStreetBand, WorksStreetChunk, WorksUpperChunk;   // District's chunk cells (HlTune.StreetBand, StreetChunk, UpperChunk; Gen cannot see Sim)
+        public Rect2[] WorksYardA, WorksYardB; public int WorksYardBMax, WorksYardChunkMax, WorksRowD, WorksAisle, WorksGap;   // parts yards: candidate rects, rows, gaps
+        public int AlcoveW, AlcoveD, AlcoveH, AlcoveFrameIn, AlcoveRoofMin, AlcoveSpineTop;   // W3: the alcove cut in the first east hall's south face, the frame's distance in
+        public Rect2 TestYard; public int[] StandAt, TestGate; public int StandBraceTop; public int[][] BlastWallAt, WreckAt; public int WreckLo, WreckHi;   // W4
+        public int SidingX0, SidingZ, SidingGap; public int[] TurnoutAt;   // W5: the first buffer stop's x, the cars' centre line, the coupling gap; the turnout's west x and its north z (onto the spur)
+        public int[] RunwayX; public int RunwaySouthZ, RunwayY, RunwayLoadY;   // W6: legs' x span, the legs' z, runway underside, the hung load's underside
+        public int[] HallRow, TestYardRow;   // W9: transformer rows (x, z, yaw)
 
         // The Undercity as RaidGen draws it today: read only, so nothing moves (RaidGenTests pins unchanged). Fields RaidGen has
         // no use for stay null or zero.
@@ -395,6 +407,24 @@ namespace Hardlight.Gen
             K3Plinth = new Rect2(588, 29, 598, 39),   // the plan's z 40-50 met the run's south bollard row (z 41): 2 m south of it
             K4At = new[] { 591, 150 },
             TankFarm = new Rect2(584, 206, 600, 242),   // the ring; its third transformer and racks stand north of it, to z 246
+            // slice G (plan s2, re-sited by the Step 0 scan): W1 north of the plate store across the pipe and a rack on its west strip; W2 up
+            // to 3 of the quay corner (its last row flush with the map edge), the gap between the east halls and the second hall's lot (the
+            // dock road's east verge cut off the road's edge from the mech's walk, K14); the test yard
+            // (W4) on the quay corner and the siding (W5) on the strip between the avenue and the spur (the plan's sites lay on the spur's
+            // rail band); the gantry (W6) legs south of the dock, its runway over the dock at 30 m to the second hall's wall
+            Works = true,
+            WorksIndM = 4, WorksConvoyM = 8, WorksGateM = 16, WorksDeckM = 4,
+            WorksStreetBand = 12, WorksStreetChunk = 12, WorksUpperChunk = 8,
+            WorksYardA = new[] { new Rect2(252, 332, 292, 366), new Rect2(216, 276, 224, 290) },
+            WorksYardB = new[] { new Rect2(576, 252, 600, 288), new Rect2(498, 212, 512, 236), new Rect2(516, 212, 576, 238) },
+            WorksYardBMax = 3, WorksYardChunkMax = 24, WorksRowD = 8, WorksAisle = 8, WorksGap = 2,
+            AlcoveW = 24, AlcoveD = 20, AlcoveH = 20, AlcoveFrameIn = 8, AlcoveRoofMin = 3, AlcoveSpineTop = 18,
+            TestYard = new Rect2(576, 92, 600, 138), StandAt = new[] { 578, 104 }, TestGate = new[] { 104, 124 }, StandBraceTop = 40,
+            BlastWallAt = new[] { new[] { 578, 96, 0 }, new[] { 586, 96, 0 } },
+            WreckAt = new[] { new[] { 577, 129 }, new[] { 584, 129 }, new[] { 591, 129 } }, WreckLo = 3, WreckHi = 3,   // one row, 2 m apart: a second row left 3 m mech-only gaps (K14)
+            SidingX0 = 443, SidingZ = 142, SidingGap = 1, TurnoutAt = new[] { 427, 152 },
+            RunwayX = new[] { 516, 536 }, RunwaySouthZ = 141, RunwayY = 30, RunwayLoadY = 16,   // the legs 4 m off the dock road's west edge (x 540): the mech's walk keeps its kerb cells (K14)
+            HallRow = new[] { 436, 258, 1 }, TestYardRow = new[] { 597, 92, 1 },
         };
 
         // Strike sites at an alert (D129: 3, or StrikeSitesHigh at alert StrikeHighAlert and up).

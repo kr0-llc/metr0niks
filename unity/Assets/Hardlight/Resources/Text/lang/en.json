@@ -133,6 +133,7 @@
   "pw.owned": "OWNED",
   "pw.buy": "BUY · {0}",
   "pw.needmore": "NEED {0} MORE",
+  "pw.needmoreprice": "NEED {0} MORE · {1}",
   "pw.locked": "LOCKED",
   "pw.daosellsmore": "DAO SELLS MORE",
   "pw.daosellsline": "Nothing else owned for this slot. Dao sells more.",

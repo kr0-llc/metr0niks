@@ -5,8 +5,8 @@ namespace Hardlight.Gen.Maps
 {
     // The Foundry half of AuthoredMap.Build (design/plans/2026-11-23-foundry-authored-map.md, slice M2): the parts of a file-built Foundry
     // that are not lots. Ground: the grid with its street floor and the RaidLevel fields the sim reads (route, bands, extract, the header
-    // marks), from the file's insert, bands, landmarks and ext "level". StampSolids: ext "kitPieces" tagged solid (slice E's voxel pieces,
-    // their own world boxes and ink), then the prims (box, ink, "Air" clears). Finish: the facts and the mission onto the level, the marks
+    // marks), from the file's insert, bands, landmarks and ext "level". StampSolids: ext "kitPieces" tagged solid (slices E's and G's voxel
+    // pieces, their own world boxes and ink) or cut (G's alcove, cleared), then the prims (box, ink, "Air" clears). Finish: the facts and the mission onto the level, the marks
     // in FoundryGen.Generate's order. Engine-free, integers only, file order throughout.
     public static class FoundryMapLevel
     {
@@ -37,13 +37,20 @@ namespace Hardlight.Gen.Maps
             return lv;
         }
 
-        /// <summary>Slice E's solid kit pieces (their boxes in their ink), then the prims, over the stamped lots: the file's last word on every cell.</summary>
+        /// <summary>The solid kit pieces of slices E and G (their boxes in their ink) and G's cut (cleared), in file order, then the prims, over the stamped lots: the file's last word on every cell.</summary>
         public static void StampSolids(MapSpec s, VoxelGrid g)
         {
             if (s.Ext.TryGetValue("kitPieces", out var pieces))
                 foreach (var e in pieces)
                 {
-                    if (e.Str("tag", "solid") != "solid" || e.Int("skin", 0) != 0) continue;
+                    string tag = e.Str("tag", "solid");
+                    if (tag == "cut")   // slice G's alcove: its boxes cleared, in file order (the frame after it stands in the air it leaves)
+                    {
+                        var cb = e.Arr("boxes"); if (cb == null) continue;
+                        for (int i = 0; i + 5 < cb.Length; i += 6) g.FillBox(cb[i], 1 + cb[i + 1], cb[i + 2], cb[i + 3], 1 + cb[i + 4], cb[i + 5], 0);
+                        continue;
+                    }
+                    if (tag != "solid" || e.Int("skin", 0) != 0) continue;
                     var b = e.Arr("boxes"); if (b == null) continue;
                     byte ink = InkOf(e.Str("ink") ?? throw new FormatException("kitPieces '" + e.Str("shape") + "': a solid piece needs its ink"));
                     for (int i = 0; i + 5 < b.Length; i += 6) g.FillBox(b[i], 1 + b[i + 1], b[i + 2], b[i + 3], 1 + b[i + 4], b[i + 5], ink);
@@ -60,6 +67,7 @@ namespace Hardlight.Gen.Maps
         {
             f.Level = lv;
             f.Industry.AddRange(Industry(s));
+            f.Works.AddRange(Works(s));
             lv.Mission = f.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = f;
             foreach (var m in f.Marks) lv.Marks.Add(new Mark(FoundryGen.ToMark(m.Kind), m.X, m.Y, m.Z));
             foreach (var m in f.Mission.Marks) lv.Marks.Add(new Mark(FoundryGen.ToMark(m.Kind), m.X, m.Y, m.Z));
@@ -79,6 +87,28 @@ namespace Hardlight.Gen.Maps
                 {
                     Kind = (IndustryKind)Enum.Parse(typeof(IndustryKind), kind), Group = e.Str("group"), Rect = new Rect2(r[0], r[1], r[2], r[3]),
                     Yaw = e.Int("rot", 0), Solid = e.Str("tag", "solid") == "solid", Skin = e.Int("skin", 0) != 0, OnFence = e.Int("onFence", 0) != 0,
+                };
+                var b = e.Arr("boxes"); if (b != null) for (int i = 0; i + 5 < b.Length; i += 6) pc.Boxes.Add(new[] { b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5] });
+                var h = e.Arr("holders"); if (h != null) for (int i = 0; i + 2 < h.Length; i += 3) pc.Holders.Add(new[] { h[i], h[i + 1], h[i + 2] });
+                o.Add(pc);
+            }
+            return o;
+        }
+
+        /// <summary>Slice G's pieces back from ext "kitPieces" (items with a "works" kind) as FoundryLevel.Works: the view's records; solid ones
+        /// also wrote voxels and the cut cleared its boxes.</summary>
+        public static List<WorksPiece> Works(MapSpec s)
+        {
+            var o = new List<WorksPiece>();
+            if (!s.Ext.TryGetValue("kitPieces", out var items)) return o;
+            foreach (var e in items)
+            {
+                var kind = e.Str("works"); if (kind == null) continue;
+                var r = e.Arr("rect"); string tag = e.Str("tag", "solid");
+                var pc = new WorksPiece
+                {
+                    Kind = (WorksKind)Enum.Parse(typeof(WorksKind), kind), Group = e.Str("group"), Id = e.Str("id"), Rect = new Rect2(r[0], r[1], r[2], r[3]),
+                    Yaw = e.Int("rot", 0), Solid = tag == "solid", Cut = tag == "cut", Placeholder = e.Int("placeholder", 0) != 0, Yard = e.Int("yard", -1),
                 };
                 var b = e.Arr("boxes"); if (b != null) for (int i = 0; i + 5 < b.Length; i += 6) pc.Boxes.Add(new[] { b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5] });
                 var h = e.Arr("holders"); if (h != null) for (int i = 0; i + 2 < h.Length; i += 3) pc.Holders.Add(new[] { h[i], h[i + 1], h[i + 2] });

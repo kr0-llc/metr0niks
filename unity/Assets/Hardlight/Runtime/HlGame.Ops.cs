@@ -250,9 +250,14 @@ namespace Hardlight.Runtime
             if (err != null) return err;
             DevClimb = false;
             Save(Campaign.Save);
-            if (Campaign.AtRestStop) ShowRestStop(); else DropIn();
+            if (Campaign.AtRestStop) ShowRestStop();
+            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (contract, condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
+            else DropIn();
             return null;
         }
+
+        /// City map START or RESUME: through the drop splash for a solo raid, straight to DropIn in co-op or when no raid is next.
+        public static bool PickShowsSplash(bool coopLink, bool raidNext) => !coopLink && raidNext;
 
         /// City map: leave the op in progress (plan 16.11). Null, or why not.
         public string LeaveCurrentOp() { ResolveHeldCoop(); var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }

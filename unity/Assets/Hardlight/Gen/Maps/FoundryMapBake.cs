@@ -11,8 +11,8 @@ namespace Hardlight.Gen.Maps
     // What it writes, in order: every piece M1 has an id for as a lot (pits, the gallery and its vats, the stack, towers, pipes, perches,
     // halls, the shed, the Convoy boxes and cover, housing, fillers, the bridge, roof cover, docks, trenches); the extract and the spire's
     // turrets as landmarks; ext "level" (route, streets, the stair spot), the layout marks and ext "layout" (WriteLayoutExt), the mission
-    // (FoundryMapMissions.Write) with the dock gates and crane deck in "convoy", and slice E's pieces as "kitPieces" (solid: voxels, at or
-    // under 14 m or off the street; view: never hashed, as FoundryIndustry tagged them). Last, the prims: every cell the lots and pieces
+    // (FoundryMapMissions.Write) with the dock gates and crane deck in "convoy", and slice E's and G's pieces as "kitPieces" (solid: voxels, at
+    // or under 14 m or off the street; view: never hashed; cut: G's alcove, cleared; as FoundryIndustry and FoundryWorks tagged them). Last, the prims: every cell the lots and pieces
     // do not give the generator's value (the floor paint, rail, walls and set pieces with no id yet) as merged boxes, "Air" where a cell
     // is cleared. So AuthoredMap.Build of the file gives FoundryGen's grid exactly (the golden), and M4 edits replace prims with pieces.
     public static class FoundryMapBake
@@ -122,7 +122,7 @@ namespace Hardlight.Gen.Maps
             return mission.Substring(0, close) + add + mission.Substring(close);
         }
 
-        // Slice E's pieces: shape e/<kind>, the lower-left corner, the turn, solid or view, and everything IndustryPlan reads (group, rect, skin,
+        // Slice E's pieces, then slice G's: shape e/<kind>, the lower-left corner, the turn, solid or view, and everything IndustryPlan reads (group, rect, skin,
         // the fence waiver, boxes as x0, y0, z0, x1, y1, z1 world metres, holders); a solid piece that writes voxels carries its ink.
         static void WriteKitPieces(MapJson e, FoundryLevel f)
         {
@@ -140,6 +140,23 @@ namespace Hardlight.Gen.Maps
                 var b = new List<int>(); foreach (var x in pc.Boxes) b.AddRange(x); e.Arr("boxes", b.ToArray());
                 var h = new List<int>(); foreach (var x in pc.Holders) h.AddRange(x); if (h.Count > 0) e.Arr("holders", h.ToArray());
                 if (pc.Solid && !pc.Skin && pc.Boxes.Count > 0) e.Str("ink", FoundryMapLevel.InkName(g.Get(pc.Boxes[0][0], 1 + pc.Boxes[0][1], pc.Boxes[0][2])));
+                e.EndItem();
+            }
+            // Slice G's pieces: shape g/<kind>, the works kind and kit id, the lower-left corner, the turn, solid, view or cut, and everything
+            // WorksPlan reads (group, rect, yard, placeholder, boxes, holders); a solid piece carries its ink. File order is the pass's order,
+            // so the cut comes before the frame that stands in it.
+            foreach (var pc in f.Works)
+            {
+                e.Item();
+                e.Str("shape", "g/" + pc.Kind); e.Str("works", pc.Kind.ToString()); e.Str("id", pc.Id ?? ""); e.Str("group", pc.Group ?? "");
+                e.Int("x", pc.Rect.X0); e.Int("z", pc.Rect.Z0); e.Int("y", pc.Boxes.Count > 0 ? pc.Bottom : 0); e.Int("rot", pc.Yaw);
+                e.Str("tag", pc.Tag);
+                e.Arr("rect", new[] { pc.Rect.X0, pc.Rect.Z0, pc.Rect.X1, pc.Rect.Z1 });
+                if (pc.Yard >= 0) e.Int("yard", pc.Yard);
+                if (pc.Placeholder) e.Int("placeholder", 1);
+                var b = new List<int>(); foreach (var x in pc.Boxes) b.AddRange(x); e.Arr("boxes", b.ToArray());
+                var h = new List<int>(); foreach (var x in pc.Holders) h.AddRange(x); if (h.Count > 0) e.Arr("holders", h.ToArray());
+                if (pc.Solid && pc.Boxes.Count > 0) e.Str("ink", FoundryMapLevel.InkName(g.Get(pc.Boxes[0][0], 1 + pc.Boxes[0][1], pc.Boxes[0][2])));
                 e.EndItem();
             }
             e.EndList();

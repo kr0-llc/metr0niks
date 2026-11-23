@@ -118,8 +118,30 @@ namespace Hardlight.Gen.Tests
                 Assert.AreEqual(a[i].Holders.Count, b[i].Holders.Count, "piece " + i + " holders");
             }
             var tags = FoundryKitShapes.KitPieces(spec);
-            Assert.AreEqual(a.Count, tags.Count);
+            Assert.AreEqual(a.Count + F.Works.Count, tags.Count, "slice E's pieces, then slice G's");
             for (int i = 0; i < a.Count; i++) Assert.AreEqual(a[i].Solid ? FoundryKitShapes.KitTag.Solid : FoundryKitShapes.KitTag.View, tags[i].Tag, "piece " + i + " tag");
+        }
+
+        // Slice G's war works come back from ext "kitPieces" as FoundryLevel.Works, each tagged solid, view or cut (the alcove), with its
+        // kind, kit id, group, rect, turn, yard, boxes and holders; the cut comes before the frame that stands in it.
+        [Test]
+        public void TheMap_GivesSliceGsPiecesTaggedSolidViewOrCut()
+        {
+            List<WorksPiece> a = F.Works, b = M.Foundry.Works;
+            Assert.Greater(a.Count, 0, "the bake's seed builds the works");
+            Assert.AreEqual(a.Count, b.Count, "pieces");
+            for (int i = 0; i < a.Count; i++)
+            {
+                Assert.AreEqual((a[i].Kind, a[i].Id, a[i].Group, a[i].Rect, a[i].Yaw, a[i].Tag, a[i].Yard, a[i].Placeholder), (b[i].Kind, b[i].Id, b[i].Group, b[i].Rect, b[i].Yaw, b[i].Tag, b[i].Yard, b[i].Placeholder), "piece " + i);
+                Assert.AreEqual(a[i].Boxes.Count, b[i].Boxes.Count, "piece " + i + " boxes");
+                for (int k = 0; k < a[i].Boxes.Count; k++) CollectionAssert.AreEqual(a[i].Boxes[k], b[i].Boxes[k], "piece " + i + " box " + k);
+                Assert.AreEqual(a[i].Holders.Count, b[i].Holders.Count, "piece " + i + " holders");
+            }
+            var tags = FoundryKitShapes.KitPieces(spec); int e = F.Industry.Count;
+            for (int i = 0; i < a.Count; i++)
+                Assert.AreEqual(a[i].Cut ? FoundryKitShapes.KitTag.Cut : a[i].Solid ? FoundryKitShapes.KitTag.Solid : FoundryKitShapes.KitTag.View, tags[e + i].Tag, "works piece " + i + " tag");
+            int cut = a.FindIndex(q => q.Cut), frame = a.FindIndex(q => q.Kind == WorksKind.AlcoveFrame);
+            Assert.IsTrue(cut >= 0 && frame > cut, "the alcove's cut, then its frame");
         }
 
         [Test]
