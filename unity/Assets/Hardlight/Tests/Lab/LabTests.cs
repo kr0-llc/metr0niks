@@ -155,7 +155,7 @@ namespace Hardlight.LabTests
         {
             var s = new LabSession(); s.Set(K("Wave1.Drones"), 9);
             Assert.That(s.Rules.Waves[0][0], Is.EqualTo(9));
-            Assert.That(RulesProfile.Default.Waves[0][0], Is.EqualTo(3));
+            Assert.That(RulesProfile.Default.Waves[0][0], Is.EqualTo(2));   // GDD-D171: wave 1 has two drones
             Assert.That(ReferenceEquals(s.Rules.Waves, RulesProfile.Default.Waves), Is.False);
             Assert.That(s.Build(HlTune.Seed).Rules.Waves[0][0], Is.EqualTo(9));
         }
