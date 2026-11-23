@@ -18,8 +18,8 @@ namespace Hardlight.Runtime.Feel
     //   the marker   once the Krew has called a vault out: an amber diamond with "VAULT n M" over the nearest shut vault, at the screen's
     //                keep-in edge with an arrow when off screen, fading out inside 15 m, at 30% under a vault card; gone on a breach or the seal (a later call-out
     //                brings it back), and under Netsight
-    //   the payoff   the breach: "+N CUBES" pops off the door (64 pt, rises 70 px over 1.6 s), the banner "VAULT CRACKED · +N CUBES · BANK THEM
-    //                AT EXTRACT" (+ POD / + CRATE) at y +200, the squad card under it at y +132; for the breacher, the lens pulls back 2.5 m
+    //   the payoff   the breach: "+N CUBES" pops off the door (64 pt, rises 70 px over 1.6 s), the banner "VAULT CRACKED · +N CUBES + REPAIR POD
+    //                · BANK THEM AT EXTRACT" (OVERCLOCK POD; + CRATE) at y +200, the squad card under it at y +132; for the breacher, the lens pulls back 2.5 m
     //                and lifts 1.5 m in 0.3 s, holds 0.4 s, settles in 0.6 s (half under reduced effects; no shake added)
 
     /// Which vault line the Krew says this frame, and when the marker and the key prompt are owed. Pure logic: the EditMode tests drive it.
@@ -186,7 +186,7 @@ namespace Hardlight.Runtime.Feel
         void Payoff(Vault v, Vector3 at, bool mine)
         {
             beats.OnBreach(seen != null ? seen.Tick : 0);
-            Call(VaultFeel.Banner(v.Cubes, v.Pod, v.Crate), HlUi.Ink0, VaultFeel.BannerLife, Amber);
+            Call(VaultFeel.Banner(v.Cubes, v.Pod ? v.PodType : (PodType?)null, v.Crate), HlUi.Ink0, VaultFeel.BannerLife, Amber);
             BuildHud();
             if (counter == null)
             {
