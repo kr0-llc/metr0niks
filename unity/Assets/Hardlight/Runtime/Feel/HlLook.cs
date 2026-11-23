@@ -138,17 +138,17 @@ namespace Hardlight.Runtime.Feel
         public static readonly LookValues UndercityNight = new LookValues
         {
             FogColor = new Color(0.05f, 0.08f, 0.13f), FogStart = 120f, FogEnd = 600f,
-            Ambient = new Color(0.05f, 0.07f, 0.12f), Background = new Color(0.05f, 0.06f, 0.12f),
-            Key = new Color(1.0f, 0.62f, 0.30f), KeyIntensity = 0.9f,
-            SkyTop = new Color(0.06f, 0.09f, 0.20f), SkyBottom = new Color(0.14f, 0.12f, 0.21f),
-            Haze = new Color(0.40f, 0.30f, 0.30f, 0.25f),
-            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0.55f,
+            Ambient = new Color(0.10f, 0.14f, 0.22f), Background = new Color(0.05f, 0.06f, 0.12f),
+            Key = new Color(1.0f, 0.74f, 0.5f), KeyIntensity = 0.8f,
+            SkyTop = new Color(0.05f, 0.09f, 0.18f), SkyBottom = new Color(0.09f, 0.15f, 0.21f),   // teal high, a sodium hint low (the haze); no pink or purple over the near city
+            Haze = new Color(0.42f, 0.30f, 0.20f, 0.22f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
             Saturation = -18f,
             Facade = true, ShadowTint = new Color(0.30f, 0.42f, 0.52f), PaperTint = 0.04f, Grade = new Vector4(0.36f, 1.34f, 0.9f, 0.035f),
             BloomThreshold = UcBloomThreshold, BloomIntensity = UcBloomIntensity, BloomScatter = UcBloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = UcLut,
             PostExposure = UcExposure, ContrastAdd = UcContrast, LutKind = 1, FlatShadow = new Color(0.34f, 0.50f, 0.58f, 1f),
         };
-        public const float UcLut = 0.85f, UcBloomThreshold = 1.35f, UcBloomIntensity = 1.9f, UcBloomScatter = 0.7f, UcExposure = -0.7f, UcContrast = 6f;
+        public const float UcLut = 0.85f, UcBloomThreshold = 1.35f, UcBloomIntensity = 1.9f, UcBloomScatter = 0.7f, UcExposure = -0.3f, UcContrast = 6f;
 
         public static readonly LookValues Day = new LookValues
         {
@@ -431,7 +431,7 @@ namespace Hardlight.Runtime.Feel
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
-            nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null);
+            nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
             SeedWindows();
             Subscribe();
