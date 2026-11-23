@@ -45,7 +45,7 @@ namespace Hardlight.Runtime
         public string Key;
         public object[] Args;
         public System.Action<Text> After;
-        Text text;
+        Text text; bool following;
 
         public static Text Bind(Text t, string key, params object[] args)
         {
@@ -53,6 +53,7 @@ namespace Hardlight.Runtime
             var b = t.GetComponent<LocBind>();
             if (b == null) b = t.gameObject.AddComponent<LocBind>();
             b.text = t; b.Key = key; b.Args = args != null && args.Length > 0 ? args : null; b.Apply();
+            if (!b.following) { b.following = true; Loc.Follow(b, b.Apply); }
             return t;
         }
 
@@ -64,8 +65,7 @@ namespace Hardlight.Runtime
             return button;
         }
 
-        void OnEnable() { Loc.Changed += Apply; Apply(); }
-        void OnDisable() { Loc.Changed -= Apply; }
+        void OnEnable() { Apply(); }   // a text hidden at the switch; the switch itself reaches it through Loc.Follow (set in Bind)
 
         public void Apply()
         {
