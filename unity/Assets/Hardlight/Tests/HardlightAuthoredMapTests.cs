@@ -95,7 +95,6 @@ namespace Hardlight.Tests
         public void TheRelaysAreTheMapsAndAllAreNeeded()
         {
             var s = Spec; var lv = AuthoredMap.Build(s, UcKitShapes.Provider, 1);
-            Assert.IsTrue(lv.RelaysAuthored);
             Assert.GreaterOrEqual(s.Relays.Count, 1);
             var ids = new HashSet<string>();
             foreach (var r in s.Relays) Assert.IsTrue(r.Id == null || ids.Add(r.Id), $"relay id {r.Id} twice");

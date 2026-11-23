@@ -249,11 +249,11 @@ for ri, rt in enumerate(ROUTES):
     for k, (piece, q, x_, z_, face) in enumerate(rt):
         put(piece, x_, z_, face, f'roof route {ri + 1}', q)
         w, d = fp(piece, face, q); S = mode(piece, q)
-        PLATES.append(dict(kind='box', ink='Slate', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))
+        PLATES.append(dict(kind='box', ink='Stone', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))   # Stone draws the State grey in the Undercity band (Slate draws Transit teal)
         PLATES.extend(rim(x_, S - 1, z_, w, d))
         STEPS.append(dict(kind='roofstep', x=x_, y=S, z=z_, w=w, d=d, r=ri + 1))
     if ri == 2:   # the walled block's north-east piece is R3's last step: a plate at its commonest roof height
-        S = mode(WB, 100); PLATES.append(dict(kind='box', ink='Slate', x=254, y=S - 1, z=wr1 - fp(WB, 2)[1], w=30, h=1, d=fp(WB, 2)[1]))
+        S = mode(WB, 100); PLATES.append(dict(kind='box', ink='Stone', x=254, y=S - 1, z=wr1 - fp(WB, 2)[1], w=30, h=1, d=fp(WB, 2)[1]))
         PLATES.extend(rim(254, S - 1, wr1 - fp(WB, 2)[1], 30, fp(WB, 2)[1]))
         STEPS.append(dict(kind='roofstep', x=254, y=S, z=wr1 - fp(WB, 2)[1], w=30, d=fp(WB, 2)[1], r=3))
     # cover on the route's last roof: two 4 x 2 x 2 crates
@@ -374,7 +374,7 @@ M['relays'] = [
     dict(id='slum-roof', x=s0['x'] + s0['w'] // 2, y=s0['y'], z=s0['z'] + s0['d'] // 2),   # the insertion roof route's first roof (one jet from the street)
     dict(id='slum-lane', x=LANES[1]['x'] + 7, y=0, z=ROWS[1][0] + 44),                    # the narrow lane through row 1's west block
     dict(id='walled', x=244, y=0, z=258),                                                  # the walled block's court
-    dict(id='overpass', x=avA + 31, y=14, z=470),                                          # on the transit deck, north of the insertion street
+    dict(id='overpass', x=avA + 24, y=0, z=470),                                           # under the transit deck, north of the insertion street
     dict(id='megablocks', x=XC + 10, y=0, z=300),                                          # band 4's north-south street, by the freight yard
     dict(id='podium', x=540, y=20, z=300),                                                 # on the podium, west of the Uplink square
 ]

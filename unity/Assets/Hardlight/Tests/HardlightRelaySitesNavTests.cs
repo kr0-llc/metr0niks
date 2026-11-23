@@ -6,14 +6,9 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D167, AH-11: RelaySites on 1,000 Undercity seeds at alerts 1, 2 and 3, checked with the runtime nav (Sim/Nav, the walk the fail-safe
-    // uses), not Gen's copy: every tier places its count (or a short tier is logged and the lock asks for what stands), the lock asks for
-    // min(N, 2), no Roof at alert 1 even after relaxing, and every relay and every fallback is reached from the terminal by the splice predicate
-    // (a Roof: by one jet from its standing jet cell under the default peak less RelayTune.JetMargin).
+    // GDD-D167, D197, AH-11: the map's relays checked with the runtime nav (Sim/Nav, the walk the fail-safe uses), not Gen's copy.
     public class HardlightRelaySitesNavTests
     {
-        const int Seeds = 1000;
-
         static bool Reaches(Nav nav, Nav.Field f, VoxelGrid g, float x, float floor, float z)
         {
             int c0 = (int)Math.Floor((x - RelayTune.Reach) / Nav.S), c1 = (int)Math.Floor((x + RelayTune.Reach) / Nav.S);
@@ -48,51 +43,26 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, none.RelaysPlaced); Assert.AreEqual(0, none.RelaysRequired); Assert.IsFalse(none.RelaysLocked, "N = 0: the terminal is open");
         }
 
-        [Test, Category("Slow"), Timeout(1800000)]
-        public void ThousandSeeds_EveryRelayAndFallback_IsReachedOnTheRuntimeNav()
+        // GDD-D197: every relay the map lists is reached from the terminal on the runtime nav by the splice predicate (a Roof: by one jet from its
+        // standing jet cell under the default peak less RelayTune.JetMargin).
+        [Test]
+        public void EveryMapRelay_IsReachedOnTheRuntimeNav()
         {
-            var bad = new List<string>(); var shortTiers = new List<string>(); var relax = new int[RelaySites.Relaxes + 1];
-            int cutRisk = 0;
-            float peak = RelaySites.JetPeak() - RelayTune.JetMargin;
-            for (int seed = 1; seed <= Seeds; seed++)
+            var lv = Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, 1); var g = lv.Grid;
+            var nav = new Nav(g); var f = new Nav.Field();
+            nav.Flow(f, new List<int> { nav.NodeAt(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]) });
+            float peak = RelaySites.JetPeak() - RelayTune.JetMargin; int n = 0;
+            foreach (var m in lv.Marks)
             {
-                var lv = RaidGen.Generate(seed); var g = lv.Grid;
-                var nav = new Nav(g); var f = new Nav.Field();
-                nav.Flow(f, new List<int> { nav.NodeAt(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]) });
-                foreach (int alert in new[] { 1, 2, 3 })
+                if (m.Kind != MarkKind.Relay) continue; n++;
+                if (RelaySites.HasJet(m, out int jx, out int jy, out int jz))
                 {
-                    var rs = RelaySites.At(lv, alert);
-                    int want = RelaySites.CountOf(RelaySites.TierOf(alert));
-                    if (rs.Count != want) shortTiers.Add($"{seed}@{alert}:{rs.Count}");
-                    if (rs.Count > 0) relax[RelaySites.RelaxOf(rs[0])]++;
-                    foreach (var m in rs)
-                    {
-                        var kind = RelaySites.KindOf(m);
-                        if (alert == 1 && kind == RelayKind.Roof) bad.Add($"{seed}@1: a Roof");
-                        float x = m.X + 0.5f, z = m.Z + 0.5f, floor = RelaySites.Floor(m);
-                        bool ok = Reaches(nav, f, g, x, floor, z);
-                        if (!ok && kind == RelayKind.Roof && RelaySites.HasJet(m, out int jx, out int jy, out int jz))
-                        {
-                            int j = nav.NodeAt(jx + 0.5f, jy, jz + 0.5f);
-                            ok = j >= 0 && f.Dist[j] != int.MaxValue && Math.Abs(nav.NY[j] - jy) <= 1 && floor - nav.NY[j] <= peak && RelaySites.JetClear(g, nav.NX[j], nav.NY[j], nav.NZ[j], m.X, (int)floor, m.Z);
-                        }
-                        if (!ok) bad.Add($"{seed}@{alert}: {kind} relay at {m.X},{m.Z}");
-                        int fb = 0;
-                        for (int k = 0; k < RelaySites.Fallbacks; k++)
-                        {
-                            if (!RelaySites.Fallback(m, k, out int fx, out int fy, out int fz)) continue;
-                            fb++;
-                            if (!Reaches(nav, f, g, fx + 0.5f, fy, fz + 0.5f)) bad.Add($"{seed}@{alert}: fallback {k} at {fx},{fz}");
-                        }
-                        if (fb == 0) cutRisk++;
-                    }
+                    Assert.IsTrue(Reaches(nav, f, g, jx + 0.5f, jy, jz + 0.5f), $"relay {m.X},{m.Z}: its jet cell");
+                    Assert.LessOrEqual(RelaySites.Floor(m) - jy, peak, $"relay {m.X},{m.Z}: one jet");
                 }
+                else Assert.IsTrue(Reaches(nav, f, g, m.X + 0.5f, RelaySites.Floor(m), m.Z + 0.5f), $"relay {m.X},{m.Z}");
             }
-            TestContext.WriteLine("relax levels (tier placements): " + string.Join(", ", relax));
-            TestContext.WriteLine($"short tiers ({shortTiers.Count}): " + string.Join(" ", shortTiers));
-            TestContext.WriteLine($"relays with no fallback: {cutRisk}");
-            Assert.IsEmpty(bad, string.Join("; ", bad.GetRange(0, Math.Min(20, bad.Count))));
-            Assert.LessOrEqual(shortTiers.Count, Seeds * 3 / 100, "short tiers stay rare (the lock asks for what stands)");
+            Assert.Greater(n, 0);
         }
     }
 }

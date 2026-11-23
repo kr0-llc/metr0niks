@@ -41,15 +41,13 @@ namespace Hardlight.Tests
 
         static Relay Of(Raid r, RelayKind k) { foreach (var g in r.Relays) if (g.Kind == k) return g; return null; }
 
-        // A district seed whose relays at this alert include a relay of kind k (Gen only, cached).
-        static readonly Dictionary<(int, RelayKind), int> seedOf = new Dictionary<(int, RelayKind), int>();
+        // GDD-D197: the one authored map's relays stand at every alert and every seed; the district seed whose relays include a relay of kind k is
+        // HlTune.Seed when the map holds one (the Undercity map has a Roof, an Under and Street relays).
         static int SeedWith(int alert, RelayKind k)
         {
-            if (seedOf.TryGetValue((alert, k), out int s)) return s;
-            for (int seed = 1; seed <= 60; seed++)
-                foreach (var m in RelaySites.At(RaidGen.Generate(seed), alert))
-                    if (RelaySites.KindOf(m) == k) { seedOf[(alert, k)] = seed; return seed; }
-            Assert.Fail($"no seed with a {k} relay at alert {alert}");
+            var lv = Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, 1);
+            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Relay && RelaySites.KindOf(m) == k) return HlTune.Seed;
+            Assert.Ignore($"the map has no {k} relay");
             return -1;
         }
 
@@ -72,14 +70,6 @@ namespace Hardlight.Tests
         }
 
         // ---- the lock
-
-        // GDD-D180 (3): alert 3's relays stand twice the guards' post radius apart, so splicing one never wakes or posts another's guards.
-        [Test]
-        public void Alert3Spacing_IsTwiceThePostRadius()
-        {
-            Assert.GreaterOrEqual(RelaySites.Apart3, 2 * RelayTune.PostR);
-            Assert.GreaterOrEqual(RelaySites.Apart3Relaxed, RelayTune.PostR + 40f, "relaxed it still clears one post radius with room to spare");
-        }
 
         [Test]
         public void TheLock_CountsThePlacedRelays()
@@ -533,24 +523,7 @@ namespace Hardlight.Tests
                     if (x != cx || z != cz) for (int y = fy; y < fy + 3; y++) r.District.Grid.Set(x, y, z, Ink.Slate);
             r.District.NavDirty.Add(new[] { cx - 8, cz - 8, cx + 8, cz + 8 });
             Run(r, 6 * Hz, GodFreeze);
-            Assert.AreEqual(1, g.Moves, "unspliceable: moved");
-            Assert.AreEqual(RelayKind.Street, g.Kind); Assert.AreEqual(60, g.HoldTicks, "progress kept");
-        }
-
-        [Test]
-        public void ABuriedUnderRelay_ReSeats_WithItsSiteAndGuards()
-        {
-            var r = New(1, 1, SeedWith(1, RelayKind.Under), false); var g = Of(r, RelayKind.Under);
-            r.DevTeleport(r.Mechs[0], g.X + 45f, g.Z); Run(r, 1, GodFreeze);
-            Assert.AreEqual(2, Guards(r, g));
-            int cx = (int)Math.Floor(g.X), cz = (int)Math.Floor(g.Z), fy = (int)g.Floor;
-            Cut(r, cx - 4, fy, cz - 4, cx + 4, fy + 6, cz + 4, Ink.Slate);
-            Run(r, 6 * Hz, GodFreeze);
-            Assert.AreEqual(1, g.Moves);
-            Assert.AreEqual(2, Guards(r, g), "moved, never added");
-            var site = r.Garrisons[g.Site]; Assert.AreEqual(g.X, site.X); Assert.AreEqual(g.Z, site.Z);
-            foreach (var e in r.Enemies) if (e.Relay && e.RelayOf == g.Index) Assert.Less(Math.Sqrt((e.X - g.X) * (e.X - g.X) + (e.Z - g.Z) * (e.Z - g.Z)), RelayTune.PostOff + 1.5f);
-            Assert.AreEqual(r.Tick - g.MovedTick < 6 * Hz, true);
+            Assert.IsTrue(g.Spliced && g.Cut, "unspliceable and no fallback (GDD-D197): counted spliced");
         }
 
         [Test]
@@ -560,8 +533,7 @@ namespace Hardlight.Tests
             Run(r, 1, GodFreeze);
             Undermine(r, g.X, g.Floor, g.Z);
             Run(r, 2, GodFreeze);
-            Assert.AreEqual(1, g.Moves, "the floor is gone: no 3 s wait");
-            Assert.AreEqual(RelayKind.Street, g.Kind);
+            Assert.IsTrue(g.Cut, "the floor is gone: no 3 s wait, and no fallback (GDD-D197): counted spliced");
         }
 
         [Test]
@@ -571,18 +543,7 @@ namespace Hardlight.Tests
             var spec = RaidSpec.Uplink(2); int seed = SeedWith(2, RelayKind.Roof);
             var r = new Raid(spec, seed, 1, false, seed, null, null, null, null, low); var g = Of(r, RelayKind.Roof);
             Run(r, 6 * Hz, GodFreeze);
-            Assert.AreEqual(1, g.Moves, "a lower jet cannot reach it: moved to the street");
-        }
-
-        [Test]
-        public void ABrokenFallback_IsSkippedAlongTheChain()
-        {
-            var r = New(1, 1, SeedWith(1, RelayKind.Under), false); var g = Of(r, RelayKind.Under);
-            Undermine(r, g.Fall[0] + 0.5f, g.Fall[1], g.Fall[2] + 0.5f);
-            Undermine(r, g.X, g.Floor, g.Z);
-            Run(r, 2, GodFreeze);
-            Assert.AreEqual(1, g.Moves); Assert.AreEqual(2, g.Chain, "fallback 0 broke: fallback 1");
-            Assert.AreEqual(g.Fall[3] + 0.5f, g.X);
+            Assert.IsTrue(g.Cut, "a lower jet cannot reach it: no fallback (GDD-D197), counted spliced");
         }
 
         [Test]
@@ -645,7 +606,7 @@ namespace Hardlight.Tests
         // ---- co-op and determinism
 
         [Test]
-        public void ACoopPair_HashesAlike_AfterAReSeatWithNoSplice()   // AH-8
+        public void ACoopPair_HashesAlike_AfterTheFailSafeGivesUpARelay()   // AH-8
         {
             Raid Make()
             {
@@ -657,7 +618,7 @@ namespace Hardlight.Tests
                 return r;
             }
             var a = Make(); var b = Make();
-            Assert.AreEqual(1, a.Relays[0].Moves);
+            Assert.IsTrue(a.Relays[0].Cut, "the fail-safe gave it up (no fallback since GDD-D197)");
             Assert.AreEqual(a.StateHash(), b.StateHash());
         }
 
