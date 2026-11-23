@@ -26,7 +26,7 @@ namespace Hardlight.Tests
             var l = new Loadout[players]; for (int i = 0; i < players; i++) l[i] = Loadout.Starter();
             var r = new Raid(seed, players, true, seed, HlTune.MechSpeed, l, level, null, rules ?? Switch);
             r.Dev.God = god;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Step(r);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase, "wave 4 is clear");
             r.Events.Clear();

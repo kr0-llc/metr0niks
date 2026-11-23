@@ -1,0 +1,30 @@
+using System;
+
+namespace Metr0niks.Core
+{
+    // The new campaign's opening (kr0 2026-11-23, script https://claude.ai/artifact/P7ksu1cDwyWHa5xPBFDKiF, GDD-D181): a bit per beat, kept in
+    // CampaignSave.Opening so each beat plays once a campaign and CONTINUE never replays it. A fresh player campaign starts at 0 (HlGame.NewCampaign);
+    // a save from before the opening, and CampaignSave.NewCampaign itself (tests, dev, co-op stand-ins), start with every beat done.
+    public static class Opening
+    {
+        public const int Intro = 1;           // beat 1: Dz33's first transmission, then the city map with only the Krew's garage open
+        public const int GarageMet = 2;       // beat 3: Spooky J's "No mech?" on the first garage visit
+        public const int FrameEquipped = 4;   // beat 3: the pilot picked a frame and pressed EQUIP (every default part is fitted)
+        public const int EquipSaid = 8;       // beat 4: Spooky J's "Good choice", pointing at Dz33
+        public const int PowersMet = 16;      // beat 5: Dz33's line on the first visit to the powers tab
+        public const int CalBlackout = 32, CalDecoy = 64, CalTrace = 128;   // beat 5: each power clicked (calibrated)
+        public const int DaoMet = 256;        // beat 6: Dao's greeting and the scrap he gives
+        public const int CalAll = CalBlackout | CalDecoy | CalTrace;
+        public const int All = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll | DaoMet;
+        /// Beat 6: Dao gives this much scrap on the first visit to his tab, once a campaign.
+        public const int DaoGift = 30;
+
+        /// The opening's garage beats (frame and powers) are done: DROP IN goes live and the Undercity opens on the city map.
+        public static bool GarageDone(int bits) => (bits & (FrameEquipped | CalAll)) == (FrameEquipped | CalAll);
+        public static bool Has(int bits, int b) => (bits & b) == b;
+        /// The calibration bit of a power slot shown in the opening: 0 Blackout, 1 Decoy, 2 Trace.
+        public static int CalBit(int i) => i == 0 ? CalBlackout : i == 1 ? CalDecoy : i == 2 ? CalTrace : 0;
+        /// Tab at the start (kr0 2026-11-23): skip the first garage visit. The frame is equipped and the powers calibrated; Dao's greeting stays for his first visit.
+        public const int SkipBits = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll;
+    }
+}

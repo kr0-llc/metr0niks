@@ -105,7 +105,7 @@ namespace Hardlight.Runtime.Feel
             if (repick)
             {
                 if (goneOf != d) { goneOf = d; goneFn = d.IsGone; }
-                var cands = d.SpillItems.Count > 0 ? d.SpillItems : d.Items;   // the signs plus the lit board faces (plaza screen, ad tower), inside the same 12
+                var cands = d.SpillCandidates.Count > 0 ? d.SpillCandidates : d.Items;   // the signs plus the lit board faces (plaza screen, ad tower), inside the same 12
                 int n = SelectNearest(cands, goneFn, cam.position, picked, pickedD, cam.forward);
                 fade.Retarget(picked, Mathf.Min(n, cap));
                 fadeItems = cands;
@@ -203,7 +203,7 @@ namespace Hardlight.Runtime.Feel
             for (int k = 0; k < items.Count; k++)
             {
                 var it = items[k];
-                if (!IsSign(it.Kind) || (gone != null && gone(it.Chunk))) continue;
+                if (!IsSign(it.Kind) || it.Hidden || (gone != null && gone(it.Chunk))) continue;   // V3: a hidden piece throws no light
                 if (cull && Vector3.Dot(it.Pos - near, facing) < -Behind) continue;
                 float d = (it.Pos - near).sqrMagnitude;
                 if (n == cap && d >= dist[n - 1]) continue;

@@ -22,7 +22,8 @@ namespace Hardlight.Runtime
         // (rest stop, checkpoint, armour: code v5's op block), lives in memory and moves between sessions as the resume code
         // (CampaignCode). The disk save (HlSaveStore and its write points, -hlsavedir, the sandbox, timestamped backups) stays behind this
         // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
-        // (PlayerPrefs) always persist.
+        // (PlayerPrefs) always persist. Exception (kr0 2026-11-23, TDD-D53): on WebGL a player signed in with Google gets it on for the session
+        // (HlGame.Cloud: the save follows the account); guests and pages without an account stay resume-code only.
         public static bool PersistCampaign = false;
         public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); SyncCollection(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops), and the collection
         Phase phase;
@@ -113,6 +114,7 @@ namespace Hardlight.Runtime
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
             EnterMenuLens(Phase.Garage);
+            OpeningOnGarage();   // GDD-D181: the opening's garage beats
         }
 
         /// N1 (verifier pass 2): a menu camera starts from its own pose on the entry frame. The raid's lens state (a hit-stop hold, its ease,
@@ -321,6 +323,7 @@ namespace Hardlight.Runtime
             if (raid == null || Campaign == null) return false;
             var note = NothingBankedNote(raid.Dev.Used || devConvoy, IsDevCampaign, devRoom);
             if (note == null) return false;
+            LastBankedNothing = true;
             ended = true; LastWasDeath = false; LastClimbComplete = false;   // no death counted: the report is a receipt with nothing banked
             LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0; LastNothingBankedDeath = death;   // review m1: nothing from an earlier raid on it
             Campaign.Save.InRaid = false;
@@ -335,6 +338,7 @@ namespace Hardlight.Runtime
         {
             SnapReport();
             if (EndDevRaid(false)) return;
+            CollectTorn();   // I3: a tear on the last tick is filed before the bank pays its owed bonus
             LastNothingBankedDeath = false;
             {
                 // Co-op (kr0 2026-11-15, 2026-11-18 GDD-D136): if anyone on the team extracts, the raid is a success for every pilot,
@@ -361,6 +365,7 @@ namespace Hardlight.Runtime
         {
             SnapReport();
             if (EndDevRaid(true)) return;
+            CollectTorn();   // I3: the cuts torn before the death stay collected
             LastNothingBankedDeath = false;
             ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0;   // a death loses the crate item with the scrap
             if (RaidOp.IsOp) OpLost(); else Campaign.Lose();   // HlGame.Ops: back to the op's last rest stop
@@ -377,6 +382,8 @@ namespace Hardlight.Runtime
         void Update()
         {
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
+            CloudTick();    // HlGame.Cloud: WebGL cloud save (TDD-D53), a no-op elsewhere
+            IntroTick();    // HlGame.Opening: beat 1's dark second, then Dz33
             int escLike = Hardlight.Web.HlWeb.TakeEscLike();   // drained every frame in every phase: a count from a menu or a raid end never lands on the next raid
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
@@ -388,6 +395,7 @@ namespace Hardlight.Runtime
                 float nowT = Time.unscaledTime; bool live = !ended && run.Raid.State == RaidState.Playing;
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
+                if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; RoomEdges(); run.InputMuted = IsPaused; }   // net play: the room's pause holds the frames (GDD-D139); my open menu on a running room mutes my mech
                 else { run.Paused = IsPaused; lastRoom = PauseState.Running; }
@@ -414,12 +422,12 @@ namespace Hardlight.Runtime
                 if (cur == null || !cur.activeInHierarchy) { var d = DefaultButton(); if (d != null) es.SetSelectedGameObject(d); }
                 if (k != null && k.tabKey.wasPressedThisFrame) StepFocus(es, k.shiftKey.isPressed ? -1 : 1);
             }
-            if (k != null && k.escapeKey.wasPressedThisFrame)
+            if (k != null && k.escapeKey.wasPressedThisFrame && !(transmission != null && (transmission.Busy || transmission.EscFrame == Time.frameCount)) && !introRunning)   // GDD-D181: Esc skips a transmission first
             {
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
                 else if (Phase == Phase.Lobby) LeaveLobby();
-                else if (Phase == Phase.Garage) { if (!garage.CloseFolds()) GarageBack(); }   // an open fold closes first (S3 review S3)
+                else if (Phase == Phase.Garage) SettingsOpen = true;   // kr0 2026-11-23 (994d1d2f): Esc in the garage opens Settings; BACK leaves
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
                 else if (Phase == Phase.CityMap) ShowGarage();
@@ -610,7 +618,9 @@ namespace Hardlight.Runtime
         /// The report's numbers, taken the moment the raid ends (round 2, review item 7): a teardown or a disconnect after it (LocalIdx back to
         /// 0) cannot swap in another pilot's waves.
         public Ui.ReportScreen.Snap LastReport { get; private set; }
-        void SnapReport() { if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid, run.LocalIdx); }
+        /// The last raid ended through EndBankingNothing (a dev raid, dev campaign or dev room): the receipt's shortfall is a dev mission, not a Sweep share.
+        public bool LastBankedNothing { get; private set; }
+        void SnapReport() { LastBankedNothing = false; if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid, run.LocalIdx); }
 
         void ShowPause(bool on)
         {
@@ -660,17 +670,49 @@ namespace Hardlight.Runtime
         /// The cuts and monsters the last raid banked that the collection screen has not shown yet.
         public int UnseenPosters => Campaign == null || PostersBefore < 0 ? 0 : Campaign.Save.Records.Posters & ~PostersBefore & ~postersAck;
         public int UnseenMonsters => Campaign == null || BestiaryBefore < 0 ? 0 : Campaign.Save.Records.Bestiary & ~BestiaryBefore & ~monstersAck;
-        /// The cuts the last raid added to the collection (the report's NEW row; 0 after a death, a dev raid or a downed extract).
+        /// The cuts and monsters the last raid added to the collection (the report's NEW row and strip; since I3 and kr0 2026-11-23 a death keeps what the raid filed at the tear or the kill; 0 after a dev raid).
         public int NewPostersLastRaid => Campaign == null || PostersBefore < 0 ? 0 : Campaign.Save.Records.Posters & ~PostersBefore;
         public int NewMonstersLastRaid => Campaign == null || BestiaryBefore < 0 ? 0 : Campaign.Save.Records.Bestiary & ~BestiaryBefore;
 
-        void ForgetCollectionMarks() { PostersBefore = BestiaryBefore = -1; postersAck = monstersAck = 0; }
+        /// The bonuses the save owed when the last raid dropped in (I3: cuts filed in a lost raid; -1 as PostersBefore).
+        public int OwedBefore = -1;
+
+        /// I3 (kr0's web report row I3): the cuts the local pilot has torn this raid (and, kr0 2026-11-23, the monsters it has killed) join the collection the moment they are torn, so a
+        /// death, a lost raid or a quit keeps them; the new-poster bonus stays owed until an extract banks it (Campaign.CollectTorn). Nothing
+        /// for a raid that banks nothing (a dev raid, a dev `convoy`/`strike`, a dev campaign or room: NothingBankedNote) or one a dev
+        /// switch touched (Raid.Dev.Any, as CampaignExtensions.Collected). Co-op: each machine files its own pilot's tears. Polled each raid
+        /// frame and once more at the end; a save write only when the collection grew.
+        public void CollectTorn()
+        {
+            if (Campaign == null || run == null || run.Raid == null) return;
+            var raid = run.Raid;
+            if (raid.Dev.Any) raidDevSeen = true;   // latched: toggling the switch off again does not file the tears (review finding 4)
+            if (CollectsNothing(raid, RaidOp.IsOp, IsDevCampaign, RaidDevRoom, raidDevSeen)) return;
+            bool grew = Campaign.CollectTorn(raid.PropagandaCuts(run.LocalIdx));
+            grew |= Campaign.CollectKilled(CampaignExtensions.KillsFiled(raid, run.LocalIdx));   // kr0 2026-11-23: monsters follow posters (filed at the kill; no bonus)
+            if (grew) Save(Campaign.Save);
+        }
+
+        /// True when the raid on now files nothing at the tear or the kill (CollectsNothing with this raid's dev latch); the feel cards read it.
+        public bool FilesNothingNow => Campaign == null || run == null || run.Raid == null || raidDevSeen || CollectsNothing(run.Raid, RaidOp.IsOp, IsDevCampaign, RaidDevRoom);
+
+        /// True when this raid's tears file nothing: the same raids that bank nothing (EndBankingNothing), plus a raid a dev switch touched.
+        bool raidDevSeen;   // a dev switch was on at any poll of this raid; cleared when a raid drops in (SyncCollection)
+
+        public static bool CollectsNothing(Raid raid, bool isOp, bool devCampaign, bool devRoom, bool devSeen = false)
+        {
+            if (devSeen) return true;
+            bool devConvoy = raid.Spec != null && raid.Spec.Kind != RaidKind.Uplink && !isOp;
+            return raid.Dev.Any || NothingBankedNote(raid.Dev.Used || devConvoy, devCampaign, devRoom) != null;
+        }
+
+        void ForgetCollectionMarks() { PostersBefore = BestiaryBefore = OwedBefore = -1; postersAck = monstersAck = 0; }
 
         // The Phase setter's hook: the collection is up in its phase only; a drop-in takes the masks the report and the stickers compare to.
         void SyncCollection()
         {
             if (collection != null) collection.Show(phase == Phase.Collection);
-            if (phase == Phase.Raid && Campaign != null) { PostersBefore = Campaign.Save.Records.Posters; BestiaryBefore = Campaign.Save.Records.Bestiary; postersAck = monstersAck = 0; }
+            if (phase == Phase.Raid && Campaign != null) { PostersBefore = Campaign.Save.Records.Posters; BestiaryBefore = Campaign.Save.Records.Bestiary; OwedBefore = Campaign.Save.Records.PostersOwed; Campaign.LastBonusCuts = 0; raidDevSeen = false; postersAck = monstersAck = 0; }
         }
 
         /// Opens the collection (the title's small words, the garage's button via CollectionScreen.Open). Esc and BACK return there.

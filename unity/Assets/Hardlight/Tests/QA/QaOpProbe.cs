@@ -10,6 +10,9 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests.QA
 {
+    // 2026-11-21 (Convoy gate tuning): QaOpPilot now goes truck-first on Convoy (closes to 10 m and kills a walker or Bulwark
+    // ramming the truck before its objective), so Convoy rows from this probe after that date are not comparable with older ones.
+    // PT_NOTRUCKFIRST=1 gives the old pilot.
     public static class QaOpRun
     {
         public static string OutDir = Environment.GetEnvironmentVariable("PT_OUT") ?? Path.Combine(Path.GetTempPath(), "hl-qa-op");
@@ -252,7 +255,7 @@ namespace Hardlight.Tests.QA
         {
             var r = new Raid(seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { lo }, level);
             r.Dev.God = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(new[] { Idle(r.Mechs[0]) }); r.Events.Clear();
             r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
             for (int t = 0; t < 240 && r.Phase == ExtractPhase.Approach; t++) { r.Step(new[] { Idle(r.Mechs[0], true) }); r.Events.Clear(); }

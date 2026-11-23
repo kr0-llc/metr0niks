@@ -232,12 +232,24 @@ namespace Hardlight.Runtime.Dressing
         readonly Material[] glbMats = new Material[GlbSlots];
         readonly TripoAsset[] glbAssets = new TripoAsset[GlbSlots];
         public int StreetPropObjects => streetProps.Count;
+        public int StreetPropsDropped { get; private set; }
+
+        /// True when a street prop stands on the floor under its footprint (HlDressing.StandsOn); a mast, a wreck and a stencil plate always.
+        public static bool StreetPropStands(Hardlight.Gen.VoxelGrid g, in StreetProp p)
+        {
+            if (p.Kind == StreetPropKind.Mast || p.Kind == StreetPropKind.Wreck || p.Kind == StreetPropKind.StencilPlate) return true;
+            var s = StreetPropKit.Row(p.Kind).Size;
+            return StandsOn(g, p.Pos, new Vector2(s.x * 0.5f, s.z * 0.5f), p.Yaw, p.Pos.y);
+        }
 
         void BuildStreetProps(District d, int seed)
         {
             StreetPropList.Clear(); streetProps.Clear();
             if (!LookProfile.Props) return;
             StreetPropList.AddRange(StreetProps.Place(d, seed, Items));
+            // V3 round 2: a box prop (kiosk, vending machine, news box, barrel, bollard) that hangs a corner over a step or stands into a
+            // jutting wall is not drawn (Place is unchanged); masts and wrecks keep their own rules
+            StreetPropsDropped = GroundPass ? StreetPropList.RemoveAll(p => !StreetPropStands(d.Grid, p)) : 0;
             var root = new GameObject("street props").transform; root.SetParent(transform, false); regions[-6] = root.gameObject;
             if (fireMat == null)
             {

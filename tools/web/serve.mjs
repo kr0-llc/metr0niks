@@ -88,7 +88,11 @@ export function store(data, route, j, now = new Date(), quota = null) {
 const UNITY_HOSTS = ['player-auth', 'lobby', 'relay-allocations', 'qos-discovery', 'cmb'].map(h => `https://${h}.services.api.unity.com`).join(' ') + ' https://*.relay.lgp.unity3d.com';   // the one wildcard: Relay's per-region QoS probe hosts (qos.<region>.relay.lgp.unity3d.com)
 const CSP = `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' data: blob: ${UNITY_HOSTS} wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`;
 
-// opts: { rates: {route: perMinute}, maxBytes, origins: [..], now: () => ms }  (defaults from HL_WEB_MAX_BYTES and HL_WEB_ORIGINS)
+// The kr0.space landing page: / on these hosts gets landing.html (next to this file) instead of the game; every other path is the build as usual.
+const LANDING_HOSTS = new Set((process.env.HL_WEB_LANDING_HOSTS || 'kr0.space,www.kr0.space').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+const LANDING = path.join(path.dirname(fileURLToPath(import.meta.url)), 'landing.html');
+
+// opts: { rates: {route: perMinute}, maxBytes, origins: [..], now: () => ms, landing: path }  (defaults from HL_WEB_MAX_BYTES and HL_WEB_ORIGINS)
 export function create(root, data, opts = {}) {
   root = path.resolve(root); data = path.resolve(data);
   const rates = { ...defaultRates, ...(opts.rates || {}) };
@@ -135,6 +139,12 @@ export function create(root, data, opts = {}) {
     if (url.pathname === '/version') {                                // the build id that is live, from the served folder (cached 5 s; the folder may be a symlink that autodeploy swaps)
       const t = clock(); if (!ver || t - ver.at > 5000) { try { const f = path.join(root, 'build-id.txt'); ver = { at: t, v: { buildId: fs.readFileSync(f, 'utf8').trim(), deployedAt: fs.statSync(f).mtime.toISOString() } }; } catch { ver = { at: t, v: null }; } }
       res.writeHead(ver.v ? 200 : 404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(ver.v || { error: 'no build-id.txt' })); return;
+    }
+    const landing = opts.landing ?? LANDING;
+    if ((url.pathname === '/' || url.pathname === '/index.html') && LANDING_HOSTS.has(String(host || '').split(':')[0].toLowerCase()) && fs.existsSync(landing)) {
+      const body = fs.readFileSync(landing);
+      res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP, 'Content-Length': body.length });
+      res.end(req.method === 'HEAD' ? undefined : body); return;
     }
     let rel; try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
     if (rel === '/api' || rel.startsWith('/api/')) { res.writeHead(404); res.end('not found'); return; }

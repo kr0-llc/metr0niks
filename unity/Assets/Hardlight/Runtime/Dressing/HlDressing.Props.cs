@@ -43,11 +43,11 @@ namespace Hardlight.Runtime.Dressing
             {
                 acMat = PropMat(ac, acMat, 1.25f);
                 var n = 0; int seen = 0, total = 0;
-                foreach (var it0 in Items) if (it0.Kind == Kind.AcUnit) total++;
+                foreach (var it0 in Items) if (it0.Kind == Kind.AcUnit && !SeatHides(it0)) total++;
                 int stride = Mathf.Max(1, Mathf.CeilToInt(total / (float)MaxAc));   // every stride-th unit, so they spread over the whole district and not just its first rows
                 foreach (var it in Items)
                 {
-                    if (it.Kind != Kind.AcUnit || n >= MaxAc || seen++ % stride != 0) continue;
+                    if (it.Kind != Kind.AcUnit || SeatHides(it) || n >= MaxAc || seen++ % stride != 0) continue;
                     var dir = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                     // a pair of units on a bracket, 2.4 m wide, back flat on the wall (the mesh faces +Z after its yaw)
                     var root = new GameObject("ac unit");
@@ -132,15 +132,23 @@ namespace Hardlight.Runtime.Dressing
 
         // A dumpster-and-crates stack in place of a crate box now and then (about one in four, capped); the footprint grows
         // so the mech tramples it like any crate.
+        public const float DumpsterWidth = 2.6f;
+        /// True for a crate the dumpster takes over (one in eight by position; MaxDumpsters caps the build), with its tilt in 3 degree steps.
+        public static bool DumpsterPick(in Item it, out int tilt)
+        {
+            uint h = Hash((int)(it.Pos.x * 4), (int)it.Pos.y, (int)(it.Pos.z * 4), 31, 5);
+            tilt = (int)(h >> 4) % 11 - 5;
+            return h % 8 == 0;
+        }
+
         bool TryDumpster(GameObject go, in Item it, Vector3 n, out Item big)
         {
             big = it;
             var a = TripoKit.Get(TripoPart.Dumpster);
             if (a == null || dumpsters >= MaxDumpsters) return false;
-            uint h = Hash((int)(it.Pos.x * 4), (int)it.Pos.y, (int)(it.Pos.z * 4), 31, 5);
-            if (h % 8 != 0) return false;
+            if (!DumpsterPick(it, out int tilt)) return false;
             dumpMat = PropMat(a, dumpMat, 1.25f);
-            float width = 2.6f; int tilt = (int)(h >> 4) % 11 - 5;
+            float width = DumpsterWidth;
             big.Size = new Vector3(width, 1.6f, width * 0.85f);
             big.Pos = it.Pos + n * (width * 0.4f - it.Size.z * 0.5f);
             go.transform.SetPositionAndRotation(big.Pos, Quaternion.Euler(0, Quaternion.LookRotation(n, Vector3.up).eulerAngles.y + tilt * 3f, 0));
@@ -153,6 +161,7 @@ namespace Hardlight.Runtime.Dressing
         // that still stands snaps and goes).
         void PropsOf(int chunk, Transform fallInto)
         {
+            UcTake(chunk);   // the Undercity pieces on the chunk: their regions rebuild without them (UndercityDressing)
             foreach (var p in props)
             {
                 if (!p.go || (p.chunk != chunk && p.chunk2 != chunk)) continue;
@@ -287,6 +296,9 @@ namespace Hardlight.Runtime.Dressing
         {
             PlaceRoofs(d, seed, Roofs);
             if (landmarkCols != null) DroppedOnLandmarks += KitCover.DropOnLandmarks(landmarkCols, Roofs);   // fix round W (b)
+            // the Undercity pass's roof clutter stands on the Undercity roofs instead (UndercityDressing): this dressing's Roofs are the ones it
+            // draws; PlaceRoofs (pure, the seed pin) is unchanged
+            if (builtUc) SteppedAsideRoofs = Roofs.RemoveAll(r => UndercityDressing.RoofStepsAside(r, d.Level));
             var b = new MeshB();
             for (int i = 0; i < Roofs.Count;)
             {
@@ -302,6 +314,9 @@ namespace Hardlight.Runtime.Dressing
                 i = j;
             }
         }
+
+        /// How far past the roof edge a megacorp crown fin hangs (m): clear of the mech's body at the edge (kr0 web report c90e851d).
+        public const float FinGap = 2.0f;
 
         // The crown along a rectangular roof's edge (local to the roof object; lo, hi: the box corners in x, z), by kind: a broken low
         // parapet on a noodle shack, a coped parapet on a clinic, a parapet and a bare sign frame on transit, a stepped parapet with corner
@@ -363,11 +378,20 @@ namespace Hardlight.Runtime.Dressing
                 case BuildingKind.Megacorp:
                     {
                         Edge(0.6f, trim, 0f);
-                        // a glass crown fin on one edge, half its length, with a cyan beacon (the megacorp section's colours)
-                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3);
-                        var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, fh * 0.5f, hi.y - 0.4f) : new Vector3(hi.x - 0.4f, fh * 0.5f, (lo.y + hi.y) * 0.5f);
+                        // a glass crown fin on one edge, half its length, with a cyan beacon (the megacorp section's colours). kr0 web report c90e851d
+                        // ("don't expect to clip through this"): the fin used to stand on the roof 0.4 m in from the edge, where the mech walks, so the
+                        // mech's body passed through it. It now hangs out past the edge on two outriggers, 1.7 m clear (the mech's radius is 1.56 m
+                        // and its centre stops at the edge), so a mech at the very edge never touches it. View only.
+                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3), gap = FinGap, fy = 1.0f + fh * 0.5f;
+                        var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, fy, hi.y + gap) : new Vector3(hi.x + gap, fy, (lo.y + hi.y) * 0.5f);
                         b.Box(c0, id, xLong ? new Vector3(L, fh, 0.6f) : new Vector3(0.6f, fh, L), C("b8b4cc"));
                         b.Box(c0 + Vector3.up * (fh * 0.5f + 0.2f), id, new Vector3(0.5f, 0.4f, 0.5f), SignWords.MegaCyan);
+                        foreach (float s in new[] { -0.4f, 0.4f })
+                        {
+                            var o0 = c0 + (xLong ? Vector3.right : Vector3.forward) * (s * L);
+                            o0.y = 0.9f; if (xLong) o0.z = hi.y + gap * 0.5f - 0.1f; else o0.x = hi.x + gap * 0.5f - 0.1f;
+                            b.Box(o0, id, xLong ? new Vector3(0.3f, 0.3f, gap + 0.2f) : new Vector3(gap + 0.2f, 0.3f, 0.3f), dark);
+                        }
                         break;
                     }
             }

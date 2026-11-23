@@ -1,0 +1,246 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-mag-winch-reel-build",
+  "date": "2026-11-21",
+  "mode": "build",
+  "brief": {
+    "question": "Is the built mag-winch rework (GDD-D168 + GDD-D170) fun and readable: the ring launch, the latched HUD, three reel pulses, reel home, drum lock, the Perfect stun and its punish window, each release cue?",
+    "change_ref": "main c0c58249 (commits 173c9515, 76d4878f, 9ed10d08, d2b7007b)",
+    "evidence": ["art/hardlight/playtest/2026-11-21-mag-winch/"],
+    "budget": { "max_findings": 10 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-mag-winch-reel-plan.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/ItemFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-perfect-39m-latched.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-perfect-39m-pulse2.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-perfect-39m-pulse2-side.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-perfect-39m-after.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-good-31m-latched.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/walker-perfect-pulse2.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/walker-perfect-after.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/wall-pulse2-side.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/sniper-latched.png" },
+    { "path": "art/hardlight/playtest/2026-11-21-mag-winch/sniper-after.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, not block. The drone moment works: pulses land 1 tick after release, reel home lands it at 7 m with 0.78 to 1.18 s of stun left, the HUD arc and pips read unlike the ring. The sniper perch promise fails in the scene, mech pulls have no reel home and a twitch finisher, a 40 m Perfect happens at the frame edge, and no capture has sound or co-op.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Sniper perch yank fails in the scene",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 109, "quote": "the real launch did not latch the sniper (WinchOn 2: the roof edge is in the line); latched by hand as the EditMode test does" },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 118, "quote": "t+0.867 s: WinchRelease B 5 dist 7.00 m, stag 0.000 s, winchStun False" },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 120, "quote": "end: sniper y 16.0, hp 1000, YankBy 0, WinchOn 0" },
+        { "path": "design/gdd.md", "line": 301, "quote": "reels drones in, yanks a sniper off its perch, tears out a pillar on a Perfect. A wall or walker reels you in instead." },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/sniper-after.png", "quote": "Capture: after the reel the sniper is still on the 16 m roof (top edge, under the COMBO HUD); the mech stands at the building's foot." }
+      ],
+      "recommendation": "From the street the launch bites the roof edge and drags the pilot to the wall under the sniper's gun; latched by hand on the 16 m roof, the drum locks (B 5, 'home') at 7 m flat while the sniper is still 15 m up and never falls. Make the launch at a perched sniper ignore its own perch edge, and never count a perched sniper as home until it is off the ledge (measure home in 3D, or pull a perched sniper past its edge before the stop).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "launch at a perched sniper from the street, then the reel",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I nailed the ring on the sniper and the cable dragged me into the wall under its gun" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 0, "on_theme": 1, "fair": 1 },
+        "curve": [
+          { "perch_top_m": 12, "latch": "by hand", "release": "B 5 at 7 m flat", "fell": true, "hp_after": 940 },
+          { "perch_top_m": 16, "latch": "by hand", "release": "B 5 at 7 m flat", "fell": false, "hp_after": 1000 },
+          { "perch_top_m": "scene", "latch": "real launch: WinchOn 2 (wall)", "release": "-", "fell": false }
+        ],
+        "knobs": [
+          { "param": "launch ray at a perched sniper: skip the perch chunk's own edge", "file": "unity/Assets/Hardlight/Sim/RaidItems.cs", "now": "roof edge blocks, latches wall", "try": "ignore the target's perch within about 2 m of the sniper" },
+          { "param": "home test for a perched sniper", "file": "unity/Assets/Hardlight/Sim/RaidItems.cs", "now": "flat distance <= WinchStandoff 7", "try": "only home once the sniper is off its ledge (falling or grounded)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Mech pulls: no reel home, twitch finisher",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 81, "quote": "t+0.833 s: WinchReel B 3 yank 2.6 m over 0.083 s, pulses left 0 dist 7.75 m, stag 1.183 s, winchStun True" },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 100, "quote": "t+0.833 s: WinchReel B 2 yank 5.6 m over 0.183 s, pulses left 0" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs", "line": 81, "quote": "public static float PullWiden(int n, bool final) => final ? 3.5f : 1.5f + 0.5f * (n - 1);" },
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "(1) **Reel home:** the third pulse reels a pulled target all the way in to the 7 m stop distance (pulses 1 and 2 stay 8 m)." }
+      ],
+      "recommendation": "Reel home applies only to pulled enemies. On a walker at 22 m the third pulse is 2.6 m in 5 ticks under the biggest widen, push and drum turn: the finisher is the smallest move. Past about 28 m a walker latch leaves the pilot 5 to 13 m short in open street, never 'in its face'. Ask kr0 whether pulse 3 reels a mech home too (mirrors GDD-D170 (1)); view-only fallback: scale the final widen and push by the yank's length.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "third pulse on a walker or wall",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "the big final clank barely moved me, and I'm still nowhere near the walker" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "walker_latch_m": 22, "pulses_m": "8, 8, 2.6", "end_gap_m": "about 4 (stop)" },
+          { "walker_latch_m": 33, "pulses_m": "8, 8, 8", "end_gap_m": "about 9 (on paper)" },
+          { "walker_latch_m": 41, "pulses_m": "8, 8, 8", "end_gap_m": "about 17 (on paper)" }
+        ],
+        "knobs": [
+          { "param": "third mech-pull pulse length", "file": "unity/Assets/Hardlight/Sim/RaidItems.cs", "now": "8 m or the rest to the stop", "try": "all the way to the stop (rule change, kr0)" },
+          { "param": "PullWiden / PullPush on the final pulse", "file": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs", "now": "3.5 deg / 1.3 m fixed", "try": "scale by yank length / 8 m, floor at the pulse-2 value" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "40 m Perfect lands at the frame edge",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-perfect-39m-latched.png", "quote": "Capture: at the latch the drone is a pink diamond at the far left edge of the frame; its yellow stun halo is not visible." },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 11, "quote": "tick 136: WinchHook B 1 grade Perfect cable 36.8 m dist 41.64 m, stag 1.483 s, winchStun True" },
+        { "path": "BOARD.md", "line": 96, "quote": "I nail the ring on a drone at 40 m, it freezes stunned, and three quick right-clicks drag it clank, clank, clank toward my minigun" }
+      ],
+      "recommendation": "The 'it freezes stunned' beat of the Player moment happens off-screen at Perfect reach; it only reads once pulse 1 drags it in (the side shot shows the halo well). View-only: a small stun mark on the cable's end clamped to the screen edge while latched, or a short camera lead toward the anchor during the latch.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Perfect launch at 36 to 41 m",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I hit Perfect but didn't see it freeze" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "latched-target edge marker with stun state", "file": "unity/Assets/Hardlight/Runtime/Feel/ItemFx.cs", "now": "none", "try": "yellow halo pip at the clamped cable end" },
+          { "param": "camera lead toward the winch anchor while latched", "file": "unity/Assets/Hardlight/Runtime/Feel/ItemFx.cs", "now": "0", "try": "about 15% of the cable vector, eased" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "No sound evidence for clank and release cues",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs", "line": 62, "quote": "public enum Voice : byte { None, Clutch, Reel, ReelFinal, Arrive, Spent, Timeout, Gone, Snap, Off, DrumLock }" },
+        { "path": "BOARD.md", "line": 97, "quote": "each pulse reads as its own hit (sound, cable snap, motion) within 1 tick of the release" }
+      ],
+      "recommendation": "The captures are stills with no audio, and only B 0 and B 5 releases were logged. The clutch tick, the climbing ratchet, the final clank, the arrival thump and the six release voices are unproven. Before Done, capture one short video with sound: a drone reel to home (B 5), a timeout (B 1), a target killed mid-latch (B 2), and a wall pull.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "each pulse and each release",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "three clicks, but I can't tell them apart or tell why the cable let go" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Walker pull ends inside its silhouette",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 84, "quote": "end: WinchOn 0 dist 4.16 m, stag 0.000 s, winchStun False" },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/walker-perfect-after.png", "quote": "Capture: the mech and crosshair sit under the walker's body from the top camera; the two read as one blob." }
+      ],
+      "recommendation": "The slide after the last yank eats the 1 m stop margin (5.16 m at release, 4.16 m at the end), so the point-blank burst is aimed into a blob. Damp the mech's slide when a pull yank ends, or add about 1 m to the stop for heavies.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "walker reel end, point-blank burst",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I'm inside the walker and can't see where I'm shooting" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "stop margin for a heavy pull", "file": "unity/Assets/Hardlight/Sim/RaidItems.cs", "now": "R + MechRadius + 1", "try": "R + MechRadius + 2, or zero the slide on the final pull" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Drone drifts past the 7 m stop",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 42, "quote": "t+1.750 s: WinchRelease B 0 dist 7.00 m, stag 0.783 s, winchStun True" },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/pulse-log.txt", "line": 44, "quote": "end: WinchOn 0 dist 1.47 m, stag 0.000 s, winchStun False" }
+      ],
+      "recommendation": "Released at 7.00 m and still stunned, the drone ends 1.47 m from the mech centre (5.27 m in the 39 m run). If the yank's knock velocity carries past the stop, the drone lands on the pilot instead of in front of the minigun. The log has no time on the end line: verifier to log distance each tick for 1 s after the release; zero the pull velocity at home if it carries.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "drone reel home, punish window",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "the drone ended up on top of me, under my own guns" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "run": "Perfect 39 m", "release_m": 7.0, "end_m": 5.27 },
+          { "run": "Perfect 36 m", "release_m": 7.0, "end_m": 1.47 },
+          { "run": "Good 31 m", "release_m": 7.05, "end_m": 5.39 }
+        ],
+        "knobs": [
+          { "param": "pulled drone KV at the home stop", "file": "unity/Assets/Hardlight/Sim/RaidItems.cs", "now": "unknown carry", "try": "0 at WinchStandoff" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Idle cable reads like the aim line",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-good-31m-latched.png", "quote": "Capture: latched and idle, the cable is a 1 px pink line from mech to drone, the same look as an aim line." },
+        { "path": "art/hardlight/playtest/2026-11-21-mag-winch/drone-perfect-39m-pulse2.png", "quote": "Capture: during a yank the cable is a thick cyan bar; this one reads at a glance." }
+      ],
+      "recommendation": "Taut reads great; slack does not say 'you are hooked'. Give the idle cable some of the taut look (dim cyan, 2 to 3 px) so the latch state shows on the street, not only on the HUD arc.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "latched, idle between pulses",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "am I still hooked?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "idle cable colour and width", "file": "unity/Assets/Hardlight/Runtime/Feel/ItemFx.cs", "now": "thin pink", "try": "cyan at 50%, 2 to 3 px" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Two wordings for the reel prompt",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs", "line": 142, "quote": "public const string Hint = \"CLICK RMB \\u00b7 REEL\";" },
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 814, "quote": "m.WinchOn != 0 ? \"REEL: CLICK RMB\"" }
+      ],
+      "recommendation": "On the first latch both show at once in different word orders. Use one string for both (the hint's).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "first latch of a session",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "two prompts telling me the same thing differently" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "heavy line text while latched", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "REEL: CLICK RMB", "try": "WinchCues.Hint" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Co-op: no capture of a partner's winch, partner voice volume, or the 1.5 s winch-stun lockout and no-Tandem rule in play (GDD-D170 (5)).",
+    "Miss latch with 1 pulse and its RETRACTING line; no capture.",
+    "RMB grace after release (no DENIED, no ring start): covered by EditMode tests, not seen in a capture.",
+    "Releases by timeout (B 1), target gone (B 2), overheat or snap (B 3), death (B 4): not captured.",
+    "Buffered release chaining with no zero-speed tick: the harness clicked between yanks, never during one.",
+    "Wall pull at roof height; mech pull FOV widen and push in motion (stills only).",
+    "Exploit side (wall pulses as a free no-heat dash, yanking into hazards): exploit-hunter audit.",
+    "Minute, raid and campaign levels: balance against pile and Buster on Arm-L, garage choice, ATB refill on high-power builds."
+  ]
+}

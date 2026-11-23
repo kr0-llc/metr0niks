@@ -105,11 +105,11 @@ namespace Hardlight.Runtime.Feel
             a.Root = (RectTransform)go.transform; a.Root.anchorMin = a.Root.anchorMax = Vector2.zero; a.Root.sizeDelta = Vector2.zero;
             var rot = new GameObject("Rot", typeof(RectTransform)); rot.transform.SetParent(go.transform, false);
             a.Rot = (RectTransform)rot.transform; a.Rot.sizeDelta = Vector2.zero;
-            a.Out = Tri(a.Rot, "Out", 96, PInk.Ink0); a.Fill = Tri(a.Rot, "Fill", 68, Color.white);
+            a.Out = Tri(a.Rot, "Out", 60, PInk.Ink0); a.Fill = Tri(a.Rot, "Fill", 42, Color.white);   // smaller (kr0 2026-11-23: 96 and 68 were noise)
             var t = new GameObject("Dist", typeof(RectTransform), typeof(Text), typeof(Outline));
             t.transform.SetParent(go.transform, false);
             a.Dist = t.GetComponent<Text>();
-            a.Dist.font = Resources.Load<Font>("Fonts/Bangers-Regular"); a.Dist.fontSize = 34; a.Dist.alignment = TextAnchor.MiddleCenter;
+            a.Dist.font = Resources.Load<Font>("Fonts/Bangers-Regular"); a.Dist.fontSize = 26; a.Dist.alignment = TextAnchor.MiddleCenter;
             a.Dist.raycastTarget = false; a.Dist.rectTransform.sizeDelta = new Vector2(LabelW, 40);
             var ol = t.GetComponent<Outline>(); ol.effectColor = PInk.Ink0; ol.effectDistance = new Vector2(2.5f, -2.5f);
             return a;
@@ -159,7 +159,7 @@ namespace Hardlight.Runtime.Feel
             if (a.Dist.text != text) a.Dist.text = text;
             // the words sit on the centre side of the arrow so they never run off the edge: a side arrow pushes the wide box half its width in
             var inward = -new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
-            var off = new Vector2(inward.x * (52f + (LabelW * 0.5f - 4f) * Mathf.Abs(inward.x)), inward.y * 52f);
+            var off = new Vector2(inward.x * (36f + (LabelW * 0.5f - 4f) * Mathf.Abs(inward.x)), inward.y * 36f);
             // release pass (run 2, finding 9: REPAIR 87 M printed on OVERCLOCK 65 M): a label over an earlier arrow's label this frame steps down a row
             if (k == 0) placedLabels.Clear();
             float w = Mathf.Min(LabelW, a.Dist.preferredWidth + 8f);

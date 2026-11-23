@@ -43,11 +43,28 @@ namespace Hardlight.Runtime
 
         // ---- mag-winch: a drum on the arm and a hook boom on the lance's slide, so the boom thrusts with the ring's strike
 
+        public const string WinchDrumName = "WinchDrum";
+
+        /// The winch's drum pivot on a mech, or null when it carries no winch. A hierarchy search: call it once per rig and keep the answer.
+        public static Transform WinchDrum(Breaker b)
+        {
+            if (b == null) return null;
+            foreach (var t in b.GetComponentsInChildren<Transform>(true)) if (t.name == WinchDrumName) return t;
+            return null;
+        }
+
         public static void Winch(Breaker b, Transform fore, Material dark, Material grey, Material cyan)
         {
             HideLance(b);
-            PInk.Cyl(fore, new Vector3(0, 0.62f, 0.5f), 0.8f, 1.0f, grey, new Vector3(0, 0, 90));                 // the drum
-            PInk.Cyl(fore, new Vector3(0, 0.62f, 0.5f), 0.86f, 0.14f, cyan, new Vector3(0, 0, 90));              // a lit band round it
+            // the drum turns on its own pivot (axis along the forearm's X): ItemFx winds it a notch a reel pulse (GDD-D168), so its bolts show the turn
+            var drum = PInk.Pivot(fore, WinchDrumName, new Vector3(0, 0.62f, 0.5f));
+            PInk.Cyl(drum, Vector3.zero, 0.8f, 1.0f, grey, new Vector3(0, 0, 90));                                // the drum
+            PInk.Cyl(drum, Vector3.zero, 0.86f, 0.14f, cyan, new Vector3(0, 0, 90));                             // a lit band round it
+            for (int i = 0; i < 4; i++)
+            {   // four dark bolts on each cheek, a quarter turn apart
+                float a = i * Mathf.PI * 0.5f; var at = new Vector3(0, Mathf.Cos(a) * 0.27f, Mathf.Sin(a) * 0.27f);
+                foreach (float x in new[] { -0.51f, 0.51f }) PInk.Box(drum, at + new Vector3(x, 0, 0), new Vector3(0.05f, 0.12f, 0.12f), dark);
+            }
             PInk.Cyl(fore, new Vector3(0, 0, 1.0f), 0.62f, 0.3f, grey, new Vector3(90, 0, 0));                   // the boom's collar
             var lance = b.Lance != null ? b.Lance : fore;
             PInk.Box(lance, new Vector3(0, 0, 0.7f), new Vector3(0.2f, 0.2f, 1.4f), dark);                        // the boom
@@ -143,14 +160,6 @@ namespace Hardlight.Runtime
             PInk.Box(body, new Vector3(-0.95f, 0.78f, -0.02f), new Vector3(0.6f, 0.08f, 0.9f), dark);
         }
 
-        // salvage magnet: a ring coil on a post over the light-gun shoulder, facing forward
-        public static void Magnet(Transform body, Material dark, Material grey, Material pink)
-        {
-            PInk.Cyl(body, new Vector3(-1.0f, 1.1f, -0.1f), 0.22f, 0.5f, dark);
-            PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.1f), 1.0f, 0.12f, grey, new Vector3(90, 0, 0));
-            PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.04f), 0.62f, 0.1f, pink, new Vector3(90, 0, 0));
-        }
-
         // Uplink antenna (GDD Parts list): a clamp plate on the light-gun shoulder, a two-section mast with a collar, a tilted
         // parabolic dish on a yoke with a three-leg feed arm and a cyan feed lamp, and a thin whip beside it. The dish pivot
         // idles in a slow sweep (UplinkDish, views only; still under reduced effects).
@@ -183,6 +192,7 @@ namespace Hardlight.Runtime
             {
                 var shin = b.Hips != null && b.Hips.Find(name) is Transform th ? th.Find("Shin") : null;
                 if (shin == null) continue;
+                shin = shin.Find("ItemShin") ?? shin;   // r5/r6: TripoRig's anchor fitted onto the kept shin
                 PInk.Cyl(shin, new Vector3(0, -0.36f, -0.36f), 0.14f, 0.8f, cyan);
                 PInk.Box(shin, new Vector3(0, -0.8f, -0.42f), new Vector3(0.18f, 0.12f, 0.36f), dark, new Vector3(30, 0, 0));
             }
@@ -194,7 +204,7 @@ namespace Hardlight.Runtime
             foreach (var name in new[] { "ThighL", "ThighR" })
             {
                 var th = b.Hips != null ? b.Hips.Find(name) : null;
-                var foot = th != null && th.Find("Shin") is Transform sh ? sh.Find("Foot") : null;
+                var foot = th != null && th.Find("Shin") is Transform sh ? (sh.Find("ItemShin/ItemFoot") ?? sh.Find("Foot")) : null;   // r5/r6: the fitted foot
                 if (foot == null) continue;
                 PInk.Box(foot, new Vector3(0, -0.1f, 0.12f), new Vector3(0.82f, 0.42f, 1.55f), dark);
                 foreach (var z in new[] { -0.45f, 0.12f, 0.69f }) PInk.Cyl(foot, new Vector3(0, -0.12f, z), 0.38f, 0.88f, grey, new Vector3(0, 0, 90));

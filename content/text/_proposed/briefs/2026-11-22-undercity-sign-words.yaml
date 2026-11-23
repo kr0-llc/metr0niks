@@ -1,0 +1,10 @@
+request_id: 2026-11-22-undercity-sign-words
+mode: generate
+n: 1
+keep: 1
+kind: item
+ask: "Short real English and traditional Chinese words for Undercity shop signs, by shop kind, to replace the invented ASSET-101 glyph script."
+count: 64
+grounding: [place.night-bazaar, place.the-city, place.garage, faction.crew, char.dao-mandela, term.scrap, term.nutrient-plus]
+context: "Undercity neon shop signs set in engine (SignAtlas, Noto Sans CJK). kr0 marked ASSET-101 r1 fix on the Review Desk, 2026-11-22: 'This doesn't matter so much I rather have Chinese or English words.' r2 uses real words."
+constraints: "JSON, kinds food, repair, bar, clinic, pawn, hotel, market, crew; 6 to 10 entries each; en at most 10 characters, zh at most 4 characters, traditional script (Kowloon flavour), accurate meaning per entry and a flag where unsure. No real brands or companies; none of IMPLANT, 22 STAR, MARKET 24, TEK, S1B, UTGL, JTGL, XEKDO, BSTN, LPSN, ONNEET, DWNTN, MOMETRO, BURNER; no martini; no State slogans; crew may include kr0 (pink 0) and nothing else branded; no new proper nouns."

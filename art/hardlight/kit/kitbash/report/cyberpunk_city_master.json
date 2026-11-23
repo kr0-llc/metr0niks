@@ -1,0 +1,2663 @@
+{
+ "glb_bytes": 19023184,
+ "kit": [],
+ "lettering_left": 0,
+ "pack": "cyberpunk_city_master",
+ "pieces": [
+  {
+   "base": "BG_01_Slanted_XBrace_Tower",
+   "new": "BG_01_Slanted_XBrace_Tower.001",
+   "old": "BG_01_Slanted_XBrace_Tower.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1864,
+   "tris_before": 1864
+  },
+  {
+   "base": "BG_02_Blocky_Cutout_Tower",
+   "new": "BG_02_Blocky_Cutout_Tower.001",
+   "old": "BG_02_Blocky_Cutout_Tower.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1048,
+   "tris_before": 1048
+  },
+  {
+   "base": "BG_03_Pyramid_Base_Monolith",
+   "new": "BG_03_Pyramid_Base_Monolith.001",
+   "old": "BG_03_Pyramid_Base_Monolith.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 996,
+   "tris_before": 996
+  },
+  {
+   "base": "BG_04_Twin_Silo_Refinery",
+   "new": "BG_04_Twin_Silo_Refinery.001",
+   "old": "BG_04_Twin_Silo_Refinery.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 892,
+   "tris_before": 908
+  },
+  {
+   "base": "BG_05_Cantilever_Vent_Block",
+   "new": "BG_05_Cantilever_Vent_Block.001",
+   "old": "BG_05_Cantilever_Vent_Block.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 812,
+   "tris_before": 812
+  },
+  {
+   "base": "BG_06_Narrow_Stepped_Spire",
+   "new": "BG_06_Narrow_Stepped_Spire.001",
+   "old": "BG_06_Narrow_Stepped_Spire.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1152,
+   "tris_before": 1152
+  },
+  {
+   "base": "BG_07_Low_Data_Bunker",
+   "new": "BG_07_Low_Data_Bunker.001",
+   "old": "BG_07_Low_Data_Bunker.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 580,
+   "tris_before": 580
+  },
+  {
+   "base": "BG_08_Corner_Industrial_Tower",
+   "new": "BG_08_Corner_Industrial_Tower.001",
+   "old": "BG_08_Corner_Industrial_Tower.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 624,
+   "tris_before": 624
+  },
+  {
+   "base": "Ad_Corp_Happiness_Exec",
+   "new": "City_Ad_Corp_Happiness_Overpass",
+   "old": "City_Ad_Corp_Happiness_Overpass",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 432,
+   "tris_before": 432
+  },
+  {
+   "base": "Ad_Corp_MetroFuel_Can",
+   "new": "City_Ad_Corp_MetroFuel_Roof",
+   "old": "City_Ad_Corp_MetroFuel_Roof",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 388,
+   "tris_before": 388
+  },
+  {
+   "base": "Ad_Corp_Nutrient_Plus",
+   "new": "City_Ad_Corp_Nutrient_Plaza",
+   "old": "City_Ad_Corp_Nutrient_Plaza",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 372,
+   "tris_before": 372
+  },
+  {
+   "base": "Ad_Corp_SafeHome_CCTV",
+   "new": "City_Ad_Corp_SafeHome_CCTV",
+   "old": "City_Ad_Corp_SafeHome_CCTV",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1156,
+   "tris_before": 1156
+  },
+  {
+   "base": "Ad_Corp_TitanFlex_Arm",
+   "new": "City_Ad_Corp_TitanFlex_Roof",
+   "old": "City_Ad_Corp_TitanFlex_Roof",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 888,
+   "tris_before": 888
+  },
+  {
+   "base": "Barrel_Pair_TippedLeak",
+   "new": "City_Barrels_Leak",
+   "old": "City_Barrels_Leak",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1068
+  },
+  {
+   "base": "Barrel_Pair_RustHazard",
+   "new": "City_Barrels_Stack",
+   "old": "City_Barrels_UTGL",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1024
+  },
+  {
+   "base": "Barrier_Jersey_Concrete",
+   "new": "City_Barrier_A",
+   "old": "City_Barrier_A",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 46,
+   "tris_before": 48
+  },
+  {
+   "base": "Barrier_Safety_OrangeSteel",
+   "new": "City_Barrier_B",
+   "old": "City_Barrier_B",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 348,
+   "tris_before": 348
+  },
+  {
+   "base": "Cardboard_Cluster_Stacked",
+   "new": "City_Cardboard_Tower",
+   "old": "City_Cardboard_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 272,
+   "tris_before": 272
+  },
+  {
+   "base": "Cardboard_Cluster_MixedPallet",
+   "new": "City_Cardboard_Stack",
+   "old": "City_Cardboard_UTGL",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 312,
+   "tris_before": 312
+  },
+  {
+   "base": "Corp_Tech_HQ_Pyramidal_Spire",
+   "new": "City_Corp_Tech_HQ_Pyramid",
+   "old": "City_Corp_Tech_HQ_Pyramid",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2672,
+   "tris_before": 2672
+  },
+  {
+   "base": "Milk_Crate_Cluster_OrangeBlue_B",
+   "new": "City_Crates_Alley",
+   "old": "City_Crates_Alley",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1288
+  },
+  {
+   "base": "Milk_Crate_Cluster_OrangeBlue_A",
+   "new": "City_Crates_Kiosk",
+   "old": "City_Crates_Kiosk",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1008
+  },
+  {
+   "base": "Curb_Scatter_Debris_Pile",
+   "new": "City_Debris_Curb",
+   "old": "City_Debris_Curb",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 352,
+   "tris_before": 352
+  },
+  {
+   "base": "Dumpster_Open_Overflowing",
+   "new": "City_Dumpster_TowerAlley",
+   "old": "City_Dumpster_TowerAlley",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 720
+  },
+  {
+   "base": "Dumpster_Closed_Green",
+   "new": "City_Dumpster_StackAlley",
+   "old": "City_Dumpster_UTGLAlley",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 308,
+   "tris_before": 308
+  },
+  {
+   "base": "Gantry_Traffic_R",
+   "new": "City_Gantry_EastBlvd",
+   "old": "City_Gantry_EastBlvd",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1376,
+   "tris_before": 1376
+  },
+  {
+   "base": "Gantry_Traffic_L",
+   "new": "City_Gantry_WestBlvd",
+   "old": "City_Gantry_WestBlvd",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1376,
+   "tris_before": 1376
+  },
+  {
+   "base": "City_Ground_Urban_Deck",
+   "new": "City_Ground_Urban_Deck",
+   "old": "City_Ground_Urban_Deck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 24,
+   "tris_before": 24
+  },
+  {
+   "base": "HW_Straight_32m_4Lane",
+   "new": "City_HW_Overpass_Center",
+   "old": "City_HW_Overpass_Center",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 976,
+   "tris_before": 976
+  },
+  {
+   "base": "HW_Straight_32m_4Lane",
+   "new": "City_HW_Overpass_E",
+   "old": "City_HW_Overpass_E",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 976,
+   "tris_before": 976
+  },
+  {
+   "base": "HW_Straight_16m_Gantry_LED",
+   "new": "City_HW_Overpass_MidW",
+   "old": "City_HW_Overpass_MidW",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 864,
+   "tris_before": 864
+  },
+  {
+   "base": "HW_Straight_32m_6Lane_DoubleDeck",
+   "new": "City_HW_Overpass_W",
+   "old": "City_HW_Overpass_W",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2040,
+   "tris_before": 2040
+  },
+  {
+   "base": "HW_Pier_Portal_L2_Tall",
+   "new": "City_HW_Portal_Pier",
+   "old": "City_HW_Portal_Pier",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 352,
+   "tris_before": 352
+  },
+  {
+   "base": "Hero_UTGL_Megablock",
+   "faces": [
+    {
+     "colour": "#ffb03a",
+     "picto": "bowl",
+     "role": "food",
+     "size": [
+      2.2,
+      2.2
+     ],
+     "words": []
+    },
+    {
+     "colour": "#38e1ff",
+     "picto": "wrench",
+     "role": "repair",
+     "size": [
+      2.2,
+      2.2
+     ],
+     "words": []
+    },
+    {
+     "colour": "#ff4f9a",
+     "picto": "cog",
+     "role": "crew",
+     "size": [
+      2.2,
+      2.2
+     ],
+     "words": []
+    },
+    {
+     "colour": "#a46bff",
+     "picto": null,
+     "role": "bar",
+     "size": [
+      8.64,
+      2.16
+     ],
+     "words": [
+      {
+       "en": "SHOWERS",
+       "script": "en",
+       "zh": "\u6d74\u5ba4"
+      }
+     ]
+    }
+   ],
+   "lettering_left": 0,
+   "new": "City_Hero_Stack_Megablock",
+   "old": "City_Hero_UTGL_Megablock",
+   "ref": [
+    "removed the roof antennas and masts (Steel_Dark above the roof): 8 faces",
+    "removed the round pink emblem and the cocktail glass in it from the front (Neon_Pink, and Neon_Cyan inside its ring): 620 faces",
+    "the UTGL lettering went; our repair-cyan chip plate and glyph run stand on its panel",
+    "new sign stack: three 2.2 m plates (bowl food, wrench repair, cog crew) down the left corner of the front, where the reference has none",
+    "new roof frame: a 9 x 2.4 m bar-violet glyph panel on legs over the right half of the roof front",
+    "new roof dressing: our water tank and dish cluster (pack 11) on the left roof, a comms mast (pack 06) at the back right"
+   ],
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         2.44,
+         3.82
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "zh",
+          "zh": "\u96fb\u710a"
+         }
+        ]
+       },
+       "removed_faces": 24
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         7.7,
+         3.73
+        ],
+        "words": [
+         {
+          "en": "PARTS",
+          "script": "en",
+          "zh": "\u96f6\u4ef6"
+         }
+        ]
+       },
+       "removed_faces": 408
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         4.06,
+         3.9
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "zh",
+          "zh": "\u96fb\u710a"
+         }
+        ]
+       },
+       "removed_faces": 24
+      }
+     ]
+    }
+   ],
+   "tris_after": 7234,
+   "tris_before": 5588
+  },
+  {
+   "base": "Hospital_Cross_Tower_Main",
+   "new": "City_Hospital_Cross_Tower",
+   "old": "City_Hospital_Cross_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 6428,
+   "tris_before": 6428
+  },
+  {
+   "base": "Hospital_MedEvac_Drone",
+   "new": "City_Hospital_Helipad_MedEvac_Drone",
+   "old": "City_Hospital_Helipad_MedEvac_Drone",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3884,
+   "tris_before": 3884
+  },
+  {
+   "base": "Hospital_Holo_Doctor_Pedestal",
+   "new": "City_Hospital_Holo_Doctor",
+   "old": "City_Hospital_Holo_Doctor",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 2480
+  },
+  {
+   "base": "Hospital_Megacorp_Ambulance",
+   "new": "City_Hospital_Podium_Ambulance",
+   "old": "City_Hospital_Podium_Ambulance",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 484,
+   "tris_before": 484
+  },
+  {
+   "base": "Hospital_Megacorp_Ambulance",
+   "new": "City_Hospital_Street_Ambulance",
+   "old": "City_Hospital_Street_Ambulance",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 484,
+   "tris_before": 484
+  },
+  {
+   "base": "Interchange_Cloverleaf_4Loops",
+   "new": "City_Interchange_Cloverleaf_4Loops",
+   "old": "City_Interchange_Cloverleaf_4Loops",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 11568,
+   "tris_before": 11568
+  },
+  {
+   "base": "Interchange_L1_EW_Artery",
+   "new": "City_Interchange_L1_EW_Artery",
+   "old": "City_Interchange_L1_EW_Artery",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3356,
+   "tris_before": 3356
+  },
+  {
+   "base": "Interchange_L2_NS_Overpass",
+   "new": "City_Interchange_L2_NS_Overpass",
+   "old": "City_Interchange_L2_NS_Overpass",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3852,
+   "tris_before": 3852
+  },
+  {
+   "base": "Interchange_Outer_Bypasses",
+   "new": "City_Interchange_Outer_Bypasses",
+   "old": "City_Interchange_Outer_Bypasses",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 8432,
+   "tris_before": 8432
+  },
+  {
+   "base": "Kowloon_Cable_Web_Span",
+   "new": "City_Kowloon_CableWeb",
+   "old": "City_Kowloon_CableWeb",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1976,
+   "tris_before": 1976
+  },
+  {
+   "base": "Kowloon_Catwalk_8m",
+   "new": "City_Kowloon_Catwalk_Upper",
+   "old": "City_Kowloon_Catwalk_Upper",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 728,
+   "tris_before": 728
+  },
+  {
+   "base": "Kowloon_Shack_Tarp_Stall",
+   "lettering_left": 0,
+   "new": "City_Kowloon_FrontStall",
+   "old": "City_Kowloon_FrontStall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         0.78,
+         1.53
+        ],
+        "words": [
+         {
+          "en": "STALL",
+          "script": "zh",
+          "zh": "\u6a94\u53e3"
+         }
+        ]
+       },
+       "removed_faces": 152
+      }
+     ]
+    }
+   ],
+   "tris_after": 840,
+   "tris_before": 1036
+  },
+  {
+   "base": "Kowloon_Hero_Walled_Block",
+   "lettering_left": 0,
+   "new": "City_Kowloon_Hero_Compound",
+   "old": "City_Kowloon_Hero_Compound",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.86,
+         3.58
+        ],
+        "words": [
+         {
+          "en": "BEDSPACE",
+          "script": "zh",
+          "zh": "\u5e8a\u4f4d"
+         }
+        ]
+       },
+       "removed_faces": 362
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.66,
+         2.48
+        ],
+        "words": [
+         {
+          "en": "LIQUOR",
+          "script": "zh",
+          "zh": "\u9152"
+         }
+        ]
+       },
+       "removed_faces": 216
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.18
+        ],
+        "words": [
+         {
+          "en": "FIRST AID",
+          "script": "zh",
+          "zh": "\u6025\u6551"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.38
+        ],
+        "words": [
+         {
+          "en": "ELECTRICAL",
+          "script": "zh",
+          "zh": "\u96fb\u5668"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.66,
+         2.98
+        ],
+        "words": [
+         {
+          "en": "CLINIC",
+          "script": "zh",
+          "zh": "\u8a3a\u6240"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.86,
+         3.78
+        ],
+        "words": [
+         {
+          "en": "EVERYTHING",
+          "script": "zh",
+          "zh": "\u767e\u8ca8"
+         }
+        ]
+       },
+       "removed_faces": 376
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.58
+        ],
+        "words": [
+         {
+          "en": "ALL NIGHT",
+          "script": "zh",
+          "zh": "\u901a\u5bb5"
+         }
+        ]
+       },
+       "removed_faces": 362
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.73,
+         3.18
+        ],
+        "words": [
+         {
+          "en": "NO VACANCY",
+          "script": "zh",
+          "zh": "\u5ba2\u6eff"
+         }
+        ]
+       },
+       "removed_faces": 306
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.65,
+         2.58
+        ],
+        "words": [
+         {
+          "en": "BATTERIES",
+          "script": "zh",
+          "zh": "\u96fb\u6c60"
+         }
+        ]
+       },
+       "removed_faces": 250
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.77,
+         3.58
+        ],
+        "words": [
+         {
+          "en": "CABLES",
+          "script": "zh",
+          "zh": "\u96fb\u7dda"
+         }
+        ]
+       },
+       "removed_faces": 376
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.66,
+         2.78
+        ],
+        "words": [
+         {
+          "en": "CASH",
+          "script": "zh",
+          "zh": "\u73fe\u91d1"
+         }
+        ]
+       },
+       "removed_faces": 236
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "kept colour",
+        "size": [
+         0.73,
+         3.38
+        ],
+        "words": [
+         {
+          "en": "CLINIC",
+          "script": "zh",
+          "zh": "\u8a3a\u6240"
+         }
+        ]
+       },
+       "removed_faces": 306
+      }
+     ]
+    }
+   ],
+   "tris_after": 31496,
+   "tris_before": 50556
+  },
+  {
+   "base": "Kowloon_WaterTank_Blue_Twin",
+   "new": "City_Kowloon_RoofTanks",
+   "old": "City_Kowloon_RoofTanks",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1040,
+   "tris_before": 1060
+  },
+  {
+   "base": "Kowloon_Street_Cart_Stall",
+   "new": "City_Kowloon_VendorCart",
+   "old": "City_Kowloon_VendorCart",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 640,
+   "tris_before": 640
+  },
+  {
+   "base": "Mural_Krew_Fist_In_Gear",
+   "new": "City_Krew_Mural_FistInGear",
+   "old": "City_Krew_Mural_FistInGear",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1436,
+   "tris_before": 1436
+  },
+  {
+   "base": "Prop_Torn_Fist_Billboard",
+   "new": "City_Krew_Torn_Fist_Roof",
+   "old": "City_Krew_Torn_Fist_Roof",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1352,
+   "tris_before": 1352
+  },
+  {
+   "base": "Kiosk_Street_Noodle_Stall",
+   "new": "City_Noodle_Stall",
+   "old": "City_Noodle_Stall",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1156,
+   "tris_before": 1156
+  },
+  {
+   "base": "Prop_State_Eye_Unity",
+   "lettering_left": 0,
+   "new": "City_Prop_State_Eye_Unity_Roof",
+   "old": "City_Prop_State_Eye_Unity_Roof",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "picto": "eye",
+        "role": "cream",
+        "size": [
+         4.24,
+         3.07
+        ],
+        "words": []
+       },
+       "removed_faces": 666
+      }
+     ]
+    }
+   ],
+   "tris_after": 420,
+   "tris_before": 1404
+  },
+  {
+   "base": "Prop_State_Feeds_All",
+   "lettering_left": 0,
+   "new": "City_Prop_State_Feeds_All",
+   "old": "City_Prop_State_Feeds_All",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "picto": "bowl",
+        "role": "cream",
+        "size": [
+         5.21,
+         2.48
+        ],
+        "words": []
+       },
+       "removed_faces": 30
+      }
+     ]
+    }
+   ],
+   "tris_after": 372,
+   "tris_before": 300
+  },
+  {
+   "base": "Prop_State_Gear_Heart",
+   "lettering_left": 0,
+   "new": "City_Prop_State_Gear_Heart_Overpass",
+   "old": "City_Prop_State_Gear_Heart_Overpass",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "picto": "cog",
+        "role": "cream",
+        "size": [
+         3.21,
+         2.51
+        ],
+        "words": []
+       },
+       "removed_faces": 960
+      }
+     ]
+    }
+   ],
+   "tris_after": 504,
+   "tris_before": 1824
+  },
+  {
+   "base": "Prop_State_ReEducation_Hacked",
+   "lettering_left": 0,
+   "new": "City_Prop_State_Hacked_NotOurs",
+   "old": "City_Prop_State_Hacked_NotOurs",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ff4f9a",
+        "picto": null,
+        "role": "crew",
+        "size": [
+         5.26,
+         2.96
+        ],
+        "words": [
+         {
+          "en": "kr0",
+          "script": "en",
+          "zh": "kr0"
+         }
+        ]
+       },
+       "removed_faces": 22
+      }
+     ]
+    }
+   ],
+   "tris_after": 318,
+   "tris_before": 304
+  },
+  {
+   "base": "Prop_State_Labor_Glory",
+   "lettering_left": 0,
+   "new": "City_Prop_State_Labor_Glory",
+   "old": "City_Prop_State_Labor_Glory",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "picto": "wrench",
+        "role": "cream",
+        "size": [
+         5.34,
+         3.71
+        ],
+        "words": []
+       },
+       "removed_faces": 544
+      }
+     ]
+    }
+   ],
+   "tris_after": 312,
+   "tris_before": 1132
+  },
+  {
+   "base": "Prop_State_Officer_Drones",
+   "lettering_left": 0,
+   "new": "City_Prop_State_Officer_Drones",
+   "old": "City_Prop_State_Officer_Drones",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "picto": "eye",
+        "role": "cream",
+        "size": [
+         5.43,
+         0.3
+        ],
+        "words": []
+       },
+       "removed_faces": 6
+      },
+      {
+       "face": {
+        "colour": "#efe6d2",
+        "picto": "eye",
+        "role": "cream",
+        "size": [
+         4.04,
+         0.85
+        ],
+        "words": []
+       },
+       "removed_faces": 38
+      }
+     ]
+    }
+   ],
+   "tris_after": 636,
+   "tris_before": 404
+  },
+  {
+   "base": "Sign_Krew_kr0_Logo",
+   "new": "City_Sign_Krew_kr0_Kowloon",
+   "old": "City_Sign_Krew_kr0_Kowloon",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1240,
+   "tris_before": 1240
+  },
+  {
+   "base": "Sign_Underbelly_CyberClinic",
+   "new": "City_Sign_Underbelly_CyberClinic",
+   "old": "City_Sign_Underbelly_CyberClinic",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 940,
+   "tris_before": 940
+  },
+  {
+   "base": "Sign_Underbelly_VREscape",
+   "new": "City_Sign_Underbelly_VREscape",
+   "old": "City_Sign_Underbelly_VREscape",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1500,
+   "tris_before": 1520
+  },
+  {
+   "base": "Skywalk_Glazed_Metro",
+   "new": "City_Skywalk_MainAvenue",
+   "old": "City_Skywalk_MainAvenue",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2256,
+   "tris_before": 2332
+  },
+  {
+   "base": "Skywalk_Brutalist_Conduit",
+   "new": "City_Skywalk_UpperAvenue",
+   "old": "City_Skywalk_UpperAvenue",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1564,
+   "tris_before": 1564
+  },
+  {
+   "base": "State_Ministry_Ziggurat_Tower",
+   "new": "City_State_Ministry_Ziggurat",
+   "old": "City_State_Ministry_Ziggurat",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 876,
+   "tris_before": 876
+  },
+  {
+   "base": "State_Security_Bunker_Gate",
+   "new": "City_State_Security_Bunker",
+   "old": "City_State_Security_Bunker",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 212,
+   "tris_before": 212
+  },
+  {
+   "base": "State_Surveillance_Spire",
+   "new": "City_State_Surveillance_Spire",
+   "old": "City_State_Surveillance_Spire",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1228,
+   "tris_before": 1228
+  },
+  {
+   "base": "Subway_Entrance",
+   "new": "City_Subway_SouthEast",
+   "old": "City_Subway_SouthEast",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 828,
+   "tris_before": 828
+  },
+  {
+   "base": "Tokyo_01_Bicycle_Shop",
+   "lettering_left": 0,
+   "new": "City_Tokyo_BicycleShop",
+   "old": "City_Tokyo_BicycleShop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         0.3,
+         0.56
+        ],
+        "words": [
+         {
+          "en": "REPAIR",
+          "script": "zh",
+          "zh": "\u4fee\u7406"
+         }
+        ]
+       },
+       "removed_faces": 54
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         7.27,
+         1.65
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "en",
+          "zh": "\u96fb\u710a"
+         }
+        ]
+       },
+       "removed_faces": 164
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         0.3,
+         2.62
+        ],
+        "words": [
+         {
+          "en": "PARTS",
+          "script": "zh",
+          "zh": "\u96f6\u4ef6"
+         }
+        ]
+       },
+       "removed_faces": 72
+      }
+     ]
+    }
+   ],
+   "tris_after": 5087,
+   "tris_before": 5272
+  },
+  {
+   "base": "Tokyo_06_Curved_Izakaya",
+   "lettering_left": 0,
+   "new": "City_Tokyo_CurvedIzakaya",
+   "old": "City_Tokyo_CurvedIzakaya",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": []
+    }
+   ],
+   "tris_after": 2982,
+   "tris_before": 2984
+  },
+  {
+   "base": "Tokyo_08_Narrow_Ramen_Shop",
+   "lettering_left": 0,
+   "new": "City_Tokyo_RamenShop",
+   "old": "City_Tokyo_RamenShop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         3.8,
+         0.57
+        ],
+        "words": [
+         {
+          "en": "CONGEE",
+          "script": "en",
+          "zh": "\u7ca5"
+         }
+        ]
+       },
+       "removed_faces": 30
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         0.65,
+         4.75
+        ],
+        "words": [
+         {
+          "en": "GROCERY",
+          "script": "zh",
+          "zh": "\u96dc\u8ca8"
+         }
+        ]
+       },
+       "removed_faces": 256
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         3.55,
+         0.65
+        ],
+        "words": [
+         {
+          "en": "TEA",
+          "script": "zh",
+          "zh": "\u8336"
+         }
+        ]
+       },
+       "removed_faces": 182
+      }
+     ]
+    }
+   ],
+   "tris_after": 2527,
+   "tris_before": 2924
+  },
+  {
+   "base": "Tokyo_04_Twin_Tank_Diner",
+   "lettering_left": 0,
+   "new": "City_Tokyo_TwinTankDiner",
+   "old": "City_Tokyo_TwinTankDiner",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         2.15,
+         0.58
+        ],
+        "words": [
+         {
+          "en": "SNACKS",
+          "script": "zh",
+          "zh": "\u5c0f\u98df"
+         }
+        ]
+       },
+       "removed_faces": 158
+      }
+     ]
+    }
+   ],
+   "tris_after": 2550,
+   "tris_before": 2768
+  },
+  {
+   "base": "Tokyo_02_Yellow_Arch_Tower",
+   "lettering_left": 0,
+   "new": "City_Tokyo_YellowArchTower",
+   "old": "City_Tokyo_YellowArchTower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         2.12,
+         0.65
+        ],
+        "words": [
+         {
+          "en": "CABLES",
+          "script": "zh",
+          "zh": "\u96fb\u7dda"
+         }
+        ]
+       },
+       "removed_faces": 158
+      }
+     ]
+    }
+   ],
+   "tris_after": 3224,
+   "tris_before": 3296
+  },
+  {
+   "base": "Transit_Deck_Platform",
+   "new": "City_Transit_Deck",
+   "old": "City_Transit_Deck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1334,
+   "tris_before": 1336
+  },
+  {
+   "base": "Trash_Bag_Pile_AlleyRow",
+   "new": "City_Trash_AlleyRow",
+   "old": "City_Trash_AlleyRow",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 660,
+   "tris_before": 660
+  },
+  {
+   "base": "Trash_Bag_Pile_LargeHeap",
+   "new": "City_Trash_Heap_Tower",
+   "old": "City_Trash_Heap_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 924
+  },
+  {
+   "base": "Trash_Bag_Pile_SingleCluster",
+   "new": "City_Trash_Kiosk",
+   "old": "City_Trash_Kiosk",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 528,
+   "tris_before": 528
+  },
+  {
+   "base": "Annex_Left_Windows_And_ACs",
+   "new": "CornerTower_Annex_Left_Windows_And_ACs",
+   "old": "CornerTower_Annex_Left_Windows_And_ACs",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 320,
+   "tris_before": 320
+  },
+  {
+   "base": "Annex_Olive_Cladding",
+   "new": "CornerTower_Annex_Olive_Cladding",
+   "old": "CornerTower_Annex_Olive_Cladding",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 468,
+   "tris_before": 468
+  },
+  {
+   "base": "Cyberpunk_Neon_Signage",
+   "new": "CornerTower_Cyberpunk_Neon_Signage",
+   "old": "CornerTower_Cyberpunk_Neon_Signage",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 410,
+   "tris_before": 232
+  },
+  {
+   "base": "Fire_Escape_Stairs_And_Landings",
+   "new": "CornerTower_Fire_Escape_Stairs_And_Landings",
+   "old": "CornerTower_Fire_Escape_Stairs_And_Landings",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4360,
+   "tris_before": 4360
+  },
+  {
+   "base": "Ground_Sidewalk_Curb",
+   "new": "CornerTower_Ground_Sidewalk_Curb",
+   "old": "CornerTower_Ground_Sidewalk_Curb",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 24,
+   "tris_before": 24
+  },
+  {
+   "base": "Rooftop_Crane_Pipe_And_Antennas",
+   "new": null,
+   "old": "CornerTower_Rooftop_Crane_Pipe_And_Antennas",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 0,
+   "tris_before": 668
+  },
+  {
+   "base": "Rooftop_Olive_Penthouse",
+   "new": "CornerTower_Rooftop_Olive_Penthouse",
+   "old": "CornerTower_Rooftop_Olive_Penthouse",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2129,
+   "tris_before": 248
+  },
+  {
+   "base": "Rooftop_Steel_Scaffolding_Cage",
+   "new": null,
+   "old": "CornerTower_Rooftop_Steel_Scaffolding_Cage",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 0,
+   "tris_before": 2728
+  },
+  {
+   "base": "Storefront_Left_Awning_And_Shop",
+   "new": "CornerTower_Storefront_Left_Awning_And_Shop",
+   "old": "CornerTower_Storefront_Left_Awning_And_Shop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 616,
+   "tris_before": 616
+  },
+  {
+   "base": "Storefront_Olive_Portico",
+   "new": "CornerTower_Storefront_Olive_Portico",
+   "old": "CornerTower_Storefront_Olive_Portico",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 132,
+   "tris_before": 132
+  },
+  {
+   "base": "Storefront_Right_Stairwell",
+   "new": "CornerTower_Storefront_Right_Stairwell",
+   "old": "CornerTower_Storefront_Right_Stairwell",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 664,
+   "tris_before": 664
+  },
+  {
+   "base": "Storefront_Safety_Bollards",
+   "new": "CornerTower_Storefront_Safety_Bollards",
+   "old": "CornerTower_Storefront_Safety_Bollards",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 800,
+   "tris_before": 896
+  },
+  {
+   "base": "Tower_Concrete_Core_And_Slanted_Bays",
+   "new": "CornerTower_Tower_Concrete_Core_And_Slanted_Bays",
+   "old": "CornerTower_Tower_Concrete_Core_And_Slanted_Bays",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 780,
+   "tris_before": 780
+  },
+  {
+   "base": "Tower_HVAC_Ducts_And_Conduits",
+   "new": "CornerTower_Tower_HVAC_Ducts_And_Conduits",
+   "old": "CornerTower_Tower_HVAC_Ducts_And_Conduits",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 600,
+   "tris_before": 600
+  },
+  {
+   "base": "Tower_Satellite_Dish",
+   "new": "CornerTower_Tower_Satellite_Dish",
+   "old": "CornerTower_Tower_Satellite_Dish",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 348,
+   "tris_before": 348
+  },
+  {
+   "base": "AC_Condenser_Twin_Stacked_E",
+   "new": "Curb_AC_CornerTower",
+   "old": "Curb_AC_CornerTower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 2428
+  },
+  {
+   "base": "Hazard_Drum_Checker_RedA",
+   "new": "Curb_Drum_Checker",
+   "old": "Curb_Drum_Checker",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1574
+  },
+  {
+   "base": "Hazard_Drum_Chevron_YellowA",
+   "new": "Curb_Drum_Yellow",
+   "old": "Curb_Drum_Yellow",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1400,
+   "tris_before": 1766
+  },
+  {
+   "base": "Guardrail_Wide_WhiteOrange",
+   "new": "Curb_Guardrail_Tower",
+   "old": "Curb_Guardrail_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 544,
+   "tris_before": 544
+  },
+  {
+   "base": "Fence_Construction_ChainLink",
+   "new": "Curb_WorkFence_Plaza",
+   "old": "Curb_WorkFence_Plaza",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1196
+  },
+  {
+   "base": "Drone_BSTN_Turnpike",
+   "lettering_left": 0,
+   "new": "Drone_Ad_Band_A.001",
+   "old": "Drone_BSTN_Turnpike.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         14.76,
+         5.3
+        ],
+        "words": [
+         {
+          "en": "RICE",
+          "script": "en",
+          "zh": "\u98ef"
+         }
+        ]
+       },
+       "removed_faces": 544
+      }
+     ]
+    }
+   ],
+   "tris_after": 1839,
+   "tris_before": 3184
+  },
+  {
+   "base": "Drone_XEKDO_Beacon",
+   "lettering_left": 0,
+   "new": "Drone_Ad_Band_B.001",
+   "old": "Drone_XEKDO_Beacon.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         18.47,
+         7.75
+        ],
+        "words": [
+         {
+          "en": "X-RAY",
+          "script": "en",
+          "zh": "X\u5149"
+         }
+        ]
+       },
+       "removed_faces": 576
+      }
+     ]
+    }
+   ],
+   "tris_after": 1961,
+   "tris_before": 3220
+  },
+  {
+   "base": "Gas_Cylinder_Orange_Domed",
+   "new": "Kiosk_GasTank_Orange",
+   "old": "Kiosk_GasTank_Orange",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 1734
+  },
+  {
+   "base": "Pole_Cantilever_StreetLamp",
+   "new": "Lamp_Blvd_NE",
+   "old": "Lamp_Blvd_NE",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 248,
+   "tris_before": 248
+  },
+  {
+   "base": "Pole_Cantilever_StreetLamp",
+   "new": "Lamp_Blvd_NW",
+   "old": "Lamp_Blvd_NW",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 248,
+   "tris_before": 248
+  },
+  {
+   "base": "Mega_01_Cantilever_Arcology",
+   "faces": [
+    {
+     "colour": "#38e1ff",
+     "picto": null,
+     "role": "repair",
+     "size": [
+      13.44,
+      2.7
+     ],
+     "words": [
+      {
+       "en": "EYES",
+       "script": "en",
+       "zh": "\u773c\u79d1"
+      }
+     ]
+    },
+    {
+     "colour": "#a46bff",
+     "picto": "eye",
+     "role": "bar",
+     "size": [
+      2.8,
+      13.0
+     ],
+     "words": [
+      {
+       "en": "NIGHTCLUB",
+       "script": "zh",
+       "zh": "\u591c\u7e3d\u6703"
+      }
+     ]
+    }
+   ],
+   "new": "Mega_01_Cantilever_Arcology.001",
+   "old": "Mega_01_Cantilever_Arcology.001",
+   "ref": [
+    "removed the red roof beacons (Hazard_Red: red is the State colour only): 48 faces",
+    "removed the roof masts (Steel_Dark above 70.6 m): 28 faces",
+    "new: a 14 m repair roof frame on the front of the top roof, a 13 m bar blade with the eye down the front at 30 m, Kowloon_WaterTank_Blue_Twin and Machinery_Comms_Tower_B on the back of the roof"
+   ],
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 8010,
+   "tris_before": 5908
+  },
+  {
+   "base": "Mega_02_Split_Monolith",
+   "faces": [
+    {
+     "colour": "#ffb03a",
+     "picto": null,
+     "role": "food",
+     "size": [
+      11.52,
+      2.7
+     ],
+     "words": [
+      {
+       "en": "BIG SALE",
+       "script": "zh",
+       "zh": "\u5927\u6e1b\u50f9"
+      }
+     ]
+    },
+    {
+     "colour": "#b6f23a",
+     "picto": "wrench",
+     "role": "salvage",
+     "size": [
+      2.8,
+      13.0
+     ],
+     "words": [
+      {
+       "en": "GOLD",
+       "script": "zh",
+       "zh": "\u91d1"
+      }
+     ]
+    }
+   ],
+   "new": "Mega_02_Split_Monolith.001",
+   "old": "Mega_02_Split_Monolith.001",
+   "ref": [
+    "removed the red roof beacons (Hazard_Red: red is the State colour only): 24 faces",
+    "removed the roof masts (Steel_Dark above 65.6 m): 15 faces",
+    "new: a 12 m food roof frame on the front of the top roof, a 13 m salvage blade with the wrench down the front at 30 m, Kowloon_Shack_Roof_Penthouse and Machinery_Tank_Skid_A on the back of the roof"
+   ],
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 5509,
+   "tris_before": 3280
+  },
+  {
+   "base": "KitB_Glazed_Lobby",
+   "new": "NE_Lobby_Base",
+   "old": "NE_Lobby_Base",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 504,
+   "tris_before": 504
+  },
+  {
+   "base": "KitB_Pod_03_CyanTankTower",
+   "new": "NE_Lobby_CyanPod",
+   "old": "NE_Lobby_CyanPod",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 344,
+   "tris_before": 344
+  },
+  {
+   "base": "KitB_BridgeDeck_L_Skybridge",
+   "new": "NE_Lobby_Deck",
+   "old": "NE_Lobby_Deck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 328,
+   "tris_before": 328
+  },
+  {
+   "base": "KitB_Industrial_Warehouse",
+   "new": "NW_Warehouse_Base",
+   "old": "NW_Warehouse_Base",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 396,
+   "tris_before": 396
+  },
+  {
+   "base": "KitB_Pod_02_TowerStepped",
+   "new": "NW_Warehouse_UpperPod",
+   "old": "NW_Warehouse_UpperPod",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 276,
+   "tris_before": 276
+  },
+  {
+   "base": "Conduit_Plate_Y_A",
+   "new": "Plaza_Conduit_Plate",
+   "old": "Plaza_Conduit_Plate",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 644,
+   "tris_before": 644
+  },
+  {
+   "base": "Monument_Pillar_Totem",
+   "new": "Plaza_Monument_Totem",
+   "old": "Plaza_Monument_Totem",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 628,
+   "tris_before": 628
+  },
+  {
+   "base": "Pole_Signal_Pylon_Amber",
+   "new": "Pylon_Blvd_E",
+   "old": "Pylon_Blvd_E",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 184,
+   "tris_before": 184
+  },
+  {
+   "base": "Keg_Steel_Double_TallStack",
+   "new": "Ramen_Keg_Stack",
+   "old": "Ramen_Keg_Stack",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 700,
+   "tris_before": 3284
+  },
+  {
+   "base": "Retro_Curved_Drum_Tower",
+   "new": "Retro_Curved_Drum_Tower.001",
+   "old": "Retro_Curved_Drum_Tower.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 6184,
+   "tris_before": 6184
+  },
+  {
+   "base": "Retro_Mega_Wedge_Ramp",
+   "new": "Retro_Mega_Wedge_Ramp.001",
+   "old": "Retro_Mega_Wedge_Ramp.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4868,
+   "tris_before": 4868
+  },
+  {
+   "base": "Retro_Podium_Command_Spire",
+   "new": "Retro_Podium_Command_Spire.001",
+   "old": "Retro_Podium_Command_Spire.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2224,
+   "tris_before": 2224
+  },
+  {
+   "base": "Retro_Skyscraper_Cantilever_B",
+   "new": "Retro_Skyscraper_Cantilever_B.001",
+   "old": "Retro_Skyscraper_Cantilever_B.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2686,
+   "tris_before": 2692
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_Avenue_N1",
+   "old": "Road_Tile_Avenue_N1",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_Avenue_N2",
+   "old": "Road_Tile_Avenue_N2",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_Intersection_4Way",
+   "new": "Road_Tile_Blvd_Cross",
+   "old": "Road_Tile_Blvd_Cross",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3346,
+   "tris_before": 3380
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_Blvd_E",
+   "old": "Road_Tile_Blvd_E",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_T_Junction",
+   "new": "Road_Tile_Blvd_T_FarE",
+   "old": "Road_Tile_Blvd_T_FarE",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2456,
+   "tris_before": 2476
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_Blvd_W",
+   "old": "Road_Tile_Blvd_W",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_Subway_Plaza_Tile",
+   "new": "Road_Tile_Plaza_Center",
+   "old": "Road_Tile_Plaza_Center",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4708,
+   "tris_before": 4736
+  },
+  {
+   "base": "Road_Intersection_4Way",
+   "new": "Road_Tile_South_Cross",
+   "old": "Road_Tile_South_Cross",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3346,
+   "tris_before": 3380
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_South_E",
+   "old": "Road_Tile_South_E",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_South_W",
+   "old": "Road_Tile_South_W",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Tile_Straight_E2",
+   "old": "Road_Tile_Straight_E2",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_T_Junction",
+   "new": "Road_Tile_T_East",
+   "old": "Road_Tile_T_East",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2456,
+   "tris_before": 2476
+  },
+  {
+   "base": "Machinery_Comms_Tower_A",
+   "new": "Roof_Comms_NE",
+   "old": "Roof_Comms_NE",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 460,
+   "tris_before": 480
+  },
+  {
+   "base": "Machinery_Crane_Turret_A",
+   "new": "Roof_Crane_Stack",
+   "old": "Roof_Crane_UTGL",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 504,
+   "tris_before": 504
+  },
+  {
+   "base": "HVAC_Array_01_TripleOlive_L_Duct",
+   "new": "Roof_HVAC_Stack",
+   "old": "Roof_HVAC_UTGL",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3332,
+   "tris_before": 3332
+  },
+  {
+   "base": "Machinery_Tank_Skid_A",
+   "new": "Roof_Tanks_NW",
+   "old": "Roof_Tanks_NW",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1092,
+   "tris_before": 1120
+  },
+  {
+   "base": "KitA_Storefront_Bay_C",
+   "new": "SE_Storefront_Base",
+   "old": "SE_Storefront_Base",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 956,
+   "tris_before": 956
+  },
+  {
+   "base": "KitA_Cantilever_Deck_03",
+   "new": "SE_Storefront_Deck",
+   "old": "SE_Storefront_Deck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1068,
+   "tris_before": 1068
+  },
+  {
+   "base": "KitA_Pod_04_RoundedReactor",
+   "new": "SE_Storefront_Pod",
+   "old": "SE_Storefront_Pod",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 836,
+   "tris_before": 836
+  },
+  {
+   "base": "KitA_Storefront_Bay_B",
+   "new": "SW_Storefront_Base",
+   "old": "SW_Storefront_Base",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 668,
+   "tris_before": 684
+  },
+  {
+   "base": "KitA_Cantilever_Deck_02",
+   "new": "SW_Storefront_Deck",
+   "old": "SW_Storefront_Deck",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1172,
+   "tris_before": 1172
+  },
+  {
+   "base": "KitA_Pod_03_SteppedMega",
+   "new": "SW_Storefront_Pod",
+   "old": "SW_Storefront_Pod",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 752,
+   "tris_before": 752
+  },
+  {
+   "base": "Sign_22_STAR_Vertical",
+   "lettering_left": 0,
+   "new": "Sign_Bar_Stack_Vertical.001",
+   "old": "Sign_22_STAR_Vertical.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": "bar",
+        "role": "bar",
+        "size": [
+         3.49,
+         4.15
+        ],
+        "words": [
+         {
+          "en": "CHEERS",
+          "script": "zh",
+          "zh": "\u4e7e\u676f"
+         }
+        ]
+       },
+       "removed_faces": 878
+      }
+     ]
+    }
+   ],
+   "tris_after": 1251,
+   "tris_before": 2420
+  },
+  {
+   "base": "Sign_Blue_Chevron_Stack",
+   "lettering_left": 0,
+   "new": "Sign_Blue_Chevron_Stack.001",
+   "old": "Sign_Blue_Chevron_Stack.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         2.44,
+         0.74
+        ],
+        "words": [
+         {
+          "en": "WELDING",
+          "script": "zh",
+          "zh": "\u96fb\u710a"
+         }
+        ]
+       },
+       "removed_faces": 376
+      }
+     ]
+    }
+   ],
+   "tris_after": 1663,
+   "tris_before": 2128
+  },
+  {
+   "base": "Sign_Cyber_Kanji_Vertical_Green",
+   "lettering_left": 0,
+   "new": "Sign_Cyber_Kanji_Vertical_Green.001",
+   "old": "Sign_Cyber_Kanji_Vertical_Green.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         0.79,
+         2.54
+        ],
+        "words": [
+         {
+          "en": "CABLES",
+          "script": "zh",
+          "zh": "\u96fb\u7dda"
+         }
+        ]
+       },
+       "removed_faces": 72
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         0.92,
+         4.16
+        ],
+        "words": [
+         {
+          "en": "WE BUY",
+          "script": "zh",
+          "zh": "\u6536\u8cfc"
+         }
+        ]
+       },
+       "removed_faces": 104
+      }
+     ]
+    }
+   ],
+   "tris_after": 1390,
+   "tris_before": 1268
+  },
+  {
+   "base": "Sign_IMPLANT_Clinic",
+   "lettering_left": 0,
+   "new": "Sign_Repair_Clinic.001",
+   "old": "Sign_IMPLANT_Clinic.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": "chip",
+        "role": "repair",
+        "size": [
+         4.4,
+         0.66
+        ],
+        "words": [
+         {
+          "en": "DOCTOR",
+          "script": "zh",
+          "zh": "\u91ab\u751f"
+         }
+        ]
+       },
+       "removed_faces": 408
+      }
+     ]
+    }
+   ],
+   "tris_after": 1691,
+   "tris_before": 2720
+  },
+  {
+   "base": "Sign_MARKET_24_Horizontal",
+   "lettering_left": 0,
+   "new": "Sign_Food_Market_Wide.001",
+   "old": "Sign_MARKET_24_Horizontal.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": "bowl",
+        "role": "food",
+        "size": [
+         6.07,
+         1.62
+        ],
+        "words": [
+         {
+          "en": "NOODLES",
+          "script": "zh",
+          "zh": "\u9eb5"
+         }
+        ]
+       },
+       "removed_faces": 2484
+      }
+     ]
+    }
+   ],
+   "tris_after": 2394,
+   "tris_before": 5676
+  },
+  {
+   "base": "Sign_OMNI_Bar",
+   "lettering_left": 0,
+   "new": "Sign_OMNI_Bar.001",
+   "old": "Sign_OMNI_Bar.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": "eye",
+        "role": "bar",
+        "size": [
+         2.43,
+         0.89
+        ],
+        "words": [
+         {
+          "en": "ALL NIGHT",
+          "script": "zh",
+          "zh": "\u901a\u5bb5"
+         }
+        ]
+       },
+       "removed_faces": 312
+      },
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": "eye",
+        "role": "bar",
+        "size": [
+         2.74,
+         0.82
+        ],
+        "words": [
+         {
+          "en": "NIGHTCLUB",
+          "script": "zh",
+          "zh": "\u591c\u7e3d\u6703"
+         }
+        ]
+       },
+       "removed_faces": 780
+      }
+     ]
+    }
+   ],
+   "tris_after": 2878,
+   "tris_before": 3696
+  },
+  {
+   "base": "Sign_Pawn_Shield",
+   "lettering_left": 0,
+   "new": "Sign_Pawn_Shield.001",
+   "old": "Sign_Pawn_Shield.001",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": "eye",
+        "role": "salvage",
+        "size": [
+         1.67,
+         1.01
+        ],
+        "words": []
+       },
+       "removed_faces": 116
+      },
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         1.03,
+         1.03
+        ],
+        "words": [
+         {
+          "en": "SECONDHAND",
+          "script": "both",
+          "zh": "\u4e8c\u624b"
+         }
+        ]
+       },
+       "removed_faces": 128
+      }
+     ]
+    }
+   ],
+   "tris_after": 1777,
+   "tris_before": 3504
+  },
+  {
+   "base": "Sign_S1B_Square",
+   "lettering_left": 0,
+   "new": "Sign_Salvage_Square.001",
+   "old": "Sign_S1B_Square.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": "wrench",
+        "role": "salvage",
+        "size": [
+         2.29,
+         1.25
+        ],
+        "words": []
+       },
+       "removed_faces": 1144
+      }
+     ]
+    }
+   ],
+   "tris_after": 1500,
+   "tris_before": 3420
+  },
+  {
+   "base": "Sign_TEK_Circle",
+   "lettering_left": 0,
+   "new": "Sign_Repair_Cog.001",
+   "old": "Sign_TEK_Circle.001",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": "cog",
+        "role": "repair",
+        "size": [
+         1.07,
+         0.73
+        ],
+        "words": []
+       },
+       "removed_faces": 96
+      }
+     ]
+    }
+   ],
+   "tris_after": 1500,
+   "tris_before": 1872
+  },
+  {
+   "base": "Pole_Traffic_Mast_Cantilever",
+   "new": "Traffic_Cross_NE",
+   "old": "Traffic_Cross_NE",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 276,
+   "tris_before": 276
+  },
+  {
+   "base": "Pole_Traffic_Mast_Cantilever",
+   "new": "Traffic_Cross_SW",
+   "old": "Traffic_Cross_SW",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 276,
+   "tris_before": 276
+  },
+  {
+   "base": "Pole_Utility_TBar_Neon",
+   "new": "Utility_Blvd_W",
+   "old": "Utility_Blvd_W",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 324,
+   "tris_before": 324
+  },
+  {
+   "base": "Wall_Conduit_Junction_Sag_Cluster_A",
+   "new": "Wall_Conduit_Alley",
+   "old": "Wall_Conduit_Alley",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1104,
+   "tris_before": 1104
+  }
+ ],
+ "tower": {
+  "faces": [
+   {
+    "colour": "#ffb03a",
+    "picto": "bowl",
+    "role": "food",
+    "size": [
+     1.2,
+     4.4
+    ],
+    "words": [
+     {
+      "en": "SOUP",
+      "script": "zh",
+      "zh": "\u6e6f"
+     }
+    ]
+   },
+   {
+    "colour": "#38e1ff",
+    "picto": "wrench",
+    "role": "repair",
+    "size": [
+     3.0,
+     1.0
+    ],
+    "words": [
+     {
+      "en": "REPAIR",
+      "script": "en",
+      "zh": "\u4fee\u7406"
+     }
+    ]
+   },
+   {
+    "colour": "#a46bff",
+    "picto": null,
+    "role": "bar",
+    "size": [
+     3.07,
+     1.26
+    ],
+    "words": [
+     {
+      "en": "BEER",
+      "script": "en",
+      "zh": "\u5564\u9152"
+     }
+    ]
+   }
+  ],
+  "ref": [
+   "removed Rooftop_Crane_Pipe_And_Antennas",
+   "removed Rooftop_Steel_Scaffolding_Cage",
+   "Cyberpunk_Neon_Signage: the four small shop panels went; in their place a 1.2 x 4.4 m food blade high on the right of the front and a 3 x 1 m repair stall box over the left shop",
+   "new roof: our twin water tank (0.7 scale) and a comms mast where the scaffold cage and crane stood, a 3.2 m bar-violet roof frame on the penthouse front"
+  ]
+ },
+ "tris_after": 261048,
+ "tris_before": 302254,
+ "unknown_materials": []
+}

@@ -13,9 +13,10 @@ namespace Hardlight.Runtime.Mission
     public static class ConvoyLook
     {
         public static readonly Color Cyan = PInk.Cyan, Red = HlPalette.GovGlow, Sodium = StatePalette.SodiumAmber, Bone = StatePalette.Bone, Grey = StatePalette.Grey, Metal = StatePalette.Gunmetal;
-        public const float DashLen = 2f, DashW = 0.5f, DashEvery = 4f, DashAlpha = 0.5f;   // the route
+        public const float DashLen = 2f, DashW = 1f, DashEvery = 4f, DashAlpha = 0.5f;     // the route
+        public const float GhostAhead = 60f, GhostPeriod = 12f, GhostHz = 1f, GhostAlpha = 0.95f, GhostLow = 0.4f, GhostStill = 0.45f, BoneAhead = 0.65f;   // the ghost path: the next 60 m, a pulse running forward
         public const float RingW = 0.5f, Lift = 0.15f, BeamH = 60f, BeamW = 1.2f;           // a ground ring's line, its lift over the floor, the beacon over a control
-        public const float TruckW = 4f, TruckH = 3f, TruckL = 9f;
+        public const float TruckW = 4f, TruckH = 3f, TruckL = 9f, TruckScale = 1.35f;       // the truck's unscaled box; the view scales the whole truck by TruckScale (the sim's TruckR is untouched)
         public const float GateBarAhead = 13f, GateBarW = 10f, GateBarH = 3.5f;             // the red bar across the lane, metres ahead of the truck spot
         public const float SlabW = 8f;                                                      // the spill's width across the lane
         public const float HookDrop = 1.4f, TrainSlide = 90f, TrainSeconds = 3f;            // the crane hook's fall, the train's shunt
@@ -70,7 +71,7 @@ namespace Hardlight.Runtime.Mission
         // the truck
         Transform truck, lampT, stacks; Renderer lampR; GroundShape nearRing; LineRenderer truckBeam; Transform[] pips; Renderer[] pipR; bool truckPlaced;
         // the route
-        Mesh routeMesh; Color[] routeCols; int dashCount, dashDone = -1, routeBranch; float routeEnd;
+        Mesh routeMesh; Color[] routeCols; int dashCount, dashDone = -1, dashHi, routeBranch; float routeEnd; float[] dashMid;
         // the barricade, the exit
         Transform wall, wallBar; GameObject wallRoot; Vector3 wallSide; GroundShape exitRing; LineRenderer exitBeam;
         // what events say
@@ -82,6 +83,10 @@ namespace Hardlight.Runtime.Mission
         public int RouteDashes => dashCount;
         public float RouteEnd => routeEnd;
         public int RouteBranch => routeBranch;
+        public Color DashColour(int i) => routeCols != null && i >= 0 && i < dashCount ? routeCols[i * 4] : default;
+        public int DashesDone => Mathf.Max(0, dashDone);
+        public static int GhostDashes => Mathf.CeilToInt(ConvoyLook.GhostAhead / ConvoyLook.DashEvery);
+        public Vector3 TruckScale => truck != null ? truck.localScale : Vector3.one;
         public float RingRadius => nearRing != null ? nearRing.Radius : 0f;
         public bool TruckBuilt => truck != null;
         public bool StacksShown => stacks != null && stacks.gameObject.activeSelf;
@@ -146,8 +151,8 @@ namespace Hardlight.Runtime.Mission
             foreach (var m in ownedMeshes) Kill(m); ownedMeshes.Clear();
             foreach (var m in mats.Values) Kill(m); mats.Clear();
             foreach (var g in rigs) { foreach (var s in g.Rings) if (s != null) s.Destroy(); }
-            rigs.Clear(); guides = null; truck = lampT = stacks = wall = wallBar = null; lampR = null; nearRing = null; truckBeam = null; pips = null; pipR = null; routeMesh = null; routeCols = null;
-            dashCount = 0; dashDone = -1; wallRoot = null; exitRing = null; exitBeam = null; routeEnd = 0f;
+            rigs.Clear(); guides = null; truck = lampT = stacks = wall = wallBar = null; lampR = null; nearRing = null; truckBeam = null; pips = null; pipR = null; routeMesh = null; routeCols = null; dashMid = null;
+            dashCount = 0; dashDone = -1; dashHi = 0; wallRoot = null; exitRing = null; exitBeam = null; routeEnd = 0f;
         }
 
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -206,7 +211,7 @@ namespace Hardlight.Runtime.Mission
         void BuildTruck(Raid r)
         {
             var body = Mat(ConvoyLook.Metal); var light = Mat(StatePalette.GunmetalLight); var bone = Mat(ConvoyLook.Bone); var dark = Mat(StatePalette.GunmetalDark);
-            truck = new GameObject("truck").transform; truck.SetParent(world, false);
+            truck = new GameObject("truck").transform; truck.SetParent(world, false); truck.localScale = Vector3.one * ConvoyLook.TruckScale;   // lamp, stacks and the rest are children, so they scale too
             Box(truck, "bed", new Vector3(0f, 1.5f, -1.7f), new Vector3(4f, 1.6f, 5.8f), body);
             Box(truck, "bed rail l", new Vector3(-1.95f, 2.5f, -1.7f), new Vector3(0.2f, 0.6f, 5.8f), light);
             Box(truck, "bed rail r", new Vector3(1.95f, 2.5f, -1.7f), new Vector3(0.2f, 0.6f, 5.8f), light);
@@ -232,7 +237,7 @@ namespace Hardlight.Runtime.Mission
         {
             routeBranch = r.Branch;
             float end = r.DockArc; routeEnd = 0f;
-            var vs = new List<Vector3>(); var ts = new List<int>(); var cs = new List<Color>();
+            var vs = new List<Vector3>(); var ts = new List<int>(); var cs = new List<Color>(); var mids = new List<float>();
             for (float arc = 0f; arc + ConvoyLook.DashLen <= end + 0.01f; arc += ConvoyLook.DashEvery)
             {
                 r.RoutePoint(arc, out float x0, out float z0); r.RoutePoint(arc + ConvoyLook.DashLen, out float x1, out float z1);
@@ -242,26 +247,47 @@ namespace Hardlight.Runtime.Mission
                 int k = vs.Count; vs.Add(a - side + up); vs.Add(a + side + up); vs.Add(b + side + up); vs.Add(b - side + up);
                 ts.Add(k); ts.Add(k + 1); ts.Add(k + 2); ts.Add(k); ts.Add(k + 2); ts.Add(k + 3);
                 for (int q = 0; q < 4; q++) cs.Add(Color.white);
-                routeEnd = arc + ConvoyLook.DashLen; dashCount++;
+                routeEnd = arc + ConvoyLook.DashLen; dashCount++; mids.Add(arc + ConvoyLook.DashLen * 0.5f);
             }
             routeMesh = new Mesh { name = "convoy route" }; ownedMeshes.Add(routeMesh);
-            routeMesh.SetVertices(vs); routeMesh.SetTriangles(ts, 0); routeCols = cs.ToArray(); routeMesh.colors = routeCols; routeMesh.RecalculateBounds();
+            routeMesh.SetVertices(vs); routeMesh.SetTriangles(ts, 0); routeCols = cs.ToArray(); dashMid = mids.ToArray(); routeMesh.colors = routeCols; routeMesh.RecalculateBounds();
             var go = new GameObject("route", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(guides, false);
             go.GetComponent<MeshFilter>().sharedMesh = routeMesh;
             var mat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "convoy route" }; owned.Add(mat);
             var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-            dashDone = -1; PaintRoute(r.Truck.Arc);
+            dashDone = -1; dashHi = 0; PaintRoute(r.Truck.Arc, r.Truck.Rolling, Time.time, FeelSettings.Reduced);
         }
 
-        // Dashes behind the truck go grey, the rest bone, all at half alpha.
-        void PaintRoute(float arc)
+        // Dashes behind the truck go grey; the next GhostAhead metres are the cyan ghost path with a pulse running forward (steady and faint while the truck is stopped, or reduced
+        // motion); the rest stay bone. A frame touches only the ghost window plus the dashes whose band changed, and allocates nothing.
+        void PaintRoute(float arc, bool rolling, float clock, bool reduced)
         {
             if (routeCols == null) return;
             int done = Mathf.Clamp(Mathf.FloorToInt(arc / ConvoyLook.DashEvery), 0, dashCount);
-            if (done == dashDone) return;
-            dashDone = done;
-            var bone = ConvoyLook.Bone; bone.a = ConvoyLook.DashAlpha; var grey = ConvoyLook.Grey; grey.a = ConvoyLook.DashAlpha;
-            for (int i = 0; i < dashCount; i++) { var c = i < done ? grey : bone; for (int q = 0; q < 4; q++) routeCols[i * 4 + q] = c; }
+            int hi = Mathf.Min(dashCount, done + GhostDashes);
+            int lo, top;
+            if (dashDone < 0) { lo = 0; top = dashCount; }
+            else { lo = Mathf.Min(done, dashDone); top = Mathf.Max(hi, dashHi); }
+            for (int i = lo; i < top; i++)
+            {
+                Color c;
+                if (i < done) { c = ConvoyLook.Grey; c.a = ConvoyLook.DashAlpha; }
+                else if (i < hi)
+                {
+                    c = ConvoyLook.Cyan;
+                    if (!rolling) c.a = ConvoyLook.GhostStill;
+                    else if (reduced) c.a = ConvoyLook.GhostAlpha * 0.85f;
+                    else
+                    {
+                        float ph = clock * ConvoyLook.GhostHz - dashMid[i] / ConvoyLook.GhostPeriod;   // the crest moves toward larger arc: forward
+                        float w = 0.5f + 0.5f * Mathf.Sin(ph * Mathf.PI * 2f);
+                        c.a = Mathf.Lerp(ConvoyLook.GhostLow, ConvoyLook.GhostAlpha, w);
+                    }
+                }
+                else { c = ConvoyLook.Bone; c.a = ConvoyLook.BoneAhead; }
+                for (int q = 0; q < 4; q++) routeCols[i * 4 + q] = c;
+            }
+            dashDone = done; dashHi = hi;
             routeMesh.colors = routeCols;
         }
 
@@ -392,7 +418,7 @@ namespace Hardlight.Runtime.Mission
 
         // ---- per frame
 
-        /// One frame: the truck, the lamp and its ring, the route's grey, the stop being worked, the barricade's bar, the exit. No allocation but the ring lines.
+        /// One frame: the truck, the lamp and its ring, the route's ghost path, the stop being worked, the barricade's bar, the exit. No allocation but the ring lines.
         public void Tick(float dt, Raid raid, int local)
         {
             if (raid != bound) Bind(raid);
@@ -426,7 +452,7 @@ namespace Hardlight.Runtime.Mission
             nearRing.Colour(lineC, fillC);
             SetBeam(truckBeam, new Vector3(t.X, t.Y, t.Z), lamp, 0.35f);
 
-            PaintRoute(t.Arc);
+            PaintRoute(t.Arc, t.Rolling, clock, reduced);
             UpdateStops(r, lm, clock, dt, reduced, prog, cur);
             UpdatePips(r, t);
             UpdateBarricade(r);

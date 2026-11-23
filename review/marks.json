@@ -3865,12 +3865,12 @@
       "done": false
     },
     "art-asset-064": {
-      "mark": "fix",
-      "note": "Give another 3 types of load out ui views. ",
+      "mark": "drop",
+      "note": "lets drop this for now",
       "keep": [],
-      "submission": "sub-20261120173017-994",
-      "rev": "e6ac224e",
-      "at": "2026-11-20T17:20:01.328Z",
+      "submission": "sub-20261123085540-863",
+      "rev": "aaa84a85",
+      "at": "2026-11-23T07:15:05.241Z",
       "done": false
     },
     "art-asset-078": {
@@ -5386,7 +5386,8 @@
       "submission": "sub-20261121124003-728",
       "rev": "1d33c22b",
       "at": "2026-11-21T12:38:24.418Z",
-      "done": false
+      "done": true,
+      "done_note": "Sheet to canon art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-086": {
       "mark": "keep",
@@ -5395,7 +5396,8 @@
       "submission": "sub-20261121124003-728",
       "rev": "0c59f640",
       "at": "2026-11-21T12:38:35.856Z",
-      "done": false
+      "done": true,
+      "done_note": "Sheet to canon art/levels/foundry-belt/canon/kit-housing-sheet-v1.png, spec status canon, index rebuilt"
     },
     "q-garage-panel-layout": {
       "mark": "A Tile grid",
@@ -5404,6 +5406,343 @@
       "submission": "sub-20261121124003-728",
       "rev": "3a97d6f4",
       "at": "2026-11-21T12:38:48.015Z",
+      "done": true
+    },
+    "art-asset-088": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "0ce3ace7",
+      "at": "2026-11-22T00:49:06.699Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-nuclear-plant-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-089": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "9c777862",
+      "at": "2026-11-22T00:49:11.891Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-091": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "0a95489b",
+      "at": "2026-11-22T00:49:20.840Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-092": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "b4b9b12d",
+      "at": "2026-11-22T00:49:24.975Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg, spec status canon, index rebuilt"
+    },
+    "art-asset-093": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "bd1ab59c",
+      "at": "2026-11-22T00:49:30.377Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-key-street-v1.jpg, spec status canon, index rebuilt"
+    },
+    "q-garage-signoff": {
+      "mark": "Sign off",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122005006-263",
+      "rev": "8529e6c2",
+      "at": "2026-11-22T00:50:00.777Z",
+      "done": true,
+      "done_note": "Recorded in the q-garage-signoff answer; garage accepted by kr0."
+    },
+    "art-asset-087": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-087/r2/nanite-mounted.jpg",
+        "art/drafts/ASSET-087/r1/cryo-mounted.jpg",
+        "art/drafts/ASSET-087/r1/composite-mounted.jpg",
+        "art/drafts/ASSET-087/r1/fusion-mounted.jpg",
+        "art/drafts/ASSET-087/r2/nanite-a.jpg"
+      ],
+      "submission": "sub-20261122224634-639",
+      "rev": "051417a2",
+      "at": "2026-11-22T22:45:57.436Z",
+      "done": false
+    },
+    "art-asset-090": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e60840ff",
+      "at": "2026-11-22T02:06:35.052Z",
+      "done": true,
+      "done_note": "r2 ink painting to canon art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, spec status canon, index rebuilt"
+    },
+    "dec-gdd-d169": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "cdd7799e",
+      "at": "2026-11-22T03:07:07.646Z",
+      "done": true,
+      "done_note": "Accepted 2026-11-22; folded into design/gdd.md as Planned"
+    },
+    "q-foundry-industrial-huge": {
+      "mark": "see-note",
+      "note": "continue with your own recommendations until the level is complete.",
+      "keep": [],
+      "submission": "sub-20261122021328-046",
+      "rev": "e36fe09b",
+      "at": "2026-11-22T02:11:17.603Z",
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json; the crew continues on its own plan (BOARD, design/plans/2026-11-22-foundry-industrial-floor.md)"
+    },
+    "art-asset-094": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "fcd674d8",
+      "at": "2026-11-22T03:08:11.543Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-ground-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-095": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ea37077f",
+      "at": "2026-11-22T02:54:59.274Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-pipes-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-096": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "ad69979b",
+      "at": "2026-11-22T02:55:26.242Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-conveyor-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-097": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "e4bddbb1",
+      "at": "2026-11-22T03:05:51.257Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-cranes-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-098": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "b5aeaaee",
+      "at": "2026-11-22T03:06:21.210Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-works-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "art-asset-099": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "df101917",
+      "at": "2026-11-22T03:06:31.404Z",
+      "done": true,
+      "done_note": "Preview sheet to canon art/levels/foundry-belt/canon/kit-props-sheet-v1.png, spec status canon, index rebuilt"
+    },
+    "dec-lore-d12": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122030814-407",
+      "rev": "74e92ff5",
+      "at": "2026-11-22T03:07:50.337Z",
+      "done": true,
+      "done_note": "Accepted 2026-11-22; status set in decisions/lore-decisions.md"
+    },
+    "art-asset-100": {
+      "mark": "keep",
+      "note": "marked.",
+      "keep": [
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board1-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board2-b.jpg",
+        "art/drafts/ASSET-100/r1/ASSET-100-r1-board3-a.jpg"
+      ],
+      "submission": "sub-20261122035024-837",
+      "rev": "d4ff9bc1",
+      "at": "2026-11-22T03:30:17.836Z",
+      "done": true,
+      "done_note": "Starred images moved to art/levels/megacity/canon/ (undercity-fight-street-v1, undercity-stack-terrace-v1, undercity-sign-kit-v1), spec status canon (art/README.md section 5); art/CANON.md rebuilt."
+    },
+    "art-asset-102": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "61e62b21",
+      "at": "2026-11-22T18:38:00.687Z",
+      "done": true,
+      "done_note": "Spec status canon with the 14 kitbash GLBs under unity/Assets/Hardlight/Art/Kitbash/ listed as canon (art/README.md section 5); art/CANON.md rebuilt."
+    },
+    "dec-gdd-d173": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "6a982884",
+      "at": "2026-11-22T18:38:40.912Z",
+      "done": false
+    },
+    "dec-gdd-d174": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261122183850-864",
+      "rev": "2600c9f5",
+      "at": "2026-11-22T18:38:41.879Z",
+      "done": false
+    },
+    "art-asset-101": {
+      "mark": "fix",
+      "note": "This doesn't matter so much I rather have Chinese or English words.",
+      "keep": [],
+      "submission": "sub-20261122224634-639",
+      "rev": "8e7e7f4e",
+      "at": "2026-11-22T22:46:29.921Z",
+      "done": true,
+      "done_note": "r2 on main 28e92957: signs show real English and traditional Chinese shop words (Noto Sans CJK shapes) on the Undercity signs and the kit; back on the desk for a mark"
+    },
+    "dec-gdd-d175": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "932a5862",
+      "at": "2026-11-23T01:33:36.201Z",
+      "done": false
+    },
+    "dec-gdd-d176": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123024745-913",
+      "rev": "d32714c5",
+      "at": "2026-11-23T02:47:17.209Z",
+      "done": false
+    },
+    "q-collection-at-tear": {
+      "mark": "Monsters follow posters too",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "c9daccfe",
+      "at": "2026-11-23T01:36:49.924Z",
+      "done": false
+    },
+    "q-convoy-act3-leg": {
+      "mark": "Shorten to about 3:30",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "d08d5107",
+      "at": "2026-11-23T01:33:54.315Z",
+      "done": false
+    },
+    "q-convoy-dock-bay": {
+      "mark": "see-note",
+      "note": "walled bay with two gates and a crane perch over the truck.",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "fece8065",
+      "at": "2026-11-23T01:35:12.694Z",
+      "done": false
+    },
+    "q-convoy-fork-choice": {
+      "mark": "see-note",
+      "note": "fuck it keep it simple. don't have this fork.",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "e06d30e0",
+      "at": "2026-11-23T01:35:34.689Z",
+      "done": false
+    },
+    "q-convoy-furnace-gate": {
+      "mark": "Covered bay and console at 30 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "41b4c21f",
+      "at": "2026-11-23T01:34:11.561Z",
+      "done": false
+    },
+    "q-convoy-lane-cover": {
+      "mark": "Cover every 60 to 80 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123013658-309",
+      "rev": "b9bae5b0",
+      "at": "2026-11-23T01:36:03.531Z",
+      "done": false
+    },
+    "q-convoy-bail-pad": {
+      "mark": "see-note",
+      "note": "let's get rid of the fork for now. let's simplify.",
+      "keep": [],
+      "submission": "sub-20261123024745-913",
+      "rev": "2bd1bef9",
+      "at": "2026-11-23T02:47:42.168Z",
+      "done": false
+    },
+    "dec-gdd-d179": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123061508-441",
+      "rev": "671a6e3e",
+      "at": "2026-11-23T06:14:44.744Z",
+      "done": true,
+      "done_note": "GDD-D179 set Accepted and folded into design/gdd.md (Waves table, Crackdown: lighter mobs early); D171 folded with it"
+    },
+    "dec-tdd-d53": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123061508-441",
+      "rev": "f2fdd0a3",
+      "at": "2026-11-23T06:14:58.209Z",
+      "done": true,
+      "done_note": "Row checked against what was built (landing modal, Firestore intake, cloud save for signed-in players only; Brotli note corrected), updated, set Accepted (kr0, 2026-11-23) and folded into hardlight-tdd.md sections 2 and 8. The mark was stale only because the row was updated with build notes after kr0 saw it."
+    },
+    "art-asset-103": {
+      "mark": "drop",
+      "note": "remove the car for now. we will draw again some other time.",
+      "keep": [],
+      "submission": "sub-20261123085540-863",
+      "rev": "07877272",
+      "at": "2026-11-23T08:55:37.440Z",
       "done": false
     }
   }

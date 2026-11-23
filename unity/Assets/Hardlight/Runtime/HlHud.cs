@@ -38,9 +38,9 @@ namespace Hardlight.Runtime
         public const float RowArmour = -4f, RowHeat = -42f, RowHeavy = -78f, RowBw = -112f, RowHeader = RowArmour;
         public const int Segments = 10;
         public const float CastTop = -196f, CastStep = 37f, CastH = 32f, CastW = 300f, ConditionTop = -386f;   // canvas units from the top: the cast list, then the condition tag (LoopHud)
-        public const float ScrapTop = 290f, ScrapW = 240f, ScrapH = 70f;   // the scrap count top right (a gear and the number), under the combo
+        public const float ScrapTop = Ui.CrackdownStrip.Top + Ui.CrackdownStrip.Head, ScrapW = 240f, ScrapH = 70f;   // the Crackdown strip at the top right and the scrap count (a gear and the number) under it (kr0 2026-11-23)
         public const float ScrapY = 1080f - ScrapTop - ScrapH;   // its foot from the bottom at 1080 p
-        public const float ExtractTop = 222f, ExtractW = 820f, ExtractH = 104f;   // the Uplink strip (beat and sub line in one card) top centre
+        public const float ExtractTop = 222f, ExtractW = 640f, ExtractH = 88f;   // the Uplink strip (beat and sub line in one card) top centre; slimmed from 820 x 104 (kr0 2026-11-23, ee8d4dcf: it took too much of the centre)
         public const float BossTrackW = 700f, BossTrackX = 0f, BossTrackY = 4f;  // the boss bar's track under JUGGERNAUT, centred in the bar (y from its middle)
         public const int BeatSize = 30;                          // the boss beat under the bar (UI S4), the shout font
         public const float TickH = 12f, TickY = BarH * 0.5f + 10f;   // a Bandwidth marker: a ▼ over the bar's top rim, its point 4 px above the rim
@@ -86,6 +86,24 @@ namespace Hardlight.Runtime
         public float ComboDrainFill => comboDrain.fillAmount;
         public bool ComboStillShown => comboStill.gameObject.activeSelf;
         public Color ComboDrainColour => comboDrain.color;
+        // the latched mag-winch (GDD-D168, game-feel GF-5): a fixed cyan arc over the crosshair that drains over the 3 s latch, pink pips for the
+        // pulses (one after a Miss), a clutch brighten on the press, and "CLICK RMB · REEL" on the pilot's first latch this session. Nothing like the
+        // timing ring: it never shrinks, sits over the crosshair as an open arc, and the ring never runs while latched.
+        Image heatRingArc, heatRingTrack;   // U3: heat on the reticle, a left arc inside the winch's ring
+        public float HeatRingFill => heatRingArc.fillAmount * 360f / ReticleHeat.Span;
+        public Color HeatRingColour => heatRingArc.color;
+        public bool HeatRingShown => heatRingArc.gameObject.activeSelf;
+        Image winchArc, winchTrack; readonly Image[] winchPip = new Image[HlTune.WinchPulses]; readonly float[] pipPop = new float[HlTune.WinchPulses];
+        Text winchHint; int pipsLeftShown = -1; float clutchGlow; static bool winchHintSeen;
+        Image winchStun;   // GF-3 (build): a hazard ring clamped to the frame edge while a winch Perfect's stun runs on a latched enemy near or off it
+        public bool WinchStunMarkShown => winchStun.gameObject.activeSelf;
+        public Vector2 WinchStunMarkAt => winchStun.rectTransform.anchoredPosition;
+        public string HeavyWord => atbLabel.text;
+        public bool WinchArcShown => winchArc.gameObject.activeSelf;
+        public float WinchArcFill => winchArc.fillAmount;
+        public int WinchPipsShown { get { int n = 0; foreach (var p in winchPip) if (p.gameObject.activeSelf) n++; return n; } }
+        public string WinchHintText => winchHint.gameObject.activeSelf ? winchHint.text : null;
+        public static void WinchHintReset_ForTest() => winchHintSeen = false;
         Image lockMark; float lockT; Vector3 lockAt, mechAt;   // the sniper-lock edge mark (workstream B reads it): where the laser locked, for a moment
         public const float LockMarkTime = 0.6f;
         public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
@@ -201,6 +219,7 @@ namespace Hardlight.Runtime
             }
 
             arrowsRoot = Node(combatRoot, "Arrows");
+            winchStun = Img(arrowsRoot, "WinchStun", ringPlain, Feel.StunFx.Hazard, Vector2.zero, new Vector2(70, 70), new Vector2(0.5f, 0.5f)); winchStun.gameObject.SetActive(false);
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
             crosshair = Node(combatRoot, "Crosshair");
@@ -213,6 +232,31 @@ namespace Hardlight.Runtime
             holdLabel = Label(crosshair, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
             holdLabel.gameObject.SetActive(false);
             timing = Img(crosshair, "Timing", ringPlain, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
+            {   // the latched winch: track and arc share a thick ring sprite, filled radially from the top so only an arc over the crosshair shows
+                var band = InkUiArt.Ring(16f, 0, 6f);
+                winchTrack = Img(crosshair, "WinchTrack", band, new Color(0.08f, 0.07f, 0.12f, 0.5f), Vector2.zero, new Vector2(230, 230), new Vector2(0.5f, 0.5f));
+                winchArc = Img(crosshair, "WinchArc", band, PInk.Cyan, Vector2.zero, new Vector2(230, 230), new Vector2(0.5f, 0.5f));
+                foreach (var im in new[] { winchTrack, winchArc }) { im.type = Image.Type.Filled; im.fillMethod = Image.FillMethod.Radial360; im.fillOrigin = (int)Image.Origin360.Top; im.fillClockwise = true; }
+                winchTrack.fillAmount = Feel.WinchCues.ArcSpan / 360f; winchTrack.rectTransform.localRotation = Quaternion.Euler(0, 0, Feel.WinchCues.ArcSpan * 0.5f);
+                for (int i = 0; i < winchPip.Length; i++)
+                {
+                    var pip = Img(crosshair, "WinchPip" + i, null, PInk.Pink, new Vector2((i - 1) * 30f, 82f), new Vector2(16, 16), new Vector2(0.5f, 0.5f));
+                    pip.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f); winchPip[i] = pip; pip.gameObject.SetActive(false);
+                }
+                winchHint = Label(crosshair, Feel.WinchCues.Hint, shout, 34, PInk.Cyan, new Vector2(0, 150), 3f); winchHint.rectTransform.sizeDelta = new Vector2(420, 50);
+                winchArc.gameObject.SetActive(false); winchTrack.gameObject.SetActive(false); winchHint.gameObject.SetActive(false);
+            }
+            {   // heat on the reticle (U3): a thin arc on the left, inside the winch's ring (230) and outside the cross and the timing ring; the bar stays
+                var band = InkUiArt.Ring(16f, 0, 6f);
+                heatRingTrack = Img(crosshair, "HeatTrack", band, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(160, 160), new Vector2(0.5f, 0.5f));
+                heatRingArc = Img(crosshair, "HeatArc", band, PInk.Cyan, Vector2.zero, new Vector2(160, 160), new Vector2(0.5f, 0.5f));
+                foreach (var im in new[] { heatRingTrack, heatRingArc })
+                {   // filled radially from the bottom, clockwise: up the left side; turned so the span is centred on nine o'clock
+                    im.type = Image.Type.Filled; im.fillMethod = Image.FillMethod.Radial360; im.fillOrigin = (int)Image.Origin360.Bottom; im.fillClockwise = true;
+                    im.rectTransform.localRotation = Quaternion.Euler(0, 0, -(ReticleHeat.Span * 0.25f));
+                }
+                heatRingTrack.fillAmount = ReticleHeat.Span / 360f; heatRingArc.fillAmount = 0f;
+            }
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
 
@@ -289,10 +333,12 @@ namespace Hardlight.Runtime
             { // the Uplink strip: where the boss bar sits (the boss bar is never up while it shows: its beat goes to the top line); the beat, the sub
               // line under it in the same card, the charge or Extract fill along its foot; the sub's ahead arrow (the fonts have no triangle)
                 var xp = Img(combatRoot, "Extract", panel, paper, new Vector2(0, -ExtractTop), new Vector2(ExtractW, ExtractH), new Vector2(0.5f, 1)); extractRoot = xp.rectTransform;
-                extractText = Label(extractRoot, "", shout, 40, PInk.Ink0, new Vector2(0, 20), 0f); extractText.rectTransform.sizeDelta = new Vector2(ExtractW - 40f, 50);
-                extractSub = Label(extractRoot, "", shout, 30, SubCyan, new Vector2(0, -22), 0f); extractSub.rectTransform.sizeDelta = new Vector2(ExtractW - 40f, 38);
-                subArrow = Img(extractSub.rectTransform, "Ahead", Hardlight.Runtime.Ui.NetsightArt.Beacon(), SubCyan, Vector2.zero, new Vector2(30, 30), new Vector2(0.5f, 0.5f)); subArrow.gameObject.SetActive(false);
-                var tr = Img(extractRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.3f), new Vector2(0, 8), new Vector2(ExtractW - 60f, 10), new Vector2(0.5f, 0));
+                extractText = Label(extractRoot, "", shout, 34, PInk.Ink0, new Vector2(0, 17), 0f); extractText.rectTransform.sizeDelta = new Vector2(ExtractW - 32f, 42);
+                extractText.resizeTextForBestFit = true; extractText.resizeTextMinSize = 22; extractText.resizeTextMaxSize = 34;   // the long beats ("UPLINK CHARGED · DROP THE JUGGERNAUT") shrink to fit the slimmer card
+                extractSub = Label(extractRoot, "", shout, 24, SubCyan, new Vector2(0, -19), 0f); extractSub.rectTransform.sizeDelta = new Vector2(ExtractW - 32f, 32);
+                extractSub.resizeTextForBestFit = true; extractSub.resizeTextMinSize = 16; extractSub.resizeTextMaxSize = 24;
+                subArrow = Img(extractSub.rectTransform, "Ahead", Hardlight.Runtime.Ui.NetsightArt.Beacon(), SubCyan, Vector2.zero, new Vector2(24, 24), new Vector2(0.5f, 0.5f)); subArrow.gameObject.SetActive(false);
+                var tr = Img(extractRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.3f), new Vector2(0, 8), new Vector2(ExtractW - 60f, 8), new Vector2(0.5f, 0));
                 tr.rectTransform.anchorMin = tr.rectTransform.anchorMax = new Vector2(0.5f, 0); tr.rectTransform.pivot = new Vector2(0.5f, 0); tr.rectTransform.anchoredPosition = new Vector2(0, 8);
                 extractFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
                 { var f = extractFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; extractFill.type = Image.Type.Filled; extractFill.fillMethod = Image.FillMethod.Horizontal; }
@@ -310,14 +356,14 @@ namespace Hardlight.Runtime
                 bannerRoot.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
-            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -192));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
+            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -ToastY(false)));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
             // the scrap count top right (UI S4, canon hud-v1): a gear (the shout font has no ⚙) and the number, outlined, no panel
             var sp = Img(combatRoot, "Scrap", null, new Color(0, 0, 0, 0), new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
             scrapRoot = sp.rectTransform;
             var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + 34, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(30, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 70, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
-            crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count, so the map hides both
+            crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count (above it), so the map hides both
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -399,7 +445,7 @@ namespace Hardlight.Runtime
             endRoot.gameObject.SetActive(r != null && r.State != RaidState.Playing);
             if (r == null || r.State == RaidState.Playing) return;
             bool won = r.State == RaidState.Extracted;
-            endTitle.text = won ? "EXTRACTED!" : "MECH DESTROYED";
+            endTitle.text = won ? "EXTRACTED!" : Ui.ReportScreen.DestroyedWordFor(r.Truck != null && !r.Truck.Alive);
             endTitle.color = won ? PInk.Cyan : PInk.Pink;
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             endBody.text = won
@@ -504,7 +550,7 @@ namespace Hardlight.Runtime
             float cx = canvas.x * 0.5f, cy = canvas.y * 0.5f;
             if (up.Vitals) into.Add(VitalsRect(canvas));                                   // the panel with its key caps (they sit inside its width)
             if (up.Vitals) into.Add(new Rect(VitalsX, canvas.y + CastTop - CastRows * CastStep, CastW, CastRows * CastStep));   // the cast list under the bars
-            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - ScrapW, canvas.y - ScrapTop - ScrapH - Ui.CrackdownStrip.Foot, ScrapW, ScrapH + Ui.CrackdownStrip.Foot));   // with the Crackdown strip under it (GDD-D137)
+            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - Mathf.Max(ScrapW, Ui.CrackdownStrip.W), canvas.y - ScrapTop - ScrapH, Mathf.Max(ScrapW, Ui.CrackdownStrip.W), ScrapH + Ui.CrackdownStrip.Head));   // with the Crackdown strip above it (GDD-D137)
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
             for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) { var e = Ui.EffectChips.RectOf(i); into.Add(new Rect(e.x, canvas.y + e.y, e.width, e.height)); }
@@ -679,7 +725,83 @@ namespace Hardlight.Runtime
             }
         }
 
+        /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line and the bail card (op 2 playtest: OVERHEATED sat on the clock).
+        public const float ToastH = 56f;
+        public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
         void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
+
+        // GF-3 (build): a Perfect latch on a drone at 40 m lands at the frame edge and its halo is lost: while the winch stun runs and the
+        // cable end is near or past the edge, a hazard ring sits at the edge toward it (the same colour as the halo), gently breathing.
+        void TickWinchStun(Raid r, Mech m, Camera cam)
+        {
+            bool on = false; Vector2 at = default;
+            if (m.WinchOn != 0 && !m.Dead && Street(m) && cam != null)
+                foreach (var e in r.Enemies)
+                    if (e.Id == m.WinchId)
+                    {
+                        if (Feel.WinchCues.StunMarkUp(m.WinchOn, e.WinchStun, e.Stag) && Feel.WinchCues.EdgeMark(cam.WorldToViewportPoint(new Vector3(m.WinchAx, m.WinchAy, m.WinchAz)), Feel.WinchCues.EdgeInset, out var vp))
+                        {
+                            var size = ((RectTransform)transform).rect.size;
+                            at = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y); on = true;
+                        }
+                        break;
+                    }
+            if (winchStun.gameObject.activeSelf != on) winchStun.gameObject.SetActive(on);
+            if (!on) return;
+            winchStun.rectTransform.anchoredPosition = at;
+            winchStun.rectTransform.localScale = Vector3.one * (Feel.FeelSettings.Reduced ? 1f : 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f));
+        }
+
+        // U3: the reticle's heat arc. It fills with heat, warms from cyan to the bar's orange from 60%, and in the lockout (heat is 0 then) shows
+        // full and orange, blinking slowly; with reduced effects it is solid.
+        void TickHeatRing(Mech m)
+        {
+            bool on = !m.Dead && Street(m);
+            if (heatRingArc.gameObject.activeSelf != on) { heatRingArc.gameObject.SetActive(on); heatRingTrack.gameObject.SetActive(on); }
+            if (!on) return;
+            bool locked = m.Over > 0f; float h01 = m.Heat / 100f;
+            heatRingArc.fillAmount = ReticleHeat.Fill(h01, locked) * ReticleHeat.Span / 360f;
+            var c = ReticleHeat.Colour(h01, locked); c.a = ReticleHeat.Alpha(locked, Time.unscaledTime, Feel.FeelSettings.Reduced);
+            heatRingArc.color = c;
+            heatRingTrack.color = locked ? new Color(PInk.Orange.r, PInk.Orange.g, PInk.Orange.b, 0.35f) : new Color(0.08f, 0.07f, 0.12f, 0.45f);
+        }
+
+        // The latched mag-winch: the arc drains with WinchT (render time between ticks), the pips count WinchLeft out of what the latch began
+        // with, a spent pip pops and goes dark, the last pulse flashes them all; the clutch (a press since the latch) brightens the arc.
+        void TickWinch(Mech m, float alpha, float dt)
+        {
+            bool on = m.WinchOn != 0 && !m.Dead && Street(m);
+            if (winchArc.gameObject.activeSelf != on) { winchArc.gameObject.SetActive(on); winchTrack.gameObject.SetActive(on); if (!on) pipsLeftShown = -1; }
+            int total = on ? Mathf.Min(winchPip.Length, Feel.WinchCues.PipsTotal(m.WinchLeft, m.WinchNo)) : 0;
+            bool hint = Feel.WinchCues.HintUp(winchHintSeen, on ? m.WinchOn : 0, m.WinchNo);
+            if (winchHint.gameObject.activeSelf != hint) { if (!hint) winchHintSeen = true; winchHint.gameObject.SetActive(hint); }   // once it has shown and gone, it is spent
+            bool calm = Feel.FeelSettings.Reduced;
+            for (int i = 0; i < winchPip.Length; i++)
+            {
+                bool shown = i < total;
+                if (winchPip[i].gameObject.activeSelf != shown) winchPip[i].gameObject.SetActive(shown);
+                pipPop[i] = Mathf.MoveTowards(pipPop[i], 0f, 4f * dt);
+            }
+            if (!on) return;
+            if (pipsLeftShown >= 0 && m.WinchLeft < pipsLeftShown)
+            {   // a pulse spent a pip: it pops; the last pulse pops them all
+                for (int i = m.WinchLeft; i < pipsLeftShown && i < winchPip.Length; i++) pipPop[i] = 1f;
+                if (m.WinchLeft == 0) for (int i = 0; i < total; i++) pipPop[i] = 1f;
+            }
+            pipsLeftShown = m.WinchLeft;
+            float wt = Mathf.Max(0f, m.WinchT - alpha * FixedClock.Dt);
+            float a = Feel.WinchCues.ArcSpan * Feel.WinchCues.ArcFill(wt);
+            winchArc.fillAmount = a / 360f; winchArc.rectTransform.localRotation = Quaternion.Euler(0, 0, a * 0.5f);   // centred over the crosshair as it drains
+            clutchGlow = Mathf.MoveTowards(clutchGlow, m.WinchHeld ? 1f : 0f, (m.WinchHeld ? 14f : 4f) * dt);
+            winchArc.color = Color.Lerp(PInk.Cyan, Color.white, clutchGlow * 0.6f);
+            winchArc.rectTransform.localScale = winchTrack.rectTransform.localScale = Vector3.one * (1f + (calm ? 0f : 0.04f * clutchGlow));
+            for (int i = 0; i < total; i++)
+            {
+                bool live = i < m.WinchLeft;
+                winchPip[i].color = Color.Lerp(live ? PInk.Pink : new Color(PInk.Ink0.r, PInk.Ink0.g, PInk.Ink0.b, 0.55f), Color.white, pipPop[i]);
+                winchPip[i].rectTransform.localScale = Vector3.one * (1f + (calm ? 0.2f : 0.7f) * pipPop[i] + (live ? 0.15f * clutchGlow : 0f));
+            }
+        }
 
         /// Shift or Space pressed on legs that cannot dash: says why, once per press. The sim also emits DashDenied B 4 for siege treads, which the HUD ignores
         /// because this line already says why. Returns whether it flashed.
@@ -750,7 +872,10 @@ namespace Hardlight.Runtime
             atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / r.Rules.AtbFill;
             atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;
             atbLabel.text = beam ? (m.BeamLock ? "PLASMA: RECHARGING" : m.Beaming ? "PLASMA: BURNING" : "PLASMA: HOLD RMB")
-                : m.Retract > 0 ? "RETRACTING" : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
+                : Feel.WinchCues.Retracting(m.Retract, m.WinchOn, Feel.WinchCues.PipsTotal(m.WinchLeft, m.WinchNo)) ? "RETRACTING" : m.WinchOn != 0 ? Feel.WinchCues.Hint : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
+            TickWinch(m, alpha, dt);
+            TickHeatRing(m);
+            TickWinchStun(r, m, cam);
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
             timing.enabled = charging;
@@ -777,6 +902,7 @@ namespace Hardlight.Runtime
             if (topKey != shownWave) { shownWave = topKey; wave.text = HudText.TopLine(r, left) ?? ""; beatKey = long.MinValue; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
+            { bool clockUp = r.Truck != null && r.RaceOn && !r.Delivered; float ty = -ToastY(clockUp); if (!Mathf.Approximately(toast.rectTransform.anchoredPosition.y, ty)) toast.rectTransform.anchoredPosition = new Vector2(0, ty); }
             float udt = TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;
             TickBossBar(r, Street(m), cam);
             TickBanner(r, Street(m), udt);
@@ -1303,9 +1429,15 @@ namespace Hardlight.Runtime
 
         /// Everything the strip and the sub line say, as one number: phase, whole metres (approach), percent (charge), who is in the zone,
         /// how many live, whether this mech is in it or dead. Same key, same strings, so the HUD builds them only when it changes.
+        /// GDD-D167: Uplink relays lock the terminal (in the approach, until min(placed, 2) are spliced): the strip names the relays
+        /// (RelayFeel.Objective, NEXT RELAY n M), the edge arrow and the hold ring stay off, so nothing points at a terminal that refuses.
+        public static bool Locked(Raid r) => r.Phase == ExtractPhase.Approach && r.RelaysLocked;
+        /// Whole metres in plan to the relay the guide points at (the sim's trail goal), -1 none.
+        public static int NextRelayMetres(Raid r, Mech m) { int i = Feel.RelayFeel.NextRelay(r, m.X, m.Z); return i >= 0 ? Feel.RelayFeel.Metres(r.Relays[i], m.X, m.Z) : -1; }
+
         public static long Key(Raid r, Mech m)
         {
-            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Charging;
+            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Charging, locked = Locked(r);
             long k = (long)r.Phase;
             k = k * 2 + (r.Choosing ? 1 : 0);
             k = k * 2 + (r.Phase == ExtractPhase.Boss && BossStrip(r) == DropElite ? 1 : 0);
@@ -1316,7 +1448,9 @@ namespace Hardlight.Runtime
             k = k * 16 + (charge ? Mathf.Min(15, r.InsideCount()) : 0);
             k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
             k = k * 101 + (charge ? Percent(r.Charge) : 0);
-            k = k * 100000 + (approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
+            k = k * 2 + (locked ? 1 : 0);
+            k = k * 4 + (locked ? Mathf.Min(3, r.RelaysSpliced) : 0);
+            k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
             k = k * 10 + Mathf.Min(9, Feel.IncomingFeel.Whole(r.BossIncomingT));       // GDD-D116: the INCOMING countdown's whole seconds
             return k;
         }
@@ -1333,7 +1467,7 @@ namespace Hardlight.Runtime
             if (r.Choosing) return Ready;
             switch (r.Phase)
             {
-                case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : GetTo;
+                case ExtractPhase.Approach: return Locked(r) ? Feel.RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired) : !m.Dead && r.InReach(m) ? HoldText : GetTo;
                 case ExtractPhase.Boss: if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT); return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedFor(r)) : BossBeat(r);   // the card and the map keep the full charged line
                 case ExtractPhase.Charge:
                     {
@@ -1353,7 +1487,9 @@ namespace Hardlight.Runtime
             if (r.Choosing) return ExtractEnter;
             switch (r.Phase)
             {
-                case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? ZoneOpens : Ahead + WholeMetres(r, m) + " M";
+                case ExtractPhase.Approach:
+                    if (Locked(r)) { int n = NextRelayMetres(r, m); return n >= 0 ? Feel.RelayFeel.NextRelay(n) : null; }
+                    return !m.Dead && r.InReach(m) ? ZoneOpens : Ahead + WholeMetres(r, m) + " M";
                 case ExtractPhase.Boss: return r.ChargedHold ? null : ThenHold;   // full: the beat alone says it (GDD-D112)
                 case ExtractPhase.Charge:
                     {
@@ -1369,7 +1505,7 @@ namespace Hardlight.Runtime
         }
 
         /// The hold ring and the prompt: before the activation, while the local mech is in the terminal's reach (GDD-D103).
-        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m);
+        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m) && !r.RelaysLocked;
 
         /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.
         public static string HoldLabel(bool locked) => locked ? LockedPrompt : HoldPrompt;
@@ -1379,7 +1515,7 @@ namespace Hardlight.Runtime
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Charging && !r.InZone(m));
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : r.Charging && !r.InZone(m));
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)
@@ -1401,7 +1537,11 @@ namespace Hardlight.Runtime
         public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward orange near the lock (armour is the pink)
 
         /// Enemies still to beat in this wave: alive plus queued.
-        public static int Left(Raid r) { int n = r.Unlanded; foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) n++; return n; }
+        public static int Left(Raid r)
+        {
+            if (r.KillWave) return r.KillsLeft;   // GDD-D171: kills still needed, any mob
+            int n = r.Unlanded; foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) n++; return n;
+        }
 
         /// The waves the line counts: 1 to 4 (the fifth is the boss's: the beats and the banner say it).
         public static int Counted(RulesProfile rules) => Mathf.Max(1, rules.Waves.Length - 1);
@@ -1489,6 +1629,19 @@ namespace Hardlight.Runtime
     }
 
     // A HUD card over the threat ahead fades (release pass 2026-11-18): pure numbers, the tests read them.
+    /// U3: heat on the reticle. Pure view maths so the tests can read it: the arc's span, its fill, its colour and its alpha.
+    public static class ReticleHeat
+    {
+        public const float Span = 120f, WarnAt = 0.6f, BlinkHz = 2.5f;   // WarnAt is where the vitals bar starts to warm too (HudText.HeatColour)
+        /// 0..1 of the arc: the heat, or full in the lockout (heat is 0 then, so the lock reads as a locked, full ring).
+        public static float Fill(float heat01, bool locked) => locked ? 1f : Mathf.Clamp01(heat01);
+        public static bool Warn(float heat01, bool locked) => locked || heat01 >= WarnAt;
+        /// Crew cyan while cool, warming to the bar's orange from WarnAt to the lock; orange in the lockout.
+        public static Color Colour(float heat01, bool locked) => locked ? PInk.Orange : Color.Lerp(PInk.Cyan, PInk.Orange, Mathf.InverseLerp(WarnAt, 1f, heat01));
+        /// Solid unless locked; the lockout blinks slowly (never above 3 Hz), and with reduced effects it stays solid.
+        public static float Alpha(bool locked, float t, bool reduced) => !locked || reduced ? 1f : 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * BlinkHz * t));
+    }
+
     public static class HudCover
     {
         public const float Faded = 0.35f, Margin = 48f, Rate = 4f;   // alpha while covering; canvas px round the card; alpha per second

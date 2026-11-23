@@ -42,6 +42,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, t.TeamSize); Assert.AreEqual(2f / 3f, t.TeamHpShare); Assert.AreEqual(9, t.TeamCubes); Assert.AreEqual(8f, t.TeamMinGap);
             Assert.AreEqual(6f, t.TeamHopLo); Assert.AreEqual(9f, t.TeamHopHi);
             Assert.AreEqual(6f, t.PoolSize); Assert.AreEqual(8f, t.PoolTime); Assert.AreEqual(25f, t.PoolEnemyDps); Assert.AreEqual(10f, t.PoolMechDps); Assert.AreEqual(8f, t.PoolHeat);
+            Assert.AreEqual(0.5f, t.SoloStopRespMul, "GDD-D169 tuning R1: a solo stop's response at half"); Assert.AreEqual(0f, t.SoloGateRespEnd, "R3 built, off"); Assert.AreEqual(1.25f, t.SoloTruckArmor, "R2 not shipped");
             Assert.AreEqual(1.25f, t.TruckAggro); Assert.AreEqual(55f, t.SegDropLo); Assert.AreEqual(85f, t.SegDropHi);
             Assert.AreEqual(0.45f, t.AmbushAt1); Assert.AreEqual(0.85f, t.AmbushAt2); Assert.AreEqual(1.25f, t.SoloTruckArmor); Assert.AreEqual(0.7f, t.SoloGarrisonScale);
             Assert.AreEqual(0.3f, t.NearGrace); Assert.AreEqual(15f, t.RestClearAfter); Assert.AreEqual(90f, t.RestClearR); Assert.AreEqual(50f, t.PayR); Assert.AreEqual(12f, t.PayDy);

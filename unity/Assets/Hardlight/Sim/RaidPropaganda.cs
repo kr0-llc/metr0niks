@@ -38,7 +38,7 @@ namespace Hardlight.Sim
         }
     }
 
-    // Dao pays for propaganda (GDD-D135 default): one hit from any weapon ray or heavy tears a board (State or megacorp ad) down, and a board falls with
+    // Dao pays for propaganda (GDD-D135 default): one hit from any weapon ray, heavy or the mortar's splash (propBlast) tears a board (State or megacorp ad) down, and a board falls with
     // its chunk (credited to the chunk's LastBy). The tearing pilot gets HlTune.PropPay scrap into the raid wallet, up to HlTune.PropCap
     // a raid; the tally (WaveStats.Propaganda) counts every board, past the cap too. DetMath-safe: multiplies, divides and compares only.
     public sealed partial class Raid
@@ -99,6 +99,27 @@ namespace Hardlight.Sim
                 if (PropSlab(ox, oy, oz, ux, uy, uz, len, props[i])) propTear(i, by);
             }
         }
+
+        // A blast (the mortar's splash, GDD-D135: one hit from any weapon tears any board): every standing board whose box the sphere
+        // (x, y, z, radius r, metres) reaches is torn, credited to by, in list order like propRay. The nearest point of the box to the
+        // centre, compared squared: multiplies, adds and compares only (DetMath-safe).
+        internal void propBlast(int by, float x, float y, float z, float r)
+        {
+            for (int i = 0; i < props.Length; i++)
+            {
+                if (props[i].Down || !propStands(props[i].Chunk)) continue;
+                if (PropSphere(x, y, z, r, props[i])) propTear(i, by);
+            }
+        }
+
+        /// Does the sphere at (x, y, z) of radius r (metres) reach the box (decimetres)? Touching counts.
+        public static bool PropSphere(float x, float y, float z, float r, in PropTarget b)
+        {
+            float dx = Gap(x, b.Lx * 0.1f, b.Hx * 0.1f), dy = Gap(y, b.Ly * 0.1f, b.Hy * 0.1f), dz = Gap(z, b.Lz * 0.1f, b.Hz * 0.1f);
+            return dx * dx + dy * dy + dz * dz <= r * r;
+        }
+
+        static float Gap(float v, float lo, float hi) => v < lo ? lo - v : v > hi ? v - hi : 0f;
 
         // A chunk broke: its boards fall with it, credited to by (the chunk's LastBy; -1 when an enemy broke it: no credit, no pay).
         internal void propChunk(int chunkId, int by)

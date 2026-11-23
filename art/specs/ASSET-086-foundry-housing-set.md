@@ -2,7 +2,7 @@
 id: ASSET-086
 name: Foundry Belt city kit, housing set h (tenement and workshop block walls, base fronts, piers, caps, roof deck, canopy, fire escape and the H trim atlas)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.crew]
 target: mesh
@@ -14,10 +14,11 @@ credit_budget: 0
 credit: "Quaternius, CC0"
 reference_images: [art/levels/foundry-belt/canon/kit-concept-b-overwatch-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-c-dystopia-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-housing-sheet-v1.png]
 tags: [foundry, city, kit, modular, housing, tenement, workshop, blender, mesh, atlas, brick, shutter, shopfront, awning, fire-escape, roof-deck, rust-roof, quaternius, hardlight]
-canon_tags: []
-updated: 2026-11-20
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-housing-sheet-v1.png | foundry kit housing set h tenement workshop block walls base fronts piers roof deck canopy fire escape"
+updated: 2026-11-21
 ---
 
 ## Why
@@ -47,4 +48,4 @@ None: no generation. Scripts: `art/hardlight/kit/foundry/blender/build_housing.p
 
 ## kr0's marks
 
-None yet.
+- 2026-11-21 (Review Desk, ASSET-086): keep. No note, no images starred; the housing preview sheet moved to canon as the reference. The GLBs and atlas stay in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/` and the build script's output in `art/drafts/ASSET-086/meshes/`.

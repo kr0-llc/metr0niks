@@ -143,10 +143,10 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(14, CampaignCode.Version);
+            Assert.AreEqual(16, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(14, body[0]);
+            Assert.AreEqual(16, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -187,10 +187,10 @@ namespace Metr0niks.Core.Tests
         // ---- GDD-D153 (Unknown stops): version 11 carries the run count, this run's stop choices, the Wipe, the exposed types and the stall buys
 
         // GDD-D153 slices 2 and 3: the Defector, then the Night Bazaar, are built, so the stops of an older code would redraw: refused as older (Stops.cs)
-        [Test] public void TheCodeVersion_IsFourteen_AndVersion10To13CodesAreRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsSixteen_AndVersion10To15CodesAreRefusedAsOlder()
         {
-            Assert.AreEqual(14, CampaignCode.Version);
-            foreach (byte v in new byte[] { 10, 11, 12, 13 })
+            Assert.AreEqual(16, CampaignCode.Version);
+            foreach (byte v in new byte[] { 10, 11, 12, 13, 14, 15 })
             {
                 var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = v);
                 Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s), "v" + v); Assert.IsNull(s);

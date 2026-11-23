@@ -40,6 +40,8 @@ namespace Hardlight.Runtime
                 case HlEv.AbilityReady:
                 case HlEv.VentDump:
                 case HlEv.WinchHook:
+                case HlEv.WinchReel:       // GDD-D168: the reel pulse and the cable letting go are the winch pilot's own
+                case HlEv.WinchRelease:
                 case HlEv.NaniteRepair:
                 case HlEv.CratePicked:
                 case HlEv.CrateOpened:
@@ -64,8 +66,9 @@ namespace Hardlight.Runtime
                 case HlEv.EnemyHit:
                 case HlEv.Knock:
                 case HlEv.Pinged:
-                case HlEv.TickLatched:
                 case HlEv.TickShaken:
+                    return Hardlight.Runtime.Feel.WinchCues.TickThrown(e.V) ? -1 : e.B;   // GDD-D170 (8): thrown by a partner's winch, not the rider's own shake-off: a world event
+                case HlEv.TickLatched:
                 case HlEv.TickBeep:
                 case HlEv.TickBoom:
                 case HlEv.ShieldBlock:

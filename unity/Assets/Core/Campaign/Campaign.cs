@@ -46,6 +46,34 @@ namespace Metr0niks.Core
         }
         public OwnedPart Owned(string id) { foreach (var o in Save.Owned) if (o.Id == id) return o; return null; }
         public bool Owns(string id) => Owned(id) != null;
+
+        // ---- the new campaign's opening (GDD-D181): which beats are done, and the three that change the save
+        public int OpeningBits => Save.Opening;
+        public bool OpeningHas(int bit) => Opening.Has(Save.Opening, bit);
+        /// The garage beats are done (a frame equipped, every power calibrated): DROP IN goes live and the Undercity opens on the map.
+        public bool OpeningGarageDone => Opening.GarageDone(Save.Opening);
+        public void MarkOpening(int bit) => Save.Opening |= bit & Opening.All;
+        /// Beat 3: EQUIP on the first frame. Every default part goes on (the starter loadout), and the frame counts as chosen.
+        public void EquipFirstFrame()
+        {
+            for (int i = 0; i < Parts.SlotCount; i++)
+            {
+                var st = Parts.Starter[i]; if (st == null) continue;
+                if (!Owns(st)) Save.Owned.Add(new OwnedPart { Id = st });
+                Save.Fitted[i] = st;
+            }
+            MarkOpening(Opening.FrameEquipped);
+        }
+        /// Beat 6: Dao's first visit gives Opening.DaoGift scrap, once a campaign. True when it paid now.
+        public bool MeetDao()
+        {
+            if (OpeningHas(Opening.DaoMet)) return false;
+            MarkOpening(Opening.DaoMet);
+            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Opening.DaoGift);
+            return true;
+        }
+        /// Tab at the start: skip the first garage visit (frame equipped with its defaults, powers calibrated). Dao's greeting still waits.
+        public void SkipOpening() { if (!OpeningHas(Opening.FrameEquipped)) EquipFirstFrame(); MarkOpening(Opening.SkipBits); }   // a refit made after EQUIP stays
         public string FittedIn(Slot s) => Save.Fitted[(int)s];
 
         public Loadout ToLoadout()
@@ -254,13 +282,47 @@ namespace Metr0niks.Core
             r.Torn = (int)Math.Min(SaveRecords.MaxTorn, Math.Max(0L, (long)r.Torn + Math.Max(0, res.Propaganda)));   // GDD-D135: the tally banks where scrap banks (EX-3: clamped, never wraps)
             // GDD-D140 (TDD-D45): each cut this pilot tore and had not collected pays Collection.NewPosterBonus (the tear's 1 was paid in the raid)
             // and joins the collection, once per cut per save; GDD-D141: the monsters this pilot killed join the bestiary. Unknown bits are dropped.
-            int newCuts = res.PropCuts & Collection.PosterMaskAll & ~r.Posters;
+            // I3: a cut CollectTorn already filed this raid (or in a raid the pilot then lost) is in Posters with its bonus owed: it pays here, once.
+            int cuts = res.PropCuts & Collection.PosterMaskAll;
+            int newCuts = cuts & (~r.Posters | r.PostersOwed);
             long bonus = (long)Collection.Count(newCuts) * Collection.NewPosterBonus;
             if (sweep) bonus = SweepScrap((int)bonus);   // at most 126, so the int cast is safe
             Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + bonus);
-            r.Posters |= newCuts;
+            r.Posters |= cuts; r.PostersOwed &= ~newCuts;
+            LastBonusCuts = newCuts;
             r.Bestiary |= res.Killed & Collection.MonsterMaskAll;
             ClampCarried();   // wear can lower the max under an op's stored armour
+        }
+
+        /// The cuts the last BankExtract paid the new-poster bonus for (the report's NEW POSTERS line). Not saved; the Runtime zeroes it at a drop in.
+        public int LastBonusCuts;
+
+        /// I3 (kr0's web report row I3, 2026-11-22): the cuts a pilot tore join the collection the moment they are torn, not at the bank, so a
+        /// death, a lost raid or a quit keeps them. Each cut new to Posters is also owed its NewPosterBonus, which BankExtract pays on an
+        /// extract that carries the cut (unchanged: a bonus is scrap, and scrap banks only on an extract). A dev campaign files nothing
+        /// (TDD-D50); the caller skips a raid that banks nothing (a dev raid or room). Returns true when the collection grew (the caller saves).
+        public bool CollectTorn(int cuts)
+        {
+            if (Save.Dev) return false;
+            var r = Save.Records ?? (Save.Records = new SaveRecords());
+            int fresh = cuts & Collection.PosterMaskAll & ~r.Posters;
+            if (fresh == 0) return false;
+            r.Posters |= fresh; r.PostersOwed |= fresh;
+            return true;
+        }
+
+        /// kr0 2026-11-23 (Review Desk q-collection-at-tear: "Monsters follow posters too"): a monster the pilot kills joins the bestiary the
+        /// moment it dies, not at the bank, so a death, a lost raid or a quit keeps it. A monster carries no bonus, so nothing is owed (BankExtract
+        /// still ORs res.Killed in, a no-op for kinds filed here). A dev campaign files nothing (TDD-D50); the caller skips a raid that banks
+        /// nothing and gates the Warden (CampaignExtensions.KillsFiled). Returns true when the bestiary grew (the caller saves).
+        public bool CollectKilled(int killed)
+        {
+            if (Save.Dev) return false;
+            var r = Save.Records ?? (Save.Records = new SaveRecords());
+            int fresh = killed & Collection.MonsterMaskAll & ~r.Bestiary;
+            if (fresh == 0) return false;
+            r.Bestiary |= fresh;
+            return true;
         }
 
         // ---- the ops (GDD-D123/D124, campaign spec sections 4 and 5, TDD-D40, exploit-hunter 2026-11-16 EX-1 to EX-9). The climb's
@@ -428,9 +490,8 @@ namespace Metr0niks.Core
             return bad;
         }
 
-        // Scrap to repair this much armour at a Chapel: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
-        // repairs cost 34, never 0).
-        public int SafehouseRepairPrice(int armour) { int per = Math.Max(1, VowedRules.RepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        // kr0 2026-11-23: "it doesn't make sense to pay to repair at the chapel": the Chapel repairs for free (the Night Bazaar's stall still charges).
+        public int SafehouseRepairPrice(int armour) => 0;
 
         // Repairs up to this much armour at a Chapel (capped at the mech's max) and pays for it. Repair stays open after the stop's choice
         // (GDD-D153 (4)). Returns null or why not. coop: the co-op Chapel (GDD-D153 (10)).
@@ -650,8 +711,10 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // Scrap to repair this much armour at the stall: 1 per BazaarRepairPerScrap armour, rounded up, Tithe or not.
-        public int StallRepairPrice(int armour) { int per = Math.Max(1, Stops.BazaarRepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2; Tithe makes it 1), rounded up.
+        public int StallRepairPrice(int armour) { int per = StallArmourPerScrap; return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, doubled in price (halved here) by the Tithe vow (kr0 2026-11-23: the Chapel is free, so Tithe's repair price moved to the stall).</summary>
+        public int StallArmourPerScrap => Math.Max(1, Stops.BazaarRepairPerScrap * Math.Max(1, VowedRules.RepairPerScrap) / 4);
 
         // Repairs up to this much armour at the Night Bazaar (capped at the mech's max) and pays for it. Open before and after the choice.
         public string StallRepair(int armour)

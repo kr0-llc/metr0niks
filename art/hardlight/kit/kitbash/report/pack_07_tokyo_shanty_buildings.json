@@ -1,0 +1,347 @@
+{
+ "glb_bytes": 1695904,
+ "kit": [],
+ "lettering_left": 0,
+ "pack": "pack_07_tokyo_shanty_buildings",
+ "pieces": [
+  {
+   "base": "Tokyo_01_Bicycle_Shop",
+   "lettering_left": 0,
+   "new": "Tokyo_01_Bicycle_Shop",
+   "old": "Tokyo_01_Bicycle_Shop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         0.3,
+         0.56
+        ],
+        "words": [
+         {
+          "en": "SCRAP",
+          "script": "zh",
+          "zh": "\u5ee2\u9435"
+         }
+        ]
+       },
+       "removed_faces": 54
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         7.27,
+         1.65
+        ],
+        "words": [
+         {
+          "en": "CABLES",
+          "script": "zh",
+          "zh": "\u96fb\u7dda"
+         }
+        ]
+       },
+       "removed_faces": 164
+      },
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         0.3,
+         2.62
+        ],
+        "words": [
+         {
+          "en": "X-RAY",
+          "script": "zh",
+          "zh": "X\u5149"
+         }
+        ]
+       },
+       "removed_faces": 72
+      }
+     ]
+    }
+   ],
+   "tris_after": 5236,
+   "tris_before": 5272
+  },
+  {
+   "base": "Tokyo_02_Yellow_Arch_Tower",
+   "lettering_left": 0,
+   "new": "Tokyo_02_Yellow_Arch_Tower",
+   "old": "Tokyo_02_Yellow_Arch_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         2.15,
+         0.65
+        ],
+        "words": [
+         {
+          "en": "PHARMACY",
+          "script": "en",
+          "zh": "\u85e5\u623f"
+         }
+        ]
+       },
+       "removed_faces": 158
+      }
+     ]
+    }
+   ],
+   "tris_after": 3217,
+   "tris_before": 3296
+  },
+  {
+   "base": "Tokyo_03_Purple_Corner_Shop",
+   "lettering_left": 0,
+   "new": "Tokyo_03_Purple_Corner_Shop",
+   "old": "Tokyo_03_Purple_Corner_Shop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         5.75,
+         0.68
+        ],
+        "words": [
+         {
+          "en": "SOUP",
+          "script": "en",
+          "zh": "\u6e6f"
+         }
+        ]
+       },
+       "removed_faces": 182
+      }
+     ]
+    }
+   ],
+   "tris_after": 2382,
+   "tris_before": 2564
+  },
+  {
+   "base": "Tokyo_04_Twin_Tank_Diner",
+   "lettering_left": 0,
+   "new": "Tokyo_04_Twin_Tank_Diner",
+   "old": "Tokyo_04_Twin_Tank_Diner",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         2.15,
+         0.58
+        ],
+        "words": [
+         {
+          "en": "MARKET",
+          "script": "en",
+          "zh": "\u5e02\u5834"
+         }
+        ]
+       },
+       "removed_faces": 158
+      }
+     ]
+    }
+   ],
+   "tris_after": 2566,
+   "tris_before": 2768
+  },
+  {
+   "base": "Tokyo_05_Stairway_Alley_Block",
+   "lettering_left": 0,
+   "new": "Tokyo_05_Stairway_Alley_Block",
+   "old": "Tokyo_05_Stairway_Alley_Block",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#a46bff",
+        "picto": null,
+        "role": "bar",
+        "size": [
+         3.15,
+         0.65
+        ],
+        "words": [
+         {
+          "en": "BAR",
+          "script": "en",
+          "zh": "\u9152\u5427"
+         }
+        ]
+       },
+       "removed_faces": 182
+      }
+     ]
+    }
+   ],
+   "tris_after": 2251,
+   "tris_before": 2468
+  },
+  {
+   "base": "Tokyo_06_Curved_Izakaya",
+   "lettering_left": 0,
+   "new": "Tokyo_06_Curved_Izakaya",
+   "old": "Tokyo_06_Curved_Izakaya",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": []
+    }
+   ],
+   "tris_after": 2982,
+   "tris_before": 2984
+  },
+  {
+   "base": "Tokyo_07_Tall_Olive_Tenement",
+   "lettering_left": 0,
+   "new": "Tokyo_07_Tall_Olive_Tenement",
+   "old": "Tokyo_07_Tall_Olive_Tenement",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#b6f23a",
+        "picto": null,
+        "role": "salvage",
+        "size": [
+         5.75,
+         0.7
+        ],
+        "words": [
+         {
+          "en": "PARTS",
+          "script": "zh",
+          "zh": "\u96f6\u4ef6"
+         }
+        ]
+       },
+       "removed_faces": 316
+      }
+     ]
+    }
+   ],
+   "tris_after": 4090,
+   "tris_before": 4492
+  },
+  {
+   "base": "Tokyo_08_Narrow_Ramen_Shop",
+   "lettering_left": 0,
+   "new": "Tokyo_08_Narrow_Ramen_Shop",
+   "old": "Tokyo_08_Narrow_Ramen_Shop",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         3.8,
+         0.57
+        ],
+        "words": [
+         {
+          "en": "RATIONS",
+          "script": "zh",
+          "zh": "\u53e3\u7ce7"
+         }
+        ]
+       },
+       "removed_faces": 30
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         0.65,
+         4.75
+        ],
+        "words": [
+         {
+          "en": "WHOLESALE",
+          "script": "zh",
+          "zh": "\u6279\u767c"
+         }
+        ]
+       },
+       "removed_faces": 256
+      },
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         3.55,
+         0.65
+        ],
+        "words": [
+         {
+          "en": "SNACKS",
+          "script": "zh",
+          "zh": "\u5c0f\u98df"
+         }
+        ]
+       },
+       "removed_faces": 182
+      }
+     ]
+    }
+   ],
+   "tris_after": 2531,
+   "tris_before": 2924
+  }
+ ],
+ "tris_after": 25255,
+ "tris_before": 26768,
+ "unknown_materials": []
+}

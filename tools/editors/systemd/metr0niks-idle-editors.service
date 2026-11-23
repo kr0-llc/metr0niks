@@ -1,0 +1,7 @@
+[Unit]
+Description=Metr0niks: close Unity Editors idle for 30 minutes
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node %h/.local/share/metr0niks-editors/bin/idle-close.mjs

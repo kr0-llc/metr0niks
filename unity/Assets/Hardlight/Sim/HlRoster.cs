@@ -80,6 +80,8 @@ namespace Hardlight.Sim
         public const float GrabTime = 0.9f, ThrowTell = 1.3f, LobLock = 0.35f;      // the grab, the held overhead tell with the red ring, and the last seconds of it the ring stays locked (GDD-D117: 0.6 and 0.9 before, a 2.2 s window now)
         public const float HeldDmgMul = 2f, HeldHitMul = 1.9f;                      // GDD-D117: a held drone takes x2 damage and is hit as big as it is drawn (its hit sphere x1.9)
         public const float GrabReach = 16f, GrabLo = 3f, GrabHi = 14f;              // a drone within 16 m on the floor plan and 3 to 14 m above the boss's feet
+        public const float GrabWalkerLo = -3f, GrabWalkerHi = 3f;                   // GDD-D174: a plain walker within GrabReach and 3 m below to 3 m above the boss's feet (on its floor)
+        public const int GripFloorScan = 24;                                        // GDD-D174 (EX-5): how far (cells) a walker dropped onto a roof looks for a floor near the boss's feet
         public const float ThrowMin = 12f, ThrowMax = 48f;                          // the target mech: 12 to 48 m away
         public const float LobSpeed = 32f, LobFlightMin = 0.8f, LobFlightMax = 1.5f, LobGravity = 25f, LobLead = 0.6f;
         public const float LobNear = 3f, LobFar = 7f, LobDmgNear = 30f, LobDmgFar = 16f;   // burst radii and damage (x the level's DmgMul); kr0 2026-11-18: 30 and 16 (were 26 and 14)

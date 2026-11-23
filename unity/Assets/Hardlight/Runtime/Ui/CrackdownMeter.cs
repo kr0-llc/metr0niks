@@ -4,8 +4,9 @@ using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Ui
 {
-    // GDD-D137 Crackdown on the HUD: a strip right under the scrap count, top right. The word CRACKDOWN in the State's red, five tier
-    // ticks that fill as the tiers come, and a red bar of the meter under them. It is a child of the scrap count, so the Netsight map hides
+    // GDD-D137 Crackdown on the HUD: a strip at the very top right, the scrap count under it (kr0 web feedback c60ded21, 2026-11-23). The words
+    // CRACKDOWN · TIER n in the State's red, five big pips (the GTA stars, the Risk of Rain 2 difficulty meter) that fill as the tiers come, and
+    // a red bar of the meter under them. It is a child of the scrap count, so the Netsight map hides
     // it with the scrap. View only: reads the raid.
     //
     // Visibility and juice (kr0 2026-11-20, BOARD Review Desk rulings item 6): a dark plate behind it for contrast, the label 28 px and the
@@ -14,21 +15,21 @@ namespace Hardlight.Runtime.Ui
     // sim's CrackdownTier event). Reduced effects: no pulse, no shimmer, no tick flash, the fill snaps, the glow at a third.
     public static class CrackdownStrip
     {
-        public const float W = 240f, Gap = 14f, Pad = 8f, LabelH = 32f, RowGap = 4f;   // canvas units; it hangs Gap under the scrap count, the same width
-        public const float TickW = 22f, TickH = 12f, TickGap = 5f, BarH = 18f;
+        public const float W = 320f, Gap = 10f, Pad = 10f, LabelH = 38f, RowGap = 6f;   // canvas units; the plate sits Gap above the scrap count, right-aligned with it
+        public const float TickH = 26f, TickGap = 6f, BarH = 20f, Top = 30f;       // the pips are five chunky blocks across the plate; Top is the plate's top from the canvas top
         /// <summary>The content's height (label, ticks, bar); the plate adds Pad above and below.</summary>
         public const float H = LabelH + RowGap + TickH + RowGap + BarH;
         public const float PlateH = H + 2f * Pad;
-        public const int LabelSize = 28;
+        public const int LabelSize = 32;
         public static readonly Color Red = Hardlight.Runtime.Feel.HlPalette.GovRed;
         public static readonly Color Hot = new Color(1f, 0.62f, 0.6f, 1f);          // the shimmer's light red
-        public static readonly Color Dim = new Color(0.30f, 0.27f, 0.36f, 0.55f);   // an unlit tick and the track, lighter than the plate
+        public static readonly Color Dim = new Color(0.38f, 0.34f, 0.46f, 0.85f);   // an unlit tick and the track, lighter than the plate (more visible 2026-11-23: the five pips read at a glance)
         public static readonly Color Plate = new Color(0.04f, 0.035f, 0.07f, 0.78f);
         public const float PulseTime = 0.6f, PulseScale = 0.3f, FlashTime = 0.35f, GlowTime = 0.4f, GlowPeak = 0.55f, GlowH = 110f;
         public const float NearShare = 0.9f, ShimmerHz = 1.2f, EaseRate = 6f;
 
-        /// <summary>Total height the strip takes under the scrap count (the pod arrows keep out of it).</summary>
-        public const float Foot = Gap + PlateH;
+        /// <summary>Height the strip takes above the scrap count (the scrap count sits this far below the plate's top: Top + Head).</summary>
+        public const float Head = Gap + PlateH;
 
         /// <summary>The pulse scale t seconds after a tier came: 1.3 easing back to 1; always 1 under reduced effects.</summary>
         public static float Pulse(float t, bool reduced) => reduced || t >= PulseTime || t < 0f ? 1f : 1f + PulseScale * (1f - t / PulseTime) * (1f - t / PulseTime);
@@ -97,11 +98,11 @@ namespace Hardlight.Runtime.Ui
 
         CrackdownMeter(RectTransform root, Image fill, Image[] ticks, Text label, Image glow, Image wipedTag, Image flaggedTag) { this.root = root; this.fill = fill; this.ticks = ticks; this.label = label; this.glow = glow; this.wipedTag = wipedTag; this.flaggedTag = flaggedTag; }
 
-        /// <summary>Builds the strip under the scrap count (scrapRoot: top-right anchored, scrapH tall) and the top-edge glow on its parent.</summary>
+        /// <summary>Builds the strip above the scrap count (scrapRoot: top-right anchored, scrapH tall) and the top-edge glow on its parent.</summary>
         public static CrackdownMeter Build(RectTransform scrapRoot, float scrapH, Font shout)
         {
             // the plate is the strip's own image: dark, the full width, Pad round the content
-            var bg = HlUi.Img(scrapRoot, "Crackdown", null, CrackdownStrip.Plate, new Vector2(0, -scrapH - CrackdownStrip.Gap), new Vector2(CrackdownStrip.W, CrackdownStrip.PlateH), new Vector2(1, 1));
+            var bg = HlUi.Img(scrapRoot, "Crackdown", null, CrackdownStrip.Plate, new Vector2(0, CrackdownStrip.Head), new Vector2(CrackdownStrip.W, CrackdownStrip.PlateH), new Vector2(1, 1));
             var rt = bg.rectTransform;
             float inner = CrackdownStrip.W - 2f * CrackdownStrip.Pad, p = CrackdownStrip.Pad;
             var lbl = HlUi.Label(rt, CrackdownStrip.Label(0), CrackdownStrip.LabelSize, CrackdownStrip.Red, Vector2.zero, new Vector2(inner, CrackdownStrip.LabelH), TextAnchor.MiddleRight, true, 1.5f);
@@ -110,10 +111,11 @@ namespace Hardlight.Runtime.Ui
             int n = HlTune.CrackTiers.Length;
             var ticks = new Image[n];
             float tickY = -(p + CrackdownStrip.LabelH + CrackdownStrip.RowGap);
+            float tickW = (inner - (n - 1) * CrackdownStrip.TickGap) / n;
             for (int i = 0; i < n; i++)
             {
-                float x = -p - (n - 1 - i) * (CrackdownStrip.TickW + CrackdownStrip.TickGap);
-                ticks[i] = HlUi.Img(rt, "Tier" + (i + 1), null, CrackdownStrip.Dim, new Vector2(x, tickY), new Vector2(CrackdownStrip.TickW, CrackdownStrip.TickH), new Vector2(1, 1));
+                float x = -p - (n - 1 - i) * (tickW + CrackdownStrip.TickGap);
+                ticks[i] = HlUi.Img(rt, "Tier" + (i + 1), null, CrackdownStrip.Dim, new Vector2(x, tickY), new Vector2(tickW, CrackdownStrip.TickH), new Vector2(1, 1));
             }
             var track = HlUi.Img(rt, "Track", null, CrackdownStrip.Dim, new Vector2(-p, p), new Vector2(inner, CrackdownStrip.BarH), new Vector2(1, 0));
             var f = HlUi.Img(track.rectTransform, "Fill", null, CrackdownStrip.Red, Vector2.zero, Vector2.zero, new Vector2(0, 0));

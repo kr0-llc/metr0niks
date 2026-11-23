@@ -1,0 +1,178 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-22-uplink-relays-build",
+  "date": "2026-11-22",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-22-uplink-relays-build.yaml",
+    "change_ref": "8c3db099"
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-uplink-relays-plan.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/RelayFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/RelayFx.Hud.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightRelays.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidRelays.cs" },
+    { "path": "unity/Assets/Hardlight/Gen/RelaySites.cs" },
+    { "path": "unity/Assets/Hardlight/Gen/Tests/RelaySitesTests.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "art/hardlight/playtest/relays/splice-prompt-kept.png" },
+    { "path": "art/hardlight/playtest/relays/netsight-relays.png" },
+    { "path": "art/hardlight/playtest/relays/locked-beacon-objective.png" },
+    { "path": "art/hardlight/playtest/relays/locked-beacon-far.png" },
+    { "path": "art/hardlight/playtest/relays/uplink-open.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns. Plan items GF-1 to GF-11 all landed; kept progress, SPLICE RELAYS n OF N and UPLINK OPEN read well in captures. Not pass: captures are god/freeze stills, so the 45-90 s walk, First Light under 2 min and the co-op split are unmeasured. Fix: HlHud still shows the terminal glyph and HOLD E while locked; Netsight hides guard cost before 60 m.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Locked terminal still wears HlHud's cyan terminal glyph and grey HOLD E ring",
+      "evidence": [
+        { "path": "BOARD.md", "line": 233, "quote": "`HlHud` still shows its cyan terminal arrow and, at the locked terminal, its grey \"HOLD E\" ring; the strip's own words are covered." },
+        { "path": "art/hardlight/playtest/relays/locked-beacon-objective.png", "quote": "Locked: a cyan antenna glyph sits at the red beacon's base, the same glyph as the RELAY 122 M marker to the right; two identical cyan targets, only one is the goal." }
+      ],
+      "recommendation": "Land the two-line HlHud change while Raid.RelaysLocked: ExtractHud.Strip returns RelayFeel.Objective (retire the cover card), ArrowShown false, and no HOLD E ring at the terminal (the Denied press and NEXT n M card already answer E). Until then tint the terminal glyph grey-red to match the beacon. Route via the architect to HlHud's owner.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 4 clear, beacon locked, relays left",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I walked to the cyan icon, held E and nothing filled; the relay icon looked the same" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "ExtractHud.ArrowShown while RelaysLocked", "file": "unity/Assets/Hardlight/Runtime/Ui/HlHud.cs", "now": "true", "try": "false" },
+          { "param": "terminal HOLD E ring while RelaysLocked", "file": "unity/Assets/Hardlight/Runtime/Ui/HlHud.cs", "now": "grey ring shown", "try": "hidden; Denied + LOCKED card only" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The 45 to 90 s walk rests on guard fights no capture or log shows",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Gen/RelaySites.cs", "line": 40, "quote": "public const int LoopCap = 250, LoopCapRelaxed = 330;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 35, "quote": "public const float MechSpeed = 8f;" },
+        { "path": "unity/Assets/Hardlight/Gen/Tests/RelaySitesTests.cs", "line": 118, "quote": "for (int seed = 1; seed <= 20; seed++)" }
+      ],
+      "recommendation": "Verifier: time a solo alert-1 walk with relays left last and one spliced in wave 4's lulls, and a co-op alert-3 split, on 3 seeds each (near, mid, cap), logging wave-4-clear to activation in seconds and hunters per pilot. If the cap seed runs past 90 s, drop LoopCap to 200. Widen TheLoop_StaysUnderItsCap to seeds 1 to 60 as planned.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 4 clear to activation",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "The raid was over, then I spent two minutes running errands" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "columns": ["case", "extra walk m", "walk s at 8 m/s", "splices s", "fights", "total s"],
+          "rows": [
+            ["adjacent pair", "~100", "~12", "6", "2 guards + 1 to 4 responses each", "unknown"],
+            ["at cap", "250", "~31", "6", "same", "unknown"],
+            ["relaxed cap", "330", "~41", "6", "same", "unknown"]
+          ]
+        },
+        "knobs": [
+          { "param": "LoopCap", "file": "unity/Assets/Hardlight/Gen/RelaySites.cs", "now": "250", "try": "200 if a cap seed runs over 90 s" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Guards appear only at 60 m, so Netsight cannot price the order choice",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "line": 14, "quote": "public const float PostR = 60f;            // the guards take their posts when a living mech first comes this close" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "line": 16, "quote": "public const int Drones = 2, WalkerFrom = 3;   // 2 riot drones on posts, plus 1 Police walker from alert 3" }
+      ],
+      "recommendation": "View only: on Netsight give each unposted relay a guard chip from the drop (2 DRONES, or 2 DRONES + WALKER from alert 3) read from RelayTune, so the alert-3 any-2-of-3 pick weighs roof jet against pocket fight before anyone walks there. Keep the 60 m post (it keeps the goldens).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "first Netsight look, choosing which 2 of 3 relays",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I picked the quiet-looking relay and a walker landed on me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "Netsight relay chip guard count before Posted", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightRelays.cs", "now": "kind only (RELAY · POCKET)", "try": "RELAY · POCKET · 2 DRONES (+ WALKER at alert 3)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "Netsight: guard icons cover the relay chip; vault labels collide",
+      "evidence": [
+        { "path": "art/hardlight/playtest/relays/netsight-relays.png", "quote": "A red drone icon sits over the Pocket relay's chip, which reads 'RELAY · [drone]CKET'; 'VAULT 159 M' and its double chevron overlap beside it." }
+      ],
+      "recommendation": "Draw relay chips above the enemy layer, or drop the chip below the guard posts (PostOff 6 m) when guards are posted.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Netsight open near a posted relay",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I could not tell which relay was which" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "relay chip sort order / offset", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightRelays.cs", "now": "under enemy icons", "try": "above enemy icons, or offset 24 px below the guard ring" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Locked beacon's per-splice segment does not read without the card",
+      "evidence": [
+        { "path": "art/hardlight/playtest/relays/locked-beacon-far.png", "quote": "Grey-red column reads as locked against the cyan one in uplink-open.png, but the one lit segment is a pale block at the base half behind the reticle; 1 of 2 is not legible from the column." }
+      ],
+      "recommendation": "Make segments collars wider than the column, lit cyan with an ink outline, placed above head height so the reticle and mech never cover them.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "walk after the first splice",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "The tower looks the same as before I spliced" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "beacon segment height and width", "file": "unity/Assets/Hardlight/Runtime/Feel/RelayFx.cs", "now": "at the column base, column width", "try": "above 12 m, 1.4x column width, ink outline" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "First Light nudge, E at a locked terminal and RELAY MOVED are tested, not seen",
+      "evidence": [
+        { "path": "BOARD.md", "line": 232, "quote": "not captured: E at the locked terminal, RELAY MOVED, the First Light nudge (EditMode-tested)." }
+      ],
+      "recommendation": "Verifier: capture the wave-3 clear nudge plus the next Netsight open (8 s pulse), an E press at the locked terminal (card + pulsing markers), and a forced re-seat (dev collapse under a relay) showing RELAY MOVED and the ghost. Time a fresh alert-1 pilot from the wave-3 nudge to the second splice (target under 2 min). Krew lines for the three beats still owed by the lore-writer.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "First Light wave 3 clear; locked terminal; re-seat",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The relay I was walking to vanished and I did not know where it went" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Played feel of a solo alert-1 walk (relays left last vs spliced in wave 4's lulls): no play log or timestamps; captures are god + freeze stills",
+    "Co-op alert-3 split: hunters per pilot under the 6 cap, the shed, the trickle aim, whether the lone pilot is ever trapped; no co-op capture",
+    "First Light find time under 2 min for a new pilot",
+    "Roof relay jet perch feel (no capture; alert 1 has none)",
+    "Guard post pop-in cue (dust, sparks, Land 0.3) at 60 m: not captured",
+    "Splice payoff in motion (spark burst, 0.05 trauma, UplinkLock): stills only",
+    "Relay guard Bandwidth pay vs GDD-D169 cell guards (architect open item; economy, exploit-hunter)",
+    "HardlightHudLayoutTests Hud_ReticleUnchanged failure (pre-existing, HlHud owner)"
+  ]
+}

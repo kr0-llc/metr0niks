@@ -256,19 +256,20 @@ namespace Hardlight.Tests
         static void Run(Raid r, int ticks) { var inp = new PilotInput[r.Mechs.Count]; for (int t = 0; t < ticks && r.State == RaidState.Playing; t++) { r.Step(inp); r.Events.Clear(); } }
         static RulesProfile Wiped => P.With(p => p.CrackTimeEvery = 2);
 
-        [Test] public void UnderAWipe_TimeAloneReachesTier1At5Minutes_Not2Minutes30()
+        [Test] public void UnderAWipe_TimeAloneReachesTier1At10Minutes_Not5()
         {
+            // GDD-D171 (D158 (2)): tier 1 at 300 points, so the plain clock reaches it at 5:00 and the Wipe at 10:00
             var plain = Quiet(P); var wiped = Quiet(Wiped);
-            Run(plain, 150 * Hz); Run(wiped, 150 * Hz);
-            Assert.AreEqual(1, plain.CrackdownTier, "2:30 reaches tier 1 on the plain clock");
-            Assert.AreEqual(0, wiped.CrackdownTier); Assert.AreEqual(plain.CrackdownPts - 75, wiped.CrackdownPts, "75 time points, not 150 (any noise is the same in both)");
-            Assert.AreEqual(HlTune.CrackTiers[0], 300 / Wiped.CrackTimeEvery * HlTune.CrackPerSecond, "so tier 1 waits for 5:00 (300 s at a point every 2 s)");
+            Run(plain, 300 * Hz); Run(wiped, 300 * Hz);
+            Assert.AreEqual(1, plain.CrackdownTier, "5:00 reaches tier 1 on the plain clock");
+            Assert.AreEqual(0, wiped.CrackdownTier); Assert.AreEqual(plain.CrackdownPts - 150, wiped.CrackdownPts, "150 time points, not 300 (any noise is the same in both)");
+            Assert.AreEqual(HlTune.CrackTiers[0], 600 / Wiped.CrackTimeEvery * HlTune.CrackPerSecond, "so tier 1 waits for 10:00 (600 s at a point every 2 s)");
         }
 
         [Test] public void UnderAWipe_OnceWave4IsClear_ThePointComesEverySecond()
         {
             var r = Quiet(Wiped);
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2); Assert.IsTrue(r.CrackdownLate);
             int before = r.CrackdownPts;
             Run(r, 10 * Hz);
@@ -472,7 +473,7 @@ namespace Hardlight.Tests
             var c = AtDefector(); c.Progress.CarriedArmor = 30; c.Progress.CheckpointArmor = 30;
             int add = System.Math.Min(40, c.MaxArmorNow() - 30);
             Assert.IsNull(c.SafehouseRepair(40, coop: true), "the co-op Chapel repairs");
-            Assert.AreEqual(500 - c.SafehouseRepairPrice(add), c.Save.Bank, "at the Chapel's rate");
+            Assert.AreEqual(500, c.Save.Bank, "free at the Chapel");
             Assert.IsNull(c.QuitAtRestStop(true)); Assert.IsNull(c.StartOp(2), "resume solo");
             Assert.AreEqual(StopType.Defector, c.CurrentStop, "the same stop, its own type");
             Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakePlans(0));
@@ -486,14 +487,14 @@ namespace Hardlight.Tests
             Assert.IsFalse(coop.DefectorOpen);
         }
 
-        [Test] public void ACoOpVisitThroughTheGame_RepairsAtTheChapelRate_AndClosesTheDeal()
+        [Test] public void ACoOpVisitThroughTheGame_RepairsFreeAtTheChapel_AndClosesTheDeal()
         {
             var c = AtDefector(); c.Progress.CarriedArmor = 20; c.Progress.CheckpointArmor = 20;
             root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c;
             g.ArriveAtStop(true);
             int want = c.MaxArmorNow() - 20;
             Assert.IsNull(g.RepairAtSafehouse());
-            Assert.AreEqual(500 - c.SafehouseRepairPrice(want), c.Save.Bank);
+            Assert.AreEqual(500, c.Save.Bank, "free");
             g.ArriveAtStop(false); Assert.IsFalse(c.DefectorOpen, "solo again at the same stop: nothing to take");
         }
 

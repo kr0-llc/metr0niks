@@ -12,7 +12,7 @@ namespace Metr0niks.Core.Tests
         readonly RulesProfile P;
         public CampaignOpSaveTests(RulesProfile profile) { P = profile; }
 
-        // Ops 2 to 6 start only once their step kinds and districts are built (kr0 2026-11-18, GDD-D153 (1)); these tests are about the
+        // Ops 2 to 4 start only once their step kinds and districts are built (kr0 2026-11-18, GDD-D153 (1)); these tests are about the
         // route rules, so build them all. The stop types stay as shipped (the Chapel only), so every stop is a Chapel.
         [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }   // the Chapel's rules: every stop a Chapel
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
@@ -49,14 +49,13 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(c.Save.Validate(P)); Assert.AreEqual(0, c.AlertNow); Assert.IsNull(c.CurrentStep);
         }
 
-        [Test] public void Op1_TakesItsNode_AndUnlocksOps2And3_ThenOp4NeedsBoth()
+        [Test] public void EachOp_TakesItsNode_AndUnlocksTheNextInStoryOrder_GddD172()
         {
             var c = WithTaken(1);
-            Assert.AreEqual(Bits(1), c.Progress.Done); Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked);
-            Finish(c, 2); Assert.IsFalse(c.Progress.IsUnlocked(4), "op 4 needs op 3 too");
+            Assert.AreEqual(Bits(1), c.Progress.Done); Assert.AreEqual(Bits(1, 2), c.Progress.Unlocked);
+            Finish(c, 2); Assert.IsTrue(c.Progress.IsUnlocked(3)); Assert.IsFalse(c.Progress.IsUnlocked(4), "op 4 needs op 3");
             Finish(c, 3); Assert.IsTrue(c.Progress.IsUnlocked(4));
-            Finish(c, 4); Assert.IsTrue(c.Progress.IsUnlocked(5)); Assert.IsFalse(c.Progress.IsUnlocked(6));
-            Finish(c, 5); Finish(c, 6);
+            Finish(c, 4);
             Assert.AreEqual(Ops.AllBits, c.Progress.Done); Assert.IsNull(c.Save.Validate(P));
         }
 
@@ -64,12 +63,12 @@ namespace Metr0niks.Core.Tests
         {
             var c = WithTaken(1);
             Assert.IsNull(c.StartOp(2)); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked);
-            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
+            Assert.AreEqual(Bits(1, 2), c.Progress.Unlocked);
+            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(Bits(1, 2), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
             Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep); c.BeginRaid(); c.LoseRaid();   // a Sweep of op 1, lost
-            Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
+            Assert.AreEqual(Bits(1, 2), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
             c.BeginRaid(); Assert.IsNull(Extract(c, 10, 50));   // the Sweep extracted
-            Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
+            Assert.AreEqual(Bits(1, 2), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
         }
 
         [Test] public void StartOp_RefusesALockedOrUnknownOpAndASecondOp_AndSweepFollowsTheDoneBit()
@@ -155,14 +154,15 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void AStepReplayedAfterAResume_PaysSweepPayAndNoCrate()
         {
-            var c = WithTaken(1, 2, 3); c.StartOp(4);   // Sabotage, Convoy, ?, Sabotage, ?, Uplink: two missions before the first stop
+            var c = WithTaken(1, 2); c.StartOp(3);   // Sabotage, ?, Convoy, ?, Sabotage, Uplink
             int bank = c.Save.Bank;
             Assert.IsNull(Extract(c, 100, Full)); Assert.AreEqual(bank + 100, c.Save.Bank, "the Strike pays in full once");
-            c.BeginRaid(); c.LoseRaid(); Assert.AreEqual(0, c.Progress.Step, "the Convoy death resumes at the op's start");
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(3)); Assert.AreEqual(0, c.Progress.Step, "a left op starts again at step 1, its paid steps kept");
             Assert.IsFalse(c.StepPaysFull()); Assert.AreEqual(0UL, c.ToLoadout().CratePool);
             Assert.IsNull(Extract(c, 100, Full, SalvageRules.PartItem("rail")));
             Assert.AreEqual(bank + 100 + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank, "the replayed Strike pays at Sweep rates");
             Assert.IsFalse(c.Owns("rail"));
+            Assert.IsNull(c.LeaveRestStop());
             Assert.IsTrue(c.StepPaysFull(), "the Convoy has not paid yet"); Assert.IsNull(Extract(c, 10, Full));
             Assert.AreEqual(bank + 110 + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank);
         }
@@ -190,8 +190,8 @@ namespace Metr0niks.Core.Tests
         // GDD-D153: the Salvage yard is dropped, so no stop raises the alert: every step of an op runs at the op's own.
         [Test] public void EveryStepOfAnOp_RunsAtTheOpsOwnAlert_NeverAboveMaxAlert()
         {
-            var c = WithTaken(1, 2, 3); c.StartOp(4);   // Sabotage, Convoy, ?, Sabotage, ?, Uplink
-            int own = System.Math.Min(3, P.MaxAlert);
+            var c = WithTaken(1, 2); c.StartOp(3);   // Sabotage, ?, Convoy, ?, Sabotage, Uplink
+            int own = System.Math.Min(4, P.MaxAlert);
             while (c.Progress.InOp) { Assert.AreEqual(own, c.AlertNow, "step " + c.Progress.Step); if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full); }
         }
 
@@ -199,13 +199,13 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void EveryUnknownStop_IsTheCheckpoint_ReachingItSavesTheOpThere()
         {
-            var c = WithTaken(1, 2, 3); c.StartOp(4);   // Sabotage, Convoy, ?, Sabotage, ?, Uplink
-            Extract(c, 0, 50); Extract(c, 0, 44);
-            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(2, c.Progress.Checkpoint); Assert.AreEqual(44, c.Progress.CheckpointArmor);
+            var c = WithTaken(1, 2); c.StartOp(3);   // Sabotage, ?, Convoy, ?, Sabotage, Uplink
+            Extract(c, 0, 44);
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(1, c.Progress.Checkpoint); Assert.AreEqual(44, c.Progress.CheckpointArmor);
             c.LeaveRestStop(); Extract(c, 0, 30);
-            Assert.AreEqual(4, c.Progress.Checkpoint, "the second stop is the checkpoint too"); Assert.AreEqual(30, c.ArmorNow());
+            Assert.AreEqual(3, c.Progress.Checkpoint, "the second stop is the checkpoint too"); Assert.AreEqual(30, c.ArmorNow());
             c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(4, c.Progress.Step); Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(30, c.ArmorNow());
+            Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(30, c.ArmorNow());
             Assert.IsNull(c.Save.Validate(P));
         }
 
@@ -240,8 +240,8 @@ namespace Metr0niks.Core.Tests
         // GDD-D153 (1): no op in progress in a district this build lacks (a hand-made code; review 2026-11-20 item 4)
         [Test] public void AnOpInProgressInAnUnbuiltDistrict_FailsValidate_AndItsCodeIsRefused()
         {
-            var c = WithTaken(1); Assert.IsNull(c.StartOp(3)); Assert.IsNull(c.Save.Validate(P));
-            Ops.SetDistrictBuilt(DistrictId.NightBazaar, false);
+            var c = WithTaken(1, 2); Assert.IsNull(c.StartOp(3)); Assert.IsNull(c.Save.Validate(P));
+            Ops.SetDistrictBuilt(DistrictId.MinistryCore, false);
             StringAssert.Contains("district", c.Save.Validate(P));
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back)); Assert.IsNull(back);
             Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.Save.Validate(P), "out of the op, the save is fine");
@@ -268,14 +268,14 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void AGuestsRaidInSomeoneElsesOp_NeverAdvancesItsRouteOrTakesANode()
         {
-            // a veteran on op 4's uplink step plays in a host's op 1 Sweep: the result names op 1 step 0, not op 4 step 5
-            var c = WithTaken(1, 2, 3); c.StartOp(4);
+            // a veteran on op 3's uplink step plays in a host's op 1 Sweep: the result names op 1 step 0, not op 3 step 5
+            var c = WithTaken(1, 2); c.StartOp(3);
             for (int i = 0; i < 5; i++) { if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full); }
             Assert.AreEqual(StepKind.Uplink, c.CurrentStep);
             int bank = c.Save.Bank;
             var host = new RaidResult { Scrap = 100, MaxArmor = 100f, ArmorEnd = 5, Present = true, OpId = 1, OpStep = 0, Kind = StepKind.Uplink, CrateItem = SalvageRules.PartItem("rail") };
             Assert.IsNotNull(c.CompleteRaid(host));
-            Assert.AreEqual(5, c.Progress.Step); Assert.IsFalse(c.Progress.IsDone(4)); Assert.IsFalse(c.Owns("rail"));
+            Assert.AreEqual(5, c.Progress.Step); Assert.IsFalse(c.Progress.IsDone(3)); Assert.IsFalse(c.Owns("rail"));
             Assert.AreEqual(bank + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank);
             var gone = Out(c, 100, Full); gone.Present = false;
             Assert.IsNotNull(c.CompleteRaid(gone)); Assert.AreEqual(5, c.Progress.Step); Assert.AreEqual(bank + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank, "not there, nothing banked");
@@ -343,34 +343,33 @@ namespace Metr0niks.Core.Tests
             c.Progress.CarriedArmor = c.MaxArmorNow() + 1; Assert.IsNotNull(c.Save.Validate(P), "above the fitted mech's max");
         }
 
-        [Test] public void SafehouseRepair_CostsTheCallsArmourOverRepairPerScrap_RoundedUp_AndCapsAtTheMax()
+        [Test] public void SafehouseRepair_IsFree_AndCapsAtTheMax()   // kr0 2026-11-23: no paying to repair at a Chapel
         {
             var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 20);
             c.Save.Bank = 100;
-            int r = P.RepairPerScrap;
-            Assert.AreEqual(1, c.SafehouseRepairPrice(1)); Assert.AreEqual(1, c.SafehouseRepairPrice(r)); Assert.AreEqual(2, c.SafehouseRepairPrice(r + 1));
-            Assert.IsNull(c.SafehouseRepair(2 * r)); Assert.AreEqual(98, c.Save.Bank); Assert.AreEqual(20 + 2 * r, c.ArmorNow());
-            int missing = Full - c.ArmorNow();
+            Assert.AreEqual(0, c.SafehouseRepairPrice(1)); Assert.AreEqual(0, c.SafehouseRepairPrice(1000));
+            Assert.IsNull(c.SafehouseRepair(8)); Assert.AreEqual(100, c.Save.Bank); Assert.AreEqual(28, c.ArmorNow());
             Assert.IsNull(c.SafehouseRepair(1000)); Assert.AreEqual(Full, c.ArmorNow());
-            Assert.AreEqual(98 - c.SafehouseRepairPrice(missing), c.Save.Bank, "only the missing armour is paid for");
+            Assert.AreEqual(100, c.Save.Bank, "free");
             Assert.IsNotNull(c.SafehouseRepair(5), "armour is full");
             c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
             Assert.AreEqual(Full, c.ArmorNow(), "the checkpoint keeps the paid repair");
         }
 
-        [Test] public void ThirtyFourOnePointRepairs_AreNotFree()
+        [Test] public void ThirtyFourOnePointRepairs_StillCostNothing_AtTheChapel()
         {
             var c = WithTaken(1); c.StartOp(2); Extract(c, 0, Full - 34); c.Save.Bank = 100;
             for (int i = 0; i < 34; i++) Assert.IsNull(c.SafehouseRepair(1));
-            Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(100 - 34, c.Save.Bank);
+            Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(100, c.Save.Bank);
         }
 
-        [Test] public void ChapelRepair_IsRefusedWithoutScrap_OrAwayFromAChapel()
+        [Test] public void ChapelRepair_NeedsNoScrap_ButIsRefusedAwayFromAChapel()
         {
             var c = WithTaken(1); c.StartOp(2);
             Assert.IsNotNull(c.SafehouseRepair(4), "the Convoy is not a Chapel");
             Extract(c, 0, Full / 2); c.Save.Bank = 0;
-            Assert.IsNotNull(c.SafehouseRepair(4)); Assert.AreEqual(Full / 2, c.ArmorNow());
+            // cause: the Chapel repairs free (kr0 2026-11-23), so an empty bank no longer refuses it
+            Assert.IsNull(c.SafehouseRepair(4)); Assert.AreEqual(Full / 2 + 4, c.ArmorNow()); Assert.AreEqual(0, c.Save.Bank);
             // a stop that draws the Defector (slice 2's type, built here for the test) is no Chapel: no repair, no vows
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var d = WithTaken(1); d.StartOp(2); Extract(d, 0, 10); d.Save.Bank = 100;
@@ -435,9 +434,9 @@ namespace Metr0niks.Core.Tests
             q.Exposed = 1 << Stops.ExposedTypes; Assert.IsNotNull(c.Save.Validate(P), "an unknown exposed type"); q.Exposed = Stops.ExposedMaskAll; Assert.IsNull(c.Save.Validate(P)); q.Exposed = 0;
             q.StallBought = 1; Assert.IsNotNull(c.Save.Validate(P), "stall goods with no stop reached"); q.StallBought = 0;
             Assert.IsNull(c.Save.Validate(P));
-            q.Unlocked |= 1u << 6; Assert.IsNotNull(c.Save.Validate(P), "a bit past op 6"); q.Unlocked &= Ops.AllBits;
-            q.Unlocked |= Ops.Bit(4); Assert.IsNotNull(c.Save.Validate(P), "op 4 unlocked before 2 and 3 are done"); q.Unlocked &= ~Ops.Bit(4);
-            q.Unlocked &= ~Ops.Bit(3); Assert.IsNotNull(c.Save.Validate(P), "op 3 follows from op 1 done"); q.Unlocked |= Ops.Bit(3);
+            q.Unlocked |= 1u << Ops.Count; Assert.IsNotNull(c.Save.Validate(P), "a bit past op 4"); q.Unlocked &= Ops.AllBits;
+            q.Unlocked |= Ops.Bit(4); Assert.IsNotNull(c.Save.Validate(P), "op 4 unlocked before 3 is done"); q.Unlocked &= ~Ops.Bit(4);
+            q.Unlocked &= ~Ops.Bit(2); Assert.IsNotNull(c.Save.Validate(P), "op 2 follows from op 1 done"); q.Unlocked |= Ops.Bit(2);
             q.Done |= Ops.Bit(2); q.Unlocked = Ops.UnlockedBy(q.Done); Assert.IsNotNull(c.Save.Validate(P), "op 2 is done but runs as a first run"); q.Done &= ~Ops.Bit(2); q.Unlocked = Ops.UnlockedBy(q.Done);
             q.Paid[0] = 0x80; Assert.IsNotNull(c.Save.Validate(P), "a paid step past op 1's route"); q.Paid[0] = 1;
             q.Done = Ops.Bit(1) | Ops.Bit(4); q.Unlocked = Ops.UnlockedBy(q.Done); Assert.IsNotNull(c.Save.Validate(P), "op 4 done before ops 2 and 3"); q.Done = Ops.Bit(1); q.Unlocked = Ops.UnlockedBy(q.Done);
@@ -487,7 +486,7 @@ namespace Metr0niks.Core.Tests
             json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace(Cur, "\"Version\":3");
             old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
             Assert.IsNull(old.Validate(P));
-            Assert.AreEqual(Bits(1), old.OpState.Done, "a pilot with an extract is not sent back through First Light"); Assert.AreEqual(Bits(1, 2, 3), old.OpState.Unlocked);
+            Assert.AreEqual(Bits(1), old.OpState.Done, "a pilot with an extract is not sent back through First Light"); Assert.AreEqual(Bits(1, 2), old.OpState.Unlocked);
             Assert.IsFalse(old.OpState.InOp);
         }
 
@@ -529,7 +528,7 @@ namespace Metr0niks.Core.Tests
             int at = body.Count - CampaignCode.OpBlockBytes;
             body[at + 3] = 9;   // step 9 of a five-step route
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(Code(body), P, out _));
-            body[at + 3] = 0; body[at + 1] = 0x7F;   // an op past op 6 unlocked
+            body[at + 3] = 0; body[at + 1] = 0x7F;   // an op past op 4 unlocked
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(Code(body), P, out _));
         }
     }

@@ -113,7 +113,11 @@ namespace Hardlight.Sim
             resetExtract(n);
             clearPods();
             beginWave(n);
+            relaysDevReset();   // GDD-D167 (AH-10): the relays post their guards again when a mech comes near
         }
+
+        /// <summary>Tests and the console: one living enemy dies as a normal kill (credit to its LastBy).</summary>
+        public void DevKill(Enemy e) { if (e != null && e.Alive) killBot(e); }
 
         // Every living enemy dies with kill credit to mech 0 (scrap, Bandwidth and stats as a normal kill).
         public int DevKillAll()
@@ -124,6 +128,7 @@ namespace Hardlight.Sim
                 if (!e.Alive) continue;
                 e.LastBy = 0; e.LastKind = HitKind.Light; e.LastGrade = Grade.None; killBot(e); n++;
             }
+            relaysDevReset();   // GDD-D167 (AH-10)
             return n;
         }
 
@@ -133,7 +138,7 @@ namespace Hardlight.Sim
             var g = District.Grid;
             p.X = Math.Max(1f, Math.Min(g.W - 1f, x)); p.Z = Math.Max(1f, Math.Min(g.D - 1f, z));
             p.Y = y ?? FloorAt(p.X, p.Z, Move.MechRadius, 40);
-            p.Vx = p.Vz = p.Vy = 0; p.Grounded = true; p.DashT = 0; p.JetT = 0; p.ShoveT = 0;
+            p.Vx = p.Vz = p.Vy = 0; p.Grounded = true; p.DashT = 0; p.JetT = 0; p.ShoveT = 0; winchDrop(p, 4); p.WinchGrace = 0;   // GDD-D168 (EX-3)
             RefreshFlow();
         }
 

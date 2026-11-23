@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto deploy of the latest main to the local web server (see tools/web/README.md "Auto deploy"). Run by the systemd timer
 # metr0niks-autodeploy.timer every 10 minutes, or by hand: systemctl --user start metr0niks-autodeploy.service
-# Thin on purpose: the decisions (changed paths, retries, Editor cap, release pruning, link swap) live in tools/web/deploy-lib.mjs.
+# Thin on purpose: the decisions (changed paths, retries, free-memory floor, release pruning, link swap) live in tools/web/deploy-lib.mjs.
 # Env: HL_DEPLOY_CLONE (default ~/Developer/Metr0niks-web, a throwaway clone that this script resets to origin/main), HL_DEPLOY_DIR.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,7 +23,7 @@ head="$(git rev-parse origin/main)"
 git reset --hard --quiet "$head" && git clean -fdq -e unity/Library -e unity/Builds   # throwaway clone: follow main, drop whatever Unity rewrote
 # Stable copies in $deploy/bin: the script and the server must not change under a running process. Refreshed only once the deploy tools exist on main.
 if [ -f tools/web/deploy-lib.mjs ] && [ "$here" = "$deploy/bin" ]; then
-  for f in autodeploy.sh deploy-lib.mjs deploy-state.mjs serve.mjs; do
+  for f in autodeploy.sh deploy-lib.mjs deploy-state.mjs serve.mjs landing.html; do
     cmp -s "tools/web/$f" "$here/$f" || { cp "tools/web/$f" "$here/.$f.new" && mv -f "$here/.$f.new" "$here/$f"; }   # atomic rename: a running copy keeps its old inode
   done
 fi
@@ -45,9 +45,25 @@ echo "origin/main ${head:0:8}: $verdict"
 
 log="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}.log"
 start=$SECONDS
-if bash tools/web/build.sh >"$log" 2>&1; then
+# nice 10: the build yields the CPU to agents' Unity tests and Editors (it still uses every idle core)
+if nice -n 10 bash tools/web/build.sh >"$log" 2>&1; then
   node "$tool" publish "$deploy" "$clone/unity/Builds/Hardlight-WebGL" "$head" "$((SECONDS - start))" "$log" && ok=1 || ok=0
 else ok=0; fi
-[ "$ok" = 1 ] && exit 0
+if [ "$ok" = 1 ]; then
+  # Firebase (TDD-D53; kr0 2026-11-23: "yes do that"): the same release goes to https://metr0niks.web.app. Needs the firebase-tools
+  # login of this user; a failure is logged and never fails the local deploy (kr0-home already serves the new build).
+  # HL_FIREBASE_DEPLOY=0 turns it off.
+  if [ "${HL_FIREBASE_DEPLOY:-1}" != 0 ] && [ -f "$clone/webapp/stage.mjs" ]; then
+    fb="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}-firebase.log"
+    if node "$clone/webapp/stage.mjs" "$deploy/current" >"$fb" 2>&1 &&
+       (cd "$clone/webapp" && timeout 1800 npx -y firebase-tools deploy --only hosting --project "${HL_FIREBASE_PROJECT:-metr0niks}" --non-interactive) >>"$fb" 2>&1; then
+      echo "$(date -u +%Y-%m-%dT%H:%M:%S.000Z) firebase ${head:0:8} deployed to metr0niks.web.app" >>"$deploy/deploy.log"
+    else
+      echo "$(date -u +%Y-%m-%dT%H:%M:%S.000Z) firebase ${head:0:8} FAILED (see $fb)" >>"$deploy/deploy.log"
+    fi
+    rm -rf "$clone/webapp/public"
+  fi
+  exit 0
+fi
 node "$tool" fail "$deploy" "$head" "$((SECONDS - start))" "$log"
 tail -n 20 "$log" >&2; exit 1

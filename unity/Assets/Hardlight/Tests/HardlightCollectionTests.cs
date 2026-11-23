@@ -268,6 +268,43 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.PropCap, r.PropagandaPaid(0));
             Assert.AreEqual(HlTune.PropCap + 4, r.Stats.Total(0).Propaganda, "past the cap a board still counts");
         }
+
+        // ---- kr0 2026-11-23 (q-collection-at-tear: "Monsters follow posters too"): a kill files the monster at once (HlGame.CollectTorn via KillsFiled)
+
+        static Campaign Save7() => new Campaign(CampaignSave.NewCampaign(7));
+
+        [Test] public void AKill_JoinsTheBestiaryAtOnce_AndPaysNothing()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var c = Save7(); int bank = c.Save.Bank;
+            Kill(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z), 0);
+            Assert.IsTrue(c.CollectKilled(CampaignExtensions.KillsFiled(r, 0)));
+            Assert.AreEqual(1 << Collection.Walker, c.Save.Records.Bestiary); Assert.AreEqual(bank, c.Save.Bank);
+        }
+
+        [Test] public void AKillBeforeThePilotGoesDown_StaysFiled()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Kill(r, r.SpawnAt(EnemyKind.Tick, false, m.X + 10f, m.Z), 0);
+            m.Dead = true;
+            Assert.AreEqual(1 << Collection.Tick, CampaignExtensions.KillsFiled(r, 0), "the kill was made; the fall does not take it back (the bank's Collected still banks no scrap)");
+        }
+
+        [Test] public void InCoop_EachMachineFilesOnlyItsOwnPilotsKills()
+        {
+            var r = Quiet(2); var m = r.Mechs[0]; var host = Save7(); var guest = Save7();
+            Kill(r, r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z), 0);
+            Kill(r, r.SpawnAt(EnemyKind.Bulwark, false, m.X + 14f, m.Z), 1);
+            host.CollectKilled(CampaignExtensions.KillsFiled(r, 0)); guest.CollectKilled(CampaignExtensions.KillsFiled(r, 1));
+            Assert.AreEqual(1 << Collection.Drone, host.Save.Records.Bestiary); Assert.AreEqual(1 << Collection.Bulwark, guest.Save.Records.Bestiary);
+        }
+
+        [Test] public void TheWarden_IsFiledAtTheKill_OnlyOnceItsSwitchShips()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            var w = r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z); w.Boss = BossKind.Warden; w.W = new WardenState();
+            Kill(r, w, 0);
+            Assert.AreEqual(WaveTable.WardenSwitch(RulesProfile.Default), (CampaignExtensions.KillsFiled(r, 0) & (1 << Collection.Warden)) != 0);
+        }
     }
 
 #if UNITY_5_3_OR_NEWER
@@ -288,6 +325,22 @@ namespace Hardlight.Tests
             var cuts = Hardlight.Runtime.Dressing.BoardRefs.Cuts;
             for (int i = 0; i < cuts.Length; i++) Assert.AreEqual(Collection.PosterIndex(cuts[i].Id), Hardlight.Runtime.Dressing.PropagandaTargets.CutOf(i), cuts[i].Id);
         }
+    }
+#endif
+
+#if UNITY_5_3_OR_NEWER
+    // I3 (kr0's web report row I3): which raids file their tears into the collection at the tear (HlGame.CollectTorn). One rule per test.
+    public class HardlightCollectAtTearTests
+    {
+        static Raid Plain() => new Raid(HlTune.Seed, 1, waves: false);
+
+        [Test] public void APlainRaid_FilesItsTears() => Assert.IsFalse(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, false));
+        [Test] public void ADevCampaign_FilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, true, false));
+        [Test] public void ADevRoom_FilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, true));
+        [Test] public void ARaidAHostDevInputTouched_FilesNothing() { var r = Plain(); r.Dev.Used = true; Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(r, false, false, false)); }
+        [Test] public void ARaidADevSwitchWasOnInAndOffAgain_StillFilesNothing() => Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(Plain(), false, false, false, devSeen: true));   // the HlGame latch (review finding 4): the switch is off now
+        [Test] public void ARaidWithADevSwitchOn_FilesNothing() { var r = Plain(); r.Dev.God = true; Assert.IsTrue(Hardlight.Runtime.HlGame.CollectsNothing(r, false, false, false)); }
+
     }
 #endif
 

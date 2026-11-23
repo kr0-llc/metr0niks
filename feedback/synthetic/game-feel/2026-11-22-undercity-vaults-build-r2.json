@@ -1,0 +1,172 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-22-undercity-vaults-build-r2",
+  "date": "2026-11-22",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-22-undercity-vaults-build-r2.yaml",
+    "question": "Round 2 fun gate: do the juicer's fixes for GF-1, GF-2 and GF-5 land, and does the slice meet its Fun criteria?",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md#undercity-vaults-and-cameras-plan" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-undercity-vaults-build.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs" },
+    { "path": "art/hardlight/playtest/vaults/after-door.png" },
+    { "path": "art/hardlight/playtest/vaults/after-netsight.png" },
+    { "path": "art/hardlight/playtest/vaults/after-breach.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "Round 1 fixes landed: Netsight off-frame chevrons and squad edge ticks show in captures; the nudge fix is code only. But the camera price and squad call-out are red text that does not read, and Netsight has an unexplained amber zig-zag in the vault colour. No 0 on readable, responsive or fair, so no block; pass once both texts read and the band is identified.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "The squad call-out is State red on a dark card at 30 pt and sits under two REPAIR labels: the warning does not read",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-breach.png", "quote": "'RESPONSE SQUAD INBOUND · 4' is a thin red line on a dark navy card just under 'REPAIR 49 M' and 'REPAIR 50 M' with their cyan arrows; at 720p the words are barely legible." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "line": 46, "quote": "callBg = HlUi.Img(canvas.transform, \"VaultCall\", HlUi.Panel, new Color(0.17f, 0.16f, 0.24f, 0.92f), VaultFeel.CallAt, new Vector2(VaultFeel.CallW, 60), new Vector2(0.5f, 0.5f));" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 380, "quote": "Call(VaultFeel.SquadText(squadCallN), HlPalette.GovGlow, VaultFeel.CallLife)" },
+        { "path": "unity/Assets/Hardlight/Runtime/MissionHud.cs", "line": 320, "quote": "chipText.color = tone == Feel.HlPalette.GovGlow ? Color.white : StatePalette.Ink;" }
+      ],
+      "recommendation": "Invert it the way MissionHud does for red chips: fill the card State red (GovGlow) and set the words in white or Bone at 34 pt, ink outline. Then solve the collision: while a call card is up, fade the street edge-arrow labels that fall inside its rect (arrows stay, words dim to 30%), or give the card a canvas order above the HUD. Edge arrows go wherever the pods are, so moving the card again will not fix it.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "breach + 0.35 s, squad call-out",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Something red flashed behind the repair arrows and then four things were shooting me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "VaultCall panel colour", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "now": "(0.17, 0.16, 0.24, 0.92)", "try": "HlPalette.GovGlow at 0.95 for the squad call (keep the dark card for cyan and amber calls)" },
+          { "param": "callText colour and size (squad call)", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "now": "GovGlow, 30 pt", "try": "white or StatePalette.Bone, 34 pt" },
+          { "param": "edge-arrow labels under a live call card", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "now": "drawn over / under it", "try": "label alpha 0.3 inside the card rect + 20 px while the card shows" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The camera price is built but unreadable: the 26 pt red sub-line sits on the State building's red stripe",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-door.png", "quote": "'HOLD E · CRACK VAULT' reads clearly in amber; the line under it ('SQUAD 4 · 2 CAMERAS') is a red smear over the facade's red band, not legible." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "line": 43, "quote": "subText = HlUi.Label(prompt, \"\", 26, HlPalette.GovGlow, new Vector2(0, 113), new Vector2(520, 32), TextAnchor.MiddleCenter, true, 2f);   // the price, in State red" }
+      ],
+      "recommendation": "This is round 1's GF-5, the 'cameras read as a choice' criterion; it is the main thing still between this slice and pass. Put the sub-line on its own backing chip (ink at 0.85, 8 px pad) with Bone text and only the number in red ('SQUAD 4' red, '· 2 CAMERAS' Bone), 30 pt. State-red text on the State's red buildings will always vanish. Also show the price from 12 m, not only inside the 4 m reach, so the player sees it while the cameras are still worth shooting.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "approaching a watched door",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "Two walkers jumped me; I never saw it say the cameras would call them" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "subText style", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "now": "26 pt GovGlow, outline 2, no backing", "try": "30 pt Bone on an ink chip (0.85), squad number in GovGlow" },
+          { "param": "price show range", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Hud.cs", "now": "inside VaultTune.Reach (4 m) only", "try": "a small chip over the door from 12 m while any watcher stands" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "An unidentified amber zig-zag band (and a long amber diagonal) on Netsight in the vault colour",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-netsight.png", "quote": "A wide amber zig-zag runs the whole bottom street, and a thin amber line crosses from the top-centre chevron to the left edge; both are the same amber as the vault chevrons and box." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs", "line": 27, "quote": "public static readonly Color Amber = NetsightScreen.MarkAmber, Grey = new Color(0.62f, 0.6f, 0.58f), CamRed = NetsightScreen.EnemyRed;" }
+      ],
+      "recommendation": "The vault layer draws boxes, chevrons, a pulse ring, and red or grey watch lines; nothing in NetsightVaults makes a zig-zag, so this comes from another layer or a world object seen through Netsight. Identify it (one capture with the vault layer off). If it is not vault information, take it out of amber: on this map amber means vault and Elite, and a band that size outweighs the small chevrons the player needs to find. If it is a vault line or cone drawn wrong, fix it.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "opening Netsight to look for a vault",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Is the vault down along that orange thing? No, it's the little arrow at the top" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "source of the amber zig-zag", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs", "now": "unknown, MarkAmber-like", "try": "identify; recolour to grid cyan or grey if it is not a vault mark" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "The 'VAULTS LEFT n' card reads faint on Netsight",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-netsight.png", "quote": "Right edge, above 'L LEGEND': a paper card whose 'VAULTS LEFT 3' text is pale grey on white, weaker than the LEGEND card under it." }
+      ],
+      "recommendation": "Use the LEGEND card's ink text (NetsightScreen.Ink) for 'VAULTS LEFT', with the number in amber. Low: the chevrons do the finding; the count is a reminder.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Netsight open",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I didn't notice there was a vault count" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "VAULTS LEFT card text colour", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs", "now": "pale grey", "try": "NetsightScreen.Ink, number in Amber" } ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "At the door the mech still covers the plate after the 2.5 m lens ease; the breach burst is still unseen",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-door.png", "quote": "Lens eased aside and up; the crosshair ring and the mech's body still sit over the door bay, and the plate is not distinguishable from the shutters beside it." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 37, "quote": "public const float EaseSide = 2.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;" }
+      ],
+      "recommendation": "Raise EaseSide to 3.5 m and ease toward the side that puts the plate clear of the mech (sign from the door normal vs the lens), not a fixed side. The cube spray along the door normal (round 1 GF-3, a sim draw change) was not taken; it stays with the architect. Satisfying stays at 1 until a short video of a hold breach and a pile-bunker breach exists.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "the 3 s hold and the breach",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I held E, things shook, a number went up; I never saw the door open" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "VaultFeel.EaseSide", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "2.5 m, fixed side", "try": "3.5 m, side chosen to clear the door" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "First Light's order and the breach-in-a-live-wave stack are fixed on paper but not played",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 52, "quote": "public static string NudgeText() => \"STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE\";" },
+        { "path": "art/hardlight/playtest/vaults/after-breach.png", "quote": "HUD reads 'WAVE 1/4 · 4 LEFT' with 'RESPONSE SQUAD INBOUND · 4': the scripted run breached with wave 1 alive, so 4 squad units land on top of 4 wave units." }
+      ],
+      "recommendation": "The nudge fix matches round 1's option (b). Owed by the verifier: a played (not scripted) First Light run: wave 1 clear, the nudge, Netsight after wave 2, the band-2 vault breached once with cameras up and once with cameras shot; record deaths and time from breach to last squad kill. If a solo alert-1 pilot dies to a breach-in-a-wave stack, the architect takes round 1's rule option to kr0 (alert 1: a breach during a live wave calls drones only).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 1 clear to wave 2, band-2 vault",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "I cracked the vault mid-wave and got buried by eight things at once" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "columns": ["case", "hunters on the pilot"],
+          "rows": [["breach after wave 1 clear, cams up", "4 squad + wave 2's 9 from t = 3 s"], ["breach mid wave 1 (captured)", "4 squad + 4 wave"], ["breach, cams shot", "2 drones + wave"]]
+        },
+        "knobs": [
+          { "param": "squad walkers per camera while a wave is alive at alert 1 (rule change, kr0)", "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "now": "1", "try": "0 until the wave clears, only if the played run shows deaths" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "A human-played run: the captures come from scripted input; the nudge, the deferred pulse and the under-10 s Netsight find were not timed",
+    "The breach burst, siren and held frame in motion (no video); the pile-bunker, winch, buster and plasma breaches",
+    "The 'CAMERA DOWN · SQUAD -1' and 'VAULTS SEAL AT ACTIVATION' cards (no capture of either)",
+    "The CAMERA: +1 WALKER legend row (legend closed in the capture); round 1 GF-10 and GF-11 fixes (no close-up or cracked-vault capture this round)",
+    "Co-op pair, reduced effects, the Dz33 VaultNearby line (not written)",
+    "Round 1 GF-12 First Light sweep with 0, 2 and 4 vaults (deferred by the coordinator)",
+    "RAG queries not run (no Bash): lore:ask 'State vault', 'response squad'; art:find 'vault door', 'State camera'"
+  ]
+}

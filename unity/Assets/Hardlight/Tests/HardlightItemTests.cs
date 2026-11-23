@@ -330,6 +330,7 @@ namespace Hardlight.Tests
             float yaw = ClearYaw(r, m, 90f); Along(m, yaw, 30f, out float tx, out _, out float tz); float ty = m.Y + HlTune.WalkerHeight / 2;
             Along(m, yaw, 30f + HlTune.MortarSplash, out float ex, out _, out float ez); Along(m, yaw, 30f + HlTune.MortarSplash + 6f, out float fx, out _, out float fz);
             var centre = Post(r, tx, ty, tz); var edge = Post(r, ex, ty, ez); var far = Post(r, fx, ty, fz);
+            r.SpaceMul = 0f;   // GDD-D171's spacing margin would ease posts this close apart; the test measures the splash, so they hold their marks
             r.Step(new[] { At(tx, ty, tz, PilotInput.Ability) });
             for (int i = 0; i < 50; i++) r.Step(new[] { At(tx, ty, tz, 0) });   // the first shell has landed (0.8 s), the second has not (1.1 s)
             Assert.AreEqual(1000 - Math.Round(HlTune.MortarCentre * mul), centre.Hp, 0.01f, "30 x power at the centre");
@@ -431,10 +432,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(m.MaxArmor, m.Armor, 1e-3f);
         }
 
-        // ---- mag-winch (the ring is skipped: firePile is the moment the ring resolves)
+        // ---- mag-winch (the ring is skipped: firePile is the moment the ring resolves). GDD-D168: the launch latches and moves nothing; the
+        // reel pulses are HardlightWinchReelTests.
 
         [Test]
-        public void Winch_ReelsADroneInToSevenMetres_AndHurtsItBy20TimesTheGrade()
+        public void Winch_LatchesADrone_AndHurtsItBy20TimesTheGrade()
         {
             var r = Quiet("winch"); var m = r.Mechs[0]; float yaw = ClearYaw(r, m, 60f);
             Along(m, yaw, HlTune.WinchRange - 4f, out float x, out float y, out float z);
@@ -442,10 +444,9 @@ namespace Hardlight.Tests
             r.firePile(m, Grade.Good);
             var hook = First(r, HlEv.WinchHook);
             Assert.AreEqual(1000 - Math.Round(HlTune.WinchDmg * m.Stats.DmgMul), d.Hp, 0.01f);
-            Assert.AreEqual(1, hook.B);
-            for (int i = 0; i < 19; i++) r.Step(new[] { At(x, y, z, 0) });
-            float dist = (float)Math.Sqrt((d.X - m.X) * (d.X - m.X) + (d.Z - m.Z) * (d.Z - m.Z));
-            Assert.AreEqual(HlTune.WinchStandoff, dist, 1.5f);
+            Assert.AreEqual(1, hook.B, "a light enemy latched");
+            Assert.AreEqual((1, d.Id), (m.WinchOn, m.WinchId));
+            Assert.AreEqual(0f, d.KnockT, "the launch moves nothing");
         }
 
         [Test]
@@ -461,31 +462,35 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Winch_AWalkerReelsTheMechIn()
+        public void Winch_AWalkerLatches_TheLaunchMovesNothing_APulseReelsTheMech()
         {
             var r = Quiet("winch"); var m = r.Mechs[0]; float yaw = ClearYaw(r, m, 60f);
             Along(m, yaw, HlTune.WinchRange - 8f, out float x, out float y, out float z);
-            var w = Walker(r, x, y - HlTune.WalkerHeight / 2, z); Aim(m, x, y, z);
+            var w = Walker(r, x, y - HlTune.WalkerHeight / 2, z); w.State = EState.Recover; w.T = 99999f; Aim(m, x, y, z);
             float before = (float)Math.Sqrt((w.X - m.X) * (w.X - m.X) + (w.Z - m.Z) * (w.Z - m.Z));
             r.firePile(m, Grade.Good);
-            Assert.AreEqual(3, First(r, HlEv.WinchHook).B);
-            for (int i = 0; i < 25; i++) r.Step(new[] { At(x, y, z, 0) });
+            Assert.AreEqual(3, First(r, HlEv.WinchHook).B); Assert.AreEqual(3, m.WinchOn);
+            Assert.AreEqual(0f, m.ShoveT, "the launch moves nothing");
+            r.Step(new[] { At(x, y, z, PilotInput.Heavy) }); r.Step(new[] { At(x, y, z, 0) });   // one click: one pulse
+            for (int i = 0; i < 16; i++) r.Step(new[] { At(x, y, z, 0) });
             float after = (float)Math.Sqrt((w.X - m.X) * (w.X - m.X) + (w.Z - m.Z) * (w.Z - m.Z));
-            Assert.Less(after, before - 10f, "pulled toward the walker");
+            Assert.AreEqual(before - HlTune.WinchPulseDist, after, 0.6f, "pulled 8 m toward the walker");
         }
 
         [Test]
-        public void Winch_APerfectTearsOutAPillar_AGoodOnlyScratchesItAndReelsTheMech()
+        public void Winch_APerfectTearsOutAPillar_AGoodOnlyScratchesItAndLatchesTheWall()
         {
             var good = Quiet("winch"); var c = StreetPillar(good);
             Assert.IsTrue(Stand(good, c, HlTune.WinchRange - 6f, out _, out _, out _));
             good.firePile(good.Mechs[0], Grade.Good);
             Assert.AreEqual(ChunkState.Standing, c.State); Assert.AreEqual(c.MaxHp - HlTune.WinchStruct, c.Hp, 0.01f);
-            Assert.AreEqual(2, First(good, HlEv.WinchHook).B); Assert.Greater(good.Mechs[0].ShoveT, 0f);
+            Assert.AreEqual(2, First(good, HlEv.WinchHook).B); Assert.AreEqual(2, good.Mechs[0].WinchOn);
+            Assert.AreEqual(0f, good.Mechs[0].ShoveT, "the launch moves nothing");
             var perfect = Quiet("winch"); var c2 = StreetPillar(perfect);
             Assert.IsTrue(Stand(perfect, c2, HlTune.WinchRange - 6f, out _, out _, out _));
             perfect.firePile(perfect.Mechs[0], Grade.Perfect);
             Assert.AreEqual(ChunkState.Gone, c2.State); Assert.AreEqual(4, First(perfect, HlEv.WinchHook).B);
+            Assert.AreEqual(0, perfect.Mechs[0].WinchOn, "a torn pillar latches nothing");
         }
 
         // ---- GDD-D102 (EX-1): a Perfect pays its 15 Bandwidth only on an enemy, never on a wall chunk
@@ -609,18 +614,23 @@ namespace Hardlight.Tests
         [Test]
         public void TheAutopilotUsesTheNewWeapons()
         {
-            var seen = new Dictionary<HlEv, int>(); var shots = new Dictionary<float, int>();
-            Play(Level3(With("plasma", "mortar")), 2400, seen, shots);
-            Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired");
-            Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
-            seen.Clear(); shots.Clear();
-            Play(Level3(With("winch", "mortar")), 2400, seen, shots);
-            Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
-            Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
-            seen.Clear(); shots.Clear();
-            Play(Level3(With("rail", "vent")), 4800, seen, shots);   // GDD-D138: 80 s (was 40): with the new wave numbers the vent's three-close trigger no longer comes inside 40 s on this seed
-            Assert.That(shots.ContainsKey(3f) && shots[3f] > 3, "the rail fired");
-            Assert.Greater(seen.ContainsKey(HlEv.VentDump) ? seen[HlEv.VentDump] : 0, 0, "the vent fired");
+            HlTune.CrackdownOn = false;   // GDD-D179's low-Crackdown health would change this run's kills; the rule here is the autopilot's weapon use
+            try
+            {
+                var seen = new Dictionary<HlEv, int>(); var shots = new Dictionary<float, int>();
+                Play(Level3(With("plasma", "mortar")), 2400, seen, shots);
+                Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired");
+                Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
+                seen.Clear(); shots.Clear();
+                Play(Level3(With("winch", "mortar")), 2400, seen, shots);
+                Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
+                Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
+                seen.Clear(); shots.Clear();
+                Play(Level3(With("rail", "vent")), 4800, seen, shots);   // GDD-D138: 80 s (was 40): with the new wave numbers the vent's three-close trigger no longer comes inside 40 s on this seed
+                Assert.That(shots.ContainsKey(3f) && shots[3f] > 3, "the rail fired");
+                Assert.Greater(seen.ContainsKey(HlEv.VentDump) ? seen[HlEv.VentDump] : 0, 0, "the vent fired");
+            }
+            finally { HlTune.CrackdownOn = true; }
         }
     }
 }

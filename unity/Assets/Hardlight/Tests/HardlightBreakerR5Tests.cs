@@ -49,5 +49,67 @@ namespace Hardlight.Tests
             Assert.Less(torso.min.y, pelvis.max.y, "the torso's waist beds into the pelvis (no gap)");
             Assert.Greater(torso.min.y, pelvis.max.y - 0.4f, "and does not sink through it");
         }
+
+        // Quality pass 2026-11-21 (kr0: the shoulder did not match the concept; the knee and hip overlapped oddly).
+        [Test] public void BothShouldersWearAPauldron_AndTheMinigunHangsUnderIt()
+        {
+            Build();
+            MeshFilter torso = null, gun = null;
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(false))
+            {
+                if (f.name == "tripo torso") torso = f;
+                if (f.name == "tripo minigun") gun = f;
+            }
+            Assert.IsNotNull(torso); Assert.IsNotNull(gun);
+            var b = torso.sharedMesh.bounds;
+            StringAssert.Contains("two pauldrons", torso.sharedMesh.name);
+            Assert.AreEqual(b.max.z - TripoRig.PauldronMirrorZ, TripoRig.PauldronMirrorZ - b.min.z, 0.03f, "the mirrored pauldron reaches as far out as the original");
+            float top = float.MinValue; var v = gun.sharedMesh.vertices;
+            foreach (var i in gun.sharedMesh.triangles) top = Mathf.Max(top, v[i].y);   // the drawn corners (the cut mesh keeps every vertex)
+            Assert.LessOrEqual(top, TripoRig.GunShoulderCutY + 0.08f, "the arm's own shoulder plate and disc are cut off");
+        }
+
+        [Test] public void EachKneeAndHipHasAJointDrum()
+        {
+            Build();
+            int knees = 0, hips = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(false))
+            {
+                if (t.name == "tripo knee drum") knees++;
+                if (t.name == "tripo hip drum") hips++;
+            }
+            Assert.AreEqual(2, knees); Assert.AreEqual(2, hips);
+        }
+
+        // Item fit (2026-11-21): the item views ride anchors fitted onto the kept meshes, so a fitted part sits on the r6 mech.
+        Hardlight.InkKit.Breaker Fitted(params string[] ids)
+        {
+            var b = Build();
+            var l = new Metr0niks.Core.Loadout();
+            foreach (var id in ids) { var p = Metr0niks.Core.Parts.Get(id); l.Fitted[(int)p.Slot] = id; }
+            ItemViews.Mount(b, l);
+            return b;
+        }
+
+        [Test] public void ANewLightGun_SitsOnTheMinigunArm_AndTheArmStays()
+        {
+            Fitted("shotgun");
+            var arm = Of("tripo minigun"); var barrel = Of(ItemMounts.ShotgunBarrel);
+            arm.Expand(0.6f);
+            Assert.IsTrue(arm.Contains(barrel.center), "the shotgun barrel sits at the minigun arm, not beside the body");
+        }
+
+        [Test] public void ShoulderItems_StandOnThePauldron_AndTreadsOnTheGround()
+        {
+            var b = Fitted("mortar", "treads");
+            var torso = Of("tripo torso");
+            var turret = b.TorsoPitch.Find("ItemShoulder/TurretYaw");
+            Assert.IsNotNull(turret);
+            Assert.Less(turret.position.y, torso.max.y + 1.2f, "the mortar ring stands just over the pauldron, not far above the head");
+            float low = float.MaxValue;
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
+                if (r.transform.parent != null && r.transform.parent.name == "ItemFoot") low = Mathf.Min(low, r.bounds.min.y);
+            Assert.AreEqual(0f, low, 0.05f, "the treads rest on the ground under the soles");
+        }
     }
 }

@@ -91,6 +91,10 @@ namespace Hardlight.Sim
         public const float DropHeight = 45f, DropGravity = 40f;
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
+        // kr0 2026-11-22 (playtest): mobs keep a margin past touching so they don't travel as one pile (RaidWorld.Spread). Inside the margin a pair
+        // closes SpaceK of the gap a tick (soft, so a group spreads over about half a second instead of snapping).
+        public const float SpaceGapBody = 3.5f, SpaceGapTick = 2.2f, SpaceGapDrone = 2.5f, SpaceK = 0.15f;
+
         // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
         public const float SpawnFar = 70f, SpawnNear = 46f, SpawnMaxPath = 115f;   // 60 to 100 m along the nav path when the band allows (was 90 to 150: on the 400 x 336 m district a moving player met the first walker after ~60 s, QA run 3 QA-3; target 25 to 35 s)
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
@@ -163,7 +167,14 @@ namespace Hardlight.Sim
         // The cutter is a held beam on the heavy arm: PlasmaCap seconds of beam from full, then a lockout until the meter has refilled at PlasmaRecharge seconds of beam a second (~2.7 s from empty).
         public const float PlasmaCap = 4f, PlasmaRecharge = 1.5f;
         public const float RailEvery = 1.1f, RailDmg = 34f, RailRange = 31f * Len, RailHeat = 24f, RailVoxels = 3, RailStructVoxel = 30f, RailStructCap = 60f;
-        public const float WinchDmg = 20f, WinchRange = 8f * Len, WinchRangePerfect = 10f * Len, WinchStandoff = 7f, WinchReelMax = 36f, WinchTime = 0.3f;
+        public const float WinchDmg = 20f, WinchRange = 8f * Len, WinchRangePerfect = 10f * Len, WinchStandoff = 7f;
+        // GDD-D168, the reel: the launch latches for WinchLatch s; each RMB release is one pulse that yanks WinchPulseDist m at WinchPulseSpeed m/s
+        // (a light enemy toward the mech, the mech toward a wall or a heavy enemy), WinchPulses a latch. The cable snaps past WinchSnap m (a Perfect's
+        // reach plus one pulse: a build fact, hardlight.md). WinchGrace: RMB presses swallowed after the cable lets go (GF-4).
+        public const float WinchLatch = 3f, WinchPulseDist = 8f, WinchPulseSpeed = 30f, WinchSnap = 49f, WinchGrace = 0.5f;
+        public const int WinchPulses = 3, WinchMissPulses = 1;   // GDD-D170 (6): a Miss launch latches with one pulse
+        public const float WinchLedgeDrop = 2.5f, WinchLedgeNear = 6f;   // GF-1 (build): the launch ray skips a perched sniper's own ledge (cells this close under and beside its feet)
+        public const float WinchStunLock = 1.5f;                 // GDD-D170 (5): no winch stun again for this long after one ends
         public const float WinchStruct = 20f, WinchStructPerfect = 120f;   // a Perfect on a pillar tears it out whatever its health
         public const float MortarCd = 7f, MortarMin = 4f * Len, MortarMax = 14f * Len, MortarSplash = 1.7f * Len, MortarCentre = 30f, MortarEdge = 15f, MortarFlight = 0.8f, MortarGap = 0.3f, MortarHeat = 18f, MortarStruct = 80f;
         public const float VentCd = 10f, VentRadius = 4f * Len, VentSlow = 0.4f, VentTime = 3f, VentDmg = 8f;
@@ -171,7 +182,7 @@ namespace Hardlight.Sim
 
         // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
         public const float ZoneRadius = 55f;       // the zone at full size: a ring of 55 m around the terminal (= RaidGen.ExtractR; GDD-D122, kr0 2026-11-16 "a bit bigger"; 45 from 2026-11-14, 30, 16 and 12 before)
-        public const float ZoneGrowTime = 11f;     // GDD-D103, D122: the zone grows out of the terminal from 0 to ZoneRadius over 11 s after the activation (5 m/s at the rim, as 45 m over 9 s did), while wave 5 drops
+        public const float ZoneGrowTime = 8f;      // GDD-D103, D122, D173: the zone grows out of the terminal from 0 to ZoneRadius over 8 s after the activation (6.9 m/s at the rim; 11 s before), full the tick the Juggernaut lands (BossLandDelay)
         public const float NightTime = 45f;        // GDD-D111 look: the district dims from day to night over this many seconds from the activation (Raid.NightBlend); a view value, no rule reads it
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
@@ -191,6 +202,8 @@ namespace Hardlight.Sim
         // GDD-D120 (Proposed, kr0: "the minor mobs accumulate too much"): at most Wave5Cap of wave 5's minors (all but its boss and the enraged tick swarm, the charge
         // trickle included) alive at once. Groups: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or Wave5GroupGap after the last.
         public const int Wave5Cap = 6, Wave5Refill = 2;
+        // GDD-D186 (kr0 2026-11-23, the First Light boss fight: "still ... too many mobs"): at level 1 (First Light) at most Wave5CapLow minors alive at once
+        public const int Wave5CapLow = 4, Wave5LowLevels = 1;
         public const float Wave5GroupGap = 20f, Wave5First = 3f;
         /// <summary>GDD-D120 and exploit note EX-1: true (the default) the charge trickle starts once wave 5's list is spent, alongside the boss, inside the same cap;
         /// false it waits for the boss's death (GDD-D112 as accepted). A switch for kr0's A/B; tests flip it and restore it.</summary>
@@ -203,8 +216,12 @@ namespace Hardlight.Sim
         public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
         public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
         public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
-        public const int CrackMax = 1000;           // the meter stops here
-        public static readonly int[] CrackTiers = { 150, 300, 450, 600, 750 };   // the meter's points at tiers 1 to 5 (time alone: 2:30, 5:00, ...)
+        // GDD-D179 (kr0 2026-11-23: "mobs should have less health in lower crackdown levels"): every mob but a boss lands with this share of its health,
+        // by the Crackdown tier at its landing (tier 0 to 5); full health from tier 3. D158's growth from tier 5 comes on top when it is built.
+        public static readonly float[] CrackHpMul = { 0.7f, 0.8f, 0.9f, 1f, 1f, 1f };
+        public const int CrackMax = 9999;           // the meter stops here (GDD-D158: no top in play; this only bounds the integer)
+        // GDD-D158 (2), built 2026-11-22 for kr0's "gets hard really fast": tier 1 at 300, then every 750 (time alone: 5:00, 17:30, 30:00, ...). Were 150 apart (2:30, 5:00, ...).
+        public static readonly int[] CrackTiers = { 300, 1050, 1800, 2550, 3300 };
         public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f };   // seconds between patrols, by tier (0: none)
         public static readonly int[] CrackGroup = { 0, 1, 2, 2, 3, 3 };          // units a patrol, by tier
         public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier

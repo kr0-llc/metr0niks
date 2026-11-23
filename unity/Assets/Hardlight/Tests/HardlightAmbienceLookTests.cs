@@ -368,6 +368,11 @@ namespace Hardlight.Tests
             var eye = new Vector3(5f, 25f, 0f); var f = Quaternion.Euler(50f, 0f, 0f) * Vector3.forward;
             Assert.That(HlWeather.GroundAhead(eye, f, 1f).y, Is.EqualTo(1f).Within(1e-3f), "on the street");
             Assert.That(Vector3.Distance(HlWeather.GroundAhead(eye, Vector3.forward, 1f), eye), Is.EqualTo(24f).Within(1e-3f), "a level view: 24 m ahead");
+            // slice C fix pass: from a high photo camera (70 m, looking 18 degrees down) the box stays within RainReach, not 220 m out over the edge
+            var high = new Vector3(-125f, 70f, 392f); var shallow = Quaternion.Euler(18f, 270f, 0f) * Vector3.forward;
+            Assert.That(Vector3.Distance(HlWeather.GroundAhead(high, shallow, 1f), high), Is.EqualTo(HlWeather.RainReach).Within(1e-3f), "a high camera: capped");
+            var rest = Quaternion.Euler(12f, 270f, 0f) * Vector3.forward; var chase = new Vector3(149f, 12.45f, 267f);
+            Assert.That(Vector3.Distance(HlWeather.GroundAhead(chase, rest, 1f), chase), Is.LessThan(HlWeather.RainReach), "the chase camera at rest: unchanged");
             Assert.That(Hardlight.Runtime.HlShaderRefs.Required, Does.Contain("Hardlight/Rain"));
 
             var go = new GameObject("weather test");

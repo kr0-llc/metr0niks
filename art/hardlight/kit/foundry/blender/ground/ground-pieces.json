@@ -1,0 +1,271 @@
+{
+ "plinth-4x4": {
+  "tri0": 220,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0.3,
+    4
+   ]
+  ],
+  "w": 4,
+  "h": 0.3,
+  "depth": 4,
+  "kind": "plinth",
+  "tri1": 20,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0.22,
+    4
+   ]
+  ],
+  "budget": [
+   240,
+   24
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/plinth-4x4-lod0.glb",
+  "note": "Empty machine plinth (State story: what was moved out), stepped pour 0.15 + machine bed to 0.22, four 1 x 1 m bolt plates with 4 bolts each; 0.3 relief. On the 4 m lattice, never in a street, lane or plaza (zones paper)."
+ },
+ "plinth-4x8": {
+  "tri0": 220,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0.3,
+    8
+   ]
+  ],
+  "w": 4,
+  "h": 0.3,
+  "depth": 8,
+  "kind": "plinth",
+  "tri1": 20,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0.22,
+    8
+   ]
+  ],
+  "budget": [
+   240,
+   24
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/plinth-4x8-lod0.glb",
+  "note": "As plinth-4x4, 4 x 8."
+ },
+ "bolt-plate": {
+  "tri0": 50,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0.1,
+    1
+   ]
+  ],
+  "w": 1,
+  "h": 0.1,
+  "depth": 1,
+  "kind": "plate",
+  "tri1": 0,
+  "budget": [
+   60,
+   0
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/bolt-plate-lod0.glb",
+  "note": "1 x 1 m plate, 0.04 thick, 4 bolt heads: footing of pipe-rack and trestle legs, frame and test-stand rings (8 or more plates)."
+ },
+ "bollard": {
+  "tri0": 96,
+  "bounds0": [
+   [
+    0.05,
+    0,
+    0.05
+   ],
+   [
+    0.55,
+    1.05,
+    0.55
+   ]
+  ],
+  "w": 0.6,
+  "h": 1.1,
+  "depth": 0.6,
+  "kind": "clutter",
+  "tri1": 0,
+  "budget": [
+   150,
+   0
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/bollard-lod0.glb",
+  "note": "Quay and apron bollard, 1.05 m (under the 1.2 m D cap), hazard bands as alternating mass and trim roles."
+ },
+ "pump-stub": {
+  "tri0": 110,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    0.8,
+    1.1,
+    1.2
+   ]
+  ],
+  "w": 0.8,
+  "h": 1.1,
+  "depth": 1.2,
+  "kind": "clutter",
+  "tri1": 0,
+  "budget": [
+   150,
+   0
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/pump-stub-lod0.glb",
+  "note": "Pump stub on a skid: riser with a flange, an elbow out, a valve bonnet, a motor block; 1.1 m."
+ },
+ "trench-end": {
+  "tri0": 116,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1.2,
+    0.95,
+    2.4
+   ]
+  ],
+  "w": 1.2,
+  "h": 0.95,
+  "depth": 2.4,
+  "kind": "clutter",
+  "tri1": 0,
+  "budget": [
+   150,
+   0
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/trench-end-lod0.glb",
+  "note": "Housing that closes a trench run: the 2 m trench (atlas tile trench-run) leaves its +x face centred in z; two pipe collars on that face; 0.9 m sloped top."
+ },
+ "buffer-stop": {
+  "tri0": 66,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    2.6,
+    0.95,
+    1.2
+   ]
+  ],
+  "w": 2.6,
+  "h": 1.1,
+  "depth": 1.2,
+  "kind": "clutter",
+  "tri1": 0,
+  "budget": [
+   150,
+   0
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/buffer-stop-lod0.glb",
+  "note": "Rail buffer block at a track end: the track leaves its +z face, buffer heads on the rail lines (x 0.55 and 2.05, gauge 1.5); hazard stripes as roles."
+ },
+ "loading-ramp": {
+  "tri0": 78,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    1.65,
+    8
+   ]
+  ],
+  "w": 8,
+  "h": 1.65,
+  "depth": 8,
+  "kind": "ramp",
+  "tri1": 30,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    1.65,
+    8
+   ]
+  ],
+  "budget": [
+   160,
+   32
+  ],
+  "frame": "ground: +x along, +z across, +y up, origin lower-left on y = 0",
+  "atlas": "F (foundry-kit-f-trim.jpg) strips: plinth, plated, trim, pipe",
+  "glb": "art/drafts/ASSET-094/meshes/ground/loading-ramp-lod0.glb",
+  "note": "Skin for the F2 voxel slice: hall door threshold on z = 0 (y 1.5, 0.5 m nosing plate), foot on the street at z = 8 (y 0); 0.3 m side kerbs 0.15 proud with hazard bands as roles. The sim owns the slope; F2 writes the voxels.",
+  "voxel": {
+   "box_cells": [
+    8,
+    2,
+    8
+   ],
+   "walkable": "plane from (z 8, y 0) to (z 0.5, y 1.5), flat y 1.5 for z 0..0.5, width x 0.3..7.7; kerbs x 0..0.3 and 7.7..8 at +0.15",
+   "slope_deg": 11.3
+  }
+ }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
@@ -66,6 +67,9 @@ namespace Hardlight.Runtime
             var dir = Arg("-buildOutput") ?? defaultDir;
             var id = Arg("-hlBuildId") ?? DateTime.Now.ToString("yyyy-MM-dd") + ".local";
             bool dev = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevBuild") >= 0;
+            // -hlDevConsole: a release build (optimised, no profiler) that still carries the dev console, through the HL_DEVCONSOLE define (the hosted web build, kr0 2026-11-23)
+            bool console = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevConsole") >= 0;
+            PlayerSettings.GetScriptingDefineSymbols(target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone, out var definesWas);
             var product = PlayerSettings.productName; var company = PlayerSettings.companyName; var fullscreen = PlayerSettings.fullScreenMode;
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback; var hashNames = PlayerSettings.WebGL.nameFilesAsHashes; var webTemplate = PlayerSettings.WebGL.template;
@@ -97,6 +101,11 @@ namespace Hardlight.Runtime
                     PlayerSettings.WebGL.nameFilesAsHashes = true;
                     PlayerSettings.WebGL.template = "PROJECT:Metr0niks";   // the Metr0niks page (Assets/WebGLTemplates/Metr0niks): ink and paper look, loading screen, usage events; the hosted build only
                 }
+                if (console && !dev)
+                {
+                    var withConsole = new List<string>(definesWas ?? new string[0]); if (!withConsole.Contains("HL_DEVCONSOLE")) withConsole.Add("HL_DEVCONSOLE");
+                    PlayerSettings.SetScriptingDefineSymbols(buildTarget, withConsole.ToArray());
+                }
                 var args = (il2cppArgs ?? "").Contains(Il2CppNoFma) ? il2cppArgs : ((il2cppArgs ?? "") + " " + Il2CppNoFma).Trim();
                 PlayerSettings.SetAdditionalIl2CppArgs(args);
                 Debug.Log($"HLBUILD IL2CPP args: {args} (backend {PlayerSettings.GetScriptingBackend(buildTarget)})");
@@ -106,7 +115,7 @@ namespace Hardlight.Runtime
                     target = target, options = dev ? BuildOptions.Development : BuildOptions.None,   // -hlDevBuild: a development build carries the dev console (Hardlight/Dev); a release build compiles it out
                 });
                 var s = report.summary;
-                Debug.Log($"HLBUILD {target}{(dev ? " (development, with the dev console)" : "")}: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime.TotalSeconds:F0} s, id {id} -> {dir}");
+                Debug.Log($"HLBUILD {target}{(dev ? " (development, with the dev console)" : console ? " (release, with the dev console)" : "")}: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime.TotalSeconds:F0} s, id {id} -> {dir}");
                 ok = s.result == BuildResult.Succeeded;
                 LogBreakdown(report);
             }
@@ -115,6 +124,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.productName = product; PlayerSettings.companyName = company; PlayerSettings.fullScreenMode = fullscreen;
                 PlayerSettings.resizableWindow = resizable; PlayerSettings.defaultScreenWidth = w; PlayerSettings.defaultScreenHeight = h;
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
+                PlayerSettings.SetScriptingDefineSymbols(buildTarget, definesWas ?? new string[0]);
                 PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgs ?? "");
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback; PlayerSettings.WebGL.nameFilesAsHashes = hashNames; PlayerSettings.WebGL.template = webTemplate;
                 if (macArch != null) MacArchitecture(macArch);

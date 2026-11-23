@@ -1,0 +1,604 @@
+{
+ "conveyor-gallery": {
+  "asset": "ASSET-096",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    4
+   ]
+  ],
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    4
+   ]
+  ],
+  "budget0": 600,
+  "budget1": 120,
+  "budget2": 16,
+  "depth": 4,
+  "dir": "FoundryKit/Conveyor",
+  "file0": "art/drafts/ASSET-096/meshes/kit-f-conveyor-gallery-lod0.glb",
+  "file1": "art/drafts/ASSET-096/meshes/kit-f-conveyor-gallery-lod1.glb",
+  "file2": "art/drafts/ASSET-096/meshes/kit-f-conveyor-gallery-lod2.glb",
+  "h": 4,
+  "in_play": true,
+  "kind": "conveyor",
+  "note": "open-sided: the belt side (z 0) has a skirt to 1.6 m and a fascia from 2.8 m; the walk side (z 4) is open to the 2.9 m fascia with a handrail. LOD0 has no end caps (they would show as dark walls at every joint through the open side); LOD1 and LOD2 are closed tubes with dark caps: a run ends on a tower opening or a hall wall",
+  "pivot": "the module's lower-left on the gallery underside, as conveyor-bridge; +X along the run, Z across (0 to 4), Y up",
+  "recipe": "Foundry: Rust mass (skirt, fascia, slab), Ochre trim (truss, belt frames, handrail, roof deck on the roof strip), glass the belt and the inside, glow the hanging lamps",
+  "roof": true,
+  "scale": "a 4 m module: lay n = round(span / 4) end to end and scale X by span / (4 n); a sloped run rotates each module about Z (at most 20 degrees)",
+  "set": "f",
+  "tri0": 166,
+  "tri1": 34,
+  "tri2": 12,
+  "voxel_boxes": [
+   [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     4,
+     4
+    ]
+   ]
+  ],
+  "w": 4,
+  "walk_tops": [
+   {
+    "note": "the roof, same walk as conveyor-bridge",
+    "x": [
+     0,
+     4
+    ],
+    "y": 4,
+    "z": [
+     0,
+     4
+    ]
+   }
+  ]
+ },
+ "conveyor-stair": {
+  "asset": "ASSET-096",
+  "bounds0": [
+   [
+    0,
+    0,
+    0.4
+   ],
+   [
+    6,
+    5.07,
+    1.6
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0.4
+   ],
+   [
+    6,
+    4.975,
+    1.6
+   ]
+  ],
+  "budget0": 400,
+  "budget1": 80,
+  "depth": 2,
+  "dir": "FoundryKit/Conveyor",
+  "file0": "art/drafts/ASSET-096/meshes/kit-f-conveyor-stair-lod0.glb",
+  "file1": "art/drafts/ASSET-096/meshes/kit-f-conveyor-stair-lod1.glb",
+  "h": 5.1,
+  "in_play": true,
+  "kind": "conveyor",
+  "pivot": "the footprint lower-left on the ground (the foot of the flight at x 0); +X up the flight, Z across (0 to 2), Y up",
+  "recipe": "Foundry: Ochre trim (treads, stringers, rails, landing), Rust mass (soffit, landing edge)",
+  "roof": true,
+  "scale": "none: a 4 m rise (one hall storey); stack flights with the landing for more",
+  "set": "f",
+  "tri0": 218,
+  "tri1": 28,
+  "voxel_boxes": [
+   [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     2,
+     2,
+     2
+    ]
+   ],
+   [
+    [
+     2,
+     0,
+     0
+    ],
+    [
+     3,
+     3,
+     2
+    ]
+   ],
+   [
+    [
+     3,
+     0,
+     0
+    ],
+    [
+     4,
+     4,
+     2
+    ]
+   ],
+   [
+    [
+     4,
+     0,
+     0
+    ],
+    [
+     5,
+     4,
+     2
+    ]
+   ],
+   [
+    [
+     5,
+     0,
+     0
+    ],
+    [
+     6,
+     4,
+     2
+    ]
+   ]
+  ],
+  "w": 6,
+  "walk_tops": [
+   {
+    "note": "the landing; the flight is a 4-cell voxel stair under the mesh",
+    "x": [
+     5,
+     6
+    ],
+    "y": 4,
+    "z": [
+     0,
+     2
+    ]
+   }
+  ]
+ },
+ "conveyor-trestle": {
+  "asset": "ASSET-096",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    16,
+    6
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0.041,
+    0.55
+   ],
+   [
+    2,
+    16,
+    5.45
+   ]
+  ],
+  "bounds2": [
+   [
+    0,
+    0.041,
+    0.55
+   ],
+   [
+    2,
+    16,
+    5.45
+   ]
+  ],
+  "budget0": 800,
+  "budget1": 220,
+  "budget2": 60,
+  "depth": 6,
+  "dir": "FoundryKit/Conveyor",
+  "file0": "art/drafts/ASSET-096/meshes/kit-f-conveyor-trestle-lod0.glb",
+  "file1": "art/drafts/ASSET-096/meshes/kit-f-conveyor-trestle-lod1.glb",
+  "file2": "art/drafts/ASSET-096/meshes/kit-f-conveyor-trestle-lod2.glb",
+  "h": 16.0,
+  "in_play": true,
+  "kind": "conveyor",
+  "pivot": "the footprint lower-left on the ground; +X along the gallery run (2 m), Z across (0 to 6), Y up; a gallery module sits on the head at (x, 16, z + 1)",
+  "recipe": "Foundry: Rust mass (legs), Ochre trim (struts, braces, head), plinth strip on the concrete feet",
+  "roof": true,
+  "scale": "authored 16 high; scale Y by h / 16 for a 12 to 16 m underside (only Y)",
+  "set": "f",
+  "tri0": 376,
+  "tri1": 76,
+  "tri2": 42,
+  "voxel_boxes": [
+   [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     16,
+     2
+    ]
+   ],
+   [
+    [
+     0,
+     0,
+     4
+    ],
+    [
+     2,
+     16,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     15,
+     0
+    ],
+    [
+     2,
+     16,
+     6
+    ]
+   ]
+  ],
+  "w": 2,
+  "walk_tops": [
+   {
+    "note": "the head; under a gallery it is covered",
+    "x": [
+     0,
+     2
+    ],
+    "y": 16,
+    "z": [
+     0,
+     6
+    ]
+   }
+  ]
+ },
+ "hopper": {
+  "asset": "ASSET-096",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    8,
+    6
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    8,
+    6
+   ]
+  ],
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    6,
+    8,
+    6
+   ]
+  ],
+  "budget0": 800,
+  "budget1": 220,
+  "budget2": 60,
+  "depth": 6,
+  "dir": "FoundryKit/Conveyor",
+  "file0": "art/drafts/ASSET-096/meshes/kit-f-hopper-lod0.glb",
+  "file1": "art/drafts/ASSET-096/meshes/kit-f-hopper-lod1.glb",
+  "file2": "art/drafts/ASSET-096/meshes/kit-f-hopper-lod2.glb",
+  "h": 8,
+  "in_play": true,
+  "kind": "conveyor",
+  "pivot": "the footprint lower-left on the ground; +X = world +x, Z = world +z, Y up",
+  "recipe": "Foundry: Rust mass (bin sheets, funnel, legs), Ochre trim (belts, braces, gate, top deck on the roof strip), glow the lamp under the bin",
+  "roof": true,
+  "scale": "none",
+  "set": "f",
+  "tri0": 310,
+  "tri1": 118,
+  "tri2": 50,
+  "voxel_boxes": [
+   [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     4,
+     1
+    ]
+   ],
+   [
+    [
+     5,
+     0,
+     0
+    ],
+    [
+     6,
+     4,
+     1
+    ]
+   ],
+   [
+    [
+     0,
+     0,
+     5
+    ],
+    [
+     1,
+     4,
+     6
+    ]
+   ],
+   [
+    [
+     5,
+     0,
+     5
+    ],
+    [
+     6,
+     4,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     4,
+     0
+    ],
+    [
+     6,
+     8,
+     6
+    ]
+   ]
+  ],
+  "w": 6,
+  "walk_tops": [
+   {
+    "note": "the bin top (the dark grid in the middle is the intake, walkable)",
+    "x": [
+     0,
+     6
+    ],
+    "y": 8,
+    "z": [
+     0,
+     6
+    ]
+   }
+  ]
+ },
+ "transfer-tower": {
+  "asset": "ASSET-096",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    24,
+    10
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    24,
+    10
+   ]
+  ],
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    24,
+    10
+   ]
+  ],
+  "budget0": 4000,
+  "budget1": 1500,
+  "budget2": 400,
+  "depth": 10,
+  "dir": "FoundryKit/Conveyor",
+  "file0": "art/drafts/ASSET-096/meshes/kit-f-transfer-tower-lod0.glb",
+  "file1": "art/drafts/ASSET-096/meshes/kit-f-transfer-tower-lod1.glb",
+  "file2": "art/drafts/ASSET-096/meshes/kit-f-transfer-tower-lod2.glb",
+  "h": 24,
+  "in_play": true,
+  "kind": "conveyor",
+  "note": "the stairs (y 0 to 14, z 6.6 to 8.5), the chute (to y 6) and the landings are view only, inside the leg frame",
+  "pivot": "the footprint lower-left on the ground; +X = world +x, Z = world +z, Y up",
+  "recipe": "Foundry: Rust mass (legs, house sheets, chute), Ochre trim (lattice, belts, cornice, stairs, roof deck), glow the control-room band (z faces), glass the gallery openings and the x-face window band",
+  "roof": true,
+  "scale": "none (one size); galleries dock on the x 0 and x 10 faces at y 16 to 20, z 3 to 7",
+  "set": "f",
+  "tri0": 1174,
+  "tri1": 316,
+  "tri2": 60,
+  "voxel_boxes": [
+   [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     14,
+     2
+    ]
+   ],
+   [
+    [
+     8,
+     0,
+     1
+    ],
+    [
+     9,
+     14,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     0,
+     8
+    ],
+    [
+     2,
+     14,
+     9
+    ]
+   ],
+   [
+    [
+     8,
+     0,
+     8
+    ],
+    [
+     9,
+     14,
+     9
+    ]
+   ],
+   [
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     10,
+     24,
+     10
+    ]
+   ]
+  ],
+  "w": 10,
+  "walk_tops": [
+   {
+    "note": "the house roof",
+    "x": [
+     0,
+     10
+    ],
+    "y": 24,
+    "z": [
+     0,
+     10
+    ]
+   }
+  ]
+ }
+}

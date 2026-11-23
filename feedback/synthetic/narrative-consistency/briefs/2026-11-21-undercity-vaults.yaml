@@ -1,0 +1,11 @@
+request_id: 2026-11-21-undercity-vaults
+mode: audit
+question: "Do State vaults, cameras and the response squad (GDD-D166) and their player-facing strings fit the State lore, style.md and the Krew's motive, and is a new proper noun unbacked?"
+scope:
+  - decisions/gdd-decisions.md#GDD-D166
+  - unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs
+  - unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs
+  - lore/factions/faction.government.md
+  - lore/bible.md
+  - lore/style.md
+budget: { max_findings: 4 }

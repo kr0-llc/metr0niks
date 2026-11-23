@@ -19,6 +19,8 @@ namespace Hardlight.Runtime
 
         /// <summary>Look switch: false shows the voxel boxes only (the old look).</summary>
         public static bool PlazaKitOn = true;
+        /// <summary>The State patrol car mesh is off for now (kr0, review desk 2026-11-23: redraw later); the voxel car stays. Code and mesh are kept.</summary>
+        public static bool PatrolCarMeshOn = false;
         /// <summary>Where a mesh comes from (Rebuild Mesh Refs fills HlMeshRefs); a test swaps it. Null: no mesh, the voxel box stays.</summary>
         public static System.Func<string, TripoAsset> KitLoader = name => HlMeshRefs.TryGet(name, out var m, out var t) ? new TripoAsset { Name = name, Mesh = m, Tex = t, HadTexture = t != null } : null;
 
@@ -40,7 +42,7 @@ namespace Hardlight.Runtime
             for (int k = 0; k < lv.Props.Count; k++)
             {
                 var p = lv.Props[k]; var slot = PlazaKitTable.SlotOf(p.Kind); var fit = PlazaKitTable.Of(slot);
-                if (!fit.HasMesh) continue;
+                if (!fit.HasMesh || (slot == KitSlot.Patrol && !PatrolCarMeshOn)) continue;
                 var a = KitLoader(fit.Mesh); if (a == null || a.Mesh == null) continue;
                 bool alongX = p.W >= p.D;
                 var cells = new List<int>(district.Chunks[district.PropChunk[k]].Cells);
@@ -84,7 +86,8 @@ namespace Hardlight.Runtime
             var mr = mesh.AddComponent<MeshRenderer>();
             if (!kitMats.TryGetValue(a.Name, out var mat) || mat == null)
             {
-                mat = TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f)); mat.name = "plaza " + a.Name; kitMats[a.Name] = mat;
+                mat = slot == KitSlot.Patrol ? TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f), TripoKit.StateCar)
+                                             : TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f)); mat.name = "plaza " + a.Name; if (slot == KitSlot.Patrol) mat.SetColor("_BaseColor", TripoKit.StateCarTint); kitMats[a.Name] = mat;
                 if (slot == KitSlot.Kiosk) mat.SetColor("_BaseColor", mat.GetColor("_BaseColor") * PlazaKitTable.MegacorpTint);   // megacorp magenta off crew pink
             }
             mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;

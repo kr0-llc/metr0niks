@@ -23,6 +23,7 @@ namespace Hardlight.Runtime
             public int Key; public readonly List<int> Items = new List<int>();
             public GameObject Go0, Go1; public Mesh Mesh0, Mesh1; public int Tris0, Tris1, Verts0, Verts1;
             public bool Dirty; public int Lod = 1; public float X0, Z0;
+            public bool HasF;   // the last merge drew set F (the ground pieces may join it: DistrictView.Ground)
         }
 
         /// <summary>Where the Foundry's layout comes from when the district's level carries none (slice 2: the level's own unhashed
@@ -95,7 +96,9 @@ namespace Hardlight.Runtime
         void OnKitLook()
         {
             if (district == null) return;
+            GroundLook();   // `look ground` and `look quality` (DistrictView.Ground.cs)
             if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && (fkKinds != LookProfile.Kinds || fkWarm != LookProfile.KitWarm))) MountFoundryKit();
+            else if (FoundryKitMounted && HeroesWanted != FoundryHeroesMounted) MountHeroes();   // `look heroes on|off` (DistrictView.Heroes.cs)
         }
 
         /// <summary>The `look` switch hook (OnEnable subscribes it to LookProfile.Changed; EditMode tests, which run no OnEnable, call it).</summary>
@@ -104,6 +107,7 @@ namespace Hardlight.Runtime
         void UnmountFoundryKit()
         {
             UnmountLandmarks();   // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
+            UnmountHeroes();      // industrial scale slice A: the heroes past the north edge (DistrictView.Heroes.cs)
             foreach (var c in fkList) { if (c.Mesh0 != null) Gone(c.Mesh0); if (c.Mesh1 != null) Gone(c.Mesh1); }
             if (fkRoot != null) Gone(fkRoot.gameObject);
             if (fkOverlayMat != null) { Gone(fkOverlayMat); fkOverlayMat = null; }
@@ -218,6 +222,7 @@ namespace Hardlight.Runtime
             FoundryKitMergeMs = sw2.Elapsed.TotalMilliseconds;
             KitFacade();
             MountLandmarks();     // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
+            MountHeroes();        // industrial scale slice A: the heroes past the north edge, view only (DistrictView.Heroes.cs)
             MountFrontageOverlay();
             Debug.Log($"[kit] foundry kit seed {seed}: {fkLive} of {n} instances in {fkList.Count} chunks, layout and plan {FoundryKitPlanMs:0} ms, LOD1 merge {FoundryKitMergeMs:0} ms, {FoundryKitTriangles1} triangles at LOD1");
             KitTick(false);
@@ -327,6 +332,7 @@ namespace Hardlight.Runtime
         {
             UnmountFoundryKit();
             ReleaseLandmarks();
+            ReleaseGround();   // the floor's map texture (DistrictView.Ground.cs)
             if (fkMats != null) foreach (var m in fkMats) if (m != null) Gone(m);
             fkMats = null; fkMatsBy.Clear();
             if (fkAtlas != null && fkAtlasOwned) Gone(fkAtlas);   // the asset atlas is not ours to destroy (nor the H one, an asset or set F's)
@@ -351,6 +357,8 @@ namespace Hardlight.Runtime
                 KitWallColours(it, out var mass, out var trim);
                 KitMeshes.Append(fkBuf, it, lod, mass, trim);
             }
+            ch.HasF = fkBuf.Sub[KitBuffer.SetF].Count > 0;
+            AppendGroundPieces(ch, lod);   // the Foundry floor's raised pieces join set F where the chunk draws it (DistrictView.Ground.cs)
             var old = lod == 0 ? ch.Mesh0 : ch.Mesh1; if (old != null) Gone(old);
             var go = lod == 0 ? ch.Go0 : ch.Go1;
             Mesh mesh = null;

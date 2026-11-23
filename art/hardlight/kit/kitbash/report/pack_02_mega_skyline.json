@@ -1,0 +1,259 @@
+{
+ "glb_bytes": 1741740,
+ "kit": [],
+ "lettering_left": 0,
+ "pack": "pack_02_mega_skyline",
+ "pieces": [
+  {
+   "base": "BG_01_Slanted_XBrace_Tower",
+   "new": "BG_01_Slanted_XBrace_Tower",
+   "old": "BG_01_Slanted_XBrace_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1864,
+   "tris_before": 1864
+  },
+  {
+   "base": "BG_02_Blocky_Cutout_Tower",
+   "new": "BG_02_Blocky_Cutout_Tower",
+   "old": "BG_02_Blocky_Cutout_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1048,
+   "tris_before": 1048
+  },
+  {
+   "base": "BG_03_Pyramid_Base_Monolith",
+   "new": "BG_03_Pyramid_Base_Monolith",
+   "old": "BG_03_Pyramid_Base_Monolith",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 996,
+   "tris_before": 996
+  },
+  {
+   "base": "BG_04_Twin_Silo_Refinery",
+   "new": "BG_04_Twin_Silo_Refinery",
+   "old": "BG_04_Twin_Silo_Refinery",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 892,
+   "tris_before": 908
+  },
+  {
+   "base": "BG_05_Cantilever_Vent_Block",
+   "new": "BG_05_Cantilever_Vent_Block",
+   "old": "BG_05_Cantilever_Vent_Block",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 812,
+   "tris_before": 812
+  },
+  {
+   "base": "BG_06_Narrow_Stepped_Spire",
+   "new": "BG_06_Narrow_Stepped_Spire",
+   "old": "BG_06_Narrow_Stepped_Spire",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1152,
+   "tris_before": 1152
+  },
+  {
+   "base": "BG_07_Low_Data_Bunker",
+   "new": "BG_07_Low_Data_Bunker",
+   "old": "BG_07_Low_Data_Bunker",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 580,
+   "tris_before": 580
+  },
+  {
+   "base": "BG_08_Corner_Industrial_Tower",
+   "new": "BG_08_Corner_Industrial_Tower",
+   "old": "BG_08_Corner_Industrial_Tower",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 624,
+   "tris_before": 624
+  },
+  {
+   "base": "Drone_BSTN_Turnpike",
+   "lettering_left": 0,
+   "new": "Drone_Ad_Band_A",
+   "old": "Drone_BSTN_Turnpike",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#ffb03a",
+        "picto": null,
+        "role": "food",
+        "size": [
+         16.26,
+         5.3
+        ],
+        "words": [
+         {
+          "en": "WHOLESALE",
+          "script": "zh",
+          "zh": "\u6279\u767c"
+         }
+        ]
+       },
+       "removed_faces": 544
+      }
+     ]
+    }
+   ],
+   "tris_after": 1948,
+   "tris_before": 3184
+  },
+  {
+   "base": "Drone_XEKDO_Beacon",
+   "lettering_left": 0,
+   "new": "Drone_Ad_Band_B",
+   "old": "Drone_XEKDO_Beacon",
+   "renamed": true,
+   "signs": [],
+   "signs_detail": [
+    {
+     "rules": [
+      {
+       "face": {
+        "colour": "#38e1ff",
+        "picto": null,
+        "role": "repair",
+        "size": [
+         18.93,
+         7.75
+        ],
+        "words": [
+         {
+          "en": "FIRST AID",
+          "script": "zh",
+          "zh": "\u6025\u6551"
+         }
+        ]
+       },
+       "removed_faces": 576
+      }
+     ]
+    }
+   ],
+   "tris_after": 2020,
+   "tris_before": 3220
+  },
+  {
+   "base": "Mega_01_Cantilever_Arcology",
+   "faces": [
+    {
+     "colour": "#38e1ff",
+     "picto": null,
+     "role": "repair",
+     "size": [
+      13.44,
+      2.7
+     ],
+     "words": [
+      {
+       "en": "ELECTRICAL",
+       "script": "zh",
+       "zh": "\u96fb\u5668"
+      }
+     ]
+    },
+    {
+     "colour": "#a46bff",
+     "picto": "eye",
+     "role": "bar",
+     "size": [
+      2.8,
+      13.0
+     ],
+     "words": [
+      {
+       "en": "BEER",
+       "script": "zh",
+       "zh": "\u5564\u9152"
+      }
+     ]
+    }
+   ],
+   "new": "Mega_01_Cantilever_Arcology",
+   "old": "Mega_01_Cantilever_Arcology",
+   "ref": [
+    "removed the red roof beacons (Hazard_Red: red is the State colour only): 48 faces",
+    "removed the roof masts (Steel_Dark above 70.6 m): 28 faces",
+    "new: a 14 m repair roof frame on the front of the top roof, a 13 m bar blade with the eye down the front at 30 m, Kowloon_WaterTank_Blue_Twin and Machinery_Comms_Tower_B on the back of the roof"
+   ],
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 7955,
+   "tris_before": 5908
+  },
+  {
+   "base": "Mega_02_Split_Monolith",
+   "faces": [
+    {
+     "colour": "#ffb03a",
+     "picto": null,
+     "role": "food",
+     "size": [
+      11.52,
+      2.7
+     ],
+     "words": [
+      {
+       "en": "HOT FOOD",
+       "script": "zh",
+       "zh": "\u71b1\u98df"
+      }
+     ]
+    },
+    {
+     "colour": "#b6f23a",
+     "picto": "wrench",
+     "role": "salvage",
+     "size": [
+      2.8,
+      13.0
+     ],
+     "words": [
+      {
+       "en": "PAWN",
+       "script": "zh",
+       "zh": "\u62bc"
+      }
+     ]
+    }
+   ],
+   "new": "Mega_02_Split_Monolith",
+   "old": "Mega_02_Split_Monolith",
+   "ref": [
+    "removed the red roof beacons (Hazard_Red: red is the State colour only): 24 faces",
+    "removed the roof masts (Steel_Dark above 65.6 m): 15 faces",
+    "new: a 12 m food roof frame on the front of the top roof, a 13 m salvage blade with the wrench down the front at 30 m, Kowloon_Shack_Roof_Penthouse and Machinery_Tank_Skid_A on the back of the roof"
+   ],
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 5506,
+   "tris_before": 3280
+  }
+ ],
+ "tris_after": 25397,
+ "tris_before": 23576,
+ "unknown_materials": []
+}

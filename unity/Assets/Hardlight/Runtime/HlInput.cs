@@ -70,8 +70,17 @@ namespace Hardlight.Runtime
                     if (px != 0 || pz != 0)
                     {
                         var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
-                        var pan = Chase.NetPan + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
+                        var before = Chase.NetPan;
+                        var pan = before + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
                         Chase.NetPan = ClampPan(pan, Chase.MechFeetXZ, raidForCursor);
+                        // the map cursor rides along with the pan, so it stays where the player put it on the screen (kr0 web feedback d491c8da: it was left behind off screen)
+                        if (Net != null)
+                        {
+                            var moved = Chase.NetPan - before;
+                            var c = ClampCursor(Net.Cursor + new Vector3(moved.x, 0, moved.y), raidForCursor);
+                            c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
+                            Net.Cursor = c;
+                        }
                     }
                 }
                 if (m != null)
@@ -137,8 +146,9 @@ namespace Hardlight.Runtime
             if (NetsightOpen && Net != null) f = FlagBoard.Stamp(default, raid, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z, 0, true, count);
             else
             {
-                var mech = raid.Mechs[idx]; var cam = Chase.Cam.transform;
-                var p = HlAim.Point(cam.position, cam.forward, Chase.Pivot, new Vector3(mech.X, mech.Y, mech.Z), raid, out _, out int enemyId);
+                var mech = raid.Mechs[idx]; var feet = new Vector3(mech.X, mech.Y, mech.Z);
+                AimRay(feet, out var o, out var d);
+                var p = HlAim.Point(o, d, Chase.Pivot, feet, raid, out _, out int enemyId);
                 f = FlagBoard.Stamp(PilotInput.Make(0, 0, p.x, p.y, p.z, 0), raid, p.x, p.y, p.z, enemyId, false, count);
             }
             flag = f; echoReady = true;
@@ -184,10 +194,23 @@ namespace Hardlight.Runtime
         // The crosshair ray: from the camera through the screen centre (HlAim.Point: enemies, the grid, the floor under the mech).
         public Vector3 Aim(Raid raid, Mech mech)
         {
-            var cam = Chase.Cam.transform;
-            var p = HlAim.Point(cam.position, cam.forward, Chase.Pivot, new Vector3(mech.X, mech.Y, mech.Z), raid, out bool onEnemy);
+            var feet = new Vector3(mech.X, mech.Y, mech.Z);
+            AimRay(feet, out var o, out var d);
+            var p = HlAim.Point(o, d, Chase.Pivot, feet, raid, out bool onEnemy);
             AimOnEnemy = onEnemy;
             return p;
+        }
+
+        // The camera's own ray, except in the top-down street view, whose centre ray lands on the mech (HlAim.TopDownRay; kr0 playtest 2026-11-22).
+        void AimRay(Vector3 feet, out Vector3 o, out Vector3 d)
+        {
+            if (Chase.View == CameraView.TopDown && Chase.Netsight <= 0f)
+            {
+                var vp = Chase.Params();
+                HlAim.TopDownRay(Chase.Pivot, feet, Chase.Yaw, Chase.Pitch, vp.PitchMin, vp.PitchMax, out o, out d);
+                return;
+            }
+            var cam = Chase.Cam.transform; o = cam.position; d = cam.forward;
         }
     }
 }

@@ -1,0 +1,151 @@
+{
+ "glb_bytes": 1503028,
+ "kit": [],
+ "lettering_left": 0,
+ "pack": "pack_04_roads_skywalks",
+ "pieces": [
+  {
+   "base": "Gantry_Traffic_L",
+   "new": "Gantry_Traffic_L",
+   "old": "Gantry_Traffic_L",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1376,
+   "tris_before": 1376
+  },
+  {
+   "base": "Gantry_Traffic_R",
+   "new": "Gantry_Traffic_R",
+   "old": "Gantry_Traffic_R",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1376,
+   "tris_before": 1376
+  },
+  {
+   "base": "Road_Intersection_4Way",
+   "new": "Road_Intersection_4Way",
+   "old": "Road_Intersection_4Way",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 3346,
+   "tris_before": 3380
+  },
+  {
+   "base": "Road_Straight_4Lane",
+   "new": "Road_Straight_4Lane",
+   "old": "Road_Straight_4Lane",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1902,
+   "tris_before": 1904
+  },
+  {
+   "base": "Road_Subway_Plaza_Tile",
+   "new": "Road_Subway_Plaza_Tile",
+   "old": "Road_Subway_Plaza_Tile",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 4708,
+   "tris_before": 4736
+  },
+  {
+   "base": "Road_T_Junction",
+   "new": "Road_T_Junction",
+   "old": "Road_T_Junction",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2456,
+   "tris_before": 2476
+  },
+  {
+   "base": "Skywalk_Brutalist_Conduit",
+   "new": "Skywalk_Brutalist_Conduit",
+   "old": "Skywalk_Brutalist_Conduit",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1564,
+   "tris_before": 1564
+  },
+  {
+   "base": "Skywalk_Glazed_Metro",
+   "new": "Skywalk_Glazed_Metro",
+   "old": "Skywalk_Glazed_Metro",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 2256,
+   "tris_before": 2332
+  },
+  {
+   "base": "Skywalk_Plinth_Brutalist_L",
+   "new": "Skywalk_Plinth_Brutalist_L",
+   "old": "Skywalk_Plinth_Brutalist_L",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 100,
+   "tris_before": 100
+  },
+  {
+   "base": "Skywalk_Plinth_Brutalist_R",
+   "new": "Skywalk_Plinth_Brutalist_R",
+   "old": "Skywalk_Plinth_Brutalist_R",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 100,
+   "tris_before": 100
+  },
+  {
+   "base": "Skywalk_Plinth_Glazed_L",
+   "new": "Skywalk_Plinth_Glazed_L",
+   "old": "Skywalk_Plinth_Glazed_L",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 100,
+   "tris_before": 100
+  },
+  {
+   "base": "Skywalk_Plinth_Glazed_R",
+   "new": "Skywalk_Plinth_Glazed_R",
+   "old": "Skywalk_Plinth_Glazed_R",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 100,
+   "tris_before": 100
+  },
+  {
+   "base": "Subway_Entrance",
+   "new": "Subway_Entrance",
+   "old": "Subway_Entrance",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 828,
+   "tris_before": 828
+  },
+  {
+   "base": "Transit_Deck_Platform",
+   "new": "Transit_Deck_Platform",
+   "old": "Transit_Deck_Platform",
+   "renamed": false,
+   "signs": [],
+   "signs_detail": [],
+   "tris_after": 1334,
+   "tris_before": 1336
+  }
+ ],
+ "tris_after": 21546,
+ "tris_before": 21708,
+ "unknown_materials": []
+}

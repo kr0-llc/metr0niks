@@ -23,7 +23,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, players, true, HlTune.Seed, null, null, 1);
             r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Idle(r));
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             return r;
@@ -308,7 +308,7 @@ namespace Hardlight.Tests
         public void TheBeacon_IsOn_AfterExtractOpen()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
-            r.Dev.God = true; r.Dev.Freeze = true; r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.Dev.God = true; r.Dev.Freeze = true; r.DevSpliceRelays(); r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Idle(r));
             bool opened = false; foreach (var e in r.Events) if (e.Type == HlEv.ExtractOpen) opened = true;
             Assert.IsTrue(opened); Assert.IsTrue(DistrictView.BeaconOn(r));

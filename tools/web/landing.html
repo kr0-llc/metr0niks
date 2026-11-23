@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- kr0.space landing page: serve.mjs sends it for / on the apex host (LANDING_HOSTS); the font and key art come from the live web build's TemplateData. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metr0niks</title>
+<meta name="description" content="Metr0niks: a co-op mech extraction brawler. Play it in your browser or download it on itch.io.">
+<meta property="og:title" content="Metr0niks">
+<meta property="og:description" content="A co-op mech extraction brawler in a megacity that covers the world. Play it in your browser.">
+<meta property="og:image" content="https://kr0.space/TemplateData/keyart-garage.jpg">
+<link rel="icon" href="/TemplateData/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Bangers";src:url("/TemplateData/Bangers-Regular.ttf") format("truetype");font-display:swap}
+:root{--ink:#0d0d10;--paper:#f4ecdc;--pink:#ff4f9a;--cyan:#38e1ff;--dim:#8b8a93;--fg:#e8e6e1;--disp:"Bangers","Impact","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;background:var(--ink) url("/TemplateData/keyart-garage.jpg") center/cover fixed}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(#0d0d10cc,#0d0d1066 45%,#0d0d10ee),radial-gradient(circle at 1px 1px,#0008 1px,transparent 1.5px) 0 0/5px 5px;pointer-events:none}
+main{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 16px 24px}
+h1{font:400 clamp(56px,13vw,148px)/1 var(--disp);letter-spacing:.04em;margin:0;color:var(--paper);text-shadow:5px 5px 0 #000}
+.z0{color:var(--pink);position:relative;display:inline-block}
+.z0::after{content:"";position:absolute;left:50%;top:-.06em;width:.11em;height:1.04em;background:var(--pink);transform:translateX(-50%) rotate(24deg);box-shadow:0 0 0 .05em var(--ink);border-radius:.02em}
+.tag{font:400 clamp(16px,2.6vw,26px)/1.2 var(--disp);letter-spacing:.16em;color:var(--cyan);margin:10px 0 22px}
+.pitch{max-width:560px;margin:0 0 30px;color:#e3dccd;text-shadow:0 1px 2px #000}
+.cta{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.btn{font:400 clamp(20px,3vw,28px)/1 var(--disp);letter-spacing:.08em;text-decoration:none;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid #000;padding:14px 24px 11px;box-shadow:5px 5px 0 var(--pink)}
+.btn:hover,.btn:focus-visible{background:var(--pink);outline:0}
+.btn.dark{background:var(--ink);color:var(--paper);border-color:var(--paper);box-shadow:5px 5px 0 #000}
+.btn.dark:hover,.btn.dark:focus-visible{background:var(--pink);color:var(--ink)}
+.note{margin-top:18px;font-size:13px;color:var(--dim)}
+footer{position:relative;padding:14px 16px;font-size:12px;color:var(--dim);display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+footer a{color:var(--pink)}
+</style>
+</head>
+<body>
+<main>
+  <h1 aria-label="Metr0niks">Metr<span class="z0" aria-hidden="true">0</span>niks</h1>
+  <div class="tag">Co-op mech extraction brawler</div>
+  <p class="pitch">Pilot a scrap-built mech through a State district, tear it down around its security forces, and fight your way out with the scrap. Solo or with a partner.</p>
+  <div class="cta">
+    <a class="btn" href="https://play.kr0.space/">Play in browser</a>
+    <a class="btn dark" href="https://kr0nies.itch.io/metr0niks">Download on itch.io</a>
+  </div>
+  <div class="note">Desktop browser, keyboard and mouse. Early build: <span id="build">updated often</span>.</div>
+</main>
+<footer><span>Made by kr<span style="color:var(--pink)">0</span></span><a href="https://kr0nies.itch.io/metr0niks">itch.io</a></footer>
+<script>
+fetch('/version').then(r => r.ok ? r.json() : null).then(v => { if (v && v.buildId) document.getElementById('build').textContent = 'build ' + v.buildId; }).catch(() => {});
+</script>
+</body>
+</html>

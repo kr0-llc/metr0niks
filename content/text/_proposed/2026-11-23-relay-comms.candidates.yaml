@@ -1,0 +1,149 @@
+- id: bark.relay-relaysnearby.1
+  slot: RelaysNearby
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
+  text: "Wave three down. Relays first. Netsight has them."
+  grounded_in: [char.dz33, place.extraction-point, faction.government, term.netsight]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relaysnearby.2
+  slot: RelaysNearby
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
+  text: "Uplink's locked tight. Splice the relays. Check Netsight."
+  grounded_in: [char.dz33, place.extraction-point, faction.government, term.netsight]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relaysnearby.3
+  slot: RelaysNearby
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
+  text: "Relays ring the Uplink. Find them, splice them."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relaysnearby.4
+  slot: RelaysNearby
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
+  text: "Guards on every relay. Splice anyway, pilot."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relaysnearby.5
+  slot: RelaysNearby
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
+  text: "State loves procedure. Splice the relays first."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relayslocked.1
+  slot: RelaysLocked
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "Terminal's locked. Splice the relays first."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relayslocked.2
+  slot: RelaysLocked
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "Uplink won't take my patch. Relays first."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relayslocked.3
+  slot: RelaysLocked
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "No relays, no hack. Walk the route."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relayslocked.4
+  slot: RelaysLocked
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "State locked it. Splice the relays."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-relayslocked.5
+  slot: RelaysLocked
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
+  text: "Still locked. Cyan markers, hold E, guards ahead."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-uplinkopen.1
+  slot: UplinkOpen
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.UplinkOpen (All needed relays spliced before wave 4's clear; the terminal is open; GDD-D167)"
+  text: "Relays are ours. Uplink is open. Go."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-uplinkopen.2
+  slot: UplinkOpen
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.UplinkOpen (All needed relays spliced before wave 4's clear; the terminal is open; GDD-D167)"
+  text: "Lock is gone. Get to the Uplink."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-uplinkopen.3
+  slot: UplinkOpen
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.UplinkOpen (All needed relays spliced before wave 4's clear; the terminal is open; GDD-D167)"
+  text: "Splices held. Terminal's open, pilot."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-uplinkopen.4
+  slot: UplinkOpen
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.UplinkOpen (All needed relays spliced before wave 4's clear; the terminal is open; GDD-D167)"
+  text: "State's lock is cut. Uplink is yours."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
+
+- id: bark.relay-uplinkopen.5
+  slot: UplinkOpen
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.UplinkOpen (All needed relays spliced before wave 4's clear; the terminal is open; GDD-D167)"
+  text: "Relays done. Uplink open. Quiet for once."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"

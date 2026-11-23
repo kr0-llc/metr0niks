@@ -22,6 +22,10 @@ namespace Hardlight.Runtime.Ui
         CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
         ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
         SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
+        TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack and the first tick on the local hull: dash them off; fallback words
+        VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
+        VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
+        RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
     }
 
@@ -89,6 +93,9 @@ namespace Hardlight.Runtime.Ui
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
         public const string PickupLit = "Pickup is lit. Get there and hold E.";
+        // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
+        public const string TicksInbound = "Ticks on the street. Dash to shake them off you.";
+        public const string TickLatched = "Tick on your hull. Dash. Now.";
 
         public static string For(CommsBeat b)
         {
@@ -109,6 +116,8 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.SabotageStart: return SabotageStart;
                 case CommsBeat.ChargeSet: return ChargeSet;
                 case CommsBeat.PickupLit: return PickupLit;
+                case CommsBeat.TicksInbound: return TicksInbound;
+                case CommsBeat.TickLatched: return TickLatched;
                 default: return null;
             }
         }
@@ -124,8 +133,10 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
-                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
+                case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
+                case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 default: return KrewSpeaker.None;
             }
         }
@@ -257,8 +268,8 @@ namespace Hardlight.Runtime.Ui
     // first power the local pilot can afford, their first overheat, the first Elite walker landing, the first crate opened).
     public sealed class CommsPicker
     {
-        int said;   // a bit per beat
-        public bool Said(CommsBeat b) => (said & (1 << (int)b)) != 0;
+        long said;   // a bit per beat (a long: past 31 beats an int bit would wrap)
+        public bool Said(CommsBeat b) => (said & (1L << (int)b)) != 0;
         /// The local pilot (Overheat is theirs alone); -1 counts every pilot. The card sets it each frame.
         public int LocalIdx = -1;
         /// The raid the events come from (the Juggernaut beat looks its boss up to tell it from a Warden); null says nothing for a boss.
@@ -281,7 +292,9 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);
                 case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
+                case HlEv.TickLatched: return LocalIdx < 0 || e.B == LocalIdx ? Once(CommsBeat.TickLatched) : CommsBeat.None;   // GDD-D171
                 case HlEv.EnemySpawn:
+                    if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;
@@ -307,7 +320,7 @@ namespace Hardlight.Runtime.Ui
                 if (r.Truck != null && !Said(CommsBeat.ConvoyStart)) return Once(CommsBeat.ConvoyStart);
                 if (r.Strikes.Count > 0 && !Said(CommsBeat.SabotageStart)) return Once(CommsBeat.SabotageStart);
             }
-            if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m)) return Once(CommsBeat.InReach);
+            if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m) && !r.RelaysLocked) return Once(CommsBeat.InReach);   // GDD-D167: never "Hold E" at a terminal that refuses
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
             if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);
@@ -320,7 +333,7 @@ namespace Hardlight.Runtime.Ui
             => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered && r.Truck.Alive && r.Truck.Arc > 1f
                && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);
 
-        CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1 << (int)b; return b; }
+        CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
         public void Clear() => said = 0;
     }
 
@@ -365,6 +378,9 @@ namespace Hardlight.Runtime.Ui
         }
 
         public void Clear() { Current = CommsBeat.None; Waiting = CommsBeat.None; Shown = 0f; }
+
+        /// Nothing on the card and nothing waiting: a low beat (the vault lines) may speak without cutting a more important one short.
+        public bool Free => Current == CommsBeat.None && Waiting == CommsBeat.None;
     }
 
     // The Krew card takes over the HUD's old words for the same moment (UI follow-ups, kr0 2026-11-21): when it says NetsightReady, Overheat,
@@ -453,6 +469,9 @@ namespace Hardlight.Runtime.Ui
             // the line under the name, two lines at most
             var ln = HlUi.Label(rt, "", 30, HlUi.Ink0, Vector2.zero, Vector2.zero, TextAnchor.UpperLeft);
             if (letter != null) ln.font = letter;
+            // a 15-word line wraps to two rows, which at 30 pt ran out under the card (vault playtest captures 2026-11-22): best fit down to
+            // 22 pt inside the box; the untyped tail is in the text (clear), so the size is set by the whole line and never jumps as it types
+            ln.resizeTextForBestFit = true; ln.resizeTextMinSize = 22; ln.resizeTextMaxSize = 30; ln.verticalOverflow = VerticalWrapMode.Truncate; ln.horizontalOverflow = HorizontalWrapMode.Wrap;
             { var r = ln.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(TextX, -42f); r.sizeDelta = new Vector2(Width - TextX - 34f, Height - 46f); }
             var cur = HlUi.Img(rt, "Cursor", null, PInk.Pink, new Vector2(-16, 12), new Vector2(14, 22), new Vector2(1, 0));
             cur.gameObject.SetActive(false);

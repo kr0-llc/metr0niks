@@ -63,7 +63,7 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 | specialists, `plan` | Report pairs in `feedback/synthetic/<agent>/`; the architect folds findings into the plan |
 | implementer | Changed files, tests added, `Sim events for the juicer:` |
 | juicer | **Feedback map** and matching `Sim/` diff hashes |
-| reviewer | Findings, newest problem first; at most 3 rounds, then Open questions for kr0 |
+| reviewer | Findings, newest problem first; **one round per slice** (kr0 2026-11-23): must-fix items go back to the implementer once, minor items (polish, naming, small gaps) go into the next slice's plan, never a second round. Left after that: Open questions for kr0 |
 | verifier | Test output, captures, play log; game-feel brief in `build` mode; push to main; then gdd-keeper in `land` mode when the push builds a GDD rule or backlog row |
 | game-feel, `build` | Verdict; `block` sends the slice back to the architect |
 
@@ -75,6 +75,15 @@ The crew's sense step. It reads `design/gdd.md` and `design/backlog.md`, probes 
 - **Claims:** before the architect's Claims line lands on `BOARD.md`, run `npm run gap -- --check-claims <paths>` (the architect has no Bash; paste the result). `HELD` means another branch changes that file now: re-plan or wait.
 - **After a push:** the verifier runs `npm run gap` and lists, in its BOARD note, backlog rows the code now has (move them to the GDD) and GDD sections with no evidence.
 - **Building:** `--build claude` runs a builder limited to the gap's `touches` files and loops on its probes and Unity test until met (at most `--max-iter`). Its result is a draft for the reviewer, never Done on its own. Add probes and a plan to `probes.json` when the architect plans a backlog item, so the next scan knows it.
+
+### 3b. Unity tests: fast and once (kr0 2026-11-23)
+
+Measured 2026-11-23 on kr0-linux: each batchmode Editor start costs 22 to 46 s on a warm Library (more under load), a stale Library costs 4 to 8 minutes of import plus 90 s of script compile, a few classes run 2 to 15 minutes on their own, and one Editor per class turned a 12-class check into 8 minutes. So:
+- **Only `npm run utest`** (`tools/utest/README.md`) for EditMode and PlayMode tests, never one `-runTests` per class and never `unity command test run` for a whole suite. It picks the classes a diff needs (`--changed`), skips classes that already passed on the same `unity/` tree (shared cache: a docs or BOARD commit keeps the key), and runs the rest as one Editor per shard in parallel in the warm pool folders `~/Developer/Metr0niks-run-<n>` (`--no-here` keeps your own Editor out of it).
+- **Scoped while building, full once.** Implementer and juicer run `--changed`; the reviewer reads the utest output in the hand-off instead of re-running it; the verifier runs `--changed` and, only at the last slice of a set that lands together, `--final` once. Never a full suite on a tree that already passed one.
+- **One review round per slice.** One reviewer pass, one fix pass, one verify. Minor items fold into the next slice's plan.
+- **Land related slices together**: slices that touch the same pins (protocol, goldens) land as one build bump, so main does not force re-merge and re-run for each.
+- Leave interactive Editors for play checks and captures; close them when idle.
 
 ## 4. Keep the agents honest
 

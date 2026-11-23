@@ -225,7 +225,7 @@ namespace Hardlight.Runtime.Garage
         static Material StandeeMaterial(Sprite sp)
         {
             if (standeeMats.TryGetValue(sp, out var m) && m != null) return m;
-            var sh = Hardlight.Runtime.HlShaderRefs.Find("Unlit/Transparent Cutout");
+            var sh = Hardlight.Runtime.HlShaderRefs.Find("Hardlight/Card");
             if (sh == null) return null;
             m = new Material(sh) { name = "garage standee " + sp.name, mainTexture = sp.texture };
             m.SetFloat("_Cutoff", 0.5f);

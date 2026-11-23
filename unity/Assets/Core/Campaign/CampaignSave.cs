@@ -19,6 +19,11 @@ namespace Metr0niks.Core
         // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts (14: State 8, ads 6) / Monsters.
         // A bestiary bit is a monster this pilot killed (kr0 2026-11-20), not one that spawned.
         public int Posters, Bestiary;
+        // I3 (kr0's web report 2026-11-18, GDD text owed to the gdd-keeper): a cut joins Posters the moment the pilot tears it
+        // (Campaign.CollectTorn), so a death or a lost raid keeps it; its NewPosterBonus still pays only on a bank. PostersOwed holds the cuts
+        // collected that way whose bonus has not been banked yet (always inside Posters). A save from before it reads 0 (JsonUtility), so
+        // nothing already collected is paid again; the resume code carries it in the poster int's high bits (CampaignCode.OwedShift).
+        public int PostersOwed;
         // GDD-D144 (kr0 2026-11-20, save version 6): the vows this pilot has been shown at a Safehouse (a bit per Vows.All id, taken or not)
         // and the chapel arts seen (Collection.ChapelIds). Set the moment they are shown (Campaign.SeeSafehouse), never on a dev campaign;
         // a new campaign starts them empty. Validate refuses a bit past the tables.
@@ -30,9 +35,10 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 9;   // 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 11;   // 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
+        public int Opening = Metr0niks.Core.Opening.All;   // GDD-D181: the opening's beats done (Opening bits); HlGame.NewCampaign starts a player's campaign at 0
         public List<OwnedPart> Owned = new List<OwnedPart>();
         public string[] Fitted = new string[6];
         public int Level = 1, Highest = 1;
@@ -81,12 +87,14 @@ namespace Metr0niks.Core
         {
             if (Version < 1 || Version > CurrentVersion) return $"unknown save version {Version}";
             if (OpState == null) return "op progress missing";
+            if ((Opening & ~Metr0niks.Core.Opening.All) != 0) return "an unknown opening beat is marked";
             var opBad = OpState.Validate(rules);
             if (opBad != null) return opBad;
             if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
+            if (Records != null && (Records.PostersOwed & ~Records.Posters) != 0) return "a poster bonus is owed for a cut not collected";
             if (Records != null && (Records.Bestiary & ~Collection.MonsterMaskAll) != 0) return "the bestiary holds an unknown monster";
             if (Records != null && (Records.VowsSeen & ~Metr0niks.Core.Vows.AllMask) != 0) return "the vow collection holds an unknown vow";
             if (Records != null && (Records.Chapels & ~Collection.ChapelMaskAll) != 0) return "the chapel collection holds an unknown chapel";
@@ -152,7 +160,16 @@ namespace Metr0niks.Core
                 OpState.Run = OpState.InOp ? 1 : 0;
             }
             if (Version < 8) { OpState.StopDone = 0; OpState.StallBought = 0; }   // a version 7 save drew Chapels only and kept StallBought by stall slot: no choice carries over
+            if (Version < 11) Opening = Metr0niks.Core.Opening.All;   // GDD-D181: a save from before the opening has played past it
             if (Version < 9) OpState.Heat = false;   // a version 8 save has no Heat; its Exposed bits stay (the five types keep their bits)
+            if (Version < 10)   // GDD-D172: six ops became four in story order; ops 1 and 2 keep their districts, the old ops 3 to 6 (other districts) are dropped
+            {
+                uint keep = Ops.Bit(1) | Ops.Bit(2);
+                OpState.Done &= keep; OpState.CrateOps &= keep;
+                OpState.Unlocked = (OpState.Unlocked & keep) | Ops.UnlockedBy(OpState.Done);
+                if (OpState.InOp && OpState.Op > 2) OpState.Clear();
+                for (int i = 2; i < OpState.Paid.Length; i++) OpState.Paid[i] = 0;
+            }
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

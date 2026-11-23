@@ -1,0 +1,21 @@
+request_id: 2026-11-22-uplink-relays-build
+mode: build
+question: "Fun gate for Uplink relays (GDD-D167, branch relays, worktree Metr0niks-relays): do the build and the juicer's views meet the slice's Fun criteria? Relays left last add 45 to 90 s, about 0 when spliced in wave 4's lulls; the order is a real choice; kept progress reads at a glance; a locked terminal never strands a new pilot; First Light: both relays found in under 2 min; a co-op split is faster, never a trap; a moved relay says so."
+scope:
+  - BOARD.md#uplink-relays-plan
+  - decisions/gdd-decisions.md#GDD-D167
+  - feedback/synthetic/game-feel/2026-11-21-uplink-relays-plan.md
+  - unity/Assets/Hardlight/Runtime/Feel/RelayFx.cs
+  - unity/Assets/Hardlight/Runtime/Feel/RelayFx.Hud.cs
+  - unity/Assets/Hardlight/Runtime/Ui/NetsightRelays.cs
+  - unity/Assets/Hardlight/Sim/RaidRelays.cs
+  - unity/Assets/Hardlight/Gen/RelaySites.cs
+change_ref: 8c3db099
+evidence:
+  - art/hardlight/playtest/relays/splice-prompt-kept.png
+  - art/hardlight/playtest/relays/netsight-relays.png
+  - art/hardlight/playtest/relays/locked-beacon-objective.png
+  - art/hardlight/playtest/relays/locked-beacon-far.png
+  - art/hardlight/playtest/relays/uplink-open.png
+  - "BOARD.md juicer note 2026-11-22: Editor play, seed 9308177, alert 1, god and freeze, scripted input; not captured: E at the locked terminal, RELAY MOVED, the First Light nudge"
+budget: { max_findings: 12 }

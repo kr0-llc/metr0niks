@@ -74,7 +74,7 @@ namespace Hardlight.Tests
         {
             var c = Fresh(); int bank = c.Save.Bank;
             Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80));
-            Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsTrue(c.Progress.IsUnlocked(2) && c.Progress.IsUnlocked(3)); Assert.IsFalse(c.Progress.IsUnlocked(4));
+            Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsTrue(c.Progress.IsUnlocked(2)); Assert.IsFalse(c.Progress.IsUnlocked(3), "story order: op 3 waits for op 2 (GDD-D172)");
             Assert.IsFalse(c.Progress.InOp); Assert.AreEqual(bank + 40, c.Save.Bank, "a first run pays in full");
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out _), "with op 1 taken and no op in progress, Drop in opens the map");
             Assert.IsNull(c.Save.Validate(RulesProfile.Default));
@@ -188,7 +188,7 @@ namespace Hardlight.Tests
         {
             var c = AfterFirstLight();
             var back = ViaCode(c);
-            Assert.IsTrue(back.Progress.IsDone(1)); Assert.IsTrue(back.Progress.IsUnlocked(2) && back.Progress.IsUnlocked(3));
+            Assert.IsTrue(back.Progress.IsDone(1)); Assert.IsTrue(back.Progress.IsUnlocked(2) && !back.Progress.IsUnlocked(3));
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(back, 77, out _));
             Assert.IsNull(back.StartOp(1, 5)); Assert.IsTrue(back.Progress.Sweep, "a taken op replays as a Sweep after the round trip");
             Assert.IsTrue(ViaCode(back).Progress.Sweep);
@@ -196,9 +196,9 @@ namespace Hardlight.Tests
 
         [Test] public void OneOpAtATime()
         {
-            var c = AfterFirstLight(); c.StartOp(2, 77);
-            Assert.IsNotNull(c.StartOp(3, 77), "another op needs the one in progress left first");
-            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(3, 77));
+            var c = AfterFirstLight(); c.Progress.Take(2); c.StartOp(3, 77);
+            Assert.IsNotNull(c.StartOp(2, 77), "another op needs the one in progress left first");
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 77));
         }
 
         // ---- the raid a step builds
@@ -214,13 +214,14 @@ namespace Hardlight.Tests
         {
             Ops.ResetBuilt();
             var c = AfterFirstLight();
-            Assert.IsTrue(c.Progress.IsUnlocked(2) && c.Progress.IsUnlocked(3), "op 2 and 3 are open on the map ...");
+            Assert.IsTrue(c.Progress.IsUnlocked(2) && !c.Progress.IsUnlocked(3), "op 2 is open on the map, op 3 waits for it (GDD-D172) ...");
+            c.Progress.Take(2);
             for (int id = 3; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id + "'s district is not built (GDD-D153 (1))");
             Assert.IsTrue(Ops.Startable(1) && Ops.Startable(2), "op 2 (Convoy, ?, Sabotage, ?, Uplink) is all built");
             var err = c.StartOp(3, 77);
             StringAssert.Contains("not built yet", err); Assert.IsFalse(c.Progress.InOp, "nothing started");
-            Assert.AreEqual("not built yet (the Night Bazaar district)", OpFlow.NotBuiltLine(3)); Assert.IsNull(OpFlow.NotBuiltLine(1)); Assert.IsNull(OpFlow.NotBuiltLine(2));
-            Assert.AreEqual("not built yet (the Ministry Core district)", OpFlow.NotBuiltLine(6));
+            Assert.AreEqual("not built yet (the Ministry Core district)", OpFlow.NotBuiltLine(3)); Assert.IsNull(OpFlow.NotBuiltLine(1)); Assert.IsNull(OpFlow.NotBuiltLine(2));
+            Assert.AreEqual("not built yet (the Glass Quarter district)", OpFlow.NotBuiltLine(4));
             StringAssert.Contains("districts", OpFlow.NextOpsLine);
         }
 
@@ -242,7 +243,7 @@ namespace Hardlight.Tests
             Ops.SetBuilt(StepKind.Strike, false); Assert.IsFalse(Ops.Startable(2), "op 2 needs Strike");
             Ops.SetBuilt(StepKind.Strike, true); Assert.IsTrue(Ops.Startable(2));
             Assert.IsFalse(Ops.Startable(3), "op 3's district is not built"); Assert.IsFalse(Ops.Startable(4), "nor op 4's");
-            Ops.SetDistrictBuilt(DistrictId.NightBazaar, true); Assert.IsTrue(Ops.Startable(3), "building the Night Bazaar district opens op 3");
+            Ops.SetDistrictBuilt(DistrictId.MinistryCore, true); Assert.IsTrue(Ops.Startable(3), "building the Ministry Core district opens op 3");
         }
 
         [Test] public void ARoomStamp_OnAnUnbuiltKind_IsAFreeRaid()
@@ -307,7 +308,7 @@ namespace Hardlight.Tests
 
         [Test] public void AGuestOutsideTheRoomsOp_BanksAtSweepPay_AndMovesNothing()
         {
-            var guest = AfterFirstLight(); guest.StartOp(3, 7);              // the guest's own op is 3; the room plays op 2's Convoy
+            var guest = AfterFirstLight(); guest.Progress.Take(2); guest.StartOp(3, 7);   // the guest's own op is 3; the room plays op 2's Convoy
             var room = Stamp(2, 0);
             OpFlow.JoinRoomOp(guest, room, 7);
             Assert.AreEqual(3, guest.Progress.Op, "one op at a time: the guest's own op stays");
@@ -444,7 +445,7 @@ namespace Hardlight.Tests
             var s = Stamp(2, 0);
             int want = OpFlow.RaidSeed(c.Progress.OpSeed, 0);
             Assert.AreEqual(want, OpFlow.SeedFor(c, s, 5, null)); Assert.AreEqual(want, OpFlow.SeedFor(c, s, 6, 4242), "a typed seed does not pick a first run's raid");
-            c.LeaveOp(); c.Progress.Take(2); c.Progress.Take(3); c.StartOp(2, 77);
+            c.LeaveOp(); c.Progress.Take(2); c.StartOp(2, 77);
             Assert.IsTrue(c.Progress.Sweep);
             Assert.AreEqual(4242, OpFlow.SeedFor(c, s, 6, 4242), "a Sweep may play a typed seed");
             var fresh = Fresh(9); var fl = Stamp(1, 0);
@@ -463,8 +464,8 @@ namespace Hardlight.Tests
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 1, (byte)StepKind.Unknown, 2, 2, r).IsOp, "an Unknown stop is no mission");
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Convoy, 2, 2, r).IsOp, "the wrong kind");
             Assert.IsFalse(OpFlow.CheckRoomStamp(9, 0, 0, 2, 2, r).IsOp); Assert.IsFalse(OpFlow.CheckRoomStamp(2, 7, 0, 2, 2, r).IsOp);
-            Assert.AreEqual(3, OpFlow.CheckRoomStamp(4, 5, (byte)StepKind.Uplink, 3, 3, r).Alert, "op 4's Uplink after its second stop runs at the op's own alert");
-            Assert.IsFalse(OpFlow.CheckRoomStamp(4, 5, (byte)StepKind.Uplink, 4, 4, r).IsOp, "no stop raises the alert (the Salvage yard is dropped, GDD-D153)");
+            Assert.AreEqual(4, OpFlow.CheckRoomStamp(3, 5, (byte)StepKind.Uplink, 4, 4, r).Alert, "op 3's Uplink after its second stop runs at the op's own alert");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(3, 5, (byte)StepKind.Uplink, 5, 5, r).IsOp, "no stop raises the alert (the Salvage yard is dropped, GDD-D153)");
         }
 
         [Test] public void ACrash_InAnotherPilotsOp_IsADeathThatMovesNothing()

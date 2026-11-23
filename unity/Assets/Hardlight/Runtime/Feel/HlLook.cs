@@ -233,19 +233,25 @@ namespace Hardlight.Runtime.Feel
         // street fog's own cover and colour ease in HlLookFog. All zero at eye height (HlFogRules.HighEase is 0 to HighFrom metres over the
         // street), so the rainy street keeps its mood exactly. Foundry only (`HlFogRules.HighEaseOn` is the A/B); every frame, no allocation.
         static readonly int HighFogId = Shader.PropertyToID("_HlHighFog");
-        float fogStart0 = -1f, fogEnd0 = -1f, highApplied = -1f;
+        float fogStart0 = -1f, fogEnd0 = -1f, highApplied = -1f, dropApplied = -1f;
         /// The height ease last applied (0 at the street, 1 high); tests and the dev console read it.
         public float HighEaseNow { get; private set; }
         void ApplyHigh()
         {
-            float e = 0f;
+            float e = 0f, drop = 0f;
             var cam = runner != null ? runner.Cam : null;
             if (HlFogRules.HighEaseOn && cam != null && HlFogRules.IsFoundry(runner.Raid))
-                e = HlFogRules.HighEase(cam.transform.position.y - (Weather != null ? Weather.StreetY : 0f));
+            {
+                float camH = cam.transform.position.y - (Weather != null ? Weather.StreetY : 0f);
+                e = HlFogRules.HighEase(camH); drop = HlFogRules.SkyDrop(camH);
+            }
             HighEaseNow = e;
-            if (e == highApplied) return;
-            highApplied = e;
-            Shader.SetGlobalVector(HighFogId, HlFogRules.HighGlobal(e));
+            if (e == highApplied && drop == dropApplied) return;
+            bool eChanged = e != highApplied;
+            highApplied = e; dropApplied = drop;
+            var hg = HlFogRules.HighGlobal(e); hg.w = drop;   // w: the sky skyline's drop (HlFogRules.SkyDrop)
+            Shader.SetGlobalVector(HighFogId, hg);
+            if (!eChanged) return;
             if (fogStart0 >= 0f && (T > 0f || InkV2))
             {
                 float k = HlFogRules.FogStretch(e);
@@ -283,9 +289,12 @@ namespace Hardlight.Runtime.Feel
             var b = HlDayNight.BudgetFor(t, low, LookProfile.Rain);
             // Foundry kit step C: op 2 rains at night and has the street fog; `look rain` set by hand overrides the rain anywhere (HlFogRules)
             bool foundry = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
-            bool rain = HlFogRules.RainShown(t, low, foundry, LookProfile.RainSet, LookProfile.Rain);
+            // the Undercity visible pass (kr0 2026-11-22, look Q4): the Undercity rains at night and has the street fog with its warm low band
+            // while `look undercity` is on; off, it is today's rule exactly (dry unless `look rain on`, no street fog)
+            bool undercity = HlFogRules.UndercityLook(runner != null ? runner.Raid : null);
+            bool rain = HlFogRules.RainShown(t, low, foundry, undercity, LookProfile.RainSet, LookProfile.Rain);
             if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
-            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain);
+            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry, undercity), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain, undercity);
             if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
         }
 
@@ -529,8 +538,12 @@ namespace Hardlight.Runtime.Feel
             var mv = runner.Actors.Mechs[Mathf.Clamp(runner.LocalIdx, 0, runner.Actors.Mechs.Count - 1)];   // the see-through follows my mech, not the host's
             var feet = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);
             Shader.SetGlobalVector(FocusId, new Vector4(feet.x, feet.y + 5.5f, feet.z, SeeRadius));
-            Shader.SetGlobalVector(FadeId, new Vector4(SeeThrough ? 1 : 0, SeeKeep, SeeStop, 0));
+            Shader.SetGlobalVector(FadeId, FadeGlobal(SeeThrough, HlPhoto.On, SeeKeep, SeeStop));
         }
+
+        /// _HlFade: the see-through lens (the stipple cone between the camera and the mech) on unless photo mode is (fix pass 2026-11-21,
+        /// playtest broken 4: the lens showed in photo shots from the free camera; photo mode hides every guide).
+        public static Vector4 FadeGlobal(bool seeThrough, bool photo, float keep, float stop) => new Vector4(seeThrough && !photo ? 1 : 0, keep, stop, 0);
     }
 
     // Kept for the Showroom (Lab/ShowroomApp.cs, Lab thread): the one ink pass under its old name. HlLook itself uses

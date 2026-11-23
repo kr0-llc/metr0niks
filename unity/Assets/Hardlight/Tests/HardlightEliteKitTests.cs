@@ -565,7 +565,7 @@ namespace Hardlight.Tests
 
         // The Elite golden as pinned before the kit (GDD-D138): with the switch off the raid hashes exactly as it did.
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 8839178670838997334
-        const ulong PreKitElite = 11948689382906263769UL;   // re-recorded 2026-11-21 (Editor, interactive, Mono), cause: GDD-D159 pile-bunker Perfect (whiff = Miss, PileStun 1.5 s, PileReach 1.8; protocol 29) on top of GDD-D153 weak points and GDD-D155 lulls; was 4447618700389170873. Earlier: re-pinned 2026-11-19 for the smarter mobs (GDD-D145..D147, protocol 19..21); was 1281454133453509143
+        const ulong PreKitElite = 17192559505591381733UL   /* GDD-D179 (2026-11-23): mobs land at 70-90% health below Crackdown tier 3, wave 5 one drone and one tick fewer; was 11523261964719599570 */;   // re-recorded 2026-11-22 (Editor, Mono), cause: GDD-D171 waves and mob spacing; was 11948689382906263769. Before: re-recorded 2026-11-21 (Editor, interactive, Mono), cause: GDD-D159 pile-bunker Perfect (whiff = Miss, PileStun 1.5 s, PileReach 1.8; protocol 29) on top of GDD-D153 weak points and GDD-D155 lulls; was 4447618700389170873. Earlier: re-pinned 2026-11-19 for the smarter mobs (GDD-D145..D147, protocol 19..21); was 1281454133453509143
 
         [Test]
         public void TheSwitchOff_HashesAsBeforeTheKit()

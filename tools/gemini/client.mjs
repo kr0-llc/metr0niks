@@ -1,6 +1,7 @@
 // Minimal Gemini REST client (no dependencies).
 // Key: GEMINI_API_KEY if set; otherwise a placeholder that the cloud session's proxy
 // replaces with the real key for generativelanguage.googleapis.com. Never commit a key.
+import '../env.mjs';
 import { spawnSync } from 'node:child_process';
 // Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 (needed in the cloud sandbox,
 // where the proxy injects the key). Re-run the command once with it set; no effect elsewhere.

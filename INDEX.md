@@ -18,12 +18,18 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/README.md](review/README.md) | Review Desk: kr0's one page for marks and all art (art, lore, text, decisions, questions, canon, reference sheets, ink and originals, sounds, all-art gallery); sources, commands, how to read marks |
 | [review/reference.json](review/reference.json) | The old Reference Sheets page folded into the Review Desk (sheets, ink and original boards, sounds, questions), made by tools/review/import-reference.mjs |
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
+| [tools/SERVICES.md](tools/SERVICES.md) | Every background service on kr0-linux (systemd user units) and claude.ai scheduled task, and how to start, stop and check each |
 | [tools/status/README.md](tools/status/README.md) | Project status dashboard data: thread snapshot, `build.mjs`, how to refresh the artifact |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
 | [art/hardlight/kit/foundry/README.md](art/hardlight/kit/foundry/README.md) | Foundry kit set f: Blender-scripted pieces and trim atlas (ASSET-081, review): rebuild steps, piece table with triangle counts, strip table, gaps against city-planning section 13 |
 | [art/specs/ASSET-081-foundry-kit-pieces.md](art/specs/ASSET-081-foundry-kit-pieces.md) | Art spec ASSET-081: the Foundry kit pieces and trim atlas (Blender, 0 credits, review, not canon) |
+| [art/hardlight/kit/kitbash/README.md](art/hardlight/kit/kitbash/README.md) | District kitbash (ASSET-102): kr0's 14 packs re-signed and recoloured in Blender (`resign.py`), rebuild steps, file map, contract |
+| [art/specs/ASSET-102-undercity-kitbash-import.md](art/specs/ASSET-102-undercity-kitbash-import.md) | Art spec ASSET-102: Undercity kitbash import (provenance, signage replaced, reference buildings changed, material map, magenta proposal, kit mappings, triangles, review) |
+| [feedback/human/2026-11-22-kitbash-provenance.md](feedback/human/2026-11-22-kitbash-provenance.md) | kr0's words on the district kitbash: originals inspired by BigMediumSmall, change the signage, edit in Blender (2026-11-22) |
+| [feedback/synthetic/reviewer/2026-11-22-undercity-kitbash-review.md](feedback/synthetic/reviewer/2026-11-22-undercity-kitbash-review.md) | Reviewer: ASSET-102 kitbash import, approve with small fixes |
 | [art/hardlight/playtest/2026-11-20-foundry-kit/README.md](art/hardlight/playtest/2026-11-20-foundry-kit/README.md) | Foundry kit captures, kit off vs on from fixed cameras, with frame stats and memory: slice 1 (and round2/), slice 2 (slice2/, round 1 in s2r1/) |
+| [art/hardlight/playtest/2026-11-21-breaker-quality/README.md](art/hardlight/playtest/2026-11-21-breaker-quality/README.md) | Breaker model quality pass: shoulder (mirrored pauldron) and knee and hip drums, before and after against the concept at equal height |
 | [feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md](feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md) | Reviewer: Foundry kit slice 2 |
 | [feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md](feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md) | Tech-artist look review: Foundry kit slice 2 (trim share, line hierarchy, glow, far match), ranked changes |
 | [research/2026-11-20-quaternius-downtown-megakit.md](research/2026-11-20-quaternius-downtown-megakit.md) | Quaternius Downtown City MegaKit (CC0, kr0's download): contents, grid (2 m modules, 3 and 4 m floors), triangles, style, what fits the Foundry kit as clutter and housing, import rules |
@@ -71,6 +77,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/playtest/TESTERS.md](tools/playtest/TESTERS.md) | Metr0niks two-player net test (tester readme) |
 | [lore/README.md](lore/README.md) | Metr0niks lore bible: canon rules, layout, tools |
 | [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
+| [lore/propaganda.md](lore/propaganda.md) | State and megacorp propaganda: slogans, posters, ads, barks, in-game text, look and concept art paths (proposed) |
 | [lore/style.md](lore/style.md) | Metr0niks writing style |
 | [content/text/README.md](content/text/README.md) | Written content: format and grounding |
 | [tools/legacy.mjs](tools/legacy.mjs) | Switches the legacy code on or off (`npm run legacy on|off|status`) and runs its EditMode suites (`npm run test:legacy`) |
@@ -124,6 +131,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-040-ink-prototype-boards.md](art/specs/ASSET-040-ink-prototype-boards.md) | Art spec: ink prototype boards from the studio handoff (canon, tagged) |
 | [art/specs/ASSET-041-tim-o-handoff-refs.md](art/specs/ASSET-041-tim-o-handoff-refs.md) | Art spec: Tim-o handoff references, sheet, poster and hero (canon, tagged) |
 | [feedback/human/2026-11-03-handoff-art-marks.md](feedback/human/2026-11-03-handoff-art-marks.md) | kr0's marks on the handoff art and answers to the open questions |
+| [feedback/human/web/](feedback/human/web/2026-11-22-triage.md) | Player feedback pulled from the game's feedback button (web and desktop, `npm run feedback:pull`), one folder per report; triages 2026-11-22, 2026-11-23 and [2026-11-23b](feedback/human/web/2026-11-23b-triage.md) |
 | [art/CANON.md](art/CANON.md) | Generated map of every canon art file by asset and lore id: the front door for reference art |
 | [lore/INDEX.md](lore/INDEX.md) | Generated index of every lore entry: id, name, status, summary |
 | [tools/rag/index.mjs](tools/rag/index.mjs) | `npm run index:build` regenerates `art/CANON.md` and `lore/INDEX.md`; `index:check` flags stale |
@@ -141,7 +149,9 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/qa/2026-11-03-playtester-run2.md](feedback/synthetic/qa/2026-11-03-playtester-run2.md) | Hardlight playtester run 2: kiter and ace bot runs (`runs2/`), hands-on screenshots (`art/hardlight/playtest/2026-11-03-run2/`), run-1 comparison, go/no-go for itch |
 | [feedback/synthetic/qa/2026-11-20-garage-before.md](feedback/synthetic/qa/2026-11-20-garage-before.md) | Garage pass, before: 1080p captures of every garage tab, the city map, the title-to-garage cut and a 10 s bay clip (`art/hardlight/garage-pass/before/`), hands-on UX bugs and confusions |
 | [feedback/synthetic/qa/2026-11-20-garage-after.md](feedback/synthetic/qa/2026-11-20-garage-after.md) | Garage pass, after: the same captures on the finished garage (`art/hardlight/garage-pass/after/`, plus 16:10, 21:9, the buy beat and the Longshot deny), what the verifier fixed, before-vs-after by id (before set on main, `art/hardlight/garage-pass/before/`), the keyboard pass, what still looks off |
+| [feedback/synthetic/qa/2026-11-22-convoy-playtest-summary.md](feedback/synthetic/qa/2026-11-22-convoy-playtest-summary.md) | Convoy race playtest: ranked findings from solo, 2-player co-op, anomaly audit and game-feel passes; quick fixes shipped and tuning/view proposals (captures `art/hardlight/playtest/2026-11-22-convoy-playtest/`) |
 | [feedback/synthetic/qa/2026-11-21-op2-hands-on.md](feedback/synthetic/qa/2026-11-21-op2-hands-on.md) | Op 2 hands-on pass after fix round W: the whole Convoy, the Defector stop and Sabotage by eye (`art/hardlight/playtest/2026-11-21-op2-hands-on/`), where a player gets lost, the comms and HUD fixes shipped, bugs left |
+| [feedback/synthetic/qa/2026-11-21-unknown-stops-play.md](feedback/synthetic/qa/2026-11-21-unknown-stops-play.md) | Unknown stops in play at 1080p: the "?" route chips, Chapel, Night Bazaar and Defector loops, Plans two-press, FLAGGED and tier 2, the weak-point diamond (`art/hardlight/playtest/2026-11-21-unknown-stops/`); fixes: animated "?" chips, diamond drawn in front of the hull |
 | [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |
 | [art/prompts/_turnaround-template.txt](art/prompts/_turnaround-template.txt) | Prompt template for 360 reference sheets |
 | [art/specs/ASSET-011-enforcer.md](art/specs/ASSET-011-enforcer.md) | Art spec: Enforcer 360 reference sheet |
@@ -169,8 +179,10 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
 | [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
+| [archive/board-2026-11-21.md](archive/board-2026-11-21.md) | Metr0niks board, full detail archived 2026-11-21 (every plan, build note and verifier note up to main dd9a7d31) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |
+| [archive/gdd-decisions-2026-11-22.md](archive/gdd-decisions-2026-11-22.md) | Metr0niks GDD decisions, archived 2026-11-22 (D173/D174 fold trim) |
 | [archive/tdd-decisions-2026-11-21.md](archive/tdd-decisions-2026-11-21.md) | Metr0niks TDD decisions D32 to D42, archived 2026-11-21 (sprint start trim) |
 | [archive/tuning-history-2026-11-21.md](archive/tuning-history-2026-11-21.md) | Tuning history up to 2026-11-19, archived 2026-11-21 (the old tuning-runs README) |
 | [research/2026-11-21-branch-cleanup.md](research/2026-11-21-branch-cleanup.md) | Branch cleanup list for kr0 (merged, live, not merged by commit) |
@@ -202,11 +214,18 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
 | [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
+| [tools/editors/README.md](tools/editors/README.md) | Idle Editor closer: closes Unity Editors under 2% CPU for 30 minutes (not batch runs, not kr0's checkout, not `Temp/hl-keep-open`), systemd timer every 5 minutes |
+| [tools/utest/README.md](tools/utest/README.md) | `npm run utest`: Unity tests for agents. Picks the classes a change needs (`--changed`), skips classes that already passed on the same unity/ tree (shared cache), runs the rest as a few batchmode shards in parallel in warm pool folders `~/Developer/Metr0niks-run-<n>` |
 | [tools/desk/README.md](tools/desk/README.md) | Project Desk M1: the Review Desk read only at full size on kr0's PC (npm run desk, 127.0.0.1:4317), /media allowlist and thumbnails, Cloudflare Access JWT check, pull loop, systemd user unit |
+| [webapp/README.md](webapp/README.md) | Firebase web app (TDD-D53): hosting config, guest and Google sign-in, Firestore cloud save rules, stage.mjs, console setup and deploy |
 | [tools/web/systemd/](tools/web/systemd/) | systemd user units for the web server, dashboard and auto deploy timer (copies of what runs in ~/.config/systemd/user) |
 | [tests/web/deploy-check.mjs](tests/web/deploy-check.mjs) | Auto deploy decisions: changed paths, retries, Editor cap, keep 3 releases, link swap |
 | [design/plans/2026-11-20-foundry-city-kit.md](design/plans/2026-11-20-foundry-city-kit.md) | Foundry Belt city kit build plan: kit meshes as a view layer over the voxel district, the performance budget for desktop and WebGL, the Blender asset pipeline, five slices (slice 1 view only), risks, questions for kr0; TDD-D52 |
 | [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md) | Campaign Crackdown proposal: one meter for the whole campaign (Risk of Rain 2 clock), tier thresholds, death, Plans and Wipe; GDD-D154 |
+| [design/plans/2026-11-22-undercity-improvement.md](design/plans/2026-11-22-undercity-improvement.md) | Undercity improvement plan (proposed, for kr0): massing, Kowloon stacks, favela terrace, neon sign kit, set dressing, light and mood, landmarks in 7 phases with costs against the web budget and 8 decisions; layout and look halves in feedback/synthetic/city-planner and tech-artist |
+| [design/plans/2026-11-23-dao-shop-mission-modifiers.md](design/plans/2026-11-23-dao-shop-mission-modifiers.md) | Dao buys and sells, Spooky J fits (GDD-D184); contracts, conditions and twists roll per mission and show on the drop splash, the Esc menu and the city map (GDD-D185): slices A to F with claims, and the pool table of every built and design-only modifier by mission kind (both Proposed) |
+| [design/plans/2026-11-23-mission-modifiers-overview.html](design/plans/2026-11-23-mission-modifiers-overview.html) | Overview page of every contract, condition and twist (effect, in-game line, mission kinds it rolls on under GDD-D185); published as the artifact https://claude.ai/artifact/AkTo36kTSguPLYnNnpCLGV |
+| [design/plans/2026-11-23-convoy-fun-rounds.md](design/plans/2026-11-23-convoy-fun-rounds.md) | Convoy fun rounds after the 2026-11-22 playtest: round 1 (solo and duo tuning, clock shape, fork, left pilot, bail and Sweep fixes, race views and Krew radio), level questions for kr0, art suggestions; later rounds append; GDD-D175, GDD-D176 (Proposed) |
 | [design/plans/2026-11-21-convoy-race.md](design/plans/2026-11-21-convoy-race.md) | Convoy race and the Relink spike plan: lockdown clock, overtime, clamps, five stops, midpoint bail-out, after-delivery wipe; the Night Bazaar revive chip; tunables, HUD, co-op, 39 tests, review fold, claims in two slices; GDD-D161, GDD-D162, LORE-D9 (Proposed) |
 | [design/plans/2026-11-21-district-crackdown.md](design/plans/2026-11-21-district-crackdown.md) | District Crackdown proposal: one meter per op run, a team wipe loses the op, endless tiers with a patrol director, a high score per district, saved games; GDD-D158 (Proposed) |
 | [design/plans/2026-11-18-online-play-plan.md](design/plans/2026-11-18-online-play-plan.md) | Online play plan: WebGL on Firebase Hosting, guest and Google sign-in, telemetry and heat maps, feedback tool, web versus Steam; TDD-D44 |
@@ -252,6 +271,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [release/hardlight-2026-11-21-notes.md](release/hardlight-2026-11-21-notes.md) | Hardlight 2026-11-21 release: build 2026-11-21.3231134e on windows-hardlight, linux-hardlight and web-hardlight; Mac dropped; checks, contents, what is parked |
 | [tuning-runs/2026-11-18-monsters-harder.md](tuning-runs/2026-11-18-monsters-harder.md) | GDD-D138 monsters harder: before and after survival numbers |
 | [tuning-runs/2026-11-19-smarter-mobs.md](tuning-runs/2026-11-19-smarter-mobs.md) | GDD-D145 to D147 smarter mobs: camper and ace against main, still-pilot probes, boss phase reach, the QA1 quiet gap |
+| [tuning-runs/2026-11-21-convoy-gate-solo.md](tuning-runs/2026-11-21-convoy-gate-solo.md) | GDD-D169 tuning: the furnace gate solo sweep (R0 to R3, solo/duo, ace/kiter, seeds 1-40, staged and natural), the truck damage by source, R1 shipped; rows in the matching `.jsonl` |
 | [tuning-runs/2026-11-21-op2-fixes.md](tuning-runs/2026-11-21-op2-fixes.md) | GDD-D156, D157 op 2 fixes: camp share by CampBox 8 to 12 (ace, camper, dash shuttle), the Convoy act-2 leg solo with no resume, QA-1 to 3 reruns; rows in the matching `.jsonl` |
 | [art/characters/tim-o/reference.html](art/characters/tim-o/reference.html) | Tim-o reference (canon only) |
 | [research/2026-10-31-procedural-voxel-cityscapes.md](research/2026-10-31-procedural-voxel-cityscapes.md) | Procedural voxel cityscapes: performant Unity approaches and five concepts |
@@ -295,3 +315,4 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-11-03-hardlight-ui-review/HANDOFF.md](research/2026-11-03-hardlight-ui-review/HANDOFF.md) | Hardlight UI review: critique, 3 options per screen, garage people; review page source and handoff |
 | [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
 | [submissions/assignment-3-agent-crew/README.md](submissions/assignment-3-agent-crew/README.md) | Assignment #3 submission: a runnable four-agent crew (architect, lore writer, narrative check, verifier) that writes lore-grounded item and bark text; Mermaid diagram, sample runs |
+| [submissions/assignment-6-style-guide-agent/README.md](submissions/assignment-6-style-guide-agent/README.md) | Assignment #6 submission: the Style Guide Agent, a Generator, Evaluator and Refiner loop that scores Metr0niks text against 18 cited rules ([tools/style/guide.md](tools/style/guide.md)); SUMMARY.md and logged runs |

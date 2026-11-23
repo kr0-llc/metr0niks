@@ -49,7 +49,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(3, Stops.StallGoods); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
             Assert.AreEqual(8, Stops.ExposedTypes); Assert.AreEqual(255, Stops.ExposedMaskAll);
-            Assert.AreEqual(10, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards); Assert.AreEqual(300, Stops.PlansHeat);
+            Assert.AreEqual(10, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards); Assert.AreEqual(1050, Stops.PlansHeat);   // GDD-D171: tier 2 of the 300-then-750 clock
             Assert.AreEqual(5, (int)Stops.Unit.Drone); Assert.AreEqual(6, (int)Stops.Unit.Tick); Assert.AreEqual(7, (int)Stops.Unit.Warden, "the new types append: the bits of the first five never move");
             Assert.AreEqual(9, Stops.GoodCount); Assert.AreEqual(511, Stops.StallMaskAll, "a bit per Bazaar good");
         }

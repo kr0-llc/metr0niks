@@ -34,14 +34,14 @@ namespace Hardlight.Runtime
         public static ReviveWhen When(Raid r) => r.Rules.ReviveAtClear ? When(r.Wave, r.Rules.Waves.Length, r.Phase) : ReviveWhen.Never;   // GDD-D152: no revive unless a rule turns it on
 
         /// "REVIVE AT WAVE END: 44 SCRAP (HAS 31)": what brings the down mech back and how far the payer's wallet is from it.
-        public static string Next(ReviveWhen when, int price, int has) => when switch
+        public static string Next(ReviveWhen when, int price, int has, bool convoy = false) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} SCRAP (HAS {has})",
-            _ => "IF YOUR TEAM EXTRACTS, YOU GO WITH IT",
+            _ => convoy ? "IF YOUR TEAM DELIVERS, YOU GO WITH IT" : "IF YOUR TEAM EXTRACTS, YOU GO WITH IT",
         };
 
         /// The banner over my screen while I am down and watching my partner.
-        public static string Banner(string partner, ReviveWhen when, int price, int has) => $"DOWN · WATCHING {partner} · {Next(when, price, has)}";
+        public static string Banner(string partner, ReviveWhen when, int price, int has, bool convoy = false) => $"DOWN · WATCHING {partner} · {Next(when, price, has, convoy)}";
 
         /// The line on my partner's card while they are down (I am the one who pays).
         public static string Card(ReviveWhen when, int price, int mine) => when switch
@@ -51,10 +51,10 @@ namespace Hardlight.Runtime
         };
 
         /// ReviveShort (A the down mech, B the richest living mech, X its scrap, V the price): the line each pilot reads.
-        public static string Short(in HlEvent e, int local, string downName, ReviveWhen when)
+        public static string Short(in HlEvent e, int local, string downName, ReviveWhen when, bool convoy = false)
         {
             int price = (int)e.V, has = (int)e.X;
-            if (e.A == local) return "NOT ENOUGH SCRAP · " + Next(when, price, has);
+            if (e.A == local) return "NOT ENOUGH SCRAP · " + Next(when, price, has, convoy);
             if (e.B == local) return $"{downName} STAYS DOWN · REVIVE NEEDS {price} SCRAP (YOU HAVE {has})";
             return $"{downName} STAYS DOWN · REVIVE NEEDS {price} SCRAP";
         }

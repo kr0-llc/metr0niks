@@ -171,6 +171,65 @@ namespace Hardlight.Tests
             StringAssert.Contains("renderPassEvent = Event;", fog); StringAssert.Contains("renderPassEvent = Event;", field);
         }
 
+        // ---- per district (the Undercity visible pass, sub-slice A; kr0 2026-11-22 look Q4 "yes": rain at Undercity night, its own warm low band)
+
+        [Test]
+        public void Rain_UndercityAtNightWithTheNewLayer_TypedOverride_NeverOnLow()
+        {
+            Assert.That(HlFogRules.RainShown(1f, false, false, true, false, false), Is.True, "the Undercity at night rains by default (look undercity on)");
+            Assert.That(HlFogRules.RainShown(1f, false, false, false, false, false), Is.False, "look undercity off: today, dry");
+            Assert.That(HlFogRules.RainShown(0.2f, false, false, true, false, false), Is.False, "never by day");
+            Assert.That(HlFogRules.RainShown(1f, false, false, true, true, false), Is.False, "a typed look rain off wins");
+            Assert.That(HlFogRules.RainShown(1f, false, false, false, true, true), Is.True, "a typed look rain on rains anywhere");
+            Assert.That(HlFogRules.RainShown(1f, true, false, true, false, false), Is.False, "quality low: dry");
+            Assert.That(HlFogRules.RainShown(1f, true, false, true, true, true), Is.False, "quality low beats the override");
+            // the per-district rule with undercity false is the old one exactly
+            foreach (float t in new[] { 0f, 0.2f, 0.31f, 0.7f, 1f })
+                foreach (bool low in new[] { false, true }) foreach (bool fo in new[] { false, true }) foreach (bool set in new[] { false, true }) foreach (bool sw in new[] { false, true })
+                    Assert.AreEqual(HlFogRules.RainShown(t, low, fo, set, sw), HlFogRules.RainShown(t, low, fo, false, set, sw));
+        }
+
+        [Test]
+        public void Fog_UndercityWithTheNewLayer_SwitchAndLowQuality()
+        {
+            Assert.IsTrue(HlFogRules.FogShown(true, false, false, true));
+            Assert.IsFalse(HlFogRules.FogShown(true, false, false, false), "look undercity off: no street fog, as today");
+            Assert.IsFalse(HlFogRules.FogShown(false, false, false, true), "look fog off");
+            Assert.IsFalse(HlFogRules.FogShown(true, true, false, true), "quality low");
+            foreach (bool fs in new[] { false, true }) foreach (bool low in new[] { false, true }) foreach (bool fo in new[] { false, true })
+                Assert.AreEqual(HlFogRules.FogShown(fs, low, fo), HlFogRules.FogShown(fs, low, fo, false));
+            Assert.IsFalse(HlFogRules.GlowShown(false, false), "the lamp glow stays op 2 only");
+        }
+
+        [Test]
+        public void UndercityLook_FollowsTheSwitchAndTheDistrict()
+        {
+            var raid = new Raid(HlTune.Seed, 1, false, HlTune.Seed);
+            Assume.That(HlFogRules.IsUndercity(raid), "level 1 is the Undercity");
+            Assert.IsTrue(HlFogRules.UndercityLook(raid));
+            LookProfile.Set("undercity", false); Assert.IsFalse(HlFogRules.UndercityLook(raid));
+            LookProfile.Set("undercity", true); Assert.IsFalse(HlFogRules.UndercityLook(null));
+            Assert.IsFalse(HlFogRules.IsFoundry(raid));
+        }
+
+        [Test]
+        public void Fog_UndercityWarmBandIsTheStallLight_LowerThanOp2_SameCover()
+        {
+            var uc = HlFogRules.At(1f, 2f, true); var op2 = HlFogRules.At(1f, 2f);
+            Assert.AreEqual(op2.Density, uc.Density); Assert.AreEqual(op2.MaxOpacity, uc.MaxOpacity); Assert.AreEqual(op2.NearCap, uc.NearCap);
+            Assert.AreEqual(op2.NearTo, uc.NearTo); Assert.AreEqual(op2.FarFrom, uc.FarFrom); Assert.AreEqual(op2.Start, uc.Start);
+            Assert.AreEqual(HlFogRules.UcWarmBelow, uc.WarmBelow); Assert.AreEqual(HlFogRules.UcCoolAbove, uc.CoolAbove);
+            Assert.Less(uc.WarmBelow, op2.WarmBelow, "a lower band, under the signs");
+            // at night the low colour leans to the stall warm (ffd08a): more green than the sodium band, still warm (red over blue)
+            Assert.Greater(uc.ColourLow.g, op2.ColourLow.g - 1e-4f); Assert.Greater(uc.ColourLow.r, uc.ColourLow.b);
+            // by day no warmth: the low colour is the high one
+            var day = HlFogRules.At(0f, 2f, true);
+            Assert.AreEqual(day.Colour.r, day.ColourLow.r, 1e-4f); Assert.AreEqual(day.Colour.b, day.ColourLow.b, 1e-4f);
+            // undercity false is At(t, baseY) exactly
+            var same = HlFogRules.At(0.6f, 3f, false); var old = HlFogRules.At(0.6f, 3f);
+            Assert.AreEqual(old.ColourLow, same.ColourLow); Assert.AreEqual(old.WarmBelow, same.WarmBelow); Assert.AreEqual(old.Density, same.Density);
+        }
+
         [Test]
         public void LookFog_IsASwitch_DefaultOn_LookOldOff()
         {
@@ -379,7 +438,9 @@ namespace Hardlight.Tests
             StringAssert.Contains("* (1.0 - _HlHighFog.z));", outline, "far world lines keep their ink");
             Assert.That(outline, Does.Not.Contain("multi_compile _HL"), "no new keyword");
             var look = System.IO.File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs");
-            StringAssert.Contains("Shader.SetGlobalVector(HighFogId, HlFogRules.HighGlobal(e));", look);
+            // industrial scale fix pass (2026-11-21): w carries the sky skyline's drop (HlFogRules.SkyDrop), xyz still HighGlobal(e)
+            StringAssert.Contains("var hg = HlFogRules.HighGlobal(e); hg.w = drop;", look);
+            StringAssert.Contains("Shader.SetGlobalVector(HighFogId, hg);", look);
             var hg = HlFogRules.HighGlobal(1f);
             Assert.That(hg.x, Is.EqualTo(HlFogRules.HighHazeCut)); Assert.That(hg.y, Is.EqualTo(HlFogRules.HighIndigo)); Assert.That(hg.z, Is.EqualTo(HlFogRules.HighLineCut));
             Assert.That(HlFogRules.HighGlobal(float.NaN), Is.EqualTo(Vector4.zero));
@@ -400,6 +461,13 @@ namespace Hardlight.Tests
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlStreetFog.shader");
             StringAssert.Contains("float2 ex = max(max(_HlFogD.xy - wp.xz, wp.xz - _HlFogD.zw), 0.0);", src);
             StringAssert.Contains("a = max(a, _HlFogE.y * eu * eu * (3.0 - 2.0 * eu));", src);
+            // slice C fix pass: the warm low layer is the grid's (its lamps); past the edge it fades with the edge distance, so the ground in
+            // front of the furnace works is the cool horizon, not maroon
+            Assert.That(HlFogRules.WarmPastEdge(1f, 300f, 240f, 600f, 480f), Is.EqualTo(1f), "inside the grid: as before");
+            Assert.That(HlFogRules.WarmPastEdge(1f, -150f, 400f, 600f, 480f), Is.EqualTo(0.5f).Within(1e-5f), "half way out");
+            Assert.That(HlFogRules.WarmPastEdge(1f, -HlFogRules.EdgeSpan - 50f, 400f, 600f, 480f), Is.EqualTo(0f), "the works' far side: cool");
+            StringAssert.Contains("(1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1)) * (1.0 - eu)", src, "the shader's twin");
+            Assert.That(src.IndexOf("float eu = "), Is.LessThan(src.IndexOf("* (1.0 - eu)")), "eu is computed before the colour reads it");
             // with no raid (a test, a menu) the edge term is off
             var go = new GameObject("fog"); var f = go.AddComponent<HlLookFog>();
             try

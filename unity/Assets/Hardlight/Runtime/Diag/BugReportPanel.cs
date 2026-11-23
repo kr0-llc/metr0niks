@@ -124,20 +124,24 @@ namespace Hardlight.Runtime.Diag
             finally { cam.targetTexture = prevTarget; RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
         }
 
-        // The picture at most ShotSize.MaxWidth wide (a 4K frame as base64 PNG would pass the server's 6 MB cap).
+        // The picture at most ShotSize.MaxWidth wide (a 4K frame as base64 PNG would pass the server's 6 MB cap). Scaled on the CPU, on the
+        // bytes as captured: the GPU blit this replaced encoded the colours twice and washed every large Editor shot out (feedback V1).
         static Texture2D Fit(Texture2D tex)
         {
             ShotSize.Fit(tex.width, tex.height, out int w, out int h);
             if (w == tex.width && h == tex.height) return tex;
-            var rt = RenderTexture.GetTemporary(w, h, 0); var prev = RenderTexture.active;
+            byte[] src;
             try
             {
-                Graphics.Blit(tex, rt); RenderTexture.active = rt;
-                var small = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                small.ReadPixels(new Rect(0, 0, w, h), 0, 0); small.Apply();
-                Destroy(tex); return small;
+                if (tex.format != TextureFormat.RGBA32) { var c = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false); c.SetPixels32(tex.GetPixels32()); c.Apply(false); Destroy(tex); tex = c; }
+                src = tex.GetRawTextureData();
             }
-            finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
+            catch (Exception) { return tex; }
+            var bytes = ShotSize.Downscale(src, tex.width, tex.height, w, h);
+            if (bytes == null) return tex;
+            var small = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            small.LoadRawTextureData(bytes); small.Apply(false);
+            Destroy(tex); return small;
         }
 
         // F2 or ?: grab the frame, then open Settings on the form. The raid pauses under it (GDD-D139): solo the sim stands still; co-op

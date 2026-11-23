@@ -138,7 +138,7 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsNine() => Assert.AreEqual(9, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsEleven() => Assert.AreEqual(11, CampaignSave.CurrentVersion);
 
         // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
         [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
@@ -150,11 +150,25 @@ namespace Metr0niks.Core.Tests
         }
 
         // GDD-D153 (8) reworked: a version 8 save has no Heat and keeps the five exposed types
-        [Test] public void AVersion8Save_MigratesToNine_KeepingExposed_WithNoHeat()
+        [Test] public void AVersion8Save_MigratesToCurrent_KeepingExposed_WithNoHeat()
         {
             var s = CampaignSave.NewCampaign(7); s.Version = 8; s.OpState.Exposed = 0b10101; s.OpState.Heat = true;
             s.Migrate();
-            Assert.AreEqual(9, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsFalse(s.OpState.Heat); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsFalse(s.OpState.Heat); Assert.IsNull(s.Validate(P));
+        }
+
+        // GDD-D172: a version 9 save had six ops; ops 1 and 2 keep their districts, the rest are dropped and an op past 2 in progress is left
+        [Test] public void AVersion9Save_KeepsOps1And2_AndDropsTheOldOps3To6()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 9;
+            var p = s.OpState; p.Done = 0b1101; p.Unlocked = 0b111111; p.CrateOps = 0b1001; p.InOp = true; p.Op = 4; p.Step = 2; p.Run = 1;
+            p.Paid = new byte[] { 1, 3, 7, 7, 7, 7 };
+            s.Migrate();
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version);
+            Assert.AreEqual(Ops.Bit(1), p.Done, "op 1 kept, the old ops 3 and 4 dropped"); Assert.AreEqual(Ops.Bit(1) | Ops.Bit(2), p.Unlocked);
+            Assert.AreEqual(Ops.Bit(1), p.CrateOps); Assert.IsFalse(p.InOp, "the old op 4 is left");
+            CollectionAssert.AreEqual(new byte[] { 1, 3, 0, 0 }, p.Paid);
+            Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
@@ -181,9 +195,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsFourteen_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsSixteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(14, CampaignCode.Version);
+            Assert.AreEqual(16, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
@@ -258,13 +272,13 @@ namespace Metr0niks.Core.Tests
             Assert.Fail("no seed offers vow " + id);
         }
 
-        [Test] public void Tithe_BanksOneHundredOnce_AndDoublesTheRepairPrice()
+        [Test] public void Tithe_BanksOneHundredOnce_AndDoublesTheStallsRepairPrice()
         {
             var c = AtSafehouse(); c.Save.Bank = 7; OfferWith(c, 2);
-            Assert.AreEqual(5, c.SafehouseRepairPrice(20), "1 scrap per 4 armour before");
+            Assert.AreEqual(10, c.StallRepairPrice(20), "1 scrap per 2 armour before"); Assert.AreEqual(0, c.SafehouseRepairPrice(20), "the Chapel is free");
             Assert.IsNull(c.TakeVow(2)); Assert.AreEqual(107, c.Save.Bank);
             Assert.IsNotNull(c.TakeVow(2)); Assert.AreEqual(107, c.Save.Bank, "not twice");
-            Assert.AreEqual(2, c.VowedRules.RepairPerScrap); Assert.AreEqual(10, c.SafehouseRepairPrice(20), "1 scrap per 2 armour after");
+            Assert.AreEqual(2, c.VowedRules.RepairPerScrap); Assert.AreEqual(20, c.StallRepairPrice(20), "1 scrap per armour after"); Assert.AreEqual(0, c.SafehouseRepairPrice(20));
             Assert.AreEqual(4, c.Rules.RepairPerScrap, "the base rules are untouched");
         }
         [Test] public void Glass_LowersTheMaxArmour_AndClampsTheCarriedArmour()

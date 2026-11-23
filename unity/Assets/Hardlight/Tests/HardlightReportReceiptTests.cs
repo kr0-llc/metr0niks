@@ -98,6 +98,7 @@ namespace Hardlight.Tests
         [Test]
         public void DevRaid_SaysNotBanked_NoPaid()
         {
+            g.MarkDevCampaign();   // a dev mission: the campaign (or the raid) carries the dev mark
             var rep = Open(Snap(scrapKills: 31), bankBefore: 100, bankAfter: 100);
             rep.Skip();
             Assert.AreEqual("0", rep.BankText.text);
@@ -105,6 +106,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("−31", dev.value);
             Assert.IsFalse(rep.StampBox.gameObject.activeInHierarchy, "no PAID");
             Assert.AreEqual(0, ReportScreen.Sum(ReportScreen.Receipt(Snap(scrapKills: 31), 0, 0, 0)), "it still adds up");
+            g.Campaign.Save.Dev = false;
             var normal = Open(Snap(scrapKills: 31), bankBefore: 100, bankAfter: 131);
             Assert.IsTrue(normal.StampBox.gameObject.activeInHierarchy); Assert.IsFalse(normal.Shown.Any(l => l.label == PlayerWords.NotBanked));
         }
@@ -329,12 +331,12 @@ namespace Hardlight.Tests
         // ---- release pass 2026-11-18 (playtester run 2, finding 2): an op raid's death is not the climb's
 
         [Test]
-        public void AnOpRaidDeath_SaysOpLost_AndTheStepItGoesBackTo_NotTheClimb()
+        public void AnOpRaidDeath_SaysOpKept_AndTheStepItGoesBackTo_NotTheClimb()
         {
             g.Campaign.Progress.Take(1); Assert.IsNull(g.Campaign.StartOp(2, 7));
             typeof(HlGame).GetProperty("RaidOp").SetValue(g, new OpStamp { OpId = 2, Step = 0, Kind = StepKind.Convoy, Alert = 2 });
             var rep = Open(Snap(), died: true, bankBefore: 100, bankAfter: 100);
-            StringAssert.StartsWith("OP LOST · BACK TO STEP 1 CONVOY", rep.ReachedText.text);
+            StringAssert.StartsWith("OP KEPT · BACK TO STEP 1 CONVOY", rep.ReachedText.text);
             StringAssert.DoesNotContain("ALERT", rep.ReachedText.text); StringAssert.DoesNotContain("WAVE", rep.ReachedText.text);
             StringAssert.DoesNotContain("climb", rep.LostText.text); StringAssert.DoesNotContain("wave", rep.LostText.text, "a Convoy has no waves");
             Assert.AreEqual(PlayerWords.BackToGarage, rep.NewClimbButton.GetComponentInChildren<Text>().text, "no NEW CLIMB on an op");
@@ -344,7 +346,7 @@ namespace Hardlight.Tests
         public void AnOpUplinkDeath_KeepsTheWaveInTheLostLine()
         {
             var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Uplink, Alert = 1 }, 0, 50);
-            StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP LOST · BACK TO STEP 1 UPLINK", d.reached);
+            StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP KEPT · BACK TO STEP 1 UPLINK", d.reached);
         }
 
         [Test]

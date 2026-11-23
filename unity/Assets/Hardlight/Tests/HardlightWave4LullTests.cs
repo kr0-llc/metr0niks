@@ -16,7 +16,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(seed, 1, true, seed, null, null, 1);
             r.Dev.God = true;
-            r.DevJumpWave(4); r.Events.Clear();
+            r.DevSpliceRelays(); r.DevJumpWave(4); r.Events.Clear();
             return r;
         }
 

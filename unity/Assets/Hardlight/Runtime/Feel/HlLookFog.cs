@@ -75,6 +75,11 @@ namespace Hardlight.Runtime.Feel
         public static float FogStretch(float e) => Mathf.Lerp(1f, HighFogStretch, Mathf.Clamp01(e));
         /// _HlHighFog for HlInkOutline at ease e: x the share of the neon haze cut, y how far its colour goes to the sky top, z the share of the
         /// far world line fade cut. Zero at the street (and the global's default when no look runs).
+        /// The sky skyline's drop (HlInkOutline, _HlHighFog.w; fix pass 2026-11-21, playtest s7): from SkyDropFrom metres over the street
+        /// the painted skyline sinks by the camera's extra height over SkyDropDist (a city that far out), so its foot stays under the far
+        /// ground's horizon from the high orbit. 0 at eye height and for NaN.
+        public const float SkyDropFrom = 20f, SkyDropDist = 900f;
+        public static float SkyDrop(float camH) => float.IsNaN(camH) ? 0f : Mathf.Max(0f, camH - SkyDropFrom) / SkyDropDist;
         public static Vector4 HighGlobal(float e) { e = float.IsNaN(e) ? 0f : Mathf.Clamp01(e); return new Vector4(HighHazeCut * e, HighIndigo * e, HighLineCut * e, 0f); }
 
         /// The street fog seen from a camera camH metres over the street at blend t: the cover eases to HighFogKeep and the high colour
@@ -117,6 +122,17 @@ namespace Hardlight.Runtime.Feel
             return EdgeMax * Mathf.Lerp(EdgeDayShare, 1f, Mathf.Clamp01(t)) * u * u * (3f - 2f * u);
         }
 
+        /// The warm low share past the edge (slice C fix pass, 2026-11-21; the capture set read a "warm maroon fog tint when heroes are on":
+        /// not a material or global leak from the hero mesh (it adds none and writes no global), but the warm low layer (WarmAt) over the
+        /// bare skirt ground the old sight corridor left in front of the works, under the edge term's full cover; with the heroes off,
+        /// cards stood there and the fog sampled them high and cool). The lamps are only in the grid, so past its rect the warmth fades over
+        /// EdgeSpan with the edge term's own distance (the shader's twin).
+        public static float WarmPastEdge(float warm, float x, float z, float l, float d)
+        {
+            float ox = Mathf.Max(Mathf.Max(-x, x - l), 0f), oz = Mathf.Max(Mathf.Max(-z, z - d), 0f);
+            return warm * (1f - Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) / EdgeSpan));
+        }
+
         public static bool IsFoundry(Hardlight.Sim.Raid raid) => raid != null && raid.Spec != null && raid.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt;
 
         /// Rain at blend t: never on quality low; `look rain` set by hand decides anywhere; else op 2 rains past RainFrom and other districts do not.
@@ -128,6 +144,49 @@ namespace Hardlight.Runtime.Feel
 
         /// The fog: op 2 only, `look fog` on, never on quality low (low keeps the plain linear fog of today).
         public static bool FogShown(bool fogSwitch, bool low, bool foundry) => fogSwitch && !low && foundry;
+
+        // ---- per district (the Undercity visible pass, sub-slice A; kr0 2026-11-22, look question 4: "yes"): the Undercity rains past
+        // RainFrom at night and gets the street fog with its own warm low band, both only while `look undercity` is on (off: today exactly).
+        // A typed `look rain on|off` still overrides anywhere; quality low still turns both off. `undercity` below means the district is
+        // the Undercity and `look undercity` is on (UndercityLook).
+
+        /// The Undercity with the new layer on (the district's profile is Undercity and `look undercity` is on).
+        public static bool UndercityLook(Hardlight.Sim.Raid raid) => LookProfile.Undercity && IsUndercity(raid);
+        public static bool IsUndercity(Hardlight.Sim.Raid raid) => raid != null && raid.Spec != null && raid.Spec.Profile == Hardlight.Gen.ProfileId.Undercity;
+
+        /// Rain at blend t per district: never on quality low or by day; a typed `look rain` decides anywhere; else op 2 and the Undercity
+        /// (with `look undercity` on) rain past RainFrom.
+        public static bool RainShown(float t, bool low, bool foundry, bool undercity, bool rainSet, bool rainSwitch)
+        {
+            if (low || !(t > HlDayNight.RainFrom)) return false;
+            return rainSet ? rainSwitch : foundry || undercity;
+        }
+
+        /// The fog per district: op 2 or the Undercity (with `look undercity` on), `look fog` on, never on quality low.
+        public static bool FogShown(bool fogSwitch, bool low, bool foundry, bool undercity) => fogSwitch && !low && (foundry || undercity);
+
+        /// The Undercity's warm low band: the stall light (UcColour.Warm, ffd08a, the shop mouths' glow) instead of the Foundry's sodium,
+        /// mixed UcWarmMix toward it as the night comes in, and kept lower (UcWarmBelow to UcCoolAbove metres) so the stalls glow under the
+        /// tenement fronts and the signs above stay clear. Cover (density and caps) is the Foundry's, so units read the same at fight range.
+        public const float UcWarmMix = 0.42f, UcWarmBelow = 5f, UcCoolAbove = 18f;
+        public static readonly Color UcWarmHex = HlPalette.Hex("ffd08a");
+
+        /// The fog at blend t over a street at baseY in a district: the Undercity takes its own day key (HlDayNight.Blend(t, false)) and
+        /// its warm low band; any other district is At(t, baseY).
+        public static FogParams At(float t, float baseY, bool undercity)
+        {
+            if (!undercity) return At(t, baseY);
+            t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
+            var sky = HlDayNight.Blend(t, false).SkyBottom;
+            var high = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f);
+            var low = Color.Lerp(high, UcWarmHex * FogValue, UcWarmMix * HlDayNight.Lamps(t)); low.a = 1f;
+            return Clamp(new FogParams
+            {
+                Density = Density * Mathf.Lerp(DayShare, 1f, t), Falloff = Falloff, Start = Start, MaxOpacity = MaxOpacity, Base = baseY, Extinction = Extinction,
+                NearCap = NearCap, NearTo = NearTo, FarFrom = FarFrom, WarmBelow = UcWarmBelow, CoolAbove = UcCoolAbove,
+                Colour = high, ColourLow = low,
+            });
+        }
         /// The lamp glow (halos, cones, pools): op 2 only, never on quality low; `look fog` does not touch it.
         public static bool GlowShown(bool low, bool foundry) => !low && foundry;
         /// The glow mesh is built for op 2 districts only (the Undercity has none).
@@ -245,11 +304,14 @@ namespace Hardlight.Runtime.Feel
 
         /// The look at blend t: the fog shown (HlFogRules.FogShown), the glow shown (HlFogRules.GlowShown), the lamps' level
         /// (HlWeather.LampLevel) and whether it rains (flecks in the cones).
-        public void Apply(float t, bool shown, bool glow, float lampLevel, bool rain)
+        public void Apply(float t, bool shown, bool glow, float lampLevel, bool rain) => Apply(t, shown, glow, lampLevel, rain, false);
+
+        /// The same, with the district's warm low band: undercity picks HlFogRules.At(t, baseY, true) (the Undercity visible pass).
+        public void Apply(float t, bool shown, bool glow, float lampLevel, bool rain, bool undercity)
         {
             Shown = shown && mat != null;
             GlowShown = glow && mat != null && lampLevel > 0.001f;
-            var p = HlFogRules.At(t, weather != null ? weather.StreetY : 0f);
+            var p = HlFogRules.At(t, weather != null ? weather.StreetY : 0f, undercity);
             Params = p; Seen = p; lastT = t; heightAt = float.NaN;
             if (mat == null) return;
             bool web = HlFogRules.Web;
