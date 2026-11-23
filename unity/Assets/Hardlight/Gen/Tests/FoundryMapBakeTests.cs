@@ -14,8 +14,9 @@ namespace Hardlight.Gen.Tests
         RaidLevel M; MapSpec spec;
 
         // The grid hash of AuthoredMap.Build(foundry.json). Cause lines, newest first:
+        // M4 fix round (coordinator's Unity check): three wall trenches by the lane walls grated shut (no open spans); was 17728065397935742257.
         // M4: the Convoy lane: 24 m walled streets, 16 m chokes, pockets, the bund wall, the toothed bay roof, the H1 to H6 props, the spur's buffer and the quay yard track (GDD-D194).
-        const ulong GridHash = 17728065397935742257UL;
+        const ulong GridHash = 4135874058978322051UL;
 
         [OneTimeSetUp]
         public void Load()
