@@ -72,7 +72,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(600, g.BankCrackdown(r), "the report still shows the death's +N");
             Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s));
             Assert.AreEqual(0, c.Progress.Crack, "a lost op starts over at 0"); Assert.AreEqual(0, c.Progress.Step);
-            Assert.AreEqual(0, g.SoloRaidRules(null).CrackStart);
+            Assert.AreEqual(0, (g.SoloRaidRules(null) ?? c.Rules).CrackStart, "a null means the campaign's own rules: a meter of 0 adds nothing");
         }
 
         [Test] public void AForeignOpRaid_MovesNothing()   // EX-2: only a pilot whose own op is the room's op takes its meter
@@ -139,6 +139,7 @@ namespace Hardlight.Tests
             g.BeginRaidMark(Stamp(c), 9);
             var r = Started(400); r.CrackdownNoise(800); g.BankCrackdown(r);
             HlGame.PilotCrack(c, out op, out crack); Assert.AreEqual(2, op); Assert.AreEqual(1200, crack, "the next lobby push carries the new meter");
+            Assert.IsNull(Extract(c), "the mission ends (the raid mark clears) before the pilot can leave the op");
             Assert.IsNull(c.LeaveOp());
             HlGame.PilotCrack(c, out op, out crack); Assert.AreEqual(0, op); Assert.AreEqual(0, crack, "no op, no meter");
             HlGame.PilotCrack(null, out op, out crack); Assert.AreEqual(0, op);

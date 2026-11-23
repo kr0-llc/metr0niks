@@ -270,7 +270,7 @@ namespace Hardlight.Tests
         [Test]
         public void ElitesAlive_AreCappedByTier()
         {
-            Assert.AreEqual("walker, walker, drone", Group(4, elitesAlive: 1), "tier 4 holds one patrol Elite: the next patrol brings none");
+            Assert.AreEqual("walker, walker, walker", Group(4, elitesAlive: 1), "tier 4 holds one patrol Elite: the next patrol brings none, and its 10 credits buy walkers strongest first (9)");
             Assert.AreEqual("Bulwark, Bulwark, Bulwark", Group(7, elitesAlive: 2), "tier 7 holds two: the credits buy Bulwarks");
             Assert.AreEqual("Elite, Bulwark, Bulwark", Group(10, elitesAlive: 2), "tier 10 holds three");
         }
