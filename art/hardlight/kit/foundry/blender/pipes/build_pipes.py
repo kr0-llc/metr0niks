@@ -735,6 +735,9 @@ def main():
         table[pid] = row
         print('%-20s %s tri %4s / %4s / %4s  %g x %g, %g high' % (pid, meta['truth'], row.get('tri0'), row.get('tri1', '-'),
                                                                  row.get('tri2', '-'), meta['w'], meta['depth'], meta['h']))
+    if os.path.exists(table_path):   # keep the r2 rows (build_pipes_r2.py writes them) on a full rebuild
+        for k, v in json.load(open(table_path)).items():
+            if v.get('round') == 'r2' and k not in table: table[k] = v
     json.dump(table, open(table_path, 'w'), indent=1, sort_keys=False)
     print('wrote', os.path.relpath(table_path, K.REPO))
     for e in errors: print('ERROR', e)
