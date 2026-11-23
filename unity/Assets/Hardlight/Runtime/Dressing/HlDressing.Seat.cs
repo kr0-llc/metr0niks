@@ -215,6 +215,13 @@ namespace Hardlight.Runtime.Dressing
                     it.Hidden = true; items[i] = it; gone++; crates++;
                     continue;
                 }
+                if (it.Kind == Kind.BladeSign)
+                {
+                    // S1 (float lint, FloatingPropsTests reds on seeds 4 and 92776168): a blade stands proud of its wall but its lowest metre needs wall
+                    // behind it; one over a lower roof or a step has none and is not drawn (the same rule the other signs already follow)
+                    if (!Supported(g, it)) { it.Hidden = true; items[i] = it; gone++; }
+                    continue;
+                }
                 if (it.Kind == Kind.Shutter || it.Kind == Kind.VerticalSign || it.Kind == Kind.FasciaSign)
                 {
                     // flat on the wall where Place put them by rule: one standing into a stair, a ledge or a jutting wall is not drawn
@@ -272,6 +279,30 @@ namespace Hardlight.Runtime.Dressing
                 GroundAll(d.Grid, SpillItems, Boards, out _, out _);
             }
             SeatBoardsMoved = FollowPlates(before, Items, Boards, coveredBoards);
+            SeatPoles(d.Grid);
+        }
+
+        /// S1 (PropsGroundedTests reds): a pole board whose foot stands over a ledge's edge or in a step puts the foot back on the floor cell
+        /// against its wall (the board's Pos, Lx and Lz stay, so the propaganda ids and the sim's pins never move; only the column moves). Returns how many moved.
+        public int SeatPoles(CityLabGrid g)
+        {
+            int moved = 0;
+            for (int i = 0; i < Boards.Count; i++)
+            {
+                var b = Boards[i];
+                if (b.Kind != BoardKind.Pole || !b.Standalone) continue;
+                bool Ok(Vector3 f) => g.Get(Mathf.FloorToInt(f.x), Mathf.FloorToInt(f.y - RestTol), Mathf.FloorToInt(f.z)) != 0 && g.Get(Mathf.FloorToInt(f.x), Mathf.FloorToInt(f.y + RestTol), Mathf.FloorToInt(f.z)) == 0;
+                if (Ok(b.Foot)) continue;
+                var n = Outward(b.Dir);
+                foreach (float t in new[] { 0.5f, 1f, 1.5f })
+                {
+                    var f = b.Foot - n * t;
+                    if (!Ok(f)) continue;
+                    b.Foot = f; Boards[i] = b; moved++;
+                    break;
+                }
+            }
+            return moved;
         }
     }
 }

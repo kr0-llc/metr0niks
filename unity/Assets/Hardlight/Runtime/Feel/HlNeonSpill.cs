@@ -47,6 +47,17 @@ namespace Hardlight.Runtime.Feel
         float nextPick; bool on;
         float level, poolLevel; int cap, poolCap; List<HlDressing.Item> fadeItems;
         public HlDayNight.Fade Fader => fade;
+        /// Undercity night (look swarm S3): bigger, brighter pools under signs, shop fronts and screens, inside the same 12 lights (1 and 1 elsewhere).
+        float rangeScale = 1f, intensityScale = 1f;
+        public const float UcRangeScale = 1.6f, UcIntensityScale = 1.5f;
+        public void SetScale(float range, float intensity) { rangeScale = range; intensityScale = intensity; warm = range > 1f; }
+        bool warm;   // Undercity night: spill takes HlNightPools.Policy (sodium and teal; pink and violet fall to sodium at a third)
+        Color SpillTint(Color sign)
+        {
+            if (!warm) return HlNeonMath.SpillColour(sign);
+            var c = HlNightPools.Policy(sign, out float k); if (k <= 0f) { c = HlNightPools.Sodium; k = 0.35f; }
+            return c * k;
+        }
         public float Level => level;
         HlDressing goneOf; Func<int, bool> goneFn;   // the dressing's IsGone as one cached delegate (no garbage per pick)
 
@@ -119,10 +130,10 @@ namespace Hardlight.Runtime.Feel
                 if (((moved >> i) & 1) != 0 && c >= 0 && c < fadeItems.Count)
                 {
                     var it = fadeItems[c];
-                    l.transform.position = SpillPos(it); l.color = HlNeonMath.SpillColour(it.Colour); l.range = RangeFor(it);
+                    l.transform.position = SpillPos(it); l.color = SpillTint(it.Colour); l.range = RangeFor(it) * rangeScale;
                 }
                 float k = c >= 0 && c < fadeItems.Count ? fade.Level[i] * level : 0f;
-                if (k > 0.01f) { l.intensity = IntensityFor(fadeItems[c]) * k; l.enabled = true; }
+                if (k > 0.01f) { l.intensity = IntensityFor(fadeItems[c]) * intensityScale * k; l.enabled = true; }
                 else l.enabled = false;
             }
         }

@@ -113,6 +113,7 @@ namespace Hardlight.Sim
                 if (!IsRaceMark(k) || MarkPassed(k) || Truck.Arc < stopArc(k) - 0.01f) continue;
                 raceMarks |= 1 << k;
                 raceAdd(aliveCount == 1 ? Tune.RaceMarkAddSolo : Tune.RaceMarkAdd, 2, k);
+                if (Tune.MarkerPilotPod != 0) layTruckPod(Truck.X - Truck.Dz * Tune.StopPodSide, Truck.Z + Truck.Dx * Tune.StopPodSide, 0f);   // off by default (measurement)
             }
         }
 

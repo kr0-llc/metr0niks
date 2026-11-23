@@ -86,6 +86,7 @@ namespace Hardlight.Sim
             TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
             placeTruck(0f);
             for (int i = 0; i < Mechs.Count; i++) standNearTruck(Mechs[i], i);
+            if (Mechs.Count == 1 && Tune.SoloPilotArmor != 1f) { var sm = Mechs[0]; sm.MaxArmor *= Tune.SoloPilotArmor; sm.Armor = sm.MaxArmor; }   // off by default (measurement)
             // the garrisons of the weigh-gate (0.7 of wave 1), the furnace gate (wave 1) and the quay gate (wave 3 and a Bulwark)
             stopGarr = new int[m.Stops.Length];
             for (int i = 0; i < stopGarr.Length; i++) stopGarr[i] = -1;

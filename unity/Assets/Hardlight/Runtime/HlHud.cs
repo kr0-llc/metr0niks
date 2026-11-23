@@ -1438,7 +1438,7 @@ namespace Hardlight.Runtime
         /// how many live, whether this mech is in it or dead. Same key, same strings, so the HUD builds them only when it changes.
         /// GDD-D167: Uplink relays lock the terminal (in the approach, until min(placed, 2) are spliced): the strip names the relays
         /// (RelayFeel.Objective, NEXT RELAY n M), the edge arrow and the hold ring stay off, so nothing points at a terminal that refuses.
-        public static bool Locked(Raid r) => r.Phase == ExtractPhase.Approach && r.RelaysLocked;
+        public static bool Locked(Raid r) => r.RelaysShown;   // GF-1 (kr0 2026-11-23): the relays from wave 1's clear, not only the approach
         /// Whole metres in plan to the relay the guide points at (the sim's trail goal), -1 none.
         public static int NextRelayMetres(Raid r, Mech m) { int i = Feel.RelayFeel.NextRelay(r, m.X, m.Z); return i >= 0 ? Feel.RelayFeel.Metres(r.Relays[i], m.X, m.Z) : -1; }
 
@@ -1483,7 +1483,7 @@ namespace Hardlight.Runtime
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : HoldZone + " · " + Percent(r.Charge) + "%";
                     }
-                default: return null;
+                default: return Locked(r) ? Feel.RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired) : null;   // GF-1: the relays during the waves from wave 1's clear
             }
         }
 
@@ -1507,7 +1507,7 @@ namespace Hardlight.Runtime
                         if (!m.Dead && !r.InZone(m)) return "YOU ARE OUTSIDE · " + speed;
                         return (living - inside == 1 ? "PARTNER OUTSIDE · " : $"{living - inside} OUTSIDE · ") + speed;
                     }
-                default: return null;
+                default: if (Locked(r)) { int n = NextRelayMetres(r, m); return n >= 0 ? Feel.RelayFeel.NextRelay(n) : null; } return null;   // GF-1
             }
         }
 

@@ -60,6 +60,8 @@ Shader "Hardlight/InkLit"
         _KitPanels ("Kit shade: panel value step amount (0 off)", Range(0,1)) = 0
         _StateWindows ("Facade kinds 2 to 5 (clinic, transit, State annex, megacorp): lit windows are sodium, warm white or white, never pink or cyan (1 on, 0 the old accents)", Range(0,1)) = 1
         _KitWindows ("Kit shade: lit window slots amount, night only (0 off)", Range(0,1)) = 0
+        _KitGround ("Kit shade: street-level breakup, plinth, dark panes, door slots, lit ground-floor windows (0 off)", Range(0,1)) = 0
+        _KitWindowStyle ("Kit windows: 0 street and megablock walls, 1 the far ring (sparse, sodium and warm white)", Float) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -93,7 +95,7 @@ Shader "Hardlight/InkLit"
             float _KitWin;
             float _EmissionFromVertex;
             half _StateWindows;
-            half _KitPalette; half _KitGrime; half _KitStreaks; half _KitPanels; half _KitWindows;
+            half _KitPalette; half _KitGrime; half _KitStreaks; half _KitPanels; half _KitWindows; half _KitWindowStyle; half _KitGround;
             float4 _GroundParams; float4 _GroundTile; half4 _GroundStreet; half4 _GroundPaint; half4 _GroundHazard; half4 _GroundGov; half4 _GroundInk; half4 _GroundWater; half4 _GroundSteel;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -192,8 +194,12 @@ Shader "Hardlight/InkLit"
             {
                 float3 ws = i.positionWS;
                 float2 gwx = ddx(ws.xz), gwy = ddy(ws.xz);   // the Foundry floor's gradients, taken before any branch (HlGround.hlsl)
-                if (_SeeThrough > 0.5) HlClipColour(ws, i.positionCS.xy);
                 float3 n = normalize(i.normalWS);
+                // kit windows (S5): lit panes are computed before the see-through fade and are never stippled by it (the fade is a hole in a wall, not in a light)
+                float3 kitWin = 0;
+                if (_UseVertexColor > 0.5 && _KitWindows > 0.001)
+                    kitWin = InkKitWindows(ws, n, i.uv, i.color.a, max(_HlNightBlend, _HlNeon.x), _KitWindows, _KitWindowStyle, distance(ws, _WorldSpaceCameraPos), _KitGround);
+                if (_SeeThrough > 0.5 && dot(kitWin, float3(1, 1, 1)) < 0.02) HlClipColour(ws, i.positionCS.xy);
                 // cel look: mechs, bosses and enemies (HlLook.ActorLayer bit 8, EnemyLayer bit 9) get flat two-band shading; the world keeps the ink v2 wash
                 // _HlCel.x 2 (Settings CEL ALL): the world takes the two flat bands too
                 bool cel = _HlCel.x > 0.5 && (_HlCel.x > 1.5 || (asuint(unity_RenderingLayer.x) & 0x300u) != 0u);
@@ -280,9 +286,9 @@ Shader "Hardlight/InkLit"
                     kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.2, kUp));
                 }
                 // Undercity kit shading (S5, InkNoise.hlsl): each feature off at 0, so every other material is unchanged; _HlNightBlend is 0 when unset
-                float3 kitEm = 0;
-                if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitWindows) > 0.001)
-                    InkKitShade(albedo, kitEm, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), _KitWindows, max(_HlNightBlend, _HlNeon.x), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv);
+                float3 kitEm = kitWin;
+                if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitGround) > 0.001)
+                    InkKitShade(albedo, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv, _KitGround);
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);

@@ -52,9 +52,8 @@ float InkFbm2(float2 p)
 // amount (0 = off, 1 = full): amt.x palette, amt.y grime, amt.z streaks, amt.w panels; windows is the sixth. night is the global night
 // blend (0 when unset). albedo is the linear surface colour in and out; emis is the HDR light to add after lighting (zero by day).
 // Palette: red, gunmetal, white, grey and sodium orange only. No pink, no cyan. Rust is browner and darker than State red.
-void InkKitShade(inout float3 albedo, out float3 emis, float3 ws, float3 n, float4 amt, float windows, float night, float dist, float wallFlag, float2 faceUV)
+void InkKitShade(inout float3 albedo, float3 ws, float3 n, float4 amt, float dist, float wallEnc, float2 faceUV, float ground)
 {
-    emis = 0;
     float2 fwUV = fwidth(faceUV) + 1e-4;   // derivatives stay outside the branches
     float3 an = abs(n);
     float wall = 1.0 - smoothstep(0.25, 0.5, an.y);
@@ -103,28 +102,69 @@ void InkKitShade(inout float3 albedo, out float3 emis, float3 ws, float3 n, floa
     {
         float2 pc = floor(float2(u / 3.0, ws.y / 3.2));
         float q = floor(InkHash12(pc * 1.31 + axis) * 3.0) / 2.0 - 0.5;
-        albedo *= 1.0 + q * 0.12 * saturate(amt.w) * wall * saturate(1.6 - dist / 90.0);
+        float nearK = 1.0 + 0.7 * ground * (1.0 - smoothstep(4.0, 12.0, ws.y - 1.0));   // street level: bigger steps, where a mech's eye is
+        albedo *= 1.0 + q * 0.12 * saturate(amt.w) * nearK * wall * saturate(1.6 - dist / 90.0);
     }
 
-    // 5. lit window slots and light strips, on real wall panels only (wallFlag is the vertex alpha UndercityKitView sets on big flat faces; faceUV is
-    // that face's own bay and floor coordinate, whole numbers at the cell edges, so slots sit in rows and columns and never touch a corner).
-    // About 30% of cells light at full night, warm sodium and tungsten most, some white, a few teal; steady; cells come on one by one as night rises.
-    if (windows > 0.001 && night > 0.001 && wallFlag > 0.5 && wall > 0.001 && ws.y > 2.5)
+    // 6. street level (ground > 0.5): a darker plinth for the first 1.4 m, dark glass panes and door slots on the wall's own bay grid within 12 m,
+    // so a lane wall is never a blank slab. Crisp flat steps; panes and doors only on real wall faces (wallEnc > 0).
+    if (ground > 0.5 && wall > 0.001)
     {
-        float2 id = floor(faceUV), f = frac(faceUV);
-        float face = an.x > an.z ? ws.x : ws.z;
-        float2 hid = id + frac(face * 0.37) * 57.0;
-        float r = InkHash12(hid * 1.77 + 3.1), r2 = InkHash12(hid * 2.91 + 9.7);
-        float share = 0.3 * smoothstep(0.0, 0.7, night);
-        float on = step(1.0 - share, r);
-        bool strip = r2 > 0.93;
-        float2 lo = strip ? float2(0.06, 0.47) : float2(0.2, 0.4), hi = strip ? float2(0.94, 0.53) : float2(0.8, 0.58);
-        float m = smoothstep(lo.x - fwUV.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fwUV.x, f.x)) * smoothstep(lo.y - fwUV.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fwUV.y, f.y));
-        float k = frac(r2 * 7.31);
-        float3 col = strip ? float3(1.0, 0.93, 0.8)
-                   : (k < 0.3 ? float3(1.0, 0.45, 0.06) : (k < 0.68 ? float3(1.0, 0.7, 0.3) : (k < 0.88 ? float3(1.0, 0.95, 0.85) : float3(0.2, 0.62, 0.55))));   // sodium, tungsten, white, teal
-        emis = col * (m * on * saturate(windows) * 2.4 * saturate(1.5 - dist / 130.0));
+        float h = ws.y - 1.0;
+        float plinth = 1.0 - smoothstep(1.35, 1.45, h);
+        albedo *= 1.0 - 0.38 * plinth * wall * saturate(1.5 - dist / 60.0) * ground;
+        if (wallEnc > 0.002 && h < 12.0 && faceUV.y >= 0.0 && faceUV.y < 4.0)
+        {
+            float2 id = floor(faceUV), f = frac(faceUV);
+            float floors = round(wallEnc * 128.0);
+            float fseed = dot(floor(n.xz * 16.0 + 0.5), float2(0.37, 0.61)) + floors * 0.173;
+            float2 hid = id + frac(fseed * 0.37) * 57.0;
+            float r = InkHash12(hid * 1.77 + 3.1), r2 = InkHash12(hid * 2.91 + 9.7);
+            bool door = id.y < 0.5 && r2 < 0.12;
+            float2 lo = door ? float2(0.3, 0.0) : float2(0.2, 0.3), hi = door ? float2(0.7, 0.63) : float2(0.8, 0.757);
+            float m = smoothstep(lo.x - fwUV.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fwUV.x, f.x)) * smoothstep(lo.y - fwUV.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fwUV.y, f.y));
+            float has = (door || r < 0.55) ? 1.0 : 0.0;
+            float fade = saturate(1.6 - dist / 70.0);
+            albedo = lerp(albedo, albedo * (door ? float3(0.3, 0.3, 0.32) : float3(0.28, 0.32, 0.4)), m * has * fade * ground);
+        }
     }
+}
+
+// ---- Kit windows (Undercity look S5, night): crisp flat rectangles on real wall panels, steady, emissive only. wallEnc is the vertex alpha UndercityKitView
+// sets on a big flat face: floors / 128 (0 = not a wall). faceUV is that face's coordinate: x in bays (whole numbers at the cell edges, about 2 m
+// across), y in floors of exactly 3.5 m from the face's foot. Each window is 1.2 m x 1.6 m with a dark mullion down the middle, a flat colour, a
+// brighter one in five; 35 to 40% of cells lit at full night; tall faces (megablocks, 8 floors or more) light whole rows as long strips of small
+// panes. style 1 (the far ring) is sparse (14%), sodium and warm white only, no mullion. No dither: this is added after the see-through fade.
+float3 InkKitWindows(float3 ws, float3 n, float2 faceUV, float wallEnc, float night, float amount, float style, float dist, float ground)
+{
+    float3 an = abs(n);
+    float floors = round(wallEnc * 128.0);
+    float2 fw = fwidth(faceUV) + 1e-4;
+    if (amount < 0.001 || night < 0.001 || floors < 0.5 || an.y > 0.4 || (ground < 0.5 && ws.y < 2.5)) return 0;
+    float2 id = floor(faceUV), f = frac(faceUV);
+    if (id.y < 0.0 || id.y >= floors || id.x < 0.0) return 0;
+    // a per-face seed that is constant over the face (the wall's normal and floor count); the plane coordinate is not, on a wall off the axes, and made the panes noise
+    float face = dot(floor(n.xz * 16.0 + 0.5), float2(0.37, 0.61)) + floors * 0.173;
+    float2 hid = id + frac(face * 0.37) * 57.0;
+    float r = InkHash12(hid * 1.77 + 3.1), r2 = InkHash12(hid * 2.91 + 9.7), rr = InkHash12(float2(id.y, 5.0) + frac(face * 0.37) * 91.0);
+    bool ring = style > 0.5;
+    bool stripRow = !ring && floors >= 8.0 && rr > 0.72;
+    float share = (ring ? 0.14 : 0.38) * smoothstep(0.0, 0.7, night);
+    bool door = ground > 0.5 && id.y < 0.5 && r2 < 0.12;
+    float on = door ? step(0.4, r) : stripRow ? step(1.0 - 0.9 * smoothstep(0.0, 0.7, night), r) : step(1.0 - share, r);
+    float2 lo = door ? float2(0.42, 0.03) : stripRow ? float2(0.04, 0.46) : float2(0.2, 0.3), hi = door ? float2(0.58, 0.62) : stripRow ? float2(0.96, 0.62) : float2(0.8, 0.757);
+    float m = smoothstep(lo.x - fw.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fw.x, f.x)) * smoothstep(lo.y - fw.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fw.y, f.y));
+    if (!ring && !door)
+    {
+        float gap = stripRow ? 0.07 : 0.05;                                   // a dark mullion: down the middle of a window, between the panes of a strip
+        float c = stripRow ? abs(f.x - 0.5) : abs(f.x - 0.5);
+        m *= smoothstep(gap * 0.5, gap * 0.5 + fw.x, c);
+    }
+    float k = frac(r2 * 7.31);
+    float3 col = ring ? (k < 0.55 ? float3(1.0, 0.45, 0.06) : float3(1.0, 0.9, 0.7))
+               : (k < 0.3 ? float3(1.0, 0.45, 0.06) : (k < 0.68 ? float3(1.0, 0.7, 0.3) : (k < 0.88 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.82, 0.55))));   // sodium, tungsten, white, pale tungsten (the teal read cyan on the megablocks)
+    float bright = r2 > 0.8 ? 1.3 : 1.0;
+    return col * (m * on * saturate(amount) * 2.4 * bright * saturate(1.5 - dist / (ring ? 420.0 : 130.0)));
 }
 
 #endif

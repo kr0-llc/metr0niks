@@ -1,0 +1,6 @@
+03-narrow-lane: cam (47.00, 24.54, 141.71) rot (40.00, 0.00, 0.00) fov 52 renderers 89 draws 93 tris 197070 unitystats draws 378 setpass 59 tris 749614
+06-slum-plaza: cam (64.00, 24.54, 306.71) rot (40.00, 0.00, 0.00) fov 52 renderers 93 draws 93 tris 186243 unitystats draws 372 setpass 53 tris 678666
+08-roof-route-1-roof: cam (219.71, 54.54, 394.00) rot (40.00, 90.00, 0.00) fov 52 renderers 382 draws 498 tris 256081 unitystats draws 1197 setpass 70 tris 778453
+02-low-slum-street: cam (6.71, 24.54, 97.00) rot (40.00, 90.00, 0.00) fov 52 renderers 106 draws 106 tris 207425 unitystats draws 388 setpass 57 tris 677318
+05-market-square: cam (116.71, 24.54, 205.00) rot (40.00, 90.00, 0.00) fov 52 renderers 110 draws 110 tris 197565 unitystats draws 403 setpass 60 tris 653497
+D8: cam (30.00, 30.00, 120.00) rot (23.36, 41.63, 0.00) fov 52 renderers 2171 draws 2887 tris 775410 unitystats draws 5921 setpass 114 tris 1522810

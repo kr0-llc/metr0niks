@@ -92,3 +92,21 @@ H3 (drop, trigger 168,12,130; rects 148,104 to 184,128; door D4 148,112 to 154,1
 5. Hand-played confirmation still needed: the ace's hands trip hazards with `DevTripHazard` and never aim, so every number above is an upper bound for how often a real pilot trips them.
 
 Caveats: attribution by event order within a tick (a hazard's EnemyHit by the same pilot inside its area; slag pulses by position inside a live pour's rects); no `Sim/` change, nothing in the probe writes game state except `DevTripHazard`. The first utest of the probe reported FAIL from NUnit's default 180 s timeout (the run completed all 30 rows); the test now has `[Timeout(1800000)]`.
+
+## Rerun B (2026-11-23 22:40-23:15Z, protocol 86, moved H1/H7/H8 bands ba5f9878; tuning-runs/2026-11-23-convoy-r2-sweep-b.jsonl)
+
+Fixed before this run: truck damage from rams and tick blasts now names its attacker (the first run's "runners 0%" was this gap); each run builds its own tune (the first run's 9c switch leaked through the shared default); the ace fetches repair pods under 70%.
+
+| Group (10 runs, seeds 4-13) | cp2 | delivered | pilot died | truck end (median) | runners' share of truck damage | hazard kills / route kills |
+| --- | --- | --- | --- | --- | --- | --- |
+| ace, hazard hands, accepted peel (10 m, 4 m band) | 3 | 0 | 7 (2 truck lost, 1 impounded) | 0.95 | 26% | 11 / 235 (5%) |
+| ace, hands, 9c (peel on hit only) | 3 | 0 | 7 | 0.95 | 27% | 11 / 253 (4%) |
+| ace, hands, solo leg walkers x0.75 | 3 | 0 | 7 | 0.95 | 26% | 11 / 235 (5%) (0.75 rounds to the same counts) |
+| ace, hands, solo leg walkers x0.5 | 5 | 0 | 10 | 0.83 | 34% | 5 / 240 (2%) |
+| scripted pair (timing model) | 10 | 10 | 0 | 0.50 | 3% | n/a |
+
+Readings:
+- Runners: with the honest attribution, the accepted peel already lands in the 15-40% target (26%); 9c adds 1 point. 9c is not needed.
+- Solo: the walker scale is not the lever. 0.75 changes nothing; 0.5 (below the 0.6 floor) lifts cp2 to 5/10 but still delivers 0 and the pilot dies 10/10. Half the solo deaths come under 3 minutes (seeds 4, 6, 10, 11, 13: the weigh-gate to furnace-gate legs). SoloLegWalkerScale stays 1 (no play change).
+- Hazards per hazard (accepted-peel group, 10 runs; all trips are the probe's hazard hands, never the pilot's own fire): H3 fired 3, 8 walkers; H2a fired 1, 3 walkers; H1 fired 1, 0 kills; H2b, H7, H8 never fired though 5-6 runners crossed each while armed; H4-H6 never reached. Hands only trip with 3+ enemies inside, so runners walking through one at a time never set them off: a human would trip on a single runner to save the truck.
+- Ace skill: dash-dodges rams, orbs and sniper locks, jets out of melee, Netsight, fetches pods; no cover, and its truck tether overrides some dodges. Not uniquely weak (the deep playtest's agents died the same way).

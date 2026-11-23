@@ -12,16 +12,19 @@ namespace Hardlight.Runtime.Feel
     {
         public const int Size = 32;
 
-        public static Texture2D Build(bool keepReadable = false)
+        public static Texture2D Build(bool keepReadable = false) => Build(false, keepReadable);
+
+        /// uc: the Undercity's night LUT (HlNeonMath.LutGradeUc).
+        public static Texture2D Build(bool uc, bool keepReadable)
         {
             var t = new Texture2D(Size * Size, Size, TextureFormat.RGBA32, false, true)
-            { name = "hl neon lut", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            { name = uc ? "hl undercity lut" : "hl neon lut", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[Size * Size * Size];
             float k = 1f / (Size - 1);
             for (int g = 0; g < Size; g++)
                 for (int b = 0; b < Size; b++)
                     for (int r = 0; r < Size; r++)
-                        px[g * Size * Size + b * Size + r] = HlNeonMath.LutGrade(new Color(r * k, g * k, b * k, 1f));   // x = r + b * 32, y = g
+                        px[g * Size * Size + b * Size + r] = uc ? HlNeonMath.LutGradeUc(new Color(r * k, g * k, b * k, 1f)) : HlNeonMath.LutGrade(new Color(r * k, g * k, b * k, 1f));   // x = r + b * 32, y = g
             t.SetPixels32(px);
             t.Apply(false, !keepReadable);
             return t;
@@ -44,8 +47,9 @@ namespace Hardlight.Runtime.Feel
         /// The LUT is switched on (the pass runs) only above this contribution.
         public const float LutActiveFrom = 0.005f;
 
-        bool addedLut; Texture2D lut;
+        bool addedLut; Texture2D lut, lutUc; bool contrastSaved; float contrast0, exposure0; bool splitSaved, vigSaved; Color sh0, hi0, vig0; float bal0;
         public Texture2D Lut => lut;
+        public Texture2D LutUc => lutUc;
         public bool Applied { get; private set; }
 
         public static bool IsNeon(Bloom b) => b.threshold.overrideState && b.threshold.value == BloomThreshold && b.intensity.value == BloomIntensity
@@ -63,10 +67,26 @@ namespace Hardlight.Runtime.Feel
                 b.threshold.Override(v.BloomThreshold); b.intensity.Override(v.BloomIntensity); b.scatter.Override(v.BloomScatter);
                 b.tint.Override(v.BloomTint); b.highQualityFiltering.Override(false);
             }
-            if (p.TryGet(out ColorAdjustments ca)) ca.saturation.Override(saturation);
+            if (p.TryGet(out ColorAdjustments ca))
+            {
+                ca.saturation.Override(saturation);
+                // Undercity night (look swarm S3): post exposure and a contrast add on the profile's own contrast, captured once and put back by Release
+                if (!contrastSaved) { contrastSaved = true; contrast0 = ca.contrast.value; exposure0 = ca.postExposure.value; }
+                ca.postExposure.Override(exposure0 + v.PostExposure); ca.contrast.Override(contrast0 + v.ContrastAdd);
+            }
+            // the Volume's split toning shadows are violet (InkVolumeFactory 0.42, 0.40, 0.62): the Undercity night's purple ground. There they go teal-grey.
+            if (p.TryGet(out SplitToning st))
+            {
+                if (!splitSaved) { splitSaved = true; sh0 = st.shadows.value; hi0 = st.highlights.value; bal0 = st.balance.value; }
+                bool uc = v.LutKind == 1 && v.LutWeight > 0.5f;
+                st.shadows.Override(uc ? new Color(0.36f, 0.47f, 0.52f) : sh0); st.highlights.Override(uc ? new Color(0.56f, 0.5f, 0.42f) : hi0); st.balance.Override(uc ? 0f : bal0);
+            }
+            if (p.TryGet(out Vignette vg)) { if (!vigSaved) { vigSaved = true; vig0 = vg.color.value; } vg.color.Override(v.LutKind == 1 && v.LutWeight > 0.5f ? new Color(0.02f, 0.04f, 0.06f) : vig0); }
             if (!p.TryGet(out ColorLookup cl)) { cl = p.Add<ColorLookup>(true); addedLut = true; cl.contribution.Override(0f); cl.active = false; }
             if (lut == null) lut = HlLut.Build();
-            if (cl.texture.value != lut) cl.texture.Override(lut);
+            Texture2D want = lut;
+            if (v.LutKind == 1) { if (lutUc == null) lutUc = HlLut.Build(true, false); want = lutUc; }
+            if (cl.texture.value != want) cl.texture.Override(want);
             float w = lutOn ? v.LutWeight : 0f;
             cl.contribution.Override(w);
             cl.active = w > LutActiveFrom;
@@ -87,10 +107,14 @@ namespace Hardlight.Runtime.Feel
         {
             if (p != null)
             {
+                if (splitSaved && p.TryGet(out SplitToning st0)) { st0.shadows.Override(sh0); st0.highlights.Override(hi0); st0.balance.Override(bal0); splitSaved = false; }
+                if (vigSaved && p.TryGet(out Vignette vg0)) { vg0.color.Override(vig0); vigSaved = false; }
+                if (contrastSaved && p.TryGet(out ColorAdjustments ca0)) { ca0.postExposure.Override(exposure0); ca0.contrast.Override(contrast0); contrastSaved = false; }
                 if (p.TryGet(out Bloom b)) { b.active = true; b.threshold.Override(DayThreshold); b.intensity.Override(DayIntensity); b.scatter.Override(DayScatter); b.tint.Override(DayTint); b.highQualityFiltering.Override(false); }
                 RemoveLut(p);
             }
             if (lut != null) { Kill(lut); lut = null; }
+            if (lutUc != null) { Kill(lutUc); lutUc = null; }
             Applied = false;
         }
 
