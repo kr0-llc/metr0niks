@@ -382,6 +382,7 @@ namespace Hardlight.Runtime.Ui
                 var img = strip[stripN];
                 img.texture = CollectionScreen.AtlasOf(refs, i); img.color = refs != null ? Color.white : CollectionScreen.Shadow;   // an ad's thumbnail from the Commerce atlas
                 img.uvRect = CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16));
+                { int sgCut = System.Array.FindIndex(Dressing.BoardRefs.Cuts, x => x.Id == Collection.PosterIds[i]); img.rectTransform.sizeDelta = sgCut >= 0 && Dressing.BoardRefs.Cuts[sgCut].Slogan ? Dressing.BoardRefs.Contain(Dressing.BoardRefs.Cuts[sgCut], new Vector2(StripW - 16, StripH - 16)) : new Vector2(StripW - 16, StripH - 16); }
                 stripN++;
             }
             for (int j = 0; j < StripMax; j++) stripGroup[j].gameObject.SetActive(j < stripN);

@@ -407,6 +407,7 @@ namespace Hardlight.Runtime.Ui
                 Texture atlas = AtlasOf(refs, i);
                 t.Pic.texture = atlas;
                 t.Pic.uvRect = PictureUv(refs, i, PicW / PicH);
+                { int sgCut = Array.FindIndex(BoardRefs.Cuts, x => x.Id == Collection.PosterIds[i]); t.Pic.rectTransform.sizeDelta = sgCut >= 0 && BoardRefs.Cuts[sgCut].Slogan ? BoardRefs.Contain(BoardRefs.Cuts[sgCut], new Vector2(PicW, PicH)) : new Vector2(PicW, PicH); }   // the whole poster, slogan and all, letterboxed in its tile
                 t.Pic.color = atlas == null ? Shadow : have ? Color.white : ShadowTint;   // the cut's own shadow: a hint of the picture, never readable
                 t.Card.color = have ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = have ? "" : "?";
@@ -452,7 +453,7 @@ namespace Hardlight.Runtime.Ui
             openT = 0f; Pose(0f);
         }
 
-        /// The atlas UV of poster i inside a slot of the given aspect: the cut's picture rect (Pic, the lettering cropped off), centred to
+        /// The atlas UV of poster i inside a slot of the given aspect: the cut's picture rect (Pic: the whole poster with its slogan for a Slogan cut, the lettering cropped off the others), centred to
         /// the slot, half a texel in. A zero rect with no atlas.
         public static Rect PictureUv(BoardRefs refs, int i, float aspect)
         {

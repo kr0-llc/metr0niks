@@ -21,7 +21,6 @@ namespace Hardlight.Sim
         public const float CheckEvery = 2f;        // the fail-safe's reachability check
         public const float Unreach = 3f;           // ... a relay unreachable this long re-seats (an integer tick count, AH-8)
         public const float JetMargin = 2f;         // AH-3: a Roof relay needs a rise this much under the raid's own jet peak
-        public const int Required = 2;             // a generated district's lock asks for min(placed, 2); an authored map's asks for all (GDD-D197)
     }
 
     /// <summary>An Uplink relay (GDD-D167). Views poll it; only the sim writes it.</summary>
@@ -69,8 +68,9 @@ namespace Hardlight.Sim
         public bool Relay; public int RelayOf = -1;
     }
 
-    // GDD-D167: Uplink relays. A district's Relay marks for this alert are its relays (RelaySites places them on the Undercity; the Foundry has none,
-    // so the rule is inert there and its terminal stays open). Until min(placed, 2) are spliced the Uplink terminal refuses the activation hold.
+    // GDD-D167 and D197: Uplink relays. A district's Relay marks are its relays: the ones its authored map lists (RelaySites.PlaceAuthored), every
+    // one at every alert; a map with none (the Foundry today) leaves the rule inert and its terminal open. Until every relay is spliced the Uplink
+    // terminal refuses the activation hold. An authored relay has no fallback chain, so the fail-safe below counts one it cannot reach as spliced.
     // A splice: a living mech in reach (4 m in plan, feet within 2 m of the relay's floor, a clear line from its chest to the box) holds E 3 s; a
     // let-go keeps the progress, two pilots never stack, a downed pilot cannot splice, the nearest of a relay, a vault door and the terminal takes
     // the hold (holdTarget). Each relay is a small guard site (RaidGarrison, through its API): the guards take their posts when a mech first comes
@@ -96,8 +96,8 @@ namespace Hardlight.Sim
         public IReadOnlyList<Relay> Relays { get { initRelays(); return relays; } }
         /// <summary>Relays placed (the HUD's N).</summary>
         public int RelaysPlaced => Relays.Count;
-        /// <summary>Relays the lock asks for: every one on an authored map (GDD-D197); min(placed, 2) on a generated one (D167, the fallback).</summary>
-        public int RelaysRequired => Level.RelaysAuthored ? RelaysPlaced : Math.Min(RelaysPlaced, RelayTune.Required);
+        /// <summary>Relays the lock asks for: every one (GDD-D197).</summary>
+        public int RelaysRequired => RelaysPlaced;
         /// <summary>Relays spliced so far (a cut chain counts).</summary>
         public int RelaysSpliced { get { int n = 0; foreach (var r in Relays) if (r.Spliced) n++; return n; } }
         /// <summary>Splices still needed before the terminal opens (0: open).</summary>
@@ -128,7 +128,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < marks.Count; i++)
             {
                 var m = marks[i];
-                if (m.Kind != MarkKind.Relay || !Level.RelaysAuthored && !RelaySites.InTier(m, LevelNo)) continue;   // GDD-D197: an authored map's relays all stand
+                if (m.Kind != MarkKind.Relay) continue;   // GDD-D197: every relay the map lists stands, at every alert
                 var r = new Relay { Index = relays.Count, Mark = i, Kind = RelaySites.KindOf(m), HomeKind = RelaySites.KindOf(m), X = m.X + 0.5f, Floor = RelaySites.Floor(m), Z = m.Z + 0.5f };
                 if (RelaySites.HasJet(m, out int jx, out int jy, out int jz)) { r.HasJet = true; r.JetX = jx + 0.5f; r.JetY = jy; r.JetZ = jz + 0.5f; }
                 var fb = new List<int>();

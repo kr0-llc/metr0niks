@@ -53,7 +53,6 @@ namespace Hardlight.Gen
         public int StairSt;                            // z of the street the grand stair is cut into
         public int AvA, DeckX, DeckW, AvB, PodX;       // band edges along x
         public int SlumMid;                            // Undercity pass C: band 1 is x < SlumMid, band 2 SlumMid..AvB (0 off the Undercity: band 2 starts at AvA)
-        public bool RelaysAuthored;                    // GDD-D197: the map placed its own relays (all of them needed); false: RelaySites' tiers (the fallback)
         public int WestRampZ = -1;                     // Undercity pass C (city-planning s14): the west on-ramp's foot z in the west lane (x AvA..DeckX), -1 none
         public int[] Streets;                          // z where each east-west street starts (St wide), west to east it runs the whole length
         public int PlazaSt, InsertSt, RampX, RampZ;    // the plaza street, the insertion street, the on-ramp foot
@@ -134,7 +133,7 @@ namespace Hardlight.Gen
                 foreach (var r in map.Relays) spots.Add(new[] { r.X, r.Y, r.Z });   // GDD-D197: the map's N relays, every one needed
                 RelaySites.PlaceAuthored(b.Lv, spots);
             }
-            else RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
+            // GDD-D197: a map with no authored relay list (and a generated level) has no relay, and the Uplink terminal is open
             UndercityGen.MarkVaultFaces(b.Lv);   // Undercity pass B: the lots a street vault's door is set in (the views leave them bare)
             return b.Lv;
         }
