@@ -124,7 +124,7 @@ function walk(dir, ext, root = ROOT) {
   return out.sort();
 }
 
-const LORE_DOCS = ['lore/README.md', 'lore/INDEX.md', 'lore/bible.md', 'lore/style.md'];
+const LORE_DOCS = ['lore/README.md', 'lore/INDEX.md', 'lore/bible.md', 'lore/style.md', 'lore/propaganda.md'];
 // Generated indexes repeat the entries' own summaries; indexing them only crowds the results.
 const NOT_INDEXED = new Set(['lore/INDEX.md']);
 
