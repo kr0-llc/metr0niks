@@ -31,8 +31,7 @@ namespace Hardlight.Runtime
 
         /// <summary>The raid spec a step builds (null: the plain Uplink raid in the Undercity). Op 2 is the Foundry Belt's: its Convoy, Strike and Uplink raids run on the
         /// Foundry with the Furnace draft (the Convoy at normal heat, RaidSpec.FurnaceDraftOn); every other district still plays the plain raid until its slice lands.</summary>
-        public const float FoundryUplinkSniperRefill = 20f;   // GDD-D143 (kr0, 2026-11-20): while the boss lives a dead sniper is replaced after this long (4 alive at most)
-        public const int FoundryUplinkSnipers = 3;   // GDD-D143: the Foundry Uplink is the Juggernaut plus this many more snipers
+        /// GDD-D187 (Proposed, ship-first, 2026-11-23): the Foundry Uplink's boss is the Warden (no wave-3 Juggernaut, no D143 extra snipers or refill).
 
         /// `sweepShare` (GDD-D161, EX-1): the step pays the Sweep share (a Sweep, or a step already paid in full: !Campaign.StepPaysFull()), (GDD-D182: the Convoy's bail is gone, so no kind reads it today; kept for the callers).
         public static RaidSpec SpecFor(OpStamp s, bool sweepShare = false)
@@ -44,7 +43,7 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);   // GDD-D182: no bail, so the Sweep share changes nothing in the Convoy spec   // GDD-D161 EX-1: no bail on a Sweep or a paid replay
                 case StepKind.Strike: return RaidSpec.Strike(s.Alert);
-                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert, Tune = MissionTune.Default.With(t => { t.UplinkSnipers = FoundryUplinkSnipers; t.UplinkSniperRefill = FoundryUplinkSniperRefill; }) };
+                case StepKind.Uplink: return FoundryUplink(s.Alert);
                 default: return null;
             }
         }
@@ -74,6 +73,8 @@ namespace Hardlight.Runtime
         /// GDD-D185: the modifiers op step s rolls for this pilot's save (solo, and the host's for a room), with this build's district facts.
         public static LevelPlan PlanFor(Campaign c, OpStamp s, int rolledSeed) =>
             s.IsOp && c != null ? MissionMods.ForOp(c.Save, s.OpId, s.Step, rolledSeed, Facts, c.Rules) : null;
+        /// <summary>GDD-D187: the Foundry Belt's Uplink at an alert: the Furnace draft on, the Warden its wave-5 boss (Raid swaps in the one-row boss table), the default tune.</summary>
+        public static RaidSpec FoundryUplink(int alert = 2) => new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = alert, Boss = BossKind.Warden, Tune = MissionTune.Default };
 
         // ---- the release gate on views (release pass 2026-11-18, playtester run 2 finding 1): a kind whose rules are built (Ops.KindBuilt)
         // but whose views are not (no truck, route or stop for the Convoy; no site or charge for the Strike, until the Foundry juicer slice

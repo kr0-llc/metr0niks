@@ -201,7 +201,7 @@ namespace Hardlight.Tests
 
         // ---- health (base x level growth x the Juggernaut's ease)
 
-        static readonly float[] HullHp = { 1950f, 3510f, 4641f, 5304f, 5967f }, LegHp = { 775f, 1395f, 1844.5f, 2108f, 2371.5f }, PlatHp = { 300f, 540f, 714f, 816f, 918f };   // as tuned
+        static readonly float[] HullHp = { 1500f, 2700f, 3570f, 4080f, 4590f }, LegHp = { 510f, 918f, 1213.8f, 1387.2f, 1560.6f }, PlatHp = { 225f, 405f, 535.5f, 612f, 688.5f };   // as tuned (GDD-D187: 3000 / 1020 / 450 x 0.5, 0.9, 1.19, 1.36, 1.53)
 
         [Test]
         public void HullHealth_Levels1To5()
@@ -443,6 +443,7 @@ namespace Hardlight.Tests
             var r = Collapsed(out var w);
             float before = w.Hp;
             Run(r, 2 * Hz);
+            UnityEngine.Debug.Log($"DBGCOLLAPSE max {w.MaxHp} before {before} after {w.Hp} alive {w.Alive}");
             Assert.AreEqual(Math.Round(HlWarden.CollapseHullCut * w.MaxHp), before - w.Hp, 1e-3f);
         }
 

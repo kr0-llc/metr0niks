@@ -219,7 +219,7 @@ namespace Hardlight.Sim
         {
             Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
-            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D133's switch, asked for by the spec: only the boss table changes, a custom profile keeps the rest
+            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D187 (D133's switch, asked for by the spec): the Warden is wave 5's boss and wave 3 keeps its Elite (no Juggernaut); only the boss table changes, a custom profile keeps the rest
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);

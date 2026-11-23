@@ -53,7 +53,7 @@ namespace Hardlight.Runtime.Ui
         public static string GivesText(int id) => Gives[id][1];
         public static string RuleText(int id) => Rule[id];
         /// Who waits at the district's Uplink (no BOSS on screen: GDD-D151's player words).
-        public static string GuardName(OpBoss b) => b == OpBoss.Juggernaut ? "a Juggernaut" : b == OpBoss.SniperTeam ? "a sniper team" : b == OpBoss.SniperTeamLarge ? "a bigger sniper team" : "a sniper team and a Juggernaut";
+        public static string GuardName(OpBoss b) => b == OpBoss.Warden ? "the Warden" : b == OpBoss.Juggernaut ? "a Juggernaut" : b == OpBoss.SniperTeam ? "a sniper team" : b == OpBoss.SniperTeamLarge ? "a bigger sniper team" : "a sniper team and a Juggernaut";
 
         public static NodeState StateOf(OpProgress p, int id) => p == null ? (id == Ops.FirstLight ? NodeState.Open : NodeState.Locked) : p.IsDone(id) ? NodeState.Done : p.IsUnlocked(id) ? NodeState.Open : NodeState.Locked;
         public static string StateWord(NodeState s) => s == NodeState.Done ? "KREW-HELD" : s == NodeState.Open ? "CURRENT" : "LOCKED";
