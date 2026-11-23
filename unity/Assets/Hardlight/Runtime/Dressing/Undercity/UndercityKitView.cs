@@ -60,6 +60,9 @@ namespace Hardlight.Runtime.Dressing
         /// The mesh placement of a lot: the world point the mesh origin sits on and the yaw.
         public static Vector3 Origin(UcLot l) => new Vector3(l.KX + l.KW * 0.5f, 1f + l.Y, l.KZ + l.KD * 0.5f);
         public static Quaternion Yaw(UcLot l) => Quaternion.Euler(0f, 90f * (l.Rot & 3), 0f);
+        /// The lot's uniform mesh scale (UcLot.ScalePct / 100, about the footprint centre on the ground) and its stamped height (m, rounded up).
+        public static float Scale(UcLot l) => (l.ScalePct > 0 ? l.ScalePct : 100) / 100f;
+        public static int Height(UcLot l) { var s = ShapeOf(l); int pct = l.ScalePct > 0 ? l.ScalePct : 100; return s == null ? 0 : (s.H * pct + 99) / 100; }
 
         // ---- buckets: one lot's triangles that ride one chunk, in world space
 
@@ -78,7 +81,7 @@ namespace Hardlight.Runtime.Dressing
         {
             var s = ShapeOf(l); var m = MeshOf(s); if (m == null) return 0;
             var k = UndercityHousingView.Data(m);
-            var g = d.Grid; var o = Origin(l); var rot = Yaw(l);
+            var g = d.Grid; var o = Origin(l); var rot = Yaw(l); float sc = Scale(l);
             var byChunk = new Dictionary<int, Bucket>();
             var vmaps = new Dictionary<int, int[]>();
             // the building's commonest chunk: the fallback for a triangle that finds no cell
@@ -88,20 +91,20 @@ namespace Hardlight.Runtime.Dressing
             for (int t = 0; t < k.T.Length / 3; t++)
             {
                 int a = k.T[3 * t], b = k.T[3 * t + 1], c = k.T[3 * t + 2];
-                Vector3 wa = o + rot * k.V[a], wb = o + rot * k.V[b], wc = o + rot * k.V[c];
+                Vector3 wa = o + rot * (k.V[a] * sc), wb = o + rot * (k.V[b] * sc), wc = o + rot * (k.V[c] * sc);
                 var cen = (wa + wb + wc) / 3f;
                 int ch = ChunkNear(d, l, cen, common);
                 if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = lotIndex, Chunk = ch }; byChunk[ch] = bk; vmaps[ch] = new int[k.V.Length]; for (int i = 0; i < k.V.Length; i++) vmaps[ch][i] = -1; }
                 if (k.Glow[t])
                 {
-                    foreach (int v in new[] { a, b, c }) { bk.GV.Add(o + rot * k.V[v]); bk.GN.Add(rot * k.N[v]); bk.GC.Add(Colour(k.C[v])); }
+                    foreach (int v in new[] { a, b, c }) { bk.GV.Add(o + rot * (k.V[v] * sc)); bk.GN.Add(rot * k.N[v]); bk.GC.Add(Colour(k.C[v])); }
                 }
                 else
                 {
                     var map = vmaps[ch];
                     foreach (int v in new[] { a, b, c })
                     {
-                        if (map[v] < 0) { map[v] = bk.V.Count; bk.V.Add(o + rot * k.V[v]); bk.N.Add(rot * k.N[v]); bk.C.Add(Colour(k.C[v])); }
+                        if (map[v] < 0) { map[v] = bk.V.Count; bk.V.Add(o + rot * (k.V[v] * sc)); bk.N.Add(rot * k.N[v]); bk.C.Add(Colour(k.C[v])); }
                         bk.T.Add(map[v]);
                     }
                 }
@@ -131,7 +134,7 @@ namespace Hardlight.Runtime.Dressing
             var s = ShapeOf(l);
             for (int z = l.KZ; z < l.KZ + l.KD; z++)
                 for (int x = l.KX; x < l.KX + l.KW; x++)
-                    for (int y = 1 + l.Y; y < 1 + l.Y + s.H + 1; y++)
+                    for (int y = 1 + l.Y; y < 1 + l.Y + Height(l) + 1; y++)
                     {
                         if (!g.InBounds(x, y, z)) continue;
                         int id = d.ChunkOf[g.Index(x, y, z)]; if (id <= District.GroundId) continue;

@@ -28,7 +28,6 @@ namespace Hardlight.Runtime
             var g = district.Grid; int C = VoxelGrid.Chunk;
             foreach (var l in UndercityKitView.Lots(district))
             {
-                var s = UndercityKitView.ShapeOf(l);
                 for (int cz = Mathf.Max(0, l.KZ / C); cz <= Mathf.Min(g.ChunksZ - 1, (l.KZ + l.KD - 1) / C); cz++)
                     for (int cx = Mathf.Max(0, l.KX / C); cx <= Mathf.Min(g.ChunksX - 1, (l.KX + l.KW - 1) / C); cx++)
                     {
@@ -38,7 +37,7 @@ namespace Hardlight.Runtime
                     }
                 for (int z = l.KZ; z < l.KZ + l.KD; z++)
                     for (int x = l.KX; x < l.KX + l.KW; x++)
-                        for (int y = 1 + l.Y; y < 1 + l.Y + s.H; y++)
+                        for (int y = 1 + l.Y; y < 1 + l.Y + UndercityKitView.Height(l); y++)
                         {
                             if (!g.InBounds(x, y, z)) continue;
                             int id = district.ChunkOf[g.Index(x, y, z)];
@@ -57,7 +56,7 @@ namespace Hardlight.Runtime
             int bx0 = cx * C, bx1 = bx0 + C, bz0 = cz * C, bz1 = bz0 + C;
             foreach (var l in lots)
             {
-                int h = UndercityKitView.ShapeOf(l).H;
+                int h = UndercityKitView.Height(l);
                 for (int z = Mathf.Max(bz0, l.KZ); z < Mathf.Min(bz1, l.KZ + l.KD); z++)
                     for (int x = Mathf.Max(bx0, l.KX); x < Mathf.Min(bx1, l.KX + l.KW); x++)
                         for (int y = 1 + l.Y; y < 1 + l.Y + h; y++)
