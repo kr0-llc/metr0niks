@@ -3,6 +3,7 @@
 # the itch builds (Windows, Mac) never pass through here.
 #   bash tools/web/build.sh            # release WebGL build -> unity/Builds/Hardlight-WebGL (Brotli, hashed file names)
 #   bash tools/web/build.sh --dev      # development build with the dev console
+#   HL_WEB_CONSOLE=0 bash tools/web/build.sh   # release build with the dev console left out (the default carries it: backquote opens it, kr0 2026-11-23)
 #   node tools/web/serve.mjs           # then play it at http://localhost:8377
 # Env: UNITY (Editor binary). Needs Web Build Support (unity install-modules --editor-version 6000.6.5f1 -m webgl).
 # Close the Editor on this project first (batch mode needs the project lock), or run it from its own worktree.
@@ -16,6 +17,7 @@ buildId="$(date +%Y-%m-%d).$(git -C "$repo" rev-parse --short HEAD)"
 mkdir -p "$builds"; log="$builds/build-WebGL-$(date +%Y%m%d-%H%M).log"
 args=(-batchmode -quit -projectPath "$project" -logFile "$log" -buildTarget WebGL -executeMethod Hardlight.Runtime.HardlightBuild.WebGL -buildOutput "$out" -hlBuildId "$buildId" -hlWebHosted)
 [ "$dev" = 1 ] && args+=(-hlDevBuild)
+[ "$dev" = 0 ] && [ "${HL_WEB_CONSOLE:-1}" != 0 ] && args+=(-hlDevConsole)
 rm -rf "$out"
 echo "Building WebGL $buildId -> $out (log: $log)"
 "$UNITY" "${args[@]}" || { echo "WebGL build FAILED; see $log" >&2; tail -n 40 "$log" >&2; exit 1; }
