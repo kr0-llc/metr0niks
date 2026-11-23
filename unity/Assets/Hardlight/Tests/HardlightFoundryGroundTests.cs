@@ -74,7 +74,7 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test]
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void FG1_TheZonesFollowTheProfile_StreetsRailYardsQuayStateAndHousing()
         {
             var r = Of(ViewSeed); var p = r.F.Profile;
@@ -179,7 +179,7 @@ namespace Hardlight.Tests
 
         // ---- FG9: the rail track is one connected line from the grid edge to the buffer
 
-        [Test]
+        [Test, Ignore("retired: the Foundry plays only the authored foundry.json (kr0 2026-11-23, no generated maps); generator tests on the old profile")]
         public void FG9_TheRailTrackConnects_FromTheGridEdgeThroughBothCurvesToTheBufferStop()
         {
             var r = Of(ViewSeed); var rails = r.G.Rails; var p = r.F.Profile;

@@ -28,7 +28,24 @@ namespace Hardlight.Tests
             var r = MakeT(players, t); r.DevConvoyTo(2);
             r.Enemies.RemoveAll(e => e.Site != r.StopGarrisonOf(2)); r.Events.Clear();
             var p = r.Level.Mission.Stops[2].Plaza;
-            for (int i = 0; i < players; i++) Put(r, i, p.CX + 6f + 2f * i, p.CZ);   // 1b: east of the covered bay (its roof ends at x 218), in the guards' sight
+            // In the guards' sight on the plaza floor. 1b stood them at CX + 6 (east of the covered bay's roof); on M4 that spot is on the bay roof (y 15),
+            // out of the guards' sight, so the site went quiet after QuietAfter before its first drop. Nearest open floor spot to it that a guard sees.
+            int g = r.StopGarrisonOf(2); var guards = r.Enemies.Where(e => e.Site == g).ToList();
+            var spots = new List<(float x, float z)>();
+            for (float x = p.X0 + 2f; x <= p.X1 - 2f; x += 2f)
+                for (float z = p.Z0 + 2f; z <= p.Z1 - 2f; z += 2f)
+                {
+                    float y = r.FloorAt(x, z, 3f, r.Truck.Y + 4f);
+                    if (y > r.Truck.Y + 1f || r.Blocked(x, z, y, HlTune.MechRadius, HlTune.MechHeight) || r.TruckGap(x, z) < HlTune.MechRadius + 1f) continue;
+                    if (guards.Any(e => r.Los(e.X, e.CentreY, e.Z, x, y + HlTune.ChestY, z))) spots.Add((x, z));
+                }
+            Assert.GreaterOrEqual(spots.Count, players, "the furnace gate's plaza has a floor spot in the guards' sight");
+            spots = spots.OrderBy(q => (q.x - p.CX - 6f) * (q.x - p.CX - 6f) + (q.z - p.CZ) * (q.z - p.CZ)).ToList();
+            for (int i = 0; i < players; i++)
+            {
+                var q = spots.First(c => Enumerable.Range(0, i).All(j => (r.Mechs[j].X - c.x) * (r.Mechs[j].X - c.x) + (r.Mechs[j].Z - c.z) * (r.Mechs[j].Z - c.z) >= 25f));
+                var m = r.Mechs[i]; m.X = q.x; m.Z = q.z; m.Y = r.FloorAt(q.x, q.z, 3f, r.Truck.Y + 4f); m.Vx = m.Vz = 0;
+            }
             return r;
         }
 

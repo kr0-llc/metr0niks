@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Named Hardlight.Tests so Sim's InternalsVisibleTo covers it. The test files come from tier.g.props, written by
+       `npm run simtest` (tools/simtest): every Unity EditMode test file that needs no engine. -->
+  <PropertyGroup>
+    <AssemblyName>Hardlight.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <Import Project="tier.g.props" Condition="Exists('tier.g.props')" />
+  <ItemGroup>
+    <Compile Include="SimTier.cs" />
+    <Compile Include="UnityShim.cs" />
+    <ProjectReference Include="Metr0niks.Core.csproj" />
+    <ProjectReference Include="Hardlight.Gen.csproj" />
+    <ProjectReference Include="Hardlight.Sim.csproj" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+  </ItemGroup>
+</Project>

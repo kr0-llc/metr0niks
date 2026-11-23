@@ -75,6 +75,12 @@ namespace Hardlight.Tests
 
         [Test] public void CheckpointTwo_HasAHeavyGarrison_WithABulwarkFromAlertTwo()
         {
+            foreach (int n in new[] { 1, 2 })   // GDD-D190: Bulwarks off, so none on the checkpoint
+            {
+                var r = Make(n); int g = r.StopGarrisonOf(4);
+                Assert.IsFalse(r.Enemies.Any(e => e.Site == g && e.Kind == EnemyKind.Bulwark), n + " pilots: no Bulwark while D190 has them off");
+            }
+            RaidFixtures.WithBulwarks(() => {
             foreach (int n in new[] { 1, 2 })
             {
                 var r = Make(n); int g = r.StopGarrisonOf(4);
@@ -84,6 +90,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(guards.Any(e => e.Kind == EnemyKind.Bulwark), "a Bulwark at alert 2");
                 Assert.Greater(guards.Count, r.Enemies.Count(e => e.Site == r.StopGarrisonOf(1)), "heavier than the weigh-gate's");
             }
+            });
         }
 
         // ---- the furnace gate's covered bay
@@ -335,7 +342,7 @@ namespace Hardlight.Tests
 
         [Test] public void AnAwayPartner_StandsStill()   // review #3; its bail share half is retired with the bail (GDD-D182)
         {
-            var r = Stage(1, 2); r.Enemies.Clear(); Put(r, 1, r.Truck.X - 6f, r.Truck.Z);
+            var r = Stage(1, 2); r.Enemies.Clear(); Put(r, 1, r.Truck.X, r.Truck.Z + ConvoyTruck.HalfW + HlTune.MechRadius + 3f);   // beside the truck, clear of its box (protocol 54); -6 m along it was inside the box and got pushed out
             var b = r.Mechs[1]; float bx = b.X, bz = b.Z;
             for (int t = 0; t < 120; t++)
             {
