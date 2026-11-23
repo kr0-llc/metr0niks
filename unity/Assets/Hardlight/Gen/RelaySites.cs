@@ -3,25 +3,28 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen
 {
-    /// <summary>GDD-D167: a relay's kind. Street is never placed: it is what a relay becomes when the fail-safe re-seats it on a fallback cell.</summary>
+    /// <summary>GDD-D167: a relay's kind. Street is a spot a mech walks to (GDD-D180 places them) and what a relay becomes when the fail-safe re-seats it on a fallback cell (the sim's Relay.HomeKind tells the two apart).</summary>
     public enum RelayKind : byte { Pocket, Under, Roof, Street }
 
-    // GDD-D167 (accepted 2026-11-21): the Undercity's Uplink relays, placed after VaultSites on their own stream (seed ^ 0x2E1A): the layout stream,
-    // the grid bytes and every RaidGen and VaultSites pin stay as they were. No voxel is written: a relay is a Relay mark on a cell, the views draw
-    // the mast. The district is the same at every alert, so the marks carry the alert tiers they belong to (Holds[0]): tier 1 (alert 1) and tier 2
-    // (alert 2) place 2 relays, both required; tier 4 (alert 3 on) places 3, any 2 required.
+    // GDD-D167 (accepted 2026-11-21) and GDD-D180 (accepted 2026-11-23): the Undercity's Uplink relays, placed after VaultSites on their own stream
+    // (seed ^ 0x2E1A): the layout stream, the grid bytes and every RaidGen and VaultSites pin stay as they were. No voxel is written: a relay is a
+    // Relay mark on a cell, the views draw the mast. The district is the same at every alert, so the marks carry the alert tiers they belong to
+    // (Holds[0]): tier 1 (alert 1) and tier 2 (alert 2) place 2 relays, both required; tier 4 (alert 3 on) places 3, any 2 required.
     //
-    // Where: 70 to 130 m from the terminal (in plan), 25 to 70 m off the Route, 60 m apart; 70 m or more from the podium vault's door and 12 m or more
-    // from any vault door. Kinds, one of each at most: Pocket (a reachable cell in a spawn pocket), Under (a reachable cell with a deck or a canopy
-    // over it: the station, the hospital's queue canopy, the colonnade) and Roof (a perch the feet cannot walk to but a single jet reaches from a
-    // reachable cell beside it; never at tier 1). Tiers 1 and 2: the two stand on neighbouring quarters seen from the terminal, one on the
-    // insertion's (west) quarter. Loop cap: the walk from the podium's top (where the climb reaches wave 4's band) through the required relays to
-    // the terminal is at most the direct walk + 250 m (tier 4: the best pair). Reachability uses the runtime nav's rules (2 m columns, NavClear 11,
-    // NavFoot 2, up 2 and down 6 a step), walked forward from the terminal.
+    // Where (D180): any cell a mech reaches on foot (a perch: by one jet from such a cell), in any band; 90 m or more from the terminal (so never in
+    // the Uplink's 63 m clear disc), 25 m or more off the Route, 8 m inside the district's edges, 60 m or more from the insertion, 70 m or more from
+    // the podium vault's door and 12 m or more from any vault door. Tiers 1 and 2: one relay in the insertion's (west) quarter seen from the terminal,
+    // the other 120 degrees or more round the terminal from it and 160 m or more from it. Tier 4: every two 90 degrees or more round the terminal
+    // and 120 m or more apart. Kinds: Pocket (a reachable cell in a spawn pocket), Under (a reachable cell with a deck or canopy over it), Roof (a
+    // perch the feet cannot walk to but a single jet reaches from a reachable cell beside it; never at tier 1) at most one of each; Street (any
+    // other reachable cell with a wall within 8 m) may repeat. Loop cap, the far bound: the walk from the podium's top (where the climb reaches
+    // wave 4's band) through the needed relays to the terminal is at most the direct walk + 350 m (tier 4: the best pair). Reachability uses the
+    // runtime nav's rules (2 m columns, NavClear 11, NavFoot 2, up 2 and down 6 a step), walked forward from the terminal.
     //
-    // Shortfall (EX-12): a tier that cannot place its relays relaxes, in order: the loop cap to + 330 m, kinds may repeat, spacing 60 to 45 m,
-    // off-route 25 to 15 m, distance 60 to 150 m, and last the quarter rule; never the Roof ban at tier 1. Each relay records the level it took
-    // (Holds[2]). A tier with fewer relays than asked places what it found; the lock asks for min(placed, 2).
+    // Shortfall (EX-12): a tier that cannot place its relays relaxes, in order: the loop cap to + 450 m, spacing (160 m and 120 degrees to 130 m and
+    // 90 degrees; tier 4: 120 m and 90 degrees to 100 m and 70), off-route 25 to 15 m, the terminal minimum 90 to 75 m, and last the insertion-side
+    // rule; never the Roof ban at tier 1, the clear disc, the insertion distance or reachability. Each relay records the level it took (Holds[2]).
+    // A tier with fewer relays than asked places what it found; the lock asks for min(placed, 2).
     //
     // Each relay carries a chain of 3 fallback street cells (within 30, 45 and 60 m), each reachable on foot from the terminal, open to the sky,
     // 75 m or more from the terminal (outside the wave-5 drop ring), 12 m or more from any vault door and 15 m or more off the Route (AH-9).
@@ -33,11 +36,16 @@ namespace Hardlight.Gen
     {
         public const int Stream = 0x2E1A;
         public const int Tier1 = 1, Tier2 = 2, Tier3 = 4;
-        public const int NearT = 70, FarT = 130;            // metres from the terminal (plan)
-        public const int OffLo = 25, OffHi = 70;            // metres off the Route
-        public const int Apart = 60;                        // metres between two relays
+        public const int NearT = 90, NearTRelaxed = 75;     // metres from the terminal (plan); the clear disc (RaidGen.ClearR, 63 m) is never entered
+        public const int OffLo = 25, OffRelaxed = 15;       // metres off the Route
+        public const int InsertApart = 60;                  // metres from the insertion (its guards never take their posts at the drop): never relaxed
+        public const int EdgeIn = 8;                        // metres inside the district's edges
+        public const int Apart = 160, ApartRelaxed = 130;   // alerts 1 and 2: metres between the two relays ...
+        public const int Angle = 120, AngleRelaxed = 90;    // ... and degrees round the terminal
+        public const int Apart3 = 120, Apart3Relaxed = 100; // alert 3: every pair (Apart3 = 2 x RelayTune.PostR: splicing one never posts another's guards)
+        public const int Angle3 = 90, Angle3Relaxed = 70;
         public const int PodVaultApart = 70, VaultApart = 12;
-        public const int LoopCap = 250, LoopCapRelaxed = 330;
+        public const int LoopCap = 350, LoopCapRelaxed = 450;
         public const int FallbackFromT = 75;                // = HlTune.AroundLo (the wave-5 drop ring): no fallback inside it
         public const int FallbackOffRoute = 15;
         public static readonly int[] FallbackR = { 30, 45, 60 };
@@ -47,7 +55,9 @@ namespace Hardlight.Gen
         public const float GenMargin = 3f;                   // Gen keeps this far under the default jet peak (AH-3)
         public const int JetReach = 8;                       // metres in plan from the jet cell to the relay
         public const int UnderLo = 8, UnderHi = 24;          // a cover this far over the feet makes a cell Under
-        public const int Relaxes = 6;                        // relax levels after the strict one
+        public const int WallWithin = 8;                     // a Street relay has a wall this close (the mast stands against something)
+        public const int Relaxes = 5;                        // relax levels after the strict one
+        const int Tries = 120;                               // random draws a tier takes at each relax level
 
         /// <summary>The default jet's peak over the take-off floor (HlTune JetVy 20, JetTime 0.6, JetGravity 6, Gravity 30): about 15.4 m.</summary>
         public static float JetPeak(float vy = 20f, float t = 0.6f, float gj = 6f, float g = 30f)
@@ -93,17 +103,24 @@ namespace Hardlight.Gen
             return dz > 0 ? 1 : 3;
         }
 
-        public static bool Neighbours(int qa, int qb) { int d = ((qa - qb) % 4 + 4) % 4; return d == 1 || d == 3; }
+        /// <summary>The angle in degrees (0 to 180) between two points as seen from the terminal.</summary>
+        public static float AngleAround(RaidLevel lv, float ax, float az, float bx, float bz)
+        {
+            float tx = lv.Extract[0], tz = lv.Extract[2];
+            float d = (float)Math.Abs(Math.Atan2(az - tz, ax - tx) - Math.Atan2(bz - tz, bx - tx));
+            if (d > Math.PI) d = (float)(2 * Math.PI) - d;
+            return d * 180f / (float)Math.PI;
+        }
 
         // ================= placement
 
-        sealed class Cand { public int Node, X, Y, Z, Q; public RelayKind Kind; public float DT, Off; public int Jet = -1, JetRise; }
+        sealed class Cand { public int Node, X, Y, Z, Q; public RelayKind Kind; public float DT, Off, Ang; public int Jet = -1, JetRise; public long Share; }
 
         /// <summary>Places the relays of every tier on an Undercity level (RaidGen.Generate's last step, after VaultSites).</summary>
         public static void Place(RaidLevel lv)
         {
             if (lv.Profile != ProfileId.Undercity || lv.Route == null || lv.Grid == null || lv.VoxPerM != 1 || lv.Extract == null) return;
-            var w = new Walk(lv.Grid, Math.Max(0, lv.Extract[0] - 220));
+            var w = new Walk(lv.Grid, 0);   // D180: the whole district (a relay may stand anywhere a mech walks)
             int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
             if (tNode < 0) return;
             var fromT = w.Dijkstra(tNode);
@@ -115,7 +132,7 @@ namespace Hardlight.Gen
             foreach (var m in lv.Marks)
                 if (m.Kind == MarkKind.Vault) { doors.Add(new[] { m.X, m.Z }); if (m.Y >= RaidGen.PodY) podDoor = new[] { m.X, m.Z }; }
 
-            var all = Candidates(lv, w, fromT, doors, podDoor);
+            var all = Candidates(lv, w, fromT, fromS, sNode, tNode, doors, podDoor);
             var placed = new List<Mark>();
             foreach (int tier in new[] { Tier1, Tier2, Tier3 })
             {
@@ -152,6 +169,15 @@ namespace Hardlight.Gen
             return true;
         }
 
+        // A wall within WallWithin metres along one of the four axes, at chest-to-roof height (the mast stands against something).
+        static bool WallNear(VoxelGrid g, int x, int y, int z)
+        {
+            for (int d = 2; d <= WallWithin; d += 2)
+                for (int h = 3; h <= 6; h += 3)
+                    if (g.Get(x + d, y + h, z) != 0 || g.Get(x - d, y + h, z) != 0 || g.Get(x, y + h, z + d) != 0 || g.Get(x, y + h, z - d) != 0) return true;
+            return false;
+        }
+
         static bool VaultOk(int x, int z, List<int[]> doors, int[] podDoor, int apart)
         {
             foreach (var d in doors) if ((d[0] - x) * (d[0] - x) + (d[1] - z) * (d[1] - z) < VaultApart * VaultApart) return false;
@@ -159,42 +185,64 @@ namespace Hardlight.Gen
             return true;
         }
 
-        // Every relay cell in the widest ring (60 to 150 m, 15 to 70 m off the Route); Choose filters them by relax level.
-        static List<Cand> Candidates(RaidLevel lv, Walk w, int[] fromT, List<int[]> doors, int[] podDoor)
+        // The loop share of one spot: the walk from the podium's top to it and on to the terminal, less the direct walk (metres). A pair's loop is never
+        // below the share of either spot, so a spot over the loosest cap is out. long.MaxValue when the podium's walk does not reach it.
+        static long ShareOf(int[] fromS, int[] fromT, int sNode, int tNode, int node, int rise)
+        {
+            if (fromS == null) return 0;
+            long direct = fromS[tNode];
+            if (direct == int.MaxValue) return 0;
+            if (fromS[node] == int.MaxValue || fromT[node] == int.MaxValue) return long.MaxValue;
+            return ((long)fromS[node] + fromT[node] + 10L * rise - direct) * Walk.S / 10;
+        }
+
+        // Every spot a mech reaches, on a lattice, that any relax level admits (90 m or 75 m from the terminal, 15 m off the Route, inside the edges, 60 m
+        // from the insertion, clear of vault doors, a loop share under the loosest cap); Choose filters them by relax level. Pocket and Under cells are
+        // every 4 m, Street cells every 8 m, Roof perches every 2 m.
+        static List<Cand> Candidates(RaidLevel lv, Walk w, int[] fromT, int[] fromS, int sNode, int tNode, List<int[]> doors, int[] podDoor)
         {
             var g = lv.Grid; var list = new List<Cand>();
             int tx = lv.Extract[0], tz = lv.Extract[2];
+            int ix = lv.Route[0][0], iz = lv.Route[0][2];
+            int cap = LoopCapRelaxed;
             for (int n = 0; n < w.Count; n++)
             {
                 if (fromT[n] == int.MaxValue) continue;
                 int x = w.X[n], y = w.Y[n], z = w.Z[n];
+                int cx = x / Walk.S, cz = z / Walk.S;
+                if ((cx & 1) != 0 || (cz & 1) != 0) continue;
+                if (x < EdgeIn || z < EdgeIn || x > g.W - 1 - EdgeIn || z > g.D - 1 - EdgeIn) continue;
                 float dT = Dist(x, z, tx, tz);
-                if (dT < 60 || dT > 150) continue;
+                if (dT < NearTRelaxed || Dist(x, z, ix, iz) < InsertApart) continue;
                 float off = VaultSites.OffRoute(lv, x + 0.5f, z + 0.5f);
-                if (off < FallbackOffRoute || off > OffHi) continue;
+                if (off < OffRelaxed) continue;
                 if (!VaultOk(x, z, doors, podDoor, PodVaultApart)) continue;
                 RelayKind k;
                 if (lv.PocketAt(x + 0.5f, z + 0.5f) >= 0) k = RelayKind.Pocket;
                 else if (Covered(g, x, y, z)) k = RelayKind.Under;
+                else if (((cx >> 1) & 1) == 0 && ((cz >> 1) & 1) == 0 && WallNear(g, x, y, z)) k = RelayKind.Street;
                 else continue;
-                list.Add(new Cand { Node = n, X = x, Y = y, Z = z, Kind = k, DT = dT, Off = off, Q = Quarter(lv, x, z) });
+                long share = ShareOf(fromS, fromT, sNode, tNode, n, 0);
+                if (share > cap) continue;
+                list.Add(new Cand { Node = n, X = x, Y = y, Z = z, Kind = k, DT = dT, Off = off, Q = Quarter(lv, x, z), Ang = AngleOf(lv, x, z), Share = share });
             }
             // Roof perches: a lattice cell with a 3 x 3 floor and 8 m of air over it that no reachable node stands on, a single jet up from a
             // reachable node within JetReach (rise RiseLo to the peak less GenMargin), a clear column over the jet cell and a clear line across.
             float maxRise = JetPeak() - GenMargin;
             for (int cz = 1; cz < w.ND - 1; cz++)
-                for (int cx = w.C0; cx < w.NW - 1; cx++)
+                for (int cx = 1; cx < w.NW - 1; cx++)
                 {
                     int x = cx * Walk.S + 1, z = cz * Walk.S + 1;
+                    if (x < EdgeIn || z < EdgeIn || x > g.W - 1 - EdgeIn || z > g.D - 1 - EdgeIn) continue;
                     float dT = Dist(x, z, tx, tz);
-                    if (dT < 60 || dT > 150) continue;
+                    if (dT < NearTRelaxed || Dist(x, z, ix, iz) < InsertApart) continue;
                     for (int y = 2; y < g.H - 10; y++)
                     {
                         if (g.Get(x, y - 1, z) == 0 || g.Get(x, y, z) != 0) continue;
                         if (!Perch(g, x, y, z)) continue;
                         if (w.ReachedNear(fromT, x, y, z)) continue;   // the feet walk there: not a roof
                         float off = VaultSites.OffRoute(lv, x + 0.5f, z + 0.5f);
-                        if (off < FallbackOffRoute || off > OffHi || !VaultOk(x, z, doors, podDoor, PodVaultApart)) continue;
+                        if (off < OffRelaxed || !VaultOk(x, z, doors, podDoor, PodVaultApart)) continue;
                         int best = -1, bestRise = 0; float bd = float.MaxValue;
                         foreach (int j in w.Around(x, z, JetReach))
                         {
@@ -206,11 +254,15 @@ namespace Hardlight.Gen
                             bd = d; best = j; bestRise = rise;
                         }
                         if (best < 0) continue;
-                        list.Add(new Cand { Node = best, X = x, Y = y, Z = z, Kind = RelayKind.Roof, DT = dT, Off = off, Q = Quarter(lv, x, z), Jet = best, JetRise = bestRise });
+                        long share = ShareOf(fromS, fromT, sNode, tNode, best, bestRise);
+                        if (share > cap) continue;
+                        list.Add(new Cand { Node = best, X = x, Y = y, Z = z, Kind = RelayKind.Roof, DT = dT, Off = off, Q = Quarter(lv, x, z), Ang = AngleOf(lv, x, z), Jet = best, JetRise = bestRise, Share = share });
                     }
                 }
             return list;
         }
+
+        static float AngleOf(RaidLevel lv, float x, float z) => (float)Math.Atan2(z - lv.Extract[2], x - lv.Extract[0]) * 180f / (float)Math.PI;
 
         // A mech stands here: the floor under a 3 x 3 cell patch and 8 m of air over it.
         static bool Perch(VoxelGrid g, int x, int y, int z)
@@ -232,22 +284,29 @@ namespace Hardlight.Gen
             return VaultSites.Line(g, jx + 0.5f, y + 4f, jz + 0.5f, x + 0.5f, y + RelayMid, z + 0.5f);
         }
 
-        static bool Allowed(Cand c, int tier, int relax, List<Cand> have)
+        // One draw: a kind chosen uniformly among those the list holds, then a cell of that kind (so the few Pocket, Under and Roof spots are not
+        // drowned by the many street cells).
+        static Cand Draw(List<Cand> list, ref Rng R)
         {
-            int nearLo = relax >= 5 ? 60 : NearT, farHi = relax >= 5 ? 150 : FarT;
-            if (c.DT < nearLo || c.DT > farHi) return false;
-            if (c.Off < (relax >= 4 ? FallbackOffRoute : OffLo)) return false;
-            if (c.Kind == RelayKind.Roof && tier == Tier1) return false;   // GF-5: never relaxed
-            int apart = relax >= 3 ? 45 : Apart;
-            foreach (var o in have)
-            {
-                if ((o.X - c.X) * (o.X - c.X) + (o.Z - c.Z) * (o.Z - c.Z) < apart * apart) return false;
-                if (relax < 2 && o.Kind == c.Kind) return false;
-            }
-            return true;
+            int mask = 0;
+            foreach (var c in list) mask |= 1 << (int)c.Kind;
+            int n = 0; for (int k = 0; k < 4; k++) if ((mask >> k & 1) != 0) n++;
+            int pickK = R.Range(0, n), kind = 0;
+            for (int k = 0; k < 4; k++) if ((mask >> k & 1) != 0) { if (pickK-- == 0) { kind = k; break; } }
+            int count = 0; foreach (var c in list) if ((int)c.Kind == kind) count++;
+            int at = R.Range(0, count);
+            foreach (var c in list) if ((int)c.Kind == kind && at-- == 0) return c;
+            return list[0];
         }
 
-        // The walk from the podium's top through a and b (either order) to the terminal, less the direct walk (metres; int.MaxValue when a leg breaks).
+        static bool PairOk(RaidLevel lv, Cand a, Cand b, float apart, float angle)
+        {
+            if (a.Kind == b.Kind && a.Kind != RelayKind.Street) return false;   // at most one Pocket, one Under and one Roof
+            if (Dist(a.X, a.Z, b.X, b.Z) < apart) return false;
+            return AngleAround(lv, a.X, a.Z, b.X, b.Z) >= angle;
+        }
+
+        // The walk from the podium's top through a and b (either order) to the terminal, less the direct walk (metres; long.MaxValue when a leg breaks).
         static long Loop(Walk w, int[] fromS, int[] fromT, int sNode, int tNode, Cand a, Cand b, Dictionary<int, int[]> fields)
         {
             if (fromS == null) return 0;
@@ -270,28 +329,29 @@ namespace Hardlight.Gen
 
         static List<Cand> Choose(RaidLevel lv, Walk w, List<Cand> all, int[] fromS, int[] fromT, int tNode, int sNode, int tier, ref Rng R, out int relaxUsed)
         {
-            int want = CountOf(tier);
+            int want = CountOf(tier); bool three = tier == Tier3;
             var fields = new Dictionary<int, int[]>();
             var bestPartial = new List<Cand>(); relaxUsed = Relaxes;
             for (int relax = 0; relax <= Relaxes; relax++)
             {
                 int cap = relax >= 1 ? LoopCapRelaxed : LoopCap;
-                bool quarters = tier != Tier3 && relax < 6;
-                var pool = all.FindAll(c => Allowed(c, tier, relax, new List<Cand>()));
+                float apart = three ? (relax >= 2 ? Apart3Relaxed : Apart3) : (relax >= 2 ? ApartRelaxed : Apart);
+                float angle = three ? (relax >= 2 ? Angle3Relaxed : Angle3) : (relax >= 2 ? AngleRelaxed : Angle);
+                float nearT = relax >= 4 ? NearTRelaxed : NearT, offLo = relax >= 3 ? OffRelaxed : OffLo;
+                bool west = !three && relax < 5;
+                var pool = all.FindAll(c => c.DT >= nearT && c.Off >= offLo && c.Share <= cap && !(c.Kind == RelayKind.Roof && tier == Tier1));   // GF-5: no Roof at tier 1, never relaxed
                 if (pool.Count == 0) continue;
-                for (int tries = 0; tries < 80; tries++)
+                var firsts = west ? pool.FindAll(c => c.Q == 0) : pool;
+                if (firsts.Count == 0) continue;
+                for (int tries = 0; tries < Tries; tries++)
                 {
-                    var have = new List<Cand>();
-                    // tiers 1 and 2: the first on the insertion's quarter
-                    var first = quarters ? pool.FindAll(c => c.Q == 0) : pool;
-                    if (first.Count == 0) break;
-                    have.Add(first[R.Range(0, first.Count)]);
+                    var have = new List<Cand> { Draw(firsts, ref R) };
                     bool ok = true;
                     while (have.Count < want && ok)
                     {
-                        var next = pool.FindAll(c => Allowed(c, tier, relax, have) && (!quarters || Neighbours(c.Q, have[0].Q)));
+                        var next = pool.FindAll(c => { foreach (var o in have) if (!PairOk(lv, o, c, apart, angle)) return false; return true; });
                         if (next.Count == 0) { ok = false; break; }
-                        have.Add(next[R.Range(0, next.Count)]);
+                        have.Add(Draw(next, ref R));
                     }
                     if (have.Count > bestPartial.Count) bestPartial = new List<Cand>(have);
                     if (!ok) continue;
@@ -312,7 +372,7 @@ namespace Hardlight.Gen
         /// direct walk (metres; long.MaxValue when a leg breaks). A Roof relay counts its jet cell plus the rise.</summary>
         public static long LoopMetres(RaidLevel lv, IList<Mark> relays)
         {
-            var w = new Walk(lv.Grid, Math.Max(0, lv.Extract[0] - 220));
+            var w = new Walk(lv.Grid, 0);
             int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
             var pod = lv.Route[Math.Min(7, lv.Route.Length - 1)];
             int sNode = w.NodeNear(pod[0], pod[1] + 1, pod[2]);
