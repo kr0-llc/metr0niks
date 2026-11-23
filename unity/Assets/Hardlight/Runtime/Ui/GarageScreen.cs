@@ -235,7 +235,6 @@ namespace Hardlight.Runtime.Ui
             BuildHolo(root);
             BuildNote(root);
             frames = GarageFrames.Build(root);   // the FRAME portraits over the slot rail
-            BuildBrackets(root);   // C: the target brackets round the frame
 
             // r4: the loadout keys, under the rail on PARTS
             keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(-290, -500), new Vector2(700, 30), TextAnchor.MiddleCenter, false, 1.5f);   // r4 pass 2: on every tab, under the bay
@@ -469,23 +468,12 @@ namespace Hardlight.Runtime.Ui
         // r4 (kr0 2026-11-21: "the lead lines look a bit dumb when it's possible to rotate. let's get rid of them"): no leader lines;
         // the picked tile and the frame's preview say which slot is open
 
-        // ---- C: target brackets round the frame (the frame "being rebuilt"), from its renderers' bounds on screen
-
-        readonly Image[] brackets = new Image[8];
-        RectTransform bracketRoot;
-        void BuildBrackets(RectTransform root)
-        {
-            bracketRoot = HlUi.Node(root, "Brackets"); bracketRoot.anchorMin = bracketRoot.anchorMax = bracketRoot.pivot = Mid; bracketRoot.sizeDelta = Vector2.zero;
-            for (int i = 0; i < 8; i++) { brackets[i] = HlUi.Img(bracketRoot, "Bracket " + i, null, TermCyan, Vector2.zero, Vector2.one, Mid); brackets[i].raycastTarget = false; }
-            bracketRoot.SetSiblingIndex(TurnCatcher.GetSiblingIndex() + 1);   // behind every panel, over the bay
-        }
+        // ---- the frame's rect on screen (the cyan corner brackets that drew it are gone: kr0 2026-11-23, f112ddaa)
 
         void LateUpdateBrackets()
         {
             var gm = game != null ? game.GarageMech : null; var cam = Camera.main;
-            bool show = gm != null && gm.Mech != null && cam != null && bracketRoot != null;
-            if (bracketRoot != null && bracketRoot.gameObject.activeSelf != show) bracketRoot.gameObject.SetActive(show);
-            if (!show) return;
+            if (gm == null || gm.Mech == null || cam == null) return;
             Bounds b = default; bool any = false;
             foreach (var r in gm.Mech.GetComponentsInChildren<Renderer>()) { if (!r.enabled) continue; if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
             if (!any) return;
@@ -498,20 +486,11 @@ namespace Hardlight.Runtime.Ui
                 min = Vector2.Min(min, lp); max = Vector2.Max(max, lp);
             }
             min -= new Vector2(24, 16); max += new Vector2(24, 16);
-            min.y = Mathf.Max(min.y, -canvas.rect.height / 2f + KeyLineFoot + 26f);   // sign-off pass: the foot corners stay on screen, above the key line (their legs cut through it)
-            const float L = 46f, T = 4f;
-            Vector2[] corners = { new Vector2(min.x, max.y), new Vector2(max.x, max.y), new Vector2(min.x, min.y), new Vector2(max.x, min.y) };
-            for (int c = 0; c < 4; c++)
-            {
-                var p0 = corners[c]; float sx = c % 2 == 0 ? 1f : -1f, sy = c < 2 ? -1f : 1f;
-                Place(brackets[c * 2], p0 + new Vector2(sx * L / 2, 0), new Vector2(L, T));
-                Place(brackets[c * 2 + 1], p0 + new Vector2(0, sy * L / 2), new Vector2(T, L));
-            }
+            min.y = Mathf.Max(min.y, -canvas.rect.height / 2f + KeyLineFoot + 26f);
             MechScreenRect = new Rect(min, max - min);
         }
 
-        static void Place(Image im, Vector2 at, Vector2 size) { var r = im.rectTransform; r.anchoredPosition = at; r.sizeDelta = size; }
-        /// The frame's rect on the canvas (with the brackets' margin), updated every frame in the garage: tests and tools check nothing covers it.
+        /// The frame's rect on the canvas (with a small margin), updated every frame in the garage: tests and tools check nothing covers it.
         public Rect MechScreenRect { get; private set; }
 
         void LateUpdate()
