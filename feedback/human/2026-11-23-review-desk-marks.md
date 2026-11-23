@@ -18,3 +18,16 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-tdd-d53 | TDD-D53 (2026-11-23) | accept |  |  | 2026-11-23T06:14:58.209Z |
 | art-asset-064 | ASSET-064 Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup) | drop |  | lets drop this for now | 2026-11-23T07:15:05.241Z |
 | art-asset-103 | ASSET-103 State patrol car: near-future silhouette and repaint (parked street car) | drop |  | remove the car for now. we will draw again some other time. | 2026-11-23T08:55:37.440Z |
+| dec-gdd-d184 | GDD-D184 (2026-11-23) | accept |  |  | 2026-11-23T10:21:41.346Z |
+| dec-gdd-d185 | GDD-D185 (2026-11-23) | accept |  |  | 2026-11-23T10:21:33.414Z |
+| dec-gdd-d186 | GDD-D186 (2026-11-23) | accept |  |  | 2026-11-23T10:21:23.628Z |
+| dec-gdd-d187 | GDD-D187 (2026-11-23) | accept |  |  | 2026-11-23T10:20:46.697Z |
+| text-2026-11-23-relay-comms--bark-relay-relayslocked-1 | 2026-11-23-relay-comms · bark.relay-relayslocked.1 | reject |  |  | 2026-11-23T09:44:05.517Z |
+| text-2026-11-23-relay-comms--bark-relay-relayslocked-2 | 2026-11-23-relay-comms · bark.relay-relayslocked.2 | reject |  |  | 2026-11-23T09:44:12.243Z |
+| text-2026-11-23-relay-comms--bark-relay-relayslocked-3 | 2026-11-23-relay-comms · bark.relay-relayslocked.3 | change |  | No relays, no way to hack that Uplink. Find them with Netsight! | 2026-11-23T09:44:38.432Z |
+| text-2026-11-23-relay-comms--bark-relay-relaysnearby-1 | 2026-11-23-relay-comms · bark.relay-relaysnearby.1 | change |  | Wave 3 down. Lookout for Relays. Use netsight to find them. | 2026-11-23T09:42:36.126Z |
+| text-2026-11-23-relay-comms--bark-relay-relaysnearby-2 | 2026-11-23-relay-comms · bark.relay-relaysnearby.2 | change |  | The Uplink is still locked. You need to splice the relays. Use Netsight to find them. | 2026-11-23T09:43:19.350Z |
+| text-2026-11-23-relay-comms--bark-relay-relaysnearby-3 | 2026-11-23-relay-comms · bark.relay-relaysnearby.3 | change |  | We need to splice all relays nearby to unlock the uplink. Find them with Netsight! | 2026-11-23T09:43:58.829Z |
+| text-2026-11-23-relay-comms--bark-relay-uplinkopen-1 | 2026-11-23-relay-comms · bark.relay-uplinkopen.1 | accept |  |  | 2026-11-23T09:44:43.413Z |
+| text-2026-11-23-relay-comms--bark-relay-uplinkopen-2 | 2026-11-23-relay-comms · bark.relay-uplinkopen.2 | accept |  |  | 2026-11-23T09:44:46.424Z |
+| text-2026-11-23-relay-comms--bark-relay-uplinkopen-3 | 2026-11-23-relay-comms · bark.relay-uplinkopen.3 | accept |  |  | 2026-11-23T09:44:47.864Z |
