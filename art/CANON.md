@@ -114,7 +114,7 @@ Not canon yet. Do not use as reference.
 | --- | --- | --- | --- |
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
-| ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
+| ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-101 | [Undercity sign words (r2 real English and traditional Chinese shop words; r1 was 24 rule-built glyphs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
 | ASSET-103 | [State patrol car: near-future silhouette and repaint (parked street car)](specs/ASSET-103-state-patrol-car-repaint.md) | spec | `faction.government` `place.the-city` |
 
