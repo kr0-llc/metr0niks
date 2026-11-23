@@ -720,45 +720,149 @@ namespace Hardlight.Tests
             Assert.AreEqual(SalvageRules.Pick(l.CratePool, r.Seed, 0, 1), m.CrateItem);
         }
 
-        // ---- the extras
+        // ---- the extras (GDD-D178: every vault drops one pod; the podium crate 1 in 3, a street crate 1 in 6, under EX-8)
+
+        // The pod a vault's stream rolls: the crate roll first, then the pod's type (the stash and the spot come after).
+        static PodType StreamPod(Raid r, Vault v)
+        {
+            var vr = Raid.VaultStream(r.Seed, v.Index);
+            vr.Range(0, v.Street ? VaultTune.StreetCrateOdds : VaultTune.CrateOdds);
+            return PodRules.RollType(r.Rules, ref vr);
+        }
 
         [Test]
-        public void AStreetVault_HoldsAPod_OneTimeInThree()
+        public void EveryVault_DropsOnePod_OnItsOwnStream()
         {
-            int pods = 0, n = 0;
-            for (int seed = 1; seed <= 60; seed++) for (int i = 1; i <= 3; i++) { n++; if (Raid.VaultExtra(seed, i, true)) pods++; }
-            Assert.That(pods / (float)n, Is.InRange(0.22f, 0.45f));
-            int s = 1; while (!Raid.VaultExtra(s, Street(Quiet()).Index, true)) s++;
-            var r = Quiet(1, s); var v = Street(r);
-            r.DevCrackVault(v.Index);
-            Assert.IsTrue(v.Pod);
-            Assert.AreEqual(1, r.Pods.Count);
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var r = Quiet(1, seed);
+                foreach (var v in r.Vaults)
+                {
+                    int before = r.Pods.Count;
+                    r.DevCrackVault(v.Index);
+                    Assert.AreEqual(before + 1, r.Pods.Count, $"seed {seed} vault {v.Index}: one pod");
+                    var o = r.Pods[r.Pods.Count - 1];
+                    Assert.IsTrue(v.Pod);
+                    Assert.AreEqual(StreamPod(r, v), o.Type, $"seed {seed} vault {v.Index}: the type from the vault's stream");
+                    Assert.AreEqual(o.Type, v.PodType, "the view's read of the type");
+                }
+            }
+        }
+
+        [Test]
+        public void TheVaultPod_Lands6To8mOffTheDoor_OnAFreeStreetCell()
+        {
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var r = Quiet(1, seed);
+                foreach (var v in r.Vaults)
+                {
+                    r.DevCrackVault(v.Index);
+                    var o = r.Pods[r.Pods.Count - 1];
+                    float d = (float)Math.Sqrt((o.X - v.X) * (o.X - v.X) + (o.Z - v.Z) * (o.Z - v.Z));
+                    Assert.That(d, Is.InRange(VaultTune.PodLo, VaultTune.PodHi), $"seed {seed} vault {v.Index}");
+                    int n = r.Nav.NodeAt(o.X, o.Y, o.Z);
+                    Assert.IsTrue(n >= 0 && r.Nav.Alive[n] && r.Nav.NX[n] == (int)o.X && r.Nav.NZ[n] == (int)o.Z, "on a live nav node");
+                    Assert.LessOrEqual(Math.Abs(o.Y - v.Floor), 2f, "on the door's floor");
+                    Assert.IsTrue(r.Los(v.X, v.DoorY, v.Z, o.X, o.Y + 1.5f, o.Z), "in a straight line from the door");
+                    foreach (var q in r.Mechs) Assert.GreaterOrEqual(Math.Sqrt((q.X - o.X) * (q.X - o.X) + (q.Z - o.Z) * (q.Z - o.Z)), HlTune.SupplyMechClear - 1e-3, "clear of every mech");
+                }
+            }
+        }
+
+        [Test]
+        public void TheSpot_IsTheSameOnTheSameSeed_AndTheStashLandsAsBefore()
+        {
+            Pod Crack(out List<float> spray)
+            {
+                var r = Quiet(1, 7); var v = Street(r);
+                r.DevCrackVault(v.Index);
+                spray = new List<float>(); foreach (var c in r.Scraps) if (c.Source == RaidStats.SrcVault) { spray.Add(c.Vx); spray.Add(c.Vz); spray.Add(c.Vy); }
+                return r.Pods[r.Pods.Count - 1];
+            }
+            var a = Crack(out var sa); var b = Crack(out var sb);
+            Assert.AreEqual(a.X, b.X); Assert.AreEqual(a.Z, b.Z); CollectionAssert.AreEqual(sa, sb);
+            // the stash's spray is drawn right after the crate roll and the pod's type, as before GDD-D178
+            var r2 = Quiet(1, 7); var v2 = Street(r2);
+            var vr = Raid.VaultStream(7, v2.Index); vr.Range(0, VaultTune.StreetCrateOdds); PodRules.RollType(r2.Rules, ref vr);
+            float vx = (vr.Float() - .5f) * 12; Assert.AreEqual(vx, sa[0]);
+        }
+
+        [Test]
+        public void ThePodiumVault_HoldsACrate_OneTimeInThree()
+        {
+            int idx = Podium(Quiet()).Index, crates = 0;
+            for (int seed = 1; seed <= 600; seed++) if (Raid.VaultCrate(seed, idx, false)) crates++;
+            Assert.That(crates / 600f, Is.InRange(0.28f, 0.39f));
+        }
+
+        [Test]
+        public void AStreetVault_HoldsACrate_OneTimeInSix()
+        {
+            var q = Quiet(); int crates = 0, n = 0;
+            foreach (var v in q.Vaults) if (v.Street) for (int seed = 1; seed <= 600; seed++) { n++; if (Raid.VaultCrate(seed, v.Index, true)) crates++; }
+            Assert.That(crates / (float)n, Is.InRange(0.13f, 0.20f));
         }
 
         static Loadout Needy() { var l = Loadout.Starter(); l.CratePool = SalvageRules.Pool(CampaignSave.NewCampaign(7)); return l; }
 
-        static int CrateSeed() { int s = 1; while (!Raid.VaultExtra(s, Podium(Quiet()).Index, false)) s++; return s; }
+        static int CrateSeed(bool street = false)
+        {
+            var q = Quiet(); int idx = street ? Street(q).Index : Podium(q).Index;
+            int s = 1; while (!Raid.VaultCrate(s, idx, street)) s++; return s;
+        }
 
         [Test]
-        public void ThePodiumVault_HoldsACrate_OneTimeInThree_WhenAPilotCanTakeOne()
+        public void ThePodiumVault_DropsItsRolledCrate_WhenAPilotCanTakeOne()
         {
-            int crates = 0;
-            for (int seed = 1; seed <= 60; seed++) if (Raid.VaultExtra(seed, 0, false)) crates++;
-            Assert.That(crates / 60f, Is.InRange(0.2f, 0.47f));
             var r = Quiet(1, CrateSeed(), 1, new[] { Needy() }); var v = Podium(r);
             r.DevCrackVault(v.Index);
-            Assert.IsTrue(v.Crate);
+            Assert.IsTrue(v.Crate); Assert.IsTrue(v.Pod);
             Assert.AreEqual(1, r.Crates.Count);
+        }
+
+        [Test]
+        public void AStreetVault_DropsItsRolledCrate_WhenAPilotCanTakeOne()
+        {
+            var r = Quiet(1, CrateSeed(true), 1, new[] { Needy() }); var v = Street(r);
+            r.DevCrackVault(v.Index);
+            Assert.IsTrue(v.Crate); Assert.IsTrue(v.Pod);
+            Assert.AreEqual(1, r.Crates.Count);
+        }
+
+        [Test]
+        public void AVaultWithNoNeedyPilot_DropsThePod_AndNoCrate()
+        {
+            var r = Quiet(1, CrateSeed()); var v = Podium(r);   // the starter loadout has no crate pool
+            r.DevCrackVault(v.Index);
+            Assert.IsTrue(v.Pod); Assert.IsFalse(v.Crate);
+            Assert.AreEqual(1, r.Pods.Count); Assert.AreEqual(0, r.Crates.Count);
+        }
+
+        [Test]
+        public void TwoRolledVaultCrates_ForOneNeedyPilot_DropOnlyOne()
+        {
+            var q = Quiet(); int pi = Podium(q).Index, si = Street(q).Index;
+            int s = 1; while (!(Raid.VaultCrate(s, pi, false) && Raid.VaultCrate(s, si, true))) s++;
+            var r = Quiet(1, s, 1, new[] { Needy() });
+            StandAt(r, r.Mechs[0], r.Vaults[pi], 90f);
+            r.DevCrackVault(pi); r.DevCrackVault(si);
+            Assert.AreEqual(1, r.Crates.Count, "one crate item a pilot a mission");
+            Assert.IsTrue(r.Vaults[pi].Crate); Assert.IsFalse(r.Vaults[si].Crate);
         }
 
         [Test]
         public void NoVaultCrate_OnASweep()
         {
-            var l = Loadout.Starter(); l.CratePool = 0;   // a Sweep: no crate pool
-            var r = Quiet(1, CrateSeed(), 1, new[] { l }); var v = Podium(r);
-            r.DevCrackVault(v.Index);
-            Assert.IsFalse(v.Crate);
-            Assert.AreEqual(0, r.Crates.Count);
+            foreach (bool street in new[] { false, true })
+            {
+                var l = Loadout.Starter(); l.CratePool = 0;   // a Sweep: no crate pool
+                var r = Quiet(1, CrateSeed(street), 1, new[] { l }); var v = street ? Street(r) : Podium(r);
+                r.DevCrackVault(v.Index);
+                Assert.IsFalse(v.Crate, street ? "street" : "podium");
+                Assert.IsTrue(v.Pod, "the pod still drops");
+                Assert.AreEqual(0, r.Crates.Count);
+            }
         }
 
         [Test]
@@ -831,6 +935,8 @@ namespace Hardlight.Tests
             for (int t = 0; t < Hold + 8 * Hz; t++) { host.Step(inp); guest.Step(inp); host.Events.Clear(); guest.Events.Clear(); }
             Assert.IsTrue(v.Cracked && vg.Cracked);
             Assert.AreEqual(host.StateHash(), guest.StateHash());
+            Assert.AreEqual(1, host.PodsDropped, "one pod a vault, not one a pilot");
+            Assert.AreEqual(host.PodsDropped, guest.PodsDropped);
             Assert.AreEqual(host.Mechs[1].Scrap, guest.Mechs[1].Scrap);
             Assert.AreEqual(VaultTune.StreetCubes, host.Stats.Total(1).ScrapVault, "cubes in the picker's wallet");
             Assert.AreEqual(0, host.Stats.Total(0).ScrapVault);
