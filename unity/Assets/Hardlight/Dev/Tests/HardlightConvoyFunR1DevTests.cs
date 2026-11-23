@@ -28,7 +28,7 @@ namespace Hardlight.Tests.Dev
         static Raid ClearFork()
         {
             var r = Stage(4); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
-            Run(r, 2.5f, each: d => d.Enemies.Clear());
+            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D178: checkpoint 2's held ring
             Assert.IsTrue(r.BailLit); r.Enemies.Clear();
             return r;
         }
@@ -70,7 +70,7 @@ namespace Hardlight.Tests.Dev
         {
             var r = Stage(1); r.DevRace(123f);
             var j = DevChecks.RaceJson(r);
-            StringAssert.Contains("\"race\":{", j); StringAssert.Contains("\"clock\":123", j); StringAssert.Contains("\"fork\":", j); StringAssert.Contains("\"bail\":", j); StringAssert.Contains("\"clamp\":", j);
+            StringAssert.Contains("\"race\":{", j); StringAssert.Contains("\"clock\":123", j); StringAssert.Contains("\"dockGate\":", j); StringAssert.DoesNotContain("\"fork\"", j); StringAssert.Contains("\"bail\":", j); StringAssert.Contains("\"clamp\":", j);
             Assert.AreEqual("", DevChecks.RaceJson(new Raid(RaidSpec.Uplink(1), 4, 1, true, 4)));
         }
     }

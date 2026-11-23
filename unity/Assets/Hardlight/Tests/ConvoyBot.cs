@@ -38,14 +38,15 @@ namespace Hardlight.Tests
             if (R.ExitLit) { x = R.ExitX; z = R.ExitZ; use = true; return; }
             if (s < 0) return;
             var st = M.Stops[s];
-            if (st.Kind != StopKind.Depot && st.Kind != StopKind.Refuel && st.Kind != StopKind.PlateStore && st.Kind != StopKind.Dock && st.Kind != StopKind.Fork && stopClock < Regroup) return;   // the team reads the stop and clears what it can
+            if (st.Kind != StopKind.Depot && st.Kind != StopKind.Refuel && st.Kind != StopKind.PlateStore && st.Kind != StopKind.Dock && st.Kind != StopKind.Fork && st.Kind != StopKind.Checkpoint && stopClock < Regroup) return;   // the team reads the stop and clears what it can
             switch (st.Kind)
             {
                 case StopKind.Depot: x = t.X - 3; z = t.Z - 2; use = R.StopT >= Briefing; break;   // E at the cab: within ConsoleR
                 case StopKind.Capture: case StopKind.RailCrossing:
                     if (Hostile(st.Controls[0][0], st.Controls[0][2], 20f)) break;   // the point waits at the truck until the plaza is clear
                     x = st.Controls[0][0]; z = st.Controls[0][2]; break;
-                case StopKind.Fork: { var c = st.Controls[Lane - 1]; x = c[0]; z = c[2]; break; }
+                case StopKind.Fork: { var c = st.Controls[Math.Min(Lane, st.Controls.Length) - 1]; x = c[0]; z = c[2]; break; }
+                case StopKind.Checkpoint: { var c = st.Controls[0]; x = c[0]; z = c[2]; break; }   // GDD-D178: checkpoint 2, hold the ring
                 case StopKind.CraneGate: { var c = st.Controls[0]; x = c[0]; z = c[2]; use = true; aim = new float[] { M.CraneHook[0], M.CraneHook[1], M.CraneHook[2] }; break; }
                 case StopKind.QuayGate: { var c = st.Controls[0]; x = c[0]; z = c[2]; use = true; break; }
                 case StopKind.SlagSpill:

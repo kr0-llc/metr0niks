@@ -28,8 +28,8 @@ namespace Hardlight.Tests
                 var r = new Raid(OpFlow.SpecFor(Convoy(), sweep), 4, 1, true, 4); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
                 r.DevConvoyTo(4); r.Enemies.Clear();
                 var c = r.Level.Mission.Stops[4].Controls[0]; Put(r, 0, c[0], c[2]);
-                Run(r, 2.5f, each: d => d.Enemies.Clear());
-                Assert.AreEqual(1, r.Branch, "the fork is cleared");
+                for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D178: checkpoint 2's held ring
+                Assert.AreNotEqual(4, r.CurStop, "checkpoint 2 is cleared");
                 Assert.AreEqual(!sweep, r.BailLit, sweep ? "a Sweep share: no pickup" : "full pay: the pickup lights");
             }
         }

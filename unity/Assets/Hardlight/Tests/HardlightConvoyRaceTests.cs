@@ -72,8 +72,8 @@ namespace Hardlight.Tests
         public void TheRaceNumbers()
         {
             var t = new MissionTune();
-            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(115f, t.RaceStopAdd); Assert.AreEqual(115f, t.RaceStopAddSolo);
-            Assert.AreEqual(60f, t.RaceMarkAdd); Assert.AreEqual(75f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
+            Assert.AreEqual(180f, t.RaceStart); Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo);   // 1b (GDD-D178 (7))
+            Assert.AreEqual(50f, t.RaceMarkAdd); Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual((1 << 5) | (1 << 7), t.RaceMarkStops); Assert.AreEqual(1f, t.RaceTimePay);
             Assert.AreEqual((1 << 5) | (1 << 6) | (1 << 7) | (1 << 8), t.ConvoySkip);
             Assert.AreEqual(3f, t.OvertimeFuse); Assert.AreEqual(5f, t.OvertimeFuseSolo); Assert.AreEqual(60f, t.OvertimeBudget);
             Assert.AreEqual(3, t.ClampEvery); Assert.AreEqual(2f, t.ClampBolt); Assert.AreEqual(5f, t.ClampReach);
@@ -103,7 +103,7 @@ namespace Hardlight.Tests
                 var r = Stage(1, n); r.DevRace(50f); var c = Ctl(r, 1); for (int i = 0; i < n; i++) Put(r, i, c[0], c[2]);
                 var ev = Run(r, 16);
                 var add = ev.Single(e => e.Type == HlEv.RaceAdd);
-                Assert.AreEqual(115, add.A, n + " pilots"); Assert.AreEqual(0, add.B, "a stop"); Assert.AreEqual(1f, add.X2);
+                Assert.AreEqual(90, add.A, n + " pilots");   // 1b: 90 Assert.AreEqual(0, add.B, "a stop"); Assert.AreEqual(1f, add.X2);
             }
             var d = Make(); d.DevRace(50f); d.Events.Clear(); d.DevConvoyTo(9);
             var dock = d.Events.Single(e => e.Type == HlEv.RaceAdd);
@@ -113,19 +113,16 @@ namespace Hardlight.Tests
         [Test]
         public void T03_EachRouteMarkerAddsSixtySoloAndFortyFiveWithTwoOnceAtItsOwnArc()
         {
-            foreach (int branch in new[] { 1, 2 })
+            foreach (int branch in new[] { 1 })   // GDD-D178: no fork, branch B retired
                 foreach (int n in new[] { 1, 2 })
                 {
                     var r = PastFork(n, branch);
                     var ev = RollToDock(r).Where(e => e.Type == HlEv.RaceAdd && e.B == 2).ToList();
                     Assert.AreEqual(new[] { 5f, 7f }, ev.Select(e => e.X2).ToArray(), "branch " + branch + ", " + n + " pilots: the plate store's and the slag spill's spots, once each");
-                    foreach (var e in ev) Assert.AreEqual(n == 1 ? 75f : 60f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not (Convoy fun round 1: 75 solo, 60 duo)");
+                    foreach (var e in ev) Assert.AreEqual(n == 1 ? 60f : 50f, e.A + e.V, 1e-3f, "the add, whether the cap took it or not (1b: 60 solo, 50 duo)");
                     Assert.IsTrue(r.MarkPassed(5) && r.MarkPassed(7));
                 }
-            // branch B's markers sit at its own arcs
-            var b = PastFork(1, 2); float at5 = -1;
-            RollToDock(b, d => { if (at5 < 0 && d.MarkPassed(5)) at5 = d.Truck.Arc; });
-            Assert.AreEqual(b.StopArc(5), at5, 0.2f); Assert.AreNotEqual(b.Level.Mission.Stops[5].Arc, b.Level.Mission.Stops[5].ArcB);
+            // branch B's own marker arcs: retired with the fork (GDD-D178)
         }
 
         [Test]
@@ -133,7 +130,7 @@ namespace Hardlight.Tests
         {
             var r = PastFork(2, 1); r.Mechs[1].Armor = 0; r.Mechs[1].Dead = true;
             var ev = RollToDock(r).Where(e => e.Type == HlEv.RaceAdd && e.B == 2).ToList();
-            Assert.AreEqual(2, ev.Count); foreach (var e in ev) Assert.AreEqual(75f, e.A + e.V, 1e-3f, "a lone survivor gets the solo add (GF-6)");
+            Assert.AreEqual(2, ev.Count); foreach (var e in ev) Assert.AreEqual(60f, e.A + e.V, 1e-3f, "a lone survivor gets the solo add (GF-6; 1b: 60)");
         }
 
         [Test]
@@ -142,7 +139,7 @@ namespace Hardlight.Tests
             var r = Stage(1); r.DevRace(290f); Put(r, 0, Ctl(r, 1)[0], Ctl(r, 1)[2]);
             float most = 0f; var ev = Run(r, 16, each: d => most = Math.Max(most, d.RaceT));
             var add = ev.Single(e => e.Type == HlEv.RaceAdd);
-            Assert.AreEqual(300f, most, 0.05f); Assert.Greater(add.V, 60f, "most of the 115 is lost (MAX)"); Assert.AreEqual(115f, add.A + add.V, 0.6f);
+            Assert.AreEqual(300f, most, 0.05f); Assert.Greater(add.V, 60f, "most of the 90 is lost (MAX)"); Assert.AreEqual(90f, add.A + add.V, 0.6f);
         }
 
         // ---- 5 to 9: overtime
@@ -198,7 +195,7 @@ namespace Hardlight.Tests
             Run(r, 1); Assert.IsTrue(r.Overtime);
             var ev = Run(r, 12, each: d => d.Enemies.Clear());
             Assert.IsFalse(r.Overtime); Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.Overtime && e.A == 0));
-            Assert.Greater(r.RaceT, 95f, "105 from zero, less the seconds since");
+            Assert.Greater(r.RaceT, 80f, "90 from zero (1b), less the seconds since");
             r.DevRace(0.02f); Far(r); Run(r, 0.1f, each: Far);
             Assert.IsTrue(r.Overtime); Assert.AreEqual(60f, r.OtBudget, 0.2f); Assert.AreEqual(r.FuseFull, r.OtFuse, 0.2f);
         }
@@ -234,7 +231,7 @@ namespace Hardlight.Tests
         [Test]
         public void T12_StopsFiveToEightNeverStartOnEitherBranchAndTheQuayGarrisonIsNotPlaced()
         {
-            foreach (int branch in new[] { 1, 2 })
+            foreach (int branch in new[] { 1 })   // GDD-D178: no fork, branch B retired
             {
                 var r = PastFork(1, branch); Assert.AreEqual(9, r.NextStop);
                 var ev = RollToDock(r);
@@ -280,7 +277,7 @@ namespace Hardlight.Tests
         [Test]
         public void T13c_OnBranchBAndUnderACalmThatHoldsTheDropsEachMarkerStillGetsItsClamper()
         {
-            foreach (int branch in new[] { 1, 2 })
+            foreach (int branch in new[] { 1 })   // GDD-D178: no fork, branch B retired
                 foreach (bool calm in new[] { false, true })
                 {
                     var r = PastFork(1, branch); r.Act = 3; r.DevRace(10000f);
@@ -421,8 +418,8 @@ namespace Hardlight.Tests
         {
             var r = Stage(4, players); var c = Ctl(r, 4, 0);
             for (int i = 0; i < players; i++) Put(r, i, c[0], c[2]);
-            Run(r, 2.5f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(1, r.Branch, "the fork is cleared"); r.Events.Clear();
+            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D178: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
+            Assert.AreNotEqual(4, r.CurStop, "checkpoint 2 is cleared"); r.Events.Clear();
             return r;
         }
 
@@ -477,7 +474,7 @@ namespace Hardlight.Tests
         public void T22_NoBailOnASweepOrPaidReplay_BeforeTheFork_OrAfterTheDelivery()
         {
             var sweep = Spec(new MissionTune().With(t => t.BailWindow = 0f)); sweep.DevConvoyTo(4); sweep.Enemies.Clear();
-            var c = Ctl(sweep, 4); Put(sweep, 0, c[0], c[2]); var ev = Run(sweep, 2.5f, each: d => d.Enemies.Clear());
+            var c = Ctl(sweep, 4); Put(sweep, 0, c[0], c[2]); var ev = Run(sweep, 21f, each: d => d.Enemies.Clear());   // checkpoint 2 held (1b)
             Assert.AreEqual(1, sweep.Branch); Assert.IsFalse(sweep.BailLit, "EX-1: the op flow sets BailWindow 0 on a Sweep or paid replay"); Assert.AreEqual(0, Count(ev, HlEv.BailLit));
 
             var early = Stage(3); var e = Ctl(early, 3); Put(early, 0, e[0], e[2]); Run(early, 25, each: d => d.Enemies.Clear());

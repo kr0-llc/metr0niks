@@ -46,6 +46,11 @@ namespace Hardlight.Gen
         public readonly List<RoofPiece> RoofCover = new List<RoofPiece>();     // flue stacks on halls, tanks, shacks and plant on housing
         public ConveyorBridge Bridge;                                          // at most one (Built false: none fitted)
         public int StructureDraws;                                             // the structure stream's draws
+        // The Convoy level (ConvoyLevel, GDD-D178): every box it wrote (x, y, z, w, h, d in metres above the floor; part bit), and the cover blocks with their route metres
+        public readonly List<int[]> ConvoyBoxes = new List<int[]>();
+        public readonly List<ConvoyCover> Cover = new List<ConvoyCover>();
+        public int[] DeckSpot;                                                 // the dock's crane deck: centre x, top y, centre z (null: not built)
+        public Rect2[] DockGates;                                              // west and east gate openings (the wall cells left open), null: not built
     }
 
     public enum HousingKind : byte { Tenement, Workshop }
@@ -88,6 +93,7 @@ namespace Hardlight.Gen
             if (p == null || p.Id != ProfileId.FoundryBelt) throw new ArgumentException("FoundryGen draws the Foundry Belt profile");
             var b = new B(seed, v, p);
             b.Build();
+            ConvoyLevel.Build(b.F, p);   // GDD-D178 (1b): the furnace bay, the dock's walls and crane deck, the route cover; no draws, before the mission layout reads the grid
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed, alert);
             var lv = b.F.Level;
             lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = b.F;   // Foundry: the layout for the kit view (unhashed)
@@ -309,7 +315,8 @@ namespace Hardlight.Gen
             public void Build()
             {
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
-                plazas.AddRange(p.StopPlaza);
+                for (int i = 0; i + 1 < p.StopPlaza.Length; i++) plazas.Add(p.StopPlaza[i]);
+                plazas.Add(p.QuayBerth);   // GDD-D178: the layout keeps the quay berth (the old dock) as before; the walled dock is ConvoyLevel's, after the layout, so no hall moves for it
                 var rail = RailBand(p);
                 Rect2 disc = DiscSquare(p);
                 Rect2 a1 = p.SiteAnchors[0], a2 = p.SiteAnchors[1], a3 = p.SiteAnchors[2];
@@ -321,7 +328,8 @@ namespace Hardlight.Gen
 
                 foreach (var s in p.Streets) keep.Add(s.Area);
                 keep.AddRange(rail);
-                keep.Add(p.InsertPad); keep.Add(p.Depot); keep.Add(p.Dock); keep.Add(p.Pickup); keep.Add(p.YardApron); keep.Add(disc);
+                keep.Add(p.InsertPad); keep.Add(p.Depot); keep.Add(p.QuayBerth); keep.Add(p.DockQuayMouth);   // 1b: the walled Dock is not a layout keep (it sits on the apron street, kept already; ConvoyLevel builds it)
+                keep.Add(p.Pickup); keep.Add(p.YardApron); keep.Add(disc);
                 keep.Add(a1.Grow(j)); keep.Add(a2.Grow(j)); keep.Add(a3.Grow(j)); keep.Add(smelterYard); keep.Add(p.Gallery);
                 keep.Add(F.Tunnel.Grow(p.KeepM)); keep.Add(approach); keep.Add(p.Spire); keep.Add(p.PipeRack); keep.Add(p.FreightCar);
                 foreach (var s in p.Site1Steps) keep.Add(new Rect2(s[0], s[1], s[2], s[3]));
@@ -340,8 +348,9 @@ namespace Hardlight.Gen
                 }
                 Outline(p.InsertPad, Ink.Lane);
                 Paint(p.Depot.X0, p.Depot.Z0, p.Depot.W, p.Depot.D, Ink.Pave); Outline(p.Depot, Ink.Lane);
-                Paint(p.Dock.X0, p.Dock.Z0, p.Dock.W, p.Dock.D, Ink.Pave); Outline(p.Dock, Ink.Lane);
-                Paint(p.Dock.X1, p.Dock.Z0, p.L - p.Dock.X1, p.Dock.D, Ink.Indigo);    // the slag barge's water
+                Paint(p.Dock.X0, p.Dock.Z0, p.Dock.W, p.Dock.D, Ink.Pave); Outline(p.Dock, Ink.Lane);   // 1b: the walled dock bay (ConvoyLevel builds its walls)
+                Paint(p.QuayBerth.X0, p.QuayBerth.Z0, p.QuayBerth.W, p.QuayBerth.D, Ink.Pave); Outline(p.QuayBerth, Ink.Lane);   // the quay berth (the old dock): the avenue and dock road still end on it
+                Paint(p.QuayBerth.X1, p.QuayBerth.Z0, p.L - p.QuayBerth.X1, p.QuayBerth.D, Ink.Indigo);    // the slag barge's water
                 Outline(p.Pickup, Ink.Lane);
                 foreach (var pad in new[] { p.PodPad, p.PodPadB }) { Paint(pad.X0, pad.Z0, pad.W, pad.D, Ink.Pave); Outline(pad, Ink.Lane); }
                 Paint(p.Cache.X0, p.Cache.Z0, p.Cache.W, p.Cache.D, Ink.Ochre);   // the refuel cache: a painted bay on the east lane (a box would block the street)

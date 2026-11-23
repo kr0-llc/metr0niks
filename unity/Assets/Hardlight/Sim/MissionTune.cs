@@ -27,7 +27,7 @@ namespace Hardlight.Sim
         public float ControlR = 8f, ControlHold = 30f, ShuntCalm = 25f;
         public float RingHeightCap = 6f, RingTraceAt = 45f, RingCreditAt = 90f, RingCredit = 5f;
         public float SoloHoldScale = 0.67f, StopWaveStagger = 8f, TruckShield = 20f;   // TruckShield: solo only, seconds of no damage when a stop's timer starts
-        public float BranchHold = 2f, ForkCalm = 20f;
+        public float BranchHold = 2f, ForkCalm = 20f;   // BranchHold retired 1b (no fork; unread); ForkCalm is checkpoint 2's calm
         public float BranchAPay = 30f, BranchALull = 25f, BranchBDropEvery = 40f, BranchBPodRepair = 0.25f;
         public int BranchBSniperPings = 2;
         public int LoadLifts = 3; public float LoadLiftTime = 25f;
@@ -64,7 +64,7 @@ namespace Hardlight.Sim
         public int SegDropSize = 3, ActBulwarkEvery = 2; // enemies in a segment drop (one more a pilot beyond the first); in act 3 every Nth drop holds a Bulwark
         public float AmbushAt1 = 0.45f, AmbushAt2 = 0.85f;   // the set ambushes fire this far into a leg
         public float HalfWaveShare = 0.5f;               // a half-wave of the rail crossing: this share of the act's wave
-        public float ExitR = 6f, ExitHold = 2f, ExitDx = -22f, ExitDz = 16f;   // the extraction ring that lights beside the dock (offset from it); E held ExitHold s inside it
+        public float ExitR = 6f, ExitHold = 2f, ExitDx = -30f, ExitDz = 0f;   // 1b: outside the walled dock's west gate (was -22, 16)   // the extraction ring that lights beside the dock (offset from it); E held ExitHold s inside it
         public float HookTime = 1f, CraneDropDmg = 200f; // seconds of fire on the ladle crane's hook, and what its container does to enemies under it
         public float AimHitR = 2.5f;                     // how near a firing mech's aim line must pass a hook, valve or barricade to hit it
         public float BarricadeHitR = 6f, ValveHitR = 2f, HookHitR = 3f;
@@ -151,8 +151,8 @@ namespace Hardlight.Sim
         // The wire and the hash read these like every other field (by name order), so the block's place in the file does not matter.
         public float RaceStart = 180f;                   // seconds on the IMPOUND clock when the truck first leaves the depot
         public float RaceCap = 300f;                     // the most the clock holds (GF-5, EX-9): an add past it is lost (fun round 1: 240 to 300, bank acts 1 and 2 for act 3)
-        public float RaceStopAdd = 115f, RaceStopAddSolo = 115f;   // a cleared stop adds RaceStopAdd for any team (fun round 1, EX-2: one value; RaceStopAddSolo is unread, kept so kr0 can split them again)
-        public float RaceMarkAdd = 60f, RaceMarkAddSolo = 75f;     // a route marker adds this, two pilots alive / one alive (GF-6: read at the moment; GDD-D161 keeps the living count)
+        public float RaceStopAdd = 90f, RaceStopAddSolo = 90f;   // a cleared stop adds RaceStopAdd for any team (fun round 1, EX-2: one value; RaceStopAddSolo is unread, kept so kr0 can split them again)
+        public float RaceMarkAdd = 50f, RaceMarkAddSolo = 60f;     // a route marker adds this, two pilots alive / one alive (GF-6: read at the moment; GDD-D161 keeps the living count)
         public int RaceMarkStops = (1 << 5) | (1 << 7);  // the old stop spots used as route markers on the fork-to-dock leg (the plate store and the slag spill)
         public float RaceTimePay = 1f;                   // scrap per 10 s left at the delivery, x the alert scrap scale (GF-1)
         public int ConvoySkip = (1 << 5) | (1 << 6) | (1 << 7) | (1 << 8);   // stops the truck rolls past with no work (plate store, refuel, slag spill, quay gate); a dev jump still begins one
@@ -179,7 +179,7 @@ namespace Hardlight.Sim
         public float RaceDockAdd = 150f;                 // reaching the dock adds this, any team (it used the stop add)
         public float DockUnloadSolo = 70f;               // DockUnload for a solo pilot
         public int LastLoadDropsCapSolo = 2;             // LastLoadDropsCap for a solo pilot
-        public float ForkSplitMax = 10f;                 // seconds both fork lanes may be held at once before the lane held longer locks (EX-5)
+        public float ForkSplitMax = 10f;                 // retired 1b (GDD-D178: no fork); unread, kept in place for the wire's field set
         // ==== end of the Convoy race block ====
     }
 }

@@ -72,17 +72,18 @@ namespace Hardlight.Gen.Tests
         // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge ab5d6677 (protocol 30) and Foundry kit slice 4a review round 3 (the cooling towers' south-west fence corner left open, K14; H6 roof cover plant only, no tank, s13 H6); draws and the mission digest did not move. Were 31832920f1afe7a0, 10995985952f2275.
         // Re-recorded 2026-11-21 (Editor batch, Mono), seed 4 only, cause: fix round W, the conveyor bridge landing lip (s13 K7): seed 4's far
         // hall wall sat 4-7 m into its 8 m cell, so it now builds a bridge and a lip; seed 42 stays bare (the tooth box) and did not move. Was 404bdee9c0dfcb08.
-        [TestCase(4, "636314426bee6ec4")]
+        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: 1b: Foundry Convoy level (GDD-D178), protocol 45: ConvoyLevel's furnace bay, walled dock, crane deck and route cover, the moved dock and quay gate plaza and console, no fork (A's lane and legs only); layout draws unchanged (100). Were 636314426bee6ec4, 53b41c2facaa377d; digests 20e6efbe989deb5c, c11181d7d8e560c3.
+        [TestCase(4, "f68b004146ac539c")]
         // Re-recorded 2026-11-21 (Editor, interactive, Mono), seed 42 only, cause: the K5 housing colour rule (architect budget ruling item 4,
         // s13 029c26fb; mass colour only, no new draw); seed 4 and the draws did not move. Was 69cb28d6db3db67d.
-        [TestCase(42, "53b41c2facaa377d")]
+        [TestCase(42, "7376e17c609b56b5")]
         public void MatchesTheRecordedHash(int seed, string hash) =>
             Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
 
         // The layout stream's draw count and a digest of the mission layout (site rects, guard posts, the Convoy's stops and pockets), so a
         // change to either stream shows here even when the voxels come out alike. Recorded with the grid pins above.
-        [TestCase(4, 100, "20e6efbe989deb5c")]
-        [TestCase(42, 100, "c11181d7d8e560c3")]
+        [TestCase(4, 100, "8b5f5276f2e1651c")]   // 1b (GDD-D178), see the cause line above
+        [TestCase(42, 100, "16841531e55bfff6")]
         public void MatchesTheRecordedDrawsAndSites(int seed, int draws, string sites)
         {
             var f = FoundryGen.Generate(seed);
@@ -144,8 +145,8 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual((600, 480, 96), (p.L, p.D, p.H));
             Assert.AreEqual((3, 4), (p.StrikeSites, p.StrikeSitesHigh));
             Assert.AreEqual((60, 120), (p.SiteSize, p.SiteMinSpacing));
-            Assert.AreEqual((1250, 1350, 120, 200), (p.ConvoyLenLo, p.ConvoyLenHi, p.BranchBExtraLo, p.BranchBExtraHi));
-            Assert.AreEqual((24, 7, 8, 16), (p.FilletR, p.Fillets, p.TruckLaneW, p.ConvoyLaneW));
+            Assert.AreEqual((1150, 1250, 120, 200), (p.ConvoyLenLo, p.ConvoyLenHi, p.BranchBExtraLo, p.BranchBExtraHi));   // GDD-D178: the dock road leg dropped
+            Assert.AreEqual((24, 6, 8, 16), (p.FilletR, p.Fillets, p.TruckLaneW, p.ConvoyLaneW));
             Assert.AreEqual((40, 30, 45, 160), (p.StopMinGap, p.ControlLo, p.ControlHi, p.ControlWalkPct));
             Assert.AreEqual((143, 30, 64, 64), (p.BarricadeAt, p.BarricadeClear, p.TrainLen, p.ShuntClear));
             Assert.AreEqual((20, 60, 6, 4), (p.AmbushOffLo, p.AmbushOffHi, p.AmbushCoverR, p.AmbushCoverH));
@@ -207,6 +208,7 @@ namespace Hardlight.Gen.Tests
                         {
                             int x = s.AlongX ? u : w, z = s.AlongX ? w : u;
                             if (g.Get(x, 0, z) == 0) Assert.Fail($"seed {f.Level.Seed}: {s.Name} has no floor at {x},{z}");
+                            if (ConvoyLevel.Covers(f, x, z)) continue;   // GDD-D178: the Convoy level's bay, dock walls, deck and cover stand on streets by design (ConvoyLevel tests)
                             for (int y = 1; y <= p.Headroom; y++)
                                 if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: {s.Name} blocked at {x},{y},{z}");
                         }
@@ -217,7 +219,7 @@ namespace Hardlight.Gen.Tests
         // ---- F3 the Convoy route (section 12, GDD-D132 proposed: branches A and B, nine stops)
 
         // The plan's stop arcs on branch A (section 12's table, metres from the depot), and the plate store's on B.
-        static readonly int[] TableArc = { 0, 60, 130, 254, 561, 813, 909, 1002, 1134, 1276 };
+        static readonly int[] TableArc = { 0, 60, 130, 254, 561, 814, 910, 1003, 1134, 1186 };   // GDD-D178: the dock at the apron street's east end (was 1276)
         const int TablePlateStoreB = 953;
 
         [Test]
@@ -264,10 +266,7 @@ namespace Hardlight.Gen.Tests
                 for (int k = 1; k + 1 < A.Length; k++)
                     Assert.GreaterOrEqual(Math.Abs(st.X - A[k][0]) + Math.Abs(st.Z - A[k][1]), p.FilletR, $"stop {i} inside the fillet at {A[k][0]},{A[k][1]}");
                 if (i > 0) Assert.GreaterOrEqual(st.Arc - m.Stops[i - 1].Arc, p.StopMinGap, $"stops {i - 1} and {i}");
-                bool afterFork = i > Array.IndexOf(p.StopKinds, StopKind.Fork);
-                Assert.AreEqual(afterFork ? st.Arc + (m.ConvoyLenB - m.ConvoyLen) : st.Arc, st.ArcB, 1, $"stop {i} B arc");
-            }
-            Assert.AreEqual(TablePlateStoreB, m.Stops[Array.IndexOf(p.StopKinds, StopKind.PlateStore)].ArcB, 1, "the plate store on B");
+            }   // GDD-D178: no fork, so no B arcs here (ArcB is still built for the gen's branch B tests)
             Assert.AreEqual(m.ConvoyLen, m.Stops[m.Stops.Length - 1].Arc, 1, "the dock ends the route");
         }
 
@@ -368,7 +367,7 @@ namespace Hardlight.Gen.Tests
         }
 
         // Every whole metre of branch A, then of branch B.
-        static List<int[]> LaneSamples(DistrictProfile p) { var o = Samples(p.ConvoyRoute); o.AddRange(Samples(FoundryGen.BranchB(p))); return o; }
+        static List<int[]> LaneSamples(DistrictProfile p) { var o = Samples(p.ConvoyRoute); o.AddRange(Samples(FoundryGen.BranchB(p))); return o; }   // GDD-D178: the truck takes A only, but B's road keeps its clear lane
 
         // The barricade (GDD-D132 slice 2 point 6, the architect's x 388): a mark across A's lane BarricadeAt m after the rail
         // crossing's truck spot, before the avenue's spur crossing, out of every fillet, BarricadeClear of route to every stop, and the
@@ -456,7 +455,7 @@ namespace Hardlight.Gen.Tests
                     for (int z = pl[i].Z0; z < pl[i].Z1; z++)
                         for (int x = pl[i].X0; x < pl[i].X1; x++)
                         {
-                            if (fx.Exists(r => r.Contains(x, z))) continue;
+                            if (fx.Exists(r => r.Contains(x, z)) || ConvoyLevel.Covers(f, x, z)) continue;   // GDD-D178: the bay, the dock bay and the plaza cover are this plaza's fixtures
                             for (int y = 1; y <= p.Headroom; y++)
                                 if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: plaza {i} ({p.StopNames[i]}) blocked at {x},{y},{z}");
                         }
@@ -600,7 +599,7 @@ namespace Hardlight.Gen.Tests
         {
             foreach (var f in All())
             {
-                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed, legs = p.StopKinds.Length;
+                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed, legs = p.StopKinds.Length;   // A's nine legs and B's old leg 9 (marks only since GDD-D178)
                 for (int leg = 0; leg < legs; leg++)
                 {
                     var mine = Array.FindAll(m.Ambush, a => a[0] == leg);
@@ -1015,7 +1014,7 @@ namespace Hardlight.Gen.Tests
             var p = P; var rail = p.Rail; int[] a = rail[0], b = rail[rail.Length - 1];
             Assert.IsTrue(a[0] == 0 || a[1] == 0 || a[0] == p.L || a[1] == p.D, "the spur's west end is at the edge");
             Assert.IsTrue(p.Zones[5].Area.Contains(b[0], b[1]), "the spur ends in its buffer at the quay");
-            var meet = new List<Rect2> { p.InsertPad, p.Depot, p.Dock, p.Pickup, p.YardApron };
+            var meet = new List<Rect2> { p.InsertPad, p.Depot, p.Dock, p.QuayBerth, p.Pickup, p.YardApron };   // 1b: the avenue and dock road end on the quay berth
             meet.AddRange(p.StopPlaza);
             for (int i = 0; i < p.Streets.Length; i++)
             {

@@ -117,7 +117,6 @@ namespace Hardlight.Dev
             {
                 h.U((ulong)(long)Math.Floor(r.Truck.Arc)); h.U((ulong)(uint)r.NextStop); h.U((ulong)(long)Math.Floor(r.StopT * 2f)); h.U((ulong)(long)Math.Floor(r.DockFill * 100f));
                 h.U((ulong)(long)Math.Floor(r.ClampHp / 5f)); h.U(r.ClampOn ? 1UL : 0UL); h.U((ulong)(uint)r.ClamperId); h.U((ulong)(long)Math.Floor(r.BailHoldT * 4f));
-                h.U((ulong)(long)Math.Floor(r.ForkFill(0) * 4f)); h.U((ulong)(long)Math.Floor(r.ForkFill(1) * 4f)); h.U((ulong)(uint)r.Branch);
             }
             return h.Value;
         }
@@ -168,7 +167,7 @@ namespace Hardlight.Dev
             if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + ")");
         }
 
-        /// <summary>`log state`'s Convoy fields (Convoy fun round 1, audit F6): the clock, overtime, the fuse and budget, the clamp and clamper, the bail and the fork.
+        /// <summary>`log state`'s Convoy fields (Convoy fun round 1, audit F6; 1b: no fork): the clock, overtime, the fuse and budget, the clamp and clamper, the bail, the dock's next gate and a pilot on the crane deck.
         /// Empty for any other mission. Starts with a comma, for StateJson.</summary>
         public static string RaceJson(Raid r)
         {
@@ -180,7 +179,7 @@ namespace Hardlight.Dev
               .Append(",\"stop\":").Append(r.CurStop).Append(",\"next\":").Append(r.NextStop).Append(",\"stopT\":").Append(F(r.StopT)).Append(",\"dock\":").Append(F(r.DockFill))
               .Append(",\"clamp\":{\"on\":").Append(r.ClampOn ? "true" : "false").Append(",\"hp\":").Append(F(r.ClampHp)).Append(",\"clamper\":").Append(r.ClamperId).Append(",\"bolt\":").Append(F(r.ClampBoltT)).Append('}')
               .Append(",\"bail\":{\"lit\":").Append(r.BailLit ? "true" : "false").Append(",\"t\":").Append(F(r.BailT)).Append(",\"hold\":").Append(F(r.BailHoldT)).Append(",\"taken\":").Append(r.BailTaken ? "true" : "false").Append('}')
-              .Append(",\"fork\":{\"branch\":").Append(r.Branch).Append(",\"a\":").Append(F(r.ForkFill(0))).Append(",\"b\":").Append(F(r.ForkFill(1))).Append(",\"split\":").Append(r.ForkSplit ? "true" : "false").Append(",\"splitT\":").Append(F(r.ForkSplitT)).Append('}')
+              .Append(",\"dockGate\":").Append(r.DockGateNext).Append(",\"perch\":").Append(r.PerchMech() != null ? r.PerchMech().Idx : -1)
               .Append(",\"away\":[");
             bool first = true;
             for (int i = 1; i < r.Mechs.Count; i++) if (r.IsAway(i)) { if (!first) sb.Append(','); sb.Append(i); first = false; }

@@ -28,7 +28,7 @@ namespace Hardlight.Tests
             var r = MakeT(players, t); r.DevConvoyTo(2);
             r.Enemies.RemoveAll(e => e.Site != r.StopGarrisonOf(2)); r.Events.Clear();
             var p = r.Level.Mission.Stops[2].Plaza;
-            for (int i = 0; i < players; i++) Put(r, i, p.CX + 2f * i, p.CZ);
+            for (int i = 0; i < players; i++) Put(r, i, p.CX + 6f + 2f * i, p.CZ);   // 1b: east of the covered bay (its roof ends at x 218), in the guards' sight
             return r;
         }
 

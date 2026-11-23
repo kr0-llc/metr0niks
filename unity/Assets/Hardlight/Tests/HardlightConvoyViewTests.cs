@@ -82,7 +82,7 @@ namespace Hardlight.Tests
 
         [Test] public void EveryStop_ShowsItsShape()
         {
-            var expectRings = new Dictionary<StopKind, int> { { StopKind.Capture, 1 }, { StopKind.CraneGate, 1 }, { StopKind.RailCrossing, 1 }, { StopKind.Fork, 2 }, { StopKind.PlateStore, 0 }, { StopKind.Refuel, 0 }, { StopKind.SlagSpill, 0 }, { StopKind.QuayGate, 1 }, { StopKind.Dock, 0 } };
+            var expectRings = new Dictionary<StopKind, int> { { StopKind.Capture, 1 }, { StopKind.CraneGate, 1 }, { StopKind.RailCrossing, 1 }, { StopKind.Fork, 2 }, { StopKind.Checkpoint, 1 }, { StopKind.PlateStore, 0 }, { StopKind.Refuel, 0 }, { StopKind.SlagSpill, 0 }, { StopKind.QuayGate, 1 }, { StopKind.Dock, 0 } };
             for (int stop = 1; stop <= 9; stop++)
             {
                 var r = ConvoyFixtures.Stage(stop, keepGuards: true); var v = NewView(); v.Bind(r);
@@ -169,11 +169,7 @@ namespace Hardlight.Tests
             var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r);
             Assert.That(v.RouteDashes, Is.GreaterThan(100), "a dash every 4 m along the whole route");
             Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f), "to the dock");
-            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(0));
-            r.Branch = 2;
-            var e = new HlEvent { Type = HlEv.BranchLocked, A = 1 }; v.OnSim(e, r);
-            Assert.That(v.RouteBranch, Is.EqualTo(2), "rebuilt for branch B");
-            Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f));
+            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(1), "GDD-D178: one route, branch A from the start (the branch B rebuild is retired with the fork)");
             Assert.That(v.Built, Is.True);
             Assert.That(endA, Is.GreaterThan(0f));
         }

@@ -23,7 +23,7 @@ namespace Hardlight.Sim
         float cont, gateT, halfT, hookT, liftT, refuelT, spillDropT, dockDropT, crustArc0, lockT, eliteHp; int halfN, liftPhase, liftLo, liftHi, dockEliteId, spillDrops, lastDrops;
         bool lockBroken;
         bool pinged, shieldGiven, hookDown, ckDock;
-        readonly float[] forkT = new float[2];
+        int dockGate;                                          // GDD-D178 (EX-4): the gate the next last-load surge comes through (0 west, 1 east)
 
         void initStops(MissionLayout m)
         {
@@ -31,12 +31,12 @@ namespace Hardlight.Sim
             ValveHp = new float[m.Valves.Length];
         }
 
-        float stopArc(int i) { var s = Level.Mission.Stops[i]; return (Branch == 2 && i > 4) ? s.ArcB : s.Arc; }
+        float stopArc(int i) => Level.Mission.Stops[i].Arc;   // GDD-D178: one route (branch A); ArcB is the gen tests' only
 
         void resetStopState()
         {
             StopT = 0; cont = 0; gateT = 0; halfT = 0; halfN = 0; liftT = 0; liftPhase = 0; refuelT = 0; pinged = false; shieldGiven = false;
-            forkT[0] = forkT[1] = 0; ForkSplit = false; ForkSplitT = 0f; spillDropT = 0; dockDropT = 0; ckDock = false; spillDrops = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0; restT = 0; restOn = false;
+            dockGate = 0; spillDropT = 0; dockDropT = 0; ckDock = false; spillDrops = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0; restT = 0; restOn = false;
         }
 
         int placeGarrison(int stop, int wave, float share, bool bulwark)
@@ -86,7 +86,7 @@ namespace Hardlight.Sim
             Emit(HlEv.StopStart, i, (int)st.Kind, Truck.X, Truck.Y, Truck.Z);
             switch (st.Kind)
             {
-                case StopKind.Fork:
+                case StopKind.Fork: case StopKind.Checkpoint:   // GDD-D178: checkpoint 2 keeps the fork's calm and sniper
                     if (!resumed) { Calm = Math.Max(Calm, Tune.ForkCalm); if (!sniperSpawned) { sniperSpawned = true; spawnSniper(); } }
                     break;
                 case StopKind.SlagSpill:
@@ -157,7 +157,9 @@ namespace Hardlight.Sim
                     break;
                 case StopKind.CraneGate: case StopKind.QuayGate: gate(st, dt, inputs); break;
                 case StopKind.RailCrossing: rail(st, dt); break;
-                case StopKind.Fork: fork(st, dt); break;
+                case StopKind.Checkpoint:   // GDD-D178 (2): checkpoint 2, the rail crossing's held ring (no train)
+                    if (ring(st.Controls[0], st.ControlR != null && st.ControlR.Length > 0 ? st.ControlR[0] : Tune.ControlR, Tune.ControlHold * holdScale, dt, 2)) stopDone(CurStop);
+                    break;
                 case StopKind.PlateStore: plate(dt); break;
                 case StopKind.Refuel:
                     restT += dt; if (!restOn && (fieldClear() || restT >= Tune.RestClearAfter)) restOn = true;   // the rest starts on a clear field or after RestClearAfter
@@ -267,57 +269,6 @@ namespace Hardlight.Sim
                 }
             }
             if (done) { Emit(HlEv.TrainShunt, 0, 0, c[0], c[1], c[2], Tune.ShuntCalm); stopDone(CurStop); }
-        }
-
-        // The fork (fun round 1, audit F9, EX-5): a lane fills while a living pilot stands in its ring and drains while none does; while both lanes hold a
-        // pilot neither fills (ForkSplit) and, after ForkSplitMax s of it, the lane with more in locks (a dead tie: the lane of the lowest-numbered pilot in it).
-        public bool ForkSplit; public float ForkSplitT;
-        /// <summary>The fork lane `k`'s fill in seconds (the view's two bars).</summary>
-        public float ForkFill(int k) => k >= 0 && k < 2 ? forkT[k] : 0f;
-
-        void fork(Stop st, float dt)
-        {
-            int n = Math.Min(2, st.Controls.Length);
-            bool a = forkHeld(st, 0, out int pa); int pb = -1; bool b = n > 1 && forkHeld(st, 1, out pb);
-            bool split = a && b;
-            if (split != ForkSplit) { ForkSplit = split; Emit(HlEv.ForkSplit, split ? 1 : 0, -1, Truck.X, Truck.Y, Truck.Z, Tune.ForkSplitMax); }
-            if (split)
-            {
-                ForkSplitT += dt;
-                if (ForkSplitT < Tune.ForkSplitMax) { StopT = Math.Max(forkT[0], forkT[1]); return; }
-                int win = forkT[0] > forkT[1] ? 0 : forkT[1] > forkT[0] ? 1 : (pa <= pb ? 0 : 1);
-                ForkSplit = false; Emit(HlEv.ForkSplit, 0, win, Truck.X, Truck.Y, Truck.Z, ForkSplitT);
-                lockFork(st, win); return;
-            }
-            ForkSplitT = 0f;
-            for (int k = 0; k < n; k++)
-            {
-                bool held = k == 0 ? a : b;
-                forkT[k] = held ? forkT[k] + dt : Math.Max(0f, forkT[k] - dt);
-                if (forkT[k] >= Tune.BranchHold) { lockFork(st, k); return; }
-            }
-            StopT = Math.Max(forkT[0], forkT[1]);
-        }
-
-        // True when a living, present pilot stands in fork lane `k`'s ring; `who` the lowest such pilot (-1 none).
-        bool forkHeld(Stop st, int k, out int who)
-        {
-            var c = st.Controls[k]; float r = st.ControlR != null && k < st.ControlR.Length ? st.ControlR[k] : Tune.ControlR;
-            who = -1;
-            for (int i = 0; i < Mechs.Count; i++)
-            {
-                var m = Mechs[i];
-                if (!m.Dead && !IsAway(i) && Dist2(m.X, m.Z, c[0], c[2]) <= r * r) { who = i; return true; }
-            }
-            return false;
-        }
-
-        void lockFork(Stop st, int k)
-        {
-            var c = st.Controls[k];
-            ForkSplit = false; ForkSplitT = 0f;
-            Branch = k + 1; Emit(HlEv.BranchLocked, k, 0, c[0], c[1], c[2]);
-            stopDone(CurStop);
         }
 
         // The plate store: LoadLifts crane lifts; a lift runs only while a mech is within ConvoyNearR of the truck, the next starts when the last lift's wave is dead.
@@ -447,12 +398,68 @@ namespace Hardlight.Sim
             for (int a = 0; a < w; a++) kinds.Add(EnemyKind.Walker);
             if (first && w == 0 && clampFree) kinds.Add(EnemyKind.Walker);   // GDD-D161: the surge always brings its clamper, even when the act's roster has no plain walker
             for (int a = 0; a < ticks && !first; a++) kinds.Add(EnemyKind.Tick);
-            int n = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, true, false);
+            int n = dockWalled ? pickDockGate() : pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, true, false);
             if (n < 0) return false;
             var made = spawnGroup(kinds, Nav.NX[n], Nav.NZ[n], Nav.NY[n], first);
             if (made.Count == 0) return false;
             if (first) { dockEliteId = 0; foreach (var e in made) if (e.Elite) { dockEliteId = e.Id; break; } clampFrom(made); }   // GDD-D161: the last load's lead walker is a clamper
             return true;
+        }
+
+        // ---- the walled dock (GDD-D178 (5)): the last load comes through the gates, the crane deck
+
+        // the district's own Convoy level (built from its profile's ConvoyLevelParts): read off the level, never a fresh DistrictProfile.Foundry
+        bool dockWalled => Level.Foundry != null && Level.Foundry.DeckSpot != null && Level.Foundry.DockGates != null;
+
+        /// <summary>The gate the next last-load surge comes through: 0 west, 1 east (they alternate).</summary>
+        public int DockGateNext => dockGate;
+
+        // A last-load surge's spot (EX-4): a node DockSpawnLo to DockSpawnHi m beyond the next gate, outside the walls, on the gate's line (the route's z)
+        // and the truck's floor, that a walker can reach, 20 m or more from every mech when one exists; else the profile's fixed spot for that gate.
+        // The gates alternate, west first. Never -1, so the surge (and with it the lock and the Elite) always lands.
+        int pickDockGate()
+        {
+            var P = Level.Foundry.Profile; var d = P.Dock; int gi = dockGate; dockGate = 1 - dockGate;
+            float gx = gi == 0 ? d.X0 : d.X1, dir = gi == 0 ? -1f : 1f, gz = Truck.Z, half = P.DockGateW / 2f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                convoyCands.Clear();
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n]) continue;
+                    float out_ = (Nav.NX[n] - gx) * dir;
+                    if (out_ < P.DockSpawnLo || out_ > P.DockSpawnHi || Math.Abs(Nav.NZ[n] - gz) > half || Math.Abs(Nav.NY[n] - Truck.Y) > 3f) continue;
+                    if (Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                    bool near = false;
+                    if (pass == 0) foreach (var q in Mechs) if (!q.Dead && Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z) < 400f) { near = true; break; }
+                    if (!near) convoyCands.Add(n);
+                }
+                if (convoyCands.Count > 0) return convoyCands[Rng.Range(0, convoyCands.Count)];
+            }
+            var fs = P.DockGateSpawn[gi];
+            int f = Nav.NodeAt(fs[0], Truck.Y, fs[1]);
+            if (f < 0 || !Nav.Alive[f]) f = nearestNode(fs[0], fs[1]);
+            return f;
+        }
+
+        /// <summary>True when mech `m` stands on the dock's crane deck (GDD-D178 (5), EX-1): it counts as with the truck for the stay-near, overtime, the unload and the pay,
+        /// though it stands DeckTop over the truck, past PayDy (the deck sits at DeckY so a mech walks under it).</summary>
+        public bool OnDeck(Mech m)
+        {
+            if (m == null || m.Dead || Truck == null || !dockWalled) return false;
+            var P = Level.Foundry.Profile; var ds = Level.Foundry.DeckSpot;
+            float dy = m.Y - Truck.Y;
+            return Math.Abs(m.X - ds[0]) <= P.DeckHalfX && Math.Abs(m.Z - ds[2]) <= P.DeckHalfZ && dy >= ds[1] - 2f && dy <= ds[1] + 3f
+                && Dist2(Truck.X, Truck.Z, ds[0], ds[2]) <= 4f;
+        }
+
+        /// <summary>A living, present pilot standing on the dock's crane deck while the dock is worked (EX-3: drones and snipers hunt them first), or null.</summary>
+        public Mech PerchMech()
+        {
+            if (Truck == null || !dockWalled || CurStop != LastStopIdx || Delivered) return null;
+            foreach (var m in Mechs)
+                if (!IsAway(m.Idx) && OnDeck(m)) return m;
+            return null;
         }
 
         // Drops a stop makes itself: the slag spill's from the spire side, the dock's last load.
@@ -470,7 +477,7 @@ namespace Hardlight.Sim
         public void DevConvoyTo(int stop, int branch = 1)
         {
             if (Truck == null) return;
-            if (stop > 4) Branch = branch;
+            Branch = 1;   // GDD-D178: one route; the branch argument is ignored
             lastDone = stop - 1; NextStop = stop; CurStop = -1; Act = stop >= Tune.ActStart2 || stop > Tune.Act3After ? 3 : stop > Tune.ActStart1 ? 2 : 1;
             if (stop > 0) raceStart();   // the clock runs from the depot: a jump past it starts it (at RaceStart)
             if (stop > 3) BarOn = false;
@@ -502,7 +509,7 @@ namespace Hardlight.Sim
             h.F(cont); h.F(gateT); h.F(halfT); h.F(hookT); h.F(liftT); h.F(refuelT); h.F(spillDropT); h.F(dockDropT); h.F(crustArc0);
             h.U((ulong)halfN); h.U((ulong)liftPhase); h.U((ulong)liftLo); h.U((ulong)liftHi); h.U((ulong)dockEliteId);
             h.F(lockT); h.F(eliteHp); h.B(lockBroken); h.U((ulong)spillDrops); h.U((ulong)lastDrops);
-            h.B(pinged); h.B(shieldGiven); h.B(hookDown); h.B(ckDock); h.F(forkT[0]); h.F(forkT[1]); h.B(ForkSplit); h.F(ForkSplitT);
+            h.B(pinged); h.B(shieldGiven); h.B(hookDown); h.B(ckDock); h.U((ulong)dockGate); h.U((ulong)(Level.Foundry != null ? Level.Foundry.Profile.ConvoyLevelParts : 0));   // RaidLevel.Foundry is unhashed: the parts the dock rules read are hashed here
         }
     }
 }

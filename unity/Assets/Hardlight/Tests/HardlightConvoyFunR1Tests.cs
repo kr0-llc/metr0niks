@@ -65,7 +65,7 @@ namespace Hardlight.Tests
         static Raid ClearFork(int players)
         {
             var r = Stage(4, players); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
-            Run(r, 2.5f, each: d => d.Enemies.Clear());
+            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D178: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
             Assert.IsTrue(r.BailLit); r.Enemies.Clear(); r.Events.Clear();
             return r;
         }
@@ -79,15 +79,15 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, t.SoloGateRespEnd);
             Assert.AreEqual(60f, t.ClampAheadSolo); Assert.AreEqual(40f, t.ClampAhead); Assert.AreEqual(3f, t.ClampBoltSolo); Assert.AreEqual(2f, t.ClampBolt);
             Assert.AreEqual(70f, t.ClampLeashSolo); Assert.AreEqual(45f, t.ClampLeash); Assert.AreEqual(40f, t.ClampCarryMax);
-            Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(115f, t.RaceStopAdd); Assert.AreEqual(115f, t.RaceStopAddSolo); Assert.AreEqual(150f, t.RaceDockAdd);
-            Assert.AreEqual(75f, t.RaceMarkAddSolo); Assert.AreEqual(60f, t.RaceMarkAdd); Assert.AreEqual(180f, t.RaceStart);
+            Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo); Assert.AreEqual(150f, t.RaceDockAdd);   // 1b (GDD-D178 (7)): stop 90
+            Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual(50f, t.RaceMarkAdd); Assert.AreEqual(180f, t.RaceStart);   // 1b: markers 60 / 50
             Assert.AreEqual(70f, t.DockUnloadSolo); Assert.AreEqual(80f, t.DockUnload); Assert.AreEqual(0.5f, t.DockContestFill);
-            Assert.AreEqual(2, t.LastLoadDropsCapSolo); Assert.AreEqual(4, t.LastLoadDropsCap); Assert.AreEqual(10f, t.ForkSplitMax);
+            Assert.AreEqual(2, t.LastLoadDropsCapSolo); Assert.AreEqual(4, t.LastLoadDropsCap); Assert.AreEqual(10f, t.ForkSplitMax, "retired 1b, unread");
         }
 
         [Test] public void TheWire_CountsTheNewFields_AndFitsItsByte_Protocol44()
         {
-            Assert.AreEqual(44, HlBuild.Protocol);
+            Assert.AreEqual(45, HlBuild.Protocol);
             Assert.Less(MissionTune.WireCount, 256, "the Setup message writes the count as one byte");
             var back = MissionTune.FromArray(MissionTune.Default.ToArray());
             Assert.IsNotNull(back); CollectionAssert.AreEqual(MissionTune.Default.ToArray(), back.ToArray());
@@ -103,14 +103,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(70f, s.DockUnloadTime); Assert.AreEqual(2, s.LastLoadDropsMax); Assert.AreEqual(3f, s.ClampBoltTime); Assert.AreEqual(5f, s.FuseFull);
         }
 
-        [Test] public void AStopClearAdds115_ForAnyTeam()
+        [Test] public void AStopClearAdds90_ForAnyTeam()   // 1b (was 115)
         {
             foreach (int n in new[] { 1, 2 })
             {
                 var r = Stage(1, n); r.DevRace(100f); var c = Ctl(r, 1);
                 for (int i = 0; i < n; i++) Put(r, i, c[0] + i, c[2]);
                 var add = Run(r, 16, each: d => d.Enemies.Clear()).Single(e => e.Type == HlEv.RaceAdd && e.B == 0);
-                Assert.AreEqual(115f, add.A + add.V, 0.6f, n + " pilots");
+                Assert.AreEqual(90f, add.A + add.V, 0.6f, n + " pilots");
             }
         }
 
@@ -128,7 +128,7 @@ namespace Hardlight.Tests
 
         [Test] public void AMarkerAddStillFollowsThePilotsAlive()
         {
-            Assert.AreEqual(75f, MissionTune.Default.RaceMarkAddSolo); Assert.AreEqual(60f, MissionTune.Default.RaceMarkAdd);   // the live read is HardlightConvoyRaceTests.T03b (a downed partner: the solo add)
+            Assert.AreEqual(60f, MissionTune.Default.RaceMarkAddSolo); Assert.AreEqual(50f, MissionTune.Default.RaceMarkAdd);   // the live read is HardlightConvoyRaceTests.T03b (a downed partner: the solo add)
         }
 
         // ---- the truck
@@ -224,7 +224,7 @@ namespace Hardlight.Tests
         {
             var r = Stage(1); r.DevRace(250f); var c = Ctl(r, 1); Put(r, 0, c[0], c[2]);
             var add = Run(r, 16, each: d => d.Enemies.Clear()).Single(e => e.Type == HlEv.RaceAdd);
-            Assert.LessOrEqual(r.RaceT, 300f); Assert.Greater(add.V, 0f, "MAX: seconds lost"); Assert.AreEqual(115f, add.A + add.V, 0.6f);
+            Assert.LessOrEqual(r.RaceT, 300f); Assert.Greater(add.V, 0f, "MAX: seconds lost"); Assert.AreEqual(90f, add.A + add.V, 0.6f);
         }
 
         // ---- the dock
@@ -253,54 +253,7 @@ namespace Hardlight.Tests
             }
         }
 
-        // ---- the fork (audit F9, EX-5)
-
-        [Test] public void AForkLaneDrains_WhenItsPilotLeaves()
-        {
-            var r = Stage(4); var a = Ctl(r, 4, 0);
-            Put(r, 0, a[0], a[2]); Run(r, 1.5f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(1.5f, r.ForkFill(0), 0.05f);
-            Put(r, 0, r.Truck.X - 4f * r.Truck.Dx, r.Truck.Z - 4f * r.Truck.Dz); Run(r, 1f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(0.5f, r.ForkFill(0), 0.05f, "drains at the fill's rate");
-            Assert.AreEqual(0, r.Branch);
-        }
-
-        [Test] public void OneSecondOnA_ThenTwoOnB_LocksB()
-        {
-            var r = Stage(4); var a = Ctl(r, 4, 0); var b = Ctl(r, 4, 1);
-            Put(r, 0, a[0], a[2]); Run(r, 1f, each: d => d.Enemies.Clear());
-            Put(r, 0, b[0], b[2]); var ev = Run(r, 2.1f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(2, r.Branch); Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.BranchLocked && e.A == 1));
-        }
-
-        [Test] public void BothLanesHeld_NeitherFills_AndTheChipSaysSplit()
-        {
-            var r = Stage(4, 2); var a = Ctl(r, 4, 0); var b = Ctl(r, 4, 1);
-            Put(r, 0, a[0], a[2]); Put(r, 1, b[0], b[2]);
-            var ev = Run(r, 5f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(0, r.Branch, "no lane-A tie win"); Assert.IsTrue(r.ForkSplit);
-            Assert.AreEqual(0f, r.ForkFill(0), 1e-4f); Assert.AreEqual(0f, r.ForkFill(1), 1e-4f);
-            Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.ForkSplit && e.A == 1));
-            Put(r, 1, a[0] + 1f, a[2]);   // the partner walks onto lane A: it ends
-            Run(r, 2.1f, each: d => d.Enemies.Clear());
-            Assert.AreEqual(1, r.Branch); Assert.IsFalse(r.ForkSplit);
-        }
-
-        [Test] public void After10SecondsOfSplit_TheLaneHeldLongerLocks()
-        {
-            foreach (int first in new[] { 0, 1 })
-            {
-                var r = Stage(4, 2); var c0 = Ctl(r, 4, first); var c1 = Ctl(r, 4, 1 - first);
-                Put(r, 0, c0[0], c0[2]); Put(r, 1, r.Truck.X - 4f * r.Truck.Dx, r.Truck.Z - 4f * r.Truck.Dz);
-                Run(r, 1f, each: d => d.Enemies.Clear());
-                Put(r, 1, c1[0], c1[2]);
-                Run(r, 9.5f, each: d => d.Enemies.Clear());
-                Assert.AreEqual(0, r.Branch, "still split at 9.5 s");
-                var ev = Run(r, 1f, each: d => d.Enemies.Clear());
-                Assert.AreEqual(first + 1, r.Branch, "the lane held first locks");
-                Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.ForkSplit && e.A == 0 && e.B == first));
-            }
-        }
+        // ---- the fork (audit F9, EX-5): its drain, split and timeout tests are retired with the fork (GDD-D178, round 1b)
 
         // ---- a dropped (Away) or departed (Left) partner (EX-3, EX-4)
 
@@ -387,7 +340,7 @@ namespace Hardlight.Tests
             {
                 var r = new Raid(RaidSpec.Convoy(2), seed, 1, true, seed); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
                 r.DevConvoyTo(4); r.Enemies.Clear(); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
-                Run(r, 2.5f, each: d => d.Enemies.Clear());
+                Run(r, 21f, each: d => d.Enemies.Clear());   // checkpoint 2 held (1b)
                 Assert.IsTrue(r.BailLit, "seed " + seed);
                 Assert.LessOrEqual(Math.Abs(r.BailY - r.Truck.Y), 3f, "seed " + seed + ": the ring is on the truck's floor, not a gantry");
             }

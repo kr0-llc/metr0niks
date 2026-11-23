@@ -92,7 +92,7 @@ namespace Hardlight.Sim
             if (i <= 0) return;
             raceAdd(Tune.RaceStopAdd, 0, i);   // fun round 1 (EX-2): one value for any team
             if (i == Tune.BailAfterStop) lightBail();
-            if (Level.Mission.Stops[i].Kind == StopKind.Fork && Tune.RaceForkPod > 0f)   // plan R3: the refuel's mend moves to the fork's calm, as a pod a pilot fetches
+            if ((Level.Mission.Stops[i].Kind == StopKind.Fork || Level.Mission.Stops[i].Kind == StopKind.Checkpoint) && Tune.RaceForkPod > 0f)   // GDD-D178: checkpoint 2 lays it   // plan R3: the refuel's mend moves to the fork's calm, as a pod a pilot fetches
             { var pl = Level.Mission.Stops[i].Plaza; layTruckPod(pl.CX, pl.CZ, Tune.RaceForkPod); }
         }
 
@@ -115,7 +115,7 @@ namespace Hardlight.Sim
         public bool Holds(Mech m)
         {
             if (m == null || m.Dead || Truck == null || IsAway(m.Idx)) return false;   // an Away mech never holds (fun round 1)
-            if (Dist2(m.X, m.Z, Truck.X, Truck.Z) <= Tune.ConvoyNearR * Tune.ConvoyNearR && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy) return true;
+            if (Dist2(m.X, m.Z, Truck.X, Truck.Z) <= Tune.ConvoyNearR * Tune.ConvoyNearR && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy || OnDeck(m)) return true;   // 1b: the crane deck holds
             if (CurStop < 0) return false;
             var st = Level.Mission.Stops[CurStop];
             if (st.Controls == null || st.Controls.Length == 0) return false;
@@ -125,6 +125,7 @@ namespace Hardlight.Sim
                 case StopKind.Capture: r = Tune.CaptureR; break;
                 case StopKind.RailCrossing: r = Tune.ControlR; break;
                 case StopKind.CraneGate: case StopKind.QuayGate: r = Tune.ConsoleR; break;
+                case StopKind.Checkpoint: r = st.ControlR != null && st.ControlR.Length > 0 ? st.ControlR[0] : Tune.ControlR; break;   // GDD-D178
                 case StopKind.Fork:
                     for (int k = 0; k < st.Controls.Length; k++)
                     {
