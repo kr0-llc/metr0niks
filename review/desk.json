@@ -1,17 +1,11 @@
 {
-  "_how": "Settings the Review Desk page reads at build. notify: the scheduled task the page fires on Submit (each run starts a thread that transcribes the submission). sync: the scheduled task that rebuilds and republishes the desk from main (twice a day; any thread fires it after pushing a desk item; the page's Sync now button too). See review/README.md, Sync.",
+  "_how": "Settings the Review Desk page reads at build. notify: the scheduled task the page fires on Submit (each run starts a thread that transcribes the submission). There is no sync task (deleted 2026-11-23, kr0): the desk is synced only when kr0 asks, by a thread running npm run review:sync. See review/README.md, Sync.",
   "url": "https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i",
   "notify": {
     "server": "Claude Code Remote",
     "tool": "fire_trigger",
     "trigger_id": "trig_01FCr2gEoY3B1sKQRT5rurnS",
     "name": "Metr0niks Review Desk submit"
-  },
-  "sync": {
-    "server": "Claude Code Remote",
-    "tool": "fire_trigger",
-    "trigger_id": "trig_01Ssr7ZQ1PYEs2tKXPhATUZy",
-    "name": "Metr0niks Review Desk sync"
   },
   "_models_retired": "Superseded models the desk stops showing and serving (paths under art/; the files stay in the repo). A sync removes them from the published version. Add a path here to free room; remove it to show the model again.",
   "models_retired": [
