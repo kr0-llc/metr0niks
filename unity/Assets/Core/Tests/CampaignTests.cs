@@ -248,7 +248,7 @@ namespace Metr0niks.Core.Tests
             var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":" + CampaignSave.CurrentVersion, "\"Version\":11").Replace(",\"Sold\":[]", "").Replace("\"Sold\":[],", "");
             StringAssert.DoesNotContain("Sold", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
-            Assert.AreEqual(12, old.Version); Assert.IsNotNull(old.Sold); Assert.AreEqual(0, old.Sold.Count);
+            Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNotNull(old.Sold); Assert.AreEqual(0, old.Sold.Count);
             Assert.IsTrue(old.Owned.Exists(o => o.Id == "shotgun")); Assert.IsNull(old.Validate(P));
         }
     }
