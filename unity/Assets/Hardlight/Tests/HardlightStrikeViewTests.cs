@@ -504,7 +504,8 @@ namespace Hardlight.Tests
                     var up = new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, Partner = coop, Effects = 0 };
                     HlHud.BusyFor(canvas, up, rects);
                     var box = StrikeHud.BoxRect(canvas, coop);
-                    Assert.AreEqual(StrikeHud.W, box.width); Assert.AreEqual(canvas.y - 16f, box.yMax, 0.01f, "the box starts 16 from the top");
+                    if (!coop) Assert.AreEqual(StrikeHud.W, box.width); else Assert.That(box.width, Is.InRange(StrikeHud.W * 0.6f, StrikeHud.W), "in co-op it may shrink to the gap between the partner card and the Crackdown plate (it overlapped the 320 wide plate at 16:9 and 16:10)");
+                    Assert.AreEqual(canvas.y - 16f, box.yMax, 0.01f, "the box starts 16 from the top");
                     Assert.GreaterOrEqual(canvas.y - box.yMin, 134f); Assert.LessOrEqual(canvas.y - box.yMin, 150f, "and ends by 150 from the top");
                     foreach (var o in rects) Assert.IsFalse(box.Overlaps(o), "the strip overlaps " + o + " at " + canvas + (coop ? " co-op" : ""));
                     Assert.IsFalse(box.Overlaps(HlHud.VitalsRect(canvas)));

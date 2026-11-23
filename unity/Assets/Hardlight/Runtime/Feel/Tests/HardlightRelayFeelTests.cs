@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // GDD-D167, the relay feel (views only): the objective and lock words, the locked beacon's segments, E at the locked terminal, the KEPT
+    // GDD-D167 (count amended by GDD-D197: every map lists exactly 3 relays and all 3 are needed), the relay feel (views only): the objective and lock words, the locked beacon's segments, E at the locked terminal, the KEPT
     // prompt and its notched ring, RELAY MOVED, First Light's nudge at wave 3 then the lock at wave 4, the Netsight relay layer, the caps.
     // One rule per test; the sim is driven the way HardlightRelayTests drives it (god and freeze through the scripted input's DevFlags).
     public class HardlightRelayFeelTests
@@ -81,7 +81,7 @@ namespace Hardlight.Tests
         public void TheUplinkStrip_ReadsTheRelayObjective_WhileLocked()
         {
             var r = New(1); ToApproach(r);
-            Assert.AreEqual("SPLICE RELAYS 0 OF 2", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("SPLICE RELAYS 0 OF 3", ExtractHud.Strip(r, r.Mechs[0]));
             StringAssert.StartsWith("NEXT RELAY ", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
@@ -101,7 +101,7 @@ namespace Hardlight.Tests
             r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
             Assert.IsTrue(r.InReach(r.Mechs[0]));
             Assert.IsFalse(ExtractHud.HoldShown(r, r.Mechs[0]));
-            Assert.AreEqual("SPLICE RELAYS 0 OF 2", ExtractHud.Strip(r, r.Mechs[0]), "never HOLD E · HACK IT while it refuses");
+            Assert.AreEqual("SPLICE RELAYS 0 OF 3", ExtractHud.Strip(r, r.Mechs[0]), "never HOLD E · HACK IT while it refuses");
         }
 
         [Test]
@@ -167,9 +167,9 @@ namespace Hardlight.Tests
             var p = new LockedPress(); p.Take(r.LockedPressTick);
             Run(r, 10, true);
             Assert.IsTrue(p.New(r.LockedPressTick, r.LockedPressBy, 0), "the view sees the press");
-            Assert.AreEqual(2, RelayFeel.PulseCount(r));
+            Assert.AreEqual(3, RelayFeel.PulseCount(r), "GDD-D197: all 3 relays are needed");
             r.DevSpliceRelay(0);
-            Assert.AreEqual(1, RelayFeel.PulseCount(r), "the spliced one stops pulsing");
+            Assert.AreEqual(2, RelayFeel.PulseCount(r), "the spliced one stops pulsing");
         }
 
         [Test]
@@ -366,7 +366,7 @@ namespace Hardlight.Tests
             var r = New(1);
             var map = Map();
             map.DrawMarkers(r, 0);
-            Assert.AreEqual("RELAYS 0 OF 2", map.Relays.CountShown);
+            Assert.AreEqual("RELAYS 0 OF 3", map.Relays.CountShown);
             Assert.AreEqual(r.RelaysPlaced, map.Relays.IconsShown);
             Assert.AreEqual(r.RelaysPlaced, map.Relays.LinksShown, "a link line to the terminal each");
             Assert.AreEqual(0, map.Relays.SolidLinks, "dashed while unspliced");
@@ -379,7 +379,7 @@ namespace Hardlight.Tests
             var map = Map();
             r.DevSpliceRelay(1);
             map.DrawMarkers(r, 0);
-            Assert.AreEqual("RELAYS 1 OF 2", map.Relays.CountShown);
+            Assert.AreEqual("RELAYS 1 OF 3", map.Relays.CountShown);
             Assert.AreEqual(NetsightRelays.SplicedWord, map.Relays.ChipShown(1));
             Assert.IsTrue(map.Relays.TickShown(1));
             Assert.AreEqual(1, map.Relays.SolidLinks);

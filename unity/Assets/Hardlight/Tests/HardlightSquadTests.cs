@@ -18,8 +18,9 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, level);
             r.Dev.God = true;   // the rules under test are the drones' moves, not the mech's armour
-            var m = r.Mechs[0];   // seed 4's crossing: open street north and south, blocks to every side to duck behind (the insertion sits on the map's west edge)
-            m.X = 84; m.Z = 276; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            var m = r.Mechs[0];   // Re-pinned 2026-11-23 (GDD-D196, authored Undercity): the old seed-4 crossing (84, 276) is a building now; (150, 308) has the same shape: open street
+            // north, south and west, 23 m blocks beside it to duck behind
+            m.X = 150; m.Z = 308; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
             m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
             return r;

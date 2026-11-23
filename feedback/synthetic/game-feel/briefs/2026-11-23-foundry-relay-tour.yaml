@@ -1,0 +1,17 @@
+request_id: 2026-11-23-foundry-relay-tour
+mode: audit
+question: "Foundry Belt (op 2) Uplink on the authored foundry.json: with kr0's ruling (exactly 3 relays across the map, all spliced before the terminal opens), is the crossing to and between relays dead walking or does it fight; is the order readable (HUD SPLICE RELAYS n OF N, beacon segments, Netsight); is about 4.5 min from wave 4's clear to activation right before the Warden, solo and co-op; is the Roof relay's jet readable; where are the frustration points (backtracking far west to the east terminal, getting lost)?"
+scope:
+  - design/gdd.md#extraction
+  - unity/Assets/Hardlight/Sim/RaidRelays.cs
+  - unity/Assets/Hardlight/Gen/RelaySites.cs
+  - unity/Assets/Hardlight/Gen/Maps/FoundryMapMissions.cs
+  - unity/Assets/Hardlight/Resources/Maps/foundry.json
+  - unity/Assets/Hardlight/Runtime/Feel/RelayFx.cs
+  - BOARD.md#relay-spacing-plan-architect-2026-11-23-thread-uplink-relay-spacing
+  - art/hardlight/playtest/2026-11-23-foundry-furnace/README.md
+change_ref: main (GDD-D197 amended 2026-11-23 16:34Z, Foundry trimmed to 3 relays)
+evidence:
+  - "Autopilot, solo, God mode, alert 2, op 2 Uplink on foundry.json (orchestrator's measure, no log file): all 3 relays spliced by 132 s from wave 4's clear; terminal activated at 265 s from wave 4's clear."
+  - "Relays: smelter-yard (60,0,400) far west Street; furnace-catwalk (210,9,42) south Roof, one jet; plate-gantry (268,0,345) centre Under. Terminal (512,0,352), extract ring r 55."
+budget: { max_findings: 10 }

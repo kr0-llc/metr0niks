@@ -13,13 +13,15 @@ namespace Hardlight.Tests
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
-        // Seed 4's crossing (84, 276): the cross street runs open west to x 0, so a mech pushed west from the boss has 16 m of street.
+        // Re-pinned 2026-11-23 (GDD-D196, authored Undercity): the old seed-4 crossing (84, 276) is a building now. The crossing is (150, 308) on the open
+        // E-W street at z 308 (clear x 80 to 170), so a mech pushed west from the boss has 16 m of street. A 23 m block faces the street at z 301 (x 130 to 148).
+        const float CrossX = 150, CrossZ = 308, FaceZ = 301;
         static Raid Level(int level = 1, bool god = false)
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, level);
             r.Dev.God = god;
             var m = r.Mechs[0];
-            m.X = 84; m.Z = 276; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            m.X = CrossX; m.Z = CrossZ; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
             m.AimX = m.X - 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z; m.Aim = -(float)Math.PI / 2;
             return r;
@@ -228,7 +230,7 @@ namespace Hardlight.Tests
                 for (int t = 0; t < Ticks(14f) && tells.Count < 2; t++)
                 {
                     NoCamp(m); Quiet(b, bx, bz);
-                    m.X = 84; m.Z = 276; m.Vx = m.Vz = 0; m.ShoveT = 0;   // it keeps hugging
+                    m.X = CrossX; m.Z = CrossZ; m.Vx = m.Vz = 0; m.ShoveT = 0;   // it keeps hugging
                     r.Step(new[] { Idle(m) });
                     foreach (var e in r.Events) if (e.Type == HlEv.BossTell && e.B == 7 && e.V > 0) tells.Add(r.Tick);
                     r.Events.Clear();
@@ -246,7 +248,7 @@ namespace Hardlight.Tests
             var r = Level(); var m = r.Mechs[0]; var b = Boss(r, 6); float armor = m.Armor; float top = 0;
             Run(r, b, 4f, out int tell, out int bash, (q, since) => { top = Math.Max(top, q.Y); return Idle(q, 0, 0, since == Ticks(jetAt) ? PilotInput.Jet : (byte)0); });
             Assert.That(bash, Is.GreaterThan(0), "it bashed");
-            Assert.Greater(top, r.FloorAt(84, 276, HlTune.MechRadius, 40) + 1f, "the mech did jet");
+            Assert.Greater(top, r.FloorAt(CrossX, CrossZ, HlTune.MechRadius, 40) + 1f, "the mech did jet");
             Assert.Less(m.Armor, armor, "the hop does not clear the bash");
         }
 
@@ -266,17 +268,17 @@ namespace Hardlight.Tests
         [Test]
         public void ABashIntoAWall_StopsAtTheWall_NeverInsideIt()   // review round 1 (10)
         {
-            // the 14 m block stands at x 66 to 84, z 242 to 266: the boss south of the mech throws it north into the block's face
+            // the 23 m block faces the street at z 301 (x 130 to 148): the boss south of the mech throws it north into the block's face
             var r = Level(); var m = r.Mechs[0];
-            m.X = 78; m.Z = 272; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40); float floor = m.Y;
-            var b = r.SpawnAt(EnemyKind.Boss, false, 78, 279);
+            m.X = 142; m.Z = FaceZ + 6; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40); float floor = m.Y;
+            var b = r.SpawnAt(EnemyKind.Boss, false, 142, FaceZ + 13);
             for (int t = 0; t < 600 && b.Dropping; t++) { NoCamp(m); r.Step(new[] { Idle(m) }); }
             r.Events.Clear();
-            m.X = 78; m.Z = 272; m.Vx = m.Vz = 0;
+            m.X = 142; m.Z = FaceZ + 6; m.Vx = m.Vz = 0;
             Run(r, b, 4f, out _, out int bash);
             Assert.That(bash, Is.GreaterThan(0));
             for (int t = 0; t < Ticks(0.6f); t++) { NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear(); }
-            Assert.Greater(m.Z, 266f, "stopped at the block's face");
+            Assert.Greater(m.Z, FaceZ, "stopped at the block's face");
             Assert.AreEqual(floor, m.Y, 0.6f, "on the street, not inside or on top of the block");
             Assert.AreEqual(floor, r.FloorAt(m.X, m.Z, HlTune.MechRadius, m.Y + 1f), 0.6f, "its footprint is clear");
         }

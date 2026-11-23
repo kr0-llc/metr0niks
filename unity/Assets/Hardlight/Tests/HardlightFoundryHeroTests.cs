@@ -319,19 +319,25 @@ namespace Hardlight.Tests
                 var lamp = DistrictView.HeroLamp; int lamps = 0, greens = 0, warms = 0; var parts = Plain();
                 var green = FoundryHeroes.ReactorGlow; var glaze = FoundryHeroes.HallGlazingGlow; var ribbon = FoundryHeroes.HallRibbonGlow; var eq = new C32Eq();
                 var slag = FoundryHeroes.SlagGlow; int slags = 0; var heat = FoundryHeroes.HeatGlow; int heats = 0; var chest = FoundryHeroes.MachineLampGlow; int chests = 0;
+                var mon = FoundryHeroes.MonitorGlow; int mons = 0; var flare = FoundryHeroes.FlareGlow; int flares = 0;
                 foreach (int i in mesh.GetTriangles(1))
                 {
                     var hp = PartOf(parts, i);
                     if (eq.Equals(cols[i], lamp)) { lamps++; continue; }
                     if (eq.Equals(cols[i], green)) { Assert.AreEqual(HeroPart.Dome, hp, "green only on the dome"); greens++; continue; }
                     if (eq.Equals(cols[i], slag)) { Assert.AreEqual(HeroPart.Furnace, hp, "the slag glow only at the furnace's tap holes"); slags++; continue; }
-                    if (eq.Equals(cols[i], heat)) { Assert.IsTrue(hp == HeroPart.Furnace || hp == HeroPart.Stoves, "the works' heat only on the cast house monitor and the stoves' hot rings"); heats++; continue; }
+                    if (eq.Equals(cols[i], heat)) { Assert.AreEqual(HeroPart.Stoves, hp, "the works' heat only on the stoves' hot rings"); heats++; continue; }
+                    if (eq.Equals(cols[i], mon)) { Assert.AreEqual(HeroPart.Furnace, hp, "the boosted heat only on the cast house monitor"); mons++; continue; }
+                    if (eq.Equals(cols[i], flare)) { Assert.AreEqual(HeroPart.Furnace, hp, "the flare only on the head frame"); flares++; continue; }
                     if (eq.Equals(cols[i], glaze) || eq.Equals(cols[i], ribbon)) { Assert.AreEqual(HeroPart.TurbineHall, hp, "the warm glazing only on the hall"); warms++; continue; }
                     if (eq.Equals(cols[i], chest)) { Assert.AreEqual(HeroPart.WarMachine, hp, "the red chest lamps only on the war machine"); chests++; continue; }
                     Assert.Fail($"glow vertex colour {cols[i]} on {hp} is not Sodium, the reactor green, the hall's amber, the tap holes' slag or the works' heat");
                 }
                 Assert.AreEqual((FoundryHeroes.TapWestZs.Length + 1) * 6, slags, "the three tap holes glow (slice C), nothing else in slag");
-                Assert.AreEqual((3 + FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs) * 6, heats, "the monitor's three lit faces and each stove's hot ring");
+                Assert.AreEqual(FoundryHeroes.StoveZs.Length * FoundryHeroes.StoveSegs * 6, heats, "each stove's hot ring");
+                Assert.AreEqual(3 * 6, mons, "the monitor's three lit faces (furnace read 2026-11-23: MonitorBoost)");
+                Assert.AreEqual(4 * 6, flares, "the flare's two crossed quads, both faces");
+                Assert.IsFalse(eq.Equals(mon, heat) || eq.Equals(flare, mon) || eq.Equals(flare, slag), "the monitor and the flare are their own levels");
                 Assert.IsFalse(eq.Equals(heat, slag), "the heat is its own hue level, not the tap holes' slag");
                 Assert.AreEqual(6 * 6, chests, "six chest lamps, one lit quad each (slice D)");
                 Assert.Greater(lamps, 0, "there are service lamps"); Assert.Greater(greens, 0, "the dome's slits glow green"); Assert.Greater(warms, 0, "the hall's glazing is lit");
@@ -870,8 +876,11 @@ namespace Hardlight.Tests
         // cause: the grow pass under the relaxed K25 (tech-artist; orchestrator: "pins for B and C move on purpose"): the works through
         // WorksSite (S 1.3 about (-130, 400)), the catcher and scrubbers lower in design. Slice D and the water append after the gas plant.
 
-        /// <summary>Slices A, B and C's hash, grow pass (batch EditMode, 2026-11-21).</summary>
-        const ulong SliceABCPin = 0x727b6cd1724da386UL;
+        // Re-recorded 2026-11-23 (batch EditMode), cause: kr0's "Taller furnace only" (K25's furnace exception): the shaft to 55, the head
+        // frame's deck to 77, the skip bridge and uptakes with them; was 0x08dac1c8500b5bdb. Before (2026-11-23): the furnace in-play read: the
+        // cast house monitor in MonitorGlow (HeatLevel x MonitorBoost 2.5) and the gas flare on the deck (FlareGlow). Was 0x727b6cd1724da386.
+        /// <summary>Slices A, B and C's hash, the taller furnace (batch EditMode, 2026-11-23).</summary>
+        const ulong SliceABCPin = 0x9a078e5cc5b648c0UL;
 
         [Test]
         public void SliceC_MeshData_IsPinned_GrowPass20261121()
@@ -965,14 +974,15 @@ namespace Hardlight.Tests
             var m = Plain();
             Assert.AreEqual(32f, 2f * FoundryHeroes.HearthR, "hearth 32 across"); Assert.AreEqual(36f, 2f * FoundryHeroes.BoshR, "bosh 36 across");
             Assert.AreEqual(26f, FoundryHeroes.BoshY, "at 26 m"); Assert.AreEqual(18f, 2f * FoundryHeroes.ShaftTopR, "the shaft cone to 18");
-            Assert.AreEqual(48f, FoundryHeroes.ShaftTopY, "at 48"); Assert.AreEqual(70f, FoundryHeroes.FrameDeckY, "the head frame's deck at 70");
+            Assert.AreEqual(55f, FoundryHeroes.ShaftTopY, "at 55 (kr0 2026-11-23, taller furnace only; was 48)"); Assert.AreEqual(77f, FoundryHeroes.FrameDeckY, "the head frame's deck at 77 (was 70)");
             Assert.AreEqual(28f, 2f * FoundryHeroes.FrameHalf, "a 28 m head frame (its corners clear the bosh)");
             Assert.Greater(FoundryHeroes.FrameHalf * Mathf.Sqrt(2f) - FoundryHeroes.FrameColW, FoundryHeroes.BoshR, "the columns stand outside the bosh");
             Assert.Greater(FoundryHeroes.BustleR - FoundryHeroes.BustlePipeR, FoundryHeroes.FrameHalf * Mathf.Sqrt(2f) + FoundryHeroes.FrameColW, "the bustle ring passes outside the columns");
             var f = m.PartBounds[(int)HeroPart.Furnace];
             float ws = FoundryHeroes.WorksS;
             Assert.That(ws, Is.InRange(1.2f, 1.45f), "the grow pass's works scale");
-            Assert.That(Over(f.max.y), Is.InRange(70f * ws, 72.5f * ws), "the head frame's top as drawn (its rail and corner lamps)");
+            float flareTip = FoundryHeroes.FrameDeckY + FoundryHeroes.FlareStackH + FoundryHeroes.FlareH;   // the furnace read (2026-11-23): the flare stands over the rail and lamps
+            Assert.That(Over(f.max.y), Is.InRange((flareTip - 0.5f) * ws, (flareTip + 0.5f) * ws), "the flare's tip as drawn, over the head frame's deck");
             Assert.AreEqual(52f, FoundryHeroes.CastX1 - FoundryHeroes.CastX0, "the cast house 52 m wide"); Assert.AreEqual(80f, FoundryHeroes.CastZ1 - FoundryHeroes.CastZ0, "and 80 m long");
             Assert.AreEqual(20f, FoundryHeroes.CastH, "20 m walls (they read over the edge wall from the streets)");
             var st = m.PartBounds[(int)HeroPart.Stoves];
@@ -983,7 +993,8 @@ namespace Hardlight.Tests
             var c = m.PartBounds[(int)HeroPart.Chimney];
             Assert.AreEqual(84f, FoundryHeroes.ChimH); Assert.AreEqual(10f, 2f * FoundryHeroes.ChimR(0f), 1e-3f, "10 across at the foot"); Assert.AreEqual(6.4f, 2f * FoundryHeroes.ChimR(FoundryHeroes.ChimH), 1e-3f, "6.4 at the mouth");
             Assert.AreEqual(84f * ws, Over(c.max.y), 0.05f * ws, "the chimney's mouth is its top as drawn (the lamps hang under it)");
-            Assert.That(Over(c.max.y), Is.GreaterThan(Over(f.max.y)), "the chimney is the works' tallest");
+            float frameTop = Over(f.max.y) - (FoundryHeroes.FlareStackH + FoundryHeroes.FlareH) * ws;   // the flare is a light on the deck, not mass
+            Assert.That(Over(c.max.y), Is.GreaterThan(frameTop), "the chimney is the works' tallest mass (over the taller head frame, kr0 2026-11-23)");
             // the gas plant: low and wide, never over the heroes
             var gp = m.PartBounds[(int)HeroPart.GasPlant];
             Assert.That(Over(gp.max.y), Is.InRange(32f * ws, FoundryHeroes.StoveTop * ws), "the scrubbers stand under the stove tops (grow pass: 11 m lower in design, under the panel from the west road)");
@@ -1039,10 +1050,11 @@ namespace Hardlight.Tests
                 for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i++) { if (grimeSet.Contains(m.C[i]) && !plainSet.Contains(m.C[i])) grimed++; else if (plainSet.Contains(m.C[i])) plain++; }
                 Assert.Greater(grimed, 0, $"{hp} carries grime streaks"); Assert.Greater(plain, grimed, $"{hp}: streaks, not a dirty shell");
             }
-            var heat = FoundryHeroes.HeatGlow; int up = 0, ring = 0;
+            var heat = FoundryHeroes.HeatGlow; var mon = FoundryHeroes.MonitorGlow; int up = 0, ring = 0;
+            bool Same(Color32 c, Color32 k) => c.r == k.r && c.g == k.g && c.b == k.b && c.a == k.a;
             for (int t = 0; t < m.Glow.Count; t += 3)
             {
-                int i = m.Glow[t]; var c = m.C[i]; if (c.r != heat.r || c.g != heat.g || c.b != heat.b || c.a != heat.a) continue;
+                int i = m.Glow[t]; var c = m.C[i]; if (!Same(c, heat) && !Same(c, mon)) continue;
                 var hp = PartOf(m, i);
                 float ws = FoundryHeroes.WorksS;
                 if (hp == HeroPart.Furnace) { Assert.That(Over(m.V[i].y), Is.InRange(FoundryHeroes.CastH * ws, (FoundryHeroes.CastH + FoundryHeroes.CastMonH) * ws), "on the monitor"); up++; }
@@ -1114,12 +1126,12 @@ namespace Hardlight.Tests
         // tests (under the panel's bottom edge turned toward a hero, the gas plant at any yaw in the panel's columns) retired with it.
 
         /// <summary>Slice C's street points with no clear line from the 6 m eye to a part's top at seed 4242 (the grid's own buildings cut
-        /// them), each asserted blocked so the exception goes stale loudly when the map or the works move. From the west road at z 260 the
+        /// them), each asserted blocked so the exception goes stale loudly when the map or the works move. From the west road at z 260 the (since kr0's taller furnace, 2026-11-23, only the)
         /// head frame and the chimney's mouth sit behind the grid's west buildings at the 6 m eye; from the smelter yard the smelter (28 m)
         /// hides the stoves. Each part is still in sight from 2 of its 3 points and from 3 or more of all 17.</summary>
         static readonly (HeroPart part, string point)[] FurnaceBlocked =
         {
-            (HeroPart.Furnace, "west road 260"), (HeroPart.Chimney, "west road 260"), (HeroPart.Stoves, "smelter yard"),
+            (HeroPart.Chimney, "west road 260"), (HeroPart.Stoves, "smelter yard"),   // the furnace's exception dropped: taller (kr0 2026-11-23) it clears the west buildings
         };
 
         [Test]
@@ -1515,6 +1527,8 @@ namespace Hardlight.Tests
         // the part stands behind the panel (the relaxed rule lets that turn pass).
 
         const float GrowMargin = 1.1f;
+        /// <summary>K25's one exception (kr0 2026-11-23, "Taller furnace only"): the furnace and head frame up to about 14 degrees.</summary>
+        const float FurnaceMaxDeg = 14.2f;
         /// <summary>Ceiling (px at 1080) on how far a B or C part may sit behind the panel on its capture heading; today's worst is 54-63.</summary>
         const float MaxCaptureOverlapPx = 64f;
 
@@ -1551,6 +1565,18 @@ namespace Hardlight.Tests
                         float kg = HeadroomAt(lenses, feet, m, hp, CaptureHeading(name), false);
                         log.Append($"{hp} from {name}: capture heading {CaptureHeading(name):0}, none behind the panel with room {kg:0.00}x\n");
                         if (kg < GrowMargin) fails.Add($"{hp} from {name} on its capture heading: room {kg:0.00}x under the {GrowMargin}x margin (or behind the panel)");
+                        continue;
+                    }
+                    if (hp == HeroPart.Furnace)
+                    {
+                        // K25's exception (kr0 2026-11-23, "Taller furnace only"; design/city-planning.md s13 K25): the furnace and its head
+                        // frame may rise to about FurnaceMaxDeg over the horizon from each west street point, from the play lens's height
+                        // over the point, so they clear the blocks in front; the flare (a light, not mass) stands on the deck over it
+                        var c = FoundryHeroes.WorksW(new Vector3(FoundryHeroes.FurnX, 0f, FoundryHeroes.FurnZ));
+                        float top = FoundryHeroes.Ground + (FoundryHeroes.FrameDeckY + FoundryHeroes.RailH) * FoundryHeroes.WorksS, eyeY = FoundryHeroes.Ground + ChaseCamera.PlayHeight;
+                        float deg = Mathf.Atan2(top - eyeY, Vector2.Distance(feet, new Vector2(c.x, c.z))) * Mathf.Rad2Deg;
+                        log.Append($"{hp} from {name}: the head frame's rail {deg:0.0} degrees over the horizon (K25 exception, at most {FurnaceMaxDeg})\n");
+                        if (deg > FurnaceMaxDeg) fails.Add($"{hp} from {name}: {deg:0.0} degrees, over the K25 exception's {FurnaceMaxDeg}");
                         continue;
                     }
                     float best = HeadroomK(lenses, feet, m, hp, out float bestYaw);

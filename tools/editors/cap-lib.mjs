@@ -80,7 +80,7 @@ export function plan(eds, level, t = {}) {
   const byAge = (a, b) => b.ageSec - a.ageSec;
   const byYouth = (a, b) => a.ageSec - b.ageSec;
   for (const e of [...eds.filter(e => e.batch).sort(byYouth), ...eds.filter(e => !e.batch && e.idle).sort(byAge)]) {
-    if (more <= 0) break; if (take(e, level ? 'memory pressure' : 'over the Editor cap')) more--;
+    if (more <= 0) break; if (take(e, level && more > over ? 'memory pressure' : 'over the Editor cap')) more--;
   }
   return close;
 }

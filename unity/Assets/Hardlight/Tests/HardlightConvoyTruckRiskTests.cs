@@ -64,7 +64,8 @@ namespace Hardlight.Tests
         {
             var r = Drop(); var e = Runner(r);
             Put(r, 0, e.X + 10.5f, e.Z); r.peelRunners(); Assert.IsTrue(e.Runner, "10.5 m: still running");
-            Put(r, 0, e.X + 9.5f, e.Z); r.peelRunners(); Assert.IsFalse(e.Runner, "9.5 m: peeled");
+            Put(r, 0, e.X + 9.5f, e.Z); r.Mechs[0].Y = e.Y + 10f; r.peelRunners(); Assert.IsTrue(e.Runner, "9.5 m but 10 m up (a roof, the crane deck): still running");
+            Put(r, 0, e.X + 9.5f, e.Z); r.Mechs[0].Y = e.Y; r.peelRunners(); Assert.IsFalse(e.Runner, "9.5 m on its floor: peeled");
         }
 
         [Test]
