@@ -516,6 +516,7 @@ namespace Hardlight.Runtime.Dressing
         void PlaceHousing(District d)
         {
             Housing.Clear(); HousingInst.Clear(); housingRegion.Clear(); housingTris.Clear(); HousingFellBack = 0; HousingSkipped = 0; HousingTriangles = 0; SteppedAsideAc = SteppedAsideTrim = 0;
+            PlaceKit(d);   // pass C: the whole kit buildings (UndercityKitView), whatever the housing switch says
             builtUcHousing = HousingWanted(d);
             if (!builtUcHousing) return;
             Housing.AddRange(UndercityHousing.Place(d));
@@ -566,7 +567,7 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        void HousingRegionKeys(HashSet<int> keys) { foreach (var kv in housingRegion) keys.Add(kv.Value); }
+        void HousingRegionKeys(HashSet<int> keys) { foreach (var kv in housingRegion) keys.Add(kv.Value); KitRegionKeys(keys); }
 
         bool HousingDraws(int j, int region, int chunk)
         {
@@ -578,6 +579,7 @@ namespace Hardlight.Runtime.Dressing
 
         void DrawHousing(int region, int chunk)
         {
+            DrawKit(region, chunk);   // pass C
             if (!builtUcHousing) return;
             int tris = 0;
             for (int j = 0; j < HousingInst.Count; j++)
@@ -589,6 +591,7 @@ namespace Hardlight.Runtime.Dressing
 
         void HousingTake(int chunk)
         {
+            KitTake(chunk);   // pass C
             if (!builtUcHousing) return;
             for (int j = 0; j < HousingInst.Count; j++)
                 if (System.Array.IndexOf(HousingInst[j].Chunks, chunk) >= 0) dirtyRegions.Add(housingRegion[j]);

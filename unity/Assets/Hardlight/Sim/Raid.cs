@@ -266,7 +266,7 @@ namespace Hardlight.Sim
                 updatePlayer(Mechs[i], dt, awayInput(i, inputs != null && i < inputs.Length ? inputs[i] : default));   // Convoy fun round 1: an Away partner stands still
             District.Step(dt);
             ApplyLandings();
-            if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
+            if (District.NavDirty.Count > 0 && Tick % HlTune.FlowDirtyTicks == 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();   // pass C: damage refreshes on the FlowDirtyTicks beat
             updateObjective(dt, inputs);   // the kind's own rules: the Uplink's waves and extraction, the Strike's charges, the Convoy's truck
             if (Garrisons.Count > 0) updateGarrisons(dt);
             updateRelays(inputs);   // GDD-D167 (RaidRelays): the guards' posts and sites, the fail-safe, the splices
@@ -809,8 +809,8 @@ namespace Hardlight.Sim
             switch (band)
             {
                 case 0: return true;                     // anywhere (a redeploy)
-                case 1: return x < lv.AvA;
-                case 2: return x >= lv.AvA && x < lv.AvB && y < RaidGen.DeckY;
+                case 1: return x < (lv.SlumMid > 0 ? lv.SlumMid : lv.AvA);   // Undercity pass C: the slum holds bands 1 and 2 (GDD-D196)
+                case 2: return x >= (lv.SlumMid > 0 ? lv.SlumMid : lv.AvA) && x < lv.AvB && y < RaidGen.DeckY;
                 case 3: return x >= lv.DeckX - 2 && x < lv.AvB + 10 && y >= RaidGen.DeckY;
                 case 4: return x >= lv.AvB && x < lv.PodX && y < RaidGen.PodY;
                 default: return x >= lv.PodX - 4;
