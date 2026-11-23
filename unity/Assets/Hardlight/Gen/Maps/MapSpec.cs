@@ -72,8 +72,8 @@ namespace Hardlight.Gen.Maps
     public struct MapVault { public int X, Y, Z, Dir, Band; public MapPoint[] Cams; }
 
     // An Uplink relay spot and the lowest alert tier that uses it (GDD-D167, D180).
-    // Alert: the alert whose relay set holds the spot (1, 2, or 3 for alert 3 on); list a spot once per set it serves. Id: an optional unique label
-    // (format 1, optional, added 2026-11-23). Build places these and skips RelaySites when the list is not empty.
+    // GDD-D197 (kr0 2026-11-23): the map's N relays, every one needed to open the Uplink, at every alert. Id: an optional unique label. Alert is
+    // read for old files and ignored (D197 dropped the tiers). Build places these and skips RelaySites when the list is not empty.
     public struct MapRelay { public int X, Y, Z, Alert; public string Id; }
 
     // A spawn pocket: centre, radius, its band, and the waves that may land in it (empty = every wave of its band).

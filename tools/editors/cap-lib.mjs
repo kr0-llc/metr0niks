@@ -14,6 +14,8 @@ export const CRIT_FREE_GB = 8;      // under this, or swap nearly full while und
 export const SWAP_FULL = 0.9;       // share of swap in use that counts as full
 export const SHM_WARN = 0.5;        // /dev/shm use as a share of its size
 export const LOAD_PER_CORE = 3;     // 1-minute load above cores x this counts as pressure
+export const SILENT_MIN = 20;       // a batch run whose -logFile has not grown for this long is hung (2026-11-23: three utest shards spun
+                                    // at full CPU with silent logs for over an hour; a test class writes to the log every few seconds)
 export const HUNG_MIN = 150;        // a batch run older than this is hung (a --final utest shard at 2 jobs runs about 75 min, more under load)
 export const ORPHAN_MIN = 5;        // a batch run whose driver died (parent is init or systemd --user) is closed after this
 export const IDLE_CPU = 0.02;       // interactive Editor under 2% of a core since the last run counts as idle
@@ -27,7 +29,7 @@ export function listAll(psText) {
   for (const line of String(psText).split('\n')) {
     const m = line.trim().match(/^(\d+)\s+(\d+)\s+(\d+)\s+(\S*\/Editor\/Unity)(\s.*)?$/); if (!m) continue;
     const args = m[5] || ''; const pp = args.match(/-projectpath\s+(\S+)/i);
-    out.push({ pid: +m[1], ppid: +m[2], ageSec: +m[3], project: pp ? path.resolve(pp[1]) : '', batch: /\s-batchmode(\s|$)/i.test(args), tests: /\s-runTests(\s|$)/i.test(args) });
+    out.push({ pid: +m[1], ppid: +m[2], ageSec: +m[3], project: pp ? path.resolve(pp[1]) : '', batch: /\s-batchmode(\s|$)/i.test(args), tests: /\s-runTests(\s|$)/i.test(args), logFile: (args.match(/-logFile\s+(\S+)/i) || [])[1] || '' });
   }
   return out;
 }
@@ -61,7 +63,7 @@ export function pressure(sys, count, t = {}) {
 }
 
 // Which Editors to close this run. eds: listAll() rows plus { orphan (driver died), keep (kr0's checkout or Temp/hl-keep-open),
-// idle (interactive, under IDLE_CPU since the last run) }. Always: orphaned batch runs past ORPHAN_MIN and hung ones past HUNG_MIN.
+// idle (interactive, under IDLE_CPU since the last run) }. Always: orphaned batch runs past ORPHAN_MIN, hung ones past HUNG_MIN, and ones whose log (logIdleSec) went quiet for SILENT_MIN.
 // Under pressure, also one (level 1) or two (level 2) more: the NEWEST batch runs first (the run that tipped the machine over loses the
 // least work; closing the oldest kept killing long full-pass shards 30 to 60 min in, 2026-11-23), then idle interactive Editors, oldest first;
 // never a busy interactive Editor and never a kept one. Returns [{ pid, project, batch, why }].
@@ -70,6 +72,8 @@ export function plan(eds, level, t = {}) {
   const close = []; const seen = new Set();
   const take = (e, why) => { if (seen.has(e.pid) || e.keep) return false; seen.add(e.pid); close.push({ pid: e.pid, project: e.project, batch: e.batch, why }); return true; };
   for (const e of eds) if (e.batch && e.orphan && e.ageSec >= orph) take(e, `orphaned batch run (driver gone), ${Math.round(e.ageSec / 60)} min old`);
+  const silent = (t.silentMin ?? SILENT_MIN) * 60;
+  for (const e of eds) if (e.batch && Number.isFinite(e.logIdleSec) && e.logIdleSec >= silent && e.ageSec >= silent) take(e, `batch run's log silent for ${Math.round(e.logIdleSec / 60)} min (hung)`);
   for (const e of eds) if (e.batch && e.ageSec >= hung) take(e, `batch run ${Math.round(e.ageSec / 60)} min old (hung)`);
   const over = Math.max(0, eds.length - close.length - (t.cap ?? CAP));
   let more = Math.max(level === 2 ? 2 : level === 1 ? 1 : 0, over);

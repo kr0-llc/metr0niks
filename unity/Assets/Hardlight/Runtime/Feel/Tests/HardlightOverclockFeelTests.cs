@@ -167,7 +167,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual("OVERCLOCK", row.ChipName(0));
                 Assert.AreEqual("12.4s", row.ChipTime(0), "the seconds left, to a tenth, rounded up");
                 Assert.AreEqual(12.34f / r.Rules.OverclockTime, row.ChipFill(0), 1e-4f, "the bar is Left / Total");
-                StringAssert.Contains("+50% FIRE", row.ChipLine(0)); StringAssert.Contains("+25% DMG", row.ChipLine(0)); StringAssert.Contains("HEAT x1.5", row.ChipLine(0));
+                StringAssert.Contains("+50% FIRE", row.ChipLine(0)); StringAssert.Contains("+25% DMG", row.ChipLine(0)); StringAssert.Contains("NO HEAT", row.ChipLine(0));   // GDD-D189: Overclock builds no heat
                 m.Overclock = 3f; row.Tick(r, m, 0f, false);
                 Assert.AreEqual("3.0s", row.ChipTime(0)); Assert.AreEqual(3f / r.Rules.OverclockTime, row.ChipFill(0), 1e-4f);
                 m.Overclock = 0f; row.Tick(r, m, 0f, false);
@@ -230,7 +230,7 @@ namespace Hardlight.Tests
             var p = RulesProfile.Default;
             StringAssert.Contains("+50% FIRE", EffectChips.Line(MechEffect.Overclock, p));
             StringAssert.Contains("+25% DMG", EffectChips.Line(MechEffect.Overclock, p));
-            StringAssert.Contains("HEAT x1.5", EffectChips.Line(MechEffect.Overclock, p));
+            StringAssert.Contains("NO HEAT", EffectChips.Line(MechEffect.Overclock, p));   // GDD-D189
         }
 
         // ---- the layout: the chips clear every other top-left piece, at 1920x1080 and 1280x720

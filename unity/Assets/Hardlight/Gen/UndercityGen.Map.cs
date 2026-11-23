@@ -47,6 +47,9 @@ namespace Hardlight.Gen
         {
             var u = new UndercityLayout { Stream = Stream, AvA = avA, Kerb = avA - KerbW, InsertSt = insertSt, Streets = streets, Kit = true };
             foreach (var r in rows) u.Rows.Add(new[] { r[0], r[1] });
+            foreach (var m in map.Lots)
+                if (m.X < avA) StampMapLot(u, g, v, kits, m, m.X + 4 < slumMid ? 1 : 2);
+            // the prims after the lots, in file order: roof plates, their rims and the cover on them keep their own inks (they sit on kit roofs)
             foreach (var p in map.Prims)
             {
                 if (p.Kind != "box") throw new FormatException("map prim kind '" + p.Kind + "' (only box so far)");
@@ -54,8 +57,6 @@ namespace Hardlight.Gen
                 g.FillBox(p.X * v, 1 + p.Y * v, p.Z * v, (p.X + p.W) * v, 1 + (p.Y + p.H) * v, (p.Z + p.D) * v, c);
                 u.Prims.Add(new[] { p.X, p.Y, p.Z, p.W, p.H, p.D, c });
             }
-            foreach (var m in map.Lots)
-                if (m.X < avA) StampMapLot(u, g, v, kits, m, m.X + 4 < slumMid ? 1 : 2);
             foreach (var s in map.Streets)
             {
                 if (s.Kind == "street" && s.Z == 0 && s.D == map.D) u.Cross.Add(new[] { s.X, s.W });

@@ -23,6 +23,9 @@ namespace Hardlight.Runtime
         readonly HashSet<int> ucKitAll = new HashSet<int>();                                  // of those, the ones hidden whole
         readonly HashSet<int> ucKitIn = new HashSet<int>();                                   // grid cells inside a hide volume (the partial chunks' share)
         readonly HashSet<int> ucKitShown = new HashSet<int>();                                // the kit chunks whose voxels show now
+        readonly HashSet<int> ucKitKeep = new HashSet<int>();                                 // cells that always show: map prims on a kit lot (roof plates, cover)
+        /// Tests: the cells kept in view on kit lots (the map's roof plates and cover crates).
+        public int UcKitKept => ucKitKeep.Count;
         /// Tests: the kit chunks whose voxels are hidden now, and the ones shared with voxel-only cells (hidden inside the volumes only).
         public int UcKitHiddenChunks => ucKitChunks.Count - ucKitShown.Count;
         public int UcKitPartial => ucKitChunks.Count - ucKitAll.Count;
@@ -30,9 +33,10 @@ namespace Hardlight.Runtime
         void UcKitBuild()
         {
             ucKitFor = district; ucKitOn = UndercityKitView.Wanted(district);
-            ucKitCols.Clear(); ucKitChunks.Clear(); ucKitAll.Clear(); ucKitIn.Clear(); ucKitShown.Clear();
+            ucKitCols.Clear(); ucKitChunks.Clear(); ucKitAll.Clear(); ucKitIn.Clear(); ucKitShown.Clear(); ucKitKeep.Clear();
             if (!ucKitOn) return;
             var g = district.Grid; int C = VoxelGrid.Chunk;
+            KeepPrims(g);
             var vols = new List<UndercityKitView.Vol>();
             UndercityKitView.Instances(district, vols);
             var inside = new Dictionary<int, int>();
@@ -71,6 +75,26 @@ namespace Hardlight.Runtime
             foreach (int id in ucKitChunks) if (!UndercityKitView.Whole(district.Chunks[id])) ucKitShown.Add(id);
         }
 
+        // The map's prims that stand on a kit lot (pass 6: a route roof's flat plate at the piece's commonest roof height, the cover crates on
+        // the last roof) are the floor a mech stands on: their cells are never hidden, so the plate reads as the roof deck over the kit's own
+        // roof (a spike of the kit mesh pokes through it as cover; a lower kit roof sits under it, never a mech floating over the mesh).
+        void KeepPrims(VoxelGrid g)
+        {
+            var u = district.Level?.Under; if (u == null) return;
+            foreach (var b in u.Prims)
+            {
+                int x0 = b[0], y0 = b[1], z0 = b[2], w = b[3], h = b[4], dd = b[5];
+                if (y0 < 4 || UndercityKitView.IsGate(b, district.Level)) continue;   // street boxes (fillers, kerb lots) are not on a roof; a gateway has its skin
+                bool onLot = false;
+                foreach (var l in u.Lots)
+                    if (l.Kind == UcLotKind.Kit && x0 < l.KX + l.KW && l.KX < x0 + w && z0 < l.KZ + l.KD && l.KZ < z0 + dd) { onLot = true; break; }
+                if (!onLot) continue;
+                for (int z = Mathf.Max(0, z0); z < Mathf.Min(g.D, z0 + dd); z++)
+                    for (int x = Mathf.Max(0, x0); x < Mathf.Min(g.W, x0 + w); x++)
+                        for (int y = 1 + y0; y < Mathf.Min(g.H, 1 + y0 + h); y++) ucKitKeep.Add(g.Index(x, y, z));
+            }
+        }
+
         // In Remesh, after PlazaHide: the whole kit chunks' cells over column (cx, cz) go out of the grid (PlazaRestore puts them back).
         void UcKitHide(int cx, int cz)
         {
@@ -87,6 +111,7 @@ namespace Hardlight.Runtime
                     int x = i % g.W, z = (i / g.W) % g.D;
                     if (x < bx0 || x >= bx1 || z < bz0 || z >= bz1 || cells[i] == 0 || district.ChunkOf[i] != id) continue;
                     if (!all && !ucKitIn.Contains(i)) continue;
+                    if (ucKitKeep.Contains(i)) continue;   // a roof plate or cover crate the map set on the building: always drawn
                     hiddenAt.Add(i); hiddenVal.Add(cells[i]); cells[i] = 0;
                 }
             }
