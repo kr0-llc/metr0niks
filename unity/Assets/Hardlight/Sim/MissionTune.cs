@@ -200,6 +200,8 @@ namespace Hardlight.Sim
         public float TruckRunShare = 0.5f;               // the share of a leg's door walkers that run for the truck (0.5: every other one); they hunt it until a pilot hurts them or comes near
         public float TruckRunPeel = 10f;                 // GDD-D195 (9)/(9b), accepted: a runner also gives up the truck when a pilot on its level comes within this many metres (or has hit it); 0 is (9c), Proposed: only a pilot's hit peels (the round 2 sweep: the 10 m peel left the runners 0% of truck damage)
         // ---- Convoy round 2 sweep (2026-11-23): the solo ace died on the leg fights (rams 24-48 against about 100 armour)
+        public float SoloPilotArmor = 1f;                // measurement only until kr0 decides: a solo Convoy pilot's armour x this at the start (1 off)
+        public int MarkerPilotPod = 0;                   // measurement only until kr0 decides: 1, each route marker the truck passes lays a field-repair pod for the pilots (0 off)
         public float SoloLegWalkerScale = 1f;            // a solo pilot's leg drops (segment drops, out of a door or round the truck) keep this share of their walkers, rounded, at least one if any; 1 off
         // ==== end of the Convoy race block ====
     }
