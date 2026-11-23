@@ -257,6 +257,15 @@ namespace Hardlight.Sim
             return p;
         }
 
+        /// <summary>GDD-D195 (2): a Convoy pour hazard's pool over the record's rect on its floor, credited to the pilot who tripped it, burning `seconds`. Vat -1 (no vat).</summary>
+        internal SlagPool PourAt(HazardRect a, int by, float seconds)
+        {
+            var p = new SlagPool { Id = ++poolIds, Vat = -1, By = by, X0 = a.X0, Z0 = a.Z0, X1 = a.X1, Z1 = a.Z1, Y = a.Y, Life = Math.Max(1, DetMath.ToInt(seconds * FixedClock.Hz + 0.5f)) };
+            Pools.Add(p); hazOn = true; spills++;
+            Emit(HlEv.PoolStart, p.Id, -1, p.CX, p.Y, p.CZ, p.Life / (float)FixedClock.Hz, Grade.None, Math.Max(a.X1 - a.X0, a.Z1 - a.Z0));
+            return p;
+        }
+
         /// <summary>Dev: bring the gallery's legs (site 1's supports) down as a Sabotage charge would, credited to the given pilot (no pay). Returns how many let go.</summary>
         public int DevBreakGallery(int by = -1)
         {

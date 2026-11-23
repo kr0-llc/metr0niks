@@ -18,7 +18,7 @@ namespace Hardlight.Sim
         Knock,           // A enemy, B mech; X2..Z2 direction
         KnockImpact,     // A enemy, B chunk; V structural damage
         Stagger,         // A enemy
-        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142), 8 a slag pool (one per PoolPulse while it stands in it)
+        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142), 8 a slag pool (one per PoolPulse while it stands in it), 9 a Convoy drop hazard (GDD-D195)
         MechDead,        // A mech
         Heavy,           // A mech, G grade; X..Z strike point
         RingStart,       // A mech
@@ -259,6 +259,12 @@ namespace Hardlight.Sim
         ForkSplit,       // A 1 both fork lanes are held (neither fills) / 0 the split ended; B the lane locked by the split's timeout (-1 none); X..Z the truck; V ForkSplitMax at the start, the split's seconds at the end
         PilotAway,       // A the mech, B 1 its pilot's connection dropped (Away: holds nothing, stands still) / 0 it rejoined; X..Z the mech
         PilotLeft,       // A the mech: the rejoin window ran out, the mech is down for good (a MechDead with B 2 comes first); X..Z the mech
+        // ---- Convoy fun round 2 (GDD-D195 Proposed, RaidConvoyHazards and RaidConvoyDoors); appended, never renumber. A drop hazard's blow on a mech is a MechHit with B 9 (Raid.HazardHitB); a pour's burn is B 8 as any slag pool
+        HazardTripped,   // A hazard id, B the pilot who tripped it; X..Z its trigger's centre; V the tell's seconds; X2 its kind (0 pour, 1 drop), Y2 the tell's ticks
+        HazardFire,      // A hazard id, B kind; X..Z the trigger's centre: the ladle tips, the jib or stack falls (a pour's pools follow as PoolStart, B -1)
+        HazardEnd,       // A hazard id, B kind; X..Z the trigger's centre: the pour's pools cooled, or the drop landed (same tick as its fire). Spent for good
+        DoorOpen,        // A door id, B 0 walkers out of the mouth / 1 drones out of the hatch; X..Z the mouth's centre on its floor (B 1: the hatch); V how many
+        DoorShut,        // A door id, B the drop hazard's id that shut it; X..Z the door. Shut for the rest of the mission
     }
 
     public struct HlEvent
