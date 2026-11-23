@@ -272,13 +272,13 @@ namespace Metr0niks.Core.Tests
             Assert.Fail("no seed offers vow " + id);
         }
 
-        [Test] public void Tithe_BanksOneHundredOnce_AndDoublesTheRepairPrice()
+        [Test] public void Tithe_BanksOneHundredOnce_AndDoublesTheStallsRepairPrice()
         {
             var c = AtSafehouse(); c.Save.Bank = 7; OfferWith(c, 2);
-            Assert.AreEqual(5, c.SafehouseRepairPrice(20), "1 scrap per 4 armour before");
+            Assert.AreEqual(10, c.StallRepairPrice(20), "1 scrap per 2 armour before"); Assert.AreEqual(0, c.SafehouseRepairPrice(20), "the Chapel is free");
             Assert.IsNull(c.TakeVow(2)); Assert.AreEqual(107, c.Save.Bank);
             Assert.IsNotNull(c.TakeVow(2)); Assert.AreEqual(107, c.Save.Bank, "not twice");
-            Assert.AreEqual(2, c.VowedRules.RepairPerScrap); Assert.AreEqual(10, c.SafehouseRepairPrice(20), "1 scrap per 2 armour after");
+            Assert.AreEqual(2, c.VowedRules.RepairPerScrap); Assert.AreEqual(20, c.StallRepairPrice(20), "1 scrap per armour after"); Assert.AreEqual(0, c.SafehouseRepairPrice(20));
             Assert.AreEqual(4, c.Rules.RepairPerScrap, "the base rules are untouched");
         }
         [Test] public void Glass_LowersTheMaxArmour_AndClampsTheCarriedArmour()

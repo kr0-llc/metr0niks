@@ -473,7 +473,7 @@ namespace Hardlight.Tests
             var c = AtDefector(); c.Progress.CarriedArmor = 30; c.Progress.CheckpointArmor = 30;
             int add = System.Math.Min(40, c.MaxArmorNow() - 30);
             Assert.IsNull(c.SafehouseRepair(40, coop: true), "the co-op Chapel repairs");
-            Assert.AreEqual(500 - c.SafehouseRepairPrice(add), c.Save.Bank, "at the Chapel's rate");
+            Assert.AreEqual(500, c.Save.Bank, "free at the Chapel");
             Assert.IsNull(c.QuitAtRestStop(true)); Assert.IsNull(c.StartOp(2), "resume solo");
             Assert.AreEqual(StopType.Defector, c.CurrentStop, "the same stop, its own type");
             Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakePlans(0));
@@ -487,14 +487,14 @@ namespace Hardlight.Tests
             Assert.IsFalse(coop.DefectorOpen);
         }
 
-        [Test] public void ACoOpVisitThroughTheGame_RepairsAtTheChapelRate_AndClosesTheDeal()
+        [Test] public void ACoOpVisitThroughTheGame_RepairsFreeAtTheChapel_AndClosesTheDeal()
         {
             var c = AtDefector(); c.Progress.CarriedArmor = 20; c.Progress.CheckpointArmor = 20;
             root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c;
             g.ArriveAtStop(true);
             int want = c.MaxArmorNow() - 20;
             Assert.IsNull(g.RepairAtSafehouse());
-            Assert.AreEqual(500 - c.SafehouseRepairPrice(want), c.Save.Bank);
+            Assert.AreEqual(500, c.Save.Bank, "free");
             g.ArriveAtStop(false); Assert.IsFalse(c.DefectorOpen, "solo again at the same stop: nothing to take");
         }
 

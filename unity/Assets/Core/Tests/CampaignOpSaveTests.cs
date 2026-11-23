@@ -343,26 +343,24 @@ namespace Metr0niks.Core.Tests
             c.Progress.CarriedArmor = c.MaxArmorNow() + 1; Assert.IsNotNull(c.Save.Validate(P), "above the fitted mech's max");
         }
 
-        [Test] public void SafehouseRepair_CostsTheCallsArmourOverRepairPerScrap_RoundedUp_AndCapsAtTheMax()
+        [Test] public void SafehouseRepair_IsFree_AndCapsAtTheMax()   // kr0 2026-11-23: no paying to repair at a Chapel
         {
             var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 20);
             c.Save.Bank = 100;
-            int r = P.RepairPerScrap;
-            Assert.AreEqual(1, c.SafehouseRepairPrice(1)); Assert.AreEqual(1, c.SafehouseRepairPrice(r)); Assert.AreEqual(2, c.SafehouseRepairPrice(r + 1));
-            Assert.IsNull(c.SafehouseRepair(2 * r)); Assert.AreEqual(98, c.Save.Bank); Assert.AreEqual(20 + 2 * r, c.ArmorNow());
-            int missing = Full - c.ArmorNow();
+            Assert.AreEqual(0, c.SafehouseRepairPrice(1)); Assert.AreEqual(0, c.SafehouseRepairPrice(1000));
+            Assert.IsNull(c.SafehouseRepair(8)); Assert.AreEqual(100, c.Save.Bank); Assert.AreEqual(28, c.ArmorNow());
             Assert.IsNull(c.SafehouseRepair(1000)); Assert.AreEqual(Full, c.ArmorNow());
-            Assert.AreEqual(98 - c.SafehouseRepairPrice(missing), c.Save.Bank, "only the missing armour is paid for");
+            Assert.AreEqual(100, c.Save.Bank, "free");
             Assert.IsNotNull(c.SafehouseRepair(5), "armour is full");
             c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
             Assert.AreEqual(Full, c.ArmorNow(), "the checkpoint keeps the paid repair");
         }
 
-        [Test] public void ThirtyFourOnePointRepairs_AreNotFree()
+        [Test] public void ThirtyFourOnePointRepairs_StillCostNothing_AtTheChapel()
         {
             var c = WithTaken(1); c.StartOp(2); Extract(c, 0, Full - 34); c.Save.Bank = 100;
             for (int i = 0; i < 34; i++) Assert.IsNull(c.SafehouseRepair(1));
-            Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(100 - 34, c.Save.Bank);
+            Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(100, c.Save.Bank);
         }
 
         [Test] public void ChapelRepair_IsRefusedWithoutScrap_OrAwayFromAChapel()
