@@ -1,68 +1,51 @@
+# Relay comms barks (GDD-D167) kept or rewritten by kr0 on the Review Desk 2026-11-23. Status stays proposed until the grounding entries are canon (same as 2026-11-18-krew-comms). Game copy: unity/Assets/Hardlight/Resources/Text/krew-comms.json
 - id: "bark.relay-relaysnearby.1"
   slot: "RelaysNearby"
   kind: "bark"
   speaker: "Dz33"
-  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
-  text: "Wave three down. Relays first. Netsight has them."
+  context: "Wave 3 down. Look out for relays. Use Netsight to find them."
+  text: "Wave 3 down. Look out for relays. Use Netsight to find them."
   grounded_in: [char.dz33, place.extraction-point, faction.government, term.netsight]
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark change (text-2026-11-23-relay-comms); kr0's own wording; stays proposed until its grounding entries are canon"
 
 - id: "bark.relay-relaysnearby.2"
   slot: "RelaysNearby"
   kind: "bark"
   speaker: "Dz33"
-  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
-  text: "Uplink's locked tight. Splice the relays. Check Netsight."
+  context: "The Uplink is still locked. You need to splice the relays. Use Netsight to find them."
+  text: "The Uplink is still locked. You need to splice the relays. Use Netsight to find them."
   grounded_in: [char.dz33, place.extraction-point, faction.government, term.netsight]
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark change (text-2026-11-23-relay-comms); kr0's own wording; stays proposed until its grounding entries are canon"
 
 - id: "bark.relay-relaysnearby.3"
   slot: "RelaysNearby"
   kind: "bark"
   speaker: "Dz33"
-  context: "Raid comms card, CommsBeat.RelaysNearby (First Light's relay nudge at wave 3's clear (relays still needed); GDD-D167)"
-  text: "Relays ring the Uplink. Find them, splice them."
-  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  context: "We need to splice all relays nearby to unlock the Uplink. Find them with Netsight!"
+  text: "We need to splice all relays nearby to unlock the Uplink. Find them with Netsight!"
+  grounded_in: [char.dz33, place.extraction-point, faction.government, term.netsight]
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
-
-- id: "bark.relay-relayslocked.1"
-  slot: "RelaysLocked"
-  kind: "bark"
-  speaker: "Dz33"
-  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
-  text: "Terminal's locked. Splice the relays first."
-  grounded_in: [char.dz33, place.extraction-point, faction.government]
-  status: "proposed"
-  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
-  critic: "pass 1.15"
-
-- id: "bark.relay-relayslocked.2"
-  slot: "RelaysLocked"
-  kind: "bark"
-  speaker: "Dz33"
-  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
-  text: "Uplink won't take my patch. Relays first."
-  grounded_in: [char.dz33, place.extraction-point, faction.government]
-  status: "proposed"
-  source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
-  critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark change (text-2026-11-23-relay-comms); kr0's own wording; stays proposed until its grounding entries are canon"
 
 - id: "bark.relay-relayslocked.3"
   slot: "RelaysLocked"
   kind: "bark"
   speaker: "Dz33"
-  context: "Raid comms card, CommsBeat.RelaysLocked (Wave 4 clear, Uplink terminal still locked, relays left to splice; GDD-D167)"
-  text: "No relays, no hack. Walk the route."
-  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  context: "No relays, no way to hack that Uplink. Find them with Netsight!"
+  text: "No relays, no way to hack that Uplink. Find them with Netsight!"
+  grounded_in: [char.dz33, place.extraction-point, faction.government, term.netsight]
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark change (text-2026-11-23-relay-comms); kr0's own wording; stays proposed until its grounding entries are canon"
 
 - id: "bark.relay-uplinkopen.1"
   slot: "UplinkOpen"
@@ -74,6 +57,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark accept (text-2026-11-23-relay-comms); stays proposed until its grounding entries are canon"
 
 - id: "bark.relay-uplinkopen.2"
   slot: "UplinkOpen"
@@ -85,6 +69,7 @@
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark accept (text-2026-11-23-relay-comms); stays proposed until its grounding entries are canon"
 
 - id: "bark.relay-uplinkopen.3"
   slot: "UplinkOpen"
@@ -96,3 +81,4 @@
   status: "proposed"
   source: "lore-writer, 2026-11-23, 2026-11-23-relay-comms"
   critic: "pass 1.15"
+  accepted: "kr0, 2026-11-23, Review Desk mark accept (text-2026-11-23-relay-comms); stays proposed until its grounding entries are canon"

@@ -33,13 +33,23 @@ namespace Hardlight.Runtime
             Cursor.lockState = CursorLockMode.None;
         }
 
+        /// <summary>GDD-D158, EX-2: what PushPilot sends the room: this pilot's op in progress (0 none) and its meter there. Read fresh from the
+        /// save each push, so a meter set by the last mission reaches the host on the next lobby push.</summary>
+        public static void PilotCrack(Metr0niks.Core.Campaign c, out int op, out int crack)
+        {
+            var p = c?.Progress;
+            if (p == null || !p.InOp) { op = 0; crack = 0; return; }
+            op = p.Op; crack = p.Crack;
+        }
+
         // The local pilot as the lobby and the host see it: name, level, Highest and the fitted loadout.
         public void PushPilot()
         {
             if (Campaign == null || Link == null) return;
             var s = Campaign.Save;
             if (Link.Host != null) Link.Host.SetLocalDev(IsDevCampaign); else if (Link.Client != null) Link.Client.SetDev(IsDevCampaign);   // TDD-D50 (c): the room sees a dev pilot
-            Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout());
+            PilotCrack(Campaign, out int crackOp, out int crack);
+            Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout(), crackOp, crack);   // GDD-D158: the room plays at the highest meter of its op
             if (Link.Host != null)
             {
                 Link.Host.Seed = ChosenSeed;
@@ -68,8 +78,10 @@ namespace Hardlight.Runtime
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
             RaidDevRoom = setup.DevRoom;                   // TDD-D50 (c): a dev pilot in the room at the start: the raid banks nothing here
+            if (Campaign.CoopEndPending && !TakeRoomEnd()) { Campaign.ResolveInterrupted(); Save(save); }   // round 4: a held co-op mark with no result from this room is lost
             PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
             BeginRaidMark(setup.Seed);
+            Campaign.MarkCoopRaid();                       // round 4: a drop or a crash in this raid waits for the host's recorded result
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed); StampPartners(feed);
             AfterOpStart(false);
@@ -108,6 +120,7 @@ namespace Hardlight.Runtime
         {
             var feed = Link.Feed;
             if (feed == null) return;
+            if (Phase != Phase.Raid && Campaign != null && Campaign.CoopEndPending) TakeRoomEnd();   // round 4: a crashed pilot back in the room's lobby
             if (run.NetLive) run.Hud.Partner.Pings = Pings(feed);
             if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
             if (feed.TakeSetup(out var setup))
@@ -158,13 +171,19 @@ namespace Hardlight.Runtime
         public static bool LeftBehind(bool inRaid, bool ended, NetClient c)
             => inRaid && !ended && c != null && c.Welcomed && c.HostInLobby && c.Phase == NetPhase.Lobby;
 
-        // Ended the host-ended way (plan 8b): no death, nothing banked, no wear, the InRaid mark clears. The room is still open, so the
-        // garage is the co-op garage when the partner is there (CoopGarageNow), else the solo garage.
+        // The room's raid ended while this pilot was cut off (a drop and a rejoin, or a missed end tick). GDD-D158 round 4 (EX-1, EX-2): the
+        // pilot takes the host's recorded result (TakeRoomEnd: an extract moves the op on with nothing banked, a wipe loses it). With no record
+        // (a raid that banked nothing), the host-ended way (plan 8b): no death, nothing banked, no wear, the op as at the mission's start
+        // (KeepOpAfterRoomEnd). The room is still open, so the garage is the co-op garage when the partner is there (CoopGarageNow).
         void RoomEndedWithoutMe()
         {
-            ended = true; IsPaused = false; Campaign.Save.InRaid = false; Save(Campaign.Save);
+            ended = true; IsPaused = false;
+            if (!TakeRoomEnd())
+            {
+                KeepOpAfterRoomEnd();
+                Link.Toasts.Push("The mission ended without you. No death, nothing banked.", NetLink.Now, true);
+            }
             run.EndNet(); netAfterRaid = true;
-            Link.Toasts.Push("The mission ended without you. No death, nothing banked.", NetLink.Now, true);
             ShowGarage();
         }
 
@@ -176,8 +195,8 @@ namespace Hardlight.Runtime
             {
                 if (why == NetErr.Dropped) return;                                     // the overlay offers Rejoin; leaving from the pause menu counts as a death
                 // The host vanished or the room ended under us (kr0-pending, plan 8b): this pilot is not counted dead, banks
-                // nothing, their InRaid mark clears and no part wears.
-                netEndHandled = true; ended = true; Campaign.Save.InRaid = false; Save(Campaign.Save);
+                // nothing, their InRaid mark clears and no part wears; GDD-D158, EX-1: the op stays as it was at the mission's start.
+                netEndHandled = true; ended = true; KeepOpAfterRoomEnd();
                 Link.Leave(); run.EndNet(); ShowGarage(); return;
             }
             netEndHandled = true;

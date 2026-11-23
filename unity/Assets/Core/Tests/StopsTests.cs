@@ -53,11 +53,12 @@ namespace Metr0niks.Core.Tests
         [Test] public void TheTunables_AreGddD153s()
         {
             Assert.AreEqual(40, Stops.WipeScale); Assert.AreEqual(60, Stops.PlansScale); Assert.AreEqual(1.5f, Stops.PlansDamage);
-            Assert.AreEqual(2f, Stops.WipeTimeEvery); Assert.AreEqual(2, Stops.BazaarMarkup); Assert.AreEqual(200, Stops.BazaarNetPrice);
+            Assert.AreEqual(2, Stops.BazaarMarkup); Assert.AreEqual(200, Stops.BazaarNetPrice);
             Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(3, Stops.StallGoods); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
             Assert.AreEqual(8, Stops.ExposedTypes); Assert.AreEqual(255, Stops.ExposedMaskAll);
-            Assert.AreEqual(10, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards); Assert.AreEqual(1050, Stops.PlansHeat);   // GDD-D171: tier 2 of the 300-then-750 clock
+            Assert.AreEqual(10, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards);
+            Assert.AreEqual(1250, Stops.PlansCrack, "GDD-D158 (5): Stolen plans, +1,250 to this op's meter (kr0 2026-11-21; it replaces D171's tier-2 start)"); Assert.AreEqual(1000, Stops.ExpungeCrack, "GDD-D158 (6): Expunge records");
             Assert.AreEqual(5, (int)Stops.Unit.Drone); Assert.AreEqual(6, (int)Stops.Unit.Tick); Assert.AreEqual(7, (int)Stops.Unit.Warden, "the new types append: the bits of the first five never move");
             Assert.AreEqual(9, Stops.GoodCount); Assert.AreEqual(511, Stops.StallMaskAll, "a bit per Bazaar good");
         }
@@ -243,20 +244,21 @@ namespace Metr0niks.Core.Tests
             c.Progress.Take(1); c.Progress.Take(2); Assert.IsNotNull(c.StartOp(3)); Assert.AreEqual(0, c.Progress.Run, "its district is not built");
         }
 
-        [Test] public void ADeath_NeverMovesTheRunCount_NorTheStopsType()
+        // GDD-D158 (4): a lost mission loses the op, and the restarted op is a new run whose stops draw anew
+        [Test] public void ALostOp_IsANewRun()
         {
             BuildAllTypes();
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 5)); Assert.IsNull(Extract(c));
-            int run = c.Progress.Run; var type = c.CurrentStop;
-            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(run, c.Progress.Run); Assert.AreEqual(type, c.CurrentStop, "the stop met again is the same type");
+            int run = c.Progress.Run;
+            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.StopDone);
         }
 
-        [Test] public void ACrash_NeverMovesTheRunCount()
+        [Test] public void ACrash_LosesTheOp_AsANewRun()   // GDD-D158 (4): a crash is a wipe
         {
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 5)); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
             int run = c.Progress.Run; c.BeginRaid(5, 2, 2);
-            Assert.IsTrue(c.ResolveInterrupted()); Assert.AreEqual(run, c.Progress.Run);
+            Assert.IsTrue(c.ResolveInterrupted()); Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.Step);
         }
 
         [Test] public void AQuitAndResume_NeverMovesTheRunCount_NorTheStopsType()

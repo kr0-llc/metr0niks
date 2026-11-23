@@ -14,9 +14,9 @@ namespace Hardlight.Runtime.Ui
         /// never the word "boss" on screen (kr0).
         public static string Job(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : TipText.BriefingFor(boss);
 
-        /// The Uplink boss the next raid meets: the Warden only with GDD-D133's switch on in the rules the raid builds with (the dev console's
-        /// `bosses warden`, which no op sets); otherwise the Juggernaut.
-        public static BossKind UplinkBoss(RulesProfile rules) => rules != null && WaveTable.WardenSwitch(rules) ? BossKind.Warden : BossKind.Juggernaut;
+        /// The Uplink boss the next raid meets: the Warden when the raid's spec asks for it (GDD-D187: the Foundry Uplink, OpFlow.SpecFor) or
+        /// with GDD-D133's switch on in the rules the raid builds with (the dev console's `bosses warden`); otherwise the Juggernaut.
+        public static BossKind UplinkBoss(RulesProfile rules, Hardlight.Sim.RaidSpec spec = null) => (spec != null && spec.Boss == BossKind.Warden) || (rules != null && WaveTable.WardenSwitch(rules)) ? BossKind.Warden : BossKind.Juggernaut;
 
         /// "DROP IN · CONVOY": the garage's DROP IN plus the mission type (PlayerWords.MissionKindCaps); "DROP IN" alone outside an op.
         public static string DropButton(OpStamp s) => s.IsOp && Ops.Get(s.OpId) != null ? DropIn + " · " + PlayerWords.MissionKindCaps(s.Kind) : DropIn;

@@ -165,7 +165,7 @@ namespace Hardlight.Runtime.Ui
             var s = next.HasValue && next.Value.what != null ? game.NextRaidStamp() : OpStamp.None;
             var run = game.GetComponent<HlRunner>();
             var rules = run != null ? run.Rules : null;
-            Fill(s, seed, game.NextRaidPlan() ?? LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(rules), rules);   // GDD-D185: the op step's own roll, exactly what drops
+            Fill(s, seed, game.NextRaidPlan() ?? LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(rules, OpFlow.SpecFor(s)), rules);   // GDD-D185: the op step's own roll, exactly what drops
         }
 
         /// The amber line over the district (ASSET-055 r7, kr0 2026-11-20 21:57Z: no step count): the op, its name when it has its own

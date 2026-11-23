@@ -31,8 +31,7 @@ namespace Hardlight.Runtime
 
         /// <summary>The raid spec a step builds (null: the plain Uplink raid in the Undercity). Op 2 is the Foundry Belt's: its Convoy, Strike and Uplink raids run on the
         /// Foundry with the Furnace draft (the Convoy at normal heat, RaidSpec.FurnaceDraftOn); every other district still plays the plain raid until its slice lands.</summary>
-        public const float FoundryUplinkSniperRefill = 20f;   // GDD-D143 (kr0, 2026-11-20): while the boss lives a dead sniper is replaced after this long (4 alive at most)
-        public const int FoundryUplinkSnipers = 3;   // GDD-D143: the Foundry Uplink is the Juggernaut plus this many more snipers
+        /// GDD-D187 (Proposed, ship-first, 2026-11-23): the Foundry Uplink's boss is the Warden (no wave-3 Juggernaut, no D143 extra snipers or refill).
 
         /// `sweepShare` (GDD-D161, EX-1): the step pays the Sweep share (a Sweep, or a step already paid in full: !Campaign.StepPaysFull()), (GDD-D182: the Convoy's bail is gone, so no kind reads it today; kept for the callers).
         public static RaidSpec SpecFor(OpStamp s, bool sweepShare = false)
@@ -44,7 +43,7 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);   // GDD-D182: no bail, so the Sweep share changes nothing in the Convoy spec   // GDD-D161 EX-1: no bail on a Sweep or a paid replay
                 case StepKind.Strike: return RaidSpec.Strike(s.Alert);
-                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert, Tune = MissionTune.Default.With(t => { t.UplinkSnipers = FoundryUplinkSnipers; t.UplinkSniperRefill = FoundryUplinkSniperRefill; }) };
+                case StepKind.Uplink: return FoundryUplink(s.Alert);
                 default: return null;
             }
         }
@@ -74,6 +73,8 @@ namespace Hardlight.Runtime
         /// GDD-D185: the modifiers op step s rolls for this pilot's save (solo, and the host's for a room), with this build's district facts.
         public static LevelPlan PlanFor(Campaign c, OpStamp s, int rolledSeed) =>
             s.IsOp && c != null ? MissionMods.ForOp(c.Save, s.OpId, s.Step, rolledSeed, Facts, c.Rules) : null;
+        /// <summary>GDD-D187: the Foundry Belt's Uplink at an alert: the Furnace draft on, the Warden its wave-5 boss (Raid swaps in the one-row boss table), the default tune.</summary>
+        public static RaidSpec FoundryUplink(int alert = 2) => new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = alert, Boss = BossKind.Warden, Tune = MissionTune.Default };
 
         // ---- the release gate on views (release pass 2026-11-18, playtester run 2 finding 1): a kind whose rules are built (Ops.KindBuilt)
         // but whose views are not (no truck, route or stop for the Convoy; no site or charge for the Strike, until the Foundry juicer slice
@@ -333,14 +334,49 @@ namespace Hardlight.Runtime
             return true;
         }
 
-        // A death or a lost raid. In this pilot's own op step: LoseRaid(true), back to the last rest stop with its armour (a destroyed
-        // Convoy truck lands here too: no truck resumes, kr0 2026-11-16). A guest in another pilot's op: LoseRaid(false), the death is
-        // counted and nothing of its own op moves (EX-3). Not an op raid: the climb's Lose.
+        // A death, a quit or a lost raid. In this pilot's own op step the op is lost (GDD-D158 (4), Campaign.LoseOp: back to its first step at
+        // full armour, a new run; a destroyed Convoy truck lands here too) and the report routes to the city map. A guest in another pilot's op:
+        // LoseOp(false), the death is counted and nothing of its own op moves (EX-3). Not an op raid: the climb's Lose (a free raid never loses
+        // the guest's op).
         public static OpAfter Lost(Campaign c, OpStamp s)
         {
             if (!s.IsOp) { c.Lose(); return OpAfter.Garage; }
-            c.LoseRaid(OwnStep(c, s));
-            return OpAfter.Garage;
+            bool own = OwnStep(c, s);
+            c.LoseOp(own);
+            return own ? OpAfter.CityMap : OpAfter.Garage;
+        }
+
+        // GDD-D158 round 4 (exploit-hunter EX-1, EX-2; review 1, 2): a pilot who dropped or crashed mid-mission and rejoined the host's room
+        // takes the host's recorded result for that raid (NetHost.RecordEnd, sent on the Welcome). It applies only to this pilot's in-raid mark
+        // for the same raid (op and step; op 0 is a climb room, marked -1). Extracted: the pilot counts as extracted and down (GDD-D136): the op
+        // moves on, nothing is banked; a climb raid banks nothing and keeps the level. Lost: the raid is lost (Lost: this pilot's own op step
+        // loses the op; another pilot's op or a climb raid is the climb's death). False (nothing changed) when there is no mark or it is
+        // another raid's. crack: the room's end meter, taken on an extract (EndCrack). note says what happened (the toast).
+        public static bool RoomEnd(Campaign c, byte end, int op, int step, int crack, out string note)
+        {
+            note = null;
+            var save = c?.Save;
+            if (save == null || !save.InRaid) return false;
+            if (end != Hardlight.Netplay.NetHost.EndExtracted && end != Hardlight.Netplay.NetHost.EndLost) return false;
+            var def = op > 0 ? Ops.Get(op) : null;
+            if (op > 0 && (def == null || step < 0 || step >= def.Route.Length)) return false;
+            if (op > 0 ? save.InRaidOp != op || save.InRaidStep != step : save.InRaidOp != -1) return false;
+            var s = op > 0 ? new OpStamp { OpId = op, Step = step, Kind = def.Route[step], Alert = def.Alert } : OpStamp.None;
+            save.InRaidCoop = false;
+            if (end == Hardlight.Netplay.NetHost.EndLost)
+            {
+                bool own = OwnStep(c, s);
+                Lost(c, s);
+                note = own ? "Your team was wiped while you were cut off: the op is lost." : "Your team was wiped while you were cut off: it counts as a death.";
+                return true;
+            }
+            if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
+            c.EndCrack(s.OpId, crack);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower)
+            var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
+            Extracted(c, s, res, false, out var why);
+            save.InRaid = false;
+            note = "Your team extracted while you were cut off: " + (why ?? "you count as down at the extract, nothing banked.");
+            return true;
         }
 
         // The armour a solo op raid starts with (Campaign.ArmorNow: carried, never under the floor). Co-op raids start full until

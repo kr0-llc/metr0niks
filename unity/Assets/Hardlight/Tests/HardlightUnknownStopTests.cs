@@ -67,7 +67,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, (int)(byte)StepKind.Uplink); Assert.AreEqual(1, (int)(byte)StepKind.Strike); Assert.AreEqual(2, (int)(byte)StepKind.Convoy);
             Assert.AreEqual(3, (int)(byte)StepKind.Unknown); Assert.AreEqual(4, (int)(byte)StepKind.Hold);
-            Assert.AreEqual(53, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
+            Assert.AreEqual(56, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
         }
 
         [Test] public void ASoloDropIn_AtAnUnknownStop_StandsAtTheStop()
@@ -108,8 +108,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(StopType.Defector, g.CurrentStop);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("THE DEFECTOR", sh.Title.text);
-            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsTrue(sh.Cards[1].gameObject.activeSelf); Assert.IsTrue(sh.Cards[2].gameObject.activeSelf, "the Wipe and two Plans");
-            StringAssert.Contains(StopText.WipeName, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsTrue(sh.Cards[1].gameObject.activeSelf); Assert.IsTrue(sh.Cards[2].gameObject.activeSelf, "Expunge records and two Stolen plans");
+            StringAssert.Contains(StopText.ExpungeName, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
             StringAssert.Contains(StopText.PlansName, sh.Cards[1].GetComponentInChildren<UnityEngine.UI.Text>().text);
             StringAssert.Contains(StopText.PlansName, sh.Cards[2].GetComponentInChildren<UnityEngine.UI.Text>().text);
             Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "the Defector never repairs");
@@ -119,12 +119,12 @@ namespace Hardlight.Tests
         [Test] public void TheStopScreen_AtADefector_TakesADeal_ThenShowsWhatWasTaken()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
-            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            var c = AtFirstStop(); c.Save.Bank = 500; c.Progress.Crack = 2900; var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.IsNull(sh.DoTake(0)); Assert.IsNull(sh.DoTake(0), "the second press pays");
-            Assert.IsTrue(c.Progress.Wipe); Assert.AreEqual(500 - c.WipePrice(), c.Save.Bank);
+            Assert.AreEqual(1900, c.Progress.Crack, "Expunge records: -1,000 off this op's meter"); Assert.AreEqual(500 - c.WipePrice(), c.Save.Bank);
             Assert.IsFalse(sh.Cards[0].gameObject.activeSelf, "one deal a visit"); Assert.IsFalse(sh.WalkOn.gameObject.activeSelf);
-            Assert.IsTrue(sh.VowsLine.gameObject.activeSelf); StringAssert.StartsWith("FILE WIPED", sh.VowsLine.text);
+            Assert.IsTrue(sh.VowsLine.gameObject.activeSelf); StringAssert.StartsWith("CRACKDOWN · TIER 3", sh.VowsLine.text, "the line says where the meter stands now");
             Assert.IsNotNull(sh.DoTake(1), "the Plans are gone with the officer");
         }
 
@@ -137,29 +137,51 @@ namespace Hardlight.Tests
             var unit = c.PlansOffer()[0]; int price = c.PlansPrice();
             Assert.AreEqual(-1, sh.PendingDeal);
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(1, sh.PendingDeal);
-            Assert.AreEqual(500, c.Save.Bank, "nothing paid yet"); Assert.AreEqual(0, c.Progress.Exposed); Assert.IsFalse(c.Progress.Heat); Assert.IsTrue(c.DefectorOpen);
+            Assert.AreEqual(500, c.Save.Bank, "nothing paid yet"); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(0, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen);
             StringAssert.Contains($"PAY {price} SCRAP", sh.Prompt.text); StringAssert.Contains("again", sh.Prompt.text); StringAssert.Contains("Esc", sh.Prompt.text);
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(-1, sh.PendingDeal);
-            Assert.AreEqual(500 - price, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.IsTrue(c.Progress.Heat);
-            StringAssert.Contains(StopText.FlaggedLine, sh.VowsLine.text, "after the buy the line says what it cost");
+            Assert.AreEqual(500 - price, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.AreEqual(Stops.PlansCrack, c.Progress.Crack);
+            StringAssert.Contains("CRACKDOWN · TIER 2", sh.VowsLine.text, "after the buy the line says what it cost");
+        }
+
+        // GDD-D154, GF-6 (kr0: the player must understand the trade-off): the first press puts the card's Crackdown line in the confirm prompt
+        [Test] public void TheFirstPress_OnStolenPlans_RepeatsTheRedWarning_InTheConfirmLine()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); c.Save.Bank = 500; c.Progress.Crack = 2000; var g = Game(c);
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.IsNull(sh.DoTake(1));
+            StringAssert.Contains(StopText.Red("WARNING: Crackdown TIER 3 -> TIER 4 (+1,250) for this op."), sh.Prompt.text);
+            Assert.IsTrue(sh.CancelDeal());
+            Assert.IsNull(sh.DoTake(0));
+            StringAssert.Contains("Crackdown TIER 3 -> TIER 1 (-1,000).", sh.Prompt.text, "Expunge mirrors it");
+        }
+
+        [Test] public void TheExpungeCard_IsGreyedAtZero_AndSaysWhy()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.IsFalse(sh.Cards[0].interactable); StringAssert.Contains(StopText.ExpungeNone, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Assert.IsNotNull(sh.DoTake(0)); Assert.AreEqual(-1, sh.PendingDeal, "a greyed card never selects");
         }
 
         [Test] public void AnotherCardMovesTheSelection_EscCancelsIt_AndWalkingOnDropsIt_NothingPaid()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
-            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            var c = AtFirstStop(); c.Save.Bank = 500; c.Progress.Crack = 1000; var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.IsNull(sh.DoTake(1)); Assert.IsNull(sh.DoTake(2)); Assert.AreEqual(2, sh.PendingDeal, "the other card took the selection");
             Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed);
             Assert.IsTrue(sh.CancelDeal()); Assert.AreEqual(-1, sh.PendingDeal); Assert.IsFalse(sh.CancelDeal(), "nothing left to cancel");
-            Assert.IsNull(sh.DoTake(0)); Assert.AreEqual(0, sh.PendingDeal); Assert.IsFalse(c.Progress.Wipe, "the Wipe too: one press selects");
-            Assert.IsNull(sh.DoWalkOn()); Assert.AreEqual(-1, sh.PendingDeal); Assert.AreEqual(500, c.Save.Bank); Assert.IsFalse(c.Progress.Wipe);
+            Assert.IsNull(sh.DoTake(0)); Assert.AreEqual(0, sh.PendingDeal); Assert.AreEqual(1000, c.Progress.Crack, "Expunge too: one press selects");
+            Assert.IsNull(sh.DoWalkOn()); Assert.AreEqual(-1, sh.PendingDeal); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(1000, c.Progress.Crack);
         }
 
-        [Test] public void APlansCard_NamesTheMob_OneInTen_X15_TheTierTwoCost_AndThePrice_BeforeTheChoice()
+        [Test] public void APlansCard_NamesTheMob_OneInTen_X15_TheTierWarning_AndThePrice_BeforeTheChoice()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
-            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            var c = AtFirstStop(); c.Save.Bank = 500; c.Progress.Crack = 2000; var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             var offer = c.PlansOffer();
             for (int i = 0; i < offer.Length; i++)
@@ -168,7 +190,7 @@ namespace Hardlight.Tests
                 StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), t); StringAssert.Contains($"{c.PlansPrice()} scrap", t);
                 bool boss = offer[i] == (int)Stops.Unit.Juggernaut || offer[i] == (int)Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 10"
                 if (boss) StringAssert.Contains("weak point", t); else StringAssert.Contains("1 in 10", t);
-                StringAssert.Contains("x1.5", t); StringAssert.Contains("tier 2", t); StringAssert.Contains("until you extract", t);
+                StringAssert.Contains("x1.5", t); StringAssert.Contains("WARNING: Crackdown TIER 3 -> TIER 4 (+1,250) for this op.", t);
             }
         }
 
@@ -181,22 +203,23 @@ namespace Hardlight.Tests
             var t = sh.Cards[1].GetComponentInChildren<UnityEngine.UI.Text>();
             for (int u = 0; u < Stops.ExposedTypes; u++)
             {
-                t.text = StopText.PlansCard(u, 108);
-                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, Stops.UnitName(u) + " overflows its card");
+                foreach (int now in new[] { 0, 2000, 9050 }) { t.text = StopText.PlansCard(u, 108, now); Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, Stops.UnitName(u) + " at " + now + " overflows its card"); }
+                t.text = StopText.ExpungeCard(72, 2900);
+                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, "the Expunge card overflows");
             }
         }
 
         [Test] public void ABossPlansCard_SaysItsOwnWeakPoint_NotOneInThree()
         {
             StringAssert.DoesNotContain("1 in 10", StopText.PlansLine((int)Stops.Unit.Juggernaut)); StringAssert.Contains("x1.5", StopText.PlansLine((int)Stops.Unit.Warden));
-            StringAssert.Contains("tier 2", StopText.PlansLine((int)Stops.Unit.Juggernaut));
+            StringAssert.Contains("TIER 3 -> TIER 4", StopText.PlansCard((int)Stops.Unit.Juggernaut, 108, 2000), "the card carries the tier warning");
         }
 
         [Test] public void TheStopScreen_AtADefector_GreysADealTheBankCannotPay()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); var g = Game(c);
-            c.Save.Bank = c.WipePrice();   // pays the Wipe, not the Plans
+            c.Save.Bank = c.WipePrice(); c.Progress.Crack = 2000;   // pays Expunge, not the Plans
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.IsTrue(sh.Cards[0].interactable); Assert.IsFalse(sh.Cards[1].interactable); Assert.IsFalse(sh.Cards[2].interactable);
             Assert.IsNotNull(sh.DoTake(1), "a deal the bank cannot pay does not even select"); Assert.AreEqual(-1, sh.PendingDeal);
@@ -212,14 +235,16 @@ namespace Hardlight.Tests
             Assert.IsNull(ChapelLoops.StopClipFor(StopType.Chapel)); Assert.IsNull(ChapelLoops.StopPosterPath(StopType.Chapel));
         }
 
-        [Test] public void ContinuingFromADefector_WalksOn_SoADeathBackToItOffersNoDeal()
+        [Test] public void ContinuingFromADefector_WalksOn_AndADeathAfterLosesTheOp_AsANewRun()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
-            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c); int run = c.Progress.Run;
             Assert.IsTrue(c.DefectorOpen);
-            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(StopType.Defector, c.CurrentStop, "back at the same stop");
-            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeWipe()); Assert.AreEqual(500, c.Save.Bank);
+            Assert.IsNull(c.LeaveRestStop()); Assert.IsFalse(c.DefectorOpen, "walking on answers the stop");
+            c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "GDD-D158: a lost mission loses the op, no stop is a checkpoint");
+            Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.StopDone, "the new run's stops are unanswered");
+            Assert.AreEqual(500, c.Save.Bank, "the bank is kept");
         }
 
         // GDD-D153 (10): a co-op visit is a Chapel with repair and no vows, decided on arrival (review 2026-11-20 items 1 and 2)

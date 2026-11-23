@@ -70,6 +70,7 @@ namespace Hardlight.Runtime.Ui
         /// Scrap the bank took that no other line holds (a Strike's charge and quiet-bonus pay).
         /// The destroyed card's op line: the mission is lost, the op stays at its last stop.
         public static string OpKept => Loc.T("pw.opkept");
+        public const string OpLost = "OP LOST";   // GDD-D158: a wipe, quit or crash loses the op (it starts over at step 1)
         /// The shortfall of a Sweep (a replayed step pays Rules.SweepPay of the scrap) on a campaign that is not dev.
         public static string SweepShareLine => Loc.T("pw.sweepshare");
         public static string MissionPayLine => Loc.T("pw.missionpay");

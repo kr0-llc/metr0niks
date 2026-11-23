@@ -37,8 +37,8 @@ namespace Hardlight.Sim
         }
 
         // GDD-D140 and GDD-D141 (TDD-D45): what pilot idx's save collects from the raid. Nothing for a downed pilot (GDD-D136) or a raid a
-        // dev switch or a co-op dev input touched (exploit-hunter EX-2). The Warden joins the bestiary by play only once its switch is on in the
-        // shipped rules (RulesProfile.Default): the dev console's `bosses warden` never fills its card. OpFlow.Result uses the same.
+        // dev switch or a co-op dev input touched (exploit-hunter EX-2). The Warden joins the bestiary by play only in a raid whose spec asks
+        // for it (GDD-D187, the Foundry Uplink) or once its switch ships (WardenFiled): the dev console's `bosses warden` never fills its card. OpFlow.Result uses the same.
         public static void Collected(Raid raid, int idx, out int cuts, out int killed)
         {
             cuts = killed = 0;
@@ -47,13 +47,16 @@ namespace Hardlight.Sim
             killed = KillsFiled(raid, idx);
         }
 
-        /// GDD-D141 (kr0 2026-11-20): the monsters pilot idx killed this raid (not the ones that spawned), the Warden only once its switch
-        /// ships. No down or dev check: HlGame.CollectTorn files these at the kill (kr0 2026-11-23) and gates the dev raids itself.
+        /// GDD-D141 (kr0 2026-11-20): the monsters pilot idx killed this raid (not the ones that spawned), the Warden only where WardenFiled. No down or dev check: HlGame.CollectTorn files these at the kill (kr0 2026-11-23) and gates the dev raids itself.
         public static int KillsFiled(Raid raid, int idx)
         {
             int killed = raid.KilledMask(idx);
-            return WaveTable.WardenSwitch(RulesProfile.Default) ? killed : killed & ~(1 << Collection.Warden);
+            return WardenFiled(raid) ? killed : killed & ~(1 << Collection.Warden);
         }
+
+        /// GDD-D187: the Warden's card fills by play in a raid whose spec asks for it (the Foundry Uplink), or once its switch ships in
+        /// RulesProfile.Default; never from the dev console's `bosses warden` (a plain spec on the switched profile). PropagandaFx uses the same.
+        public static bool WardenFiled(Raid raid) => raid != null && (raid.Spec.Boss == BossKind.Warden || WaveTable.WardenSwitch(RulesProfile.Default));
 
         // Banks one finished raid's player into the campaign (Core's Campaign knows nothing of a Raid).
         public static void Advance(this Campaign campaign, Raid raid, int idx)

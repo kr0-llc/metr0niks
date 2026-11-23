@@ -10,10 +10,9 @@ Note: the archived GDD is written in design units; the build scales lengths by a
 
 | Item | Designed rule, in short | Archive section |
 | --- | --- | --- |
-| The Warden | Level 5's finale: a four-legged command walker carrying three rooftop snipers on platforms (half damage while any rider is up), a barrage every 8 s, tick packs and a stomp below half health, four breakable legs that bring it down as a collapse. 1,000 health, 60 cubes. Until built, the Juggernaut holds level 5. **In progress:** built as the Uplink boss behind a switch (off), adapted to game metres, now being tuned ([GDD-D133](../decisions/gdd-decisions.md), Accepted 2026-11-18; two riders, as the canon art; plan on `BOARD.md`) | Enemies and AI (The Warden) |
 | Rooftop sniper boss | One sniper hopping between the perches you have left standing; wave 3 boss on levels 3 and 4 | Enemies and AI (Bosses) |
 | Sniper pair | Two snipers, two thirds health each, never within 8 m of each other, firing in turn | Enemies and AI (Bosses) |
-| Wave-3 boss slot | A boss in wave 3 from level 3 (drawn per level), instead of the Elite. **In progress:** the Juggernaut on the overpass in wave 3 at every level, built behind the Warden switch (off) ([GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18) | Raid rules (Waves) |
+| Wave-3 boss slot | A boss in wave 3 from level 3 (drawn per level), instead of the Elite. The Juggernaut on the overpass in wave 3 (smashing the road), built but unused: the Foundry Belt has no overpass and First Light keeps the Elite on wave 3 ([GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18, narrowed by [GDD-D187](../decisions/gdd-decisions.md)) | Raid rules (Waves) |
 | Wrecker | Keeps its distance and plants charges on the pillars nearest a mech; the blast can start a collapse. Answered by Breach charges | Enemies and AI (Wrecker) |
 | Tick drone blast on death | A shot-down tick explodes where it is (10 damage within 1.5 m, to mechs and enemies) and chains when knocked into other enemies. The build's ticks latch and detonate instead | Enemies and AI (Tick drone) |
 

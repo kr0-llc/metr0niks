@@ -149,10 +149,10 @@ namespace Hardlight.Tests
         {
             var s = new RaidSetup { Seed = 5, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, Move = With(m => m.GunRange = 99f) };
             var bytes = new W(MsgKind.Start).Setup(s).Done();
-            // kind(1) + 4 ints(16) + flag(1), then the 4-byte field-name hash, then the count byte
-            var wrongCount = (byte[])bytes.Clone(); wrongCount[22]--;
+            // kind(1) + 4 ints(16) + flag(1) + CrackStart(4, protocol 32), then the 4-byte field-name hash, then the count byte
+            var wrongCount = (byte[])bytes.Clone(); wrongCount[26]--;
             StringAssert.Contains("fields", Assert.Throws<System.IO.InvalidDataException>(() => new R(wrongCount).Setup()).Message);
-            var wrongNames = (byte[])bytes.Clone(); wrongNames[18] ^= 1;
+            var wrongNames = (byte[])bytes.Clone(); wrongNames[22] ^= 1;
             StringAssert.Contains("names", Assert.Throws<System.IO.InvalidDataException>(() => new R(wrongNames).Setup()).Message);
         }
 
@@ -174,7 +174,7 @@ namespace Hardlight.Tests
         [Test]
         public void ProtocolIsEight()
         {
-            Assert.AreEqual(54, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout; 6: the crew Flag in each input; 7: the Ext byte (Use, GDD-D101); 8: Setup flag bit 2 (GDD-D133); 9: DetMath sim math, fingerprint in the payload (TDD-D36); 10: the Warden fight under the switch, W1; 11: Setup flag bits 1 and 3, the MissionTune and the raid spec (TDD-D37, D41)
+            Assert.AreEqual(56, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout; 6: the crew Flag in each input; 7: the Ext byte (Use, GDD-D101); 8: Setup flag bit 2 (GDD-D133); 9: DetMath sim math, fingerprint in the payload (TDD-D36); 10: the Warden fight under the switch, W1; 11: Setup flag bits 1 and 3, the MissionTune and the raid spec (TDD-D37, D41)
         }
 
         [Test]
