@@ -53,13 +53,19 @@ const eds = editors().map(e => {
 // Editors stuck on a modal dialog (scene backup, safe mode, crash reporter) for two runs in a row: nobody is there to click it.
 let wins = []; try { wins = windows(execFileSync('wmctrl', ['-lp'], { encoding: 'utf8', timeout: 10000, env: { ...process.env, DISPLAY: process.env.DISPLAY || ':1' } })); } catch {}
 const dlg = stuckOnDialog(eds, wins, state._dialogs || {}); next._dialogs = dlg.seen;
+next._overRuns = eds.length > limits().cap ? (state._overRuns || 0) + 1 : 0;   // runs in a row over the cap
 fs.writeFileSync(stateFile, JSON.stringify(next));
 
 const L = limits(); const m = mem(); const s = shm();
 const sys = { availGB: m.availGB, swapUsedShare: m.swapUsedShare, shmShare: s.share, load1: load1(), cores: cores() };
 const th = { cap: L.cap, warnFreeGB: env('HL_SENTINEL_WARN_GB', WARN_FREE_GB), critFreeGB: env('HL_SENTINEL_CRIT_GB', CRIT_FREE_GB), hungMin: env('HL_SENTINEL_HUNG_MIN', HUNG_MIN), silentMin: env('HL_SENTINEL_SILENT_MIN', SILENT_MIN), orphanMin: env('HL_SENTINEL_ORPHAN_MIN', ORPHAN_MIN) };
-const p = pressure(sys, eds.length, th);
-const close = plan(eds, p.level, th);
+// Over the cap with plenty of memory is not an emergency (2026-11-23: the sentinel killed many test shards that a race had let in).
+// Starts now reserve slots (reserve.mjs), so overshoot is brief; extras are closed only after OVER_GRACE runs in a row, or at once
+// when memory, swap, /dev/shm or load are also under pressure.
+const OVER_GRACE = env('HL_SENTINEL_OVER_GRACE_RUNS', 3);
+const memP = pressure(sys, 0, th); const overWait = !memP.level && next._overRuns > 0 && next._overRuns < OVER_GRACE;
+const p = overWait ? { level: 0, why: [`${eds.length} Editors > cap ${L.cap}, run ${next._overRuns} of ${OVER_GRACE} before closing extras`] } : pressure(sys, eds.length, th);
+const close = plan(eds, p.level, overWait ? { ...th, cap: Infinity } : th);
 for (const d of dlg.stuck) {
   const e = eds.find(x => x.pid === d.pid);
   // Only kr0's checkout is spared: Temp/hl-keep-open guards against idle and pressure closes, but an Editor on a modal does no work,
@@ -68,7 +74,7 @@ for (const d of dlg.stuck) {
   if (!close.some(c => c.pid === d.pid)) close.push({ pid: d.pid, project: d.project, batch: false, modal: true, why: `stuck on dialog "${d.title}"` });
 }
 const head = `${eds.length}/${L.cap} Editors, ${m.availGB.toFixed(1)} GB free, swap ${Math.round(m.swapUsedShare * 100)}%, /dev/shm ${s.usedGB.toFixed(1)} GB, load ${sys.load1.toFixed(1)}`;
-if (p.level || close.length || acts.length) log(`${dry ? '[dry] ' : ''}${head}${p.why.length ? ' | pressure ' + p.level + ': ' + p.why.join('; ') : ''}`);
+if (p.level || p.why.length || close.length || acts.length) log(`${dry ? '[dry] ' : ''}${head}${p.why.length ? ' | pressure ' + p.level + ': ' + p.why.join('; ') : ''}`);
 for (const a of acts) log(`  ${a}`);
 
 // 3. Close. Batch runs: TERM the run and its children, KILL what is left after 20 s. Interactive: `unity close --force` (does not save).
