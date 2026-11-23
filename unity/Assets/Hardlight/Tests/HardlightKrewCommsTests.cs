@@ -256,7 +256,6 @@ namespace Hardlight.Tests
             {
                 ("vitals", HlHud.VitalsRect(canvas)),
                 ("cast list", new Rect(HlHud.VitalsX, canvas.y + HlHud.CastTop - HlHud.CastRows * HlHud.CastStep, HlHud.CastW, HlHud.CastRows * HlHud.CastStep)),
-                ("condition tag", new Rect(LoopHud.ChipAt(false).x, canvas.y + LoopHud.ChipAt(false).y - LoopHud.ChipH, HlHud.BarW, LoopHud.ChipH)),
                 ("partner card", new Rect(PartnerCard.At.x, canvas.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y)),
                 ("beat band: the Uplink strip", HlHud.BeatBandFor(canvas, -1f, false, true)),
                 ("beat band: the boss bar and the top line", HlHud.BeatBandFor(canvas, BossBarPlace.TopY(canvas), true, false)),

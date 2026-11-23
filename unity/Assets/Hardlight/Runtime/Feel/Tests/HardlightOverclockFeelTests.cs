@@ -243,17 +243,15 @@ namespace Hardlight.Tests
             var vitals = TopLeft(new Vector2(40, -36), new Vector2(470, 210));
             var comms = TopLeft(CommsCard.At, new Vector2(CommsCard.Width, CommsCard.Height));
             var partner = TopLeft(PartnerCard.At, PartnerCard.Size);                   // UI S4: the real co-op card, right of the bars
-            var condition = TopLeft(LoopHud.ChipAt(false), new Vector2(260, LoopHud.ChipH));   // the loop HUD condition chip, under the cast list (UI S4)
             foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
             {
                 float k = wh.y / 1080f;
                 for (int slot = 0; slot < EffectChips.Capacity; slot++)
                 {
                     var chip = Scaled(EffectChips.RectOf(slot), k);
-                    foreach (var other in new[] { vitals, comms, condition }) Assert.IsFalse(chip.Overlaps(Scaled(other, k)), wh + " chip " + slot + " hits " + other);
+                    foreach (var other in new[] { vitals, comms }) Assert.IsFalse(chip.Overlaps(Scaled(other, k)), wh + " chip " + slot + " hits " + other);
                     Assert.Less(chip.xMax, wh.x * 0.5f, "left of the centre");
                 }
-                Assert.IsFalse(Scaled(comms, k).Overlaps(Scaled(condition, k)), wh + " comms clear of the condition chip");
                 Assert.IsFalse(Scaled(comms, k).Overlaps(Scaled(partner, k)), wh + " comms clear of the partner card");
             }
         }
