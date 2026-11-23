@@ -51,19 +51,21 @@ A mission is five waves in one district. It ends when the team extracts or every
 
 | Wave | Drones | Walkers | Elite | Snipers | Tick drones | Bulwarks | Boss |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 3 | 1 | 0 | 0 | 0 | 0 | |
-| 2 | 4 | 1 | 0 | 1 | 3 | 0 | |
-| 3 | 3 | 0 | 1 | 0 | 3 | 0 | |
-| 4 | 4 | 1 | 0 | 0 | 4 | 1 | |
-| 5 | 4 | 1 | 0 | 1 | 4 | 1 | Juggernaut |
+| 1 | 2 | 1 | 0 | 0 | 0 | 0 | |
+| 2 | 2 | 1 | 0 | 0 | 3 | 0 | |
+| 3 | 2 | 0 | 1 | 0 | 2 | 0 | |
+| 4 | 3 | 1 | 0 | 0 | 3 | 1 | |
+| 5 | 3 | 1 | 0 | 1 | 3 | 1 | Juggernaut |
 
 These are alert 1's counts; they grow with the alert (see Alerts). Wave 1's walker comes only on alerts 1 and 2; from alert 3 wave 1 is drones only. Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands by the Uplink terminal 8 s after it is activated.
 
-- **Drop-in:** enemies drop from the sky one every 0.8 s: the boss first, then Elites, Bulwarks, walkers, snipers, drones, and finally the tick drones as one pack. Each lands on open ground away from the mechs.
+- **Drop-in:** enemies drop from the sky one every 1.5 s: the boss first, then Elites, Bulwarks, walkers, snipers, drones, and finally the tick drones as one pack. Each lands on open ground away from the mechs. Mobs keep a margin past touching as they close in (walkers, Bulwarks and bosses 3.5 m, drones 2.5 m, ticks 2.2 m), easing apart over about half a second, so a crowd never stacks into one blob; ticks keep apart from walkers too.
+- **Wave 2 opens with ticks:** its tick pack lands with it, and Spooky J tells the pilot to dash them off when the first ticks land and again the first time one latches on.
 - **Wave 4 in three groups:** wave 4's units land in three groups with a 6 s lull between ([GDD-D155](../decisions/gdd-decisions.md)): Elites, walkers and half the drones first; then Bulwarks, snipers and the other drones; then the tick pack. The next group lands 6 s after no unit of the wave is left alive. The total never changes, and the top line's LEFT count includes every unit still to land as well as those alive, so it falls to 0. Waves 1 to 3 and 5 land as one drop.
 - **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the mission moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the Uplink.
 - **First shots:** wave 1's drones hold their fire for 4 s after they land, so a new pilot sees them before they shoot.
-- **Clearing:** a wave is clear when no enemy of it is left. Only the wave's own units count: called drones, response drones from a garrison, trickle units, Crackdown patrols, vault squads and relay guards do not hold it open, and they keep hunting. Waves 1 to 3 are followed by a 3 s breather and the next wave. Wave 4's clear opens the extraction (below).
+- **Clearing:** a wave is clear when no enemy of it is left. Only the wave's own units count: called drones, response drones from a garrison, trickle units, Crackdown patrols, vault squads and relay guards do not hold it open, and they keep hunting. Waves 1 to 3 are followed by an 8 s breather and the next wave. Wave 4's clear opens the extraction (below).
+- **Kill count:** each of waves 1 to 4 ends on a count equal to its roster when it starts. The top line's "WAVE n/4 · k LEFT" is the kills still needed; killing any mob (a wave unit, a Crackdown patrol, a called drone; never a boss) takes one off. At 0 the wave ends at once (the breather, or the Uplink lights after wave 4): nothing more of it lands, and its units still up keep hunting, holding no wave and paying as normal. If every wave unit is down before the count is met (one lost to the map), the wave still ends. Wave 5 has no count.
 - **The last few:** once two or fewer enemies of the wave itself are left, or 20 s after its last drop, the rest are marked on the HUD and hunt the mechs. A straggler that can't reach the fight drops in again near the mechs, out of their sight, so a wave never stalls.
 
 ### Extraction
@@ -101,6 +103,7 @@ After wave 4 the mission ends in three steps: **get to the Uplink**, **activate 
 | 5 | 3,300 | 12 s | 3 | 6 | an Elite |
 
 - **It never stops:** a new tier comes every 750 points, with no top. A patrol is at most 3 units; from tier 5 each tier buys stronger units (Elites), not more of them, and every enemy in the op, waves, guard sites and patrols, gains health and damage each tier. Waves may field a few more mobs as the tiers climb. The numbers past tier 5 are tuned by play.
+- **Lighter mobs early:** every mob but a boss lands with a share of its health set by the tier at its landing: 70% at tier 0, 80% at tier 1, 90% at tier 2, full from tier 3 (the growth from tier 5 comes on top). A mob keeps the health it landed with as the tier climbs.
 - **Before the Uplink lights:** while waves 1 to 4 are fought, Crackdown holds at most 2 patrol units alive whatever the tier; the full tier table applies from wave 4's clear ([GDD-D155](../decisions/gdd-decisions.md)). The meter climbs as usual.
 - **One cap on hunters:** everything hunting a pilot that is not the wave (Crackdown patrols, vault squads, awake relay guards and their response drones, the approach trickle) is at most 5 per pilot until wave 4 is clear and 6 from then until the Uplink is activated. A relay's guards still on their posts count toward the cap of every pilot within 60 m of them when anything else would land. What does not fit waits or does not come. In co-op each pilot has their own cap.
 - **Patrols** land near the mechs, out of their sight, and hunt them. They are not part of any wave (a wave clears without them), are never marked, pay half scrap like the trickle, and stay on the field when the Uplink is activated. Once wave 5 is down they only fill its room under the cap of 6. A patrol unit left 160 m behind every mech lifts off. Nothing lands while the Extract prompt is up.
