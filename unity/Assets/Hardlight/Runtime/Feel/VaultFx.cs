@@ -167,6 +167,8 @@ namespace Hardlight.Runtime.Feel
         /// The big counter that pops off the door: "+10 CUBES".
         public static string CubesText(int cubes) => "+" + cubes + " CUBES";
         public const float CounterLife = 1.6f, CounterRise = 70f, CounterPop = 0.15f; public const int CounterFont = 64;
+        /// The counter is kept this far in from the screen's sides and top, and this high off its bottom (1080 p canvas units).
+        public const float CounterEdge = 300f, CounterFloor = 420f;
         /// The counter's scale at age: a 1.25 pop eased to 1 over CounterPop (none under reduced effects).
         public static float CounterScale(float age, bool reduced) => reduced ? 1f : 1f + 0.25f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(age / CounterPop)));
 
@@ -294,7 +296,7 @@ namespace Hardlight.Runtime.Feel
             if (world != null) Destroy(world.gameObject);
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && raid.Spec.Alert == 1; tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();

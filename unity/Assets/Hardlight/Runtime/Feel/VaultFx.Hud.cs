@@ -121,6 +121,7 @@ namespace Hardlight.Runtime.Feel
         {
             BuildHud();
             callBg.color = fill ?? CallDark; callDims = fill.HasValue;
+            var ol = callText.GetComponent<Outline>(); if (ol != null) ol.enabled = col != HlUi.Ink0;   // ink words on the amber banner: no ink outline (it smeared them)
             callText.text = text; callText.color = col; callAge = 0f; callLife = life; callGroup.alpha = 0f;
             call.sizeDelta = new Vector2(Mathf.Max(VaultFeel.CallW, callText.preferredWidth + 48f), call.sizeDelta.y);
             callText.rectTransform.sizeDelta = new Vector2(call.sizeDelta.x - 20f, callText.rectTransform.sizeDelta.y);

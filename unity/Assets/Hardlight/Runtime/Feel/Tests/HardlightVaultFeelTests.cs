@@ -345,6 +345,16 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void VaultCracked_MayFollowAVaultLine_ButNeverCutsAnotherBeat()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var b = Beats(r);
+            Put(m, r.Vaults[0].X + 500f, r.Vaults[0].Z);
+            b.OnBreach(r.Tick);
+            Assert.AreEqual(CommsBeat.None, b.Step(r, m, false, false), "a more important line is up");
+            Assert.AreEqual(CommsBeat.VaultCracked, b.Step(r, m, false, true), "only a vault line is up: the breach follows it");
+        }
+
+        [Test]
         public void VaultSealed_IsSaidAtTheActivation_WithAVaultStillShut()
         {
             var r = Quiet(); var m = r.Mechs[0]; var b = Beats(r);
@@ -409,6 +419,16 @@ namespace Hardlight.Tests
             b.Force();
             Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
             Assert.IsTrue(b.MarkerOn, "the marker leads the way");
+        }
+
+        [Test]
+        public void AtFirstLight_NoVaultIsCalledOut_BeforeWave1sNudge()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1]; var b = Beats(r); b.WaitForNudge = true;
+            Put(m, v.X + 20f, v.Z);
+            for (int i = 0; i < 5; i++) Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "wave 1 first");
+            b.Force();
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
         }
 
         [Test] public void TheMarker_FadesInside15m() { Assert.AreEqual(1f, VaultFeel.MarkerAlpha(15f)); Assert.AreEqual(0f, VaultFeel.MarkerAlpha(VaultFeel.MarkerGone)); Assert.AreEqual("VAULT 85 M", VaultFeel.MarkerText(85)); }

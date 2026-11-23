@@ -469,6 +469,9 @@ namespace Hardlight.Runtime.Ui
             // the line under the name, two lines at most
             var ln = HlUi.Label(rt, "", 30, HlUi.Ink0, Vector2.zero, Vector2.zero, TextAnchor.UpperLeft);
             if (letter != null) ln.font = letter;
+            // a 15-word line wraps to two rows, which at 30 pt ran out under the card (vault playtest captures 2026-11-22): best fit down to
+            // 22 pt inside the box; the untyped tail is in the text (clear), so the size is set by the whole line and never jumps as it types
+            ln.resizeTextForBestFit = true; ln.resizeTextMinSize = 22; ln.resizeTextMaxSize = 30; ln.verticalOverflow = VerticalWrapMode.Truncate; ln.horizontalOverflow = HorizontalWrapMode.Wrap;
             { var r = ln.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(TextX, -42f); r.sizeDelta = new Vector2(Width - TextX - 34f, Height - 46f); }
             var cur = HlUi.Img(rt, "Cursor", null, PInk.Pink, new Vector2(-16, 12), new Vector2(14, 22), new Vector2(1, 0));
             cur.gameObject.SetActive(false);

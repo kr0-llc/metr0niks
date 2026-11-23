@@ -9,14 +9,14 @@ namespace Hardlight.Runtime.Feel
     // The vault feel pass after kr0's playtest (2026-11-22: "i'm not sure what is the point of opening vault. i didn't get any feedback. the
     // krew didn't call them out. it wasn't obvious i needed to use netsight."). Views only (TDD-D16): it polls Raid.Vaults, Raid.Cameras and
     // the breach counters, and speaks through the Krew card's queue; the sim never waits on it.
-    //   the Krew     at every alert: VaultNearby when the first shut vault comes within 60 m (once a raid; First Light's wave-1 nudge says it
-    //                too, whichever comes first), VaultCameras when the pilot stands within 30 m of a standing camera over a shut door (once a
+    //   the Krew     at every alert: VaultNearby when the first shut vault comes within 60 m (once a raid; at First Light only from
+    //                wave 1's clear, when the nudge says it whatever the distance, so the mission still teaches in order), VaultCameras when the pilot stands within 30 m of a standing camera over a shut door (once a
     //                vault), VaultCracked on a breach, VaultSealed at the activation with a vault still shut. A line speaks only on a free card
     //                (nothing showing, nothing waiting: never over a more important beat) and never while a wave is dropping; a breach line
     //                that cannot speak in 4 s, or a seal line in 10 s, is dropped (stale)
     //   the key      the first call-out of a session: "TAB · NETSIGHT SHOWS THE VAULT" (the bound key) in the call slot, 4 s
     //   the marker   once the Krew has called a vault out: an amber diamond with "VAULT n M" over the nearest shut vault, at the screen's
-    //                keep-in edge with an arrow when off screen, fading out inside 15 m; gone on a breach or the seal (a later call-out
+    //                keep-in edge with an arrow when off screen, fading out inside 15 m, at 30% under a vault card; gone on a breach or the seal (a later call-out
     //                brings it back), and under Netsight
     //   the payoff   the breach: "+N CUBES" pops off the door (64 pt, rises 70 px over 1.6 s), the banner "VAULT CRACKED · +N CUBES · BANK THEM
     //                AT EXTRACT" (+ POD / + CRATE) at y +200, the squad card under it at y +132; for the breacher, the lens pulls back 2.5 m
@@ -42,27 +42,29 @@ namespace Hardlight.Runtime.Feel
         /// The street marker is on: a vault was called out, and no breach or seal has come since.
         public bool MarkerOn { get; private set; }
         public int CallOuts { get; private set; }
+        /// First Light (alert 1) teaches in order: no vault call-out until the wave-1 nudge (Force), a breach or a rejoin opens it.
+        public bool WaitForNudge;
         /// The key prompt is owed (the first call-out of the session); TakeTab hands it over once.
         public bool TabDue { get; private set; }
 
         public void Clear(Raid raid)
         {
-            nearbySaid = nearbyForced = sealedSeen = false; crackedAt = sealedAt = -1; MarkerOn = false; CallOuts = 0; TabDue = false;
+            nearbySaid = nearbyForced = sealedSeen = WaitForNudge = false; crackedAt = sealedAt = -1; MarkerOn = false; CallOuts = 0; TabDue = false;
             camSaid = new bool[raid != null ? raid.Vaults.Count : 0];
         }
 
         /// A rejoin's fast-forward: a breach or a seal that happened unseen is not said late.
         public void Skip(Raid raid)
         {
-            crackedAt = -1; sealedAt = -1;
+            crackedAt = -1; sealedAt = -1; WaitForNudge = false;
             if (raid != null && raid.VaultsSealed) { sealedSeen = true; MarkerOn = false; }
         }
 
         /// First Light's nudge (wave 1's clear): VaultNearby is due whatever the distance.
-        public void Force() { if (!nearbySaid) nearbyForced = true; }
+        public void Force() { WaitForNudge = false; if (!nearbySaid) nearbyForced = true; }
 
         /// A breach seen at sim tick `tick`: its line is due, the marker goes.
-        public void OnBreach(int tick) { crackedAt = tick; MarkerOn = false; }
+        public void OnBreach(int tick) { crackedAt = tick; MarkerOn = false; WaitForNudge = false; }
 
         public bool TakeTab() { bool t = TabDue; TabDue = false; return t; }
 
@@ -76,8 +78,9 @@ namespace Hardlight.Runtime.Feel
             return false;
         }
 
-        /// The beat to say this frame (None: nothing, or not now). free: the Krew card shows nothing and has nothing waiting.
-        public CommsBeat Step(Raid raid, Mech m, bool free)
+        /// The beat to say this frame (None: nothing, or not now). free: the Krew card shows nothing and has nothing waiting. vaultLine: the
+        /// card shows only a vault line, which the breach and the seal may follow (the queue cuts it after its MinShow), never another beat.
+        public CommsBeat Step(Raid raid, Mech m, bool free, bool vaultLine = false)
         {
             if (raid == null) return CommsBeat.None;
             if (camSaid.Length != raid.Vaults.Count) System.Array.Resize(ref camSaid, raid.Vaults.Count);
@@ -89,12 +92,16 @@ namespace Hardlight.Runtime.Feel
             }
             if (crackedAt >= 0 && tick - crackedAt > Ticks(CrackedWait)) crackedAt = -1;
             if (sealedAt >= 0 && tick - sealedAt > Ticks(SealedWait)) sealedAt = -1;
-            if (!free || m == null || m.Dead || raid.State != RaidState.Playing || Dropping(raid)) return CommsBeat.None;
-            if (crackedAt >= 0) { crackedAt = -1; return CommsBeat.VaultCracked; }
-            if (sealedAt >= 0) { sealedAt = -1; return CommsBeat.VaultSealed; }
-            if (sealedSeen) return CommsBeat.None;
+            if (m == null || m.Dead || raid.State != RaidState.Playing || Dropping(raid)) return CommsBeat.None;
+            if (free || vaultLine)
+            {
+                if (crackedAt >= 0) { crackedAt = -1; return CommsBeat.VaultCracked; }
+                if (sealedAt >= 0) { sealedAt = -1; return CommsBeat.VaultSealed; }
+            }
+            if (!free) return CommsBeat.None;
+            if (sealedSeen || WaitForNudge) return CommsBeat.None;
             if (!nearbySaid && (nearbyForced || NearShut(raid, m))) { nearbySaid = true; nearbyForced = false; CallOut(); return CommsBeat.VaultNearby; }
-            int w = Watched(raid, m);
+            int w = nearbySaid ? Watched(raid, m) : -1;                              // the vault is named before its cameras
             if (w >= 0) { camSaid[w] = true; CallOut(); return CommsBeat.VaultCameras; }
             return CommsBeat.None;
         }
@@ -144,7 +151,7 @@ namespace Hardlight.Runtime.Feel
         bool tabPending;
         // the breach counter over the door, the street marker, the breacher's lens beat
         Text counter; Vector3 counterAt; float counterAge = -1f;
-        RectTransform marker, markerArrow; Image markerIcon; Text markerLabel; CanvasGroup markerGroup; int markerMetres = -1;
+        RectTransform marker, markerArrow, markerChip; Image markerIcon; Text markerLabel; CanvasGroup markerGroup; int markerMetres = -1;
         float beatAge = -1f, beatGain = 1f, beatBack, beatLift;
 
         public string CounterShown => counter != null && counter.gameObject.activeSelf ? counter.text : null;
@@ -155,7 +162,8 @@ namespace Hardlight.Runtime.Feel
         {
             var comms = runner.Hud != null ? runner.Hud.Comms : null;
             bool free = comms == null || comms.Queue.Free;
-            var b = beats.Step(raid, m, free);
+            bool vaultLine = comms != null && comms.Queue.Waiting == CommsBeat.None && IsVaultLine(comms.Queue.Current);
+            var b = beats.Step(raid, m, free, vaultLine);
             if (b != CommsBeat.None)
             {
                 bool spoke = comms != null && comms.Queue.Lines(b) != null;
@@ -171,6 +179,8 @@ namespace Hardlight.Runtime.Feel
                 UiSfx.Play(Sfx.TipChime, 0.35f, 1.1f);
             }
         }
+
+        public static bool IsVaultLine(CommsBeat b) => b == CommsBeat.VaultNearby || b == CommsBeat.VaultCameras || b == CommsBeat.VaultCracked || b == CommsBeat.VaultSealed;
 
         /// The breach's payoff on screen: the counter off the door and the banner; the lens beat for its pilot.
         void Payoff(Vault v, Vector3 at, bool mine)
@@ -206,7 +216,9 @@ namespace Hardlight.Runtime.Feel
                     if (on)
                     {
                         float sc = Mathf.Max(0.01f, canvas.scaleFactor), k = counterAge / VaultFeel.CounterLife;
-                        counter.rectTransform.anchoredPosition = new Vector2(sp.x, sp.y) / sc + Vector2.up * (VaultFeel.CounterRise * Mathf.SmoothStep(0f, 1f, k));
+                        var size = canvasRt.rect.size;   // the door is often under the mech's shoulder at the hold: the counter stays in the open view
+                        var at = new Vector2(Mathf.Clamp(sp.x / sc, VaultFeel.CounterEdge, size.x - VaultFeel.CounterEdge), Mathf.Clamp(sp.y / sc, VaultFeel.CounterFloor, size.y - VaultFeel.CounterEdge - 200f));
+                        counter.rectTransform.anchoredPosition = at + Vector2.up * (VaultFeel.CounterRise * Mathf.SmoothStep(0f, 1f, k));
                         counter.rectTransform.localScale = Vector3.one * VaultFeel.CounterScale(counterAge, FeelSettings.Reduced);
                         var c = Amber; c.a = 1f - Mathf.SmoothStep(0.65f, 1f, k); counter.color = c;
                     }
@@ -249,7 +261,6 @@ namespace Hardlight.Runtime.Feel
             BuildHud();
             if (marker == null) MakeMarker();
             if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
-            markerGroup.alpha = a;
             int metres = Mathf.RoundToInt(d);
             if (metres != markerMetres) { markerMetres = metres; markerLabel.text = VaultFeel.MarkerText(metres); }
             var v = raid.Vaults[vi];
@@ -262,6 +273,7 @@ namespace Hardlight.Runtime.Feel
             {
                 marker.anchoredPosition = p;
                 if (markerArrow.gameObject.activeSelf) markerArrow.gameObject.SetActive(false);
+                DimMarker(a);
                 return;
             }
             var c = size * 0.5f; var dir = p - c;
@@ -273,6 +285,20 @@ namespace Hardlight.Runtime.Feel
             if (!markerArrow.gameObject.activeSelf) markerArrow.gameObject.SetActive(true);
             markerArrow.anchoredPosition = dir.normalized * 40f;
             markerArrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f);   // the Down sprite points along -y
+            DimMarker(a);
+        }
+
+        // Under a vault card (the key prompt, the banner, the squad) the marker drops to UnderCardAlpha, so the card's words stay readable.
+        void DimMarker(float a)
+        {
+            bool under = false;
+            if (CallShown != null || SquadShown != null)
+            {
+                var icon = ScreenRect(markerIcon.rectTransform); var chip = ScreenRect(markerChip);
+                if (CallShown != null) { var c = ScreenRect(call); under = c.Overlaps(icon) || c.Overlaps(chip); }
+                if (!under && SquadShown != null) { var q = ScreenRect(squad); under = q.Overlaps(icon) || q.Overlaps(chip); }
+            }
+            markerGroup.alpha = under ? a * VaultFeel.UnderCardAlpha : a;
         }
 
         void MakeMarker()
@@ -286,6 +312,7 @@ namespace Hardlight.Runtime.Feel
             arrow.gameObject.AddComponent<Outline>().effectColor = HlUi.Ink0;
             markerArrow = arrow.rectTransform;
             var chip = HlUi.Img(marker, "Chip", HlUi.Panel, new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.85f), new Vector2(0, -42), new Vector2(150, 34), new Vector2(0.5f, 0.5f));
+            markerChip = chip.rectTransform;
             markerLabel = HlUi.Label(chip.rectTransform, "", 24, Amber, Vector2.zero, new Vector2(146, 30), TextAnchor.MiddleCenter, true, 0f);
             markerLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             arrow.gameObject.SetActive(false); go.SetActive(false);
