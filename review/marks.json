@@ -5732,7 +5732,8 @@
       "submission": "sub-20261123061508-441",
       "rev": "f2fdd0a3",
       "at": "2026-11-23T06:14:58.209Z",
-      "done": false
+      "done": true,
+      "done_note": "Row checked against what was built (landing modal, Firestore intake, cloud save for signed-in players only; Brotli note corrected), updated, set Accepted (kr0, 2026-11-23) and folded into hardlight-tdd.md sections 2 and 8. The mark was stale only because the row was updated with build notes after kr0 saw it."
     }
   }
 }
