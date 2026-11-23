@@ -5,7 +5,7 @@ using Metr0niks.Core;
 namespace Hardlight.Sim
 {
     /// <summary>A hazard's family (GDD-D195 (2)). Only Pour and Drop are built: the kit thread's H1 to H6 are pour and drop (K2); Burst and Live are reserved.</summary>
-    public enum HazardKind : byte { Pour, Drop, Burst, Live }
+    public enum HazardKind : byte { Pour, Drop, Burst, Live, Sweep }   // Sweep (M4b's H8): a crane arm swung once round a pivot
 
     /// <summary>Armed (lamp lit), Tell (tripped: HazardTell to the first damage), Live (a pour's pools burn), Spent (fired; the prop is wrecked).</summary>
     public enum HazardState : byte { Armed, Tell, Live, Spent }
@@ -33,6 +33,9 @@ namespace Hardlight.Sim
         public float TX, TY, TZ, TW, TH, TD, Life;
         public HazardRect[] Rects = new HazardRect[0];
         public bool Blocks;
+        /// <summary>A sweep: the pivot's foot (PX, PY, PZ), the arm's reach, the arc From to To (whole degrees, 0 along +x, 90 along +z), the load's
+        /// underside over the floor (Height) and the arm's hit band (Width). Seconds (Life) is one sweep's length.</summary>
+        public float PX, PY, PZ, Arm, From, To, Height, Width;
         public float CX => TX + TW * 0.5f;
         public float CY => TY + TH * 0.5f;
         public float CZ => TZ + TD * 0.5f;
@@ -45,6 +48,9 @@ namespace Hardlight.Sim
         public HazardState State;
         public float Hit; public int By = -1, T, TellTicks;
         public readonly List<int> PoolIds = new List<int>();
+        /// <summary>A sweep: the arm's angle now (degrees), the ticks it swings, and who it has hit (enemy ids, then -1 - mech index): each once.</summary>
+        public float Angle; public int SweepTicks;
+        public readonly List<int> SweepHit = new List<int>();
     }
 
     // GDD-D195 (2), Proposed: the Convoy's one-shot hazards. A pilot's hits on the trigger (primary, heavy or splash) reach HazTripHp: HazardTell of tell,
@@ -83,6 +89,7 @@ namespace Hardlight.Sim
                 if (hz.State == HazardState.Armed || hz.State == HazardState.Spent) continue;
                 hz.T++;
                 if (hz.State == HazardState.Tell && hz.T >= hz.TellTicks) fireHazard(hz);
+                else if (hz.State == HazardState.Live && hz.Rec.Kind == HazardKind.Sweep) sweepTick(hz);
                 else if (hz.State == HazardState.Live)
                 {
                     bool any = false;
@@ -148,6 +155,13 @@ namespace Hardlight.Sim
                 if (hz.State == HazardState.Spent) Emit(HlEv.HazardEnd, r.Id, (int)r.Kind, r.CX, r.CY, r.CZ);
                 return;
             }
+            if (r.Kind == HazardKind.Sweep)
+            {
+                float secs = r.Life > 0 ? r.Life : 4f;
+                hz.SweepTicks = Math.Max(1, DetMath.ToInt(secs * FixedClock.Hz + 0.5f)); hz.Angle = r.From; hz.State = HazardState.Live;
+                sweepTick(hz);   // the arm leaves From on the fire tick
+                return;
+            }
             if (r.Kind == HazardKind.Drop) dropHazard(hz);
             hz.State = HazardState.Spent;   // a drop is one tick; burst and live are not built (no record uses them)
             Emit(HlEv.HazardEnd, r.Id, (int)r.Kind, r.CX, r.CY, r.CZ);
@@ -186,6 +200,53 @@ namespace Hardlight.Sim
             if (r.Door >= 0)
                 foreach (var d in Doors)
                     if (d.Rec.Id == r.Door && !d.Shut) { d.Shut = true; d.ShutBy = r.Id; Emit(HlEv.DoorShut, d.Rec.Id, r.Id, d.Rec.X, d.Rec.Y, d.Rec.Z); }
+        }
+
+        // One tick of a sweep (T counts its ticks from the fire): the arm at From + (To - From) T / SweepTicks; a body in the band under it is hit once:
+        // a drone lower than Height over the floor is crushed, a ground enemy takes HazDropEnemy, a mech HazDropMech and a shove along the swing.
+        void sweepTick(ConvoyHazard hz)
+        {
+            var T = Tune; var r = hz.Rec;
+            int t = Math.Min(hz.T, hz.SweepTicks);
+            hz.Angle = r.From + (r.To - r.From) * t / (float)hz.SweepTicks;
+            float rad = hz.Angle * (float)(Math.PI / 180.0), dx = DetMath.Cos(rad), dz = DetMath.Sin(rad), half = Math.Max(0.5f, r.Width) * 0.5f;
+            Emit(HlEv.HazardSweep, r.Id, 0, r.PX, r.PY, r.PZ, hz.Angle, Grade.None, r.Arm, r.Height, r.Width);
+            for (int k = 0; k < Enemies.Count; k++)
+            {
+                var e = Enemies[k];
+                if (!e.Alive || e.Kind == EnemyKind.Part || e.Host != 0 || hz.SweepHit.Contains(e.Id) || !inArm(r, dx, dz, half + e.R, e.X, e.Z)) continue;
+                if (e.Kind == EnemyKind.Drone)
+                {
+                    if (e.Y - r.PY < r.Height) { hz.SweepHit.Add(e.Id); hitEnemy(e, Math.Max(e.Hp, 1f) * 1000f, hz.By, HitKind.Collapse, Grade.None, true); }
+                    continue;
+                }
+                if (e.Y < r.PY - 1f || e.Y - r.PY > T.HazDropReachY) continue;
+                hz.SweepHit.Add(e.Id);
+                hitEnemy(e, T.HazDropEnemy, hz.By, HitKind.Collapse, Grade.None, true);
+            }
+            foreach (var m in Mechs)
+            {
+                if (m.Dead || hz.SweepHit.Contains(-1 - m.Idx) || m.Y < r.PY - 1f || m.Y - r.PY > T.HazDropReachY || !inArm(r, dx, dz, half + Move.MechRadius, m.X, m.Z)) continue;
+                hz.SweepHit.Add(-1 - m.Idx);
+                hitMech(m, T.HazDropMech, HazardHitB, m.X, m.Y, m.Z);
+                if (m.Dead || m.Stats.Immune) continue;
+                float sx = r.To >= r.From ? -dz : dz, sz = r.To >= r.From ? dx : -dx;   // along the swing
+                m.ShoveT = 0.3f; m.ShoveX = sx * T.HazDropShove / 0.3f; m.ShoveZ = sz * T.HazDropShove / 0.3f;
+            }
+            if (hz.T >= hz.SweepTicks)
+            {
+                hz.State = HazardState.Spent; hz.T = 0;
+                Emit(HlEv.HazardEnd, r.Id, (int)r.Kind, r.CX, r.CY, r.CZ);
+            }
+        }
+
+        // (x, z) is within `reach` of the arm's segment, pivot to tip.
+        static bool inArm(ConvoyHazardRec r, float dx, float dz, float reach, float x, float z)
+        {
+            float wx = x - r.PX, wz = z - r.PZ, s = wx * dx + wz * dz;
+            if (s < -reach || s > r.Arm + reach) return false;
+            float c = s < 0f ? 0f : s > r.Arm ? r.Arm : s, px = wx - dx * c, pz = wz - dz * c;
+            return px * px + pz * pz <= reach * reach;
         }
 
         // The segment (x0..x1) meets the trigger box (padded).
@@ -235,6 +296,7 @@ namespace Hardlight.Sim
                 h.U((ulong)(uint)r.Id); h.U((ulong)r.Kind); h.F(r.TX); h.F(r.TY); h.F(r.TZ); h.F(r.TW); h.F(r.TH); h.F(r.TD); h.F(r.Life); h.U((ulong)(r.Door + 1)); h.B(r.Blocks);
                 if (r.Clears != null) foreach (var c in r.Clears) if (c != null) foreach (int v in c) h.U((ulong)(uint)v);
                 foreach (var a in r.Rects) { h.U((ulong)(uint)a.X0); h.U((ulong)(uint)a.Z0); h.U((ulong)(uint)a.X1); h.U((ulong)(uint)a.Z1); h.F(a.Y); }
+                if (r.Kind == HazardKind.Sweep) { h.F(r.PX); h.F(r.PY); h.F(r.PZ); h.F(r.Arm); h.F(r.From); h.F(r.To); h.F(r.Height); h.F(r.Width); h.F(hz.Angle); h.U((ulong)hz.SweepTicks); foreach (int k in hz.SweepHit) h.U((ulong)(uint)k); }
                 h.U((ulong)hz.State); h.F(hz.Hit); h.U((ulong)(hz.By + 1)); h.U((ulong)hz.T); h.U((ulong)hz.TellTicks);
                 foreach (int p in hz.PoolIds) h.U((ulong)p);
             }

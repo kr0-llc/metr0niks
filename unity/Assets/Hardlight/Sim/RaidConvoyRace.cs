@@ -223,7 +223,7 @@ namespace Hardlight.Sim
             if (doorsOn)   // GDD-D195 (1): out of the door nearest ClampAhead in the band, so the truck still drives into it
             {
                 int di = PickDoor(ahead);
-                var made = di >= 0 ? DoorSpawn(new List<EnemyKind> { EnemyKind.Walker }, false, di) : null;
+                var made = di >= 0 ? DoorSpawn(new List<EnemyKind> { EnemyKind.Walker }, false, di, false) : null;
                 if (made != null && made.Count > 0)
                 {
                     var c = made[0]; ClamperId = c.Id; ClampBoltT = 0f; clampFarT = 0f; clampCarryT = 0f;

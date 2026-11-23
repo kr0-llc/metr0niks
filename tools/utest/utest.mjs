@@ -78,12 +78,13 @@ export async function main(argv) {
     for (const t of hit) if (t.platform === platform) add(t.full, '--class'); else console.log(`note: ${t.full} is ${t.platform}; add/remove --playmode`);
   }
   if (unknown.length) { console.error(`unknown class: ${unknown.join(', ')}`); process.exit(2); }
-  if (o.final) for (const t of tests) add(t.full, '--final');
+  // A class whose every test is [Explicit] (measures, probes, sweeps) runs only by --class: a class filter runs its Explicit tests too.
+  if (o.final) for (const t of tests) if (!t.explicitOnly) add(t.full, '--final');
   if (o.changed) {
     const ch = io.changedFiles(ROOT, o.since);
     console.log(`changed since ${ch.base.slice(0, 10)}: ${ch.cs.length} .cs file(s)`);
     if (ch.other.length) console.log(`warning: ${ch.other.length} non-.cs change(s) under unity/ (assets/shaders/scenes) are not mapped to tests; add --class for them`);
-    for (const [full, why] of pickChanged(ch.cs, tests)) for (const w of why) add(full, w);
+    for (const [full, why] of pickChanged(ch.cs, tests.filter((t) => !t.explicitOnly))) for (const w of why) add(full, w);
   }
   if (!picked.size) { console.log('nothing selected (use --changed, --class or --final)'); return; }
 
@@ -126,6 +127,7 @@ export async function main(argv) {
 
   const start = new Date(); const stamp = start.toISOString().replace(/[:.]/g, '-');
   const bin = io.unityBin(ROOT); const style = process.env.UTEST_FILTER || 'plain';
+  const only = Object.fromEntries(all.filter((t) => t.only).map((t) => [t.full, t.only]));   // a class with both kinds runs only its non-Explicit tests (an all-Explicit class runs whole by --class)
   const locks = new Set(); let rsyncSecs = 0;
   const unlockAll = () => { locks.forEach(io.unlock); locks.clear(); };
   process.on('SIGINT', () => { unlockAll(); process.exit(130); });
@@ -158,7 +160,7 @@ export async function main(argv) {
     try {
       if (got.folder !== here) rsyncSecs += io.rsyncSources(here, got.folder);
       console.log(`shard ${i + 1}: running in ${got.folder}`);
-      const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style), xml: `${base}.xml`, log: `${base}.log` });
+      const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style, only), xml: `${base}.xml`, log: `${base}.log` });
       return { s, i, folder: got.folder, ...r, xml: `${base}.xml`, log: `${base}.log`, res: io.readResults(`${base}.xml`) };
     } finally { io.unlock(got.lock); locks.delete(got.lock); }
     } finally { ungate(); }
