@@ -132,7 +132,7 @@ namespace Hardlight.Tests
         [Test] public void Lobby_NamesTheRoomsConvoy()
             => Assert.AreEqual("OP 2 · FOUNDRY BELT · CONVOY", LobbyScreen.MissionLine(2, (byte)StepKind.Convoy));
 
-        // ---- the fork is gone (GDD-D181)
+        // ---- the fork is gone (GDD-D183)
 
         [Test] public void NoStopShowsAForkChip()
         {
@@ -199,7 +199,7 @@ namespace Hardlight.Tests
                     var s = w.Variant(b, i);
                     Assert.LessOrEqual(s.Split(' ').Length, 8, s);
                     StringAssert.DoesNotContain("'", s, "the HUD letter font has no apostrophe");
-                    StringAssert.DoesNotContain("fork", s.ToLowerInvariant(), "GDD-D181: no fork");
+                    StringAssert.DoesNotContain("fork", s.ToLowerInvariant(), "GDD-D183: no fork");
                     StringAssert.DoesNotContain("BOSS", s.ToUpperInvariant(), "never BOSS in player text");
                 }
             }

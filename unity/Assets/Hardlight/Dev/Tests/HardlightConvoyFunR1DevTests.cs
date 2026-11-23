@@ -28,7 +28,7 @@ namespace Hardlight.Tests.Dev
         static Raid ClearFork()
         {
             var r = Stage(4); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
-            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D181: checkpoint 2's held ring
+            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D183: checkpoint 2's held ring
             Assert.AreNotEqual(4, r.CurStop); r.Enemies.Clear();
             return r;
         }

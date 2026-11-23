@@ -171,7 +171,7 @@ namespace Hardlight.Dev
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
             Add("level", "N", "set the climb alert 1..5 (in a mission: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
             Add("wave", "N", "jump the mission to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
-            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; one route since GDD-D181, a or b is ignored), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
+            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; one route since GDD-D183, a or b is ignored), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
             Add("race", "SECONDS", "in a Convoy: set the IMPOUND clock (0 or more seconds; 0 starts overtime at once); the clock runs from there", NetPolicy.Off, a => Race(Num(a, 1)), taints: Taint.SoloRaid);
             Add("seed", "S", "set the mission seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart(), taints: Taint.Campaign);

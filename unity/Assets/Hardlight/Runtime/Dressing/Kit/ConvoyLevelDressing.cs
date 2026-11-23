@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Dressing
 {
-    // The Convoy level's dressing (GDD-D181, plan round 1b, Views 2 to 4 and 7): the voxels ConvoyLevel builds (the furnace bay, the dock's walls,
+    // The Convoy level's dressing (GDD-D183, plan round 1b, Views 2 to 4 and 7): the voxels ConvoyLevel builds (the furnace bay, the dock's walls,
     // gates and crane deck, the route and plaza cover) get ink-look trims in the State and Krew palettes (art/bible.md): hazard bands and a sodium
     // lamp under the bay's roof, a red beacon on the furnace console, gate frames with red rotating beacons that light with the last load, the crane
     // deck as a gantry with its ladder side lit Krew pink, containers, slag carts and barriers on the cover blocks (State stencils, one Krew tag in

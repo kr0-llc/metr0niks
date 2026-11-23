@@ -123,7 +123,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(8f, times.Max() - times.Min(), 0.2f);
         }
 
-        // ---- The fork (stop 4): its lane, branch A pay and branch B drop tests are retired with the fork (GDD-D181); checkpoint 2 is HardlightConvoyFunR1bTests
+        // ---- The fork (stop 4): its lane, branch A pay and branch B drop tests are retired with the fork (GDD-D183); checkpoint 2 is HardlightConvoyFunR1bTests
 
         // ---- Loading (stop 5)
 

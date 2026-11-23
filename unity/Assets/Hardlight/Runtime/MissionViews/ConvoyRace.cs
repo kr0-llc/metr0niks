@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Mission
     {
         public const string Subtitle = "THE STATE IMPOUNDS THE TRUCK AT 0:00 · CLEAR STOPS FOR TIME";
         public const string Standby = "STANDBY", Delivered = "DELIVERED";
-        public const string CheckpointChip = "HOLD THE CHECKPOINT · 2 OF 3";   // GDD-D181: the furnace gate, checkpoint 2, the dock
+        public const string CheckpointChip = "HOLD THE CHECKPOINT · 2 OF 3";   // GDD-D183: the furnace gate, checkpoint 2, the dock
         public const float PopLife = 1.8f, PopRise = 22f;                    // a pop by the clock: seconds up, canvas units it rises
         public const float SubtitleLife = 8f;                                // the first roll's subtitle (long enough to share a capture with Dz33's line)
         public const float PulseAt = 30f, PulseHz = 2f, PulseScale = 0.14f;  // the clock pulses at 0:30 and under (under 3 Hz: never a strobe)
@@ -122,7 +122,7 @@ namespace Hardlight.Runtime.Mission
         /// The gate arrow shows from the last load until the delivery.
         public static bool GateDue(Raid r) => r != null && r.Truck != null && r.LastLoadOn && !r.Delivered && r.Level?.Foundry?.DockGates != null;
 
-        /// The checkpoint stop being worked (GDD-D181: checkpoint 2), for its chip.
+        /// The checkpoint stop being worked (GDD-D183: checkpoint 2), for its chip.
         public static bool AtCheckpoint(Raid r) => r != null && r.Truck != null && r.CurStop >= 0 && r.Level?.Mission?.Stops != null && r.Level.Mission.Stops[r.CurStop].Kind == StopKind.Checkpoint;
     }
 

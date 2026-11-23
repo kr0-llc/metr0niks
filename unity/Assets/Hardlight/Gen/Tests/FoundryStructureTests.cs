@@ -28,7 +28,7 @@ namespace Hardlight.Gen.Tests
         // Re-recorded 2026-11-21 (Editor, interactive, Mono), seed 4242 only, cause: the K5 housing colour rule (architect budget ruling item 4,
         // s13 029c26fb): mass colour cycles off every same-kind block within 32 m with the same floors, no new draw, only voxel colours move.
         // Seed 1 did not move. Was 6512ffbeff616764.
-        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: 1b: Foundry Convoy level (GDD-D181), protocol 45 (ConvoyLevel voxels and the moved dock, quay gate plaza and posts). Were 6144810260d931c2, f7c791688756f964.
+        // Re-recorded 2026-11-23 (Editor, Mono, implementer), cause: 1b: Foundry Convoy level (GDD-D183), protocol 45 (ConvoyLevel voxels and the moved dock, quay gate plaza and posts). Were 6144810260d931c2, f7c791688756f964.
         [TestCase(1, "ba4c9f324644d4ba")]
         [TestCase(4242, "65b6ab311a4faa2c")]
         public void MatchesTheRecordedStructureHash(int seed, string hash)

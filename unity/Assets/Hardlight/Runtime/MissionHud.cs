@@ -77,7 +77,7 @@ namespace Hardlight.Runtime.Mission
                 case StopKind.Capture: return "HOLD THE RING";
                 case StopKind.CraneGate: case StopKind.QuayGate: return "HOLD E AT THE CONSOLE";
                 case StopKind.RailCrossing: return "HOLD THE SIGNAL BOX";
-                case StopKind.Checkpoint: return ConvoyRaceText.CheckpointChip;   // GDD-D181: checkpoint 2 (the fork is gone, no lane chip)
+                case StopKind.Checkpoint: return ConvoyRaceText.CheckpointChip;   // GDD-D183: checkpoint 2 (the fork is gone, no lane chip)
                 case StopKind.PlateStore: return "DEFEND THE LIFT";
                 case StopKind.Refuel: return "REFUELLING";
                 case StopKind.SlagSpill: return "CLEAR THE SLAG";

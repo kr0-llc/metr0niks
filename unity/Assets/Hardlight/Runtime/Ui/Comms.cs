@@ -88,7 +88,7 @@ namespace Hardlight.Runtime.Ui
         // playtest 2026-11-21: a Convoy and a Sabotage mission had no Krew line at all, so a new pilot was told nothing but the strip's words
         public const string ConvoyStart = "Stay close. The truck only rolls with you.";
         public const string TruckStalled = "Truck is stalled. Get back to it.";
-        public const string ForkAhead = "Checkpoint 2. Hold the ring.";   // GDD-D181: the fork is gone; the beat now opens checkpoint 2
+        public const string ForkAhead = "Checkpoint 2. Hold the ring.";   // GDD-D183: the fork is gone; the beat now opens checkpoint 2
         public const string ConvoyDelivered = "Cargo is ours. Get to the exit.";
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
@@ -286,7 +286,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
                 case HlEv.ConvoyStart: return Once(CommsBeat.ConvoyStart);
-                case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork || e.B == (int)Hardlight.Gen.StopKind.Checkpoint ? Once(CommsBeat.ForkAhead) : CommsBeat.None;   // GDD-D181: checkpoint 2
+                case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork || e.B == (int)Hardlight.Gen.StopKind.Checkpoint ? Once(CommsBeat.ForkAhead) : CommsBeat.None;   // GDD-D183: checkpoint 2
                 case HlEv.ConvoyDelivered: return Once(CommsBeat.ConvoyDelivered);
                 case HlEv.StrikeStart: return Once(CommsBeat.SabotageStart);
                 case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);

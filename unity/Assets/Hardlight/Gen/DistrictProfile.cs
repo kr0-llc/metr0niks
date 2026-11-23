@@ -92,7 +92,7 @@ namespace Hardlight.Gen
         public Rect2 Cache, PodPad, PodPadB;                           // the refuel cache and pod pad (paint), branch B's pod pad on the west road
         public int[][] ValveAt; public Rect2 SpillCrust;               // the slag spill's three valve posts (marks) and its crust lane
         public int BarricadeStop, BarricadeAt, BarricadeClear;         // a lane barricade BarricadeAt m of route after that stop's truck spot; lane clear both sides
-        // ---- the Convoy level (GDD-D181, fun round 1b; Gen/ConvoyLevel.cs): voxels after the layout, no draws
+        // ---- the Convoy level (GDD-D183, fun round 1b; Gen/ConvoyLevel.cs): voxels after the layout, no draws
         public int ConvoyLevelParts;                                   // bits: 1 the furnace gate's covered bay, 2 the dock's walls and crane deck, 4 the route cover (0: none, the sweep's steps)
         public Rect2 QuayBerth, DockQuayMouth;                         // DockQuayMouth: kept open east of the dock's east gate; QuayBerth: the old dock's quay, still painted, where the avenue and the dock road end (F12)
         public int BayLen, BayRoofT, BayWallH, BayWallOff, BayPost;    // the furnace bay: roof over the truck spot BayLen along, bottom at Headroom + 1; a wall BayWallOff off the centreline away from the console
@@ -200,7 +200,7 @@ namespace Hardlight.Gen
         };
 
         // The Foundry Belt (op 2): design/city-planning.md section 12, build plan section 13. Grid 600 x 480 x 96, origin south-west.
-        /// <summary>GDD-D181 (GF-6): the Convoy level parts every new Foundry profile takes (7: all). Tests and the verifier's stepped sweep set it, then put it back; play never changes it.</summary>
+        /// <summary>GDD-D183 (GF-6): the Convoy level parts every new Foundry profile takes (7: all). Tests and the verifier's stepped sweep set it, then put it back; play never changes it.</summary>
         public static int ConvoyLevelPartsDefault = 7;
         public static DistrictProfile Foundry => new DistrictProfile
         {
@@ -244,7 +244,7 @@ namespace Hardlight.Gen
             Route = new[] { new[] { 32, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 416, 116 }, new[] { 416, 305 }, new[] { 460, 305 }, new[] { 512, 352 } },
             T = new[] { 512, 352 },
 
-            ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 532, 184 } },   // 1b (GDD-D181): the dock road leg dropped
+            ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 532, 184 } },   // 1b (GDD-D183): the dock road leg dropped
             ConvoyBranchB = new[] { new[] { 200, 116 }, new[] { 130, 116 }, new[] { 130, 305 }, new[] { 200, 305 } },
             ForkAt = 3, RejoinAt = 4,
             StopKinds = new[] { StopKind.Depot, StopKind.Capture, StopKind.CraneGate, StopKind.RailCrossing, StopKind.Checkpoint, StopKind.PlateStore, StopKind.Refuel, StopKind.SlagSpill, StopKind.QuayGate, StopKind.Dock },

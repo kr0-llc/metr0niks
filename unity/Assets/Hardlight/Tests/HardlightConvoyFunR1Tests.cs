@@ -65,7 +65,7 @@ namespace Hardlight.Tests
         static Raid ClearFork(int players)
         {
             var r = Stage(4, players); var c = Ctl(r, 4); Put(r, 0, c[0], c[2]);
-            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D181: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
+            for (int k = 0; k < 40 * 60 && r.CurStop == 4; k++) Run(r, 1f / 60f, each: d => d.Enemies.Clear());   // GDD-D183: checkpoint 2's ring held ControlHold x holdScale; stops on the clear
             Assert.AreNotEqual(4, r.CurStop, "checkpoint 2 cleared"); r.Enemies.Clear(); r.Events.Clear();
             return r;
         }
@@ -79,7 +79,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, t.SoloGateRespEnd);
             Assert.AreEqual(60f, t.ClampAheadSolo); Assert.AreEqual(40f, t.ClampAhead); Assert.AreEqual(3f, t.ClampBoltSolo); Assert.AreEqual(2f, t.ClampBolt);
             Assert.AreEqual(70f, t.ClampLeashSolo); Assert.AreEqual(45f, t.ClampLeash); Assert.AreEqual(40f, t.ClampCarryMax);
-            Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo); Assert.AreEqual(150f, t.RaceDockAdd);   // 1b (GDD-D181 (7)): stop 90
+            Assert.AreEqual(300f, t.RaceCap); Assert.AreEqual(90f, t.RaceStopAdd); Assert.AreEqual(90f, t.RaceStopAddSolo); Assert.AreEqual(150f, t.RaceDockAdd);   // 1b (GDD-D183 (7)): stop 90
             Assert.AreEqual(60f, t.RaceMarkAddSolo); Assert.AreEqual(50f, t.RaceMarkAdd); Assert.AreEqual(180f, t.RaceStart);   // 1b: markers 60 / 50
             Assert.AreEqual(70f, t.DockUnloadSolo); Assert.AreEqual(80f, t.DockUnload); Assert.AreEqual(0.5f, t.DockContestFill);
             Assert.AreEqual(2, t.LastLoadDropsCapSolo); Assert.AreEqual(4, t.LastLoadDropsCap); Assert.AreEqual(10f, t.ForkSplitMax, "retired 1b, unread");
@@ -253,7 +253,7 @@ namespace Hardlight.Tests
             }
         }
 
-        // ---- the fork (audit F9, EX-5): its drain, split and timeout tests are retired with the fork (GDD-D181, round 1b)
+        // ---- the fork (audit F9, EX-5): its drain, split and timeout tests are retired with the fork (GDD-D183, round 1b)
 
         // ---- a dropped (Away) or departed (Left) partner (EX-3, EX-4)
 

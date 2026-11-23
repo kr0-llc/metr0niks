@@ -322,7 +322,7 @@ namespace Hardlight.Runtime.Mission
                             g.TrainZ0 = g.Train.position.z;
                             break;
                         }
-                    case StopKind.Checkpoint:   // GDD-D181: checkpoint 2, one held ring (plain view; the juicer dresses it)
+                    case StopKind.Checkpoint:   // GDD-D183: checkpoint 2, one held ring (plain view; the juicer dresses it)
                         AddRing(st.Controls[0], st.ControlR != null && st.ControlR.Length > 0 && st.ControlR[0] > 0 ? st.ControlR[0] : T.ControlR);
                         break;
                     case StopKind.Refuel:

@@ -46,7 +46,7 @@ namespace Hardlight.Gen
         public readonly List<RoofPiece> RoofCover = new List<RoofPiece>();     // flue stacks on halls, tanks, shacks and plant on housing
         public ConveyorBridge Bridge;                                          // at most one (Built false: none fitted)
         public int StructureDraws;                                             // the structure stream's draws
-        // The Convoy level (ConvoyLevel, GDD-D181): every box it wrote (x, y, z, w, h, d in metres above the floor; part bit), and the cover blocks with their route metres
+        // The Convoy level (ConvoyLevel, GDD-D183): every box it wrote (x, y, z, w, h, d in metres above the floor; part bit), and the cover blocks with their route metres
         public readonly List<int[]> ConvoyBoxes = new List<int[]>();
         public readonly List<ConvoyCover> Cover = new List<ConvoyCover>();
         public int[] DeckSpot;                                                 // the dock's crane deck: centre x, top y, centre z (null: not built)
@@ -93,7 +93,7 @@ namespace Hardlight.Gen
             if (p == null || p.Id != ProfileId.FoundryBelt) throw new ArgumentException("FoundryGen draws the Foundry Belt profile");
             var b = new B(seed, v, p);
             b.Build();
-            ConvoyLevel.Build(b.F, p);   // GDD-D181 (1b): the furnace bay, the dock's walls and crane deck, the route cover; no draws, before the mission layout reads the grid
+            ConvoyLevel.Build(b.F, p);   // GDD-D183 (1b): the furnace bay, the dock's walls and crane deck, the route cover; no draws, before the mission layout reads the grid
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed, alert);
             var lv = b.F.Level;
             lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = b.F;   // Foundry: the layout for the kit view (unhashed)
@@ -316,7 +316,7 @@ namespace Hardlight.Gen
             {
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
                 for (int i = 0; i + 1 < p.StopPlaza.Length; i++) plazas.Add(p.StopPlaza[i]);
-                plazas.Add(p.QuayBerth);   // GDD-D181: the layout keeps the quay berth (the old dock) as before; the walled dock is ConvoyLevel's, after the layout, so no hall moves for it
+                plazas.Add(p.QuayBerth);   // GDD-D183: the layout keeps the quay berth (the old dock) as before; the walled dock is ConvoyLevel's, after the layout, so no hall moves for it
                 var rail = RailBand(p);
                 Rect2 disc = DiscSquare(p);
                 Rect2 a1 = p.SiteAnchors[0], a2 = p.SiteAnchors[1], a3 = p.SiteAnchors[2];

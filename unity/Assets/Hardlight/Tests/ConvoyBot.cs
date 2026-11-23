@@ -46,7 +46,7 @@ namespace Hardlight.Tests
                     if (Hostile(st.Controls[0][0], st.Controls[0][2], 20f)) break;   // the point waits at the truck until the plaza is clear
                     x = st.Controls[0][0]; z = st.Controls[0][2]; break;
                 case StopKind.Fork: { var c = st.Controls[Math.Min(Lane, st.Controls.Length) - 1]; x = c[0]; z = c[2]; break; }
-                case StopKind.Checkpoint: { var c = st.Controls[0]; x = c[0]; z = c[2]; break; }   // GDD-D181: checkpoint 2, hold the ring
+                case StopKind.Checkpoint: { var c = st.Controls[0]; x = c[0]; z = c[2]; break; }   // GDD-D183: checkpoint 2, hold the ring
                 case StopKind.CraneGate: { var c = st.Controls[0]; x = c[0]; z = c[2]; use = true; aim = new float[] { M.CraneHook[0], M.CraneHook[1], M.CraneHook[2] }; break; }
                 case StopKind.QuayGate: { var c = st.Controls[0]; x = c[0]; z = c[2]; use = true; break; }
                 case StopKind.SlagSpill:

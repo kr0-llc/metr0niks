@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
     {
         // Plain fallback words (the lore-writer's critic picks, content/text/_proposed/2026-11-23-convoy-radio.yaml, status proposed until kr0
         // accepts them). The HUD's letter font has no apostrophe, so contractions are spelled out; the fork's line now names checkpoint 2
-        // (GDD-D181). The 1b gate, deck and quay calls and the depot line have no draft yet: plain words from the plan, never lore beyond LORE-D12.
+        // (GDD-D183). The 1b gate, deck and quay calls and the depot line have no draft yet: plain words from the plan, never lore beyond LORE-D12.
         public static string[] For(RaceBeat b)
         {
             switch (b)
@@ -178,7 +178,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.StopStart: return e.B == (int)StopKind.Dock ? Once(RaceBeat.Dock) : RaceBeat.None;
                 case HlEv.EnemySpawn:
                     if (r == null || r.Truck == null || !r.LastLoadOn || r.Delivered) return RaceBeat.None;
-                    { int g = ConvoyRaceText.GateOf(e.X); return g == 0 ? Again(RaceBeat.DockGateWest) : g == 1 ? Again(RaceBeat.DockGateEast) : RaceBeat.None; }   // GDD-D181: the surge's gate by its landing x
+                    { int g = ConvoyRaceText.GateOf(e.X); return g == 0 ? Again(RaceBeat.DockGateWest) : g == 1 ? Again(RaceBeat.DockGateEast) : RaceBeat.None; }   // GDD-D183: the surge's gate by its landing x
                 default: return RaceBeat.None;
             }
         }
