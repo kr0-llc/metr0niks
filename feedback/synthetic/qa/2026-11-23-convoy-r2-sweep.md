@@ -1,0 +1,94 @@
+# Convoy round 2 sweep (verifier, numbers only), 2026-11-23
+
+Probe: `unity/Assets/Hardlight/Tests/QA/QaConvoyRound2Sweep.cs` (one `[Test]`, about 18 min wall: 30 runs, the solo ace runs 45 to 100 s each). Foundry Convoy, alert 2, seeds 4 to 13, protocol 81, no knob changed, nothing asserted. Raw rows: `tuning-runs/2026-11-23-convoy-r2-sweep.jsonl` (30 lines).
+Pilot: `QaOpPilot` ace plus the playtester's clamp hands (as `QaConvoyFunProbe`). **Hazard hands:** the ace trips an armed hazard (`DevTripHazard`) when 3 or more State enemies stand in its rects or arm band, the pilot is within 70 m of it and is not inside the area (+2 m). The pair is `ConvoyBot` (2 pilots, immortal mechs). Honest armour for the ace.
+
+**Reading note.** The ace dies before delivery in 19 of 20 solo runs (the 20th loses the truck), so every "delivered" criterion fails at the root, and the hazard numbers come from the first 2 to 7 minutes only: the ace never reaches H4, H5 or H6 and reaches H1/H7/H8 only before dying. Read the hazard rows as "what the hazards did before the pilot died", not as a verdict on the hazard kit.
+
+## 1. Solo winnable (criterion 1) and duo (criterion 2)
+
+| | Reached cp 2 | Cleared cp 2 | Delivered | Pilot deaths | Median run (min) | Truck armour min (mean) | Truck armour end (mean) | Dock clock |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ace with hazard hands | 4 / 10 (seeds 4, 5, 9, 13) | 3 / 10 | **0 / 10** | 9 / 10 (seed 12: truck destroyed, pilot alive) | 4.9 (died 1.7 to 6.6) | 0.647 | 0.652 | none reached |
+| Ace without hands | 3 / 10 (4, 5, 9) | 1 / 10 | **0 / 10** | 9 / 10 (seed 12 as above) | 3.7 (1.7 to 8.3) | 0.671 | 0.672 | none reached |
+| Scripted pair | 10 / 10 | 10 / 10 | **10 / 10** | 0 (immortal) | 11.7 | 0.536 | 0.536 | 0:52.7 left at the dock, every seed (clock at the dock 202.7 s) |
+
+Targets: cp 2 in at least 6 of 10 (hands: 4, **fail**); delivered 2 to 8 of 10 (0, **fail**); hands deliver at least 2 more than no hands (0 more, **fail**, though hands reach cp 2 once more and clear it twice more); pair delivers at most 9 of 10 (10, **fail**: the pair is never harder than solo, but its delivery is certain and its dock clock is the same 52.7 s in all ten seeds, a clock model, not a fight). Run lengths for the pair, 11.7 min, are inside 10 to 12.
+Per seed, hands run minutes: 4: 6.6, 5: 5.3, 6: 4.6, 7: 2.3, 8: 1.8, 9: 6.6, 10: 1.7, 11: 2.7, 12: 5.4, 13: 6.6. Seeds 7, 8, 10, 11 die inside 3 minutes (the furnace-gate leg, the known pilot-killer); seed 12 loses the truck at 5.4 min with the pilot alive.
+
+## 2. Truck damage split
+
+| | Total TruckHit damage (10 runs) | By runners | By others | Hits (runner / other) |
+| --- | --- | --- | --- | --- |
+| Ace with hands | 5,349 | **0** | 5,349 | 0 / all |
+| Ace without hands | 4,815 | **0** | 4,815 | 0 / all |
+| Pair | 6,243 | **0** | 6,243 | 0 / 69 per run |
+
+Runners seen (distinct ids ever flagged `Runner`): ace hands 38, no hands 33, pair 147 (about 15 a run). **Runner share of truck damage: 0% in all 30 runs.** Runners were flagged when the hit landed (flag read from the live enemy, or any id ever seen as a runner). Runners never reach the truck as runners: a pilot inside 4 m or any hit peels them (GDD-D195 (9), EX-1), the ace is truck-first and the pair stays near the truck, so a runner is either peeled or killed before it bashes. The rule is invisible in the damage numbers with these pilots. Whether a pilot who ignores the truck sees runner damage is untested.
+
+## 3. Hazards (criterion 4)
+
+The map has 8 hazard groups (H1, H2 = H2a and H2b, H3 to H8), not 6. Fired = group has any record fired.
+
+| Hazard | Kind, stop | Ace with hands: runs fired (of 10) | State kills (walkers, drones) | Hurt (distinct) | Hazard kills per run | Pilot hurt by it | Ace without hands | Pair (bot never trips) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H1 | pour, stop 2 | 0 | 0, 0 | 0 | 0 | 0 | 0 | 0 |
+| H2a | pour, stop 3 | 1 | 2, 0 | 3 | 0.2 | 0 | 0 | 0 |
+| H2b | pour, stop 3 | 2 | 0, 0 | 1 | 0 | 0 | 0 | 0 |
+| H3 | drop, stop 4 (shuts D4) | 4 | 13, 0 | 13 | **1.3** | 0 | 0 | 0 |
+| H4 | drop, stop 5 | 0 (never reached) | 0 | 0 | 0 | 0 | 0 | 0 |
+| H5 | pour, stop 4 | 0 (never reached) | 0 | 0 | 0 | 0 | 0 | 0 |
+| H6 | pour, stop 7 | 0 (never reached) | 0 | 0 | 0 | 0 | 0 | 0 |
+| H7 | pour, stop 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H8 | sweep, stop 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- **Groups fired per run (hands):** 1, 1, 1, 0, 0, 1, 0, 0, 0, 2 (seeds 4 to 13); 2 distinct groups ever fire (H2, H3). Target at least 4 of 6 per run: **fail** (max 2 of 8; the ace dies first). Without hands: 0 fire (nothing in the kit trips unless pilots shoot it).
+- **Hazard kills as a share of route kills:** hands 15 of 252 kills = **6.0%** over all runs; 15 of 189 (7.9%) in the five runs where one fired. No run was delivered, so the delivered-run criterion (15 to 40%) is unmeasured; the figure is below the band either way. Every hazard kill is a walker (13 from H3, 2 from H2a); no drone has died to a hazard in any run.
+- **Hazard kills the pilot who fired it:** 0 of 20 solo runs (no hazard hit on a pilot, `MechHit` B 8 or 9, anywhere). Target at most 1 of 10: pass (the hands pilot also skips a hazard it stands in, 0 times needed).
+- Hazard hits on a runner: 5 of H3's 13 kills (a runner killed by a drop reads as crossed and killed), 1 of H2a's 2.
+
+### Runner paths through hazard bands (distinct runners entering the area while armed or tripped, and while a pour is live)
+
+| Hazard | Ace hands: armed/tell | live | Ace no hands: armed/tell | live | Pair: armed/tell | live |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 | 5 | 0 | 5 | 0 | 0 | 0 |
+| H2a | 9 | 2 | 9 | 0 | 14 | 0 |
+| H2b | 8 | 0 | 7 | 0 | 16 | 0 |
+| H3 | 7 | 0 | 6 | 0 | 18 | 0 |
+| H4, H5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| H6 | 0 | 0 | 3 | 0 | 13 | 0 |
+| H7 | 4 | 0 | 4 | 0 | 0 | 0 |
+| H8 | 8 | 0 | 7 | 0 | 16 | 0 |
+
+(The pair's 147 runners cross H2, H3, H6 and H8 and none of H1, H4, H5, H7; the pair never trips a hazard.) Runners cross H2, H3, H8 and H1 in numbers; they do so with the hazard armed and nobody shooting it, so a hazard is "in the way" of runners more often than the pilots use it. H7 is crossed only by the solo runs (the pair never goes near it).
+
+## 4. Scripted pair
+
+Delivered 10 / 10, run 11.7 min (11.8 once), dock clock 0:52.7 in every seed, truck armour end 0.44 to 0.65 (mean 0.536). The bot is a timing model with immortal mechs; kill and hazard counts for it are 0 because it consumes the event list itself (kills are not read from it).
+
+## Hazards killing under 1 walker per run (the Foundry map thread's list)
+
+Measured on the ace-with-hands runs (10 seeds, died before most of the route). Door = nearest spawn door by mouth centre. Coordinates are x, z in metres from `foundry.json` (`ext.hazards`, `ext.doors`).
+
+| Hazard | Walkers per run | Trigger (x, y, z) | Kill band | Nearest door (mouth rect x0,z0,x1,z1; route m; distance) | Note |
+| --- | --- | --- | --- | --- | --- |
+| H1 | 0 (fired 0; 5 runners crossed armed) | 218, 18, 88 | rects 214,83 to 230,89 | D1 196,94 to 204,100; 154 m; 25 m | Ace never trips it: fewer than 3 State enemies in the 16 x 6 m band at once, or out of the 70 m hands range |
+| H2a | 0.2 (1 run) | 350, 10, 102 | rects 342,84 to 358,98 | D2 346,91 to 354,97; 274 m; 3 m | Band sits on D2's mouth: walkers appear inside it, so it only kills a door burst if tripped right at the door |
+| H2b | 0 (fired in 2 runs, 1 hurt) | 262, 10, 103 | rects 252,82 to 288,100 | D3 281,87 to 287,95; 523 m; 14 m | Fires, but the 36 x 18 m slag pool hurt 1 walker in 2 fires: walkers had left it or came from D3 (its mouth is at the band's east edge) |
+| H4 | 0 (never reached) | 264, 11, 327 | rects 248,321 to 272,333 | D7 248,340 to 254,348; 818 m; 19 m | Untested by this ace |
+| H5 | 0 (never reached) | 188, 13, 240 | rects 160,234 to 186,246 | D5 148,236 to 154,244; 699 m; 22 m | Untested by this ace |
+| H6 | 0 (never reached) | 434, 2, 230 | rects 430,210 to 444,250; seconds 12 | D10 437,226 to 443,234; 1,031 m; 3 m | Untested; only 13 pair runners crossed it |
+| H7 | 0 (fired 0; 4 runners crossed) | 221, 9, 76 | rects 222,74 to 238,82 | D1 196,94 to 204,100; 36 m | Band is 16 x 8 m off the lane's north side: runners cross it armed but the ace rarely has 3 enemies in it |
+| H8 | 0 (fired 0; 8 runners crossed) | 270, 12, 92 | pivot 270,0,91; arm 10 m; sweep 0 to 180 deg; band 4 m | D3 281,87 to 287,95; 523 m; 14 m | Same lane x 252 to 288 as H2b; the 10 m half-disc is small next to H2b's 36 m pool |
+
+H3 (drop, trigger 168,12,130; rects 148,104 to 184,128; door D4 148,112 to 154,120) is the only hazard above 1 a run (1.3 walkers, 13 kills in 4 fires), and it kills at D4's mouth where the door shuts, so its walkers are in the band by construction.
+
+## What this means against the round 2 fun criteria
+
+1. Solo winnable: **fail** (4 of 10 cp 2, 0 of 10 delivered). The pilot-killer legs are before checkpoint 2 (furnace gate, rail crossing), as in round 1b; the map and hazard changes have not moved it.
+2. Hazards are tools: **fail** on fired (max 2 of 8) and share (6%); no hazard hurts a pilot.
+3. Runner share of truck damage: **0** in every run; the runner rule has no effect on armour for these pilots.
+4. Duo: delivers 10 of 10 with a fixed 52.7 s at the dock; the "at most 9" check fails and the scripted pair does not reflect fights.
+5. Hand-played confirmation still needed: the ace's hands trip hazards with `DevTripHazard` and never aim, so every number above is an upper bound for how often a real pilot trips them.
+
+Caveats: attribution by event order within a tick (a hazard's EnemyHit by the same pilot inside its area; slag pulses by position inside a live pour's rects); no `Sim/` change, nothing in the probe writes game state except `DevTripHazard`. The first utest of the probe reported FAIL from NUnit's default 180 s timeout (the run completed all 30 rows); the test now has `[Timeout(1800000)]`.

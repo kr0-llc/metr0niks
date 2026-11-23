@@ -25,6 +25,7 @@ Renegade crews build ~8 m mechs out of scrap to fight a dystopian city governmen
 | Government units and their lasers (**canon**, kr0 2026-11-02) | red | `#e0283c` *working hex* |
 | Street lamps (light only, not a unit colour) | sodium orange | `#ff9a2e` |
 | Government armour frames | dark gunmetal | `#3b4048` |
+| Foundry blast furnace works (soot rust; kr0 2026-11-23, "Soot rust and gunmetal", tech-artist option B) | furnace shell, cast house, chimney and hot-blast mains; hearth band | `#643834`; `#4a2c2a` |
 | Night, shadow | ink blue-black | `#0e1118` |
 | Wet street highlight | cold grey | `#8a94a3` |
 

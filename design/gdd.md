@@ -19,7 +19,7 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 
 **Audience:** players who want a fast, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
 
-**Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, missions, played solo or in two-player co-op, one mech per player, inside a campaign of ops on a city map (see The campaign; today only op 1, First Light, is playable). Each mission is drawn from a seed.
+**Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, missions, played solo or in two-player co-op, one mech per player, inside a campaign of ops on a city map (see The campaign; today only op 1, First Light, is playable). Each mission plays on its district's hand-made map; where enemies land and when pods fall are drawn from a seed.
 
 **Non-goals:** no PvP, no other modes, no touch or phone controls, no accounts or server-held saves, no map damage that carries between missions, no colour-blind modes yet.
 
@@ -517,7 +517,7 @@ A slow, huge, many-target fight, the opposite of the Juggernaut's close charge: 
 
 ## The district
 
-Each mission is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall. The Undercity is bigger, about 768 by 512 m.
+Each mission is a State district, one hand-made map with the same streets on every run: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall. The Undercity is bigger, about 768 by 512 m.
 
 - **Shape:** 20 m streets between buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level has headroom for a standing mech; the deck spans are the main collapse targets.
 - **Building kinds:** noodle shacks, clinics, transit buildings, State annexes and megacorp towers, each with its own colour and read, so a street says whose street it is.
@@ -671,7 +671,7 @@ The campaign turns one mission played over and over into ops across the city. Th
 
 **In progress**
 
-- **The Foundry Belt (op 2).** Its generator and district hookup are on main; the mission on it (mission types, garrisons, the Furnace draft) is being built ([GDD-D130](../decisions/gdd-decisions.md), [GDD-D131](../decisions/gdd-decisions.md)). Its Uplink has 3 hand-placed relays spread over the map: the smelter yard in the far west, the furnace catwalk roof in the south (one jet up) and under the plate gantry in the centre (see Extraction).
+- **The Foundry Belt (op 2).** Its map and district hookup are on main; the mission on it (mission types, garrisons, the Furnace draft) is being built ([GDD-D130](../decisions/gdd-decisions.md), [GDD-D131](../decisions/gdd-decisions.md)). Its Uplink has 3 hand-placed relays spread over the map: the smelter yard in the far west, the furnace catwalk roof in the south (one jet up) and under the plate gantry in the centre (see Extraction).
 - **Convoy** ([GDD-D129](../decisions/gdd-decisions.md), [GDD-D132](../decisions/gdd-decisions.md)): an Overwatch-style escort along one route; the truck moves only while a pilot is within 12 m of it, never rolls back, and a destroyed truck loses the mission at once. Not playable until its slice lands. **Planned** ([GDD-D161](../decisions/gdd-decisions.md), [GDD-D169](../decisions/gdd-decisions.md)): a race against the State in three acts, about 10 to 12 minutes:
   - **The shield generator:** the truck carries a Krew-built shield generator. At the depot a pilot holds E for 3 s at the truck to start it, and the truck may roll from then. The shield draws on the district grid, so starting it trips the State's alarms. The alarms also trip by themselves 30 s after the drop, or at once when a pilot goes more than 40 m from the truck, alerts a garrison or fires on a State unit, so nothing is cleared ahead in silence. The alarms are 10 s of sirens; then the IMPOUND clock starts, the first drops are called, and the energy cells and their guards appear.
   - **Energy:** the generator holds 100 energy and burns 0.5 a second with two pilots, 0.4 solo, from the clock's start to the delivery, overtime included. Shield up, the truck takes 40% of all damage. At 0 the shield browns out: the bubble pops, the bar edges red, and the truck takes 70% of damage but keeps rolling. Major checkpoints 1 and 2 refill it to full.

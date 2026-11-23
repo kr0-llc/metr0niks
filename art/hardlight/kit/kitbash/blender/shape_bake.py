@@ -18,6 +18,7 @@ Axes: Blender (X, Y, Z) -> glTF (X, Z, -Y) -> Unity glTFast (-X, Z, -Y). So Unit
 shopfront (Blender -Y) faces Unity +z: Front 2 for every shape at rot 0. Deterministic (no random).
 """
 import bpy, bmesh, os, json, sys, base64, math
+import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
@@ -31,7 +32,7 @@ REPORT = os.path.join(REPO, 'art', 'hardlight', 'kit', 'kitbash', 'shape-report.
 P01, P07, P08, P11, P12, TOWER = ('pack_01_modular_buildings', 'pack_07_tokyo_shanty_buildings', 'pack_08_retro_megablocks',
                                   'pack_11_kowloon_favela', 'pack_12_hospital_propaganda', 'cyberpunk_tower')
 TOWER_DROP = ('Ground_Sidewalk_Curb',)
-GapW, GapH, MinOver = 16, 12, 2
+GapW, GapH, MinOver = 6, 10, 2   # S2: a gap stays open when a 6 m wide by 10 m tall mech box fits; narrower or lower gaps fill (v1 filled 16 and 12)
 MaxH = 88
 SCALE = 1.0   # the kit at 1:1, never scaled (city-planning.md s14: its doors and shop floors are the human anchors)
 
@@ -141,11 +142,50 @@ def fill_gaps_1d(row, lim):
     return row
 
 
-def voxelize(bm, W, D, H):
-    """Occupancy occ[y][lz][lx] (True solid) and ink grids from the mesh (scaled, footprint centre at 0). Surface cells are the cells a
-    face passes within 0.75 m of the centre; the inside is every cell the outside cannot reach (a 6-connected flood from a one-cell pad
-    round the box), so open kit shells and windows still fill solid."""
+def rasterize(bm, W, D, H, step=0.125):
+    """Surface cells of the mesh on a 0.5 m grid aligned to the 1 m voxels (S2 2026-11-23): every triangle sampled at `step` metres.
+    Unity axes (x = -Blender X, z = -Blender Y, y = Blender Z), grid corner at (-W/2, 0, -D/2); returns surf[fy][fz][fx]."""
+    surf = np.zeros((2 * H, 2 * D, 2 * W), bool)
+    lim = np.array((2 * W - 1, 2 * H - 1, 2 * D - 1))
+    for t in bm.calc_loop_triangles():
+        a, b, c = (np.array((-l.vert.co.x + W / 2, l.vert.co.z, -l.vert.co.y + D / 2)) for l in t)
+        e = max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b))
+        n = max(1, int(math.ceil(e / step))); i = np.arange(n + 1) / n
+        u, v = np.meshgrid(i, i); m = (u + v) <= 1 + 1e-9; u = u[m]; v = v[m]
+        p = a + np.outer(u, b - a) + np.outer(v, c - a)
+        k = np.clip(np.floor(p / 0.5).astype(int), 0, lim)
+        surf[k[:, 1], k[:, 2], k[:, 0]] = True
+    return surf
+
+
+def flood_outside(blocked):
+    """Cells a 6-connected flood reaches from the sky and the sides (the ground is closed). blocked[y][z][x] bool; returns reach[y][z][x]."""
+    bl = np.pad(blocked, 1); bl[0, :, :] = True   # ground
+    out = np.zeros_like(bl); out[-1, :, :] = True; out[1:, 0, :] = True; out[1:, -1, :] = True; out[1:, :, 0] = True; out[1:, :, -1] = True
+    out &= ~bl
+    while True:
+        n = out.copy()
+        n[1:] |= out[:-1]; n[:-1] |= out[1:]; n[:, 1:] |= out[:, :-1]; n[:, :-1] |= out[:, 1:]; n[:, :, 1:] |= out[:, :, :-1]; n[:, :, :-1] |= out[:, :, 1:]
+        n &= ~bl
+        if (n == out).all(): break
+        out = n
+    return out[1:-1, 1:-1, 1:-1]
+
+
+SOLID_HALVES = 4   # a 1 m voxel is solid when at least this many of its 8 half-metre cells are filled mesh
+
+
+def voxelize(bm, W, D, H, cache_file=None):
+    """v2 (S2): the mesh rasterised at 0.5 m, the inside filled (a 6-connected flood from the sky and sides, so open kit shells and windows
+    still fill), then each 1 m voxel is solid when SOLID_HALVES of its 8 half cells are. Returns occ[y][lz][lx] and ink grids."""
     bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    if cache_file and os.path.exists(cache_file): cnt = np.load(cache_file)
+    else:
+        surf = rasterize(bm, W, D, H)
+        fine = ~flood_outside(surf)
+        cnt = fine.reshape(H, 2, D, 2, W, 2).sum(axis=(1, 3, 5))
+        if cache_file: os.makedirs(os.path.dirname(cache_file), exist_ok=True); np.save(cache_file, cnt)
+    occ = cnt >= SOLID_HALVES
     tree = BVHTree.FromBMesh(bm)
     byte = not len(bm.loops.layers.float_color)
     lay = bm.loops.layers.color if byte else bm.loops.layers.float_color   # the pack GLBs carry BYTE_COLOR: bmesh reads it as sRGB
@@ -155,41 +195,17 @@ def voxelize(bm, W, D, H):
         if col is None: face_col.append((0.8, 0.75, 0.65)); continue
         cs = [l[col] for l in f.loops]
         face_col.append(tuple(sum(c[i] for c in cs) / len(cs) for i in range(3)))
-    def bx(lx): return -(lx - W / 2 + 0.5)   # Unity x = -Blender X
-    def by(lz): return -(lz - D / 2 + 0.5)   # Unity z = -Blender Y
-    occ = [[[False] * W for _ in range(D)] for _ in range(H)]
     ink = [[[0] * W for _ in range(D)] for _ in range(H)]
-    for y in range(H):
-        for lz in range(D):
-            for lx in range(W):
-                loc, nrm, fi, dist = tree.find_nearest(Vector((bx(lx), by(lz), y + 0.5)), 0.75)
-                if loc is not None:
-                    occ[y][lz][lx] = True; ink[y][lz][lx] = nearest_ink(face_col[fi], byte)
-    # flood the outside over a padded grid (index +1 on each axis); the street (y < 0) is not outside
-    Wp, Dp, Hp = W + 2, D + 2, H + 1
-    out = bytearray(Wp * Dp * Hp)
-    def idx(x, z, y): return (y * Dp + z) * Wp + x
-    stack = []
-    for y in range(Hp):
-        for z in range(Dp):
-            for x in range(Wp):
-                if x in (0, Wp - 1) or z in (0, Dp - 1) or y == Hp - 1: out[idx(x, z, y)] = 1; stack.append((x, z, y))
-    while stack:
-        x, z, y = stack.pop()
-        for nx, nz, ny in ((x + 1, z, y), (x - 1, z, y), (x, z + 1, y), (x, z - 1, y), (x, z, y + 1), (x, z, y - 1)):
-            if nx < 0 or nz < 0 or ny < 0 or nx >= Wp or nz >= Dp or ny >= Hp: continue
-            i = idx(nx, nz, ny)
-            if out[i]: continue
-            if 1 <= nx <= W and 1 <= nz <= D and ny < H and occ[ny][nz - 1][nx - 1]: continue
-            out[i] = 1; stack.append((nx, nz, ny))
-    for y in range(H):
-        for lz in range(D):
-            for lx in range(W):
-                if not occ[y][lz][lx] and not out[idx(lx + 1, lz + 1, y)]: occ[y][lz][lx] = True
-    return occ, ink
+    hollow = np.zeros_like(occ)   # a voxel with a free neighbour is on the skin: ask the mesh for its colour
+    hollow[1:] |= ~occ[:-1]; hollow[:-1] |= ~occ[1:]; hollow[:, 1:] |= ~occ[:, :-1]; hollow[:, :-1] |= ~occ[:, 1:]; hollow[:, :, 1:] |= ~occ[:, :, :-1]; hollow[:, :, :-1] |= ~occ[:, :, 1:]
+    hollow[-1] = True; hollow[:, 0] = hollow[:, -1] = True; hollow[:, :, 0] = hollow[:, :, -1] = True
+    for y, lz, lx in zip(*np.nonzero(occ & hollow)):
+        loc, nrm, fi, dist = tree.find_nearest(Vector((-(lx - W / 2 + 0.5), -(lz - D / 2 + 0.5), y + 0.5)), 1.2)
+        if loc is not None: ink[y][lz][lx] = nearest_ink(face_col[fi], byte)
+    return occ.tolist(), ink
 
 
-def tidy(occ, ink, W, D, H):
+def tidy(occ, ink, W, D, H, piece=''):
     # gaps under GapW wide along x and z, per layer
     for y in range(H):
         for lz in range(D):
@@ -210,6 +226,12 @@ def tidy(occ, ink, W, D, H):
                 wx = sum(1 for k in range(max(0, lx - MinOver + 1), min(W, lx + MinOver)) if occ[y][lz][k] and not occ[y - 1][lz][k])
                 wz = sum(1 for k in range(max(0, lz - MinOver + 1), min(D, lz + MinOver)) if occ[y][k][lx] and not occ[y - 1][k][lx])
                 if wx < MinOver or wz < MinOver: occ[y][lz][lx] = False
+    # a pocket no opening reaches (a room behind windows, a gap the fills closed off) is solid: nothing can enter it
+    reach = flood_outside(np.array(occ, bool))
+    for y in range(H):
+        for lz in range(D):
+            for lx in range(W):
+                if not occ[y][lz][lx] and not reach[y][lz][lx]: occ[y][lz][lx] = True
     # inks for filled cells: nearest ink in the column, else the shape's commonest
     counts = {}
     for y in range(H):
@@ -225,6 +247,42 @@ def tidy(occ, ink, W, D, H):
                     if not ink[y][lz][lx]: ink[y][lz][lx] = last or common
                     last = ink[y][lz][lx]
     return occ, ink
+
+
+CAPS = ('PodTower_A', 'PodTower_C')   # pieces whose voxel roof is too jagged for a mech (collision.md): they get a flat cap
+CapMinArea, CapMinSide = 16.0, 4
+
+
+def roof_cap(bm, occ, ink, W, D, H):
+    """S2: a flat cap at the drawn roof. The drawn roof is the highest 0.25 m band of up-facing faces holding at least CapMinArea m2; the
+    columns under that band's footprint (at least CapMinSide square) are solid up to the nearest whole metre and empty above it (the
+    spike or step on top is view only). Returns the report: cap height, drawn roof height, offset, columns."""
+    bins = {}
+    for f in bm.faces:
+        if f.normal.z < 0.9: continue
+        k = round(f.calc_center_median().z * 4); bins[k] = bins.get(k, 0.0) + f.calc_area()
+    kz = max(k for k in sorted(bins) if bins[k] >= CapMinArea)
+    zb = kz / 4.0
+    xs, ys = [], []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.normal.z >= 0.9 and abs(round(c.z * 4) - kz) == 0: xs.append(-c.x); ys.append(-c.y)
+    def span(lo, hi, n):
+        cols = [i for i in range(n) if lo <= i - n / 2 + 0.5 <= hi]
+        if len(cols) < CapMinSide:
+            mid = int(round((lo + hi) / 2 + n / 2 - 0.5)); cols = [i for i in range(n) if abs(i - mid) <= CapMinSide // 2]
+        return cols
+    cx, cz = span(min(xs), max(xs), W), span(min(ys), max(ys), D)
+    h = int(math.ceil(zb - 0.5))
+    for lz in cz:
+        for lx in cx:
+            top = max([y for y in range(H) if occ[y][lz][lx]], default=-1)
+            col = next((ink[y][lz][lx] for y in range(h - 1, -1, -1) if ink[y][lz][lx]), 3)
+            for y in range(H):
+                if y < h:
+                    if not occ[y][lz][lx]: occ[y][lz][lx] = True; ink[y][lz][lx] = col
+                elif occ[y][lz][lx]: occ[y][lz][lx] = False; ink[y][lz][lx] = 0
+    return dict(cap_h=h, roof_z=round(zb, 2), offset=round(h - zb, 2), cols=[len(cx), len(cz)])
 
 
 def runs_of(occ, ink, W, D, H):
@@ -309,8 +367,13 @@ def write_cs(rows, boxes):
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    global SOLID_HALVES
+    for a in argv:
+        if a.startswith('--halves='): SOLID_HALVES = int(a.split('=', 1)[1])
     boxes = '--boxes' in argv; do_export = '--no-export' not in argv
     only = [a.split('=', 1)[1] for a in argv if a.startswith('--only=')]
+    cache = ([a.split('=', 1)[1] for a in argv if a.startswith('--cache=')] or [None])[0]   # dev: keep the raw voxelize result per piece
+    prev = {r['id']: r for r in json.load(open(REPORT))['shapes']} if os.path.exists(REPORT) else {}
     os.makedirs(OUT, exist_ok=True)
     rows = [None] * len(SHAPES)
     old = {}
@@ -325,12 +388,14 @@ def main():
             if only and piece not in only and i in old: rows[i] = old[i]; continue
             if objs is None: objs = load(pk)
             bm, size = piece_bm(objs, piece, pk, scale)
-            W, D, H = dims(size)
+            W, D, H = dims(size); cap = None
             if boxes:
                 raw, cells = box_runs(W, D, H, BOX_INK[role]), W * D * H
             else:
-                occ, ink = voxelize(bm, W, D, H)
-                occ, ink = tidy(occ, ink, W, D, H)
+                occ, ink = voxelize(bm, W, D, H, os.path.join(cache, piece + '.npy') if cache else None)
+                occ, ink = tidy(occ, ink, W, D, H, piece)
+                cap = roof_cap(bm, occ, ink, W, D, H) if piece in CAPS else None
+                if cap: print('ASSET-102 cap %s: %s' % (piece, cap))
                 raw, cells = runs_of(occ, ink, W, D, H)
             mesh = 'uc-kit-bldg-' + piece
             t0 = t1 = nbytes = 0
@@ -339,12 +404,14 @@ def main():
                 t0, t1, nbytes = export(bm.copy(), mesh, budget)
                 _, f1, fbytes = export(bm.copy(), mesh + FAR, max(120, int(t1 * FarShare)))   # the far LOD (push 2): about 30% of the near mesh
             bm.free()
+            if not do_export and i in prev:   # --no-export keeps the report's mesh numbers
+                t0, t1, nbytes, f1, fbytes = (prev[i].get(k, 0) for k in ('tris_before', 'tris_after', 'bytes', 'far_tris', 'far_bytes'))
             rows[i] = dict(id=i, key=('tower' if pk == TOWER else pk[:7]) + '/' + piece, mesh=mesh, role=role, scale=scale, W=W, D=D, H=H, front=2,
                            size=[round(size.x, 2), round(size.y, 2), round(size.z, 2)], cells=cells, tris_before=t0, tris_after=t1, far_tris=f1, far_bytes=fbytes,
-                           bytes=nbytes, hash=fnv1a(raw), runs=base64.b64encode(raw).decode('ascii'))
+                           bytes=nbytes, hash=fnv1a(raw), cap=cap, runs=base64.b64encode(raw).decode('ascii'))
             print('ASSET-102 bldg %-34s %3d x %3d x %3d  cells %7d  tris %5d  %7d bytes' % (piece, W, D, H, cells, t1, nbytes))
     write_cs(rows, boxes)
-    extras = bake_extras() if do_export else []
+    extras = bake_extras() if do_export else (json.load(open(REPORT)).get('extras', []) if os.path.exists(REPORT) else [])
     rep = [{k: v for k, v in r.items() if k != 'runs'} for r in rows]
     json.dump(dict(boxes=boxes, shapes=rep, extras=extras, bytes=sum(r['bytes'] + r.get('far_bytes', 0) for r in rep) + sum(e['bytes'] for e in extras),
                    tris=sum(r['tris_after'] for r in rep)),

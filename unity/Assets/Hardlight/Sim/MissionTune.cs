@@ -198,7 +198,7 @@ namespace Hardlight.Sim
         public float StopEliteHold = 15f;                // ... and while any living Riot Captain (Elite) is within this many metres of the console (deep playtest: no hold progress near a Captain)
         // ---- GDD-D195 (9), Convoy round 2 step 4: the truck is at risk (deep playtest: the pilot was the weak point, the truck never fell under 987/1200)
         public float TruckRunShare = 0.5f;               // the share of a leg's door walkers that run for the truck (0.5: every other one); they hunt it until a pilot hurts them or comes near
-        public float TruckRunPeel = 10f;                 // a runner gives up the truck when a pilot is within this many metres of it (or has hit it)
+        public float TruckRunPeel = 10f;                 // GDD-D195 (9)/(9b), accepted: a runner also gives up the truck when a pilot on its level comes within this many metres (or has hit it); 0 is (9c), Proposed: only a pilot's hit peels (the round 2 sweep: the 10 m peel left the runners 0% of truck damage)
         // ==== end of the Convoy race block ====
     }
 }
