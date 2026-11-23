@@ -43,7 +43,9 @@ namespace Hardlight.Tests
         [Test]
         public void NoDoorRecords_TheRaidSpawnsAndHashesAsBefore()
         {
-            var a = Stage(2); var b = Stage(2); b.SetConvoyMap(new ConvoyMap());
+            var keep = Raid.ConvoyMapFor; Raid a, b;
+            try { Raid.ConvoyMapFor = _ => null; a = Stage(2); } finally { Raid.ConvoyMapFor = keep; }
+            b = Stage(2); b.SetConvoyMap(new ConvoyMap());
             Assert.AreEqual(a.StateHash(), b.StateHash());
             a.segmentDrop(); b.segmentDrop();
             Assert.AreEqual(a.StateHash(), b.StateHash(), "the ring round the truck, the same draws");
