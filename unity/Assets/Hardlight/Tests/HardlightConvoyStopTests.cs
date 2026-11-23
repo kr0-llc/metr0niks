@@ -239,10 +239,13 @@ namespace Hardlight.Tests
         [Test]
         public void TheFirstBulwarkStandsInTheAvenueOnTheStopThreeToFourLeg()   // with two pilots (GDD-D161, GF-2: not solo; HardlightConvoyRaceTests.T23)
         {
-            var r = Make(2); r.DevConvoyTo(3); r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Truck.Shield = 0;
-            bool bulwark = false;
-            for (int t = 0; t < 60 * 60 && !bulwark; t++) { Follow(r); r.Step(null); r.Events.Clear(); bulwark = r.Enemies.Any(e => e.Kind == EnemyKind.Bulwark); }
-            Assert.IsTrue(bulwark);
+            RaidFixtures.WithBulwarks(() =>   // GDD-D190: Bulwarks are off in every mission; the rule runs with the switch on
+            {
+                var r = Make(2); r.DevConvoyTo(3); r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.BarOn = false; r.Truck.Shield = 0;
+                bool bulwark = false;
+                for (int t = 0; t < 60 * 60 && !bulwark; t++) { Follow(r); r.Step(null); r.Events.Clear(); bulwark = r.Enemies.Any(e => e.Kind == EnemyKind.Bulwark); }
+                Assert.IsTrue(bulwark);
+            });
         }
 
     }

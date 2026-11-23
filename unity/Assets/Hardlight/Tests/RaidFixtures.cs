@@ -10,6 +10,13 @@ namespace Hardlight.Tests
         /// GDD-D152 turned the revive at wave clears off; the revive tests build their raids with it on, so the rule path stays tested for a future rare revive item.
         public static readonly RulesProfile ReviveOn = RulesProfile.Default.With(p => p.ReviveAtClear = true);
 
+        /// GDD-D190 turned Bulwarks off in every mission; a test of a Bulwark rule runs its body with the switch on and restores it, so the rule path stays tested.
+        public static void WithBulwarks(System.Action body)
+        {
+            bool was = HlRoster.BulwarksOn; HlRoster.BulwarksOn = true;
+            try { body(); } finally { HlRoster.BulwarksOn = was; }
+        }
+
         /// A raid with no waves, `players` mechs, the default seed.
         public static Raid Quiet(int players = 1) => new Raid(HlTune.Seed, players, waves: false);
 

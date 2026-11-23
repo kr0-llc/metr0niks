@@ -56,6 +56,7 @@ namespace Hardlight.Tests
         [Test]
         public void Wave4_LandsItsWholeRoster_InThreeGroups_InOrder()
         {
+            RaidFixtures.WithBulwarks(() => {   // GDD-D190: Bulwarks off in missions; the group order runs with the switch on
             var r = Wave4();
             int total = r.Unlanded;
             var p = PlayOut(r);
@@ -68,6 +69,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(p.Groups[1].Contains(EnemyKind.Bulwark) || p.Groups[1].Contains(EnemyKind.Sniper), "Bulwarks, snipers and the other drones second");
             foreach (var k in p.Groups[2]) Assert.AreEqual(EnemyKind.Tick, k, "the tick pack last");
             Assert.AreEqual(ExtractPhase.Approach, r.Phase, "wave 4's clear lights the point");
+            });
         }
 
         [Test]

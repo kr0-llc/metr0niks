@@ -164,7 +164,7 @@ namespace Hardlight.Sim
         public float OvertimeFuse = 3f, OvertimeFuseSolo = 5f;     // seconds with nobody holding before the impound, by pilots in the mission (GF-3)
         public float OvertimeBudget = 60f;               // the longest one overtime lasts, held or not (EX-2)
         public int ClampEvery = 3;                       // from act 2 on, every Nth segment drop leads with a clamper
-        public float ClampBolt = 2f, ClampReach = 5f;    // a clamper this long within this many metres of the truck bolts its clamp on
+        public float ClampBolt = 2f, ClampReach = 5f;    // a clamper this long within this many metres of the truck's box bolts its clamp on
         public float ClampHp = 150f, ClampSoloScale = 0.7f, ClampHitR = 2f;   // the clamp's armour (x the alert's walker health scale; x the solo share), and how near an aim line must pass it
         // the bail-out's fields (BailAfterStop, BailWindow, BailPayShare, BailR, BailHold, BailOff) are gone with the bail (GDD-D182)
         public int Act3After = 4;                        // act 3 starts when this stop is cleared (the fork; ActStart2 still starts it at the slag spill if that stop runs)
