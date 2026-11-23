@@ -52,6 +52,8 @@ namespace Hardlight.Gen
         public int[] StairTop, StairFoot;
         public int StairSt;                            // z of the street the grand stair is cut into
         public int AvA, DeckX, DeckW, AvB, PodX;       // band edges along x
+        public int SlumMid;                            // Undercity pass C: band 1 is x < SlumMid, band 2 SlumMid..AvB (0 off the Undercity: band 2 starts at AvA)
+        public int WestRampZ = -1;                     // Undercity pass C (city-planning s14): the west on-ramp's foot z in the west lane (x AvA..DeckX), -1 none
         public int[] Streets;                          // z where each east-west street starts (St wide), west to east it runs the whole length
         public int PlazaSt, InsertSt, RampX, RampZ;    // the plaza street, the insertion street, the on-ramp foot
         public int[] Extract;                          // the extraction point (GDD-D101): the centre of its zone in metres (x, floor y, z), the Route's end
@@ -86,7 +88,7 @@ namespace Hardlight.Gen
     // Bulwarks and the 16 m boss side by side, and there are fewer, bigger buildings. The twin stays as the Raid Lab built it.
     public static class RaidGen
     {
-        public const int L = 480, D = 336, H = 96;   // metres (GDD-D121, kr0 2026-11-16: 480 for the uplink area; 400 from 2026-11-03, 192 x 192 before)
+        public const int L = 768, D = 512, H = 96;   // metres (Undercity pass C, GDD-D196 Proposed, kr0 2026-11-23 "much much bigger": 768 x 512; GDD-D121, kr0 2026-11-16: 480 for the uplink area; 400 from 2026-11-03, 192 x 192 before)
         public const int DeckY = 14, PodY = 20;      // top of the transit deck and of the podium
         public const int St = 20;                    // side street width (was 12): three mech widths, 16 m clear under an awning
         public const int DeckW = 34;                 // the transit deck (was 18): 26 m clear between its pillar rows (4 mech widths)
@@ -113,21 +115,32 @@ namespace Hardlight.Gen
         public static RaidLevel Generate(int seed, int v = 1, int[] radii = null) => Generate(seed, v, radii, null);
 
         /// <param name="under">The Undercity's tunables (null: UndercityGen.Default). A test passes its own (M12: they move nothing east of the avenue).</param>
-        public static RaidLevel Generate(int seed, int v, int[] radii, UndercityGen.Tune under)
+        public static RaidLevel Generate(int seed, int v, int[] radii, UndercityGen.Tune under) => Generate(seed, v, radii, under, null, null);
+
+        /// <param name="map">An authored map (Undercity pass C, Maps.AuthoredMap.Build): its streets, bands, lots, prims and west ramp replace the draws;
+        /// the podium and the uplink area are still drawn, from this seed (the map's fixed one).</param>
+        public static RaidLevel Generate(int seed, int v, int[] radii, UndercityGen.Tune under, Maps.MapSpec map, Maps.IKitShapes kits)
         {
             if (v < 1) throw new ArgumentException("voxels per metre must be 1 or more");
-            var b = new B(seed, v) { Radii = radii ?? ExtractRFallbacks, Under = under };
+            if (map != null && (map.L != L || map.D != D || map.H != H)) throw new FormatException($"map {map.Map} is {map.L} x {map.D} x {map.H}; RaidGen builds {L} x {D} x {H}");
+            var b = new B(seed, v) { Radii = radii ?? ExtractRFallbacks, Under = under, Map = map, Kits = kits ?? UcKitShapes.Provider };
             b.Build();
             b.G.MarkAllDirty();
             VaultSites.Place(b.Lv);   // GDD-D166: the street vaults and every vault's cameras, on their own stream (no voxel, no layout draw)
-            RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
+            if (map != null && map.Relays.Count > 0)   // Undercity pass C: the map's own relays
+            {
+                var spots = new List<int[]>();
+                foreach (var r in map.Relays) spots.Add(new[] { r.X, r.Y, r.Z, RelaySites.TierOf(r.Alert) });
+                RelaySites.PlaceAuthored(b.Lv, spots);
+            }
+            else RelaySites.Place(b.Lv);   // GDD-D167: the Uplink relays of every alert tier, on their own stream, after the vaults (no voxel, no layout draw)
             UndercityGen.MarkVaultFaces(b.Lv);   // Undercity pass B: the lots a street vault's door is set in (the views leave them bare)
             return b.Lv;
         }
 
         sealed class B
         {
-            public readonly VoxelGrid G; public readonly RaidLevel Lv = new RaidLevel(); public int[] Radii; public UndercityGen.Tune Under;
+            public readonly VoxelGrid G; public readonly RaidLevel Lv = new RaidLevel(); public int[] Radii; public UndercityGen.Tune Under; public Maps.MapSpec Map; public Maps.IKitShapes Kits;
             readonly int v; Rng R;   // never readonly: Rng is a mutable struct
             readonly List<int[]> reserved = new List<int[]>();
 
@@ -146,6 +159,11 @@ namespace Hardlight.Gen
             // A box in whole metres: x along, y up from the street top, z across.
             void Box(int x, int y, int z, int w, int h, int d, byte c) =>
                 G.FillBox(x * v, 1 + y * v, z * v, (x + w) * v, 1 + (y + h) * v, (z + d) * v, c);
+            int MapZ(string kind)
+            {
+                foreach (var m in Map.Landmarks) if (m.Kind == kind) return m.Z;
+                throw new FormatException("map: no '" + kind + "' landmark");
+            }
             void Paint(int x, int z, int w, int d, byte c) => G.FillBox(x * v, 0, z * v, (x + w) * v, 1, (z + d) * v, c);
             void AddMark(MarkKind k, int x, int y, int z, int[] holds = null) => Lv.Marks.Add(new Mark(k, x, y, z, holds));
 
@@ -188,7 +206,23 @@ namespace Hardlight.Gen
                 // Rows of blocks along x, split by 20 m east-west streets; every band shares them, so streets run through.
                 // Five or six rows that fill D exactly (the old loop could leave a last row 100 m deep).
                 var rows = new List<int[]>(); var streets = new List<int>();
-                int nr = Range(5, 7), each = (D - (nr - 1) * St) / nr;
+                int plazaSt, insertSt, stairSt, avA, podX;
+                if (Map != null)
+                {
+                    // the authored map: the east-west streets (kind street, the full length), the spine and the stair (landmarks), the bands
+                    foreach (var r in Map.Streets) if (r.Kind == "street" && r.X == 0 && r.W == L) { if (r.D != St) throw new FormatException($"east-west street at z {r.Z} is {r.D} m (RaidGen.St {St})"); streets.Add(r.Z); }
+                    streets.Sort();
+                    for (int i = 0, z = 0; i <= streets.Count; i++) { int z1 = i < streets.Count ? streets[i] : D; rows.Add(new[] { z, z1 }); if (i < streets.Count) z = streets[i] + St; }
+                    plazaSt = MapZ("spine"); stairSt = MapZ("stair");
+                    insertSt = streets.Find(s => Map.Insert.Z >= s && Map.Insert.Z < s + St);
+                    if (!streets.Contains(plazaSt) || !streets.Contains(stairSt) || !streets.Contains(insertSt) || plazaSt == insertSt || stairSt == plazaSt || stairSt == insertSt)
+                        throw new FormatException("map: the spine, the stair and the insertion need three different east-west streets");
+                    avA = Map.Bands[1]; podX = Map.Bands[3];
+                    if (Map.Bands[2] != avA + 14 + DeckW + RampW + 20) throw new FormatException($"map bands: band 4 starts at {Map.Bands[2]}, RaidGen's avenue puts AvB at {avA + 14 + DeckW + RampW + 20}");
+                }
+                else
+                {
+                int nr = 5 + Range(0, 1), each = (D - (nr - 1) * St) / nr;
                 for (int z = 0, i = 0; i < nr; i++)
                 {
                     int depth = i == nr - 1 ? D - z : each + Range(-2, 3);
@@ -196,23 +230,26 @@ namespace Hardlight.Gen
                     if (i < nr - 1) { z += depth; streets.Add(z); z += St; }
                 }
                 int n = streets.Count;
-                int plazaSt = streets[Range(1, n - 1)];                       // the skybridge lands here
-                int insertSt = Pct(50) ? streets[0] : streets[n - 1];
-                int stairSt = streets.Find(s => s != plazaSt && s != insertSt); // the loud way up (n >= 3, so one exists)
+                plazaSt = streets[Range(1, n - 1)];                       // the skybridge lands here
+                insertSt = Pct(50) ? streets[0] : streets[n - 1];
+                stairSt = streets.Find(s => s != plazaSt && s != insertSt); // the loud way up (n >= 3, so one exists)
+                avA = 296 + Range(0, 17);
+                podX = L - 256 + Range(0, 9);                              // pass C: the podium keeps s11's offsets from T; the megablock strip avB..podX is about 120 m
+                }
 
                 // Bands along x: undercity | west lane | deck pillars | ramp | east lane | civic strip | podium.
-                int avA = 80 + Range(0, 17), deckX = avA + 14, deckW = DeckW, rampX = deckX + deckW;   // the ramp runs flush to the deck edge
+                int deckX = avA + 14, deckW = DeckW, rampX = deckX + deckW;   // the ramp runs flush to the deck edge
                 int avB = rampX + RampW + 20;   // the east lane beside the ramp
-                int podX = avB + 44 + Range(0, 9);
                 int pc = plazaSt + St / 2;                                     // plaza centre line
                 int dmid = deckX + deckW / 2;                                  // the centre lane under the deck
-                Lv.AvA = avA; Lv.DeckX = deckX; Lv.DeckW = deckW; Lv.AvB = avB; Lv.PodX = podX; Lv.StairSt = stairSt;
+                Lv.AvA = avA; Lv.SlumMid = Map != null ? Map.Bands[0] : UndercityGen.SlumMidOf(avA); Lv.DeckX = deckX; Lv.DeckW = deckW; Lv.AvB = avB; Lv.PodX = podX; Lv.StairSt = stairSt;
                 Lv.Streets = streets.ToArray(); Lv.PlazaSt = plazaSt; Lv.InsertSt = insertSt; Lv.RampX = rampX;
 
                 // ---- Undercity (pass B, 2026-11-23): coherent tenements, the walled block and the terrace mound on the Undercity's own stream
                 // (UndercityGen, seed ^ UndercityGen.Stream). Nothing in it draws from this stream, so x >= AvA never moves for an Undercity change.
                 // The rows, the streets, the insertion street, AvA and the 4 m avenue kerb are this stream's, drawn above as before.
-                Lv.Under = UndercityGen.Build(G, v, Lv.Seed, rows, Lv.Streets, insertSt, avA, Under);
+                Lv.Under = Map != null ? UndercityGen.FromMap(G, v, Map, Kits, Lv.Streets, rows, insertSt, avA, Lv.SlumMid)
+                    : UndercityGen.Build(G, v, Lv.Seed, rows, Lv.Streets, insertSt, avA, plazaSt, Under);
 
                 // ---- The avenue and the transit deck on paired pillars every 16 m; each pair holds the spans either side.
                 for (int z = 0; z < D; z += 8) Paint(dmid, z, 1, 4, Ink.Lane);
@@ -253,10 +290,36 @@ namespace Hardlight.Gen
                 Box(rampX - 2, DeckY - 2, rz + 2 * DeckY, 2, 2, 12, Ink.Deck);   // the deck edge over the last 2 m of the landing
                 int rampTopZ = rz + 2 * DeckY + 6; Lv.RampZ = rz;
 
+                // Undercity pass C (city-planning s14): the west on-ramp, in the west lane (x AvA..DeckX), rising along +z inside the row past the
+                // insertion street, so the slum reaches the deck on foot. Its 40 m sit inside one row, so every east-west street still meets the lane.
+                {
+                    int si = streets.IndexOf(insertSt), wr = insertSt == streets[0] ? si + 1 : si;   // the row on the district's inner side of the insertion street
+                    int rz0 = rows[wr][0] + 4, rz1 = rows[wr][1] - 4;
+                    if (Map != null)
+                    {
+                        foreach (var mr in Map.Ramps)
+                            if (mr.X == avA && mr.Dir == 2)
+                            {
+                                if (mr.W != RampW || mr.L != rampLen || mr.Y1 != DeckY) throw new FormatException("map: the west ramp is RampW wide, 2 DeckY + 12 long and rises to DeckY");
+                                for (int i = 0; i < DeckY; i++) Box(avA, 0, mr.Z + 2 * i, RampW, i + 1, 2, Ink.Pave);
+                                Box(avA, 0, mr.Z + 2 * DeckY, RampW, DeckY, 12, Ink.Pave);
+                                Lv.WestRampZ = mr.Z;
+                            }
+                    }
+                    else if (rz1 - rz0 >= rampLen)
+                    {
+                        int wz = rz0 + Range(0, rz1 - rz0 - rampLen + 1);
+                        for (int i = 0; i < DeckY; i++) Box(avA, 0, wz + 2 * i, RampW, i + 1, 2, Ink.Pave);
+                        Box(avA, 0, wz + 2 * DeckY, RampW, DeckY, 12, Ink.Pave);
+                        Lv.WestRampZ = wz;
+                    }
+                }
+
                 // Deck parapets, open where the ramp and the skybridge join.
                 for (int z = 0; z < D; z++)
                 {
-                    Box(deckX, DeckY, z, 1, 1, 1, Ink.Rail);
+                    bool wgap = Lv.WestRampZ >= 0 && z >= Lv.WestRampZ + 2 * DeckY && z < Lv.WestRampZ + rampLen;
+                    if (!wgap) Box(deckX, DeckY, z, 1, 1, 1, Ink.Rail);
                     bool gap = (z >= rz + 2 * DeckY && z < rz + rampLen) || (z >= plazaSt && z < plazaSt + St);
                     if (!gap) Box(deckX + deckW - 1, DeckY, z, 1, 1, 1, Ink.Rail);
                 }
@@ -268,8 +331,47 @@ namespace Hardlight.Gen
                     Box(x, top - 2, plazaSt, 1, 2, St, Ink.Deck);
                 }
 
-                // ---- Civic strip: mid-rise offices between the avenue and the podium wall, with open lots between them.
-                foreach (var row in rows)
+                // ---- Civic strip (pass C, city-planning s14 band 4): whole pack_08 megablocks in two lot columns either side of a 20 m north-south
+                // street, at most one per row and column, flush to a street, the rows on the spine 48 m or lower; voxel offices where none fits.
+                int civicMid = ((avB + podX) / 2 - St / 2) & ~3;
+                var megas = UcKitShapes.OfRole(UcKitRole.Megablock); var megaUse = new int[UcKitShapes.All.Length];
+                if (Map != null)
+                {
+                    foreach (var m in Map.Lots)
+                    {
+                        if (m.X < avB || m.Y != 0) continue;
+                        if (m.X >= podX) throw new FormatException($"map lot {m.Shape} at x {m.X}: the podium is drawn (no street lots past PodX {podX})");
+                        var l = UndercityGen.StampMapLot(Lv.Under, G, v, Kits, m, 4);
+                        reserved.Add(new[] { l.X, l.Z, l.W, l.D });
+                    }
+                }
+                else if (Lv.Under != null && megas.Count > 0)
+                {
+                    Lv.Under.Cross.Add(new[] { civicMid, St });
+                    for (int ri = 0; ri < rows.Count; ri++)
+                        foreach (var col in new[] { new[] { avB, civicMid }, new[] { civicMid + St, podX - 6 } })
+                        {
+                            int z0 = rows[ri][0], z1 = rows[ri][1], cw = col[1] - col[0];
+                            bool spineRow = z1 == plazaSt || z0 == plazaSt + St;
+                            int face = z0 == 0 ? 2 : z1 >= D ? 3 : Pct(50) ? 2 : 3;
+                            UcKitShape pick = null; int best = int.MaxValue, pr = 0;
+                            int k0 = Range(0, megas.Count);
+                            for (int j = 0; j < megas.Count; j++)
+                            {
+                                var s = megas[(k0 + j) % megas.Count]; int r = s.RotFacing(face);
+                                if (s.WX(r) > cw || s.WZ(r) > z1 - z0 - 4 || spineRow && s.H > 48) continue;
+                                if (megaUse[s.Id] < best) { best = megaUse[s.Id]; pick = s; pr = r; }
+                            }
+                            if (pick == null || !Pct(80)) continue;
+                            megaUse[pick.Id]++;
+                            int w = pick.WX(pr), d = pick.WZ(pr), bx = col[0] == avB ? avB : col[1] - w,   // flush to the east lane (the band-3 vault faces, VaultSites) or to the podium wall
+                                 bz = face == 2 ? z1 - d : z0;
+                            UndercityGen.StampKit(Lv.Under, G, v, pick, bx, 0, bz, pr, 4, ri, face == 2 ? 1 : -1, face);
+                            reserved.Add(new[] { bx, bz, w, d });
+                            if (Pct(30)) AddMark(MarkKind.Camera, bx, Math.Min(pick.H, 12), bz);
+                        }
+                }
+                else foreach (var row in rows)
                     for (int x = avB; x < podX - 6;)
                     {
                         int z0 = row[0], z1 = row[1];
@@ -297,7 +399,7 @@ namespace Hardlight.Gen
                 // from the east edge, centred in z; a 63 m clear disc; the 63 to 90 m edge band with its breakables and radial gaps; the
                 // metroliner station east, the hospital on the side away from the insertion, the vault and its colonnade opposite. Later steps
                 // keep out of its 180 m square.
-                int tx = L - TerminalFromEast, tz = D / 2 + Range(-8, 9);
+                int tx = L - TerminalFromEast, tz = Map != null ? MapZ("terminal") : D / 2 + Range(-8, 9);
                 int exR = Radii[Radii.Length - 1];
                 foreach (int tryR in Radii) if (tx - tryR - 8 >= podX && tz - tryR - 8 >= 0 && tz + tryR + 8 <= D) { exR = tryR; break; }
                 Lv.ExtractR = exR; Lv.Extract = new[] { tx, PodY, tz };
@@ -732,6 +834,22 @@ namespace Hardlight.Gen
                 int top = Range(81, 87), face = Sd > 0 ? hz : hz + 55;
                 Lv.Hospital[4] = top;
                 reserved.Add(new[] { hx - 2, hz - 2, 70, 60 });
+                // Undercity pass C (kr0 2026-11-23): the hospital is the whole pack_12 kit building, centred on its 56 x 56 lot, its front toward T.
+                var kit = UcKitShapes.Find("Hospital_Cross_Tower_Main");
+                if (kit != null)
+                {
+                    int r = kit.RotFacing(Sd > 0 ? 3 : 2), w = kit.WX(r), d = kit.WZ(r);
+                    if (w <= 56 && d <= 56)
+                    {
+                        Lv.Hospital[4] = PodY + kit.H;
+                        UndercityGen.StampKit(Lv.Under, G, v, kit, hx + (56 - w) / 2, PodY, hz + (56 - d) / 2, r, 5, -1, 0, Sd > 0 ? 3 : 2);
+                        int fz0 = Lv.Forecourt[1];
+                        Box(Lv.Forecourt[0], PodY - 1, fz0, 56, 1, 26, Ink.Pave);
+                        Box(Lv.Forecourt[0], PodY - 1, Sd > 0 ? fz0 : fz0 + 25, 56, 1, 1, Ink.NeonCyan);
+                        AddDeck(true, Zs(Sd, 68, 78), 10, TX - 40, TX + 8, CanopyTop, PodY, new List<int> { TX - 33, TX - 17, TX - 1 }, Ink.Glass);
+                        return;
+                    }
+                }
                 Box(hx, PodY, hz, 56, 12, 56, Ink.Cream);
                 Windows(hx, PodY, hz, 56, 56, 12, Ink.WinCyan, 40);
                 Box(hx, PodY + 11, hz, 56, 1, 56, Ink.Glass);

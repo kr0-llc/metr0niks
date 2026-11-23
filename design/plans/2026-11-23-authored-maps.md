@@ -13,13 +13,13 @@ kr0, 2026-11-23: "for maps. we don't need to support multiple different maps or 
 | `bounds` | `L, D, H`: the grid is L x (H + 1) x D at 1 voxel a metre |
 | `bands` | 4 rising x values where bands 2, 3, 4 and 5 start (band 1 is `x < bands[0]`) |
 | `insert` | `x, y, z`: pilot 1's drop; pilot 2 lands beside |
-| `lots` | Whole kit buildings: `shape` (`"kit/pack/piece"`), `x, z` (the min corner of the placed footprint), `rot` 0 to 3 (Unity yaw 90·rot about the footprint centre), optional `y` (ground) |
+| `lots` | Whole kit buildings: `shape` (`"kit/pack/piece"`), `x, z` (the min corner of the placed footprint), `rot` 0 to 3 (Unity yaw 90·rot about the footprint centre), optional `y` (ground), optional `scalePct` (100, 150 or 200; default 100; added 2026-11-23, not a format bump): the piece stamped at that scale, footprint and run heights rounded to whole metres, each scaled column reading the source column under its centre (`KitStamp`, integers only); the view scales the mesh the same |
 | `streets` | Rects `kind` (street, lane, plaza, yard, alley), `x, z, w, d`: ground the validator keeps clear |
 | `decks` | The overpass, station and canopies as today's `Deck`: `kind, alongX, a0, w, l0, l1, top, floor, pairs[]`, optional `skin` (a kit key the view lays over each span, e.g. pack_03) |
 | `ramps` | `x, z, w, l, y0, y1, dir` (0 +x, 1 −x, 2 +z, 3 −z), optional `ink` |
 | `landmarks` | `kind` (hospital, metro, terminal, extract, podium, monument ...) with a box `x, y, z, w, d, h` or a point; `r` for the extraction zone |
 | `vaults` | Door `x, y, z`, `dir` (the face), `band`, `cams[]` (2 points) |
-| `relays` | `x, y, z, alert`: the lowest alert tier that uses the spot |
+| `relays` | `x, y, z, alert`: the alert whose relay set holds the spot (1, 2, or 3 for alert 3 on; list a spot once per set), optional `id` (a unique label; added 2026-11-23, not a format bump). When the list is not empty Build places exactly these (`RelaySites.PlaceAuthored`, fallback chains computed) and `RelaySites.Violations` checks GDD-D180 in the map test |
 | `pockets` | `x, y, z, r, band`, optional `waves[]` (empty means every wave of its band) |
 | `prims` | Voxel-only pieces that are not kit pieces: `kind` box or ramp, `ink` (a name from `Gen/Ink.cs`), `x, y, z, w, h, d, dir` |
 

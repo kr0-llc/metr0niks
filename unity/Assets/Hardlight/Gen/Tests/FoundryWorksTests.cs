@@ -31,8 +31,8 @@ namespace Hardlight.Gen.Tests
 
         // Recorded 2026-11-23 (Unity 6000.6.5f1's bundled Mono, command line, implementer; it reproduces the Editor's FoundryGen and
         // FoundryStructure pins bit for bit), cause: slice G, the war works pass (the first record; re-record only with a cause line).
-        [TestCase(1, "0000000000000000")]
-        [TestCase(4242, "0000000000000000")]
+        [TestCase(1, "ff88c812a9f5ab90")]
+        [TestCase(4242, "6bb7637551e31fae")]
         public void MatchesTheRecordedWorksHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");

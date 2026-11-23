@@ -10,7 +10,7 @@ namespace Hardlight.Gen.Maps
     public static class AuthoredMap
     {
         /// <summary>Where map text comes from: name ("undercity") to JSON. Set once at boot by the Runtime, or by a test.</summary>
-        public static Func<string, string> Source;
+        public static Func<string, string> Source = FileSource;
 
         public static bool Has(string name) { if (Source == null) return false; try { return Source(name) != null; } catch { return false; } }
 
@@ -33,7 +33,12 @@ namespace Hardlight.Gen.Maps
             s.Bands = root.Ints("bands");
             var ins = root.Obj("insert"); s.Insert = Pt(ins);
             foreach (var o in root.Objs("lots"))
-            { s.Lots.Add(new MapLot { Shape = o.Str("shape"), X = o.Int("x"), Z = o.Int("z"), Rot = o.Int("rot", 0), Y = o.Int("y", 0) }); o.Done(); }
+            {
+                int pct = o.Int("scalePct", 100);
+                if (pct != 100 && pct != 150 && pct != 200) throw new FormatException("$.lots: scalePct " + pct + " (100, 150 or 200)");
+                s.Lots.Add(new MapLot { Shape = o.Str("shape"), X = o.Int("x"), Z = o.Int("z"), Rot = o.Int("rot", 0), Y = o.Int("y", 0), ScalePct = pct });
+                o.Done();
+            }
             foreach (var o in root.Objs("streets"))
             { s.Streets.Add(new MapRect { Kind = o.Str("kind"), X = o.Int("x"), Z = o.Int("z"), W = o.Int("w"), D = o.Int("d") }); o.Done(); }
             foreach (var o in root.Objs("decks"))
@@ -59,7 +64,12 @@ namespace Hardlight.Gen.Maps
                 o.Done();
             }
             foreach (var o in root.Objs("relays"))
-            { s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = o.Int("alert") }); o.Done(); }
+            {
+                int al = o.Int("alert");
+                if (al < 1 || al > 3) throw new FormatException("$.relays: alert " + al + " (1, 2 or 3)");
+                s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = al, Id = o.Str("id", null) });
+                o.Done();
+            }
             foreach (var o in root.Objs("pockets"))
             {
                 s.Pockets.Add(new MapPocket { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), R = o.Int("r"), Band = o.Int("band"), Waves = o.Ints("waves", true) ?? new int[0] });
@@ -98,7 +108,32 @@ namespace Hardlight.Gen.Maps
         /// </summary>
         public static RaidLevel Build(MapSpec spec, IKitShapes shapes, int seed)
         {
-            throw new NotImplementedException("AuthoredMap.Build: Undercity pass C implementer (plan section 'Loader')");
+            // Undercity pass C, push 1: the slum, the megablock strip, the streets, the bands and the west ramp come from the map; the avenue,
+            // the deck, the podium and the uplink area are still RaidGen's code, drawn from the map's fixed stream (MapSeed), as are the vault and
+            // relay sites (VaultSites, RelaySites). So the whole district is a function of the file: the run seed moves nothing in it.
+            if (spec == null) throw new ArgumentNullException(nameof(spec));
+            if (spec.Map != "undercity") throw new NotSupportedException("AuthoredMap.Build knows the undercity map only (the Foundry's is its thread's)");
+            if (spec.Bands == null || spec.Bands.Length != 4) throw new FormatException("map bands: 4 values");
+            return RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
+        }
+
+        /// <summary>The fixed stream the not-yet-authored parts (podium, uplink area, vault and relay sites) are drawn from.</summary>
+        public const int MapSeed = 4;
+
+        /// <summary>The Editor and test default for Source: Assets/Hardlight/Resources/Maps/&lt;name&gt;.json under the working folder (a player sets Source at boot).</summary>
+        public static string FileSource(string name)
+        {
+            var p = System.IO.Path.Combine("Assets", "Hardlight", "Resources", "Maps", name + ".json");
+            return System.IO.File.Exists(p) ? System.IO.File.ReadAllText(p) : null;
+        }
+
+        static readonly Dictionary<string, MapSpec> parsed = new Dictionary<string, MapSpec>();
+        /// <summary>Load, parsed once per text (a raid builds its district on every restart).</summary>
+        public static MapSpec LoadCached(string name)
+        {
+            var json = Source != null ? Source(name) : null;
+            if (json == null) throw new FormatException("map '" + name + "' not found");
+            lock (parsed) { if (!parsed.TryGetValue(json, out var s)) { s = Parse(json); parsed[json] = s; } return s; }
         }
 
         static MapExt ExtItem(Dictionary<string, object> d, string path)

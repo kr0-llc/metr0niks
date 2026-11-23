@@ -511,6 +511,75 @@ MonoBehaviour:
   - name: uc-kit-WaterTank-3
     mesh: {fileID: 4842032885689359960, guid: 5ece0fac5a2368b48ba4a6db80b8e815, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Hero_Stack_Megablock
+    mesh: {fileID: 4108115291672587848, guid: d9b78e87b309c6021afba2ae9a104513, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Hospital_Cross_Tower_Main
+    mesh: {fileID: 8337139753647041065, guid: d80ab5a05b402fe4dbf6891fee160506, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Kowloon_Hero_Walled_Block
+    mesh: {fileID: -3632209311136732541, guid: 1aaf8d7b34791d9638cf20b5c59beb8b, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-PodTower_A
+    mesh: {fileID: 6047430501402545053, guid: 81153c8ccccad4d2289a5e16b788cdc2, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-PodTower_B
+    mesh: {fileID: 1792103230972199053, guid: 967554ef1afae2ebf9eadc2fdef7a9a3, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-PodTower_C
+    mesh: {fileID: -7046041246494627755, guid: 8c990bee810782524bb9e0abfcef2835, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Bridged_Alley_Block_A
+    mesh: {fileID: 3816847672165100086, guid: ea35699343c485f5099a34191f94375d, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Curved_Drum_Tower
+    mesh: {fileID: 6755973733115859994, guid: 2db73fe54d5a753c78b94df4dcf67a00, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Cylindrical_Silo_Cluster
+    mesh: {fileID: 1550158840683123848, guid: 0e9af45c89dc84bb5957fa05a81ad4b6, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Mega_Wedge_Ramp
+    mesh: {fileID: -5380294716212186124, guid: aa505f3d1463c2e2c8be20507db55430, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Night_Neon_Block_B
+    mesh: {fileID: -1316710972204300279, guid: 046d6e873297737328eaf7529d2ddcc0, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Podium_Command_Spire
+    mesh: {fileID: -3470142590344004070, guid: 6d157d24ec6c5aec6ac60761bef29447, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Skyscraper_Cantilever_B
+    mesh: {fileID: 1571365440336543751, guid: 55998ec80bdab9c699be919f625b214c, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Skyscraper_Olive_A
+    mesh: {fileID: 7348461534789233423, guid: 0ceb8fc02c46fbdbf851ccb851a362ad, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_01_Bicycle_Shop
+    mesh: {fileID: -3731974916524167928, guid: f2191e315ee7e3550ab77beb1b80aa55, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_02_Yellow_Arch_Tower
+    mesh: {fileID: 2756320437171724681, guid: 2c38dda4a2512bce7ab1fd9ed29653ce, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_03_Purple_Corner_Shop
+    mesh: {fileID: 8678418211548493932, guid: af4205a4fd377363d90502725d92b106, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_04_Twin_Tank_Diner
+    mesh: {fileID: -8794298014540421542, guid: 8d6a7aba8f193862d8d860309b95aeab, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_05_Stairway_Alley_Block
+    mesh: {fileID: -3788975719172366381, guid: a59bdec2e61ebd61d9c668125ced949c, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_06_Curved_Izakaya
+    mesh: {fileID: -2277557365708160383, guid: fd98f288529d6314a95b4c35116fcf4d, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_07_Tall_Olive_Tenement
+    mesh: {fileID: 6202627405826531663, guid: 02cf96029f6f167daa7e971aa61c6029, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_08_Narrow_Ramen_Shop
+    mesh: {fileID: 3024895400573509308, guid: 6f7a1edfd805fe52da3a1cb4e26386fe, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-cyberpunk_tower
+    mesh: {fileID: -7772961755856510185, guid: 3278d85638028d990b727b37b0e55517, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-house-AC_Condenser_Curved_WideGrille_D
     mesh: {fileID: -3249225052244375308, guid: 76d2b737e6394c6729a9608400b8f5f9, type: 3}
     texture: {fileID: 0}

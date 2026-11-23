@@ -369,6 +369,110 @@ namespace Hardlight.Gen
             return bestPartial;   // a short tier: the lock asks for what stands
         }
 
+        // ================= authored relays (Undercity pass C: an authored map's `relays`; design/plans/2026-11-23-authored-maps.md)
+
+        /// <summary>Places the relays an authored map names: each spot is x, y (metres above the street, as Mark.Y), z and its tier mask (Tier1, Tier2,
+        /// Tier3 bits; spots on one cell merge). Kind from the cell (Pocket, Under, else Street; a Roof needs its jet cell, so not here), relax 0, and
+        /// the fallback chain as placed relays get it, on this stream. The sites are the author's: Violations says what GDD-D180 thinks of them.</summary>
+        public static void PlaceAuthored(RaidLevel lv, IList<int[]> spots)
+        {
+            if (lv.Grid == null || lv.Extract == null) return;
+            var w = new Walk(lv.Grid, 0);
+            int tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]);
+            var fromT = tNode >= 0 ? w.Dijkstra(tNode) : null;
+            var doors = new List<int[]>();
+            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Vault) doors.Add(new[] { m.X, m.Z });
+            var R = new Rng(lv.Seed ^ Stream);
+            var placed = new List<Mark>();
+            foreach (var sp in spots)
+            {
+                int x = sp[0], y = sp[1], z = sp[2], tier = sp[3];
+                int at = placed.FindIndex(o => o.X == x && o.Z == z && o.Y == y);
+                if (at >= 0) { placed[at].Holds[0] |= tier; continue; }
+                var kind = lv.PocketAt(x + 0.5f, z + 0.5f) >= 0 ? RelayKind.Pocket : Covered(lv.Grid, x, y + 1, z) ? RelayKind.Under : RelayKind.Street;
+                var holds = new int[6 + 3 * Fallbacks];
+                for (int k = 0; k < holds.Length; k++) holds[k] = -1;
+                holds[0] = tier; holds[1] = (int)kind; holds[2] = 0;
+                if (fromT != null)
+                {
+                    var fb = Chain(lv, w, fromT, doors, new Cand { X = x, Y = y + 1, Z = z, Kind = kind }, ref R);
+                    for (int k = 0; k < fb.Count; k++) { holds[6 + 3 * k] = w.X[fb[k]]; holds[7 + 3 * k] = w.Y[fb[k]]; holds[8 + 3 * k] = w.Z[fb[k]]; }
+                }
+                placed.Add(new Mark(MarkKind.Relay, x, y, z, holds));
+            }
+            lv.Marks.AddRange(placed);
+        }
+
+        /// <summary>What GDD-D180 says of a level's relays (authored or placed): one line per broken clause, empty when every relay and tier keeps
+        /// the strict rules. Loop: the strict cap (350 m) is reported, and the relaxed cap (450 m, EX-12) is named when the loop is under it.</summary>
+        public static List<string> Violations(RaidLevel lv)
+        {
+            var bad = new List<string>();
+            var g = lv.Grid; int tx = lv.Extract[0], tz = lv.Extract[2], ix = lv.Route[0][0], iz = lv.Route[0][2];
+            var doors = new List<int[]>(); int[] podDoor = null;
+            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Vault) { doors.Add(new[] { m.X, m.Z }); if (m.Y >= RaidGen.PodY) podDoor = new[] { m.X, m.Z }; }
+            var w = new Walk(g, 0);
+            int tNode = w.NodeNear(tx, lv.Extract[1] + 1, tz);
+            var fromT = w.Dijkstra(tNode);
+            foreach (var m in lv.Marks)
+            {
+                if (m.Kind != MarkKind.Relay) continue;
+                string at = $"relay {m.X},{m.Y},{m.Z}";
+                if (Dist(m.X, m.Z, tx, tz) < NearT) bad.Add($"{at}: under {NearT} m from the terminal");
+                if (Dist(m.X, m.Z, ix, iz) < InsertApart) bad.Add($"{at}: under {InsertApart} m from the insertion");
+                if (m.X < EdgeIn || m.Z < EdgeIn || m.X > g.W - 1 - EdgeIn || m.Z > g.D - 1 - EdgeIn) bad.Add($"{at}: within {EdgeIn} m of an edge");
+                if (VaultSites.OffRoute(lv, m.X + 0.5f, m.Z + 0.5f) < OffLo) bad.Add($"{at}: under {OffLo} m off the Route");
+                if (!VaultOk(m.X, m.Z, doors, podDoor, PodVaultApart)) bad.Add($"{at}: too near a vault door");
+                int n = w.NodeNear(m.X, Floor(m), m.Z);
+                if (n < 0 || fromT[n] == int.MaxValue) bad.Add($"{at}: not reached on foot from the terminal");
+            }
+            foreach (int tier in new[] { Tier1, Tier2, Tier3 })
+            {
+                var l = new List<Mark>();
+                foreach (var m in lv.Marks) if (m.Kind == MarkKind.Relay && m.Holds != null && (m.Holds[0] & tier) != 0) l.Add(m);
+                if (l.Count < CountOf(tier)) bad.Add($"tier {tier}: {l.Count} relays, {CountOf(tier)} asked");
+                if (tier != Tier3 && l.Count >= 2)
+                {
+                    if (Quarter(lv, l[0].X, l[0].Z) != 0 && Quarter(lv, l[1].X, l[1].Z) != 0) bad.Add($"tier {tier}: no relay in the insertion's quarter");
+                    if (Dist(l[0].X, l[0].Z, l[1].X, l[1].Z) < Apart) bad.Add($"tier {tier}: the two are under {Apart} m apart");
+                    if (CosAround(lv, l[0].X, l[0].Z, l[1].X, l[1].Z) > CosOf(Angle)) bad.Add($"tier {tier}: the two are under {Angle} degrees round the terminal");
+                }
+                if (tier == Tier3)
+                    for (int i = 0; i < l.Count; i++) for (int j = i + 1; j < l.Count; j++)
+                    {
+                        if (Dist(l[i].X, l[i].Z, l[j].X, l[j].Z) < Apart3) bad.Add($"tier 4: {l[i].X},{l[i].Z} and {l[j].X},{l[j].Z} under {Apart3} m apart");
+                        if (CosAround(lv, l[i].X, l[i].Z, l[j].X, l[j].Z) > CosOf(Angle3)) bad.Add($"tier 4: {l[i].X},{l[i].Z} and {l[j].X},{l[j].Z} under {Angle3} degrees round the terminal");
+                    }
+                if (l.Count >= 2)
+                {
+                    long loop = LoopMetres(lv, l);
+                    if (loop > LoopCap) bad.Add($"tier {tier}: loop {loop} m over the {LoopCap} m cap{(loop <= LoopCapRelaxed ? $" (inside the relaxed {LoopCapRelaxed} m)" : "")}");
+                }
+            }
+            return bad;
+        }
+
+        /// <summary>For authoring: a spot's loop share (the walk from the podium's top to it and on to the terminal, less the direct walk, metres), or -1.</summary>
+        public sealed class Probe
+        {
+            readonly RaidLevel lv; readonly Walk w; readonly int[] fromT, fromS; readonly int sNode, tNode;
+            public Probe(RaidLevel lv)
+            {
+                this.lv = lv; w = new Walk(lv.Grid, 0);
+                tNode = w.NodeNear(lv.Extract[0], lv.Extract[1] + 1, lv.Extract[2]); fromT = w.Dijkstra(tNode);
+                var pod = lv.Route[Math.Min(7, lv.Route.Length - 1)];
+                sNode = w.NodeNear(pod[0], pod[1] + 1, pod[2]); fromS = w.Dijkstra(sNode);
+            }
+            public long Share(int x, int y, int z)
+            {
+                int n = w.NodeNear(x, y + 1, z);
+                if (n < 0) return -1;
+                long s = ShareOf(fromS, fromT, sNode, tNode, n, 0);
+                return s == long.MaxValue ? -1 : s;
+            }
+            public float OffRoute(int x, int z) => VaultSites.OffRoute(lv, x + 0.5f, z + 0.5f);
+        }
+
         /// <summary>For tests and tuning: the shortest walk from the podium's top through the best pair of these relays to the terminal, less the
         /// direct walk (metres; long.MaxValue when a leg breaks). A Roof relay counts its jet cell plus the rise.</summary>
         public static long LoopMetres(RaidLevel lv, IList<Mark> relays)
