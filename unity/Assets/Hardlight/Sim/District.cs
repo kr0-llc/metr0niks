@@ -260,6 +260,9 @@ namespace Hardlight.Sim
             if (grounded.Length < Chunks.Count) grounded = new bool[Chunks.Count + 64];
             Array.Clear(grounded, 0, grounded.Length);
             grounded[GroundId] = true; q.Clear(); q.Enqueue(GroundId);
+            if (!charging && Immune.Count > 0)   // GDD-D164: outside a charge's chain an immune chunk stands as if on the ground, and so does what rests on it
+                foreach (var c in Chunks)
+                    if (Immune.Contains(c.Id) && Carries(c) && !grounded[c.Id]) { grounded[c.Id] = true; q.Enqueue(c.Id); }
             while (q.Count > 0)
             {
                 var c = Chunks[q.Dequeue()];
@@ -283,6 +286,7 @@ namespace Hardlight.Sim
             foreach (var c in Chunks)
             {
                 if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
+                if (!charging && Immune.Count > 0 && Immune.Contains(c.Id)) continue;   // GDD-D164: an immune chunk lets go only in a charge's chain (Charged comes only from Collapse, whose one sim caller is the Sabotage charge)
                 c.State = ChunkState.Creaking; c.Timer = c.Kind == ChunkKind.Span ? Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
                 if (charging) Charged.Add(c.Id);
                 c.LastBy = settleBy;   // GDD Kill credit: what a break brings down belongs to the mech that broke it (nobody's when an enemy did)
@@ -304,6 +308,7 @@ namespace Hardlight.Sim
         {
             var c = ChunkAtCell(x, y, z);
             if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || amount <= 0) return false;
+            if (Immune.Count > 0 && Immune.Contains(c.Id)) return false;   // a Foundry support or the chimney (RaidHazards, GDD-D164): only a Sabotage charge brings it down
             int stage = c.Stage;
             c.Hp -= amount; c.LastBy = by;
             int shot = BlocksShot(c);
@@ -320,6 +325,7 @@ namespace Hardlight.Sim
 
         public void Break(Chunk c)
         {
+            if (Immune.Count > 0 && Immune.Contains(c.Id)) return;   // GDD-D164: nothing breaks a support or the stack but its charge (the boss's slam calls this directly)
             c.Hp = 0; c.State = ChunkState.Gone; Broken++;
             OnBreak?.Invoke(c);
             Emit(HlEv.ChunkBroken, c);
@@ -357,10 +363,13 @@ namespace Hardlight.Sim
 
         public void Step(float dt)
         {
+            if (toppleGroup != null) stepTopple(dt);
+            bool held = ToppleStep == 0 || ToppleStep == 1;
             for (int k = 0; k < Chunks.Count; k++)
             {
                 var c = Chunks[k];
                 if (c.State != ChunkState.Creaking) continue;
+                if (held && inTopple.Contains(k)) continue;   // the chimney's group creaks and swings on its own clock (stepTopple)
                 if ((c.Timer -= dt) > 0) continue;
                 LetGo(c);
             }
@@ -477,14 +486,14 @@ namespace Hardlight.Sim
         public readonly HashSet<int> Charged = new HashSet<int>();
         bool charging;
 
-        /// <summary>The Strike's charge (slice 5): every standing block, pillar or cap in the list lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse: it lands, crushes and leaves rubble), and the support rules settle once for all of them. By is the planter, who is credited. Returns how many were set creaking.</summary>
-        public int Collapse(List<Chunk> list, int by)
+        /// <summary>The Strike's charge (slice 5): every standing block, pillar or cap in the list lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse: it lands, crushes and leaves rubble), and the support rules settle once for all of them. By is the planter, who is credited. Only a Sabotage charge (sabotage true, RaidStrike.blow) lets an Immune chunk go (GDD-D164). Returns how many were set creaking.</summary>
+        public int Collapse(List<Chunk> list, int by, bool sabotage = false)
         {
             int n = 0;
             charging = true;
             foreach (var c in list)
             {
-                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble) continue;
+                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble || (!sabotage && Immune.Contains(c.Id))) continue;
                 c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime; c.LastBy = by; Charged.Add(c.Id);
                 Emit(HlEv.ChunkCreak, c); n++;
             }
@@ -504,6 +513,135 @@ namespace Hardlight.Sim
             return true;
         }
 
+        // ---- the Foundry hazards (RaidHazards configures them; nothing here runs on a district without them)
+
+        /// <summary>Chunks that take no damage and that only a Sabotage charge brings down (GDD-D164): every Foundry mission's supports and the chimney's topple group.</summary>
+        public readonly HashSet<int> Immune = new HashSet<int>();
+
+        // The chimney's topple (slice 8, plan (b)). The group is every chunk holding a cell of the stack's footprint, computed once (EX-9); only a trigger chunk
+        // (the support, or a ground chunk of the stack) leaving Standing starts it, once a district; the group is Immune, so only site 2's charge does (GDD-D164). The group then leaves the creak loop: it creaks
+        // ToppleCreak, swings ToppleSwing and, on the swing's last tick, lays down along the fall rect: the stack's own cells clear (another
+        // building's cells in a mixed chunk stay and settle), one rubble chunk fills the empty cells of the fall rect up to toppleRows, and one
+        // Landing (the base chunk's id, its credit and its Charged mark) crushes what is under it as any collapse does.
+        int[] toppleGroup, toppleTrig;
+        readonly HashSet<int> inTopple = new HashSet<int>();
+        Rect2 toppleStack, toppleFall; int toppleRows; float toppleCreak, toppleSwing;
+        /// <summary>-1 standing, 0 creaking, 1 swinging, 2 laid down.</summary>
+        public int ToppleStep { get; private set; } = -1;
+        /// <summary>Seconds left of the creak or the swing.</summary>
+        public float ToppleT { get; private set; }
+        int toppleBase = -1, toppleBy = -1;
+        public bool HasTopple => toppleGroup != null;
+        public Rect2 ToppleStack => toppleStack;
+        public Rect2 ToppleFall => toppleFall;
+        public int ToppleRows => toppleRows;
+        public IReadOnlyList<int> ToppleTriggers => toppleTrig;
+        public IReadOnlyList<int> ToppleGroup => toppleGroup;
+
+        /// <summary>Sets the chimney up (RaidHazards init): the group is every chunk with a cell in the stack's footprint; the triggers are the
+        /// support chunk and the group's own ground-level chunks (MinY 1): a smelter-only base block never starts it (EX-1). False when the footprint holds nothing.</summary>
+        public bool SetTopple(Rect2 stack, Rect2 fall, int support, int rows, float creak, float swing)
+        {
+            var grp = new List<int>(); var trig = new List<int>();
+            for (int z = stack.Z0; z < stack.Z1; z++)
+                for (int x = stack.X0; x < stack.X1; x++)
+                    for (int y = 1; y < Grid.H; y++)
+                    {
+                        if (!Grid.InBounds(x, y, z)) continue;
+                        int id = ChunkOf[Grid.Index(x, y, z)];
+                        if (id > GroundId && !grp.Contains(id)) grp.Add(id);
+                    }
+            if (grp.Count == 0) return false;
+            grp.Sort();
+            if (support > GroundId && Chunks[support].State == ChunkState.Standing) trig.Add(support);
+            foreach (int id in grp)
+            {
+                var c = Chunks[id];
+                if (c.State == ChunkState.Standing && c.MinY == 1 && !trig.Contains(id)) trig.Add(id);
+            }
+            toppleGroup = grp.ToArray(); toppleTrig = trig.ToArray(); inTopple.Clear(); foreach (int id in grp) inTopple.Add(id);
+            toppleStack = stack; toppleFall = fall; toppleRows = rows; toppleCreak = creak; toppleSwing = swing;
+            return true;
+        }
+
+        /// <summary>True for a chunk of the chimney's group.</summary>
+        public bool InTopple(int chunk) => inTopple.Contains(chunk);
+
+        void stepTopple(float dt)
+        {
+            if (ToppleStep >= 2) return;
+            if (ToppleStep < 0)
+            {
+                int t = -1;
+                foreach (int id in toppleTrig) if (Chunks[id].State != ChunkState.Standing) { t = id; break; }
+                if (t < 0) return;
+                ToppleStep = 0; ToppleT = toppleCreak; toppleBase = t; toppleBy = Chunks[t].LastBy;
+                EmitTopple(0, toppleCreak);
+                return;
+            }
+            ToppleT -= dt;
+            if (ToppleT > 1e-4f) return;
+            if (ToppleStep == 0) { ToppleStep = 1; ToppleT = toppleSwing; EmitTopple(1, toppleSwing); return; }
+            ToppleStep = 2; ToppleT = 0;
+            LayDown();
+            EmitTopple(2, 0f);
+        }
+
+        void EmitTopple(int step, float v) =>
+            Events.Add(new HlEvent { Type = HlEv.ChimneyTopple, A = toppleBase, B = step, X = toppleStack.X0 + toppleStack.W * 0.5f, Y = 1, Z = toppleStack.Z0 + toppleStack.D * 0.5f,
+                X2 = toppleFall.X1, Y2 = 1, Z2 = toppleStack.Z0 + toppleStack.D * 0.5f, V = v });
+
+        void LayDown()
+        {
+            var g = Grid; var s = toppleStack;
+            foreach (int id in toppleGroup)
+            {
+                var c = Chunks[id];
+                if (c.State != ChunkState.Standing && c.State != ChunkState.Creaking) continue;   // already broken, falling or fallen
+                int keep = 0;
+                for (int k = 0; k < c.Cells.Count; k++)
+                {
+                    int i = c.Cells[k], x = i % g.W, z = (i / g.W) % g.D;
+                    if (x >= s.X0 && x < s.X1 && z >= s.Z0 && z < s.Z1) { g.Cells[i] = 0; ChunkOf[i] = 0; MarkDirty(x, z); }
+                    else c.Cells[keep++] = i;
+                }
+                NavDirty.Add(new[] { c.MinX - 4, c.MinZ - 4, c.MaxX + 4, c.MaxZ + 4 });
+                if (keep == 0)
+                {
+                    Emit(HlEv.ChunkFall, c);
+                    c.Cells.Clear(); c.State = ChunkState.Gone; c.Hp = 0; c.Timer = 0; Fallen++;
+                    OnFall?.Invoke(c);
+                    continue;
+                }
+                c.Cells.RemoveRange(keep, c.Cells.Count - keep);
+                c.MinX = c.MinY = c.MinZ = int.MaxValue; c.MaxX = c.MaxY = c.MaxZ = -1;
+                foreach (int i in c.Cells) c.Grow(i % g.W, i / (g.W * g.D), (i / g.W) % g.D);
+                c.State = ChunkState.Standing; c.Timer = 0;   // what is left of a mixed chunk settles by the usual rules below
+            }
+            var f = toppleFall;
+            var r = Chunks[New(ChunkKind.Rubble, 0)];
+            for (int y = 1; y <= toppleRows; y++)
+                for (int z = f.Z0; z < f.Z1; z++)
+                    for (int x = f.X0; x < f.X1; x++)
+                    {
+                        if (!g.InBounds(x, y, z) || g.Get(x, y, z) != 0) continue;   // walls under it stand
+                        int i = g.Index(x, y, z);
+                        g.Cells[i] = Ink.Rust; ChunkOf[i] = (ushort)r.Id; r.Cells.Add(i); r.Grow(x, y, z); MarkDirty(x, z);
+                    }
+            r.Hp = r.MaxHp = Math.Max(HlTune.BlockHpMin, Math.Min(HlTune.BlockHpMax, r.Cells.Count * HlTune.BlockHpPerVoxel));
+            if (r.Cells.Count == 0) { r.State = ChunkState.Gone; return; }
+            var seen = new HashSet<int>();
+            foreach (int i in r.Cells)
+            {
+                int x = i % g.W, z = (i / g.W) % g.D, y = i / (g.W * g.D);
+                LinkCell(r, seen, x + 1, y, z); LinkCell(r, seen, x - 1, y, z); LinkCell(r, seen, x, y - 1, z);
+                LinkCell(r, seen, x, y + 1, z); LinkCell(r, seen, x, y, z + 1); LinkCell(r, seen, x, y, z - 1);
+            }
+            NavDirty.Add(new[] { r.MinX - 4, r.MinZ - 4, r.MaxX + 4, r.MaxZ + 4 });
+            Landings.Add(new Landing { Chunk = toppleBase, Rubble = r.Id, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ, TopY = r.MaxY + 1, BottomY = r.MinY, By = toppleBy, Voxels = r.Cells.Count });
+            charging = Charged.Contains(toppleBase); settleBy = toppleBy; Settle(); settleBy = -1; charging = false;
+        }
+
         public ulong Hash()
         {
             ulong h = 1469598103934665603UL;
@@ -515,6 +653,14 @@ namespace Hardlight.Sim
                 h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.DropV)) * 1099511628211UL;
                 h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Timer)) * 1099511628211UL;
                 h = (h ^ (ulong)(uint)(c.LastBy + 1)) * 1099511628211UL;
+            }
+            if (ToppleStep >= 0)   // the chimney's topple, once begun (an untouched district hashes as before)
+            {
+                h = (h ^ 0x70991EUL) * 1099511628211UL;
+                h = (h ^ (ulong)(uint)ToppleStep) * 1099511628211UL;
+                h = (h ^ (ulong)BitConverter.SingleToInt32Bits(ToppleT)) * 1099511628211UL;
+                h = (h ^ (ulong)(uint)toppleBase) * 1099511628211UL;
+                h = (h ^ (ulong)(uint)(toppleBy + 1)) * 1099511628211UL;
             }
             return h;
         }

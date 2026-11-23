@@ -366,6 +366,7 @@ namespace Hardlight.Tests.Dev
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off },
+            { "hazard", DevConsole.NetPolicy.Off },   // slice 8: the Foundry hazards, solo only
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
@@ -386,6 +387,7 @@ namespace Hardlight.Tests.Dev
             { "killall", DevConsole.Taint.SoloRaid }, { "crackdown", DevConsole.Taint.SoloRaid }, { "boss", DevConsole.Taint.SoloRaid }, { "armor", DevConsole.Taint.SoloRaid },
             { "heat", DevConsole.Taint.SoloRaid }, { "atb", DevConsole.Taint.SoloRaid }, { "cast", DevConsole.Taint.SoloRaid }, { "tp", DevConsole.Taint.SoloRaid },
             { "noclip", DevConsole.Taint.SoloRaid }, { "timescale", DevConsole.Taint.SoloRaid }, { "bandwidth", DevConsole.Taint.SoloRaid },
+            { "hazard", DevConsole.Taint.SoloRaid },   // slice 8: the Foundry hazards (solo only)
             // round 2 (EX-1): the next raid's numbers, solo only and only when not the default (a co-op host's make a dev room)
             { "tune", DevConsole.Taint.SoloRules }, { "bosses", DevConsole.Taint.SoloRules },
             // none: views and reads, `seed` (marks itself for a level code), a load (resume keeps the code's own mark), a fresh campaign, and setup/scenario (their fields mark one by one)

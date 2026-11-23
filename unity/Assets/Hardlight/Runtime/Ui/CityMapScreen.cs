@@ -451,7 +451,7 @@ namespace Hardlight.Runtime.Ui
             var op = Ops.Get(id);
             bool current = p != null && p.InOp && p.Op == id;
             string second = current ? $"{(NodeSoon(p, id) || Viewless(id) ? "COMING SOON" : "IN PROGRESS")} · STEP {p.Step + 1} OF {op.Route.Length}" : $"{NodeWord(p, id)}  ·  {Tags[id]}";
-            return $"OP {id} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{second}";
+            return $"OP {id} · {OpFlow.Name(op.District).ToUpperInvariant()}\n{second}";
         }
 
         /// The Leave button: what leaving keeps (Campaign.LeaveOp: banked scrap, unlocks and paid steps stay; the op restarts at step 1).

@@ -71,7 +71,7 @@ namespace Hardlight.Runtime
             if (DevClimb || Campaign.Progress == null) return (ChosenSeed, Campaign.Save.Level, null);
             var s = NextRaidStamp();
             if (!s.IsOp) return null;
-            return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()} · ALERT {s.Alert}");
+            return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()}");
         }
 
         /// The op step the next Drop in plays (the drop splash names it, ASSET-055 r5): this pilot's op step, or First Light on a save that
