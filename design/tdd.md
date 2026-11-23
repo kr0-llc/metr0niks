@@ -69,6 +69,7 @@ This is the general technical design of Metr0niks: the engineering rules every p
 | Map and camera best practice (reference, not rules) | `research/2026-11-21-mech-map-camera-guide.md` |
 | Retrieval over all of it | `npm run lore:ask`, `art:find`, `rag:context` (kinds `rule` and `prototype`) |
 | Agents | `.claude/agents/`, run by `.claude/skills/metr0niks-crew/SKILL.md` |
+| Background services on kr0-linux and scheduled tasks: what runs, how to start, stop and check it | [tools/SERVICES.md](../tools/SERVICES.md) |
 
 ## Prototype TDDs
 
