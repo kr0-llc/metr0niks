@@ -33,23 +33,21 @@ namespace Hardlight.Gen.Tests
         [Test]
         public void ThreeStreetVaults_InBandsTwoToFour()
         {
-            int ordered = 0;
-            for (int seed = 1; seed <= Seeds; seed++)
+            // 2026-11-23 (GDD-D196): rewritten for the one authored map (the seeded fallback's mark order no longer puts bands 2, 3, 4 in that order): same rule,
+            // three street vaults, one in each of bands 2, 3 and 4, none in band 1 or past the podium.
+            var lv = Maps.AuthoredMap.Build(Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, Maps.AuthoredMap.MapSeed); var st = Streets(lv);
+            Assert.AreEqual(3, st.Count);
+            var bands = new List<int>();
+            foreach (var v in st)
             {
-                var lv = RaidGen.Generate(seed); var st = Streets(lv);
-                Assert.AreEqual(3, st.Count, $"seed {seed}");
-                var bands = new List<int>();
-                foreach (var v in st)
-                {
-                    int b = v.Holds[0];   // the mark says its band
-                    Assert.That(b, Is.InRange(2, 4), $"seed {seed}");
-                    Assert.GreaterOrEqual(v.X, lv.AvA - 16, $"seed {seed}: band 1 stays clean");
-                    Assert.Less(v.X, lv.PodX, $"seed {seed}");
-                    bands.Add(b);
-                }
-                if (bands[0] == 2 && bands[1] == 3 && bands[2] == 4) ordered++;
+                int b = v.Holds[0];   // the mark says its band
+                Assert.That(b, Is.InRange(2, 4));
+                Assert.GreaterOrEqual(v.X, lv.AvA - 16, "band 1 stays clean");
+                Assert.Less(v.X, lv.PodX);
+                bands.Add(b);
             }
-            Assert.GreaterOrEqual(ordered, Seeds - 2, "one in each of bands 2, 3 and 4 (seed 60 doubles a band: no State face in reach of the kerb)");
+            bands.Sort();
+            CollectionAssert.AreEqual(new[] { 2, 3, 4 }, bands, "one in each of bands 2, 3 and 4");
         }
 
         [Test]

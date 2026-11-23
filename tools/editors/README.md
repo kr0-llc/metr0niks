@@ -10,7 +10,8 @@ Three guards keep kr0-linux (125 GB RAM, 8 GB swap, 16 cores) from running out o
 - `npm run editor:slot -- --project <unity dir>`: run it before `unity open` or any other Unity start; it waits (up to 60 min, `--timeout`) and exits 0 when a slot is free. `npm run editor:slot -- status` lists what is open.
 - `npm run utest`: each shard waits for a slot as well as a free folder; default `--jobs 2`.
 - the web autodeploy: skips and retries while the cap is full (`tools/web/deploy-lib.mjs`, `EDITOR_CAP`).
-- the sentinel, below, for anything that starts without asking.
+- **Reservations** (`reserve.mjs`, 2026-11-23): checking the cap and then starting was a race (several threads' shards checked in the same second, all started, and the sentinel killed the extras). `editor:slot` and every utest shard now take a reservation under a machine-wide lock (`~/.local/share/metr0niks-editors/slots/`). A reservation counts as an open Editor and 8 GB until that project's Editor shows in `ps`, its holder exits, or 3 minutes pass, so open the Editor right after `editor:slot` returns. Every Unity start, including custom batch runs, must go through `npm run editor:slot -- --project <dir>`.
+- the sentinel, below, for anything that starts without asking. Over the cap with memory fine, it waits 3 runs (`HL_SENTINEL_OVER_GRACE_RUNS`) before closing extras.
 
 **The sentinel** (`sentinel.mjs`, `metr0niks-sentinel.timer`, every minute). Each run:
 1. Removes `/dev/shm` files left by dead Unity processes (`udsMem*`, `sem.udsMem*` no process holds or maps, `mono.<pid>` of a dead pid), once 5 min old.

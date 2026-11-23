@@ -112,7 +112,13 @@ namespace Hardlight.Tests
             else foreach (var a in h.Rects) walkers.Add(Walker(r, (a.X0 + a.X1) * 0.5f, (a.Z0 + a.Z1) * 0.5f, a.Y));
             outside = Walker(r, h.Kind == HazardKind.Sweep ? h.PX : h.Rects[0].X0 - 30f, h.Kind == HazardKind.Sweep ? h.PZ - h.Arm - 12f : h.Rects[0].Z0 - 30f, h.Kind == HazardKind.Sweep ? h.PY : h.Rects[0].Y);
             var at = walkers.Select(w => new[] { w.X, w.Z }).ToList();   // State walkers stand where they were put (their AI would walk them off)
-            Idle(r, 60 * 16, () => { for (int i = 0; i < walkers.Count; i++) { walkers[i].X = at[i][0]; walkers[i].Z = at[i][1]; } });
+            int sweeps = 0; float a0 = float.NaN, a1 = float.NaN;
+            Idle(r, 60 * 16, () =>
+            {
+                for (int i = 0; i < walkers.Count; i++) { walkers[i].X = at[i][0]; walkers[i].Z = at[i][1]; }
+                foreach (var e in r.Events) if (e.Type == HlEv.HazardSweep) { sweeps++; if (float.IsNaN(a0)) a0 = e.V; a1 = e.V; }
+            });
+            TestContext.Out.WriteLine($"{tag}: state {hz.State}, {sweeps} sweep ticks, angle {a0} to {a1}; walkers " + string.Join(" ", walkers.Select(w => $"({w.X:0.0},{w.Y:0.0},{w.Z:0.0}) hp {w.Hp:0} alive {w.Alive}")) + $"; rec pivot ({h.PX},{h.PY},{h.PZ}) arm {h.Arm} {h.From}..{h.To} h {h.Height} w {h.Width}");
             Assert.AreEqual(HazardState.Spent, hz.State, $"{tag} ran its course");
             return walkers;
         }

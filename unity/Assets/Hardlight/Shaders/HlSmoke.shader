@@ -135,8 +135,11 @@ Shader "Hardlight/Smoke"
                 float3 c = lerp(shadowCol, litCol, band);
                 // the furnace chimney's ember: the young puffs' undersides lit Sodium, strongest at night (canon ASSET-090)
                 float night = saturate(_HlNeon.x);
-                float under = saturate(0.55 - n.y * 0.9);
-                c += _SmokeEmber.rgb * (i.puff.z * pow(saturate(1.0 - i.puff.x * 1.6), 2.0) * under * lerp(0.3, 1.0, night));
+                // furnace read 2026-11-23: past night 0.5 the charcoal plume lifts toward a city-lit grey, so it still cuts the indigo sky
+                c = lerp(c, c * 2.4 + float3(0.07, 0.065, 0.08), smoothstep(0.5, 1.0, night) * 0.75);
+                float under = saturate(0.6 - n.y * 0.9);
+                // the ember: the young puffs' undersides (about the first 20-30 m of the plume), 2.4x at night so it reads from 400 m
+                c += _SmokeEmber.rgb * (i.puff.z * pow(saturate(1.0 - i.puff.x * 1.6), 2.0) * under * lerp(0.3, 2.4, night));
                 // the ink rim inside the edge, _SmokeRim.a pixels
                 float fw = max(fwidth(d), 1e-5);
                 float rim = saturate((d - (R - fw * _SmokeRim.a)) / fw);

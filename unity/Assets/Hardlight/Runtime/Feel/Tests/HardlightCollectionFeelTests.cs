@@ -148,7 +148,8 @@ namespace Hardlight.Tests
         [Test] public void TheTabsCountTheSave()
         {
             Assert.AreEqual("POSTERS 2 OF 14", CollectionScreen.TabLabel(CollectionScreen.Tab.Posters, 0b11));
-            Assert.AreEqual("MONSTERS 0 OF 7", CollectionScreen.TabLabel(CollectionScreen.Tab.Monsters, 0));
+            Assert.AreEqual("MONSTERS 0 OF 6", CollectionScreen.TabLabel(CollectionScreen.Tab.Monsters, 0), "GDD-D190: Bulwarks off, none filed");
+            Assert.AreEqual("MONSTERS 1 OF 7", CollectionScreen.TabLabel(CollectionScreen.Tab.Monsters, 1 << Collection.Bulwark), "a filed Bulwark still counts");
         }
         // ---- collection round 2 (kr0 2026-11-20): the megacorp ads in their own section; a monster is filed by a kill
         [Test] public void TheAdsSitInTheirOwnRowUnderTheStateCuts()
