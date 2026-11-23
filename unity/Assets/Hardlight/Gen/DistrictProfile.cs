@@ -226,6 +226,8 @@ namespace Hardlight.Gen
         // The Foundry Belt (op 2): design/city-planning.md section 12, build plan section 13. Grid 600 x 480 x 96, origin south-west.
         /// <summary>GDD-D183 (GF-6): the Convoy level parts every new Foundry profile takes (7: all). Tests and the verifier's stepped sweep set it, then put it back; play never changes it.</summary>
         public static int ConvoyLevelPartsDefault = 7;
+        /// <summary>Slice M0 (design/plans/2026-11-23-foundry-authored-map.md): every op-2 raid builds the Foundry from this one seed; the raid seed still rolls the waves. 4242 because every Foundry slice (F1 to F2, E) was built and captured on it.</summary>
+        public const int FoundrySeed = 4242;
         public static DistrictProfile Foundry => new DistrictProfile
         {
             Id = ProfileId.FoundryBelt,
