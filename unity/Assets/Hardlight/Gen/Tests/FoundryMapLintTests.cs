@@ -69,7 +69,7 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual((1150, 1250, 120, 200), (p.ConvoyLenLo, p.ConvoyLenHi, p.BranchBExtraLo, p.BranchBExtraHi));   // GDD-D183: the dock road leg dropped
             Assert.AreEqual((24, 6, 8, 16), (p.FilletR, p.Fillets, p.TruckLaneW, p.ConvoyLaneW));
             Assert.AreEqual((40, 30, 45, 160), (p.StopMinGap, p.ControlLo, p.ControlHi, p.ControlWalkPct));
-            Assert.AreEqual((143, 30, 64, 64), (p.BarricadeAt, p.BarricadeClear, p.TrainLen, p.ShuntClear));
+            Assert.AreEqual((211, 30, 64, 64), (p.BarricadeAt, p.BarricadeClear, p.TrainLen, p.ShuntClear));   // M4b: the barricade in the pinch at x 320 (was 143, x 388)
             Assert.AreEqual((20, 60, 6, 4), (p.AmbushOffLo, p.AmbushOffHi, p.AmbushCoverR, p.AmbushCoverH));
             Assert.AreEqual((5, 1, 2), (p.CanyonHalls, p.EastHallsLo, p.EastHallsHi));
             Assert.AreEqual(8, p.MissionTries);
@@ -266,6 +266,7 @@ namespace Hardlight.Gen.Tests
                         for (int x = pt[0] - h; x < pt[0] + h; x++)
                         {
                             if (M4Lane.StubBackWall.Contains(x, z)) continue;   // slice M4: B's old road through the stub is the stub pocket's back wall (D4); the truck takes A only (GDD-D183)
+                            if (M4Lane.InPinchBlock(x, z)) continue;            // slice M4b: the one named exception, the 10 m pinch (its own test holds the 8 m truck band clear through it)
                             if (g.Get(x, 0, z) == 0) Assert.Fail($"seed {f.Level.Seed}: no floor in the lane at {x},{z}");
                             for (int y = 1; y <= p.LaneClearH; y++) if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: lane blocked at {x},{y},{z}");
                         }
@@ -300,7 +301,7 @@ namespace Hardlight.Gen.Tests
                 Assert.AreEqual(m.Stops[p.BarricadeStop].Arc + p.BarricadeAt, m.BarricadeArc, 1, $"seed {seed}: barricade arc");
                 Assert.AreEqual(m.BarricadeArc, FloatArc(A, p.FilletR, b[0], b[2]), 1.0, $"seed {seed}: barricade on A");
                 Assert.IsTrue(p.Streets[1].Area.Contains(b[0], b[2]), $"seed {seed}: on the avenue");
-                Assert.AreEqual((388, 116), (b[0], b[2]), "the architect's spot");
+                Assert.AreEqual((320, 116), (b[0], b[2]), "in the pinch (slice M4b; was the architect's x 388)");
                 foreach (var st in m.Stops) Assert.GreaterOrEqual(Math.Abs(st.Arc - m.BarricadeArc), p.BarricadeClear, $"seed {seed}: barricade and {st.Name}");
                 Assert.AreEqual(1, m.Marks.FindAll(k => k.Kind == FoundryMarkKind.Barricade).Count);
                 int lh = p.TruckLaneW / 2;
@@ -346,7 +347,7 @@ namespace Hardlight.Gen.Tests
             if (k == StopKind.PlateStore) foreach (var l in p.GantryLegs) o.Add(new Rect2(l[0], l[1], l[0] + p.GantryLeg, l[1] + p.GantryLeg));
             // slice M4: the chokes' posts in a plaza, and the furnace bay's east wall and the run's wall stub beside it (the plaza runs to x 236 to hold the crane's container)
             foreach (var r in M4Lane.Fixtures()) if (r.Overlaps(p.StopPlaza[stop])) o.Add(r);
-            if (k == StopKind.CraneGate) { o.Add(new Rect2(230, 42, 232, 54)); o.Add(new Rect2(232, 52, 236, 54)); }
+            if (k == StopKind.CraneGate) { o.Add(new Rect2(230, 42, 232, 54)); o.Add(new Rect2(232, 52, 236, 54)); o.Add(M4Lane.Catwalk); }   // M4b: the flank catwalk 8 m up
             return o;
         }
 
@@ -1352,6 +1353,7 @@ namespace Hardlight.Gen.Tests
             {
                 for (int i = 0; i + 3 < h.Rects.Length; i += 4) o.Add((h.Id, new Rect2(h.Rects[i], h.Rects[i + 1], h.Rects[i + 2], h.Rects[i + 3])));
                 if (h.Disc != null) o.Add((h.Id, new Rect2(h.Disc[0] - h.Disc[2], h.Disc[1] - h.Disc[2], h.Disc[0] + h.Disc[2], h.Disc[1] + h.Disc[2])));
+                if (h.Kind == "sweep") o.Add((h.Id, FoundryMapMissions.SweepBox(h)));   // M4b: the swept circle's box
             }
             return o;
         }
@@ -1914,7 +1916,7 @@ namespace Hardlight.Gen.Tests
                 new Choke { Id = "C2", A = new Rect2(218, 54, 222, 58), B = new Rect2(218, 74, 222, 78), Beat = 2 },
                 new Choke { Id = "C3a", A = new Rect2(338, 54, 342, 58), B = new Rect2(338, 74, 342, 78), Beat = 3 },
                 new Choke { Id = "C3b", A = new Rect2(358, 54, 362, 58), B = new Rect2(358, 74, 362, 78), Beat = 3 },
-                new Choke { Id = "C4", A = new Rect2(404, 88, 408, 92), B = new Rect2(424, 88, 428, 92), Beat = -1, Before = true },
+                new Choke { Id = "C4", A = new Rect2(404, 88, 408, 92), B = new Rect2(424, 88, 428, 92), Beat = -2 },   // the spine gate; since M4b the barricade's choke is the pinch
                 new Choke { Id = "C5", A = new Rect2(188, 136, 192, 140), B = new Rect2(208, 136, 212, 140), Beat = 4 },   // the plan's z 132-136, x 209-213 left 17 m and stood in P3's band (L14)
                 new Choke { Id = "C6", A = new Rect2(276, 293, 280, 297), B = new Rect2(276, 313, 280, 317), Beat = 5 },
                 new Choke { Id = "C7", A = new Rect2(404, 250, 408, 254), B = new Rect2(424, 250, 428, 254), Beat = 7 },
@@ -1950,16 +1952,25 @@ namespace Hardlight.Gen.Tests
             // The recess behind each lane cover block (the wall steps out 4 m for 16 m, plan section 1).
             public static readonly Rect2[] Niches =
             {
-                new Rect2(180, 78, 196, 82), new Rect2(280, 48, 296, 54), new Rect2(234, 98, 250, 104), new Rect2(308, 128, 324, 132),
+                new Rect2(180, 78, 196, 82), new Rect2(280, 48, 296, 54), new Rect2(234, 98, 250, 104), new Rect2(282, 128, 298, 132),   // M4b: m490 moved to m516
+                new Rect2(380, 78, 392, 82), new Rect2(362, 98, 378, 104), new Rect2(184, 270, 188, 282),                                 // M4b: m310, m436, m766
                 new Rect2(182, 138, 188, 154), new Rect2(212, 208, 216, 224), new Rect2(228, 317, 246, 321), new Rect2(308, 287, 324, 293),
                 new Rect2(368, 287, 384, 293), new Rect2(398, 258, 404, 274), new Rect2(442, 196, 458, 200),
             };
             // B's old road ran west through the stub: the stub pocket's back wall now stands on it.
             public static readonly Rect2 StubBackWall = new Rect2(146, 102, 148, 130);
+            // Slice M4b (the Convoy thread's playtest ask, kr0's go): the one pinch, 10 m (z 111 to 121) for 40 m of the avenue, the barricade in
+            // it; its two blocks; and the furnace bay's flank catwalk (a deck 8 m up over the stop bay's south wall).
+            public static readonly Rect2 PinchOpen = new Rect2(300, 111, 340, 121);
+            public static readonly Rect2[] PinchBlocks = { new Rect2(300, 104, 340, 111), new Rect2(300, 121, 340, 128) };
+            public static readonly Rect2 Catwalk = new Rect2(190, 40, 230, 44);
+            public const int CatwalkY = 8;
+            public static bool InPinchBlock(int x, int z) { foreach (var r in PinchBlocks) if (r.Contains(x, z)) return true; return false; }
 
             public static IEnumerable<Rect2> Fixtures()
             {
                 foreach (var c in Chokes) { yield return c.A; yield return c.B; }
+                foreach (var r in PinchBlocks) yield return r;
                 yield return new Rect2(184, 104, 188, 108); yield return new Rect2(184, 124, 188, 128);   // O5's posts
                 yield return new Rect2(184, 293, 188, 297); yield return new Rect2(184, 313, 188, 317);   // O7's posts
                 yield return new Rect2(372, 317, 376, 319); yield return new Rect2(392, 317, 396, 319);   // O9's posts
@@ -2011,8 +2022,8 @@ namespace Hardlight.Gen.Tests
             return true;
         }
 
-        // L11 (K5): a 16 m choke within 0 to 40 m past each beat (stop arcs on the filleted route); C4 stands before the barricade (the fillets
-        // leave no room after it), 45 m or less.
+        // L11 (K5): a 16 m choke within 0 to 40 m past each beat (stop arcs on the filleted route). The barricade's choke is the 10 m pinch
+        // it stands in (slice M4b, M4b_ThePinch...); C4 is the spine gate with no beat of its own.
         [Test]
         public void L11_EveryBeatHasA16mChokeWithin40mPastIt()
         {
@@ -2023,6 +2034,7 @@ namespace Hardlight.Gen.Tests
                 double a0 = acrossZ ? ArcOf(c.A.X0, (c.A.Z1 + c.B.Z0) / 2) : ArcOf((c.A.X1 + c.B.X0) / 2, c.A.Z0);
                 double a1 = acrossZ ? ArcOf(c.A.X1, (c.A.Z1 + c.B.Z0) / 2) : ArcOf((c.A.X1 + c.B.X0) / 2, c.A.Z1);
                 double near = Math.Min(a0, a1), far = Math.Max(a0, a1);
+                if (c.Beat == -2) continue;                                                                       // a gate with no beat
                 if (c.Before) { double gap = m.BarricadeArc - far; if (gap < 0 || gap > 45) bad.Add($"{c.Id} {gap:0} m before the barricade"); }
                 else { double gap = near - m.Stops[c.Beat].Arc; if (gap < 0 || gap > 40) bad.Add($"{c.Id} {gap:0} m past {m.Stops[c.Beat].Name}"); }
             }
@@ -2063,11 +2075,11 @@ namespace Hardlight.Gen.Tests
         public void L13_EveryHazardTriggerIsSeenFromTheLane_AndADropSealsOnlyItsDoor()
         {
             var g = F.Level.Grid; var p = P; var hz = FoundryMapMissions.Hazards(spec); var doors = FoundryMapMissions.Doors(spec); var bad = new List<string>();
-            Assert.AreEqual(7, hz.Count, "H1, H2a, H2b, H3, H4, H5, H6");
+            Assert.AreEqual(9, hz.Count, "H1, H2a, H2b, H3, H4, H5, H6, and M4b's H7 (the furnace bay's slag spout) and H8 (the gantry's sweep)");
             var lane = FileSamples();
             foreach (var h in hz)
             {
-                if (h.Kind != "pour" && h.Kind != "drop") bad.Add($"{h.Id} kind {h.Kind}");
+                if (h.Kind != "pour" && h.Kind != "drop" && h.Kind != "sweep") bad.Add($"{h.Id} kind {h.Kind}");
                 double tx = h.Trigger[0] + 0.5, ty = h.Trigger[1] + 0.5, tz = h.Trigger[2] + 0.5; bool seen = false;
                 for (int i = 0; i < lane.Count && !seen; i += 2)
                 {
@@ -2373,6 +2385,94 @@ namespace Hardlight.Gen.Tests
         {
             Assert.AreEqual((0, 0), (spec.Vaults.Count, spec.Relays.Count), "vaults and relays in foundry.json");
             foreach (var mk in F.Level.Marks) Assert.IsFalse(mk.Kind == MarkKind.Vault || mk.Kind == MarkKind.Camera || mk.Kind == MarkKind.Relay, $"{mk.Kind} mark at {mk.X},{mk.Z}");
+        }
+
+        // ================= slice M4b: the Convoy thread's playtest asks (kr0's go, 2026-11-23)
+
+        // M4b (1): one pinch, exactly 10 m wall to wall for x 300 to 340 on the avenue, the truck's 8 m band clear through it, the barricade in
+        // it and lane cover at both mouths. The only exception to the 16 m rule (chokes and the 16 m band hold everywhere else).
+        [Test]
+        public void M4b_ThePinchIs10m_TheTruckBandPassesIt_TheBarricadeStandsInIt_CoverAtBothMouths()
+        {
+            var g = F.Level.Grid; var o = M4Lane.PinchOpen; var bad = new List<string>();
+            Assert.AreEqual(10, o.D, "the pinch is 10 m");
+            for (int x = o.X0; x < o.X1; x++)
+            {
+                int open = 0; for (int z = o.Z0 - 6; z < o.Z1 + 6; z++) { bool c = true; for (int y = 1; y <= P.LaneClearH && c; y++) c = g.Get(x, y, z) == 0; if (c) open++; }
+                if (open != 10 || g.Get(x, 1, o.Z0 - 1) == 0 || g.Get(x, 1, o.Z1) == 0) bad.Add($"x {x}: {open} m open");
+                for (int z = 116 - P.TruckLaneW / 2; z < 116 + P.TruckLaneW / 2; z++) for (int y = 1; y <= P.LaneClearH; y++) if (g.Get(x, y, z) != 0) bad.Add($"truck band shut at {x},{y},{z}");
+            }
+            var b = F.Mission.Barricade; Assert.IsTrue(o.Contains(b[0], b[2]), $"the barricade {b[0]},{b[2]} in the pinch");
+            bool west = false, east = false;
+            foreach (var c in F.Cover) { if (c.Plaza) continue; if (c.Area.X1 <= o.X0 && c.Area.X1 >= o.X0 - 30 && Math.Abs(c.Area.CZ - 116) <= 12) west = true; if (c.Area.X0 >= o.X1 && c.Area.X0 <= o.X1 + 30 && Math.Abs(c.Area.CZ - 116) <= 12) east = true; }
+            Assert.IsTrue(west && east, "lane cover within 30 m of both mouths");
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad.GetRange(0, Math.Min(6, bad.Count))));
+        }
+
+        // M4b (2): cover every 60 to 80 m along the lane (1b's rule, kr0's desk mark). The old check trusted each block's "skip" flag; this one
+        // measures: the blocks (lane and plaza cover) by where they stand along the route polyline, two lane blocks never under 60 m apart, and
+        // every gap 80 m or less once the stretches cover cannot stand in are taken out (stop plazas, the fillets, the pinch, the openings).
+        [Test]
+        public void M4b_CoverEvery60To80mAlongTheLane_MeasuredNotFlagged()
+        {
+            var r = FileRoute(); var pos = new List<(double m, bool plaza)>(); var bad = new List<string>();
+            double Along(int x, int z)
+            {
+                double best = double.MaxValue, at = 0, cum = 0;
+                for (int i = 0; i + 1 < r.Count; i++)
+                {
+                    int x0 = Math.Min(r[i][0], r[i + 1][0]), x1 = Math.Max(r[i][0], r[i + 1][0]), z0 = Math.Min(r[i][1], r[i + 1][1]), z1 = Math.Max(r[i][1], r[i + 1][1]);
+                    int px = Math.Max(x0, Math.Min(x1, x)), pz = Math.Max(z0, Math.Min(z1, z)); double d = Sq(px - x) + Sq(pz - z);
+                    if (d < best) { best = d; at = cum + Math.Abs(px - r[i][0]) + Math.Abs(pz - r[i][1]); }
+                    cum += Math.Abs(r[i + 1][0] - r[i][0]) + Math.Abs(r[i + 1][1] - r[i][1]);
+                }
+                return at;
+            }
+            foreach (var c in F.Cover) pos.Add((Along(c.Area.CX, c.Area.CZ), c.Plaza));
+            pos.Sort((a, b) => a.m.CompareTo(b.m));
+            // excluded metres of the polyline
+            int total = 0; for (int i = 0; i + 1 < r.Count; i++) total += Math.Abs(r[i + 1][0] - r[i][0]) + Math.Abs(r[i + 1][1] - r[i][1]);
+            var ex = new bool[total + 1]; int k = 0, cumV = 0;
+            for (int i = 0; i + 1 < r.Count; i++)
+            {
+                int len = Math.Abs(r[i + 1][0] - r[i][0]) + Math.Abs(r[i + 1][1] - r[i][1]), sx = Math.Sign(r[i + 1][0] - r[i][0]), sz = Math.Sign(r[i + 1][1] - r[i][1]);
+                for (int u = 0; u < len; u++, k++)
+                {
+                    int x = r[i][0] + sx * u, z = r[i][1] + sz * u; bool e = false;
+                    foreach (var st in F.Mission.Stops) e |= st.Plaza.Contains(x, z);
+                    if ((i > 0 && u < P.FilletR) || (i + 2 < r.Count && u > len - P.FilletR)) e = true;
+                    if (M4Lane.PinchOpen.Grow(1).Contains(x, z)) e = true;
+                    foreach (var o in M4Lane.Openings) { var gp = o.Gap; if (sx != 0 ? x >= gp.X0 && x < gp.X1 && Math.Abs(gp.CZ - z) <= 14 : z >= gp.Z0 && z < gp.Z1 && Math.Abs(gp.CX - x) <= 14) e = true; }
+                    ex[k] = e;
+                }
+                cumV += len;
+            }
+            int Free(double a, double b) { int n = 0; for (int m = (int)Math.Ceiling(a); m < b && m <= total; m++) if (!ex[m]) n++; return n; }
+            for (int i = 1; i < pos.Count; i++)
+            {
+                if (!pos[i].plaza && !pos[i - 1].plaza && pos[i].m - pos[i - 1].m < P.CoverLo) bad.Add($"lane blocks at {pos[i - 1].m:0} and {pos[i].m:0} under {P.CoverLo} m apart");
+                int f = Free(pos[i - 1].m, pos[i].m); if (f > P.CoverHi) bad.Add($"{f} m of open lane between {pos[i - 1].m:0} and {pos[i].m:0}");
+            }
+            int head = Free(0, pos[0].m), tail = Free(pos[pos.Count - 1].m, total);
+            if (head > P.CoverHi) bad.Add($"{head} m of open lane before the first block");
+            if (tail > P.CoverHi) bad.Add($"{tail} m of open lane after the last block");
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad) + "\nblocks at " + string.Join(", ", pos.ConvertAll(q => $"{q.m:0}{(q.plaza ? "p" : "")}")));
+        }
+
+        // M4b (3): the furnace bay's flank catwalk: every cell of its deck is a standable top (4 m of air), off the lane (wholly outside the
+        // 16 m band), never over the truck's 8 m band, and a jet's reach from the walked floor beside it; the toothed bay roof stays unstandable
+        // (NothingIsStandableOverTheLaneBand).
+        [Test, Timeout(900000)]
+        public void M4b_TheFurnaceCatwalkIsStandable_OffTheLane_AJetFromTheFloor()
+        {
+            var g = F.Level.Grid; var c = M4Lane.Catwalk; int y = 1 + M4Lane.CatwalkY; /* the deck's grid row */ var seen = Walk(F, F.Level.Route[0]);
+            Assert.LessOrEqual(c.Z1, 66 - P.ConvoyLaneW / 2, "south of the 16 m band (run centre z 66)");
+            for (int z = c.Z0 + 1; z < c.Z1 - 1; z++)
+                for (int x = c.X0 + 1; x < c.X1 - 1; x++)
+                    Assert.IsTrue(Top(g, x, y, z) && Air(g, x, y, z, 4), $"catwalk cell {x},{z} standable");
+            bool jet = false;
+            for (int z = c.Z1; z < c.Z1 + 6 && !jet; z++) for (int x = c.X0; x < c.X1 && !jet; x++) jet = seen[g.Index(x, 1, z)];
+            Assert.IsTrue(jet, "a walked floor cell within 6 m of the catwalk's edge (the jet climbs 8 m)");
         }
     }
 }
