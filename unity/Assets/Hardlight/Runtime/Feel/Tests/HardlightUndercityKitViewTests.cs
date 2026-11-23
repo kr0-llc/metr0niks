@@ -81,9 +81,21 @@ namespace Hardlight.Tests
             Assert.That(w.Count, Is.EqualTo(1));
             Assert.That(w.Comp[0] + w.Comp[1], Is.EqualTo(2), "the wall's two triangles");
             Assert.That(w.Comp[2] + w.Comp[3] + w.Comp[4] + w.Comp[5] + w.Comp[6] + w.Comp[7], Is.EqualTo(0));
-            Assert.That(w.Bays[1], Is.EqualTo(3)); Assert.That(w.Floors[1], Is.EqualTo(3));
+            Assert.That(w.Bays[1], Is.EqualTo(5)); Assert.That(w.Floors[1], Is.EqualTo(3));
+            Assert.That(w.Alpha(1) * UndercityKitView.FloorsEnc, Is.EqualTo(3f).Within(1e-3f), "the alpha is floors over 128");
             var far = w.Bay(1, new Vector3(9.6f, 10.8f, 0)); var near = w.Bay(1, Vector3.zero);
-            Assert.That(near, Is.EqualTo(Vector2.zero)); Assert.That(Mathf.Abs(far.x), Is.EqualTo(3f).Within(1e-4f)); Assert.That(far.y, Is.EqualTo(3f).Within(1e-4f));
+            Assert.That(near, Is.EqualTo(Vector2.zero)); Assert.That(Mathf.Abs(far.x), Is.EqualTo(5f).Within(1e-4f)); Assert.That(far.y, Is.EqualTo(10.8f / 3.5f).Within(1e-4f), "rows are exactly 3.5 m");
+        }
+
+        [Test]
+        public void CivicGlow_CyanAndPinkBecomeWhiteAndRed_AmberStays()
+        {
+            var cyan = UndercityKitView.CivicGlow(new Color(0.05f, 0.75f, 1f, 1f)); var pink = UndercityKitView.CivicGlow(new Color(1f, 0.08f, 0.32f, 1f));
+            var lilac = UndercityKitView.CivicGlow(new Color(0.58f, 0.07f, 1f, 1f)); var amber = new Color(1f, 0.45f, 0.06f, 1f);
+            Assert.That(cyan.r, Is.GreaterThan(0.9f)); Assert.That(cyan.g, Is.GreaterThan(0.9f)); Assert.That(cyan.b, Is.GreaterThan(0.85f));
+            Assert.That(pink.r, Is.EqualTo(1f).Within(1e-4f)); Assert.That(pink.g, Is.LessThan(0.1f)); Assert.That(pink.b, Is.LessThan(0.1f));
+            Assert.That(lilac.g, Is.GreaterThan(0.9f), "lilac goes white");
+            Assert.That(UndercityKitView.CivicGlow(amber), Is.EqualTo(amber));
         }
 
         [Test]
@@ -116,7 +128,7 @@ namespace Hardlight.Tests
             try
             {
                 Assert.That(dr.KitBuildings, Is.GreaterThan(0));
-                Assert.That(Materials(on), Is.LessThanOrEqualTo(Materials(off) + 1), "at most +1 material: the kit buildings' own (S5 kitMat)");
+                Assert.That(Materials(on), Is.LessThanOrEqualTo(Materials(off) + 2), "at most +2 materials: the kit buildings' own (S5 kitMat) and the ring's");
                 var b0 = dr.KitBuckets[0]; int other = -1;
                 foreach (var b in dr.KitBuckets) if (b.Chunk != b0.Chunk) { other = b.Chunk; break; }
                 Assert.That(dr.KitBucketsShown(b0.Chunk), Is.GreaterThan(0));
