@@ -39,6 +39,8 @@ namespace Hardlight.Runtime.Dressing
         public static readonly Color StateRed = HlPalette.Hex("d4283c"), StateRedDeep = HlPalette.Hex("8e1830"), StateWhite = HlPalette.Hex("f4eeea");
 
         // ---- the screens
+        /// The screens' warm palette (no pink, magenta or cyan: those are the Krew's): sodium amber, sodium orange, warm white.
+        public static readonly Color AdAmber = HlPalette.Hex("ffc35a"), AdOrange = HlPalette.Hex("e8862a"), AdWhite = HlPalette.Hex("fff0d4");
         public const int MaxStreetScreens = 6, MaxMarketScreens = 3;
         public const float StreetX = 440f, StreetZ0 = 96f, StreetZ1 = 430f, StreetScreenW = 5.5f, StreetScreenHMax = 28f, StreetScreenHMin = 14f, ScreenLow = 9f, Proud = 0.5f;
         public static readonly Vector2 MarketAt = new Vector2(140f, 205f);
@@ -47,7 +49,7 @@ namespace Hardlight.Runtime.Dressing
         /// One screen: its centre, the outward normal of the wall it hangs on, its size and the chunk it rides.
         public struct Screen
         {
-            public Vector3 Pos, N; public float W, H; public int Chunk; public bool Market; public int Look;
+            public Vector3 Pos, N; public float W, H; public int Chunk; public bool Market; public int Look; public bool Mast; public float MastFoot;
         }
 
         /// The megacorp ad words, by the sign font's kinds (placeholder: the font's own words; picked by screen index).
@@ -94,7 +96,31 @@ namespace Hardlight.Runtime.Dressing
                 if (FaceFrom(g, d, MarketAt.x, MarketAt.y, dirs[k, 0], dirs[k, 1], MarketRadius, MarketScreenW, MarketScreenHMin, MarketScreenHMax, 7f + k, out var sc))
                 { sc.Look = MaxStreetScreens + market; sc.Market = true; list.Add(sc); market++; }
             }
+            // no wall face round the square: short masts stand on the ground at its edge (view only, no collision, clear of the middle)
+            for (int k = 0; k < 4 && market < MaxMarketScreens; k++)
+            {
+                float a = (45f + 90f * k) * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                int mx = Mathf.RoundToInt(MarketAt.x + dir.x * MastRadius), mz = Mathf.RoundToInt(MarketAt.y + dir.y * MastRadius);
+                if (!MastSpot(g, mx, mz, out int gy)) continue;
+                var toMid = new Vector3(-dir.x, 0f, -dir.y);
+                float h = MastScreenH, bottom = MastScreenLow;
+                list.Add(new Screen { Pos = new Vector3(mx + 0.5f, gy + bottom + h * 0.5f, mz + 0.5f), N = toMid, W = MarketScreenW, H = h, Chunk = 0, Market = true, Look = MaxStreetScreens + market, Mast = true, MastFoot = gy });
+                market++;
+            }
             return list;
+        }
+
+        public const float MastRadius = 22f, MastScreenH = 9f, MastScreenLow = 3.5f;
+
+        // Open ground at (x, z): a solid floor cell with 14 m of air above it over the 5 x 5 round it (nothing to push a mast into a wall or a stall).
+        static bool MastSpot(VoxelGrid g, int x, int z, out int groundTop)
+        {
+            groundTop = 1;
+            if (g.Get(x, 0, z) == 0) return false;
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
+                    for (int y = 1; y <= 15; y++) if (g.Get(x + dx, y, z + dz) != 0) return false;
+            return true;
         }
 
         // A face on the wall west or east of the street line x = line, at z .. z + w: scan outward from the line at the screen's low edge.
@@ -264,11 +290,19 @@ namespace Hardlight.Runtime.Dressing
                 if (shown != null && !shown(k)) continue;
                 var s = screens[k];
                 var right = SignGlyphs.RightOf(s.N); var up = Vector3.up; b.Nrm = s.N;
-                var cyan = (s.Look & 1) == 0; var col = cyan ? SignWords.MegaCyan : SignWords.MegaMagenta; var alt = cyan ? SignWords.MegaMagenta : SignWords.MegaCyan;
+                var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
                 float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f);
                 Vector3 C(float x, float y, float lift = 0f) => s.Pos + right * x + up * y + s.N * lift;
+                if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its foot
+                {
+                    b.Op = 1f; b.Scan = 0f; var mc = new Color(0.12f, 0.12f, 0.15f); float x = 0.22f;
+                    var foot = new Vector3(s.Pos.x, s.MastFoot, s.Pos.z) - s.N * 0.35f; var topP = new Vector3(foot.x, s.Pos.y, foot.z);
+                    b.Nrm = s.N; b.Quad(foot - right * x, foot + right * x, topP + right * x, topP - right * x, mc, 0.95f);
+                    var r2 = s.N; b.Nrm = right; b.Quad(foot - r2 * x, foot + r2 * x, topP + r2 * x, topP - r2 * x, mc, 0.95f);
+                    b.Nrm = s.N;
+                }
                 b.Op = 1f; b.Scan = 0.45f;
-                b.Quad(C(-hw, -hh), C(hw, -hh), C(hw, hh), C(-hw, hh), new Color(0.03f, 0.04f, 0.09f), 0.82f);                                  // the glass
+                b.Quad(C(-hw, -hh), C(hw, -hh), C(hw, hh), C(-hw, hh), new Color(0.09f, 0.06f, 0.04f), 0.82f);                                  // the glass
                 b.Scan = 0.9f;
                 b.Quad(C(-hw, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, -hh + fw, 0.04f), C(-hw, -hh + fw, 0.04f), col, 0.95f);                        // the frame
                 b.Quad(C(-hw, hh - fw, 0.04f), C(hw, hh - fw, 0.04f), C(hw, hh, 0.04f), C(-hw, hh, 0.04f), col, 0.95f);
@@ -287,8 +321,8 @@ namespace Hardlight.Runtime.Dressing
                 {
                     b.Scan = 1f;
                     var w = font.Words[wi];
-                    SayInto(b, font, w.Zh, C(0f, -hh + fw * 2f + fieldH + (s.H - fw * 5f - fieldH - dr * 2f - fw * 3f) * 0.5f, 0.06f), right, up, s.N, s.W - fw * 6f, s.H - fw * 5f - fieldH - dr * 2f - fw * 3f, true, Color.Lerp(col, Color.white, 0.55f));
-                    SayInto(b, font, w.En, C(0f, -hh + fw * 2f + fieldH * 0.5f, 0.06f), right, up, s.N, s.W - fw * 5f, fieldH * 0.55f, false, Color.white);
+                    SayInto(b, font, w.Zh, C(0f, -hh + fw * 2f + fieldH + (s.H - fw * 5f - fieldH - dr * 2f - fw * 3f) * 0.5f, 0.06f), right, up, s.N, s.W - fw * 6f, s.H - fw * 5f - fieldH - dr * 2f - fw * 3f, true, Color.Lerp(col, AdWhite, 0.6f));
+                    SayInto(b, font, w.En, C(0f, -hh + fw * 2f + fieldH * 0.5f, 0.06f), right, up, s.N, s.W - fw * 5f, fieldH * 0.55f, false, AdWhite);
                 }
             }
             return b.ToMesh("uc landmark screens");

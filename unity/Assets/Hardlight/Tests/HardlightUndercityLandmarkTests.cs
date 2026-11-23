@@ -60,6 +60,21 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens);
         }
 
+        [Test] public void Screens_AreWarm_NoPinkNoMagentaNoCyan_AndMastsKeepOffTheSquareMiddle()
+        {
+            var plan = UndercityLandmark.PlanScreens(D);
+            var m = UndercityLandmark.ScreensMesh(plan, UndercityPlan.Font);
+            Assert.Greater(m.vertexCount, 0);
+            foreach (var lin in m.colors) { var c = lin.gamma; Assert.GreaterOrEqual(c.r + 1e-3f, c.b, "warm only: " + c); Assert.GreaterOrEqual(c.r + 1e-3f, c.g * 0.9f, "no cyan or green: " + c); }
+            int market = 0;
+            foreach (var s in plan) if (s.Market)
+            {
+                market++;
+                if (s.Mast) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), UndercityLandmark.MarketAt), 16f, "a mast stands at the square's edge");
+            }
+            Assert.Greater(market, 0, "the market square has screens");
+        }
+
         [Test] public void Screens_WordsComeFromTheSignFont_AndSkipFlagged()
         {
             var f = UndercityPlan.Font; Assert.Greater(f.Count, 0);
