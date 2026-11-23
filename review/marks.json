@@ -3865,12 +3865,12 @@
       "done": false
     },
     "art-asset-064": {
-      "mark": "fix",
-      "note": "Give another 3 types of load out ui views. ",
+      "mark": "drop",
+      "note": "lets drop this for now",
       "keep": [],
-      "submission": "sub-20261120173017-994",
-      "rev": "e6ac224e",
-      "at": "2026-11-20T17:20:01.328Z",
+      "submission": "sub-20261123085540-863",
+      "rev": "aaa84a85",
+      "at": "2026-11-23T07:15:05.241Z",
       "done": false
     },
     "art-asset-078": {
@@ -5735,6 +5735,15 @@
       "at": "2026-11-23T06:14:58.209Z",
       "done": true,
       "done_note": "Row checked against what was built (landing modal, Firestore intake, cloud save for signed-in players only; Brotli note corrected), updated, set Accepted (kr0, 2026-11-23) and folded into hardlight-tdd.md sections 2 and 8. The mark was stale only because the row was updated with build notes after kr0 saw it."
+    },
+    "art-asset-103": {
+      "mark": "drop",
+      "note": "remove the car for now. we will draw again some other time.",
+      "keep": [],
+      "submission": "sub-20261123085540-863",
+      "rev": "07877272",
+      "at": "2026-11-23T08:55:37.440Z",
+      "done": false
     }
   }
 }
