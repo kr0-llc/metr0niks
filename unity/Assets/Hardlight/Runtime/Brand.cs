@@ -53,7 +53,7 @@ namespace Hardlight.Runtime
             var d = b - a; float len = d.magnitude, ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             var go = new GameObject(SlashName, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(tm.transform, false);
-            go.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, -box.width * 0.05f);   // just in front of the letters
+            go.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, box.width * 0.05f);   // kr0 2026-11-23: just BEHIND the letters (away from the viewer)
             go.transform.localRotation = Quaternion.Euler(0, 0, ang);
             go.transform.localScale = new Vector3(len, box.width * SlashThickness, box.width * 0.04f);
             go.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(PrimitiveType.Cube);
