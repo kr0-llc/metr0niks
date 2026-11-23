@@ -55,8 +55,9 @@ namespace Hardlight.Tests
         public void TheObjective_ReadsTheRaidsRequiredCount_AtAlert3()
         {
             var r = New(3);
-            Assert.AreEqual(3, r.RelaysPlaced, "three placed from alert 3");
-            Assert.AreEqual("SPLICE RELAYS 0 OF 2", RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired), "any 2 of 3");
+            int n = Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity").Relays.Count;   // GDD-D197: the map's N relays, all needed
+            Assert.AreEqual(n, r.RelaysPlaced, "every map relay stands at alert 3");
+            Assert.AreEqual("SPLICE RELAYS 0 OF " + n, RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired), "all of them");
         }
 
         [Test] public void TheLockCall_SaysLockedAndTheCount() { Assert.AreEqual("LOCKED · RELAYS 1 OF 2", RelayFeel.LockCall(1, 2)); }

@@ -100,7 +100,7 @@ if level:
             dot(m['x'], m['z'], (68, 224, 255), 7)
 
 for r_ in M.get('relays', []):
-    t_ = 'relay ' + r_.get('id', f"a{r_['alert']}")
+    t_ = 'relay ' + r_.get('id', '?')
     dot(r_['x'], r_['z'], (68, 224, 255), 9); label(r_['x'], r_['z'], t_, (140, 235, 255), False, 10 if r_['x'] < 680 else -int(dr.textlength(t_, font=f)) - 14, 2)
 gates = [p for p in M.get('prims', []) if p['y'] == 12 and p['x'] < avA - 20]
 if gates: label(gates[0]['x'], gates[0]['z'], 'gateway', (255, 250, 235), False, 0, -22)
@@ -111,15 +111,28 @@ for r in M['streets']:
 fr = [r for r in M['streets'] if r['kind'] == 'yard' and r['x'] >= avB]
 for r in fr[:1]: label(r['x'] + 4, r['z'] + r['d'] // 2, 'freight yard', (255, 230, 160), False, 0, 0)
 
+# roof routes: each step outlined, its standing height, the route's number on its first and last step
+steps = [l for l in M.get('landmarks', []) if l['kind'] == 'roofstep']
+for i, st in enumerate(steps):
+    rect(dr, st['x'], st['z'], st['w'], st['d'], outline=(120, 255, 120, 255), width=4)
+    X, Y = px(st['x'] + st['w'] // 2, st['z'] + st['d'] // 2)
+    dr.text((X - 10, Y - 10), str(st['y']), font=f, fill=(200, 255, 200))
+    nxt = steps[i + 1] if i + 1 < len(steps) and steps[i + 1]['r'] == st['r'] else None
+    if nxt: dr.line([px(st['x'] + st['w'] // 2, st['z'] + st['d'] // 2), px(nxt['x'] + nxt['w'] // 2, nxt['z'] + nxt['d'] // 2)], fill=(120, 255, 120, 200), width=3)
+    if i == 0 or steps[i - 1]['r'] != st['r']: label(st['x'], st['z'], f"ROOF ROUTE {st['r']}", (150, 255, 150), True, 0, 8)
+for r in M['streets']:
+    if r['kind'] == 'alley' and r['w'] == 14: label(r['x'] - 2, r['z'] + r['d'] // 2, 'lane', (220, 220, 255), False, 0, 0)
+
 # scale bar and legend
 y0 = D * S + 20
 dr.rectangle([30, y0, 30 + 100 * S, y0 + 14], fill=(240, 240, 240)); dr.rectangle([30 + 50 * S, y0, 30 + 100 * S, y0 + 14], fill=(90, 90, 90))
 dr.text((30, y0 + 20), '0', font=f, fill=(240, 240, 240)); dr.text((30 + 50 * S - 10, y0 + 20), '50', font=f, fill=(240, 240, 240)); dr.text((30 + 100 * S - 30, y0 + 20), '100 m', font=f, fill=(240, 240, 240))
 x = 30 + 100 * S + 60
 for name, c in [('shop', ROLE['Shanty']), ('tenement', ROLE['Tenement']), ('tower', ROLE['Tower']), ('walled', ROLE['Walled']), ('megablock', ROLE['Megablock']),
-                ('street', KIND['street'][:3]), ('plaza', KIND['plaza'][:3]), ('yard', KIND['yard'][:3]), ('alley', KIND['alley'][:3]), ('kerb lot', (110, 120, 140)), ('gateway', (250, 240, 220))]:
+                ('street', KIND['street'][:3]), ('plaza', KIND['plaza'][:3]), ('yard', KIND['yard'][:3]), ('alley', KIND['alley'][:3]), ('kerb lot', (110, 120, 140)), ('gateway', (250, 240, 220)), ('roof step (m)', (120, 255, 120))]:
     dr.rectangle([x, y0, x + 24, y0 + 24], fill=c, outline=(0, 0, 0)); dr.text((x + 30, y0 + 2), name, font=f, fill=(230, 230, 230)); x += 30 + int(dr.textlength(name, font=f)) + 24
-dr.text((30, y0 + 46), f'Undercity, pass C: {L} x {D} m, {len(M["lots"])} whole kit buildings (brighter = taller; down from 372 at 1:1 because the slum went to 2x, and wide streets and plazas took more), '
+dr.text((30, y0 + 46), f'Undercity, pass C: {L} x {D} m, {len(M["lots"])} kit buildings (brighter = taller; 372 at 1:1 before the 2x slum, streets and plazas), '
+        f'{len(M.get("relays", []))} relays (all needed, GDD-D197), {len(set(l["r"] for l in M.get("landmarks", []) if l["kind"] == "roofstep"))} roof routes, '
         f'{len(gates)} gateways, {sum(1 for p in M.get("prims", []) if p["x"] >= avB)} containers and cars in band 4. North is up.', font=f, fill=(200, 200, 200))
 img.save(out)
 print(out, img.size)

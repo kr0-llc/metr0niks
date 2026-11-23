@@ -65,9 +65,7 @@ namespace Hardlight.Gen.Maps
             }
             foreach (var o in root.Objs("relays"))
             {
-                int al = o.Int("alert");
-                if (al < 1 || al > 3) throw new FormatException("$.relays: alert " + al + " (1, 2 or 3)");
-                s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = al, Id = o.Str("id", null) });
+                s.Relays.Add(new MapRelay { X = o.Int("x"), Y = o.Int("y", 0), Z = o.Int("z"), Alert = o.Int("alert", 0), Id = o.Str("id", null) });   // GDD-D197: alert ignored
                 o.Done();
             }
             foreach (var o in root.Objs("pockets"))

@@ -84,9 +84,9 @@ namespace Hardlight.Tests
         [Test]
         public void TheLock_CountsThePlacedRelays()
         {
-            var a1 = New(1); var a3 = New(3);
-            Assert.AreEqual(2, a1.RelaysPlaced); Assert.AreEqual(2, a1.RelaysRequired);
-            Assert.AreEqual(3, a3.RelaysPlaced); Assert.AreEqual(2, a3.RelaysRequired, "alert 3: any 2 of 3");
+            var a1 = New(1); var a3 = New(3); int n = Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity").Relays.Count;   // GDD-D197: the map's N relays, all needed, at every alert
+            Assert.AreEqual(n, a1.RelaysPlaced); Assert.AreEqual(n, a1.RelaysRequired);
+            Assert.AreEqual(n, a3.RelaysPlaced); Assert.AreEqual(n, a3.RelaysRequired, "alert 3: every relay too");
             Assert.IsTrue(a1.RelaysLocked);
         }
 
@@ -666,7 +666,7 @@ namespace Hardlight.Tests
         {
             var a = New(1, 1, HlTune.Seed, false); var b = New(1, 1, HlTune.Seed, false);
             b.Level.Marks.RemoveAll(m => m.Kind == MarkKind.Relay);   // b is the district before GDD-D167 (no relay at all)
-            Assert.AreEqual(0, b.RelaysPlaced); Assert.AreEqual(2, a.RelaysPlaced);
+            Assert.AreEqual(0, b.RelaysPlaced); Assert.AreEqual(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity").Relays.Count, a.RelaysPlaced);
             Run(a, 10 * Hz); Run(b, 10 * Hz);
             Assert.AreEqual(0, a.Garrisons.Count, "no site until a mech nears");
             Assert.AreEqual(b.StateHash(), a.StateHash(), "relays nobody nears move no hash");
