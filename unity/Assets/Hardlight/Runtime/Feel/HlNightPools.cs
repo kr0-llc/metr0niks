@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Feel
         public const float MinAcross = 5f, MaxAcross = 9f, Pad = 3f, MinOut = 4f, MaxOut = 7f, Lift = 0.05f;
         /// Brightness of a pool in the sign's colour (additive, before the halo falloff), and the most signs pooled.
         public const float Gain = 1.0f, ScreenGain = 1.15f, CellSize = 6, MinSat = 0.8f, OuterStep = 0.34f, InnerStep = 0.55f, LampRadius = 3.6f;
-        public static readonly Color Sodium = new Color(1f, 0.62f, 0.24f), WarmWhite = new Color(1f, 0.88f, 0.68f), Teal = new Color(0.22f, 0.85f, 0.8f);
+        public static readonly Color Sodium = new Color(1f, 0.62f, 0.24f), WarmWhite = new Color(1f, 0.82f, 0.55f), Teal = new Color(0.22f, 0.85f, 0.8f);
         public const int MaxPools = 6000;
         /// A sign higher than this over its floor throws no ground pool (its light falls on a wall or a roof, not the street).
         public const float MaxHeight = 13f;
@@ -109,7 +109,7 @@ namespace Hardlight.Runtime.Feel
                 b.Pool(ctr, along, n, Mathf.Max(3.6f, p.Size.x * 1.3f) * 0.5f, outw * 0.5f, Sodium, (byte)(b.N * 7));
                 // two long reflection streaks of the window on the wet street, reaching out from it (crisp, white-warm)
                 for (int sgn = -1; sgn <= 1; sgn += 2)
-                    b.Streak(new Vector3(p.Pos.x, p.Floor + Lift + 0.006f, p.Pos.z) + n * (0.4f + outw * 0.75f) + along * (sgn * Mathf.Max(1.2f, p.Size.x * 0.28f)), n, along, outw * 0.75f, 0.28f, WarmWhite * 0.6f);
+                    b.Streak(new Vector3(p.Pos.x, p.Floor + Lift + 0.006f, p.Pos.z) + n * (0.4f + outw * 0.75f) + along * (sgn * Mathf.Max(1.2f, p.Size.x * 0.28f)), n, along, outw * 0.75f, 0.28f, WarmWhite * 0.5f);
             }
             // and every lamp head, a round pool under it
             if (lampSource != null)

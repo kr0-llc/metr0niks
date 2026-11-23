@@ -51,7 +51,7 @@ namespace Hardlight.Tests
             // continuous from the Foundry day into the dusk: no step between 0 and a hair over it
             var a = HlDayNight.Blend(0f, true); var b = HlDayNight.Blend(0.002f, true);
             Assert.That(Mathf.Abs(a.KeyIntensity - b.KeyIntensity), Is.LessThan(0.01f)); Assert.That(Mathf.Abs(Luma(a.SkyBottom) - Luma(b.SkyBottom)), Is.LessThan(0.01f));
-            StringAssert.Contains("HlDayNight.Blend(t, foundryNow)", File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs"), "the look asks for the district's day key");
+            StringAssert.Contains("HlDayNight.Blend(t, foundryNow, ucNow)", File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs"), "the look asks for the district's day key");
         }
 
         [Test]

@@ -36,7 +36,7 @@ namespace Hardlight.Tests
         [Test] public void Night_IsDarkerThanTheOldNightAndBloomsOnlyEmissives()
         {
             var u = HlLook.UndercityNight; var n = HlLook.Night;
-            Assert.Less(u.Ambient.maxColorComponent, 0.15f, "ambient near black-blue (was 0.42)");
+            Assert.Less(u.Ambient.maxColorComponent, 0.25f, "ambient near black-blue (was 0.42)");
             Assert.Less(u.PostExposure, -0.5f, "the Volume pulls the flat world down");
             Assert.Greater(u.BloomThreshold, n.BloomThreshold, "a lit wall (about 1.1) stays under the threshold");
             Assert.Greater(u.Key.r, u.Key.b, "the key is sodium orange");

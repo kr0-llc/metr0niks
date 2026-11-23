@@ -249,8 +249,14 @@ namespace Hardlight.Runtime.Feel
             float dz = 0.45f * SmoothStep(0.25f, 0.65f, l) * (1f - SmoothStep(0.85f, 1f, l)), gl = 0.2126f * g.r + 0.7152f * g.g + 0.0722f * g.b;
             g = new Color(Lerp(g.r, gl * 0.92f, dz), Lerp(g.g, gl * 1.0f, dz), Lerp(g.b, gl * 1.08f, dz), s.a);
             Hsv(s, out float h, out float sat, out float v);
-            float near = 0f; foreach (var ph in UcProtectHues) near = Math.Max(near, 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, ph)));
-            float p = near * SmoothStep(0.35f, 0.6f, sat) * SmoothStep(0.15f, 0.3f, v);
+            // the crew and State hues hold from sat 0.35; the sodium and stall oranges only from sat 0.6 (a tan podium is pale orange: it must fall, a neon sign must not)
+            float p = 0f;
+            for (int i = 0; i < UcProtectHues.Length; i++)
+            {
+                float nearH = 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, UcProtectHues[i]));
+                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.62f, 0.85f, sat)));
+            }
+            p *= SmoothStep(0.15f, 0.3f, v);
             return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
         }
 
