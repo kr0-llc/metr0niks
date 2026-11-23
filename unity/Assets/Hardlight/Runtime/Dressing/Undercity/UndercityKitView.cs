@@ -30,13 +30,18 @@ namespace Hardlight.Runtime.Dressing
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         public static void ClearCache() { meshes.Clear(); }
 
-        public static Mesh MeshOf(UcKitShape s)
+        public static Mesh MeshOf(UcKitShape s) => s == null ? null : MeshNamed(s.Mesh);
+        /// The far LOD of a shape (shape_bake.py: about 30% of the near mesh), or null.
+        public static Mesh FarOf(UcKitShape s) => s == null ? null : MeshNamed(s.Mesh + FarSuffix);
+        public const string FarSuffix = "-far";
+
+        public static Mesh MeshNamed(string name)
         {
-            if (s == null || string.IsNullOrEmpty(s.Mesh)) return null;
-            if (meshes.TryGetValue(s.Mesh, out var m)) return m;
-            m = Loader?.Invoke(s.Mesh);
+            if (string.IsNullOrEmpty(name)) return null;
+            if (meshes.TryGetValue(name, out var m)) return m;
+            m = Loader?.Invoke(name);
             if (m != null && !m.isReadable) { Debug.LogWarning("UndercityKitView: '" + m.name + "' is not readable; the voxels stand instead."); m = null; }
-            meshes[s.Mesh] = m;
+            meshes[name] = m;
             return m;
         }
 
@@ -64,59 +69,151 @@ namespace Hardlight.Runtime.Dressing
         public static float Scale(UcLot l) => (l.ScalePct > 0 ? l.ScalePct : 100) / 100f;
         public static int Height(UcLot l) { var s = ShapeOf(l); int pct = l.ScalePct > 0 ? l.ScalePct : 100; return s == null ? 0 : (s.H * pct + 99) / 100; }
 
-        // ---- buckets: one lot's triangles that ride one chunk, in world space
+        // ---- instances: a kit mesh placed over Gen's voxels (a whole building on its lot, a deck span or pier skin, a gateway skywalk), and
+        // the volumes whose whole chunks DistrictView hides while the meshes stand for them
+
+        public sealed class Inst
+        {
+            public Mesh Near, Far; public Matrix4x4 M; public Vector3 Axis;
+            public int X0, Z0, X1, Z1, Y0, Y1;   // the cells a triangle may take its chunk from (x, z half-open; grid rows y0..y1 half-open)
+            public int Lot = -1; public string Name;
+        }
+        public struct Vol { public int X0, Z0, X1, Z1, Y0, Y1; public int Kinds; }   // Kinds: bit per ChunkKind allowed, 0 any
+
+        public const string DeckMesh = "uc-kit-hw-Straight16", PierMesh = "uc-kit-hw-Pier", GateMesh = "uc-kit-sky-Conduit";
+        public const float DeckPieceW = 16.2f, DeckPieceL = 16f, PierW = 19.4f, PierH = 10.22f, PierD = 11.4f, GateL = 28f, GateH = 9.6f, GateD = 4.4f;
+        /// `look ucbldg` on draws the deck, pier and gateway skins too (push 2); a test may turn them off.
+        public static bool DeckSkins = true, GateSkins = true;
+
+        /// Every instance of a district's kit view and the hide volumes, in a fixed order.
+        public static List<Inst> Instances(District d, List<Vol> vols = null)
+        {
+            var list = new List<Inst>();
+            var lv = d?.Level; var u = lv?.Under; if (u == null) return list;
+            for (int i = 0; i < u.Lots.Count; i++)
+            {
+                var l = u.Lots[i]; var s = ShapeOf(l); var m = MeshOf(s); if (m == null) continue;
+                int h = Height(l);
+                list.Add(new Inst { Near = m, Far = FarOf(s), M = Matrix4x4.TRS(Origin(l), Yaw(l), Vector3.one * Scale(l)), Axis = Origin(l),
+                    X0 = l.KX, Z0 = l.KZ, X1 = l.KX + l.KW, Z1 = l.KZ + l.KD, Y0 = 1 + l.Y, Y1 = 1 + l.Y + h + 1, Lot = i, Name = s.Mesh });
+                vols?.Add(new Vol { X0 = l.KX, Z0 = l.KZ, X1 = l.KX + l.KW, Z1 = l.KZ + l.KD, Y0 = 1 + l.Y, Y1 = 1 + l.Y + h });
+            }
+            // the transit deck (Decks[0], along z): two kit road pieces side by side per span, a straddle pier per pillar pair
+            var deckM = DeckSkins ? MeshNamed(DeckMesh) : null; var pierM = DeckSkins ? MeshNamed(PierMesh) : null;
+            if (lv.Decks.Count > 0 && !lv.Decks[0].AlongX && (deckM != null || pierM != null))
+            {
+                var dk = lv.Decks[0]; float top = dk.Top + 1f;   // world y of the deck's road (the slab's top)
+                if (deckM != null)
+                    foreach (var sp in lv.Spans)
+                    {
+                        if (sp.Deck != 0 || sp.W != dk.W || sp.X != dk.A0) continue;
+                        float len = sp.Z1 - sp.Z0, half = dk.W * 0.5f;
+                        for (int k = 0; k < 2; k++)
+                        {
+                            var at = new Vector3(dk.A0 + half * (k + 0.5f), top, (sp.Z0 + sp.Z1) * 0.5f);
+                            list.Add(new Inst { Near = deckM, M = Matrix4x4.TRS(at, Quaternion.Euler(0f, 90f, 0f), new Vector3(len / DeckPieceL, 1f, half / DeckPieceW)),
+                                Axis = new Vector3(dk.A0 + half, top, at.z), X0 = dk.A0, Z0 = sp.Z0, X1 = dk.A0 + dk.W, Z1 = sp.Z1, Y0 = dk.Top - 1, Y1 = dk.Top + 1, Name = DeckMesh });
+                        }
+                    }
+                if (pierM != null)
+                    foreach (int p in dk.Pairs)
+                    {
+                        var at = new Vector3(dk.A0 + dk.W * 0.5f, 1f + dk.Floor, p + 1f);
+                        list.Add(new Inst { Near = pierM, M = Matrix4x4.TRS(at, Quaternion.identity, new Vector3((dk.W - 4f) / PierW, (dk.Top - 2f - dk.Floor) / PierH, 4f / PierD)),
+                            Axis = at, X0 = dk.A0, Z0 = p - 1, X1 = dk.A0 + dk.W, Z1 = p + 3, Y0 = 1 + dk.Floor, Y1 = dk.Top, Name = PierMesh });
+                    }
+                vols?.Add(new Vol { X0 = dk.A0, Z0 = dk.L0, X1 = dk.A0 + dk.W, Z1 = dk.L1, Y0 = 1 + dk.Floor, Y1 = dk.Top + 1,
+                    Kinds = (1 << (int)ChunkKind.Span) | (1 << (int)ChunkKind.Pillar) | (1 << (int)ChunkKind.Cap) });
+            }
+            // the gateways (map prims at 12 m over a slum alley): kit skywalks side by side, as deep as the box
+            var gateM = GateSkins ? MeshNamed(GateMesh) : null;
+            if (gateM != null)
+                foreach (var b in u.Prims)
+                {
+                    int x = b[0], y = b[1], z = b[2], w = b[3], h = b[4], dd = b[5];
+                    if (y != 12 || x >= lv.AvA || w < 8 || w > 20) continue;
+                    int n = Mathf.Max(1, Mathf.RoundToInt(dd / GateD)); float step = dd / (float)n;
+                    for (int k = 0; k < n; k++)
+                    {
+                        var at = new Vector3(x + w * 0.5f, 1f + y, z + step * (k + 0.5f));
+                        list.Add(new Inst { Near = gateM, M = Matrix4x4.TRS(at, Quaternion.identity, new Vector3(w / GateL, h / GateH, step / GateD)),
+                            Axis = new Vector3(x + w * 0.5f, 1f + y, z + dd * 0.5f), X0 = x, Z0 = z, X1 = x + w, Z1 = z + dd, Y0 = 1 + y, Y1 = 1 + y + h, Name = GateMesh });
+                    }
+                    vols?.Add(new Vol { X0 = x, Z0 = z, X1 = x + w, Z1 = z + dd, Y0 = 1 + y, Y1 = 1 + y + h });
+                }
+            return list;
+        }
+
+        // ---- buckets: one instance's triangles that ride one chunk, in world space (near; far for the LOD; glow into the neon)
 
         public sealed class Bucket
         {
             public int Lot, Chunk, Region;
             public Vector3 Centre;
-            public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(), GV = new List<Vector3>(), GN = new List<Vector3>();
-            public readonly List<Color> C = new List<Color>(), GC = new List<Color>();
-            public readonly List<int> T = new List<int>();
+            public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(), GV = new List<Vector3>(), GN = new List<Vector3>(), FV = new List<Vector3>(), FN = new List<Vector3>();
+            public readonly List<Color> C = new List<Color>(), GC = new List<Color>(), FC = new List<Color>();
+            public readonly List<int> T = new List<int>(), FT = new List<int>();
             public int Tris => T.Count / 3 + GV.Count / 3;
+            public int FarTris => FT.Count / 3 + GV.Count / 3;
         }
 
         /// Cuts lot l's mesh into chunk buckets (appended to into). Returns the triangle count.
         public static int Buckets(District d, UcLot l, int lotIndex, List<Bucket> into)
         {
-            var s = ShapeOf(l); var m = MeshOf(s); if (m == null) return 0;
-            var k = UndercityHousingView.Data(m);
-            var g = d.Grid; var o = Origin(l); var rot = Yaw(l); float sc = Scale(l);
-            var byChunk = new Dictionary<int, Bucket>();
-            var vmaps = new Dictionary<int, int[]>();
-            // the building's commonest chunk: the fallback for a triangle that finds no cell
-            int common = Commonest(d, l);
+            foreach (var it in Instances(d)) if (it.Lot == lotIndex) return Buckets(d, it, into);
+            return 0;
+        }
+
+        /// Cuts an instance's meshes into chunk buckets (appended to into). Returns the near triangle count.
+        public static int Buckets(District d, Inst it, List<Bucket> into)
+        {
+            if (it.Near == null) return 0;
+            int common = Commonest(d, it);
             if (common <= District.GroundId) return 0;
-            int tris = 0;
-            for (int t = 0; t < k.T.Length / 3; t++)
-            {
-                int a = k.T[3 * t], b = k.T[3 * t + 1], c = k.T[3 * t + 2];
-                Vector3 wa = o + rot * (k.V[a] * sc), wb = o + rot * (k.V[b] * sc), wc = o + rot * (k.V[c] * sc);
-                var cen = (wa + wb + wc) / 3f;
-                int ch = ChunkNear(d, l, cen, common);
-                if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = lotIndex, Chunk = ch }; byChunk[ch] = bk; vmaps[ch] = new int[k.V.Length]; for (int i = 0; i < k.V.Length; i++) vmaps[ch][i] = -1; }
-                if (k.Glow[t])
-                {
-                    foreach (int v in new[] { a, b, c }) { bk.GV.Add(o + rot * (k.V[v] * sc)); bk.GN.Add(rot * k.N[v]); bk.GC.Add(Colour(k.C[v])); }
-                }
-                else
-                {
-                    var map = vmaps[ch];
-                    foreach (int v in new[] { a, b, c })
-                    {
-                        if (map[v] < 0) { map[v] = bk.V.Count; bk.V.Add(o + rot * (k.V[v] * sc)); bk.N.Add(rot * k.N[v]); bk.C.Add(Colour(k.C[v])); }
-                        bk.T.Add(map[v]);
-                    }
-                }
-                tris++;
-            }
+            var byChunk = new Dictionary<int, Bucket>();
+            Bucket Of(int ch) { if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = it.Lot, Chunk = ch }; byChunk[ch] = bk; } return bk; }
+            var nm = it.M.inverse.transpose;
+            int tris = Cut(d, it, it.Near, nm, common, Of, false);
+            if (it.Far != null) Cut(d, it, it.Far, nm, common, Of, true);
             foreach (var kv in byChunk)
             {
                 var bk = kv.Value; var sum = Vector3.zero; int n = 0;
                 foreach (var v in bk.V) { sum += v; n++; }
                 foreach (var v in bk.GV) { sum += v; n++; }
-                bk.Centre = n > 0 ? sum / n : o;
+                if (n == 0) foreach (var v in bk.FV) { sum += v; n++; }
+                bk.Centre = n > 0 ? sum / n : it.Axis;
                 into.Add(bk);
+            }
+            return tris;
+        }
+
+        static int Cut(District d, Inst it, Mesh m, Matrix4x4 nm, int common, System.Func<int, Bucket> of, bool far)
+        {
+            var k = UndercityHousingView.Data(m);
+            var maps = new Dictionary<int, int[]>();
+            int tris = 0;
+            for (int t = 0; t < k.T.Length / 3; t++)
+            {
+                int a = k.T[3 * t], b = k.T[3 * t + 1], c = k.T[3 * t + 2];
+                if (far && k.Glow[t]) continue;   // the near glow faces stay in the neon mesh at every distance
+                var cen = (it.M.MultiplyPoint3x4(k.V[a]) + it.M.MultiplyPoint3x4(k.V[b]) + it.M.MultiplyPoint3x4(k.V[c])) / 3f;
+                int ch = ChunkNear(d, it, cen, common);
+                var bk = of(ch);
+                if (!far && k.Glow[t])
+                {
+                    foreach (int v in new[] { a, b, c }) { bk.GV.Add(it.M.MultiplyPoint3x4(k.V[v])); bk.GN.Add(nm.MultiplyVector(k.N[v]).normalized); bk.GC.Add(Colour(k.C[v])); }
+                }
+                else
+                {
+                    if (!maps.TryGetValue(ch, out var map)) { map = new int[k.V.Length]; for (int i = 0; i < map.Length; i++) map[i] = -1; maps[ch] = map; }
+                    var V = far ? bk.FV : bk.V; var N = far ? bk.FN : bk.N; var C = far ? bk.FC : bk.C; var T = far ? bk.FT : bk.T;
+                    foreach (int v in new[] { a, b, c })
+                    {
+                        if (map[v] < 0) { map[v] = V.Count; V.Add(it.M.MultiplyPoint3x4(k.V[v])); N.Add(nm.MultiplyVector(k.N[v]).normalized); C.Add(Colour(k.C[v])); }
+                        T.Add(map[v]);
+                    }
+                }
+                tris++;
             }
             return tris;
         }
@@ -128,13 +225,12 @@ namespace Hardlight.Runtime.Dressing
             return (UndercityHousingView.IsRed(gm) ? UndercityHousingView.Terracotta : gm).linear;
         }
 
-        static int Commonest(District d, UcLot l)
+        static int Commonest(District d, Inst it)
         {
             var g = d.Grid; var count = new Dictionary<int, int>(); int best = 0, bestN = 0;
-            var s = ShapeOf(l);
-            for (int z = l.KZ; z < l.KZ + l.KD; z++)
-                for (int x = l.KX; x < l.KX + l.KW; x++)
-                    for (int y = 1 + l.Y; y < 1 + l.Y + Height(l) + 1; y++)
+            for (int z = it.Z0; z < it.Z1; z++)
+                for (int x = it.X0; x < it.X1; x++)
+                    for (int y = it.Y0; y < it.Y1; y++)
                     {
                         if (!g.InBounds(x, y, z)) continue;
                         int id = d.ChunkOf[g.Index(x, y, z)]; if (id <= District.GroundId) continue;
@@ -144,24 +240,26 @@ namespace Hardlight.Runtime.Dressing
             return best;
         }
 
-        // The chunk under a triangle's centroid: the cell nudged in toward the building's axis; over air, the nearest solid cell straight
-        // in (up to 4 m) or below (to the lot's floor); else the building's commonest chunk.
-        static int ChunkNear(District d, UcLot l, Vector3 p, int common)
+        // The chunk under a triangle's centroid: the cell nudged in toward the instance's axis; over air, the nearest solid cell straight
+        // in (up to 4 m) or below (to the instance's floor); else the instance's commonest chunk.
+        static int ChunkNear(District d, Inst it, Vector3 p, int common)
         {
-            var g = d.Grid; var o = Origin(l);
+            var g = d.Grid; var o = it.Axis;
             var toAxis = new Vector3(o.x - p.x, 0f, o.z - p.z); float len = toAxis.magnitude;
             var dir = len > 1e-4f ? toAxis / len : Vector3.zero;
             var q = p + dir * Nudge;
             int At(Vector3 w)
             {
                 int x = Mathf.FloorToInt(w.x), y = Mathf.FloorToInt(w.y), z = Mathf.FloorToInt(w.z);
-                if (x < l.KX || x >= l.KX + l.KW || z < l.KZ || z >= l.KZ + l.KD || !g.InBounds(x, y, z)) return 0;
+                if (x < it.X0 || x >= it.X1 || z < it.Z0 || z >= it.Z1 || y < it.Y0 || y >= it.Y1 || !g.InBounds(x, y, z)) return 0;
                 int id = d.ChunkOf[g.Index(x, y, z)];
                 return id > District.GroundId ? id : 0;
             }
+            q.y = Mathf.Clamp(q.y, it.Y0 + 0.5f, it.Y1 - 0.5f);
             int c = At(q); if (c != 0) return c;
             for (int s = 1; s <= 4; s++) { c = At(q + dir * s); if (c != 0) return c; }
-            for (float y = q.y - 1f; y >= 1f + l.Y; y -= 1f) { c = At(new Vector3(q.x, y, q.z)); if (c != 0) return c; }
+            for (float y = q.y - 1f; y >= it.Y0; y -= 1f) { c = At(new Vector3(q.x, y, q.z)); if (c != 0) return c; }
+            for (float y = q.y + 1f; y < it.Y1; y += 1f) { c = At(new Vector3(q.x, y, q.z)); if (c != 0) return c; }
             return common;
         }
     }
@@ -183,12 +281,10 @@ namespace Hardlight.Runtime.Dressing
             KitBuckets.Clear(); kitDropped.Clear(); kitByChunk.Clear(); KitBuildings = 0; KitTriangles = 0;
             builtUcBldg = UndercityKitView.Wanted(d);
             if (!builtUcBldg) return;
-            var lots = d.Level.Under.Lots;
-            for (int i = 0; i < lots.Count; i++)
+            foreach (var it in UndercityKitView.Instances(d))
             {
-                if (UndercityKitView.ShapeOf(lots[i]) == null) continue;
-                int n = UndercityKitView.Buckets(d, lots[i], i, KitBuckets);
-                if (n > 0) { KitBuildings++; KitTriangles += n; }
+                int n = UndercityKitView.Buckets(d, it, KitBuckets);
+                if (n > 0) { if (it.Lot >= 0) KitBuildings++; KitTriangles += n; }
             }
             for (int j = 0; j < KitBuckets.Count; j++)
             {
@@ -232,17 +328,22 @@ namespace Hardlight.Runtime.Dressing
 
         bool KitDraws(UndercityKitView.Bucket b, int region) => region == b.Region && !kitDropped.Contains(b.Chunk) && !gone.Contains(b.Chunk);
 
-        // Into the region's lit and neon builders (never into a falling chunk's piece: a chunk that falls shows its voxels first).
+        // Into the region's kit builders (near and far, emitted under one LODGroup by EmitKit) and the neon builder; never into a falling
+        // chunk's piece (a chunk that falls shows its voxels first).
+        readonly MeshB kitNear = new MeshB(), kitFar = new MeshB();
+        /// The far LOD's switch: the near mesh shows down to this screen height of a KitLodSize m region (about 87 m at a 60 degree lens).
+        public const float KitLodHeight = 0.4f, KitLodSize = 40f, KitCullHeight = 0.004f;
+        public static bool KitLodOn = true;
+
         void DrawKit(int region, int chunk)
         {
+            kitNear.Clear(); kitFar.Clear();
             if (!builtUcBldg || chunk != 0) return;
             foreach (var b in KitBuckets)
             {
                 if (!KitDraws(b, region)) continue;
-                int v0 = lit.V.Count;
-                lit.V.AddRange(b.V); lit.N.AddRange(b.N); lit.C.AddRange(b.C);
-                for (int i = 0; i < b.V.Count; i++) lit.U.Add(Vector2.zero);
-                foreach (int t in b.T) lit.T.Add(v0 + t);
+                Copy(kitNear, b.V, b.N, b.C, b.T);
+                if (KitLodOn) Copy(kitFar, b.FV.Count > 0 ? b.FV : b.V, b.FV.Count > 0 ? b.FN : b.N, b.FV.Count > 0 ? b.FC : b.C, b.FV.Count > 0 ? b.FT : b.T);
                 if (b.GV.Count > 0)
                 {
                     while (neon.U1.Count < neon.V.Count) neon.U1.Add(Vector3.zero);
@@ -254,6 +355,64 @@ namespace Hardlight.Runtime.Dressing
                     }
                 }
             }
+        }
+
+        static void Copy(MeshB into, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t)
+        {
+            int v0 = into.V.Count;
+            into.V.AddRange(v); into.N.AddRange(n); into.C.AddRange(c);
+            for (int i = 0; i < v.Count; i++) into.U.Add(Vector2.zero);
+            foreach (int k in t) into.T.Add(v0 + k);
+        }
+
+        /// After the region's own meshes: the kit near and far meshes under a "kit lod" object with a LODGroup (one draw at a time).
+        void EmitKit(GameObject root)
+        {
+            if (kitNear.V.Count == 0) return;
+            var lod = new GameObject("kit lod"); lod.transform.SetParent(root.transform, false);
+            var near = Emit(lod, "kit near", kitNear, litMat, true);
+            var far = KitLodOn ? Emit(lod, "kit far", kitFar, litMat, false) : null;
+            if (far == null) return;
+            var lg = lod.AddComponent<LODGroup>();
+            lg.SetLODs(new[] { new LOD(KitLodHeight, new Renderer[] { near.GetComponent<Renderer>() }), new LOD(KitCullHeight, new Renderer[] { far.GetComponent<Renderer>() }) });
+            lg.RecalculateBounds(); lg.size = KitLodSize;
+        }
+
+        // ---- the skyline past the grid (pack_02, view only: no chunk, no collider; one merged mesh, one draw, no shadow)
+        public const string SkylinePrefix = "uc-kit-bg-";
+        static readonly string[] SkyPieces = { "BG_01", "BG_02", "BG_03", "BG_04", "BG_05", "BG_06", "BG_08" };
+        public int SkylinePieces { get; private set; }
+        /// The skyline stands this far under the street, so its feet sink in the haze past the grid edge (no tower floats on the pale floor).
+        public const float SkylineSink = -12f;
+
+        void BuildSkyline(District d)
+        {
+            SkylinePieces = 0;
+            if (!builtUcBldg) return;
+            int L = d.Grid.W, D = d.Grid.D;
+            var b = new MeshB();
+            void Put(string name, float x, float z, float yaw, float sc = 1f)
+            {
+                var m = UndercityKitView.MeshNamed(SkylinePrefix + name); if (m == null) return;
+                var k = UndercityHousingView.Data(m); var M = Matrix4x4.TRS(new Vector3(x, SkylineSink, z), Quaternion.Euler(0f, yaw, 0f), Vector3.one * sc);
+                int v0 = b.V.Count;
+                for (int i = 0; i < k.V.Length; i++) { b.V.Add(M.MultiplyPoint3x4(k.V[i])); b.N.Add(M.MultiplyVector(k.N[i]).normalized); b.C.Add(UndercityKitView.Colour(k.C[i])); b.U.Add(Vector2.zero); }
+                foreach (int t in k.T) b.T.Add(v0 + t);
+                SkylinePieces++;
+            }
+            // north and south: a row 60 to 110 m out and a taller row 160 to 220 m out; west: the same behind the insertion. The east (the
+            // Uplink's side) stays open, so nothing rises over the beacon from the insertion. Deterministic: the order is the layout.
+            int n = 0;
+            for (float x = 20f; x < L - 120f; x += 74f, n++)
+            {
+                Put(SkyPieces[n % SkyPieces.Length], x, -70f - (n % 3) * 18f, 90f * (n % 4));
+                Put(SkyPieces[(n + 3) % SkyPieces.Length], x + 30f, D + 70f + (n % 2) * 22f, 90f * ((n + 1) % 4));
+            }
+            for (float z = 30f; z < D; z += 80f, n++) Put(SkyPieces[(n + 5) % SkyPieces.Length], -80f - (n % 3) * 16f, z, 90f * (n % 4));
+            Put("Mega_01", L * 0.3f, -230f, 0f); Put("Mega_02", L * 0.62f, D + 220f, 180f); Put("Mega_01", -240f, D * 0.5f, 90f); Put("Mega_02", L * 0.85f, -260f, 90f);
+            if (b.V.Count == 0) return;
+            var root = new GameObject("kit skyline"); root.transform.SetParent(transform, false); regions[-7] = root;
+            Emit(root, "skyline", b, litMat, false);
         }
 
         // Each frame: a whole chunk that took its first hit (or let go) drops its buckets; their regions rebuild without them.

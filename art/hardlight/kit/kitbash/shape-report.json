@@ -1,6 +1,236 @@
 {
  "boxes": false,
- "bytes": 5613680,
+ "bytes": 8508216,
+ "extras": [
+  {
+   "bytes": 67336,
+   "hi": [
+    11.5,
+    11.5,
+    77.35
+   ],
+   "lo": [
+    -11.5,
+    -11.5,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_01",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_01_Slanted_XBrace_Tower",
+   "tris_after": 695,
+   "tris_before": 1864
+  },
+  {
+   "bytes": 55324,
+   "hi": [
+    12.5,
+    11.0,
+    55.35
+   ],
+   "lo": [
+    -12.5,
+    -11.0,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_02",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_02_Blocky_Cutout_Tower",
+   "tris_after": 600,
+   "tris_before": 1048
+  },
+  {
+   "bytes": 50588,
+   "hi": [
+    17.0,
+    16.0,
+    38.4
+   ],
+   "lo": [
+    -17.0,
+    -16.0,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_03",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_03_Pyramid_Base_Monolith",
+   "tris_after": 600,
+   "tris_before": 996
+  },
+  {
+   "bytes": 51212,
+   "hi": [
+    11.0,
+    9.0,
+    29.5
+   ],
+   "lo": [
+    -11.0,
+    -9.0,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_04",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_04_Twin_Silo_Refinery",
+   "tris_after": 600,
+   "tris_before": 892
+  },
+  {
+   "bytes": 45696,
+   "hi": [
+    9.2,
+    8.03,
+    29.95
+   ],
+   "lo": [
+    -9.2,
+    -8.03,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_05",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_05_Cantilever_Vent_Block",
+   "tris_after": 500,
+   "tris_before": 812
+  },
+  {
+   "bytes": 57368,
+   "hi": [
+    8.2,
+    7.5,
+    36.15
+   ],
+   "lo": [
+    -8.2,
+    -7.5,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_06",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_06_Narrow_Stepped_Spire",
+   "tris_after": 600,
+   "tris_before": 1152
+  },
+  {
+   "bytes": 37568,
+   "hi": [
+    10.2,
+    9.2,
+    33.35
+   ],
+   "lo": [
+    -10.2,
+    -9.2,
+    0.0
+   ],
+   "name": "uc-kit-bg-BG_08",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "BG_08_Corner_Industrial_Tower",
+   "tris_after": 500,
+   "tris_before": 624
+  },
+  {
+   "bytes": 196132,
+   "hi": [
+    55.0,
+    34.0,
+    77.25
+   ],
+   "lo": [
+    -55.0,
+    -34.0,
+    0.0
+   ],
+   "name": "uc-kit-bg-Mega_01",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "Mega_01_Cantilever_Arcology",
+   "tris_after": 2269,
+   "tris_before": 7955
+  },
+  {
+   "bytes": 155932,
+   "hi": [
+    32.15,
+    47.0,
+    69.6
+   ],
+   "lo": [
+    -32.15,
+    -47.0,
+    0.0
+   ],
+   "name": "uc-kit-bg-Mega_02",
+   "origin": "base",
+   "pack": "pack_02_mega_skyline",
+   "piece": "Mega_02_Split_Monolith",
+   "tris_after": 1695,
+   "tris_before": 5502
+  },
+  {
+   "bytes": 33476,
+   "hi": [
+    8.0,
+    8.12,
+    5.85
+   ],
+   "lo": [
+    -8.0,
+    -8.12,
+    -2.0
+   ],
+   "name": "uc-kit-hw-Straight16",
+   "origin": "road",
+   "pack": "pack_03_highways",
+   "piece": "HW_Straight_16m_4Lane",
+   "tris_after": 462,
+   "tris_before": 462
+  },
+  {
+   "bytes": 25992,
+   "hi": [
+    9.69,
+    5.7,
+    10.22
+   ],
+   "lo": [
+    -9.69,
+    -5.7,
+    0.0
+   ],
+   "name": "uc-kit-hw-Pier",
+   "origin": "base",
+   "pack": "pack_03_highways",
+   "piece": "HW_Pier_Straddle_DoubleCol",
+   "tris_after": 332,
+   "tris_before": 332
+  },
+  {
+   "bytes": 86232,
+   "hi": [
+    14.0,
+    2.21,
+    9.6
+   ],
+   "lo": [
+    -14.0,
+    -2.21,
+    0.0
+   ],
+   "name": "uc-kit-sky-Conduit",
+   "origin": "base",
+   "pack": "pack_04_roads_skywalks",
+   "piece": "Skywalk_Brutalist_Conduit",
+   "tris_after": 900,
+   "tris_before": 1564
+  }
+ ],
  "shapes": [
   {
    "D": 9,
@@ -8,6 +238,8 @@
    "W": 11,
    "bytes": 240728,
    "cells": 1103,
+   "far_bytes": 64332,
+   "far_tris": 691,
    "front": 2,
    "hash": 9297453199539323314,
    "id": 0,
@@ -29,6 +261,8 @@
    "W": 9,
    "bytes": 146524,
    "cells": 972,
+   "far_bytes": 52116,
+   "far_tris": 544,
    "front": 2,
    "hash": 15013080259333266796,
    "id": 1,
@@ -50,6 +284,8 @@
    "W": 10,
    "bytes": 147508,
    "cells": 1006,
+   "far_bytes": 48132,
+   "far_tris": 521,
    "front": 2,
    "hash": 13058453280790822516,
    "id": 2,
@@ -71,6 +307,8 @@
    "W": 11,
    "bytes": 168376,
    "cells": 812,
+   "far_bytes": 61320,
+   "far_tris": 657,
    "front": 2,
    "hash": 368327321689766796,
    "id": 3,
@@ -92,6 +330,8 @@
    "W": 8,
    "bytes": 143168,
    "cells": 547,
+   "far_bytes": 47980,
+   "far_tris": 545,
    "front": 2,
    "hash": 6290006832707343830,
    "id": 4,
@@ -113,6 +353,8 @@
    "W": 9,
    "bytes": 186940,
    "cells": 1868,
+   "far_bytes": 61088,
+   "far_tris": 637,
    "front": 2,
    "hash": 6495240726272529937,
    "id": 5,
@@ -134,6 +376,8 @@
    "W": 9,
    "bytes": 144484,
    "cells": 1082,
+   "far_bytes": 54136,
+   "far_tris": 560,
    "front": 2,
    "hash": 2901700182127150801,
    "id": 6,
@@ -155,6 +399,8 @@
    "W": 10,
    "bytes": 220580,
    "cells": 1480,
+   "far_bytes": 66348,
+   "far_tris": 707,
    "front": 2,
    "hash": 9256027901307419063,
    "id": 7,
@@ -176,6 +422,8 @@
    "W": 10,
    "bytes": 240716,
    "cells": 1680,
+   "far_bytes": 132776,
+   "far_tris": 1404,
    "front": 2,
    "hash": 15078903403075700273,
    "id": 8,
@@ -197,6 +445,8 @@
    "W": 30,
    "bytes": 866296,
    "cells": 21282,
+   "far_bytes": 323496,
+   "far_tris": 3261,
    "front": 2,
    "hash": 3406176864199668309,
    "id": 9,
@@ -218,6 +468,8 @@
    "W": 27,
    "bytes": 329384,
    "cells": 6208,
+   "far_bytes": 90056,
+   "far_tris": 981,
    "front": 2,
    "hash": 3862500558928682809,
    "id": 10,
@@ -239,6 +491,8 @@
    "W": 25,
    "bytes": 113072,
    "cells": 36617,
+   "far_bytes": 46020,
+   "far_tris": 467,
    "front": 2,
    "hash": 8619748529123036192,
    "id": 11,
@@ -260,6 +514,8 @@
    "W": 25,
    "bytes": 197180,
    "cells": 27164,
+   "far_bytes": 75492,
+   "far_tris": 756,
    "front": 2,
    "hash": 3176306961204880657,
    "id": 12,
@@ -281,6 +537,8 @@
    "W": 22,
    "bytes": 312604,
    "cells": 20828,
+   "far_bytes": 113268,
+   "far_tris": 1129,
    "front": 2,
    "hash": 14052006458990573544,
    "id": 13,
@@ -302,6 +560,8 @@
    "W": 52,
    "bytes": 236824,
    "cells": 40396,
+   "far_bytes": 93700,
+   "far_tris": 998,
    "front": 2,
    "hash": 13527456241537650448,
    "id": 14,
@@ -323,6 +583,8 @@
    "W": 55,
    "bytes": 283908,
    "cells": 50475,
+   "far_bytes": 110000,
+   "far_tris": 1106,
    "front": 2,
    "hash": 1624421403186870837,
    "id": 15,
@@ -344,6 +606,8 @@
    "W": 58,
    "bytes": 165372,
    "cells": 34781,
+   "far_bytes": 56888,
+   "far_tris": 617,
    "front": 2,
    "hash": 5878169025844923033,
    "id": 16,
@@ -365,6 +629,8 @@
    "W": 44,
    "bytes": 300596,
    "cells": 143790,
+   "far_bytes": 102992,
+   "far_tris": 1028,
    "front": 2,
    "hash": 17562990500179133782,
    "id": 17,
@@ -386,6 +652,8 @@
    "W": 19,
    "bytes": 98956,
    "cells": 4608,
+   "far_bytes": 43020,
+   "far_tris": 465,
    "front": 2,
    "hash": 3632015082603263368,
    "id": 18,
@@ -407,6 +675,8 @@
    "W": 10,
    "bytes": 219276,
    "cells": 2149,
+   "far_bytes": 86560,
+   "far_tris": 869,
    "front": 2,
    "hash": 8873592277813977268,
    "id": 19,
@@ -428,6 +698,8 @@
    "W": 11,
    "bytes": 141232,
    "cells": 1857,
+   "far_bytes": 51884,
+   "far_tris": 551,
    "front": 2,
    "hash": 10501182017329751303,
    "id": 20,
@@ -449,6 +721,8 @@
    "W": 11,
    "bytes": 218656,
    "cells": 2048,
+   "far_bytes": 83828,
+   "far_tris": 872,
    "front": 2,
    "hash": 1251523934552305892,
    "id": 21,
@@ -470,6 +744,8 @@
    "W": 37,
    "bytes": 491300,
    "cells": 14962,
+   "far_bytes": 166248,
+   "far_tris": 1742,
    "front": 2,
    "hash": 12645098438207839623,
    "id": 22,

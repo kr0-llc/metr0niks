@@ -511,74 +511,170 @@ MonoBehaviour:
   - name: uc-kit-WaterTank-3
     mesh: {fileID: 4842032885689359960, guid: 5ece0fac5a2368b48ba4a6db80b8e815, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bg-BG_01
+    mesh: {fileID: -653952911437348577, guid: b8da4c7035ec7b553b45f1ce400a7479, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-BG_02
+    mesh: {fileID: 4630395203502349299, guid: 29fedc5be2a63ee5d81194840cfd4a2e, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-BG_03
+    mesh: {fileID: 6509046098546524714, guid: 97d0fc83452a83d77871bfd776d9569b, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-BG_04
+    mesh: {fileID: -729135674149603700, guid: 7fbe189f19cd3114b9eb3f4e70988e17, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-BG_05
+    mesh: {fileID: 4151651855972578126, guid: e9a00c783a9b8e85385d0912700c5041, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-BG_06
+    mesh: {fileID: 1310477169637377698, guid: 3eca613938a3e2e888ad5b921c22a831, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-BG_08
+    mesh: {fileID: 4510515458596105748, guid: 7e5edd53dfb38dac4bdda3d487264ef0, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-Mega_01
+    mesh: {fileID: -5550911098098659562, guid: ebc4cc5d92280ced8b7388543da63596, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bg-Mega_02
+    mesh: {fileID: 2860856784362478975, guid: bf27d4ed1d276440690b77009374082f, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Hero_Stack_Megablock
     mesh: {fileID: 4108115291672587848, guid: d9b78e87b309c6021afba2ae9a104513, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Hero_Stack_Megablock-far
+    mesh: {fileID: 702469458644630242, guid: 79593930079b4f33d805bf9e0fc4c7a8, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Hospital_Cross_Tower_Main
     mesh: {fileID: 8337139753647041065, guid: d80ab5a05b402fe4dbf6891fee160506, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Hospital_Cross_Tower_Main-far
+    mesh: {fileID: -8297439043783140111, guid: 50f4cd517fb45738cae1b30b75fd848d, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Kowloon_Hero_Walled_Block
     mesh: {fileID: -3632209311136732541, guid: 1aaf8d7b34791d9638cf20b5c59beb8b, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Kowloon_Hero_Walled_Block-far
+    mesh: {fileID: 8066972934631110729, guid: c370b1f2bdbd8160a8d68be6de5b490f, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-PodTower_A
     mesh: {fileID: 6047430501402545053, guid: 81153c8ccccad4d2289a5e16b788cdc2, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-PodTower_A-far
+    mesh: {fileID: -4156699039179669124, guid: 42e6147041ba747cb8e5a3a6cb5b45f3, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-PodTower_B
     mesh: {fileID: 1792103230972199053, guid: 967554ef1afae2ebf9eadc2fdef7a9a3, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-PodTower_B-far
+    mesh: {fileID: 4286807302029169873, guid: c3cc8633e4edd89c2bd09f1746faa9be, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-PodTower_C
     mesh: {fileID: -7046041246494627755, guid: 8c990bee810782524bb9e0abfcef2835, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-PodTower_C-far
+    mesh: {fileID: 5116943679945204000, guid: 70796ee9b355e3933bb53108ad52cceb, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Bridged_Alley_Block_A
     mesh: {fileID: 3816847672165100086, guid: ea35699343c485f5099a34191f94375d, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Bridged_Alley_Block_A-far
+    mesh: {fileID: -2804147525945141393, guid: ba3c8341a9bd46fd689c4b5cf16c98a1, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Curved_Drum_Tower
     mesh: {fileID: 6755973733115859994, guid: 2db73fe54d5a753c78b94df4dcf67a00, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Curved_Drum_Tower-far
+    mesh: {fileID: 4668393310215712830, guid: e7b7e78c0e1df3138b6d4a25dcb59460, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Cylindrical_Silo_Cluster
     mesh: {fileID: 1550158840683123848, guid: 0e9af45c89dc84bb5957fa05a81ad4b6, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Cylindrical_Silo_Cluster-far
+    mesh: {fileID: 3068918527189736932, guid: 1f577dd3a7318a2f18a0dc686aeb61ac, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Mega_Wedge_Ramp
     mesh: {fileID: -5380294716212186124, guid: aa505f3d1463c2e2c8be20507db55430, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Mega_Wedge_Ramp-far
+    mesh: {fileID: -1440502391984640727, guid: 8e228ec4ccbd96ef28f5e1019a0328f6, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Night_Neon_Block_B
     mesh: {fileID: -1316710972204300279, guid: 046d6e873297737328eaf7529d2ddcc0, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Night_Neon_Block_B-far
+    mesh: {fileID: -8673478538190355064, guid: 3d0a0726ae0a772d9a7177036be6e0e4, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Podium_Command_Spire
     mesh: {fileID: -3470142590344004070, guid: 6d157d24ec6c5aec6ac60761bef29447, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Podium_Command_Spire-far
+    mesh: {fileID: -7279412159424290112, guid: c992f99a5bcb086c39734ce43eb92837, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Skyscraper_Cantilever_B
     mesh: {fileID: 1571365440336543751, guid: 55998ec80bdab9c699be919f625b214c, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Skyscraper_Cantilever_B-far
+    mesh: {fileID: -868299799230795390, guid: 6cf8103270af7a0efa736bf8978fc88e, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Retro_Skyscraper_Olive_A
     mesh: {fileID: 7348461534789233423, guid: 0ceb8fc02c46fbdbf851ccb851a362ad, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Retro_Skyscraper_Olive_A-far
+    mesh: {fileID: -3066046152587825971, guid: 1152cd7cf288478118dc3462006b389a, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_01_Bicycle_Shop
     mesh: {fileID: -3731974916524167928, guid: f2191e315ee7e3550ab77beb1b80aa55, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_01_Bicycle_Shop-far
+    mesh: {fileID: -4673317868253996269, guid: c8af15f89be28d33682cfcb0946484fb, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_02_Yellow_Arch_Tower
     mesh: {fileID: 2756320437171724681, guid: 2c38dda4a2512bce7ab1fd9ed29653ce, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_02_Yellow_Arch_Tower-far
+    mesh: {fileID: -3211383371462471388, guid: 6be4dcfb012129d46923c3836914bb5c, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_03_Purple_Corner_Shop
     mesh: {fileID: 8678418211548493932, guid: af4205a4fd377363d90502725d92b106, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_03_Purple_Corner_Shop-far
+    mesh: {fileID: -1546999468236272141, guid: 96f16d011fd890dc48cba741ce8f2db0, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_04_Twin_Tank_Diner
     mesh: {fileID: -8794298014540421542, guid: 8d6a7aba8f193862d8d860309b95aeab, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_04_Twin_Tank_Diner-far
+    mesh: {fileID: -5636471600116221504, guid: 8a38f5ba735f8ba28b6f3ebe0f66a677, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_05_Stairway_Alley_Block
     mesh: {fileID: -3788975719172366381, guid: a59bdec2e61ebd61d9c668125ced949c, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_05_Stairway_Alley_Block-far
+    mesh: {fileID: -5143735002800056259, guid: 679ef702301b38dcdbac3293f467a5d1, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_06_Curved_Izakaya
     mesh: {fileID: -2277557365708160383, guid: fd98f288529d6314a95b4c35116fcf4d, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_06_Curved_Izakaya-far
+    mesh: {fileID: -2893634083395528064, guid: bc811b2c732aa6215a2fd3533c21b1bf, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_07_Tall_Olive_Tenement
     mesh: {fileID: 6202627405826531663, guid: 02cf96029f6f167daa7e971aa61c6029, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_07_Tall_Olive_Tenement-far
+    mesh: {fileID: 7605056506396197552, guid: b2a3621b22d4a16fe952c6c2a57a2cf0, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-bldg-Tokyo_08_Narrow_Ramen_Shop
     mesh: {fileID: 3024895400573509308, guid: 6f7a1edfd805fe52da3a1cb4e26386fe, type: 3}
     texture: {fileID: 0}
+  - name: uc-kit-bldg-Tokyo_08_Narrow_Ramen_Shop-far
+    mesh: {fileID: -7205590435234822968, guid: be335bf826c02eba5988be6e52b190cf, type: 3}
+    texture: {fileID: 0}
   - name: uc-kit-bldg-cyberpunk_tower
     mesh: {fileID: -7772961755856510185, guid: 3278d85638028d990b727b37b0e55517, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-bldg-cyberpunk_tower-far
+    mesh: {fileID: -1468642002736926064, guid: 8392fe74eeb080079b2f24dc7eddb0d3, type: 3}
     texture: {fileID: 0}
   - name: uc-kit-house-AC_Condenser_Curved_WideGrille_D
     mesh: {fileID: -3249225052244375308, guid: 76d2b737e6394c6729a9608400b8f5f9, type: 3}
@@ -849,6 +945,15 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: uc-kit-house-cyberpunk_tower
     mesh: {fileID: -2942209567081163898, guid: afd3a887516b6cd6086c94d753e65b3f, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-hw-Pier
+    mesh: {fileID: 1619332504891606205, guid: 425450ada13cf316882482bdbbabc4f6, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-hw-Straight16
+    mesh: {fileID: -7899248509828432970, guid: 31ef09f98e9d82007a5ef899fcd0c139, type: 3}
+    texture: {fileID: 0}
+  - name: uc-kit-sky-Conduit
+    mesh: {fileID: 1688055358565005009, guid: 9d9146b84c675cdc684158b2c4614885, type: 3}
     texture: {fileID: 0}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
