@@ -1,0 +1,335 @@
+{
+ "request_id": "2026-11-23-convoy-radio",
+ "round": 1,
+ "verdicts": [
+  {
+   "id": "bark.convoy-radio-clockstart.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-clockstart.2",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.convoy-radio-clockstart.3",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-clockstart.4",
+   "status": "pass",
+   "score": 0.5
+  },
+  {
+   "id": "bark.convoy-radio-clockstart.5",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-left30.1",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-left30.2",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.convoy-radio-left30.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-left30.4",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-left30.5",
+   "status": "pass",
+   "score": 0.45
+  },
+  {
+   "id": "bark.convoy-radio-overtime.1",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.convoy-radio-overtime.2",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-overtime.3",
+   "status": "pass",
+   "score": 0.5
+  },
+  {
+   "id": "bark.convoy-radio-overtime.4",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-overtime.5",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-stopclear.1",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.convoy-radio-stopclear.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-stopclear.3",
+   "status": "pass",
+   "score": 0.45
+  },
+  {
+   "id": "bark.convoy-radio-stopclear.4",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-stopclear.5",
+   "status": "pass",
+   "score": 0.65
+  },
+  {
+   "id": "bark.convoy-radio-clampbolted.1",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.convoy-radio-clampbolted.2",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-clampbolted.3",
+   "status": "fail",
+   "reason": [
+    "says the clamp is 'slowing us'; D161 (3): a bolted clamp stops the truck (decisions/gdd-decisions.md:20; design/gdd.md:663 area)"
+   ]
+  },
+  {
+   "id": "bark.convoy-radio-clampbolted.4",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-clampbolted.5",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-clampoff.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-clampoff.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-clampoff.3",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-clampoff.4",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-clampoff.5",
+   "status": "pass",
+   "score": 0.65
+  },
+  {
+   "id": "bark.convoy-radio-baillit.1",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-baillit.2",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.convoy-radio-baillit.3",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-baillit.4",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-baillit.5",
+   "status": "pass",
+   "score": 0.5
+  },
+  {
+   "id": "bark.convoy-radio-bailtaken.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-bailtaken.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-bailtaken.3",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-bailtaken.4",
+   "status": "pass",
+   "score": 0.65
+  },
+  {
+   "id": "bark.convoy-radio-bailtaken.5",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-armour25.1",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-armour25.2",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-armour25.3",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-armour25.4",
+   "status": "pass",
+   "score": 0.5
+  },
+  {
+   "id": "bark.convoy-radio-armour25.5",
+   "status": "pass",
+   "score": 0.55
+  },
+  {
+   "id": "bark.convoy-radio-dock.1",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-dock.2",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-dock.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-dock.4",
+   "status": "pass",
+   "score": 0.65
+  },
+  {
+   "id": "bark.convoy-radio-dock.5",
+   "status": "pass",
+   "score": 0.5
+  },
+  {
+   "id": "bark.convoy-radio-lastload.1",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-lastload.2",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-lastload.3",
+   "status": "pass",
+   "score": 0.4
+  },
+  {
+   "id": "bark.convoy-radio-lastload.4",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-lastload.5",
+   "status": "pass",
+   "score": 0.65
+  },
+  {
+   "id": "bark.convoy-radio-delivered.1",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-delivered.2",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-delivered.3",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.convoy-radio-delivered.4",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-delivered.5",
+   "status": "pass",
+   "score": 0.65
+  },
+  {
+   "id": "bark.convoy-radio-impounded.1",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.convoy-radio-impounded.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.convoy-radio-impounded.3",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.convoy-radio-impounded.4",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.convoy-radio-impounded.5",
+   "status": "pass",
+   "score": 0.65
+  }
+ ],
+ "regenerate": false,
+ "avoid": []
+}

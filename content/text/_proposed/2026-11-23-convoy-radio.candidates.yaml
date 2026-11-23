@@ -1,0 +1,649 @@
+- id: bark.convoy-radio-clockstart.1
+  slot: ClockStart
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the IMPOUND clock starts (truck leaves the depot)"
+  text: "Clock's running. Three minutes. Move the truck."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clockstart.2
+  slot: ClockStart
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the IMPOUND clock starts (truck leaves the depot)"
+  text: "Three minutes, then State impounds it."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clockstart.3
+  slot: ClockStart
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the IMPOUND clock starts (truck leaves the depot)"
+  text: "Impound clock live. One hundred eighty seconds."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clockstart.4
+  slot: ClockStart
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the IMPOUND clock starts (truck leaves the depot)"
+  text: "Timer's on. Procedure says you lose."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clockstart.5
+  slot: ClockStart
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the IMPOUND clock starts (truck leaves the depot)"
+  text: "Three minutes. Keep it rolling, pilot."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-left30.1
+  slot: Left30
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: 0:30 left on the clock"
+  text: "Thirty seconds. Do the math."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-left30.2
+  slot: Left30
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: 0:30 left on the clock"
+  text: "Half a minute. Stops add time."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-left30.3
+  slot: Left30
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: 0:30 left on the clock"
+  text: "Thirty left. Find a stop."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-left30.4
+  slot: Left30
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: 0:30 left on the clock"
+  text: "Thirty seconds, pilot. Don't admire the scenery."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-left30.5
+  slot: Left30
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: 0:30 left on the clock"
+  text: "Clock says thirty. I agree with it."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-overtime.1
+  slot: Overtime
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clock hits 0 and the race goes to overtime"
+  text: "Zero. Overtime. Stay near the truck."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-overtime.2
+  slot: Overtime
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clock hits 0 and the race goes to overtime"
+  text: "Clock's out. Stay close, hold position."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-overtime.3
+  slot: Overtime
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clock hits 0 and the race goes to overtime"
+  text: "Zero seconds. State is filing the paperwork."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-overtime.4
+  slot: Overtime
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clock hits 0 and the race goes to overtime"
+  text: "Overtime. Don't leave the truck's side."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-overtime.5
+  slot: Overtime
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clock hits 0 and the race goes to overtime"
+  text: "Time's gone. Stay with it."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-stopclear.1
+  slot: StopClear
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a stop is cleared and adds time"
+  text: "Stop cleared. Time added."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-stopclear.2
+  slot: StopClear
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a stop is cleared and adds time"
+  text: "Clean. Clock's up. Keep moving."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-stopclear.3
+  slot: StopClear
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a stop is cleared and adds time"
+  text: "Seconds banked. Spend them well."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-stopclear.4
+  slot: StopClear
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a stop is cleared and adds time"
+  text: "That's minutes back. Don't waste them."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-stopclear.5
+  slot: StopClear
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a stop is cleared and adds time"
+  text: "Stop's ours. Clock grows. Go."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampbolted.1
+  slot: ClampBolted
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a State clamper bolts a clamp to the truck"
+  text: "Clamp on the truck. Shoot it off."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampbolted.2
+  slot: ClampBolted
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a State clamper bolts a clamp to the truck"
+  text: "They bolted a clamp. Break it."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampbolted.3
+  slot: ClampBolted
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a State clamper bolts a clamp to the truck"
+  text: "Clamp's on. It's slowing us. Cut it."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampbolted.4
+  slot: ClampBolted
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a State clamper bolts a clamp to the truck"
+  text: "Clamp attached. Procedure: remove it, loudly."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampbolted.5
+  slot: ClampBolted
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: a State clamper bolts a clamp to the truck"
+  text: "Truck's clamped. Fire at the clamp."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampoff.1
+  slot: ClampOff
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clamp is shot off the truck"
+  text: "Clamp's gone. Truck's free."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampoff.2
+  slot: ClampOff
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clamp is shot off the truck"
+  text: "Clean shot. Truck's rolling again."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampoff.3
+  slot: ClampOff
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clamp is shot off the truck"
+  text: "Clamp off. Don't let another on."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampoff.4
+  slot: ClampOff
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clamp is shot off the truck"
+  text: "Released. Nice shooting. Don't get used to it."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-clampoff.5
+  slot: ClampOff
+  kind: bark
+  speaker: "Dz33"
+  context: "Convoy race radio, comms card: the clamp is shot off the truck"
+  text: "Free again. Keep your eyes up."
+  grounded_in: [char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-baillit.1
+  slot: BailLit
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the fork: the bail-out is lit (pay half and leave)"
+  text: "Pickup's lit. Half the scrap, no risk."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-baillit.2
+  slot: BailLit
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the fork: the bail-out is lit (pay half and leave)"
+  text: "Fork's open. Bail for half, or push."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-baillit.3
+  slot: BailLit
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the fork: the bail-out is lit (pay half and leave)"
+  text: "Exit's lit. Half pay, you walk."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-baillit.4
+  slot: BailLit
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the fork: the bail-out is lit (pay half and leave)"
+  text: "Leave now, get half. Stay, get all."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-baillit.5
+  slot: BailLit
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the fork: the bail-out is lit (pay half and leave)"
+  text: "Bail-out's marked. Half's still scrap."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-bailtaken.1
+  slot: BailTaken
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: a pilot takes the bail-out"
+  text: "Half is half. Counter's open."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-bailtaken.2
+  slot: BailTaken
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: a pilot takes the bail-out"
+  text: "You're out. Half the scrap, no questions."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-bailtaken.3
+  slot: BailTaken
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: a pilot takes the bail-out"
+  text: "Smart or scared, same price. Half."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-bailtaken.4
+  slot: BailTaken
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: a pilot takes the bail-out"
+  text: "Safe is cheaper. Half it is."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-bailtaken.5
+  slot: BailTaken
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: a pilot takes the bail-out"
+  text: "Bailed. I'll count what's left."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-armour25.1
+  slot: Armour25
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: truck armour falls to 25%"
+  text: "Truck's at a quarter. That's my cargo."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-armour25.2
+  slot: Armour25
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: truck armour falls to 25%"
+  text: "Quarter armour. Cargo isn't free."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-armour25.3
+  slot: Armour25
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: truck armour falls to 25%"
+  text: "That truck's twenty-five percent truck."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-armour25.4
+  slot: Armour25
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: truck armour falls to 25%"
+  text: "Armour's nearly gone. So's my margin."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-armour25.5
+  slot: Armour25
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: truck armour falls to 25%"
+  text: "One hit from scrap. Cover it."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-dock.1
+  slot: Dock
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck reaches the dock"
+  text: "Dock's ahead. Nearly paid."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-dock.2
+  slot: Dock
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck reaches the dock"
+  text: "Dock in sight. Don't dent it now."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-dock.3
+  slot: Dock
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck reaches the dock"
+  text: "Reach the dock and I pay."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-dock.4
+  slot: Dock
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck reaches the dock"
+  text: "Dock. Last stretch. Don't dent the cargo."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-dock.5
+  slot: Dock
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck reaches the dock"
+  text: "Dock's close. Scrap's closer."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-lastload.1
+  slot: LastLoad
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the last load goes onto the ship (final stretch of the dock)"
+  text: "Last load. Count it twice."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-lastload.2
+  slot: LastLoad
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the last load goes onto the ship (final stretch of the dock)"
+  text: "Final crate. Hold the line."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-lastload.3
+  slot: LastLoad
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the last load goes onto the ship (final stretch of the dock)"
+  text: "Last load going on. Almost scrap."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-lastload.4
+  slot: LastLoad
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the last load goes onto the ship (final stretch of the dock)"
+  text: "Last one aboard. Don't let them touch it."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-lastload.5
+  slot: LastLoad
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the last load goes onto the ship (final stretch of the dock)"
+  text: "One load left. Then we're paid."
+  grounded_in: [char.dao-mandela, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-delivered.1
+  slot: Delivered
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck is delivered"
+  text: "Delivered. Paid in full. I'll count it."
+  grounded_in: [char.dao-mandela, term.scrap, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-delivered.2
+  slot: Delivered
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck is delivered"
+  text: "Every core aboard. Good work."
+  grounded_in: [char.dao-mandela, term.scrap, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-delivered.3
+  slot: Delivered
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck is delivered"
+  text: "Cargo's home. Scrap's yours."
+  grounded_in: [char.dao-mandela, term.scrap, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-delivered.4
+  slot: Delivered
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck is delivered"
+  text: "Delivered. State loses. I win. Scrap's yours."
+  grounded_in: [char.dao-mandela, term.scrap, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-delivered.5
+  slot: Delivered
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the truck is delivered"
+  text: "Paid. Counter's open when you're back."
+  grounded_in: [char.dao-mandela, term.scrap, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-impounded.1
+  slot: Impounded
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the clock runs out in overtime and the truck is impounded"
+  text: "Impounded. That's my cargo. Zero pay."
+  grounded_in: [char.dao-mandela, faction.government, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-impounded.2
+  slot: Impounded
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the clock runs out in overtime and the truck is impounded"
+  text: "They took the truck. No cargo, no scrap."
+  grounded_in: [char.dao-mandela, faction.government, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-impounded.3
+  slot: Impounded
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the clock runs out in overtime and the truck is impounded"
+  text: "State has it. I lose the load."
+  grounded_in: [char.dao-mandela, faction.government, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-impounded.4
+  slot: Impounded
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the clock runs out in overtime and the truck is impounded"
+  text: "Impounded. Cores gone. Come home."
+  grounded_in: [char.dao-mandela, faction.government, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
+
+- id: bark.convoy-radio-impounded.5
+  slot: Impounded
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Convoy race radio, comms card: the clock runs out in overtime and the truck is impounded"
+  text: "Truck's theirs now. Come back alive."
+  grounded_in: [char.dao-mandela, faction.government, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-23, 2026-11-23-convoy-radio"
