@@ -49,3 +49,16 @@ and the missions don't.
 - **There is no dev console command to force a stop type** (e.g. `stop bazaar`). Reaching a given stop by hand needs a seed hunt. One would
   make the next pass and kr0's own checks quicker.
 - Not covered: the Bazaar buy stamp (SOLD) and malfunction shake in play (both have EditMode tests), co-op stops, and the "?" reveal on arrival.
+
+## 2026-11-23: the slow intro and the free Chapel repair, in play
+
+Same setup (Editor Play mode, 1080p, muted). Captures: `art/hardlight/playtest/2026-11-23-stop-intro/`.
+
+- **Fade** (`chapel-intro-{0,1.5,3.2,4}-s.jpg`): the Chapel rises out of black, a SPACE hint shows at the bottom while the panel waits, and the panel
+  and its cards fade in after the picture. Each shot pins the intro clock, but command latency puts the actual frame about 0.7 s later than its
+  label, so the "0 s" shot is already part lit.
+- **Space never presses CONTINUE:** at the Night Bazaar (CONTINUE enabled and selected) I pressed Space about 1 s into the intro. The panel came
+  up at once (alpha 0.67 a moment later, against the normal 3.2 s wait), and the game stayed on the stop 2 s later (`bazaar-after-space.jpg`).
+  At the Chapel this check proves nothing, because CONTINUE is greyed until the vow is answered.
+- **Free repair:** the Chapel button reads "Repair to full (free)" (greyed until the vow is answered, as before).
+- **Note:** the intro plays once per arrival. Reopening a stop whose screen is already up shows no intro, which is the intended rule.
