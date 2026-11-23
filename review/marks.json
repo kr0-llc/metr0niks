@@ -5715,6 +5715,24 @@
       "rev": "2bd1bef9",
       "at": "2026-11-23T02:47:42.168Z",
       "done": false
+    },
+    "dec-gdd-d179": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123061508-441",
+      "rev": "671a6e3e",
+      "at": "2026-11-23T06:14:44.744Z",
+      "done": false
+    },
+    "dec-tdd-d53": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261123061508-441",
+      "rev": "f2fdd0a3",
+      "at": "2026-11-23T06:14:58.209Z",
+      "done": false
     }
   }
 }
