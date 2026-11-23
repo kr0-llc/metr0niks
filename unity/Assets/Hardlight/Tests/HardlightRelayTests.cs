@@ -686,13 +686,18 @@ namespace Hardlight.Tests
 
         // Foundry M7b and kr0 2026-11-23 (3 relays every Uplink): from the wave-4 clear on foundry.json the autopilot's relay legs reach a relay
         // within 90 s (the quick check), and (Explicit, minutes) splice all 3, the furnace catwalk roof by its jet and the one under the plate
-        // gantry included, before the terminal opens.
+        // gantry included, before the terminal opens. GF-2 per-leg log, 2026-11-23 (GF-4/5 on): roof 33 s, smelter 69 s, gantry 37 s, terminal
+        // 65 s; open at 138 s, activated at 203 s (was 265 s), 1,505 m walked.
         static Raid Foundry(int alert = 2) => new Raid(RaidSpec.Uplink(alert).With(s => s.Profile = ProfileId.FoundryBelt), 77, 1, true, 4242);
 
         [Test]
         public void TheAutopilot_SplicesAFoundryRelay_Within90s()
         {
             var r = Foundry(); ToApproach(r, God); Assert.IsTrue(r.RelaysLocked);
+            // break plan F1/F2 (2026-11-23): the furnace catwalk relay stays a Roof relay with a jet, and nothing is cut at the drop
+            bool roof = false; foreach (var x in r.Relays) if (x.Kind == RelayKind.Roof && x.HasJet) roof = true;
+            Assert.IsTrue(roof, "the furnace catwalk relay is a Roof relay with its jet cell");
+            Assert.AreEqual(0, r.RelaysCut, "no relay cut (counted spliced) at the wave-4 clear");
             var ap = new HlAutopilot(0); int ticks = 0;
             while (r.RelaysSpliced == 0 && r.Phase == ExtractPhase.Approach && ticks++ < 90 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
             Assert.GreaterOrEqual(r.RelaysSpliced, 1, $"a Foundry relay spliced within 90 s (after {ticks / Hz} s)");
@@ -702,14 +707,24 @@ namespace Hardlight.Tests
         public void TheAutopilot_SplicesTheFoundrysThreeRelays_ThenActivates()
         {
             var r = Foundry(); ToApproach(r, God);
-            var ap = new HlAutopilot(0); int ticks = 0, firstOpen = -1;
+            var ap = new HlAutopilot(0); int ticks = 0, firstOpen = -1, spliced = 0, legStart = 0;
+            var legs = new System.Text.StringBuilder(); float lx = r.Mechs[0].X, lz = r.Mechs[0].Z, walked = 0f, legWalk = 0f;
             while (r.Phase == ExtractPhase.Approach && r.State == RaidState.Playing && ticks++ < 600 * Hz)
             {
                 r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });
+                var p = r.Mechs[0]; float d = (float)Math.Sqrt((p.X - lx) * (p.X - lx) + (p.Z - lz) * (p.Z - lz)); walked += d; legWalk += d; lx = p.X; lz = p.Z;
+                if (r.RelaysSpliced > spliced)   // GF-2: a leg ends at each splice
+                {
+                    spliced = r.RelaysSpliced; int k = r.LastSpliceRelay;
+                    legs.Append($" leg {spliced} to relay {k} ({r.Relays[k].Kind}) {(ticks - legStart) / (float)Hz:0} s, {legWalk:0} m walked;");
+                    legStart = ticks; legWalk = 0f;
+                }
                 if (firstOpen < 0 && !r.RelaysLocked) firstOpen = ticks;
             }
-            TestContext.WriteLine($"FOUNDRY AUTOPILOT spliced {r.RelaysSpliced}/{r.RelaysPlaced} cut {r.RelaysCut} open at {firstOpen / Hz} s, phase {r.Phase} at {ticks / Hz} s");
+            legs.Append($" last leg to the terminal {(ticks - legStart) / (float)Hz:0} s, {legWalk:0} m walked; total {walked:0} m");
+            TestContext.WriteLine($"FOUNDRY AUTOPILOT spliced {r.RelaysSpliced}/{r.RelaysPlaced} cut {r.RelaysCut} open at {firstOpen / Hz} s, phase {r.Phase} at {ticks / Hz} s;{legs}");
             Assert.AreEqual(3, r.RelaysPlaced);
+            Assert.AreEqual(0, r.RelaysCut, "spliced, none cut (break plan F2)");
             Assert.AreEqual(0, r.RelaysNeeded, "every relay spliced");
             Assert.AreEqual(ExtractPhase.Boss, r.Phase, $"activated (after {ticks / Hz} s)");
         }

@@ -82,7 +82,7 @@ namespace Hardlight.Tests
             StringAssert.Contains("float _FacadeKind; float4 _FacadeParams;", lit, "in UnityPerMaterial: SRP batcher safe");
             StringAssert.Contains("float fkind = _FacadeKind, hallStrip = 1.0;", lit, "the kind, or the band's own kind off the Foundry halls (kind 6)");
             StringAssert.Contains("if (fkind > 0.5)", lit);
-            StringAssert.Contains("fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x)", lit, "lit rooms on the same 4.2 x 3.6 grid");
+            StringAssert.Contains("fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, stateWin)", lit, "lit rooms on the same 4.2 x 3.6 grid");
             StringAssert.Contains("HlSodiumPool(su, ws.y) * _FacadeParams.y * saturate(_HlNeon.x)", lit, "sodium only as night comes in");
             Assert.That(fac, Does.Not.Contain("_Time"), "hash only: both co-op machines draw the same facades");
         }

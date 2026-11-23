@@ -67,6 +67,25 @@ namespace Hardlight.Tests
             }
         }
 
+        // S5 night pass: only a big flat vertical face is a wall (window slots land there and nowhere else)
+        [Test]
+        public void FindWalls_BigFlatFace_IsAWall_SignAwningAndRoofAreNot()
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            void Quad(Vector3 o, Vector3 du, Vector3 dv) { int b = v.Count; v.Add(o); v.Add(o + du); v.Add(o + du + dv); v.Add(o + dv); t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 }); }
+            Quad(Vector3.zero, new Vector3(9.6f, 0, 0), new Vector3(0, 10.8f, 0));                  // 9.6 x 10.8 wall: yes
+            Quad(new Vector3(0, 0, 3), new Vector3(2, 0, 0), new Vector3(0, 1, 0));                // 2 x 1 sign board: no
+            Quad(new Vector3(0, 4, 0), new Vector3(8, 0, 0), new Vector3(0, 0, 2));                // awning, horizontal: no
+            Quad(new Vector3(20, 0, 0), new Vector3(0.3f, 0, 0), new Vector3(0, 9, 0));            // pipe, 9 x 0.3: no
+            var w = UndercityKitView.FindWalls(v.ToArray(), t.ToArray());
+            Assert.That(w.Count, Is.EqualTo(1));
+            Assert.That(w.Comp[0] + w.Comp[1], Is.EqualTo(2), "the wall's two triangles");
+            Assert.That(w.Comp[2] + w.Comp[3] + w.Comp[4] + w.Comp[5] + w.Comp[6] + w.Comp[7], Is.EqualTo(0));
+            Assert.That(w.Bays[1], Is.EqualTo(3)); Assert.That(w.Floors[1], Is.EqualTo(3));
+            var far = w.Bay(1, new Vector3(9.6f, 10.8f, 0)); var near = w.Bay(1, Vector3.zero);
+            Assert.That(near, Is.EqualTo(Vector2.zero)); Assert.That(Mathf.Abs(far.x), Is.EqualTo(3f).Within(1e-4f)); Assert.That(far.y, Is.EqualTo(3f).Within(1e-4f));
+        }
+
         [Test]
         public void Whole_IsFalse_FromTheFirstHit()
         {

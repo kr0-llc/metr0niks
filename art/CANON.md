@@ -115,6 +115,7 @@ Not canon yet. Do not use as reference.
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-101 | [Undercity sign words (r2 real English and traditional Chinese shop words; r1 was 24 rule-built glyphs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
+| ASSET-104 | [Undercity State kit (podium fortress, camera masts, drone docks, State screens), kitbashed](specs/ASSET-104-undercity-state-kit.md) | review | `faction.government` `place.the-city` |
 
 ## Retired
 
