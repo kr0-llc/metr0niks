@@ -33,6 +33,10 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color WarmHex = HlPalette.Hex("ff9a2e");
         /// By day the haze is this share of the night's density (op 2 starts in day; depth still reads, lighter).
         public const float DayShare = 0.3f;
+        /// The smog day (`look smog`, S1/F1; Foundry only): the street fog's day share, the fog colour's value (the horizon x this: a dark smog, not a
+        /// pale one), and the height-free distance haze (the Undercity's path): up to SmogHazeMax from SmogHazeStart metres, at SmogHazeDensity per m.
+        /// NearCap stays, so a unit at 60 to 100 m keeps its read (the haze is 0.09 at 100 m, 0.26 at 200 m).
+        public const float SmogDayShare = 0.7f, SmogFogValue = 0.6f, SmogHazeMax = 0.6f, SmogHazeStart = 60f, SmogHazeDensity = 0.005f;
         /// The fog colour is the horizon of the blend (HlDayNight.Blend(t).SkyBottom), a little darker so the street sinks into it.
         public const float FogValue = 0.9f;
 
@@ -262,11 +266,14 @@ namespace Hardlight.Runtime.Feel
         {
             t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
             var sky = HlDayNight.Blend(t, true).SkyBottom;   // op 2 only: the Foundry's day key (fix round W)
-            var high = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f);
-            var low = Color.Lerp(high, WarmHex * FogValue, WarmMix * HlDayNight.Lamps(t)); low.a = 1f;
+            bool smog = HlDayNight.SmogFor(true, false);     // `look smog`: a dark fog colour, a thicker day share, the distance haze
+            float fv = smog ? SmogFogValue : FogValue;
+            var high = new Color(sky.r * fv, sky.g * fv, sky.b * fv, 1f);
+            var low = Color.Lerp(high, WarmHex * fv, WarmMix * HlDayNight.Lamps(t)); low.a = 1f;
             return Clamp(new FogParams
             {
-                Density = Density * Mathf.Lerp(DayShare, 1f, t), Falloff = Falloff, Start = Start, MaxOpacity = MaxOpacity, Base = baseY, Extinction = Extinction,
+                HazeMax = smog ? SmogHazeMax : 0f, HazeStart = smog ? SmogHazeStart : 0f, HazeDensity = smog ? SmogHazeDensity : 0f,
+                Density = Density * Mathf.Lerp(smog ? SmogDayShare : DayShare, 1f, t), Falloff = Falloff, Start = Start, MaxOpacity = MaxOpacity, Base = baseY, Extinction = Extinction,
                 NearCap = NearCap, NearTo = NearTo, FarFrom = FarFrom, WarmBelow = WarmBelow, CoolAbove = CoolAbove,
                 Colour = high, ColourLow = low,
             });
