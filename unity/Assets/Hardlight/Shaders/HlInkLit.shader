@@ -175,12 +175,12 @@ Shader "Hardlight/InkLit"
             uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
             uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
             int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
-            // S1: the day cells' accent colours: pink and cyan everywhere, warm white and amber in the Undercity (the wet-street global is on only there)
-            float3 HlDayPink() { return _HlWet.x > 0.5 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6); }
-            float3 HlDayCyan() { return _HlWet.x > 0.5 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0); }
+            // S1: the day cells' accent colours: pink and cyan everywhere, warm white and amber in the Undercity (Undercity materials: _KitGround is set only on them)
+            float3 HlDayPink() { return _KitGround > 0.001 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6); }
+            float3 HlDayCyan() { return _KitGround > 0.001 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0); }
             float3 HlWindow(uint seed, int row, int cell, float dist, float wt, bool plain)
             {
-                plain = plain || _HlWet.x > 0.5;   // S1: in the Undercity (S3's wet street global, on only there) an accent run is warm white: violet and cyan are the Krew's, not a window's. Every other district keeps its accents exactly.
+                plain = plain || _KitGround > 0.001;   // S1: on an Undercity material (DistrictView and the kit set _KitGround only there) an accent run is warm white: violet and cyan are the Krew's, not a window's. Every other district keeps its accents exactly.
 
                 int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
                 int x = cell + sh;

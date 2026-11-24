@@ -65,15 +65,15 @@ namespace Hardlight.Tests
             Assert.Greater(faces, 1000, "the sweep saw the glow faces");
         }
 
-        // The lit window accents live in the shader and the shader is every district's: the warm pair is gated on the Undercity's wet-street global
-        // (_HlWet.x, on only there), and the original pink, cyan and violet constants stay exactly for the Foundry, the Convoy and the Strike.
+        // The lit window accents live in the shader and the shader is every district's: the warm pair is gated on the Undercity materials' own float
+        // (_KitGround: DistrictView and the kit set it only there), and the original pink, cyan and violet constants stay exactly for the Foundry, the Convoy and the Strike.
         [Test]
         public void WindowShader_WarmAccentsAreGatedOnTheUndercityAndTheOriginalsStay()
         {
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
-            StringAssert.Contains("plain = plain || _HlWet.x > 0.5;", src);
-            StringAssert.Contains("_HlWet.x > 0.5 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6)", src);
-            StringAssert.Contains("_HlWet.x > 0.5 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0)", src);
+            StringAssert.Contains("plain = plain || _KitGround > 0.001;", src);
+            StringAssert.Contains("_KitGround > 0.001 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6)", src);
+            StringAssert.Contains("_KitGround > 0.001 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0)", src);
             StringAssert.Contains("float3 violet = float3(0.5776, 0.0742, 1.0000), cyan = float3(0.0395, 0.7529, 1.0000);", src);
         }
     }
