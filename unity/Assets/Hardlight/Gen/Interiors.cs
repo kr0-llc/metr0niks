@@ -31,6 +31,12 @@ namespace Hardlight.Gen
         public int RoofY;                     // the top of the roof
         public readonly List<IRect> Bays = new List<IRect>();        // open roof bays: sky is open, things may drop in
         public readonly List<IPortal> Portals = new List<IPortal>(); // wall openings
+        /// <summary>How things get in under the roof: "bays-and-doors" (the only value so far): a drop or a pod lands only through an open roof bay, a portal or a door's mouth, never through the closed roof (GDD-D202/D203). Empty = no rule (the map says nothing).</summary>
+        public string DropRule = "";
+        /// <summary>Boxes (x0, y0, z0, x1, y1, z1, map metres, y1 exclusive) that stand immune: the shell walls, the roof slab, portal lintels, main columns and runway girders (GDD-D204). A box lists the whole member; only its solid voxels are marked, so a cut or a bay in it is air.</summary>
+        public readonly List<int[]> Immune = new List<int[]>();
+        /// <summary>Sniper perches inside the hall (x, y, z of the standing cell): a deck a sniper may hold.</summary>
+        public readonly List<int[]> Perches = new List<int[]>();
 
         public bool InOpenBay(float x, float z)
         {

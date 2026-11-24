@@ -119,16 +119,60 @@ namespace Hardlight.Gen.Tests
             var json = AuthoredMap.FileSource("foundry");
             Assert.IsNotNull(json, "foundry.json not found from the working folder");
             var plain = AuthoredMap.Parse(json);
-            Assert.IsFalse(plain.Ext.ContainsKey("interiors"), "slice e0 adds no interior to foundry.json");
+            Assert.IsTrue(plain.Ext.ContainsKey("interiors"), "slice e: the casting hall's record is in foundry.json");
+            plain.Ext.Remove("interiors");
             var a = AuthoredMap.Build(plain, null, 7);
             Assert.AreSame(InteriorSet.Empty, a.Interiors);
 
             var withHall = AuthoredMap.Parse(json);
-            withHall.Ext.Add("interiors", Spec(Two).Ext["interiors"]);
+            withHall.Ext["interiors"] = Spec(Two).Ext["interiors"];
             var b = AuthoredMap.Build(withHall, null, 7);
             Assert.AreEqual(2, b.Interiors.Count); Assert.AreEqual("casting", b.Interiors.Items[0].Id);
             Assert.AreEqual(a.Grid.Hash(), b.Grid.Hash(), "the interior record must not touch the grid");
             Assert.AreEqual(a.Extract[0], b.Extract[0]); Assert.AreEqual(a.Marks.Count, b.Marks.Count); Assert.AreEqual(a.Spans.Count, b.Spans.Count);
+        }
+
+        // Slice e (casting hall, design/plans/2026-11-24-foundry-casting-hall.md): the record the Foundry file carries.
+        [Test] public void TheFoundryHall_IsTheCastingHall_WithItsBaysPortalsAndOpenBayRule()
+        {
+            var lv = AuthoredMap.Build(AuthoredMap.Parse(AuthoredMap.FileSource("foundry")), new FoundryKitShapes(), DistrictProfile.FoundrySeed);
+            Assert.AreEqual(1, lv.Interiors.Count);
+            var h = lv.Interiors.Items[0];
+            Assert.AreEqual("casting-hall", h.Id);
+            Assert.AreEqual(new IRect(244, 40, 316, 104).ToString(), h.Rect.ToString());
+            Assert.AreEqual(0, h.FloorY); Assert.AreEqual(40, h.CeilY); Assert.AreEqual(42, h.RoofY);
+            Assert.AreEqual("[250,54,266,78] [282,54,298,78]", h.Bays[0] + " " + h.Bays[1]);
+            Assert.AreEqual(3, h.Portals.Count);
+            Assert.AreEqual("[244,54,246,78]", h.Portals[0].Rect.ToString()); Assert.AreEqual(16, h.Portals[0].H);
+            Assert.AreEqual("[314,54,316,78]", h.Portals[1].Rect.ToString()); Assert.AreEqual(16, h.Portals[1].H);
+            Assert.AreEqual("[258,102,266,104]", h.Portals[2].Rect.ToString()); Assert.AreEqual(12, h.Portals[2].H);
+            Assert.AreEqual("bays-and-doors", h.DropRule, "the open-bay rule: drops come only through a bay, a portal or a door");
+            Assert.AreEqual(1, h.Perches.Count);
+            // under a bay the sky is open, anywhere else under the roof it is not: the truck under a bay is the dangerous spot
+            Assert.IsTrue(lv.Interiors.InOpenBay(258, 66)); Assert.IsFalse(lv.Interiors.InOpenBay(274, 66));
+            Assert.IsTrue(lv.Interiors.UnderRoof(274, 10, 66)); Assert.IsFalse(lv.Interiors.UnderRoof(258, 10, 66));
+            Assert.IsFalse(lv.Interiors.UnderRoof(243, 10, 66), "x 243 is outside the hall");
+        }
+
+        // The immune list names the shell, the slab, the columns and the runway girders, each a box inside the hall and solid where it says so.
+        [Test] public void TheFoundryHall_ImmuneBoxesAreSolidInTheGrid_AndAreOnlyTheShellColumnsAndGirders()
+        {
+            var lv = AuthoredMap.Build(AuthoredMap.Parse(AuthoredMap.FileSource("foundry")), new FoundryKitShapes(), DistrictProfile.FoundrySeed);
+            var h = lv.Interiors.Items[0]; var g = lv.Grid;
+            Assert.AreEqual(4 + 1 + 10 + 8 + 10, h.Immune.Count);
+            int solid = 0, air = 0;
+            foreach (var b in h.Immune)
+            {
+                Assert.GreaterOrEqual(b[0], h.Rect.X0); Assert.LessOrEqual(b[3], h.Rect.X1); Assert.GreaterOrEqual(b[2], h.Rect.Z0); Assert.LessOrEqual(b[5], h.Rect.Z1);
+                Assert.GreaterOrEqual(b[1], 0); Assert.LessOrEqual(b[4], h.RoofY);
+                for (int z = b[2]; z < b[5]; z++) for (int y = b[1]; y < b[4]; y++) for (int x = b[0]; x < b[3]; x++) { if (g.Get(x, 1 + y, z) != 0) solid++; else air++; }
+            }
+            Assert.Greater(solid, 0);
+            // the only air in the immune boxes is the portal cuts and the open bays
+            int cut = 0;
+            foreach (var p in h.Portals) cut += (p.Rect.X1 - p.Rect.X0) * (p.Rect.Z1 - p.Rect.Z0) * p.H;
+            foreach (var bay in h.Bays) cut += (bay.X1 - bay.X0) * (bay.Z1 - bay.Z0) * (h.RoofY - h.CeilY);
+            Assert.AreEqual(cut, air, "air inside an immune box: the three portals and the two bays, nothing else");
         }
     }
 }

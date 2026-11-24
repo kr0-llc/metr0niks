@@ -22,7 +22,8 @@ namespace Hardlight.Gen.Tests
         // M4b: the Convoy thread's playtest asks: the 10 m pinch on the avenue (two toothed blocks), cover at m310, m436, m516 (was m490) and m766 with their niches, the furnace bay's flank catwalk and slag spout, H8's crane mast in the A1 pocket; was 4135874058978322051.
         // M4 fix round (coordinator's Unity check): three wall trenches by the lane walls grated shut (no open spans); was 17728065397935742257.
         // M4: the Convoy lane: 24 m walled streets, 16 m chokes, pockets, the bund wall, the toothed bay roof, the H1 to H6 props, the spur's buffer and the quay yard track (GDD-D194).
-        const ulong GridHash = 16539290046390421255UL;
+        // Casting hall, slice e (2026-11-24, protocol 106): the hall over the Convoy lane as voxels (shell, roof slab with two bays, W/E/N portals, ten columns, runway girders, DS8 with its ramp, DN8, DN16, the alcove opened); was 16539290046390421255.
+        const ulong GridHash = 7013238361017917015UL;
 
         [OneTimeSetUp]
         public void Load()

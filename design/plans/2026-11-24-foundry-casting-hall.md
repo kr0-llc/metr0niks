@@ -117,3 +117,39 @@ Skills: `metr0niks-unity` plus the official `unity:*` skills for EditMode tests 
 **Where g meets the Convoy thread** (the Convoy thread owns): `ChaseCamera.cs` deck clipping and gate pull-back, `ConvoyHazardTells`, `RunnerTells`, sky-beam hiding, spawn and pod node choice. g exposes `InteriorView.At(x,z)`, `CeilAt`, `RoofCut` and owns `HlInk.hlsl`; the Convoy thread consumes them and does not edit the shader. If the Convoy thread lands its roof fade first, g folds it into the array instead of adding a second path.
 
 **Specialists:** `exploit-hunter` after f (audit mode: roof and deck perches, pod snap cheese, drones trapped over decks, DN16 holding the truck); `game-feel` after g (gate mode: the Player moment, camera, pacing in the hall); city-planner reviews the I1-I7 amendments in `design/city-planning.md` (K8, K21(c), F16); narrative-consistency none. Out of scope: other interiors (S10), the interior light (S8), the Uplink canyon hall, pour animation art, `design/gdd.md` (the gdd-keeper folds accepted rows).
+
+## 9. Slice e as built (implementer, 2026-11-24)
+
+`foundry.json` carries the hall as voxels (prims appended at the end of `prims`, Air cuts after the solids) and `ext.interiors`; no kit pieces, no kit meshes (the view slice g draws the hall after the kit import lands). Protocol 106. Tests: `FoundryMapLintTests` (`Hall_*`, `L13d`, `L13e`), `InteriorTests`, `HardlightFoundryHallTests`.
+
+**The open-bay rule (GDD-D202/D203, written into the record as `dropRule: "bays-and-doors"`).** Inside the hall a drop, a pod or a pilot's call-in lands only through an open roof bay, a portal or a door's mouth, never through the closed roof. Under the bays the sky is open, so the **truck under a bay (x 250-266 or x 282-298 at z 66) is the dangerous spot**: it is where drops can fall on it, and it is 18 m from any other lane point at most. Slice f reads `Interior.DropRule` and `Interior.InOpenBay`.
+
+| Part | Value (map metres, y from the street top) |
+| --- | --- |
+| Hall rect | x 244-316, z 40-104; floor 0, ceil 40, roof 42 (slab y 40-42, z 42-102 between the walls) |
+| Walls | S z 40-42; W x 244-246 and E x 314-316 (z 42-102); N z 102-104 (y 0-42; the avenue face z 102-104 stays y 0-8 under it, nothing at z 104 or beyond over 12 m) |
+| Portals | W x 244-246, z 54-78, y 0-16; E x 314-316, z 54-78, y 0-16; N x 258-266 (8 m, as every door gap), z 102-104, y 0-12 (a solid lintel above) |
+| Bays | OB-L1 x 250-266, z 54-78; OB-L2 x 282-298, z 54-78 (slab y 40-42 cut) |
+| Columns | 2 x 2 m, y 0-40, centres x 250/266/282/298/314 on z 46 and z 86 (10) |
+| Runway girders | y 22-24 (rail view-only at 26): x c to c+16 between columns, z 48-50 (south) and z 82-84 (north) (8), a 2 x 1 corbel at each column (10) |
+| DS8 | x 298-314, z 42-52, underside y 8, slab y 8-9; legs (302,42), (310,42), (302,50), (310,50) |
+| RS ramp | x 282-298, z 47-52, 8 steps 1 m up per 2 m along; its foot is the alcove's mouth |
+| DN8 | x 292-314, z 82-90 (y 8-9), legs at the corners; jet only |
+| DN16 | x 300-314, z 92-100 (y 16-17), legs (300,92), (312,92), (300,98), (312,98); jet only; `perches` record (307,17,96) |
+| D3 | pos (262,0,101), facing 3, mouth [258,94,266,100], hatchY 10, routeM 523 (the gap O4's arc, unchanged: the gap did not move; L12 holds it within 2 m) |
+| H2b | trigger (262,22,76), rects unchanged |
+| H8 | pivot (270,0,89), trigger **(270,14,90)**, arm 12; mast lot (269,88) |
+| Ambush mark | leg 2 side -1 at (270,46) |
+
+**Deviations from the sketch above, each forced by a collision or a lint.**
+1. **DS8 is x 298-314, z 42-52 and RS x 282-298, z 47-52** (the sketch had DS8 x 290-314, z 42-50 and RS x 274-290, z 42-48). The column at (282,46) stands in the old ramp, and the column at (298,46) would leave 3 m either side of it on an 8 m deck (a 3.1 m mech does not fit), so the deck is 10 m wide: 5 m clear north of the column. The ramp sits on z 47-52 (5 m, the nav's body) and starts at the alcove, so a pilot reaches it from the lane past the cover skip.
+2. **The alcove opens.** The alcove's back wall (x 278-298, z 48-50) and its west side wall (x 278-280, z 48-54) are cleared: the lane's south reach runs through to the south ground, which the sealed S wall otherwise cuts off (plan K14, CHECK answered). Walkers get no nav link there (the cover skip at z 57 sits inside the 5 x 5 nav footprint of every node in the mouth), so the south ground (ambush mark (270,46)) is a **pilot's and jet pocket, not a walker route**; Convoy and slice f must not count on a walker walking out of it.
+3. **H8's lamp is (270,14,90), 2 m up from (270,12,90).** From the lane's centre (z 66) a muzzle round at the old lamp clips the lane's north wall (top 9 m); the lamp now stands on the 12 m mast and clears it. `L13e` passes from the lane centre and across it.
+4. **The N gap stays 8 m** (an Elite, 7 x 7 cells with the nav's margin, does not fit any 8 m door gap; no Elite spawns at a door and the W and E portals are 24 m). Widening it to 12 m would break the lint's 8 or 16 m gap rule.
+
+**City-planner amendments to the K-rules (each keeps its test honest).**
+- **K-C1 (lane band standable, `NothingIsStandableOverTheLaneBand_...`).** A hall's roof slab is immune and non-standable (GDD-D204): the test skips cells at or above an interior's `CeilY` inside its rect. Anything below the slab stays checked.
+- **K-C2 (side openings, `EveryLegHasAtMost3SideOpenings_Each8Or16m`).** The alcove niche (x 278-296, z 48-54, `M4Lane.HallAlcove`) may run through to the hall's south ground; it is not an opening and takes no door.
+- K8 run points and K21(c) need no change in e (the covered legs hold no point); the F16 roof rule stays slice g's.
+
+**L13 stands.** H2b lamp (262,22,76): shot from every lane stand tested at z 66 and across (z 60/72, 54/78 for the lamp row) x 250-290. H8 lamp (270,14,90): shot from the lane's centre, x 252-290 at z 66, past the column line (columns x 265-267 and x 281-283 at z 85-87) and over the north wall. Both tests assert at least 12 stands at the centre and 12 across.
