@@ -67,6 +67,14 @@ namespace Hardlight.Tests
             yield return Shot("podium-100m", true, new Vector3(572, 24, 250), new Vector3(672, 90, 262), 60f);
             yield return Shot("street440", true, new Vector3(452, 5, 100), new Vector3(452, 14, 180), 62f);
             yield return Shot("market", true, new Vector3(150, 5, 205), new Vector3(120, 12, 205), 62f);
+            if (System.Environment.GetEnvironmentVariable("UCLOOK_DIAG") == "1")
+            {
+                var rr = root.transform.Find("hologram").GetComponent<MeshRenderer>(); var keep = rr.sharedMaterial;
+                var cvec = new Vector3(572, 24, 250); var tgt = new Vector3(672, 120, 262);
+                rr.sharedMaterial = new Material(Shader.Find("Sprites/Default")); yield return Shot("diag-sprites", true, cvec, tgt, 60f);
+                rr.sharedMaterial = keep; keep.SetFloat("_Dim", 0f); yield return Shot("diag-nodim", true, cvec, tgt, 60f);
+                LookProfile.SetNight(NightMode.Off); for (int i = 0; i < 10; i++) yield return null; yield return Shot("diag-day", true, cvec, tgt, 60f);
+            }
             rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
         }
     }
