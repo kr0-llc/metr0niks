@@ -80,6 +80,8 @@ namespace Hardlight.Runtime.Dressing
         public static bool Fade = true;
         /// The wet-street reflection term of the Undercity night (HlInkLit, from the nearest lit sources; HlNightPools): on by default, off for A/B. Night only.
         public static bool Wet = true;
+        /// Puddle extras (S3 close): the hologram's red as a thin broken streak inside puddles (default 1; 0 leaves only the smear on the road) and a thin irregular rim on one puddle in four (default 0, off).
+        public static float WetHolo = 1f, WetRim = 0f;
         // V3 floor (kr0's web playtest: "the floor is monotone and messy"): the Undercity band's street laid out by UndercityFloor (paver
         // sidewalks and kerb stones, centre-line paint, crossings, manhole covers, drains, squared patches) instead of the scattered marks.
         // `look ucfloor on|off`, on by default; off is the floor as before (the A/B). Not in Names, like undercity.
