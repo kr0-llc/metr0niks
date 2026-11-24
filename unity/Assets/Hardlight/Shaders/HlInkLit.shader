@@ -533,7 +533,9 @@ Shader "Hardlight/InkLit"
                 if (_HlWet.x > 0.5 && n.y > 0.9 && abs(ws.y - _HlWet.y) < 0.6 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
                 {
                     float wetN = 0.5 + 0.25 * sin(ws.x * 0.19 + 1.3 * sin(ws.z * 0.13)) + 0.25 * sin(ws.z * 0.21 + 1.1 * sin(ws.x * 0.17));   // HlWeather.PuddleNoise's twin
+                    float puddle = smoothstep(0.5, 0.6, wetN);
                     float wetMask = 0.25 + 0.75 * smoothstep(0.4, 0.6, wetN);
+                    c *= lerp(1.0, 0.7, puddle * _HlWet.w);   // a puddle is darker and glossier than the road round it
                     float3 wetAdd = float3(0, 0, 0);
                     [loop] for (int wi = 0; wi < 32; wi++)
                     {
@@ -543,6 +545,8 @@ Shader "Hardlight/InkLit"
                         if (dl < 3.0) continue;
                         dc /= dl;
                         float2 wv = ws.xz - sp.xz; float al = dot(wv, dc);
+                        // a puddle highlight under the source, seen from any angle (from above it is all the player sees of the lobe)
+                        wetAdd += sc.rgb * (exp(-dot(wv, wv) / (2.0 + 6.0 * sc.a)) * (0.5 + 0.9 * puddle) * 0.9);
                         float L = min(sp.w, dl - 2.0);
                         if (al < 0.0 || al > L) continue;
                         float rv = frac(sin(dot(sp.xz, float2(12.9898, 78.233))) * 43758.5453);   // a fixed pick per source: its own length and strength

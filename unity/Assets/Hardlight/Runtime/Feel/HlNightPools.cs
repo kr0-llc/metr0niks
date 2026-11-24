@@ -103,7 +103,7 @@ namespace Hardlight.Runtime.Feel
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
             if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
-            mr.enabled = d != null && Quads > 0;
+            mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
             if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
         }
@@ -115,6 +115,8 @@ namespace Hardlight.Runtime.Feel
         // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
         // actors, and cannot read as an object.
         public const int WetMax = 32;
+        /// The grey ground plates of rounds 1 to 3 (PoolsOn off): the wet term's puddle highlight under each source replaces them.
+        public const bool PoolsOn = false;
         public const float WetReach = 110f, WetStep = 1.5f, WetLen = 9f, WetCap = 64f;
         static readonly int HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
         readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax], lampV = new Vector4[8];
