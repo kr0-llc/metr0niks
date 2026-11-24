@@ -233,6 +233,16 @@ namespace Hardlight.Runtime.Dressing
 
         // ---------------------------------------------------------------- the furnace (ASSET-090 r2: rust shell, lattice head frame, skip bridge)
 
+        /// <summary>F3 molten glow (`look smog`, HlMoltenGlow): the tap holes as hot faces, where the kit draws them (the two on the west face, the one on the north;
+        /// design numbers through the works' site, so they stand on the furnace where it stands). Appends to into; view only, nothing is built here.</summary>
+        public static void TapFaces(List<Feel.HotFace> into)
+        {
+            float g = Ground, wx = CastX0 - 0.1f, nz = CastZ1 + 0.1f, cy = g + TapY + TapH * 0.5f;
+            var half = new Vector2(TapW * 0.5f * WorksS, TapH * 0.5f * WorksS);
+            foreach (float tz in TapWestZs) into.Add(new Feel.HotFace { Centre = WorksW(new Vector3(wx, cy, tz)), Normal = Vector3.left, Half = half, Exponent = 4f });
+            into.Add(new Feel.HotFace { Centre = WorksW(new Vector3(TapNorthX, cy, nz)), Normal = Vector3.forward, Half = half, Exponent = 4f });
+        }
+
         static void FurnaceBody(HeroMesh m)
         {
             float g = Ground, cx = FurnX, cz = FurnZ, x = FurnX;

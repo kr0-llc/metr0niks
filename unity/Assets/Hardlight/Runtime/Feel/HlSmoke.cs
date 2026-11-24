@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Feel
     {
         HlRunner runner;
         GameObject go; Mesh mesh; Material mat;
-        GameObject builtRoot; bool builtLow, builtWant, shaderMissing; int builtPuffs; float builtRate = -1f;
+        GameObject builtRoot; KitPlanResult builtPlan; bool builtLow, builtSmog, builtWant, shaderMissing; int builtPuffs; float builtRate = -1f;
         static readonly int WindId = Shader.PropertyToID("_SmokeWind"), ClockId = Shader.PropertyToID("_SmokeClock"),
             RimId = Shader.PropertyToID("_SmokeRim"), EmberId = Shader.PropertyToID("_SmokeEmber");
 
@@ -42,19 +42,20 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             var dv = runner != null ? runner.DistrictView : null;
             var root = dv != null ? dv.FoundryHeroesRoot : null;
-            Sync(HlFogRules.IsFoundry(raid), root, LookProfile.LowQuality, FeelSettings.Reduced);
+            Sync(HlFogRules.IsFoundry(raid), root, LookProfile.LowQuality, FeelSettings.Reduced, LookProfile.Smog, dv != null ? dv.FoundryKitPlan : null);
         }
 
         /// <summary>Mounts, rebuilds or hides the smoke for this state; tests call it directly with a heroes root of their own.</summary>
-        public void Sync(bool foundry, GameObject heroesRoot, bool low, bool reduced)
+        public void Sync(bool foundry, GameObject heroesRoot, bool low, bool reduced, bool smog = false, KitPlanResult plan = null)
         {
+            if (!smog) plan = null;   // the flues only exist under smog: the plan never rebuilds today's smoke
             bool want = Wanted(foundry, heroesRoot != null);
             if (go == null) builtRoot = null;   // went with the heroes' root (UnmountHeroes destroys it)
-            if (want != builtWant || heroesRoot != builtRoot || low != builtLow)
+            if (want != builtWant || heroesRoot != builtRoot || low != builtLow || smog != builtSmog || plan != builtPlan)
             {
-                builtWant = want; builtLow = low;
+                builtWant = want; builtLow = low; builtSmog = smog; builtPlan = plan;
                 if (!want) { if (go != null) go.SetActive(false); }
-                else Build(heroesRoot, low);
+                else Build(heroesRoot, low, smog, plan);
             }
             if (Shown) SetClock(reduced);
         }
@@ -66,12 +67,12 @@ namespace Hardlight.Runtime.Feel
             builtRate = rate; mat.SetVector(ClockId, Clock(reduced));
         }
 
-        void Build(GameObject heroesRoot, bool low)
+        void Build(GameObject heroesRoot, bool low, bool smog, KitPlanResult plan)
         {
             if (mat == null && !shaderMissing) { mat = MakeMaterial(); shaderMissing = mat == null; }
             if (mat == null) { if (go != null) go.SetActive(false); return; }   // the shader is not in this build: draw nothing (one warning), never a broken material
             if (mesh == null) mesh = new Mesh { name = "foundry smoke" };
-            builtPuffs = FoundrySmoke.Fill(mesh, low);
+            builtPuffs = FoundrySmoke.Fill(mesh, low, smog, plan != null ? plan.Buildings : null);
             if (go == null || go.transform.parent != heroesRoot.transform)
             {
                 if (go != null) Gone(go);
@@ -86,7 +87,7 @@ namespace Hardlight.Runtime.Feel
             }
             builtRoot = heroesRoot; builtRate = -1f;
             go.SetActive(true);
-            Debug.Log($"[kit] foundry smoke: {builtPuffs} puffs, {mesh.vertexCount} vertices, quality {(low ? "low" : "high")}");
+            Debug.Log($"[kit] foundry smoke: {builtPuffs} puffs, {mesh.vertexCount} vertices, quality {(low ? "low" : "high")}{(smog ? ", smog" : "")}");
         }
 
         /// <summary>The one smoke material (Hardlight/Smoke), or null when the shader is missing.</summary>

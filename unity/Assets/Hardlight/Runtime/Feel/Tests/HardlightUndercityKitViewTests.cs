@@ -129,6 +129,20 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void CivicLit_TealBlueVioletGoGreyWhite_GreysAndWarmsStay_PinkIsRed()
+        {
+            foreach (var teal in new[] { new Color(0.03f, 0.35f, 0.38f, 1f), new Color(0.05f, 0.1f, 0.6f, 1f), new Color(0.3f, 0.12f, 0.7f, 1f) })
+            {
+                var o = UndercityKitView.CivicLit1(teal); Color.RGBToHSV(o, out _, out float sat, out _);
+                Assert.That(sat, Is.LessThan(0.2f), "grey-white, not tinted: " + teal);
+                Assert.That(o.a, Is.EqualTo(1f));
+            }
+            var amber = new Color(1f, 0.45f, 0.06f, 0.4f); Assert.That(UndercityKitView.CivicLit1(amber), Is.EqualTo(amber));
+            var grey = new Color(0.3f, 0.31f, 0.33f, 1f); Assert.That(UndercityKitView.CivicLit1(grey), Is.EqualTo(grey));
+            var red = UndercityKitView.CivicLit1(new Color(0.9f, 0.1f, 0.4f, 0.5f)); Assert.That(red.r, Is.GreaterThan(0.85f)); Assert.That(red.g, Is.LessThan(0.1f)); Assert.That(red.a, Is.EqualTo(0.5f), "the wall flag in alpha is kept");
+        }
+
+        [Test]
         public void Whole_IsFalse_FromTheFirstHit()
         {
             var c = new Chunk { Id = 2, Hp = 100f, MaxHp = 100f, State = ChunkState.Standing };

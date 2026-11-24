@@ -63,7 +63,8 @@ namespace Hardlight.Tests
                 lowest = Mathf.Min(lowest, q.y - p.Size.y * 1.1f);
                 if ((p.End - p.Pos).magnitude * Mathf.Min(k, 20 - k) / 20f > 1.2f && g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)) != 0) s.Fail("overhead", seed, "line through a solid at " + q);
             }
-            if (lowest < UndercityPlan.HangLow - 1e-3f) s.Fail("overhead", seed, "overhead piece down to " + lowest + " m");
+            float floorMin = UndercityPlan.MarketNear(Mathf.FloorToInt((p.Pos.x + p.End.x) * 0.5f), Mathf.FloorToInt((p.Pos.z + p.End.z) * 0.5f)) ? UndercityPlan.MarketLow : UndercityPlan.HangLow;   // round 8: the market streets' strings hang from 9.2 m
+            if (lowest < floorMin - 1e-3f) s.Fail("overhead", seed, "overhead piece down to " + lowest + " m");
             foreach (var e in new[] { p.Pos, p.End })
             {
                 bool tied = false;
