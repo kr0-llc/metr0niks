@@ -70,3 +70,15 @@ Ready to hand off now, with no decision needed: **S1**, **S3**, **S6** and **S11
 - **Web budget:** about 25-40k triangles per interior, plus more skyline and pipes. The tech-artist measures each slice against the 30 fps web floor; shadows can't carry interiors (shadow distance is 50 m), so the interior light is a volume model.
 - **Co-op:** roofs, cranes and pours are world and sim changes, so each gets a protocol bump and a co-op replay check.
 - **Kit rules:** city-planning freezes hall heights today; I1-I7 and the K8/K21 amendments are the city-planner's to write.
+
+## Slice e0: interior record (architect, 2026-11-24; TDD-D55 Proposed)
+
+kr0 chose to put a big part of the Foundry map inside halls, the Convoy run included. Slice e0 is slice 1 of `design/reports/2026-11-24-foundry-interior-feasibility.md`: the data and the queries, no geometry, no rule change.
+
+- **What:** `ext.interiors` on an authored map, one item per roofed hall: `id`, `rect` [x0,z0,x1,z1], `floorY`, `ceilY` (underside of the trusses; 40 m clear on the Foundry), `roofY`, `bays` (flat, 4 ints each: open roof bays) and `portals` (flat, 6 ints each: x0,z0,x1,z1,floorY,h). Metres, map y (street top = 0), rects half-open. Flat lists because an ext item holds integers, strings and flat int arrays only (`MapExt`), so no `AuthoredMap` parser change and no format bump.
+- **Where:** `Gen/Interiors.cs` (`IRect`, `IPortal`, `Interior`, `InteriorSet` and its queries), `Gen/Maps/MapInteriors.cs` (validating reader), `RaidLevel.Interiors` (never null; `InteriorSet.Empty`), set in `FoundryMapLevel.Finish` and in `AuthoredMap.Build`'s Undercity path. No `RaidGen` pass-through is needed. `AuthoredMap` only reads, so there is no serializer to round-trip; the tests parse inline JSON and also build the real Foundry with a hall added in memory.
+- **Not hashed:** nothing reads it in a rule yet, so no grid, state or Hello hash moves. `foundry.json` gets no record here, so its text hash and the pinned `GridHash` stand and there is no protocol bump. Slice 2 adds the record and the hall prims to `foundry.json`: that changes the authored-maps hash and bumps the protocol (kr0 owns the bump).
+- **How later slices use it:** slice 3 (spawn cap): `CeilingAt` / `UnderRoof` cap the start height of spawns and drops that land inside a rect; open bays and portals stay exempt (the rule hashes what it reads). Slice 4 (immune shell): `Rect` and `RoofY` mark the shell voxels for `District.Immune`. Slices 5 and 6 (roof cut, camera): views read `InteriorAt` and `UnderRoof`. Slice 7: rain mute, interior light and relay beam clamp read `UnderRoof` / `InOpenBay`.
+- **Tests (sim tier, `Gen/Tests/InteriorTests.cs`):** empty map, parse of every field, each query and its edges, bad records throw with the id, parse is repeatable, and the real Foundry builds the same grid hash with and without a record. `FoundryMapBakeTests` and `FoundryMapLintTests` stay green.
+- **Out of scope:** hall geometry, `foundry.json`, `undercity.json`, views, `Net/`, palette and look files, any rule that reads the record.
+- **Specialists:** none (data only, no Player moment).
