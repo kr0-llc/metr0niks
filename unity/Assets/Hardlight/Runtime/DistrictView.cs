@@ -42,7 +42,10 @@ namespace Hardlight.Runtime
         {
             district = d;
             GroundFlag();                          // the Foundry floor's concrete street colour (DistrictView.Ground.cs), before the materials are built
-            if (inkMats == null) BuildMaterials();
+            // the Undercity's colour override (BoardPalette.UndercityRole) follows the level; materials built for another level are re-read
+            bool ucLevel = d.Level != null && d.Level.Profile == ProfileId.Undercity, ucChanged = Dressing.BoardPalette.UndercityLevel != ucLevel;
+            Dressing.BoardPalette.UndercityLevel = ucLevel;
+            if (inkMats == null) BuildMaterials(); else if (ucChanged) Recolour();
             foreach (var c in columns.Values) { Destroy(c.mesh); Destroy(c.go); }
             columns.Clear();
             foreach (var p in pieces.Values) if (p) Destroy(p.gameObject);
@@ -76,6 +79,7 @@ namespace Hardlight.Runtime
                     if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
                     m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
                     Facade(m, (Dressing.Band)b, i);
+                    m.SetFloat("_KitGround", Dressing.BoardPalette.UndercityLevel ? Dressing.HlDressing.KitShadeGround : 0f);
                     inkMats[b][i] = m;
                     if (b == 0) colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;
                 }
@@ -112,6 +116,7 @@ namespace Hardlight.Runtime
                     inkMats[b][i].SetColor("_BaseColor", col);
                     if (RInk.Glows(i)) inkMats[b][i].SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
                     Facade(inkMats[b][i], (Dressing.Band)b, i);
+                    inkMats[b][i].SetFloat("_KitGround", Dressing.BoardPalette.UndercityLevel ? Dressing.HlDressing.KitShadeGround : 0f);
                 }
             KitFacade();   // the Foundry hall kind while the kit stands (DistrictView.Kit)
             padHidden = false; ApplyPhotoPad();   // a recolour while photo mode holds keeps the ring hidden

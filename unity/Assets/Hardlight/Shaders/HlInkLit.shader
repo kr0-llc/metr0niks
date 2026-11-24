@@ -203,7 +203,9 @@ Shader "Hardlight/InkLit"
                 float3 kitWin = 0;
                 if (_UseVertexColor > 0.5 && _KitWindows > 0.001)
                     kitWin = InkKitWindows(ws, n, i.uv, i.color.a, max(_HlNightBlend, _HlNeon.x), _KitWindows, _KitWindowStyle, distance(ws, _WorldSpaceCameraPos), _KitGround);
-                if (_SeeThrough > 0.5 && dot(kitWin, float3(1, 1, 1)) < 0.02) HlClipColour(ws, i.positionCS.xy);
+                // the street surface is never stippled (S3 finding: the cone ate the street between the lens and the mech): upward faces at street height keep drawing
+                bool streetFace = n.y > 0.9 && ws.y < 1.6;
+                if (_SeeThrough > 0.5 && !streetFace && dot(kitWin, float3(1, 1, 1)) < 0.02) HlClipColour(ws, i.positionCS.xy);
                 // cel look: mechs, bosses and enemies (HlLook.ActorLayer bit 8, EnemyLayer bit 9) get flat two-band shading; the world keeps the ink v2 wash
                 // _HlCel.x 2 (Settings CEL ALL): the world takes the two flat bands too
                 bool cel = _HlCel.x > 0.5 && (_HlCel.x > 1.5 || (asuint(unity_RenderingLayer.x) & 0x300u) != 0u);
@@ -293,6 +295,8 @@ Shader "Hardlight/InkLit"
                 float3 kitEm = kitWin;
                 if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitGround) > 0.001)
                     InkKitShade(albedo, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv, _KitGround);
+                // Undercity voxel walls (DistrictView sets _KitGround on its materials): the same plinth and pane grid as the kit buildings, on world bays (axis aligned)
+                if (_UseVertexColor < 0.5 && _KitGround > 0.5 && abs(n.y) < 0.5) InkWallGrid(albedo, ws, n, distance(ws, _WorldSpaceCameraPos));
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
@@ -617,10 +621,10 @@ Shader "Hardlight/InkLit"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct Attributes { float4 positionOS : POSITION; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
-            Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); return o; }
-            half frag (Varyings i) : SV_Target { if (_SeeThrough > 0.5) HlClipDepth(i.positionWS); return 0; }
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float ny : TEXCOORD1; };
+            Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); o.ny = TransformObjectToWorldNormal(i.normalOS).y; return o; }
+            half frag (Varyings i) : SV_Target { if (_SeeThrough > 0.5 && !(i.ny > 0.9 && i.positionWS.y < 1.6)) HlClipDepth(i.positionWS); return 0; }
             ENDHLSL
         }
 
@@ -638,8 +642,8 @@ Shader "Hardlight/InkLit"
             Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); o.normalWS = TransformObjectToWorldNormal(i.normalOS); return o; }
             half4 frag (Varyings i) : SV_Target
             {
-                if (_SeeThrough > 0.5) HlClipDepth(i.positionWS);
                 float3 n = normalize(i.normalWS);
+                if (_SeeThrough > 0.5 && !(n.y > 0.9 && i.positionWS.y < 1.6)) HlClipDepth(i.positionWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(n);
                     return half4(PackFloat2To888(saturate(oct * 0.5 + 0.5)), 0);
