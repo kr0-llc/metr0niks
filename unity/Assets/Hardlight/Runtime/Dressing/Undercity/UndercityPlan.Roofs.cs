@@ -102,7 +102,7 @@ namespace Hardlight.Runtime.Dressing
                     foreach (var r in order)
                     {
                         if (r.StateOrInfra || (pass == 0 && r.Kit)) continue;
-                        Frame(c, r, lab, W, H(r.X0, r.Top, r.Z0, 700, c.Seed), list);
+                        Frame(c, r, lab, W, H(r.X0, r.Top, r.Z0, 700, c.Seed), list, pass == 0 ? FrameLegsMax : 30f);   // the last resort takes taller legs
                         if (list.Exists(q => q.Band == UcBand.Roof)) break;
                     }
                 }
@@ -278,7 +278,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // A roof frame sign facing the nearest open edge, set back 2 m, on legs that lift its panel 12 m or more over the street below.
-        static void Frame(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list)
+        static void Frame(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list, float maxLegs = FrameLegsMax)
         {
             // face the side whose street is lowest (the open view), ties by hash
             int dir = -1, lowest = int.MaxValue;
@@ -295,7 +295,7 @@ namespace Hardlight.Runtime.Dressing
             float ht = r.Big ? 4.5f + ((h >> 6) & 3) * 0.5f : 2.5f + ((h >> 6) & 3) * 0.5f, depth = 0.5f;
             float baseY = r.Top + 1f;
             float legs = Mathf.Max(1.5f, lowest + RoofLo - baseY);
-            if (legs > FrameLegsMax) return;
+            if (legs > maxLegs) return;
             var n = HlDressing.Outward(dir);
             float cx = (r.X0 + r.X1) * 0.5f, cz = (r.Z0 + r.Z1) * 0.5f;
             // the panel's back line: SetBack in from the edge it faces
