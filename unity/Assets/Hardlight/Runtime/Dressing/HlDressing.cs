@@ -281,9 +281,7 @@ namespace Hardlight.Runtime.Dressing
             Item Mk(Item it)
             {
                 it.Cx = x; it.Cy = y; it.Cz = z; it.Bld = bk; it.Bkey = bkey;
-                // S1: a sign that names a shop is sodium amber, never the Krew's pink or cyan (only the kr0 egg is pink); State and megacorp words keep their own
-                if (it.Word > 0 && !it.Ad && it.Kind != Kind.Trim && (it.Colour == NeonPink || it.Colour == NeonCyan))
-                { var sw = SignWords.Of(it.Word); if (!(sw.HasValue && (sw.Value.PinkZero || sw.Value.Faction != SignFaction.Shop))) it.Colour = NeonAmber; }
+                it = ShopInk(it);
                 return it;
             }
             Color Trim1(uint hh) => ctx.Kinds ? BuildingKinds.TrimOf(bk) : TrimTone(hh);
@@ -437,11 +435,11 @@ namespace Hardlight.Runtime.Dressing
                 var n = new Vector3(DX[dir], 0, DZ[dir]);
                 var face = new Vector3(sh.Cx + 0.5f, sh.Cy, sh.Cz + 0.5f) + n * 0.5f;
                 float fy = 6.4f + ((h >> 18) & 1) * 0.5f;
-                list.Add(new Item
+                list.Add(ShopInk(new Item
                 {
                     Kind = Kind.FasciaSign, Chunk = ChunkAt(d, sh.Cx, sh.Cy, sh.Cz, s.Wall, sh.Cy + fy), Pos = face + n * 0.32f + Vector3.up * fy, Size = new Vector3(width, 1.9f, 0.5f), Dir = dir,
                     Colour = ctx.NeonOf(s.Bkey, Pick(h >> 27)), Glyph = ShopGlyph(h >> 9), Word = ShopWord(ctx, s.Bk, s.Bkey, h, ctx.NeonOf(s.Bkey, Pick(h >> 27))), Cx = sh.Cx, Cy = sh.Cy, Cz = sh.Cz, Bld = s.Bk, Bkey = s.Bkey
-                });
+                }));
                 AddLit(ctx.Lit, run, along, width * 0.5f);
             }
         }
@@ -465,6 +463,13 @@ namespace Hardlight.Runtime.Dressing
         static Color TrimTone(uint h) => HlPalette.Hex(Trims[(int)((h >> 9) % (uint)Trims.Length)]);
 
         // sodium amber, orange and warm white (kr0 2026-11-23: pink and cyan are the Krew's; the odd old pink keeps the kr0 egg possible)
+        /// S1: a sign that names a shop is sodium amber, never the Krew's pink or cyan (only the kr0 egg is pink); State and megacorp words keep their own.
+        static Item ShopInk(Item it)
+        {
+            if (it.Word > 0 && !it.Ad && it.Kind != Kind.Trim && (it.Colour == NeonPink || it.Colour == NeonCyan))
+            { var sw = SignWords.Of(it.Word); if (!(sw.HasValue && (sw.Value.PinkZero || sw.Value.Faction != SignFaction.Shop))) it.Colour = NeonAmber; }
+            return it;
+        }
         static Color Pick(uint h) { int k = (int)(h % 9); return k < 1 ? NeonPink : k < 4 ? NeonAmber : k < 8 ? NeonOrange : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)
