@@ -91,6 +91,23 @@ namespace Hardlight.Runtime.Dressing
                 uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
                 // no commerce frame on State or Infra fabric (city-planner round 3 item 1; s4: shop neon on shop lots only); clusters stay, unlit
                 if (!r.StateOrInfra && !r.Kit && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
+            }
+            // The roof band stays on every layout (S9, 2026-11-24: 96 of the look test's 300 seeds had no roof sign once the roofs narrowed): with no frame
+            // placed, the biggest eligible roof takes a smaller one, 1 m back instead of 2, 3 m wide at least, on legs up to 30 m, plain roofs first.
+            // It runs before the clusters, so the footprint is free.
+            for (int pass = 0; pass < 2 && !list.Exists(q => q.Band == UcBand.Roof); pass++)
+            {
+                var order = new List<RoofAt>(roofs); order.Sort((a, b) => b.Area != a.Area ? b.Area.CompareTo(a.Area) : a.Label.CompareTo(b.Label));
+                foreach (var r in order)
+                {
+                    if (r.StateOrInfra || (pass == 0 && r.Kit)) continue;
+                    Frame(c, r, lab, W, H(r.X0, r.Top, r.Z0, 700, c.Seed), list, 1f, 3f, 30f);
+                    if (list.Exists(q => q.Band == UcBand.Roof)) break;
+                }
+            }
+            foreach (var r in roofs)
+            {
+                uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
                 if (!r.Kit && !KerbRoof(c, r)) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
             }
             KitRoofs(c, list);
@@ -191,9 +208,9 @@ namespace Hardlight.Runtime.Dressing
 
         // True when every cell of the footprint (x0..x1, z0..z1 exclusive, metres) grown by the set-back is this roof's, and it keeps clear of
         // perches and of the pieces already on the roof.
-        static bool Fits(Ctx c, RoofAt r, int[] lab, int W, Rect f)
+        static bool Fits(Ctx c, RoofAt r, int[] lab, int W, Rect f, float setBack = SetBack)
         {
-            int ax = Mathf.FloorToInt(f.xMin - SetBack), az = Mathf.FloorToInt(f.yMin - SetBack), bx = Mathf.CeilToInt(f.xMax + SetBack), bz = Mathf.CeilToInt(f.yMax + SetBack);
+            int ax = Mathf.FloorToInt(f.xMin - setBack), az = Mathf.FloorToInt(f.yMin - setBack), bx = Mathf.CeilToInt(f.xMax + setBack), bz = Mathf.CeilToInt(f.yMax + setBack);
             if (ax < 0 || az < 0 || bx > W || bz > c.G.D) return false;
             for (int z = az; z < bz; z++)
                 for (int x = ax; x < bx; x++) if (lab[z * W + x] != r.Label) return false;
@@ -265,7 +282,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // A roof frame sign facing the nearest open edge, set back 2 m, on legs that lift its panel 12 m or more over the street below.
-        static void Frame(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list)
+        static void Frame(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list, float setBack = SetBack, float minW = 4f, float maxLegs = FrameLegsMax)
         {
             // face the side whose street is lowest (the open view), ties by hash
             int dir = -1, lowest = int.MaxValue;
@@ -277,19 +294,19 @@ namespace Hardlight.Runtime.Dressing
             }
             int edge = dir < 2 ? r.Z1 - r.Z0 : r.X1 - r.X0;
             float w = r.Big ? Mathf.Min(14f, 10f + ((h >> 4) & 3) * 1.3f) : 5f + ((h >> 4) & 3) * 1.3f;
-            w = Mathf.Min(w, edge - 2f * SetBack);
-            if (w < 4f) return;
+            w = Mathf.Min(w, edge - 2f * setBack);
+            if (w < minW) return;
             float ht = r.Big ? 4.5f + ((h >> 6) & 3) * 0.5f : 2.5f + ((h >> 6) & 3) * 0.5f, depth = 0.5f;
             float baseY = r.Top + 1f;
             float legs = Mathf.Max(1.5f, lowest + RoofLo - baseY);
-            if (legs > FrameLegsMax) return;
+            if (legs > maxLegs) return;
             var n = HlDressing.Outward(dir);
             float cx = (r.X0 + r.X1) * 0.5f, cz = (r.Z0 + r.Z1) * 0.5f;
             // the panel's back line: SetBack in from the edge it faces
-            float ex = dir == 0 ? r.X1 - SetBack - depth * 0.5f : dir == 1 ? r.X0 + SetBack + depth * 0.5f : cx;
-            float ez = dir == 2 ? r.Z1 - SetBack - depth * 0.5f : dir == 3 ? r.Z0 + SetBack + depth * 0.5f : cz;
+            float ex = dir == 0 ? r.X1 - setBack - depth * 0.5f : dir == 1 ? r.X0 + setBack + depth * 0.5f : cx;
+            float ez = dir == 2 ? r.Z1 - setBack - depth * 0.5f : dir == 3 ? r.Z0 + setBack + depth * 0.5f : cz;
             var foot = dir < 2 ? new Rect(ex - depth * 0.5f, cz - w * 0.5f, depth, w) : new Rect(cx - w * 0.5f, ez - depth * 0.5f, w, depth);   // the panel's plan, its back SetBack in
-            if (!Fits(c, r, lab, W, foot)) return;
+            if (!Fits(c, r, lab, W, foot, setBack)) return;
             r.Taken.Add(foot);
             var shop = ShopOf(h >> 10);
             var colour = ShopColour(shop, h >> 12);
