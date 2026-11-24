@@ -32,7 +32,8 @@ Shader "Hardlight/NeonHalo"
             }
             half4 frag (Varyings i) : SV_Target
             {
-                HlClipColour(i.positionWS, i.positionCS.xy);
+                // a ground-lying quad (uv fixed at the middle: the Undercity pools and puddles, drawn flat) never clips: the street is not see-through (S3, with S5's HlInkLit street exemption)
+                if (!(abs(i.uv.x - 0.5) < 1e-4 && abs(i.uv.y - 0.5) < 1e-4)) HlClipColour(i.positionWS, i.positionCS.xy);
                 float2 q = abs(i.uv - 0.5) * 2.0;
                 float d = pow(pow(q.x, 3.0) + pow(q.y, 3.0), 1.0 / 3.0);
                 float a = pow(saturate(1.0 - d), 2.2);
