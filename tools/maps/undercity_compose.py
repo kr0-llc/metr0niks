@@ -61,8 +61,8 @@ def top(piece, pct): return sc(SHAPES[piece]['H'], pct)
 lots, yards, errors = [], [], []
 
 # Pieces whose own drawn detail hangs in the air at a scale (HardlightFloatLintTests, 2026-11-23; kit data, for the kit side): the Bicycle shop's roof pole
-# at 200 %, the Twin Tank diner's roof box at 100 %, the pod towers' spires and caps at 150 and 200 %. They are not placed at those scales.
-BAD_SCALE = {('Tokyo_01_Bicycle_Shop', 200), ('Tokyo_04_Twin_Tank_Diner', 100), ('PodTower_A', 150), ('PodTower_A', 200), ('PodTower_B', 150), ('PodTower_B', 200), ('PodTower_C', 150), ('PodTower_C', 200)}
+# at 150 and 200 %, the cyberpunk tower's roof box at 200 %, the ramen shop's antenna at 150 %, the Twin Tank diner's roof box at 100 %, the pod towers' spires and caps at 150 and 200 %. They are not placed at those scales.
+BAD_SCALE = {('Tokyo_01_Bicycle_Shop', 200), ('Tokyo_01_Bicycle_Shop', 150), ('cyberpunk_tower', 200), ('Tokyo_08_Narrow_Ramen_Shop', 150), ('Tokyo_04_Twin_Tank_Diner', 100), ('PodTower_A', 150), ('PodTower_A', 200), ('PodTower_B', 150), ('PodTower_B', 200), ('PodTower_C', 150), ('PodTower_C', 200)}
 COUNT = {}
 RESERVED = {}   # roof-route pieces still to be placed (they count toward the cap before they stand)
 def cnt(p): return sum(1 for o in lots if o['_p'] == p) + RESERVED.get(p, 0)
@@ -461,6 +461,24 @@ def infill():
     global LEFT_FREE; LEFT_FREE = free
     return placed
 NINF = infill()
+# A tract the pieces left (every type under its cap is used up there) wider than 30 m becomes a named plaza: the lead allows open ground only as a
+# plaza, a lane or a street.
+def leftover_plazas():
+    f = LEFT_FREE.copy(); out = []
+    for _ in range(12):
+        sq = np.zeros((L + 1, D + 1), int); best = (0, 0, 0)
+        for x in range(1, KERB):
+            row = f[x]
+            for z in range(1, D):
+                if row[z]:
+                    sq[x, z] = 1 + min(sq[x - 1, z], sq[x, z - 1], sq[x - 1, z - 1])
+                    if sq[x, z] > best[0]: best = (int(sq[x, z]), x, z)
+        if best[0] <= 26: break
+        n_, x1, z1 = best; r_ = dict(kind='plaza', x=x1 - n_ + 1, z=z1 - n_ + 1, w=n_, d=n_)
+        out.append(r_); f[r_['x']:r_['x'] + n_, r_['z']:r_['z'] + n_] = False
+    return out
+EXTRA_PLAZAS = leftover_plazas(); PLAZAS += EXTRA_PLAZAS
+print(f'{len(EXTRA_PLAZAS)} leftover tracts over 30 m named as plazas')
 NSTEP = step_heights()
 print(f'infill: {NINF} buildings in the free tracts; {NSTEP} re-scaled to step the heights; slum buildings {sum(1 for o in lots if o["x"] < KERB and not o.get("y"))}')
 # ---- the kerb lots: the State's voxel lots along the avenue (x 286..302, 16 m deep), table by hand (z, d, base ink, upper ink, upper height, roof ink, rim ink)
