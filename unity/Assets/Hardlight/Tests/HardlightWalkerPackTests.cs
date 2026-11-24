@@ -19,8 +19,27 @@ namespace Hardlight.Tests
         // E-W street at z 308 (x 80 to 170 clear) and a 23 m block on its north side with a roof at (142, 294). The rule under test is unchanged. Other
         // spots tried: a few put the lurker's hiding place in the camper's sight, so the pack gave up the lurk (LurkMax) and the call clock reset.
         // Re-pinned again 2026-11-23 (Undercity look S6, terraced slum): the frame now lands on the 20 m street z 301 to 321, x 118 (the crossing at (84, 276) maps to (118, 311)); 25 of this file's 26 tests pass there, the best of the streets tried (the old block north of it is built over).
-        const float OX = 34, OZ = 35;
+        // Found once by a geometry-only scan of the frozen map (c9be609d), with no behaviour run: the first offset where the designed shape stands (see TheFixtureShapeStandsOnTheMap).
+        // It is the first of 412 offsets (x 160 to 170 or so, z 21 to 40) that satisfy it; the fixed frame (34, 35) of the earlier fix does not (no roof of the designed
+        // height over an open crossing there).
+        const float OX = 160, OZ = 21;
         const float RoofX = 76, RoofZ = 262;
+
+        // The designed shape, as pure map queries: the crossing and the walkers' street cells open to 12 m and on the street floor, a flat roof 8 m or more up at the
+        // mech's roof spot. A map change that moves the shape fails here, loudly, instead of in the behaviour tests.
+        [Test]
+        public void TheFixtureShapeStandsOnTheMap()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
+            foreach (var pt in new[] { (84f, 276f), (76f, 282f), (60f, 280f), (90f, 276f), (70f, 276f) })
+            {
+                float x = pt.Item1 + OX, z = pt.Item2 + OZ;
+                for (int y = 1; y <= 12; y++) Assert.IsFalse(r.District.Solid((int)x, y, (int)z), $"street cell {x},{z} open at {y}");
+                Assert.LessOrEqual(r.FloorAt(x, z, HlTune.MechRadius, 60), 1.5f, $"street floor at {x},{z}");
+            }
+            float roof = r.FloorAt(RoofX + OX, RoofZ + OZ, HlTune.MechRadius, 60); Assert.GreaterOrEqual(roof, 8f, "a roof 8 m or more up");
+            for (int a = -3; a <= 3; a += 3) for (int c = -3; c <= 3; c += 3) Assert.AreEqual(roof, r.FloorAt(RoofX + OX + a, RoofZ + OZ + c, HlTune.MechRadius, 60), 0.5f, "a flat roof under the mech");
+        }
 
         static Raid Level(bool god = true)
         {

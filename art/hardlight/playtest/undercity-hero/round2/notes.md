@@ -26,3 +26,10 @@ Frames: hero-market and hero-market-mech (mech 32 m ahead of the lens), hero-lan
 - **Stipple:** `HlNeonHalo.shader` skips `HlClipColour` for ground-lying quads (uv fixed at the middle); hero-market-mech shows the street lobes and the red smear with the mech in frame, none eaten.
 - **Histogram of the brightest 5 percent of pixels** (hue and saturation of each, JPG): hero-market 28% saturated amber/orange/red, 23% white, 49% other (pale yellow windows and warm greys); hero-market-mech the same; hero-lane 18% amber/orange/red, 77% white (windows). Mean luma 46.8 and 61.0. The target (all of the top 5% amber, orange, red or white) is not met for the market: the other half is pale yellow window light.
 - **Not done:** lamps throw no extra pool on the wall beside them (the four real sodium lights are unchanged); lit window stacks are sources only through the Undercity pieces.
+
+## Round 7 (S3)
+- Hologram smear: fades in over 20 m and out to 80 m with Gaussian sides (no straight end). Warm lobes: each source has its own length (0.6 to 1.15 of the base) and strength (0.6 to 1.2), a soft head instead of a hot foot, a ripple along its length, soft Gaussian sides; the puddle mask is stronger (0.25 to 1).
+- Asphalt: the Undercity luma curve takes dark and mid-dark tones a third lower; puddles (the mask over 0.5) are 30% darker, with a highlight spot under every source that shows from a steep view.
+- Lamps throw a warm pool on the wall beside them (8 nearest heads, 9 m).
+- The grey octagon ground plates are off (`HlNightPools.PoolsOn`): the puddle highlights replace them.
+- **Play camera** (the judge): `play-03-narrow-lane.jpg` and `play-05-market-square.jpg` are the chase camera, mech in frame, tour stations 03 and 05 at night. In play-05 the lobes read as long warm smears of light running toward the lens on a dark wet road, with the hologram's red smear down the middle; in play-03 the crossing marks catch the light. Before: `../../undercity-tour-2026-11-23/B-03-narrow-lane.jpg`, `B-05-market-square.jpg`.
