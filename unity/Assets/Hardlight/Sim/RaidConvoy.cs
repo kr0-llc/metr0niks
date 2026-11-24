@@ -480,7 +480,14 @@ namespace Hardlight.Sim
             if (Delivered || Act == 0) return;
             if (stopDrops(dt)) return;                                 // a stop that drops on its own (the slag spill, the dock's last load)
             if (!Truck.Rolling || Calm > 0 || CurStop >= 0) return;
-            if ((dropT -= dt) <= 0) { dropT = onBranchB ? Tune.BranchBDropEvery : actInterval(); segmentDrop(); }
+            if ((dropT -= dt) <= 0)
+            {
+                dropT = onBranchB ? Tune.BranchBDropEvery : actInterval();
+                bool solo3 = Mechs.Count == 1 && Act >= 3;   // measurement levers, off by default
+                if (solo3 && Tune.SoloAct3Drops < 1f && Tune.SoloAct3Drops > 0f) dropT /= Tune.SoloAct3Drops;
+                int legWalkers = 0; if (solo3 && Tune.SoloAct3LiveCap > 0) foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Walker && e.Site < 0) legWalkers++;
+                if (!(solo3 && Tune.SoloAct3LiveCap > 0 && legWalkers >= Tune.SoloAct3LiveCap)) segmentDrop();
+            }
             updateLegBeats();
         }
 
@@ -542,7 +549,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
             if (HlRoster.BulwarksOn && Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
-            float wscale = Mechs.Count == 1 ? Tune.SoloLegWalkerScale * (lastDone < 2 ? Tune.SoloEarlyLegWalkers : 1f) : 1f;
+            float wscale = Mechs.Count == 1 ? Tune.SoloLegWalkerScale * (lastDone < 2 ? Tune.SoloEarlyLegWalkers : 1f) * (Act >= 3 ? Tune.SoloAct3Drops : 1f) : 1f;
             if (wscale < 1f)   // round 2 sweep: fewer walkers on a solo pilot's legs (the drones stay)
             {
                 int w = 0; foreach (var k in kinds) if (k == EnemyKind.Walker) w++;

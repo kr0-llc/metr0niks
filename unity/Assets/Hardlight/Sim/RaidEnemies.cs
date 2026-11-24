@@ -326,7 +326,7 @@ namespace Hardlight.Sim
             {
                 if (b.K != null) gunStop(b);                 // GDD-D142: no bolts while it tells and charges
                 takeRam(p);
-                b.State = EState.Tell; b.T = HlTune.WalkerTell * (Truck != null && Mechs.Count == 1 && lastDone < 2 ? Tune.SoloEarlyRamTell : 1f); b.Cx = dx / dist; b.Cz = dz / dist;
+                b.State = EState.Tell; b.T = HlTune.WalkerTell * (Truck != null && Mechs.Count == 1 ? (lastDone < 2 ? Tune.SoloEarlyRamTell : 1f) * Tune.SoloRamTell : 1f); b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
             }
             if (b.K != null && b.Id != Puppet && p.Idx >= 0)   // GDD-D142: the spear, else the gun (a sub-clock: it keeps walking)

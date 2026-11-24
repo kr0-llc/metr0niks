@@ -206,7 +206,10 @@ namespace Hardlight.Sim
         public float SoloEarlyRamTell = 1f;              // a walker's ram wind-up x this for a solo pilot on legs 1 and 2 (before stop 2 is cleared); 1 off
         public float SoloEarlyLegWalkers = 1f;           // a solo pilot's leg-drop walkers x this on legs 1 and 2; 1 off
         public float SoloEarlyPodArc = 0f;               // a solo pilot gets one field-repair pod when the truck passes this route metre; 0 off
-        public float SoloNearR = 0f;                     // the truck's roll ring for a solo pilot (GDD rule: ConvoyNearR 12); 0 off
+        public float SoloNearR = 0f;
+        public float SoloAct3Drops = 1f;                 // act 3 (and later) leg drops for a solo pilot: their walkers x this and their interval / this; 1 off
+        public float SoloRamTell = 1f;                   // a walker's ram wind-up x this for a solo pilot, all mission; 1 off
+        public int SoloAct3LiveCap = 0;                  // act 3: a solo pilot's leg drop waits while this many leg walkers (not garrisons) are alive; 0 off                     // the truck's roll ring for a solo pilot (GDD rule: ConvoyNearR 12); 0 off
         public float SoloLegWalkerScale = 1f;            // a solo pilot's leg drops (segment drops, out of a door or round the truck) keep this share of their walkers, rounded, at least one if any; 1 off
         // ==== end of the Convoy race block ====
     }
