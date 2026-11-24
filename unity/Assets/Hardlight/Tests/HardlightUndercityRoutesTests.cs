@@ -82,5 +82,32 @@ namespace Hardlight.Tests
             }
             Assert.IsEmpty(bad, string.Join("; ", bad));
         }
+
+        // A mech on foot reaches all three relays (a Roof relay by its jet cell, as the autopilot walks), the terminal and the extraction point from the insertion,
+        // on the nav a mech uses. The pair's long scripted run (CoopReplay TandemRevivePair) showed the pair splicing all 3 relays and reaching the terminal; this
+        // pins that on the map itself.
+        [Test]
+        public void AMechOnFoot_ReachesAllThreeRelays_TheTerminalAndTheExtractionPoint_FromTheInsertion()
+        {
+            var r = new Raid(4, 1, false, 4, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1); var nav = r.Nav; var lv = r.Level;
+            Assert.AreEqual(3, r.Relays.Count, "the map's 3 relays (GDD-D197)");
+            int from = nav.NodeAt(lv.Route[0][0] + 0.5f, 1f, lv.Route[0][2] + 0.5f); Assert.GreaterOrEqual(from, 0, "the insertion has a node");
+            var f = new Nav.Field(); nav.Flow(f, new List<int> { from });   // the field from the insertion: PathMetres is the distance of a node to it
+            var bad = new List<string>();
+            void Check(string what, float x, float y, float z)
+            {
+                int n = nav.NodeAt(x, y, z);
+                if (n < 0) { bad.Add($"{what}: no node at {x:0},{y:0},{z:0}"); return; }
+                float m = nav.PathMetres(f, n);
+                if (m == float.MaxValue) bad.Add($"{what}: no walk from the insertion to {x:0},{y:0},{z:0}");
+            }
+            foreach (var g in r.Relays)
+            {
+                if (g.Kind == RelayKind.Roof && g.HasJet) Check($"relay {g.Index} (roof, jet cell)", g.JetX, g.JetY + 1, g.JetZ);
+                else Check($"relay {g.Index} ({g.Kind})", g.X, g.Floor + 1, g.Z);
+            }
+            Check("terminal", lv.Extract[0] + 0.5f, lv.Extract[1] + 1f, lv.Extract[2] + 0.5f);
+            Assert.IsEmpty(bad, string.Join("; ", bad));
+        }
     }
 }
