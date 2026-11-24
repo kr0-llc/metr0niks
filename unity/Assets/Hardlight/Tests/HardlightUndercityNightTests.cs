@@ -87,16 +87,17 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(HlNeonMath.UcCurve(0.05f), 0.0501f);
         }
 
-        [Test] public void Streaks_RunFromTheFootTowardTheCameraAndStopShortOfIt()
+        [Test] public void Wet_PicksTheNearestSourcesInFrontOfTheLensAndLobesGrowWithHeight()
         {
-            var src = new System.Collections.Generic.List<HlNightPools.Src> { new HlNightPools.Src { Foot = new Vector3(100f, 1f, 100f), H = 3f, W = 1f, C = Color.white } };
-            var v = new System.Collections.Generic.List<Vector3>(); var c = new System.Collections.Generic.List<Color>(); var uv = new System.Collections.Generic.List<Vector2>(); var t = new System.Collections.Generic.List<int>();
-            int n = HlNightPools.Lay(src, new Vector3(70f, 3f, 100f), Vector3.right, v, c, uv, t);
-            Assert.AreEqual(1, n); Assert.AreEqual(12, v.Count, "three nested strips");
-            float far = 0f; foreach (var p in v) far = Mathf.Max(far, 100f - p.x);
-            Assert.Greater(far, 10f, "3 m high light: long toward the camera (-x here)");
-            Assert.Less(far, 28f, "and never past the lens");
-            Assert.AreEqual(0, HlNightPools.Lay(src, new Vector3(100f, 3f, 101f), Vector3.right, v, c, uv, t), "a camera on top of the light lays none");
+            var src = new System.Collections.Generic.List<HlNightPools.Src>();
+            for (int i = 0; i < 40; i++) src.Add(new HlNightPools.Src { Foot = new Vector3(100f + i * 2f, 1f, 130f), H = 3f, W = 0.5f, C = Color.white });
+            src.Add(new HlNightPools.Src { Foot = new Vector3(100f, 1f, 70f), H = 3f, W = 0.5f, C = Color.white });   // behind the lens
+            var into = new int[HlNightPools.WetMax];
+            int n = HlNightPools.Nearest(src, new Vector3(100f, 3f, 100f), Vector3.forward, into);
+            Assert.AreEqual(HlNightPools.WetMax, n); Assert.AreEqual(0, into[0], "the nearest first");
+            foreach (int k in into) Assert.AreNotEqual(40, k, "a source behind the lens is skipped");
+            Assert.Greater(HlNightPools.LobeLength(7f), HlNightPools.LobeLength(3f));
+            Assert.LessOrEqual(HlNightPools.LobeLength(40f), HlNightPools.WetCap);
         }
     }
 }

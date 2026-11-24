@@ -78,6 +78,8 @@ namespace Hardlight.Runtime.Dressing
         // under the mech, and a second cone opens to the nearest enemy (HlLook, HlInk.hlsl). `look fade on|off`, on by default; off is the
         // see-through as before exactly (the A/B). Not in Names, like undercity.
         public static bool Fade = true;
+        /// The wet-street reflection term of the Undercity night (HlInkLit, from the nearest lit sources; HlNightPools): on by default, off for A/B. Night only.
+        public static bool Wet = true;
         // V3 floor (kr0's web playtest: "the floor is monotone and messy"): the Undercity band's street laid out by UndercityFloor (paver
         // sidewalks and kerb stones, centre-line paint, crossings, manhole covers, drains, squared patches) instead of the scattered marks.
         // `look ucfloor on|off`, on by default; off is the floor as before (the A/B). Not in Names, like undercity.
@@ -270,7 +272,7 @@ namespace Hardlight.Runtime.Dressing
             float lw = on ? DefaultLineWeight : 0f;
             bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Smoke = on; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Smoke = on; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on; Wet = true;
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }

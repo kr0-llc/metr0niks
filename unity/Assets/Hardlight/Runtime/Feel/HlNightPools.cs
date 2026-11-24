@@ -79,10 +79,10 @@ namespace Hardlight.Runtime.Feel
             mf = gameObject.AddComponent<MeshFilter>(); mr = gameObject.AddComponent<MeshRenderer>();
             mat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "hl night pools" }; mat.SetFloat("_Intensity", 0f);
             mr.sharedMaterial = mat;
-            var sg = new GameObject("night streaks"); sg.transform.SetParent(transform, false); smf = sg.AddComponent<MeshFilter>(); smr = sg.AddComponent<MeshRenderer>(); smr.sharedMaterial = mat; smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; smr.receiveShadows = false; smr.enabled = false; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; mr.enabled = false;
+             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; mr.enabled = false;
         }
 
-        void OnDestroy() { if (mesh != null) Destroy(mesh); if (streakMesh != null) Destroy(streakMesh); if (mat != null) Destroy(mat); }
+        void OnDestroy() { Shader.SetGlobalVector(WetId, Vector4.zero); if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
 
         System.Func<HlDressing> source; System.Func<Hardlight.Gen.VoxelGrid> gridSource; System.Func<IReadOnlyList<HlWeather.Lamp>> lampSource;
         public void Init(System.Func<HlDressing> dressing, System.Func<Hardlight.Gen.VoxelGrid> grid, System.Func<IReadOnlyList<HlWeather.Lamp>> lamps = null, System.Func<Camera> cam = null) { source = dressing; gridSource = grid; lampSource = lamps; camSource = cam; }
@@ -104,56 +104,72 @@ namespace Hardlight.Runtime.Feel
             var d = level > 0.001f && source != null ? source() : null;
             if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
             mr.enabled = d != null && Quads > 0;
-            if (smr != null) smr.enabled = mr.enabled;
-            if (mr.enabled) { mat.SetFloat("_Intensity", level); LayStreaks(false); }
+            if (mr.enabled) mat.SetFloat("_Intensity", level);
+            if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
         }
 
         public struct Src { public Vector3 Foot; public float H, W; public Color C; }
         readonly List<Src> srcs = new List<Src>();
-        Mesh streakMesh; MeshFilter smf; MeshRenderer smr; Vector3 streakCam = new Vector3(1e9f, 0f, 0f); float streakYaw = 1e9f;
-        public int StreakCount { get; private set; }
-        public const float StreakReach = 75f, StreakMin = 4f, StreakLen = 6f, StreakCap = 34f, MoveStep = 1.5f, YawStep = 4f;
-        
-        /// Lays every source's streak from its foot toward the camera's ground point: length StreakLen times the light's height (4 to 14 m, never past
-        /// the lens), three nested strips (long dim, middle, short bright core), tapering to a point at the far end. Pure so EditMode can test it.
-        public static int Lay(IReadOnlyList<Src> src, Vector3 cam, Vector3 fwd, List<Vector3> v, List<Color> c, List<Vector2> uv, List<int> t, int max = 700)
+        // The wet street (look swarm S3 round 5, lead ruling): the ground shader (HlInkLit, the Undercity block "wet street") adds, for each of the
+        // WetMax nearest lit sources, a dashed lobe on the street surface from the source's foot toward the camera, times a puddle mask. The sources
+        // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
+        // actors, and cannot read as an object.
+        public const int WetMax = 24;
+        public const float WetReach = 70f, WetStep = 1.5f, WetLen = 6f, WetCap = 34f;
+        static readonly int WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
+        readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax];
+        Vector3 wetCam = new Vector3(1e9f, 0f, 0f); float wetYaw = 1e9f; bool wetOn;
+        public int WetCount { get; private set; }
+        System.Func<float> streetY;
+        public void SetStreet(System.Func<float> y) { streetY = y; }
+
+        /// The nearest (up to max) sources in front of the camera within WetReach: index list, nearest first. Pure.
+        public static int Nearest(IReadOnlyList<Src> src, Vector3 cam, Vector3 fwd, int[] into)
         {
-            int n = 0; fwd.y = 0f; if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
-            for (int i = 0; i < src.Count && n < max; i++)
+            fwd.y = 0f; if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
+            var cand = new List<KeyValuePair<float, int>>();
+            for (int i = 0; i < src.Count; i++)
             {
-                var s = src[i]; var d = new Vector3(cam.x - s.Foot.x, 0f, cam.z - s.Foot.z); float dist = d.magnitude;
-                if (dist < StreakMin + 2f || dist > StreakReach) continue;
-                d /= dist; if (Vector3.Dot(-d, fwd) < -0.3f) continue;   // behind the lens
-                // a reflection is as long on the screen as its light is tall, so seen from a low lens a lamp 7 m up and 25 m off reaches 15 m toward the camera
-                float len = Mathf.Min(Mathf.Clamp(s.H * StreakLen, 6f, StreakCap), dist - 3f); if (len < 2f) continue;
-                var side = new Vector3(-d.z, 0f, d.x); float w0 = Mathf.Clamp(s.W, 0.3f, 0.8f);
-                // 4 dashes with gaps (the wet-road ripple look), constant width widening a little away from the light, brightness falling to 0
-                for (int k = 0; k < Dash0.Length; k++)
-                {
-                    float t0 = Dash0[k], t1 = Dash1[k], b = DashBright[k];
-                    var col = s.C * b; col.a = 0.37f;
-                    var o0 = s.Foot + d * (len * t0) + Vector3.up * 0.012f; var o1 = s.Foot + d * (len * t1) + Vector3.up * 0.012f;
-                    float wa = w0 * (1f + 0.3f * t0), wb = w0 * (1f + 0.3f * t1); int b0 = v.Count;
-                    v.Add(o0 - side * wa); v.Add(o0 + side * wa); v.Add(o1 + side * wb); v.Add(o1 - side * wb);
-                    for (int q = 0; q < 4; q++) { c.Add(col); uv.Add(new Vector2(0.5f, 0.5f)); }
-                    t.Add(b0); t.Add(b0 + 2); t.Add(b0 + 1); t.Add(b0); t.Add(b0 + 3); t.Add(b0 + 2);
-                }
-                n++;
+                var dv = new Vector3(src[i].Foot.x - cam.x, 0f, src[i].Foot.z - cam.z); float d = dv.sqrMagnitude;
+                if (d > WetReach * WetReach || d < 25f) continue;
+                if (Vector3.Dot(dv.normalized, fwd) < -0.3f) continue;
+                cand.Add(new KeyValuePair<float, int>(d, i));
             }
+            cand.Sort((x, y) => x.Key.CompareTo(y.Key));
+            int n = Mathf.Min(cand.Count, into.Length);
+            for (int k = 0; k < n; k++) into[k] = cand[k].Value;
             return n;
         }
-        static readonly float[] Dash0 = { 0f, 0.34f, 0.62f, 0.84f }, Dash1 = { 0.26f, 0.54f, 0.76f, 0.94f }, DashBright = { 0.38f, 0.28f, 0.18f, 0.09f };
 
-        void LayStreaks(bool force)
+        /// A source's lobe length in metres: WetLen times the light's height, 6 to WetCap (a reflection is as long on screen as its light is tall).
+        public static float LobeLength(float height) => Mathf.Clamp(height * WetLen, 6f, WetCap);
+
+        readonly int[] wetPick = new int[WetMax];
+        void LayWet(bool force)
         {
-            var cam = camSource != null ? camSource() : null; if (cam == null || smr == null) return;
+            var cam = camSource != null ? camSource() : null;
+            if (cam == null) return;
             var p = cam.transform.position; float yaw = cam.transform.eulerAngles.y;
-            if (!force && (p - streakCam).sqrMagnitude < MoveStep * MoveStep && Mathf.Abs(Mathf.DeltaAngle(yaw, streakYaw)) < YawStep) return;
-            streakCam = p; streakYaw = yaw;
-            var v = new List<Vector3>(); var c = new List<Color>(); var uv = new List<Vector2>(); var t = new List<int>();
-            StreakCount = Lay(srcs, p, cam.transform.forward, v, c, uv, t);
-            if (streakMesh == null) { streakMesh = new Mesh { name = "hl night streaks", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; smf.sharedMesh = streakMesh; }
-            streakMesh.Clear(); streakMesh.SetVertices(v); streakMesh.SetColors(c); streakMesh.SetUVs(0, uv); streakMesh.SetTriangles(t, 0); streakMesh.bounds = new Bounds(p, new Vector3(StreakReach * 2f, 40f, StreakReach * 2f));
+            if (!force && (p - wetCam).sqrMagnitude < WetStep * WetStep && Mathf.Abs(Mathf.DeltaAngle(yaw, wetYaw)) < 4f) return;
+            wetCam = p; wetYaw = yaw;
+            int n = Nearest(srcs, p, cam.transform.forward, wetPick);
+            for (int k = 0; k < WetMax; k++)
+            {
+                if (k >= n) { wetPos[k] = Vector4.zero; wetCol[k] = Vector4.zero; continue; }
+                var s = srcs[wetPick[k]];
+                wetPos[k] = new Vector4(s.Foot.x, s.Foot.y, s.Foot.z, LobeLength(s.H));
+                wetCol[k] = new Vector4(s.C.r, s.C.g, s.C.b, Mathf.Clamp(s.W, 0.3f, 0.8f));
+            }
+            WetCount = n;
+            Shader.SetGlobalVectorArray(WetPosId, wetPos); Shader.SetGlobalVectorArray(WetColId, wetCol);
+            Shader.SetGlobalVector(WetCamId, new Vector4(p.x, p.y, p.z, 0f));
+            SetWetFlag(true);
+        }
+
+        void SetWetFlag(bool on)
+        {
+            wetOn = on && LookProfile.Wet && level > 0.001f;
+            Shader.SetGlobalVector(WetId, new Vector4(wetOn ? 1f : 0f, streetY != null ? streetY() : 1f, WetCount, wetOn ? level : 0f));
         }
 
         void Rebuild(HlDressing d, Hardlight.Gen.VoxelGrid grid)
@@ -187,7 +203,7 @@ namespace Hardlight.Runtime.Feel
                     b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));
                     b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.5f, WarmWhite);   // the head's reflection, long and thin, toward the lens
                 }
-            Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); streakCam = new Vector3(1e9f, 0f, 0f);
+            Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); wetCam = new Vector3(1e9f, 0f, 0f);
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
             mesh.Clear(); mesh.SetVertices(b.V); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);
             mesh.RecalculateBounds();
@@ -206,17 +222,9 @@ namespace Hardlight.Runtime.Feel
                 Poly(ctr + Vector3.up * 0.004f, ax, az, rx * 0.58f, rz * 0.58f, c * InnerStep, (byte)(variant * 7 + 3));
                 N++;
             }
-            /// A wet-street reflection source (the streak itself is laid every time the camera moves, toward the lens: HlNightPools.LayStreaks).
+            /// A wet-street reflection source: the ground shader draws the lobe (HlInkLit, wet street), nothing is built for it here.
             public void Reflect(Vector3 foot, Vector3 toward, float height, float halfWidth, Color c) { S.Add(new Src { Foot = foot, H = height, W = halfWidth, C = c }); }
 
-            /// A thin crisp streak: a long quad centred at ctr along axis ax (half length hl, half width hw), one flat step.
-            public void Streak(Vector3 ctr, Vector3 ax, Vector3 side, float hl, float hw, Color c)
-            {
-                int i0 = V.Count; c.a = 0.37f;
-                V.Add(ctr - ax * hl - side * hw); V.Add(ctr - ax * hl + side * hw); V.Add(ctr + ax * hl + side * hw * 0.3f); V.Add(ctr + ax * hl - side * hw * 0.3f);
-                for (int k = 0; k < 4; k++) { C.Add(c); U.Add(new Vector2(0.5f, 0.5f)); }
-                T.Add(i0); T.Add(i0 + 2); T.Add(i0 + 1); T.Add(i0); T.Add(i0 + 3); T.Add(i0 + 2);
-            }
             void Poly(Vector3 ctr, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant)
             {
                 const int K = 14; int i0 = V.Count; c.a = (variant % 97) / 97f;

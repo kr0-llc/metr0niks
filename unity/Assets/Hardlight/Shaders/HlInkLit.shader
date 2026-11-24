@@ -130,6 +130,10 @@ Shader "Hardlight/InkLit"
             float4 _InkShadowTint;
             float4 _InkHatchColor;
             float _InkNetsight;
+            float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y street height, z source count, w strength (the night blend)
+            float4 _HlWetCam;       // the camera position
+            float4 _HlWetPos[24];   // a lit source: xyz its foot on the street, w its lobe length (m)
+            float4 _HlWetCol[24];   // rgb its colour, a the lobe's half width (m)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
@@ -516,6 +520,31 @@ Shader "Hardlight/InkLit"
                     LIGHT_LOOP_END
                 }
                 #endif
+
+                // wet street (S3 round 5): the street surface itself throws back the nearest lit sources, an additive dashed lobe from each source's foot
+                // toward the camera, narrow, a puddle mask over it. Surface only (no geometry stands on the street), world only (never an actor), night only.
+                if (_HlWet.x > 0.5 && n.y > 0.9 && abs(ws.y - _HlWet.y) < 0.6 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
+                {
+                    float wetMask = 0.5 + 0.5 * smoothstep(0.42, 0.58, InkNoise3(float3(ws.x * 0.11, ws.z * 0.11, 1.7)));
+                    float3 wetAdd = float3(0, 0, 0);
+                    [loop] for (int wi = 0; wi < 24; wi++)
+                    {
+                        if (wi >= (int)_HlWet.z) break;
+                        float4 sp = _HlWetPos[wi]; float4 sc = _HlWetCol[wi];
+                        float2 dc = _HlWetCam.xz - sp.xz; float dl = length(dc);
+                        if (dl < 3.0) continue;
+                        dc /= dl;
+                        float2 wv = ws.xz - sp.xz; float al = dot(wv, dc);
+                        float L = min(sp.w, dl - 2.0);
+                        if (al < 0.0 || al > L) continue;
+                        float t = al / L, ac = abs(dot(wv, float2(-dc.y, dc.x)));
+                        float hw = sc.a * (1.0 + 0.3 * t);
+                        float lobe = 1.0 - smoothstep(hw * 0.75, hw, ac);
+                        float dash = step(frac(al * 0.3), 0.62);            // crisp dashes with gaps, the wet-road ripple
+                        wetAdd += sc.rgb * (lobe * dash * pow(1.0 - t, 1.4) * 0.5);
+                    }
+                    c += wetAdd * wetMask * _HlWet.w;
+                }
 
                 // sodium street light (buildings pass): orange pools up the first metres of a kind's wall, as night comes in
                 if (_FacadeKind > 0.5 && _FacadeParams.y > 0.001 && abs(n.y) < 0.5)
