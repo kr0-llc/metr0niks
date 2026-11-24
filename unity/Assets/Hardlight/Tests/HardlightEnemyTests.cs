@@ -804,6 +804,72 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Sniper_NeverPlansALeapOverTheMax_AndOnlyHopsToAPerchWithARoofChain()
+        {
+            // The gap reds A found on the frozen hand-made Undercity: a far perch with no roof between was reached by ONE leap of 50.9 m (planLeg's old last line).
+            // Every far roof is tried as the final perch: when the chain says it is not reachable the sniper makes no leg over the max (it stays), when it is the
+            // sniper arrives; and the one-leap-too-long case never shows.
+            var r0 = Quiet(); Plaza(r0); var s0 = Perched(r0); int reach = 0, cut = 0, tried = 0;
+            foreach (var c in r0.District.Chunks)
+            {
+                if (tried >= 16) break;   // enough far roofs (each builds a raid)
+                if (c.State != ChunkState.Standing || (c.Kind != ChunkKind.Block && c.Kind != ChunkKind.Span) || c.MaxY + 1 < 6 || c.MaxY + 1 - s0.Y > HlRoster.SniperLeapRise) continue;
+                float dd = (float)Math.Sqrt((c.CentreX - s0.X) * (c.CentreX - s0.X) + (c.CentreZ - s0.Z) * (c.CentreZ - s0.Z));
+                if (dd < HlRoster.SniperLeapMax + 5f || dd > 2f * HlRoster.SniperLeapMax) continue;
+                tried++;
+                var r = Quiet(); var m = Plaza(r); var s = Perched(r); var far = r.District.Chunks[c.Id];
+                bool chain = r.ChainReaches(s.X, s.Y, s.Z, far.CentreX, far.MaxY + 1, far.CentreZ);
+                s.State = EState.Jump; s.Crouch = 0.01f; s.FinX = far.CentreX; s.FinZ = far.CentreZ; s.FinY = far.MaxY + 1; s.Perch = far.Id;
+                for (int i = 0; i < 1500 && s.State == EState.Jump; i++)
+                {
+                    r.Step(new[] { Stand(m) });
+                    foreach (var e in r.Events) if (e.Type == HlEv.SniperHop)
+                        Assert.LessOrEqual(Math.Sqrt((e.X2 - e.X) * (e.X2 - e.X) + (e.Z2 - e.Z) * (e.Z2 - e.Z)), HlRoster.SniperLeapMax + 0.5f, "a leg over the leap max toward chunk " + c.Id);
+                    r.Events.Clear();
+                }
+                if (chain) { reach++; Assert.AreEqual(far.CentreX, s.X, 6f, "a chained perch is reached"); } else cut++;
+            }
+            TestContext.WriteLine("chained " + reach + ", cut " + cut);
+        }
+
+        [Test]
+        public void Sniper_NeverPlansALeapOverTheMax_AndOnlyHopsToAPerchWithARoofChain()
+        {
+            // The gap found on the frozen hand-made Undercity: a far perch with no roof between was reached by ONE leap of 50.9 m (planLeg's old last line).
+            // Far roofs are tried as the final perch: no leg is ever over the leap max (a cut chain leaves the sniper where it is), and a chained perch is reached.
+            var r0 = Quiet(); Plaza(r0); var s0 = Perched(r0); int reach = 0, cut = 0, tried = 0;
+            foreach (var c in r0.District.Chunks)
+            {
+                if (tried >= 16) break;   // enough far roofs (each builds a raid)
+                if (c.State != ChunkState.Standing || (c.Kind != ChunkKind.Block && c.Kind != ChunkKind.Span) || c.MaxY + 1 < 6 || c.MaxY + 1 - s0.Y > HlRoster.SniperLeapRise) continue;
+                float dd = (float)Math.Sqrt((c.CentreX - s0.X) * (c.CentreX - s0.X) + (c.CentreZ - s0.Z) * (c.CentreZ - s0.Z));
+                if (dd < HlRoster.SniperLeapMax + 5f || dd > 2f * HlRoster.SniperLeapMax) continue;
+                tried++;
+                var r = Quiet(); var m = Plaza(r); var s = Perched(r); var far = r.District.Chunks[c.Id];
+                bool chain = r.ChainReaches(s.X, s.Y, s.Z, far.CentreX, far.MaxY + 1, far.CentreZ);
+                s.State = EState.Jump; s.Crouch = 0.01f; s.FinX = far.CentreX; s.FinZ = far.CentreZ; s.FinY = far.MaxY + 1; s.Perch = far.Id;
+                for (int i = 0; i < 1500 && s.State == EState.Jump; i++)
+                {
+                    r.Step(new[] { Stand(m) });
+                    foreach (var e in r.Events) if (e.Type == HlEv.SniperHop)
+                        Assert.LessOrEqual(Math.Sqrt((e.X2 - e.X) * (e.X2 - e.X) + (e.Z2 - e.Z) * (e.Z2 - e.Z)), HlRoster.SniperLeapMax + 0.5f, "a leg over the leap max toward chunk " + c.Id);
+                    r.Events.Clear();
+                }
+                if (chain) { reach++; Assert.AreEqual(far.CentreX, s.X, 6f, "a chained perch is reached"); } else cut++;
+            }
+            TestContext.WriteLine("chained " + reach + ", cut " + cut);
+            Assert.Greater(tried, 0, "far roofs to try");
+        }
+
+        [Test]
+        public void Sniper_TwoRoofsFartherApartThanTheLeapMax_WithNothingBetween_AreNotChained()
+        {
+            var r = Quiet(); Plaza(r); var s = Perched(r);
+            Assert.IsFalse(r.ChainReaches(s.X, s.Y, s.Z, s.X + 200f, s.Y, s.Z), "a spot 200 m off with no roof near it");
+            Assert.IsTrue(r.ChainReaches(s.X, s.Y, s.Z, s.X + 10f, s.Y, s.Z), "one short leap");
+        }
+
+        [Test]
         public void Sniper_IsHittableWhileInTheAir()
         {
             var r = Quiet(); var m = Plaza(r); var s = Perched(r);

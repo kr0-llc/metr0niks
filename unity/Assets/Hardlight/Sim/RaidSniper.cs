@@ -281,6 +281,7 @@ namespace Hardlight.Sim
         bool tryHop(Enemy b, Mech p)
         {
             gatherPerches(p, b.Perch, b.Marked ? HlRoster.SniperMarkedHi : HlRoster.SniperRangeHi, b);
+            perches.RemoveAll(q => !ChainReaches(b.X, b.Y, b.Z, q.X, q.Y, q.Z));   // a far perch with no roof chain within SniperLeapMax is no perch for this sniper
             if (perches.Count == 0) return false;
             var to = perches[Rng.Range(0, perches.Count)];
             b.Hops++; b.State = EState.Jump; b.Wind = 0; b.Vy = 0; b.FallFrom = 0; b.T = 0; b.Perch = to.Chunk;
@@ -290,23 +291,43 @@ namespace Hardlight.Sim
             return true;
         }
 
-        // Where the next leap lands: the final perch when it is within reach, else the roof within reach that gets nearest to it.
-        void planLeg(Enemy b)
+        // Where the next leap lands: the final perch when it is within reach, else the roof within reach that gets nearest to it. False when neither
+        // exists: a leap never exceeds SniperLeapMax (the old last line made one long leap of 50.9 m on the hand-made Undercity).
+        bool nextLeg(float x, float y, float z, float finX, float finY, float finZ, out float cx, out float cz, out float cy)
         {
-            float dFin = (float)Math.Sqrt(Dist2(b.X, b.Z, b.FinX, b.FinZ));
-            b.Cx = b.FinX; b.Cz = b.FinZ; b.Aux = b.FinY;
-            if (dFin <= HlRoster.SniperLeapMax && b.FinY - b.Y <= HlRoster.SniperLeapRise) return;
+            float dFin = (float)Math.Sqrt(Dist2(x, z, finX, finZ));
+            cx = finX; cz = finZ; cy = finY;
+            if (dFin <= HlRoster.SniperLeapMax && finY - y <= HlRoster.SniperLeapRise) return true;
             float best = dFin - 6f, lm2 = HlRoster.SniperLeapMax * HlRoster.SniperLeapMax; bool found = false;
             foreach (var c in District.Chunks)
             {
                 if (c.State != ChunkState.Standing || (c.Kind != ChunkKind.Block && c.Kind != ChunkKind.Span) || c.MaxY + 1 < 6) continue;
-                if (Dist2(c.CentreX, c.CentreZ, b.X, b.Z) > lm2 || Dist2(c.CentreX, c.CentreZ, b.X, b.Z) < 36f) continue;
-                if (c.MaxY + 1 - b.Y > HlRoster.SniperLeapRise) continue;
-                float dd = (float)Math.Sqrt(Dist2(c.CentreX, c.CentreZ, b.FinX, b.FinZ));
-                if (dd >= best || !standOn(c, out var o)) continue;
-                best = dd; found = true; b.Cx = o.X; b.Cz = o.Z; b.Aux = o.Y;
+                if (Dist2(c.CentreX, c.CentreZ, x, z) > lm2 || Dist2(c.CentreX, c.CentreZ, x, z) < 36f) continue;
+                if (c.MaxY + 1 - y > HlRoster.SniperLeapRise) continue;
+                float dd = (float)Math.Sqrt(Dist2(c.CentreX, c.CentreZ, finX, finZ));
+                if (dd >= best || !standOn(c, out var o) || Dist2(o.X, o.Z, x, z) > lm2) continue;   // the landing spot, not only the roof's centre, is within the leap max
+                best = dd; found = true; cx = o.X; cz = o.Z; cy = o.Y;
             }
-            if (!found) { b.Cx = b.FinX; b.Cz = b.FinZ; b.Aux = b.FinY; }   // no roof on the way: the one long leap
+            return found;
+        }
+
+        // True when a sniper at (x, y, z) reaches the perch by leaps that are each within SniperLeapMax (the legs nearer the perch every time, so it ends).
+        internal bool ChainReaches(float x, float y, float z, float tx, float ty, float tz)
+        {
+            for (int leg = 0; leg < 24; leg++)
+            {
+                if (!nextLeg(x, y, z, tx, ty, tz, out float cx, out float cz, out float cy)) return false;
+                if (Dist2(cx, cz, tx, tz) < 0.25f) return true;
+                x = cx; z = cz; y = cy;
+            }
+            return false;
+        }
+
+        void planLeg(Enemy b)
+        {
+            if (nextLeg(b.X, b.Y, b.Z, b.FinX, b.FinY, b.FinZ, out float cx, out float cz, out float cy)) { b.Cx = cx; b.Cz = cz; b.Aux = cy; return; }
+            // no roof within reach on the way (the chain was cut after the perch was chosen): stay where it is, as if this were the last leg
+            b.FinX = b.X; b.FinY = b.Y; b.FinZ = b.Z; b.Cx = b.X; b.Cz = b.Z; b.Aux = b.Y;
         }
 
         // The centre-most spot on a chunk's top where the sniper has room to stand.
