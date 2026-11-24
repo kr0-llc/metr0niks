@@ -15,7 +15,7 @@ namespace Hardlight.Tests
     // no keyword). Look only; nothing here is read by the sim.
     public class HardlightStreetFogTests
     {
-        [SetUp] public void On() { LookProfile.SetAll(true); HlFogRules.WebOverride = null; }
+        [SetUp] public void On() { LookProfile.SetAll(true); LookProfile.Set("smog", false); HlFogRules.WebOverride = null; }   // today's Foundry fog; smog is on by default since 2026-11-24 and has its own test
         [TearDown] public void Off() { LookProfile.SetAll(true); HlFogRules.WebOverride = null; }
 
         [Test]
@@ -281,8 +281,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Smog_FogIsOffByDefault_OnAddsDarkFogAndTheDistanceHaze_NearCapKept()
+        public void Smog_FogIsOnByDefault_OnAddsDarkFogAndTheDistanceHaze_NearCapKept()
         {
+            LookProfile.SetAll(true); Assert.That(LookProfile.Smog, Is.True, "default on (kr0 option A, 2026-11-24)"); LookProfile.Set("smog", false);
             var off = HlFogRules.At(0f, 0f); Assert.That(off.HazeMax, Is.EqualTo(0f));
             Assert.That(off.Density, Is.EqualTo(HlFogRules.Density * HlFogRules.DayShare).Within(1e-7f));
             var offNight = HlFogRules.At(1f, 0f);

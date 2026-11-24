@@ -90,8 +90,8 @@ namespace Hardlight.Runtime
 
         static bool KitWeb => FoundryKitWeb ?? Application.platform == RuntimePlatform.WebGLPlayer;
 
-        void OnEnable() { LookProfile.Changed -= OnKitLook; LookProfile.Changed += OnKitLook; }
-        void OnDisable() => LookProfile.Changed -= OnKitLook;
+        void OnEnable() { LookProfile.Changed -= OnKitLook; LookProfile.Changed += OnKitLook; if (district != null && district.Level != null) Dressing.FoundryPalette.Level = district.Level.Profile == ProfileId.FoundryBelt; }
+        void OnDisable() { LookProfile.Changed -= OnKitLook; Dressing.FoundryPalette.Level = false; }   // no stale Foundry flag once the view is gone
 
         // `look kit on|off` mounts or unmounts; a `look kinds` flip changes the district's colour blocks, so the skins are merged again.
         void OnKitLook()

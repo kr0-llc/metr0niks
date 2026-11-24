@@ -26,7 +26,7 @@ namespace Hardlight.Runtime.Dressing
         public static Color HallTrim => BoardPalette.Hex(Hearth);
 
         /// The works colour for an ink role (in a building kind), or false to keep the district's: Vault and State marks, the lit windows, the crew's pad ring and
-        /// Netsight keep their own. Pure: tests read it.
+        /// Netsight keep their own, and the street stays the district's (BoardPalette.FoundryStreet while the Foundry floor draws). Pure: tests read it.
         public static bool Role(byte i, BuildingKind kind, out Color c)
         {
             c = default; string hex = null;
@@ -43,7 +43,6 @@ namespace Hardlight.Runtime.Dressing
             }
             if (hex == null) switch (i)
             {
-                case RInk.Street: hex = "5b5651"; break;          // the Foundry concrete (BoardPalette.FoundryStreet)
                 case RInk.Pave: hex = WarmConcrete; break;
                 case RInk.Cream: hex = Bone; break;
                 case RInk.Stone: hex = DomeGrey; break;

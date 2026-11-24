@@ -41,6 +41,7 @@ namespace Hardlight.Tests
         [Test]
         public void FoundryDay_IsItsOwnDayKey_TheUndercityKeepsDay()
         {
+            LookProfile.Set("smog", false);   // the Foundry day key as before; smog is the default since 2026-11-24
             Assert.That(HlDayNight.Blend(0f, true), Is.EqualTo(HlDayNight.FoundryDay));
             Assert.That(HlDayNight.Blend(0f, false), Is.EqualTo(HlLook.Day), "the Undercity's day unchanged");
             Assert.That(HlDayNight.Blend(1f, true), Is.EqualTo(HlLook.Night), "night is shared");

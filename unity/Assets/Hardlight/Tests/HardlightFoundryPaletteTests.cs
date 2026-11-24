@@ -14,9 +14,9 @@ namespace Hardlight.Tests
         {
             FoundryPalette.SootRust, FoundryPalette.Hearth, FoundryPalette.GunmetalLight, FoundryPalette.GunmetalDark, FoundryPalette.DomeGrey, FoundryPalette.Bone,
             FoundryPalette.RustLift, FoundryPalette.WarmConcrete, FoundryPalette.GunmetalMid, FoundryPalette.DarkGlass, FoundryPalette.PillarGrey, FoundryPalette.DeckDark,
-            "5b5651", FoundryPalette.Sodium, FoundryPalette.WarmWhite,
+            FoundryPalette.Sodium, FoundryPalette.WarmWhite,
         };
-        static readonly HashSet<byte> KeepsOwn = new HashSet<byte> { RInk.WinWarm, RInk.PadPaint, RInk.Holo, RInk.Vault };   // lit windows, the crew's pad ring, Netsight, State gunmetal
+        static readonly HashSet<byte> KeepsOwn = new HashSet<byte> { RInk.WinWarm, RInk.PadPaint, RInk.Holo, RInk.Vault, RInk.Street };   // lit windows, the crew's pad ring, Netsight, State gunmetal; the street is BoardPalette.FoundryStreet
 
         [SetUp] public void On() { LookProfile.SetAll(true); FoundryPalette.Level = true; }
         [TearDown] public void Off() { FoundryPalette.Level = false; BoardPalette.UndercityLevel = false; LookProfile.SetAll(true); }
@@ -79,6 +79,28 @@ namespace Hardlight.Tests
                 Assert.That(BoardPalette.District(i, Color.black, Band.Undercity), Is.EqualTo(before), "role " + i);
                 LookProfile.Set("works", true);
             }
+        }
+
+        [Test]
+        public void FoundryDistrictView_DrawsTheKitInTheWorksSet_AndDropsTheFlagWithTheView()
+        {
+            var d = new Hardlight.Sim.District(4242, new List<Hardlight.Sim.HlEvent>(), Hardlight.Gen.ProfileId.FoundryBelt);
+            var go = new GameObject("district"); var dv = go.AddComponent<Hardlight.Runtime.DistrictView>();
+            try
+            {
+                bool oldKit = LookProfile.Kit; LookProfile.Kit = false;
+                try { dv.Init(d); } finally { LookProfile.Kit = oldKit; }
+                Assert.That(FoundryPalette.Level, Is.True, "a Foundry level sets the flag");
+                bool Near(Color32 got, string hex) { var g = ((Color)got).gamma; var e = BoardPalette.Hex(hex); return Mathf.Abs(g.r - e.r) + Mathf.Abs(g.g - e.g) + Mathf.Abs(g.b - e.b) < 0.09f; }
+                bool InSet(Color32 got) { foreach (var h in Allowed) if (Near(got, h)) return true; return false; }
+                foreach (byte role in new[] { RInk.Rust, RInk.Ochre, RInk.Slate, RInk.AwnTeal, RInk.Indigo, RInk.Glass })
+                    Assert.That(InSet(dv.KitColourOf(role, 10, 1)), Is.True, "kit role " + role + " is in the works set");
+                Assert.That(Near(dv.KitColourOf(RInk.AwnTeal, 10, 1), "00c8c0"), Is.False, "no teal");
+                LookProfile.Set("works", false);
+                Assert.That(FoundryPalette.Active, Is.False, "look works off");
+            }
+            finally { Object.DestroyImmediate(go); }
+            Assert.That(FoundryPalette.Level, Is.False, "the flag goes with the view");
         }
 
         [Test]
