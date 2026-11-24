@@ -180,3 +180,16 @@ Readings:
 
 Per hazard (base; fires, kills, runners crossing armed): H1 2, 3, 2; H2a 8, 8, 8; H2b 5, 0, 12; H3 4, 12, 5; H4 0; H5 4, 1, 17; H6 2, 3, 5; H7 3, 0, 2; H8 7, 12, 12. H8 now works (12 kills). H5 sits on the pack (17 runners crossed armed) but kills 1 in 4 fires: the pour (25 a second, 8 s) does not kill a 192 hp walker that walks through it. With the stagger, H5 never fired (the pack arrives in smaller groups, under the hands' threshold).
 - H5 alone does not get solo into 2-8/10 (0/10); H5 with the stagger and the slower wind-up gives 1/10 (2/10 in rerun F: noise at 10 seeds).
+
+## Rerun H, the pour x2 (GDD-D195 (12) Proposed; 2026-11-24 10:15-10:54Z, protocol 103, Unity; tuning-runs/2026-11-24-convoy-r2-sweep-h.jsonl)
+
+| Solo, 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | hazard kills | walker seconds in a live pour (median) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 9 | 0 | 10 | 0 | 0.50 | 25% | 39/477 (8%) | 3.6 (35 walkers) |
+| stagger 30 s | 9 | 0 | 7 | 3 | 0.40 | 25% | 36/460 (8%) | 4.5 (21) |
+| pour x2 | 9 | 0 | 7 | 3 | 0.24 | 31% | 39/526 (7%) | 2.8 (32) |
+| **stagger 30 s and pour x2** | 9 | **3** | 6 | 1 | 0.50 | 19% | 33/558 (6%) | 2.8 (16) |
+
+- Walkers spend 2.8 to 4.5 s in a live pour (measured), so 25 a second does 70-110 of a walker's 192: the pour alone cannot kill what crosses it; x2 does 140-225.
+- Stagger 30 s with pour x2 is the first config in target: 3/10 solo deliveries, the truck still ends at half (0.50) and runners deal 19% (inside 15-40%).
+- The hazard share stays 6-8%: H5's lamp is behind the lane wall (playtest) and it only fires under the bot's crowd rule; that is the Foundry map thread's fix.

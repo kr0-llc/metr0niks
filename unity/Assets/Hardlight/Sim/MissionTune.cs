@@ -211,7 +211,7 @@ namespace Hardlight.Sim
         public float SoloRamTell = 1f;                   // a walker's ram wind-up x this for a solo pilot, all mission; 1 off
         public int SoloAct3LiveCap = 0;
         public float HazPourEnemyMul = 1f;               // GDD-D195 (12), Proposed (measurement only): a Convoy hazard's pour burns State enemies at PoolEnemyDps x this (Sabotage vats and pilots unchanged); 1 off
-        public float SoloAct3Stagger = 0f;               // GDD-D195 (11), Proposed (measurement only): from checkpoint 2 on, a solo pilot's leg set pieces (set ambushes, branch A's heavy ambush, segment drops with their clamper) land at least this many seconds apart; 0 off                  // act 3: a solo pilot's leg drop waits while this many leg walkers (not garrisons) are alive; 0 off                     // the truck's roll ring for a solo pilot (GDD rule: ConvoyNearR 12); 0 off
+        public float SoloAct3Stagger = 30f;              // GDD-D195 (11), Accepted (kr0 2026-11-24, "Yes, spread it for solo"): from checkpoint 2 on, a solo pilot's leg set pieces (set ambushes, branch A's heavy ambush, segment drops with their clamper) land at least this many seconds apart; 0 off; teams are never staggered                  // act 3: a solo pilot's leg drop waits while this many leg walkers (not garrisons) are alive; 0 off                     // the truck's roll ring for a solo pilot (GDD rule: ConvoyNearR 12); 0 off
         public float SoloLegWalkerScale = 1f;            // a solo pilot's leg drops (segment drops, out of a door or round the truck) keep this share of their walkers, rounded, at least one if any; 1 off
         // ==== end of the Convoy race block ====
     }

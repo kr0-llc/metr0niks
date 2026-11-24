@@ -38,6 +38,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheStaggerIsOffByDefault() { Assert.AreEqual(0f, MissionTune.Default.SoloAct3Stagger); }
+        public void TheStaggerIsThirtySecondsByDefault() { Assert.AreEqual(30f, MissionTune.Default.SoloAct3Stagger); }   // GDD-D195 (11), Accepted
+
+        [Test]
+        public void ATeam_KeepsTheOpening_NoStagger()   // two pilots: pieces may land together (today's opening)
+        {
+            var t = PieceTimes(2, 30f);
+            bool close = false; for (int i = 1; i < t.Count; i++) if (t[i] - t[i - 1] < 29f) close = true;
+            Assert.IsTrue(close, "a team's pieces are not spread: " + string.Join(", ", t.Select(x => x.ToString("0.0"))));
+        }
     }
 }

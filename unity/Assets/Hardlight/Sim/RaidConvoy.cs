@@ -735,7 +735,7 @@ namespace Hardlight.Sim
             h.F(nearT); h.F(restT); h.B(restOn); h.B(shuntPend);
             foreach (var lr in legRecipe) if (lr != null) { h.U((ulong)(lr[0] + 1)); h.U((ulong)(lr[1] + 1)); } else h.U(0);
             foreach (int f in legFired) h.U((ulong)f);
-            if (Tune.SoloAct3Stagger > 0f) h.F(pieceT);
+            if (Mechs.Count == 1 && Tune.SoloAct3Stagger > 0f) h.F(pieceT);   // solo only: a team's hash does not carry it
             if (Cp != null) { h.U((ulong)Cp.No); h.U((ulong)Cp.Next); h.U((ulong)Cp.Phase); h.F(Cp.Arc); h.F(Cp.Armor); h.U((ulong)Cp.Branch); h.U((ulong)Cp.Lifts); h.F(Cp.Fill); h.B(Cp.Loaded); h.U((ulong)Cp.Act); }
             HashStops(ref h);
             HashRace(ref h);
