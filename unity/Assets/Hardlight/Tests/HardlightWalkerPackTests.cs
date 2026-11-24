@@ -25,7 +25,7 @@ namespace Hardlight.Tests
         static float OX => Frame().x; static float OZ => Frame().z;
         static bool haveFrame; static (float x, float z) frame; static (float x, float z)? trialFrame;
         // NUnit records a failed assertion on the running test even when the trial catches it: the rejected frames' failures are not the running test's.
-        static void ClearTrialAsserts() { try { NUnit.Framework.Internal.TestExecutionContext.CurrentContext.CurrentResult.AssertionResults.Clear(); } catch (Exception) { } }
+        static void ClearTrialAsserts() { try { var r = NUnit.Framework.Internal.TestExecutionContext.CurrentContext.CurrentResult; var pr = r.GetType().GetProperty("AssertionResults"); var l = pr == null ? null : pr.GetValue(r); if (l != null) l.GetType().GetMethod("Clear").Invoke(l, null); } catch (Exception) { } }
 
         // Every other test of this class run as a scenario in the trial frame: the frame must hold for the whole file, not for one rule.
         static void AllScenarios()

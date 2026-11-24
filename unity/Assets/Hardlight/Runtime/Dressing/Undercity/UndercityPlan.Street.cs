@@ -622,8 +622,8 @@ namespace Hardlight.Runtime.Dressing
                     else if (roll < 29) { kind = Mark.Oil; w = 1.4f + ((h >> 20) & 3) * 0.5f; dd = w * 0.7f; yaw = ((h >> 22) & 255) * 1.4f; col = new Color(0.07f, 0.07f, 0.12f); }
                     else if (roll < 36) { kind = Mark.Manhole; w = 1.1f; dd = 1.1f; col = new Color(0.12f, 0.12f, 0.17f); }
                     else if (roll < 50 && wallDist <= 6f) { kind = Mark.Bays; w = 2.4f; dd = 4.4f; yaw = Mathf.Atan2(wn.x, wn.z) * Mathf.Rad2Deg; pos = new Vector3(cx, 1.03f, cz) + wn * Mathf.Max(0.5f, wallDist - 3.0f); col = new Color(0.62f, 0.60f, 0.52f); }
-                    else if (roll < 60) { kind = Mark.Arrow; w = 1.1f; dd = 3.4f; yaw = yawAxis + (((h >> 20) & 1) == 0 ? 0f : 180f); pos = new Vector3(alongX ? at.x : cx - (fw - fe) * 0.0f, 1.03f, at.z); col = new Color(0.66f, 0.62f, 0.52f); }
-                    else if (roll < 68) { kind = Mark.Stencil; w = 3.0f; dd = 1.2f; yaw = yawAxis + 90f * ((h >> 20) & 1); col = new Color(0.60f, 0.56f, 0.46f); }
+                    else if (roll < 54) { kind = Mark.Arrow; w = 1.1f; dd = 3.4f; yaw = yawAxis + (((h >> 20) & 1) == 0 ? 0f : 180f); pos = new Vector3(alongX ? at.x : cx - (fw - fe) * 0.0f, 1.03f, at.z); col = new Color(0.66f, 0.62f, 0.52f); }
+                    else if (roll < 62) { kind = Mark.Stencil; w = 3.0f; dd = 1.2f; yaw = yawAxis + 90f * ((h >> 20) & 1); col = new Color(0.60f, 0.56f, 0.46f); }
                     else if (roll < 84 && wallDist <= 5f) { if (!lane && wallDist > 3.5f) continue; kind = Mark.Gutter; w = 6f; dd = 0.7f; yaw = Mathf.Atan2(wn.x, wn.z) * Mathf.Rad2Deg + 90f; pos = new Vector3(cx, 1.03f, cz) + wn * (wallDist - 0.4f); col = new Color(0.10f, 0.10f, 0.15f); }
                     else { kind = Mark.Dashes; w = 0.25f; dd = 6f; col = new Color(0.58f, 0.40f, 0.18f); }   // sodium-faded paint
                     if (!Street((int)pos.x, (int)pos.z)) continue;

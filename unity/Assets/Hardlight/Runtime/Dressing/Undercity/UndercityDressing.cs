@@ -501,7 +501,7 @@ namespace Hardlight.Runtime.Dressing
                     for (int i = 0; i < 3; i++) lit.Flat(at + rt * ((i - 1) * w) , yaw, 0.12f, d, c);
                     lit.Flat(at - fwd * (d * 0.5f), yaw + 90f, w * 2f + 0.12f, 0.12f, c); break;
                 case UndercityPlan.Mark.Arrow:
-                    lit.Flat(at, yaw, 0.35f, d * 0.65f, c); lit.Flat(at + fwd * (d * 0.28f) + rt * 0.3f, yaw + 40f, 0.3f, d * 0.3f, c); lit.Flat(at + fwd * (d * 0.28f) - rt * 0.3f, yaw - 40f, 0.3f, d * 0.3f, c); break;
+                    lit.Flat(at - fwd * (d * 0.1f), yaw, 0.3f, d * 0.7f, c); lit.Flat(at + fwd * (d * 0.2f) + rt * 0.32f, yaw - 40f, 0.28f, d * 0.34f, c); lit.Flat(at + fwd * (d * 0.2f) - rt * 0.32f, yaw + 40f, 0.28f, d * 0.34f, c); break;
                 case UndercityPlan.Mark.Stencil:
                     for (int i = 0; i < 4; i++) if (((h >> i) & 3) != 0) lit.Flat(at + rt * ((i - 1.5f) * 0.75f), yaw, 0.5f, d * (0.5f + ((h >> (i + 4)) & 3) * 0.15f), c * (0.75f + ((h >> (i + 8)) & 3) * 0.1f)); break;
                 case UndercityPlan.Mark.Gutter:
