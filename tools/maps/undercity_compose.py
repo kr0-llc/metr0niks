@@ -446,7 +446,7 @@ def infill():
             w, d = fp(p_, f, q)
             if x + w > L or z + d > D: continue
             if cs[x + w, z + d] - cs[x, z + d] - cs[x + w, z] + cs[x, z] != w * d: continue
-            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= 21: continue
+            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= 34: continue
             nh = [h_['_h'] for h_ in neighbours(dict(x=x, z=z, _w=w, _d=d))]
             hh = top(p_, q)
             fits.append((w * d, f == pref, all(abs(hh - h_) > 2 for h_ in nh), p_, q, f, w, d))
@@ -460,7 +460,21 @@ def infill():
         free[x:x + w, z:z + d] = False; placed += 1
     global LEFT_FREE; LEFT_FREE = free
     return placed
+def bare_of(piece): return sum(1 for o in lots if o['_p'] == piece and not o.get('y') and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots))
+# The kit has 12 slum pieces and the cap is 8 % per type: the infill packs freely, then the pieces over a type budget lose their smallest copies
+# (a 100 % shop is 8 to 11 m, so the hole it leaves is a courtyard, never a tract); stacked composites (their own types) come after.
+def trim_to_budget():
+    n_ = 0; nb0 = sum(1 for o in lots if not o.get('y')); lim_t = int(nb0 * 0.078)   # (N is fixed here: deleting does not tighten the budget)
+    for _ in range(200):
+        over = sorted(((bare_of(p_), p_) for p_ in SHAPES if bare_of(p_) > lim_t), reverse=True)
+        if not over: break
+        piece = over[0][1]
+        vic = [o for o in lots if o['_p'] == piece and not o['_fixed'] and not o.get('y') and o['x'] >= 16 and o['x'] + o['_w'] <= KERB]
+        if not vic: break
+        lots.remove(sorted(vic, key=lambda o: (o['_w'] * o['_d'], o['x'], o['z']))[0]); n_ += 1
+    return n_
 NINF = infill()
+NTRIM = trim_to_budget()
 # A tract the pieces left (every type under its cap is used up there) wider than 30 m becomes a named plaza: the lead allows open ground only as a
 # plaza, a lane or a street.
 def leftover_plazas():
@@ -477,9 +491,9 @@ def leftover_plazas():
         n_, x1, z1 = best; r_ = dict(kind='plaza', x=x1 - n_ + 1, z=z1 - n_ + 1, w=n_, d=n_)
         out.append(r_); f[r_['x']:r_['x'] + n_, r_['z']:r_['z'] + n_] = False
     return out
-EXTRA_PLAZAS = leftover_plazas(); PLAZAS += EXTRA_PLAZAS
-print(f'{len(EXTRA_PLAZAS)} leftover tracts over 30 m named as plazas')
+
 NSTEP = step_heights()
+print(f'trimmed {NTRIM} small copies of capped pieces')
 print(f'infill: {NINF} buildings in the free tracts; {NSTEP} re-scaled to step the heights; slum buildings {sum(1 for o in lots if o["x"] < KERB and not o.get("y"))}')
 # ---- the kerb lots: the State's voxel lots along the avenue (x 286..302, 16 m deep), table by hand (z, d, base ink, upper ink, upper height, roof ink, rim ink)
 KERB_LOTS = [(0, 43, 'Stone', 'Slate', 9, 'Slate', 'Slate'), (43, 44, 'Slate', 'Cream', 6, 'Slate', 'Cream'), (107, 44, 'Stone', 'Cream', 6, 'Slate', 'Cream'),
@@ -752,15 +766,15 @@ def stack_on(base, tier, seed):
             if w > bw - 4 or d > bd - 4 or yb + top(piece, q) > 84 or top(piece, q) < 6: continue
             return put(piece, base['x'] + (bw - w) // 2, base['z'] + (bd - d) // 2, face, f'stack {tier}', q, y=yb), lots[-1]
     return None, None
-def bare_of(piece): return sum(1 for o in lots if o['_p'] == piece and not o.get('y') and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots))
 nstack = 0
-for rnd in range(4):
+for rnd in range(8):
     nbase = sum(1 for o in lots if not o.get('y')); limp = max(1, nbase * 8 // 100 - 3)
     elig = [o for o in lots if o['_p'] in SHOPS + TENS + PODS and not o['_fixed'] and not o.get('y') and o['x'] >= 24 and o['x'] + o['_w'] <= KERB - 32 and o['_w'] >= 10 and o['_d'] >= 10
             and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots)]
     for o in sorted(elig, key=lambda o: (-bare_of(o['_p']), o['z'], o['x'])):
         seed = (o['x'] * 7 + o['z'] * 13) // 3
         if bare_of(o['_p']) <= limp and seed % 3: continue   # under the cap: every third base anyway, for the skyline's sake
+        if bare_of(o['_p']) <= limp - 1: continue
         r1, up = stack_on(o, 1, seed)
         if not r1: continue
         nstack += 1
