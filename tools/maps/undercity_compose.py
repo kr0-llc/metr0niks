@@ -60,10 +60,14 @@ def top(piece, pct): return sc(SHAPES[piece]['H'], pct)
 
 lots, yards, errors = [], [], []
 
+# Pieces whose own drawn detail hangs in the air at a scale (HardlightFloatLintTests, 2026-11-23; kit data, for the kit side): the Bicycle shop's roof pole
+# at 200 %, the Twin Tank diner's roof box at 100 %, the pod towers' spires and caps at 150 and 200 %. They are not placed at those scales.
+BAD_SCALE = {('Tokyo_01_Bicycle_Shop', 200), ('Tokyo_04_Twin_Tank_Diner', 100), ('PodTower_A', 150), ('PodTower_A', 200), ('PodTower_B', 150), ('PodTower_B', 200), ('PodTower_C', 150), ('PodTower_C', 200)}
 COUNT = {}
 RESERVED = {}   # roof-route pieces still to be placed (they count toward the cap before they stand)
 def cnt(p): return sum(1 for o in lots if o['_p'] == p) + RESERVED.get(p, 0)
 def put(piece, x, z, face, note='', pct=100, fixed=False, y=0):
+    if (piece, pct) in BAD_SCALE and not fixed: return None
     w, d = fp(piece, face, pct)
     if top(piece, pct) > 95: errors.append(f'{piece} at {pct}% is {top(piece, pct)} m'); return None
     for o in ([] if y else lots):
@@ -415,7 +419,7 @@ def infill():
     free &= ~street
     for o in lots: free[o['x']:o['x'] + o['_w'], o['z']:o['z'] + o['_d']] = False
     for r_ in ROUTE_RECTS: free[max(0, r_['x'] - 9):r_['x'] + r_['w'] + 9, max(0, r_['z'] - 9):r_['z'] + r_['d'] + 9] = False   # the jump gaps and the relay's approach stay open
-    kinds = [(p_, q, f) for p_ in SHOPS + TENS + PODS for q in (100, 150, 200) for f in range(4) if top(p_, q) <= 64 and min(fp(p_, f, q)) >= 6]
+    kinds = [(p_, q, f) for p_ in SHOPS + TENS + PODS for q in (100, 150, 200) for f in range(4) if (p_, q) not in BAD_SCALE and top(p_, q) <= 64 and min(fp(p_, f, q)) >= 6]
     placed, dead = 0, set()
     def raycast(cx, cz):   # the direction of the nearest street within 40 m (face 0 +x, 1 -x, 2 +z, 3 -z)
         best, bf = 99, 2
@@ -442,7 +446,7 @@ def infill():
             w, d = fp(p_, f, q)
             if x + w > L or z + d > D: continue
             if cs[x + w, z + d] - cs[x, z + d] - cs[x + w, z] + cs[x, z] != w * d: continue
-            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= 26: continue
+            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= 21: continue
             nh = [h_['_h'] for h_ in neighbours(dict(x=x, z=z, _w=w, _d=d))]
             hh = top(p_, q)
             fits.append((w * d, f == pref, all(abs(hh - h_) > 2 for h_ in nh), p_, q, f, w, d))
@@ -710,7 +714,7 @@ for rnd in range(8):
             for (nx_, nz_) in ((x - 1, z), (x1 + 1, z), (x, z - 1), (x, z1 + 1)):
                 if 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] >= 0: q_ = lots[OWN[nx_, nz_]]; hs.append(min(q_['_h'], mode(q_['_p'], q_['_pct']) - 2))   # never above a roof route's deck
                 elif 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] == -2: hs.append(8)
-            PARTY.append(dict(kind='box', ink='Slate', x=x, y=0, z=z, w=x1 - x + 1, h=max(4, min(14, min(hs) if hs else 6)), d=z1 - z + 1))
+            PARTY.append(dict(kind='box', ink='Slate', x=x, y=1, z=z, w=x1 - x + 1, h=max(4, min(14, min(hs) if hs else 6)) - 1, d=z1 - z + 1))   # from the second row up: a kit lot's own floor row stays its own
 SOL, OWN = build_raster(PR0 + FILL + PARTY)
 print(f'party walls: {len(PARTY)} boxes; narrow cells left: {nbad(scan_all(SOL))}')
 
@@ -727,13 +731,13 @@ def stack_on(base, tier, seed):
         for k in range(4):
             face = (seed + k) % 4
             w, d = fp(piece, face, q)
-            if w > bw - 4 or d > bd - 4 or yb + top(piece, q) > 64 or top(piece, q) < 6: continue
+            if w > bw - 4 or d > bd - 4 or yb + top(piece, q) > 84 or top(piece, q) < 6: continue
             return put(piece, base['x'] + (bw - w) // 2, base['z'] + (bd - d) // 2, face, f'stack {tier}', q, y=yb), lots[-1]
     return None, None
 def bare_of(piece): return sum(1 for o in lots if o['_p'] == piece and not o.get('y') and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots))
 nstack = 0
-for rnd in range(3):
-    nbase = sum(1 for o in lots if not o.get('y')); limp = max(1, nbase * 8 // 100 - 1)
+for rnd in range(4):
+    nbase = sum(1 for o in lots if not o.get('y')); limp = max(1, nbase * 8 // 100 - 3)
     elig = [o for o in lots if o['_p'] in SHOPS + TENS + PODS and not o['_fixed'] and not o.get('y') and o['x'] >= 24 and o['x'] + o['_w'] <= KERB - 32 and o['_w'] >= 10 and o['_d'] >= 10
             and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots)]
     for o in sorted(elig, key=lambda o: (-bare_of(o['_p']), o['z'], o['x'])):
