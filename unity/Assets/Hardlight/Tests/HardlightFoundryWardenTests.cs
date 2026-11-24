@@ -99,10 +99,12 @@ namespace Hardlight.Tests
 
         // ---- the wave-5 cap
 
-        [Test] public void TheWave5Cap_Is4_OnTheWardenWave()
+        [Test] public void TheWave5Cap_Is4_OnTheWardenWave_InAPair_And1_Solo()   // GDD-D200 (kr0 2026-11-24): a solo Warden fight gets 1
         {
-            var r = Make(); r.DevJumpWave(5);
-            Assert.IsTrue(r.WardenWave); Assert.AreEqual(4, r.Wave5CapNow); Assert.AreEqual(HlTune.Wave5CapLow, r.Wave5CapNow);
+            var pair = Make(4242, 2); pair.DevJumpWave(5);
+            Assert.IsTrue(pair.WardenWave); Assert.IsFalse(pair.SoloWarden); Assert.AreEqual(HlTune.Wave5CapLow, pair.Wave5CapNow); Assert.AreEqual(4, pair.Wave5CapNow);
+            var solo = Make(); solo.DevJumpWave(5);
+            Assert.IsTrue(solo.SoloWarden); Assert.AreEqual(HlTune.WardenSoloCap, solo.Wave5CapNow); Assert.AreEqual(1, solo.Wave5CapNow);
         }
 
         [Test] public void TheWave5Cap_Is6_OnALevel2JuggernautWave()
