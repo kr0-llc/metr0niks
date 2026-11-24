@@ -36,7 +36,7 @@ namespace Hardlight.Gen.Maps
             {
                 int pct = o.Int("scalePct", 100);
                 if (pct != 100 && pct != 150 && pct != 200) throw new FormatException("$.lots: scalePct " + pct + " (100, 150 or 200)");
-                s.Lots.Add(new MapLot { Shape = o.Str("shape"), X = o.Int("x"), Z = o.Int("z"), Rot = o.Int("rot", 0), Y = o.Int("y", 0), ScalePct = pct });
+                s.Lots.Add(new MapLot { Shape = o.Str("shape"), X = o.Int("x"), Z = o.Int("z"), Rot = o.Int("rot", 0), Y = o.Int("y", 0), ScalePct = pct, Tint = o.Int("tint", 0) });
                 o.Done();
             }
             foreach (var o in root.Objs("streets"))

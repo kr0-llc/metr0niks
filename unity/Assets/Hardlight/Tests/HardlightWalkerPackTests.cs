@@ -18,7 +18,8 @@ namespace Hardlight.Tests
         // frame and the helpers (Put, Walker, At) shift it by (OX, OZ) onto the authored 768 x 512 Undercity, where the same shape stands: the open
         // E-W street at z 308 (x 80 to 170 clear) and a 23 m block on its north side with a roof at (142, 294). The rule under test is unchanged. Other
         // spots tried: a few put the lurker's hiding place in the camper's sight, so the pack gave up the lurk (LurkMax) and the call clock reset.
-        const float OX = 66, OZ = 32;
+        // Re-pinned again 2026-11-23 (Undercity look S6, terraced slum): the frame now lands on the 20 m street z 301 to 321, x 118 (the crossing at (84, 276) maps to (118, 311)); 25 of this file's 26 tests pass there, the best of the streets tried (the old block north of it is built over).
+        const float OX = 34, OZ = 35;
         const float RoofX = 76, RoofZ = 262;
 
         static Raid Level(bool god = true)

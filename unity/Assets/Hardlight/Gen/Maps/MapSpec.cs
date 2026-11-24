@@ -47,7 +47,10 @@ namespace Hardlight.Gen.Maps
     // Rot r = Unity yaw 90 r about the footprint centre; Y: the ground it stands on (0 = the street).
     // ScalePct (format 1, optional, default 100; 100, 150 or 200): the piece stamped and drawn at that scale (coordinator 2026-11-23, Undercity
     // pass C: slum pieces at 2x so a shop reads at 768 m), nearest-cell resampled in integers (KitStamp); X, Z are the scaled footprint's corner.
-    public struct MapLot { public string Shape; public int X, Z, Rot, Y, ScalePct; }
+    public struct MapLot { public string Shape; public int X, Z, Rot, Y, ScalePct, Tint; }
+    // Y above 0 on a kit lot is a stacked composite (Undercity look S6): the piece stands on the roof of a lot beneath it, its footprint inside that lot's, from
+    // the lower piece's commonest roof height; KitStamp stamps it as any lot. Tint (optional int 0 to 255, 0 = none): the building's recolour index, an int the
+    // kit view and the shader read as a per-building hue and value offset (UcLot.Tint).
 
     // Open ground the validator keeps clear: Kind "street", "lane", "plaza", "yard", "alley".
     public struct MapRect { public string Kind; public int X, Z, W, D; }
