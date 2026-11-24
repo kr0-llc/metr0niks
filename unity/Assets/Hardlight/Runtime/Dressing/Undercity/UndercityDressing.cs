@@ -512,6 +512,28 @@ namespace Hardlight.Runtime.Dressing
                         lit.Box(lp + Vector3.up * 0.06f, Quaternion.Euler(0f, ((g >> 20) & 255) * 1.4f, 0f), new Vector3(0.22f + ((g >> 2) & 3) * 0.06f, 0.1f, 0.16f + ((g >> 6) & 3) * 0.05f), H(Cloth[(g >> 9) % (uint)Cloth.Length]));
                     }
                     break;
+                case UndercityPlan.Mark.Hatch:
+                    {
+                        // a hatched box: outline and diagonal stripes, worn
+                        float hw = w * 0.5f, hd = d * 0.5f;
+                        lit.Flat(at + rt * hw, yaw, 0.14f, d, c); lit.Flat(at - rt * hw, yaw, 0.14f, d, c); lit.Flat(at + fwd * hd, yaw, w, 0.14f, c); lit.Flat(at - fwd * hd, yaw, w, 0.14f, c);
+                        for (int i = -2; i <= 2; i++) if (((h >> (i + 2)) & 3) != 0) lit.Flat(at + fwd * (i * 0.85f), yaw + 45f, 0.11f, w * 1.1f, c * 0.9f);
+                        break;
+                    }
+                case UndercityPlan.Mark.Grate:
+                    lit.Flat(at, yaw, w, d, c); for (int i = -2; i <= 2; i++) lit.Flat(at + Vector3.up * 0.004f + rt * (i * 0.28f), yaw, 0.07f, d * 0.8f, new Color(0.34f, 0.34f, 0.42f)); break;
+                case UndercityPlan.Mark.Tyre:
+                    lit.Flat(at + rt * 0.5f, yaw, 0.32f, d, c); lit.Flat(at - rt * 0.5f, yaw + 0.8f, 0.32f, d * 0.9f, c); break;
+                case UndercityPlan.Mark.Cones:
+                    lit.Box(at + Vector3.up * 0.25f, Quaternion.Euler(0f, yaw, 0f), new Vector3(0.3f, 0.5f, 0.3f), c * 1.5f); lit.Box(at + Vector3.up * 0.3f, Quaternion.Euler(0f, yaw, 0f), new Vector3(0.34f, 0.1f, 0.34f), new Color(0.75f, 0.72f, 0.65f)); break;
+                case UndercityPlan.Mark.BayBox:
+                    {
+                        float hw = w * 0.5f, hd = d * 0.5f;
+                        lit.Flat(at + rt * hw, yaw, 0.12f, d, c); lit.Flat(at - rt * hw, yaw, 0.12f, d, c); lit.Flat(at + fwd * hd, yaw, w, 0.12f, c); lit.Flat(at - fwd * hd, yaw, w, 0.12f, c);
+                        break;
+                    }
+                case UndercityPlan.Mark.Crates:
+                    lit.Box(at + Vector3.up * 0.2f, Quaternion.Euler(0f, yaw, 0f), new Vector3(w, 0.4f, d), c); lit.Box(at + Vector3.up * 0.45f + rt * 0.15f, Quaternion.Euler(0f, yaw + 14f, 0f), new Vector3(w * 0.6f, 0.2f, d * 0.7f), c * 1.15f); break;
                 default:
                     for (int i = 0; i < 3; i++) lit.Flat(at + fwd * ((i - 1) * d * 0.38f), yaw, w, d * 0.22f, c); break;
             }
