@@ -33,6 +33,11 @@ namespace Hardlight.Runtime.Mission
         /// read as one, and pilots held the truck's instead (playtest 2026-11-21).
         public static bool RingQuiet(bool rolling, int why, bool atStop, StopKind kind)
             => !rolling && why == 1 && atStop && (kind == StopKind.Capture || kind == StopKind.CraneGate || kind == StopKind.QuayGate || kind == StopKind.RailCrossing || kind == StopKind.Checkpoint);
+
+        /// A stop worked away from the truck (its own ring, console or signal box): the truck's ring is hidden, not just faint (playtest U3, 2026-11-23:
+        /// HOLD THE RING read against the truck's white ring under the pilot as two rings).
+        public static bool AwayStop(bool atStop, StopKind kind)
+            => atStop && (kind == StopKind.Capture || kind == StopKind.CraneGate || kind == StopKind.QuayGate || kind == StopKind.RailCrossing || kind == StopKind.Checkpoint);
     }
 
     /// The Convoy's world views (Foundry op 2, hand-off A), stand-in meshes: the truck with its lamp and stay-near ring, the route, every stop's fixtures, the barricade and the
@@ -428,6 +433,7 @@ namespace Hardlight.Runtime.Mission
             nearRing.SetRing(rc, T.ConvoyNearR, fillR);
             var lineC = lamp; lineC.a = 0.9f; var fillC = lamp; fillC.a = truckProg ? 0.3f : 0.12f;
             if (ConvoyLook.RingQuiet(t.Rolling, t.Why, cur >= 0, curKind)) { lineC.a = 0.3f; fillC.a = 0f; }
+            if (ConvoyLook.AwayStop(cur >= 0, curKind)) { lineC.a = 0f; fillC.a = 0f; }   // playtest U3: a ring or console stop shows its own ring; the truck's second ring under the pilot read as two rings
             nearRing.Colour(lineC, fillC);
             SetBeam(truckBeam, new Vector3(t.X, t.Y, t.Z), lamp, 0.35f);
 

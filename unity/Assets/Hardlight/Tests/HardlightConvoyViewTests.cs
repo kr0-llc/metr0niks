@@ -265,6 +265,9 @@ namespace Hardlight.Tests
             Assert.That(ConvoyLook.RingQuiet(false, 1, true, StopKind.Capture), Is.True, "the truck's ring steps back");
             Assert.That(ConvoyLook.RingQuiet(false, 1, true, StopKind.Refuel), Is.False, "the refuel is at the truck");
             Assert.That(ConvoyLook.RingQuiet(true, 0, false, StopKind.Depot), Is.False);
+            Assert.That(ConvoyLook.AwayStop(true, StopKind.Capture), Is.True, "playtest U3: at a capture the truck's ring is hidden, one ring on screen");
+            Assert.That(ConvoyLook.AwayStop(true, StopKind.Refuel), Is.False, "the refuel works at the truck: its ring stays");
+            Assert.That(ConvoyLook.AwayStop(false, StopKind.Capture), Is.False, "rolling: the ring is back");
         }
 
         [Test] public void AfterTheDelivery_TheChipSendsYouToTheExit_NotToTheCab()
