@@ -39,6 +39,7 @@ Shader "Hardlight/InkOutline"
             float4 _HlSkyNeon;      // x lobes on (0 = the one haze of today), y the camera's azimuth (radians); _HlSkyPink/_HlSkyCyan the lobe colours (HlLook.Night)
             float4 _HlSkyPink, _HlSkyCyan;
             float _HlSkyT;          // the cloud drift clock: the sim Tick / 60 (0 with no raid), so both machines show the same sky at the same tick
+            float _HlSmogSky;       // `look smog` (Foundry only, HlLook): the sky gradient curve exponent, 0 = the plain gradient (today)
             float4 _HlDaySky;       // Day to night (HlLook): x how much day sky (cream sun, flat cumulus; 1 at t = 0, 0 once the dusk is past); yzw the sun direction (the key light's, fixed)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x window schedule, y facade saturation (1 day, HlNeonMath.NeonBaseSat at night), z haze amount, all 0..1 and continuous
             // World line hierarchy (Foundry kit slice 2b, tech-artist review 2026-11-20 item 2; HlLook.WorldLineWeight, 0 = the look before it exactly):
@@ -224,6 +225,7 @@ Shader "Hardlight/InkOutline"
                 {
                     float w = InkFbm2(uv * float2(3.0, 1.6) + float2(0.0, 0.1));
                     float h = saturate(uv.y * 1.25 - 0.1 + (w - 0.5) * 0.45);
+                    if (_HlSmogSky > 0.01) h = pow(h, _HlSmogSky);   // smog: a long ochre horizon band, the teal only high
                     float3 skyCol = lerp(_InkSkyBottom.rgb, _InkSkyTop.rgb, h);
                     // the city's neon bleeding into low cloud; at night (HlLook.Night, _HlSkyNeon.x > 0) two lobes, pink left and cyan right of the camera
                     float low = pow(saturate(1.0 - h * 1.6), 2.0) * (0.7 + 0.6 * w);

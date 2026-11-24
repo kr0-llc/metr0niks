@@ -35,8 +35,8 @@ namespace Hardlight.Runtime.Feel
         public const float DayShare = 0.3f;
         /// The smog day (`look smog`, S1/F1; Foundry only): the street fog's day share, the fog colour's value (the horizon x this: a dark smog, not a
         /// pale one), and the height-free distance haze (the Undercity's path): up to SmogHazeMax from SmogHazeStart metres, at SmogHazeDensity per m.
-        /// NearCap stays, so a unit at 60 to 100 m keeps its read (the haze is 0.09 at 100 m, 0.26 at 200 m).
-        public const float SmogDayShare = 0.7f, SmogFogValue = 0.6f, SmogHazeMax = 0.6f, SmogHazeStart = 60f, SmogHazeDensity = 0.005f;
+        /// NearCap stays, so a unit at 60 to 100 m keeps its read (the haze is 0.12 at 100 m, 0.39 at 200 m); round 2: the fog colour is the horizon x 0.85, so far buildings fade into it.
+        public const float SmogDayShare = 0.7f, SmogFogValue = 0.85f, SmogHazeMax = 0.65f, SmogHazeStart = 50f, SmogHazeDensity = 0.006f;
         /// The fog colour is the horizon of the blend (HlDayNight.Blend(t).SkyBottom), a little darker so the street sinks into it.
         public const float FogValue = 0.9f;
 

@@ -87,10 +87,10 @@ namespace Hardlight.Runtime.Feel
         // districts never read these (Blend: foundry and not the Undercity).
         public static readonly HlLook.LookValues SmogDay = new HlLook.LookValues
         {
-            FogColor = new Color(0.29f, 0.226f, 0.165f), FogStart = 70f, FogEnd = 460f,
-            Ambient = new Color(0.22f, 0.24f, 0.27f), Background = new Color(0.26f, 0.24f, 0.21f),
+            FogColor = new Color(0.40f, 0.31f, 0.22f), FogStart = 70f, FogEnd = 460f,
+            Ambient = new Color(0.22f, 0.24f, 0.27f), Background = new Color(0.30f, 0.26f, 0.21f),
             Key = HlPalette.Hex("d8d0c4"), KeyIntensity = 0.7f,
-            SkyTop = HlPalette.Hex("1f2a30"), SkyBottom = HlPalette.Hex("7d6046"),
+            SkyTop = HlPalette.Hex("3a4a4e"), SkyBottom = HlPalette.Hex("8a6a45"),   // round 2: a lighter grey teal top over a wider ochre horizon (the sky curve, SmogSkyCurve)
             Haze = new Color(0.55f, 0.40f, 0.26f, 0.10f),
             LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
             Saturation = 0f,
@@ -133,6 +133,8 @@ namespace Hardlight.Runtime.Feel
         public static bool SmogFor(bool foundry, bool undercity) => foundry && !undercity && Hardlight.Runtime.Dressing.LookProfile.Smog;
         /// The built-in fog share the flat look mixes into a surface (HlInkLit: 0.35 + this): +0.25 under the smog, 0 otherwise.
         public const float SmogFlatFog = 0.25f;
+        /// The smog sky's gradient curve (HlInkOutline: h = pow(h, this); 0 = the plain gradient): the ochre horizon fills the lower third of the sky and the teal comes in high.
+        public const float SmogSkyCurve = 3.0f;
 
         static Color C(Color a, Color b, float u)   // a linear-space lerp of two sRGB colours
         {
