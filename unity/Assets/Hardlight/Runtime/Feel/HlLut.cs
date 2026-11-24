@@ -57,7 +57,7 @@ namespace Hardlight.Runtime.Feel
 
         /// Writes the bloom, LUT weight and saturation of a look (HlDayNight.Blend) onto the profile. bloomOn false switches the bloom off (quality low);
         /// lutOn false keeps the LUT inactive. The Volume's saturation is the caller's (HlLook): pass it in.
-        public void Apply(VolumeProfile p, in HlLook.LookValues v, bool bloomOn, bool lutOn, float saturation)
+        public void Apply(VolumeProfile p, in HlLook.LookValues v, bool bloomOn, bool lutOn, float saturation, bool ucLook = false)
         {
             Applied = v.LutWeight > LutActiveFrom && lutOn;
             if (p == null) return;
@@ -79,9 +79,10 @@ namespace Hardlight.Runtime.Feel
             {
                 if (!splitSaved) { splitSaved = true; sh0 = st.shadows.value; hi0 = st.highlights.value; bal0 = st.balance.value; }
                 bool uc = v.LutKind == 1 && v.LutWeight > 0.5f;
-                st.shadows.Override(uc ? new Color(0.36f, 0.47f, 0.52f) : sh0); st.highlights.Override(uc ? new Color(0.56f, 0.5f, 0.42f) : hi0); st.balance.Override(uc ? 0f : bal0);
+                // the Volume's violet split toning is the violet road by day too (S3 round 8): in the Undercity the day goes neutral grey, the night teal-grey
+                st.shadows.Override(uc ? new Color(0.36f, 0.47f, 0.52f) : ucLook ? new Color(0.5f, 0.5f, 0.52f) : sh0); st.highlights.Override(uc ? new Color(0.56f, 0.5f, 0.42f) : ucLook ? new Color(0.55f, 0.53f, 0.5f) : hi0); st.balance.Override(uc || ucLook ? 0f : bal0);
             }
-            if (p.TryGet(out Vignette vg)) { if (!vigSaved) { vigSaved = true; vig0 = vg.color.value; } vg.color.Override(v.LutKind == 1 && v.LutWeight > 0.5f ? new Color(0.02f, 0.04f, 0.06f) : vig0); }
+            if (p.TryGet(out Vignette vg)) { if (!vigSaved) { vigSaved = true; vig0 = vg.color.value; } vg.color.Override(v.LutKind == 1 && v.LutWeight > 0.5f ? new Color(0.02f, 0.04f, 0.06f) : ucLook ? new Color(0.05f, 0.05f, 0.06f) : vig0); }
             if (!p.TryGet(out ColorLookup cl)) { cl = p.Add<ColorLookup>(true); addedLut = true; cl.contribution.Override(0f); cl.active = false; }
             if (lut == null) lut = HlLut.Build();
             Texture2D want = lut;
