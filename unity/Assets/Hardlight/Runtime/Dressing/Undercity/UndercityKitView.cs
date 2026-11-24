@@ -353,8 +353,10 @@ namespace Hardlight.Runtime.Dressing
         {
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
             // off palette: any saturated hue from lime through green, cyan, blue and violet to pink (65 to 345 degrees)
-            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float hue, out float sat, out _);
-            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 345f) return c;
+            // by hue in display (gamma) space: in linear space a hot pink's hue slides toward red and slipped past the upper edge
+            var gc = c.gamma; float gm = Mathf.Max(gc.r, Mathf.Max(gc.g, gc.b));
+            Color.RGBToHSV(new Color(gc.r / gm, gc.g / gm, gc.b / gm), out float hue, out float sat, out _);
+            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 348f) return c;
             uint h = HlDressing.Hash(Mathf.FloorToInt(at.x / 3f), Mathf.FloorToInt(at.y / 2f), Mathf.FloorToInt(at.z / 3f), 4141, 7) >> 8;
             int k = (int)(h % 8u);
             Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
@@ -363,6 +365,9 @@ namespace Hardlight.Runtime.Dressing
             if (k < 6) return Out(1f, 0.48f, 0.12f);          // orange
             return Out(1f, 0.94f, 0.82f);                     // warm white
         }
+
+        /// What a kit glow vertex is drawn in: a civic lot's white and red, a shop lot's sodium palette. The one place DrawKit and the tests recolour.
+        public static Color GlowOf(bool civic, Color gc, Vector3 at) => civic ? CivicGlow(gc) : ShopGlow(gc, at);
 
         /// The Hospital_Cross_Tower_Main (and other State, civic and megablock kit pieces) carry lit vertex colours that are teal, blue and violet (kr0 2026-11-23: pink and
         /// cyan are the Krew's only, no lilac). On those lots the lit colours go to a grey-white at half their peak, pink and magenta to State red (the rare red cross); greys,
@@ -529,7 +534,7 @@ namespace Hardlight.Runtime.Dressing
                     int n0 = neon.V.Count;
                     for (int i = 0; i < b.GV.Count; i++)
                     {
-                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : UndercityKitView.ShopGlow(b.GC[i], b.GV[i - i % 3]); c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
+                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = UndercityKitView.GlowOf(civic, b.GC[i], b.GV[i - i % 3]); c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
                         neon.T.Add(n0 + i);
                     }
                 }
