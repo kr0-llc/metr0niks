@@ -271,7 +271,7 @@ namespace Hardlight.Sim
             if (perchNodes.Count == 0) { b.T = (b.Marked ? HlRoster.SniperMarkedGiveUp : HlRoster.SniperGiveUp) - (b.Marked ? 1f : 3f); return false; }   // nothing in sight of the mech: look again in 3 s (1 s when marked)
             int pick = perchNodes[Rng.Range(0, perchNodes.Count)];
             b.X = Nav.NX[pick]; b.Z = Nav.NZ[pick]; b.Y = Nav.NY[pick] + HlTune.DropHeight * 0.4f;
-            if (Level.Interiors.Any) b.Y = Math.Max(Nav.NY[pick], CapDropY(b.X, b.Z, b.Y, b.H));   // RaidInteriors (GDD-D202)
+            if (Level.Interiors.Any) b.Y = Math.Max(Nav.NY[pick], CapDropY(b.X, b.Z, b.Y, b.H, b.R));   // RaidInteriors (GDD-D202)
             b.Dropping = true; b.Vy = 0; b.Perch = -1; b.Retry = 0; b.Wind = 0; b.T = 0; b.FallFrom = 0; b.JumpIn = HlRoster.SniperRetry; b.State = EState.Hunt;
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[pick], b.Z, 0);
             return true;
@@ -342,7 +342,7 @@ namespace Hardlight.Sim
                 int px = (int)Math.Floor(c.CentreX) + PerchDx[k], pz = (int)Math.Floor(c.CentreZ) + PerchDz[k];
                 if (!g.InBounds(px, c.MaxY, pz) || District.ChunkOf[g.Index(px, c.MaxY, pz)] != c.Id) continue;
                 float fx = px + 0.5f, fz = pz + 0.5f;
-                if (Blocked(fx, fz, top, HlRoster.SniperRadius, HlRoster.SniperHeight) || FloorAt(fx, fz, HlRoster.SniperRadius, top) != top) continue;
+                if (Blocked(fx, fz, top, HlRoster.SniperRadius, HlRoster.SniperHeight) || FloorAt(fx, fz, HlRoster.SniperRadius, top) != top || OnHallRoof(fx, fz, top)) continue;
                 o = new Perch { Chunk = c.Id, X = fx, Y = top, Z = fz };
                 return true;
             }

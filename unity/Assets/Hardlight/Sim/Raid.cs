@@ -958,7 +958,7 @@ namespace Hardlight.Sim
 
         Enemy dropIn(EnemyKind kind, bool elite, float x, float z, float floorY)
         {
-            if (Level.Interiors.Any) { BodyOf(kind, elite, out float hr, out _); floorY = UnderRoofFloor(x, z, floorY, hr); }   // RaidInteriors (GDD-D202): never a floor on a hall's roof
+            if (Level.Interiors.Any) { BodyOf(kind, elite, out float hr, out _); floorY = UnderRoofFloor(x, z, floorY, kind == EnemyKind.Drone ? 1f : hr); }   // RaidInteriors (GDD-D202): never a floor on a hall's roof
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
             if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0 && crateWanted()) CarrierId = e.Id;   // the first Elite or boss carries the salvage crate, if any living pilot lacks an item (GDD-D88)
@@ -981,7 +981,7 @@ namespace Hardlight.Sim
                 e.Hp = Move.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
-            if (Level.Interiors.Any) e.Y = Math.Max(floorY, CapDropY(x, z, e.Y, e.H));   // RaidInteriors (GDD-D202): under a hall's roof a drop starts under the ceiling; over a bay or outside, as before
+            if (Level.Interiors.Any) e.Y = Math.Max(floorY, CapDropY(x, z, e.Y, e.H, e.Kind == EnemyKind.Drone ? 1f : e.R));   // RaidInteriors (GDD-D202): under a hall's roof a drop starts under the ceiling; over a bay or outside, as before
             if (HlTune.CrackdownOn && kind != EnemyKind.Boss && kind != EnemyKind.Part)   // GDD-D179: lighter below tier 3; GDD-D158 (3): tougher from tier 5
             {
                 int ct = CrackdownScaleTier;

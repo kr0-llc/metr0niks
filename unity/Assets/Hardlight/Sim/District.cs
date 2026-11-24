@@ -187,6 +187,7 @@ namespace Hardlight.Sim
                             int s = street ? HlTune.StreetChunk : HlTune.UpperChunk;
                             int by = street ? 0 : 1 + (y - HlTune.StreetBand - 1) / s;
                             long key = ((long)(x / s) * 1000 + by) * 1000 + z / s + (street ? 0 : 1L << 40);
+                            if (lv.Interiors.Any && RaidInteriors.ShellCell(g, lv.Interiors, x, y, z)) key += 1L << 44;   // a hall's shell cells are chunks of their own, so no deck or leg shares a chunk with a wall
                             if (!blocks.TryGetValue(key, out id)) { id = New(ChunkKind.Block, 0); blocks[key] = id; }
                         }
                         ChunkOf[i] = (ushort)id;
@@ -282,6 +283,7 @@ namespace Hardlight.Sim
             while (q.Count > 0)
             {
                 var c = Chunks[q.Dequeue()];
+                if (Shell.Count > 0 && c.Id != GroundId && Shell.Contains(c.Id)) continue;   // a hall's shell is grounded but grounds nothing else
                 foreach (int n in c.Links)
                 {
                     var o = Chunks[n];

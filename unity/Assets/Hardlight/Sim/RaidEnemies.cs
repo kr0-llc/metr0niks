@@ -68,7 +68,7 @@ namespace Hardlight.Sim
             if (b.Climbing) letGo(b);
             b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Away = 0; b.Vy = 0; b.Dropping = true; b.Sq = 0; b.SqAll = 0;
             b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
-            if (Level.Interiors.Any) b.Y = Math.Max(Nav.NY[n], CapDropY(b.X, b.Z, b.Y, b.H));   // RaidInteriors (GDD-D202): under a hall's roof the redeploy starts under the ceiling
+            if (Level.Interiors.Any) b.Y = Math.Max(Nav.NY[n], CapDropY(b.X, b.Z, b.Y, b.H, b.Kind == EnemyKind.Drone ? 1f : b.R));   // RaidInteriors (GDD-D202): under a hall's roof the redeploy starts under the ceiling
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[n], b.Z, b.Elite ? 1 : 0);
         }
 

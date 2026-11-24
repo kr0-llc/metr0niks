@@ -9,6 +9,22 @@ namespace Hardlight.Sim
     // file (District.MapsHash), so two peers read the same record. Frames: the record's y is the map's y (up from the street top); the grid row of
     // record y is y + 1 (FoundryMapLevel stamps prim y at row 1 + y). The drop caps compare in the record's y, one metre under the true slab
     // underside, which is the safe side.
+    public static class RaidInteriors
+    {
+        /// <summary>See Raid.IsShellCell; the static form District.Carve uses so shell cells carve into chunks of their own.</summary>
+        public static bool ShellCell(VoxelGrid g, InteriorSet set, int x, int row, int z)
+        {
+            int i = set.InteriorAt(x + 0.5f, z + 0.5f);
+            if (i < 0) return false;
+            var it = set.Items[i];
+            if (row < it.FloorY + 1 || row >= g.H || g.Cells[g.Index(x, row, z)] == 0) return false;
+            if (x < it.Rect.X0 + Raid.HallWallM || x >= it.Rect.X1 - Raid.HallWallM || z < it.Rect.Z0 + Raid.HallWallM || z >= it.Rect.Z1 - Raid.HallWallM) return true;
+            if (row >= it.CeilY) return !it.InOpenBay(x + 0.5f, z + 0.5f);
+            for (int r = it.FloorY + 1; r <= it.CeilY && r < g.H; r++) if (g.Cells[g.Index(x, r, z)] == 0) return false;
+            return true;
+        }
+    }
+
     public sealed partial class Raid
     {
         /// <summary>The 2 m wall ring of a hall's rect (the plan's shell walls): the outer WallM metres on every side, floor to roof, are shell.</summary>
@@ -23,12 +39,12 @@ namespace Hardlight.Sim
         /// at most CeilY - h - DropMargin (under the ceiling, never above or in the slab); anywhere else, and over a bay, y is returned unchanged
         /// (a bay drop falls from the sky through the bay as before). The caller keeps y at or over the floor it lands on.
         /// </summary>
-        public float CapDropY(float x, float z, float y, float h)
+        public float CapDropY(float x, float z, float y, float h, float r = 0f)
         {
             var I = Level.Interiors;
             if (!I.Any) return y;
             int i = I.InteriorAt(x, z);
-            if (i < 0 || I.Items[i].InOpenBay(x, z)) return y;
+            if (i < 0 || InBay(I.Items[i], x, z, r)) return y;
             return Math.Min(y, I.Items[i].CeilY - h - DropMargin);
         }
 
@@ -41,9 +57,12 @@ namespace Hardlight.Sim
             var I = Level.Interiors;
             if (!I.Any) return floorY;
             int i = I.InteriorAt(x, z);
-            if (i < 0 || I.Items[i].InOpenBay(x, z) || floorY < I.Items[i].CeilY) return floorY;
+            if (i < 0 || InBay(I.Items[i], x, z, r) || floorY < I.Items[i].CeilY) return floorY;
             return FloorAt(x, z, r, I.Items[i].CeilY - 1f - HlTune.StepUp);
         }
+
+        /// <summary>True when the whole footprint of radius r round (x, z) is over one open bay (so a body there falls through it; one that overlaps the slab lip is capped under the ceiling).</summary>
+        static bool InBay(Interior it, float x, float z, float r) { foreach (var b in it.Bays) if (x - r >= b.X0 && x + r <= b.X1 && z - r >= b.Z0 && z + r <= b.Z1) return true; return false; }
 
         /// <summary>True when a standing place at (x, z) with its feet at top is on a hall's roof: inside the rect, not over a bay, at or over the ceiling. A sniper never perches there.</summary>
         internal bool OnHallRoof(float x, float z, float top)
@@ -94,21 +113,7 @@ namespace Hardlight.Sim
         /// open bays: the roof slab and whatever stands on it, or (c) in a full-height column: every row from the floor row to the ceiling row at this
         /// (x, z) is solid. Decks, legs, ramps and props that stand clear of the walls, roof and columns are not shell.
         /// </summary>
-        public bool IsShellCell(Interior it, int x, int row, int z)
-        {
-            var g = District.Grid;
-            if (!it.Rect.Contains(x + 0.5f, z + 0.5f) || row < it.FloorY + 1 || g.Cells[g.Index(x, row, z)] == 0) return false;
-            if (x < it.Rect.X0 + HallWallM || x >= it.Rect.X1 - HallWallM || z < it.Rect.Z0 + HallWallM || z >= it.Rect.Z1 - HallWallM) return true;
-            if (row >= it.CeilY) return !it.InOpenBay(x + 0.5f, z + 0.5f);
-            return fullColumn(it, x, z);
-        }
-
-        bool fullColumn(Interior it, int x, int z)
-        {
-            var g = District.Grid;
-            for (int row = it.FloorY + 1; row <= it.CeilY; row++) if (g.Cells[g.Index(x, row, z)] == 0) return false;
-            return true;
-        }
+        public bool IsShellCell(Interior it, int x, int row, int z) => RaidInteriors.ShellCell(District.Grid, Level.Interiors, x, row, z);
 
         void initInteriors()
         {

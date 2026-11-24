@@ -13,11 +13,11 @@ namespace Hardlight.Tests
     // Foundry casting hall slice f (design/plans/2026-11-24-foundry-casting-hall.md, GDD-D202 to D204 Proposed): the sim rules gated on the interior record
     // (Sim/RaidInteriors.cs). Engine-free (sim tier). The fixture is the real Foundry with a test hall stamped into a free patch of it (prims plus an
     // ext.interiors record injected through AuthoredMap.Source): 48 x 48 m, floor 0, ceiling 24, roof 26, a 2 m wall ring, a west portal, one 12 m open bay, one
-    // 2 x 2 column, and an 8 m deck on four legs (the legs in the west 12 m block, the deck running on into the east block). One rule per test.
+    // 2 x 2 column, and an 8 m deck on four legs (the legs in one 12 m chunk block, the deck running on into the next). One rule per test.
     public class HardlightHallRulesTests
     {
         const int W = 48, Ceil = 24, Roof = 26;
-        static int hx, hz;                              // the hall's west and south edges (multiples of 12, so the chunk blocks line up with the deck)
+        static int hx, hz;                              // the hall's west and south edges (plus 4: off the 12 m chunk grid)
         static string baseJson, hallJson;
 
         static void Find()
@@ -36,7 +36,7 @@ namespace Hardlight.Tests
             bool free(int x0, int z0, int x1, int z1) => sum[z1 * (gw + 1) + x1] - sum[z0 * (gw + 1) + x1] - sum[z1 * (gw + 1) + x0] + sum[z0 * (gw + 1) + x0] == 0;
             for (int z = ((gd - 60) / 12) * 12; z >= 12 && hallJson == null; z -= 12)
                 for (int x = ((gw - 60) / 12) * 12; x >= 12; x -= 12)
-                    if (free(x - 6, z - 6, x + W + 6, z + W + 6)) { hx = x; hz = z; break; }
+                    if (free(x - 6, z - 6, x + W + 6, z + W + 6)) { hx = x + 4; hz = z + 4; break; }   // not on the 12 m chunk grid, as the real hall (x 244) is not
             Assert.Greater(hx, 0, "no free 60 x 60 m patch in the Foundry for the test hall");
             hallJson = Splice(baseJson);
         }
@@ -53,8 +53,8 @@ namespace Hardlight.Tests
                 P("Air", hx + 22, Ceil, hz + 22, 12, Roof - Ceil, 12),                        // the open bay
                 P("Air", hx, 0, hz + 20, 2, 12, 8),                                           // the west portal
                 P("Rust", hx + 40, 0, hz + 10, 2, Ceil, 2),                                   // a full-height column
-                P("Rust", hx + 13, 0, hz + 13, 2, 8, 2), P("Rust", hx + 20, 0, hz + 13, 2, 8, 2), P("Rust", hx + 13, 0, hz + 18, 2, 8, 2), P("Rust", hx + 20, 0, hz + 18, 2, 8, 2),     // the legs, the west block
-                P("Rust", hx + 12, 8, hz + 12, 24, 1, 8),                                     // the deck, over the west block and the east one
+                P("Rust", hx + 9, 0, hz + 13, 2, 8, 2), P("Rust", hx + 16, 0, hz + 13, 2, 8, 2), P("Rust", hx + 9, 0, hz + 18, 2, 8, 2), P("Rust", hx + 16, 0, hz + 18, 2, 8, 2),     // the legs, the west block
+                P("Rust", hx + 8, 8, hz + 12, 28, 1, 8),                                     // the deck, over the legs' 12 m block and the next one
             };
             string rec = "\"interiors\": [{\"id\": \"test-hall\", \"rect\": [" + hx + "," + hz + "," + (hx + W) + "," + (hz + W) + "], \"floorY\": 0, \"ceilY\": " + Ceil + ", \"roofY\": " + Roof
                 + ", \"bays\": [" + (hx + 22) + "," + (hz + 22) + "," + (hx + 34) + "," + (hz + 34) + "], \"portals\": [" + hx + "," + (hz + 20) + "," + (hx + 2) + "," + (hz + 28) + ",0,12]}],";
@@ -156,6 +156,18 @@ namespace Hardlight.Tests
             var r = Hall();
             var e = r.SpawnAt(EnemyKind.Walker, false, hx - 8f, hz + 24f);
             Assert.Greater(e.Y, Ceil + 2f, "outside the rect the drop is the old 45 m");
+        }
+
+        [Test]
+        public void ADrop_AtTheBayEdge_IsCappedUnderTheRoof_ForWalkerEliteAndDrone()   // the footprint must fit the bay, or the slab lip catches it
+        {
+            foreach (var (k, el) in new[] { (EnemyKind.Walker, false), (EnemyKind.Walker, true), (EnemyKind.Drone, false) })
+            {
+                var r = Hall();
+                var e = r.SpawnAt(k, el, hx + 22.5f, hz + 28f);   // half a metre inside the bay's west edge
+                Assert.LessOrEqual(e.Y + e.H, Ceil - Raid.DropMargin + 1e-3f, k + (el ? " elite" : "") + " at the bay edge starts under the ceiling");
+                Land(r, e); Assert.Less(e.Y, 12f);
+            }
         }
 
         [Test]
@@ -317,11 +329,11 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.IsShellCell(it, hx + 10, 3, hz + W - 1), "the north wall");
             Assert.IsTrue(r.IsShellCell(it, hx + 10, Ceil + 1, hz + 10), "the slab");
             Assert.IsTrue(r.IsShellCell(it, hx + 40, 10, hz + 10), "the column's cells, the full-height run");
-            Assert.IsFalse(r.IsShellCell(it, hx + 13, 4, hz + 13), "a leg is not shell");
+            Assert.IsFalse(r.IsShellCell(it, hx + 9, 4, hz + 13), "a leg is not shell");
             Assert.IsFalse(r.IsShellCell(it, hx + 30, 9, hz + 14), "the deck is not shell");
             Assert.IsFalse(r.IsShellCell(it, hx + 28, Ceil + 1, hz + 28), "the bay is open, and empty cells are never shell");
             Assert.IsTrue(d.Shell.Contains(At(r, hx, 3, hz + 10).Id)); Assert.IsTrue(d.Shell.Contains(At(r, hx + 10, Ceil + 1, hz + 10).Id)); Assert.IsTrue(d.Shell.Contains(At(r, hx + 40, 10, hz + 10).Id));
-            Assert.IsFalse(d.Shell.Contains(At(r, hx + 13, 4, hz + 13).Id), "the legs' chunk"); Assert.IsFalse(d.Shell.Contains(At(r, hx + 30, 9, hz + 14).Id), "the deck's east chunk");
+            Assert.IsFalse(d.Shell.Contains(At(r, hx + 9, 4, hz + 13).Id), "the legs' chunk"); Assert.IsFalse(d.Shell.Contains(At(r, hx + 30, 9, hz + 14).Id), "the deck's east chunk");
             Assert.IsFalse(d.Shell.Contains(District.GroundId));
         }
 
@@ -361,9 +373,9 @@ namespace Hardlight.Tests
         public void ADeck_BreaksAndFalls_WhenItsLegsGo_AndTheShellAroundItStays()
         {
             var r = Build(true); var d = r.District;
-            var legs = At(r, hx + 13, 4, hz + 13); var deckEast = At(r, hx + 30, 9, hz + 14);
+            var legs = At(r, hx + 9, 4, hz + 13); var deckEast = At(r, hx + 30, 9, hz + 14);
             Assert.AreEqual(ChunkState.Standing, deckEast.State);
-            Assert.IsTrue(d.Damage(hx + 13, 4, hz + 13, 1e6f, 0), "the legs' chunk breaks (it is not shell)");
+            Assert.IsTrue(d.Damage(hx + 9, 4, hz + 13, 1e6f, 0), "the legs' chunk breaks (it is not shell)");
             Assert.AreEqual(ChunkState.Gone, legs.State);
             Assert.AreNotEqual(ChunkState.Standing, deckEast.State, "the deck's far end has nothing under it now and creaks");
             for (int i = 0; i < 600 && deckEast.State != ChunkState.Gone; i++) d.Step(0.0166667f);
