@@ -78,12 +78,14 @@ namespace Hardlight.Tests
 
         [Test] public void Pools_TheShaderLutCompressesAPalePodiumAndHoldsNeon()
         {
-            var cream = HlNeonMath.LutGradeUc(new Color(0.85f, 0.80f, 0.70f));
-            Assert.Less(cream.r, 0.6f, "a pale surface falls to about half");
+            var cream = HlNeonMath.LutGradeUc(new Color(0.55f, 0.50f, 0.40f));
+            Assert.Less(cream.r, 0.45f, "a pale surface (after the exposure) falls to about half");
             var pink = HlNeonMath.LutGradeUc(HlPalette.Hex("ff4f9a"));
             Assert.AreEqual(1f, pink.r, 1e-3f, "crew pink is held at identity");
             var white = HlNeonMath.LutGradeUc(Color.white);
             Assert.Greater(white.g, 0.9f, "a clipped window or sign stays white");
+            var grey = HlNeonMath.LutGradeUc(new Color(0.81f, 0.81f, 0.81f));
+            Assert.Greater(grey.g, 0.75f, "a white that the exposure took to 0.81 stays white (S9 figure, State banners)");
             Assert.LessOrEqual(HlNeonMath.UcCurve(0.05f), 0.0501f);
         }
 

@@ -131,9 +131,11 @@ Shader "Hardlight/InkLit"
             float4 _InkHatchColor;
             float _InkNetsight;
             float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y street height, z source count, w strength (the night blend)
-            float4 _HlWetCam;       // the camera position
-            float4 _HlWetPos[24];   // a lit source: xyz its foot on the street, w its lobe length (m)
-            float4 _HlWetCol[24];   // rgb its colour, a the lobe's half width (m)
+            float4 _HlWetCam;       // xyz the camera position, w how much the camera faces the plaza (the hologram's lobe)
+            float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
+            float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)
+            float4 _HlWetPos[32];   // a lit source: xyz its foot on the street, w its lobe length (m)
+            float4 _HlWetCol[32];   // rgb its colour, a the lobe's half width (m)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
@@ -527,7 +529,7 @@ Shader "Hardlight/InkLit"
                 {
                     float wetMask = 0.5 + 0.5 * smoothstep(0.42, 0.58, InkNoise3(float3(ws.x * 0.11, ws.z * 0.11, 1.7)));
                     float3 wetAdd = float3(0, 0, 0);
-                    [loop] for (int wi = 0; wi < 24; wi++)
+                    [loop] for (int wi = 0; wi < 32; wi++)
                     {
                         if (wi >= (int)_HlWet.z) break;
                         float4 sp = _HlWetPos[wi]; float4 sc = _HlWetCol[wi];
@@ -541,9 +543,29 @@ Shader "Hardlight/InkLit"
                         float hw = sc.a * (1.0 + 0.3 * t);
                         float lobe = 1.0 - smoothstep(hw * 0.75, hw, ac);
                         float dash = step(frac(al * 0.3), 0.62);            // crisp dashes with gaps, the wet-road ripple
-                        wetAdd += sc.rgb * (lobe * dash * pow(1.0 - t, 1.4) * 0.5);
+                        wetAdd += sc.rgb * (lobe * dash * pow(1.0 - t, 1.4) * 0.8);
                     }
+                    // the hologram's red on streets that run toward the plaza: one faint long lobe from the camera's ground toward it
+                    if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01)
+                    {
+                        float2 dh = _HlHolo.xz - _HlWetCam.xz; float dhl = max(length(dh), 1.0); dh /= dhl;
+                        float2 hv = ws.xz - _HlWetCam.xz; float hal = dot(hv, dh);
+                        if (hal > 6.0 && hal < 70.0)
+                        {
+                            float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 1.0 + 0.03 * hal;
+                            wetAdd += _HlHoloCol.rgb * ((1.0 - smoothstep(hhw * 0.75, hhw, hac)) * step(frac(hal * 0.22), 0.6) * pow(1.0 - (hal - 6.0) / 64.0, 1.3) * 0.22 * _HlWetCam.w);
+                        }
+                    }
+                    // lane marks and crossings (a brighter albedo than the asphalt) catch more of the light
+                    wetAdd *= 1.0 + 1.4 * smoothstep(0.3, 0.55, dot(albedo, float3(0.2126, 0.7152, 0.0722)));
                     c += wetAdd * wetMask * _HlWet.w;
+                }
+
+                // the hologram's red on the walls that face the plaza, falling off with distance (roofs and the ground take none; actors none)
+                if (_HlHoloCol.a > 0.01 && abs(n.y) < 0.5 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
+                {
+                    float3 hv3 = _HlHolo.xyz - ws; float hd = max(length(hv3), 1.0);
+                    c += _HlHoloCol.rgb * (saturate(dot(n, hv3 / hd)) * pow(saturate(1.0 - hd / _HlHolo.w), 1.6) * 0.3 * _HlHoloCol.a);
                 }
 
                 // sodium street light (buildings pass): orange pools up the first metres of a kind's wall, as night comes in
