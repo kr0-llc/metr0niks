@@ -14,8 +14,21 @@ namespace Hardlight.Tests
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
         // Re-pinned 2026-11-23 (GDD-D196, authored Undercity): the old seed-4 crossing (84, 276) is a building now. The crossing is (150, 308) on the open
-        // E-W street at z 308 (clear x 80 to 170), so a mech pushed west from the boss has 16 m of street. A 23 m block faces the street at z 301 (x 130 to 148).
-        const float CrossX = 150, CrossZ = 308, FaceZ = 301;
+        // E-W street at z 308 (clear x 80 to 170), so a mech pushed west from the boss has 16 m of street. A tall block faces the street on its north side (x 138 to 148);
+        // its face z is read off the grid by FaceOf (it stood at z 301 until S6's map passes moved it to 297; the test asserts the block's shape, not a number).
+        const float CrossX = 150, CrossZ = 308;
+
+        /// The z of the block's face on the street at column x: scanning north from the street, the first solid cell at least 8 m tall; the block must be at least 8 m
+        /// tall on a 4 m run of the cells behind it (the shape this test needs: a wall, not a kerb).
+        static float FaceOf(Raid r, int x)
+        {
+            var g = r.District.Grid; int z = (int)CrossZ;
+            for (; z > 200; z--) if (ColumnTop(g, x, z) >= 8) break;
+            Assert.Greater(z, 200, "a tall block north of the street at x " + x);
+            for (int d = 0; d < 4; d++) for (int dx = -2; dx <= 2; dx++) Assert.GreaterOrEqual(ColumnTop(g, x + dx, z - d), 8, "the block stands behind its face at " + (x + dx) + "," + (z - d));
+            return z + 1;
+        }
+        static int ColumnTop(Hardlight.Gen.VoxelGrid g, int x, int z) { int top = 0; for (int y = 0; y < g.H; y++) if (g.Get(x, y, z) != 0) top = y + 1; return top; }
         static Raid Level(int level = 1, bool god = false)
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, level);
@@ -268,8 +281,8 @@ namespace Hardlight.Tests
         [Test]
         public void ABashIntoAWall_StopsAtTheWall_NeverInsideIt()   // review round 1 (10)
         {
-            // the 23 m block faces the street at z 301 (x 130 to 148): the boss south of the mech throws it north into the block's face
-            var r = Level(); var m = r.Mechs[0];
+            // the block faces the street: the boss south of the mech throws it north into the block's face
+            var r = Level(); var m = r.Mechs[0]; float FaceZ = FaceOf(r, 142);
             m.X = 142; m.Z = FaceZ + 6; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40); float floor = m.Y;
             var b = r.SpawnAt(EnemyKind.Boss, false, 142, FaceZ + 13);
             for (int t = 0; t < 600 && b.Dropping; t++) { NoCamp(m); r.Step(new[] { Idle(m) }); }

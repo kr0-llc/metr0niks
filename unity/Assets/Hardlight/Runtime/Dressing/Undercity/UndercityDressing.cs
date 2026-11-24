@@ -443,6 +443,8 @@ namespace Hardlight.Runtime.Dressing
         /// canvas awning with a lit warm underside and a row of bulbs on its front edge, crates or a bin at one end. Emissive only, no light.
         static void Stall(in UcPiece p, HlDressing.MeshB lit, HlDressing.MeshB neon)
         {
+            int sub = (p.Group - UndercityPlan.MarketGroup) >> 16;
+            if (sub > 0) { StreetLife(p, sub, lit, neon); return; }
             var n = HlDressing.Outward(p.Dir); var rot = Quaternion.LookRotation(n, Vector3.up); var right = rot * Vector3.right; var up = Vector3.up;
             var o = new Vector3(p.Pos.x, p.Floor, p.Pos.z);
             Vector3 P(float x, float y, float z) => o + right * x + up * y + n * z;
@@ -585,6 +587,57 @@ namespace Hardlight.Runtime.Dressing
                     lit.Box(c + n * (s.z * 0.5f + 0.01f), rot, new Vector3(s.x - 0.12f, s.y - 0.12f, 0.03f), col * 1.12f);
                     lit.Box(c + n * (s.z * 0.5f + 0.03f) + right * (-s.x * 0.12f), rot, new Vector3(s.x * 0.5f, 0.1f, 0.03f), FrameInk);
                     lit.Box(c + n * (s.z * 0.5f + 0.03f) + right * (s.x * 0.08f) - up * 0.14f, rot, new Vector3(s.x * 0.3f, 0.08f, 0.03f), FrameInk);
+                    break;
+            }
+        }
+
+        // Street life at the kerb (round 7), origin at the floor, +z toward the lane: 1 food cart, 2 kiosk, 3 parked vehicle (long side along the street), 4 barrels and crates.
+        // Emissive undersides and windows only (no light, no collider); gunmetal, grey, dirty white, rust, sodium; a rare red tail-lamp.
+        static void StreetLife(in UcPiece p, int sub, HlDressing.MeshB lit, HlDressing.MeshB neon)
+        {
+            var n = HlDressing.Outward(p.Dir); var rot = Quaternion.LookRotation(n, Vector3.up); var right = rot * Vector3.right; var up = Vector3.up;
+            var o = new Vector3(p.Pos.x, p.Floor, p.Pos.z); Vector3 P(float x, float y, float z) => o + right * x + up * y + n * z;
+            uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 771, 5); var warm = UndercityPlan.ColourOf(UcColour.Warm); var dark = FrameInk;
+            var cloth = H(Tarps[(h >> 3) % (uint)Tarps.Length]); var wood = H(Wood[(h >> 7) % (uint)Wood.Length]);
+            switch (sub)
+            {
+                case 1:   // food cart: counter body on two wheels, a pole awning with a lit underside and bulbs
+                    lit.Box(P(0f, 0.75f, 0f), rot, new Vector3(2.2f, 0.9f, 1.1f), wood);
+                    SignGlyphs.SolidQuad(neon, P(0f, 1.215f, 0f), right, -n, up, 2.2f, 1.1f, warm * CounterTop * 2.4f, 2f);
+                    foreach (float sx in Sides) { lit.Box(P(sx * 0.95f, 0.35f, 0.1f), rot, new Vector3(0.12f, 0.7f, 0.7f), dark); lit.Box(P(sx * 1.05f, 1.55f, -0.45f), Quaternion.identity, new Vector3(0.1f, 3.1f, 0.1f), dark); }
+                    lit.Box(P(0f, 3.0f, 0.1f), rot * Quaternion.Euler(8f, 0f, 0f), new Vector3(2.8f, 0.07f, 2.0f), cloth);
+                    SignGlyphs.SolidQuad(neon, P(0f, 2.94f, 0.1f), right, -n, up, 2.6f, 1.8f, warm * AwningUnder * 2.6f, 2f);
+                    for (int i = 0; i < 3; i++) SignGlyphs.SolidBox(neon, P(-1f + i, 2.8f, 1.05f), Quaternion.identity, new Vector3(0.28f, 0.28f, 0.28f), warm * StringGain * 1.5f, 2f, SignGlyphs.Line);
+                    break;
+                case 2:   // kiosk: a box with a lit service window, an awning over it, a painted board on top
+                    lit.Box(P(0f, 1.5f, 0f), rot, new Vector3(2.6f, 3.0f, 2.2f), H("6a7684") * 0.85f);
+                    SignGlyphs.SolidQuad(neon, P(0f, 1.6f, 1.12f), right, up, n, 1.8f, 1.0f, warm * MouthGain * 2.2f, 2f);
+                    lit.Box(P(0f, 2.55f, 1.55f), rot * Quaternion.Euler(10f, 0f, 0f), new Vector3(2.9f, 0.08f, 1.3f), cloth);
+                    SignGlyphs.SolidQuad(neon, P(0f, 2.48f, 1.55f), right, -n, up, 2.7f, 1.1f, warm * AwningUnder * 2.4f, 2f);
+                    lit.Box(P(0f, 3.25f, 0f), rot, new Vector3(2.0f, 0.5f, 0.15f), h % 3 == 0 ? new Color(0.62f, 0.12f, 0.16f) : new Color(0.70f, 0.46f, 0.14f));
+                    lit.Box(P(0f, 3.05f, 0f), rot, new Vector3(2.7f, 0.1f, 2.3f), dark);
+                    break;
+                case 3:   // parked vehicle: its long side along the street (right axis), body, cabin, wheels, warm head lamps and a red tail lamp
+                    {
+                        var body = ((h >> 2) & 3) == 0 ? new Color(0.62f, 0.60f, 0.54f) : ((h >> 2) & 3) == 1 ? new Color(0.30f, 0.32f, 0.38f) : ((h >> 2) & 3) == 2 ? new Color(0.36f, 0.22f, 0.16f) : new Color(0.20f, 0.21f, 0.27f);
+                        lit.Box(P(0f, 0.75f, 0f), rot, new Vector3(4.0f, 0.8f, 1.7f), body);
+                        lit.Box(P(-0.2f, 1.45f, 0f), rot, new Vector3(2.2f, 0.65f, 1.5f), body * 0.9f);
+                        lit.Box(P(-0.2f, 1.47f, 0f), rot, new Vector3(2.0f, 0.45f, 1.52f), dark);
+                        foreach (float sx in Sides) foreach (float sz in Sides) lit.Box(P(sx * 1.3f, 0.35f, sz * 0.8f), rot, new Vector3(0.7f, 0.7f, 0.25f), dark);
+                        SignGlyphs.SolidBox(neon, P(2.02f, 0.85f, 0.5f), rot, new Vector3(0.05f, 0.22f, 0.3f), warm * 1.6f, 2f, SignGlyphs.Line);
+                        SignGlyphs.SolidBox(neon, P(2.02f, 0.85f, -0.5f), rot, new Vector3(0.05f, 0.22f, 0.3f), warm * 1.6f, 2f, SignGlyphs.Line);
+                        SignGlyphs.SolidBox(neon, P(-2.02f, 0.85f, 0.5f), rot, new Vector3(0.05f, 0.2f, 0.28f), new Color(1.4f, 0.1f, 0.12f), 2f, SignGlyphs.Line);
+                        SignGlyphs.SolidBox(neon, P(-2.02f, 0.85f, -0.5f), rot, new Vector3(0.05f, 0.2f, 0.28f), new Color(1.4f, 0.1f, 0.12f), 2f, SignGlyphs.Line);
+                        break;
+                    }
+                default:  // barrels and crates
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float bx = -1.5f + i * 0.9f; var bc = i == 1 ? new Color(0.36f, 0.22f, 0.16f) : new Color(0.30f, 0.32f, 0.38f);
+                        lit.Box(P(bx, 0.55f, 0.1f), rot, new Vector3(0.7f, 1.1f, 0.7f), bc); lit.Box(P(bx, 0.55f, 0.1f), rot * Quaternion.Euler(0f, 45f, 0f), new Vector3(0.7f, 1.1f, 0.7f), bc);
+                        lit.Box(P(bx, 0.7f, 0.1f), rot, new Vector3(0.76f, 0.1f, 0.76f), dark);
+                    }
+                    lit.Box(P(1.5f, 0.4f, 0f), rot, new Vector3(1.1f, 0.8f, 0.9f), wood); lit.Box(P(1.6f, 1.05f, 0f), rot * Quaternion.Euler(0f, 12f, 0f), new Vector3(0.8f, 0.5f, 0.8f), wood * 0.85f);
                     break;
             }
         }

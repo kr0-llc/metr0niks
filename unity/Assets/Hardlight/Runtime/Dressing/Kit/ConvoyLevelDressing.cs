@@ -36,6 +36,22 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// F3 molten glow (`look smog`, HlMoltenGlow): the slag carts' crusts as hot faces, from the same boxes Dress reads (the crust lies on the cart's top, 0.8 of
+        /// its length). Appends to into; view only, nothing is dressed or built here.
+        public static void SlagCrustFaces(FoundryLevel f, float baseY, List<Feel.HotFace> into)
+        {
+            if (f == null || f.ConvoyBoxes == null) return;
+            var p = DistrictProfile.Foundry; int cover = 0;
+            foreach (var b in f.ConvoyBoxes)
+            {
+                bool plaza = false; int ci = -1;
+                if (b[6] == ConvoyLevel.CoverParts) { ci = cover++; plaza = ci < f.Cover.Count && f.Cover[ci].Plaza; }
+                if (KindOf(b, ci, plaza, p) != PropKind.SlagCart) continue;
+                float w = b[3], d = b[5], h = b[4]; bool alongX = w >= d;
+                into.Add(new Feel.HotFace { Centre = new Vector3(b[0] + w * 0.5f, baseY + b[1] + h + 0.35f, b[2] + d * 0.5f), Normal = Vector3.up, Half = alongX ? new Vector2(w * 0.4f, d * 0.5f) : new Vector2(d * 0.5f, d * 0.4f), Exponent = 4f });
+            }
+        }
+
         /// One cover block in four wears a Krew tag (the rest State stencils).
         public static bool KrewTag(int coverIndex) => coverIndex % 4 == 3;
 

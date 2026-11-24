@@ -250,7 +250,7 @@ namespace Hardlight.Runtime.Dressing
             // each street has a character (its dominant kind takes half its spans): cables, laundry, lights, tarps or a mix
             int dom = (int)((sh >> 8) % 5u);   // 0 cables, 1 laundry, 2 lights, 3 tarps, 4 mixed
             uint roll = (h >> 10) % 100u;
-            uint kind = lane ? (uint)(((h >> 17) % 100u) < 32u ? 90 : ((h >> 17) % 100u) < 56u ? 10 : ((h >> 17) % 100u) < 76u ? 45 : 70) : mkt ? ((h >> 17) % 3u == 0 ? 10u : 70u) : dom == 4 || roll >= 50 ? (uint)((h >> 17) % 100u) : (uint)(dom == 0 ? 10 : dom == 1 ? 45 : dom == 2 ? 70 : 90);
+            uint kind = mkt && !NoR7 ? (uint)((h >> 17) % 3u == 0 ? 10 : (h >> 17) % 3u == 1 ? 45 : 70) : lane ? (uint)(((h >> 17) % 100u) < 32u ? 90 : ((h >> 17) % 100u) < 56u ? 10 : ((h >> 17) % 100u) < 76u ? 45 : 70) : mkt ? ((h >> 17) % 3u == 0 ? 10u : 70u) : dom == 4 || roll >= 50 ? (uint)((h >> 17) % 100u) : (uint)(dom == 0 ? 10 : dom == 1 ? 45 : dom == 2 ? 70 : 90);
             bool tarp = kind >= 84 && F >= 8 && F <= 18 && style >= 30;
             bool laundry = !tarp && kind >= 38 && kind < 64, lights = !tarp && kind >= 64 && kind < 84;
             float drop = tarp ? 1.2f + Rand01(h, 4) * 0.9f : 0f;
@@ -500,6 +500,7 @@ namespace Hardlight.Runtime.Dressing
         public const float MarketLane = 14f, MarketPitch = 4.2f, MarketAisle = 8.4f, StallDepth = 2.4f, StallKerb = 0.6f;
         public static bool NoMarket;   // tests and captures: leave the market out (the before frame)
         static int mx0 = -1, mz0, mx1, mz1;   // the market rectangle, cells (inclusive); mx0 -1: none
+        static readonly List<int[]> mRects = new List<int[]>();   // every market-like street (the market and, round 7, the low slum street at station 02): x0, z0, x1, z1
 
         /// The market rectangle in cells: x0, z0, x1, z1 inclusive; false when the map has no open square there.
         public static bool MarketRect(Hardlight.Gen.VoxelGrid g, int seedX, int seedZ, out int x0, out int z0, out int x1, out int z1)
@@ -575,22 +576,32 @@ namespace Hardlight.Runtime.Dressing
 
         static bool InMarket(int axis, int v, int u0, int u1)
         {
-            if (mx0 < 0) return false;
-            return axis == 0 ? (u0 >= mx0 - 2 && u1 <= mx1 + 2 && v >= mz0 && v <= mz1) : (u0 >= mz0 - 2 && u1 <= mz1 + 2 && v >= mx0 && v <= mx1);
+            foreach (var r in mRects)
+                if (axis == 0 ? (u0 >= r[0] - 2 && u1 <= r[2] + 2 && v >= r[1] && v <= r[3]) : (u0 >= r[1] - 2 && u1 <= r[3] + 2 && v >= r[0] && v <= r[2])) return true;
+            return false;
         }
+        static bool MarketCell(int x, int z) { foreach (var r in mRects) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true; return false; }
 
         public static bool IsMarketStall(in UcPiece p) => p.Band == UcBand.Line && p.Group >= MarketGroup && p.Group < GroundGroup;
 
         static void Market(Ctx c, List<UcPiece> list)
         {
-            mx0 = -1;
+            mx0 = -1; mRects.Clear();
             var u = c.Lv.Under; if (u == null || NoMarket) return;
+            MarketAt(c, list, 140, 205, true);
+            if (!NoR7) MarketAt(c, list, 30, 97, false);   // round 7: station 02's street has the same set
+        }
+
+        public static bool NoR7;   // captures: the round 6b look (no street life, no second market street)
+
+        static void MarketAt(Ctx c, List<UcPiece> list, int sx, int sz, bool primary)
+        {
             var g = c.G;
-            int sx = 140, sz = 205;
             if (!MarketRect(g, sx, sz, out int x0, out int z0, out int x1, out int z1)) return;
             int w = x1 - x0 + 1, d = z1 - z0 + 1;
             if (Mathf.Min(w, d) < 20 || Mathf.Max(w, d) < 30) return;   // no square here: a street crossing is not a market
-            mx0 = x0; mz0 = z0; mx1 = x1; mz1 = z1;
+            if (primary) { mx0 = x0; mz0 = z0; mx1 = x1; mz1 = z1; }
+            mRects.Add(new[] { x0, z0, x1, z1 });
             bool alongX = w >= d; int L = alongX ? w : d, Wd = alongX ? d : w;
             if (!NoR6) MarketFloor(c, list, x0, z0, alongX, L, Wd);
             for (int side = 0; side < 2; side++)
@@ -628,6 +639,39 @@ namespace Hardlight.Runtime.Dressing
                         Colour = UcColour.Canvas, Lit = false, Chunk = ChunkAt(c, cx, 0, cz), Cx = cx, Cy = 1, Cz = cz, Group = MarketGroup + k, Shop = UcShop.Food
                     });
                 }
+                if (!NoR7)
+                {
+                    // street life in the aisles between the stall blocks, on the kerb (the middle 14 m stays clear; nothing here collides)
+                    for (int block = 0; ; block++)
+                    {
+                        float gc = 2f + phase + block * pitchBlock + MarketPitch * 3f + MarketAisle * 0.5f;
+                        if (gc + 2.2f > L - 2f) break;
+                        uint h = H(x0 + block, z0 + side, 1, 770, c.Seed);
+                        int sub = 1 + (int)(h % 4u);   // 1 cart, 2 kiosk, 3 parked vehicle, 4 barrels and crates
+                        if (sub == 3 && (h >> 8) % 3u == 0) sub = 1;
+                        float depth = sub == 3 ? 1.9f : sub == 2 ? 2.4f : 1.8f;
+                        float tt = side == 0 ? StallKerb + depth * 0.5f : Wd - StallKerb - depth * 0.5f;
+                        var n = HlDressing.Outward(dir);
+                        float px = x0 + (alongX ? gc : tt), pz = z0 + (alongX ? tt : gc);
+                        bool ok = true;
+                        for (float a = -2.1f; a <= 2.1f && ok; a += 1.05f)
+                            for (float b = -depth * 0.5f; b <= depth * 0.5f && ok; b += 0.6f)
+                            {
+                                var q = new Vector3(px, 0f, pz) + new Vector3(-n.z, 0f, n.x) * a + n * b;
+                                int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                                for (int y = 1; y <= 4 && ok; y++) if (g.Get(qx, y, qz) != 0) ok = false;
+                                if (ok && g.Get(qx, 0, qz) == 0) ok = false;
+                            }
+                        if (!ok) continue;
+                        int cx = Mathf.FloorToInt(px), cz = Mathf.FloorToInt(pz);
+                        // a vehicle lies along the kerb (its long side along the street); the rest face the lane
+                        list.Add(new UcPiece
+                        {
+                            Shape = UcShape.CableLine, Band = UcBand.Line, Pos = new Vector3(px, 1f, pz), End = new Vector3(px, 1f, pz), Size = new Vector3(4.2f, 3.0f, depth), Dir = dir, Proud = depth * 0.5f, Floor = 1f,
+                            Colour = UcColour.Canvas, Lit = false, Chunk = ChunkAt(c, cx, 0, cz), Cx = cx, Cy = 1, Cz = cz, Group = MarketGroup + (sub << 16) + block, Shop = UcShop.Food
+                        });
+                    }
+                }
             }
         }
     
@@ -657,7 +701,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     int cx = bx + 2, cz = bz + 2;
                     if (!Street(bx, bz) || !Street(bx + 3, bz) || !Street(bx, bz + 3) || !Street(bx + 3, bz + 3) || !Street(cx, cz)) continue;
-                    if (mx0 >= 0 && cx >= mx0 && cx <= mx1 && cz >= mz0 && cz <= mz1) continue;   // the market has its own floor
+                    if (MarketCell(cx, cz)) continue;   // the market has its own floor
                     uint h = H(bx, bz, 0, 780, c.Seed);
                     float wear = 0.45f + (H(bx / 48, bz / 48, 0, 781, c.Seed) % 100u) / 100f * 1.0f;   // 0.45 .. 1.45 by 48 m cell
                     int fe = HlDressing.FreeRun(g, cx, 1, cz, 0, 40), fw = HlDressing.FreeRun(g, cx, 1, cz, 1, 40), fn = HlDressing.FreeRun(g, cx, 1, cz, 2, 40), fs = HlDressing.FreeRun(g, cx, 1, cz, 3, 40);
