@@ -32,7 +32,6 @@ the golden loop stopping at a revive, or an older tree); the like-for-like end i
 
 S6 did not lengthen the walk: the nav path insertion, 3 relays, terminal is 1,106 m against 1,088 m (+18 m, all in the last leg), so the terminal back at z 262
 and the party walls cost about 2 s of walking. The extra time is the waves: wave 4 takes 5,158 ticks against 2,251 (+2,907 ticks, 48 s), and waves 1 to 3
-are within 1 s of each other at the clears; after wave 4 the splice walk and boss add about 1,000 ticks more (relays spliced 1,450 to 4,660 ticks later than
-before, terminal +3,500 ticks, 58 s). So of the 3,900 ticks (65 s) added to the end, about 2,900 are wave 4's hunt-down (the late spawns land 108 m from a
-pilot against 77 m, 16 spawns against 6, probably the longer chase through the new walls) and about 1,000 are the walk and splice; the walk's own length is not
-the cause. Caveat: one seed, one scripted pair; the two runs are not the same fight (the pair's state diverges), so per-wave numbers are indicative.
+are within 1 s of each other at the clears; after wave 4 clears, the walk, splices and terminal take 9,230 ticks against 8,653 (+577, 10 s, in line with the +18 m of path), and the boss
+fight to the loss lasts 2,181 against 1,881 (+300). So of the 3,918 ticks (65 s) added to the end, about 2,900 are wave 4's hunt-down (16 spawns against 6,
+the late ones landing 108 m from a pilot against 77 m), about 600 the walk and splice, about 300 the boss. The walk's own length is not the cause. Caveat: one seed, one scripted pair; the two runs are not the same fight (the pair's state diverges), so per-wave numbers are indicative.
