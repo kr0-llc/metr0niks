@@ -35,7 +35,7 @@ namespace Hardlight.Gen
             var l = new UcLot
             {
                 Kind = UcLotKind.Kit, X = m.X, Z = m.Z, W = w, D = d, Shape = us != null ? us.Id : -1, Rot = m.Rot, Y = m.Y,
-                KX = m.X, KZ = m.Z, KW = w, KD = d, Band = band, ScalePct = pct, Roof = m.Y + top, Top = m.Y + top, CrownX = m.X + w / 2, CrownZ = m.Z + d / 2,
+                KX = m.X, KZ = m.Z, KW = w, KD = d, Band = band, ScalePct = pct, Tint = m.Tint, Roof = m.Y + top, Top = m.Y + top, CrownX = m.X + w / 2, CrownZ = m.Z + d / 2,
                 Faces = 1 << UcKitShape.TurnFace(s.Front, m.Rot),
             };
             u.Lots.Add(l);

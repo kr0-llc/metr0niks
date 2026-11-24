@@ -124,3 +124,20 @@ Readings:
 - Armour x1.5 meets cp2 (7/10) but still delivers 0/10; with the pilot alive longer the truck now ends at 0.34 (real damage). No overshoot.
 - Opening pressure on a solo pilot, per minute over the first 3 minutes (Convoy base vs Undercity op 1, the Uplink): walkers 2.2/2.1/1.3 vs 3.0/1.9/1.0, rams landed 0.3/1.4/1.0 vs 0.0/0.4/0.0, shots landed 0.3/1.6/1.3 vs 0.0/1.2/0.2. Walkers are about the same; rams landed are about 3x op 1's in minutes 2-3. The pilot is tied to the truck, so walkers reach him: the leg's ram pressure, not the walker count, is the likely fix.
 - Hazards (hands trip on one runner): H1 fired 5 (5 walkers), H2a 7 (6 walkers, 1 drone), H3 3 (8 walkers), H7 5 (1 walker), H8 1 (1 walker), H2b, H4-H6 0. 7-9% of kills, below 15%.
+
+## Rerun D, the solo lever sweep (2026-11-24 00:48-01:55Z, protocol 94 tree: main with the truck-nose slide (cedb5f84) and the solo marker pods live; levers set per run, off on main; tuning-runs/2026-11-23-convoy-r2-sweep-d.jsonl)
+
+| Solo ace, 10 seeds | cp2 | delivered | pilot died | death times (s) | truck end |
+| --- | --- | --- | --- | --- | --- |
+| base (main as it plays) | 10 | 0 | 8 (2 truck lost) | 306, 362, 374, 386, 404, 415, 430, 437 | 0.36 |
+| ram wind-up x1.5 on legs 1-2 | 9 | **1** | 7 | 83, 362, 386, 404, 415, 437, 440 | 0.37 |
+| half walkers on legs 1-2 | 10 | 0 | 8 | same as base | 0.36 |
+| early pod at metre 95 | 6 | 0 | 6 (4 truck lost) | 245, 252, 402, 414, 419, 428 | 0.50 |
+| wind-up x1.5 and early pod | 6 | 0 | 7 | 107, 252, 296, 414, 419, 428, 448 | 0.58 |
+| half walkers and early pod | 6 | 0 | 6 | 245, 252, 402, 414, 419, 428 | 0.50 |
+| solo roll ring 18 m (GDD rule, measured only) | 7 | 0 | 8 | 84, 232, 383, 383, 386, 387, 464, 474 | 0.52 |
+
+- The opening wall is gone on main: the truck-nose slide (the ace was standing behind the truck at the weigh-gate) and the live pods give cp2 10/10. Legs 1-2 levers now change nothing (half walkers) or little.
+- The late wall: every late death is on the act 3 leg, rolling from checkpoint 2 to the dock (stop 9), at route metres 740-840, 4 to 8 walkers within 30 m, killed by rams (70-110 of the pilot's ram damage after cp2, shots 8-50). Clamps are rarely on; the truck is still at 400-900 when the pilot dies. Walkers pile up on that long leg faster than a solo pilot can kill them, and the 12 m ring keeps the pilot in their reach.
+- The early pod hurts: the detour costs the truck (4 of 10 trucks destroyed). The 18 m ring does not help either (8 deaths).
+- Only ram wind-up x1.5 delivered once (1/10).

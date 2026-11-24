@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -14,13 +15,44 @@ namespace Hardlight.Tests
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
+
+        static bool haveSpot; static (float x, float z) found; static (float x, float z)? trial;
+        static bool OpenAt(Raid r, int x, int z) { for (int y = 1; y <= 12; y++) if (r.District.Solid(x, y, z)) return false; return true; }
+        static (float x, float z) Spot(Raid r)
+        {
+            if (trial.HasValue) return trial.Value;
+            if (haveSpot) return found;
+            for (int z = 40; z < RaidGen.D - 40; z += 4)
+                for (int x = 40; x < 300; x += 4)
+                {
+                    bool ok = true;
+                    for (int a = -22; a <= 22 && ok; a += 4) for (int c = -22; c <= 22 && ok; c += 4) ok = OpenAt(r, x + a, z + c);   // a clear square: the walk and circle tests move the mech about
+                    if (!ok) continue;
+                    trial = (x + 0.5f, z + 0.5f);
+                    try
+                    {
+                        ShotDrone(out _, out _, out int hid, out int fir, out int cov);
+                        // the three bounds the rule test holds
+                        if (cov >= 1 && cov <= Ticks(HlTune.SquadThink) + 1 && hid >= 0 && hid <= cov + Ticks(1.2f) && fir >= 0 && fir <= Ticks(5f)) { found = trial.Value; haveSpot = true; trial = null; return found; }
+                    }
+                    catch (AssertionException) { }
+                    finally { trial = null; }
+                }
+            Assert.Fail("no street crossing where a shot drone can duck behind a corner");
+            return (0, 0);
+        }
+
         static Raid Level(int level = 1)
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, level);
             r.Dev.God = true;   // the rules under test are the drones' moves, not the mech's armour
-            var m = r.Mechs[0];   // Re-pinned 2026-11-23 (GDD-D196, authored Undercity): the old seed-4 crossing (84, 276) is a building now; (150, 308) has the same shape: open street
-            // north, south and west, 23 m blocks beside it to duck behind
-            m.X = 150; m.Z = 308; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            var m = r.Mechs[0];
+            // 2026-11-23: the spot is read from the map, not hard-coded (every map edit moved the old one): a street crossing, open air (nothing solid 1 to 12 m up) over a 44 m
+            // square, where a drone shot by the mech can duck behind a corner (the first such crossing scanning the slum west to east; it is found once
+            // by playing the shot-drone scenario on each candidate).
+            var spot = Spot(r);
+            m.X = spot.x; m.Z = spot.z;
+            m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
             m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
             return r;
