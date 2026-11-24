@@ -1,0 +1,8 @@
+# Round 8 (S3): play-camera frames first
+
+Frames: play-02-low-slum-street, play-03-narrow-lane, play-05-market-square (night, chase camera, mech in frame), play-05-market-square-day, then the hero poses (hero-market, -mech, hero-lane, -mech, hero-east, hero-C2). `before-*` are the previous frames (02 and the day frame are S7's r5 on main).
+
+- **Length:** the lobe is capped by the view's grazing angle (`ratio` = camera height over the distance to the source): about 12 m from the chase camera, up to 28 m from a low lens.
+- **Brightness:** peak 0.55 of the source's colour (was 2.0), falling as (1 - t)^2, the foot spot 0.5 (was 0.9), and a hard cap on the summed term at 0.6 on the strongest channel with the hue kept: stacked sources cannot go white. Colours are the source's own saturated amber, sodium and red.
+- **Shape:** the puddle mask is patchy (0.06 floor, steps at 0.47 to 0.57), so the smears are glints in puddles, not bars; the hologram's red (0.32 strength, same mask) shows as a broken red sheen. Lamps keep their round pools.
+- **Day ground (finding):** the violet road by day is not the LUT or the day grade. The Volume's SplitToning shadows (violet, `InkVolumeFactory`) were also at fault, and are now neutral grey in the Undercity (`HlNeonPost.Apply`, ucLook), but play-05-market-square-day is still violet-grey. The rest is the ground's base colour: `HlPalette.cs` line 35 `RInk.Street` = `3d3f5e` (violet-blue), `BoardPalette.cs` line 85 `4a4656`, plus the flat look's shadow tint `HlLook.FlatShadowTint` (blue 1.3x). For S5: make the Undercity street a neutral dark grey (about `3f3f42`) in those two tables. S7's ground marks read by day.

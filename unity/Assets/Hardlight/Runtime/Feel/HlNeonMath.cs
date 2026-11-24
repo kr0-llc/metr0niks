@@ -235,9 +235,9 @@ namespace Hardlight.Runtime.Feel
         // so signs, pools and lit rooms are the brightest things in the frame.
         public static readonly float[] UcProtectHues = { 334.4f, 189.0f, 353.5f, 30f, 42f };
         public static readonly Vector3 UcTeal = new Vector3(-0.025f, 0.02f, 0.045f), UcSodium = new Vector3(0.02f, 0.008f, -0.02f);
-        public const float UcSquash = 0.6f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.82f;
+        public const float UcSquash = 0.68f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.64f;
         /// The luma curve: the identity below UcSquashLo, down to 1 - UcSquash of itself by UcSquashHi, back to the identity from UcWhiteFrom to 1.
-        public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l));
+        public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l)) * (1f - 0.16f * SmoothStep(0.04f, 0.18f, l) * (1f - SmoothStep(0.35f, 0.55f, l)));   // and the dark asphalt a third lower: the smears carry the contrast
         public static Color LutGradeUc(Color s)
         {
             float l = 0.2126f * s.r + 0.7152f * s.g + 0.0722f * s.b;
@@ -257,9 +257,14 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < UcProtectHues.Length; i++)
             {
                 float nearH = 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, UcProtectHues[i]));
-                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.62f, 0.85f, sat)));
+                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.45f, 0.7f, sat)));
             }
             p *= SmoothStep(0.15f, 0.3f, v);
+            // an emissive (a lit sign, window, lamp head or slot clips toward 1 in the LDR frame) keeps its colour whatever its hue: the street is dark, the lights are not
+            float mxc = Math.Max(s.r, Math.Max(s.g, s.b));
+            p = Math.Max(p, SmoothStep(0.7f, 0.82f, mxc) * SmoothStep(0.28f, 0.45f, sat));
+            // pure white emissive (S9's figure, the State banners): all three channels high stays white (the exposure lands a clipped 1.0 at about 0.81)
+            p = Math.Max(p, SmoothStep(0.66f, 0.76f, Math.Min(s.r, Math.Min(s.g, s.b))));
             return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -14,13 +15,38 @@ namespace Hardlight.Tests
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 
+
+        static bool haveSpot; static (float x, float z) found;
+        static bool OpenAt(Raid r, int x, int z) { for (int y = 1; y <= 12; y++) if (r.District.Solid(x, y, z)) return false; return true; }
+        // The fight spot as pure map queries, no behaviour run: the first street cell (scanning the slum west to east) with open air over a 44 m square around it and a
+        // corner a drone can duck behind (CoverSpot: a spot 24 to 36 m out in the mech's sight with a hidden open spot CoverStep to its side).
+        static (float x, float z) Spot(Raid r)
+        {
+            if (haveSpot) return found;
+            var m = r.Mechs[0];
+            for (int z = 40; z < RaidGen.D - 40; z += 4)
+                for (int x = 40; x < 300; x += 4)
+                {
+                    bool ok = true;
+                    for (int a = -22; a <= 22 && ok; a += 4) for (int c = -22; c <= 22 && ok; c += 4) ok = OpenAt(r, x + a, z + c);
+                    if (!ok) continue;
+                    m.X = x + 0.5f; m.Z = z + 0.5f; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+                    if (m.Y <= 1.5f && CoverSpot(r, m, out _, out _, out _)) { found = (m.X, m.Z); haveSpot = true; return found; }
+                }
+            Assert.Fail("no clear street crossing with a corner to duck behind on the map");
+            return (0, 0);
+        }
+
         static Raid Level(int level = 1)
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, level);
             r.Dev.God = true;   // the rules under test are the drones' moves, not the mech's armour
-            var m = r.Mechs[0];   // Re-pinned 2026-11-23 (GDD-D196, authored Undercity): the old seed-4 crossing (84, 276) is a building now; (150, 308) has the same shape: open street
-            // north, south and west, 23 m blocks beside it to duck behind
-            m.X = 150; m.Z = 308; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            var m = r.Mechs[0];
+            // 2026-11-23: the spot is read from the map, not hard-coded (every map edit moved the old one): a street crossing, open air (nothing solid 1 to 12 m up) over a 44 m
+            // square and a corner to duck behind (map queries only, see Spot).
+            var spot = Spot(r);
+            m.X = spot.x; m.Z = spot.z;
+            m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
             m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
             return r;

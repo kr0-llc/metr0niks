@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Feel
         public const float MinAcross = 4f, MaxAcross = 7f, Pad = 2f, MinOut = 3.5f, MaxOut = 6f, Lift = 0.05f;
         /// Brightness of a pool in the sign's colour (additive, before the halo falloff), and the most signs pooled.
         public const float Gain = 1.0f, ScreenGain = 1.15f, CellSize = 6, MinSat = 0.8f, OuterStep = 0.30f, InnerStep = 0.75f, LampRadius = 2.8f, StreakMax = 9f;
-        public static readonly Color Sodium = new Color(1f, 0.62f, 0.24f), WarmWhite = new Color(1f, 0.82f, 0.55f), Teal = new Color(0.22f, 0.85f, 0.8f);
+        public static readonly Color Sodium = new Color(1f, 0.55f, 0.16f), WarmWhite = new Color(1f, 0.72f, 0.36f), Teal = new Color(0.22f, 0.85f, 0.8f);
         public const int MaxPools = 6000; public const float LampHeightM = 7f;
         /// A sign higher than this over its floor throws no ground pool (its light falls on a wall or a roof, not the street).
         public const float MaxHeight = 13f;
@@ -78,10 +78,11 @@ namespace Hardlight.Runtime.Feel
         {
             mf = gameObject.AddComponent<MeshFilter>(); mr = gameObject.AddComponent<MeshRenderer>();
             mat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "hl night pools" }; mat.SetFloat("_Intensity", 0f);
-            mr.sharedMaterial = mat; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; mr.enabled = false;
+            mr.sharedMaterial = mat;
+             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; mr.enabled = false;
         }
 
-        void OnDestroy() { if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
+        void OnDestroy() { Shader.SetGlobalVector(WetId, Vector4.zero); Shader.SetGlobalVector(HoloColId, Vector4.zero); if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
 
         System.Func<HlDressing> source; System.Func<Hardlight.Gen.VoxelGrid> gridSource; System.Func<IReadOnlyList<HlWeather.Lamp>> lampSource;
         public void Init(System.Func<HlDressing> dressing, System.Func<Hardlight.Gen.VoxelGrid> grid, System.Func<IReadOnlyList<HlWeather.Lamp>> lamps = null, System.Func<Camera> cam = null) { source = dressing; gridSource = grid; lampSource = lamps; camSource = cam; }
@@ -101,9 +102,93 @@ namespace Hardlight.Runtime.Feel
         {
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
-            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || Sector() != builtSector || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
-            mr.enabled = d != null && Quads > 0;
+            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
+            mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
+            if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
+        }
+
+        public struct Src { public Vector3 Foot; public float H, W; public Color C; public float Wt; }
+        readonly List<Src> srcs = new List<Src>();
+        // The wet street (look swarm S3 round 5, lead ruling): the ground shader (HlInkLit, the Undercity block "wet street") adds, for each of the
+        // WetMax nearest lit sources, a dashed lobe on the street surface from the source's foot toward the camera, times a puddle mask. The sources
+        // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
+        // actors, and cannot read as an object.
+        public const int WetMax = 32;
+        /// The grey ground plates of rounds 1 to 3 (PoolsOn off): the wet term's puddle highlight under each source replaces them.
+        public const bool PoolsOn = false;
+        public const float WetReach = 110f, WetStep = 1.5f, WetLen = 9f, WetCap = 64f;
+        static readonly int WetKId = Shader.PropertyToID("_HlWetK"), HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
+        readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax], lampV = new Vector4[8];
+        static readonly int LampId = Shader.PropertyToID("_HlLamp");
+        Vector3 wetCam = new Vector3(1e9f, 0f, 0f); float wetYaw = 1e9f; bool wetOn;
+        public int WetCount { get; private set; }
+        System.Func<float> streetY;
+        public void SetStreet(System.Func<float> y) { streetY = y; }
+
+        /// The most important (up to max) sources: weight (face area) over squared distance, in front of the camera within WetReach: index list, nearest first. Pure.
+        public static int Nearest(IReadOnlyList<Src> src, Vector3 cam, Vector3 fwd, int[] into)
+        {
+            fwd.y = 0f; if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
+            var cand = new List<KeyValuePair<float, int>>();
+            for (int i = 0; i < src.Count; i++)
+            {
+                var dv = new Vector3(src[i].Foot.x - cam.x, 0f, src[i].Foot.z - cam.z); float d = dv.sqrMagnitude;
+                if (d > WetReach * WetReach || d < 25f) continue;
+                if (Vector3.Dot(dv.normalized, fwd) < -0.3f) continue;
+                cand.Add(new KeyValuePair<float, int>(-(Mathf.Max(src[i].Wt, 0.01f) / Mathf.Max(d, 25f)), i));   // by importance: the big and the bright first, then the near
+            }
+            cand.Sort((x, y) => x.Key.CompareTo(y.Key));
+            int n = Mathf.Min(cand.Count, into.Length);
+            for (int k = 0; k < n; k++) into[k] = cand[k].Value;
+            return n;
+        }
+
+        /// A source's lobe length in metres: WetLen times the light's height, 6 to WetCap (a reflection is as long on screen as its light is tall).
+        public static float LobeLength(float height) => Mathf.Clamp(height * WetLen, 6f, WetCap);
+
+        readonly int[] wetPick = new int[WetMax];
+        void LayWet(bool force)
+        {
+            var cam = camSource != null ? camSource() : null;
+            if (cam == null) return;
+            var p = cam.transform.position; float yaw = cam.transform.eulerAngles.y;
+            if (!force && (p - wetCam).sqrMagnitude < WetStep * WetStep && Mathf.Abs(Mathf.DeltaAngle(yaw, wetYaw)) < 4f) return;
+            wetCam = p; wetYaw = yaw;
+            int n = Nearest(srcs, p, cam.transform.forward, wetPick);
+            for (int k = 0; k < WetMax; k++)
+            {
+                if (k >= n) { wetPos[k] = Vector4.zero; wetCol[k] = Vector4.zero; continue; }
+                var s = srcs[wetPick[k]];
+                wetPos[k] = new Vector4(s.Foot.x, s.Foot.y, s.Foot.z, LobeLength(s.H));
+                wetCol[k] = new Vector4(s.C.r, s.C.g, s.C.b, Mathf.Clamp(s.W, 0.3f, 0.8f));
+            }
+            WetCount = n;
+            // the 8 nearest lamp heads, for the warm pool on the wall beside each
+            for (int k = 0; k < 8; k++) lampV[k] = Vector4.zero;
+            if (lampSource != null)
+            {
+                var lamps = lampSource(); var ld = new List<KeyValuePair<float, int>>();
+                for (int k = 0; k < lamps.Count; k++) { float d = (lamps[k].Head - p).sqrMagnitude; if (d < 60f * 60f) ld.Add(new KeyValuePair<float, int>(d, k)); }
+                ld.Sort((x, y) => x.Key.CompareTo(y.Key));
+                for (int k = 0; k < 8 && k < ld.Count; k++) { var h = lamps[ld[k].Value].Head; lampV[k] = new Vector4(h.x, h.y, h.z, 1f); }
+            }
+            Shader.SetGlobalVectorArray(LampId, lampV);
+            Shader.SetGlobalVectorArray(WetPosId, wetPos); Shader.SetGlobalVectorArray(WetColId, wetCol);
+            var toHolo = UndercityLandmark.LightPos - p; toHolo.y = 0f; var cf = cam.transform.forward; cf.y = 0f;
+            float aim = toHolo.sqrMagnitude > 1f && cf.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(toHolo.normalized, cf.normalized) * 2f - 0.2f) : 0f;
+            Shader.SetGlobalVector(WetCamId, new Vector4(p.x, p.y, p.z, UndercityLandmark.Enabled ? aim : 0f));
+            SetWetFlag(true);
+        }
+
+        void SetWetFlag(bool on)
+        {
+            wetOn = on && LookProfile.Wet && level > 0.001f;
+            Shader.SetGlobalVector(WetKId, new Vector4(LookProfile.WetHolo, LookProfile.WetRim, 0f, 0f));
+            Shader.SetGlobalVector(WetId, new Vector4(wetOn ? 1f : 0f, streetY != null ? streetY() : 1f, WetCount, wetOn ? level : 0f));
+            bool holo = UndercityLandmark.Enabled && wetOn;
+            Shader.SetGlobalVector(HoloId, new Vector4(UndercityLandmark.LightPos.x, UndercityLandmark.LightPos.y, UndercityLandmark.LightPos.z, UndercityLandmark.LightRange));
+            var hc = UndercityLandmark.LightColor; Shader.SetGlobalVector(HoloColId, new Vector4(hc.r, hc.g, hc.b, holo ? level : 0f));
         }
 
         void Rebuild(HlDressing d, Hardlight.Gen.VoxelGrid grid)
@@ -121,10 +206,30 @@ namespace Hardlight.Runtime.Feel
                 var n = HlDressing.Outward(p.Dir); var along = new Vector3(-n.z, 0f, n.x);
                 float outw = Mathf.Min(5.5f, free - 0.5f); if (outw < 3f) continue;
                 var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * (0.4f + outw * 0.5f);
+                // the sources first: the 6 m cell dedupe was for the (off) ground plates and swallowed the shop fronts beside a sign
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f, toCam, 3.2f, 0.8f, WarmWhite, 18f);
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f + along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f - along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
                 long key = Key(ctr, p.Floor); if (!taken.Add(key)) continue;
                 b.Pool(ctr, along, n, Mathf.Max(3.6f, p.Size.x * 1.3f) * 0.5f, outw * 0.5f, Sodium, (byte)(b.N * 7));
-                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f, toCam, 2.8f, Mathf.Max(0.7f, p.Size.x * 0.3f), WarmWhite * 0.75f);
-                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f + along * (p.Size.x * 0.3f), toCam, 2.8f, 0.5f, Sodium * 0.7f);
+            }
+            // S7 round 4: every market stall lays a warm pool in front of its counter and a reflection toward the lens (emissive underside, no light)
+            foreach (var p in d.Uc)
+            {
+                if (!UndercityPlan.IsMarketStall(p) || b.N >= MaxPools) continue;
+                var n = HlDressing.Outward(p.Dir); var along = new Vector3(-n.z, 0f, n.x);
+                var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.4f;
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f, toCam, 3.4f, 0.7f, WarmWhite);   // the source first (the pool dedupe must not drop it)
+                long key = (((long)Mathf.FloorToInt(ctr.x / 3f) << 32) ^ (uint)(Mathf.FloorToInt(ctr.z / 3f) * 64)) ^ 0x77; if (!taken.Add(key)) continue;
+                b.Pool(ctr, along, n, 3.4f, 2.8f, Sodium, (byte)(b.N * 11));
+            }
+            // lit signs, awnings, frames and screens of the Undercity pieces: street-level sources too (no pool, the lobe only)
+            foreach (var p in d.Uc)
+            {
+                if (!p.Lit || p.Shape == UcShape.MouthGlow || p.Shape == UcShape.Puddle || p.Band == UcBand.Line || p.Band == UcBand.Ground || b.S.Count >= 2000) continue;
+                float hh = p.Pos.y - p.Floor; if (hh < 1.5f || hh > 13f) continue;
+                var uc = Policy(UndercityPlan.ColourOf(p.Colour), out float uk); if (uk <= 0f) continue;
+                b.S.Add(new Src { Foot = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + HlDressing.Outward(p.Dir) * 1.2f, H = hh, W = Mathf.Clamp(p.Size.x * 0.1f, 0.3f, 0.8f), C = uc * uk, Wt = Mathf.Max(1f, p.Size.x * p.Size.y) });
             }
             // and every lamp head, a round pool under it
             if (lampSource != null)
@@ -132,11 +237,11 @@ namespace Hardlight.Runtime.Feel
                 {
                     if (b.N >= MaxPools) break;
                     var ctr = new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z);
+                    b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.5f, WarmWhite, 10f);
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
-                    b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));
-                    b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.55f, WarmWhite * 0.9f);   // the head's reflection, long and thin, toward the lens
+                    b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));   // the head's reflection, long and thin, toward the lens
                 }
-            Quads = b.N;
+            Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); wetCam = new Vector3(1e9f, 0f, 0f);
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
             mesh.Clear(); mesh.SetVertices(b.V); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);
             mesh.RecalculateBounds();
@@ -148,33 +253,16 @@ namespace Hardlight.Runtime.Feel
         sealed class Buf
         {
             public readonly List<Vector3> V = new List<Vector3>(); public readonly List<Color> C = new List<Color>(); public readonly List<Vector2> U = new List<Vector2>(); public readonly List<int> T = new List<int>();
-            public int N;
+            public int N; public readonly List<Src> S = new List<Src>();
             public void Pool(Vector3 ctr, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant)
             {
                 Poly(ctr, ax, az, rx, rz, c * OuterStep, variant);
                 Poly(ctr + Vector3.up * 0.004f, ax, az, rx * 0.58f, rz * 0.58f, c * InnerStep, (byte)(variant * 7 + 3));
                 N++;
             }
-            /// A wet-street reflection: a tall narrow tapered strip on the ground from the light's foot toward the camera, length 3 to 6 times the
-            /// light's height (capped at StreakMax), three crisp value steps (the long dim one, a middle one, a short bright core), fading by taper.
-            public void Reflect(Vector3 foot, Vector3 toward, float height, float halfWidth, Color c)
-            {
-                float len = Mathf.Min(StreakMax, height * 3.5f); var side = new Vector3(-toward.z, 0f, toward.x);
-                for (int k = 0; k < 3; k++)
-                {
-                    float f = 1f - k * 0.33f, w = halfWidth * (1f - k * 0.3f);
-                    Streak(foot + toward * (len * f * 0.5f) + Vector3.up * (0.006f + k * 0.002f), toward, side, len * f * 0.5f, w, c * (0.32f + 0.2f * k));
-                }
-            }
+            /// A wet-street reflection source: the ground shader draws the lobe (HlInkLit, wet street), nothing is built for it here.
+            public void Reflect(Vector3 foot, Vector3 toward, float height, float halfWidth, Color c, float wt = 4f) { S.Add(new Src { Foot = foot, H = height, W = halfWidth, C = c, Wt = wt }); }
 
-            /// A thin crisp streak: a long quad centred at ctr along axis ax (half length hl, half width hw), one flat step.
-            public void Streak(Vector3 ctr, Vector3 ax, Vector3 side, float hl, float hw, Color c)
-            {
-                int i0 = V.Count; c.a = 0.37f;
-                V.Add(ctr - ax * hl - side * hw); V.Add(ctr - ax * hl + side * hw); V.Add(ctr + ax * hl + side * hw * 0.3f); V.Add(ctr + ax * hl - side * hw * 0.3f);
-                for (int k = 0; k < 4; k++) { C.Add(c); U.Add(new Vector2(0.5f, 0.5f)); }
-                T.Add(i0); T.Add(i0 + 2); T.Add(i0 + 1); T.Add(i0); T.Add(i0 + 3); T.Add(i0 + 2);
-            }
             void Poly(Vector3 ctr, Vector3 ax, Vector3 az, float rx, float rz, Color c, byte variant)
             {
                 const int K = 14; int i0 = V.Count; c.a = (variant % 97) / 97f;
@@ -209,14 +297,10 @@ namespace Hardlight.Runtime.Feel
                     free = HlDressing.FreeRun(grid, it.Cx, yy + 1, it.Cz, it.Dir, 14);
                 }
                 if (!PlaceQuad(it, gy, free, out var ctr, out var along, out var size)) continue;
-                if (!taken.Add(Key(ctr, gy))) continue;
                 float hgt = Mathf.Clamp(it.Pos.y - gy, 2f, 9f), rw = (candidates || it.Ad ? ScreenGain : Gain);
-                if (strength <= 0f)
-                {   // a cyan, teal, pink or violet sign casts no pool: its own colour as a faint streak only
-                    var oc = OwnStreak(it.Colour, out float ok); if (ok > 0f) b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, 0.45f, oc * ok * 0.8f);
-                    continue;
-                }
-                b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, Mathf.Clamp(size.x * 0.12f, 0.4f, 0.9f), pc * strength * 0.8f);
+                if (strength <= 0f) continue;   // cyan, teal, pink, magenta and violet signs cast no pool and no streak
+                b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, Mathf.Clamp(it.Size.x * 0.12f, 0.3f, 0.8f), pc, Mathf.Max(1f, it.Size.x * it.Size.y));
+                if (!taken.Add(Key(ctr, gy))) continue;
                 b.Pool(ctr, along, HlDressing.Outward(it.Dir), size.x * 0.5f, size.y * 0.5f, pc * strength * (candidates || it.Ad ? ScreenGain : Gain), (byte)(i % 251));
             }
         }

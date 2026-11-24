@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlWeather : MonoBehaviour
     {
         public const float LampSpacing = 28f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
-        public const int MaxLights = 4, RainCount = 500, SplashCount = 160, MaxBarricades = 24;
+        public const int MaxLights = 4, RainCount = 500, SplashCount = 200, MaxBarricades = 24;
         /// Round 4 (kr0 2026-11-21 "the rain doesn't look great"): world-vertical strokes fanned out under the high chase camera and read
         /// as scattered sticks, the same shape and value as the lane dashes and the debris. The rain now falls in the camera's image plane
         /// (RainFall: down the screen with a RainSlant lean), so every streak is parallel, from a box between the lens and the ground point
@@ -29,9 +29,32 @@ namespace Hardlight.Runtime.Feel
         /// full from RainFull (round 3: near the lens the strokes read as chunky bars across the mech and the HUD).
         public const float RainWidth = 0.075f, RainNear = 6f, RainFull = 15f, RainGlow = 0.75f;
         /// Ripples: SplashCount rings at most on the street round the ground point ahead, each SplashLife long, growing to SplashSize.
-        public const float SplashLife = 0.32f, SplashSize = 1.1f, SplashGlow = 1.0f;
+        public const float SplashLife = 0.32f, SplashSize = 0.55f, SplashGlow = 1.0f;
         public static readonly Vector2 SplashArea = new Vector2(40f, 30f);
         /// Down the screen, leaning RainSlant to the right: parallel streaks whatever the camera's pitch (pure, for the tests).
+        /// The puddle mask (wet-street term, look swarm S3): 0 to 1 over the street, the twin of HlInkLit's wet mask; ripples ring only where it is 1 (>= PuddleFrom).
+        public const float PuddleFrom = 0.66f;
+        public static float PuddleNoise(float x, float z)
+        {
+            float c = 0.5f + 0.25f * Mathf.Sin(x * 0.19f + 1.3f * Mathf.Sin(z * 0.13f)) + 0.25f * Mathf.Sin(z * 0.21f + 1.1f * Mathf.Sin(x * 0.17f));
+            float f = 0.5f + 0.25f * Mathf.Sin(x * 0.83f + 1.7f * Mathf.Sin(z * 0.61f)) + 0.25f * Mathf.Sin(z * 0.97f + 1.3f * Mathf.Sin(x * 0.71f));
+            return 0.7f * f + 0.3f * c;   // HlInkLit's HlPuddleVal: fine patches of 2 to 8 m under a coarse field
+        }
+        public static bool InPuddle(float x, float z) => PuddleNoise(x, z) > PuddleFrom;
+        ParticleSystem.Particle[] splashBuf = new ParticleSystem.Particle[SplashCount];
+        /// A ripple that is born outside a puddle is dropped at once: rings only on the wet patches, smaller and denser (kr0 lead 2026-11-23).
+        void FilterSplashes()
+        {
+            if (splash == null || splash.particleCount == 0) return;
+            int n = splash.GetParticles(splashBuf), killed = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (splashBuf[i].startLifetime - splashBuf[i].remainingLifetime > 0.06f) continue;   // only new-born ones
+                var p = splashBuf[i].position;
+                if (!InPuddle(p.x, p.z)) { splashBuf[i].remainingLifetime = 0f; killed++; }
+            }
+            if (killed > 0) splash.SetParticles(splashBuf, n);
+        }
         public static Vector3 RainFall(Vector3 camUp, Vector3 camRight) => (-camUp + camRight * RainSlant).normalized;
         /// Where the view meets the street at floorY (a level or upward view: 24 m ahead).
         /// Slice C fix pass (tech-artist, 2026-11-21; capture set "a floating speckle cloud over the corridor"): from a high photo or orbit
@@ -142,6 +165,7 @@ namespace Hardlight.Runtime.Feel
                 rainRoot.SetPositionAndRotation(Vector3.Lerp(cam.position, ground, RainBoxAt), Quaternion.LookRotation(fall, cam.forward));
                 splashRoot.SetPositionAndRotation(new Vector3(ground.x, floor + 0.06f, ground.z), Quaternion.identity);   // a child of the turned rain root: flat again
                 FadeRain(cam.position);
+                FilterSplashes();
             }
             if (!on) return;
             if (Time.unscaledTime >= nextPick)
@@ -302,7 +326,7 @@ namespace Hardlight.Runtime.Feel
             splash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); splash.useAutoRandomSeed = false; splash.randomSeed = 977u;
             sm.startLifetime = SplashLife; sm.startSpeed = 0f; sm.startSize = new ParticleSystem.MinMaxCurve(SplashSize * 0.7f, SplashSize * 1.3f); sm.startColor = RainPale;
             sm.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-            var se = splash.emission; se.enabled = true; se.rateOverTime = SplashCount / SplashLife * 0.85f;
+            var se = splash.emission; se.enabled = true; se.rateOverTime = SplashCount / SplashLife * 0.85f * 2.4f;   // about half are born off the puddles and dropped (FilterSplashes)
             var ss = splash.shape; ss.enabled = true; ss.shapeType = ParticleSystemShapeType.Box; ss.scale = new Vector3(SplashArea.x, 0f, SplashArea.y);
             var so = splash.sizeOverLifetime; so.enabled = true; so.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.2f, 0f, 3f), new Keyframe(1f, 1f, 0f, 0f)));
             var co = splash.colorOverLifetime; co.enabled = true;

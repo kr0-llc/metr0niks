@@ -278,7 +278,12 @@ namespace Hardlight.Runtime.Dressing
             bool pillar = wb == RInk.Pillar;
             bool rule = ctx.Rule;
             long bkey = rule ? ctx.BuildingKey(g, band, y + 2, x, z) : 0;
-            Item Mk(Item it) { it.Cx = x; it.Cy = y; it.Cz = z; it.Bld = bk; it.Bkey = bkey; return it; }
+            Item Mk(Item it)
+            {
+                it.Cx = x; it.Cy = y; it.Cz = z; it.Bld = bk; it.Bkey = bkey;
+                it = ShopInk(it);
+                return it;
+            }
             Color Trim1(uint hh) => ctx.Kinds ? BuildingKinds.TrimOf(bk) : TrimTone(hh);
 
             // look 5: cornice above the mech's headroom, and a trim band over the shutters (the boards' walls are never plain boxes)
@@ -328,7 +333,11 @@ namespace Hardlight.Runtime.Dressing
                     if (rule) ctx.Shutters.Add(new PlaceCtx.ShutterAt { It = sh, Wall = wall, Band = band, Bk = bk, Bkey = bkey, H = h });
                 }
                 if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
-                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = WordColour(ShutterWord(), ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan), Glyph = (int)(h >> 16) & 63, Word = ShutterWord() }));
+                {
+                    // S1: a shutter that names its shop is a shop sign (sodium palette: Pick); only a bare crew tag keeps the Krew's pink or cyan
+                    int sw = ShutterWord();
+                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = WordColour(sw, sw != 0 ? Pick(h >> 14) : ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan), Glyph = (int)(h >> 16) & 63, Word = sw }));
+                }
             }
             long run = RunKey(dir, x, z, y); float along = Along(dir, x, z);
             bool neonOk = BuildingKinds.NeonAllowed(band, bk) && !pillar;
@@ -426,11 +435,11 @@ namespace Hardlight.Runtime.Dressing
                 var n = new Vector3(DX[dir], 0, DZ[dir]);
                 var face = new Vector3(sh.Cx + 0.5f, sh.Cy, sh.Cz + 0.5f) + n * 0.5f;
                 float fy = 6.4f + ((h >> 18) & 1) * 0.5f;
-                list.Add(new Item
+                list.Add(ShopInk(new Item
                 {
                     Kind = Kind.FasciaSign, Chunk = ChunkAt(d, sh.Cx, sh.Cy, sh.Cz, s.Wall, sh.Cy + fy), Pos = face + n * 0.32f + Vector3.up * fy, Size = new Vector3(width, 1.9f, 0.5f), Dir = dir,
                     Colour = ctx.NeonOf(s.Bkey, Pick(h >> 27)), Glyph = ShopGlyph(h >> 9), Word = ShopWord(ctx, s.Bk, s.Bkey, h, ctx.NeonOf(s.Bkey, Pick(h >> 27))), Cx = sh.Cx, Cy = sh.Cy, Cz = sh.Cz, Bld = s.Bk, Bkey = s.Bkey
-                });
+                }));
                 AddLit(ctx.Lit, run, along, width * 0.5f);
             }
         }
@@ -454,6 +463,13 @@ namespace Hardlight.Runtime.Dressing
         static Color TrimTone(uint h) => HlPalette.Hex(Trims[(int)((h >> 9) % (uint)Trims.Length)]);
 
         // sodium amber, orange and warm white (kr0 2026-11-23: pink and cyan are the Krew's; the odd old pink keeps the kr0 egg possible)
+        /// S1: a sign that names a shop is sodium amber, never the Krew's pink or cyan (only the kr0 egg is pink); State and megacorp words keep their own.
+        static Item ShopInk(Item it)
+        {
+            if (it.Word > 0 && !it.Ad && it.Kind != Kind.Trim && (it.Colour == NeonPink || it.Colour == NeonCyan))
+            { var sw = SignWords.Of(it.Word); if (!(sw.HasValue && (sw.Value.PinkZero || sw.Value.Faction != SignFaction.Shop))) it.Colour = NeonAmber; }
+            return it;
+        }
         static Color Pick(uint h) { int k = (int)(h % 9); return k < 1 ? NeonPink : k < 4 ? NeonAmber : k < 8 ? NeonOrange : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)

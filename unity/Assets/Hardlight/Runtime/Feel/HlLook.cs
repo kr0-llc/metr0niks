@@ -148,7 +148,7 @@ namespace Hardlight.Runtime.Feel
             BloomThreshold = UcBloomThreshold, BloomIntensity = UcBloomIntensity, BloomScatter = UcBloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = UcLut,
             PostExposure = UcExposure, ContrastAdd = UcContrast, LutKind = 1, FlatShadow = new Color(0.44f, 0.60f, 0.66f, 1f),
         };
-        public const float UcLut = 0.85f, UcBloomThreshold = 1.35f, UcBloomIntensity = 1.9f, UcBloomScatter = 0.7f, UcExposure = -0.3f, UcContrast = 6f;
+        public const float UcLut = 0.85f, UcBloomThreshold = 1.2f, UcBloomIntensity = 2.6f, UcBloomScatter = 0.7f, UcExposure = 0f, UcContrast = 6f;
 
         public static readonly LookValues Day = new LookValues
         {
@@ -234,7 +234,7 @@ namespace Hardlight.Runtime.Feel
                 SkyHaze = v.Haze;
                 if (!satSaved && vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) { satSaved = true; satOrig = grade.saturation.value; }   // restored on destroy: the shared Volume asset is not left dirty
             }
-            flatShadowNight = neon && ucNow ? v.FlatShadow : default;
+            flatShadowNight = neon && ucNow ? v.FlatShadow : default; flatUc = ucNow;
             ApplyNeon(v, t, neon, low, writeLook);
             // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
             Vector3 sun = Vector3.up;
@@ -263,7 +263,7 @@ namespace Hardlight.Runtime.Feel
             if (p.TryGet(out ColorLookup l)) sb.Append("lut ").Append(l.contribution.value.ToString("0.##")).Append(" active ").Append(l.active).Append("; ");
             return sb.ToString();
         }
-        float lobes; bool satSaved; float satOrig; Color flatShadowNight;
+        float lobes; bool satSaved; float satOrig; Color flatShadowNight; bool flatUc;
 
         // ---- fog from above (fix round W, item d): as the raid camera rises over the Foundry street the far cover eases, so roofs keep
         // their contrast from 60 m up: the linear fog's distances stretch (HlFogRules.HighFogStretch), the ink pass's neon haze is cut and
@@ -329,7 +329,7 @@ namespace Hardlight.Runtime.Feel
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
             if (flat) sat = 0f;
-            neonPost.Apply(profile, pv, !low, !low, sat);
+            neonPost.Apply(profile, pv, !low, !low, sat, HlFogRules.UndercityLook(runner != null ? runner.Raid : null));
         }
 
         void ApplyLights(float t, bool neon, bool low)
@@ -433,6 +433,7 @@ namespace Hardlight.Runtime.Feel
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
             nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null, () => runner != null ? runner.Cam : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
+            nightPools.SetStreet(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? r0.Mechs[0].Y : 1f; });
             SeedWindows();
             Subscribe();
             ApplyProfile();   // and again on the first LateUpdate: HlRunner.InkGrade runs once after this Init (HlRunner.cs:102) and writes the day block
@@ -576,6 +577,8 @@ namespace Hardlight.Runtime.Feel
                     float sk = LookProfile.FlatShadow / LookProfile.DefaultFlatShadow, w = flatShadowNight.a;
                     fs = new Vector4(Mathf.Lerp(fs.x, flatShadowNight.r * sk, w), Mathf.Lerp(fs.y, flatShadowNight.g * sk, w), Mathf.Lerp(fs.z, Mathf.Min(1f, flatShadowNight.b * sk), w), 1f);
                 }
+                // S5: the Undercity's day shadow is a neutral grey step (blue at 1.08 times red, not the 1.3 times that read violet on the asphalt); the night fill above takes over as the night comes in
+                if (flatUc) fs.z = Mathf.Lerp(Mathf.Min(1f, fs.x * 1.08f), fs.z, flatShadowNight.a);
                 Shader.SetGlobalVector(FlatShadowId, fs);
             }
             if (flat) cel = true;   // the flat look keeps the steady thick actor line

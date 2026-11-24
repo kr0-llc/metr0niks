@@ -18,8 +18,37 @@ namespace Hardlight.Tests
         // frame and the helpers (Put, Walker, At) shift it by (OX, OZ) onto the authored 768 x 512 Undercity, where the same shape stands: the open
         // E-W street at z 308 (x 80 to 170 clear) and a 23 m block on its north side with a roof at (142, 294). The rule under test is unchanged. Other
         // spots tried: a few put the lurker's hiding place in the camper's sight, so the pack gave up the lurk (LurkMax) and the call clock reset.
-        const float OX = 66, OZ = 32;
+        // Re-pinned again 2026-11-23 (Undercity look S6, terraced slum): the frame now lands on the 20 m street z 301 to 321, x 118 (the crossing at (84, 276) maps to (118, 311)); 25 of this file's 26 tests pass there, the best of the streets tried (the old block north of it is built over).
+        // Found once by a geometry-only scan of the map (c9be609d, frozen), with no behaviour run: the first offset where the whole designed shape stands (see
+        // TheFixtureShapeStandsOnTheMap: the street cells, a flat roof of 8 m or more, the second spot in the camper's sight, the block's west side hiding the lurker). Six
+        // offsets satisfy it ((5..8, 101) and (29..30, 177)); this is the first. The earlier frames (34, 35) and (160, 21) lack part of the shape.
+        const float OX = 5, OZ = 101;
         const float RoofX = 76, RoofZ = 262;
+
+        // The designed shape, as pure map queries (re-run the scan in the commit message of c9be609d's successor if the map moves): the crossing, the walkers' and the lurker's
+        // street cells and the Juggernaut test's two cells open to 12 m and on the street floor; a flat roof 8 m or more up under the mech; the camper 4 m onto the roof sees a
+        // street spot on the cross street (the seen-clock test); the camper at the roof's (76, 256) sees the lurker at (92, 256) and, down at (54, 256), the block hides it.
+        [Test]
+        public void TheFixtureShapeStandsOnTheMap()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
+            float Fl(float x, float z) => r.FloorAt(x, z, HlTune.MechRadius, 60);
+            bool Los(float mx, float mz, float wx, float wz) => r.Los(mx, Fl(mx, mz) + HlTune.EyeHeight, mz, wx, Fl(wx, wz) + 4.5f, wz);
+            foreach (var pt in new[] { (84f, 276f), (76f, 282f), (60f, 280f), (90f, 276f), (70f, 276f), (92f, 256f), (92f, 248f), (54f, 256f), (96f, 311f), (96f, 318f) })
+            {
+                float x = pt.Item1 + OX, z = pt.Item2 + OZ;
+                for (int y = 1; y <= 12; y++) Assert.IsFalse(r.District.Solid((int)x, y, (int)z), $"street cell {x},{z} open at {y}");
+                Assert.LessOrEqual(Fl(x, z), 1.5f, $"street floor at {x},{z}");
+            }
+            float roof = Fl(RoofX + OX, RoofZ + OZ); Assert.GreaterOrEqual(roof, 8f, "a roof 8 m or more up");
+            for (int a = -3; a <= 3; a += 3) for (int c = -3; c <= 3; c += 3) Assert.AreEqual(roof, Fl(RoofX + OX + a, RoofZ + OZ + c), 0.5f, "a flat roof under the mech");
+            bool seesSpot = false;
+            for (int x = 76; x <= 96 && !seesSpot; x += 2) for (int z = 282; z >= 268 && !seesSpot; z -= 2) seesSpot = Fl(x + OX, z + OZ) <= 1.5f && Los(76 + OX, 266 + OZ, x + OX, z + OZ);
+            Assert.IsTrue(seesSpot, "the camper on the roof sees a street spot on the cross street");
+            Assert.GreaterOrEqual(Fl(76 + OX, 256 + OZ), 8f, "the roof under (76, 256)");
+            Assert.IsTrue(Los(76 + OX, 256 + OZ, 92 + OX, 256 + OZ), "the roof sees the lurker's spot");
+            Assert.IsFalse(Los(54 + OX, 256 + OZ, 92 + OX, 256 + OZ), "the block's west side hides the lurker's spot");
+        }
 
         static Raid Level(bool god = true)
         {

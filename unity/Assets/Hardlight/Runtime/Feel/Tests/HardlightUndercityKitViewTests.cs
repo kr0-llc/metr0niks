@@ -96,6 +96,36 @@ namespace Hardlight.Tests
             Assert.That(pink.r, Is.EqualTo(1f).Within(1e-4f)); Assert.That(pink.g, Is.LessThan(0.1f)); Assert.That(pink.b, Is.LessThan(0.1f));
             Assert.That(lilac.g, Is.GreaterThan(0.9f), "lilac goes white");
             Assert.That(UndercityKitView.CivicGlow(amber), Is.EqualTo(amber));
+            var lime = UndercityKitView.CivicGlow(new Color(0.47f, 0.89f, 0.04f, 1f)); Assert.That(lime.r, Is.GreaterThan(0.85f)); Assert.That(lime.b, Is.GreaterThan(0.8f), "lime goes white");
+        }
+
+        // S5: the Undercity's baked columns and glow cells carry no teal, cyan, blue, magenta or lilac (pink and cyan are the Krew's only)
+        [Test]
+        public void UndercityRole_HasNoTealCyanBlueMagentaOrLilac()
+        {
+            int n = 0;
+            for (byte i = 1; i < Hardlight.Gen.Ink.Rgb.Length; i++)
+                foreach (BuildingKind k in System.Enum.GetValues(typeof(BuildingKind)))
+                {
+                    if (!BoardPalette.UndercityRole(i, k, out var c)) continue;
+                    n++; Color.RGBToHSV(c, out float h, out float sat, out _);
+                    bool off = sat > 0.3f && h * 360f > 150f && h * 360f < 335f;
+                    Assert.That(off, Is.False, "role " + i + " kind " + k + " is " + ColorUtility.ToHtmlStringRGB(c));
+                }
+            Assert.That(n, Is.GreaterThan(10));
+            Assert.That(BoardPalette.UndercityRole(Hardlight.Gen.Ink.PadPaint, BuildingKind.None, out _), Is.False, "the Krew's pad ring keeps its pink");
+        }
+
+        [Test]
+        public void UndercityStreet_IsNeutralGrey_NotViolet_AndOtherDistrictsKeepTheirs()
+        {
+            Assert.That(BoardPalette.UndercityRole(Hardlight.Gen.Ink.Street, BuildingKind.None, out var c), Is.True);
+            Assert.That(Mathf.Abs(c.b - c.r), Is.LessThan(0.06f), "no violet cast: blue stays within 6% of red");
+            Assert.That(c.g, Is.GreaterThanOrEqualTo(Mathf.Min(c.r, c.b) - 0.001f), "green is not the lowest channel (that is the violet)");
+            Assert.That(c.r, Is.LessThan(0.35f), "still a dark asphalt");
+            BoardPalette.UndercityLevel = false;
+            try { Assert.That(BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Band.Undercity), Is.EqualTo(BoardPalette.FlatBase(Hardlight.Gen.Ink.Street, Color.black)), "off the Undercity the street keeps its colour"); }
+            finally { BoardPalette.UndercityLevel = false; }
         }
 
         [Test]

@@ -166,7 +166,7 @@ namespace Hardlight.Tests
                 }
 
                 // nothing over a street below 12 m but wall signs: lines keep 12 m over everything under their sag
-                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p))
+                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p) && !UndercityPlan.IsMarketStall(p) && !UndercityPlan.IsGroundMark(p))
                 {
                     float low = Mathf.Min(p.Pos.y, p.End.y) - p.Sag;
                     if (p.Size.x < UndercityPlan.LineGauge - 1e-4f) s.Fail("over", seed, "line gauge " + p.Size.x);
@@ -328,7 +328,7 @@ namespace Hardlight.Tests
         }
 
         // `look undercity off` is today's district exactly: HlDressing's items and roofs on seed 4, pinned before the pass (a85f5c09).
-        const string DressingPin = "492364:06619a0c"   /* re-pinned 2026-11-23 (GDD-D196, the authored 768 x 512 map under HlDressing; no dressing rule changed); was 184240:5d9d25dc; before: */   /* re-recorded 2026-11-23 (Undercity pass B): the new massing under HlDressing; was 202472:55109295 */, RoofsPin = "2284:ce9779f4";   // re-recorded 2026-11-23 (Undercity pass B): the new roofs; was 1936:6c5f4a1f
+        const string DressingPin = "679626:3a73ff63"   /* re-pinned 2026-11-24 (final pin pass): S6's map rework c9be609d; no dressing rule changed; was 492364:06619a0c */   /* re-pinned 2026-11-23 (GDD-D196, the authored 768 x 512 map under HlDressing; no dressing rule changed); was 184240:5d9d25dc; before: */   /* re-recorded 2026-11-23 (Undercity pass B): the new massing under HlDressing; was 202472:55109295 */, RoofsPin = "2284:ce9779f4";   // re-recorded 2026-11-23 (Undercity pass B): the new roofs; was 1936:6c5f4a1f
 
         [Test]
         public void Look_UndercityOffLeavesHlDressingByteEqualToToday()

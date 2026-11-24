@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Hardlight.Gen;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // Explicit measurement (feedback/synthetic/qa/2026-11-24-undercity-pacing.md): the scripted pair of CoopReplay TandemRevivePair (seed 33, level 3, the
+    // same autopilots and Doomed guest) run to the end of the raid, with a timeline. Report only; changes no number. Output: env HL_PACE_OUT.
+    public class HardlightPacingProbe
+    {
+        static PilotInput Doomed(Raid r, Mech g)
+        {
+            Enemy near = null; float nd = float.MaxValue;
+            foreach (var e in r.Enemies) { if (!e.Alive || e.Dropping) continue; float d2 = (e.X - g.X) * (e.X - g.X) + (e.Z - g.Z) * (e.Z - g.Z); if (d2 < nd) { nd = d2; near = e; } }
+            if (near == null) { Raid.Forward(g.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, g.X + fx * 40, g.Y + HlTune.EyeHeight, g.Z + fz * 40, 0); }
+            float dx = near.X - g.X, dz = near.Z - g.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
+            return PilotInput.Make(dx / l, dz / l, near.X, near.CentreY, near.Z, 0);
+        }
+
+        [Test, Explicit("pacing measurement: set HL_PACE_OUT")]
+        public void Timeline()
+        {
+            var sb = new StringBuilder();
+            var r = new Raid(33, 2, true, HlTune.Seed, null, null, 3, null, RaidFixtures.ReviveOn);
+            var a = new HlAutopilot(0); var b = new HlAutopilot(1); var f = new PilotInput[2];
+            int tandem = -1, terminal = -1, activated = -1, boss = -1;
+            var cleared = new int[8]; var spliced = new int[8]; for (int i = 0; i < 8; i++) spliced[i] = -1;
+            var spawnSum = new double[8]; var spawnN = new int[8];
+            int relayN = r.Relays.Count;
+            for (int t = 0; t < 45000 && r.State == RaidState.Playing; t++)
+            {
+                f[0] = a.Next(r);
+                f[1] = (tandem < 0 || Environment.GetEnvironmentVariable("HL_PACE_MODE") == "both") ? b.Next(r) : Doomed(r, r.Mechs[1]);
+                r.Step(f);
+                for (int i = 0; i < relayN && i < 8; i++) if (spliced[i] < 0 && r.Relays[i].Spliced) spliced[i] = r.Tick;
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.Tandem && tandem < 0) tandem = r.Tick;
+                    if (e.Type == HlEv.WaveCleared && e.A >= 1 && e.A < 8 && cleared[e.A] == 0) cleared[e.A] = r.Tick;
+                    if (e.Type == HlEv.ActivateHold && e.B == 1 && terminal < 0) terminal = r.Tick;
+                    if (e.Type == HlEv.Activated && activated < 0) activated = r.Tick;
+                    if (e.Type == HlEv.BossIncoming && boss < 0) boss = r.Tick;
+                    if (e.Type == HlEv.EnemySpawn && r.Wave >= 1 && r.Wave <= 4)
+                    {
+                        Enemy en = null; foreach (var q in r.Enemies) if (q.Id == e.A) { en = q; break; }
+                        if (en == null || en.Relay || en.Trickle || en.Crack) continue;
+                        double best = double.MaxValue;
+                        foreach (var m in r.Mechs) { if (m.Dead) continue; double d = Math.Sqrt((m.X - e.X) * (m.X - e.X) + (m.Z - e.Z) * (m.Z - e.Z)); if (d < best) best = d; }
+                        if (best < double.MaxValue) { spawnSum[r.Wave] += best; spawnN[r.Wave]++; }
+                    }
+                }
+                r.Events.Clear();
+            }
+            sb.AppendLine($"mode {Environment.GetEnvironmentVariable("HL_PACE_MODE") ?? "doomed"}; hz {FixedClock.Hz}; relays {relayN}; tandem {tandem}");
+            sb.AppendLine("waveCleared " + string.Join(",", new[] { cleared[1], cleared[2], cleared[3], cleared[4], cleared[5] }));
+            sb.AppendLine("relaySpliced " + string.Join(",", new[] { spliced[0], spliced[1], spliced[2] }));
+            sb.AppendLine($"terminalHold {terminal}; activated {activated}; bossIncoming {boss}; end {r.Tick}; state {r.State}; wave {r.Wave}");
+            for (int w = 1; w <= 4; w++) sb.AppendLine($"spawnDist wave {w}: mean {(spawnN[w] > 0 ? spawnSum[w] / spawnN[w] : 0):0.0} m over {spawnN[w]} spawns");
+            // walking path: insertion -> relay 0 -> 1 -> 2 -> terminal on the nav a mech uses
+            var nav = r.Nav; var lv = r.Level;
+            var pts = new List<(string, float, float, float)>();
+            pts.Add(("insertion", lv.Route[0][0] + 0.5f, 1f, lv.Route[0][2] + 0.5f));
+            foreach (var g in r.Relays) pts.Add(("relay " + g.Index, (g.Kind == RelayKind.Roof && g.HasJet) ? g.JetX : g.X, (g.Kind == RelayKind.Roof && g.HasJet) ? g.JetY + 1 : g.Floor + 1, (g.Kind == RelayKind.Roof && g.HasJet) ? g.JetZ : g.Z));
+            pts.Add(("terminal", lv.Extract[0] + 0.5f, lv.Extract[1] + 1f, lv.Extract[2] + 0.5f));
+            float total = 0;
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                int n0 = nav.NodeAt(pts[i].Item2, pts[i].Item3, pts[i].Item4), n1 = nav.NodeAt(pts[i + 1].Item2, pts[i + 1].Item3, pts[i + 1].Item4);
+                float m = float.MaxValue;
+                if (n0 >= 0 && n1 >= 0) { var fl = new Nav.Field(); nav.Flow(fl, new List<int> { n0 }); m = nav.PathMetres(fl, n1); }
+                sb.AppendLine($"leg {pts[i].Item1} -> {pts[i + 1].Item1}: {m:0.0} m (from {pts[i].Item2:0},{pts[i].Item4:0} to {pts[i + 1].Item2:0},{pts[i + 1].Item4:0})");
+                if (m != float.MaxValue) total += m;
+            }
+            sb.AppendLine($"walk total {total:0.0} m");
+            sb.AppendLine($"district {r.District.Grid.W} x {r.District.Grid.D}");
+            System.IO.File.WriteAllText(Environment.GetEnvironmentVariable("HL_PACE_OUT") ?? "/tmp/pace-out.txt", sb.ToString());
+            Assert.Pass(sb.ToString());
+        }
+    }
+}

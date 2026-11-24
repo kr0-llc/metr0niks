@@ -737,8 +737,8 @@ namespace Hardlight.Tests
 
         // Foundry M7b and kr0 2026-11-23 (3 relays every Uplink): from the wave-4 clear on foundry.json the autopilot's relay legs reach a relay
         // within 90 s (the quick check), and (Explicit, minutes) splice all 3, the furnace catwalk roof by its jet and the one under the plate
-        // gantry included, before the terminal opens. GF-2 per-leg log, 2026-11-23 (GF-4/5 on): roof 33 s, smelter 69 s, gantry 37 s, terminal
-        // 65 s; open at 138 s, activated at 203 s (was 265 s), 1,505 m walked.
+        // gantry included, before the terminal opens. GF-2 per-leg log, 2026-11-24 (GF-4/5 on, the smelter relay moved to 144,335): roof 35 s, smelter
+        // 56 s, gantry 22 s, terminal 63 s; open at 113 s, activated at 176 s (203 s before the move, 265 s before GF-4), 1,272 m walked.
         static Raid Foundry(int alert = 2) => new Raid(RaidSpec.Uplink(alert).With(s => s.Profile = ProfileId.FoundryBelt), 77, 1, true, 4242);
 
         // GDD-D199 (kr0 2026-11-23, "Make relay spots unbreakable"; exploit EX-1/EX-2): sustained fire on the chunk under each Foundry relay
