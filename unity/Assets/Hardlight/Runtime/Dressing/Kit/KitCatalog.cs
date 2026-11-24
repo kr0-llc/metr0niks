@@ -32,7 +32,7 @@ namespace Hardlight.Runtime.Dressing
         public bool In(KitSet s) => Array.IndexOf(Sets, s) >= 0;
     }
 
-    public static class KitCatalog
+    public static partial class KitCatalog
     {
         // ---- the grid (section 13 "Grid"; every number a tunable)
         public const int Bay = 4, Floor = 4, HallBase = 8, TopBand = 4, CornerMin = 2, CornerMax = 4;
