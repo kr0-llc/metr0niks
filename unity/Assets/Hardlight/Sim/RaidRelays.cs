@@ -148,8 +148,8 @@ namespace Hardlight.Sim
         }
 
         // GDD-D199 (kr0 2026-11-23, "Make relay spots unbreakable"; exploit EX-1/EX-2): a relay's floor chunk and every chunk over its spot
-        // cannot be shot or dropped, as the Sabotage supports (District.Immune): an immune chunk that carries counts as grounded, so a slab
-        // over a relay stays up when its legs go. Its 3 x 3 m cells, floor to the grid's top.
+        // cannot be shot, dropped or charged (District.RelaySpots): each stands on its own, so a slab over a relay stays up when its legs go,
+        // but it grounds nothing else (the walls and legs round it still break). Its 3 x 3 m cells, floor to the grid's top.
         void immuneRelaySpot(Relay r)
         {
             int cx = (int)Math.Floor(r.X), cz = (int)Math.Floor(r.Z), fy = Math.Max(1, (int)r.Floor - 1), h = District.Grid.H;
@@ -158,7 +158,7 @@ namespace Hardlight.Sim
                     for (int y = fy; y < h; y++)
                     {
                         var c = District.ChunkAtCell(cx + dx, y, cz + dz);
-                        if (c != null && c.Kind != ChunkKind.Ground) District.Immune.Add(c.Id);
+                        if (c != null && c.Kind != ChunkKind.Ground) District.RelaySpots.Add(c.Id);
                     }
         }
 

@@ -105,7 +105,7 @@ namespace Hardlight.Sim
         void raceDockReached() => raceAdd(Tune.RaceDockAdd, 1, LastStopIdx);
 
         // The route markers the truck has passed (each once, read by the pilots alive at the moment).
-        void raceMarkers()
+        internal void raceMarkers()
         {
             if (Branch == 0) return;
             for (int k = Tune.Act3After + 1; k < LastStopIdx; k++)
@@ -113,6 +113,7 @@ namespace Hardlight.Sim
                 if (!IsRaceMark(k) || MarkPassed(k) || Truck.Arc < stopArc(k) - 0.01f) continue;
                 raceMarks |= 1 << k;
                 raceAdd(aliveCount == 1 ? Tune.RaceMarkAddSolo : Tune.RaceMarkAdd, 2, k);
+                if (Tune.MarkerPilotPod != 0 && Mechs.Count == 1) layTruckPod(Truck.X - Truck.Dz * Tune.StopPodSide, Truck.Z + Truck.Dx * Tune.StopPodSide, 0f);   // off by default (measurement)
             }
         }
 

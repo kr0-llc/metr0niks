@@ -19,6 +19,7 @@ namespace Hardlight.Runtime.Ui
         Depot, Armour25, Dock, LastLoad,                                    // Dao: the job and the pay (GDD-D182: the bail lines are gone)
         HazardNear, HazardPour, HazardCrush, DoorAhead, DoorSealed,       // Dz33, round 2 (GDD-D195): the first armed hazard in reach, a pour, a drop's kills, the first door, a sealed door
         RunnerSeen,                                                       // Dz33, round 2 (GDD-D195 (9)): the first truck runner of a raid
+        HazardSwing,                                                      // Dz33: a crane sweep fired (its own words; the pour's "Hot floor" read wrong for a swinging arm, playtest U4)
     }
 
     public static class RaceLines
@@ -26,6 +27,9 @@ namespace Hardlight.Runtime.Ui
         // Plain fallback words (the lore-writer's critic picks, content/text/_proposed/2026-11-23-convoy-radio.yaml, status proposed until kr0
         // accepts them). Apostrophes are fine (the HUD letter font, Patrick Hand SC, has them; e6796223); the fork's line now names checkpoint 2
         // (GDD-D183). The 1b gate, deck and quay calls and the depot line have no draft yet: plain words from the plan, never lore beyond LORE-D12.
+        /// <summary>The beat a fired hazard's kind calls: a pour's floor, a sweep's arm (a drop waits for its kills: HazardCrush on its end; burst and live have no record).</summary>
+        public static RaceBeat FireBeat(HazardKind k) => k == HazardKind.Sweep ? RaceBeat.HazardSwing : k == HazardKind.Drop ? RaceBeat.HazardCrush : RaceBeat.HazardPour;
+
         public static string[] For(RaceBeat b)
         {
             switch (b)
@@ -50,6 +54,7 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.DoorAhead: return new[] { "Door ahead, red lamp. They come out there.", "Red lamp is a door. Watch it." };
                 case RaceBeat.DoorSealed: return new[] { "Door sealed. One less way in.", "That door is shut for good." };
                 case RaceBeat.RunnerSeen: return new[] { "They're going for the truck!", "Runner! Truck's the target!" };
+                case RaceBeat.HazardSwing: return new[] { "Crane's swinging. Keep clear of the arm.", "Arm's coming round. Let it sweep them." };
                 default: return null;
             }
         }
@@ -64,7 +69,7 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.ClampBolted: case RaceBeat.ClampOff: return 25f;
                 case RaceBeat.StopClear: return 60f;
                 case RaceBeat.DockGateWest: case RaceBeat.DockGateEast: return 12f;
-                case RaceBeat.HazardPour: case RaceBeat.HazardCrush: return 20f;
+                case RaceBeat.HazardPour: case RaceBeat.HazardCrush: case RaceBeat.HazardSwing: return 20f;
                 case RaceBeat.DoorSealed: return 30f;
                 default: return -1f;
             }
@@ -187,7 +192,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.LastLoad: return Once(RaceBeat.LastLoad);
                 case HlEv.StopStart: return e.B == (int)StopKind.Dock ? Once(RaceBeat.Dock) : RaceBeat.None;
                 // round 2 (GDD-D195): a pour fires; a drop that killed (its kills come between its fire and its end, in the same tick); a door sealed; the first door
-                case HlEv.HazardFire: if (e.B == (int)HazardKind.Drop) { dropOpen = e.A; dropKills = 0; return RaceBeat.None; } return Again(RaceBeat.HazardPour);
+                case HlEv.HazardFire: if (e.B == (int)HazardKind.Drop) { dropOpen = e.A; dropKills = 0; return RaceBeat.None; } return Again(RaceLines.FireBeat((HazardKind)e.B));
                 case HlEv.EnemyKilled: if (dropOpen != int.MinValue) dropKills++; return RaceBeat.None;
                 case HlEv.HazardEnd: { bool crush = e.A == dropOpen && dropKills > 0; if (e.A == dropOpen) dropOpen = int.MinValue; return crush ? Again(RaceBeat.HazardCrush) : RaceBeat.None; }
                 case HlEv.DoorShut: return Again(RaceBeat.DoorSealed);

@@ -239,6 +239,19 @@
    ],
    "status": "proposed",
    "note": "juicer draft, Convoy round 2 (GDD-D195 (9)); plain words, awaiting the lore-writer and kr0"
+  },
+  {
+   "event": "HazardSwing",
+   "speaker": "dz33",
+   "variants": [
+    "Crane's swinging. Keep clear of the arm.",
+    "Arm's coming round. Let it sweep them."
+   ],
+   "lore": [
+    "char.dz33"
+   ],
+   "status": "proposed",
+   "note": "Convoy round 2: the crane sweep's own line (the pour's 'Hot floor' read wrong for a swinging arm, playtest U4); plain words awaiting the lore-writer and kr0"
   }
  ]
 }

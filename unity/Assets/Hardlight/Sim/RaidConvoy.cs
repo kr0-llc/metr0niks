@@ -86,6 +86,7 @@ namespace Hardlight.Sim
             TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
             placeTruck(0f);
             for (int i = 0; i < Mechs.Count; i++) standNearTruck(Mechs[i], i);
+            if (Mechs.Count == 1 && Tune.SoloPilotArmor != 1f) { var sm = Mechs[0]; sm.MaxArmor *= Tune.SoloPilotArmor; sm.Armor = sm.MaxArmor; }   // off by default (measurement)
             // the garrisons of the weigh-gate (0.7 of wave 1), the furnace gate (wave 1) and the quay gate (wave 3 and a Bulwark)
             stopGarr = new int[m.Stops.Length];
             for (int i = 0; i < stopGarr.Length; i++) stopGarr[i] = -1;
@@ -258,6 +259,7 @@ namespace Hardlight.Sim
         }
 
         // A body of radius r inside the box grown by r is pushed out along the shallower of the two axes (the other one if that spot is walled). False: not inside.
+        const float TruckSlideStep = 0.08f;   // metres a tick (about 5 m/s) a body pushed out of the truck's end slides toward its nearer side
         bool truckPushOut(ref float x, ref float z, float y, float r, float h)
         {
             float dx = x - Truck.X, dz = z - Truck.Z;
@@ -268,6 +270,13 @@ namespace Hardlight.Sim
             float fx = Truck.X + Truck.Dx * (f >= 0f ? hl : -hl) + Truck.Dz * s, fz = Truck.Z + Truck.Dz * (f >= 0f ? hl : -hl) - Truck.Dx * s;   // out the nearer end
             float sx = Truck.X + Truck.Dx * f + Truck.Dz * (s >= 0f ? hw : -hw), sz = Truck.Z + Truck.Dz * f - Truck.Dx * (s >= 0f ? hw : -hw);   // out the nearer side
             bool sideFirst = ps <= pf;
+            if (!sideFirst)
+            {   // out an end: slide a step toward the nearer side too, so a body walking into the nose or tail rounds the corner instead of standing
+                // there for good (playtest C2: a pilot behind the truck at stop 1 walking at the ring never got past; the softlock oracle logged it)
+                float s2 = s + (s >= 0f ? 1f : -1f) * Math.Min(TruckSlideStep, hw - Math.Abs(s));
+                float gx = Truck.X + Truck.Dx * (f >= 0f ? hl : -hl) + Truck.Dz * s2, gz = Truck.Z + Truck.Dz * (f >= 0f ? hl : -hl) - Truck.Dx * s2;
+                if (!Blocked(gx, gz, y, r, h)) { fx = gx; fz = gz; }
+            }
             float ax = sideFirst ? sx : fx, az = sideFirst ? sz : fz, bx = sideFirst ? fx : sx, bz = sideFirst ? fz : sz;
             if (!Blocked(ax, az, y, r, h)) { x = ax; z = az; return true; }
             if (!Blocked(bx, bz, y, r, h)) { x = bx; z = bz; return true; }
