@@ -20,10 +20,19 @@ namespace Hardlight.Tests
         static int hx, hz;                              // the hall's west and south edges (plus 4: off the 12 m chunk grid)
         static string baseJson, hallJson;
 
+        // The real foundry.json now carries the casting hall's ext.interiors record (slice e); these tests splice their own test hall, so the real record is cut out first.
+        static string WithoutTheRealHall(string json)
+        {
+            int a = json.IndexOf("\"interiors\": [", StringComparison.Ordinal);
+            if (a < 0) return json;
+            int b = json.IndexOf("}],\n", a, StringComparison.Ordinal) + "}],\n".Length;
+            return json.Substring(0, a) + json.Substring(b);
+        }
+
         static void Find()
         {
             if (hallJson != null) return;
-            baseJson = AuthoredMap.FileSource("foundry");
+            baseJson = WithoutTheRealHall(AuthoredMap.FileSource("foundry"));
             var lv = AuthoredMap.Build(AuthoredMap.Parse(baseJson), new FoundryKitShapes(), DistrictProfile.FoundrySeed);
             var g = lv.Grid; int gw = g.W, gd = g.D;
             var sum = new int[(gw + 1) * (gd + 1)];
@@ -70,7 +79,7 @@ namespace Hardlight.Tests
         {
             Find();
             var keep = AuthoredMap.Source;
-            try { AuthoredMap.Source = n => n == "foundry" && hall ? hallJson : keep(n); return ConvoyFixtures.Make(); }
+            try { AuthoredMap.Source = n => n == "foundry" ? (hall ? hallJson : baseJson) : keep(n); return ConvoyFixtures.Make(); }
             finally { AuthoredMap.Source = keep; }
         }
 

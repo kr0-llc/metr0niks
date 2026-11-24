@@ -84,5 +84,15 @@ namespace Hardlight.Tests
                 Assert.AreEqual(int.MaxValue, f.Dist[n], what + " is not walkable from the lane");
             }
         }
+
+        // On slice f's rules the real hall switches on: a Convoy raid on foundry.json has the interior and a shell, and every door's hatch is open under the cap.
+        [Test]
+        public void TheRealHall_SwitchesOnSliceFsRules_AndD3sHatchStaysOpen()
+        {
+            var r = ConvoyFixtures.Make();
+            Assert.IsTrue(r.Level.Interiors.Any, "the casting hall's record");
+            Assert.Greater(r.District.Shell.Count, 0, "the immune shell");
+            Assert.Less(10, r.Level.Interiors.Items[0].CeilY - 12 - 1, "D3's hatch is under ceilY - h - 1");
+        }
     }
 }
