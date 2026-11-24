@@ -104,10 +104,10 @@ namespace Hardlight.Runtime.Dressing
             switch (c)
             {
                 case UcColour.Food: return "ffb03a";
-                case UcColour.Repair: return "38e1ff";
-                case UcColour.Salvage: return "b6f23a";
-                case UcColour.Bar: return "a46bff";
-                case UcColour.BarWhite: return "f2eeff";
+                case UcColour.Repair: return "ff7a1f";   // S1 palette: sodium amber, orange, warm white, red; no cyan, lime or violet on a shop
+                case UcColour.Salvage: return "e8452c";
+                case UcColour.Bar: return "fff0d0";
+                case UcColour.BarWhite: return "fff6e6";
                 case UcColour.Crew: return "ff4f9a";
                 case UcColour.StateRed: return "b8283c";
                 case UcColour.Warm: return "ffd08a";
@@ -165,7 +165,31 @@ namespace Hardlight.Runtime.Dressing
                 p.Variant = (byte)(H(Mathf.FloorToInt(p.Pos.x * 4f), Mathf.FloorToInt(p.Pos.y * 4f), Mathf.FloorToInt(p.Pos.z * 4f), 900 + (int)p.Shape, seed) >> 24);
                 list[i] = p;
             }
+            TrimSigns(list, first, c.ShopBays);
             return c.ShopBays;
+        }
+
+        public const float SignsPer8Max = 2.95f;
+        /// S1: shop signs (stalls and blades, not a corner stack's) stay at or under SignsPer8Max per 8 m of shop frontage (2 per bay); a map over
+        /// it loses its least visible signs first: the smallest face, then the highest, ties by position. One rule, no list of places.
+        static void TrimSigns(List<UcPiece> list, int first, int bays)
+        {
+            int max = Mathf.FloorToInt(SignsPer8Max * bays * 0.5f);
+            var idx = new List<int>();
+            for (int i = first; i < list.Count; i++) { var p = list[i]; if ((p.Band == UcBand.Stall || p.Band == UcBand.Blade) && !(p.Band == UcBand.Blade && p.Big)) idx.Add(i); }
+            if (idx.Count <= max) return;
+            idx.Sort((a, b) =>
+            {
+                var p = list[a]; var q = list[b];
+                int k = (p.Size.x * p.Size.y).CompareTo(q.Size.x * q.Size.y); if (k != 0) return k;
+                k = q.Pos.y.CompareTo(p.Pos.y); if (k != 0) return k;
+                k = p.Pos.x.CompareTo(q.Pos.x); return k != 0 ? k : p.Pos.z.CompareTo(q.Pos.z);
+            });
+            var drop = new HashSet<int>();
+            for (int i = 0; i < idx.Count - max; i++) drop.Add(idx[i]);
+            var keep = new List<UcPiece>();
+            for (int i = first; i < list.Count; i++) if (!drop.Contains(i)) keep.Add(list[i]);
+            list.RemoveRange(first, list.Count - first); list.AddRange(keep);
         }
 
         sealed class Ctx

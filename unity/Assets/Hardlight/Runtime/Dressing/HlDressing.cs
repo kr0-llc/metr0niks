@@ -56,7 +56,7 @@ namespace Hardlight.Runtime.Dressing
         public event System.Action<Vector3> Trampled;
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
-        static readonly Color NeonPink = HlPalette.Hex("ff4f9a"), NeonCyan = HlPalette.Hex("44e0ff"), NeonWarm = HlPalette.Hex("fff0d0");
+        static readonly Color NeonPink = HlPalette.Hex("ff4f9a"), NeonCyan = HlPalette.Hex("44e0ff"), NeonWarm = HlPalette.Hex("fff0d0"), NeonAmber = HlPalette.Hex("ffb03a"), NeonOrange = HlPalette.Hex("ff7a1f");
 
         // ---- placement (pure: the same district and seed always give the same list; EditMode tests read it)
 
@@ -223,7 +223,34 @@ namespace Hardlight.Runtime.Dressing
                         }
                     }
             if (ctx.Rule) Fascias(d, ctx, list);
+            if (ctx.Rule) TrimLit(g, list);
             return list;
+        }
+
+        /// Lit signs a map may carry: the original rate, 60 over the old 480 x 336 m district (0.372 per 1,000 m2), scaled by the footprint.
+        public static double LitCap(CityLabGrid g) => 60.0 / (480 * 336) * (g.W * g.D);
+        public const int LitMargin = 2;
+
+        /// S1 (kr0 2026-11-23, lead): a map over the lit-sign density cap loses its least visible lit signs until it is LitMargin under: the smallest
+        /// face first, then the highest, ties by position (no list of places). Ad faces are not counted (they are the megacorp's, at most two).
+        static void TrimLit(CityLabGrid g, List<Item> list)
+        {
+            int target = Mathf.FloorToInt((float)LitCap(g)) - LitMargin;
+            var lit = new List<int>();
+            for (int i = 0; i < list.Count; i++) { var it = list[i]; if (!it.Ad && (it.Kind == Kind.BladeSign || it.Kind == Kind.FasciaSign || it.Kind == Kind.VerticalSign)) lit.Add(i); }
+            if (lit.Count <= target) return;
+            lit.Sort((a, b) =>
+            {
+                var p = list[a]; var q = list[b];
+                int c = (p.Size.x * p.Size.y).CompareTo(q.Size.x * q.Size.y); if (c != 0) return c;
+                c = q.Pos.y.CompareTo(p.Pos.y); if (c != 0) return c;
+                c = p.Pos.x.CompareTo(q.Pos.x); return c != 0 ? c : p.Pos.z.CompareTo(q.Pos.z);
+            });
+            var drop = new HashSet<int>();
+            for (int i = 0; i < lit.Count - target; i++) drop.Add(lit[i]);
+            var keep = new List<Item>(list.Count - drop.Count);
+            for (int i = 0; i < list.Count; i++) if (!drop.Contains(i)) keep.Add(list[i]);
+            list.Clear(); list.AddRange(keep);
         }
 
         // One chunk id for a piece at height py on the wall column (x, z) of a wall standing wall metres from floor y.
@@ -245,6 +272,9 @@ namespace Hardlight.Runtime.Dressing
             byte wb = BuildingKinds.WallByte(g, x, y, z, wall);
             bool vault = band == Band.Podium && BuildingKinds.IsVault(ctx.Lv, x, z);
             var bk = vault ? BuildingKind.None : BuildingKinds.Of(band, wb);
+            // S1: the vault tower of the authored map stands in the civic band and is the State's annex (S8 clads it in State gunmetal); its walls
+            // carry the annex's red stripe, and no shop neon (NeonAllowed is false for the annex)
+            if (!vault && band == Band.Civic && wall >= 12 && BuildingKinds.IsVault(ctx.Lv, x, z)) bk = BuildingKind.StateAnnex;
             bool pillar = wb == RInk.Pillar;
             bool rule = ctx.Rule;
             long bkey = rule ? ctx.BuildingKey(g, band, y + 2, x, z) : 0;
@@ -257,10 +287,16 @@ namespace Hardlight.Runtime.Dressing
             if (wall >= 7 && ((h >> 7) & 255) < 150 && Slot(9, 2))
                 list.Add(Mk(new Item { Kind = Kind.Trim, Chunk = At(y + 5.5f + ((h >> 20) & 1) * 4f), Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = Trim1(h >> 3) * 0.8f }));
             // the State annex: a red stripe two floors up and a cream stencil block now and then (government red lives here and nowhere else)
-            if (ctx.Kinds && bk == BuildingKind.StateAnnex && wall >= 12)
+            // S1: the authored map's civic band has no Indigo walls; its State fabric (Slate and Stone) of 12 m and over is the annex quarter and carries the
+            // stripe too (a stripe is the annex's, whatever the wall byte says), one per 4 m cell
+            bool annexWall = bk == BuildingKind.StateAnnex || (band == Band.Civic && UndercityPlan.StateFabric(wb));
+            if (ctx.Kinds && annexWall && wall >= 12)
             {
-                if (Slot(10, 2))
-                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 8.5f), Pos = face + n * 0.1f + Vector3.up * 8.5f, Size = new Vector3(2.2f, 0.55f, 0.3f), Dir = dir, Colour = BuildingKinds.StateRed }));
+                if (Slot(10, bk == BuildingKind.StateAnnex ? 2 : 4))
+                {
+                    var stripe = Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 8.5f), Pos = face + n * 0.1f + Vector3.up * 8.5f, Size = new Vector3(2.2f, 0.55f, 0.3f), Dir = dir, Colour = BuildingKinds.StateRed });
+                    stripe.Bld = BuildingKind.StateAnnex; list.Add(stripe);
+                }
                 if (((h >> 12) & 255) < 60 && Slot(11, 16))
                     list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 11.5f), Pos = face + n * 0.1f + Vector3.up * 11.5f, Size = new Vector3(2.2f, 1.3f, 0.26f), Dir = dir, Colour = BuildingKinds.StateCream }));
             }
@@ -417,7 +453,8 @@ namespace Hardlight.Runtime.Dressing
         static readonly string[] Trims = { "cfc4ad", "9a8fb0", "a8786f", "6f7da0", "c8a878" };
         static Color TrimTone(uint h) => HlPalette.Hex(Trims[(int)((h >> 9) % (uint)Trims.Length)]);
 
-        static Color Pick(uint h) { int k = (int)(h % 9); return k < 4 ? NeonPink : k < 8 ? NeonCyan : NeonWarm; }
+        // sodium amber, orange and warm white (kr0 2026-11-23: pink and cyan are the Krew's; the odd old pink keeps the kr0 egg possible)
+        static Color Pick(uint h) { int k = (int)(h % 9); return k < 1 ? NeonPink : k < 4 ? NeonAmber : k < 8 ? NeonOrange : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)
         {
