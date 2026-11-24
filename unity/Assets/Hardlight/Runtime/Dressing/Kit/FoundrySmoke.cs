@@ -65,6 +65,8 @@ namespace Hardlight.Runtime.Dressing
         public static readonly Color VapourAlbedo = new Color(0.80f, 0.79f, 0.84f);
         /// <summary>The stacks' smoke: charcoal with a violet cast (canon ASSET-090 and ASSET-093 billows), never black (the ink line is).</summary>
         public static readonly Color SmokeAlbedo = new Color(0.25f, 0.24f, 0.29f);
+        /// <summary>The roof flues' smoke (F4): a lighter charcoal than the stacks', so a flue puff near the lens reads as smoke, not a hole.</summary>
+        public static readonly Color FlueAlbedo = new Color(0.38f, 0.37f, 0.42f);
         /// <summary>The furnace's top fumes: a warm brown grey.</summary>
         public static readonly Color FumeAlbedo = new Color(0.40f, 0.35f, 0.36f);
         /// <summary>The ember under the furnace chimney's low puffs at night: Sodium (#ff9a2e, the street fog's lamp, HlFogRules.WarmHex).</summary>
@@ -86,7 +88,7 @@ namespace Hardlight.Runtime.Dressing
                                      : new KindLook { Size0 = mouthR * 0.5f, Size1 = mouthR * 1.15f, Life = 16f, Rise = 70f, Drift = 150f, Spread = mouthR * 0.5f, Albedo = VapourAlbedo },
             SmokeKind.Smoke => smog ? new KindLook { Size0 = 12f, Size1 = 45f, Life = 22f, Rise = 140f, Drift = 260f, Spread = 20f, Albedo = SmokeAlbedo }
                                     : new KindLook { Size0 = 6f, Size1 = 21f, Life = 11f, Rise = 55f, Drift = 120f, Spread = 14f, Albedo = SmokeAlbedo },
-            SmokeKind.Flue => new KindLook { Size0 = 3f, Size1 = 12f, Life = 14f, Rise = 60f, Drift = 150f, Spread = 8f, Albedo = SmokeAlbedo },
+            SmokeKind.Flue => new KindLook { Size0 = 2.5f, Size1 = 9f, Life = 14f, Rise = 60f, Drift = 150f, Spread = 8f, Albedo = FlueAlbedo },
             _ => new KindLook { Size0 = 4f, Size1 = 11f, Life = 7f, Rise = 24f, Drift = 40f, Spread = 8f, Albedo = FumeAlbedo },
         };
 
