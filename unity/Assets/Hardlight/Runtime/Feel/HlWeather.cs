@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Feel
     // by the sim. Placement is pure (PlaceLamps, PlaceBarricades), so the EditMode tests read it on a District.
     public sealed class HlWeather : MonoBehaviour
     {
-        public const float LampSpacing = 32f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
+        public const float LampSpacing = 28f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
         public const int MaxLights = 4, RainCount = 500, SplashCount = 160, MaxBarricades = 24;
         /// Round 4 (kr0 2026-11-21 "the rain doesn't look great"): world-vertical strokes fanned out under the high chase camera and read
         /// as scattered sticks, the same shape and value as the lane dashes and the debris. The rain now falls in the camera's image plane

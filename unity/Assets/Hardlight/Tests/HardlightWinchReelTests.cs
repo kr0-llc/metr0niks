@@ -1184,11 +1184,28 @@ namespace Hardlight.Tests
         public void GF1b_TheLaunchLatchesAPerchedSniper_NotItsRoofEdge()
         {
             var r = PerchedSniperLatched(out var s, latch: false); var m = r.Mechs[0];
-            m.Aim = (float)Math.Atan2(s.X - m.X, s.Z - m.Z);
-            m.AimX = ax = s.X; m.AimY = ay = s.Y + 0.3f; m.AimZ = az = s.Z;   // at its feet: the line grazes the roof
-            Raid.Muzzle(m, out float tx, out float ty, out float tz);
-            float dx = ax - tx, dy = ay - ty, dz = az - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            Assert.IsTrue(r.District.Ray(tx, ty, tz, dx / d, dy / d, dz / d, d + 1f, out _, out _, out _, out float wd) && wd < d, "the line bites the roof first (the case under test)");
+            // 2026-11-23 (hand-made map): the roof is several 12 m chunks of one building, so the perch chunk's bounds are not the building's edge. The case under
+            // test (the line from the street grazes the sniper's own roof edge, a ledge cell) is looked for from the true edge: for each side the first column past the
+            // sniper with no floor under its feet, the mech 12 to 26 m past it. The rule asserted below is unchanged.
+            float tx = 0, ty = 0, tz = 0, dx = 0, dy = 0, dz = 0, d = 1, wd = 0; bool found = false;
+            float[] sx = { -1, 1, 0, 0 }, sz = { 0, 0, -1, 1 };
+            for (int side = 0; side < 4 && !found; side++)
+            {
+                float edge = 0; for (int k = 1; k < 80; k++) { if (!r.District.Solid((int)Math.Floor(s.X + sx[side] * k), (int)Math.Floor(s.Y) - 1, (int)Math.Floor(s.Z + sz[side] * k))) { edge = k; break; } }
+                if (edge == 0 || edge > HlTune.WinchLedgeNear) continue;
+                foreach (float past in new[] { 12f, 20f, 26f })
+                {
+                    float far = edge + past, mx = s.X + sx[side] * far, mz = s.Z + sz[side] * far, my = r.FloorAt(mx, mz, HlTune.MechRadius, 1.5f);
+                    if (my > 2f || r.Blocked(mx, mz, my, HlTune.MechRadius, HlTune.MechHeight)) continue;
+                    m.X = mx; m.Y = my; m.Z = mz;
+                    m.Aim = (float)Math.Atan2(s.X - m.X, s.Z - m.Z);
+                    m.AimX = ax = s.X; m.AimY = ay = s.Y + 0.3f; m.AimZ = az = s.Z;   // at its feet: the line grazes the roof
+                    Raid.Muzzle(m, out tx, out ty, out tz);
+                    dx = ax - tx; dy = ay - ty; dz = az - tz; d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    if (r.District.Ray(tx, ty, tz, dx / d, dy / d, dz / d, d + 1f, out int ix, out int iy, out int iz, out wd) && wd < d && iy + 1 >= s.Y - HlTune.WinchLedgeDrop) { found = true; break; }
+                }
+            }
+            Assert.IsTrue(found, "the line bites the roof first (the case under test)");
             r.District.Ray(tx, ty, tz, dx / d, dy / d, dz / d, d + 1f, out int hx, out int hy, out int hz, out _);
             var pc = r.District.Chunks[s.Perch]; var hc = r.District.ChunkAtCell(hx, hy, hz);
             string why = $"wd {wd:0.0} d {d:0.0} hit chunk {hc?.Id} kind {hc?.Kind} hy {hy} perch {pc.Id} maxY {pc.MaxY} sY {s.Y} R {s.R}";

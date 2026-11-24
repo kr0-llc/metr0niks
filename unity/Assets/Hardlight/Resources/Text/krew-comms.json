@@ -335,6 +335,20 @@
         "place.extraction-point",
         "faction.government"
       ]
+    },
+    {
+      "event": "WardenLanded",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.warden-landed",
+      "note": "placeholder: lore-writer to replace (GF-2, game-feel 2026-11-23); teaches the safe spot under the hull",
+      "variants": [
+        "Get under it. The riders can't see under the hull."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
     }
   ]
 }

@@ -14,7 +14,7 @@ namespace Hardlight.Tests
     // and the skyline past the grid are not dressing and are skipped (the tour found no kit building floating; the skyline stands outside the grid).
     public class HardlightFloatLintTests
     {
-        public const float Reach = 0.35f, Street = 1.35f, Touch = 0.06f;
+        public const float Reach = 0.35f, Street = 1.35f, Touch = 0.06f, KitTouch = 0.5f;
 
         // The allow-list, by kind, never by position (S1: under 30 lines). Solid neon (uv1.z = SignGlyphs.Solid: the kit's glow strips and the sign words, see UndercityKitView.DrawKit) is drawn on a
         // kit mesh face by construction, and a Wholes renderer is one rigid prop (the skybridge tube's panes and struts meet its walls only at its ends).
@@ -108,8 +108,8 @@ namespace Hardlight.Tests
             var grid = new Dictionary<long, List<int>>();
             for (int i = 0; i < m; i++)
             {
-                var pi = all[i];
-                int cx0 = Mathf.FloorToInt((pi.Lo.x - Touch) / 4f), cx1 = Mathf.FloorToInt((pi.Hi.x + Touch) / 4f), cy0 = Mathf.FloorToInt((pi.Lo.y - Touch) / 4f), cy1 = Mathf.FloorToInt((pi.Hi.y + Touch) / 4f), cz0 = Mathf.FloorToInt((pi.Lo.z - Touch) / 4f), cz1 = Mathf.FloorToInt((pi.Hi.z + Touch) / 4f);
+                var pi = all[i]; float tc = pi.Kit ? KitTouch : Touch;   // a kit part rests on its own building's drawn mesh, which the re-baked voxels sit 0.25 to 0.5 m under
+                int cx0 = Mathf.FloorToInt((pi.Lo.x - tc) / 4f), cx1 = Mathf.FloorToInt((pi.Hi.x + tc) / 4f), cy0 = Mathf.FloorToInt((pi.Lo.y - tc) / 4f), cy1 = Mathf.FloorToInt((pi.Hi.y + tc) / 4f), cz0 = Mathf.FloorToInt((pi.Lo.z - tc) / 4f), cz1 = Mathf.FloorToInt((pi.Hi.z + tc) / 4f);
                 for (int cz = cz0; cz <= cz1; cz++)
                     for (int cy = cy0; cy <= cy1; cy++)
                         for (int cx = cx0; cx <= cx1; cx++)
@@ -119,7 +119,7 @@ namespace Hardlight.Tests
                             foreach (int j in lst)
                             {
                                 var pj = all[j];
-                                if (pj.Region == pi.Region && pj.Kit == pi.Kit && pi.Lo.x - Touch <= pj.Hi.x && pj.Lo.x - Touch <= pi.Hi.x && pi.Lo.y - Touch <= pj.Hi.y && pj.Lo.y - Touch <= pi.Hi.y && pi.Lo.z - Touch <= pj.Hi.z && pj.Lo.z - Touch <= pi.Hi.z)
+                                if (pj.Region == pi.Region && pj.Kit == pi.Kit && pi.Lo.x - tc <= pj.Hi.x && pj.Lo.x - tc <= pi.Hi.x && pi.Lo.y - tc <= pj.Hi.y && pj.Lo.y - tc <= pi.Hi.y && pi.Lo.z - tc <= pj.Hi.z && pj.Lo.z - tc <= pi.Hi.z)
                                     up[Find(up, j)] = Find(up, i);
                             }
                             lst.Add(i);

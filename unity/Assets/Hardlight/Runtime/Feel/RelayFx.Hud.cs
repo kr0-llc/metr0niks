@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using UnityEngine;
@@ -133,13 +134,40 @@ namespace Hardlight.Runtime.Feel
             {
                 tipAge += dt;
                 tipGroup.alpha = RelayFeel.CallAlpha(tipAge, RelayFeel.NudgeLife + 1f);
-                tip.anchoredPosition = (vaultUp ? under : CallAt) + new Vector2(0, -52);
+                tipHome = (vaultUp ? under : CallAt) + new Vector2(0, -52);
                 if (tipAge >= RelayFeel.NudgeLife + 1f) { tipAge = -1f; tip.gameObject.SetActive(false); }
             }
             var hud = runner != null ? runner.Hud : null;
             bool street = hud != null && hud.StreetShown && (runner.Game == null || runner.Game.Phase == Phase.Raid);
             bool locked = raid != null && m != null && street && RelayFeel.BeaconLocked(raid);
             Markers(raid, m, locked, now);
+            if (tipAge >= 0f && tip != null)
+            {   // QA U1: the tip steps off any marker (icon and its chip) that stands where it would be
+                avoid.Clear();
+                var cs = canvasRt.rect.size;
+                for (int i = 0; i < markers.Length; i++) if (markers[i] != null && markers[i].Rt.gameObject.activeSelf) avoid.Add(MarkerRect(markers[i].Rt.anchoredPosition));
+                tip.anchoredPosition = ClearTip(tipHome, tip.sizeDelta, cs, avoid);
+            }
+        }
+
+        Vector2 tipHome; readonly List<Rect> avoid = new List<Rect>(4);
+        /// A marker's footprint in canvas units (bottom-left origin) at its anchor: the 46 px icon over its 150 x 34 chip, 42 px below.
+        public static Rect MarkerRect(Vector2 at) => new Rect(at.x - 75f, at.y - 42f - 17f, 150f, 42f + 17f + 23f);
+        /// The tip's centre (from the canvas centre) moved down, then up, in steps of its own height until it overlaps no rect in `avoid`; home when it already clears them.
+        public static Vector2 ClearTip(Vector2 home, Vector2 size, Vector2 canvas, List<Rect> avoid)
+        {
+            float step = size.y + 8f;
+            for (int k = 0; k < 7; k++)
+            {
+                float dy = k == 0 ? 0f : ((k & 1) == 1 ? -1f : 1f) * step * ((k + 1) / 2);
+                var c = home + new Vector2(0f, dy);
+                var r = new Rect(canvas.x * 0.5f + c.x - size.x * 0.5f, canvas.y * 0.5f + c.y - size.y * 0.5f, size.x, size.y);
+                if (r.yMin < 0f || r.yMax > canvas.y) continue;
+                bool hit = false;
+                for (int i = 0; i < avoid.Count; i++) if (r.Overlaps(avoid[i])) { hit = true; break; }
+                if (!hit) return c;
+            }
+            return home;
         }
 
         // The relay markers: the next relay while locked; every relay still needed while the press pulse runs. Hidden under the map.

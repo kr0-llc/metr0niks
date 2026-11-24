@@ -35,6 +35,9 @@ namespace Hardlight.Sim
     public sealed partial class Raid
     {
         public ConvoyTruck Truck;                              // null in every raid but a Convoy on the Foundry
+        bool earlyPodLaid;   // SoloEarlyPodArc (measurement, off by default)
+        /// <summary>The truck's roll ring: ConvoyNearR (GDD), or SoloNearR for a solo pilot when that measurement override is set.</summary>
+        public float NearR => Mechs.Count == 1 && Tune.SoloNearR > 0f ? Tune.SoloNearR : Tune.ConvoyNearR;
         internal Mech TruckMech;                               // the truck as a hunt target: never in Mechs; hitMech on it is the truck's damage
         public int Branch;                                     // 0 not chosen, 1 branch A, 2 branch B
         public int Act;                                        // 0 the depot, 1 to 3
@@ -86,6 +89,7 @@ namespace Hardlight.Sim
             TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
             placeTruck(0f);
             for (int i = 0; i < Mechs.Count; i++) standNearTruck(Mechs[i], i);
+            if (Mechs.Count == 1 && Tune.SoloPilotArmor != 1f) { var sm = Mechs[0]; sm.MaxArmor *= Tune.SoloPilotArmor; sm.Armor = sm.MaxArmor; }   // off by default (measurement)
             // the garrisons of the weigh-gate (0.7 of wave 1), the furnace gate (wave 1) and the quay gate (wave 3 and a Bulwark)
             stopGarr = new int[m.Stops.Length];
             for (int i = 0; i < stopGarr.Length; i++) stopGarr[i] = -1;
@@ -111,7 +115,8 @@ namespace Hardlight.Sim
             if (Truck == null || State != RaidState.Playing) return;
             readPartners(inputs);   // fun round 1: a dropped partner (Away) or one gone for good (Left), off the host's input
             if (State != RaidState.Playing) return;
-            peelRunners();           // GDD-D195 (9)
+            peelRunners();
+            if (Mechs.Count == 1 && Tune.SoloEarlyPodArc > 0f && !earlyPodLaid && Truck.Arc >= Tune.SoloEarlyPodArc) { earlyPodLaid = true; layTruckPod(Truck.X - Truck.Dz * Tune.StopPodSide, Truck.Z + Truck.Dx * Tune.StopPodSide, 0f); }   // measurement only, off           // GDD-D195 (9)
             updateConvoyHazards();   // GDD-D195 (RaidConvoyHazards): this tick's pilot hits on the triggers, the tells, the fires
             if (Calm > 0) Calm = Math.Max(0, Calm - dt);
             if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
@@ -132,7 +137,7 @@ namespace Hardlight.Sim
 
         bool anyNearTruck()
         {
-            float r2 = Tune.ConvoyNearR * Tune.ConvoyNearR;
+            float r2 = NearR * NearR;
             foreach (var m in Mechs) if (!m.Dead && !IsAway(m.Idx) && (Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2 && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy || OnDeck(m))) return true;   // an Away mech holds nothing (fun round 1); the dock's crane deck counts (1b)
             return false;
         }
@@ -258,6 +263,7 @@ namespace Hardlight.Sim
         }
 
         // A body of radius r inside the box grown by r is pushed out along the shallower of the two axes (the other one if that spot is walled). False: not inside.
+        const float TruckSlideStep = 0.08f;   // metres a tick (about 5 m/s) a body pushed out of the truck's end slides toward its nearer side
         bool truckPushOut(ref float x, ref float z, float y, float r, float h)
         {
             float dx = x - Truck.X, dz = z - Truck.Z;
@@ -268,6 +274,13 @@ namespace Hardlight.Sim
             float fx = Truck.X + Truck.Dx * (f >= 0f ? hl : -hl) + Truck.Dz * s, fz = Truck.Z + Truck.Dz * (f >= 0f ? hl : -hl) - Truck.Dx * s;   // out the nearer end
             float sx = Truck.X + Truck.Dx * f + Truck.Dz * (s >= 0f ? hw : -hw), sz = Truck.Z + Truck.Dz * f - Truck.Dx * (s >= 0f ? hw : -hw);   // out the nearer side
             bool sideFirst = ps <= pf;
+            if (!sideFirst)
+            {   // out an end: slide a step toward the nearer side too, so a body walking into the nose or tail rounds the corner instead of standing
+                // there for good (playtest C2: a pilot behind the truck at stop 1 walking at the ring never got past; the softlock oracle logged it)
+                float s2 = s + (s >= 0f ? 1f : -1f) * Math.Min(TruckSlideStep, hw - Math.Abs(s));
+                float gx = Truck.X + Truck.Dx * (f >= 0f ? hl : -hl) + Truck.Dz * s2, gz = Truck.Z + Truck.Dz * (f >= 0f ? hl : -hl) - Truck.Dx * s2;
+                if (!Blocked(gx, gz, y, r, h)) { fx = gx; fz = gz; }
+            }
             float ax = sideFirst ? sx : fx, az = sideFirst ? sz : fz, bx = sideFirst ? fx : sx, bz = sideFirst ? fz : sz;
             if (!Blocked(ax, az, y, r, h)) { x = ax; z = az; return true; }
             if (!Blocked(bx, bz, y, r, h)) { x = bx; z = bz; return true; }
@@ -529,10 +542,11 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
             if (HlRoster.BulwarksOn && Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
-            if (Mechs.Count == 1 && Tune.SoloLegWalkerScale < 1f)   // round 2 sweep: fewer walkers on a solo pilot's legs (the drones stay)
+            float wscale = Mechs.Count == 1 ? Tune.SoloLegWalkerScale * (lastDone < 2 ? Tune.SoloEarlyLegWalkers : 1f) : 1f;
+            if (wscale < 1f)   // round 2 sweep: fewer walkers on a solo pilot's legs (the drones stay)
             {
                 int w = 0; foreach (var k in kinds) if (k == EnemyKind.Walker) w++;
-                int keep = w == 0 ? 0 : Math.Max(1, (int)Math.Round(w * Tune.SoloLegWalkerScale));
+                int keep = w == 0 ? 0 : Math.Max(1, (int)Math.Round(w * wscale));
                 for (int i = kinds.Count - 1; i >= 0 && w > keep; i--) if (kinds[i] == EnemyKind.Walker) { kinds.RemoveAt(i); w--; }
             }
             bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)

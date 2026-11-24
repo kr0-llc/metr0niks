@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Ui
         VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
+        WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
@@ -137,7 +138,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
-                case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
+                case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 default: return KrewSpeaker.None;
@@ -300,12 +301,20 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
                 case HlEv.TickLatched: return LocalIdx < 0 || e.B == LocalIdx ? Once(CommsBeat.TickLatched) : CommsBeat.None;   // GDD-D171
+                case HlEv.EnemyLanded: return e.B == (int)EnemyKind.Boss && IsWarden(e.A) ? Once(CommsBeat.WardenLanded) : CommsBeat.None;   // GF-2: the Warden's touch-down
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;
             }
+        }
+
+        bool IsWarden(int id)
+        {
+            if (Raid == null) return false;
+            foreach (var en in Raid.Enemies) if (en.Id == id) return en.Kind == EnemyKind.Boss && en.W != null;
+            return false;
         }
 
         bool IsJuggernaut(int id)
@@ -435,6 +444,9 @@ namespace Hardlight.Runtime.Ui
         /// (EffectChips, to -526); the keep-outs (PodWatch) use it. The card rides up under what is shown (TopFor).
         public static readonly Vector2 At = new Vector2(40f, -530f);
         /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
+        /// QA U2: while a boss is up the card shrinks to this (about 450 x 73, top left kept) so it stops covering the ground warnings in the left middle.
+        public const float BossScale = 0.7f;
+        public static float ScaleFor(bool bossUp) => bossUp ? BossScale : 1f;
         public static float TopFor(int effects) => effects <= 0 ? -420f : effects == 1 ? -476f : At.y;
 
         readonly RectTransform root; readonly Text text, name, initials; readonly Image cursor, nameTag; readonly RawImage portrait;
@@ -448,6 +460,8 @@ namespace Hardlight.Runtime.Ui
         Raid raid;
         /// The card's top in canvas units (the HUD moves it with the effect chips).
         public float Top = TopFor(0);
+        /// 1, or BossScale while a boss is up (the HUD sets it; QA U2).
+        public float Size = 1f;
 
         CommsCard(RectTransform root, Text text, Image cursor, RawImage portrait, Text initials, Image nameTag, Text name)
         {
@@ -563,7 +577,7 @@ namespace Hardlight.Runtime.Ui
                 initials.text = Krew.Initials(who); initials.gameObject.SetActive(tex == null);
             }
             var sc = state.Reduced ? Vector2.one : TipCardState.WipeScale(state.Alpha);
-            root.localScale = new Vector3(sc.x, sc.y, 1f);
+            root.localScale = new Vector3(sc.x * Size, sc.y * Size, 1f);
             root.anchoredPosition = new Vector2(At.x - Slide(state.Alpha, state.Reduced), Top);
             bool open = state.Alpha >= 1f;
             if (text.enabled != open) text.enabled = open;

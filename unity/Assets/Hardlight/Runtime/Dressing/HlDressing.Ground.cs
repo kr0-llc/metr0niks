@@ -27,7 +27,14 @@ namespace Hardlight.Runtime.Dressing
 
         Material rubbleMat; Transform rubbleRoot; int rubbleCount;
         public int RubbleCount => rubbleCount;
-        readonly Dictionary<int, GameObject> decalGroups = new Dictionary<int, GameObject>();   // 0: the merged static mesh
+        readonly Dictionary<int, GameObject> decalGroups = new Dictionary<int, GameObject>();   // 0: the merged static mesh; a chunk id once it has been split out of its regions
+        // Decals on breakable chunks (roofs, decks, terraces) share one mesh per 32 m region (the authored map has ~850 such chunks: one mesh each was 846 draws). A chunk
+        // gets its own mesh only when it has to move (DecalGroup, Take): it is cut out of its regions then, so it rides its fall as before.
+        readonly Dictionary<int, GameObject> decalRegions = new Dictionary<int, GameObject>();
+        readonly Dictionary<int, HashSet<int>> regionChunks = new Dictionary<int, HashSet<int>>();
+        readonly Dictionary<int, List<int>> chunkRegions = new Dictionary<int, List<int>>();
+        readonly HashSet<int> splitDecalChunks = new HashSet<int>();
+        Transform decalRoot;
         readonly List<(Transform t, int chunk)> piles = new List<(Transform, int)>();
         readonly Dictionary<int, Transform> falling = new Dictionary<int, Transform>();
 
@@ -162,7 +169,7 @@ namespace Hardlight.Runtime.Dressing
         void ClearGround()
         {
             foreach (var kv in falling) if (kv.Value) Kill(kv.Value.gameObject);
-            falling.Clear(); decalGroups.Clear(); piles.Clear();
+            falling.Clear(); decalGroups.Clear(); decalRegions.Clear(); regionChunks.Clear(); chunkRegions.Clear(); splitDecalChunks.Clear(); piles.Clear();
         }
 
         void BuildGround(District d, int seed)
@@ -172,26 +179,70 @@ namespace Hardlight.Runtime.Dressing
             rubbleRoot = new GameObject("rubble").transform; rubbleRoot.SetParent(transform, false); regions[-3] = rubbleRoot.gameObject; rubbleCount = 0;
             PlaceGround(d, seed, Decals, StartRubble);
             if (UndercityFloor.On(d)) UndercityFloor.Place(d, seed, Decals);   // V3 floor: merged into the same decal meshes (+0 draws)
-            var groups = new Dictionary<int, MeshB>();
+            decalRoot = root.transform;
+            var groups = new Dictionary<int, MeshB>();   // 0: the ground; regions are built below
             foreach (var dc in Decals)
             {
                 int k = GroupOf(dc.Chunk);
-                if (!groups.TryGetValue(k, out var b)) groups[k] = b = new MeshB();
+                if (k != 0)
+                {
+                    int rg = DecalRegion(dc.Pos);
+                    if (!regionChunks.TryGetValue(rg, out var set)) regionChunks[rg] = set = new HashSet<int>();
+                    set.Add(k);
+                    if (!chunkRegions.TryGetValue(k, out var rl)) chunkRegions[k] = rl = new List<int>();
+                    if (!rl.Contains(rg)) rl.Add(rg);
+                    continue;
+                }
+                if (!groups.TryGetValue(0, out var b)) groups[0] = b = new MeshB();
                 // vertex colours reach the shader raw while the road's material colour is converted to linear (project colour space is Linear): a decal
                 // drawn in the road's sRGB value came out far paler than the road (the pale sheets). The new look converts, so a patch reads 5 steps off.
                 b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, dc.Colour);
             }
             foreach (var kv in groups)
             {
-                var go = Emit(root, kv.Key == 0 ? "decals" : "decals " + kv.Key, kv.Value, litMat, false);
+                var go = Emit(root, "decals", kv.Value, litMat, false);
                 if (go != null) decalGroups[kv.Key] = go;
             }
+            foreach (int rg in new List<int>(regionChunks.Keys)) BuildDecalRegion(rg);
             foreach (var p in StartRubble) AddRubble(p.Pos, p.Width, p.Yaw, GroupOf(p.Chunk));
         }
 
-        // How many decal meshes the ground has (1 merged static mesh plus one per breakable chunk with decals).
-        public int DecalMeshCount => decalGroups.Count;
-        public GameObject DecalGroup(int chunk) => decalGroups.TryGetValue(GroupOf(chunk), out var g) ? g : null;
+        // Decal meshes are static and small: 96 m cells (at most 8 x 6 on the 768 x 512 map), not the 32 m dressing regions.
+        static int DecalRegion(Vector3 p) => Mathf.Clamp((int)p.x / 96, 0, 99) * 100 + Mathf.Clamp((int)p.z / 96, 0, 99);
+
+        // One region's merged mesh of the decals on breakable chunks that have not been split out.
+        void BuildDecalRegion(int rg)
+        {
+            if (decalRegions.TryGetValue(rg, out var old)) { if (old) Kill(old); decalRegions.Remove(rg); }
+            var b = new MeshB();
+            foreach (var dc in Decals)
+            {
+                int k = GroupOf(dc.Chunk);
+                if (k == 0 || splitDecalChunks.Contains(k) || gone.Contains(k) || DecalRegion(dc.Pos) != rg) continue;
+                b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, dc.Colour);
+            }
+            var go = Emit(decalRoot.gameObject, "decals region " + rg, b, litMat, false);
+            if (go != null) decalRegions[rg] = go;
+        }
+
+        // Cuts a breakable chunk's decals out of the region meshes into a mesh of their own (so they can ride its fall); returns it, or null if the chunk has none.
+        GameObject SplitDecals(int chunk)
+        {
+            if (decalGroups.TryGetValue(chunk, out var g)) return g;
+            if (splitDecalChunks.Contains(chunk)) return null;   // already split out and moved with its chunk
+            if (!chunkRegions.TryGetValue(chunk, out var rgs) || decalRoot == null) return null;
+            splitDecalChunks.Add(chunk);
+            var b = new MeshB();
+            foreach (var dc in Decals) if (GroupOf(dc.Chunk) == chunk) b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, dc.Colour);
+            var go = Emit(decalRoot.gameObject, "decals " + chunk, b, litMat, false);
+            if (go != null) decalGroups[chunk] = go;
+            foreach (int rg in rgs) BuildDecalRegion(rg);
+            return go;
+        }
+
+        // How many decal meshes the ground has (1 merged static mesh, one per 32 m region of breakable-chunk decals, one per chunk split out to move).
+        public int DecalMeshCount => decalGroups.Count + decalRegions.Count;
+        public GameObject DecalGroup(int chunk) { int k = GroupOf(chunk); return k == 0 ? (decalGroups.TryGetValue(0, out var g) ? g : null) : SplitDecals(k); }
 
         void AddRubble(Vector3 at, float width, float yaw, int chunk)
         {
@@ -261,6 +312,7 @@ namespace Hardlight.Runtime.Dressing
         {
             gone.Add(chunk);
             void Move(GameObject go) { if (!go) return; if (into != null) go.transform.SetParent(into, true); else go.SetActive(false); }
+            SplitDecals(chunk);
             if (decalGroups.TryGetValue(chunk, out var dg)) { Move(dg); decalGroups.Remove(chunk); }
             foreach (var p in piles) if (p.chunk == chunk && p.t) Move(p.t.gameObject);
             if (into == null) DropPiles(chunk);

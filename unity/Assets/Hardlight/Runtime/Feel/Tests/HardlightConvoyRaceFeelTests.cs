@@ -187,6 +187,15 @@ namespace Hardlight.Tests
 
         // ---- the race radio
 
+        [Test] public void Radio_EachHazardKind_CallsAFittingBeat()   // playtest U4: the crane sweep said "Hot floor"
+        {
+            Assert.AreEqual(RaceBeat.HazardPour, RaceLines.FireBeat(HazardKind.Pour), "a pour: the floor");
+            Assert.AreEqual(RaceBeat.HazardSwing, RaceLines.FireBeat(HazardKind.Sweep), "a sweep: the arm");
+            Assert.AreEqual(RaceBeat.HazardCrush, RaceLines.FireBeat(HazardKind.Drop), "a drop: what it landed on");
+            var w = RaceWords.Load();
+            for (int i = 0; i < w.Count(RaceBeat.HazardSwing); i++) StringAssert.DoesNotContain("floor", w.Variant(RaceBeat.HazardSwing, i).ToLowerInvariant());
+        }
+
         [Test] public void Radio_HasALinePerBeat_AtMostEightWords()
         {
             var w = RaceWords.Load();

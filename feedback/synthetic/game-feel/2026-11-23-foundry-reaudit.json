@@ -1,0 +1,279 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-23-foundry-reaudit",
+  "date": "2026-11-23",
+  "mode": "audit",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-23-foundry-reaudit.yaml",
+    "question": "Relay tour vs the 120 s solo / 90 s pair budget and its biggest lever; is the solo Warden at op 2 a fun-gate block and the smallest fix; Foundry playthrough verdict.",
+    "budget": { "max_findings": 10 }
+  },
+  "inputs_read": [
+    { "path": "feedback/synthetic/game-feel/2026-11-23-foundry-relay-tour.md" },
+    { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md" },
+    { "path": "art/hardlight/playtest/2026-11-23-foundry-playthrough/README.md" },
+    { "path": "art/hardlight/playtest/2026-11-23-foundry-playthrough/08-warden-zone-hold.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-23-foundry-playthrough/09-warden-bar-not-moving.jpg" },
+    { "path": "design/gdd.md#extraction" },
+    { "path": "design/gdd.md#the-warden-the-foundry-belts-uplink-boss" },
+    { "path": "unity/Assets/Hardlight/Sim/HlWarden.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidWarden.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidRelays.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlAutopilot.cs" },
+    { "path": "unity/Assets/Core/Profile/RulesProfile.cs" },
+    { "path": "unity/Assets/Hardlight/Resources/Maps/foundry.json" },
+    { "path": "tuning-runs/2026-11-23-foundry-warden.md" }
+  ],
+  "verdict": "block",
+  "summary": "Block on the solo Warden: 3 of 3 deaths in 6 to 30 s against a fight the probe says lasts about 185 s, with the one safe answer (under the hull, where riders cannot see) never taught and no bar progress. The relay tour improved (265 to 203 s autopilot) but is still about 1.7x the 120 s budget; the lever is a breather that waits for a called relay.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Solo Warden at op 2: 3 of 3 deaths in 6 to 30 s against a fight that needs about 3 minutes",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 10, "quote": "I died 3 times out of 3 without god (17, 100 and 92 armour at landing, dead in 6, 30 and 20 s)." },
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 32, "quote": "you cannot dodge out of anything, because leaving the ring stops the charge. That breaks agency: the tells are there, but you have no room to act on them." },
+        { "path": "tuning-runs/2026-11-23-foundry-warden.md", "line": 5, "quote": "Scripted PilotInput: walk to 24 m, hold the light gun on the target." },
+        { "path": "tuning-runs/2026-11-23-foundry-warden.md", "line": 17, "quote": "| 1020 (918) | op-2 | parts | 77.8 s | 67.4 s | 182.7 s (max 235.7) | 147.9 s |" },
+        { "path": "art/hardlight/playtest/2026-11-23-foundry-playthrough/README.md", "line": 14, "quote": "Warden landed, holding the ring | The Warden reads well; the HOLD/Krew call box covers the left middle, the red ground tell is half under the mech" }
+      ],
+      "recommendation": "This is a fun-gate block (fair 0). The starter-build caveat does not save it: the probe's op-2 kit kills in 182.7 s against the starter's 185.0 s, so a real step-5 build fights just as long. Incoming is about 3.3 to 4.6 armour/s (100 in 30 s, 92 in 20 s), so a 185 s fight needs 600 to 850 armour; a solo has 100 to 185 plus pods. Legs 918 to 600 alone cuts the kill to about 140 s and still needs about 500: it does not clear the block. Smallest fix, in order: (a) GF-2's teach (view and text only); (b) solo only, the riders fire at least 3 s apart (RiderGap 1.5 to 3.0) and lock 0.8 s before the shot (a Warden-only lock, not HlRoster.SniperLockAt, which all snipers share); (c) only if the re-run still runs past 3 min, legs about 700 solo. Pass bar: a no-god solo re-run with a real step-5 build (Convoy and Sabotage scrap spent) wins 2 of 3, with no death in the first 60 s.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Warden landing to the first 30 s of the zone hold, solo",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Seven minutes to get here, and I died in twenty seconds without knowing what I should have done" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 0, "on_theme": 2, "fair": 0 },
+        "curve": "Probe (god on, minors removed, pilot at 24 m): solo kill 185.0 s starter / 182.7 s op-2, four legs 148 s. Hand: survive 6 / 30 / 20 s; incoming 3.3 to 4.6 per s; riders 22 a shot every >= 1.5 s (up to 14.7 per s, about half of the damage taken in runs 3 and 4). Needed armour for a 185 s fight at 3.3 to 4.6 per s: 610 to 850.",
+        "knobs": [
+          { "param": "HlWarden.RiderGap (solo only)", "file": "unity/Assets/Hardlight/Sim/HlWarden.cs", "now": "1.5 s", "try": "3.0 s while one pilot is alive" },
+          { "param": "Warden rider lock (new Warden-only const)", "file": "unity/Assets/Hardlight/Sim/HlWarden.cs", "now": "HlRoster.SniperLockAt 0.5 s", "try": "0.8 s for riders only" },
+          { "param": "HlWarden.LegHp (solo, last resort)", "file": "unity/Assets/Hardlight/Sim/HlWarden.cs", "now": "1020 (918 at alert 2)", "try": "about 780 (about 700 at alert 2) only if the re-run still passes 3 min" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "The fight's safe answer (under the hull) exists in the rules but nothing teaches it",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 509, "quote": "They fire in turn at least 1.5 s apart with the sniper's body lock and cannot see a mech under the hull." },
+        { "path": "unity/Assets/Hardlight/Sim/RaidWarden.cs", "line": 561, "quote": "if (d2 >= bd || UnderHull(w, q.X, q.Z)) continue;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlWarden.cs", "line": 46, "quote": "public const float BarrageLo = 18f, BarrageHi = 70f;   // the nearest mech this far from its centre (floor plan); ties by the lower pilot" }
+      ],
+      "recommendation": "On paper, a solo under the hull before half hull health is out of the riders' sight, inside the barrage's 18 m minimum, behind the claws (4 to 12 m past the front edge), and the stomp only starts below half hull health, which leg damage never brings. Only the capped adds (4) reach it, and the legs stand at the hull's corners within shot. The hull sits 30 m from the terminal, inside the 55 m zone, so the charge still runs. The playtester held the terminal pad instead, and the probe stood at 24 m, so no run has tried the designed answer. Teach it: a Krew line at the landing (lore-writer words it; no line names the belly in krew-comms.json today) and a cyan shade on the ground under the hull while a rider rides. It is a view and text quick fix. Then re-run GF-1's pass bar before touching any number.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "Warden landing (the first 5 s)",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "There was a safe spot the whole time?" },
+        "rubric": { "readable": 0, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": "Under the hull (26 x 18 m plan, belly 8.6 m up): riders 0, barrage 0 (< 18 m), claws 0 (behind the front edge), stomp 0 until the hull is below half; adds <= 4.",
+        "knobs": [
+          { "param": "Krew landing line (Warden)", "file": "unity/Assets/Hardlight/Resources/Text/krew-comms.json", "now": "none names the belly or the riders' blind spot", "try": "one line at the landing: get under it, the riders cannot see you there" },
+          { "param": "Under-hull safe shade", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/ (Warden view)", "now": "none", "try": "cyan floor shade on the hull's plan while any rider rides" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "The Warden bar stays full while the legs break: 77 s of fire with no visible progress",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 33, "quote": "After 77 s, two legs are at 17% and 25%, but the WARDEN bar is still full and pale." },
+        { "path": "design/gdd.md", "line": 570, "quote": "Its bar docks top centre, lettered with its name, with phase pips, and the Uplink beat sits under it;" },
+        { "path": "art/hardlight/playtest/2026-11-23-foundry-playthrough/README.md", "line": 15, "quote": "77 s into the Warden (god on) | Two legs are near broken but the WARDEN bar is still full and pale: no feedback for leg damage" }
+      ],
+      "recommendation": "The plan the fight asks for (strip the riders, break the legs) gets no feedback, so the player keeps shooting the hull or gives up. Under the bar, add 4 leg pips and 2 platform pips that drain with the part's health and crack on a break, and flash the bar's edge on each part hit. Use the three existing dots or replace them. This is a view-only change. It matters more solo, where the leg phase is about 150 s.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "any hit on a leg or platform",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "A minute of fire and the bar hasn't moved. Am I even hurting it?" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 0, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "Boss bar part pips", "file": "unity/Assets/Hardlight/Runtime/Ui/ (boss bar)", "now": "hull only; 3 static dots", "try": "4 leg + 2 platform pips, drain and crack; edge flash on part hits" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "high",
+      "title": "Relay tour: better, still about 1.7x the solo budget (203 s autopilot, about 220 s in hand)",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-23-foundry-reaudit.yaml", "line": 15, "quote": "terminal open at 138 s, activated at 203 s from the wave-4 clear (was 265 s)." },
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 28, "quote": "Mission to terminal: 452 s, of which about 330 s is walking between relays (they are 310 to 390 m apart)." },
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 22, "quote": "my nav driver stuck on a corner by the gantry for about 60 s under fire" },
+        { "path": "feedback/synthetic/game-feel/2026-11-23-foundry-relay-tour.md", "line": 16, "quote": "**GF-2 (high): set a Foundry walk budget.** At most 120 s solo and at most 90 s for a pair after wave 4." }
+      ],
+      "recommendation": "Not within budget, and not near. The autopilot is at 203 s (1.7x), measured before GF-1. The hand run reached the terminal 283 s after wave 4's clear, about 223 s without the 60 s nav snag, and that is with the roof relay already spliced in wave 3. GF-1 works as a sign: the relays read from wave 1 (captures 02, 03). But only one of three relays got done on the way, because the waves leave no time to detour (GF-5). Pair budget: unmeasured.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 4 clear to activation",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "Five minutes of walking after the last wave, then the boss" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": "Autopilot (GF-4/5, pre-GF-1): roof 33, smelter 69, gantry 37, terminal 65 = 203 s (was 265). Hand (GF-1 in): wave-4 clear 169 s, street 336 m + gantry 300 m to 293 s, terminal 245 m to 452 s = 283 s (about 223 s less the snag). Budget 120 s solo.",
+        "knobs": [
+          { "param": "Foundry walk budget (fun criterion)", "file": "BOARD.md", "now": "120 s solo / 90 s pair, unmet", "try": "keep; measure post-GF-1 autopilot and a pair run" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "high",
+      "title": "Biggest lever: the 8 s breather cannot reach the relays GF-1 points to; let it wait for a called relay",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 67, "quote": "Waves 1 to 3 are followed by an 8 s breather and the next wave." },
+        { "path": "design/gdd.md", "line": 80, "quote": "each breather calls the next relay, so the Krew can splice on the way through waves 1 to 3." },
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 35, "quote": "Breathers are short (`WAVE 4 IN 5`), so the relays get done in Approach, not between waves." },
+        { "path": "unity/Assets/Core/Profile/RulesProfile.cs", "line": 49, "quote": "public float WaveStagger = 1.5f, WaveBreather = 8f," }
+      ],
+      "recommendation": "The breather is 8 s, not 5; the capture showed the countdown partway through. At 8 m/s that covers 64 m, but the roof and the smelter yard sit 94 and 118 m off the waves' path. GF-1 calls a relay the player cannot reach before the next wave lands. Rule (kr0): while a called relay is unspliced and a pilot is closing on it, the breather holds, up to 25 s, and ends on the splice, when the pilot turns away, or at the cap. Effect: each of breathers 1 to 3 can take one relay, and the walk after wave 4 drops to about 132 m direct (about 20 to 30 s with the activation), well inside 120 s solo and 90 s pair. Each detour costs about 15 to 20 s during the waves, so the mission shortens by about 2 minutes. A pilot who ignores the call loses nothing but the hold. The autopilot already goes in breathers (HlAutopilot line 32), so it would show the gain. Splice hold 3 s to shorter: at most 9 s saved, not a lever.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "breathers after waves 1 to 3",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "It told me where the relay was and then the next wave landed before I got there" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": "Breather reach at 8 m/s: 64 m. Off-path: roof 94 m, smelter 118 m, gantry 40 m. With a 25 s hold: roof about 12 s + jet + 3 s splice; smelter about 15 s + 3 s. Post-wave-4 walk: about 1,155 m tour to about 132 m direct.",
+        "knobs": [
+          { "param": "Breather relay hold (new rule)", "file": "design/gdd.md#waves (kr0) then unity/Assets/Hardlight/Sim/Raid.cs", "now": "8 s fixed", "try": "holds while a called relay is unspliced and a pilot closes on it, cap 25 s" },
+          { "param": "RelayTune.HoldTime", "file": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "now": "3 s", "try": "keep (not the lever)" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Fallback without a rule change: bring the smelter-yard relay within breather reach of the x 130 leg",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Resources/Maps/foundry.json", "line": 296, "quote": "{\"id\": \"smelter-yard\", \"x\": 60, \"y\": 0, \"z\": 400}" },
+        { "path": "unity/Assets/Hardlight/Resources/Maps/foundry.json", "line": 824, "quote": "\"route\": [32,0,66,130,0,92,130,0,305,384,0,305,384,0,350,512,0,352]" },
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 35, "quote": "Consider moving the street relay (60,400) closer to the route, or letting the breather wait while a relay is in reach." }
+      ],
+      "recommendation": "If kr0 declines GF-5, move the smelter-yard relay to a Street spot within about 50 m of the x 130 leg's north end, still in the west third and still far from the Uplink, so it pulls across the map. With the roof done in wave 3 (as in the hand run) and the smelter in breather 2, the walk after wave 4 is gantry then terminal (about 119 + 244 m), roughly 60 to 70 s on the autopilot: inside budget. Map edit only; needs a nav check.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "breather 2 / the far-west leg",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Another 300 m to the far corner and back" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": "Hand run: street 336 m then 300 m to the gantry (about 124 s with fights). Moved spot (about 50 m off the route): about 6 s each way in a breather.",
+        "knobs": [
+          { "param": "smelter-yard relay spot", "file": "unity/Assets/Hardlight/Resources/Maps/foundry.json", "now": "(60, 0, 400), 118 m off the route", "try": "a Street cell <= 50 m off (130, 305)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Campaign cost: about 7.5 minutes to the terminal, then a 6 to 30 s death ends the Uplink",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 28, "quote": "Mission to terminal: 452 s, of which about 330 s is walking between relays (they are 310 to 390 m apart)." },
+        { "path": "design/gdd.md", "line": 517, "quote": "**Pace:** a pair breaking the legs drops it in about 100 s; a solo pilot in about 4 minutes." }
+      ],
+      "recommendation": "The op-2 finale stacks a long, quiet tail onto a hard boss: a solo death loses 10 or more minutes of play. Fix it through GF-1, GF-2 and GF-5, not with a checkpoint. Target for the solo playthrough: drop to extract in 10 minutes or less, with the Warden lost at most once in a first run.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "losing the op-2 Uplink at the boss",
+        "dimension": "fairness",
+        "risk": { "type": "disengagement", "player_moment": "I'm not doing that walk again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 0, "on_theme": 2, "fair": 1 },
+        "curve": "Drop to terminal 452 s + Warden about 185 s (probe) = about 10.6 min solo; survival observed 6 to 30 s.",
+        "knobs": [
+          { "param": "Solo playthrough length (fun criterion)", "file": "BOARD.md", "now": "none", "try": "drop to extract <= 10 min solo" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "The splice hold under fire is the best beat: keep it, do not shorten it",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 34, "quote": "Nearly all the damage before the Warden (60 + 30 + 15) landed during splice holds." },
+        { "path": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "line": 11, "quote": "public const float HoldTime = 3f;          // seconds of E a splice takes (kept on a let-go)" }
+      ],
+      "recommendation": "The rule's hold is 3 s. The 5 to 6 s the playtester saw is let-go and shove time under drones, and the roof splice is the run's best moment (05). Keep the hold at 3 s. If the roof's 45 armour in 6 s proves too much for new pilots, delay the first response drone (5 s to 8 s) rather than cut the hold.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "relay splice under guards",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I lost half my armour holding E" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "RelayTune.FirstResponse", "file": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "now": "5 s", "try": "8 s only if new pilots die at the roof" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Toasts stack on toasts: the wave call over OVERHEATED, the JET chip under the RELAY label",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-23-foundry-playthrough.md", "line": 41, "quote": "\"WAVE 4 IN 5: 4 drones, 1 walker\" is drawn over \"OVERHEATED: GUNS LOCKED\" (06), and the JET · SPACE chip overlaps the RELAY 8 M label (04)." }
+      ],
+      "recommendation": "Give the toasts one lane with a queue, and let the JET chip push the RELAY label up. The overheat lock is a state the player must read in the same second as the wave call. View only.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "roof splice as wave 3 ends",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Why aren't my guns firing?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Toast lane", "file": "unity/Assets/Hardlight/Runtime/Feel/RelayFx.Hud.cs", "now": "RelayFx.Tip and the wave call share a slot unqueued", "try": "one queued lane; chip offsets the label" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "medium",
+      "title": "Carried over: co-op pilots still share one NEXT RELAY",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "line": 116, "quote": "public int TrailGoalRelay { get; private set; } = -1;" }
+      ],
+      "recommendation": "Old GF-7 is not on main: one team-wide goal. With GF-5's breather hold it matters less (each breather takes one relay), but a pair after wave 4 still walks together. HUD only: per pilot, the nearest unspliced relay no partner is closer to.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 4 clear, co-op",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "We both followed the arrow to the same relay" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "per-pilot NEXT RELAY", "file": "unity/Assets/Hardlight/Runtime/Feel/RelayFx.Hud.cs", "now": "Raid.TrailGoalRelay for everyone", "try": "per pilot, nearest with no partner closer" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Post-GF-1 autopilot timing (the 203 s is pre-GF-1) and any pair or 3 to 4 pilot run: the 90 s pair budget is unmeasured.",
+    "A Warden run fought from under the hull: GF-2's safe-spot claim is from the rules and code (RaidWarden UnderHull, barrage minimum), not played.",
+    "Whether the zone ring reads as the 55 m zone or as the terminal pad: the playtester felt pinned within about 30 m; capture 08 shows a pink pad under the mech.",
+    "The Warden with a real step-5 build in hand (Convoy and Sabotage scrap); the probe's op-2 kit is the stand-in.",
+    "Whether the 60 s nav snag by the gantry also traps a human or only the QA nav driver.",
+    "Convoy findings (C1, C2, H8), the Sabotage step and the garage text: outside this question.",
+    "Alerts 1 and 3; Crackdown tier at the Warden in a real op run (the captures show tier 0 after dev jumps).",
+    "RAG queries not run (no Bash): lore:ask 'Warden riders blind spot under the hull Krew line'; art:find 'Warden boss bar part pips'."
+  ]
+}

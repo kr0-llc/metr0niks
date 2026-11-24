@@ -20,3 +20,14 @@ Probe: `HardlightWardenMeasure.KillTimes_FoundryUplink_Level2` (Explicit; EditMo
 ## Decision
 
 850 broke a pair's legs in about 60 s, well short of about 100 s, so `LegHp` went up the full 20% to 1020 (918 at alert 2). That gives about 70 s: still under the target, but the plan allows no more than 20% and no other number may move. Solo median 185 s (op-2 worst seed 236 s) stays under 4 min; hull only stays clearly slower (pair 214 s, solo never within 400 s with the starter). Open for game-feel and kr0: a longer pair fight needs a bigger leg change or hull change than this pass may make. Raw probe text: `2026-11-23-foundry-warden.txt`.
+
+## Solo survival under the hull (2026-11-24, after the safe-spot shade and the part pips, 713752af)
+
+Probe `HardlightWardenMeasure.SoloSurvival_UnderTheHull_Op2Kit_FoundryUplink` (Explicit): the op-2 Uplink at alert 2, solo, **no god, adds in**, an op-2 kit (QaOpRun Ace, level 2) at full 100 armour (best case; a real op carries armour from the earlier steps). The pilot stands under the hull's centre (within 3 m).
+
+| Plan | Seed 1 | Seed 2 | Seed 3 | Wins |
+| --- | --- | --- | --- | --- |
+| parts only (riders, legs, hull) | dead 31.6 s | dead 36.8 s | dead 37.8 s | 0 of 3 |
+| adds within 45 m first, then parts | dead 67.3 s | dead 40.3 s | dead 39.4 s | 0 of 3 |
+
+All the damage is shots (106 a run; 24 ram on seed 1), with 1 to 4 drones and 2 walkers alive near the pilot at death; no leg broke and the hull lost 8 to 17 % before the death. Under the hull the riders cannot see, but the adds keep coming: the view-only fix (the shade, the Krew line) does not make the solo fight survivable. Tuning (RiderGap, the rider lock, leg health, the adds' cap or cadence in a solo boss wave) is kr0's call.

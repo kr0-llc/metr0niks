@@ -343,8 +343,26 @@ namespace Hardlight.Runtime.Dressing
             return c;
         }
 
-        /// True for a State or civic kit lot: the podium band (5) and the hospital.
-        public static bool IsCivic(UcLot l) => l != null && (l.Band == 5 || (ShapeOf(l) != null && ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")));
+        /// S1 (kr0 2026-11-23): pink and cyan are the Krew's only, and a shop's glow is sodium amber, orange, warm white or (one in eight) red; no lime,
+        /// no violet. A shop lot's kit glow faces: cyan, lilac, pink and lime go to one of those by the triangle's cell (no list of places); amber, red
+        /// and white stay. Brightness (the peak channel) is kept. Pure: tests read it.
+        public static Color ShopGlow(Color c, Vector3 at)
+        {
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
+            // off palette: any saturated hue from lime through green, cyan, blue and violet to pink (65 to 345 degrees)
+            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float hue, out float sat, out _);
+            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 345f) return c;
+            uint h = HlDressing.Hash(Mathf.FloorToInt(at.x / 3f), Mathf.FloorToInt(at.y / 2f), Mathf.FloorToInt(at.z / 3f), 4141, 7) >> 8;
+            int k = (int)(h % 8u);
+            Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
+            if (k == 7) return Out(1f, 0.16f, 0.1f);          // red, sparingly
+            if (k < 3) return Out(1f, 0.69f, 0.23f);          // sodium amber
+            if (k < 6) return Out(1f, 0.48f, 0.12f);          // orange
+            return Out(1f, 0.94f, 0.82f);                     // warm white
+        }
+
+        /// True for a State, megacorp or civic kit lot: the megablock strip and podium bands (4 and 5), any megablock shape, and the hospital.
+        public static bool IsCivic(UcLot l) => l != null && (l.Band >= 4 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
         public static Color Colour(Color linear)
@@ -489,7 +507,7 @@ namespace Hardlight.Runtime.Dressing
                     int n0 = neon.V.Count;
                     for (int i = 0; i < b.GV.Count; i++)
                     {
-                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : b.GC[i]; c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
+                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : UndercityKitView.ShopGlow(b.GC[i], b.GV[i - i % 3]); c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
                         neon.T.Add(n0 + i);
                     }
                 }
@@ -518,13 +536,15 @@ namespace Hardlight.Runtime.Dressing
             return ringMat;
         }
         public static float RingWindows = 1f;
+        /// Street-level breakup on kit walls (plinth, dark panes, door slots, lit ground-floor windows); 0 is the A/B.
+        public static float KitShadeGround = 1f;
         Material KitMat()
         {
             if (kitMat != null && kitMatSrc == litMat) return kitMat;
             if (kitMat != null) Kill(kitMat);
             kitMatSrc = litMat; kitMat = new Material(litMat) { name = "hl kit buildings" };
             kitMat.SetFloat("_KitPalette", KitShadePalette); kitMat.SetFloat("_KitGrime", KitShadeGrime); kitMat.SetFloat("_KitStreaks", KitShadeStreaks);
-            kitMat.SetFloat("_KitPanels", KitShadePanels); kitMat.SetFloat("_KitWindows", KitShadeWindows);
+            kitMat.SetFloat("_KitGround", KitShadeGround); kitMat.SetFloat("_KitPanels", KitShadePanels); kitMat.SetFloat("_KitWindows", KitShadeWindows);
             return kitMat;
         }
 
