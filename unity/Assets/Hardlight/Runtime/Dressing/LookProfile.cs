@@ -90,7 +90,7 @@ namespace Hardlight.Runtime.Dressing
         // cumulus or sun, a dim key, distance haze and a dark fog. `look smog on|off`, ON by default on the Foundry (kr0 option A, 2026-11-24);
         // off is the Foundry exactly as before; the other districts never read it. `look old|new` turn it off. Not in Names, like heroes.
         public static bool Smog = true;
-        /// The Foundry works palette (S2/F2, FoundryWorks): every ink role in the works set. `look works on|off`, on by default; off is the district's colours as before. Not in Names.
+        /// The Foundry works palette (S2/F2, FoundryPalette): every ink role in the works set. `look works on|off`, on by default; off is the district's colours as before. Not in Names.
         public static bool Works = true;
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
         // change 2): warm (true, the stored default, kr0 2026-11-20: concept A's rust-brown greige mass and

@@ -12,14 +12,14 @@ namespace Hardlight.Tests
     {
         static readonly string[] Allowed =
         {
-            FoundryWorks.SootRust, FoundryWorks.Hearth, FoundryWorks.GunmetalLight, FoundryWorks.GunmetalDark, FoundryWorks.DomeGrey, FoundryWorks.Bone,
-            FoundryWorks.RustLift, FoundryWorks.WarmConcrete, FoundryWorks.GunmetalMid, FoundryWorks.DarkGlass, FoundryWorks.PillarGrey, FoundryWorks.DeckDark,
-            "5b5651", FoundryWorks.Sodium, FoundryWorks.WarmWhite,
+            FoundryPalette.SootRust, FoundryPalette.Hearth, FoundryPalette.GunmetalLight, FoundryPalette.GunmetalDark, FoundryPalette.DomeGrey, FoundryPalette.Bone,
+            FoundryPalette.RustLift, FoundryPalette.WarmConcrete, FoundryPalette.GunmetalMid, FoundryPalette.DarkGlass, FoundryPalette.PillarGrey, FoundryPalette.DeckDark,
+            "5b5651", FoundryPalette.Sodium, FoundryPalette.WarmWhite,
         };
         static readonly HashSet<byte> KeepsOwn = new HashSet<byte> { RInk.WinWarm, RInk.PadPaint, RInk.Holo, RInk.Vault };   // lit windows, the crew's pad ring, Netsight, State gunmetal
 
-        [SetUp] public void On() { LookProfile.SetAll(true); FoundryWorks.Level = true; }
-        [TearDown] public void Off() { FoundryWorks.Level = false; BoardPalette.UndercityLevel = false; LookProfile.SetAll(true); }
+        [SetUp] public void On() { LookProfile.SetAll(true); FoundryPalette.Level = true; }
+        [TearDown] public void Off() { FoundryPalette.Level = false; BoardPalette.UndercityLevel = false; LookProfile.SetAll(true); }
 
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant();
 
@@ -30,13 +30,13 @@ namespace Hardlight.Tests
             for (byte i = 1; i < RInk.Rgb.Length; i++)
                 foreach (BuildingKind k in System.Enum.GetValues(typeof(BuildingKind)))
                 {
-                    bool mapped = FoundryWorks.Role(i, k, out var c);
+                    bool mapped = FoundryPalette.Role(i, k, out var c);
                     if (KeepsOwn.Contains(i)) { Assert.That(mapped, Is.False, "role " + i + " keeps its own"); continue; }
                     Assert.That(mapped, Is.True, "role " + i + " kind " + k + " is remapped");
                     n++; var hex = Hex(c);
                     Assert.That(Allowed, Does.Contain(hex), "role " + i + " kind " + k + " is " + hex);
                     Color.RGBToHSV(c, out float h, out float s, out _);
-                    bool accent = hex == FoundryWorks.Sodium || hex == FoundryWorks.WarmWhite;
+                    bool accent = hex == FoundryPalette.Sodium || hex == FoundryPalette.WarmWhite;
                     if (!accent) Assert.That(s, Is.LessThan(0.5f), "role " + i + " kind " + k + " is not loud: " + hex);
                     float deg = h * 360f;
                     bool pinkOrCyan = s > 0.3f && ((deg > 150f && deg < 230f) || (deg > 310f && deg < 350f));
@@ -48,22 +48,22 @@ namespace Hardlight.Tests
         [Test]
         public void ShopNeon_IsSodiumAndWarmWhite_NotKrewPinkOrCyan()
         {
-            Assert.That(Hex(FoundryWorks.Neon(RInk.NeonPink)), Is.EqualTo(FoundryWorks.Sodium));
-            Assert.That(Hex(FoundryWorks.Neon(RInk.NeonCyan)), Is.EqualTo(FoundryWorks.WarmWhite));
-            Assert.That(Hex(FoundryWorks.Sign(BoardPalette.Hex("ff4f9a"))), Is.EqualTo(FoundryWorks.Sodium));
-            Assert.That(Hex(FoundryWorks.Sign(BoardPalette.Hex("44e0ff"))), Is.EqualTo(FoundryWorks.WarmWhite));
-            Assert.That(Hex(FoundryWorks.Sign(BoardPalette.Hex("ffb03a"))), Is.EqualTo("ffb03a"), "amber stays");
+            Assert.That(Hex(FoundryPalette.Neon(RInk.NeonPink)), Is.EqualTo(FoundryPalette.Sodium));
+            Assert.That(Hex(FoundryPalette.Neon(RInk.NeonCyan)), Is.EqualTo(FoundryPalette.WarmWhite));
+            Assert.That(Hex(FoundryPalette.Sign(BoardPalette.Hex("ff4f9a"))), Is.EqualTo(FoundryPalette.Sodium));
+            Assert.That(Hex(FoundryPalette.Sign(BoardPalette.Hex("44e0ff"))), Is.EqualTo(FoundryPalette.WarmWhite));
+            Assert.That(Hex(FoundryPalette.Sign(BoardPalette.Hex("ffb03a"))), Is.EqualTo("ffb03a"), "amber stays");
         }
 
         [Test]
         public void District_UsesTheWorksPalette_OnlyWhileActive_AndOffRestoresTheOldColours()
         {
-            Assert.That(Hex(BoardPalette.District(RInk.AwnTeal, Color.black, Band.Undercity)), Is.EqualTo(FoundryWorks.GunmetalMid));
+            Assert.That(Hex(BoardPalette.District(RInk.AwnTeal, Color.black, Band.Undercity)), Is.EqualTo(FoundryPalette.GunmetalMid));
             LookProfile.Set("works", false);
-            Assert.That(Hex(BoardPalette.District(RInk.AwnTeal, Color.black, Band.Undercity)), Is.Not.EqualTo(FoundryWorks.GunmetalMid), "look works off: the old teal");
-            LookProfile.Set("works", true); FoundryWorks.Level = false;
-            Assert.That(FoundryWorks.Active, Is.False, "not a Foundry level");
-            Assert.That(Hex(BoardPalette.District(RInk.AwnTeal, Color.black, Band.Undercity)), Is.Not.EqualTo(FoundryWorks.GunmetalMid), "other districts untouched");
+            Assert.That(Hex(BoardPalette.District(RInk.AwnTeal, Color.black, Band.Undercity)), Is.Not.EqualTo(FoundryPalette.GunmetalMid), "look works off: the old teal");
+            LookProfile.Set("works", true); FoundryPalette.Level = false;
+            Assert.That(FoundryPalette.Active, Is.False, "not a Foundry level");
+            Assert.That(Hex(BoardPalette.District(RInk.AwnTeal, Color.black, Band.Undercity)), Is.Not.EqualTo(FoundryPalette.GunmetalMid), "other districts untouched");
         }
 
         [Test]
@@ -72,10 +72,10 @@ namespace Hardlight.Tests
             BoardPalette.UndercityLevel = true;
             for (byte i = 1; i < RInk.Rgb.Length; i++)
             {
-                FoundryWorks.Level = false;
+                FoundryPalette.Level = false;
                 var before = BoardPalette.District(i, Color.black, Band.Undercity);
                 if (BoardPalette.UndercityRole(i, BuildingKinds.Of(Band.Undercity, i), out var uc)) Assert.That(before, Is.EqualTo(uc), "the Undercity's own override, role " + i);
-                FoundryWorks.Level = false; LookProfile.Set("works", false);
+                FoundryPalette.Level = false; LookProfile.Set("works", false);
                 Assert.That(BoardPalette.District(i, Color.black, Band.Undercity), Is.EqualTo(before), "role " + i);
                 LookProfile.Set("works", true);
             }

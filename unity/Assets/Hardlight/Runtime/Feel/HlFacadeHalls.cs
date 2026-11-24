@@ -48,8 +48,8 @@ namespace Hardlight.Runtime.Feel
         public static bool WarmOn { get; private set; }
 
         /// The warm pair as the shader reads it (linear, tone 1 as DistrictView.KitWallColours draws a hall's mass and trim), alpha 1 on, 0 off.
-        public static Vector4 WarmMass(bool on) { var c = (Dressing.FoundryWorks.Active ? Dressing.FoundryWorks.HallMass : DistrictView.KitWarmMass).linear; return new Vector4(c.r, c.g, c.b, on ? 1f : 0f); }
-        public static Vector4 WarmTrim() { var c = (Dressing.FoundryWorks.Active ? Dressing.FoundryWorks.HallTrim : DistrictView.KitWarmTrim).linear; return new Vector4(c.r, c.g, c.b, 1f); }
+        public static Vector4 WarmMass(bool on) { var c = (Dressing.FoundryPalette.Active ? Dressing.FoundryPalette.HallMass : DistrictView.KitWarmMass).linear; return new Vector4(c.r, c.g, c.b, on ? 1f : 0f); }
+        public static Vector4 WarmTrim() { var c = (Dressing.FoundryPalette.Active ? Dressing.FoundryPalette.HallTrim : DistrictView.KitWarmTrim).linear; return new Vector4(c.r, c.g, c.b, 1f); }
 
         /// Pushes LookProfile.KitWarm to the shader (idempotent; LookProfile.Changed calls it).
         public static void SyncWarm()

@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Dressing
     // gunmetal, dome grey, bone) plus the accents. The crew's pink and cyan, State red and molten orange stay the only loud colours; State red only
     // on State marks (the annex stripe, the Vault ink: not remapped). View only: no cell, hash or sim colour index changes. `look works off` is the A/B.
     // A separate file so the kit import (KitCatalog.cs) and BoardPalette's other palettes stay untouched.
-    public static class FoundryWorks
+    public static class FoundryPalette
     {
         public const string SootRust = "643834", Hearth = "4a2c2a", GunmetalLight = "5c6074", GunmetalDark = "22232e", DomeGrey = "8a8f9c", Bone = "e8dcc4";
         /// Working steps between the set's hexes so building kinds still separate by value (spec P2 table; kr0 to mark them with the bible section).
