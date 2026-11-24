@@ -130,9 +130,9 @@ namespace Hardlight.Runtime.Feel
                 var side = new Vector3(-d.z, 0f, d.x);
                 for (int k = 0; k < 3; k++)
                 {
-                    float f = 1f - k * 0.3f, w = s.W * 1.4f * (1f - k * 0.25f); var col = s.C * StepBright[k]; col.a = 0.37f;
+                    float f = 1f - k * 0.3f, w = s.W * 0.8f * (1f - k * 0.25f); var col = s.C * StepBright[k]; col.a = 0.37f;
                     var o = s.Foot + Vector3.up * (0.01f + k * 0.004f); int b0 = v.Count;
-                    v.Add(o - side * w); v.Add(o + side * w); v.Add(o + d * (len * f) + side * (w * 0.55f)); v.Add(o + d * (len * f) - side * (w * 0.55f));
+                    v.Add(o - side * w); v.Add(o + side * w); v.Add(o + d * (len * f) + side * (w * 0.25f)); v.Add(o + d * (len * f) - side * (w * 0.25f));
                     for (int q = 0; q < 4; q++) { c.Add(col); uv.Add(new Vector2(0.5f, 0.5f)); }
                     t.Add(b0); t.Add(b0 + 2); t.Add(b0 + 1); t.Add(b0); t.Add(b0 + 3); t.Add(b0 + 2);
                 }
