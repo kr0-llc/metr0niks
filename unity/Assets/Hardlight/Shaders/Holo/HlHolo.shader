@@ -14,6 +14,7 @@ Shader "Hardlight/Holo"
         _Glow ("Scanline glow", Float) = 2.2
         _Rate ("Scanline lines per metre", Float) = 0.45
         _Base ("Resting brightness", Float) = 0.85
+        _WhiteBoost ("Extra glow on white parts", Float) = 0
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "Hardlight/Holo"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate, _Base;
+            float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate, _Base, _WhiteBoost;
         CBUFFER_END
         float _HlNightBlend;
         // 1 past _DimFar from the camera, _DimMin inside _DimNear (the landmark only)
@@ -54,7 +55,10 @@ Shader "Hardlight/Holo"
                 float gap = lerp(1.0, smoothstep(0.0, 0.3, frac(i.positionWS.y * _Rate * 2.0 + 0.5)), i.uv1.y * 0.45);   // the dark seams between lines
                 float night = 1.0 + 0.6 * saturate(_HlNightBlend);
                 float lift = _Base + _Glow * i.uv1.y * edge;            // _Base at rest, more on a bright line
-                float a = i.color.a * i.uv1.x * gap * dim * (1.0 + 0.5 * i.uv1.y * edge);
+                float white = smoothstep(0.45, 0.75, min(i.color.r, min(i.color.g, i.color.b)));   // white parts glow past the bloom threshold
+                lift *= 1.0 + white * _WhiteBoost;
+                float rimFlick = lerp(1.0, 0.72 + 0.28 * sin(_Time.y * 1.1 + i.positionWS.y * 0.04 + i.positionWS.x * 0.03), saturate(i.uv1.z));   // the outer rays and outline breathe slowly; the core (uv1.z 0) stays opaque
+                float a = i.color.a * i.uv1.x * gap * dim * rimFlick * (1.0 + 0.5 * i.uv1.y * edge);
                 return half4(i.color.rgb * lift * night, saturate(a));
             }
             ENDHLSL

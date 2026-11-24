@@ -96,13 +96,14 @@ namespace Hardlight.Tests
             {
                 var root = UndercityLandmark.Mount(parent.transform, D);
                 Assert.NotNull(root, "the Undercity mounts it");
+                Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 100f); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
                 Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 2, "the figure and one mesh of screens");
                 var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);
                 Assert.LessOrEqual(mats.Count, 2);
                 Assert.AreEqual(0, UndercityLandmark.PlanScreens(null).Count);
                 UndercityLandmark.On = false;
-                Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing");
+                Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing"); Assert.IsFalse(UndercityLandmark.Enabled, "and no light");
             }
             finally { Object.DestroyImmediate(parent); }
         }
