@@ -738,7 +738,7 @@ namespace Hardlight.Runtime.Dressing
             float g = Mathf.Max(p.Size.x, UndercityPlan.IsOverhead(p) ? UndercityPlan.OverheadGauge : UndercityPlan.LineGauge);   // S7: an overhead wire is thinner than a roof line
             float span3 = (p.End - p.Pos).magnitude;
             int segs = Mathf.Clamp(Mathf.CeilToInt(span3 / 2.5f), 4, LineSegments);   // S7: a short span needs fewer boxes
-            bool tarp = UndercityPlan.IsTarp(p), lights = UndercityPlan.IsLights(p);
+            bool tarp = UndercityPlan.IsTarp(p) && p.Colour != UcColour.StateRed, lights = UndercityPlan.IsLights(p);
             if (UndercityPlan.IsSail(p)) { Sail(p, lit, neon); return; }
             for (int i = 0; i < segs; i++)
             {
@@ -750,6 +750,14 @@ namespace Hardlight.Runtime.Dressing
                 uint th = HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 79);
                 float drop = p.Size.y * (0.8f + ((th >> 3) & 3) * 0.1f);
                 lit.Box((a + b) * 0.5f - Vector3.up * (drop * 0.5f + g * 0.5f), Quaternion.LookRotation(d / len, Vector3.up), new Vector3(0.06f, drop, len + 0.02f), H(Tarps[p.Variant % Tarps.Length]));
+            }
+            if (p.Colour == UcColour.StateRed)
+            {
+                // a hanging State banner: red cloth at the middle of the span, a white eye on both faces
+                var mid = LineAt(p, 0.5f); var dir = (p.End - p.Pos); dir.y = 0f; dir.Normalize(); var brot = Quaternion.LookRotation(dir, Vector3.up); var bright = brot * Vector3.right;
+                float bh = p.Size.y;
+                lit.Box(mid - Vector3.up * (bh * 0.5f + g * 0.5f), brot, new Vector3(0.06f, bh, 2.0f), new Color(0.62f, 0.10f, 0.14f));
+                foreach (float sd in Sides) { var fn = bright * sd; lit.Box(mid - Vector3.up * (bh * 0.45f) + fn * 0.05f, brot, new Vector3(0.04f, 0.55f, 1.1f), new Color(0.86f, 0.82f, 0.74f)); lit.Box(mid - Vector3.up * (bh * 0.45f) + fn * 0.08f, brot, new Vector3(0.03f, 0.3f, 0.3f), new Color(0.62f, 0.10f, 0.14f)); }
             }
             if (lights)
             {
