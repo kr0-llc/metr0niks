@@ -113,8 +113,7 @@ namespace Hardlight.Runtime.Feel
         Mesh streakMesh; MeshFilter smf; MeshRenderer smr; Vector3 streakCam = new Vector3(1e9f, 0f, 0f); float streakYaw = 1e9f;
         public int StreakCount { get; private set; }
         public const float StreakReach = 75f, StreakMin = 4f, StreakLen = 6f, StreakCap = 34f, MoveStep = 1.5f, YawStep = 4f;
-        static readonly float[] StepBright = { 0.45f, 0.7f, 1.0f };
-
+        
         /// Lays every source's streak from its foot toward the camera's ground point: length StreakLen times the light's height (4 to 14 m, never past
         /// the lens), three nested strips (long dim, middle, short bright core), tapering to a point at the far end. Pure so EditMode can test it.
         public static int Lay(IReadOnlyList<Src> src, Vector3 cam, Vector3 fwd, List<Vector3> v, List<Color> c, List<Vector2> uv, List<int> t, int max = 700)
@@ -127,12 +126,15 @@ namespace Hardlight.Runtime.Feel
                 d /= dist; if (Vector3.Dot(-d, fwd) < -0.3f) continue;   // behind the lens
                 // a reflection is as long on the screen as its light is tall, so seen from a low lens a lamp 7 m up and 25 m off reaches 15 m toward the camera
                 float len = Mathf.Min(Mathf.Clamp(s.H * StreakLen, 6f, StreakCap), dist - 3f); if (len < 2f) continue;
-                var side = new Vector3(-d.z, 0f, d.x);
-                for (int k = 0; k < 3; k++)
+                var side = new Vector3(-d.z, 0f, d.x); float w0 = Mathf.Clamp(s.W, 0.3f, 0.8f);
+                // 4 dashes with gaps (the wet-road ripple look), constant width widening a little away from the light, brightness falling to 0
+                for (int k = 0; k < Dash0.Length; k++)
                 {
-                    float f = 1f - k * 0.3f, w = s.W * 0.8f * (1f - k * 0.25f); var col = s.C * StepBright[k]; col.a = 0.37f;
-                    var o = s.Foot + Vector3.up * (0.01f + k * 0.004f); int b0 = v.Count;
-                    v.Add(o - side * w); v.Add(o + side * w); v.Add(o + d * (len * f) + side * (w * 0.25f)); v.Add(o + d * (len * f) - side * (w * 0.25f));
+                    float t0 = Dash0[k], t1 = Dash1[k], b = DashBright[k];
+                    var col = s.C * b; col.a = 0.37f;
+                    var o0 = s.Foot + d * (len * t0) + Vector3.up * 0.012f; var o1 = s.Foot + d * (len * t1) + Vector3.up * 0.012f;
+                    float wa = w0 * (1f + 0.3f * t0), wb = w0 * (1f + 0.3f * t1); int b0 = v.Count;
+                    v.Add(o0 - side * wa); v.Add(o0 + side * wa); v.Add(o1 + side * wb); v.Add(o1 - side * wb);
                     for (int q = 0; q < 4; q++) { c.Add(col); uv.Add(new Vector2(0.5f, 0.5f)); }
                     t.Add(b0); t.Add(b0 + 2); t.Add(b0 + 1); t.Add(b0); t.Add(b0 + 3); t.Add(b0 + 2);
                 }
@@ -140,6 +142,7 @@ namespace Hardlight.Runtime.Feel
             }
             return n;
         }
+        static readonly float[] Dash0 = { 0f, 0.34f, 0.62f, 0.84f }, Dash1 = { 0.26f, 0.54f, 0.76f, 0.94f }, DashBright = { 0.38f, 0.28f, 0.18f, 0.09f };
 
         void LayStreaks(bool force)
         {
@@ -170,9 +173,9 @@ namespace Hardlight.Runtime.Feel
                 var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * (0.4f + outw * 0.5f);
                 long key = Key(ctr, p.Floor); if (!taken.Add(key)) continue;
                 b.Pool(ctr, along, n, Mathf.Max(3.6f, p.Size.x * 1.3f) * 0.5f, outw * 0.5f, Sodium, (byte)(b.N * 7));
-                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f, toCam, 3.2f, Mathf.Max(0.9f, p.Size.x * 0.32f), WarmWhite * 0.9f);
-                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f + along * (p.Size.x * 0.34f), toCam, 3.2f, 0.7f, Sodium * 0.9f);
-                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f - along * (p.Size.x * 0.34f), toCam, 3.2f, 0.7f, Sodium * 0.9f);
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f, toCam, 3.2f, 0.8f, WarmWhite);
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f + along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f - along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
             }
             // and every lamp head, a round pool under it
             if (lampSource != null)
@@ -182,7 +185,7 @@ namespace Hardlight.Runtime.Feel
                     var ctr = new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z);
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
                     b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));
-                    b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.9f, WarmWhite);   // the head's reflection, long and thin, toward the lens
+                    b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.5f, WarmWhite);   // the head's reflection, long and thin, toward the lens
                 }
             Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); streakCam = new Vector3(1e9f, 0f, 0f);
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
@@ -250,12 +253,8 @@ namespace Hardlight.Runtime.Feel
                 if (!PlaceQuad(it, gy, free, out var ctr, out var along, out var size)) continue;
                 if (!taken.Add(Key(ctr, gy))) continue;
                 float hgt = Mathf.Clamp(it.Pos.y - gy, 2f, 9f), rw = (candidates || it.Ad ? ScreenGain : Gain);
-                if (strength <= 0f)
-                {   // a cyan, teal, pink or violet sign casts no pool: its own colour as a faint streak only
-                    var oc = OwnStreak(it.Colour, out float ok); if (ok > 0f) b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, 0.7f, oc * ok * 0.9f);
-                    continue;
-                }
-                b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, Mathf.Clamp(size.x * 0.2f, 0.7f, 1.3f), pc * strength * 0.95f);
+                if (strength <= 0f) continue;   // cyan, teal, pink, magenta and violet signs cast no pool and no streak
+                b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, Mathf.Clamp(it.Size.x * 0.12f, 0.3f, 0.8f), pc);
                 b.Pool(ctr, along, HlDressing.Outward(it.Dir), size.x * 0.5f, size.y * 0.5f, pc * strength * (candidates || it.Ad ? ScreenGain : Gain), (byte)(i % 251));
             }
         }
