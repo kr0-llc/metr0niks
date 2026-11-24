@@ -71,3 +71,6 @@ Findings, with their caveat (one scripted autopilot at one level, not human play
 
 Stranded roof: the nav node under (215, 14, 385) is a jet-only roof (floor 23) from which relay 2, the street and the terminal are UNREACHABLE on foot, on
 MAIN as well as S6B. It is being handled in the map batch. Not run: other levels, seeds past the seven, human play, why the autopilot stops there.
+
+## Finding for kr0: enemy nav has no roof-to-street edge (reds A, 2026-11-23)
+The nav graph (Nav.Neighbour) steps down at most NavMaxDrop 6 m and up at most NavMaxUp 2 m, so walkers, Bulwarks and the boss flow have no edge from a roof down to the street: an enemy that stands on a roof 7 m or more up never comes down by its own flow (a human mech simply walks off). Seen on the Twin Tank diner lot's west ledge (215, 14, 385) and on the jet-only plateaus (273, 9, 119), (499, 47, 399), (501, 47, 433), (499, 47, 495) (S6's `HardlightUndercityRoofExitTests`). Only the scripted pilot got the fix (`Nav.FlowAuto`, `DownhillAuto`, a fallback); enemy nav is unchanged, a rule decision for kr0.

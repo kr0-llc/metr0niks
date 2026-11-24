@@ -10,7 +10,7 @@ namespace Hardlight.Sim
         public readonly int Idx;
         public const float ApproachPull = 25f;   // GDD-D103: this close to the terminal after wave 4, walk to it whatever is shooting
         int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT; float escapeT; int escapeSign = 1;
-        readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000;
+        readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000; bool walkAuto;
 
         public HlAutopilot(int idx) { Idx = idx; }
 
@@ -329,8 +329,15 @@ namespace Hardlight.Sim
         public void Steer(Raid r, Mech p, float gx, float gy, float gz, out float mx, out float mz)
         {
             int gn = r.Nav.NodeAt(gx, gy, gz);
-            if (gn != walkGoal || r.Tick - walkTick > 60) { walkGoal = gn; walkTick = r.Tick; goal1[0] = gn; r.Nav.Flow(walk, goal1); }
-            int n = r.Nav.NodeAt(p.X, p.Y, p.Z), nx = r.Nav.Downhill(walk, n), nn = nx >= 0 ? r.Nav.Downhill(walk, nx) : -1;
+            int n0 = r.Nav.NodeAt(p.X, p.Y, p.Z);
+            if (gn != walkGoal || r.Tick - walkTick > (walkAuto ? 300 : 60))   // the pilot-edge flow is dearer: refreshed every 5 s
+            {
+                walkGoal = gn; walkTick = r.Tick; goal1[0] = gn; r.Nav.Flow(walk, goal1); walkAuto = false;
+                // stranded (a roof the ordinary graph cannot leave, a plateau only a jet reaches): the pilot's own drop and jet edges, a fallback; enemies never use them
+                if (n0 >= 0 && n0 < walk.Dist.Length && walk.Dist[n0] == int.MaxValue) { r.Nav.FlowAuto(walk, goal1); walkAuto = true; }
+            }
+            int n = n0;
+            int nx = walkAuto ? r.Nav.DownhillAuto(walk, n) : r.Nav.Downhill(walk, n), nn = nx >= 0 ? (walkAuto ? r.Nav.DownhillAuto(walk, nx) : r.Nav.Downhill(walk, nx)) : -1;
             float tx = gx, tz = gz;
             if (nn >= 0) { tx = r.Nav.NX[nn]; tz = r.Nav.NZ[nn]; }
             else if (nx >= 0) { tx = r.Nav.NX[nx]; tz = r.Nav.NZ[nx]; }

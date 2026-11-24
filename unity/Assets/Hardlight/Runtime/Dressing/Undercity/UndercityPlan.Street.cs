@@ -524,6 +524,50 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
+        static void AddMark(Ctx c, List<UcPiece> list, Mark kind, Vector3 pos, float w, float d, float yaw, Color col)
+        {
+            int px = Mathf.FloorToInt(pos.x), pz = Mathf.FloorToInt(pos.z);
+            list.Add(new UcPiece
+            {
+                Shape = UcShape.CableLine, Band = UcBand.Line, Pos = pos, End = new Vector3(col.r, col.g, col.b), Size = new Vector3(w, 0f, d), Dir = -1, Proud = yaw, Floor = 1f, Colour = UcColour.Structure,
+                Chunk = ChunkAt(c, px, 0, pz), Cx = px, Cy = 1, Cz = pz, Group = GroundGroup + (int)kind
+            });
+        }
+
+        // The market street's floor (round 6): the middle was bare under the chase camera. Along the street, every 5 m: lane arrows in pairs, hatched
+        // boxes with cones, drain grates at the stall edges, manholes, tyre-dark lines, low crates (all flat or under 0.5 m, no collider). Stall bay
+        // outlines come with each stall. Gunmetal, grey, dirty white, sodium orange; rare red.
+        static void MarketFloor(Ctx c, List<UcPiece> list, int x0, int z0, bool alongX, int L, int Wd)
+        {
+            var g = c.G; float yawA = alongX ? 90f : 0f;
+            Vector3 Pt(float u, float t) => alongX ? new Vector3(x0 + u, 1.03f, z0 + t) : new Vector3(x0 + t, 1.03f, z0 + u);
+            bool Free(Vector3 q) { int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z); for (int y = 1; y <= 3; y++) if (g.Get(qx, y, qz) != 0) return false; return g.Get(qx, 0, qz) != 0; }
+            var paint = new Color(0.62f, 0.59f, 0.50f); var sodium = new Color(0.62f, 0.40f, 0.16f); var dark = new Color(0.09f, 0.09f, 0.13f); var grey = new Color(0.30f, 0.30f, 0.38f);
+            float mid = Wd * 0.5f; int step = 0;
+            for (float u = 4f; u < L - 4f; u += 5f, step++)
+            {
+                uint h = H(x0 + (int)u, z0, step, 790, c.Seed); uint k = h % 100u;
+                float jt = (((h >> 8) & 255) / 255f - 0.5f) * 8f;
+                if (step % 4 == 0)   // arrows in pairs, one each way, a lane's width apart
+                {
+                    var a1 = Pt(u, mid - 3.4f); var a2 = Pt(u + 1f, mid + 3.4f);
+                    if (Free(a1)) AddMark(c, list, Mark.Arrow, a1, 1.1f, 3.4f, yawA, paint);
+                    if (Free(a2)) AddMark(c, list, Mark.Arrow, a2, 1.1f, 3.4f, yawA + 180f, paint);
+                }
+                if (k < 20)
+                {
+                    var q = Pt(u, mid + jt * 0.3f); if (Free(q)) { AddMark(c, list, Mark.Hatch, q, 3.2f, 4.4f, yawA, paint);
+                        foreach (var o in new[] { new Vector2(-2.0f, -2.6f), new Vector2(2.0f, -2.6f), new Vector2(-2.0f, 2.6f), new Vector2(2.0f, 2.6f) }) { var cq = Pt(u + o.y, mid + jt * 0.3f + o.x); if (Free(cq)) AddMark(c, list, Mark.Cones, cq, 0.4f, 0.4f, 0f, sodium); } }
+                }
+                else if (k < 40) { var q = Pt(u, ((h >> 4) & 1) == 0 ? 3.6f : Wd - 3.6f); if (Free(q)) AddMark(c, list, Mark.Grate, q, 1.6f, 0.8f, yawA + 90f, dark); }
+                else if (k < 50) { var q = Pt(u, mid + jt * 0.45f); if (Free(q)) AddMark(c, list, Mark.Manhole, q, 1.1f, 1.1f, 0f, new Color(0.12f, 0.12f, 0.17f)); }
+                else if (k < 70) { var q = Pt(u + 2f, mid + jt); if (Free(q)) AddMark(c, list, Mark.Tyre, q, 0.9f, 9f, yawA + (((h >> 12) & 3) - 1.5f) * 2f, dark); }
+                else if (k < 80) { var q = Pt(u, ((h >> 4) & 1) == 0 ? 4.4f : Wd - 4.4f); if (Free(q)) AddMark(c, list, Mark.Crates, q, 1.4f, 1.0f, yawA + ((h >> 14) & 3) * 11f, new Color(0.40f, 0.30f, 0.22f)); }
+                else if (k < 90) { var q = Pt(u, mid + jt * 0.2f); if (Free(q)) AddMark(c, list, Mark.Dashes, q, 0.25f, 6f, yawA, sodium); }
+                else { var q = Pt(u, mid - 4f + jt * 0.2f); if (Free(q)) AddMark(c, list, Mark.Patch, q, 2.6f, 2.0f, yawA, ((h >> 6) & 1) == 0 ? grey : new Color(0.15f, 0.14f, 0.22f)); }
+            }
+        }
+
         static bool InMarket(int axis, int v, int u0, int u1)
         {
             if (mx0 < 0) return false;
@@ -543,6 +587,7 @@ namespace Hardlight.Runtime.Dressing
             if (Mathf.Min(w, d) < 20 || Mathf.Max(w, d) < 30) return;   // no square here: a street crossing is not a market
             mx0 = x0; mz0 = z0; mx1 = x1; mz1 = z1;
             bool alongX = w >= d; int L = alongX ? w : d, Wd = alongX ? d : w;
+            if (!NoR6) MarketFloor(c, list, x0, z0, alongX, L, Wd);
             for (int side = 0; side < 2; side++)
             {
                 int dir = alongX ? (side == 0 ? 2 : 3) : (side == 0 ? 0 : 1);
@@ -571,6 +616,7 @@ namespace Hardlight.Runtime.Dressing
                         }
                     if (!ok) continue;
                     int cx = Mathf.FloorToInt(px), cz = Mathf.FloorToInt(pz);
+                    if (!NoR6) AddMark(c, list, Mark.BayBox, new Vector3(px, 1.03f, pz), 4.5f, 2.5f, alongX ? 90f : 0f, new Color(0.60f, 0.57f, 0.48f));
                     list.Add(new UcPiece
                     {
                         Shape = UcShape.CableLine, Band = UcBand.Line, Pos = new Vector3(px, 1f, pz), End = new Vector3(px, 1f, pz), Size = new Vector3(4.4f, 3.8f, 2.6f), Dir = dir, Proud = 1.3f, Floor = 1f,
@@ -587,7 +633,8 @@ namespace Hardlight.Runtime.Dressing
 
         public const int GroundGroup = 1 << 23;
         public static bool NoR5;   // tests and captures: the round 4 look (no ground marks, no lane densify, no new roof pieces)
-        public enum Mark : byte { Patch, Oil, Manhole, Bays, Arrow, Stencil, Gutter, Dashes }
+        public enum Mark : byte { Patch, Oil, Manhole, Bays, Arrow, Stencil, Gutter, Dashes, Hatch, Grate, Tyre, Cones, BayBox, Crates }
+        public static bool NoR6;   // captures: round 5 look (no market floor dressing)
         public static bool IsGroundMark(in UcPiece p) => p.Band == UcBand.Line && p.Group >= GroundGroup;
         public static Mark MarkOf(in UcPiece p) => (Mark)(p.Group - GroundGroup);
 

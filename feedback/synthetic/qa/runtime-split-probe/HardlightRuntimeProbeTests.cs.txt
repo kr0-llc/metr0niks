@@ -1,0 +1,34 @@
+using System.IO;
+using System.Text;
+using NUnit.Framework;
+using Hardlight.Sim;
+
+namespace Hardlight.Tests
+{
+    public class HardlightRuntimeProbeTests
+    {
+        static long B(float f) { return System.BitConverter.DoubleToInt64Bits((double)f); }
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ProbeLevel1Solo(int run)
+        {
+            var r = new Raid(77, 1);
+            var pilots = new HlAutopilot[r.Mechs.Count];
+            for (int i = 0; i < pilots.Length; i++) pilots[i] = new HlAutopilot(i);
+            var inp = new PilotInput[pilots.Length];
+            var sb = new StringBuilder();
+            for (int t = 0; t < 1800; t++)
+            {
+                for (int i = 0; i < pilots.Length; i++) inp[i] = pilots[i].Next(r);
+                r.Step(inp); r.Events.Clear();
+                if (t >= 140 && t < 210)
+                {
+                    sb.AppendLine("T" + (t + 1) + " h=" + r.StateHash() + " rng=" + r.Rng.S + " wave=" + r.Wave + " spawnT=" + B(r.SpawnT) + " enemies=" + r.Enemies.Count + " queue=" + r.Queue.Count);
+                    foreach (var m in r.Mechs) sb.AppendLine("  M " + B(m.X) + " " + B(m.Y) + " " + B(m.Z) + " " + B(m.Vx) + " " + B(m.Vz) + " " + B(m.Vy) + " hp=" + B(m.Armor) + " heat=" + B(m.Heat));
+                    foreach (var e in r.Enemies) sb.AppendLine("  E" + e.Id + " k=" + e.Kind + " st=" + e.State + " " + B(e.X) + " " + B(e.Y) + " " + B(e.Z) + " " + B(e.Vx) + " " + B(e.Vz) + " hp=" + B(e.Hp) + " t=" + B(e.T) + " cd=" + B(e.Cd));
+                }
+            }
+            File.WriteAllText((System.Environment.GetEnvironmentVariable("PROBE_OUT") ?? "/tmp/probe-") + run, sb.ToString());
+        }
+    }
+}
