@@ -1,0 +1,85 @@
+district District night True nightSwitch Fixed
+01-insertion-street want 14,1,418 yaw 90 got 14.0,1.0,418.0 cam (-9.29, 24.54, 418.00)
+02-low-slum-street want 30,1,97 yaw 90 got 30.0,1.0,97.0 cam (6.71, 24.54, 97.00)
+03-narrow-lane want 47,1,165 yaw 0 got 47.0,1.0,165.0 cam (47.00, 24.54, 141.71)
+04-market-cut want 112,1,236 yaw -26 got 112.0,1.0,236.0 cam (116.37, 13.36, 227.05)
+05-market-square want 140,1,205 yaw 90 got 140.0,1.0,205.0 cam (116.71, 24.54, 205.00)
+06-slum-plaza want 64,1,330 yaw 0 got 64.0,1.0,330.0 cam (64.00, 24.54, 306.71)
+07-tenement-gateway want 221,1,311 yaw 0 got 221.0,1.0,311.0 cam (221.00, 16.90, 296.82)
+08-roof-route-1-roof want 243,31,394 yaw 90 got 243.0,31.0,394.0 cam (219.71, 54.54, 394.00)
+09-roof-route-1-street want 236,1,418 yaw 200 got 236.0,1.0,418.0 cam (243.96, 24.54, 439.88)
+10-roof-route-2-roof want 65,23,263 yaw 180 got 65.0,25.0,263.0 cam (65.00, 48.54, 286.29)
+11-roof-route-2-street want 98,1,262 yaw 250 got 98.0,1.0,262.0 cam (119.88, 24.54, 269.96)
+12-roof-route-3-roof want 293,25,259 yaw 270 got 293.0,25.0,259.0 cam (316.29, 48.54, 259.00)
+13-roof-route-3-street want 270,1,311 yaw 180 got 270.0,1.0,311.0 cam (270.00, 24.54, 334.29)
+14-walled-gate-street want 210,1,258 yaw 90 got 210.0,17.0,258.0 cam (199.59, 27.09, 258.00)
+15-walled-court want 244,1,250 yaw 0 got 244.0,1.0,250.0 cam (244.00, 13.36, 240.04)
+16-west-ramp want 313,1,336 yaw 0 got 313.0,1.0,336.0 cam (313.00, 24.54, 312.71)
+17-overpass-deck want 337,15,440 yaw 180 got 337.0,15.0,440.0 cam (337.00, 38.54, 463.29)
+18-under-the-deck want 350,1,250 yaw 0 got 350.0,15.0,250.0 cam (350.00, 27.77, 239.55)
+19-megablock-row-street want 450,1,180 yaw 0 got 450.0,1.0,180.0 cam (450.00, 24.54, 156.71)
+20-freight-yard want 420,1,100 yaw 180 got 420.0,1.0,100.0 cam (420.00, 18.58, 116.18)
+21-car-park want 450,1,155 yaw 270 got 450.0,1.0,155.0 cam (473.29, 24.54, 155.00)
+22-state-annex-vault want 420,1,228 yaw 270 got 420.0,1.0,228.0 cam (443.29, 24.54, 228.00)
+23-podium-approach want 478,1,300 yaw 90 got 478.0,15.0,300.0 cam (467.80, 27.56, 300.00)
+24-uplink-terminal want 620,21,262 yaw 90 got 620.0,21.0,262.0 cam (596.71, 44.54, 262.00)
+25-hospital want 600,21,150 yaw 90 got 600.0,21.0,150.0 cam (576.71, 44.54, 150.00)
+26-metro want 640,21,70 yaw 120 got 640.0,21.0,70.0 cam (629.58, 35.10, 76.02)
+27-edge-west want 10,1,311 yaw 270 got 10.0,1.0,311.0 cam (33.29, 24.54, 311.00)
+28-edge-north want 200,1,500 yaw 0 got 200.0,1.0,500.0 cam (200.00, 24.54, 476.71)
+29-edge-east want 740,21,300 yaw 90 got 740.0,35.0,300.0 cam (729.70, 46.28, 300.00)
+30-edge-south want 194,1,8 yaw 180 got 194.0,1.0,8.0 cam (194.00, 23.96, 30.59)
+31-lane-x120 want 127,1,150 yaw 0 got 127.0,1.0,150.0 cam (127.00, 24.54, 126.71)
+32-lane-x140 want 147,1,50 yaw 0 got 147.0,1.0,50.0 cam (147.00, 24.54, 26.71)
+33-wide-street want 60,1,97 yaw 90 got 60.0,1.0,97.0 cam (36.71, 24.54, 97.00)
+C1-high-sw cam (-40.00, 120.00, -40.00) look (384.00, 0.00, 256.00) fov 60 far 1300
+C2-high-se cam (808.00, 120.00, -40.00) look (384.00, 0.00, 256.00) fov 60 far 1300
+C3-high-ne cam (808.00, 120.00, 552.00) look (384.00, 0.00, 256.00) fov 60 far 1300
+C4-high-nw cam (-40.00, 120.00, 552.00) look (384.00, 0.00, 256.00) fov 60 far 1300
+C5-street-spine-east cam (2.00, 3.00, 205.00) look (300.00, 3.00, 205.00) fov 62 far 1300
+D1-kit-base-ground cam (30.00, 3.20, -1.00) look (24.00, 4.00, 10.00) fov 60 far 1300
+D2-kit-roofline cam (100.00, 53.00, 48.00) look (66.00, 40.00, 30.00) fov 60 far 1300
+D3-sign cam (120.50, 17.00, -0.70) look (124.50, 18.50, 8.30) fov 60 far 1300
+D4-pier-foot-deck-edge cam (311.00, 2.50, 248.00) look (320.00, 8.00, 264.00) fov 60 far 1300
+D5-gateway-skywalk-joint cam (38.00, 5.00, -3.00) look (32.00, 13.50, 16.00) fov 60 far 1300
+D6-ramp-joint-top cam (296.00, 12.00, 374.00) look (313.00, 14.00, 388.00) fov 60 far 1300
+D7-state-annex-cameras cam (413.50, 12.00, 214.50) look (388.00, 6.00, 229.00) fov 60 far 1300
+D7b-state-podium cam (495.00, 30.00, 240.00) look (560.00, 21.00, 300.00) fov 60 far 1300
+D8-slum-shack-cluster cam (30.00, 30.00, 120.00) look (70.00, 4.00, 165.00) fov 60 far 1300
+district District night True nightSwitch Fixed
+14-walled-gate-street want 210,1,258 yaw 90 got 210.0,13.0,258.0 cam (199.76, 23.42, 258.00)
+14x180-walled-gate-street want 180,1,258 yaw 90 got 180.0,41.0,258.0 cam (170.04, 52.34, 258.00)
+14x190-walled-gate-street want 190,1,258 yaw 90 got 190.0,1.0,258.0 cam (180.04, 13.36, 258.00)
+14x200-walled-gate-street want 200,1,258 yaw 90 got 200.0,1.0,258.0 cam (188.78, 14.41, 258.00)
+14x220-walled-gate-street want 220,1,258 yaw 90 got 220.0,17.0,258.0 cam (209.62, 26.83, 258.00)
+14x230-walled-gate-street want 230,1,258 yaw 90 got 230.0,1.0,258.0 cam (220.04, 13.36, 258.00)
+14x240-walled-gate-street want 240,1,258 yaw 90 got 240.0,1.0,258.0 cam (228.90, 14.31, 258.00)
+hologram (672.00, 52.00, 262.00) active True
+H-01-x40 mech 40.0,1.0,205.0 cam (16.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 holoViewport (0.41, 1.44, 484.33) rendererVisible False
+H-02-x150 mech 150.0,1.0,205.0 cam (126.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 holoViewport (0.39, 1.45, 400.06) rendererVisible False
+H-03-x250 mech 250.0,1.0,205.0 cam (226.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 holoViewport (0.36, 1.47, 323.46) rendererVisible False
+H-04-x330 mech 330.0,1.0,262.0 cam (319.60, 12.80, 262.00) pitchAngle 36.9 chasePitch 36.9 holoViewport (0.50, 1.41, 258.33) rendererVisible False
+H-05-x430 mech 430.0,1.0,262.0 cam (420.04, 13.36, 262.00) pitchAngle 40.0 chasePitch 40.0 holoViewport (0.50, 1.67, 168.17) rendererVisible False
+H-06-x500 mech 500.0,1.0,262.0 cam (476.71, 24.54, 262.00) pitchAngle 40.0 chasePitch 40.0 holoViewport (0.50, 1.64, 131.95) rendererVisible False
+district District night True nightSwitch Fixed
+hologram (672.00, 52.00, 262.00) active True
+H-01-x40 mech 40.0,1.0,205.0 cam (29.21, 14.05, 205.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.41, 1.47, 468.02) rendererVisible False
+H-02-x150 mech 150.0,1.0,205.0 cam (126.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.39, 1.45, 400.06) rendererVisible False
+H-03-x250 mech 250.0,1.0,205.0 cam (226.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.36, 1.47, 323.46) rendererVisible False
+H-04-x330 mech 330.0,1.0,262.0 cam (319.50, 12.67, 262.00) pitchAngle 36.1 chasePitch 36.1 view TopDown (default TopDown) holoViewport (0.50, 1.38, 261.47) rendererVisible False
+H-05-x430 mech 430.0,1.0,262.0 cam (420.03, 13.35, 262.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.50, 1.66, 168.34) rendererVisible False
+H-06-x500 mech 500.0,1.0,262.0 cam (476.71, 24.54, 262.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.50, 1.64, 131.95) rendererVisible False
+district District night True nightSwitch Fixed
+hologram (672.00, 52.00, 262.00) active True
+H-01-x40 mech 40.0,1.0,205.0 cam (29.29, 13.99, 205.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.41, 1.47, 467.91) rendererVisible False
+H-02-x150 mech 150.0,1.0,205.0 cam (126.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.39, 1.45, 400.06) rendererVisible False
+H-03-x250 mech 250.0,1.0,205.0 cam (226.71, 24.54, 205.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.36, 1.47, 323.46) rendererVisible False
+H-04-x330 mech 330.0,1.0,262.0 cam (319.49, 12.65, 262.00) pitchAngle 36.1 chasePitch 36.1 view TopDown (default TopDown) holoViewport (0.50, 1.37, 261.82) rendererVisible False
+H-05-x430 mech 430.0,1.0,262.0 cam (420.01, 13.32, 262.00) pitchAngle 39.8 chasePitch 39.8 view TopDown (default TopDown) holoViewport (0.50, 1.66, 168.83) rendererVisible False
+H-06-x500 mech 500.0,1.0,262.0 cam (476.71, 24.54, 262.00) pitchAngle 40.0 chasePitch 40.0 view TopDown (default TopDown) holoViewport (0.50, 1.64, 131.95) rendererVisible False
+H-01-x40p mech 40.0,1.0,205.0 cam (22.78, 16.53, 198.00) pitchAngle 25.0 chasePitch 25.0 view Chase (default TopDown) holoViewport (0.42, 1.01, 573.40) rendererVisible False
+H-02-x150p mech 150.0,1.0,205.0 cam (132.78, 16.53, 198.00) pitchAngle 25.0 chasePitch 25.0 view Chase (default TopDown) holoViewport (0.41, 0.98, 473.71) rendererVisible False
+H-03-x250p mech 250.0,1.0,205.0 cam (232.78, 16.53, 198.00) pitchAngle 25.0 chasePitch 25.0 view Chase (default TopDown) holoViewport (0.39, 0.99, 383.08) rendererVisible False
+H-04-x330p mech 330.0,1.0,262.0 cam (319.00, 13.63, 257.35) pitchAngle 25.0 chasePitch 25.0 view Chase (default TopDown) holoViewport (0.49, 0.99, 303.71) rendererVisible False
+H-05-x430p mech 430.0,1.0,262.0 cam (418.95, 13.65, 257.49) pitchAngle 25.0 chasePitch 25.0 view Chase (default TopDown) holoViewport (0.49, 1.07, 213.13) rendererVisible False
+H-06-x500p mech 500.0,1.0,262.0 cam (482.78, 16.53, 255.00) pitchAngle 25.0 chasePitch 25.0 view Chase (default TopDown) holoViewport (0.47, 1.12, 156.50) rendererVisible False
