@@ -489,7 +489,7 @@ namespace Hardlight.Runtime.Dressing
         // strings of lights and cables run across the square between its facing walls (Overhead, F up to 64 m). View only, no collision.
 
         public const int MarketGroup = 1 << 22;
-        public const float MarketLane = 14f, MarketPitch = 4.2f, MarketAisle = 8.4f, StallDepth = 3.0f, StallKerb = 1.5f;
+        public const float MarketLane = 14f, MarketPitch = 4.2f, MarketAisle = 8.4f, StallDepth = 2.4f, StallKerb = 0.6f;
         public static bool NoMarket;   // tests and captures: leave the market out (the before frame)
         static int mx0 = -1, mz0, mx1, mz1;   // the market rectangle, cells (inclusive); mx0 -1: none
 
@@ -535,10 +535,9 @@ namespace Hardlight.Runtime.Dressing
             var u = c.Lv.Under; if (u == null || NoMarket) return;
             var g = c.G;
             int sx = 140, sz = 205;
-            if (u.Market != null && u.Market.Length >= 4) { sx = u.Market[0] + u.Market[2] / 2; sz = u.Market[1] + u.Market[3] / 2; }
             if (!MarketRect(g, sx, sz, out int x0, out int z0, out int x1, out int z1)) return;
             int w = x1 - x0 + 1, d = z1 - z0 + 1;
-            if (Mathf.Min(w, d) < 24 || Mathf.Max(w, d) < 30) return;   // no square here: a street crossing is not a market
+            if (Mathf.Min(w, d) < 20 || Mathf.Max(w, d) < 30) return;   // no square here: a street crossing is not a market
             mx0 = x0; mz0 = z0; mx1 = x1; mz1 = z1;
             bool alongX = w >= d; int L = alongX ? w : d, Wd = alongX ? d : w;
             for (int side = 0; side < 2; side++)
@@ -560,7 +559,7 @@ namespace Hardlight.Runtime.Dressing
                     var n = HlDressing.Outward(dir);
                     bool ok = true;
                     for (float a = -2.3f; a <= 2.3f && ok; a += 1.15f)
-                        for (float b = -1.6f; b <= 1.7f && ok; b += 0.8f)
+                        for (float b = -1.3f; b <= 1.4f && ok; b += 0.7f)
                         {
                             var q = new Vector3(px, 0f, pz) + new Vector3(-n.z, 0f, n.x) * a + n * b;
                             int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
@@ -571,7 +570,7 @@ namespace Hardlight.Runtime.Dressing
                     int cx = Mathf.FloorToInt(px), cz = Mathf.FloorToInt(pz);
                     list.Add(new UcPiece
                     {
-                        Shape = UcShape.CableLine, Band = UcBand.Line, Pos = new Vector3(px, 1f, pz), End = new Vector3(px, 1f, pz), Size = new Vector3(4.4f, 3.9f, 3.2f), Dir = dir, Proud = 1.6f, Floor = 1f,
+                        Shape = UcShape.CableLine, Band = UcBand.Line, Pos = new Vector3(px, 1f, pz), End = new Vector3(px, 1f, pz), Size = new Vector3(4.4f, 3.8f, 2.6f), Dir = dir, Proud = 1.3f, Floor = 1f,
                         Colour = UcColour.Canvas, Lit = false, Chunk = ChunkAt(c, cx, 0, cz), Cx = cx, Cy = 1, Cz = cz, Group = MarketGroup + k, Shop = UcShop.Food
                     });
                 }

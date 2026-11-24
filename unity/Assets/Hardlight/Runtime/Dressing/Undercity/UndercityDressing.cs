@@ -447,37 +447,37 @@ namespace Hardlight.Runtime.Dressing
             var cloth = H(Tarps[(h >> 3) % (uint)Tarps.Length]); var wood = H(Wood[(h >> 7) % (uint)Wood.Length]); var dark = FrameInk;
             var warm = UndercityPlan.ColourOf(UcColour.Warm);
             // counter and goods
-            lit.Box(P(0f, 0.5f, 0.55f), rot, new Vector3(3.6f, 1.0f, 0.9f), wood);
-            SignGlyphs.SolidQuad(neon, P(0f, 1.035f, 0.55f), right, -n, up, 3.6f, 0.9f, warm * CounterTop, 2f);
+            lit.Box(P(0f, 0.5f, 0.7f), rot, new Vector3(3.6f, 1.0f, 0.8f), wood);
+            SignGlyphs.SolidQuad(neon, P(0f, 1.035f, 0.7f), right, -n, up, 3.6f, 0.8f, warm * CounterTop, 2f);
             for (int i = 0; i < 5; i++)
             {
                 uint g = (h >> (i + 4)) * 2654435761u; float gh = 0.25f + ((g >> 7) & 3) * 0.12f;
-                lit.Box(P(-1.4f + i * 0.7f, 1.05f + gh * 0.5f, 0.55f + (((g >> 11) & 1) - 0.5f) * 0.2f), rot, new Vector3(0.5f, gh, 0.5f), H(Goods[(g >> 3) % (uint)Goods.Length]));
+                lit.Box(P(-1.4f + i * 0.7f, 1.05f + gh * 0.5f, 0.7f + (((g >> 11) & 1) - 0.5f) * 0.15f), rot, new Vector3(0.5f, gh, 0.45f), H(Goods[(g >> 3) % (uint)Goods.Length]));
             }
-            lit.Box(P(0f, 0.75f, -0.8f), rot, new Vector3(3.4f, 1.5f, 0.6f), dark);   // back table
-            // poles: front 3.3 m, back 3.9 m, one metre into the awning
-            foreach (float sx in Halves) { lit.Box(P(sx * 3.8f, 1.65f, 1.45f), Quaternion.identity, new Vector3(0.12f, 3.3f, 0.12f), dark); lit.Box(P(sx * 3.8f, 1.98f, -1.45f), Quaternion.identity, new Vector3(0.12f, 3.96f, 0.12f), dark); }
-            // the awning: back edge 3.9, front edge 3.3, 3.2 deep; two stripes
-            float slope = Mathf.Atan2(0.6f, 3.1f) * Mathf.Rad2Deg;
+            lit.Box(P(0f, 0.75f, -0.9f), rot, new Vector3(3.4f, 1.5f, 0.4f), dark);   // back shelf
+            // poles: front 3.3 m, back 3.8 m
+            foreach (float sx in Halves) { lit.Box(P(sx * 3.8f, 1.65f, 1.15f), Quaternion.identity, new Vector3(0.12f, 3.3f, 0.12f), dark); lit.Box(P(sx * 3.8f, 1.95f, -1.15f), Quaternion.identity, new Vector3(0.12f, 3.9f, 0.12f), dark); }
+            // the awning: back edge 3.8, front edge 3.3, 2.5 deep; two stripes
+            float slope = Mathf.Atan2(0.5f, 2.3f) * Mathf.Rad2Deg;
             var tilt = rot * Quaternion.Euler(slope, 0f, 0f);
-            lit.Box(P(-1.1f, 3.6f + 0.06f, 0.05f), tilt, new Vector3(2.2f, 0.07f, 3.15f), cloth);
-            lit.Box(P(1.1f, 3.6f + 0.06f, 0.05f), tilt, new Vector3(2.2f, 0.07f, 3.15f), cloth * 0.88f);
-            lit.Box(P(0f, 3.3f - 0.06f, 1.62f), rot, new Vector3(4.4f, 0.3f, 0.06f), cloth * 0.8f);   // the valance
+            lit.Box(P(-1.1f, 3.55f + 0.06f, 0f), tilt, new Vector3(2.2f, 0.07f, 2.55f), cloth);
+            lit.Box(P(1.1f, 3.55f + 0.06f, 0f), tilt, new Vector3(2.2f, 0.07f, 2.55f), cloth * 0.88f);
+            lit.Box(P(0f, 3.3f - 0.06f, 1.27f), rot, new Vector3(4.4f, 0.3f, 0.06f), cloth * 0.8f);   // the valance
             // lit underside and bulbs (emissive: the warm light the stall throws; HlNightPools pools it on the street)
-            SignGlyphs.SolidQuad(neon, P(0f, 3.52f, 0.05f), tilt * Vector3.right, tilt * Vector3.forward, -(tilt * Vector3.up), 4.1f, 3.0f, warm * AwningUnder, 2f);
+            SignGlyphs.SolidQuad(neon, P(0f, 3.47f, 0f), tilt * Vector3.right, tilt * Vector3.forward, -(tilt * Vector3.up), 4.1f, 2.4f, warm * AwningUnder, 2f);
             var bulb = warm * StringGain;
-            for (int i = 0; i < 5; i++) SignGlyphs.SolidBox(neon, P(-1.9f + i * 0.95f, 3.1f, 1.55f), Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
+            for (int i = 0; i < 5; i++) SignGlyphs.SolidBox(neon, P(-1.9f + i * 0.95f, 3.1f, 1.3f), Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
             // crates or a bin at one end, on the back side
             float ex = (h & 1) == 0 ? 2.9f : -2.9f;
             if (((h >> 1) & 1) == 0)
             {
-                lit.Box(P(ex, 0.4f, -0.4f), rot, new Vector3(1.0f, 0.8f, 0.9f), wood);
-                lit.Box(P(ex + 0.1f, 1.05f, -0.4f), rot * Quaternion.Euler(0f, 12f, 0f), new Vector3(0.8f, 0.5f, 0.8f), wood * 0.85f);
+                lit.Box(P(ex, 0.4f, -0.2f), rot, new Vector3(1.0f, 0.8f, 0.9f), wood);
+                lit.Box(P(ex + 0.1f, 1.05f, -0.2f), rot * Quaternion.Euler(0f, 12f, 0f), new Vector3(0.8f, 0.5f, 0.8f), wood * 0.85f);
             }
             else
             {
-                lit.Box(P(ex, 0.55f, -0.4f), rot, new Vector3(0.8f, 1.1f, 0.8f), dark);
-                lit.Box(P(ex, 1.13f, -0.4f), rot, new Vector3(0.9f, 0.08f, 0.9f), FrameInk * 1.4f);
+                lit.Box(P(ex, 0.55f, -0.2f), rot, new Vector3(0.8f, 1.1f, 0.8f), dark);
+                lit.Box(P(ex, 1.13f, -0.2f), rot, new Vector3(0.9f, 0.08f, 0.9f), FrameInk * 1.4f);
             }
         }
 

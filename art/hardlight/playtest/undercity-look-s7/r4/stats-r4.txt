@@ -1,0 +1,12 @@
+05 day before: renderers 125 draws 126 tris 291229
+hero day before: renderers 1896 draws 2855 tris 1001856
+05 night before: renderers 126 draws 127 tris 329477
+hero night before: renderers 1897 draws 2856 tris 1040104
+05 day after: renderers 127 draws 127 tris 295370
+hero day after: renderers 1907 draws 2867 tris 961167
+05 night after: renderers 128 draws 128 tris 334598
+hero night after: renderers 1908 draws 2868 tris 1000395
+05 day after: renderers 131 draws 131 tris 300722
+hero day after: renderers 1916 draws 2874 tris 1038167
+05 night after: renderers 132 draws 132 tris 338802
+hero night after: renderers 1917 draws 2875 tris 1076247
