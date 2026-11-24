@@ -94,7 +94,7 @@ namespace Hardlight.Tests
             int n = HlNightPools.Lay(src, new Vector3(70f, 3f, 100f), Vector3.right, v, c, uv, t);
             Assert.AreEqual(1, n); Assert.AreEqual(12, v.Count, "three nested strips");
             float far = 0f; foreach (var p in v) far = Mathf.Max(far, 100f - p.x);
-            Assert.Greater(far, 8f, "3 m high light: about 12 m long toward the camera (-x here)");
+            Assert.Greater(far, 10f, "3 m high light: long toward the camera (-x here)");
             Assert.Less(far, 28f, "and never past the lens");
             Assert.AreEqual(0, HlNightPools.Lay(src, new Vector3(100f, 3f, 101f), Vector3.right, v, c, uv, t), "a camera on top of the light lays none");
         }

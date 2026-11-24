@@ -112,7 +112,7 @@ namespace Hardlight.Runtime.Feel
         readonly List<Src> srcs = new List<Src>();
         Mesh streakMesh; MeshFilter smf; MeshRenderer smr; Vector3 streakCam = new Vector3(1e9f, 0f, 0f); float streakYaw = 1e9f;
         public int StreakCount { get; private set; }
-        public const float StreakReach = 75f, StreakMin = 4f, StreakLen = 4f, MoveStep = 1.5f, YawStep = 4f;
+        public const float StreakReach = 75f, StreakMin = 4f, StreakLen = 6f, StreakCap = 34f, MoveStep = 1.5f, YawStep = 4f;
         static readonly float[] StepBright = { 0.45f, 0.7f, 1.0f };
 
         /// Lays every source's streak from its foot toward the camera's ground point: length StreakLen times the light's height (4 to 14 m, never past
@@ -125,11 +125,12 @@ namespace Hardlight.Runtime.Feel
                 var s = src[i]; var d = new Vector3(cam.x - s.Foot.x, 0f, cam.z - s.Foot.z); float dist = d.magnitude;
                 if (dist < StreakMin + 2f || dist > StreakReach) continue;
                 d /= dist; if (Vector3.Dot(-d, fwd) < -0.3f) continue;   // behind the lens
-                float len = Mathf.Min(Mathf.Clamp(s.H * StreakLen, 4f, 14f), dist - 3f); if (len < 2f) continue;
+                // a reflection is as long on the screen as its light is tall, so seen from a low lens a lamp 7 m up and 25 m off reaches 15 m toward the camera
+                float len = Mathf.Min(Mathf.Clamp(s.H * StreakLen, 6f, StreakCap), dist - 3f); if (len < 2f) continue;
                 var side = new Vector3(-d.z, 0f, d.x);
                 for (int k = 0; k < 3; k++)
                 {
-                    float f = 1f - k * 0.3f, w = s.W * (1f - k * 0.25f); var col = s.C * StepBright[k]; col.a = 0.37f;
+                    float f = 1f - k * 0.3f, w = s.W * 1.4f * (1f - k * 0.25f); var col = s.C * StepBright[k]; col.a = 0.37f;
                     var o = s.Foot + Vector3.up * (0.01f + k * 0.004f); int b0 = v.Count;
                     v.Add(o - side * w); v.Add(o + side * w); v.Add(o + d * (len * f) + side * (w * 0.3f)); v.Add(o + d * (len * f) - side * (w * 0.3f));
                     for (int q = 0; q < 4; q++) { c.Add(col); uv.Add(new Vector2(0.5f, 0.5f)); }
