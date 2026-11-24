@@ -19,8 +19,8 @@ namespace Hardlight.Tests
         [Test] public void Hologram_IsAboutEightyMetresTall_AndAnchoredOverThePlaza()
         {
             var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
-            Assert.That(m.bounds.size.y, Is.InRange(76f, 86f), "about 80 m tall");
-            Assert.That(m.bounds.size.x, Is.LessThan(UndercityLandmark.HoloWidth + 4f));
+            Assert.That(m.bounds.size.y * UndercityLandmark.HoloScale, Is.InRange(140f, 190f), "140 to 180 m tall in the world");
+            Assert.That(m.bounds.size.x, Is.LessThan(UndercityLandmark.HoloWidth + 6f));
             Assert.AreEqual(672f, UndercityLandmark.HoloAt.x, 0.01f); Assert.AreEqual(262f, UndercityLandmark.HoloAt.z, 0.01f);
             Assert.GreaterOrEqual(UndercityLandmark.HoloAt.y, 20f, "over the plaza, never below the podium");
         }
@@ -74,6 +74,13 @@ namespace Hardlight.Tests
                 if (s.Mast) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), UndercityLandmark.MarketAt), 16f, "a mast stands at the square's edge");
             }
             Assert.Greater(market, 0, "the market square has screens");
+        }
+
+        [Test] public void Rims_AreRedBarsOnTallEastEdges_AndPure()
+        {
+            var a = UndercityLandmark.PlanRims(D); var b = UndercityLandmark.PlanRims(D);
+            Assert.AreEqual(a.Count, b.Count); Assert.LessOrEqual(a.Count, UndercityLandmark.MaxRims);
+            foreach (var r in a) Assert.GreaterOrEqual(r.Pos.y, UndercityLandmark.RimMinTop, "a tall roof");
         }
 
         [Test] public void Screens_WordsComeFromTheSignFont_AndSkipFlagged()

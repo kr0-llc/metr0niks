@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Ui
         VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
+        WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
@@ -137,7 +138,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
-                case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
+                case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 default: return KrewSpeaker.None;
@@ -300,12 +301,20 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
                 case HlEv.TickLatched: return LocalIdx < 0 || e.B == LocalIdx ? Once(CommsBeat.TickLatched) : CommsBeat.None;   // GDD-D171
+                case HlEv.EnemyLanded: return e.B == (int)EnemyKind.Boss && IsWarden(e.A) ? Once(CommsBeat.WardenLanded) : CommsBeat.None;   // GF-2: the Warden's touch-down
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;
             }
+        }
+
+        bool IsWarden(int id)
+        {
+            if (Raid == null) return false;
+            foreach (var en in Raid.Enemies) if (en.Id == id) return en.Kind == EnemyKind.Boss && en.W != null;
+            return false;
         }
 
         bool IsJuggernaut(int id)

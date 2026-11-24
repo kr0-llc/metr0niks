@@ -32,6 +32,7 @@ namespace Hardlight.Runtime.Feel
         public ThrowFx Throw { get; private set; }
         public EventViewsFx Round2 { get; private set; }          // the Juggernaut event, round 2 (incoming marker, smash, spray)
         public CreakFx Creak { get; private set; }
+        public WardenSafeShade SafeShade { get; private set; }     // the cyan under-hull shade (GF-2)
         public WardenFx Warden { get; private set; }               // the Warden, the Uplink boss (GDD-D133, W3)
         public DeckSmashFx Deck { get; private set; }              // the Juggernaut's road smash on the overpass (GDD-D134)
         public TandemFx Tandem { get; private set; }
@@ -80,6 +81,7 @@ namespace Hardlight.Runtime.Feel
             Round2 = new GameObject("event views fx").AddComponent<EventViewsFx>(); Round2.transform.SetParent(transform, false); Round2.Init(runner, this);
             Creak = gameObject.AddComponent<CreakFx>(); Creak.Init(runner, this);
             Warden = new GameObject("warden fx").AddComponent<WardenFx>(); Warden.transform.SetParent(transform, false); Warden.Init(runner, this);
+            SafeShade = new GameObject("warden safe shade").AddComponent<WardenSafeShade>(); SafeShade.transform.SetParent(transform, false); SafeShade.Init(runner);
             Deck = new GameObject("deck smash fx").AddComponent<DeckSmashFx>(); Deck.transform.SetParent(transform, false); Deck.Init(runner, this);
             Tandem = gameObject.AddComponent<TandemFx>(); Tandem.Init(runner);
             Stun = new GameObject("stun fx").AddComponent<StunFx>(); Stun.transform.SetParent(transform, false); Stun.Init(runner, this);
@@ -364,7 +366,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Round2.Clear(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Warden.Clear(); Deck.Clear(); Tandem.Clear(); Throw.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Round2.Clear(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Warden.Clear(); SafeShade.Clear(); Deck.Clear(); Tandem.Clear(); Throw.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
                 // (the graded-material sets are reset by ActorViews.Init, which also rebuilds the shared enemy materials and the pool: one owner)
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 Hardlight.Runtime.Dressing.UndercityLandmark.Mount(Dressing.transform, runner.Raid.District);   // the Undercity's State hologram and ad screens (S9, view only)

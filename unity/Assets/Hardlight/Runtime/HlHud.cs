@@ -48,6 +48,7 @@ namespace Hardlight.Runtime
         public static readonly Color Hazard = PInk.Hex("ffc229");                   // WEAK POINT! (canon uplink-boss-banner-v1)
         public static readonly Color SubCyan = PInk.Hex("1aa8c8");                  // the strip's sub line: crew cyan, dark enough for cream paper
         Image bw;
+        Hardlight.Runtime.Ui.WardenPips wardenPips;
         RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossResistLabel; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform abilRoot, pingRoot; Image pingCard, abilCard, tabCard; Image abilFill, pingFill; Text abilName, pingWord, tabKey;
         // the cast list (UI S4): rows 0..2 the hand slots, 3 Trace (R), 4 the shoulder (Q); a hidden row leaves no gap
@@ -328,6 +329,7 @@ namespace Hardlight.Runtime
                 { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(BossTrackX - BossTrackW * 0.5f, BossTrackY - 19); }   // drains from the right, so it is sized, not filled
                 bossResistLabel = Label(bossRoot, "RESISTED", shout, 22, PInk.Cyan, new Vector2(BossTrackX + BossTrackW * 0.5f + 70, BossTrackY), 3f); bossResistLabel.rectTransform.sizeDelta = new Vector2(140, 30);
                 bossResist.gameObject.SetActive(false); bossResistLabel.gameObject.SetActive(false);
+                wardenPips = new Hardlight.Runtime.Ui.WardenPips(bossRoot, BossTrackX, BossTrackY, BossTrackW);   // GF-3: the Warden's four legs and two platforms
                 bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
             }
             { // the Uplink strip: where the boss bar sits (the boss bar is never up while it shows: its beat goes to the top line); the beat, the sub
@@ -605,11 +607,12 @@ namespace Hardlight.Runtime
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
             bool on = boss != null && show && r.BossLanded;     // GDD-D116: the bar and its name come up at the landing, not while the boss falls
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
-            if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
+            if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); wardenPips.Tick(null, 0f, false); return; }
             if ((int)boss.Boss != bossKindShown) { bossKindShown = (int)boss.Boss; bossLabelText.text = BossLabel = Ui.PlayerWords.BossName(boss.Boss); }
             PlaceBossBar(boss, cam, ExtractHud.OnTop(r) && r.State == RaidState.Playing);   // the beat under the bar: docked near the top (review S5)
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
             bossFill.fillAmount = share;
+            wardenPips.Tick(boss, Time.unscaledDeltaTime, Hardlight.Runtime.Feel.FeelSettings.Reduced);
             bool resist = boss.Off > 0f;
             if (bossResist.gameObject.activeSelf != resist) { bossResist.gameObject.SetActive(resist); bossResistLabel.gameObject.SetActive(resist); }
             if (resist) bossResist.rectTransform.sizeDelta = new Vector2(BossTrackW * Hardlight.Runtime.Feel.OffLook.ResistShare(boss.Off), 8f);
