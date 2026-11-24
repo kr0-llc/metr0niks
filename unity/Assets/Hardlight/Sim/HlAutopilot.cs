@@ -336,7 +336,8 @@ namespace Hardlight.Sim
                 // stranded (a roof the ordinary graph cannot leave, a plateau only a jet reaches): the pilot's own drop and jet edges, a fallback; enemies never use them
                 if (n0 >= 0 && n0 < walk.Dist.Length && walk.Dist[n0] == int.MaxValue) { r.Nav.FlowAuto(walk, goal1); walkAuto = true; }
             }
-            int n = n0, nx = walkAuto ? r.Nav.DownhillAuto(walk, n) : r.Nav.Downhill(walk, n), nn = nx >= 0 ? (walkAuto ? r.Nav.DownhillAuto(walk, nx) : r.Nav.Downhill(walk, nx)) : -1;
+            int n = n0;
+            int nx = walkAuto ? r.Nav.DownhillAuto(walk, n) : r.Nav.Downhill(walk, n), nn = nx >= 0 ? (walkAuto ? r.Nav.DownhillAuto(walk, nx) : r.Nav.Downhill(walk, nx)) : -1;
             float tx = gx, tz = gz;
             if (nn >= 0) { tx = r.Nav.NX[nn]; tz = r.Nav.NZ[nn]; }
             else if (nx >= 0) { tx = r.Nav.NX[nx]; tz = r.Nav.NZ[nx]; }
