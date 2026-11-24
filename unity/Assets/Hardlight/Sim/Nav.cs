@@ -268,6 +268,7 @@ namespace Hardlight.Sim
         // fallback: the autopilot asks for them only when the ordinary flow does not reach its node.
         // DropMax 96 is the district's height: a mech takes no fall damage at any height (only a collapse landing hurts; HlTune.Gravity), so no drop is illegal and the
         // limit is only 'inside the map'. The scripted pilot only; enemies never get these edges.
+        public const bool UseJetEdges = false;   // FINDING: a jet edge lands the pilot on a ledge under an overhang where the graph has no node (the 11 m headroom rule), so it stranded on the plateau at (273, 9, 119); drops alone bring every other spot down and straight steering handles that plateau
         public const int DropMax = 96, JetRiseMax = 12, ReachCols = 5, JetCols = 5;
 
         // True when a mech on m can walk off toward n (a lower node within ReachCols columns) and fall: the fall column over n and the way out at m's height are clear.
@@ -313,7 +314,7 @@ namespace Hardlight.Sim
                     {
                         if (!Alive[m] || m == n) continue;
                         int rise = NY[n] - NY[m];
-                        if (rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp) { if (jetEdge(m, n)) into.Add(m); }              // jet up m -> n
+                        if (UseJetEdges && rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp) { if (jetEdge(m, n)) into.Add(m); }              // jet up m -> n
                         else if (near && -rise > HlTune.NavMaxDrop && dropEdge(m, n)) into.Add(m);                       // walk off m -> n
                     }
                 }
@@ -365,7 +366,7 @@ namespace Hardlight.Sim
                     {
                         if (!Alive[t] || t == n || f.Dist[t] >= bd) continue;
                         int rise = NY[t] - NY[n];
-                        if ((rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp && jetEdge(n, t)) || (near && -rise > HlTune.NavMaxDrop && dropEdge(n, t))) { bd = f.Dist[t]; best = t; }
+                        if ((UseJetEdges && rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp && jetEdge(n, t)) || (near && -rise > HlTune.NavMaxDrop && dropEdge(n, t))) { bd = f.Dist[t]; best = t; }
                     }
                 }
             return best;
