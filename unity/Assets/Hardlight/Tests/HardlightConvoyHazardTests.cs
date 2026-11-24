@@ -130,11 +130,23 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void APour_Burns25ASecondToAGroundEnemy()
+        public void APour_Burns50ASecondToAGroundEnemy()   // GDD-D195 (12), Accepted (kr0 2026-11-24, "Yes, double it"): twice a slag pool's 25
         {
             var r = With(HazardKind.Pour); var w = Walker(r, Ax(r), Az(r)); r.DevTripHazard(0); Steps(r, Tell, d => { w.X = Ax(d); w.Z = Az(d); });
             float hp = w.Hp; Steps(r, 60, d => { w.X = Ax(d); w.Z = Az(d); w.Y = Rec(d).Rects[0].Y; });
+            Assert.AreEqual(50f, hp - w.Hp, 1f);
+        }
+
+        [Test]
+        public void ASabotageSlagPool_StillBurns25ASecond()   // (12) is the Convoy hazard's pour only: a vat's pool keeps D165's 25
+        {
+            var r = With(HazardKind.Pour); var a = Rec(r).Rects[0]; r.DevTripHazard(0); Steps(r, Tell);   // the Convoy pour turns pools on; the vat pool sits 40 m off it
+            int ox = 40; float cx = (a.X0 + a.X1) * 0.5f + ox, cz = (a.Z0 + a.Z1) * 0.5f;
+            r.Pools.Add(new SlagPool { Id = 999, Vat = 0, By = -1, X0 = a.X0 + ox, Z0 = a.Z0, X1 = a.X1 + ox, Z1 = a.Z1, Y = a.Y, Life = 60 * 10 });
+            var w = Walker(r, cx, cz); float hp = w.Hp;
+            Steps(r, 60, d => { w.X = cx; w.Z = cz; w.Y = a.Y; });
             Assert.AreEqual(25f, hp - w.Hp, 1f);
+            Assert.AreEqual(2f, MissionTune.Default.HazPourEnemyMul);
         }
 
         [Test]
