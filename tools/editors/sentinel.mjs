@@ -6,8 +6,8 @@
 // oldest batch runs first, then idle interactive Editors. Never kr0's checkout (HL_IDLE_KEEP) or a project with Temp/hl-keep-open.
 // Log: ~/.local/share/metr0niks-editors/sentinel.log (HL_IDLE_DIR); a line only when it acts or the machine is under pressure.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, SILENT_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
-import { editors, mem, shm, load1, cores, limits, sleep, mainCheckout } from './probe.mjs';
+import { pruneLibraries, PRUNE_BELOW_GB, PRUNE_TO_GB, PRUNE_IDLE_H, plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, SILENT_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
+import { editors, mem, shm, load1, cores, limits, sleep, mainCheckout, disk } from './probe.mjs';
 
 const dry = process.argv.includes('--dry-run');
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? Number(process.env[k]) : d);
@@ -92,15 +92,43 @@ if (term.length) { await sleep(20000); const left = term.filter(alive); left.for
 
 // Scene backups (Temp/__Backupscenes) left by a crash or a kill make the next interactive start ask "Scene Backup Detected" and wait.
 // For every project no Editor has open, move them to scene-backups/ (kept, never deleted). kr0's checkout is left alone.
-const open = new Set(editors().map(e => e.project)); const dev = path.join(os.homedir(), 'Developer');
-const roots = []; const add = d => { const u = path.join(d, 'unity'); if (fs.existsSync(path.join(u, 'Temp/__Backupscenes'))) roots.push(u); };
-try { for (const n of fs.readdirSync(dev)) add(path.join(dev, n)); } catch {}
-try { const wt = path.join(dev, 'Metr0niks/.claude/worktrees'); for (const n of fs.readdirSync(wt)) add(path.join(wt, n)); } catch {}
+function projectDirs() {   // every <checkout>/unity under ~/Developer and the Metr0niks worktrees
+  const dev = path.join(os.homedir(), 'Developer'); const out = [];
+  const add = d => { const u = path.join(d, 'unity'); if (fs.existsSync(path.join(u, 'Assets'))) out.push(u); };
+  try { for (const n of fs.readdirSync(dev)) add(path.join(dev, n)); } catch {}
+  try { const wt = path.join(dev, 'Metr0niks/.claude/worktrees'); for (const n of fs.readdirSync(wt)) add(path.join(wt, n)); } catch {}
+  return out;
+}
+const open = new Set(editors().map(e => e.project));
+const roots = projectDirs().filter(u => fs.existsSync(path.join(u, 'Temp/__Backupscenes')));
 for (const u of roots) {
   if (open.has(u) || keep.has(u)) continue;
   const to = path.join(dir, 'scene-backups', `${u.replace(/^\/+/, '').replace(/[^A-Za-z0-9._-]+/g, '_')}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
   if (dry) { log(`  would move scene backups of ${u} to ${to}`); continue; }
   try { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(path.join(u, 'Temp/__Backupscenes'), to); log(`  moved scene backups of ${u} to ${to} (so its next start does not stop on "Scene Backup Detected")`); }
   catch (err) { log(`  could not move scene backups of ${u}: ${err.message}`); }
+}
+
+// Low disk: delete the Unity Library (a cache Unity rebuilds on the next open) of projects nobody has used for 2 days, oldest first.
+// Never kr0's checkout, a utest pool folder (Metr0niks-run-<n>), the deploy clone (Metr0niks-web), an open project or hl-keep-open.
+const diskGB = disk();
+if (diskGB < env('HL_SENTINEL_PRUNE_BELOW_GB', PRUNE_BELOW_GB)) {
+  const openNow = new Set(editors().map(e => e.project)); const h = Date.now() / 3.6e6; const libs = [];
+  const mt = f => { try { return fs.statSync(f).mtimeMs / 3.6e6; } catch { return 0; } };
+  for (const u of projectDirs()) {
+    if (!fs.existsSync(path.join(u, 'Library'))) continue;
+    const last = Math.max(...['Library', 'Library/ArtifactDB', 'Library/SourceAssetDB', 'Logs', 'Temp'].map(f => mt(path.join(u, f))));
+    const prot = keep.has(u) || /\/Metr0niks-(run-\d+|web)\/unity$/.test(u) || fs.existsSync(path.join(u, KEEP_FILE));
+    libs.push({ project: u, idleH: h - last, open: openNow.has(u), protected: prot });
+  }
+  const sizeGB = u => { try { return Number(execFileSync('du', ['-sk', path.join(u, 'Library')], { encoding: 'utf8', timeout: 120000 }).split('\t')[0]) / 1048576; } catch { return 0; } };
+  const pr = pruneLibraries(libs, diskGB, sizeGB, { belowGB: env('HL_SENTINEL_PRUNE_BELOW_GB', PRUNE_BELOW_GB), toGB: env('HL_SENTINEL_PRUNE_TO_GB', PRUNE_TO_GB), idleH: env('HL_SENTINEL_PRUNE_IDLE_H', PRUNE_IDLE_H) });
+  if (pr.length) log(`${dry ? '[dry] ' : ''}disk ${diskGB.toFixed(0)} GB free (prunes under ${env('HL_SENTINEL_PRUNE_BELOW_GB', PRUNE_BELOW_GB)}): ${pr.length} idle Unity Libraries to remove`);
+  for (const l of pr) {
+    const what = `${l.project}/Library (${l.gb.toFixed(1)} GB, idle ${Math.round(l.idleH)} h)`;
+    if (dry) { log(`  would remove ${what}`); continue; }
+    if (editors().some(e => e.project === l.project)) { log(`  skipped ${what}: an Editor opened it`); continue; }
+    try { fs.rmSync(path.join(l.project, 'Library'), { recursive: true, force: true }); log(`  removed ${what}`); } catch (err) { log(`  could not remove ${what}: ${err.message}`); }
+  }
 }
 if (!p.level && !close.length && !acts.length) console.log(`ok: ${head}`);
