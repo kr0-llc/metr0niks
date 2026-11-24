@@ -40,3 +40,9 @@ UcLot.Y above 0 is an upper building: roof dressing must skip the covered part o
 
 ## Tests
 Sim tier (simtest): NoNarrowSlots, tallest roof, half-district, AuthoredMap, Vault, Relay, Uplink green. Red only: recorded hash pins, and layout-pinned scenario fixtures that stood on the old slum (HardlightSquadTests x5 at 150,308; HardlightEnemyTests sniper x2 and WalkerPackTests lurker at the insertion; ItemTests autopilot). They pass on the old json; re-pin or ask for frozen windows. UndercityMassingTests are red on main already.
+
+## Round 2 (lead steering)
+- Lanes: only the insertion street and the spine keep 30 m; the other slum streets are 20 m wall to wall, 7 more 14 to 16 m lanes through the blocks. Captures: day- and night- 02, 03, 06, C1, C2, D8, S1-stack. Density is bounded by the 8 % cap: 12 kit pieces fill the slum (about 110 buildings); more crowding needs more kit pieces or a looser cap (a decision for the lead).
+- Unity: compile 0 errors; HardlightDistrictScaleTests 6/6 (NoSpawnInsideGeometry green); UndercityKitTests 6/7 then the lot-voxel test was fixed (skips columns under a stacked upper), not re-run in Unity. Other Unity classes not run (the hold ran over: the status grep in the session script never matched).
+- F, boss flow (HardlightUndercityBossFlowTests, sim tier): the boss (9 m footprint, 16 m air) never climbs a ramp or stair or passes under the 14 m deck, so it only reaches a goal on its own level. Two island tests are Ignored with the finding: the skybridge over the spine street (RaidGen) splits band 4 (every boss-fitting ground node south of z 200 is cut off from the megablock relay), and 19 % of the podium's boss nodes are cut off from the extraction point. Both are RaidGen changes, not the map.
+- G: HardlightUndercityRoutesTests (from main) not red here.
