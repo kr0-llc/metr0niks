@@ -99,6 +99,34 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Smog_Volume_NeutralSplitToningAndLowerSaturation_OffLeavesBothAsToday()
+        {
+            var vol = HlNeonPost.VolumeForTests(1.0f, 0.7f, 0.55f, Color.white);
+            var post = new HlNeonPost();
+            try
+            {
+                var before = HlNeonPost.ReadForTests(vol);   // InkVolumeFactory's own: violet shadows
+                post.ApplyForTests(vol, HlDayNight.FoundryDay, 0f, false);
+                var off = HlNeonPost.ReadForTests(vol);
+                Assert.That(off.Saturation, Is.EqualTo(0f), "smog off: the saturation the caller gave");
+                Assert.That(off.SplitShadows, Is.EqualTo(before.SplitShadows), "smog off: the Volume's split toning as today");
+                Assert.That(off.SplitBalance, Is.EqualTo(before.SplitBalance));
+                post.ApplyForTests(vol, HlDayNight.SmogDay, 0f, true);
+                var on = HlNeonPost.ReadForTests(vol);
+                Assert.That(on.Saturation, Is.InRange(-30f, -20f)); Assert.That(on.Saturation, Is.EqualTo(HlDayNight.SmogSaturation));
+                Assert.That(on.SplitShadows, Is.EqualTo(HlDayNight.SmogShadows)); Assert.That(on.SplitBalance, Is.EqualTo(0f));
+                Assert.That(Mathf.Abs(on.SplitShadows.b - on.SplitShadows.r), Is.LessThan(0.05f), "neutral, not violet");
+                Assert.That(Mathf.Abs(on.SplitHighlights.b - on.SplitHighlights.r), Is.LessThan(0.08f));
+                Assert.That(Mathf.Abs(before.SplitShadows.b - before.SplitShadows.r), Is.GreaterThan(0.1f), "the Volume's own is violet (so the test means something)");
+                post.ApplyForTests(vol, HlDayNight.FoundryDay, 0f, false);   // back off: both as today
+                var back = HlNeonPost.ReadForTests(vol);
+                Assert.That(back.Saturation, Is.EqualTo(0f)); Assert.That(back.SplitShadows, Is.EqualTo(before.SplitShadows));
+            }
+            finally { post.ReleaseForTests(vol); HlNeonPost.FreeVolumeForTests(vol); }
+            Assert.That(HlDayNight.VolumeSaturation(false, -18f), Is.EqualTo(-18f)); Assert.That(HlDayNight.VolumeSaturation(true, -18f), Is.EqualTo(-25f));
+        }
+
+        [Test]
         public void Smog_OtherDistricts_AreNeverTouched()
         {
             var uc = new[] { HlDayNight.Blend(0f, false), HlDayNight.Blend(0.5f, false), HlDayNight.Blend(1f, false), HlDayNight.Blend(0f, false, true), HlDayNight.Blend(1f, false, true), HlDayNight.Blend(0.3f, false, true) };
