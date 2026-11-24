@@ -13,7 +13,7 @@ Method as `../README.md`: op 2 Convoy `convoy 4242`, chase pitch 5, photo mode, 
 - `HlInkOutline.shader` sky pass: under smog only, world-fixed flat dark smog masses (fbm on azimuth and elevation, slow drift `_HlSkyT * 0.0025`, two flat bands) from elevation 10 degrees up, so the ochre horizon band is untouched.
 
 ## Frame cost
-One mesh, one renderer, one material: still 2 draws (forward and depth-normals), no shadow caster. Puffs 70 to 139 (vertices 280 to 556, triangles 278 to 278x2). The sky roll adds three fbm taps in the sky branch only (no extra draw). GPU ms unmeasured; fill is the risk (45 m puffs, 22 s life) and was not profiled on the web build.
+One mesh, one renderer, one material: still 2 draws (forward and depth-normals), no shadow caster. Puffs 70 to 139 (vertices 280 to 556, triangles 140 to 278). The sky roll adds three fbm taps in the sky branch only (no extra draw). GPU ms unmeasured; fill is the risk (45 m puffs, 22 s life) and was not profiled on the web build.
 
 ## Median luma (PIL, Rec.709, 640 x 360; sky = top 35 %). The mock is 0.181 (sky 0.180)
 | Station | round 3 | F4 | sky r3 / F4 |
