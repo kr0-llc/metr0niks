@@ -52,6 +52,18 @@ namespace Hardlight.Runtime.Feel
         /// 0.1 so the steep glazing counts too (walls are 0), the glow to 0.2 and the lit albedo to 0.3, so a lit roof is a warm line in the grade.
         public const float KitUpNy = 0.1f, KitNorthGain = 0.2f, KitNorthAlbedo = 0.3f;
         public const byte KitAlwaysLit = 255;
+        /// F3 molten glow (look smog): the Foundry's smog day blooms about as its dusk does (threshold 1.05, intensity 0.95: the hot faces are HDR, a lit wall is not),
+        /// easing to the shared night's values as the post blend rises. Smog off: the day values as they were.
+        public const float SmogDayBloomThreshold = 1.05f, SmogDayBloomIntensity = 0.95f;
+        /// F3 day-gain exemption (look smog): an always-lit amber pane (the tap holes, the furnace band) holds full gain by day, not KitBandDayGain, so the orange
+        /// stands in a dim smoggy day. The molten glow draws its own hot face over such a pane at full gain by day (HlMoltenGlow), so this twin is what the HlInkLit
+        /// block would read once its `kDay` takes the same flag (a shader change, requested on BOARD.md); smog false is KitGlowGain as it was.
+        public static float KitGlowGain(float wt, byte a, bool amber, bool up, bool smog)
+        {
+            if (!smog || a < KitAlwaysLit || !amber) return KitGlowGain(wt, a, amber, up);
+            return Mathf.Lerp(1f, KitWinNightGain, Mathf.Clamp01(wt)) * (up ? KitNorthGain : 1f);
+        }
+
         /// The vertex alpha for a pane whose roll is 0..99 (KitPlan.LitRoll): 0..251, so roll r reads back as r / 100 in the shader.
         public static byte KitRollAlpha(int roll) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(roll, 0, 99) * 2.54f), 0, 254);
         /// How lit a pane is (0..1) at window schedule wt for vertex alpha a.
@@ -177,6 +189,8 @@ namespace Hardlight.Runtime.Feel
         public HlWeather Weather { get; private set; }
         /// The Foundry street fog and lamp glow (HlLookFog; op 2 only, `look fog`).
         public HlLookFog Fog { get; private set; }
+        /// F3: the molten glow (hot faces, pour, shafts, pools under armed slag hazards), `look smog` only.
+        public HlMoltenGlow Molten { get; private set; }
         static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky"), SmogFogId = Shader.PropertyToID("_HlSmogFog"), SmogSkyId = Shader.PropertyToID("_HlSmogSky");
 
         /// The blend this look should show now: the `look night` switch, else the sim's Raid.NightBlend (a pure function of the Tick, so every
@@ -328,6 +342,7 @@ namespace Hardlight.Runtime.Feel
             if (neonPost == null) neonPost = new HlNeonPost();
             var pv = v;
             if (!neon) { var d = Day; pv.BloomThreshold = d.BloomThreshold; pv.BloomIntensity = d.BloomIntensity; pv.BloomScatter = d.BloomScatter; pv.BloomTint = d.BloomTint; pv.LutWeight = 0f; pv.PostExposure = 0f; pv.ContrastAdd = 0f; }
+            if (smogNow) { pv.BloomThreshold = Mathf.Lerp(SmogDayBloomThreshold, pv.BloomThreshold, post); pv.BloomIntensity = Mathf.Lerp(SmogDayBloomIntensity, pv.BloomIntensity, post); }   // F3: the Foundry's smog day blooms like its dusk, so a hot core glows; night is the shared night's
             var profile = vol != null ? vol.sharedProfile : null;
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
@@ -432,6 +447,7 @@ namespace Hardlight.Runtime.Feel
 
             Weather = gameObject.AddComponent<HlWeather>(); Weather.Init(r);
             Fog = gameObject.AddComponent<HlLookFog>(); Fog.Init(r, Weather);
+            Molten = new GameObject("molten glow root").AddComponent<HlMoltenGlow>(); Molten.transform.SetParent(transform, false); Molten.Init(r);   // F3: draws only under `look smog` on the Foundry
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
