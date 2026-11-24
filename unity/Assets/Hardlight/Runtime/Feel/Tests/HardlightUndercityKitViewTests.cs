@@ -117,6 +117,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void UndercityStreet_IsNeutralGrey_NotViolet_AndOtherDistrictsKeepTheirs()
+        {
+            Assert.That(BoardPalette.UndercityRole(Hardlight.Gen.Ink.Street, BuildingKind.None, out var c), Is.True);
+            Assert.That(Mathf.Abs(c.b - c.r), Is.LessThan(0.06f), "no violet cast: blue stays within 6% of red");
+            Assert.That(c.g, Is.GreaterThanOrEqualTo(Mathf.Min(c.r, c.b) - 0.001f), "green is not the lowest channel (that is the violet)");
+            Assert.That(c.r, Is.LessThan(0.35f), "still a dark asphalt");
+            BoardPalette.UndercityLevel = false;
+            try { Assert.That(BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Band.Undercity), Is.EqualTo(BoardPalette.FlatBase(Hardlight.Gen.Ink.Street, Color.black)), "off the Undercity the street keeps its colour"); }
+            finally { BoardPalette.UndercityLevel = false; }
+        }
+
+        [Test]
         public void Whole_IsFalse_FromTheFirstHit()
         {
             var c = new Chunk { Id = 2, Hp = 100f, MaxHp = 100f, State = ChunkState.Standing };
