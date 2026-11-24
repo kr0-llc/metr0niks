@@ -14,7 +14,8 @@ namespace Hardlight.Tests
         {
             var r = new Raid(RaidSpec.Convoy(2).With(s => s.Tune = MissionTune.Default.With(t => t.SoloAct3Stagger = stagger)), 4, players, true, 4);
             foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
-            r.DevConvoyTo(4); r.DevConvoyLeave(); r.Enemies.Clear(); r.Garrisons.Clear(); r.Calm = 0f;
+            r.DevConvoyTo(4); r.DevConvoyLeave(); r.Act = 3;   // act 3 starts at checkpoint 2's clear in play; DevConvoyLeave skips the clear, so set it as play would
+            r.Enemies.Clear(); r.Garrisons.Clear(); r.Calm = 0f;
             var times = new List<float>(); float last = -1f;
             for (int t = 0; t < 60 * 150 && r.State == RaidState.Playing && r.CurStop < 0; t++)
             {

@@ -145,7 +145,7 @@ namespace Hardlight.Tests
                     s.Mouths++;
                     int nx = p.Cx + DX[p.Dir], nz = p.Cz + DZ[p.Dir];
                     for (int k = 0; k < p.Cy; k++) if (g.Get(nx, k, nz) == 0) { s.Fail("mouths", seed, "mouth over a deck at y " + p.Cy); break; }
-                    if (HlDressing.FreeRun(g, p.Cx, p.Cy, p.Cz, p.Dir) < UndercityPlan.LaneWidth) s.Fail("mouths", seed, "mouth on an alley");
+                    if (HlDressing.FreeRun(g, p.Cx, p.Cy, p.Cz, p.Dir) < UndercityPlan.LaneWidth && !UndercityPlan.InLaneZone(p.Cx, p.Cz)) s.Fail("mouths", seed, "mouth on an alley");
                     foreach (var v in vaults) if (D2(v, p.Pos.x, p.Pos.z) < UndercityPlan.VaultKeep - 2f) s.Fail("mouths", seed, "mouth by a vault door");
                     foreach (var c in cams) if (D2(c, p.Pos.x, p.Pos.z) < UndercityPlan.CameraKeep - 2f) s.Fail("mouths", seed, "mouth under a camera");
                 }
@@ -166,7 +166,7 @@ namespace Hardlight.Tests
                 }
 
                 // nothing over a street below 12 m but wall signs: lines keep 12 m over everything under their sag
-                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p) && !UndercityPlan.IsMarketStall(p) && !UndercityPlan.IsGroundMark(p))
+                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p) && !UndercityPlan.IsMarketStall(p) && !UndercityPlan.IsGroundMark(p) && !UndercityPlan.IsLaneWall(p))
                 {
                     float low = Mathf.Min(p.Pos.y, p.End.y) - p.Sag;
                     if (p.Size.x < UndercityPlan.LineGauge - 1e-4f) s.Fail("over", seed, "line gauge " + p.Size.x);

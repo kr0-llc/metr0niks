@@ -221,7 +221,7 @@ namespace Hardlight.Runtime.Feel
                 var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.4f;
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f, toCam, 3.4f, 0.7f, WarmWhite);   // the source first (the pool dedupe must not drop it)
                 long key = (((long)Mathf.FloorToInt(ctr.x / 3f) << 32) ^ (uint)(Mathf.FloorToInt(ctr.z / 3f) * 64)) ^ 0x77; if (!taken.Add(key)) continue;
-                b.Pool(ctr, along, n, 3.4f, 2.8f, Sodium, (byte)(b.N * 11));
+                b.Pool(ctr, along, n, 4.6f, 3.6f, Sodium, (byte)(b.N * 11));
             }
             // lit signs, awnings, frames and screens of the Undercity pieces: street-level sources too (no pool, the lobe only)
             foreach (var p in d.Uc)

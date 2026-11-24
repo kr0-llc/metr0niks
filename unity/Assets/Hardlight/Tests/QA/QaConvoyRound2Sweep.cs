@@ -129,7 +129,7 @@ namespace Hardlight.Tests.QA
             float truckDmg = 0, truckRunner = 0, truckOther = 0, truckNoSrc = 0; int truckHitsRunner = 0, truckHitsOther = 0; string exc = null;
             int lastHitId = -1, lastHitHaz = -1; bool lastMechHitHaz = false;
             var wsp = new int[3]; var rams = new int[3]; var shots = new int[3]; float deathT = -1f;
-            var lateDmg = new SortedDictionary<int, float>(); string deathCtx = "";
+            var lateDmg = new SortedDictionary<int, float>(); string deathCtx = ""; var pieces = new List<float>(); float lastPiece = -1f;
             try
             {
                 while (r.State == RaidState.Playing && r.Tick < cap)
@@ -150,8 +150,10 @@ namespace Hardlight.Tests.QA
                             if (r.DevTripHazard(i, 0)) { acc[i].HandsTripped = true; handsTrips++; }
                         }
                     }
+                    int bodies0 = r.Enemies.Count;
                     r.Step(inp);
                     float t = r.Tick * dt;
+                    if (r.Act >= 3 && (r.Events.Exists(e => e.Type == HlEv.AmbushDrop) || r.Enemies.Count >= bodies0 + 2) && t - lastPiece > 1f) { pieces.Add(t); lastPiece = t; }   // act 3 set pieces landing (for the stagger read)
                     // runners crossing hazard areas, this tick
                     foreach (var e in r.Enemies)
                     {
@@ -246,7 +248,7 @@ namespace Hardlight.Tests.QA
             }
             var o = new JObj().Put("who", who).Put("seed", seed).Put("alert", alert).Put("outcome", outcome).Put("delivered", r.Delivered).Put("reachedCp2", cp2).Put("clearedCp2", cp2Clear)
                 .Put("seconds", R1(sec)).Put("runMin", R1((deliveredAt > 0 ? deliveredAt : sec) / 60f)).Put("clockAtDock", R1(clockAtDock)).Put("dockClock", R1(dockClock)).Put("pilotDeaths", deaths)
-                .Put("deathT", R1(deathT)).Put("deathCtx", deathCtx).Put("lateDmg", string.Join(" ", lateDmg.Select(k => k.Key + ":" + Math.Round(k.Value)))).Put("walkersPerMin", string.Join(",", wsp)).Put("ramsPerMin", string.Join(",", rams)).Put("shotsPerMin", string.Join(",", shots)).Put("truckMin", R3(truckMin)).Put("truckEnd", R3(truckEnd)).Put("truckDmg", R1(truckDmg)).Put("truckDmgRunner", R1(truckRunner)).Put("truckDmgOther", R1(truckOther + truckNoSrc))
+                .Put("deathT", R1(deathT)).Put("act3Pieces", string.Join(",", pieces.Select(x => Math.Round(x)))).Put("deathCtx", deathCtx).Put("lateDmg", string.Join(" ", lateDmg.Select(k => k.Key + ":" + Math.Round(k.Value)))).Put("walkersPerMin", string.Join(",", wsp)).Put("ramsPerMin", string.Join(",", rams)).Put("shotsPerMin", string.Join(",", shots)).Put("truckMin", R3(truckMin)).Put("truckEnd", R3(truckEnd)).Put("truckDmg", R1(truckDmg)).Put("truckDmgRunner", R1(truckRunner)).Put("truckDmgOther", R1(truckOther + truckNoSrc))
                 .Put("truckHitsRunner", truckHitsRunner).Put("truckHitsOther", truckHitsOther).Put("runnersSeen", runnerIds.Count)
                 .Put("kills", killsAll).Put("hazardKills", killsHaz).Put("handsTrips", handsTrips).Put("hazardsFired", r.HazardGroupsFired).Put("hazardGroups", r.HazardGroups)
                 .Put("hazards", hl).Put("cpuMs", (int)sw.ElapsedMilliseconds);

@@ -102,6 +102,7 @@ namespace Hardlight.Runtime.Dressing
             var kit = KitMesh(p);
             if (UndercityPlan.IsMarketStall(p)) { Stall(p, lit, neon); return; }
             if (UndercityPlan.IsGroundMark(p)) { GroundMark(p, lit); return; }
+            if (UndercityPlan.IsLaneWall(p)) { LaneWall(p, lit); return; }
             if (p.Band == UcBand.Line) { Line(p, lit, neon); return; }
             if (p.Shape == UcShape.Puddle) { Puddle(halo, p.Pos, p.Dir, p.Size.x, p.Size.z, col, PuddleOuter, PuddleInner, p.Variant, phase); return; }
             if (OnRoof(p) && p.Shape != UcShape.RoofFrame) { RoofClutter(p, kit, lit, neon); return; }
@@ -556,6 +557,37 @@ namespace Hardlight.Runtime.Dressing
             lit.Box(f + Vector3.up * (top - 0.04f), Quaternion.Euler(4f, 0f, ((p.Variant & 1) == 0 ? 5f : -5f)), new Vector3(s.x, 0.08f, s.z), cloth);
         }
         static readonly Color dark2 = new Color(0.1f, 0.1f, 0.15f);
+
+        // A lane wall piece (S7 round 6b), flush to the face, on the lit material only (never a lit sign): 0 AC unit, 1 balcony, 2 pipe, 3 painted sign board.
+        static void LaneWall(in UcPiece p, HlDressing.MeshB lit)
+        {
+            var n = HlDressing.Outward(p.Dir); var rot = Quaternion.LookRotation(n, Vector3.up); var right = rot * Vector3.right; var up = Vector3.up;
+            var col = new Color(p.End.x, p.End.y, p.End.z); var s = p.Size; var c = p.Pos; uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 803, 3);
+            switch (p.Group - UndercityPlan.LaneGroup)
+            {
+                case 0:   // AC unit: body, louvre face, a dark fan disc
+                    lit.Box(c, rot, s, col);
+                    lit.Box(c + n * (s.z * 0.5f - 0.02f), rot, new Vector3(s.x - 0.2f, s.y - 0.2f, 0.06f), col * 0.7f);
+                    lit.Box(c + n * (s.z * 0.5f + 0.01f) + right * (s.x * 0.2f), rot, new Vector3(0.5f, 0.5f, 0.04f), FrameInk);
+                    break;
+                case 1:   // balcony: slab, rail and a few pots
+                    lit.Box(c - up * (s.y * 0.5f - 0.07f), rot, new Vector3(s.x, 0.14f, s.z), col);
+                    lit.Box(c + n * (s.z * 0.5f - 0.05f) + up * 0.1f, rot, new Vector3(s.x, s.y - 0.1f, 0.06f), col * 1.25f);
+                    foreach (float sx in Sides) lit.Box(c + right * (sx * (s.x * 0.5f - 0.05f)) + n * (s.z * 0.5f - 0.05f) + up * 0.1f, rot, new Vector3(0.06f, s.y - 0.1f, 0.06f), col);
+                    lit.Box(c - up * (s.y * 0.5f - 0.35f) + right * (s.x * 0.2f), rot, new Vector3(0.5f, 0.45f, 0.4f), H(Wood[h % (uint)Wood.Length]));
+                    break;
+                case 2:   // pipe: a vertical run with two clamps
+                    lit.Box(c, rot, new Vector3(s.x, s.y, s.z - 0.1f), col);
+                    for (int i = 0; i < 3; i++) lit.Box(c + up * (s.y * (0.15f + i * 0.3f) - s.y * 0.5f), rot, new Vector3(s.x + 0.12f, 0.12f, s.z), col * 0.7f);
+                    break;
+                default:  // painted sign board: field and two dark strokes (no words, no glow)
+                    lit.Box(c, rot, s, col);
+                    lit.Box(c + n * (s.z * 0.5f + 0.01f), rot, new Vector3(s.x - 0.12f, s.y - 0.12f, 0.03f), col * 1.12f);
+                    lit.Box(c + n * (s.z * 0.5f + 0.03f) + right * (-s.x * 0.12f), rot, new Vector3(s.x * 0.5f, 0.1f, 0.03f), FrameInk);
+                    lit.Box(c + n * (s.z * 0.5f + 0.03f) + right * (s.x * 0.08f) - up * 0.14f, rot, new Vector3(s.x * 0.3f, 0.08f, 0.03f), FrameInk);
+                    break;
+            }
+        }
 
         static readonly string[] Wood = { "8a6a58", "a8786f", "6f5a4a", "c8a878" };
 
