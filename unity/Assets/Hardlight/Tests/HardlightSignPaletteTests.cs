@@ -1,3 +1,4 @@
+using Hardlight.Gen;
 using Hardlight.Runtime.Dressing;
 using NUnit.Framework;
 using UnityEngine;
@@ -37,6 +38,40 @@ namespace Hardlight.Tests
         {
             foreach (var role in new[] { UcColour.Food, UcColour.Repair, UcColour.Salvage, UcColour.Bar, UcColour.BarWhite, UcColour.Warm })
                 Assert.IsTrue(InPalette(UndercityPlan.ColourOf(role)), role.ToString());
+        }
+
+        // The sweep the sample cases missed: every glow face of every kit building on the map, through the recolour DrawKit uses.
+        [Test]
+        public void KitGlow_EveryFaceOfEveryKitLotIsInThePaletteOnceRecoloured()
+        {
+            var lv = RaidGen.Generate(1, 1); var seen = new System.Collections.Generic.HashSet<string>(); int faces = 0;
+            foreach (var l in lv.Under.Lots)
+            {
+                var sh = UndercityKitView.ShapeOf(l); if (sh == null) continue;
+                var m = UndercityKitView.MeshNamed(sh.Mesh); if (m == null) continue;
+                bool civic = UndercityKitView.IsCivic(l);
+                var k = UndercityHousingView.Data(m);
+                for (int t = 0; t < k.T.Length; t += 3)
+                {
+                    if (!k.Glow[t / 3]) continue;
+                    for (int v = 0; v < 3; v++)
+                    {
+                        var c = UndercityKitView.GlowOf(civic, UndercityKitView.Colour(k.C[k.T[t + v]]), new Vector3(l.KX + k.V[k.T[t]].x, k.V[k.T[t]].y, l.KZ + k.V[k.T[t]].z));
+                        Assert.IsTrue(InPalette(c.gamma), $"{sh.Mesh} (civic {civic}) glow {c.gamma}");
+                        faces++;
+                    }
+                }
+            }
+            Assert.Greater(faces, 1000, "the sweep saw the glow faces");
+        }
+
+        // The lit window accents live in the shader: pink, cyan and violet literals there are the Krew's colours on somebody's window.
+        [Test]
+        public void WindowShader_NoPinkCyanOrVioletLiteral()
+        {
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
+            foreach (var lit in new[] { "1.0, 0.31, 0.6", "0.27, 0.88, 1.0", "0.5776, 0.0742", "0.0395, 0.7529" })
+                Assert.That(src, Does.Not.Contain(lit), "window glow literal " + lit);
         }
     }
 }

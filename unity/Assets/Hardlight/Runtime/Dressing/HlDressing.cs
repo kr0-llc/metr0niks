@@ -143,7 +143,7 @@ namespace Hardlight.Runtime.Dressing
                 return ((long)band << 56) | ((long)yy << 40) | (long)lab[z * g.W + x];
             }
 
-            public Color NeonOf(long bkey, Color pick) { if (!Neon.TryGetValue(bkey, out var c)) Neon[bkey] = c = pick; return c; }
+            public Color NeonOf(long bkey, Color pick) { if (!Neon.TryGetValue(bkey, out var c)) Neon[bkey] = c = EggBuilding(bkey) ? NeonPink : pick; return c; }
         }
 
         // Steps along the wall from (x, y, z) facing dir to where the wall face ends (a building corner), the nearer side; 1 means the
@@ -192,7 +192,11 @@ namespace Hardlight.Runtime.Dressing
             uint key = WordKey(bkey, h, ctx.Seed);
             w = 1 + SignWords.Shop(bk, key);
             // kr0 Noodle only on a building whose neon is already brand pink (one neon colour per building, and the 0 is pink)
-            if (SignWords.All[w - 1].PinkZero && neon != NeonPink) w = 1 + SignWords.ShopNoEgg(bk, key);   // with or without a building key
+            // S1: the one pink building is the kr0 egg's: one building key in Kr0OneIn is the Krew's (its neon is pink, see NeonOf), and a noodle shack
+            // of it carries the egg; every other building's neon is sodium (Pick has no pink or cyan), so the building keeps one colour
+            if (EggBuilding(bkey) && bk == BuildingKind.Noodle) w = 1 + System.Array.FindIndex(SignWords.All, e => e.PinkZero);
+            else if (SignWords.All[w - 1].PinkZero) w = 1 + SignWords.ShopNoEgg(bk, key);
+            _ = neon;
             if (bkey != 0) ctx.WordOf[wk] = w;
             return w;
         }
@@ -464,13 +468,21 @@ namespace Hardlight.Runtime.Dressing
 
         // sodium amber, orange and warm white (kr0 2026-11-23: pink and cyan are the Krew's; the odd old pink keeps the kr0 egg possible)
         /// S1: a sign that names a shop is sodium amber, never the Krew's pink or cyan (only the kr0 egg is pink); State and megacorp words keep their own.
+        /// One building key in SignWords.Kr0OneIn is the Krew's (kr0 Noodle's building): its neon is the Krew's pink. A pure function of the key.
+        public static bool EggBuilding(long bkey) => bkey != 0 && Hash((int)(bkey & 0x7fffffff), (int)(bkey >> 32), 0, 55, 1) % (uint)SignWords.Kr0OneIn == 0u;
+
         static Item ShopInk(Item it)
         {
-            if (it.Word > 0 && !it.Ad && it.Kind != Kind.Trim && (it.Colour == NeonPink || it.Colour == NeonCyan))
-            { var sw = SignWords.Of(it.Word); if (!(sw.HasValue && (sw.Value.PinkZero || sw.Value.Faction != SignFaction.Shop))) it.Colour = NeonAmber; }
+            if (EggBuilding(it.Bkey)) return it;   // the Krew's building keeps its pink
+            bool lit = it.Kind == Kind.BladeSign || it.Kind == Kind.FasciaSign || it.Kind == Kind.VerticalSign;
+            if (it.Ad || it.Kind == Kind.Trim || !(lit || it.Word > 0)) return it;
+            bool krew = it.Colour == NeonPink || it.Colour == NeonCyan;
+            var sw = it.Word > 0 ? SignWords.Of(it.Word) : null;
+            if (sw.HasValue && sw.Value.PinkZero) { it.Colour = SignWords.Kr0Pink; return it; }
+            if (krew && !(sw.HasValue && sw.Value.Faction != SignFaction.Shop)) it.Colour = NeonAmber;   // a lit sign with no word counts as a shop's, so a building keeps one neon colour
             return it;
         }
-        static Color Pick(uint h) { int k = (int)(h % 9); return k < 1 ? NeonPink : k < 4 ? NeonAmber : k < 8 ? NeonOrange : NeonWarm; }
+        static Color Pick(uint h) { int k = (int)(h % 9); return k < 4 ? NeonAmber : k < 8 ? NeonOrange : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)
         {
@@ -545,6 +557,7 @@ namespace Hardlight.Runtime.Dressing
             // the Undercity visible pass (UndercityDressing): its pieces, and today's shop neon and roof props stepping aside (view only;
             // Items, Boards and Roofs stay as placed, so the boards' propaganda ids and the seed pins never move)
             PlaceUndercity(d, seed);
+            SeatTags(d);   // S1: a tag whose shutter the Undercity pass hid goes onto the wall
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             UcRegionKeys(keys);

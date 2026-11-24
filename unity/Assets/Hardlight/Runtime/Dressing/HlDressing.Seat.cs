@@ -249,6 +249,31 @@ namespace Hardlight.Runtime.Dressing
             return gone;
         }
 
+        /// S1 (PropsGroundedTests reds, lane x 140): a tag placed 0.38 m out on its shutter's face stays there while the Undercity pass hides that
+        /// shutter (an open mouth); with no shutter drawn it goes onto the wall.
+        void SeatTags(District d)
+        {
+            var g = d.Grid;
+            bool Solid(Vector3 p) => g.Get(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z)) != 0;
+            for (int i = 0; i < Items.Count; i++)
+            {
+                var it = Items[i];
+                if (it.Kind != Kind.Graffiti || it.Hidden || UcHides(it)) continue;
+                var n = Outward(it.Dir);
+                if (Solid(it.Pos - n * 0.2f)) continue;   // already on the wall
+                float plane = it.Dir < 2 ? it.Pos.x : it.Pos.z, along = it.Dir < 2 ? it.Pos.z : it.Pos.x; bool covered = false;
+                foreach (var sh in Items)
+                {
+                    if (sh.Kind != Kind.Shutter || sh.Hidden || UcHides(sh) || sh.Dir != it.Dir) continue;
+                    float sp = sh.Dir < 2 ? sh.Pos.x : sh.Pos.z, sa = sh.Dir < 2 ? sh.Pos.z : sh.Pos.x;
+                    if (Mathf.Abs(sp - plane) <= 0.6f && Mathf.Abs(sa - along) <= sh.Size.x * 0.5f && Mathf.Abs(sh.Pos.y - it.Pos.y) <= sh.Size.y * 0.5f) { covered = true; break; }
+                }
+                if (covered) continue;
+                var moved = it; moved.Pos -= n * TagOut;
+                Items[i] = moved;   // never hidden here: the hidden counts the seat tests compare stay GroundAll's
+            }
+        }
+
         public const float TagOut = 0.36f;   // a tag on a bare wall sits 0.02 m off it (Place puts it 0.38 m out, on a shutter's face)
 
         /// True when a drawn shutter on the same wall face covers the tag's centre.
