@@ -84,3 +84,16 @@ Frames `night/r2-*.jpg` (street-A, street-B, night-C1, megablock-a, megablock-b,
 - Krew signs by data: a Krew sign is a `UcPiece` with `Colour == UcColour.Crew` (plan, hex `ff4f9a`) or an old shop neon Item tinted Crew by `TintOld` (at most one per 48 m block). On current main the plan places 18 Crew pieces (the 38 counted earlier was before S6's map): SignBlade, SignBladeStack, SignArrow, SignGrille and Puddle (their light pool), all `ff4f9a`. ShopGlow acts on kit glow faces only and UndercityRole on voxel roles and kit walls, so neither touches them. Permanent test `HardlightUndercityKrewSignsTests` builds the Undercity dressing and asserts every Crew piece is the Krew pink, every other old-sign tint is a shop colour (no cyan, lime or violet), and the Krew pink is in the drawn neon mesh. It passes. Frame `night/r6-krew-sign-near.jpg`: the nearest lit Krew sign (a vertical sign at (285, 10, 324)) is hot pink.
 - Asphalt: `BoardPalette.UndercityRole` now sets the Undercity's Street to `4a4d52` and Deck to `505358` (`UndercityNeutralStreet` is the A/B; other districts keep `4a4656`). `night/r6-st05-day-before-after.jpg`, `r6-st05-night-before-after.jpg` (station 05, chase camera): day is neutral grey with a cool cast, no violet; night unchanged in feel. The square in that frame has no S7 ground marks to judge, so their contrast on the new grey was not checked. `HlLook.FlatShadowTint` (S3) leans blue (blue channel 1.3 x the shadow share), which still tints the street's shadow step cool; if that reads violet it needs a lower blue gain there.
 - Tests: KitView 11/11, KrewSigns 1/1, DayNightLook 22/22, BuildingsLook 17/17, UndercityNight 12/12, Outskirts 13/13.
+
+## Round 7 (asphalt: neutral by day, blue-grey at night)
+Mean RGB of a bare road patch (a fixed 220 x 80 px box, lower middle of the 1600 x 900 chase-camera frame; JPEG so a few counts of error), before then after:
+| Frame | Before | After |
+| --- | --- | --- |
+| st05 day (lit road) | (64, 67, 74) | (64, 67, 74) unchanged: b/r 1.16, a slight cool cast |
+| st02 day (in shadow) | (37, 39, 55) | (37, 39, 48) |
+| st05 night | (34, 40, 40) green lean | (35, 37, 45) |
+| st02 night | (27, 31, 37) | (28, 30, 41) |
+- Day: the lit road was already neutral grey (`4a4d52`); the violet S3 saw is the flat look's shadow step: `HlLook.FlatShadowTint` has blue at 1.3 times the share. In the Undercity by day the shadow's blue is now 1.08 times red (HlLook, `flatUc`; the night teal fill takes over as the night comes in; other districts keep 1.3).
+- Night: S3's grade leans the road green, so `HlInkLit` multiplies the Undercity street's albedo (only on materials with `_KitGround`, street faces) by (1.0, 0.9, 1.15) scaled by the night blend; `_HlStreetNightTint` (w 1) is a dev knob for other values; day untouched. Result: red lowest, blue above green.
+- Frames: `night/r7-st02-night-before-after.jpg`, `r7-st05-day-before-after.jpg`, `r7-st05-night-before-after.jpg`, `r7-st02-day-before-after.jpg` (chase camera, mech in frame). S7's puddle patches and dashes still read on the night road.
+- Tests: KitView 11/11, KrewSigns 1/1, DayNightLook 22/22, BuildingsLook 17/17, UndercityNight 12/12, Outskirts 13/13, ThrowFeel 23/23.
