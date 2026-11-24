@@ -285,6 +285,20 @@ namespace Hardlight.Sim
             return true;
         }
 
+        // A jet from lower m onto higher n: nothing solid in m's column up to n's level plus 3 (no ceiling over the take-off) and nothing solid along the straight line from m to n
+        // at n's level (the arc is free to the landing: the pilot pushes straight at n, so a wall in between would hold it).
+        bool jetEdge(int m, int n)
+        {
+            int x0 = NX[m], z0 = NZ[m], x1 = NX[n], z1 = NZ[n], top = NY[n] + 3;
+            for (int y = NY[m] + 1; y <= top; y++) if (g.Get(x0, y, z0) != 0) return false;
+            for (int i = 1; i <= 6; i++)
+            {
+                int x = x0 + (x1 - x0) * i / 6, z = z0 + (z1 - z0) * i / 6;
+                for (int y = NY[n]; y <= top; y++) if (g.Get(x, y, z) != 0) return false;
+            }
+            return true;
+        }
+
         // Nodes m with an extra edge m -> n: roof nodes above n that can drop to it (n is low), and lower nodes a jet lifts onto n (n is high).
         void extraPreds(int n, List<int> into)
         {
@@ -299,7 +313,7 @@ namespace Hardlight.Sim
                     {
                         if (!Alive[m] || m == n) continue;
                         int rise = NY[n] - NY[m];
-                        if (rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp) into.Add(m);                      // jet up m -> n
+                        if (rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp) { if (jetEdge(m, n)) into.Add(m); }              // jet up m -> n
                         else if (near && -rise > HlTune.NavMaxDrop && dropEdge(m, n)) into.Add(m);                       // walk off m -> n
                     }
                 }
@@ -351,7 +365,7 @@ namespace Hardlight.Sim
                     {
                         if (!Alive[t] || t == n || f.Dist[t] >= bd) continue;
                         int rise = NY[t] - NY[n];
-                        if ((rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp) || (near && -rise > HlTune.NavMaxDrop && dropEdge(n, t))) { bd = f.Dist[t]; best = t; }
+                        if ((rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp && jetEdge(n, t)) || (near && -rise > HlTune.NavMaxDrop && dropEdge(n, t))) { bd = f.Dist[t]; best = t; }
                     }
                 }
             return best;

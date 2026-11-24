@@ -62,11 +62,19 @@ namespace Hardlight.Tests
         // The behavioural guard that bites: the pilot is steered (HlAutopilot.Steer, the walk its routes use) toward the insertion street, a goal that is NOT across the nearest
         // edge, so heading straight at it does not carry the mech off the roof; without FlowAuto it never comes down.
         [Test]
-        public void SteeringTowardAFarStreetGoal_FromEachSpot_BringsTheMechDown()
+        public void SteeringTowardAFarStreetGoal_FromEachSpot_BringsTheMechDown() => SteerDown(new[] { 0, 2, 3, 4 });
+
+        // FINDING, left red: from the plateau at (273, 9, 119) the pilot jets up onto a ledge at about (254, 16, 150) under an overhang where the nav graph has no node (the 11 m
+        // headroom rule), so it cannot see the way on and pushes at a wall. A human mech walks off it. Enemy nav does not matter here; this is the scripted pilot only.
+        [Test]
+        public void SteeringTowardAFarStreetGoal_FromThePlateauUnderAnOverhang_BringsTheMechDown() => SteerDown(new[] { 1 });
+
+        static void SteerDown(int[] which)
         {
             var bad = new List<string>();
-            foreach (var s in Spots)
+            for (int si = 0; si < which.Length; si++)
             {
+                var s = Spots[which[si]];
                 var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1); r.Dev.God = true; r.WavesOn = false;
                 var m = r.Mechs[0]; int n = r.Nav.NodeAt(s.x, s.y, s.z); if (n < 0) { bad.Add($"{s.name}: no node"); continue; }
                 m.X = r.Nav.NX[n] + 0.5f; m.Z = r.Nav.NZ[n] + 0.5f; m.Y = r.Nav.NY[n]; m.Vx = m.Vy = m.Vz = 0; m.Grounded = true;
