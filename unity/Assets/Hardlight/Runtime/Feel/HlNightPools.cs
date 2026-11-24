@@ -103,7 +103,7 @@ namespace Hardlight.Runtime.Feel
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
             if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
-            mr.enabled = d != null && Quads > 0;
+            mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
             if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
         }
@@ -115,9 +115,12 @@ namespace Hardlight.Runtime.Feel
         // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
         // actors, and cannot read as an object.
         public const int WetMax = 32;
+        /// The grey ground plates of rounds 1 to 3 (PoolsOn off): the wet term's puddle highlight under each source replaces them.
+        public const bool PoolsOn = false;
         public const float WetReach = 110f, WetStep = 1.5f, WetLen = 9f, WetCap = 64f;
         static readonly int HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
-        readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax];
+        readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax], lampV = new Vector4[8];
+        static readonly int LampId = Shader.PropertyToID("_HlLamp");
         Vector3 wetCam = new Vector3(1e9f, 0f, 0f); float wetYaw = 1e9f; bool wetOn;
         public int WetCount { get; private set; }
         System.Func<float> streetY;
@@ -161,6 +164,16 @@ namespace Hardlight.Runtime.Feel
                 wetCol[k] = new Vector4(s.C.r, s.C.g, s.C.b, Mathf.Clamp(s.W, 0.3f, 0.8f));
             }
             WetCount = n;
+            // the 8 nearest lamp heads, for the warm pool on the wall beside each
+            for (int k = 0; k < 8; k++) lampV[k] = Vector4.zero;
+            if (lampSource != null)
+            {
+                var lamps = lampSource(); var ld = new List<KeyValuePair<float, int>>();
+                for (int k = 0; k < lamps.Count; k++) { float d = (lamps[k].Head - p).sqrMagnitude; if (d < 60f * 60f) ld.Add(new KeyValuePair<float, int>(d, k)); }
+                ld.Sort((x, y) => x.Key.CompareTo(y.Key));
+                for (int k = 0; k < 8 && k < ld.Count; k++) { var h = lamps[ld[k].Value].Head; lampV[k] = new Vector4(h.x, h.y, h.z, 1f); }
+            }
+            Shader.SetGlobalVectorArray(LampId, lampV);
             Shader.SetGlobalVectorArray(WetPosId, wetPos); Shader.SetGlobalVectorArray(WetColId, wetCol);
             var toHolo = UndercityLandmark.LightPos - p; toHolo.y = 0f; var cf = cam.transform.forward; cf.y = 0f;
             float aim = toHolo.sqrMagnitude > 1f && cf.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(toHolo.normalized, cf.normalized) * 2f - 0.2f) : 0f;
