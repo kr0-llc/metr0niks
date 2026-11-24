@@ -24,10 +24,11 @@ namespace Hardlight.Gen.Tests
         // Re-recorded 2026-11-23 (Undercity pass B): the Undercity on its own stream (UndercityGen: tenements, the walled block, the terrace mound, the
         // corner tower), so the Undercity cells and every later layout draw (the deck, tram, ramp, civic strip, podium, Uplink area) moved once.
         // Re-recorded 2026-11-23 (simtest .NET 8, protocol 84), cause: S2 Undercity kit voxel re-bake plus the 768 x 512 Undercity and its 3 relays (GDD-D196, D197): the seeded fallback grid moved. Were 865bc4e03960f25e, 08bbe170e8071394, d0f2221ef2d62f28, df582632c432c04c.
-        [TestCase(1, 1, "4472b459a52dc815")]
-        [TestCase(4, 1, "a0abc42b48e88d41")]
-        [TestCase(42, 1, "60cc49fd6c6fac02")]
-        [TestCase(1, 2, "33e8c9e733ec708c")]
+        // Re-recorded again 2026-11-23 (simtest .NET 8, main c9be609d, protocol 95), cause: S6 map rework and the boss drop fit rules (6a914c40, 9d13049e) moved the seeded fallback grid. Were 4472b459a52dc815, a0abc42b48e88d41, 60cc49fd6c6fac02, 33e8c9e733ec708c.
+        [TestCase(1, 1, "9060e85332e1fb5d")]
+        [TestCase(4, 1, "59a307f373189cd1")]
+        [TestCase(42, 1, "cc91cd462a17e4ba")]
+        [TestCase(1, 2, "e89df4d665dc680c")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 

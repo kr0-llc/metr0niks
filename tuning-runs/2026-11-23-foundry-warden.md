@@ -31,3 +31,18 @@ Probe `HardlightWardenMeasure.SoloSurvival_UnderTheHull_Op2Kit_FoundryUplink` (E
 | adds within 45 m first, then parts | dead 67.3 s | dead 40.3 s | dead 39.4 s | 0 of 3 |
 
 All the damage is shots (106 a run; 24 ram on seed 1), with 1 to 4 drones and 2 walkers alive near the pilot at death; no leg broke and the hull lost 8 to 17 % before the death. Under the hull the riders cannot see, but the adds keep coming: the view-only fix (the shade, the Krew line) does not make the solo fight survivable. Tuning (RiderGap, the rider lock, leg health, the adds' cap or cadence in a solo boss wave) is kr0's call.
+
+## GDD-D200 solo add tuning (2026-11-24, kr0: "Fewer adds in a solo boss fight")
+
+Same probe, plan: under the hull, adds in reach first (one within 20 m is turned on), then the nearest leg, then the hull. Adds tallied by arrival.
+
+| Solo Warden adds (cap, first, gap; patrols; trickle) | Wins | Deaths / wins (s) | Notes |
+| --- | --- | --- | --- |
+| today (cap 4, 3 s, 20 s; patrols in; trickle every 8-ish s) | 0 of 3 | dead 39.4 to 67.3 | all damage the adds' shots |
+| cap 2, 3 s, 35 s, no early refill | 0 of 3 | dead 62.4 to 122.7 | walkers' rams now half the damage |
+| cap 1, 3 s, 45 s | 0 of 3 | dead 140.4 to 155.1 | a walker every 24-32 s: the charge trickle, not the groups |
+| cap 0 (no adds, bound) | 3 of 3 | wins 137.6 to 156.9 | only the hull's collapse (30) |
+| **cap 1, first 100 s, gap 45 s, no patrols, the trickle on the same clock (shipped)** | **3 of 3** | **wins 137.6, 138.1, 156.9** | one walker at 135 s; lowest armour 70; no death in the first 60 s |
+| the same with the first at 60 s | 0 of 3 | dead 117.6 to 127.1 | a walker at 90 s rams the probe pilot under the hull (71) |
+
+The probe pilot cannot fight off a walker under the hull, so a human is likely better off than these numbers; 100 s keeps the shipped fight at kr0's bar (2 of 3, no death in the first 60 s) with margin.
