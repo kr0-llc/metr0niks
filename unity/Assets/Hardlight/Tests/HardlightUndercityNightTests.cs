@@ -86,5 +86,17 @@ namespace Hardlight.Tests
             Assert.Greater(white.g, 0.9f, "a clipped window or sign stays white");
             Assert.LessOrEqual(HlNeonMath.UcCurve(0.05f), 0.0501f);
         }
+
+        [Test] public void Streaks_RunFromTheFootTowardTheCameraAndStopShortOfIt()
+        {
+            var src = new System.Collections.Generic.List<HlNightPools.Src> { new HlNightPools.Src { Foot = new Vector3(100f, 1f, 100f), H = 3f, W = 1f, C = Color.white } };
+            var v = new System.Collections.Generic.List<Vector3>(); var c = new System.Collections.Generic.List<Color>(); var uv = new System.Collections.Generic.List<Vector2>(); var t = new System.Collections.Generic.List<int>();
+            int n = HlNightPools.Lay(src, new Vector3(70f, 3f, 100f), Vector3.right, v, c, uv, t);
+            Assert.AreEqual(1, n); Assert.AreEqual(12, v.Count, "three nested strips");
+            float far = 0f; foreach (var p in v) far = Mathf.Max(far, 100f - p.x);
+            Assert.Greater(far, 8f, "3 m high light: about 12 m long toward the camera (-x here)");
+            Assert.Less(far, 28f, "and never past the lens");
+            Assert.AreEqual(0, HlNightPools.Lay(src, new Vector3(100f, 3f, 101f), Vector3.right, v, c, uv, t), "a camera on top of the light lays none");
+        }
     }
 }
