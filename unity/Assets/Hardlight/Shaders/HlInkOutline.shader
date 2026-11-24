@@ -254,6 +254,18 @@ Shader "Hardlight/InkOutline"
                         dayCol = lerp(dayCol, _InkLineColor.rgb * 2.2, ring * 0.7);
                         skyCol = lerp(skyCol, dayCol, _HlDaySky.x);
                     }
+                    if (_HlSmogSky > 0.01)
+                    {
+                        // smog roll (F4, `look smog` only): two or three very large, slow, flat dark masses high over the district, fixed in the world like the
+                        // cumulus they replace, two flat bands (a dark body, a darker top) and no ink edge; kept above the ochre horizon band (elevation 10 degrees).
+                        float3 rsk = normalize(ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP) - _WorldSpaceCameraPos);
+                        float2 ru = float2(atan2(rsk.x, rsk.z) * 0.9 + _HlSkyT * 0.0025, rsk.y * 2.2);
+                        float rn = InkFbm2(ru * float2(1.0, 1.9) + 7.0), rn2 = InkFbm2((ru + float2(0.0, 0.18)) * float2(1.0, 1.9) + 7.0);
+                        float rband = smoothstep(0.17, 0.30, rsk.y) * (1.0 - smoothstep(0.7, 0.95, rsk.y));
+                        float rm = smoothstep(0.50, 0.53, rn) * rband;
+                        skyCol = lerp(skyCol, float3(0.030, 0.030, 0.034), rm * 0.82);
+                        skyCol = lerp(skyCol, float3(0.017, 0.017, 0.020), rm * smoothstep(0.50, 0.53, rn2) * 0.7 * (1.0 - smoothstep(0.50, 0.53, InkFbm2((ru + float2(0.0, -0.18)) * float2(1.0, 1.9) + 7.0))));
+                    }
                     col = lerp(skyCol, float3(0, 0, 0), _InkNetsight);
                 }
 
