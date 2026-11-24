@@ -65,7 +65,7 @@ namespace Hardlight.Tests
             var marks = new List<Mark> { new Mark(MarkKind.Vat, 174, 14, 88), new Mark(MarkKind.Vat, 182, 14, 88), new Mark(MarkKind.Vat, 218, 14, 88), new Mark(MarkKind.Vat, 226, 14, 88), new Mark(MarkKind.Relay, 5, 0, 5) };
             var s = Sites(null, false, new[] { 230, 14, 66 }, marks);
             Assert.AreEqual(4, s.Faces.Count, "one mouth a vat, nothing for other marks");
-            Assert.AreEqual(18.1f, s.Faces[0].Centre.y, 1e-3f, "on the vat's rim: deck + 4 m");
+            Assert.AreEqual(19.4f, s.Faces[0].Centre.y, 1e-3f, "over the vat rim: deck + 4 m + the lift");
             Assert.AreEqual(1, s.Pours.Count); Assert.Less(s.Pours[0].Bottom.y, s.Pours[0].Top.y);
             Assert.That(s.Shafts.Count, Is.InRange(3, MoltenRules.MaxShafts), "the crane and two vat pairs");
             Assert.AreEqual(0, s.Pools.Count, "scenery floor glow only under a hazard");
@@ -93,7 +93,7 @@ namespace Hardlight.Tests
             if (g.Material == null) Assert.Ignore("Hardlight/Molten is not in this player's shader refs");
             Assert.IsNotNull(g.Mesh); Assert.AreEqual(1, g.PoolQuads); Assert.AreEqual(1f, g.PoolCoverNow(0));
             Assert.AreEqual(g.Quads * 4, g.Mesh.vertexCount, "flat quads only");
-            Assert.AreEqual(1, g.Renderer.sharedMaterials.Length, "one draw");
+            Assert.IsNotNull(g.Pass, "one pass, one DrawMesh, one material"); Assert.AreEqual(g.Quads * 6, g.Mesh.triangles.Length);
             raid.Hazards[0].State = HazardState.Live; g.Sync(raid, true, true, false, false, null);
             Assert.AreEqual(0f, g.PoolCoverNow(0), "the hazard burns: the scenery pool is gone, the hazard's own FX remain");
             g.Sync(raid, true, false, false, false, null); Assert.IsFalse(g.Shown, "smog off again hides it");

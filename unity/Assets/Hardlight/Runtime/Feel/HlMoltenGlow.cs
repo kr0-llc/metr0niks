@@ -5,11 +5,12 @@ using Hardlight.Runtime.Dressing;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Hardlight.Runtime.Feel
 {
     /// <summary>A hot metal face: a flat quad centred on a vat mouth, tap hole, slag crust or ladle lip. Normal up lays it flat (half.x along x, half.y along z),
-    /// else it stands on a wall facing Normal (half.x across, half.y up). Exponent 2 is a disc, 4 a rounded box.</summary>
+    /// Normal zero stands it up facing the lens (a ladle mouth glow, kind 4), else it stands on a wall facing Normal (half.x across, half.y up). Exponent 2 is a disc, 4 a rounded box.</summary>
     public struct HotFace { public Vector3 Centre, Normal; public Vector2 Half; public float Exponent; }
     /// <summary>A scenery pool on the street under a real slag hazard: an ellipse of half sizes on the hazard's own rect (Hazard indexes Raid.Hazards).</summary>
     public struct MoltenPool { public Vector3 Centre; public Vector2 Half; public int Hazard; }
@@ -38,20 +39,20 @@ namespace Hardlight.Runtime.Feel
         public static bool Wanted(bool foundry, bool smog, bool low) => foundry && smog && !low;
 
         /// <summary>The two bands (art hexes): a white-yellow core in an orange band.</summary>
-        public static readonly Color CoreHex = HlPalette.Hex("ffd08a"), BandHex = HlPalette.Hex("ff7a1e"), ShaftHex = HlPalette.Hex("ffb347");
+        public static readonly Color CoreHex = HlPalette.Hex("ffd08a"), BandHex = HlPalette.Hex("ff7a1e"), ShaftHex = HlPalette.Hex("ffc266");
 
         /// <summary>The pool is the hazard's rect scaled by this (the glow ends inside the rect, so it never spills past where the slag would lie).</summary>
         public const float PoolFill = 0.8f;
         /// <summary>Metres a pool lies over the street (z-fight only; the pass does not write depth).</summary>
         public const float PoolLift = 0.12f;
         /// <summary>The pool's colour share (premultiplied cover) and a shaft's: well under a hazard's own pool, about 10 to 15 % for a shaft.</summary>
-        public const float PoolCover = 0.5f, ShaftCover = 0.16f;
+        public const float PoolCover = 0.5f, ShaftCover = 0.3f;
         /// <summary>A shaft's height over its floor, its width at the source and at the floor, and its slant (m along x and z from source to floor).</summary>
-        public const float ShaftH = 26f, ShaftTopW = 3f, ShaftBottomW = 13f, ShaftSlantX = -7f, ShaftSlantZ = -4f;
-        /// <summary>The pour: its lip stands this far beside the crane hook (the hook comes down on its own clock) and just under the deck, its width, and the fall.</summary>
-        public const float PourBeside = 3.5f, PourLipDrop = 0.7f, PourWidth = 1.8f;
+        public const float ShaftH = 26f, ShaftTopW = 6f, ShaftBottomW = 20f, ShaftSlantX = -7f, ShaftSlantZ = -4f;
+        /// <summary>The pour: from the last gantry ladle, its lip this far out from the rim and this far under it, its width.</summary>
+        public const float PourOut = 0.6f, PourLipDrop = 0.9f, PourWidth = 1.8f;
         /// <summary>A vat's mouth: the sim marks sit at the deck, the vat is VatH tall; the glow is a disc of this radius on the rim.</summary>
-        public const float VatMouthR = 1.7f;
+        public const float VatMouthR = 1.7f, VatGlowH = 2.2f, VatGlowLift = 1.3f;
         /// <summary>The material's gains: core, band, pool cover, shaft cover.</summary>
         public static readonly Vector4 Gain = new Vector4(2.2f, 1.3f, PoolCover, ShaftCover);
 
@@ -77,18 +78,18 @@ namespace Hardlight.Runtime.Feel
             var vats = new List<Vector3>();
             if (marks != null)
                 foreach (var m in marks)
-                    if (m.Kind == MarkKind.Vat) { var c = FoundryLandmarks.VatMouth(m, vatH); vats.Add(c); s.Faces.Add(new HotFace { Centre = c, Normal = Vector3.up, Half = new Vector2(MoltenRules.VatMouthR, MoltenRules.VatMouthR), Exponent = 2f }); }
+                    if (m.Kind == MarkKind.Vat) { var c = FoundryLandmarks.VatMouth(m, vatH); vats.Add(c); s.Faces.Add(new HotFace { Centre = c + Vector3.up * MoltenRules.VatGlowLift, Normal = Vector3.zero, Half = new Vector2(MoltenRules.VatMouthR * 1.6f, MoltenRules.VatGlowH), Exponent = 2f }); }
             if (extraFaces != null) foreach (var f in extraFaces) s.Faces.Add(f);
             if (s.Faces.Count > MoltenRules.FaceCap(web)) s.Faces.RemoveRange(MoltenRules.FaceCap(web), s.Faces.Count - MoltenRules.FaceCap(web));
 
             int shaftCap = MoltenRules.ShaftCap(web); var shaftAt = new List<Vector2>();
-            if (craneHook != null && craneHook.Length >= 3)
+            if (vats.Count > 0)
             {
-                float hx = craneHook[0], hy = craneHook[1], hz = craneHook[2];
-                float lx = hx + MoltenRules.PourBeside, ly = hy - MoltenRules.PourLipDrop, fl = floorAt(lx, hz, ly) + 0.3f;
-                s.Pours.Add(new MoltenPour { Top = new Vector3(lx, ly, hz), Bottom = new Vector3(lx, fl, hz), Width = MoltenRules.PourWidth });
-                shaftAt.Add(new Vector2(hx, hz));
+                // the pour: from the lip of the last ladle on the gantry (its street-facing side), falling to whatever is under it
+                var v = vats[vats.Count - 1]; float lx = v.x, lz = v.z - (MoltenRules.VatMouthR + MoltenRules.PourOut), ly = v.y - MoltenRules.PourLipDrop, fl = floorAt(lx, lz, ly) + 0.3f;
+                if (fl < ly - 1f) s.Pours.Add(new MoltenPour { Top = new Vector3(lx, ly, lz), Bottom = new Vector3(lx, fl, lz), Width = MoltenRules.PourWidth });
             }
+            if (craneHook != null && craneHook.Length >= 3) shaftAt.Add(new Vector2(craneHook[0], craneHook[2]));
             for (int i = 0; i + 1 < vats.Count; i += 2) shaftAt.Add(new Vector2((vats[i].x + vats[i + 1].x) * 0.5f, (vats[i].z + vats[i + 1].z) * 0.5f));   // a pair of vats shares a shaft
             if (moltenStops != null) foreach (var p in moltenStops) shaftAt.Add(p);
             for (int i = 0; i < shaftAt.Count && s.Shafts.Count < shaftCap; i++)
@@ -117,22 +118,35 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlMoltenGlow : MonoBehaviour
     {
         HlRunner runner;
-        GameObject go; Mesh mesh; Material mat; bool shaderMissing;
+        Mesh mesh; Material mat; bool shaderMissing, shown; HlMoltenPass pass; bool hooked;
         Raid builtRaid; bool builtWant, builtLow, builtWeb; GameObject builtHeroes;
         Color[] colours; readonly List<int> poolFirst = new List<int>(); readonly List<int> poolHazard = new List<int>(); int hazardSig = -1; int faceCount, quadCount;
         static readonly int CoreId = Shader.PropertyToID("_MoltenCore"), BandId = Shader.PropertyToID("_MoltenBand"), ShaftId = Shader.PropertyToID("_MoltenShaft"), GainId = Shader.PropertyToID("_MoltenGain");
 
-        public bool Shown => go != null && go.activeSelf;
+        public bool Shown => shown && mesh != null && pass != null;
         /// <summary>The mesh now drawn (null when none): tests read it.</summary>
         public Mesh Mesh => Shown ? mesh : null;
         public Material Material => mat;
-        public MeshRenderer Renderer => go != null ? go.GetComponent<MeshRenderer>() : null;
+        /// <summary>The render pass that draws the mesh: one DrawMesh, one material.</summary>
+        public HlMoltenPass Pass => pass;
         public int Quads => Shown ? quadCount : 0;
         public int Faces => Shown ? faceCount : 0;
         public int PoolQuads => Shown ? poolFirst.Count : 0;
         public MoltenSites Sites { get; private set; }
 
-        public void Init(HlRunner r) { runner = r; }
+        public void Init(HlRunner r)
+        {
+            runner = r;
+            if (Application.isPlaying) { RenderPipelineManager.beginCameraRendering += Enqueue; hooked = true; }
+        }
+
+        void Enqueue(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (!Shown || mat == null || cam == null || cam.cameraType != CameraType.Game) return;
+            if (runner != null && runner.Cam != null && cam != runner.Cam) return;
+            pass.Mesh = mesh; pass.Material = mat;
+            cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(pass);
+        }
 
         void LateUpdate()
         {
@@ -148,7 +162,7 @@ namespace Hardlight.Runtime.Feel
             if (want != builtWant || raid != builtRaid || low != builtLow || web != builtWeb || heroesRoot != builtHeroes)
             {
                 builtWant = want; builtRaid = raid; builtLow = low; builtWeb = web; builtHeroes = heroesRoot;
-                if (!want) { if (go != null) go.SetActive(false); }
+                if (!want) shown = false;
                 else Build(raid, web, heroesRoot != null);
             }
             if (Shown && raid != null) UpdatePools(raid);
@@ -162,7 +176,7 @@ namespace Hardlight.Runtime.Feel
         void Build(Raid raid, bool web, bool heroes)
         {
             if (mat == null && !shaderMissing) { mat = MakeMaterial(); shaderMissing = mat == null; }
-            if (mat == null) { if (go != null) go.SetActive(false); return; }
+            if (mat == null) { shown = false; return; }
             var lv = raid.Level; var mission = lv != null ? lv.Mission : null;
             var extra = new List<HotFace>();
             if (heroes) FoundryHeroes.TapFaces(extra);
@@ -174,15 +188,8 @@ namespace Hardlight.Runtime.Feel
                 (x, z, y) => raid.FloorAt(x, z, 1f, y), extra, web);
             if (mesh == null) mesh = new Mesh { name = "hl molten glow", indexFormat = IndexFormat.UInt16 };
             Fill(mesh, Sites);
-            if (go == null)
-            {
-                go = new GameObject("molten glow"); go.transform.SetParent(transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
-                mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-                mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off; mr.allowOcclusionWhenDynamic = false;
-            }
-            hazardSig = -1; go.SetActive(true);
+            if (pass == null) pass = new HlMoltenPass();
+            hazardSig = -1; shown = true;
             UpdatePools(raid);
             Debug.Log($"[kit] molten glow: {quadCount} quads ({faceCount} hot faces, {Sites.Pours.Count} pours, {Sites.Shafts.Count} shafts, {Sites.Pools.Count} pools), {mesh.vertexCount} vertices, 1 draw");
         }
@@ -205,6 +212,10 @@ namespace Hardlight.Runtime.Feel
             int q = 0;
             foreach (var f in s.Faces)
             {
+                if (f.Normal == Vector3.zero)
+                {
+                    Quad(f.Centre, f.Centre, f.Centre, f.Centre, Vector3.forward, ll, lr, ur, ul, new Vector4(4f, f.Exponent, f.Half.x, f.Half.y), (q * 0.37f) % 1f); q++; continue;
+                }
                 Vector3 right, up;
                 if (Mathf.Abs(f.Normal.y) > 0.5f) { right = Vector3.right; up = Vector3.forward; }
                 else { right = Vector3.Cross(Vector3.up, f.Normal).normalized; up = Vector3.up; }
@@ -264,6 +275,10 @@ namespace Hardlight.Runtime.Feel
 
         static void Gone(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
-        void OnDestroy() { Gone(go); Gone(mesh); Gone(mat); go = null; mesh = null; mat = null; }
+        void OnDestroy()
+        {
+            if (hooked) RenderPipelineManager.beginCameraRendering -= Enqueue;
+            hooked = false; Gone(mesh); Gone(mat); mesh = null; mat = null; shown = false;
+        }
     }
 }
