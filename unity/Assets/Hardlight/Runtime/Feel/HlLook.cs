@@ -329,7 +329,7 @@ namespace Hardlight.Runtime.Feel
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
             if (flat) sat = 0f;
-            neonPost.Apply(profile, pv, !low, !low, sat);
+            neonPost.Apply(profile, pv, !low, !low, sat, HlFogRules.UndercityLook(runner != null ? runner.Raid : null));
         }
 
         void ApplyLights(float t, bool neon, bool low)

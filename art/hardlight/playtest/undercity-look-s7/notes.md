@@ -34,3 +34,11 @@ Undercity view 15/15, kit view 7/7, kitbash 14/14, Look tests 17/21. Failing and
 - Draws before to after (frustum, near LOD): 03 93 to 111, 06 93 to 101, 08 498 to 524, 02 106 to 130, D8 2,887 to 2,920. Triangles 03 197k to 207k, 02 207k to 296k.
 - Chase view hides the lowest 6 m of walls behind kerb and camera tilt, so the awnings read little in 03 and 02; D8 shows them.
 - Red tests not from S7: pin (HlDressing.Place seed 4, Undercity off), Signs per bay 3.0225 (my stacks are Big and not counted), lane (State notices, SignBox), three bands, kit view FindWalls (synthetic quads).
+
+## Round 4: market square (r4/)
+- The "market square" at (140, 205) is the spine street: the largest open rectangle from that cell is x 110..190, z 194..213 (80 x 20 m) on main's map (read from the grid at build time, so it follows S6's map; the old `Under.Market` field points at a pass-B square at (174..222, 180..228) and is not used). The 20 m width cannot hold the asked 8 m aisles beside a 14 m lane, so stalls are 2.4 m deep with 0.6 m kerb (14 m clear down the middle) and 8.4 m cross aisles every third stall. No S6 footprint compared (S6's lots differ around the spine; the rule reads the grid).
+- 19 stalls (seed 1): counter with goods, awning on four poles (faded canvas, rust, grey-blue, dirty white, ochre), warm emissive underside and bulbs on the front edge, crates or a bin; view only. Strings of lights and cables run across the square between its facing walls. Night: each stall registers a pool and a reflection source in `HlNightPools` (no real light); no lit sign added.
+- Palette: Plaster and Cloth lose their lilac and pink entries. The hospital's lilac strips and the plaza "+" are not drawn by UndercityDressing (they come from the kit glow path, `UndercityKitView.CivicGlow` / S5's `kitMat`); nothing changed there.
+- Draws at 05 (frustum): 126 to 131 day, 127 to 132 night; hero pose 2,855 to 2,874. Tris 05 291k to 301k.
+- Seen in the captures: stalls read at both edges but small and dark at night from the hero pose; the wet pools under them are faint. Not tuned further.
+- Tests: ViewTests 15/15, PropsGrounded 50/50, Look 18/21 (red as before: HlDressing pin, three bands, lane), FloatLint red on 9 `kit near` pieces (S2 kit meshes, none of mine).

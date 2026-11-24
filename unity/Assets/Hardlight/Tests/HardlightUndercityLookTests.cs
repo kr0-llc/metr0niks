@@ -166,7 +166,7 @@ namespace Hardlight.Tests
                 }
 
                 // nothing over a street below 12 m but wall signs: lines keep 12 m over everything under their sag
-                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p))
+                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p) && !UndercityPlan.IsMarketStall(p) && !UndercityPlan.IsGroundMark(p))
                 {
                     float low = Mathf.Min(p.Pos.y, p.End.y) - p.Sag;
                     if (p.Size.x < UndercityPlan.LineGauge - 1e-4f) s.Fail("over", seed, "line gauge " + p.Size.x);

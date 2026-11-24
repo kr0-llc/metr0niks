@@ -76,7 +76,9 @@ void InkKitShade(inout float3 albedo, float3 ws, float3 n, float4 amt, float dis
         float3 tint = lerp(lerp(lerp(gun * 0.85, conc, smoothstep(0.3, 0.5, h)), ochre, smoothstep(0.82, 0.92, h)), conc * 0.8, smoothstep(0.7, 0.8, h) * (1.0 - smoothstep(0.82, 0.92, h)));
         float warm = saturate((albedo.r - albedo.b) / max(mx, 1e-4) * 2.0);   // terracotta and tan faces go rust, never toward State red
         tint = lerp(tint, rust, warm * 0.8);
-        float3 mapped = lerp(lum.xxx * tint * (0.82 + 0.36 * h2), albedo, 0.15);
+        // a bright kit face (a blank sign board, a cream wall) is compressed toward concrete so it never reads as a lit white block at night
+        float lumC = lum < 0.4 ? lum : 0.4 + (lum - 0.4) * 0.35;
+        float3 mapped = lerp(lumC.xxx * tint * (0.82 + 0.36 * h2), albedo * (lumC / max(lum, 1e-4)), 0.15);
         albedo = lerp(albedo, mapped, saturate(amt.x) * (1.0 - prot));
     }
 
@@ -155,7 +157,7 @@ float3 InkKitWindows(float3 ws, float3 n, float2 faceUV, float wallEnc, float ni
     float share = (ring ? 0.14 : 0.38) * smoothstep(0.0, 0.7, night);
     bool door = ground > 0.5 && id.y < 0.5 && r2 < 0.12;
     float on = door ? step(0.4, r) : stripRow ? step(1.0 - 0.9 * smoothstep(0.0, 0.7, night), r) : step(1.0 - share, r);
-    float2 lo = door ? float2(0.42, 0.03) : stripRow ? float2(0.04, 0.46) : float2(0.2, 0.3), hi = door ? float2(0.58, 0.62) : stripRow ? float2(0.96, 0.62) : float2(0.8, 0.757);
+    float2 lo = door ? float2(0.42, 0.03) : stripRow ? float2(0.25, 0.4) : float2(0.23, 0.3), hi = door ? float2(0.58, 0.62) : stripRow ? float2(0.75, 0.6) : float2(0.77, 0.757);
     float m = smoothstep(lo.x - fw.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fw.x, f.x)) * smoothstep(lo.y - fw.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fw.y, f.y));
     if (!ring && !door)
     {
@@ -164,10 +166,11 @@ float3 InkKitWindows(float3 ws, float3 n, float2 faceUV, float wallEnc, float ni
         m *= smoothstep(gap * 0.5, gap * 0.5 + fw.x, c);
     }
     float k = frac(r2 * 7.31);
+    // about 50% warm yellow, 35% sodium, 15% white (the white one a little lower, so it does not clip to a pure white block)
     float3 col = ring ? (k < 0.55 ? float3(1.0, 0.45, 0.06) : float3(1.0, 0.9, 0.7))
-               : (k < 0.3 ? float3(1.0, 0.45, 0.06) : (k < 0.68 ? float3(1.0, 0.7, 0.3) : (k < 0.88 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.82, 0.55))));   // sodium, tungsten, white, pale tungsten (the teal read cyan on the megablocks)
-    float bright = r2 > 0.8 ? 1.3 : 1.0;
-    return col * (m * on * saturate(amount) * 2.4 * bright * saturate(1.5 - dist / (ring ? 420.0 : 130.0)));
+               : (k < 0.5 ? float3(1.0, 0.78, 0.32) : (k < 0.85 ? float3(1.0, 0.45, 0.06) : float3(0.9, 0.84, 0.72)));
+    float bright = r2 > 0.8 ? 1.2 : 1.0;
+    return col * (m * on * saturate(amount) * 1.9 * bright * saturate(1.5 - dist / (ring ? 420.0 : 130.0)));
 }
 
 // Street-level breakup for the Undercity's voxel walls, which are axis aligned: world bays of 2 m, floors of 3.5 m from the street (y 1), within 12 m

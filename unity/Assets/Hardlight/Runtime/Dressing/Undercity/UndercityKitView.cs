@@ -207,6 +207,8 @@ namespace Hardlight.Runtime.Dressing
         {
             var k = UndercityHousingView.Data(m);
             var wi = WallOf(m, k);
+            // a lot's mesh may be scaled (ScalePct 150 or 200): bays and floors are in world metres, so the pane stays 1.2 x 1.6 m and a floor 3.5 m
+            float sxz = it.M.lossyScale.x, syy = it.M.lossyScale.y;
             var maps = new Dictionary<int, Dictionary<long, int>>();
             int tris = 0;
             for (int t = 0; t < k.T.Length / 3; t++)
@@ -232,8 +234,8 @@ namespace Hardlight.Runtime.Dressing
                         if (!map.TryGetValue(key, out int at))
                         {
                             at = V.Count; map[key] = at; V.Add(it.M.MultiplyPoint3x4(k.V[v])); N.Add(nm.MultiplyVector(k.N[v]).normalized);
-                            var col = Colour(k.C[v]); col.a = comp > 0 ? wi.Alpha(comp) : 0f; C.Add(col);   // alpha is the wall's floor count over 128 (0 = not a wall): HlInkLit reads it only on the kit window glow
-                            UV.Add(comp > 0 ? wi.Bay(comp, k.V[v]) : Vector2.zero);
+                            var col = Colour(k.C[v]); col.a = comp > 0 ? wi.Alpha(comp, syy) : 0f; C.Add(col);   // alpha is the wall's floor count over 128 (0 = not a wall): HlInkLit reads it only on the kit window glow
+                            UV.Add(comp > 0 ? wi.Bay(comp, k.V[v], sxz, syy) : Vector2.zero);
                         }
                         T.Add(at);
                     }
@@ -330,17 +332,18 @@ namespace Hardlight.Runtime.Dressing
             return info;
         }
 
-        /// A State or civic lot's glow faces are white and red, never pink or cyan (the hospital's cross is a red cross on white): cyan and lilac go
+        /// A State or civic lot's glow faces are white and red, never pink, cyan or lime (the hospital's cross is a red cross on white): lime, cyan, blue and lilac go
         /// white, pink and magenta go State red, amber and the rest stay. Brightness (the peak channel) is kept. Pure: tests read it.
         public static Color CivicGlow(Color c)
         {
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
             Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
-            bool cyan = c.g > 0.45f * m && c.b > 0.55f * m && c.r < 0.5f * m;
-            bool pink = c.b > 0.12f * m && c.g < 0.4f * m && c.r > 0.4f * m;     // pink, magenta, lilac
-            if (cyan) return Out(1f, 0.95f, 0.9f);
-            if (pink) return c.r >= 0.8f * c.b ? Out(1f, 0.04f, 0.07f) : Out(1f, 0.95f, 0.9f);
-            return c;
+            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float h, out float sat, out _);
+            float deg = h * 360f;
+            if (sat < 0.25f) return c;                                   // whites and greys
+            if (deg >= 65f && deg < 260f) return Out(1f, 0.95f, 0.9f);   // lime, green, teal, cyan and blue go white (the kit's lime strips too)
+            if (deg >= 260f && deg < 345f) return c.r >= 0.8f * c.b ? Out(1f, 0.04f, 0.07f) : Out(1f, 0.95f, 0.9f);   // magenta and pink go State red, lilac white
+            return c;                                                    // amber, orange and red stay
         }
 
         /// S1 (kr0 2026-11-23): pink and cyan are the Krew's only, and a shop's glow is sodium amber, orange, warm white or (one in eight) red; no lime,
