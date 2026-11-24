@@ -97,7 +97,7 @@ def poly_prism(p, poly, y0, y1, role, strip):
     n = len(poly)
     for i in range(n):
         (xa, za), (xb, zb) = poly[i], poly[(i + 1) % n]
-        p.face([(xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za)], role, strip, hint=(-(zb - za), 0.0, (xb - xa)))
+        p.face([(xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za)], role, strip, hint=((zb - za), 0.0, -(xb - xa)))
     p.face([(x, y1, z) for x, z in poly], role, strip, hint=(0, 1, 0), axes=(0, 2))
 
 
@@ -330,7 +330,7 @@ def fume_hood(lod):
     nsides = (12, 8, 4)[lod]
     st, sg = run_stations((0.0, YT, 0.0), UP, X, H - YT, R_D, R_F, FW, flange=(False, lod < 2), ann=(lod == 0))
     sweep(p, st, nsides, sg)
-    if lod < 2: cap(p, st[-1], nsides, 1)
+    cap(p, st[-1], nsides, 1)
     if lod == 0:
         for sx, sz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):                                  # corner ribs along the slope arrises
             a = (sx * (S0 - 0.1), YS, sz * (S0 - 0.1)); b = (sx * (S1 - 0.1), YT, sz * (S1 - 0.1))
