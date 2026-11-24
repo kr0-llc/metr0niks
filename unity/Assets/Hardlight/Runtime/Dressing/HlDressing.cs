@@ -393,7 +393,13 @@ namespace Hardlight.Runtime.Dressing
                 }
             }
             if (wall >= 13 && ((h >> 11) & 255) < 140 && Slot(3, 5))
-                list.Add(Mk(new Item { Kind = Kind.AcUnit, Chunk = At(y + Headroom + 1f + ((h >> 15) & 7) * 1.1f), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") }));
+            {
+                var ac = Mk(new Item { Kind = Kind.AcUnit, Chunk = At(y + Headroom + 1f + ((h >> 15) & 7) * 1.1f), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
+                // S1 (lead 2026-11-24: an AC unit that cannot be seated is not drawn): on the stacked, stepped authored roofs most units hang over a lower
+                // column and the seat pass could only hide them; one the seat pass would hide is not placed, so what hangs (and gets lowered) is what can be
+                // seated. Pieces that hang over a lower roof but can come down stay, so Place alone still hangs units (the seat test's premise).
+                if (Supported(g, ac) || CanSeatAc(g, ac)) list.Add(ac);
+            }
             if (wall >= 12 && ((h >> 13) & 255) < 80 && Slot(4, 7))
                 list.Add(Mk(new Item { Kind = Kind.Pipe, Chunk = anchor, Chunk2 = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") }));
             if (((h >> 17) & 255) < CrateChance && crateCount < MaxCrates && FreeRun(g, x, y, z, dir) >= LaneWidth + 2 && Slot(5, 6))

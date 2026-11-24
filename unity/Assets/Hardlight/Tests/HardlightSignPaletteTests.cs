@@ -65,13 +65,16 @@ namespace Hardlight.Tests
             Assert.Greater(faces, 1000, "the sweep saw the glow faces");
         }
 
-        // The lit window accents live in the shader: pink, cyan and violet literals there are the Krew's colours on somebody's window.
+        // The lit window accents live in the shader and the shader is every district's: the warm pair is gated on the Undercity's wet-street global
+        // (_HlWet.x, on only there), and the original pink, cyan and violet constants stay exactly for the Foundry, the Convoy and the Strike.
         [Test]
-        public void WindowShader_NoPinkCyanOrVioletLiteral()
+        public void WindowShader_WarmAccentsAreGatedOnTheUndercityAndTheOriginalsStay()
         {
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
-            foreach (var lit in new[] { "1.0, 0.31, 0.6", "0.27, 0.88, 1.0", "0.5776, 0.0742", "0.0395, 0.7529" })
-                Assert.That(src, Does.Not.Contain(lit), "window glow literal " + lit);
+            StringAssert.Contains("plain = plain || _HlWet.x > 0.5;", src);
+            StringAssert.Contains("_HlWet.x > 0.5 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6)", src);
+            StringAssert.Contains("_HlWet.x > 0.5 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0)", src);
+            StringAssert.Contains("float3 violet = float3(0.5776, 0.0742, 1.0000), cyan = float3(0.0395, 0.7529, 1.0000);", src);
         }
     }
 }

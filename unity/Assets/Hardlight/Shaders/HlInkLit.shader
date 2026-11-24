@@ -175,8 +175,13 @@ Shader "Hardlight/InkLit"
             uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
             uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
             int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
+            // S1: the day cells' accent colours: pink and cyan everywhere, warm white and amber in the Undercity (the wet-street global is on only there)
+            float3 HlDayPink() { return _HlWet.x > 0.5 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6); }
+            float3 HlDayCyan() { return _HlWet.x > 0.5 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0); }
             float3 HlWindow(uint seed, int row, int cell, float dist, float wt, bool plain)
             {
+                plain = plain || _HlWet.x > 0.5;   // S1: in the Undercity (S3's wet street global, on only there) an accent run is warm white: violet and cyan are the Krew's, not a window's. Every other district keeps its accents exactly.
+
                 int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
                 int x = cell + sh;
                 int blk = HlFloorDiv(x, 11);
@@ -189,7 +194,7 @@ Shader "Hardlight/InkLit"
                 int st = (11 - len) / 2 + (int)((h >> 4u) % 5u) - 2;
                 if (pos < st || pos >= st + len) return 0;
                 float3 tungsten = float3(1.0000, 0.6308, 0.2542), sodium = float3(1.0000, 0.4508, 0.0630);
-                float3 violet = float3(1.0000, 0.1100, 0.0300), cyan = float3(1.0000, 0.8900, 0.6800);   // S1: the accent runs are red-orange and warm white (violet and cyan are the Krew's, never a window's)
+                float3 violet = float3(0.5776, 0.0742, 1.0000), cyan = float3(0.0395, 0.7529, 1.0000);
                 bool acc = (h >> 12u) % 12u == 0u && pos - st < 2;   // an accent run colours its first 2 rooms only
                 float3 col = acc ? (plain ? float3(1.0, 0.95, 0.85) : (((h >> 20u) & 1u) == 0u ? violet : cyan)) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
                 uint hr = HlPcg(h ^ ((uint)pos * 0x9E3779B9u));
@@ -369,7 +374,7 @@ Shader "Hardlight/InkLit"
                         bool stateWin = _StateWindows > 0.5 && fkind > 1.5 && fkind < 5.5;   // clinic, transit, State annex, megacorp: warm and white lights only
                         // day cells on walls only (_SeeThrough 1), as the night rooms below: HlOutskirts' slabs (_SeeThrough 0) carry their own
                         // scheduled window ribbons, so their facade no longer lights pink and cyan cells by day and none at night (look pass 2026-11-21)
-                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (stateWin ? (k7f > 0.91 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.78, 0.5)) : (k7f > 0.95 ? float3(1.0, 0.95, 0.85) : (k7f > 0.91 ? float3(1.0, 0.62, 0.25) : float3(1.0, 0.78, 0.5)))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (stateWin ? (k7f > 0.91 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.78, 0.5)) : (k7f > 0.95 ? HlDayPink() : (k7f > 0.91 ? HlDayCyan() : float3(1.0, 0.78, 0.5)))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                         if (_HlNeon.x > 0.001)
                             winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, stateWin);
                         albedo = lerp(albedo, ink, saturate(fo.lines * fade));
@@ -404,7 +409,7 @@ Shader "Hardlight/InkLit"
                     albedo = lerp(albedo, albedo * float3(0.72, 0.74, 0.86), saturate(inVent + inAc) * above * fade);
                     float k7 = frac(cr * 7.3);
                     // the old day cells fade out as the lit rooms come in (HlDayNight.DayCells); both are the same pixel, so no switch pops
-                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.95, 0.85) : (k7 > 0.91 ? float3(1.0, 0.62, 0.25) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? HlDayPink() : (k7 > 0.91 ? HlDayCyan() : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                     if (_HlNeon.x > 0.001)
                         // runs that bloom, own fade to 160 m; walls only (_SeeThrough 1): an actor (mech, enemy, _SeeThrough 0) never gets lit rooms
                         winGlow += inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, false);

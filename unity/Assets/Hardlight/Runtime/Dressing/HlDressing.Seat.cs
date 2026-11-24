@@ -54,6 +54,13 @@ namespace Hardlight.Runtime.Dressing
             return g.Get(it.Cx, Mathf.FloorToInt(bottom + 0.01f), it.Cz) != 0 && g.Get(it.Cx, Mathf.FloorToInt(bottom + Mathf.Min(1f, half)), it.Cz) != 0;
         }
 
+        /// True when Seat would bring this AC unit down onto its wall (rather than hide it): the seated piece clears the mech's headroom.
+        public static bool CanSeatAc(CityLabGrid g, in Item it)
+        {
+            float half = DrawHalf(it), y = WallTop(g, it) - SeatGap - half;
+            return y >= it.Cy + Headroom + half && y < it.Pos.y + 1e-3f;
+        }
+
         /// Seats one wall piece on its wall. Returns false when it must go (its wall is too low for it, or it is a sign whose wall is missing).
         public static bool Seat(CityLabGrid g, ref Item it, out bool lowered)
         {

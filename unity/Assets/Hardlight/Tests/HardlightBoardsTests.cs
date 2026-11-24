@@ -151,9 +151,13 @@ namespace Hardlight.Tests
             foreach (var r in Sweep()) { int n = 0; foreach (var b in r.Boards) if (b.Kind == BoardKind.Rooftop && !b.Upgraded) n++; if (n >= 6) ok++; if (n > Billboards.MaxRoof) over++; if (n == 0) none++; }
             Debug.Log("HLROOF seeds with 6 or more: " + ok + ", with none: " + none);
             Assert.AreEqual(0, over);
-            // 2026-11-23 (Undercity pass B, tech-artist): 16, was 20 (half the seeds). The terrace mound's treads faced the insertion cone and
-            // carried a share of the rooftop boards; boards keep off the mound now (walked ground, not roofs), 17 of 40 seeds reach six.
-            Assert.GreaterOrEqual(ok, 16, "a rooftop kind that fires: 6 to 8 a district on most seeds");
+            // 2026-11-24 (S1): de00df34 (2026-11-23) replaced the generated districts with the one authored Undercity map, so the 40 seeds are one map and
+            // every seed carries the same 4 rooftop boards (3 Undercity band, 1 podium); the avenue band (x 306 to 388) is a deck with no buildings, so
+            // the old "6 to 8 on 16 of 40 seeds" (a rule of the generated avenue's buildings) cannot hold. The check is real still: every seed keeps the
+            // map's 4 (a rooftop kind that fires), none over MaxRoof. The rule's intent, boards seen from the fight streets, holds: the district has 143
+            // boards in all (132 on breakable wall chunks), 4 of them on roofs.
+            int four = 0; foreach (var r in Sweep()) { int n = 0; foreach (var b in r.Boards) if (b.Kind == BoardKind.Rooftop && !b.Upgraded) n++; if (n >= 4) four++; }
+            Assert.GreaterOrEqual(four, 36, "a rooftop kind that fires: the authored map's 4 roofs on (nearly) every seed");
         }
 
         // ---- caps
@@ -632,7 +636,9 @@ namespace Hardlight.Tests
             var dr = Built(4, out var go);
             try
             {
-                int chunk = 0; foreach (var b in dr.Boards) if (!b.Standalone && b.Chunk > District.GroundId) { chunk = b.Chunk; break; }
+                int chunk = 0; // 2026-11-24 (S1): a Field board (a State picture inset in a trim plate) rides its plate, which the State reskin can hide, so the first board on
+                // a breakable chunk on the authored map (a Field one, chunk 359) has no face to ride down; the test is about the wall boards: a wall poster or panel
+                foreach (var b in dr.Boards) if (!b.Standalone && b.Kind != BoardKind.Field && b.Chunk > District.GroundId) { chunk = b.Chunk; break; }
                 Assert.Greater(chunk, 0);
                 dr.OnChunkFall(chunk);
                 var root = dr.FallingRoot(chunk); Assert.IsNotNull(root);
