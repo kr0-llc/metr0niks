@@ -218,7 +218,9 @@ namespace Hardlight.Tests
             StringAssert.Contains("violet = " + V3(HlNeonMath.WinViolet), lit); StringAssert.Contains("cyan = " + V3(HlNeonMath.WinCyan), lit);
             // the selects and the room hash (review round 1, item 9)
             StringAssert.Contains("bool acc = (h >> 12u) % " + HlNeonMath.WinAccentOneIn + "u == 0u && pos - st < " + HlNeonMath.WinAccentRooms + ";", lit);
-            StringAssert.Contains("acc ? (((h >> 20u) & 1u) == 0u ? violet : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten)", lit);
+            // 9f978660 (S5, State windows): the accent run of a State, civic or megacorp facade kind (facade kinds 2 to 5, `plain`) lights warm white instead of violet or cyan, because
+            // pink and cyan are the Krew's only. The violet-or-cyan accent and the sodium-or-tungsten run colours stay pinned exactly as before; only the `plain ?` select is new.
+            StringAssert.Contains("acc ? (plain ? float3(1.0, 0.95, 0.85) : (((h >> 20u) & 1u) == 0u ? violet : cyan)) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten)", lit);
             StringAssert.Contains("HlPcg(h ^ ((uint)pos * 0x9E3779B9u))", lit);
             // round 2 (review must-fix 3): lit rooms on walls only, never on an actor (TripoKit materials set _SeeThrough 0)
             StringAssert.Contains("step(0.5, _SeeThrough) * HlWindow(", lit);

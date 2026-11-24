@@ -140,6 +140,7 @@ Shader "Hardlight/InkLit"
             float4 _HlWetCol[32];   // rgb its colour, a the lobe's half width (m)
             float4 _HlStreetNightTint;   // dev knob: rgb tint of the Undercity street at full night, w 1 to use it (0: the built-in)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
+            float _HlSmogFog;       // `look smog` (Foundry only, HlLook): extra built-in fog share on the flat look; 0 = today
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
             float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeedOf Raid.Seed and level, the same on both co-op machines)
@@ -655,7 +656,7 @@ Shader "Hardlight/InkLit"
                     c += _SkinTag.rgb * _SkinRim * (smoothstep(0.62, 0.7, fr) * 0.6 + smoothstep(0.82, 0.88, fr) * 0.6);
                 }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
-                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
+                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35 + _HlSmogFog) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
 
                 if (_InkNetsight > 0.001)
                 {

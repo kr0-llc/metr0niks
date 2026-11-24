@@ -177,7 +177,7 @@ namespace Hardlight.Runtime.Feel
         public HlWeather Weather { get; private set; }
         /// The Foundry street fog and lamp glow (HlLookFog; op 2 only, `look fog`).
         public HlLookFog Fog { get; private set; }
-        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky");
+        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky"), SmogFogId = Shader.PropertyToID("_HlSmogFog"), SmogSkyId = Shader.PropertyToID("_HlSmogSky");
 
         /// The blend this look should show now: the `look night` switch, else the sim's Raid.NightBlend (a pure function of the Tick, so every
         /// co-op machine reads the same value); day on the title, garage, briefing and lobby screens and with no raid.
@@ -239,7 +239,9 @@ namespace Hardlight.Runtime.Feel
             // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
             Vector3 sun = Vector3.up;
             if (dirLights != null) foreach (var l in dirLights) if (l != null) { sun = -l.transform.forward; break; }
-            Shader.SetGlobalVector(DaySkyId, new Vector4(1f - HlDayNight.Smooth(0.05f, 0.5f, t), sun.x, sun.y, sun.z));
+            bool smog = HlDayNight.SmogFor(foundryNow, ucNow);   // S1/F1: the Foundry smog day has no cumulus or sun disc, and a bigger flat-look fog share
+            Shader.SetGlobalVector(DaySkyId, new Vector4(HlDayNight.DaySkyWeight(t, smog), sun.x, sun.y, sun.z));
+            Shader.SetGlobalFloat(SmogFogId, smog ? HlDayNight.SmogFlatFog : 0f); Shader.SetGlobalFloat(SmogSkyId, smog ? HlDayNight.SmogSkyCurve : 0f);
             Shader.SetGlobalVector(SkyPinkId, v.LobePink); Shader.SetGlobalVector(SkyCyanId, v.LobeCyan);
             lobes = v.Lobes;
             Shader.SetGlobalVector(SkyId, SkyHaze);

@@ -141,3 +141,20 @@ Readings:
 - The late wall: every late death is on the act 3 leg, rolling from checkpoint 2 to the dock (stop 9), at route metres 740-840, 4 to 8 walkers within 30 m, killed by rams (70-110 of the pilot's ram damage after cp2, shots 8-50). Clamps are rarely on; the truck is still at 400-900 when the pilot dies. Walkers pile up on that long leg faster than a solo pilot can kill them, and the 12 m ring keeps the pilot in their reach.
 - The early pod hurts: the detour costs the truck (4 of 10 trucks destroyed). The 18 m ring does not help either (8 deaths).
 - Only ram wind-up x1.5 delivered once (1/10).
+
+## Rerun E, act 3 levers (2026-11-24 02:16-03:20Z, protocol 96 tree, Unity batchmode (Mono) through utest; levers off on main; tuning-runs/2026-11-23-convoy-r2-sweep-e.jsonl)
+
+| 10 seeds | cp2 | delivered | pilot died | trucks lost | truck end | runners' share | dock clock |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| solo base | 10 | 0 | 8 | 2 | 0.36 | 25% | - |
+| a1: solo act 3 drops 0.75 (count and interval) | 10 | 0 | 10 | 0 | 0.47 | 23% | - |
+| a2: solo act 3 drops 0.5 | 10 | 0 | 8 | 2 | 0.47 | 21% | - |
+| b: solo ram wind-up x1.5 all mission | 7 | 0 | 7 | 3 | 0.41 | 25% | - |
+| a1 + b | 7 | 0 | 9 | 1 | 0.59 | 30% | - |
+| c4: solo act 3 live leg-walker cap 4 | 10 | 0 | 7 | 3 | 0.44 | 22% | - |
+| pair base (ConvoyBot) | 10 | 10 | 0 | 0 | 0.56 | 4% | 203 s every run |
+| pair a1 + b | 10 | 10 | 0 | 0 | 0.56 | 4% | 203 s (identical: the knobs are solo-gated) |
+
+- No config lands solo delivery in 2 to 8 of 10: every group delivers 0. Halving act 3's drops or capping live leg walkers at 4 does not stop the deaths, so the act 3 drop rate is not the wall either.
+- Walkers do accumulate on that leg (no live cap existed; drops come on their timer), but capping them at 4 changes deaths only from 8 to 7.
+- Next question for the design: what else is on the act 3 leg for a solo pilot (garrisons ahead, set ambushes, the sniper, act 3 markers' drops, clampers), and whether the scripted ace's truck tether makes act 3 unwinnable for it rather than for a person. A hands-on solo playtest of act 3 is the cheapest next check.

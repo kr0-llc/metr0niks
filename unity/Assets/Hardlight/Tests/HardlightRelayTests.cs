@@ -125,7 +125,7 @@ namespace Hardlight.Tests
         }
 
         // Foundry M7b (GDD-D197) and kr0 2026-11-23 ("3 relays to activate for all uplink missions"): foundry.json lists 3 hand-placed relays
-        // (smelter yard, furnace catwalk roof, under the plate gantry), so the Foundry Uplink locks until all 3 are spliced.
+        // (smelter yard, the scrap-yard deck roof by the route, under the plate gantry), so the Foundry Uplink locks until all 3 are spliced.
         [Test]
         public void TheFoundryUplink_PlacesItsMapsThreeRelays_AndLocks()
         {
@@ -736,13 +736,13 @@ namespace Hardlight.Tests
         }
 
         // Foundry M7b and kr0 2026-11-23 (3 relays every Uplink): from the wave-4 clear on foundry.json the autopilot's relay legs reach a relay
-        // within 90 s (the quick check), and (Explicit, minutes) splice all 3, the furnace catwalk roof by its jet and the one under the plate
+        // within 90 s (the quick check), and (Explicit, minutes) splice all 3, the scrap-yard deck roof by its jet (the furnace catwalk until 2026-11-24) and the one under the plate
         // gantry included, before the terminal opens. GF-2 per-leg log, 2026-11-24 (GF-4/5 on, the smelter relay moved to 144,335): roof 35 s, smelter
         // 56 s, gantry 22 s, terminal 63 s; open at 113 s, activated at 176 s (203 s before the move, 265 s before GF-4), 1,272 m walked.
         static Raid Foundry(int alert = 2) => new Raid(RaidSpec.Uplink(alert).With(s => s.Profile = ProfileId.FoundryBelt), 77, 1, true, 4242);
 
         // GDD-D199 (kr0 2026-11-23, "Make relay spots unbreakable"; exploit EX-1/EX-2): sustained fire on the chunk under each Foundry relay
-        // (the furnace catwalk) and on every chunk over it (the plate gantry's slab) brings none of them down, and no
+        // (the roof relay's deck) and on every chunk over it (the plate gantry's slab) brings none of them down, and no
         // relay is cut: each still has to be spliced.
         [Test]
         public void TheFoundrysRelaySpots_SurviveSustainedFire_AndNoRelayIsCut()
@@ -771,9 +771,9 @@ namespace Hardlight.Tests
         public void TheAutopilot_SplicesAFoundryRelay_Within90s()
         {
             var r = Foundry(); ToApproach(r, God); Assert.IsTrue(r.RelaysLocked);
-            // break plan F1/F2 (2026-11-23): the furnace catwalk relay stays a Roof relay with a jet, and nothing is cut at the drop
+            // break plan F1/F2 (2026-11-23): the roof relay stays a Roof relay with a jet, and nothing is cut at the drop
             bool roof = false; foreach (var x in r.Relays) if (x.Kind == RelayKind.Roof && x.HasJet) roof = true;
-            Assert.IsTrue(roof, "the furnace catwalk relay is a Roof relay with its jet cell");
+            Assert.IsTrue(roof, "the roof relay (the scrap-yard deck since 2026-11-24) is a Roof relay with its jet cell");
             Assert.AreEqual(0, r.RelaysCut, "no relay cut (counted spliced) at the wave-4 clear");
             var ap = new HlAutopilot(0); int ticks = 0;
             while (r.RelaysSpliced == 0 && r.Phase == ExtractPhase.Approach && ticks++ < 90 * Hz) r.Step(new[] { ap.Next(r).WithDev(God, 0, 0) });

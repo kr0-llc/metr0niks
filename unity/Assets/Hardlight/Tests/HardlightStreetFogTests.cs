@@ -281,6 +281,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Smog_FogIsOffByDefault_OnAddsDarkFogAndTheDistanceHaze_NearCapKept()
+        {
+            var off = HlFogRules.At(0f, 0f); Assert.That(off.HazeMax, Is.EqualTo(0f));
+            Assert.That(off.Density, Is.EqualTo(HlFogRules.Density * HlFogRules.DayShare).Within(1e-7f));
+            var offNight = HlFogRules.At(1f, 0f);
+            LookProfile.Set("smog", true);
+            var on = HlFogRules.At(0f, 0f);
+            Assert.That(on.Density, Is.EqualTo(HlFogRules.Density * HlFogRules.SmogDayShare).Within(1e-7f)); Assert.That(on.Density, Is.GreaterThan(off.Density));
+            Assert.That(on.HazeMax, Is.EqualTo(0.65f).Within(1e-5f)); Assert.That(on.HazeStart, Is.EqualTo(50f)); Assert.That(on.HazeDensity, Is.GreaterThan(0f));
+            Assert.That(on.Colour.r + on.Colour.g + on.Colour.b, Is.LessThan(off.Colour.r + off.Colour.g + off.Colour.b), "a darker, ochre fog colour"); Assert.That(on.Colour.r, Is.GreaterThan(on.Colour.b), "in the horizon colour");
+            Assert.That(on.NearCap, Is.EqualTo(off.NearCap), "NearCap kept so units stay readable");
+            Assert.That(HlFogRules.HazeAt(on, 30f), Is.EqualTo(0f), "clear to 50 m"); Assert.That(HlFogRules.HazeAt(on, 100f), Is.LessThan(0.18f), "a unit at 100 m keeps its read");
+            Assert.That(HlFogRules.HazeAt(on, 1000f), Is.LessThanOrEqualTo(on.HazeMax));
+            Assert.That(HlFogRules.CoverAt(on, 6f, 2f, 100f), Is.LessThanOrEqualTo(1f - (1f - on.NearCap) * (1f - HlFogRules.HazeAt(on, 100f)) + 1e-5f), "the street fog still holds NearCap, the haze stacks");
+            Assert.That(HlFogRules.At(1f, 0f).HazeMax, Is.EqualTo(0.65f).Within(1e-5f), "the smog night keeps its haze");
+            LookProfile.Set("smog", false);
+            Assert.That(HlFogRules.At(0f, 0f).Colour, Is.EqualTo(off.Colour)); Assert.That(HlFogRules.At(1f, 0f).Colour, Is.EqualTo(offNight.Colour));
+            // the Undercity's own fog is never the smog's
+            LookProfile.Set("smog", true);
+            var uc = HlFogRules.At(0f, 0f, true); LookProfile.Set("smog", false); var uc0 = HlFogRules.At(0f, 0f, true);
+            Assert.That(uc.HazeMax, Is.EqualTo(uc0.HazeMax)); Assert.That(uc.Colour, Is.EqualTo(uc0.Colour)); Assert.That(uc.Density, Is.EqualTo(uc0.Density));
+        }
+
+        [Test]
         public void Weather_BuildsOneGlowMesh_UnderTheCap_InOp2Only()
         {
             var d = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);

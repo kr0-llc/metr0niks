@@ -294,7 +294,7 @@
   {"kind": "turret", "x": 533, "y": 0, "z": 415}],
 "relays": [
   {"id": "smelter-yard", "x": 144, "y": 0, "z": 335},
-  {"id": "furnace-catwalk", "x": 210, "y": 9, "z": 42},
+  {"id": "scrap-yard-deck", "x": 100, "y": 9, "z": 96},
   {"id": "plate-gantry", "x": 268, "y": 0, "z": 345}],
 "prims": [
   {"kind": "box", "ink": "Rail", "x": 0, "y": -1, "z": 23, "w": 351, "h": 1, "d": 1},
@@ -815,9 +815,9 @@
   {"kind": "box", "ink": "Slate", "x": 184, "y": 0, "z": 282, "w": 4, "h": 8, "d": 2},
   {"kind": "box", "ink": "Slate", "x": 186, "y": 0, "z": 284, "w": 2, "h": 8, "d": 9},
   {"kind": "box", "ink": "Deck", "x": 190, "y": 8, "z": 40, "w": 40, "h": 1, "d": 4},
-  {"kind": "box", "ink": "Deck", "x": 206, "y": 8, "z": 36, "w": 8, "h": 1, "d": 8},
   {"kind": "box", "ink": "Deck", "x": 206, "y": 11, "z": 44, "w": 4, "h": 1, "d": 10},
   {"kind": "box", "ink": "Deck", "x": 56, "y": 18, "z": 204, "w": 8, "h": 1, "d": 8},
+  {"kind": "box", "ink": "Deck", "x": 96, "y": 8, "z": 92, "w": 8, "h": 1, "d": 8},
   {"kind": "box", "ink": "Ochre", "x": 262, "y": 12, "z": 359, "w": 12, "h": 2, "d": 2}],
 "ext": {
 "level": [

@@ -102,3 +102,22 @@ Ids: F = look (tech-artist report s6), WP-A to D = Blender (ASSET-105 s5), I = i
 4. Hall rules, if B: 40 m clear; indestructible shell with breakable columns and decks inside; enemies come through open roof bays; one relay under an open bay on the pour floor.
 5. Smog as the Foundry's base look (dim day, darker at activation), ash instead of rain.
 6. One barracks row at the edge is enough housing.
+
+## Merged with the second plan (same day)
+
+A second critique ran on kr0-linux the same morning: `design/plans/2026-11-24-foundry-megafactory.md` (slices S1 to S11, kit spec ASSET-106, packages PA to PG). The diagnosis is the same. Use one list:
+
+| This report | That plan | Note |
+| --- | --- | --- |
+| F1 Smog grade, F5 Ash | S1 Smog day | same work |
+| F2 Works palette | S2 Sooted kit palette | same work |
+| M-A Map pass A, WP-D Megaworks exterior | S3 Skyline and pipes, S4 Works faces, S5 Housing becomes works, S11 Pipe walls | S4 is the "halls dressed like tenements" fix |
+| WP-A Hall shell, WP-B Hot end, WP-C Mill | S6 Hall kit and cranes, S9 Floor props | ASSET-105 and ASSET-106 list overlapping pieces: build each piece once, ASSET-106's ids win where both name one |
+| I1 to I7, F7 | S7 Casting hall, S8 Interior light | see below |
+| (option C parts) | S10 Other interiors | later |
+
+**The one real difference: where the first hall goes.**
+- This report: the canyon block on the Uplink route, about 190 x 160 m, 40 m clear.
+- That plan: over the Convoy run (x 244-316, z 42-102), 72 x 60 m, 30 m clear, "roof the lane, the halls become its walls".
+
+Recommendation: build the small Convoy-run hall first as the proof (a fifth of the area, the roof cutaway already works on that bay), but at 40 m clear, not 30: the feasibility study found that between 24 and 37 m every jet jump flips the camera into its under-deck mode and Netsight's cursor lands on the roof. Then the Uplink canyon hall as the second, larger interior.
