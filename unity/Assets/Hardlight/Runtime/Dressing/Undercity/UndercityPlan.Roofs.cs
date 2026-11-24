@@ -117,10 +117,18 @@ namespace Hardlight.Runtime.Dressing
                 int w = l.KW, d = l.KD, ox = l.KX, oz = l.KZ;
                 if (ox < 1 || oz < 1 || ox + w >= c.MaxX || oz + d >= g.D - 1) continue;
                 var top = new int[w * d]; int maxTop = 0;
+                // S6's stacked uppers (UcLot.Y above 0) stand on this lot's roof: their columns belong to them, the rest of this roof is ours
+                int limit = int.MaxValue; var ups = new List<Hardlight.Gen.UcLot>();
+                if (l.Y == 0 && !NoR5)
+                    foreach (var q in u.Lots)
+                        if (q != l && q.Kind == Hardlight.Gen.UcLotKind.Kit && q.Y > 0 && q.KX < l.KX + l.KW && q.KX + q.KW > l.KX && q.KZ < l.KZ + l.KD && q.KZ + q.KD > l.KZ) { ups.Add(q); limit = Mathf.Min(limit, q.Y); }
                 for (int z = 0; z < d; z++)
                     for (int x = 0; x < w; x++)
                     {
-                        int y = g.H - 1; while (y >= 0 && g.Get(ox + x, y, oz + z) == 0) y--;
+                        bool covered = false;
+                        foreach (var q in ups) if (g.Get(ox + x, q.Y, oz + z) != 0) covered = true;
+                        int y = limit == int.MaxValue ? g.H - 1 : limit - 1; while (y >= 0 && g.Get(ox + x, y, oz + z) == 0) y--;
+                        if (covered) y = -1;
                         top[z * w + x] = y; maxTop = Mathf.Max(maxTop, y);
                     }
                 int T = -1;
@@ -140,17 +148,19 @@ namespace Hardlight.Runtime.Dressing
                 float sink = ks != null && ks.Key != null && (ks.Key.Contains("Izakaya") || ks.Key.Contains("Ramen")) ? 1.1f : 0.6f;
                 bool route = Near(c.Perches, ox + w * 0.5f, oz + d * 0.5f, Mathf.Max(w, d) * 0.5f + PerchKeep);
                 uint h = H(ox, T, oz, 740, c.Seed);
-                int want = route ? 1 : area >= 16 ? 2 + (int)(h % 2u) : 1;
+                int want = route ? 1 : NoR5 ? (area >= 16 ? 2 + (int)(h % 2u) : 1) : area >= 36 ? 3 + (int)(h % 2u) : area >= 16 ? 2 + (int)(h % 2u) : 1;
                 var taken = new List<Rect>();
                 for (int t = 0; t < 20 && taken.Count < want; t++)
                 {
                     uint k = H(ox + t, T, oz, 741, c.Seed);
                     uint roll = k % 100u;
                     UcShape shape; Vector3 size;
-                    if (roll < 28) { shape = UcShape.Dish; size = new Vector3(2.6f + ((k >> 4) & 3) * 0.3f, 1.5f, 1.7f); }
-                    else if (roll < 54) { shape = UcShape.Antenna; size = new Vector3(1.5f, 6f + ((k >> 4) & 3), 1.5f); }
-                    else if (roll < 74) { shape = UcShape.WaterTank; size = new Vector3(2.4f, 4.4f, 2.4f); }
-                    else if (roll < 88) { shape = UcShape.RoofShack; size = ((k >> 6) & 1) == 0 ? new Vector3(3.6f, 2.8f, 2.8f) : new Vector3(2.8f, 2.8f, 3.6f); }
+                    bool flat = false; UcColour flatCol = UcColour.Structure;
+                    if (!NoR5 && roll >= 80) { shape = UcShape.RoofShack; size = new Vector3(2.6f, sink + 0.45f, 1.8f); flat = true; flatCol = roll < 90 ? UcColour.Warm : UcColour.Canvas; if (flatCol == UcColour.Canvas) size = new Vector3(3.4f, sink + 0.6f, 2.4f); }
+                    else if (roll < 28) { shape = UcShape.Dish; size = new Vector3(2.6f + ((k >> 4) & 3) * 0.3f, 1.5f, 1.7f); }
+                    else if (roll < 50) { shape = UcShape.Antenna; size = new Vector3(1.5f, 6f + ((k >> 4) & 3), 1.5f); }
+                    else if (roll < 66) { shape = UcShape.WaterTank; size = new Vector3(2.4f, 4.4f, 2.4f); }
+                    else if (roll < 80) { shape = UcShape.RoofShack; size = ((k >> 6) & 1) == 0 ? new Vector3(3.6f, 2.8f, 2.8f) : new Vector3(2.8f, 2.8f, 3.6f); }
                     else { shape = UcShape.Dish; size = new Vector3(2.2f, 2.6f, 2.2f); }
                     float fx0 = ox + bx0 + KitSetBack, fx1 = ox + bx1 + 1f - KitSetBack - size.x, fz0 = oz + bz0 + KitSetBack, fz1 = oz + bz1 + 1f - KitSetBack - size.z;
                     if (fx1 < fx0 || fz1 < fz0) continue;
@@ -172,8 +182,8 @@ namespace Hardlight.Runtime.Dressing
                     int cx = Mathf.FloorToInt(f.center.x), cz = Mathf.FloorToInt(f.center.y);
                     list.Add(new UcPiece
                     {
-                        Shape = shape, Band = UcBand.RoofClutter, Pos = new Vector3(f.center.x, T + 1f - sink + size.y * 0.5f, f.center.y), Size = size, Dir = -1, Floor = T + 1f, Base = T + 1f - sink,
-                        Colour = UcColour.Structure, Lit = false, Chunk = ChunkAt(c, cx, T, cz), Cx = cx, Cy = T, Cz = cz, Group = KitGroup + li
+                        Shape = shape, Band = UcBand.RoofClutter, Pos = new Vector3(f.center.x, T + 1f - sink + size.y * 0.5f, f.center.y), Size = size, Dir = flat ? -2 : -1, Floor = T + 1f, Base = T + 1f - sink,
+                        Colour = flat ? flatCol : UcColour.Structure, Lit = false, Chunk = ChunkAt(c, cx, T, cz), Cx = cx, Cy = T, Cz = cz, Group = KitGroup + li
                     });
                 }
             }
