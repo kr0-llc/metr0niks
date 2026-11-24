@@ -349,10 +349,9 @@ namespace Hardlight.Runtime.Dressing
         public static Color ShopGlow(Color c, Vector3 at)
         {
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
-            bool cyan = c.g > 0.45f * m && c.b > 0.55f * m && c.r < 0.5f * m;
-            bool pink = c.b > 0.12f * m && c.g < 0.4f * m && c.r > 0.4f * m;     // pink, magenta, lilac
-            bool lime = c.g >= 0.85f * m && c.r > 0.3f * m && c.b < 0.45f * m && c.r < 0.95f * c.g;
-            if (!cyan && !pink && !lime) return c;
+            // off palette: any saturated hue from lime through green, cyan, blue and violet to pink (65 to 345 degrees)
+            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float hue, out float sat, out _);
+            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 345f) return c;
             uint h = HlDressing.Hash(Mathf.FloorToInt(at.x / 3f), Mathf.FloorToInt(at.y / 2f), Mathf.FloorToInt(at.z / 3f), 4141, 7) >> 8;
             int k = (int)(h % 8u);
             Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
