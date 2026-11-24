@@ -1,0 +1,22 @@
+using Hardlight.Sim;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // Foundry casting hall slice f: a map with no interior record plays and hashes exactly as before the slice. Two short seeded raids (the Undercity Uplink and the Foundry
+    // Convoy, both with no ext.interiors) are run and their state hashes pinned to the values the tree gave at c4d605bf (before RaidInteriors, District.Shell and Nav's bar).
+    // These are not re-recorded goldens: a change that moves them moved a map with no hall.
+    public class HardlightHallGoldenTests
+    {
+        const ulong UndercityAt300 = 2042826878928127804UL, FoundryConvoyAt300 = 14354080050075753263UL;
+
+        static ulong Run(Raid r, int ticks)
+        {
+            for (int t = 0; t < ticks; t++) { var inp = new PilotInput[r.Mechs.Count]; for (int i = 0; i < inp.Length; i++) { r.Mechs[i].Heat = 0; inp[i] = RaidFixtures.Idle(r.Mechs[i], 0); } r.Step(inp); }
+            return r.StateHash();
+        }
+
+        [Test] public void TheUndercityUplink_WithNoInterior_HashesAsBefore() { var r = new Raid(4, 1, true, 4); Assert.IsFalse(r.Level.Interiors.Any); Assert.AreEqual(UndercityAt300, Run(r, 300)); }
+        [Test] public void TheFoundryConvoy_WithNoInterior_HashesAsBefore() { var r = ConvoyFixtures.Make(); Assert.IsFalse(r.Level.Interiors.Any); Assert.AreEqual(FoundryConvoyAt300, Run(r, 300)); }
+    }
+}

@@ -225,7 +225,7 @@ namespace Hardlight.Sim
             Rng = new SplitMix(seed * 7919 + 13);
             District = new District(districtSeed, Events, Spec.Profile, LevelNo);
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
-            Nav = new Nav(District.Grid) { BossHeight = Move.BossHeight };
+            Nav = new Nav(District.Grid, HlTune.NavClear, roofBar()) { BossHeight = Move.BossHeight };   // roofBar: null unless the map has an interior (RaidInteriors)
             WavesOn = waves && Spec.Kind == RaidKind.Uplink;   // Strike and Convoy raids run no waves: their objectives drop their own enemies
             Stats = new RaidStats(Math.Max(1, players));
             if (HlTune.CrackdownOn && Rules.CrackStart > 0) CrackdownPts = Math.Min(HlTune.CrackMax, Rules.CrackStart);   // GDD-D158: the op's meter; the first tick sets its tier silently (updateCrackdown)
@@ -252,6 +252,7 @@ namespace Hardlight.Sim
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
             initVaults();   // GDD-D166 (review R4): the watchers' lines are read off the grid before any damage
             initHazards();   // slice 8 (RaidHazards): the Foundry's vats, chimney and immune supports; nothing on a district without their marks
+            initInteriors();   // slice f (RaidInteriors): a hall's immune shell; nothing on a map without an interior record
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -957,6 +958,7 @@ namespace Hardlight.Sim
 
         Enemy dropIn(EnemyKind kind, bool elite, float x, float z, float floorY)
         {
+            if (Level.Interiors.Any) { BodyOf(kind, elite, out float hr, out _); floorY = UnderRoofFloor(x, z, floorY, hr); }   // RaidInteriors (GDD-D202): never a floor on a hall's roof
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
             if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0 && crateWanted()) CarrierId = e.Id;   // the first Elite or boss carries the salvage crate, if any living pilot lacks an item (GDD-D88)
@@ -979,6 +981,7 @@ namespace Hardlight.Sim
                 e.Hp = Move.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
+            if (Level.Interiors.Any) e.Y = Math.Max(floorY, CapDropY(x, z, e.Y, e.H));   // RaidInteriors (GDD-D202): under a hall's roof a drop starts under the ceiling; over a bay or outside, as before
             if (HlTune.CrackdownOn && kind != EnemyKind.Boss && kind != EnemyKind.Part)   // GDD-D179: lighter below tier 3; GDD-D158 (3): tougher from tier 5
             {
                 int ct = CrackdownScaleTier;

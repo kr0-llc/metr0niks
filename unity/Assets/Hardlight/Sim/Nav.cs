@@ -31,9 +31,11 @@ namespace Hardlight.Sim
 
         readonly int clearM;   // metres of headroom a node needs (HlTune.NavClear unless a test or measurement asks for another)
 
-        public Nav(VoxelGrid grid, int clear = HlTune.NavClear)
+        readonly Func<int, int, int, bool> barred;   // RaidInteriors: no node where this says true (a hall's roof); null on every map without an interior
+
+        public Nav(VoxelGrid grid, int clear = HlTune.NavClear, Func<int, int, int, bool> barred = null)
         {
-            g = grid; clearM = clear; NW = g.W / S; ND = g.D / S;
+            g = grid; clearM = clear; this.barred = barred; NW = g.W / S; ND = g.D / S;
             Cols = new List<int>[NW * ND];
             colStamp = new int[NW * ND]; for (int i = 0; i < colStamp.Length; i++) colStamp[i] = 1;
             for (int i = 0; i < Cols.Length; i++) Cols[i] = new List<int>(2);
@@ -89,7 +91,7 @@ namespace Hardlight.Sim
                     for (int y = 1; y < g.H - 1; y++)
                     {
                         if ((g.Get(x, y - 1, z) == 0 && !OverCut(x, y, z)) || g.Get(x, y, z) != 0) continue;
-                        if (!Stand(x, y, z)) continue;
+                        if (!Stand(x, y, z) || (barred != null && barred(x, y, z))) continue;
                         int id;
                         if (free.Count > 0) { id = free.Pop(); NX[id] = x; NY[id] = y; NZ[id] = z; Alive[id] = true; }
                         else { id = NX.Count; NX.Add(x); NY.Add(y); NZ.Add(z); Alive.Add(true); }
