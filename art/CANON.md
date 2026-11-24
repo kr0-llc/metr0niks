@@ -116,6 +116,7 @@ Not canon yet. Do not use as reference.
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-101 | [Undercity sign words (r2 real English and traditional Chinese shop words; r1 was 24 rule-built glyphs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
 | ASSET-104 | [Undercity State kit (podium fortress, camera masts, drone docks, State screens), kitbashed](specs/ASSET-104-undercity-state-kit.md) | review | `faction.government` `place.the-city` |
+| ASSET-105 | [Foundry megafactory critique and kit gap list (megahall interior, exterior megastructures, changes to the existing kits)](specs/ASSET-105-foundry-megafactory-gaps.md) | spec | `place.the-city` `faction.government` |
 
 ## Retired
 
