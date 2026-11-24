@@ -329,6 +329,14 @@ namespace Hardlight.Gen
                 for (int x = deckX + deckW; x < podX; x++)
                 {
                     int top = DeckY + (x < podX - 12 ? 0 : Math.Min(PodY - DeckY, ((x - (podX - 12)) >> 1) + 1));
+                    if (Map != null)
+                    {   // Undercity look S6: over the band-4 north-south street the span steps up 6 m and stays up 44 m, so the boss (16 m tall) crosses the spine under it (underside 17 m)
+                        int hc = ((avB + podX) / 2 - St / 2) & ~3, a0 = hc - 12, a1 = hc + St + 12, hump = 0;
+                        if (x >= a0 && x < a0 + 12) hump = Math.Min(6, ((x - a0) >> 1) + 1);
+                        else if (x >= a0 + 12 && x < a1) hump = 6;
+                        else if (x >= a1 && x < a1 + 12) hump = 6 - Math.Min(6, ((x - a1) >> 1) + 1);
+                        top = Math.Max(top, DeckY + hump);
+                    }
                     Box(x, top - 2, plazaSt, 1, 2, St, Ink.Deck);
                 }
 
@@ -485,7 +493,7 @@ namespace Hardlight.Gen
                 // The vault is off the Route (GDD-D121): from the plaza the Route runs through the approach gap's pocket to the terminal.
                 Lv.Route = new[]
                 {
-                    new[] { ix, 0, iz }, new[] { dmid, 0, iz }, new[] { dmid, 0, cross }, new[] { rampX + RampW / 2, 0, cross },
+                    new[] { ix, 0, iz }, new[] { Map != null ? avA + 7 : dmid, 0, iz }, new[] { dmid, 0, cross }, new[] { rampX + RampW / 2, 0, cross },
                     new[] { rampX + RampW / 2, DeckY, rampTopZ }, new[] { dmid, DeckY, rampTopZ }, new[] { dmid, DeckY, pc },
                     new[] { podX + 2, PodY, pc }, new[] { hx - 12, PodY, pc }, new[] { approachX, PodY, approachZ },
                     new[] { tx, PodY, tz },

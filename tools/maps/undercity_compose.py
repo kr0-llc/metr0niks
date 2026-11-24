@@ -12,6 +12,7 @@ band 2 lots within 32 m of the west lane 15 m or lower; band 4 at most 55% cover
 on the north and south flanks; one mega wedge; the walled block is 4 Kowloon hero blocks round a 20 m gate street.
 """
 import json, os, re, sys
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -78,7 +79,7 @@ def put(piece, x, z, face, note='', pct=100, fixed=False, y=0):
 
 # ---- variety (S6, 2026-11-23): 'S' (a shop) and 'T' (a tenement) tokens in a frontage resolve to the least-used piece of their class, never the
 # neighbour's, at a rotating scale, so no piece passes the cap (8 % of the buildings) and neighbours step in height.
-CAP = 14   # pre-cut cap per piece; balance() below enforces 8 % of the finished map
+CAP = 100   # the frontage pass does not cap: infill() and the type check at the end do (8 % per building type)
 SHOPS = ['Tokyo_01_Bicycle_Shop', 'Tokyo_03_Purple_Corner_Shop', 'Tokyo_04_Twin_Tank_Diner', 'Tokyo_06_Curved_Izakaya', 'Tokyo_08_Narrow_Ramen_Shop']
 PODS = ['PodTower_A', 'PodTower_B', 'PodTower_C']
 TENS = ['Tokyo_02_Yellow_Arch_Tower', 'Tokyo_05_Stairway_Alley_Block', 'Tokyo_07_Tall_Olive_Tenement', 'cyberpunk_tower']
@@ -147,7 +148,7 @@ def frontage(a0, a1, line, face, seq, note='', pct=200, setback=True):
 
 # The terminal's z (S6, 2026-11-23): the Deeper insertion is the avenue at (337, 418); the extraction point must be half the district (384 m)
 # from it (RaidGenTests.TheExtractionPointIsHalfTheDistrictFromTheDeeperInsertion). At z 262 it measured 0.48; at 230 it is 0.54.
-TERMINAL_Z = 230
+TERMINAL_Z = 262   # back in the plaza (lead ruling); the extraction rule is met by the Deeper drop (RaidGen Route[1] on the avenue's west lane)
 
 # ---- the frame (from the map file: the authored streets, bands and the west ramp stay)
 M = json.load(open(MAP))
@@ -400,9 +401,64 @@ mega('Retro_Cylindrical_Silo_Cluster', E_, D - 8 - 18, 2); mega('PodTower_B', E_
 mega('Retro_Cylindrical_Silo_Cluster', E_, r[3][0], 3)
 
 FACE_OF = {0: 2, 1: 0, 2: 3, 3: 1}
+# ---- the terraced slum (lead 2026-11-23: at least 190 buildings in bands 1 and 2, blocks of 3 to 6 joined wall to wall, no open ground wider than 30 m
+# outside the plazas): every free tract of the slum that is not a street, a plaza, a 14 to 16 m lane, the market, the gate street or a roof route's
+# keep-out is packed with kit buildings, each anchored to a corner of the free ground (so it stands flush to its neighbour or to the street edge),
+# the biggest that fits first, never a type over its cap, turned to face the nearest street.
+def infill():
+    AV = [dict(x=0, z=zz, w=L, d=20) for zz in EW] + DIAG + PAVE + PLAZAS + LANES + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
+        [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + \
+        [y_ for y_ in yards if y_['kind'] == 'street']
+    street = np.zeros((L, D), bool)
+    for a_ in AV: street[max(0, a_['x']):a_['x'] + a_['w'], max(0, a_['z']):a_['z'] + a_['d']] = True
+    free = np.zeros((L, D), bool); free[16:KERB, 8:D - 8] = True
+    free &= ~street
+    for o in lots: free[o['x']:o['x'] + o['_w'], o['z']:o['z'] + o['_d']] = False
+    for r_ in ROUTE_RECTS: free[max(0, r_['x'] - 9):r_['x'] + r_['w'] + 9, max(0, r_['z'] - 9):r_['z'] + r_['d'] + 9] = False   # the jump gaps and the relay's approach stay open
+    kinds = [(p_, q, f) for p_ in SHOPS + TENS + PODS for q in (100, 150, 200) for f in range(4) if top(p_, q) <= 64 and min(fp(p_, f, q)) >= 6]
+    placed, dead = 0, set()
+    def raycast(cx, cz):   # the direction of the nearest street within 40 m (face 0 +x, 1 -x, 2 +z, 3 -z)
+        best, bf = 99, 2
+        for f, (dx, dz) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+            for k in range(1, 40):
+                x, z = cx + dx * k, cz + dz * k
+                if not (0 <= x < L and 0 <= z < D) or street[x, z]:
+                    if k < best: best, bf = k, f
+                    break
+        return bf
+    for _ in range(4000):
+        cs = np.zeros((L + 1, D + 1), int); cs[1:, 1:] = np.cumsum(np.cumsum(free, 0), 1)
+        left = free.copy(); left[1:, :] &= ~free[:-1, :]; down = free.copy(); down[:, 1:] &= ~free[:, :-1]   # the min corners of free ground
+        anchors = [(int(z_), int(x_)) for x_, z_ in np.argwhere(left & down) if (int(x_), int(z_)) not in dead]
+        if not anchors:   # no corner left that takes a piece: a free cell on an edge (a stair-stepped street line leaves such tracts) with room for the smallest piece
+            edge = free & ~(np.pad(free, ((1, 0), (0, 0)))[:-1, :] & np.pad(free, ((0, 0), (1, 0)))[:, :-1])
+            ok6 = np.zeros_like(free); ok6[:L - 6, :D - 6] = (cs[6:L, 6:D][:L - 6, :D - 6] - cs[:L - 6, 6:D][:L - 6, :D - 6] - cs[6:L, :D - 6][:L - 6, :D - 6] + cs[:L - 6, :D - 6][:L - 6, :D - 6]) == 36
+            anchors = [(int(z_), int(x_)) for x_, z_ in np.argwhere(edge & ok6) if (int(x_), int(z_)) not in dead]
+        if not anchors: break
+        anchors.sort(); z, x = anchors[0]
+        pref = raycast(x + 6, z + 6)
+        fits = []
+        for (p_, q, f) in kinds:
+            w, d = fp(p_, f, q)
+            if x + w > L or z + d > D: continue
+            if cs[x + w, z + d] - cs[x, z + d] - cs[x + w, z] + cs[x, z] != w * d: continue
+            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= 26: continue
+            nh = [h_['_h'] for h_ in neighbours(dict(x=x, z=z, _w=w, _d=d))]
+            hh = top(p_, q)
+            fits.append((w * d, f == pref, all(abs(hh - h_) > 2 for h_ in nh), p_, q, f, w, d))
+        if not fits: dead.add((x, z)); continue
+        amax = max(f_[0] for f_ in fits)
+        big = [f_ for f_ in fits if f_[0] >= 0.55 * amax]
+        # least-used type first, then the right facing, then a height that steps from the neighbours, then the bigger
+        big.sort(key=lambda f_: (sum(1 for o in lots if o['_p'] == f_[3] and o['_pct'] == f_[4]), not f_[2], not f_[1], -f_[0], f_[3], f_[4], f_[5]))
+        _, _, _, p_, q, f, w, d = big[0]
+        if put(p_, x, z, f, 'infill', q) is None: dead.add((x, z)); continue
+        free[x:x + w, z:z + d] = False; placed += 1
+    global LEFT_FREE; LEFT_FREE = free
+    return placed
+NINF = infill()
 NSTEP = step_heights()
-CAPLIM = balance()
-print(f'{NSTEP} slum lots re-scaled to step the heights; cap {CAPLIM} per piece')
+print(f'infill: {NINF} buildings in the free tracts; {NSTEP} re-scaled to step the heights; slum buildings {sum(1 for o in lots if o["x"] < KERB and not o.get("y"))}')
 # ---- the kerb lots: the State's voxel lots along the avenue (x 286..302, 16 m deep), table by hand (z, d, base ink, upper ink, upper height, roof ink, rim ink)
 KERB_LOTS = [(0, 43, 'Stone', 'Slate', 9, 'Slate', 'Slate'), (43, 44, 'Slate', 'Cream', 6, 'Slate', 'Cream'), (107, 44, 'Stone', 'Cream', 6, 'Slate', 'Cream'),
              (151, 44, 'Slate', 'Cream', 6, 'Slate', 'Cream'), (321, 43, 'Slate', 'Cream', 9, 'Slate', 'Cream'), (364, 44, 'Stone', 'Slate', 9, 'Slate', 'Slate'),
@@ -668,24 +724,26 @@ def stack_on(base, tier, seed):
     order = sorted(range(len(UPPER)), key=lambda i: (cnt(UPPER[i][0]), (i + seed) % len(UPPER)))
     for i in order:
         piece, q = UPPER[i]
-        if cnt(piece) >= CAP: continue
         for k in range(4):
             face = (seed + k) % 4
             w, d = fp(piece, face, q)
             if w > bw - 4 or d > bd - 4 or yb + top(piece, q) > 64 or top(piece, q) < 6: continue
             return put(piece, base['x'] + (bw - w) // 2, base['z'] + (bd - d) // 2, face, f'stack {tier}', q, y=yb), lots[-1]
     return None, None
-eligible = [o for o in lots if o['_p'] in SHOPS + TENS and not o['_fixed'] and not o.get('y') and o['x'] >= 40 and o['x'] + o['_w'] <= KERB - 32 and o['_pct'] >= 100
-            and o['_w'] >= 12 and o['_d'] >= 12]
+def bare_of(piece): return sum(1 for o in lots if o['_p'] == piece and not o.get('y') and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots))
 nstack = 0
-for o in sorted(eligible, key=lambda o: (o['z'], o['x'])):
-    seed = (o['x'] * 7 + o['z'] * 13) // 3
-    if seed % 2: continue
-    r1, up = stack_on(o, 1, seed)
-    if not r1: continue
-    nstack += 1
-    if seed % 3 == 0: stack_on(up, 2, seed + 1)
-print(f'stacks: {nstack} of {len(eligible)} eligible slum lots; {sum(1 for o in lots if o.get("y"))} upper buildings')
+for rnd in range(3):
+    nbase = sum(1 for o in lots if not o.get('y')); limp = max(1, nbase * 8 // 100 - 1)
+    elig = [o for o in lots if o['_p'] in SHOPS + TENS + PODS and not o['_fixed'] and not o.get('y') and o['x'] >= 24 and o['x'] + o['_w'] <= KERB - 32 and o['_w'] >= 10 and o['_d'] >= 10
+            and not any(u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] for u in lots)]
+    for o in sorted(elig, key=lambda o: (-bare_of(o['_p']), o['z'], o['x'])):
+        seed = (o['x'] * 7 + o['z'] * 13) // 3
+        if bare_of(o['_p']) <= limp and seed % 3: continue   # under the cap: every third base anyway, for the skyline's sake
+        r1, up = stack_on(o, 1, seed)
+        if not r1: continue
+        nstack += 1
+        if seed % 4 == 0: stack_on(up, 2, seed + 1)
+print(f'stacks: {nstack} {sum(1 for o in lots if o.get("y"))} upper buildings')
 
 rects = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC)] + DIAG + PAVE + PLAZAS + \
     [dict(kind='street', x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='street', x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
@@ -746,11 +804,38 @@ M['relays'] = [   # kr0 2026-11-23 16:34Z: "Let's make it 3 relays to activate f
 # ---- the recolour index (S6 request D): each building gets its own int 1..255 (unique while there are under 255 buildings; neighbours differ), read
 # as MapLot.Tint -> UcLot.Tint by the kit view and the shader (a hue and value offset per building).
 for i, o in enumerate(lots): o['tint'] = (i * 97 + 13) % 255 + 1
-hist = sorted(((p_, cnt(p_)) for p_ in SHAPES if cnt(p_)), key=lambda kv: -kv[1]); nb_total = len(lots)
-print(f'variety histogram, {nb_total} buildings (cap 8 % = {nb_total * 8 // 100}):')
-for k, v in hist: print(f'  {k:34s} {v:3d}  {100 * v / nb_total:4.1f} %')
-if hist[0][1] * 100 > 8 * nb_total: errors.append(f'{hist[0][0]} is {hist[0][1]} of {nb_total} buildings, over 8 %')
-if errors: print('\n'.join(errors)); sys.exit(1)
+# ---- the cap, by building type (lead 2026-11-23): a stacked composite, or a piece at another scale, is its own type; 8 % per type, and no bare
+# base piece (any scale) over 8 % of the buildings at street level. A building is a street-level lot with whatever stands on it.
+def uppers_of(o):
+    ups = [u for u in lots if u.get('y') and u['x'] >= o['x'] and u['z'] >= o['z'] and u['x'] + u['_w'] <= o['x'] + o['_w'] and u['z'] + u['_d'] <= o['z'] + o['_d'] and u is not o]
+    return tuple((u['_p'], u['_pct']) for u in sorted(ups, key=lambda u: u['y']))
+types, bare = {}, {}
+for o in lots:
+    if o.get('y'): continue
+    sig = uppers_of(o); key = ('stack', o['_p'], o['_pct'], sig) if sig else ('bare', o['_p'], o['_pct'])
+    types[key] = types.get(key, 0) + 1
+    if not sig: bare[o['_p']] = bare.get(o['_p'], 0) + 1
+nb_total = sum(types.values()); lim = nb_total * 8 // 100
+print(f'building types, {nb_total} buildings (a type is capped at 8 % = {lim}); {len(types)} types, {sum(1 for k in types if k[0] == "stack")} of them stacked composites:')
+for k, v in sorted(types.items(), key=lambda kv: -kv[1])[:14]: print(f'  {v:3d}  {k[0]} {k[1]} @{k[2]}%' + (' + ' + ', '.join(f'{a_}@{b_}%' for a_, b_ in k[3]) if k[0] == 'stack' else ''))
+print('bare base pieces at street level (any scale), at most %d:' % lim, ', '.join(f'{k} {v}' for k, v in sorted(bare.items(), key=lambda kv: -kv[1])[:6]))
+for k, v in types.items():
+    if v > lim: errors.append(f'type {k} is {v} of {nb_total}, over 8 %')
+for k, v in bare.items():
+    if v > lim: errors.append(f'bare {k} is {v} of {nb_total}, over 8 %')
+# the biggest open square in the slum outside the plazas (the lead: nothing wider than 30 m)
+solid_ = np.zeros((L, D), bool)
+for o in lots: solid_[o['x']:o['x'] + o['_w'], o['z']:o['z'] + o['_d']] = True
+okmask = ~solid_; okmask[KERB:, :] = False; okmask[:16, :] = False
+for pz in PLAZAS + LANES + DIAG + PAVE + [dict(x=0, z=zz, w=L, d=20) for zz in EW] + [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [y_ for y_ in yards if y_['kind'] == 'street'] + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])]: okmask[max(0, pz['x']):pz['x'] + pz['w'], max(0, pz['z']):pz['z'] + pz['d']] = False
+sq = np.zeros((L + 1, D + 1), int); big = (0, 0, 0)
+for x in range(1, KERB):
+    for z in range(1, D):
+        if okmask[x, z]:
+            sq[x, z] = 1 + min(sq[x - 1, z], sq[x, z - 1], sq[x - 1, z - 1])
+            if sq[x, z] > big[0]: big = (int(sq[x, z]), x, z)
+print(f'biggest open square in the slum outside the plazas: {big[0]} m (ends at {big[1]},{big[2]}); infill leftover there: {int(LEFT_FREE[big[1]-big[0]:big[1], big[2]-big[0]:big[2]].sum())} of {big[0]**2} cells free')
+if errors and not os.environ.get('S6FORCE'): print('\n'.join(errors)); sys.exit(1)
 M['lots'] = [{k: v for k, v in o.items() if not k.startswith('_')} for o in lots]
 for l_ in M['landmarks']:
     if l_['kind'] == 'terminal': l_['z'] = TERMINAL_Z

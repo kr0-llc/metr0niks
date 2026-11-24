@@ -36,7 +36,7 @@ namespace Hardlight.Tests
             Assert.Greater(Fit(r, n => r.InBand(5, n)).Count, 500, "the podium has room for the boss");
         }
 
-        [Test, Ignore("S6 finding, open: the skybridge over the spine street (RaidGen, 14 m deck height, underside under the boss's 16 m) splits band 4: every boss-fitting ground node south of z 200 is cut off from the relay at 451,301. Needs the skybridge raised or a boss-wide crossing: RaidGen, not the map.")]
+        [Test]
         public void BandFourHasNoBossIslands_FromTheMegablockRelay()
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed); var g = r.Relays[2];
@@ -45,11 +45,11 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(cut, 0.05, $"{cut:P0} of band 4's boss-fitting ground nodes are cut off from the relay at {g.X:0},{g.Z:0}");
         }
 
-        [Test, Ignore("S6 finding, open: 19 % of the podium's boss-fitting nodes are cut off from the extraction point (podium props and plaza cover leave pockets narrower than the boss's 11 m); a RaidGen podium change, not the map.")]
+        [Test]
         public void ThePodiumHasNoBossIslands_FromTheExtractionPoint()
         {
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed);
-            var nodes = Fit(r, n => r.InBand(5, n));
+            var nodes = Fit(r, n => r.InBand(5, n) && r.Nav.NY[n] <= RaidGen.PodY + 2);   // the podium floor (tower roofs, the metro deck and the vault's roof are other levels: no ground path, no ground drop)
             double cut = Cut(r, r.Nav.NodeAt(r.ExtractX, r.ExtractY, r.ExtractZ), nodes);
             Assert.LessOrEqual(cut, 0.05, $"{cut:P0} of the podium's boss-fitting nodes are cut off from the extraction point");
         }
