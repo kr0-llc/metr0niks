@@ -75,7 +75,10 @@ namespace Hardlight.Tests
                         for (int x = 0; x < l.KW; x += 2)
                         {
                             byte c = solo.Get(x, y, z);
-                            if (c != 0) Assert.AreEqual(c, g.Get(l.KX + x, y, l.KZ + z), $"{k.Key} lot {li} at {l.KX + x},{y},{l.KZ + z}");
+                            bool covered = false;   // a stacked upper building (Y above this lot's) stands over this column: its voxels may replace the roof spikes
+                            foreach (var u in lv.Under.Lots)
+                                if (u != l && u.Kind == UcLotKind.Kit && u.Y > l.Y && y >= 1 + u.Y && l.KX + x >= u.KX && l.KX + x < u.KX + u.KW && l.KZ + z >= u.KZ && l.KZ + z < u.KZ + u.KD) { covered = true; break; }
+                            if (c != 0 && !covered) Assert.AreEqual(c, g.Get(l.KX + x, y, l.KZ + z), $"{k.Key} lot {li} at {l.KX + x},{y},{l.KZ + z}");
                         }
                 n++;
             }
