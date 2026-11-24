@@ -202,6 +202,11 @@ namespace Hardlight.Sim
         // ---- Convoy round 2 sweep (2026-11-23): the solo ace died on the leg fights (rams 24-48 against about 100 armour)
         public float SoloPilotArmor = 1f;                // not chosen (kr0 2026-11-24 picked the marker pods): a solo Convoy pilot's armour x this at the start; stays 1 (off)
         public int MarkerPilotPod = 1;                   // GDD-D195 (10), accepted (kr0 2026-11-24, "More repair pods"): 1, each route marker the truck passes lays a field-repair pod for a solo pilot (0 off)
+        // measurement only (Convoy solo lever sweep, 2026-11-24; kr0 has not chosen one): all off by default
+        public float SoloEarlyRamTell = 1f;              // a walker's ram wind-up x this for a solo pilot on legs 1 and 2 (before stop 2 is cleared); 1 off
+        public float SoloEarlyLegWalkers = 1f;           // a solo pilot's leg-drop walkers x this on legs 1 and 2; 1 off
+        public float SoloEarlyPodArc = 0f;               // a solo pilot gets one field-repair pod when the truck passes this route metre; 0 off
+        public float SoloNearR = 0f;                     // the truck's roll ring for a solo pilot (GDD rule: ConvoyNearR 12); 0 off
         public float SoloLegWalkerScale = 1f;            // a solo pilot's leg drops (segment drops, out of a door or round the truck) keep this share of their walkers, rounded, at least one if any; 1 off
         // ==== end of the Convoy race block ====
     }
