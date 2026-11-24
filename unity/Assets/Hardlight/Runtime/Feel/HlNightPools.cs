@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Feel
         // WetMax nearest lit sources, a dashed lobe on the street surface from the source's foot toward the camera, times a puddle mask. The sources
         // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
         // actors, and cannot read as an object.
-        public const int WetMax = 32;
+        public const int WetMax = 48;
         /// The grey ground plates of rounds 1 to 3 (PoolsOn off): the wet term's puddle highlight under each source replaces them.
         public const bool PoolsOn = false;
         public const float WetReach = 110f, WetStep = 1.5f, WetLen = 9f, WetCap = 64f;
