@@ -1,0 +1,8 @@
+# S9 round 2 (night with rain, S3's look)
+
+Why r2 first showed no figure: the ink pass paints the sky over every pixel the depth prepass calls far, and a transparent-queue figure is not in that prepass, so the sky wash covered it (podium frame: empty sky, though the mesh was visible to the camera). Fix: the figure is Queue Geometry+10 with DepthOnly and DepthNormals passes in `Shaders/Holo/HlHolo.shader` (clipped while dimmed, so a dimmed figure is not an ink surface); the screens and rims stay transparent.
+
+What changed: bold flat figure (hard edges, white outline pass under red fill, sunburst, star, sash, plinth slogan placeholder), 160 m tall (mesh 80 m x HoloScale 2), base y 52, fixed at (672, 52, 262), 7% inside 24 m and full past 60 m, no collider, nothing keyed to the Uplink. Red rim bars (up to 90, `PlanRims`) on tall roofs that drop away to the east, x under 520. Warm sign palette only (amber, orange, warm white, red).
+
+Seen: C1-view-night, avenue-up-night, podium-100m-night: reads as a figure (arms up, star, smile, sash). From 01, 05, 14 at the real chase camera (looks down about 40 degrees, never sees the horizon) the figure and any beam or sky glow are out of frame, and rims are only seen when a tall roof edge is in frame (none in these three). From ground level in the slums the street ends in blocks that hide it (slum-street-up-night). So: visible from above, from the avenue (470, 5, 262) and from the plaza; not from the slum chase cameras. Whites grade to grey at night (the Volume), reds hold.
+Open decision for kr0: raise the chase pitch limit at the plaza side, or accept the figure as a plaza and high-view landmark.

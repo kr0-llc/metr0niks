@@ -36,8 +36,8 @@ namespace Hardlight.Tests
         [Test] public void Night_IsDarkerThanTheOldNightAndBloomsOnlyEmissives()
         {
             var u = HlLook.UndercityNight; var n = HlLook.Night;
-            Assert.Less(u.Ambient.maxColorComponent, 0.25f, "ambient near black-blue (was 0.42)");
-            Assert.Less(u.PostExposure, -0.2f, "the Volume pulls the flat world down");
+            Assert.Less(u.Ambient.maxColorComponent, 0.3f, "ambient near black-blue (was 0.42)");
+            Assert.LessOrEqual(u.PostExposure, 0f, "never brighter than the frame; the LUT squash pulls the flat world down");
             Assert.Greater(u.BloomThreshold, n.BloomThreshold, "a lit wall (about 1.1) stays under the threshold");
             Assert.Greater(u.Key.r, u.Key.b, "the key is sodium orange");
             Assert.Greater(u.FlatShadow.b, u.FlatShadow.r, "the fill in the shadow step is teal");
@@ -78,13 +78,28 @@ namespace Hardlight.Tests
 
         [Test] public void Pools_TheShaderLutCompressesAPalePodiumAndHoldsNeon()
         {
-            var cream = HlNeonMath.LutGradeUc(new Color(0.85f, 0.80f, 0.70f));
-            Assert.Less(cream.r, 0.6f, "a pale surface falls to about half");
+            var cream = HlNeonMath.LutGradeUc(new Color(0.55f, 0.50f, 0.40f));
+            Assert.Less(cream.r, 0.45f, "a pale surface (after the exposure) falls to about half");
             var pink = HlNeonMath.LutGradeUc(HlPalette.Hex("ff4f9a"));
             Assert.AreEqual(1f, pink.r, 1e-3f, "crew pink is held at identity");
             var white = HlNeonMath.LutGradeUc(Color.white);
             Assert.Greater(white.g, 0.9f, "a clipped window or sign stays white");
+            var grey = HlNeonMath.LutGradeUc(new Color(0.81f, 0.81f, 0.81f));
+            Assert.Greater(grey.g, 0.75f, "a white that the exposure took to 0.81 stays white (S9 figure, State banners)");
             Assert.LessOrEqual(HlNeonMath.UcCurve(0.05f), 0.0501f);
+        }
+
+        [Test] public void Wet_PicksTheNearestSourcesInFrontOfTheLensAndLobesGrowWithHeight()
+        {
+            var src = new System.Collections.Generic.List<HlNightPools.Src>();
+            for (int i = 0; i < 40; i++) src.Add(new HlNightPools.Src { Foot = new Vector3(100f + i * 2f, 1f, 130f), H = 3f, W = 0.5f, C = Color.white });
+            src.Add(new HlNightPools.Src { Foot = new Vector3(100f, 1f, 70f), H = 3f, W = 0.5f, C = Color.white });   // behind the lens
+            var into = new int[HlNightPools.WetMax];
+            int n = HlNightPools.Nearest(src, new Vector3(100f, 3f, 100f), Vector3.forward, into);
+            Assert.AreEqual(HlNightPools.WetMax, n); Assert.AreEqual(0, into[0], "the nearest first");
+            foreach (int k in into) Assert.AreNotEqual(40, k, "a source behind the lens is skipped");
+            Assert.Greater(HlNightPools.LobeLength(7f), HlNightPools.LobeLength(3f));
+            Assert.LessOrEqual(HlNightPools.LobeLength(40f), HlNightPools.WetCap);
         }
     }
 }

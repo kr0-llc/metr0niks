@@ -8,12 +8,12 @@
 // Env: HL_EDITOR_CAP (6), HL_EDITOR_START_FREE_GB (12).
 import { slot } from './cap-lib.mjs';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { editors, mem, limits } from './probe.mjs';
+import { editors, mem, limits, disk } from './probe.mjs';
 import { reserve } from './reserve.mjs';
 
 const argv = process.argv.slice(2);
 const ti = argv.indexOf('--timeout'); const timeoutMin = ti >= 0 ? Number(argv[ti + 1]) : 60;
-const check = () => { const eds = editors(); const L = limits(); return { eds, r: slot(eds, mem().availGB, L), L }; };
+const check = () => { const eds = editors(); const L = limits(); return { eds, r: slot(eds, mem().availGB, { ...L, diskGB: disk() }), L }; };
 
 if (argv[0] === 'status') {
   const { eds, r, L } = check();

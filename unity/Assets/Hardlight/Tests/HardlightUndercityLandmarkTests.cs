@@ -19,8 +19,8 @@ namespace Hardlight.Tests
         [Test] public void Hologram_IsAboutEightyMetresTall_AndAnchoredOverThePlaza()
         {
             var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
-            Assert.That(m.bounds.size.y, Is.InRange(76f, 86f), "about 80 m tall");
-            Assert.That(m.bounds.size.x, Is.LessThan(UndercityLandmark.HoloWidth + 4f));
+            Assert.That(m.bounds.size.y * UndercityLandmark.HoloScale, Is.InRange(140f, 190f), "140 to 180 m tall in the world");
+            Assert.That(m.bounds.size.x, Is.LessThan(UndercityLandmark.HoloWidth + 6f));
             Assert.AreEqual(672f, UndercityLandmark.HoloAt.x, 0.01f); Assert.AreEqual(262f, UndercityLandmark.HoloAt.z, 0.01f);
             Assert.GreaterOrEqual(UndercityLandmark.HoloAt.y, 20f, "over the plaza, never below the podium");
         }
@@ -76,6 +76,13 @@ namespace Hardlight.Tests
             Assert.Greater(market, 0, "the market square has screens");
         }
 
+        [Test] public void Rims_AreRedBarsOnTallEastEdges_AndPure()
+        {
+            var a = UndercityLandmark.PlanRims(D); var b = UndercityLandmark.PlanRims(D);
+            Assert.AreEqual(a.Count, b.Count); Assert.LessOrEqual(a.Count, UndercityLandmark.MaxRims);
+            foreach (var r in a) Assert.GreaterOrEqual(r.Pos.y, UndercityLandmark.RimMinTop, "a tall roof");
+        }
+
         [Test] public void Screens_WordsComeFromTheSignFont_AndSkipFlagged()
         {
             var f = UndercityPlan.Font; Assert.Greater(f.Count, 0);
@@ -89,13 +96,14 @@ namespace Hardlight.Tests
             {
                 var root = UndercityLandmark.Mount(parent.transform, D);
                 Assert.NotNull(root, "the Undercity mounts it");
+                Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 100f); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
                 Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 2, "the figure and one mesh of screens");
                 var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);
                 Assert.LessOrEqual(mats.Count, 2);
                 Assert.AreEqual(0, UndercityLandmark.PlanScreens(null).Count);
                 UndercityLandmark.On = false;
-                Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing");
+                Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing"); Assert.IsFalse(UndercityLandmark.Enabled, "and no light");
             }
             finally { Object.DestroyImmediate(parent); }
         }

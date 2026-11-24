@@ -244,9 +244,9 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // ---- wall panels (Undercity look S5): which triangles are a real wall, for the night window slots. A wall is a connected set of vertical,
-        // coplanar triangles (shared vertices, normals within 5 degrees, planes within 0.1 m) of at least 12 m2, 3 m tall and 3 m wide, at least
+        // coplanar triangles (shared vertices, normals within 12 degrees, planes within 0.3 m) of at least 8 m2, 2.5 m tall and wide, at least
         // half the area of its bounding rectangle. Signs, awnings, pipes, lamp arms, railings and roof props never reach that. Pure: tests read it.
-        public const float WallMinArea = 12f, WallMinSize = 3f, WallFill = 0.5f, BayWidth = 2.0f, FloorHeight = 3.5f, FloorsEnc = 128f;
+        public const float WallMinArea = 8f, WallMinSize = 2.5f, WallFill = 0.3f, BayWidth = 2.0f, FloorHeight = 3.5f, FloorsEnc = 128f;
 
         public sealed class WallInfo
         {
@@ -294,7 +294,7 @@ namespace Hardlight.Runtime.Dressing
                     var p = V[T[3 * t + j]]; var key = new Vector3Int(Mathf.RoundToInt(p.x * 50f), Mathf.RoundToInt(p.y * 50f), Mathf.RoundToInt(p.z * 50f));
                     if (byPos.TryGetValue(key, out int o))
                     {
-                        if (Vector3.Dot(nrm[o], nrm[t]) > 0.995f && Mathf.Abs(d[o] - d[t]) < 0.1f) parent[Find(t)] = Find(o);
+                        if (Vector3.Dot(nrm[o], nrm[t]) > 0.98f && Mathf.Abs(d[o] - d[t]) < 0.3f) parent[Find(t)] = Find(o);
                     }
                     else byPos[key] = t;
                 }
@@ -343,8 +343,26 @@ namespace Hardlight.Runtime.Dressing
             return c;
         }
 
-        /// True for a State, megacorp or civic kit lot: the megablock strip and podium bands (4 and 5), any megablock shape, and the hospital.
-        public static bool IsCivic(UcLot l) => l != null && (l.Band >= 4 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
+        /// S1 (kr0 2026-11-23): pink and cyan are the Krew's only, and a shop's glow is sodium amber, orange, warm white or (one in eight) red; no lime,
+        /// no violet. A shop lot's kit glow faces: cyan, lilac, pink and lime go to one of those by the triangle's cell (no list of places); amber, red
+        /// and white stay. Brightness (the peak channel) is kept. Pure: tests read it.
+        public static Color ShopGlow(Color c, Vector3 at)
+        {
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
+            // off palette: any saturated hue from lime through green, cyan, blue and violet to pink (65 to 345 degrees)
+            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float hue, out float sat, out _);
+            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 345f) return c;
+            uint h = HlDressing.Hash(Mathf.FloorToInt(at.x / 3f), Mathf.FloorToInt(at.y / 2f), Mathf.FloorToInt(at.z / 3f), 4141, 7) >> 8;
+            int k = (int)(h % 8u);
+            Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
+            if (k == 7) return Out(1f, 0.16f, 0.1f);          // red, sparingly
+            if (k < 3) return Out(1f, 0.69f, 0.23f);          // sodium amber
+            if (k < 6) return Out(1f, 0.48f, 0.12f);          // orange
+            return Out(1f, 0.94f, 0.82f);                     // warm white
+        }
+
+        /// True for a State, megacorp or civic kit lot: the State annex, megablock strip and podium bands (3, 4 and 5), any megablock shape, and the hospital.
+        public static bool IsCivic(UcLot l) => l != null && (l.Band >= 3 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
         public static Color Colour(Color linear)
@@ -489,7 +507,7 @@ namespace Hardlight.Runtime.Dressing
                     int n0 = neon.V.Count;
                     for (int i = 0; i < b.GV.Count; i++)
                     {
-                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : b.GC[i]; c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
+                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : UndercityKitView.ShopGlow(b.GC[i], b.GV[i - i % 3]); c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
                         neon.T.Add(n0 + i);
                     }
                 }
@@ -506,7 +524,7 @@ namespace Hardlight.Runtime.Dressing
 
         // The kit buildings' own material (Undercity look S5): a copy of litMat with the InkKitShade floats on, so props, signs and decals keep litMat
         // as it was. 0 on a float turns that part off (the A/B, `look`-style tuning from the dev console or a test). Rebuilt when litMat is.
-        public static float KitShadePalette = 0.85f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 1f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash so they stay off; windows are back on with the wall mask (S5 night pass), lit only by the night blend
+        public static float KitShadePalette = 0.95f, KitShadeGrime = 0.6f, KitShadeStreaks = 0f, KitShadePanels = 0.5f, KitShadeWindows = 1f;   // lead's pick from the S5 captures (FLAT): streaks read as soft wash so they stay off; windows are back on with the wall mask (S5 night pass), lit only by the night blend
         Material kitMat, kitMatSrc, ringMat, ringMatSrc;
         /// The far ring's material: litMat with only the sparse window rows on (style 1), no palette, grime or panels (RingColour already greys it).
         Material RingMat()

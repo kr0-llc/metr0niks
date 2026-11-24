@@ -121,7 +121,7 @@ namespace Hardlight.Sim
         public bool Holds(Mech m)
         {
             if (m == null || m.Dead || Truck == null || IsAway(m.Idx)) return false;   // an Away mech never holds (fun round 1)
-            if (Dist2(m.X, m.Z, Truck.X, Truck.Z) <= Tune.ConvoyNearR * Tune.ConvoyNearR && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy || OnDeck(m)) return true;   // 1b: the crane deck holds
+            if (Dist2(m.X, m.Z, Truck.X, Truck.Z) <= NearR * NearR && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy || OnDeck(m)) return true;   // 1b: the crane deck holds
             if (CurStop < 0) return false;
             var st = Level.Mission.Stops[CurStop];
             if (st.Controls == null || st.Controls.Length == 0) return false;

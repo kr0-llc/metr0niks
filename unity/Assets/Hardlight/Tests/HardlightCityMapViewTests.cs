@@ -346,6 +346,8 @@ namespace Hardlight.Tests
             var gs = GarageScreen.Create(g); gs.Refresh();
             Assert.IsFalse(gs.ActionButton.interactable); Assert.IsFalse(gs.RepairButton.interactable);
             Assert.AreEqual(Campaign.RefitRefused, gs.Message.text);
+            Assert.IsTrue(gs.MsgWraps, "QA U4: the long refusal wraps inside its pill instead of running off the panel");
+            Assert.GreaterOrEqual(gs.MsgPillH, gs.Message.rectTransform.sizeDelta.y, "the pill is as tall as the wrapped text");
         }
 
         // ---- the main button

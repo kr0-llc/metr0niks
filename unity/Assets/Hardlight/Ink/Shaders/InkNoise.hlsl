@@ -66,13 +66,14 @@ void InkKitShade(inout float3 albedo, float3 ws, float3 n, float4 amt, float dis
         float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
         float mx = max(albedo.r, max(albedo.g, albedo.b)), mn = min(albedo.r, min(albedo.g, albedo.b));
         float sat = (mx - mn) / max(mx, 1e-4);
-        // bright saturated colours are State red, crew pink and cyan and neon: never touched
-        float prot = smoothstep(0.62, 0.82, sat) * smoothstep(0.3, 0.55, mx);
+        // only State red is kept: this runs on the kit buildings' material alone (their neon is a separate mesh), so a saturated teal, cyan or pink wall is
+        // an off-palette kit colour to pull in, not a sign to protect
+        float prot = step(0.35, albedo.r) * (1.0 - smoothstep(0.1, 0.3, max(albedo.g, albedo.b) / max(albedo.r, 1e-4)));
         float h = saturate((InkNoise2(ws.xz * 0.025 + 5.3) - 0.5) * 2.6 + 0.5);
         float h2 = InkNoise2(ws.xz * 0.025 + 17.9);
-        float3 gun = float3(0.82, 0.95, 1.12), conc = float3(1.02, 0.99, 0.93), ochre = float3(1.25, 1.0, 0.65), rust = float3(1.55, 0.88, 0.55) * 0.68;
+        float3 gun = float3(0.92, 0.98, 1.06), conc = float3(1.03, 1.0, 0.96), ochre = float3(1.1, 1.0, 0.82), rust = float3(1.5, 0.9, 0.6) * 0.7;   // S3's night grade tips cool tones green, so gunmetal is near neutral and the ochre is pale
         // soft transitions: a hard step in h would cut a seam up one wall
-        float3 tint = lerp(lerp(lerp(gun * 0.85, conc, smoothstep(0.22, 0.42, h)), ochre, smoothstep(0.52, 0.72, h)), conc * 0.8, smoothstep(0.78, 0.9, h));
+        float3 tint = lerp(lerp(lerp(gun * 0.85, conc, smoothstep(0.3, 0.5, h)), ochre, smoothstep(0.82, 0.92, h)), conc * 0.8, smoothstep(0.7, 0.8, h) * (1.0 - smoothstep(0.82, 0.92, h)));
         float warm = saturate((albedo.r - albedo.b) / max(mx, 1e-4) * 2.0);   // terracotta and tan faces go rust, never toward State red
         tint = lerp(tint, rust, warm * 0.8);
         float3 mapped = lerp(lum.xxx * tint * (0.82 + 0.36 * h2), albedo, 0.15);
@@ -112,7 +113,7 @@ void InkKitShade(inout float3 albedo, float3 ws, float3 n, float4 amt, float dis
     {
         float h = ws.y - 1.0;
         float plinth = 1.0 - smoothstep(1.35, 1.45, h);
-        albedo *= 1.0 - 0.38 * plinth * wall * saturate(1.5 - dist / 60.0) * ground;
+        albedo *= 1.0 - 0.5 * plinth * wall * saturate(1.5 - dist / 60.0) * ground;
         if (wallEnc > 0.002 && h < 12.0 && faceUV.y >= 0.0 && faceUV.y < 4.0)
         {
             float2 id = floor(faceUV), f = frac(faceUV);
@@ -125,7 +126,9 @@ void InkKitShade(inout float3 albedo, float3 ws, float3 n, float4 amt, float dis
             float m = smoothstep(lo.x - fwUV.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fwUV.x, f.x)) * smoothstep(lo.y - fwUV.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fwUV.y, f.y));
             float has = (door || r < 0.55) ? 1.0 : 0.0;
             float fade = saturate(1.6 - dist / 70.0);
-            albedo = lerp(albedo, albedo * (door ? float3(0.3, 0.3, 0.32) : float3(0.28, 0.32, 0.4)), m * has * fade * ground);
+            albedo = lerp(albedo, door ? albedo * 0.3 : float3(0.025, 0.04, 0.075), m * has * fade * ground);
+            float sill = smoothstep(0.2 - fwUV.y, 0.2, f.y) * (1.0 - smoothstep(0.27, 0.27 + fwUV.y, f.y)) * smoothstep(0.1 - fwUV.x, 0.1, f.x) * (1.0 - smoothstep(0.9, 0.9 + fwUV.x, f.x));
+            albedo = lerp(albedo, albedo * 1.7 + 0.015, sill * (door ? 0.0 : has) * fade * ground);
         }
     }
 }
@@ -165,6 +168,30 @@ float3 InkKitWindows(float3 ws, float3 n, float2 faceUV, float wallEnc, float ni
                : (k < 0.3 ? float3(1.0, 0.45, 0.06) : (k < 0.68 ? float3(1.0, 0.7, 0.3) : (k < 0.88 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.82, 0.55))));   // sodium, tungsten, white, pale tungsten (the teal read cyan on the megablocks)
     float bright = r2 > 0.8 ? 1.3 : 1.0;
     return col * (m * on * saturate(amount) * 2.4 * bright * saturate(1.5 - dist / (ring ? 420.0 : 130.0)));
+}
+
+// Street-level breakup for the Undercity's voxel walls, which are axis aligned: world bays of 2 m, floors of 3.5 m from the street (y 1), within 12 m
+// of it. A darker plinth to 1.4 m, dark glass panes in 55% of the cells (1.2 x 1.6 m) and a door slot in 12% of the ground-floor cells, crisp flat steps.
+void InkWallGrid(inout float3 albedo, float3 ws, float3 n, float dist)
+{
+    float3 an = abs(n);
+    float u = an.x > an.z ? ws.z : ws.x, plane = an.x > an.z ? ws.x : ws.z;
+    float h = ws.y - 1.0;
+    float2 cell = float2(u / 2.0, h / 3.5);
+    float2 fw = fwidth(cell) + 1e-4;
+    float plinth = 1.0 - smoothstep(1.35, 1.45, h);
+    albedo *= 1.0 - 0.5 * plinth * saturate(1.5 - dist / 60.0);
+    if (h < 0.0 || h > 12.0) return;
+    float2 id = floor(cell), f = frac(cell);
+    float2 hid = id + frac(floor(plane + 0.5) * 0.37) * 57.0;
+    float r = InkHash12(hid * 1.77 + 3.1), r2 = InkHash12(hid * 2.91 + 9.7);
+    bool door = id.y < 0.5 && r2 < 0.12;
+    float2 lo = door ? float2(0.3, 0.0) : float2(0.2, 0.3), hi = door ? float2(0.7, 0.63) : float2(0.8, 0.757);
+    float m = smoothstep(lo.x - fw.x, lo.x, f.x) * (1.0 - smoothstep(hi.x, hi.x + fw.x, f.x)) * smoothstep(lo.y - fw.y, lo.y, f.y) * (1.0 - smoothstep(hi.y, hi.y + fw.y, f.y));
+    float has = (door || r < 0.55) ? 1.0 : 0.0;
+    albedo = lerp(albedo, door ? albedo * 0.3 : float3(0.025, 0.04, 0.075), m * has * saturate(1.6 - dist / 70.0));
+    float sill = smoothstep(0.2 - fw.y, 0.2, f.y) * (1.0 - smoothstep(0.27, 0.27 + fw.y, f.y)) * smoothstep(0.1 - fw.x, 0.1, f.x) * (1.0 - smoothstep(0.9, 0.9 + fw.x, f.x));
+    albedo = lerp(albedo, albedo * 1.7 + 0.015, sill * (door ? 0.0 : has) * saturate(1.6 - dist / 70.0));
 }
 
 #endif

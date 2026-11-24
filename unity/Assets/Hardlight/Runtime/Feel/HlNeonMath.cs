@@ -235,7 +235,7 @@ namespace Hardlight.Runtime.Feel
         // so signs, pools and lit rooms are the brightest things in the frame.
         public static readonly float[] UcProtectHues = { 334.4f, 189.0f, 353.5f, 30f, 42f };
         public static readonly Vector3 UcTeal = new Vector3(-0.025f, 0.02f, 0.045f), UcSodium = new Vector3(0.02f, 0.008f, -0.02f);
-        public const float UcSquash = 0.6f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.82f;
+        public const float UcSquash = 0.68f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.64f;
         /// The luma curve: the identity below UcSquashLo, down to 1 - UcSquash of itself by UcSquashHi, back to the identity from UcWhiteFrom to 1.
         public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l));
         public static Color LutGradeUc(Color s)
@@ -245,6 +245,9 @@ namespace Hardlight.Runtime.Feel
             float ws = (1f - SmoothStep(0f, 0.4f, l)) * SmoothStep(0f, 0.08f, l), wh = SmoothStep(0.45f, 0.95f, l);
             Vector3 off = UcTeal * ws + UcSodium * wh;
             var g = new Color(Clamp01(s.r * k + off.x), Clamp01(s.g * k + off.y), Clamp01(s.b * k + off.z), s.a);
+            // dark indigo asphalt goes neutral teal-grey (the street read violet): cut red and blue a little on the dark, low-chroma lumas
+            float dg = (1f - SmoothStep(0.18f, 0.5f, l)) * (1f - SmoothStep(0.2f, 0.45f, (Math.Max(s.r, Math.Max(s.g, s.b)) - Math.Min(s.r, Math.Min(s.g, s.b))) / Math.Max(l, 0.05f)));
+            g = new Color(g.r * Lerp(1f, 0.84f, dg), g.g * Lerp(1f, 1.04f, dg), g.b * Lerp(1f, 0.8f, dg), s.a);
             // a pale warm surface (the podium under the sodium key) goes to cool concrete, not mud: pull the mid and upper-mid lumas toward a teal grey
             float dz = 0.45f * SmoothStep(0.25f, 0.65f, l) * (1f - SmoothStep(0.85f, 1f, l)), gl = 0.2126f * g.r + 0.7152f * g.g + 0.0722f * g.b;
             g = new Color(Lerp(g.r, gl * 0.92f, dz), Lerp(g.g, gl * 1.0f, dz), Lerp(g.b, gl * 1.08f, dz), s.a);
@@ -254,9 +257,14 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < UcProtectHues.Length; i++)
             {
                 float nearH = 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, UcProtectHues[i]));
-                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.62f, 0.85f, sat)));
+                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.45f, 0.7f, sat)));
             }
             p *= SmoothStep(0.15f, 0.3f, v);
+            // an emissive (a lit sign, window, lamp head or slot clips toward 1 in the LDR frame) keeps its colour whatever its hue: the street is dark, the lights are not
+            float mxc = Math.Max(s.r, Math.Max(s.g, s.b));
+            p = Math.Max(p, SmoothStep(0.7f, 0.82f, mxc) * SmoothStep(0.28f, 0.45f, sat));
+            // pure white emissive (S9's figure, the State banners): all three channels high stays white (the exposure lands a clipped 1.0 at about 0.81)
+            p = Math.Max(p, SmoothStep(0.66f, 0.76f, Math.Min(s.r, Math.Min(s.g, s.b))));
             return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
         }
 

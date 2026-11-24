@@ -107,6 +107,65 @@ namespace Hardlight.Tests
             Assert.Pass(sb.ToString());
         }
 
+        // Game-feel re-audit GF-1/GF-2 (2026-11-23): can a solo pilot survive the Foundry Warden by the safe spot the rules give (under the hull,
+        // where the riders can't see, the barrage can't land, the claws reach only past the front)? No god, the adds left in, an op-2 kit
+        // (QaOpRun.LoadoutFor Ace at level 2) at full armour (best case; a real op carries armour from the earlier steps). The pilot walks to
+        // under the hull's centre (within 3 m of it in plan) and shoots the adds in sight within 45 m first, then the parts plan, from there. Per seed: win time or death time. Explicit.
+        [Test, Explicit("probe: solo survival under the hull, no assertion")]
+        public void SoloSurvival_UnderTheHull_Op2Kit_FoundryUplink()
+        {
+            var sb = new StringBuilder(); int wins = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var lo = new[] { QA.QaOpRun.LoadoutFor(QA.QaStyle.Ace, seed, 2) };
+                var r = BossStage.Activate(HardlightFoundryWardenTests.AtApproach(seed, 1, lo, god: false));
+                var w = HardlightWardenTests.LandBoss(r);
+                if (w == null || w.W == null) { sb.AppendLine($"seed {seed}: no Warden landed"); continue; }
+                var m = r.Mechs[0]; int land = r.Tick; float kill = -1, death = -1, under = 0; float minArmor = m.Armor;
+                var by = new System.Collections.Generic.SortedDictionary<int, float>();
+                for (int t = 0; t < Cap * Hz && kill < 0 && death < 0; t++)
+                {
+                    PilotInput f;
+                    if (!w.Alive) f = BossStage.Idle(m);
+                    else
+                    {
+                        // the adds first (a drone or walker within 45 m), as a player would; then the parts plan
+                        Enemy tg = null; float ad = 45f * 45f;
+                        foreach (var e in r.Enemies)
+                        {
+                            if (!e.Alive || e == w || e.Host != 0 || e.Owner == w.Id || e.Kind == EnemyKind.Part || e.Kind == EnemyKind.Boss) continue;
+                            float d2 = (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z);
+                            if (d2 < ad && r.Los(m.X, m.Y + r.Move.EyeHeight, m.Z, e.X, e.CentreY, e.Z)) { ad = d2; tg = e; }
+                        }
+                        if (tg == null) tg = Target(r, m, w, true);
+                        float dx = w.X - m.X, dz = w.Z - m.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+                        float mx = d > 3f ? dx / d : 0f, mz = d > 3f ? dz / d : 0f;
+                        if (d <= 3f) under += 1f / Hz;
+                        f = PilotInput.Make(mx, mz, tg.X, tg.CentreY, tg.Z, PilotInput.Fire);
+                    }
+                    r.Step(new[] { f });
+                    minArmor = Math.Min(minArmor, m.Armor);
+                    foreach (var e in r.Events)
+                    {
+                        if (e.Type == HlEv.EnemyKilled && e.A == w.Id) kill = (r.Tick - land) / (float)Hz;
+                        if (e.Type == HlEv.MechHit && e.A == 0) { by.TryGetValue(e.B, out float v); by[e.B] = v + e.V; }
+                    }
+                    if (m.Dead && death < 0) death = (r.Tick - land) / (float)Hz;
+                    r.Events.Clear();
+                }
+                if (kill >= 0) wins++;
+                var near = new System.Collections.Generic.SortedDictionary<string, int>();
+                foreach (var e in r.Enemies) if (e.Alive && e != w && (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) < 60f * 60f) { string k = e.Host != 0 ? "rider" : e.Kind.ToString(); near.TryGetValue(k, out int c); near[k] = c + 1; }
+                sb.AppendLine($"  damage by MechHit B (0 shot, 1 ram, 2 collapse, 4 spear): {string.Join(", ", System.Linq.Enumerable.Select(by, kv => kv.Key + "=" + kv.Value.ToString("0")))}; alive within 60 m at the end: {string.Join(", ", System.Linq.Enumerable.Select(near, kv => kv.Key + " " + kv.Value))}");
+                sb.AppendLine($"seed {seed}: {(kill >= 0 ? "WIN at " + kill.ToString("0.0") + " s" : death >= 0 ? "DEAD at " + death.ToString("0.0") + " s" : "neither within " + Cap + " s")}, armour {m.MaxArmor:0} start, lowest {minArmor:0}, {under:0} s under the hull, legs left {CountLegs(w)}, hull {w.Hp:0}/{w.MaxHp:0}");
+            }
+            sb.Insert(0, $"Foundry Warden solo survival (no god, adds in, op-2 kit, under the hull): {wins} of 3 wins\n");
+            TestContext.WriteLine(sb.ToString());
+            Assert.Pass(sb.ToString());
+        }
+
+        static int CountLegs(Enemy w) { int n = 0; foreach (var l in w.W.Legs) if (l != null && l.Alive) n++; return n; }
+
         [Test, Explicit("probe: kill times, no assertion")]
         public void KillTimes_Level1_PairAndSolo()
         {

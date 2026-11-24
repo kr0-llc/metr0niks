@@ -20,8 +20,35 @@ namespace Hardlight.Runtime.Dressing
         /// is the Foundry concrete, so the street materials, StreetColour and the outskirts' skirt follow. False everywhere else.
         public static bool FoundryGround;
 
+        /// True while an Undercity level is drawn (DistrictView.Init sets it): the Undercity's baked voxel columns and glow cells use UndercityRole's colours (S5,
+        /// kr0 2026-11-23: pink and cyan are the Krew's only). View only: no cell, hash or other district changes. `UndercityRecolour = false` is the A/B.
+        public static bool UndercityLevel, UndercityRecolour = true;
+
+        /// The Undercity's colour for an ink role in a band, or false to keep the district's: no teal, cyan, blue, magenta or lilac. Transit and megacorp
+        /// blocks are gunmetal, concrete and dark blue-grey; neon and cyan windows are sodium, white or red. PadPaint and Holo stay (the Krew's pad ring, Netsight).
+        /// Pure: tests read it.
+        public static bool UndercityRole(byte i, BuildingKind kind, out Color c)
+        {
+            c = default; string hex = null;
+            if (LookProfile.Kinds && kind == BuildingKind.Transit) hex = "4a525c";
+            else if (LookProfile.Kinds && kind == BuildingKind.Megacorp) hex = i == RInk.Glass ? "7f8894" : i == RInk.Indigo ? "3b4353" : i == RInk.Cream ? "b9b8b2" : "6f7783";
+            else switch (i)
+            {
+                case RInk.AwnTeal: hex = "434d56"; break;
+                case RInk.Glass: hex = "7f8894"; break;
+                case RInk.Slate: hex = "566170"; break;
+                case RInk.Indigo: hex = "3b4353"; break;
+                case RInk.NeonPink: hex = "ff9a2e"; break;      // sodium
+                case RInk.NeonCyan: case RInk.WinCyan: hex = "fff0d0"; break;   // warm white
+                case RInk.Magenta: hex = "ff4a3a"; break;       // red
+            }
+            if (hex == null) return false;
+            c = Hex(hex); return true;
+        }
+
         public static Color District(byte i, Color raw, Band band)
         {
+            if (UndercityLevel && UndercityRecolour && UndercityRole(i, BuildingKinds.Of(band, i), out var uc)) return uc;
             if (FoundryGround && i == RInk.Street) return FoundryStreet;
             if (LookProfile.Flat)
             {

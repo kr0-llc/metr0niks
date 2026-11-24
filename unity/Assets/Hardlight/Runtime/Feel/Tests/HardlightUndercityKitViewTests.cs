@@ -98,6 +98,23 @@ namespace Hardlight.Tests
             Assert.That(UndercityKitView.CivicGlow(amber), Is.EqualTo(amber));
         }
 
+        // S5: the Undercity's baked columns and glow cells carry no teal, cyan, blue, magenta or lilac (pink and cyan are the Krew's only)
+        [Test]
+        public void UndercityRole_HasNoTealCyanBlueMagentaOrLilac()
+        {
+            int n = 0;
+            for (byte i = 1; i < Hardlight.Gen.Ink.Rgb.Length; i++)
+                foreach (BuildingKind k in System.Enum.GetValues(typeof(BuildingKind)))
+                {
+                    if (!BoardPalette.UndercityRole(i, k, out var c)) continue;
+                    n++; Color.RGBToHSV(c, out float h, out float sat, out _);
+                    bool off = sat > 0.3f && h * 360f > 150f && h * 360f < 335f;
+                    Assert.That(off, Is.False, "role " + i + " kind " + k + " is " + ColorUtility.ToHtmlStringRGB(c));
+                }
+            Assert.That(n, Is.GreaterThan(10));
+            Assert.That(BoardPalette.UndercityRole(Hardlight.Gen.Ink.PadPaint, BuildingKind.None, out _), Is.False, "the Krew's pad ring keeps its pink");
+        }
+
         [Test]
         public void Whole_IsFalse_FromTheFirstHit()
         {

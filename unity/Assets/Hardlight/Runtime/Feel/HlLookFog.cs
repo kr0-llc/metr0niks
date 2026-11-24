@@ -47,7 +47,7 @@ namespace Hardlight.Runtime.Feel
         /// to 11 x 7 m, gain 0.35 to 0.6, and the pool now covers PoolCover of its own light's share of the street under it (premultiplied,
         /// as the halo), so the indigo under the core turns amber instead of adding to salmon. Still two flat bands, same sprite count.
         /// PoolLong stays inside the glow mesh bounds HlWeather sets (half x 1.15 within ConeBottomR + HaloSize).
-        public const float ConeTopR = 0.35f, ConeBottomR = 4.5f, HaloSize = 2.2f, HaloGain = 1.3f, ConeGain = 0.55f;
+        public const float ConeTopR = 0.35f, ConeBottomR = 4.5f, HaloSize = 2.2f, HaloDraw = 0.8f, HaloGain = 1.3f, ConeGain = 0.55f;
         public const float HaloWhite = 0.45f, HaloCover = 0.5f, ConeCover = 0.2f;
         public const float PoolLong = 11f, PoolShort = 7f, PoolGain = 0.6f, PoolDepth = 0.8f, PoolCover = 0.5f;
         public const int VertsPerLamp = 12, TrisPerLamp = 6;
@@ -352,7 +352,7 @@ namespace Hardlight.Runtime.Feel
             mat.SetColor(FogColLow, p.ColourLow.linear);
             mat.SetVector(GlowA, new Vector4(Mathf.Clamp01(lampLevel), web ? HlFogRules.HaloRangeWeb : HlFogRules.HaloRange, web ? HlFogRules.ConeRangeWeb : HlFogRules.ConeRange, HlFogRules.NearFade));
             mat.SetVector(GlowB, new Vector4(HlWeather.LampHeight + 0.4f, HlFogRules.ConeTopR, HlFogRules.ConeBottomR, rain ? 1f : 0f));
-            mat.SetVector(GlowC, new Vector4(HlFogRules.HaloSize, HlFogRules.HaloGain, HlFogRules.ConeGain, HlFogRules.HaloWhite));
+            mat.SetVector(GlowC, new Vector4(HlFogRules.HaloDraw, HlFogRules.HaloGain, HlFogRules.ConeGain, HlFogRules.HaloWhite));
             mat.SetVector(GlowD, new Vector4(HlFogRules.PoolLong * 0.5f, HlFogRules.PoolShort * 0.5f, HlFogRules.PoolGain, HlFogRules.PoolDepth));
             mat.SetVector(GlowE, new Vector4(HlFogRules.HaloCover, HlFogRules.ConeCover, HlWeather.LampHeight, HlFogRules.PoolCover));
             mat.SetColor(GlowCol, HlWeather.Sodium.linear);

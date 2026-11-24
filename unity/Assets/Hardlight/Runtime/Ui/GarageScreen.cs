@@ -434,6 +434,26 @@ namespace Hardlight.Runtime.Ui
 
         /// Shrinks a one-line label until its text fits its box (largest size from max down to min); a name that still does not fit at min
         /// stays at min.
+        /// The result pill: one line shrunk to fit (down to 14 pt); a line that still does not fit (the mid-op refusal) wraps at WrapSize inside the pill, which grows to hold it.
+        public const float MsgW = 240f, MsgH = 24f, MsgPad = 6f; public const int WrapSize = 18;
+        public static float MsgPillHeight(float textHeight) => Mathf.Max(MsgH + MsgPad, textHeight + 2f * MsgPad);
+        void FitMsg()
+        {
+            msg.rectTransform.sizeDelta = new Vector2(MsgW, MsgH);
+            float h = MsgH;
+            if (!FitOneLine(msg, msg.fontSize, 14))
+            {
+                msg.fontSize = WrapSize; msg.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var gs = msg.GetGenerationSettings(new Vector2(MsgW - 16f, 0f));
+                h = msg.cachedTextGeneratorForLayout.GetPreferredHeight(msg.text, gs) / msg.pixelsPerUnit;
+                msg.rectTransform.sizeDelta = new Vector2(MsgW, h);
+            }
+            if (msgBack != null) msgBack.rectTransform.sizeDelta = new Vector2(msgBack.rectTransform.sizeDelta.x, MsgPillHeight(h));
+        }
+        /// For tests: the result pill's height and whether the line wraps.
+        public float MsgPillH => msgBack != null ? msgBack.rectTransform.sizeDelta.y : 0f;
+        public bool MsgWraps => msg.horizontalOverflow == HorizontalWrapMode.Wrap;
+
         public static bool FitOneLine(Text t, int max, int min)
         {
             t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -911,7 +931,7 @@ namespace Hardlight.Runtime.Ui
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
             repair.interactable = refit && rep > 0 && s.Bank > 0;
-            if (!refit) { msg.text = Campaign.RefitRefused; msg.color = PInk.Pink; }
+            if (!refit) { msg.text = Campaign.RefitRefused; msg.color = PInk.Pink; msg.fontSize = MinText; FitMsg(); }   // QA U4: the long refusal wraps inside its pill
             HlUi.SetText(repair, $"Repair · {rep}");
             if (dao != null) dao.Refresh();
             ShowHand();
@@ -1417,7 +1437,7 @@ namespace Hardlight.Runtime.Ui
             if (said == msg) { msg.color = err == null ? HlUi.Done : PInk.Pink; msg.fontSize = err == null ? DoneText : MinText; }   // BOUGHT and FITTED in the crew's teal and larger (round 4 GF-2), a refusal in pink
             if (err == null) game.Save(game.Campaign.Save);   // a purchase is written at once
             said.text = err ?? ok ?? "";
-            if (said == msg) FitOneLine(msg, msg.fontSize, 14);   // game-feel GF-4: a long name (BOUGHT · CRYO-VENT HEATSINK) stays inside its pill
+            if (said == msg) FitMsg();   // game-feel GF-4: a long name (BOUGHT · CRYO-VENT HEATSINK) stays inside its pill; QA U4: a long refusal wraps
             var es = EventSystem.current; bool held = es != null && es.currentSelectedGameObject == action.gameObject;
             keepSaid = true;
             try { Refresh(); } finally { keepSaid = false; }

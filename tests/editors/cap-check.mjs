@@ -80,3 +80,15 @@ import('../../tools/editors/reserve.mjs').then(({ pending }) => {
   ok4(live.join() === '/d', 'a reservation ends when its Editor runs, after 3 min, or when its holder exits');
   console.log(`editors-reserve-check: ${k} checks pass`);
 });
+
+// Disk: no new Editor under the floor; prune idle Libraries oldest first
+import('../../tools/editors/cap-lib.mjs').then(({ slot, pruneLibraries }) => {
+  let k = 0; const ok5 = (c, m) => { assert.ok(c, m); k++; };
+  ok5(!slot([], 60, { diskGB: 20 }).ok && /on disk/.test(slot([], 60, { diskGB: 20 }).reason) && slot([], 60, { diskGB: 80 }).ok, 'under 30 GB free disk: no new Editor');
+  const libs = [{ project: '/old', idleH: 400 }, { project: '/older', idleH: 900 }, { project: '/fresh', idleH: 5 }, { project: '/open', idleH: 999, open: true }, { project: '/pool', idleH: 999, protected: true }, { project: '/mid', idleH: 100 }];
+  const pr = pruneLibraries(libs, 60, () => 40);
+  ok5(pr.map(p => p.project).join() === '/older,/old,/mid', 'oldest idle first until 150 GB free; never open, protected or recent');
+  ok5(pruneLibraries(libs, 60, () => 50).length === 2, 'stops once the target is reached');
+  ok5(pruneLibraries(libs, 120, () => 40).length === 0, 'enough disk: nothing removed');
+  console.log(`editors-disk-check: ${k} checks pass`);
+});

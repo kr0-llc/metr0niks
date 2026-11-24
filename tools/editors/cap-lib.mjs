@@ -21,6 +21,11 @@ export const ORPHAN_MIN = 5;        // a batch run whose driver died (parent is 
 export const IDLE_CPU = 0.02;       // interactive Editor under 2% of a core since the last run counts as idle
 export const SHM_STALE_MIN = 5;     // a /dev/shm file nobody holds is removed once it is this old
 export const KEEP_FILE = 'Temp/hl-keep-open';
+// Disk (2026-11-24: the drive reached 97%, 60 GB free; each project's Unity Library is 5 to 9 GB and dozens of old worktrees keep theirs).
+export const DISK_MIN_GB = 30;      // no new Editor under this much free disk (HL_EDITOR_DISK_MIN_GB)
+export const PRUNE_BELOW_GB = 100;  // the sentinel prunes idle Libraries when free disk drops under this (HL_SENTINEL_PRUNE_BELOW_GB)
+export const PRUNE_TO_GB = 150;     // and stops once this much is free
+export const PRUNE_IDLE_H = 48;     // a Library is idle when its project had no Editor and no Library or Logs change for this long
 
 // Every Unity Editor (not import workers, not shells) from `ps -eo pid,ppid,etimes,args` text.
 // Returns [{ pid, ppid, ageSec, project, batch, tests (a -runTests run) }].
@@ -42,7 +47,8 @@ export function memFromMeminfo(text) {
 }
 
 // May one more Editor start? editors: listAll(). opts: { cap, startFreeGB, utest (this start is a utest runner), utestMax, isPool(project) }.
-export function slot(editors, freeGB, { cap = CAP, startFreeGB = START_FREE_GB, utest = false, utestMax = UTEST_MAX, isPool = () => false } = {}) {
+export function slot(editors, freeGB, { cap = CAP, startFreeGB = START_FREE_GB, utest = false, utestMax = UTEST_MAX, isPool = () => false, diskGB = NaN, diskMinGB = DISK_MIN_GB } = {}) {
+  if (Number.isFinite(diskGB) && diskGB < diskMinGB) return { ok: false, reason: `${diskGB.toFixed(0)} GB free on disk (a new Editor needs ${diskMinGB})` };
   if (editors.length >= cap) return { ok: false, reason: `${editors.length} Unity Editors open (cap ${cap})` };
   if (utest) { const r = editors.filter(e => e.batch && (e.tests || isPool(e.project))).length; if (r >= utestMax) return { ok: false, reason: `${r} utest runners busy (max ${utestMax})` }; }
   if (Number.isFinite(freeGB) && freeGB < startFreeGB) return { ok: false, reason: `${freeGB.toFixed(1)} GB free (a new Editor needs ${startFreeGB})` };
@@ -127,4 +133,16 @@ export function stuckOnDialog(eds, wins, lastSeen = {}) {
     if (lastSeen[w.id] === w.pid && !stuck.some(s => s.pid === e.pid)) stuck.push({ pid: e.pid, project: e.project, title: w.title });
   }
   return { stuck, seen };
+}
+
+// Which Unity Libraries the sentinel deletes when disk is low (a Library is a cache: Unity rebuilds it on the next open, slowly).
+// libs: [{ project, idleH, open (an Editor has it), protected (kr0's checkout, a utest pool folder, the deploy clone, hl-keep-open) }],
+// sizeGB(project) -> GB (measured only for candidates). Oldest first until freeGB reaches toGB. Returns [{ project, gb, idleH }].
+export function pruneLibraries(libs, freeGB, sizeGB, { belowGB = PRUNE_BELOW_GB, toGB = PRUNE_TO_GB, idleH = PRUNE_IDLE_H } = {}) {
+  if (!(freeGB < belowGB)) return [];
+  const out = []; let free = freeGB;
+  for (const l of libs.filter(l => !l.open && !l.protected && l.idleH >= idleH).sort((a, b) => b.idleH - a.idleH)) {
+    if (free >= toGB) break; const gb = sizeGB(l.project); out.push({ project: l.project, gb, idleH: l.idleH }); free += gb;
+  }
+  return out;
 }
