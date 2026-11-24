@@ -1,0 +1,733 @@
+{
+ "duct-wall-8": {
+  "asset": "ASSET-106",
+  "kind": "ducts",
+  "truth": "S",
+  "w": 8,
+  "h": 16,
+  "frame": "wall: +x along the face, +y up, +z out of the wall; origin at the lower-left corner on the wall plane",
+  "box": [
+   0,
+   8,
+   0,
+   16,
+   0,
+   3
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "relief": 3,
+  "tri0": 408,
+  "budget0": 420,
+  "bounds0": [
+   [
+    0,
+    0,
+    0.212
+   ],
+   [
+    8,
+    16,
+    3
+   ]
+  ],
+  "tri1": 112,
+  "budget1": 120,
+  "bounds1": [
+   [
+    0,
+    0,
+    0.113
+   ],
+   [
+    8,
+    16,
+    2.95
+   ]
+  ],
+  "tri2": 24,
+  "budget2": 30,
+  "bounds2": [
+   [
+    0,
+    0,
+    0.65
+   ],
+   [
+    8,
+    16,
+    2.95
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/duct-wall-8-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/duct-wall-8-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/duct-wall-8-lod2.glb"
+  ],
+  "recipe": "mass duct grey (four vertical barrels on the plated strip), trim gunmetal (collars, two cross headers on the pipe strip)",
+  "notes": "Four vertical pipes (bores 1.8, 1.0, 2.0, 1.3 m) 0.15 m off the wall, 0.3 m collars at y 4 and 12 on the fat pipes and at y 8 on the slim ones, half collars at y 0 and 16 so stacked tiles close into full collars, and two 0.9 m cross headers (y 5 and 11) in front, run to both x edges. Tiles side by side (no collar within 0.03 m of x 0 or 8) and stacked (pipes run flush to y 0 and 16). Inside or outside a hall face; keep 0.5 m clear of a catwalk. Ref 02, the walls of ducts on the left.",
+  "voxels": {
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    8,
+    16,
+    3
+   ],
+   "cells": 208,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "1": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "2": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "3": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "4": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "5": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "6": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "7": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "8": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "9": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "10": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "11": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "12": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "13": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "14": [
+     "########",
+     "##..##.#",
+     "........"
+    ],
+    "15": [
+     "########",
+     "##..##.#",
+     "........"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 16,
+    "x": [
+     0,
+     8
+    ],
+    "z": [
+     0,
+     1
+    ],
+    "cells": 8
+   },
+   {
+    "y": 16,
+    "x": [
+     0,
+     2
+    ],
+    "z": [
+     1,
+     2
+    ],
+    "cells": 2
+   },
+   {
+    "y": 16,
+    "x": [
+     4,
+     6
+    ],
+    "z": [
+     1,
+     2
+    ],
+    "cells": 2
+   },
+   {
+    "y": 16,
+    "x": [
+     7,
+     8
+    ],
+    "z": [
+     1,
+     2
+    ],
+    "cells": 1
+   }
+  ]
+ },
+ "wall-duct-stack": {
+  "asset": "ASSET-105",
+  "kind": "ducts",
+  "truth": "D",
+  "w": 4,
+  "h": 24,
+  "frame": "wall: +x along the face, +y up, +z out of the wall; origin at the lower-left corner on the wall plane",
+  "box": [
+   0,
+   4,
+   0,
+   24,
+   0,
+   3
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "relief": 3,
+  "tri0": 344,
+  "budget0": 400,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    23.92,
+    2.62
+   ]
+  ],
+  "tri1": 82,
+  "budget1": 100,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    23.8,
+    2.5
+   ]
+  ],
+  "tri2": 16,
+  "budget2": 24,
+  "bounds2": [
+   [
+    0,
+    0,
+    1.6
+   ],
+   [
+    4,
+    23.8,
+    2.5
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/wall-duct-stack-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/wall-duct-stack-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/wall-duct-stack-lod2.glb"
+  ],
+  "recipe": "mass duct grey (three vertical ducts, header on the plated strip), trim gunmetal (collars, wall brackets)",
+  "notes": "Three 1.0 m ducts (x 0.7, 2.0, 3.3) rise 1.1 m off the wall on two bracket bars into a 1.8 m header at y 22 to 23.8: a T junction with a saddle collar on each duct, not a swept elbow (three elbows read as one header at the camera). The header runs to both x edges, so stacks side by side share one header line; wall-duct-header-8 continues it. ASSET-105 WP-C id, built as its own piece because duct-wall-8 is a different form (four mixed pipes, 8 x 16)."
+ },
+ "wall-duct-header-8": {
+  "asset": "ASSET-105",
+  "kind": "ducts",
+  "truth": "S",
+  "w": 8,
+  "h": 2.5,
+  "frame": "wall: +x along the face, +y up, +z out of the wall; origin at the lower-left corner on the wall plane",
+  "box": [
+   0,
+   8,
+   0,
+   2.5,
+   0,
+   2.5
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "relief": 2.5,
+  "tri0": 108,
+  "budget0": 120,
+  "bounds0": [
+   [
+    0,
+    0.05,
+    0
+   ],
+   [
+    8,
+    2.45,
+    2.45
+   ]
+  ],
+  "tri1": 12,
+  "budget1": 30,
+  "bounds1": [
+   [
+    0,
+    0.15,
+    0.472
+   ],
+   [
+    8,
+    2.35,
+    2.35
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/wall-duct-header-8-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/wall-duct-header-8-lod1.glb"
+  ],
+  "recipe": "mass duct grey (barrel on the plated strip), trim gunmetal (collars, two wall brackets)",
+  "notes": "A 2.2 m horizontal duct, axis y 1.25 and 1.25 m off the wall plane, brackets at x 2 and 6, a collar at x 4 and half collars at both ends so tiles close into full collars. Runs end to end along a wall at 20 to 28 m up (ASSET-105). To continue wall-duct-stack's header place it with its axis on y 22.9 (origin y 21.65).",
+  "voxels": {
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    8,
+    3,
+    3
+   ],
+   "cells": 32,
+   "layers_note": "layers[y] = rows over z (from origin z), chars over x (from origin x); # solid",
+   "layers": {
+    "0": [
+     "########",
+     "########",
+     "........"
+    ],
+    "1": [
+     "########",
+     "########",
+     "........"
+    ]
+   }
+  },
+  "walkable": [
+   {
+    "y": 2,
+    "x": [
+     0,
+     8
+    ],
+    "z": [
+     0,
+     2
+    ],
+    "cells": 16
+   }
+  ]
+ },
+ "pipe-bundle-8": {
+  "asset": "ASSET-106",
+  "kind": "ducts",
+  "truth": "-",
+  "w": 8,
+  "h": 2,
+  "frame": "wall: +x along the face, +y up, +z out of the wall; origin at the lower-left corner on the wall plane",
+  "box": [
+   0,
+   8,
+   0,
+   2,
+   0,
+   2
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "relief": 2,
+  "tri0": 220,
+  "budget0": 300,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    2,
+    2
+   ]
+  ],
+  "tri1": 44,
+  "budget1": 90,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    1.95,
+    2
+   ]
+  ],
+  "tri2": 16,
+  "budget2": 20,
+  "bounds2": [
+   [
+    0,
+    0,
+    0.1
+   ],
+   [
+    8,
+    2,
+    2
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/pipe-bundle-8-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/pipe-bundle-8-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/pipe-bundle-8-lod2.glb"
+  ],
+  "recipe": "trim gunmetal (six lines on the pipe strip, shelf and collars on the trim strip)",
+  "notes": "Six 0.66 m lines in a 3 + 2 + 1 stack on a 0.2 m bracket shelf. The spec asks 0.6 to 1.2 m bores: six lines only fit its 2 x 2 m box at 0.66 m, so the bundle reads as many small lines against the duct wall's fat ones. A collar band at x 4 on every line. Straight run, no bend (none specced); tiles end to end along x for wall runs and rack tops. Lines end open: the next tile closes them."
+ },
+ "fume-duct-8": {
+  "asset": "ASSET-106",
+  "kind": "ducts",
+  "truth": "-",
+  "w": 8,
+  "h": 3.2,
+  "frame": "free-standing: origin at the footprint centre on y 0, +x along the run, +z across",
+  "box": [
+   -4,
+   4,
+   0,
+   3.2,
+   -1.6,
+   1.6
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "depth": 3.2,
+  "tri0": 212,
+  "budget0": 220,
+  "bounds0": [
+   [
+    -4,
+    0,
+    -1.522
+   ],
+   [
+    4,
+    3.2,
+    1.522
+   ]
+  ],
+  "tri1": 60,
+  "budget1": 60,
+  "bounds1": [
+   [
+    -4,
+    0,
+    -1.6
+   ],
+   [
+    4,
+    3.2,
+    1.6
+   ]
+  ],
+  "tri2": 10,
+  "budget2": 16,
+  "bounds2": [
+   [
+    -4,
+    0.1,
+    -1.5
+   ],
+   [
+    4,
+    3.1,
+    1.5
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-8-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-8-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-8-lod2.glb"
+  ],
+  "recipe": "mass duct grey (3.0 m barrel on the plated strip), trim gunmetal (half flanges, seam band, two saddles), glass the dark bore at the ends",
+  "notes": "3 m round extraction duct along x (x -4 to 4), axis y 1.6, half flanges 0.15 m at both ends (two neighbours make a 0.3 m flange), a seam band at x 0 and two saddle blocks at x +-2 under the barrel (the hangers: the 3.2 m box holds no room above). Hang it at any height by placing it at y; the saddles then read as cradles on a rack or girder."
+ },
+ "fume-duct-elbow": {
+  "asset": "ASSET-106",
+  "kind": "ducts",
+  "truth": "-",
+  "w": 4,
+  "h": 3.2,
+  "frame": "free-standing: origin at the footprint centre on y 0, +x along the run, +z across",
+  "box": [
+   -2,
+   2,
+   0,
+   3.2,
+   -2,
+   2
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "depth": 4,
+  "tri0": 212,
+  "budget0": 220,
+  "bounds0": [
+   [
+    -2,
+    0,
+    -1.6
+   ],
+   [
+    1.6,
+    3.2,
+    2
+   ]
+  ],
+  "tri1": 60,
+  "budget1": 60,
+  "bounds1": [
+   [
+    -1.85,
+    0.1,
+    -1.5
+   ],
+   [
+    1.5,
+    3.1,
+    1.85
+   ]
+  ],
+  "tri2": 16,
+  "budget2": 16,
+  "bounds2": [
+   [
+    -2,
+    0.1,
+    -1.5
+   ],
+   [
+    1.5,
+    3.1,
+    2
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-elbow-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-elbow-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-elbow-lod2.glb"
+  ],
+  "recipe": "mass duct grey (3.0 m barrel on the plated strip), trim gunmetal (half flanges), glass the dark bore at the ends",
+  "notes": "90 degree turn, centreline radius 1.85 plus 0.15 m flange stubs. Inlet on the -x face at z 0 heading +x, outlet on the +z face at x 0 heading +z, axis y 1.6: it joins fume-duct-8 (turned or not) with no gap. Mirror (scale z -1) for the other hand. LOD1 stops 0.15 m short of the ports (no flange stubs); LOD2 is a squared L block."
+ },
+ "fume-duct-riser-16": {
+  "asset": "ASSET-106",
+  "kind": "ducts",
+  "truth": "-",
+  "w": 3.2,
+  "h": 16,
+  "frame": "free-standing: origin at the footprint centre on y 0, +x along the run, +z across",
+  "box": [
+   -1.6,
+   1.6,
+   0,
+   16,
+   -1.6,
+   1.6
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "depth": 3.2,
+  "tri0": 188,
+  "budget0": 220,
+  "bounds0": [
+   [
+    -1.6,
+    0,
+    -1.6
+   ],
+   [
+    1.6,
+    16,
+    1.6
+   ]
+  ],
+  "tri1": 60,
+  "budget1": 60,
+  "bounds1": [
+   [
+    -1.6,
+    0,
+    -1.6
+   ],
+   [
+    1.6,
+    16,
+    1.6
+   ]
+  ],
+  "tri2": 10,
+  "budget2": 16,
+  "bounds2": [
+   [
+    -1.5,
+    0,
+    -1.5
+   ],
+   [
+    1.5,
+    16,
+    1.5
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-riser-16-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-riser-16-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-duct-riser-16-lod2.glb"
+  ],
+  "recipe": "mass duct grey (3.0 m barrel on the plated strip), trim gunmetal (half flanges, two collars), glass the dark bore at the ends",
+  "notes": "Vertical 3 m duct from y 0 to 16, half flanges at both ends, collars at y 5 and 11 (octagonal, so the budget holds). Stands on the floor, on a fume-duct-elbow turned on end, or on a hood neck (its base flange matches fume-hood-12's neck). Stacks end to end into a taller riser to the roof."
+ },
+ "fume-hood-12": {
+  "asset": "ASSET-106",
+  "kind": "ducts",
+  "truth": "-",
+  "w": 12,
+  "h": 6,
+  "frame": "free-standing: origin at the footprint centre on y 0, +x along the run, +z across",
+  "box": [
+   -6,
+   6,
+   0,
+   6,
+   -6,
+   6
+  ],
+  "atlas": "foundry-kit-f-trim.jpg",
+  "dir": "FoundryKit/Ducts",
+  "round": "r1",
+  "status": "review",
+  "depth": 12,
+  "tri0": 166,
+  "budget0": 400,
+  "bounds0": [
+   [
+    -5.95,
+    0,
+    -5.95
+   ],
+   [
+    5.95,
+    6,
+    5.95
+   ]
+  ],
+  "tri1": 58,
+  "budget1": 120,
+  "bounds1": [
+   [
+    -5.8,
+    0,
+    -5.8
+   ],
+   [
+    5.8,
+    6,
+    5.8
+   ]
+  ],
+  "tri2": 28,
+  "budget2": 30,
+  "bounds2": [
+   [
+    -5.8,
+    0,
+    -5.8
+   ],
+   [
+    5.8,
+    6,
+    5.8
+   ]
+  ],
+  "files": [
+   "art/drafts/ASSET-106/meshes/ducts/fume-hood-12-lod0.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-hood-12-lod1.glb",
+   "art/drafts/ASSET-106/meshes/ducts/fume-hood-12-lod2.glb"
+  ],
+  "recipe": "mass duct grey (skirt, sloped canopy, neck on the plated strip), trim gunmetal (lip, corner ribs, belt, hatch, flange), glass the dark recess under the canopy",
+  "notes": "Square canopy over a furnace shell: a 0.8 m skirt at +-6, four slopes rising to a 3.6 m top plate at y 4.4, a round 3 m neck (axis x 0, z 0) to y 6 with a half flange that meets fume-duct-riser-16's base flange. Four corner ribs, a belt course, one hatch on +z. The underside is a dark panel at y 0.8, so the hood reads as a canopy from the gameplay camera above. Hang it 8 m or more above the shell it serves."
+ }
+}
