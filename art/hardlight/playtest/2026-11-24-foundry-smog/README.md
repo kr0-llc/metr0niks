@@ -12,7 +12,32 @@ Captured on branch foundry-reds-fix (main merged in) with the smog commit on top
 | 07-north-street | (150, 305) | -76 |
 | 08-readability-60-100m | mech at (60, 66), yaw 90; walker 60 m and drone 100 m from the lens, 5 m left and right of the axis | 90 |
 
-## Round 2 (this folder)
+## Round 3 (this folder's `*-smog-on.png`; round 2's on shots are in `r2/`, the off shots are unchanged)
+
+Round 2 still read as a smoggy dusk: the Volume's violet split toning pushed the sky blue-navy, and the street kept its saturated colours. Round 3, under `look smog` only (Foundry, not the Undercity; off by default and off is today's values):
+- The Volume's split toning is neutral (shadows 0.50 grey, highlights a faint warm grey 0.52/0.50/0.47, balance 0) instead of the violet (`HlNeonPost.Apply`, new `smog` argument; set in `HlLook.ApplyNeon`). The LUT is 0 by day, so it does not tint the day; at night it is unchanged.
+- The Volume's saturation is -25 (ColorAdjustments; the flat look otherwise forces 0).
+- Every shot called `HlGame.Instance.SetPaused(false)` first and I read all five round-3 PNGs: no menu.
+
+Median luma, smog on (whole frame; sky = top 35 %), PIL, 640 x 360. The mock is 0.181 (sky 0.180).
+
+| Station | off | round 2 | round 3 | sky off / r2 / r3 |
+| --- | --- | --- | --- | --- |
+| 01 depot | 0.313 | 0.191 | 0.218 | 0.597 / 0.167 / 0.189 |
+| 03 uplink west leg | 0.307 | 0.192 | 0.220 | 0.576 / 0.165 / 0.188 |
+| 05 furnace gate | 0.293 | 0.195 | 0.223 | 0.499 / 0.164 / 0.188 |
+| 07 north street | 0.298 | 0.194 | 0.223 | 0.556 / 0.167 / 0.192 |
+| 08 readability | 0.291 | 0.187 | 0.214 | 0.590 / 0.161 / 0.185 |
+
+The medians rose about 0.03 (neutral toning lifts the old violet shadows) and stay inside 0.18 to 0.25; the sky is within 0.01 of the mock's.
+
+### Round 3 verdict
+- **It now reads as daytime smog.** The upper sky is grey-teal, not navy, with the wide ochre band under it and the stacks, furnace and far blocks sinking into the band. The street's blocks are visibly muted: the teal and yellow no longer shout, the red is brick. It is a murky overcast day, not a dusk.
+- **Still short of the mock:** the street is flat colour blocks with no molten glow, shaft cards or sodium pools (P3 to P6); the saturated cyan roof at 01 and the blue wall at 05 are the loudest things left (a palette remap, P2).
+- **Readability:** the crew pink and cyan stay the brightest colours on the mech (the pink shoulder and the cyan lights read at once); the State red walker in 05 and 08 keeps its red and its yellow visor; the molten/glow colours that exist (the lit windows, the signs, the ladle lamp diamonds) are intact. The walker at 60 m is as clear as in round 2; the drone at 100 m is small and visible.
+- **Not done:** night under smog and quality low are unshot; GPU cost unmeasured (a split-toning override and a saturation value: no new pass).
+
+## Round 2 (round 2's on shots are in `r2/`)
 
 Round 1 read as night, not smog, and four of its PNGs (05 and 07, off and on) showed the PAUSED menu: the game had paused on focus loss. They are kept in `r1/` as they were (r1 luma for 05 and 07 below is the menu, not the game). Round 2 calls `HlGame.Instance.SetPaused(false)` before every shot and I read all ten PNGs: none shows a menu.
 
