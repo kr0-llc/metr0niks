@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Hardlight.Gen;
 using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -36,6 +38,28 @@ namespace Hardlight.Tests
             {
                 var words = line.ToLowerInvariant().Split(new[] { ' ', ',', '·', '-' }, System.StringSplitOptions.RemoveEmptyEntries);
                 for (int i = 1; i < words.Length; i++) Assert.AreNotEqual(words[i - 1], words[i], $"repeated word in \"{line}\"");
+            }
+        }
+
+        // the shop-word shutter sign ("新鮮市場 / FRESH MARKET" on a cyan box at station 03) took the crew's cyan: a sign that names a shop is never pink or cyan
+        [Test]
+        public void ShopSigns_NeverPinkOrCyanUnlessTheKr0Egg()
+        {
+            foreach (var seed in new[] { 1, 2, 3, 4 })
+            {
+                var d = new District(seed, new List<HlEvent>(), ProfileId.Undercity);
+                int words = 0;
+                foreach (var it in HlDressing.Place(d, seed))
+                {
+                    bool sign = it.Kind == HlDressing.Kind.Graffiti || it.Kind == HlDressing.Kind.BladeSign || it.Kind == HlDressing.Kind.FasciaSign || it.Kind == HlDressing.Kind.VerticalSign;
+                    if (!sign || it.Ad || it.Word <= 0 || it.Word > SignWords.All.Length) continue;
+                    var w = SignWords.All[it.Word - 1];
+                    if (w.PinkZero || w.Faction != SignFaction.Shop) continue;
+                    words++;
+                    Color.RGBToHSV(it.Colour, out float h, out float s, out _);
+                    Assert.IsTrue(s < 0.25f || h * 360f <= 50f || h * 360f >= 350f, $"seed {seed}: {w.En} {it.Kind} in {it.Colour}");
+                }
+                Assert.Greater(words, 0, "seed " + seed + " has shop-word signs");
             }
         }
     }

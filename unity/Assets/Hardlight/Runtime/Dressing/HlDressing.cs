@@ -278,7 +278,14 @@ namespace Hardlight.Runtime.Dressing
             bool pillar = wb == RInk.Pillar;
             bool rule = ctx.Rule;
             long bkey = rule ? ctx.BuildingKey(g, band, y + 2, x, z) : 0;
-            Item Mk(Item it) { it.Cx = x; it.Cy = y; it.Cz = z; it.Bld = bk; it.Bkey = bkey; return it; }
+            Item Mk(Item it)
+            {
+                it.Cx = x; it.Cy = y; it.Cz = z; it.Bld = bk; it.Bkey = bkey;
+                // S1: a sign that names a shop is sodium amber, never the Krew's pink or cyan (only the kr0 egg is pink); State and megacorp words keep their own
+                if (it.Word > 0 && !it.Ad && it.Kind != Kind.Trim && (it.Colour == NeonPink || it.Colour == NeonCyan))
+                { var sw = SignWords.Of(it.Word); if (!(sw.HasValue && (sw.Value.PinkZero || sw.Value.Faction != SignFaction.Shop))) it.Colour = NeonAmber; }
+                return it;
+            }
             Color Trim1(uint hh) => ctx.Kinds ? BuildingKinds.TrimOf(bk) : TrimTone(hh);
 
             // look 5: cornice above the mech's headroom, and a trim band over the shutters (the boards' walls are never plain boxes)
@@ -328,7 +335,11 @@ namespace Hardlight.Runtime.Dressing
                     if (rule) ctx.Shutters.Add(new PlaceCtx.ShutterAt { It = sh, Wall = wall, Band = band, Bk = bk, Bkey = bkey, H = h });
                 }
                 if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
-                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = WordColour(ShutterWord(), ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan), Glyph = (int)(h >> 16) & 63, Word = ShutterWord() }));
+                {
+                    // S1: a shutter that names its shop is a shop sign (sodium palette: Pick); only a bare crew tag keeps the Krew's pink or cyan
+                    int sw = ShutterWord();
+                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = WordColour(sw, sw != 0 ? Pick(h >> 14) : ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan), Glyph = (int)(h >> 16) & 63, Word = sw }));
+                }
             }
             long run = RunKey(dir, x, z, y); float along = Along(dir, x, z);
             bool neonOk = BuildingKinds.NeonAllowed(band, bk) && !pillar;
