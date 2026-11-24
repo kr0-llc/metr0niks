@@ -266,6 +266,8 @@ namespace Hardlight.Sim
         // JetRiseMax, but the graph above only steps down NavMaxDrop and up NavMaxUp, so a stranded pilot on a roof could not come down. These two methods add drop and jet
         // edges for the HlAutopilot ONLY: Flow and Downhill, which every enemy uses, are untouched, so walkers and the boss still never leave a roof. Used as a
         // fallback: the autopilot asks for them only when the ordinary flow does not reach its node.
+        // DropMax 96 is the district's height: a mech takes no fall damage at any height (only a collapse landing hurts; HlTune.Gravity), so no drop is illegal and the
+        // limit is only 'inside the map'. The scripted pilot only; enemies never get these edges.
         public const int DropMax = 96, JetRiseMax = 12, ReachCols = 5, JetCols = 5;
 
         // True when a mech on m can walk off toward n (a lower node within ReachCols columns) and fall: the fall column over n and the way out at m's height are clear.
