@@ -2,7 +2,7 @@
 
 kr0 (2026-11-24): "A plus one casting hall. I do think a big part of map should be inside including for convoy." Sources: `design/plans/2026-11-24-foundry-megafactory.md` S7, the critique's merged list ("the one real difference": small hall over the run first, but 40 m clear, not 30), `design/reports/2026-11-24-foundry-interior-feasibility.md`, city-planner I1-I7, ASSET-106 and `art/hardlight/kit/foundry/blender/hall/hall-pieces.json`, `foundry.json`, `FoundryMapLintTests.cs` (L13 real shot), `design/handoffs/2026-11-23-convoy.md` session 6 (13 items). Nothing here is built. Not done (no shell in this thread): `npm run rag:context`, `lore:ask`. Every wall and column coordinate below is read from the prims at `foundry.json` lines 655-700 and must be re-checked by slice e against the Air prims and `M4Lane.Openings`, which I did not read (marked CHECK).
 
-**Player moment.** The truck rolls out of the furnace gate's daylight into a 40 m dark hall: two ladle cranes overhead, a ladle tipped over the north wall, a pour lamp to shoot, and jets that still clear everything. You hold the truck from an 8 m deck or lose it from a 16 m perch.
+**Player moment.** The truck rolls out of the furnace gate's daylight into a 40 m dark hall: two ladle cranes overhead, a ladle tipped over the north wall, a pour lamp to shoot, and jets that still clear everything. You shoot the lane from an 8 m deck (outside the truck's 12 m ring, so it does not hold the truck) or from a 16 m perch.
 **Fun criteria (game-feel).** Inside reads as inside within 2 s of crossing the portal; the jet arc and the chase camera behave exactly as outside; the pour lamp is findable in under 3 s; the 16 m perch is a risk, not a win; a pilot is never trapped by a roof, deck or portal.
 
 ## 1. Sizing (file frame: floor Y 0 = grid y 1, as `FoundryMapLevel` adds 1 to every prim y)
@@ -46,7 +46,7 @@ New voxels in the shell's line: south wall z 40-42 (x 244-316), north wall z 102
 | 4 | Door hatches (hatchY 10) | D3' hatch 10 m up over x 258-266, z 94-100; no deck in x 252-288, z 80-104 |
 | 5 | H8 sweep | Band inside (above); sweep ignores voxels, view arm is 6 m up, no post in the sector |
 | 6 | Pours | H2b's source is the CR1 ladle; lamp faces the lane (above) |
-| 7 | Roof play and the roll ring | The slab is immune and 42 m up. A pilot on the 8 m deck (dy 8 < PayDy 12, ring 12 m) holds the truck; on the 16 m deck (dy 16) does not. Runner peel unaffected |
+| 7 | Roof play and the roll ring | The slab is immune and 42 m up. **No deck holds the truck:** the stay-near ring (`NearR`) is 12 m from the truck centre (about z 66), and DS8 (z 42-52, 14 m or more off) and DN8 (z 82-90, 16 m or more) and DN16 (z 92-100) are all outside it, so a pilot on any deck is out of the ring (the exploit-hunter's finding; the earlier claim that DS8 holds the truck was wrong). A deck is a shooting perch, not a way to hold the truck. Runner peel unaffected |
 | 8 | Truck and spots | Floors at Truck.Y; no change |
 | 9 | Pods | Field repair pod laid beside the truck: Convoy's snap puts it on a lane cell under OB-L1/OB-L2 (at most about 18 m from any point of the run; a solo pilot stays inside the 12 m ring while walking to it from a truck inside the bay's range). Convoy's snap does the choosing |
 | 10 | Camera pull-back, roof fade | Convoy fixes the deck clipping and the roof fade constants; **g** supplies the generic query and shader (sec. 5) |
@@ -58,7 +58,7 @@ Mezzanine and checklist table (decks at 8 and 16, none over the lane or the pour
 
 | Deck | Rect (x, z) | Underside y | Reach | Use |
 | --- | --- | --- | --- | --- |
-| **DS8** | x 290-314, z 42-50 (3 `mezz-deck-8` + a fourth strip), legs at the corners | 8 | **walk ramp RS**: x 274-290, z 42-48, 0 to 8 over 16 m (1:2, voxel steps of 1 m per 2 m; nav allows 2 up per node), plus a jet from the lane over the 6 m wall (z 52-54) | the 8 m deck over the south pocket: shoots the lane, holds the truck. 12 m off the truck band |
+| **DS8** | x 290-314, z 42-50 (3 `mezz-deck-8` + a fourth strip), legs at the corners | 8 | **walk ramp RS**: x 274-290, z 42-48, 0 to 8 over 16 m (1:2, voxel steps of 1 m per 2 m; nav allows 2 up per node), plus a jet from the lane over the 6 m wall (z 52-54) | the 8 m deck over the south pocket: shoots the lane; outside the 12 m ring, so it does not hold the truck. 14 m off the truck centre |
 | **DN8** | x 292-314, z 82-90 | 8 | jet from the lane over the lane north wall (top 9) | north 8 m deck, 4 m off the wall |
 | **DN16** | x 300-314, z 92-100 | 16 | jet hop from DN8 (8 m), ladder (view) | the sniper perch; outside CR1/CR2's z span (49-83) so the crane never hits it |
 
@@ -153,3 +153,5 @@ Skills: `metr0niks-unity` plus the official `unity:*` skills for EditMode tests 
 - K8 run points and K21(c) need no change in e (the covered legs hold no point); the F16 roof rule stays slice g's.
 
 **L13 stands.** H2b lamp (262,22,76): shot from every lane stand tested at z 66 and across (z 60/72, 54/78 for the lamp row) x 250-290. H8 lamp (270,14,90): shot from the lane's centre, x 252-290 at z 66, past the column line (columns x 265-267 and x 281-283 at z 85-87) and over the north wall. Both tests assert at least 12 stands at the centre and 12 across.
+
+**Merge with slice f (protocol 107).** D3's hatchY 10 is under `ceilY - h - 1` (40 - 12 - 1 = 27); no deck stands over a hatch (`Hall_NoDeckStandsOverAnyDoorHatch`); decks and legs stay out of the 2 m wall ring (DS8, DN8, DN16 end at x 314, the ring's inner face).
