@@ -29,19 +29,59 @@ namespace Hardlight.Tests
             }
         }
 
+        // Lots overlap in the plan only as a stack (Undercity look S6): the upper lot stands on the roof of the lower one, its footprint inside the
+        // lower footprint, starting at or above three fifths of the lower body's height (only roof spikes pass into it).
         [Test]
         public void LotsSitInBoundsWithoutOverlaps()
         {
-            var s = Spec; var rects = new List<int[]>();
+            var s = Spec; var rects = new List<int[]>();   // x, z, w, d, y, top
+            int stacked = 0;
             foreach (var l in s.Lots)
             {
                 UcKitShapes.Provider.TryGet(l.Shape, out var k);
-                int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct);
-                Assert.That(l.X >= 0 && l.Z >= 0 && l.X + w <= s.L && l.Z + d <= s.D && l.Y + KitStamp.Top(k, l.ScalePct) <= s.H, $"{l.Shape} at {l.X},{l.Z}");
-                foreach (var r in rects) Assert.IsFalse(l.X < r[0] + r[2] && r[0] < l.X + w && l.Z < r[1] + r[3] && r[1] < l.Z + d, $"{l.Shape} at {l.X},{l.Z} overlaps a lot at {r[0]},{r[1]}");
-                rects.Add(new[] { l.X, l.Z, w, d });
+                int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct), top = KitStamp.Top(k, l.ScalePct);
+                Assert.That(l.X >= 0 && l.Z >= 0 && l.X + w <= s.L && l.Z + d <= s.D && l.Y + top <= s.H, $"{l.Shape} at {l.X},{l.Z}");
+                foreach (var r in rects)
+                {
+                    if (!(l.X < r[0] + r[2] && r[0] < l.X + w && l.Z < r[1] + r[3] && r[1] < l.Z + d)) continue;
+                    bool on = l.Y >= r[4] + r[5] * 3 / 5 && l.X >= r[0] && l.Z >= r[1] && l.X + w <= r[0] + r[2] && l.Z + d <= r[1] + r[3];
+                    Assert.IsTrue(on, $"{l.Shape} at {l.X},{l.Z} overlaps a lot at {r[0]},{r[1]} and does not stand on its roof");
+                    stacked++;
+                }
+                rects.Add(new[] { l.X, l.Z, w, d, l.Y, top });
             }
+            Assert.Greater(stacked, 0, "the map has stacked composites");
             foreach (var p in s.Prims) Assert.That(p.X >= 0 && p.Z >= 0 && p.X + p.W <= s.L && p.Z + p.D <= s.D && p.Y + p.H <= s.H, $"prim at {p.X},{p.Z}");
+        }
+
+        // Building types (lead 2026-11-23): a stacked composite, or a piece at another scale, is its own type; no type is over 8 % of the buildings, no bare
+        // base piece (any scale) is over 8 % at street level, every lot has its own recolour index, and the slum bands hold 190 buildings or more.
+        [Test]
+        public void NoBuildingTypeIsOverEightPercentAndEveryBuildingHasATint()
+        {
+            var s = Spec; var types = new Dictionary<string, int>(); var bare = new Dictionary<string, int>(); var tints = new HashSet<int>(); int n = 0, slum = 0;
+            foreach (var l in s.Lots)
+            {
+                Assert.That(l.Tint, Is.InRange(1, 255), $"{l.Shape} at {l.X},{l.Z}");
+                if (s.Lots.Count < 255) Assert.IsTrue(tints.Add(l.Tint), $"tint {l.Tint} is on two buildings");
+                if (l.X < s.Bands[1]) slum++;   // a stacked upper is a building too
+                if (l.Y != 0) continue;
+                UcKitShapes.Provider.TryGet(l.Shape, out var k);
+                int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct);
+                var ups = new List<string>();
+                foreach (var u in s.Lots)
+                {
+                    if (u.Y == 0) continue;
+                    UcKitShapes.Provider.TryGet(u.Shape, out var uk);
+                    if (u.X >= l.X && u.Z >= l.Z && u.X + KitStamp.WX(uk, u.Rot, u.ScalePct) <= l.X + w && u.Z + KitStamp.WZ(uk, u.Rot, u.ScalePct) <= l.Z + d) ups.Add(u.Shape + "@" + u.ScalePct + ":" + u.Y);
+                }
+                string type = l.Shape + "@" + l.ScalePct + (ups.Count > 0 ? " + " + string.Join(",", ups) : "");
+                types[type] = (types.TryGetValue(type, out int c) ? c : 0) + 1; n++;
+                if (ups.Count == 0) bare[l.Shape] = (bare.TryGetValue(l.Shape, out int b) ? b : 0) + 1;
+            }
+            foreach (var kv in types) Assert.LessOrEqual(kv.Value * 100, 8 * n, $"type {kv.Key} is {kv.Value} of {n} buildings");
+            foreach (var kv in bare) Assert.LessOrEqual(kv.Value * 100, 8 * n, $"bare {kv.Key} is {kv.Value} of {n} buildings");
+            Assert.GreaterOrEqual(slum, 190, "the slum bands hold at least 190 buildings");
         }
 
         // Streets west of the avenue's kerb: nothing at street level and 12 m of headroom over every cell.
