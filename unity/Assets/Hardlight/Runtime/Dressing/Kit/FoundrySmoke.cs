@@ -65,8 +65,8 @@ namespace Hardlight.Runtime.Dressing
         public static readonly Color VapourAlbedo = new Color(0.80f, 0.79f, 0.84f);
         /// <summary>The stacks' smoke: charcoal with a violet cast (canon ASSET-090 and ASSET-093 billows), never black (the ink line is).</summary>
         public static readonly Color SmokeAlbedo = new Color(0.25f, 0.24f, 0.29f);
-        /// <summary>The roof flues' smoke (F4): a lighter charcoal than the stacks', so a flue puff near the lens reads as smoke, not a hole.</summary>
-        public static readonly Color FlueAlbedo = new Color(0.38f, 0.37f, 0.42f);
+        /// <summary>The roof flues' smoke (F4): a soft grey close to the vapour's, so a flue puff reads as thin smoke, never a dark star or a hole.</summary>
+        public static readonly Color FlueAlbedo = new Color(0.60f, 0.59f, 0.64f);
         /// <summary>The furnace's top fumes: a warm brown grey.</summary>
         public static readonly Color FumeAlbedo = new Color(0.40f, 0.35f, 0.36f);
         /// <summary>The ember under the furnace chimney's low puffs at night: Sodium (#ff9a2e, the street fog's lamp, HlFogRules.WarmHex).</summary>
@@ -151,7 +151,7 @@ namespace Hardlight.Runtime.Dressing
 
         static SmokeSource Flue(KitBuildingInfo b, float mouthR)
         {
-            float y = Mathf.Max(FlueMouthMin, FoundryHeroes.Ground + b.Height + 5f);
+            float y = Mathf.Max(FlueMouthMin + 12f, FoundryHeroes.Ground + b.Height + 12f);
             return new SmokeSource(SmokeKind.Flue, HeroPart.Tower, new Vector3(b.Rect.X0 + b.Rect.W * 0.5f, y, b.Rect.Z0 + b.Rect.D * 0.5f), mouthR, 0f, true);
         }
 

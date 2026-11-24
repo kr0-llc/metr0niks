@@ -262,9 +262,9 @@ Shader "Hardlight/InkOutline"
                         float2 ru = float2(atan2(rsk.x, rsk.z) * 0.9 + _HlSkyT * 0.0025, rsk.y * 2.2);
                         float rn = InkFbm2(ru * float2(1.0, 1.9) + 7.0), rn2 = InkFbm2((ru + float2(0.0, 0.18)) * float2(1.0, 1.9) + 7.0);
                         float rband = smoothstep(0.17, 0.30, rsk.y) * (1.0 - smoothstep(0.7, 0.95, rsk.y));
-                        float rm = smoothstep(0.50, 0.53, rn) * rband;
-                        skyCol = lerp(skyCol, float3(0.030, 0.030, 0.034), rm * 0.82);
-                        skyCol = lerp(skyCol, float3(0.017, 0.017, 0.020), rm * smoothstep(0.50, 0.53, rn2) * 0.7 * (1.0 - smoothstep(0.50, 0.53, InkFbm2((ru + float2(0.0, -0.18)) * float2(1.0, 1.9) + 7.0))));
+                        float rm = smoothstep(0.44, 0.48, rn) * rband;
+                        skyCol = lerp(skyCol, float3(0.030, 0.030, 0.034), rm * 0.92);
+                        skyCol = lerp(skyCol, float3(0.017, 0.017, 0.020), rm * smoothstep(0.44, 0.48, rn2) * 0.7 * (1.0 - smoothstep(0.44, 0.48, InkFbm2((ru + float2(0.0, -0.18)) * float2(1.0, 1.9) + 7.0))));
                     }
                     col = lerp(skyCol, float3(0, 0, 0), _InkNetsight);
                 }

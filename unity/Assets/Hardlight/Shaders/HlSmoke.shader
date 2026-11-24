@@ -140,7 +140,7 @@ Shader "Hardlight/Smoke"
                 c = lerp(c, c * 2.4 + float3(0.07, 0.065, 0.08), smoothstep(0.5, 1.0, night) * 0.75);
                 float under = saturate(0.6 - n.y * 0.9);
                 // the ember: the young puffs' undersides (about the first 20-30 m of the plume), 2.4x at night so it reads from 400 m
-                c += _SmokeEmber.rgb * (i.puff.z * pow(saturate(1.0 - i.puff.x * 1.6), 2.0) * under * lerp(_HlSmogSky > 0.01 ? 0.96 : 0.3, 2.4, night));
+                c += _SmokeEmber.rgb * (i.puff.z * pow(saturate(1.0 - i.puff.x * 1.6), 2.0) * under * lerp(_HlSmogSky > 0.01 ? 0.5 : 0.3, 2.4, night));
                 // the ink rim inside the edge, _SmokeRim.a pixels
                 float fw = max(fwidth(d), 1e-5);
                 float rim = saturate((d - (R - fw * _SmokeRim.a)) / fw);
