@@ -76,7 +76,7 @@
   "set": "m",
   "status": "draft",
   "tri0": 174,
-  "tri1": 130,
+  "tri1": 138,
   "tri2": 26,
   "truth": "D",
   "w": 10.4
@@ -666,7 +666,7 @@
   "set": "m",
   "status": "draft",
   "tri0": 182,
-  "tri1": 56,
+  "tri1": 66,
   "tri2": 24,
   "truth": "S",
   "voxels": [
@@ -1423,8 +1423,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 212,
-  "tri1": 52,
+  "tri0": 214,
+  "tri1": 54,
   "truth": "S",
   "voxels": [
    [
@@ -1490,8 +1490,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 54,
-  "tri1": 22,
+  "tri0": 58,
+  "tri1": 18,
   "truth": "-",
   "w": 8
  },

@@ -59,11 +59,11 @@ HSEC = h_section()
 def column(lod):
     p = P('m-column-40', ((-1.8, 0, -1.8), (3.8, 40, 1.8)))
     if lod == 2:
-        bx(p, -1, 1, 1.6, 40, -1, 1, 'mass', 'plated', faces='FKLR')
+        bx(p, -1, 1, 1.6, 40, -1, 1, 'mass', 'plated', faces='FKLRT')
         bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLR')
-        bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTR')
+        bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKT')
         return p
-    cprism(p, HSEC, 1.6, 39.7, 'mass', 'plated', top=False)
+    cprism(p, HSEC, 1.6, 39.7, 'mass', 'plated', top=(lod == 1))
     if lod == 1:
         bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLR')
         bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTR')
@@ -168,18 +168,18 @@ def monitor(lod):
         bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'glow', 'glazing', faces='LR')
         bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'mass', 'roller', faces='FK')
         for s in (-1, 1):
-            p.face([(s * 6, 4, -8), (0, 6, -8), (0, 6, 8), (s * 6, 4, 8)], 'mass', 'roof', hint=(-s * 0.316, 0.949, 0))
+            p.face([(s * 6, 4, -8), (0, 6, -8), (0, 6, 8), (s * 6, 4, 8)], 'mass', 'roof', hint=(s * 0.316, 0.949, 0))
         return p
     bx(p, -6, 6, 0, 0.8, -8, 8, 'mass', 'plated', faces='FKLRT')                      # curb
     for s in (-1, 1):                                                                 # lid: roof strip up, dark recess under
-        p.face([(s * 6, 4, -8), (0, 6, -8), (0, 6, 8), (s * 6, 4, 8)], 'mass', 'roof', hint=(-s * 0.316, 0.949, 0))
+        p.face([(s * 6, 4, -8), (0, 6, -8), (0, 6, 8), (s * 6, 4, 8)], 'mass', 'roof', hint=(s * 0.316, 0.949, 0))
         if lod == 0:
-            p.face([(s * 6, 4, -8), (0, 6, -8), (0, 6, 8), (s * 6, 4, 8)], 'glass', 'panel', hint=(s * 0.316, -0.949, 0))
+            p.face([(s * 6, 3.97, -8), (0, 5.97, -8), (0, 5.97, 8), (s * 6, 3.97, 8)], 'glass', 'panel', hint=(-s * 0.316, -0.949, 0))
     for z in (-8, 8):                                                                 # louvred gables, dark inside
         gab = [(-6, 0.8, z), (6, 0.8, z), (6, 4, z), (0, 6, z), (-6, 4, z)]
         p.face(gab, 'mass', 'roller', hint=(0, 0, 1 if z > 0 else -1))
         if lod == 0:
-            p.face(gab, 'glass', 'panel', hint=(0, 0, -1 if z > 0 else 1))
+            p.face([(x, y, z - 0.03 * (1 if z > 0 else -1)) for x, y, _ in gab], 'glass', 'panel', hint=(0, 0, -1 if z > 0 else 1))
     if lod == 1:
         for s in (-1, 1):
             p.face([(s * 5.5, 0.8, -8), (s * 5.5, 4, -8), (s * 5.5, 4, 8), (s * 5.5, 0.8, 8)], 'glow', 'glazing', hint=(s, 0, 0))
@@ -188,8 +188,8 @@ def monitor(lod):
         return p
     for s in (-1, 1):
         for z0, z1 in bays:
-            for hint in (s, -s):
-                p.face([(s * 5.5, 0.8, z0), (s * 5.5, 4, z0), (s * 5.5, 4, z1), (s * 5.5, 0.8, z1)], 'glow', 'glazing', hint=(hint, 0, 0))
+            for hint, dx in ((s, 0.0), (-s, -s * 0.03)):
+                p.face([(s * 5.5 + dx, 0.8, z0), (s * 5.5 + dx, 4, z0), (s * 5.5 + dx, 4, z1), (s * 5.5 + dx, 0.8, z1)], 'glow', 'glazing', hint=(hint, 0, 0))
         for z in ZM:
             bx(p, s * 5.5 - 0.3, s * 5.5 + 0.3, 0.8, 4.0, z - 0.25, z + 0.25, 'mass', 'trim', faces='FKLR')
     bx(p, -0.4, 0.4, 5.9, 6.3, -8, 8, 'mass', 'trim', faces='FKTLR')                  # ridge cap
@@ -303,7 +303,7 @@ def mezz_leg(lod):
         for sz in (-1, 1):
             bx(p, sx * c - 0.2, sx * c + 0.2, 0.3, 7.7, sz * c - 0.2, sz * c + 0.2, 'mass', 'plated', faces='FKLR')
     bx(p, -1, 1, 0, 0.3, -1, 1, 'mass', 'plinth', faces='FKLRT')
-    bx(p, -1, 1, 7.7, 8, -1, 1, 'mass', 'plated', faces='FKLRB')
+    bx(p, -1, 1, 7.7, 8, -1, 1, 'mass', 'plated', faces='FKLRBT')
     if lod == 1:
         return p
     for ya, yb in ((0.3, 4.0), (4.0, 7.7)):
@@ -326,9 +326,8 @@ def mezz_leg(lod):
 def mezz_rail(lod):
     p = P('mezz-rail-8', ((-4, 0, -0.15), (4, 1.2, 0.15)))
     beam(p, (-4, 1.1, 0), (4, 1.1, 0), 0.15, 'trim', 'trim')
-    bx(p, -4, 4, 0, 0.25, -0.15, 0.15, 'trim', 'trim', faces='FKT')
+    bx(p, -4, 4, 0, 0.25, -0.15, 0.15, 'trim', 'trim', faces='FKTLR')
     if lod == 1:
-        beam(p, (0, 0, 0), (0, 1.1, 0), 0.15, 'trim', 'trim')
         return p
     beam(p, (-4, 0.55, 0), (4, 0.55, 0), 0.12, 'trim', 'trim')
     for x in (-3, -1, 1, 3):
@@ -530,7 +529,7 @@ def beam_piece(lod):
         return p
     hz_box(p, -5, 5, -1.9, -1.0, -1, 1, 'LR', 'FKTB', 'mass', 'plated', w=0.6)
     for x in (-2.0, 2.0):
-        bx(p, x - 0.6, x + 0.6, -1.0, 0.0, -0.9, 0.9, 'mass', 'plated', faces='FKTLR' if lod == 0 else 'FKT')
+        bx(p, x - 0.6, x + 0.6, -1.0, 0.0, -0.9, 0.9, 'mass', 'plated', faces='FKTLR')
     for s in (-1, 1):
         hook(p, s * 4.85, -1.5, 0, opens=-s, t=0.35, seg=4 if lod == 0 else 3, shank=0.4, r=0.55)
     if lod == 0:
