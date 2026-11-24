@@ -93,7 +93,7 @@ namespace Hardlight.Runtime.Dressing
                 if (!r.StateOrInfra && !r.Kit && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
             }
             // The roof band stays on every layout (S9, 2026-11-24: 96 of the look test's 300 seeds had no roof sign once the roofs narrowed): with no frame
-            // placed, the biggest eligible roof takes a smaller one, 1 m back instead of 2, 3 m wide at least, on legs up to 30 m, plain roofs first.
+            // placed, the biggest eligible roof takes a smaller one, still 2 m back, 2.5 m wide at least, on legs up to 30 m, plain roofs first.
             // It runs before the clusters, so the footprint is free.
             for (int pass = 0; pass < 2 && !list.Exists(q => q.Band == UcBand.Roof); pass++)
             {
@@ -101,7 +101,7 @@ namespace Hardlight.Runtime.Dressing
                 foreach (var r in order)
                 {
                     if (r.StateOrInfra || (pass == 0 && r.Kit)) continue;
-                    Frame(c, r, lab, W, H(r.X0, r.Top, r.Z0, 700, c.Seed), list, 1f, 3f, 30f);
+                    Frame(c, r, lab, W, H(r.X0, r.Top, r.Z0, 700, c.Seed), list, SetBack, 2.5f, 30f);
                     if (list.Exists(q => q.Band == UcBand.Roof)) break;
                 }
             }
