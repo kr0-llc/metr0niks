@@ -1,5 +1,5 @@
 ---
-id: ASSET-105
+id: ASSET-106
 name: Foundry megafactory kit (enclosed melt hall shell, overhead ladle crane, melt and cast floor machines, catwalks and grated floors, pipe walls and fume ducts, outdoor pipe sea and skyline, works faces for the kr0 kit)
 category: level
 status: spec
@@ -50,13 +50,13 @@ From `art/hardlight/playtest/2026-11-24-foundry-screencast/contact-sheet.jpg` an
 - **Span-parametric pieces** (trusses, crane bridge, hanging catwalk) are built at spans 32, 40 and 48 m from one script, with the span in the id (`-s40`).
 - **Free-standing frame** for every structure, crane and machine: origin at the footprint centre on y 0, +Z forward. Wall and roof pieces keep the ASSET-081 frames.
 - **Budgets:** wall bays `bay` 80 / 16 and piers `pier` 120 / 24 from `kit_common`. Clutter under 1.2 m has no LOD1. Structures use LOD0 / LOD1 / LOD2 as in ASSET-095 to ASSET-098, with the numbers below as caps.
-- **Drafts:** `art/drafts/ASSET-105/meshes/<pkg>/`, sheets `art/drafts/ASSET-105/r1/<pkg>-sheet.png`. Every sheet adds one assembled scene: an 8 m mech block and a 1.8 m pilot inside a 40 m melt hall bay at the gameplay camera, plus a 3/4 view.
+- **Drafts:** `art/drafts/ASSET-106/meshes/<pkg>/`, sheets `art/drafts/ASSET-106/r1/<pkg>-sheet.png`. Every sheet adds one assembled scene: an 8 m mech block and a 1.8 m pilot inside a 40 m melt hall bay at the gameplay camera, plus a 3/4 view.
 
 ## Packages (one Blender agent run each)
 
 ### P0 Concept gate, optional (credits; before PA to PD)
 
-One ink-look concept run so kr0 approves "inside" at the gameplay camera before about five Blender runs are spent: (a) the melt hall at the chase camera with a mech under a ladle crane, (b) the casting floor with a pour, (c) an outdoor pipe sea with a chimney skyline in smog, (d) a hall exterior with works faces in the soot palette. 4 images, Nano Banana 2.1 (Scenario) or Gemini. Cap 20 credits; check `usage` first. The canon `industrial-blast-furnace-v1.jpg` and `industrial-assembly-bay-v1.jpg` go first as references, and kr0's three refs inform the composition only. The prompt goes to `art/prompts/ASSET-105-r1.txt`. Skip P0 if kr0 says the refs are enough.
+One ink-look concept run so kr0 approves "inside" at the gameplay camera before about five Blender runs are spent: (a) the melt hall at the chase camera with a mech under a ladle crane, (b) the casting floor with a pour, (c) an outdoor pipe sea with a chimney skyline in smog, (d) a hall exterior with works faces in the soot palette. 4 images, Nano Banana 2.1 (Scenario) or Gemini. Cap 20 credits; check `usage` first. The canon `industrial-blast-furnace-v1.jpg` and `industrial-assembly-bay-v1.jpg` go first as references, and kr0's three refs inform the composition only. The prompt goes to `art/prompts/ASSET-106-r1.txt`. Skip P0 if kr0 says the refs are enough.
 
 ### PA Melt hall shell (new set `m`, folder `blender/melthall/`), priority 1
 
@@ -76,7 +76,7 @@ One ink-look concept run so kr0 approves "inside" at the gameplay camera before 
 | `m-runway-16` | 16 x 1.4, 2.6 | free | 200 / 60 / 16 | Box girder on the corbels with a crane rail, a 1 m service walk with railing on the wall side, and stiffeners every 2 m |
 | `m-runway-stop` | 2 x 3, 2 | free | 150 / - | End buffer block with hazard bands |
 
-Hand-off: "Build set m in `blender/melthall/` per ASSET-105 PA. Use ASSET-081 frames and F strips. Build the trusses at spans 32, 40 and 48 from one function. Write the pieces json with voxel boxes for columns, base and portal. Make a sheet plus a 40 x 48 m hall bay assembled with a mech and pilot inside at the chase camera."
+Hand-off: "Build set m in `blender/melthall/` per ASSET-106 PA. Use ASSET-081 frames and F strips. Build the trusses at spans 32, 40 and 48 from one function. Write the pieces json with voxel boxes for columns, base and portal. Make a sheet plus a 40 x 48 m hall bay assembled with a mech and pilot inside at the chase camera."
 
 ### PB Overhead travelling ladle crane (joins set `cranes`, `blender/cranes/build_ladle_crane.py`, appends `cranes-pieces.json`), priority 1
 
@@ -87,7 +87,7 @@ Hand-off: "Build set m in `blender/melthall/` per ASSET-105 PA. Use ASSET-081 fr
 | `ladle-crane-beam` | 10 x 2, 3 | D | 500 / 160 / 40 | Lifting beam with two C hooks (sized to the PC ladle trunnions) and hazard-banded ends |
 | `ladle-crane-ropes` | 1 x 1 unit | D | 48 / 16 / - | Four rope falls built 1 m tall to be scaled on Y in game, so the hook height is free |
 
-Hand-off: "Build the ladle crane in `blender/cranes/` per ASSET-105 PB. Reuse `cranes_common.py` and record mount points: bridge on the runway at y 26, crab on the bridge, beam under the crab through the scaled ropes. Give travel ranges in json. Make the sheet with the PC ladle stand-in hooked at 16 m clear over a mech."
+Hand-off: "Build the ladle crane in `blender/cranes/` per ASSET-106 PB. Reuse `cranes_common.py` and record mount points: bridge on the runway at y 26, crab on the bridge, beam under the crab through the scaled ropes. Give travel ranges in json. Make the sheet with the PC ladle stand-in hooked at 16 m clear over a mech."
 
 ### PC Melt and cast floor machines (new set `meltshop`, `blender/meltshop/`), priority 1 (converter 2)
 
@@ -104,7 +104,7 @@ Hand-off: "Build the ladle crane in `blender/cranes/` per ASSET-105 PB. Reuse `c
 | `scrap-bucket` | 6 x 6, 5 | S | 300 / 100 / 30 | Clamshell charging bucket with a scrap heap in it |
 | `ingot-stack` | 4 x 4, 2 | S | 150 / - | Clutter: stepped ingots |
 
-Hand-off: "Build set meltshop in `blender/meltshop/` per ASSET-105 PC, using the ASSET-098 truth and voxel rules. The eaf is the hero: a chunky silhouette, with the electrodes as the read. Use glow only where molten. Make a sheet plus an assembled casting floor: eaf, ladle under the PB stand-in, slag pot, caster segment, mech and pilot."
+Hand-off: "Build set meltshop in `blender/meltshop/` per ASSET-106 PC, using the ASSET-098 truth and voxel rules. The eaf is the hero: a chunky silhouette, with the electrodes as the read. Use glow only where molten. Make a sheet plus an assembled casting floor: eaf, ladle under the PB stand-in, slag pot, caster segment, mech and pilot."
 
 ### PD Grated floors, catwalks and stairs (new set `walks`, `blender/walks/`), priority 1
 
@@ -121,7 +121,7 @@ Hand-off: "Build set meltshop in `blender/meltshop/` per ASSET-105 PC, using the
 | `operator-pulpit` | 4 x 4, 12 | S | 300 / 100 / 30 | Glazed cab (glow amber) on legs with a stair. A good scale cue next to the eaf |
 | `mech-platform-8` | 8 x 8, 12 | S | 400 / 120 / 30 | Steel deck on four X-braced columns with a stair and heavy railings. Walkable top at y 12 for a mech perch |
 
-Hand-off: "Build set walks in `blender/walks/` per ASSET-105 PD. Make the pilot-scale pieces snap on a 0.5 m grid to PA's brackets. Include voxel boxes for grate-deck, grate-pit, pulpit and mech-platform. Make a sheet plus a stacked catwalk scene: two gallery levels, a stair and a ladder, with mech and pilot."
+Hand-off: "Build set walks in `blender/walks/` per ASSET-106 PD. Make the pilot-scale pieces snap on a 0.5 m grid to PA's brackets. Include voxel boxes for grate-deck, grate-pit, pulpit and mech-platform. Make a sheet plus a stacked catwalk scene: two gallery levels, a stair and a ladder, with mech and pilot."
 
 ### PE Pipe walls and fume ducts (joins set `pipes`, `blender/pipes/build_pipes_r3.py`), priority 2
 
@@ -133,7 +133,7 @@ Hand-off: "Build set walks in `blender/walks/` per ASSET-105 PD. Make the pilot-
 | `fume-duct-elbow`, `fume-duct-riser-16` | 4 x 4; 3.2 x 16 | - | 220 / 60 / 16 | Turn and riser to the roof |
 | `fume-hood-12` | 12 x 12, 6 | - | 400 / 120 / 30 | Canopy hood over the eaf with a duct collar |
 
-Hand-off: "Extend set pipes per ASSET-105 PE with build_pipes_r3 (ASSET-095 rules, pipe strip, smooth barrels). Make a sheet plus a duct wall on a PA inner face with the fume hood over an eaf stand-in."
+Hand-off: "Extend set pipes per ASSET-106 PE with build_pipes_r3 (ASSET-095 rules, pipe strip, smooth barrels). Make a sheet plus a duct wall on a PA inner face with the fume hood over an eaf stand-in."
 
 ### PF Outdoor density and skyline (new set `skyline`, `blender/skyline/`; the incline joins `conveyor`), priority 1 (cards, pipe sea, chimneys), 2 (spheres, gas holder, incline)
 
@@ -150,7 +150,7 @@ Hand-off: "Extend set pipes per ASSET-105 PE with build_pipes_r3 (ASSET-095 rule
 | `gas-holder-44` | 44 dia, 48 | S | 1800 / 500 / 120 | Column-guided gasholder: lattice guide frame around a drum. A far-ring silhouette |
 | `conveyor-incline-16` | 16 x 4, 4 to 8.3 | S | 300 / 100 / 24 | ASSET-096 gallery at 15 degrees, chaining to `transfer-tower` |
 
-Hand-off: "Build set skyline in `blender/skyline/` per ASSET-105 PF. Skyline cards are one-LOD far meshes, so keep the silhouette the read. Give pipe-sea modules voxel boxes and walkable tops. Make a sheet plus a 64 x 64 m pipe-sea block with a chimney cluster and cards behind it at the chase camera."
+Hand-off: "Build set skyline in `blender/skyline/` per ASSET-106 PF. Skyline cards are one-LOD far meshes, so keep the silhouette the read. Give pipe-sea modules voxel boxes and walkable tops. Make a sheet plus a 64 x 64 m pipe-sea block with a chimney cluster and cards behind it at the chase camera."
 
 ### PG kr0 kit adjustments: works faces (new package `fworks`, `blender/fworks/`, F atlas, set-f frames), priority 1
 
@@ -165,7 +165,7 @@ Hand-off: "Build set skyline in `blender/skyline/` per ASSET-105 PF. Skyline car
 | `roof-extract-hood` | 4 x 4, 3 | 150 / 30 | Roof extract box with louvres |
 | `smelter-stack-90` | 8 x 8, 90 | 2400 / 700 / 160 | A taller variant of ASSET-085 `smelter-stack`, with two platform rings, so the skyline gets stacks over 60 m |
 
-Hand-off: "Build fworks in `blender/fworks/` per ASSET-105 PG. Use the set f wall frames exactly so KitPlan can swap them for bay-window on halls with no layout change. Make a sheet plus the ASSET-081 example hall re-faced: clad, louvre, duct risers, a clerestory `bay-furnace-band` only at the top, steel piers."
+Hand-off: "Build fworks in `blender/fworks/` per ASSET-106 PG. Use the set f wall frames exactly so KitPlan can swap them for bay-window on halls with no layout change. Make a sheet plus the ASSET-081 example hall re-faced: clad, louvre, duct risers, a clerestory `bay-furnace-band` only at the top, steel piers."
 
 ## Not Blender (hand to others; needs kr0 where marked)
 
@@ -180,7 +180,7 @@ P0 (optional, at most 20 credits, one run) comes first. PG and PF have no map de
 
 ## Prompt
 
-None yet. P0's prompt will be saved as `art/prompts/ASSET-105-r1.txt` before any run.
+None yet. P0's prompt will be saved as `art/prompts/ASSET-106-r1.txt` before any run.
 
 ## Runs
 

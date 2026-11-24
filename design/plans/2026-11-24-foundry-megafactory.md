@@ -4,10 +4,12 @@ kr0: "I still feel like the map doesn't read like mega factory industrial dystop
 
 References: `art/hardlight/refs/2026-11-24-megafactory-kr0/` (01 smog skyline over a sea of pipes; 02 an enclosed melt hall with ladle cranes and catwalk layers; 03 a casting floor at human scale). Today's game: `art/hardlight/playtest/2026-11-24-foundry-screencast/`.
 
-Sources (three separate critics, read-only):
-- Look: `feedback/synthetic/tech-artist/2026-11-24-foundry-megafactory-look.md`
+Another thread ran the same critique the same morning (d3ce7d61): `design/reports/2026-11-24-foundry-megafactory-critique.md`, `design/reports/2026-11-24-foundry-interior-feasibility.md`, `art/specs/ASSET-105-foundry-megafactory-gaps.md` (and a 2D mock of the furnace gate in `art/hardlight/playtest/2026-11-24-foundry-megafactory/`). They agree on the diagnosis; this plan's slices, coordinates and Blender packages complement them, and the two should be merged into one hand-off list with kr0.
+
+Sources here (three separate critics, read-only):
+- Look: `feedback/synthetic/tech-artist/2026-11-24-foundry-megafactory-look-worker.md` (the other thread's is at `...-look.md`)
 - Layout and interiors: `feedback/synthetic/city-planner/2026-11-24-foundry-megafactory-layout.md` (rules I1-I7, coordinates)
-- Assets and kit: `art/specs/ASSET-105-foundry-megafactory-kit.md` (about 60 pieces, packages P0, PA-PG)
+- Assets and kit: `art/specs/ASSET-106-foundry-megafactory-kit.md` (about 60 pieces, packages P0, PA-PG)
 
 ## Why it reads as a town, not a mega factory
 
