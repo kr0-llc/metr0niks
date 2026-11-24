@@ -25,25 +25,25 @@ namespace Hardlight.Runtime.Dressing
         public static readonly SignWord[] All =
         {
             // shops (undercity neon: fascias, blades, verticals)
-            new SignWord { Id = "lucky-noodle", En = "LUCKY NOODLE", Zh = "好运面馆", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle },
-            new SignWord { Id = "kr0-noodle", En = "kr0 NOODLE", Zh = "零号面", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle, PinkZero = true },
-            new SignWord { Id = "hot-soup", En = "HOT SOUP 24H", Zh = "热汤面", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle },                 // (ta)
-            new SignWord { Id = "cyber-cafe", En = "NET CAFE", Zh = "网吧", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle },                     // (ta)
-            new SignWord { Id = "happy-clinic", En = "HAPPY CLINIC", Zh = "快乐诊所", Faction = SignFaction.Shop, Kind = BuildingKind.Clinic },
-            new SignWord { Id = "fresh-market", En = "FRESH FRESH MARKET", Zh = "新鲜市场", Faction = SignFaction.Shop, Kind = BuildingKind.Clinic },
-            new SignWord { Id = "hug-lounge", En = "HUG LOUNGE", Zh = "拥抱馆", Faction = SignFaction.Shop, Kind = BuildingKind.Clinic },               // (ta) ASSET-029's hugging lounges
-            new SignWord { Id = "transit-office", En = "TRANSIT OFFICE", Zh = "交通办公室", Tag = "PLEASE WAIT 请等待", Faction = SignFaction.Shop, Kind = BuildingKind.Transit },
-            new SignWord { Id = "vr-escape", En = "VR ESCAPE ROOM", Zh = "虚拟逃脱", Faction = SignFaction.Shop, Kind = BuildingKind.Transit },       // (ta) ASSET-029's VR escape rooms
+            new SignWord { Id = "lucky-noodle", En = "LUCKY NOODLE", Zh = "好運麵館", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle },
+            new SignWord { Id = "kr0-noodle", En = "kr0 NOODLE", Zh = "零號麵", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle, PinkZero = true },
+            new SignWord { Id = "hot-soup", En = "HOT SOUP 24H", Zh = "熱湯麵", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle },                 // (ta)
+            new SignWord { Id = "cyber-cafe", En = "NET CAFE", Zh = "網吧", Faction = SignFaction.Shop, Kind = BuildingKind.Noodle },                     // (ta)
+            new SignWord { Id = "happy-clinic", En = "HAPPY CLINIC", Zh = "快樂診所", Faction = SignFaction.Shop, Kind = BuildingKind.Clinic },
+            new SignWord { Id = "fresh-market", En = "FRESH MARKET", Zh = "新鮮市場", Faction = SignFaction.Shop, Kind = BuildingKind.Clinic },
+            new SignWord { Id = "hug-lounge", En = "HUG LOUNGE", Zh = "擁抱館", Faction = SignFaction.Shop, Kind = BuildingKind.Clinic },               // (ta) ASSET-029's hugging lounges
+            new SignWord { Id = "transit-office", En = "TRANSIT OFFICE", Zh = "交通辦公室", Tag = "PLEASE WAIT 請等待", Faction = SignFaction.Shop, Kind = BuildingKind.Transit },
+            new SignWord { Id = "vr-escape", En = "VR ESCAPE ROOM", Zh = "虛擬逃脫", Faction = SignFaction.Shop, Kind = BuildingKind.Transit },       // (ta) ASSET-029's VR escape rooms
             // State plates (red, cheerful-dystopian)
-            new SignWord { Id = "unity-mandatory", En = "UNITY IS MANDATORY", Zh = "团结是义务", Faction = SignFaction.State },
+            new SignWord { Id = "unity-mandatory", En = "UNITY IS MANDATORY", Zh = "團結是義務", Faction = SignFaction.State },
             new SignWord { Id = "smile-safe", En = "SMILE, YOU ARE SAFE", Zh = "微笑，你很安全", Faction = SignFaction.State },
-            new SignWord { Id = "tidy-street", En = "A TIDY STREET IS A HAPPY STREET", Zh = "整洁街道，快乐街道", Faction = SignFaction.State },
-            new SignWord { Id = "report-hug", En = "REPORT A NEIGHBOUR, EARN A HUG", Zh = "举报邻居，获得拥抱", Faction = SignFaction.State },
-            new SignWord { Id = "safety-duty", En = "SAFETY IS EVERYONE'S DUTY", Zh = "安全人人有责", Faction = SignFaction.State },
-            new SignWord { Id = "state-loves", En = "THE STATE LOVES YOU", Zh = "国家爱你", Faction = SignFaction.State },
-            new SignWord { Id = "queue-calm", En = "QUEUE CALMLY, LIVE LONGER", Zh = "排队冷静，活得更久", Faction = SignFaction.State },
-            new SignWord { Id = "many-faces", En = "MANY FACES, ONE STATE", Zh = "万人一心", Faction = SignFaction.State },
-            new SignWord { Id = "annex-7", En = "STATE ANNEX 7 · AUTHORISED SMILES ONLY", Zh = "国家附楼七号", Faction = SignFaction.State, Kind = BuildingKind.StateAnnex },
+            new SignWord { Id = "tidy-street", En = "A TIDY STREET IS A HAPPY STREET", Zh = "整潔街道，快樂街道", Faction = SignFaction.State },
+            new SignWord { Id = "report-hug", En = "REPORT A NEIGHBOUR, EARN A HUG", Zh = "舉報鄰居，獲得擁抱", Faction = SignFaction.State },
+            new SignWord { Id = "safety-duty", En = "SAFETY IS EVERYONE'S DUTY", Zh = "安全人人有責", Faction = SignFaction.State },
+            new SignWord { Id = "state-loves", En = "THE STATE LOVES YOU", Zh = "國家愛你", Faction = SignFaction.State },
+            new SignWord { Id = "queue-calm", En = "QUEUE CALMLY, LIVE LONGER", Zh = "排隊冷靜，活得更久", Faction = SignFaction.State },
+            new SignWord { Id = "many-faces", En = "MANY FACES, ONE STATE", Zh = "萬人一心", Faction = SignFaction.State },
+            new SignWord { Id = "annex-7", En = "STATE ANNEX 7 · AUTHORISED SMILES ONLY", Zh = "國家附樓七號", Faction = SignFaction.State, Kind = BuildingKind.StateAnnex },
             // megacorp ad faces (cyan and magenta, never crew pink)
             new SignWord { Id = "sky-glow", En = "SKY GLOW", Zh = "天光", Tag = "LIVE BRIGHTER 更亮生活", Faction = SignFaction.Megacorp, Kind = BuildingKind.Megacorp },
         };

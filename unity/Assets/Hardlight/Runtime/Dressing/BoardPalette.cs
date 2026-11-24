@@ -23,6 +23,8 @@ namespace Hardlight.Runtime.Dressing
         /// True while an Undercity level is drawn (DistrictView.Init sets it): the Undercity's baked voxel columns and glow cells use UndercityRole's colours (S5,
         /// kr0 2026-11-23: pink and cyan are the Krew's only). View only: no cell, hash or other district changes. `UndercityRecolour = false` is the A/B.
         public static bool UndercityLevel, UndercityRecolour = true;
+        /// The Undercity's asphalt (and deck) as a neutral dark grey with a slight cool cast, not the district's violet (S5; `false` is the A/B). Needs a Recolour after a change.
+        public static bool UndercityNeutralStreet = true;
 
         /// The Undercity's colour for an ink role in a band, or false to keep the district's: no teal, cyan, blue, magenta or lilac. Transit and megacorp
         /// blocks are gunmetal, concrete and dark blue-grey; neon and cyan windows are sodium, white or red. PadPaint and Holo stay (the Krew's pad ring, Netsight).
@@ -34,6 +36,8 @@ namespace Hardlight.Runtime.Dressing
             else if (LookProfile.Kinds && kind == BuildingKind.Megacorp) hex = i == RInk.Glass ? "7f8894" : i == RInk.Indigo ? "3b4353" : i == RInk.Cream ? "b9b8b2" : "6f7783";
             else switch (i)
             {
+                case RInk.Street: if (UndercityNeutralStreet) hex = "4a4d52"; break;   // day asphalt: the flat base 4a4656 reads violet
+                case RInk.Deck: if (UndercityNeutralStreet) hex = "505358"; break;     // within a value step of the asphalt, as the district's
                 case RInk.AwnTeal: hex = "434d56"; break;
                 case RInk.Glass: hex = "7f8894"; break;
                 case RInk.Slate: hex = "566170"; break;

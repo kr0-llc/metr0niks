@@ -237,7 +237,7 @@ namespace Hardlight.Runtime.Feel
         public static readonly Vector3 UcTeal = new Vector3(-0.025f, 0.02f, 0.045f), UcSodium = new Vector3(0.02f, 0.008f, -0.02f);
         public const float UcSquash = 0.68f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.64f;
         /// The luma curve: the identity below UcSquashLo, down to 1 - UcSquash of itself by UcSquashHi, back to the identity from UcWhiteFrom to 1.
-        public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l)) * (1f - 0.3f * SmoothStep(0.04f, 0.18f, l) * (1f - SmoothStep(0.35f, 0.55f, l)));   // and the dark asphalt a third lower: the smears carry the contrast
+        public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l)) * (1f - 0.16f * SmoothStep(0.04f, 0.18f, l) * (1f - SmoothStep(0.35f, 0.55f, l)));   // and the dark asphalt a third lower: the smears carry the contrast
         public static Color LutGradeUc(Color s)
         {
             float l = 0.2126f * s.r + 0.7152f * s.g + 0.0722f * s.b;

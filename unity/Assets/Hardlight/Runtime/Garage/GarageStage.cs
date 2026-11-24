@@ -94,7 +94,7 @@ namespace Hardlight.Runtime.Garage
         /// replaced NEO-SCRAP, THE SCRAPYARD and HACK THE PLANET). The tests check this list.
         public static readonly string[] WallTags = { "KREW", "FREE", "SCRAP\nTO\nMECH", "KREW\nONLY", Brand.WordmarkCaps, Brand.Kr0Caps };
         /// The Chinese lines under them (shown only where the machine has a Chinese font): freedom; our own people; scrap becomes mech.
-        public static readonly string[] WallTagsZh = { "自由", "自己人", "废铁变机甲" };
+        public static readonly string[] WallTagsZh = { "自由", "自己人", "廢鐵變機甲" };
 
         void Make()
         {
