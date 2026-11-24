@@ -273,7 +273,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     int ve = v + e; float yeA = Mathf.Clamp(yA + 1.5f * e, lo, hi + 3f), yeB = Mathf.Clamp(yB + 1.5f * e, lo, hi + 3f);
                     int axe = axis == 0 ? ua : ve, aze = axis == 0 ? ve : ua, bxe = axis == 0 ? ub : ve, bze = axis == 0 ? ve : ub;
-                    if (ve < (axis == 0 ? g.D : c.MaxX) - 2 && Tied(g, axe, aze, yeA) && Tied(g, bxe, bze, yeB) && Clear(g, axis, ve, u0, u1, yeA, yeB, sag))
+                    if (ve < (axis == 0 ? g.D : c.MaxX) - 2 && InMarket(axis, ve, u0, u1) && Tied(g, axe, aze, yeA) && Tied(g, bxe, bze, yeB) && Clear(g, axis, ve, u0, u1, yeA, yeB, sag))
                         Wire(c, axis, ve, u0, u1, yeA, yeB, sag, 0f, e == 1 ? UcShape.CableLine : UcShape.LaundryLine, e == 1 ? UcColour.Warm : UcColour.Laundry, e == 1 ? 1.2f : 0f, h >> (3 + e), list);
                 }
             }
@@ -597,6 +597,7 @@ namespace Hardlight.Runtime.Dressing
         }
         public static bool NoR8;   // captures: the round 7 look
         public const float MarketLow = 9.2f;   // the market streets' strings hang from 9.2 m (round 8); everywhere else HangLow
+        public static bool MarketNear(int x, int z) { foreach (var r in mRects) if (x >= r[0] - 2 && x <= r[2] + 2 && z >= r[1] - 2 && z <= r[3] + 2) return true; return false; }   // the strings' own tolerance (InMarket reads a run within 2 cells of the rectangle)
         public static bool MarketCell(int x, int z) { foreach (var r in mRects) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true; return false; }
 
         public static bool IsMarketStall(in UcPiece p) => p.Band == UcBand.Line && p.Group >= MarketGroup && p.Group < GroundGroup;
@@ -679,6 +680,30 @@ namespace Hardlight.Runtime.Dressing
                                 for (int y = 1; y <= 4 && ok; y++) if (g.Get(qx, y, qz) != 0) ok = false;
                                 if (ok && g.Get(qx, 0, qz) == 0) ok = false;
                             }
+                        if (!primary && side == 0 && !NoR8)
+                        {
+                            // round 8: a street whose walls cannot hold a string (station 02's north side is open) gets pole pairs: two 10 m poles, one on each kerb, three strings between their tops
+                            float uP = gc + 3.4f; float len = Wd - 1.0f;
+                            var np = HlDressing.Outward(dir);
+                            float ppx = x0 + (alongX ? uP : 0.5f), ppz = z0 + (alongX ? 0.5f : uP);
+                            var far = new Vector3(ppx, 1f, ppz) + np * len;
+                            bool pk = uP + 0.5f < L - 2f;
+                            for (float tq = 0f; tq <= len && pk; tq += 1f)
+                            {
+                                var q = new Vector3(ppx, 0f, ppz) + np * tq; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                                for (int y = 1; y <= 13 && pk; y++) if (g.Get(qx, y, qz) != 0) pk = false;
+                                if (pk && g.Get(qx, 0, qz) == 0) pk = false;
+                            }
+                            if (pk)
+                            {
+                                int pcx = Mathf.FloorToInt(ppx), pcz = Mathf.FloorToInt(ppz);
+                                list.Add(new UcPiece
+                                {
+                                    Shape = UcShape.CableLine, Band = UcBand.Line, Pos = new Vector3(ppx, 1f, ppz), End = far, Size = new Vector3(len, 0f, 0f), Dir = dir, Proud = len, Floor = 1f,
+                                    Colour = UcColour.Canvas, Lit = false, Chunk = ChunkAt(c, pcx, 0, pcz), Cx = pcx, Cy = 1, Cz = pcz, Group = MarketGroup + (5 << 16) + block, Shop = UcShop.Food
+                                });
+                            }
+                        }
                         if (!ok) continue;
                         int cx = Mathf.FloorToInt(px), cz = Mathf.FloorToInt(pz);
                         // a vehicle lies along the kerb (its long side along the street); the rest face the lane

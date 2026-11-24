@@ -216,7 +216,7 @@ namespace Hardlight.Runtime.Feel
             // S7 round 4: every market stall lays a warm pool in front of its counter and a reflection toward the lens (emissive underside, no light)
             foreach (var p in d.Uc)
             {
-                if (!UndercityPlan.IsMarketStall(p) || b.N >= MaxPools) continue;
+                if (!UndercityPlan.IsMarketStall(p) || ((p.Group - UndercityPlan.MarketGroup) >> 16) >= 5 || b.N >= MaxPools) continue;
                 var n = HlDressing.Outward(p.Dir); var along = new Vector3(-n.z, 0f, n.x);
                 var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.4f;
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f, toCam, 3.4f, 0.7f, WarmWhite);   // the source first (the pool dedupe must not drop it)
