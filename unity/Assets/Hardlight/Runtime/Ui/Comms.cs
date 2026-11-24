@@ -435,6 +435,9 @@ namespace Hardlight.Runtime.Ui
         /// (EffectChips, to -526); the keep-outs (PodWatch) use it. The card rides up under what is shown (TopFor).
         public static readonly Vector2 At = new Vector2(40f, -530f);
         /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
+        /// QA U2: while a boss is up the card shrinks to this (about 450 x 73, top left kept) so it stops covering the ground warnings in the left middle.
+        public const float BossScale = 0.7f;
+        public static float ScaleFor(bool bossUp) => bossUp ? BossScale : 1f;
         public static float TopFor(int effects) => effects <= 0 ? -420f : effects == 1 ? -476f : At.y;
 
         readonly RectTransform root; readonly Text text, name, initials; readonly Image cursor, nameTag; readonly RawImage portrait;
@@ -448,6 +451,8 @@ namespace Hardlight.Runtime.Ui
         Raid raid;
         /// The card's top in canvas units (the HUD moves it with the effect chips).
         public float Top = TopFor(0);
+        /// 1, or BossScale while a boss is up (the HUD sets it; QA U2).
+        public float Size = 1f;
 
         CommsCard(RectTransform root, Text text, Image cursor, RawImage portrait, Text initials, Image nameTag, Text name)
         {
@@ -563,7 +568,7 @@ namespace Hardlight.Runtime.Ui
                 initials.text = Krew.Initials(who); initials.gameObject.SetActive(tex == null);
             }
             var sc = state.Reduced ? Vector2.one : TipCardState.WipeScale(state.Alpha);
-            root.localScale = new Vector3(sc.x, sc.y, 1f);
+            root.localScale = new Vector3(sc.x * Size, sc.y * Size, 1f);
             root.anchoredPosition = new Vector2(At.x - Slide(state.Alpha, state.Reduced), Top);
             bool open = state.Alpha >= 1f;
             if (text.enabled != open) text.enabled = open;

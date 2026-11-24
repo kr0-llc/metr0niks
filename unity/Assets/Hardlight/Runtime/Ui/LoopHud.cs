@@ -103,6 +103,10 @@ namespace Hardlight.Runtime.Ui
         /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
         public static bool BreatherShows(int wave, int waves, float breather, bool toastUp) => breather > 0 && wave > 0 && wave < waves && !toastUp;
 
+        /// The breather strip's centre, up from the canvas middle: its home (y 360), or under the toast while any toast is up (QA U1: WAVE 4 IN 5 drew over OVERHEATED: GUNS LOCKED).
+        public const float StripHomeY = 360f, StripH = 60f;
+        public static float StripY(bool toastUp, float canvasH) => toastUp ? canvasH * 0.5f - (HlHud.ToastY(false) + HlHud.ToastH * 0.5f + 4f + StripH * 0.5f) : StripHomeY;
+
         void Update()
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
@@ -118,6 +122,7 @@ namespace Hardlight.Runtime.Ui
                 if (sk != stripKey) { stripKey = sk; strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}"; }
             }
             else if (stripKey != -1) { stripKey = -1; strip.text = ""; }
+            { float sy = StripY(run.Hud != null && run.Hud.ToastUp, ((RectTransform)transform).rect.size.y); var sr = strip.rectTransform; if (!Mathf.Approximately(sr.anchoredPosition.y, sy)) sr.anchoredPosition = new Vector2(0f, sy); }
 
             // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
             markers.gameObject.SetActive(street);

@@ -993,6 +993,8 @@ namespace Hardlight.Runtime
             { // the comms card rides up under the effect chips that are up (UI S4)
                 int ef = effects != null ? effects.Shown : 0;
                 if (ef != shownEffects) { shownEffects = ef; comms.Top = Ui.CommsCard.TopFor(ef); commsRt.anchoredPosition = new Vector2(Ui.CommsCard.At.x, comms.Top); }
+                bool bossUp = r.Phase == ExtractPhase.Boss; if (!bossUp) foreach (var be in r.Enemies) if (be.Alive && be.Kind == EnemyKind.Boss) { bossUp = true; break; }
+                comms.Size = Ui.CommsCard.ScaleFor(bossUp);   // QA U2: smaller while a boss is up
             }
             TickWiggle(TipDt >= 0 ? TipDt : dt);
             bool mapOpen = !Street(m);

@@ -643,5 +643,42 @@ namespace Hardlight.Tests
             }
             finally { Object.DestroyImmediate(host); }
         }
+
+        // ---- op 2 playtest 2026-11-23 (U1, U2): text on text
+
+        [Test]
+        public void TheWaveCallStrip_StepsUnderTheToast_SoTheyNeverOverlap()
+        {
+            const float H = 1080f;
+            float Top(float yUp) => H * 0.5f - yUp + LoopHud.StripH * 0.5f;                       // the strip's top, down from the canvas top
+            float toastBottom = HlHud.ToastY(false) + HlHud.ToastH * 0.5f;
+            Assert.AreEqual(LoopHud.StripHomeY, LoopHud.StripY(false, H), "no toast: home");
+            Assert.GreaterOrEqual(Top(LoopHud.StripY(true, H)), toastBottom, "a toast up: the strip starts under it");
+        }
+
+        [Test]
+        public void TheRelayTip_StepsOffAMarkerChip_AndStaysHomeOtherwise()
+        {
+            var canvas = new Vector2(1920f, 1080f); var home = RelayFx.CallAt + new Vector2(0f, -52f); var size = new Vector2(420f, 40f);
+            var none = new List<Rect>();
+            Assert.AreEqual(home, RelayFx.ClearTip(home, size, canvas, none), "nothing in the way: home");
+            var tipRect = new Rect(canvas.x * 0.5f + home.x - size.x * 0.5f, canvas.y * 0.5f + home.y - size.y * 0.5f, size.x, size.y);
+            var marker = new List<Rect> { RelayFx.MarkerRect(tipRect.center) };   // a marker standing right on the tip
+            var at = RelayFx.ClearTip(home, size, canvas, marker);
+            var moved = new Rect(canvas.x * 0.5f + at.x - size.x * 0.5f, canvas.y * 0.5f + at.y - size.y * 0.5f, size.x, size.y);
+            Assert.AreNotEqual(home, at); Assert.IsFalse(moved.Overlaps(marker[0]), "the tip clears the marker");
+        }
+
+        [Test]
+        public void TheKrewCard_ShrinksWhileABossIsUp()
+        {
+            Assert.AreEqual(1f, CommsCard.ScaleFor(false));
+            Assert.Less(CommsCard.ScaleFor(true), 0.8f);
+            using (var rig = new Rig())
+            {
+                rig.Tick(); var card = rig.Hud.Comms; Assert.IsNotNull(card);
+                Assert.AreEqual(1f, card.Size, "no boss: full size");
+            }
+        }
     }
 }

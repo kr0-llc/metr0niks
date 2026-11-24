@@ -1,0 +1,17 @@
+request_id: 2026-11-23-foundry-reaudit
+mode: audit
+question: "Re-audit of the Foundry (op 2) after GF-4/5/6/8, GF-1 (GDD-D198) and GDD-D199: (1) is the relay tour within or near the budget (<= 120 s solo, <= 90 s pair from wave 4's clear) and what is the single biggest remaining lever; (2) is the solo Warden at op 2 a fun-gate block and what is the smallest fix; (3) verdict for the Foundry as a playthrough."
+scope:
+  - feedback/synthetic/game-feel/2026-11-23-foundry-relay-tour.md
+  - feedback/synthetic/qa/2026-11-23-foundry-playthrough.md
+  - art/hardlight/playtest/2026-11-23-foundry-playthrough/README.md
+  - design/gdd.md#extraction
+  - design/gdd.md#the-warden-the-foundry-belts-uplink-boss
+  - unity/Assets/Hardlight/Sim/HlWarden.cs
+  - unity/Assets/Hardlight/Sim/RaidRelays.cs
+  - tuning-runs/2026-11-23-foundry-warden.md
+change_ref: main 464da608
+evidence:
+  - "Orchestrator: Explicit autopilot tour with GF-4/5 (before GF-1), solo: roof 33 s, smelter 69 s, gantry 37 s, terminal 65 s; terminal open at 138 s, activated at 203 s from the wave-4 clear (was 265 s)."
+  - "Playtester solo run, main 5920c5ca protocol 88 (GF-1 in): feedback/synthetic/qa/2026-11-23-foundry-playthrough.md and captures art/hardlight/playtest/2026-11-23-foundry-playthrough/ (08, 09 Warden; 04, 06 overlaps)."
+budget: { max_findings: 10 }
