@@ -237,7 +237,7 @@ namespace Hardlight.Runtime.Mission
             else BoltFill = 0f;
 
             // the truck's ring calls while nobody holds it (co-op M5): the line goes sodium and pulses
-            RingCalling = !r.Delivered && t.Alive && ConvoyRaceText.RingEmpty(r);
+            RingCalling = !r.Delivered && t.Alive && ConvoyRaceText.RingEmpty(r) && !ConvoyLook.AwayStop(r.CurStop >= 0, r.CurStop >= 0 ? r.Level.Mission.Stops[r.CurStop].Kind : StopKind.Depot);
             if (RingCalling)
             {
                 var sod = ConvoyLook.Sodium; sod.a = reduced ? 1f : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(clock * Mathf.PI * 1.5f));
