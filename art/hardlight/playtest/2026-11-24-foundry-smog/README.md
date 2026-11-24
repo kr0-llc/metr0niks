@@ -19,7 +19,7 @@ Round 1 read as night, not smog, and four of its PNGs (05 and 07, off and on) sh
 Changes (all behind `look smog`, off by default; other districts untouched):
 - Sky top #1f2a30 to #3a4a4e (lighter grey teal), horizon #7d6046 to #8a6a45 (ochre).
 - A sky curve: the ink sky's gradient `h` is raised to 3.0 under smog (new global `_HlSmogSky`, `HlInkOutline.shader`; 0 elsewhere = today), so the ochre horizon fills the lower third of the sky and the teal comes in high.
-- Fog colour = horizon x 0.85 (was x 0.6) and the distance haze 50 m start, 0.65 max, 0.006 per m (was 60, 0.6, 0.005), so far buildings fade into the horizon colour. About 0.12 at 100 m, 0.39 at 200 m; `NearCap` kept.
+- Fog colour = horizon x 0.85 (was x 0.6) and the distance haze 50 m start, 0.65 max, 0.006 per m (was 60, 0.6, 0.005), so far buildings fade into the horizon colour. About 0.17 at 100 m, 0.39 at 200 m; `NearCap` kept.
 - Built-in fog colour and background lifted to match.
 
 Median luma, whole frame (PIL, Rec.709 on 640 x 360, game as shot; the mock `05-furnace-gate-after-2d-mock.jpg` is 0.181, sky 0.180):

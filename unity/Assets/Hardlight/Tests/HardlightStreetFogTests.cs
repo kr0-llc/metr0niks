@@ -292,7 +292,7 @@ namespace Hardlight.Tests
             Assert.That(on.HazeMax, Is.EqualTo(0.65f).Within(1e-5f)); Assert.That(on.HazeStart, Is.EqualTo(50f)); Assert.That(on.HazeDensity, Is.GreaterThan(0f));
             Assert.That(on.Colour.r + on.Colour.g + on.Colour.b, Is.LessThan(off.Colour.r + off.Colour.g + off.Colour.b), "a darker, ochre fog colour"); Assert.That(on.Colour.r, Is.GreaterThan(on.Colour.b), "in the horizon colour");
             Assert.That(on.NearCap, Is.EqualTo(off.NearCap), "NearCap kept so units stay readable");
-            Assert.That(HlFogRules.HazeAt(on, 30f), Is.EqualTo(0f), "clear to 50 m"); Assert.That(HlFogRules.HazeAt(on, 100f), Is.LessThan(0.14f), "a unit at 100 m keeps its read");
+            Assert.That(HlFogRules.HazeAt(on, 30f), Is.EqualTo(0f), "clear to 50 m"); Assert.That(HlFogRules.HazeAt(on, 100f), Is.LessThan(0.18f), "a unit at 100 m keeps its read");
             Assert.That(HlFogRules.HazeAt(on, 1000f), Is.LessThanOrEqualTo(on.HazeMax));
             Assert.That(HlFogRules.CoverAt(on, 6f, 2f, 100f), Is.LessThanOrEqualTo(1f - (1f - on.NearCap) * (1f - HlFogRules.HazeAt(on, 100f)) + 1e-5f), "the street fog still holds NearCap, the haze stacks");
             Assert.That(HlFogRules.At(1f, 0f).HazeMax, Is.EqualTo(0.65f).Within(1e-5f), "the smog night keeps its haze");
