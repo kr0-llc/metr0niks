@@ -207,6 +207,8 @@ namespace Hardlight.Runtime.Dressing
         {
             var k = UndercityHousingView.Data(m);
             var wi = WallOf(m, k);
+            // a lot's mesh may be scaled (ScalePct 150 or 200): bays and floors are in world metres, so the pane stays 1.2 x 1.6 m and a floor 3.5 m
+            float sxz = it.M.lossyScale.x, syy = it.M.lossyScale.y;
             var maps = new Dictionary<int, Dictionary<long, int>>();
             int tris = 0;
             for (int t = 0; t < k.T.Length / 3; t++)
@@ -232,8 +234,8 @@ namespace Hardlight.Runtime.Dressing
                         if (!map.TryGetValue(key, out int at))
                         {
                             at = V.Count; map[key] = at; V.Add(it.M.MultiplyPoint3x4(k.V[v])); N.Add(nm.MultiplyVector(k.N[v]).normalized);
-                            var col = Colour(k.C[v]); col.a = comp > 0 ? wi.Alpha(comp) : 0f; C.Add(col);   // alpha is the wall's floor count over 128 (0 = not a wall): HlInkLit reads it only on the kit window glow
-                            UV.Add(comp > 0 ? wi.Bay(comp, k.V[v]) : Vector2.zero);
+                            var col = Colour(k.C[v]); col.a = comp > 0 ? wi.Alpha(comp, syy) : 0f; C.Add(col);   // alpha is the wall's floor count over 128 (0 = not a wall): HlInkLit reads it only on the kit window glow
+                            UV.Add(comp > 0 ? wi.Bay(comp, k.V[v], sxz, syy) : Vector2.zero);
                         }
                         T.Add(at);
                     }
