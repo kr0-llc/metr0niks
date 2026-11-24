@@ -46,6 +46,7 @@ namespace Hardlight.Tests
                 for (int i = 0; i < 3; i++) yield return null;
                 // no WaitForEndOfFrame: it never fires in batch mode; the camera renders itself into the texture below
                 Debug.Log("S9 eof frame " + Time.frameCount); var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render();
+                { var hh = root.transform.Find("hologram"); var rr = hh.GetComponent<MeshRenderer>(); var bb = rr.bounds; var vp = cam.WorldToViewportPoint(bb.center); Debug.Log($"S9 holo after render visible {rr.isVisible} far {cam.farClipPlane} near {cam.nearClipPlane} mask {cam.cullingMask} viewport {vp} camPos {cam.transform.position} holoRot {hh.rotation.eulerAngles} timeScale {Time.timeScale}"); }
                 int dc = UnityEditor.UnityStats.drawCalls, tr = UnityEditor.UnityStats.triangles;
                 var old = RenderTexture.active; RenderTexture.active = rt;
                 var tex = new Texture2D(1600, 900, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0); tex.Apply(); RenderTexture.active = old;
