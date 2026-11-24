@@ -527,7 +527,8 @@ Shader "Hardlight/InkLit"
                 // toward the camera, narrow, a puddle mask over it. Surface only (no geometry stands on the street), world only (never an actor), night only.
                 if (_HlWet.x > 0.5 && n.y > 0.9 && abs(ws.y - _HlWet.y) < 0.6 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
                 {
-                    float wetMask = 0.5 + 0.5 * smoothstep(0.42, 0.58, InkNoise3(float3(ws.x * 0.11, ws.z * 0.11, 1.7)));
+                    float wetN = 0.5 + 0.25 * sin(ws.x * 0.19 + 1.3 * sin(ws.z * 0.13)) + 0.25 * sin(ws.z * 0.21 + 1.1 * sin(ws.x * 0.17));   // HlWeather.PuddleNoise's twin
+                    float wetMask = 0.45 + 0.55 * smoothstep(0.42, 0.58, wetN);
                     float3 wetAdd = float3(0, 0, 0);
                     [loop] for (int wi = 0; wi < 32; wi++)
                     {
@@ -540,10 +541,9 @@ Shader "Hardlight/InkLit"
                         float L = min(sp.w, dl - 2.0);
                         if (al < 0.0 || al > L) continue;
                         float t = al / L, ac = abs(dot(wv, float2(-dc.y, dc.x)));
-                        float hw = sc.a * (1.0 + 0.3 * t);
-                        float lobe = 1.0 - smoothstep(hw * 0.75, hw, ac);
-                        float dash = step(frac(al * 0.3), 0.62);            // crisp dashes with gaps, the wet-road ripple
-                        wetAdd += sc.rgb * (lobe * dash * pow(1.0 - t, 1.4) * 0.8);
+                        float hw = sc.a * 2.2 * (1.0 + 0.5 * t);
+                        float lobe = 1.0 - smoothstep(hw * 0.35, hw, ac);              // a soft smear, not a ladder
+                        wetAdd += sc.rgb * (lobe * pow(1.0 - t, 1.2) * 2.0);
                     }
                     // the hologram's red on streets that run toward the plaza: one faint long lobe from the camera's ground toward it
                     if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01)
@@ -552,8 +552,8 @@ Shader "Hardlight/InkLit"
                         float2 hv = ws.xz - _HlWetCam.xz; float hal = dot(hv, dh);
                         if (hal > 6.0 && hal < 70.0)
                         {
-                            float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 1.0 + 0.03 * hal;
-                            wetAdd += _HlHoloCol.rgb * ((1.0 - smoothstep(hhw * 0.75, hhw, hac)) * step(frac(hal * 0.22), 0.6) * pow(1.0 - (hal - 6.0) / 64.0, 1.3) * 0.22 * _HlWetCam.w);
+                            float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 2.2 + 0.06 * hal;
+                            wetAdd += _HlHoloCol.rgb * ((1.0 - smoothstep(hhw * 0.3, hhw, hac)) * pow(1.0 - (hal - 6.0) / 64.0, 1.2) * 0.6 * _HlWetCam.w);
                         }
                     }
                     // lane marks and crossings (a brighter albedo than the asphalt) catch more of the light

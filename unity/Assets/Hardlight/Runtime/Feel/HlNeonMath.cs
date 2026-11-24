@@ -235,7 +235,7 @@ namespace Hardlight.Runtime.Feel
         // so signs, pools and lit rooms are the brightest things in the frame.
         public static readonly float[] UcProtectHues = { 334.4f, 189.0f, 353.5f, 30f, 42f };
         public static readonly Vector3 UcTeal = new Vector3(-0.025f, 0.02f, 0.045f), UcSodium = new Vector3(0.02f, 0.008f, -0.02f);
-        public const float UcSquash = 0.6f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.64f;
+        public const float UcSquash = 0.68f, UcSquashLo = 0.12f, UcSquashHi = 0.72f, UcWhiteFrom = 0.64f;
         /// The luma curve: the identity below UcSquashLo, down to 1 - UcSquash of itself by UcSquashHi, back to the identity from UcWhiteFrom to 1.
         public static float UcCurve(float l) => Lerp(l * (1f - UcSquash * SmoothStep(UcSquashLo, UcSquashHi, l)), l, SmoothStep(UcWhiteFrom, 1f, l));
         public static Color LutGradeUc(Color s)

@@ -37,7 +37,7 @@ namespace Hardlight.Tests
         {
             var u = HlLook.UndercityNight; var n = HlLook.Night;
             Assert.Less(u.Ambient.maxColorComponent, 0.3f, "ambient near black-blue (was 0.42)");
-            Assert.Less(u.PostExposure, -0.2f, "the Volume pulls the flat world down");
+            Assert.LessOrEqual(u.PostExposure, 0f, "never brighter than the frame; the LUT squash pulls the flat world down");
             Assert.Greater(u.BloomThreshold, n.BloomThreshold, "a lit wall (about 1.1) stays under the threshold");
             Assert.Greater(u.Key.r, u.Key.b, "the key is sodium orange");
             Assert.Greater(u.FlatShadow.b, u.FlatShadow.r, "the fill in the shadow step is teal");
