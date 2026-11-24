@@ -533,9 +533,11 @@ Shader "Hardlight/InkLit"
                 if (_HlWet.x > 0.5 && n.y > 0.9 && abs(ws.y - _HlWet.y) < 0.6 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
                 {
                     float wetN = 0.5 + 0.25 * sin(ws.x * 0.19 + 1.3 * sin(ws.z * 0.13)) + 0.25 * sin(ws.z * 0.21 + 1.1 * sin(ws.x * 0.17));   // HlWeather.PuddleNoise's twin
-                    float puddle = smoothstep(0.5, 0.6, wetN);
-                    float wetMask = 0.06 + 0.94 * smoothstep(0.47, 0.57, wetN);   // patchy puddle glints, not solid bars
-                    c *= lerp(1.0, 0.7, puddle * _HlWet.w);   // a puddle is darker and glossier than the road round it
+                    float puddle = smoothstep(0.6, 0.62, wetN);                                  // crisp edge, about a third of the road
+                    float puddleRim = smoothstep(0.6, 0.62, wetN) - smoothstep(0.645, 0.665, wetN);   // a flat-style lighter rim step
+                    float wetMask = 0.06 + 0.94 * puddle;                                        // smears live in the puddles only
+                    // wet at a glance, with no source near: inside a puddle the road is glossier and a touch lighter with a cool sky sheen
+                    c = c * lerp(1.0, 1.12, puddle * _HlWet.w) + float3(0.025, 0.05, 0.075) * (puddle * 0.7 + puddleRim * 0.8) * _HlWet.w;
                     float3 wetAdd = float3(0, 0, 0);
                     [loop] for (int wi = 0; wi < 32; wi++)
                     {
@@ -546,7 +548,7 @@ Shader "Hardlight/InkLit"
                         dc /= dl;
                         float2 wv = ws.xz - sp.xz; float al = dot(wv, dc);
                         // a puddle highlight under the source, seen from any angle (from above it is all the player sees of the lobe)
-                        wetAdd += sc.rgb * (exp(-dot(wv, wv) / (2.0 + 6.0 * sc.a)) * (0.45 + 0.7 * puddle) * 0.5);
+                        wetAdd += sc.rgb * (exp(-dot(wv, wv) / 18.0) * 0.38 + exp(-dot(wv, wv) / (2.0 + 6.0 * sc.a)) * puddle * 0.5);   // a soft warm spill 6 to 10 m in front of the source, a puddle glint under it
                         float L = min(sp.w, dl - 2.0);
                         if (al < 0.0 || al > L) continue;
                         float rv = frac(sin(dot(sp.xz, float2(12.9898, 78.233))) * 43758.5453);   // a fixed pick per source: its own length and strength
@@ -560,7 +562,7 @@ Shader "Hardlight/InkLit"
                         float lobe = exp(-2.4 * (ac / hw) * (ac / hw));                         // soft sides, no edge
                         float head = lerp(0.5, 1.0, smoothstep(0.0, 0.22, t));                  // no hot blob at the foot
                         float rip = 0.72 + 0.28 * sin(al * 0.33 + rv * 25.0);                    // broken along its length
-                        wetAdd += sc.rgb * (lobe * head * rip * pow(1.0 - t, 2.0) * 0.55 * (0.7 + 0.5 * rs));
+                        wetAdd += sc.rgb * (lobe * head * rip * pow(1.0 - t, 2.0) * 1.4 * (0.7 + 0.5 * rs));
                     }
                     // the hologram's red on streets that run toward the plaza: one faint long lobe from the camera's ground toward it
                     if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01)
@@ -571,13 +573,21 @@ Shader "Hardlight/InkLit"
                         {
                             float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 2.4 + 0.07 * hal;
                             float hf = smoothstep(2.0, 22.0, hal) * pow(saturate(1.0 - hal / 80.0), 1.6);   // fades in and out, no straight end
-                            wetAdd += _HlHoloCol.rgb * (exp(-2.4 * (hac / hhw) * (hac / hhw)) * hf * 0.32 * _HlWetCam.w);
+                            wetAdd += float3(_HlHoloCol.r, _HlHoloCol.g * 0.4, _HlHoloCol.b * 0.4) * (exp(-2.4 * (hac / hhw) * (hac / hhw)) * hf * 1.1 * lerp(0.3, 1.0, puddle) * _HlWetCam.w);   // saturated red where it lands in puddles
                         }
                     }
                     // lane marks and crossings (a brighter albedo than the asphalt) catch more of the light
                     wetAdd *= 1.0 + 1.4 * smoothstep(0.3, 0.55, dot(albedo, float3(0.2126, 0.7152, 0.0722)));
-                    wetAdd *= wetMask;
-                    wetAdd *= min(1.0, 0.6 / max(max(wetAdd.r, max(wetAdd.g, wetAdd.b)), 0.001));   // a hard cap on the summed term, hue kept: stacked sources never blow out to white
+                    // every lamp head lays a round warm pool on the road under it
+                    [unroll] for (int gi = 0; gi < 8; gi++)
+                    {
+                        float4 gp = _HlLamp[gi]; if (gp.w < 0.5) continue;
+                        float2 gv = ws.xz - gp.xz;
+                        wetAdd += float3(1.0, 0.55, 0.16) * (exp(-dot(gv, gv) / 14.0) * 0.55);
+                    }
+                    float spillPart = 1.0;
+                    wetAdd *= lerp(1.0, wetMask, 0.55);   // the spill and the pools show everywhere, the smears most in puddles
+                    wetAdd *= min(1.0, 0.75 / max(max(wetAdd.r, max(wetAdd.g, wetAdd.b)), 0.001));   // a hard cap on the summed term, hue kept: stacked sources never blow out to white
                     c += wetAdd * _HlWet.w;
                 }
 
