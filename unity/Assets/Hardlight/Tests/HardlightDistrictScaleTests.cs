@@ -97,7 +97,8 @@ namespace Hardlight.Tests
                     for (int i = 0; i < 3; i++)
                     {
                         var r = new Raid(4 + i, 1, false, 4); r.Wave = band;
-                        int before = r.Enemies.Count; r.Spawn(code);
+                        if (kind == EnemyKind.Boss) Raid.BossTrace = l => Debug.Log($"HLBOSS band {band} i{i} {l}");
+                        int before = r.Enemies.Count; r.Spawn(code); Raid.BossTrace = null;
                         Assert.AreEqual(before + 1, r.Enemies.Count, $"{kind} band {band}");
                         var e = r.Enemies[r.Enemies.Count - 1];
                         var inp = new PilotInput[1]; var m = r.Mechs[0];
@@ -105,6 +106,26 @@ namespace Hardlight.Tests
                         Assert.IsFalse(e.Dropping, $"{kind} band {band} landed");
                         Assert.IsFalse(r.Blocked(e.X, e.Z, e.Y, e.R, e.H), $"{kind} band {band}: landed inside geometry at {e.X:0},{e.Y:0},{e.Z:0}");
                     }
+        }
+
+        // The boss's drop is a pure function of the seed and the wave: the same raid built twice picks the same spot, and the spot fits the whole body
+        // (checked on every band; Mono and .NET must agree, see the HLBOSS trace in NoSpawnInsideGeometry).
+        [Test]
+        public void TheBossDropIsDeterministicAndFitsItsBody()
+        {
+            for (int band = 1; band <= 5; band++)
+                for (int i = 0; i < 3; i++)
+                {
+                    float[] at = new float[3];
+                    for (int rep = 0; rep < 2; rep++)
+                    {
+                        var r = new Raid(4 + i, 1, false, 4); r.Wave = band; r.Spawn(6);
+                        var e = r.Enemies[r.Enemies.Count - 1];
+                        Assert.IsFalse(r.Blocked(e.X, e.Z, r.FloorAt(e.X, e.Z, e.R, e.Y), e.R, e.H), $"band {band} seed {4 + i}: the spawn spot at {e.X:0},{e.Z:0} is inside geometry");
+                        if (rep == 0) { at[0] = e.X; at[1] = e.Y; at[2] = e.Z; }
+                        else { Assert.AreEqual(at[0], e.X); Assert.AreEqual(at[1], e.Y); Assert.AreEqual(at[2], e.Z, $"band {band} seed {4 + i}: same seed, same drop"); }
+                    }
+                }
         }
 
         // The boss (3.7 m round, 2.5 mech heights) has room to charge across the podium plaza: the biggest empty square at its height.

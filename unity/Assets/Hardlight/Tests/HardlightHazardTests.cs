@@ -89,12 +89,13 @@ namespace Hardlight.Tests
             var r = new Raid(HlTune.Seed, 1, waves: true);
             Ticks(r, 600);
             Assert.AreEqual(0, r.Pools.Count); Assert.IsFalse(r.District.HasTopple);
-            // GDD-D199: the only immune chunks are the relays' spots (floor and overhead), no support or stack
+            Assert.AreEqual(0, r.District.Immune.Count, "no support or stack");
+            // GDD-D199: the relays' spots (floor and overhead) are their own set
             var spots = new HashSet<int>();
             foreach (var g in r.Relays)
                 for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
                         for (int y = Math.Max(1, (int)g.Floor - 1); y < r.District.Grid.H; y++) { var c = r.District.ChunkAtCell((int)Math.Floor(g.X) + dx, y, (int)Math.Floor(g.Z) + dz); if (c != null) spots.Add(c.Id); }
-            foreach (int id in r.District.Immune) Assert.IsTrue(spots.Contains(id), $"immune chunk {id} is a relay spot's");
+            foreach (int id in r.District.RelaySpots) Assert.IsTrue(spots.Contains(id), $"relay spot chunk {id} is under or over a relay");
             Assert.IsFalse(r.Events.Any(e => e.Type >= HlEv.PoolStart && e.Type <= HlEv.ChimneyTopple), "no hazard event");
             Assert.AreEqual(0, r.Events.Count(e => e.Type == HlEv.MechHit && e.B == 8));
         }
