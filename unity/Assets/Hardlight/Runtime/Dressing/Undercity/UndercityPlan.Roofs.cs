@@ -93,6 +93,19 @@ namespace Hardlight.Runtime.Dressing
                 if (!r.StateOrInfra && !r.Kit && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
                 if (!r.Kit && !KerbRoof(c, r)) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
             }
+            // the roof band stays on every district: a layout where no roof drew a frame (the share missed, or every roof was kit, State or too high over
+            // its street) gives its biggest eligible roof one, plain roofs first (the S9 round 4 fix for look-test seeds 7 and 9)
+            if (!list.Exists(q => q.Band == UcBand.Roof))
+                for (int pass = 0; pass < 2 && !list.Exists(q => q.Band == UcBand.Roof); pass++)
+                {
+                    var order = new List<RoofAt>(roofs); order.Sort((a, b) => b.Area != a.Area ? b.Area.CompareTo(a.Area) : a.Label.CompareTo(b.Label));
+                    foreach (var r in order)
+                    {
+                        if (r.StateOrInfra || (pass == 0 && r.Kit)) continue;
+                        Frame(c, r, lab, W, H(r.X0, r.Top, r.Z0, 700, c.Seed), list);
+                        if (list.Exists(q => q.Band == UcBand.Roof)) break;
+                    }
+                }
             KitRoofs(c, list);
             Lines(c, roofs, lab, top, W, list);
         }
