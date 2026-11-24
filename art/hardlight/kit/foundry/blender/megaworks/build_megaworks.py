@@ -115,14 +115,15 @@ def pipe_sea_turn(lod):
         R, s = t, ps_sides(r, lod)
         fn = lambda th, R=R, y=y: ((-8.0 + R * math.sin(th), y, 8.0 - R * math.cos(th)), (math.cos(th), 0.0, math.sin(th)))
         if lod == 2:
-            n2 = 1 if R < 6 else 2
+            n2 = 1 if R < 3 else 2
             st = path_stations(fn, 0.0, math.pi / 2, n2, r, UP)
-            sweep(p, st, 4, [BARREL] * n2)
+            sweep(p, st, 3, [BARREL] * n2)
+            cap(p, st[0], 3, -1); cap(p, st[-1], 3, 1)
             continue
         n = _arc_y(lod, R)
         st = path_stations(fn, 0.0, math.pi / 2, n, r, UP)
         sweep(p, st, s, [BARREL] * n)
-        if lod < 2: cap(p, st[0], s, -1); cap(p, st[-1], s, 1)
+        cap(p, st[0], s, -1); cap(p, st[-1], s, 1)
         for th in ((0.5, 1.15) if (lod == 0 and R > 3) else (0.8,)):
             sleeper(p, -8.0 + R * math.sin(th), 8.0 - R * math.cos(th), th, 0.45, min(r * 0.8, R * 0.3), y - r * 0.6)
         if lod == 0:
@@ -218,7 +219,7 @@ def giant_pipe_tee(lod):
         if lod == 1:
             prof = [(0.0, R_FL), (0.3, R_FL), (0.3, R_PIPE), (7.7, R_PIPE), (7.7, R_FL), (8.0, R_FL)]
             st = line_stations((-4.0, AXIS_Y, 0.0), X_, UP, prof)
-            sweep(p, st, sides, [BAND, None, BARREL, None, BAND])
+            sweep(p, st, sides, [BAND, ANN, BARREL, ANN, BAND])
             rc = R_FL
         else:
             st = line_stations((-4.0, AXIS_Y, 0.0), X_, UP, [(0.0, 2.3), (8.0, 2.3)])
@@ -280,7 +281,7 @@ def pier(lod):
         if lod == 0:
             box(p, -1.5, 1.5, 0.0, 0.6, z0 - 0.0, z1, 'mass', 'plinth', faces='')
     cbox(p, -1.5, 1.5, 8.5, 10.0, -3.0, 3.0, c, 'mass', 'plinth')
-    cbox(p, -1.5, 1.5, 10.0, 11.85, -3.0, 3.0, c, 'mass', 'panel') if lod == 0 else box(p, -1.5, 1.5, 10.0, 11.85, -3.0, 3.0, 'mass', 'panel', faces='FKT')
+    cbox(p, -1.5, 1.5, 10.0, 11.85, -3.0, 3.0, c, 'mass', 'panel') if lod == 0 else box(p, -1.5, 1.5, 10.0, 11.85, -3.0, 3.0, 'mass', 'panel', faces='FKTLR')
     box(p, -1.2, 1.2, 11.85, 12.0, -1.5, 1.5, 'trim', 'trim', faces='FKTLR' if lod == 0 else 'T')
     if lod == 0:
         for sz in (-1, 1):
@@ -438,7 +439,7 @@ def flue_arch(lod):
         return (x, y, 0.0), (12.0, dy, 0.0)
     st = path_stations(fn, 0.0, 1.0, n, r, Z_)
     sweep(p, st, sides, [('trim', 'pipe', True, 'along', 2)] * n)
-    if lod < 2: cap(p, st[0], sides, -1); cap(p, st[-1], sides, 1)
+    cap(p, st[0], sides, -1); cap(p, st[-1], sides, 1)
     if lod == 1:
         collar(p, (-6.0, 1.75, 0.0), X_, Z_, r, sides, w=0.3, dr=0.15) if False else None
     if lod == 0:
