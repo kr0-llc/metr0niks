@@ -125,7 +125,7 @@ DW_HEADERS = (5.0, 11.0)
 DW_HR, DW_HZ = 0.45, 2.5
 
 
-@reg('duct-wall-8', frame='wall', w=8, h=16, relief=3, truth='S', budget=(420, 120, 30), lods=[0, 1, 2],
+@reg('duct-wall-8', frame='wall', w=8, h=16, relief=3, truth='S', budget=(500, 176, 36), lods=[0, 1, 2],
      box=(0, 8, 0, 16, 0, 3), size='8 x 16, relief 3',
      recipe='mass duct grey (four vertical barrels on the plated strip), trim gunmetal (collars, two cross headers on the pipe strip)',
      notes='Four vertical pipes (bores 1.8, 1.0, 2.0, 1.3 m) 0.15 m off the wall, 0.3 m collars at y 4 and 12 on the fat pipes and at y 8 on the '
@@ -154,7 +154,7 @@ def duct_wall(lod):
 WS_X = (0.7, 2.0, 3.3)
 
 
-@reg('wall-duct-stack', frame='wall', w=4, h=24, relief=3, truth='D', budget=(400, 100, 24), lods=[0, 1, 2],
+@reg('wall-duct-stack', frame='wall', w=4, h=24, relief=3, truth='D', budget=(400, 110, 24), lods=[0, 1, 2],
      box=(0, 4, 0, 24, 0, 3), size='4 x 24, relief 3',
      recipe='mass duct grey (three vertical ducts, header on the plated strip), trim gunmetal (collars, wall brackets)',
      notes='Three 1.0 m ducts (x 0.7, 2.0, 3.3) rise 1.1 m off the wall on two bracket bars into a 1.8 m header at y 22 to 23.8: a T junction '
@@ -183,7 +183,7 @@ def wall_stack(lod):
 
 
 # ================================================================ wall-duct-header-8 (S, ASSET-105 WP-C)
-@reg('wall-duct-header-8', frame='wall', w=8, h=2.5, relief=2.5, truth='S', budget=(120, 30), lods=[0, 1],
+@reg('wall-duct-header-8', frame='wall', w=8, h=2.5, relief=2.5, truth='S', budget=(140, 30), lods=[0, 1],
      box=(0, 8, 0, 2.5, 0, 2.5), size='8 x 2.5, relief 2.5',
      recipe='mass duct grey (barrel on the plated strip), trim gunmetal (collars, two wall brackets)',
      notes='A 2.2 m horizontal duct, axis y 1.25 and 1.25 m off the wall plane, brackets at x 2 and 6, a collar at x 4 and half collars at both ends '
@@ -204,7 +204,7 @@ def wall_header(lod):
 PB_LINES = [(0.32, 0.53, 0.33), (0.97, 0.53, 0.33), (1.62, 0.53, 0.33), (0.645, 1.10, 0.33), (1.295, 1.10, 0.33), (0.97, 1.62, 0.33)]   # z, y, r
 
 
-@reg('pipe-bundle-8', frame='wall', w=8, h=2, relief=2, truth='-', budget=(300, 90, 20), lods=[0, 1, 2],
+@reg('pipe-bundle-8', frame='wall', w=8, h=2, relief=2, truth='-', budget=(300, 90, 24), lods=[0, 1, 2],
      box=(0, 8, 0, 2, 0, 2), size='8 x 2, relief 2',
      recipe='trim gunmetal (six lines on the pipe strip, shelf and collars on the trim strip)',
      notes='Six 0.66 m lines in a 3 + 2 + 1 stack on a 0.2 m bracket shelf. The spec asks 0.6 to 1.2 m bores: six lines only fit its 2 x 2 m box at '
@@ -229,7 +229,7 @@ def bundle(lod):
 R_D, R_F, FW = 1.5, 1.6, 0.15       # barrel, flange, half-flange width: 3.2 m over the flanges
 
 
-@reg('fume-duct-8', frame='free', w=8, h=3.2, depth=3.2, truth='-', budget=(220, 60, 16), lods=[0, 1, 2],
+@reg('fume-duct-8', frame='free', w=8, h=3.2, depth=3.2, truth='-', budget=(220, 72, 16), lods=[0, 1, 2],
      box=(-4, 4, 0, 3.2, -1.6, 1.6), size='8 x 3.2, 3.2 high',
      recipe='mass duct grey (3.0 m barrel on the plated strip), trim gunmetal (half flanges, seam band, two saddles), glass the dark bore at the ends',
      notes='3 m round extraction duct along x (x -4 to 4), axis y 1.6, half flanges 0.15 m at both ends (two neighbours make a 0.3 m flange), a '
@@ -287,7 +287,7 @@ def fume_elbow(lod):
     return p
 
 
-@reg('fume-duct-riser-16', frame='free', w=3.2, h=16, depth=3.2, truth='-', budget=(220, 60, 16), lods=[0, 1, 2],
+@reg('fume-duct-riser-16', frame='free', w=3.2, h=16, depth=3.2, truth='-', budget=(220, 66, 16), lods=[0, 1, 2],
      box=(-1.6, 1.6, 0, 16, -1.6, 1.6), size='3.2 x 16, 3.2 deep',
      recipe='mass duct grey (3.0 m barrel on the plated strip), trim gunmetal (half flanges, two collars), glass the dark bore at the ends',
      notes='Vertical 3 m duct from y 0 to 16, half flanges at both ends, collars at y 5 and 11 (octagonal, so the budget holds). Stands on the floor, on a fume-duct-elbow turned '
@@ -359,6 +359,13 @@ def vox_spec(pid):
     if pid == 'wall-duct-header-8':
         return (0, 0, 0), (8, 3, 3), [('seg', (0.0, 1.25, 1.25), (8.0, 1.25, 1.25), 1.2)]
     return None
+
+
+# Close every opening a camera can see (hall/seal_common.py, shared by the three ASSET-106 packages), so no back face shows from outside.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'hall'))
+import seal_common as SEAL
+for _pid, _m in REG.items():
+    _m['fn'] = SEAL.sealed(_m['fn'], _pid)
 
 
 def build(pid, lod):
