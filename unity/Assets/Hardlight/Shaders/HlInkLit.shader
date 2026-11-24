@@ -132,6 +132,7 @@ Shader "Hardlight/InkLit"
             float _InkNetsight;
             float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y street height, z source count, w strength (the night blend)
             float4 _HlWetCam;       // xyz the camera position, w how much the camera faces the plaza (the hologram's lobe)
+            float4 _HlWetK;         // S3 round 11 floats: x the hologram's red in puddles (default 1, 0 off), y the rim share (default 1, 0 off)
             float4 _HlLamp[8];      // the nearest lamp heads: xyz position, w 1 when used (a warm pool on the wall beside each)
             float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
             float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)
@@ -553,7 +554,7 @@ Shader "Hardlight/InkLit"
                         dc /= dl;
                         float2 wv = ws.xz - sp.xz; float al = dot(wv, dc);
                         // a puddle highlight under the source, seen from any angle (from above it is all the player sees of the lobe)
-                        wetAdd += sc.rgb * (exp(-dot(wv, wv) / 18.0) * 0.38 + exp(-dot(wv, wv) / (2.0 + 6.0 * sc.a)) * puddle0 * 0.5);
+                        wetAdd += sc.rgb * (exp(-dot(wv, wv) / 18.0) * 0.3 + exp(-dot(wv, wv) / (2.0 + 6.0 * sc.a)) * puddle0 * 0.5);
                         nearSrc = max(nearSrc, exp(-dot(wv, wv) / 110.0));   // the sources stand along the kerbs: the puddles gather there   // a soft warm spill 6 to 10 m in front of the source, a puddle glint under it
                         float L = min(sp.w, dl - 2.0);
                         if (al < 0.0 || al > L) continue;
@@ -577,9 +578,11 @@ Shader "Hardlight/InkLit"
                         float2 hv = ws.xz - _HlWetCam.xz; float hal = dot(hv, dh);
                         if (hal > 2.0 && hal < 80.0)
                         {
-                            float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 2.4 + 0.07 * hal;
-                            float hf = smoothstep(2.0, 22.0, hal) * pow(saturate(1.0 - hal / 80.0), 1.6);   // fades in and out, no straight end
-                            wetAdd += float3(_HlHoloCol.r, _HlHoloCol.g * 0.4, _HlHoloCol.b * 0.4) * (exp(-2.4 * (hac / hhw) * (hac / hhw)) * hf * 0.5 * lerp(0.2, 1.0, puddle0) * _HlWetCam.w);   // saturated red where it lands in puddles
+                            // a reflection, never a fill: a narrow broken streak from the hologram toward the camera, inside puddles only, about a third of one
+                            float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 0.55 + 0.02 * hal;
+                            float hf = smoothstep(2.0, 22.0, hal) * pow(saturate(1.0 - hal / 80.0), 1.4);
+                            float hb = smoothstep(0.35, 0.6, 0.5 + 0.5 * sin(hal * 0.9 + 3.0 * sin(hac * 2.1)));   // broken
+                            wetAdd += float3(_HlHoloCol.r, _HlHoloCol.g * 0.35, _HlHoloCol.b * 0.35) * (exp(-2.4 * (hac / hhw) * (hac / hhw)) * hf * hb * 0.3 * puddle0 * _HlWetCam.w * _HlWetK.x);
                         }
                     }
                     // lane marks and crossings (a brighter albedo than the asphalt) catch more of the light
@@ -595,10 +598,12 @@ Shader "Hardlight/InkLit"
                     float2 toC = _HlWetCam.xz - ws.xz; toC = toC / max(length(toC), 0.5);
                     float bias = 0.08 * nearSrc;
                     puddle = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz) + bias);
-                    float puddleCam = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz + toC * 0.7) + bias);
-                    float rim = puddle * (1.0 - puddleCam);                                  // the thin edge on the side facing the camera
+                    float puddleCam = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz + toC * 0.35) + bias);
+                    float rimCell = frac(sin(dot(floor(ws.xz / 7.0), float2(12.9898, 78.233))) * 43758.5453);
+                    float rim = puddle * (1.0 - puddleCam) * step(0.75, rimCell) * smoothstep(0.2, 0.6, 0.5 + 0.5 * sin(dot(ws.xz, float2(0.9, 0.7)) * 1.3 + rimCell * 40.0)) * _HlWetK.y;   // a thin irregular highlight on one puddle in four
                     float wetK = _HlWet.w;
                     c *= lerp(lerp(1.0, 0.93, wetK), lerp(1.0, 0.7, wetK), puddle);          // damp road a touch darker, a puddle much darker
+                    c = lerp(c, c * float3(0.86, 0.97, 1.12), wetK * lerp(0.45, 0.8, puddle));   // the damp road leans blue-grey, so the warm spill does not turn it olive
                     c += float3(0.045, 0.075, 0.105) * (rim * wetK);                          // a thin cool sky rim, camera side only
                     wetAdd *= lerp(0.55, 1.6, puddle);                                       // spill and smears show faintly on damp road, strongly in the water
                     wetAdd *= min(1.0, 0.75 / max(max(wetAdd.r, max(wetAdd.g, wetAdd.b)), 0.001));   // a hard cap on the summed term, hue kept: stacked sources never blow out to white

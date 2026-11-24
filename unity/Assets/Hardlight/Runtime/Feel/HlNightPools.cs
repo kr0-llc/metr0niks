@@ -118,11 +118,24 @@ namespace Hardlight.Runtime.Feel
         /// The grey ground plates of rounds 1 to 3 (PoolsOn off): the wet term's puddle highlight under each source replaces them.
         public const bool PoolsOn = false;
         public const float WetReach = 110f, WetStep = 1.5f, WetLen = 9f, WetCap = 64f;
-        static readonly int HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
+        static readonly int WetKId = Shader.PropertyToID("_HlWetK"), HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
         readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax], lampV = new Vector4[8];
         static readonly int LampId = Shader.PropertyToID("_HlLamp");
         Vector3 wetCam = new Vector3(1e9f, 0f, 0f); float wetYaw = 1e9f; bool wetOn;
         public int WetCount { get; private set; }
+        /// Diagnostics (the capture harness): the sources within r m of a point, whether the last pick took each, and its importance rank.
+        public string Diag(Vector3 around, float r)
+        {
+            var sb = new System.Text.StringBuilder(); var cam = camSource != null ? camSource().transform.position : around;
+            for (int i = 0; i < srcs.Count; i++)
+            {
+                var s0 = srcs[i]; if ((s0.Foot - around).sqrMagnitude > r * r) continue;
+                bool picked = false; for (int k = 0; k < WetCount; k++) if (wetPick[k] == i) picked = true;
+                var dv = new Vector3(s0.Foot.x - cam.x, 0f, s0.Foot.z - cam.z);
+                sb.Append($"src {i} foot {s0.Foot} wt {s0.Wt:0.#} h {s0.H:0.#} camdist {dv.magnitude:0} score {s0.Wt / Mathf.Max(dv.sqrMagnitude, 25f):0.0000} picked {picked}\n");
+            }
+            return sb.ToString();
+        }
         System.Func<float> streetY;
         public void SetStreet(System.Func<float> y) { streetY = y; }
 
@@ -184,6 +197,7 @@ namespace Hardlight.Runtime.Feel
         void SetWetFlag(bool on)
         {
             wetOn = on && LookProfile.Wet && level > 0.001f;
+            Shader.SetGlobalVector(WetKId, new Vector4(LookProfile.WetHolo, LookProfile.WetRim, 0f, 0f));
             Shader.SetGlobalVector(WetId, new Vector4(wetOn ? 1f : 0f, streetY != null ? streetY() : 1f, WetCount, wetOn ? level : 0f));
             bool holo = UndercityLandmark.Enabled && wetOn;
             Shader.SetGlobalVector(HoloId, new Vector4(UndercityLandmark.LightPos.x, UndercityLandmark.LightPos.y, UndercityLandmark.LightPos.z, UndercityLandmark.LightRange));
