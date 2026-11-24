@@ -57,6 +57,7 @@ namespace Hardlight.Runtime.Dressing
                     s = i;
                 }
             }
+            Market(c, list);
             Overhead(c, list);
         }
 
@@ -211,6 +212,7 @@ namespace Hardlight.Runtime.Dressing
                         if (street * 2 >= F && ua >= 1 && ub < nu - 1 && (slum[az * W + ax] || slum[bz * W + bx]))
                         {
                             if (F >= SpanMin && F <= SpanMax) Span(c, axis, v, u0, u1, last, list);
+                            else if (F > SpanMax && F <= 64 && InMarket(axis, v, u0, u1)) Span(c, axis, v, u0, u1, last, list);
                             else if (F > SpanMax) { Swag(c, axis, v, u0, 0, ua, slum, last, list); Swag(c, axis, v, u1, 1, ub, slum, last, list); Sail(c, axis, v, u0, 0, ua, F, slum, last, list); Sail(c, axis, v, u1, 1, ub, F, slum, last, list); }
                         }
                         u0 = u1 + 2;
@@ -228,7 +230,9 @@ namespace Hardlight.Runtime.Dressing
             long key = ((long)axis << 50) | ((long)u0 << 25) | (uint)u1;
             uint sh = H(axis, u0, u1, 8000, c.Seed);
             int style = (int)(sh % 100u);   // < 30 quiet, < 65 mid, else busy
-            int spacing = style < 30 ? 16 : style < 65 ? 9 : 5;
+            bool mkt = F > SpanMax;   // the market square: strings of lights and cables across it
+            if (mkt) style = 70;
+            int spacing = mkt ? 9 : style < 30 ? 16 : style < 65 ? 9 : 5;
             if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
             uint h = H(v, u0, u1, 8100 + axis, c.Seed);
             if ((h % 100u) >= (style < 30 ? 65u : 92u)) return;
@@ -238,7 +242,7 @@ namespace Hardlight.Runtime.Dressing
             // each street has a character (its dominant kind takes half its spans): cables, laundry, lights, tarps or a mix
             int dom = (int)((sh >> 8) % 5u);   // 0 cables, 1 laundry, 2 lights, 3 tarps, 4 mixed
             uint roll = (h >> 10) % 100u;
-            uint kind = dom == 4 || roll >= 50 ? (uint)((h >> 17) % 100u) : (uint)(dom == 0 ? 10 : dom == 1 ? 45 : dom == 2 ? 70 : 90);
+            uint kind = mkt ? ((h >> 17) % 3u == 0 ? 10u : 70u) : dom == 4 || roll >= 50 ? (uint)((h >> 17) % 100u) : (uint)(dom == 0 ? 10 : dom == 1 ? 45 : dom == 2 ? 70 : 90);
             bool tarp = kind >= 84 && F >= 8 && F <= 18 && style >= 30;
             bool laundry = !tarp && kind >= 38 && kind < 64, lights = !tarp && kind >= 64 && kind < 84;
             float drop = tarp ? 1.2f + Rand01(h, 4) * 0.9f : 0f;
@@ -476,6 +480,101 @@ namespace Hardlight.Runtime.Dressing
                 PickWords(c, ref p, colour, (k >> 5) + (uint)i * 7919u);
                 list.Add(p);
                 y += ht + 0.35f; placed++;
+            }
+        }
+    
+        // ---- S7 round 4: the market square (lead 2026-11-23). Read from the grid, so it follows whichever map is loaded: the open floor round
+        // (140, 205), the largest rectangle with nothing on it, grown from that cell. Two rows of stalls hug its two long edges, each stall a counter,
+        // goods and a canvas awning on poles, lit warm from under; 8.4 m aisles cut every third stall; a 14 m lane stays open down the middle;
+        // strings of lights and cables run across the square between its facing walls (Overhead, F up to 64 m). View only, no collision.
+
+        public const int MarketGroup = 1 << 22;
+        public const float MarketLane = 14f, MarketPitch = 4.2f, MarketAisle = 8.4f, StallDepth = 3.0f, StallKerb = 1.5f;
+        public static bool NoMarket;   // tests and captures: leave the market out (the before frame)
+        static int mx0 = -1, mz0, mx1, mz1;   // the market rectangle, cells (inclusive); mx0 -1: none
+
+        /// The market rectangle in cells: x0, z0, x1, z1 inclusive; false when the map has no open square there.
+        public static bool MarketRect(Hardlight.Gen.VoxelGrid g, int seedX, int seedZ, out int x0, out int z0, out int x1, out int z1)
+        {
+            x0 = z0 = x1 = z1 = 0;
+            bool Open(int x, int z) { for (int y = 1; y <= 8; y++) if (g.Get(x, y, z) != 0) return false; return g.Get(x, 0, z) != 0; }
+            if (!Open(seedX, seedZ)) return false;
+            long best = 0;
+            for (int order = 0; order < 2; order++)
+            {
+                int ax0 = seedX, az0 = seedZ, ax1 = seedX, az1 = seedZ; bool grew = true;
+                while (grew)
+                {
+                    grew = false;
+                    for (int pass = 0; pass < 4; pass++)
+                    {
+                        int side = (pass + order * 2) % 4;
+                        if (side == 0 && ax1 - ax0 < 80) { bool ok = true; for (int z = az0; z <= az1 && ok; z++) ok = Open(ax1 + 1, z); if (ok) { ax1++; grew = true; } }
+                        else if (side == 1 && ax1 - ax0 < 80) { bool ok = true; for (int z = az0; z <= az1 && ok; z++) ok = Open(ax0 - 1, z); if (ok) { ax0--; grew = true; } }
+                        else if (side == 2 && az1 - az0 < 80) { bool ok = true; for (int x = ax0; x <= ax1 && ok; x++) ok = Open(x, az1 + 1); if (ok) { az1++; grew = true; } }
+                        else if (side == 3 && az1 - az0 < 80) { bool ok = true; for (int x = ax0; x <= ax1 && ok; x++) ok = Open(x, az0 - 1); if (ok) { az0--; grew = true; } }
+                    }
+                }
+                long area = (long)(ax1 - ax0 + 1) * (az1 - az0 + 1);
+                if (area > best) { best = area; x0 = ax0; z0 = az0; x1 = ax1; z1 = az1; }
+            }
+            return true;
+        }
+
+        static bool InMarket(int axis, int v, int u0, int u1)
+        {
+            if (mx0 < 0) return false;
+            return axis == 0 ? (u0 >= mx0 - 2 && u1 <= mx1 + 2 && v >= mz0 && v <= mz1) : (u0 >= mz0 - 2 && u1 <= mz1 + 2 && v >= mx0 && v <= mx1);
+        }
+
+        public static bool IsMarketStall(in UcPiece p) => p.Band == UcBand.Line && p.Group >= MarketGroup;
+
+        static void Market(Ctx c, List<UcPiece> list)
+        {
+            mx0 = -1;
+            var u = c.Lv.Under; if (u == null || NoMarket) return;
+            var g = c.G;
+            int sx = 140, sz = 205;
+            if (u.Market != null && u.Market.Length >= 4) { sx = u.Market[0] + u.Market[2] / 2; sz = u.Market[1] + u.Market[3] / 2; }
+            if (!MarketRect(g, sx, sz, out int x0, out int z0, out int x1, out int z1)) return;
+            int w = x1 - x0 + 1, d = z1 - z0 + 1;
+            if (Mathf.Min(w, d) < 24 || Mathf.Max(w, d) < 30) return;   // no square here: a street crossing is not a market
+            mx0 = x0; mz0 = z0; mx1 = x1; mz1 = z1;
+            bool alongX = w >= d; int L = alongX ? w : d, Wd = alongX ? d : w;
+            for (int side = 0; side < 2; side++)
+            {
+                int dir = alongX ? (side == 0 ? 2 : 3) : (side == 0 ? 0 : 1);
+                float t = StallKerb + StallDepth * 0.5f;   // the stall centre, from its edge
+                float phase = side == 0 ? 3f : 3f + MarketPitch * 1.5f;
+                float pitchBlock = MarketPitch * 3f + MarketAisle;
+                for (int k = 0; ; k++)
+                {
+                    int inBlock = k % 3, block = k / 3;
+                    float uc = 2f + phase + block * pitchBlock + inBlock * MarketPitch + MarketPitch * 0.5f;
+                    if (uc + MarketPitch * 0.5f > L - 2f) break;
+                    uint h = H(x0 + k, z0 + side, 0, 760, c.Seed);
+                    if (h % 100u < 14u) continue;   // a gap: not every pitch is let
+                    float tt = side == 0 ? t : Wd - t;
+                    float px = x0 + (alongX ? uc : tt), pz = z0 + (alongX ? tt : uc);
+                    // the awning's footprint (4.4 by 3.2) and its poles stand on open street floor
+                    var n = HlDressing.Outward(dir);
+                    bool ok = true;
+                    for (float a = -2.3f; a <= 2.3f && ok; a += 1.15f)
+                        for (float b = -1.6f; b <= 1.7f && ok; b += 0.8f)
+                        {
+                            var q = new Vector3(px, 0f, pz) + new Vector3(-n.z, 0f, n.x) * a + n * b;
+                            int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                            for (int y = 1; y <= 5 && ok; y++) if (g.Get(qx, y, qz) != 0) ok = false;
+                            if (ok && g.Get(qx, 0, qz) == 0) ok = false;
+                        }
+                    if (!ok) continue;
+                    int cx = Mathf.FloorToInt(px), cz = Mathf.FloorToInt(pz);
+                    list.Add(new UcPiece
+                    {
+                        Shape = UcShape.CableLine, Band = UcBand.Line, Pos = new Vector3(px, 1f, pz), End = new Vector3(px, 1f, pz), Size = new Vector3(4.4f, 3.9f, 3.2f), Dir = dir, Proud = 1.6f, Floor = 1f,
+                        Colour = UcColour.Canvas, Lit = false, Chunk = ChunkAt(c, cx, 0, cz), Cx = cx, Cy = 1, Cz = cz, Group = MarketGroup + k, Shop = UcShop.Food
+                    });
+                }
             }
         }
     }

@@ -63,10 +63,10 @@ namespace Hardlight.Runtime.Dressing
         static readonly float[] Halves = { -0.5f, 0.5f }, Shelves = { 0.12f, 0.3f }, Arms = { -0.36f, 0.36f }, Sides = { 1f, -1f };
         static readonly Vector3[] pts = new Vector3[8];
         public static readonly Color BodyInk = HlPalette.Hex("1d1b2c"), FrameInk = HlPalette.Hex("2c2d42"), Cable = HlPalette.Hex("15121e"), Cream = HlPalette.Hex("f2eeff");
-        static readonly string[] Plaster = { "8a6a58", "6a6a80", "7a7f9c", "a8786f", "4f6a64", "9a8fb0" };
+        static readonly string[] Plaster = { "8a6a58", "6a6a80", "7a7f9c", "a8786f", "6a7684", "9a9a90" };   // no green, no lilac
         static readonly string[] Tanks = { "6f7da0", "5f6688", "7a5a48", "8d90a8" };
         static readonly string[] Goods = { "c8a878", "8a6a58", "6f7da0", "a8786f", "5f8c76", "cfc4ad" };
-        static readonly string[] Cloth = { "cfc4ad", "9a8fb0", "a8786f", "6f7da0", "c8a878", "ff8fb8" };
+        static readonly string[] Cloth = { "cfc4ad", "b8b2a2", "a8786f", "6f7da0", "c8a878", "9a9a90" };   // S7 round 4: no lilac, no pink
         static Color H(string hex) => HlPalette.Hex(hex);
 
         // ---- what the new layer replaces
@@ -100,6 +100,7 @@ namespace Hardlight.Runtime.Dressing
             float phase = (p.Variant % 64) / 64f;
             var core = GlyphInk;   // round 3: dark glyphs on a lit field (the lightbox)
             var kit = KitMesh(p);
+            if (UndercityPlan.IsMarketStall(p)) { Stall(p, lit, neon); return; }
             if (p.Band == UcBand.Line) { Line(p, lit, neon); return; }
             if (p.Shape == UcShape.Puddle) { Puddle(halo, p.Pos, p.Dir, p.Size.x, p.Size.z, col, PuddleOuter, PuddleInner, p.Variant, phase); return; }
             if (OnRoof(p) && p.Shape != UcShape.RoofFrame) { RoofClutter(p, kit, lit, neon); return; }
@@ -432,6 +433,51 @@ namespace Hardlight.Runtime.Dressing
                         lit.Box(L(0f, s.y - 0.25f, 0.75f), id * Quaternion.Euler(-40f, 0f, 0f), new Vector3(0.15f, 0.15f, 1.1f), dark);
                         break;
                     }
+            }
+        }
+
+        /// A market stall (S7 round 4): origin at the floor, +z toward the lane. Counter with goods lit warm on top, a back table, four poles, a sloping
+        /// canvas awning with a lit warm underside and a row of bulbs on its front edge, crates or a bin at one end. Emissive only, no light.
+        static void Stall(in UcPiece p, HlDressing.MeshB lit, HlDressing.MeshB neon)
+        {
+            var n = HlDressing.Outward(p.Dir); var rot = Quaternion.LookRotation(n, Vector3.up); var right = rot * Vector3.right; var up = Vector3.up;
+            var o = new Vector3(p.Pos.x, p.Floor, p.Pos.z);
+            Vector3 P(float x, float y, float z) => o + right * x + up * y + n * z;
+            uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 761, 5);
+            var cloth = H(Tarps[(h >> 3) % (uint)Tarps.Length]); var wood = H(Wood[(h >> 7) % (uint)Wood.Length]); var dark = FrameInk;
+            var warm = UndercityPlan.ColourOf(UcColour.Warm);
+            // counter and goods
+            lit.Box(P(0f, 0.5f, 0.55f), rot, new Vector3(3.6f, 1.0f, 0.9f), wood);
+            SignGlyphs.SolidQuad(neon, P(0f, 1.035f, 0.55f), right, -n, up, 3.6f, 0.9f, warm * CounterTop, 2f);
+            for (int i = 0; i < 5; i++)
+            {
+                uint g = (h >> (i + 4)) * 2654435761u; float gh = 0.25f + ((g >> 7) & 3) * 0.12f;
+                lit.Box(P(-1.4f + i * 0.7f, 1.05f + gh * 0.5f, 0.55f + (((g >> 11) & 1) - 0.5f) * 0.2f), rot, new Vector3(0.5f, gh, 0.5f), H(Goods[(g >> 3) % (uint)Goods.Length]));
+            }
+            lit.Box(P(0f, 0.75f, -0.8f), rot, new Vector3(3.4f, 1.5f, 0.6f), dark);   // back table
+            // poles: front 3.3 m, back 3.9 m, one metre into the awning
+            foreach (float sx in Halves) { lit.Box(P(sx * 3.8f, 1.65f, 1.45f), Quaternion.identity, new Vector3(0.12f, 3.3f, 0.12f), dark); lit.Box(P(sx * 3.8f, 1.98f, -1.45f), Quaternion.identity, new Vector3(0.12f, 3.96f, 0.12f), dark); }
+            // the awning: back edge 3.9, front edge 3.3, 3.2 deep; two stripes
+            float slope = Mathf.Atan2(0.6f, 3.1f) * Mathf.Rad2Deg;
+            var tilt = rot * Quaternion.Euler(slope, 0f, 0f);
+            lit.Box(P(-1.1f, 3.6f + 0.06f, 0.05f), tilt, new Vector3(2.2f, 0.07f, 3.15f), cloth);
+            lit.Box(P(1.1f, 3.6f + 0.06f, 0.05f), tilt, new Vector3(2.2f, 0.07f, 3.15f), cloth * 0.88f);
+            lit.Box(P(0f, 3.3f - 0.06f, 1.62f), rot, new Vector3(4.4f, 0.3f, 0.06f), cloth * 0.8f);   // the valance
+            // lit underside and bulbs (emissive: the warm light the stall throws; HlNightPools pools it on the street)
+            SignGlyphs.SolidQuad(neon, P(0f, 3.52f, 0.05f), tilt * Vector3.right, tilt * Vector3.forward, -(tilt * Vector3.up), 4.1f, 3.0f, warm * AwningUnder, 2f);
+            var bulb = warm * StringGain;
+            for (int i = 0; i < 5; i++) SignGlyphs.SolidBox(neon, P(-1.9f + i * 0.95f, 3.1f, 1.55f), Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
+            // crates or a bin at one end, on the back side
+            float ex = (h & 1) == 0 ? 2.9f : -2.9f;
+            if (((h >> 1) & 1) == 0)
+            {
+                lit.Box(P(ex, 0.4f, -0.4f), rot, new Vector3(1.0f, 0.8f, 0.9f), wood);
+                lit.Box(P(ex + 0.1f, 1.05f, -0.4f), rot * Quaternion.Euler(0f, 12f, 0f), new Vector3(0.8f, 0.5f, 0.8f), wood * 0.85f);
+            }
+            else
+            {
+                lit.Box(P(ex, 0.55f, -0.4f), rot, new Vector3(0.8f, 1.1f, 0.8f), dark);
+                lit.Box(P(ex, 1.13f, -0.4f), rot, new Vector3(0.9f, 0.08f, 0.9f), FrameInk * 1.4f);
             }
         }
 

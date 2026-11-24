@@ -193,6 +193,16 @@ namespace Hardlight.Runtime.Feel
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f + along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f - along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
             }
+            // S7 round 4: every market stall lays a warm pool in front of its counter and a reflection toward the lens (emissive underside, no light)
+            foreach (var p in d.Uc)
+            {
+                if (!UndercityPlan.IsMarketStall(p) || b.N >= MaxPools) continue;
+                var n = HlDressing.Outward(p.Dir); var along = new Vector3(-n.z, 0f, n.x);
+                var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f;
+                long key = (((long)Mathf.FloorToInt(ctr.x / 3f) << 32) ^ (uint)(Mathf.FloorToInt(ctr.z / 3f) * 64)) ^ 0x77; if (!taken.Add(key)) continue;
+                b.Pool(ctr, along, n, 3.4f, 2.8f, Sodium, (byte)(b.N * 11));
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f, toCam, 3.4f, 0.7f, WarmWhite);
+            }
             // and every lamp head, a round pool under it
             if (lampSource != null)
                 foreach (var l in lampSource())
