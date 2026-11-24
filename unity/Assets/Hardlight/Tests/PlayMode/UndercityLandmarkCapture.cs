@@ -39,6 +39,7 @@ namespace Hardlight.Tests
             IEnumerator Shot(string name, bool landmark, Vector3 pos, Vector3 look, float fov)
             {
                 if (want != null && !want.Contains(name)) yield break;
+                { var h = root.transform.Find("hologram"); if (h) { var r = h.GetComponent<MeshRenderer>(); var mf = h.GetComponent<MeshFilter>(); Debug.Log($"S9 holo pos {h.position} scale {h.localScale} rot {h.rotation.eulerAngles} enabled {r.enabled} visible {r.isVisible} bounds {r.bounds} verts {mf.sharedMesh.vertexCount} tris {mf.sharedMesh.triangles.Length / 3} shader {r.sharedMaterial.shader.name} cam {(Camera.main ? Camera.main.name : "none")} layer {h.gameObject.layer}"); } else Debug.Log("S9 holo missing"); }
                 Debug.Log($"S9 begin {name} frame {Time.frameCount} t {Time.realtimeSinceStartup:0.0}");
                 root.SetActive(landmark);
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos)); cam.fieldOfView = fov;
