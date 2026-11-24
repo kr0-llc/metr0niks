@@ -234,7 +234,7 @@ namespace Hardlight.Runtime.Feel
                 SkyHaze = v.Haze;
                 if (!satSaved && vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) { satSaved = true; satOrig = grade.saturation.value; }   // restored on destroy: the shared Volume asset is not left dirty
             }
-            flatShadowNight = neon && ucNow ? v.FlatShadow : default;
+            flatShadowNight = neon && ucNow ? v.FlatShadow : default; flatUc = ucNow;
             ApplyNeon(v, t, neon, low, writeLook);
             // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
             Vector3 sun = Vector3.up;
@@ -263,7 +263,7 @@ namespace Hardlight.Runtime.Feel
             if (p.TryGet(out ColorLookup l)) sb.Append("lut ").Append(l.contribution.value.ToString("0.##")).Append(" active ").Append(l.active).Append("; ");
             return sb.ToString();
         }
-        float lobes; bool satSaved; float satOrig; Color flatShadowNight;
+        float lobes; bool satSaved; float satOrig; Color flatShadowNight; bool flatUc;
 
         // ---- fog from above (fix round W, item d): as the raid camera rises over the Foundry street the far cover eases, so roofs keep
         // their contrast from 60 m up: the linear fog's distances stretch (HlFogRules.HighFogStretch), the ink pass's neon haze is cut and
@@ -577,6 +577,8 @@ namespace Hardlight.Runtime.Feel
                     float sk = LookProfile.FlatShadow / LookProfile.DefaultFlatShadow, w = flatShadowNight.a;
                     fs = new Vector4(Mathf.Lerp(fs.x, flatShadowNight.r * sk, w), Mathf.Lerp(fs.y, flatShadowNight.g * sk, w), Mathf.Lerp(fs.z, Mathf.Min(1f, flatShadowNight.b * sk), w), 1f);
                 }
+                // S5: the Undercity's day shadow is a neutral grey step (blue at 1.08 times red, not the 1.3 times that read violet on the asphalt); the night fill above takes over as the night comes in
+                if (flatUc) fs.z = Mathf.Lerp(Mathf.Min(1f, fs.x * 1.08f), fs.z, flatShadowNight.a);
                 Shader.SetGlobalVector(FlatShadowId, fs);
             }
             if (flat) cel = true;   // the flat look keeps the steady thick actor line

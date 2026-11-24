@@ -293,7 +293,7 @@
   {"kind": "turret", "x": 490, "y": 0, "z": 415},
   {"kind": "turret", "x": 533, "y": 0, "z": 415}],
 "relays": [
-  {"id": "smelter-yard", "x": 60, "y": 0, "z": 400},
+  {"id": "smelter-yard", "x": 144, "y": 0, "z": 335},
   {"id": "furnace-catwalk", "x": 210, "y": 9, "z": 42},
   {"id": "plate-gantry", "x": 268, "y": 0, "z": 345}],
 "prims": [

@@ -118,7 +118,7 @@ namespace Hardlight.Runtime.Feel
         /// The grey ground plates of rounds 1 to 3 (PoolsOn off): the wet term's puddle highlight under each source replaces them.
         public const bool PoolsOn = false;
         public const float WetReach = 110f, WetStep = 1.5f, WetLen = 9f, WetCap = 64f;
-        static readonly int HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
+        static readonly int WetKId = Shader.PropertyToID("_HlWetK"), HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
         readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax], lampV = new Vector4[8];
         static readonly int LampId = Shader.PropertyToID("_HlLamp");
         Vector3 wetCam = new Vector3(1e9f, 0f, 0f); float wetYaw = 1e9f; bool wetOn;
@@ -184,6 +184,7 @@ namespace Hardlight.Runtime.Feel
         void SetWetFlag(bool on)
         {
             wetOn = on && LookProfile.Wet && level > 0.001f;
+            Shader.SetGlobalVector(WetKId, new Vector4(LookProfile.WetHolo, LookProfile.WetRim, 0f, 0f));
             Shader.SetGlobalVector(WetId, new Vector4(wetOn ? 1f : 0f, streetY != null ? streetY() : 1f, WetCount, wetOn ? level : 0f));
             bool holo = UndercityLandmark.Enabled && wetOn;
             Shader.SetGlobalVector(HoloId, new Vector4(UndercityLandmark.LightPos.x, UndercityLandmark.LightPos.y, UndercityLandmark.LightPos.z, UndercityLandmark.LightRange));
@@ -205,11 +206,12 @@ namespace Hardlight.Runtime.Feel
                 var n = HlDressing.Outward(p.Dir); var along = new Vector3(-n.z, 0f, n.x);
                 float outw = Mathf.Min(5.5f, free - 0.5f); if (outw < 3f) continue;
                 var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * (0.4f + outw * 0.5f);
-                long key = Key(ctr, p.Floor); if (!taken.Add(key)) continue;
-                b.Pool(ctr, along, n, Mathf.Max(3.6f, p.Size.x * 1.3f) * 0.5f, outw * 0.5f, Sodium, (byte)(b.N * 7));
+                // the sources first: the 6 m cell dedupe was for the (off) ground plates and swallowed the shop fronts beside a sign
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f, toCam, 3.2f, 0.8f, WarmWhite, 18f);
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f + along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
                 b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 0.5f - along * (p.Size.x * 0.34f), toCam, 3.2f, 0.5f, Sodium);
+                long key = Key(ctr, p.Floor); if (!taken.Add(key)) continue;
+                b.Pool(ctr, along, n, Mathf.Max(3.6f, p.Size.x * 1.3f) * 0.5f, outw * 0.5f, Sodium, (byte)(b.N * 7));
             }
             // S7 round 4: every market stall lays a warm pool in front of its counter and a reflection toward the lens (emissive underside, no light)
             foreach (var p in d.Uc)
@@ -217,9 +219,9 @@ namespace Hardlight.Runtime.Feel
                 if (!UndercityPlan.IsMarketStall(p) || b.N >= MaxPools) continue;
                 var n = HlDressing.Outward(p.Dir); var along = new Vector3(-n.z, 0f, n.x);
                 var ctr = new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.4f;
+                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f, toCam, 3.4f, 0.7f, WarmWhite);   // the source first (the pool dedupe must not drop it)
                 long key = (((long)Mathf.FloorToInt(ctr.x / 3f) << 32) ^ (uint)(Mathf.FloorToInt(ctr.z / 3f) * 64)) ^ 0x77; if (!taken.Add(key)) continue;
                 b.Pool(ctr, along, n, 3.4f, 2.8f, Sodium, (byte)(b.N * 11));
-                b.Reflect(new Vector3(p.Pos.x, p.Floor + Lift, p.Pos.z) + n * 1.8f, toCam, 3.4f, 0.7f, WarmWhite);
             }
             // lit signs, awnings, frames and screens of the Undercity pieces: street-level sources too (no pool, the lobe only)
             foreach (var p in d.Uc)
@@ -235,9 +237,9 @@ namespace Hardlight.Runtime.Feel
                 {
                     if (b.N >= MaxPools) break;
                     var ctr = new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z);
+                    b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.5f, WarmWhite, 10f);
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
-                    b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));
-                    b.Reflect(new Vector3(l.Head.x, l.Foot.y + Lift, l.Head.z), toCam, LampHeightM, 0.5f, WarmWhite, 10f);   // the head's reflection, long and thin, toward the lens
+                    b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));   // the head's reflection, long and thin, toward the lens
                 }
             Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); wetCam = new Vector3(1e9f, 0f, 0f);
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
@@ -295,10 +297,10 @@ namespace Hardlight.Runtime.Feel
                     free = HlDressing.FreeRun(grid, it.Cx, yy + 1, it.Cz, it.Dir, 14);
                 }
                 if (!PlaceQuad(it, gy, free, out var ctr, out var along, out var size)) continue;
-                if (!taken.Add(Key(ctr, gy))) continue;
                 float hgt = Mathf.Clamp(it.Pos.y - gy, 2f, 9f), rw = (candidates || it.Ad ? ScreenGain : Gain);
                 if (strength <= 0f) continue;   // cyan, teal, pink, magenta and violet signs cast no pool and no streak
                 b.Reflect(new Vector3(it.Pos.x, gy + Lift, it.Pos.z) + HlDressing.Outward(it.Dir) * 1.2f, toCam, hgt, Mathf.Clamp(it.Size.x * 0.12f, 0.3f, 0.8f), pc, Mathf.Max(1f, it.Size.x * it.Size.y));
+                if (!taken.Add(Key(ctr, gy))) continue;
                 b.Pool(ctr, along, HlDressing.Outward(it.Dir), size.x * 0.5f, size.y * 0.5f, pc * strength * (candidates || it.Ad ? ScreenGain : Gain), (byte)(i % 251));
             }
         }
