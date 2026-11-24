@@ -359,7 +359,7 @@ def main():
         report[ob.name] = {'tris': t, 'bytes': os.path.getsize(path), 'bounds_m': [[round(lo, 2), round(hi, 2)] for lo, hi in b]}
         if t > BUDGET[ob.name]: print('OVER BUDGET', ob.name, t, BUDGET[ob.name]); bad = True
     print('ASSET-104', json.dumps(report))
-    with open(os.path.join(REPO, 'art/hardlight/kit/kitbash/report/state.json'), 'w') as f: json.dump(report, f, indent=1, sort_keys=True)
+    with open(os.path.join(REPO, 'art/hardlight/kit/kitbash/report/state/state.json'), 'w') as f: json.dump(report, f, indent=1, sort_keys=True)
     if SHEET: preview(obs, SHEET)
     if bad: sys.exit(1)
 
