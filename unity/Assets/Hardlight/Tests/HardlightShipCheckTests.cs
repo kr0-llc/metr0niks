@@ -72,21 +72,19 @@ namespace Hardlight.Tests
 
         static bool LensInSolid(District d, Vector3 p) => d.Solid(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z));
 
-        [Test]
-        public void TheChaseLens_NeverSitsInsideTheDistrict_WithAWallRightBehindTheMech()
+        // The lens scan both lens rules share: street spots 1.5 to 4 m off a facade with the camera's back to it, four yaws, three pitches. `each` sees the lens,
+        // the pivot and the mech's feet after the camera has settled. Returns the number of cases.
+        static int ScanLens(bool fade, System.Action<District, Vector3, Vector3, Vector3, string> each)
         {
             var r = new Raid(HlTune.Seed, 1);
             var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
             bool fadeWas = Hardlight.Runtime.Dressing.LookProfile.Fade;
             try
             {
-                // The clamp rule is the non-fade lens: with LookProfile.Fade on (the shipped default, set by other tests' SetAll) a wall behind the mech
-                // holds the lens FadeKeep 13 m back on purpose and the wall stipples out, so on the authored map's thick kit buildings it sits in a facade.
-                Hardlight.Runtime.Dressing.LookProfile.Fade = false;
+                Hardlight.Runtime.Dressing.LookProfile.Fade = fade;
                 var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
                 cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f;   // the runner's numbers
                 var d = r.District; int tried = 0, close = 0;
-                // street spots next to a facade: stand 1.5 to 4 m off it with the camera's back to it
                 for (int x = 30; x < d.Grid.W - 30 && close < 40; x += 7)
                     for (int z = 30; z < d.Grid.D - 30 && close < 40; z += 7)
                     {
@@ -103,13 +101,41 @@ namespace Hardlight.Tests
                                 cc.Yaw = yaw; cc.Pitch = pitch;
                                 for (int i = 0; i < 4; i++) cc.Follow(feet, d, 1f);
                                 tried++;
-                                Assert.IsFalse(LensInSolid(d, cc.Cam.transform.position), $"lens inside the district at {cc.Cam.transform.position} (mech {feet}, yaw {yaw}, pitch {pitch}, wall {wall:0.0} m)");
+                                each(d, cc.Cam.transform.position, cc.Pivot, feet, $"mech {feet}, yaw {yaw}, pitch {pitch}, wall {wall:0.0} m");
                             }
                         }
                     }
                 Assert.Greater(close, 5, "spots with a facade behind the mech");
+                return tried;
             }
             finally { Hardlight.Runtime.Dressing.LookProfile.Fade = fadeWas; Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        // Rule (a), the non-fade clamp (QA-2, 2026-11-03): with the occlusion fade off the lens is pushed out of every wall.
+        [Test]
+        public void TheChaseLens_NeverSitsInsideTheDistrict_WithAWallRightBehindTheMech()
+        {
+            ScanLens(false, (d, lens, pivot, feet, what) => Assert.IsFalse(LensInSolid(d, lens), $"lens inside the district at {lens} ({what})"));
+        }
+
+        // Rule (b), the shipped default (LookProfile.Fade on, Undercity pass C): a wall behind the mech holds the lens FadeKeep back, the lens may stand in the
+        // wall, and the see-through cone (HlInk.hlsl, fed by HlLook.FadeGlobal) cuts the wall between the lens and the mech. So: the cut is on, the lens keeps its
+        // distance, and the only solid on the way to the mech is the wall being cut (the mech's own centre is never inside geometry).
+        [Test]
+        public void TheChaseLens_WithTheFadeOn_StipplesTheWallOutAndKeepsTheMechVisible()
+        {
+            int inWall = 0;
+            var cut = Hardlight.Runtime.Feel.HlLook.FadeGlobal(true, false, 0.18f, 4.5f);
+            Assert.AreEqual(1f, cut.x, "the see-through cut is on with the fade on");
+            ScanLens(true, (d, lens, pivot, feet, what) =>
+            {
+                Assert.GreaterOrEqual(Vector3.Distance(lens, pivot), 0.6f, $"the lens never sits on the mech ({what})");
+                Assert.IsFalse(LensInSolid(d, feet + Vector3.up * 5.5f), $"the mech's centre is in the clear ({what})");
+                if (!LensInSolid(d, lens)) return;
+                inWall++;
+                Assert.GreaterOrEqual(Vector3.Distance(lens, pivot), Mathf.Min(ChaseCamera.FadeKeep, 13f) - 0.5f, $"a lens in a wall is held FadeKeep back ({what})");
+            });
+            Assert.Greater(inWall, 0, "the authored map has thick facades behind the mech: some lens stands in one");
         }
 
         [Test]
