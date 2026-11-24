@@ -138,6 +138,7 @@ Shader "Hardlight/InkLit"
             float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)
             float4 _HlWetPos[32];   // a lit source: xyz its foot on the street, w its lobe length (m)
             float4 _HlWetCol[32];   // rgb its colour, a the lobe's half width (m)
+            float4 _HlStreetNightTint;   // dev knob: rgb tint of the Undercity street at full night, w 1 to use it (0: the built-in)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
@@ -309,6 +310,13 @@ Shader "Hardlight/InkLit"
                     InkKitShade(albedo, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv, _KitGround);
                 // Undercity voxel walls (DistrictView sets _KitGround on its materials): the same plinth and pane grid as the kit buildings, on world bays (axis aligned)
                 if (_UseVertexColor < 0.5 && _KitGround > 0.5 && abs(n.y) < 0.5) InkWallGrid(albedo, ws, n, distance(ws, _WorldSpaceCameraPos));
+                // Undercity street at night (S5): S3's night grade leans the asphalt green, so the street's albedo takes a cool tint as the night comes in (global
+                // _HlStreetNightTint rgb, w > 0.5 overrides the built-in value: a dev knob); day is untouched
+                if (_UseVertexColor < 0.5 && _KitGround > 0.5 && n.y > 0.9 && ws.y < 1.6)
+                {
+                    float3 stTint = _HlStreetNightTint.w > 0.5 ? _HlStreetNightTint.rgb : float3(1.0, 0.9, 1.15);
+                    albedo *= lerp(float3(1, 1, 1), stTint, saturate(max(_HlNightBlend, _HlNeon.x)));
+                }
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
