@@ -84,6 +84,31 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(slum, 190, "the slum bands hold at least 190 buildings");
         }
 
+        // S6b (lead 2026-11-23): a real mix of narrow and wide streets. At least 4 of the map's 14 to 16 m lanes (kind alley, running along z) are walled on both
+        // sides for 60 m or more: clear air in the lane at 7 m up, and a building (solid somewhere 2 to 9 m up) within 5 m of each edge, on a run of 60 or more z (a seam of 2 m or less between buildings does not break it).
+        [Test]
+        public void FourLanesAreWalledOnBothSidesFor60mOrMore()
+        {
+            var s = Spec; var g = AuthoredMap.Build(s, UcKitShapes.Provider, 1).Grid; int y = 8, lanes = 0; string report = "";
+            foreach (var r in s.Streets)
+            {
+                if (r.Kind != "alley" || r.W < 14 || r.W > 16 || r.D < r.W) continue;
+                int run = 0, best = 0, gap = 0;
+                for (int z = r.Z; z <= r.Z + r.D; z++)
+                {
+                    bool ok = z < r.Z + r.D;
+                    for (int x = r.X; x < r.X + r.W && ok; x++) if (g.Get(x, y, z) != 0) ok = false;
+                    bool west = false, east = false;
+                    for (int k = 1; k <= 5 && ok; k++)
+                        for (int yy = 3; yy <= 10; yy++) { if (g.Get(r.X - k, yy, z) != 0) west = true; if (g.Get(r.X + r.W - 1 + k, yy, z) != 0) east = true; }
+                    if (ok && west && east) { run += 1 + gap; gap = 0; best = System.Math.Max(best, run); } else if (run > 0 && ++gap > 2) { run = 0; gap = 0; }   // a seam of up to 2 m between two buildings does not break a wall
+                }
+                report += $" lane x {r.X} z {r.Z}..{r.Z + r.D}: {best} m;";
+                if (best >= 60) lanes++;
+            }
+            Assert.GreaterOrEqual(lanes, 4, "lanes walled both sides for 60 m or more:" + report);
+        }
+
         // Streets west of the avenue's kerb: nothing at street level and 12 m of headroom over every cell.
         [Test]
         public void SlumStreetsStayClear()

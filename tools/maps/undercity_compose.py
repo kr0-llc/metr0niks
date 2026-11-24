@@ -782,6 +782,121 @@ for rnd in range(8):
         if seed % 4 == 0: stack_on(up, 2, seed + 1)
 print(f'stacks: {nstack} {sum(1 for o in lots if o.get("y"))} upper buildings')
 
+
+# ---- S6b (lead 2026-11-23, add-only): four of the 14 to 16 m lanes, two in each of bands 1 and 2, are walled on BOTH sides for their whole length by
+# adding terrace buildings flush to the lane's edge (touching one another and whatever already stands there); nothing existing moves or goes. The
+# station 03 lane is x 40 to 54, z 107 to 195 (the tour's own camera stands at (47, 165)). Cracks the new buildings leave are filled with party walls
+# (PARTY2, written last), as everywhere else.
+LANE_PICK = [(40, 107, 14, 88), (140, 8, 14, 79), (120, 107, 14, 88), (238, 428, 14, 76)]
+def wall_lanes():
+    AV = [dict(x=0, z=zz, w=L, d=20) for zz in EW] + DIAG + PAVE + PLAZAS + LANES + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
+        [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + \
+        [y_ for y_ in yards if y_['kind'] == 'street']
+    blocked = np.zeros((L, D), bool); blocked[:16, :] = True; blocked[KERB:, :] = True; blocked[:, :8] = True; blocked[:, D - 8:] = True
+    for a_ in AV: blocked[max(0, a_['x']):a_['x'] + a_['w'], max(0, a_['z']):a_['z'] + a_['d']] = True
+    for o in lots: blocked[o['x']:o['x'] + o['_w'], o['z']:o['z'] + o['_d']] = True
+    for p_ in PR0 + FILL + PARTY + GATES + ANNEX: blocked[max(0, p_['x']):p_['x'] + p_['w'], max(0, p_['z']):p_['z'] + p_['d']] = True
+    for r_ in ROUTE_RECTS: blocked[max(0, r_['x'] - 9):r_['x'] + r_['w'] + 9, max(0, r_['z'] - 9):r_['z'] + r_['d'] + 9] = True
+    blocked[30:110, 56:125] = True   # the Squad tests' fight spot is read from the map ((68.5, 88.5) today); its drones range 30 m round it: nothing is added there
+    nbase = sum(1 for o in lots if not o.get('y')); lim = nbase * 8 // 100 - 2
+    added = 0
+    for (lx, lz0, lw, ld) in LANE_PICK:
+        for side in (-1, 1):
+            face = 0 if side < 0 else 1           # a west-side building fronts +x (face 0), an east-side one fronts -x (face 1)
+            ex = lx - 1 if side < 0 else lx + lw  # the cell beside the lane's edge
+            z = lz0
+            while z < lz0 + ld:
+                if blocked[ex, z]: z += 1; continue
+                cs = np.zeros((L + 1, D + 1), int); cs[1:, 1:] = np.cumsum(np.cumsum(~blocked, 0), 1)
+                fits = []
+                for p_ in SHOPS + TENS + PODS:
+                    for q in (100, 150, 200):
+                        if (p_, q) in BAD_SCALE or top(p_, q) > 64: continue
+                        w, d = fp(p_, face, q)
+                        if d < 6 or w < 8 or z + d > lz0 + ld + 6: continue
+                        bx = lx - w if side < 0 else lx + lw
+                        if bx < 16 or bx + w > KERB or z + d > D - 8: continue
+                        if cs[bx + w, z + d] - cs[bx, z + d] - cs[bx + w, z] + cs[bx, z] != w * d: continue
+                        if bare_of(p_) >= lim or sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q and not o.get('y')) >= lim: continue
+                        nh = [h_['_h'] for h_ in neighbours(dict(x=bx, z=z, _w=w, _d=d))]
+                        fits.append((bare_of(p_), not all(abs(top(p_, q) - h_) > 2 for h_ in nh), -d, p_, q, bx, w, d))
+                if not fits: z += 1; continue
+                fits.sort(key=lambda f_: (f_[1], f_[0], f_[2], f_[3], f_[4]))
+                _, _, _, p_, q, bx, w, d = fits[0]
+                if put(p_, bx, z, face, 'lane wall', q) is None: z += 1; continue
+                blocked[bx:bx + w, z:z + d] = True; added += 1
+                if added % 3 == 0: stack_on(lots[-1], 1, added * 5)
+                z += d
+            # what no kit piece fits (a strip too narrow or too short for one) is closed with a plain terrace wall: a Slate or Cream voxel box 10 to 16 m high,
+            # as deep as the free ground beside the lane (3 to 8 m), flush to the lane's edge
+            z = lz0
+            while z < lz0 + ld:
+                if blocked[ex, z]: z += 1; continue
+                z1 = z
+                while z1 + 1 < lz0 + ld and not blocked[ex, z1 + 1]: z1 += 1
+                ln = z1 - z + 1
+                dx = 0
+                while dx < 8 and all(not blocked[(lx - 1 - dx) if side < 0 else (lx + lw + dx), zz] for zz in range(z, z1 + 1)): dx += 1
+                if ln >= 3 and dx >= 3:
+                    bx = lx - dx if side < 0 else lx + lw
+                    WALLS2.append(dict(kind='box', ink='Slate' if (z // 5) % 2 else 'Cream', x=bx, y=0, z=z, w=dx, h=10 + ((z // 7) % 4) * 2, d=ln))
+                    blocked[bx:bx + dx, z:z1 + 1] = True
+                z = z1 + 1
+    # the test's own measure (exact voxels at 2 m up, a wall within 5 m of each edge): whatever still shows daylight beside a lane gets a 4 m terrace wall on the edge
+    SOLX, _ = build_raster(PR0 + FILL + PARTY + WALLS2)
+    for (lx, lz0, lw, ld) in LANE_PICK:
+        for side in (-1, 1):
+            lo = [bool(SOLX[lx - 1 - k, z]) if side < 0 else bool(SOLX[lx + lw + k, z]) for z in range(lz0, lz0 + ld) for k in [0]]
+            z = lz0
+            while z < lz0 + ld:
+                near = any(SOLX[(lx - 1 - k) if side < 0 else (lx + lw + k), z] for k in range(5))
+                if near: z += 1; continue
+                z1 = z
+                while z1 + 1 < lz0 + ld and not any(SOLX[(lx - 1 - k) if side < 0 else (lx + lw + k), z1 + 1] for k in range(5)): z1 += 1
+                bx = lx - 4 if side < 0 else lx + lw
+                if all(not blocked_prim(bx, zz, 4) for zz in range(z, z1 + 1)):
+                    WALLS2.append(dict(kind='box', ink='Slate' if (z // 5) % 2 else 'Cream', x=bx, y=0, z=z, w=4, h=11 + ((z // 6) % 4) * 2, d=z1 - z + 1))
+                    SOLX[bx:bx + 4, z:z1 + 1] = True
+                z = z1 + 1
+    return added
+def blocked_prim(bx, zz, w):   # the Squad keep-clear, a street, lane, plaza, market or another prim in the way (a lot's own rect is not: its voxels may stand back from the lane)
+    if 30 <= bx + w - 1 and bx < 110 and 56 <= zz < 125: return True
+    for a_ in AVL: 
+        if a_['x'] <= bx + w - 1 and bx < a_['x'] + a_['w'] and a_['z'] <= zz < a_['z'] + a_['d']: return True
+    return False
+AVL = [dict(x=0, z=zz, w=L, d=20) for zz in EW] + DIAG + PAVE + PLAZAS + LANES + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
+    [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [y_ for y_ in yards if y_['kind'] == 'street']
+WALLS2 = []
+LANE_PICK = [LANE_PICK[int(i)] for i in os.environ.get('S6LANES', '0123')]
+NWALL = wall_lanes()
+print(f'S6b: {NWALL} buildings and {len(WALLS2)} terrace walls added along the four station lanes')
+SOL, OWN = build_raster(PR0 + FILL + PARTY)
+PARTY2 = []
+for rnd in range(8):
+    SOL, OWN = build_raster(PR0 + FILL + PARTY + WALLS2 + PARTY2)
+    runs = scan_all(SOL)
+    if not runs: break
+    mask = np.zeros((L, D), bool)
+    for (ax, f_, a0, a1) in runs:
+        if ax == 'x': mask[a0:a1 + 1, f_] = True
+        else: mask[f_, a0:a1 + 1] = True
+    done_ = np.zeros((L, D), bool)
+    for z in range(D):
+        for x in range(L):
+            if not mask[x, z] or done_[x, z]: continue
+            x1 = x
+            while x1 + 1 < L and mask[x1 + 1, z] and not done_[x1 + 1, z]: x1 += 1
+            z1 = z
+            while z1 + 1 < D and mask[x:x1 + 1, z1 + 1].all() and not done_[x:x1 + 1, z1 + 1].any(): z1 += 1
+            done_[x:x1 + 1, z:z1 + 1] = True
+            hs = []
+            for (nx_, nz_) in ((x - 1, z), (x1 + 1, z), (x, z - 1), (x, z1 + 1)):
+                if 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] >= 0: q_ = lots[OWN[nx_, nz_]]; hs.append(min(q_['_h'], mode(q_['_p'], q_['_pct']) - 2))
+                elif 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] == -2: hs.append(8)
+            PARTY2.append(dict(kind='box', ink='Slate', x=x, y=1, z=z, w=x1 - x + 1, h=max(4, min(14, min(hs) if hs else 6)) - 1, d=z1 - z + 1))
+SOL, OWN = build_raster(PR0 + FILL + PARTY + WALLS2 + PARTY2)
+print(f'S6b party walls: {len(PARTY2)}; narrow cells left: {nbad(scan_all(SOL))}')
+
 rects = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC)] + DIAG + PAVE + PLAZAS + \
     [dict(kind='street', x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='street', x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
 for o in lots:
@@ -798,7 +913,7 @@ area = (podX - avB - 20) * sum(b - a for a, b in ROWS)
 print(f'band 4 cover {100 * cov / area:.0f} %')
 
 # ---- write: keep the frame, replace lots, keep only the kerb lots of rows 0, 1, 3 and 4 (row 2's lane side is the walled block's apron)
-M['prims'] = keep + GATES + ANNEX + FILL + PARTY + PLATES + COVER
+M['prims'] = keep + GATES + ANNEX + FILL + PARTY + PLATES + COVER + WALLS2 + PARTY2
 cross = []
 for row, (z0, z1) in enumerate(ROWS):
     for xs in (X1R[row], X2R[row]): cross.append(dict(kind='street', x=xs, z=z0, w=20, d=z1 - z0))
