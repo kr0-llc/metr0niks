@@ -66,8 +66,9 @@ void InkKitShade(inout float3 albedo, float3 ws, float3 n, float4 amt, float dis
         float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
         float mx = max(albedo.r, max(albedo.g, albedo.b)), mn = min(albedo.r, min(albedo.g, albedo.b));
         float sat = (mx - mn) / max(mx, 1e-4);
-        // bright saturated colours are State red, crew pink and cyan and neon: never touched
-        float prot = smoothstep(0.62, 0.82, sat) * smoothstep(0.3, 0.55, mx);
+        // only State red is kept: this runs on the kit buildings' material alone (their neon is a separate mesh), so a saturated teal, cyan or pink wall is
+        // an off-palette kit colour to pull in, not a sign to protect
+        float prot = step(0.35, albedo.r) * (1.0 - smoothstep(0.1, 0.3, max(albedo.g, albedo.b) / max(albedo.r, 1e-4)));
         float h = saturate((InkNoise2(ws.xz * 0.025 + 5.3) - 0.5) * 2.6 + 0.5);
         float h2 = InkNoise2(ws.xz * 0.025 + 17.9);
         float3 gun = float3(0.82, 0.95, 1.12), conc = float3(1.02, 0.99, 0.93), ochre = float3(1.25, 1.0, 0.65), rust = float3(1.55, 0.88, 0.55) * 0.68;

@@ -361,8 +361,8 @@ namespace Hardlight.Runtime.Dressing
             return Out(1f, 0.94f, 0.82f);                     // warm white
         }
 
-        /// True for a State, megacorp or civic kit lot: the megablock strip and podium bands (4 and 5), any megablock shape, and the hospital.
-        public static bool IsCivic(UcLot l) => l != null && (l.Band >= 4 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
+        /// True for a State, megacorp or civic kit lot: the State annex, megablock strip and podium bands (3, 4 and 5), any megablock shape, and the hospital.
+        public static bool IsCivic(UcLot l) => l != null && (l.Band >= 3 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
         public static Color Colour(Color linear)
