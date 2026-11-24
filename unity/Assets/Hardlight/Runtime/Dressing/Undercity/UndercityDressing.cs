@@ -591,10 +591,41 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        // Two poles across a street and three light strings between their tops at 9.6, 10.4 and 11.2 m, with bulbs and now and then a red State banner (round 8).
+        static void StringPair(in UcPiece p, HlDressing.MeshB lit, HlDressing.MeshB neon)
+        {
+            var a = p.Pos; var b = p.End; float len = p.Size.x; uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 772, 5);
+            foreach (var e in new[] { a, b }) lit.Box(new Vector3(e.x, p.Floor + 5.0f, e.z), Quaternion.identity, new Vector3(0.2f, 10.0f, 0.2f), FrameInk);
+            var dir = (b - a); dir.y = 0f; dir.Normalize(); var rot = Quaternion.LookRotation(dir, Vector3.up);
+            float sag = 0.4f + len * 0.025f; var bulb = UndercityPlan.ColourOf(UcColour.Warm) * StringGain;
+            for (int s = 0; s < 3; s++)
+            {
+                float y0 = 9.6f + s * 0.8f + (s == 1 ? ((h & 1) == 0 ? 0.3f : -0.2f) : 0f);
+                Vector3 At(float t) => Vector3.Lerp(new Vector3(a.x, y0, a.z), new Vector3(b.x, y0, b.z), t) + Vector3.down * (sag * 4f * t * (1f - t));
+                int segs = 8;
+                for (int i = 0; i < segs; i++)
+                {
+                    var p0 = At(i / (float)segs); var p1 = At((i + 1f) / segs); var d = p1 - p0; float l = d.magnitude;
+                    SignGlyphs.SolidBox(neon, (p0 + p1) * 0.5f, Quaternion.LookRotation(d / l, Vector3.up), new Vector3(0.12f, 0.12f, l + 0.06f), Cable, 2f, SignGlyphs.Line);
+                }
+                int k = Mathf.Clamp(Mathf.FloorToInt(len / 1.5f), 3, 14);
+                for (int i = 1; i <= k; i++) SignGlyphs.SolidBox(neon, At(i / (k + 1f)) - Vector3.up * 0.2f, Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
+                if (s == 1 && ((h >> 3) & 3) == 0)
+                {
+                    var m = At(0.5f);
+                    lit.Box(m - Vector3.up * 1.6f, rot, new Vector3(0.06f, 3.0f, 2.0f), new Color(0.62f, 0.10f, 0.14f));
+                    var fr = rot * Vector3.right;
+                    foreach (float sd in Sides) lit.Box(m - Vector3.up * 1.2f + fr * (0.05f * sd), rot, new Vector3(0.04f, 0.55f, 1.1f), new Color(0.86f, 0.82f, 0.74f));
+                }
+                if (s == 2) { var m = At(0.3f); lit.Box(m - Vector3.up * 0.9f, rot, new Vector3(0.05f, 1.2f, 1.8f), H(Laundry[(h >> 6) % (uint)Laundry.Length])); }
+            }
+        }
+
         // Street life at the kerb (round 7), origin at the floor, +z toward the lane: 1 food cart, 2 kiosk, 3 parked vehicle (long side along the street), 4 barrels and crates.
         // Emissive undersides and windows only (no light, no collider); gunmetal, grey, dirty white, rust, sodium; a rare red tail-lamp.
         static void StreetLife(in UcPiece p, int sub, HlDressing.MeshB lit, HlDressing.MeshB neon)
         {
+            if (sub == 5) { StringPair(p, lit, neon); return; }
             var n = HlDressing.Outward(p.Dir); var rot = Quaternion.LookRotation(n, Vector3.up); var right = rot * Vector3.right; var up = Vector3.up;
             var o = new Vector3(p.Pos.x, p.Floor, p.Pos.z); Vector3 P(float x, float y, float z) => o + right * x + up * y + n * z;
             uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 771, 5); var warm = UndercityPlan.ColourOf(UcColour.Warm); var dark = FrameInk;
@@ -738,7 +769,7 @@ namespace Hardlight.Runtime.Dressing
             float g = Mathf.Max(p.Size.x, UndercityPlan.IsOverhead(p) ? UndercityPlan.OverheadGauge : UndercityPlan.LineGauge);   // S7: an overhead wire is thinner than a roof line
             float span3 = (p.End - p.Pos).magnitude;
             int segs = Mathf.Clamp(Mathf.CeilToInt(span3 / 2.5f), 4, LineSegments);   // S7: a short span needs fewer boxes
-            bool tarp = UndercityPlan.IsTarp(p), lights = UndercityPlan.IsLights(p);
+            bool tarp = UndercityPlan.IsTarp(p) && p.Colour != UcColour.StateRed, lights = UndercityPlan.IsLights(p);
             if (UndercityPlan.IsSail(p)) { Sail(p, lit, neon); return; }
             for (int i = 0; i < segs; i++)
             {
@@ -750,6 +781,14 @@ namespace Hardlight.Runtime.Dressing
                 uint th = HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 79);
                 float drop = p.Size.y * (0.8f + ((th >> 3) & 3) * 0.1f);
                 lit.Box((a + b) * 0.5f - Vector3.up * (drop * 0.5f + g * 0.5f), Quaternion.LookRotation(d / len, Vector3.up), new Vector3(0.06f, drop, len + 0.02f), H(Tarps[p.Variant % Tarps.Length]));
+            }
+            if (p.Colour == UcColour.StateRed)
+            {
+                // a hanging State banner: red cloth at the middle of the span, a white eye on both faces
+                var mid = LineAt(p, 0.5f); var dir = (p.End - p.Pos); dir.y = 0f; dir.Normalize(); var brot = Quaternion.LookRotation(dir, Vector3.up); var bright = brot * Vector3.right;
+                float bh = p.Size.y;
+                lit.Box(mid - Vector3.up * (bh * 0.5f + g * 0.5f), brot, new Vector3(0.06f, bh, 2.0f), new Color(0.62f, 0.10f, 0.14f));
+                foreach (float sd in Sides) { var fn = bright * sd; lit.Box(mid - Vector3.up * (bh * 0.45f) + fn * 0.05f, brot, new Vector3(0.04f, 0.55f, 1.1f), new Color(0.86f, 0.82f, 0.74f)); lit.Box(mid - Vector3.up * (bh * 0.45f) + fn * 0.08f, brot, new Vector3(0.03f, 0.3f, 0.3f), new Color(0.62f, 0.10f, 0.14f)); }
             }
             if (lights)
             {
