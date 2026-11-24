@@ -53,6 +53,10 @@ namespace Hardlight.Runtime
         /// <summary>Section 13 landmarks this view-only slice does not place: S pieces with no voxels yet (they need sim voxels and a golden re-cut, like slice 4a's bridge).</summary>
         public static readonly string[] NotYet = { "state-booth (quay gate)", "state-barrier (quay gate)", "plate store crane", "perch gantry (east margin)", "scrap yard cranes" };
 
+        /// <summary>F3 molten glow (`look smog`, HlMoltenGlow): where a ladle gantry vat's slag shows. The sim's Vat mark sits on the deck at the vat's centre; the
+        /// mouth is the vat's rim, vatH over it (the kit's `foundry/vat/s4-h4` is 4 m tall), lifted a hair so the disc does not z-fight the rim. View only.</summary>
+        public static Vector3 VatMouth(Mark m, int vatH) => new Vector3(m.X, m.Y + vatH + 0.1f, m.Z);
+
         public static string IdOf(LandmarkKind k) =>
             k == LandmarkKind.SmelterStack ? "smelter-stack" : k == LandmarkKind.CoolingTower ? "cooling-tower" : k == LandmarkKind.LadleGantry ? "ladle-gantry"
             : k == LandmarkKind.SpireTop ? "spire-top" : k == LandmarkKind.ConveyorBridge ? "conveyor-bridge" : "state-booth";

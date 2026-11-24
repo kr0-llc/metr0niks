@@ -101,19 +101,36 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, HudText.Left(r));
         }
 
+        const float RoofX = 292, RoofZ = 80;
+
+        // The designed shape of the pack-call fixture as pure map queries: a flat roof over 12 m up under the mech, open street (air to 12 m, floor 1.5 m or less) 8 m south of it
+        // and 16 m west of that, where the walkers stand. A map change that moves it fails here.
+        [Test]
+        public void TheFixtureShapeStandsOnTheMap()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
+            float roof = r.FloorAt(RoofX, RoofZ, HlTune.MechRadius, 60); Assert.Greater(roof, 12f, "a roof over 12 m up");
+            for (int a = -3; a <= 3; a += 3) for (int c = -3; c <= 3; c += 3) Assert.AreEqual(roof, r.FloorAt(RoofX + a, RoofZ + c, HlTune.MechRadius, 60), 0.5f, "a flat roof under the mech");
+            foreach (var x in new[] { RoofX, RoofX - 16 })
+            {
+                for (int y = 1; y <= 12; y++) Assert.IsFalse(r.District.Solid((int)x, y, (int)(RoofZ + 8)), $"street air at {x},{RoofZ + 8},{y}");
+                Assert.LessOrEqual(r.FloorAt(x, RoofZ + 8, HlTune.MechRadius, 60), 1.5f, "street floor");
+            }
+        }
+
         [Test]
         public void APack_CallsAtMostTwice_AWave()
         {
             // A mech up out of reach on a roof with a lurking pack, its called drones shot down as they land.
-            // Re-recorded 2026-11-23, cause "Undercity pass C: authored map": the old seed-4 roof (76, 262) is gone; a 17 m slum roof at
-            // (120, 50) on undercity.json, the walkers 8 m south on the street. Was (76, 262) with walkers at (76, 282) and (60, 280).
+            // Moved 2026-11-24 (S6b walled lanes): the roof at (120, 50) is 11 m now. The fixture's designed shape: a flat roof over 12 m up with open street 8 m south of it and
+            // 16 m west of that. Found once by a map-query scan (nearest first, no behaviour run): the flat 16 m roof at (292, 80) with the street at z 88; the shape check below holds it.
             var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
             r.Dev.God = true; r.WavesOn = false;
             var m = r.Mechs[0];
-            m.X = 120; m.Z = 50; m.Y = r.FloorAt(120, 50, HlTune.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            m.X = RoofX; m.Z = RoofZ; m.Y = r.FloorAt(RoofX, RoofZ, HlTune.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
             Assert.Greater(m.Y, 12f, "up on a roof");
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
-            r.SpawnAt(EnemyKind.Walker, false, 120, 58); r.SpawnAt(EnemyKind.Walker, false, 104, 58);
+            r.SpawnAt(EnemyKind.Walker, false, RoofX, RoofZ + 8); r.SpawnAt(EnemyKind.Walker, false, RoofX - 16, RoofZ + 8);
             int calls = 0;
             for (int t = 0; t < 90 * Hz; t++)
             {

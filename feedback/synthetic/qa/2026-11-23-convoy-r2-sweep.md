@@ -158,3 +158,14 @@ Readings:
 - No config lands solo delivery in 2 to 8 of 10: every group delivers 0. Halving act 3's drops or capping live leg walkers at 4 does not stop the deaths, so the act 3 drop rate is not the wall either.
 - Walkers do accumulate on that leg (no live cap existed; drops come on their timer), but capping them at 4 changes deaths only from 8 to 7.
 - Next question for the design: what else is on the act 3 leg for a solo pilot (garrisons ahead, set ambushes, the sniper, act 3 markers' drops, clampers), and whether the scripted ace's truck tether makes act 3 unwinnable for it rather than for a person. A hands-on solo playtest of act 3 is the cheapest next check.
+
+## Rerun F, the solo act 3 stagger (GDD-D195 (11) Proposed; 2026-11-24 07:52-08:42Z, protocol 101, Unity; tuning-runs/2026-11-24-convoy-r2-sweep-f.jsonl)
+
+| Solo, 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | dock clock | seed 4 act 3 pieces (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 9 | 0 | 9 | 1 | 0.62 | 24% | - | 355, 361, 393, 396, 430, 440, 453, 463, 475 |
+| stagger 30 s | 9 | 1 | 6 | 3 | 0.40 | 24% | 292 | 355, 385, 431, 461, 491, 521, 582, 602 |
+| stagger 20 s | 9 | 0 | 10 | 0 | 0.64 | 21% | - | 355, 375 |
+| stagger 30 s and ram wind-up x1.5 | 7 | 2 | 5 | 2 | 0.59 | 24% | 292, 300 | 353, 383, 427, 457, 490, 520, 583, 603 |
+
+- The stagger spaces the pieces (30 s steps through 521; one 20 s gap at 582-602 is a piece outside the gate, likely a marker or stop drop). Deaths move later (400-614 s). 30 s with the slower wind-up reaches 2/10, the bottom of the target; the clock is not the limit (292-300 s at the dock).
