@@ -1060,10 +1060,10 @@
   {"id": "H2a", "kind": "pour", "stop": 3, "trigger": [350,10,102], "rects": [342,84,358,98], "missions": "convoy"},
   {"id": "H2b", "kind": "pour", "stop": 3, "trigger": [262,10,103], "rects": [252,82,288,100], "missions": "convoy"},
   {"id": "H3", "kind": "drop", "stop": 4, "trigger": [168,12,130], "rects": [148,104,184,128], "door": "D4", "blocks": [164,0,104,8,6,24], "clears": [164,0,130,8,40,8], "missions": "convoy"},
-  {"id": "H5", "kind": "pour", "stop": 4, "trigger": [188,13,240], "rects": [160,234,186,246], "missions": "convoy"},
+  {"id": "H5", "kind": "pour", "stop": 4, "trigger": [186,8,315], "rects": [168,304,190,316], "missions": "convoy"},
   {"id": "H4", "kind": "drop", "stop": 5, "trigger": [264,11,327], "rects": [248,321,272,333], "blocks": [258,0,325,12,4,6], "missions": "convoy"},
   {"id": "H6", "kind": "pour", "stop": 7, "trigger": [434,2,230], "rects": [430,210,444,250], "seconds": 12, "missions": "convoy"},
-  {"id": "H7", "kind": "pour", "stop": 2, "trigger": [221,9,76], "rects": [212,84,228,96], "missions": "convoy"},
+  {"id": "H7", "kind": "pour", "stop": 2, "trigger": [221,9,76], "rects": [196,78,212,92], "missions": "convoy"},
   {"id": "H8", "kind": "sweep", "stop": 3, "trigger": [270,12,92], "pivot": [270,0,91], "arm": 12, "from": 0, "to": 180, "height": 6, "seconds": 4, "width": 4, "missions": "convoy"}],
 "doors": [
   {"id": "D1", "pos": [200,0,101], "facing": 3, "mouth": [196,94,204,100], "hatchY": 10, "routeM": 154},
