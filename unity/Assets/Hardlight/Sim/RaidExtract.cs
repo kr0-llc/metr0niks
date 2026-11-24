@@ -306,12 +306,16 @@ namespace Hardlight.Sim
             return n;
         }
 
-        bool Minors5Full() => Wave5Minors() > HlTune.Wave5Refill && w5Left <= 0;   // more than Wave5Refill left (the queue is waiting on kills)
+        bool Minors5Full() => Wave5Minors() > Wave5RefillNow && w5Left <= 0;   // more than Wave5Refill left (the queue is waiting on kills)
 
         /// <summary>GDD-D120: room left under the cap now (drops still owed by a group count as taken).</summary>
         public int Wave5Room => Math.Max(0, Wave5CapNow - Wave5Minors() - w5Left);
         /// <summary>GDD-D120's cap at this raid's level (GDD-D186: lower at level 1; GDD-D187: lower round the Warden, whose riders, legs and platforms are outside the cap).</summary>
-        public int Wave5CapNow => LevelNo <= HlTune.Wave5LowLevels || WardenWave ? HlTune.Wave5CapLow : HlTune.Wave5Cap;
+        public int Wave5CapNow => SoloWarden ? HlTune.WardenSoloCap : LevelNo <= HlTune.Wave5LowLevels || WardenWave ? HlTune.Wave5CapLow : HlTune.Wave5Cap;
+        /// <summary>GDD-D200: the Warden's wave with one pilot: the solo add cap, gap and refill.</summary>
+        public bool SoloWarden => WardenWave && Mechs.Count == 1;
+        int Wave5RefillNow => SoloWarden ? 0 : HlTune.Wave5Refill;
+        float Wave5GapNow => SoloWarden ? HlTune.WardenSoloGap : HlTune.Wave5GroupGap;
 
         // GDD-D116, D120: wave 5's queue after the activation (updateWave calls it while the queue holds anything). The point lander drops first, on the staged
         // tick; the rest lands in groups that only fill up to Wave5Cap: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or
@@ -336,11 +340,11 @@ namespace Hardlight.Sim
                 }
                 else w5Anchor = BossLandAt >= 0 ? BossLandAt : Tick;   // no lander in this wave: count from the staged tick
             }
-            if (Tick < w5Anchor + Ticks(HlTune.Wave5First)) return;
+            if (Tick < w5Anchor + Ticks(SoloWarden ? HlTune.WardenSoloFirst : HlTune.Wave5First)) return;   // GDD-D200: later for a solo Warden
             if (w5Left <= 0)
             {
                 int minors = Wave5Minors();
-                if (w5Group >= 0 && minors > HlTune.Wave5Refill && Tick - w5Group < Ticks(HlTune.Wave5GroupGap)) return;
+                if (w5Group >= 0 && minors > Wave5RefillNow && Tick - w5Group < Ticks(Wave5GapNow)) return;
                 int room = Wave5CapNow - minors;
                 if (room <= 0) return;
                 w5Left = room; w5Group = Tick; SpawnT = 0;
@@ -386,7 +390,8 @@ namespace Hardlight.Sim
         void chargeTrickle()
         {
             int el = Tick - TrickleFrom;
-            if (el <= 0 || el % Ticks(Rules.TrickleEvery) != 0) return;
+            if (SoloWarden && el < Ticks(HlTune.WardenSoloFirst)) return;   // GDD-D200: a solo Warden's trickle starts late and comes slower
+            if (el <= 0 || el % Ticks(SoloWarden ? HlTune.WardenSoloGap : Rules.TrickleEvery) != 0) return;
             int step = el / Ticks(Rules.TrickleStepEvery);
             if (step > trickleStep) { trickleStep = step; Emit(HlEv.TrickleStep, 1, step); }
             bool walker = el >= Ticks(Rules.TrickleWalkerAt);
