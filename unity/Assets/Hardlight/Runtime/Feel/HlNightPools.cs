@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Feel
         public const float MinAcross = 4f, MaxAcross = 7f, Pad = 2f, MinOut = 3.5f, MaxOut = 6f, Lift = 0.05f;
         /// Brightness of a pool in the sign's colour (additive, before the halo falloff), and the most signs pooled.
         public const float Gain = 1.0f, ScreenGain = 1.15f, CellSize = 6, MinSat = 0.8f, OuterStep = 0.30f, InnerStep = 0.75f, LampRadius = 2.8f, StreakMax = 9f;
-        public static readonly Color Sodium = new Color(1f, 0.62f, 0.24f), WarmWhite = new Color(1f, 0.82f, 0.55f), Teal = new Color(0.22f, 0.85f, 0.8f);
+        public static readonly Color Sodium = new Color(1f, 0.55f, 0.16f), WarmWhite = new Color(1f, 0.72f, 0.36f), Teal = new Color(0.22f, 0.85f, 0.8f);
         public const int MaxPools = 6000; public const float LampHeightM = 7f;
         /// A sign higher than this over its floor throws no ground pool (its light falls on a wall or a roof, not the street).
         public const float MaxHeight = 13f;
@@ -132,7 +132,7 @@ namespace Hardlight.Runtime.Feel
                 {
                     float f = 1f - k * 0.3f, w = s.W * 1.4f * (1f - k * 0.25f); var col = s.C * StepBright[k]; col.a = 0.37f;
                     var o = s.Foot + Vector3.up * (0.01f + k * 0.004f); int b0 = v.Count;
-                    v.Add(o - side * w); v.Add(o + side * w); v.Add(o + d * (len * f) + side * (w * 0.3f)); v.Add(o + d * (len * f) - side * (w * 0.3f));
+                    v.Add(o - side * w); v.Add(o + side * w); v.Add(o + d * (len * f) + side * (w * 0.55f)); v.Add(o + d * (len * f) - side * (w * 0.55f));
                     for (int q = 0; q < 4; q++) { c.Add(col); uv.Add(new Vector2(0.5f, 0.5f)); }
                     t.Add(b0); t.Add(b0 + 2); t.Add(b0 + 1); t.Add(b0); t.Add(b0 + 3); t.Add(b0 + 2);
                 }
