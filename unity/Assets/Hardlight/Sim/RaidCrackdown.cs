@@ -129,6 +129,7 @@ namespace Hardlight.Sim
             int cap = HlTune.CrackCap[HlTune.CrackRow(tier)]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap) + VaultCapBonus;   // GDD-D155: before the Uplink lights (GDD-D166: +1 for 60 s after a vault breach, at any tier)
             int room = cap - living;
             if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) room = Math.Min(room, Wave5Room);
+            if (SoloWarden && (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge)) return;   // GDD-D200: no patrol joins a solo Warden fight
             int n = HlTune.CrackGroupPlan(tier, Math.Min(room, hunterRoomMax()), elites, crackKinds);   // GDD-D167 (5): never past a pilot's hunter cap
             for (int k = 0; k < n; k++)
             {

@@ -209,6 +209,9 @@ namespace Hardlight.Sim
         // GDD-D186 (kr0 2026-11-23, the First Light boss fight: "still ... too many mobs"): at level 1 (First Light) at most Wave5CapLow minors alive at once
         public const int Wave5CapLow = 4, Wave5LowLevels = 1;
         public const float Wave5GroupGap = 20f, Wave5First = 3f;
+        // GDD-D200 (kr0 2026-11-24, decision card "Fewer adds in a solo boss fight"): solo only, round the Warden, fewer minors join the fight: at most
+        // WardenSoloCap alive, the first WardenSoloFirst after the landing (not Wave5First), the next only once the last is down or WardenSoloGap after it (no early refill), and no Crackdown patrol lands in the fight (RaidCrackdown); the charge trickle (inside the same cap) waits WardenSoloFirst and drops every WardenSoloGap. The Warden and co-op are unchanged.
+        public const int WardenSoloCap = 1; public const float WardenSoloGap = 45f, WardenSoloFirst = 100f;
         /// <summary>GDD-D120 and exploit note EX-1: true (the default) the charge trickle starts once wave 5's list is spent, alongside the boss, inside the same cap;
         /// false it waits for the boss's death (GDD-D112 as accepted). A switch for kr0's A/B; tests flip it and restore it.</summary>
         public static bool TrickleDuringCharge = true;
