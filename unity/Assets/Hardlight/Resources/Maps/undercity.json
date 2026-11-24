@@ -420,8 +420,7 @@
     {"shape": "uc/tower/cyberpunk_tower", "x": 106, "z": 175, "rot": 1, "scalePct": 150, "tint": 72},
     {"shape": "uc/pack_01/PodTower_B", "x": 134, "z": 107, "rot": 3, "tint": 169},
     {"shape": "uc/pack_07/Tokyo_03_Purple_Corner_Shop", "x": 134, "z": 118, "rot": 3, "tint": 11},
-    {"shape": "uc/pack_01/PodTower_A", "x": 134, "z": 127, "rot": 3, "tint": 108},
-    {"shape": "uc/pack_07/Tokyo_05_Stairway_Alley_Block", "x": 229, "z": 475, "rot": 1, "tint": 205}
+    {"shape": "uc/pack_01/PodTower_A", "x": 134, "z": 127, "rot": 3, "tint": 108}
   ],
   "prims": [
     {"kind": "box", "ink": "Stone", "x": 286, "y": 0, "z": 0, "w": 16, "h": 8, "d": 43},
@@ -869,11 +868,7 @@
     {"kind": "box", "ink": "Cream", "x": 154, "y": 0, "z": 50, "w": 8, "h": 16, "d": 7},
     {"kind": "box", "ink": "Cream", "x": 154, "y": 0, "z": 84, "w": 8, "h": 10, "d": 3},
     {"kind": "box", "ink": "Slate", "x": 134, "y": 0, "z": 137, "w": 8, "h": 16, "d": 8},
-    {"kind": "box", "ink": "Cream", "x": 234, "y": 0, "z": 433, "w": 4, "h": 12, "d": 42},
-    {"kind": "box", "ink": "Cream", "x": 230, "y": 0, "z": 484, "w": 8, "h": 12, "d": 20},
-    {"kind": "box", "ink": "Cream", "x": 252, "y": 0, "z": 444, "w": 8, "h": 16, "d": 15},
     {"kind": "box", "ink": "Slate", "x": 116, "y": 0, "z": 125, "w": 4, "h": 11, "d": 1},
-    {"kind": "box", "ink": "Cream", "x": 252, "y": 0, "z": 494, "w": 4, "h": 15, "d": 10},
     {"kind": "box", "ink": "Slate", "x": 164, "y": 1, "z": 43, "w": 6, "h": 13, "d": 14},
     {"kind": "box", "ink": "Slate", "x": 162, "y": 1, "z": 50, "w": 2, "h": 7, "d": 7},
     {"kind": "box", "ink": "Slate", "x": 120, "y": 1, "z": 67, "w": 6, "h": 9, "d": 14},
@@ -914,12 +909,6 @@
     {"kind": "box", "ink": "Slate", "x": 26, "y": 1, "z": 179, "w": 4, "h": 13, "d": 10},
     {"kind": "box", "ink": "Slate", "x": 31, "y": 1, "z": 184, "w": 1, "h": 13, "d": 5},
     {"kind": "box", "ink": "Slate", "x": 39, "y": 1, "z": 184, "w": 1, "h": 7, "d": 1},
-    {"kind": "box", "ink": "Slate", "x": 230, "y": 1, "z": 455, "w": 4, "h": 7, "d": 20},
-    {"kind": "box", "ink": "Slate", "x": 228, "y": 1, "z": 473, "w": 2, "h": 7, "d": 3},
-    {"kind": "box", "ink": "Slate", "x": 228, "y": 1, "z": 476, "w": 1, "h": 9, "d": 19},
-    {"kind": "box", "ink": "Slate", "x": 229, "y": 1, "z": 483, "w": 1, "h": 9, "d": 12},
-    {"kind": "box", "ink": "Slate", "x": 237, "y": 1, "z": 483, "w": 1, "h": 7, "d": 1},
-    {"kind": "box", "ink": "Slate", "x": 256, "y": 1, "z": 494, "w": 2, "h": 7, "d": 2},
     {"kind": "box", "ink": "Slate", "x": 164, "y": 1, "z": 40, "w": 4, "h": 7, "d": 3}
   ],
   "relays": [

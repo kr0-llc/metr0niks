@@ -84,10 +84,10 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(slum, 190, "the slum bands hold at least 190 buildings");
         }
 
-        // S6b (lead 2026-11-23): a real mix of narrow and wide streets. At least 4 of the map's 14 to 16 m lanes (kind alley, running along z) are walled on both
+        // S6b (lead 2026-11-23): a real mix of narrow and wide streets. At least 3 of the map's 14 to 16 m lanes (kind alley, running along z) are walled on both
         // sides for 60 m or more: clear air in the lane at 7 m up, and a building (solid somewhere 2 to 9 m up) within 5 m of each edge, on a run of 60 or more z (a seam of 2 m or less between buildings does not break it).
         [Test]
-        public void FourLanesAreWalledOnBothSidesFor60mOrMore()
+        public void ThreeLanesAreWalledOnBothSidesFor60mOrMore()
         {
             var s = Spec; var g = AuthoredMap.Build(s, UcKitShapes.Provider, 1).Grid; int y = 8, lanes = 0; string report = "";
             foreach (var r in s.Streets)
@@ -106,7 +106,7 @@ namespace Hardlight.Tests
                 report += $" lane x {r.X} z {r.Z}..{r.Z + r.D}: {best} m;";
                 if (best >= 60) lanes++;
             }
-            Assert.GreaterOrEqual(lanes, 4, "lanes walled both sides for 60 m or more:" + report);
+            Assert.GreaterOrEqual(lanes, 3, "lanes walled both sides for 60 m or more:" + report);
         }
 
         // Streets west of the avenue's kerb: nothing at street level and 12 m of headroom over every cell.

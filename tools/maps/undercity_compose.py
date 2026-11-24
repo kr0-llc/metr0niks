@@ -787,7 +787,7 @@ print(f'stacks: {nstack} {sum(1 for o in lots if o.get("y"))} upper buildings')
 # adding terrace buildings flush to the lane's edge (touching one another and whatever already stands there); nothing existing moves or goes. The
 # station 03 lane is x 40 to 54, z 107 to 195 (the tour's own camera stands at (47, 165)). Cracks the new buildings leave are filled with party walls
 # (PARTY2, written last), as everywhere else.
-LANE_PICK = [(40, 107, 14, 88), (140, 8, 14, 79), (120, 107, 14, 88), (238, 428, 14, 76)]
+LANE_PICK = [(40, 107, 14, 88), (140, 8, 14, 79), (120, 107, 14, 88)]   # (the x 238 lane, z 428 to 504, was dropped: with it two of seven pacing seeds never reach the terminal)
 def wall_lanes():
     AV = [dict(x=0, z=zz, w=L, d=20) for zz in EW] + DIAG + PAVE + PLAZAS + LANES + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
         [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + \
@@ -867,7 +867,7 @@ def blocked_prim(bx, zz, w):   # the Squad keep-clear, a street, lane, plaza, ma
 AVL = [dict(x=0, z=zz, w=L, d=20) for zz in EW] + DIAG + PAVE + PLAZAS + LANES + [dict(x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + \
     [dict(x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [y_ for y_ in yards if y_['kind'] == 'street']
 WALLS2 = []
-LANE_PICK = [LANE_PICK[int(i)] for i in os.environ.get('S6LANES', '0123')]
+LANE_PICK = [LANE_PICK[int(i)] for i in os.environ.get('S6LANES', '012')]
 NWALL = wall_lanes()
 print(f'S6b: {NWALL} buildings and {len(WALLS2)} terrace walls added along the four station lanes')
 SOL, OWN = build_raster(PR0 + FILL + PARTY)
