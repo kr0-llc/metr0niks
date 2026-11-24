@@ -96,6 +96,7 @@ namespace Hardlight.Tests
             Assert.That(pink.r, Is.EqualTo(1f).Within(1e-4f)); Assert.That(pink.g, Is.LessThan(0.1f)); Assert.That(pink.b, Is.LessThan(0.1f));
             Assert.That(lilac.g, Is.GreaterThan(0.9f), "lilac goes white");
             Assert.That(UndercityKitView.CivicGlow(amber), Is.EqualTo(amber));
+            var lime = UndercityKitView.CivicGlow(new Color(0.47f, 0.89f, 0.04f, 1f)); Assert.That(lime.r, Is.GreaterThan(0.85f)); Assert.That(lime.b, Is.GreaterThan(0.8f), "lime goes white");
         }
 
         // S5: the Undercity's baked columns and glow cells carry no teal, cyan, blue, magenta or lilac (pink and cyan are the Krew's only)
