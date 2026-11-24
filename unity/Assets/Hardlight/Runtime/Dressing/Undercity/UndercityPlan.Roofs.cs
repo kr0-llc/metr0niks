@@ -91,7 +91,6 @@ namespace Hardlight.Runtime.Dressing
                 uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
                 // no commerce frame on State or Infra fabric (city-planner round 3 item 1; s4: shop neon on shop lots only); clusters stay, unlit
                 if (!r.StateOrInfra && !r.Kit && (r.Big || (h % 100u) < FrameShare)) Frame(c, r, lab, W, h, list);
-                if (!r.Kit && !KerbRoof(c, r)) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
             }
             // the roof band stays on every district: a layout where no roof drew a frame (the share missed, or every roof was kit, State or too high over
             // its street) gives its biggest eligible roof one, plain roofs first (the S9 round 4 fix for look-test seeds 7 and 9)
@@ -106,6 +105,11 @@ namespace Hardlight.Runtime.Dressing
                         if (list.Exists(q => q.Band == UcBand.Roof)) break;
                     }
                 }
+            foreach (var r in roofs)   // the clusters go after every frame, so a last-resort frame has its footprint free
+            {
+                uint h = H(r.X0, r.Top, r.Z0, 700, c.Seed);
+                if (!r.Kit && !KerbRoof(c, r)) Clusters(c, r, lab, W, h, list);   // S7: a slum kit roof is dressed by KitRoofs
+            }
             KitRoofs(c, list);
             Lines(c, roofs, lab, top, W, list);
         }
