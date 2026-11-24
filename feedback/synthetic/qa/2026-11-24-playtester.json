@@ -1,0 +1,199 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-24-playtester",
+ "date": "2026-11-24",
+ "runs_read": [
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/02-leg-contact.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/03-cranegate.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/06-pileup-stop3.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/11-act3-walkers.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/15-pileup-act3.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/16-death-act3b.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/19-hazard-h5-aim.png",
+  "art/hardlight/playtest/2026-11-24-convoy-solo-act3/20-dock-approach.png"
+ ],
+ "other_inputs_read": [
+  "design/handoffs/2026-11-23-convoy.md",
+  "feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md",
+  "feedback/agent/2026-11-23-convoy-observer-r2.md"
+ ],
+ "verdict": {
+  "fun": 2,
+  "clarity": 3,
+  "overall": "block",
+  "basis": "played"
+ },
+ "summary": "Solo Convoy act 3, hands-on (coarse 1-4 s hands): 0 of 4 plays delivered. The lane pack (3 walkers + 3 drones from one door plus 4-5 in the lane) kills the truck in ~30 s; kiting stalls the truck with ~40 s IMPOUND slack. Not only a bot problem.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "Act 3 lane pack arrives at once and kills the truck in ~30 s",
+   "repro": [
+    "QaLive, seed 4242, convoy; stop 4; clear; tp 200 150; use; tp 214 124; escort south",
+    "truck 1157 at clock 84, 0 at clock 118 with 4 walkers on it"
+   ],
+   "expected": "A solo pilot can kill the pack while the truck survives",
+   "actual": "35-45 truck armour per second under 4 walkers; pilot kills one walker per ~8 s (heat-gated)",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/16-death-act3b.png",
+     "quote": "Truck 0 (down), pilot 24/100, 7 enemies alive; Escort the truck banner"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Kiting outside the 12 m ring stalls the truck and the IMPOUND clock leaves ~40 s of slack",
+   "repro": [
+    "act 3 from checkpoint 2: impound 242 at clock 28, 152 at clock 118",
+    "leave the ring: banner GET BACK TO THE TRUCK 13 M, truck stands, clock drains 1 s/s"
+   ],
+   "expected": "Kiting is a tool",
+   "actual": "cp to dock is ~200 s of rolling (3 m/s, ~600 m estimated) against a 242 s clock",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/19-hazard-h5-aim.png",
+     "quote": "GET BACK TO THE TRUCK - 13 M, IMPOUND 3:17"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-3",
+   "severity": "high",
+   "title": "Act 3 hazards H5 and H4 are not on the pack's path, so no player can use them",
+   "repro": [
+    "Hazards list: H5 trigger (188,238) y 12, band x160-186 z234-246; pack walks x168-196 z308-313",
+    "aim fire at 187 239 from the truck: H5 stays Armed, hit 0"
+   ],
+   "expected": "Pack walks through a hazard band",
+   "actual": "No hazard fired in any attempt",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/19-hazard-h5-aim.png",
+     "quote": "H5 Armed hit0; lamp hidden behind a wall in the capture"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "Heavy ring did nothing visible against the pack",
+   "repro": [
+    "act fwd 1.5 'heavy aim nearest' twice at 4 walkers, truck z 272"
+   ],
+   "expected": "Pack damage",
+   "actual": "Walker hp 66 to 66, 112 unchanged",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/17-heavy-try.png",
+     "quote": "heavy aim nearest: no walker hp change"
+    }
+   ],
+   "routes_to": "implementer"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Pile-up HUD",
+   "what": "With 3+ enemies within 8 m, red walkers and drone discs cover the mech and the reticle",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/06-pileup-stop3.png",
+     "quote": "Mech, 2 drones and a Captain overlap; armour 30"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Mech behind buildings",
+   "what": "Only a pink dither shows the mech behind a roof: looks like being blocked and the ring 17 m away is not reachable",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/09-cp-ring.png",
+     "quote": "Mech hidden by an orange block, ring 17 M"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Stall rule",
+   "what": "GET BACK TO THE TRUCK does not say the truck stands and the IMPOUND clock pays for it",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/19-hazard-h5-aim.png",
+     "quote": "GET BACK TO THE TRUCK - 13 M"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "Pod marker mid-leg",
+   "what": "REPAIR 155 M and 2 PODS 134 M read well but are too far to use once the pack is on the truck",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/15-pileup-act3.png",
+     "quote": "REPAIR 155 M"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "Crane gate: drone orbs, the red guard, SHOOT pip and Spooky J's heat-lock line, a readable lane to the console",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/03-cranegate.png",
+    "quote": "Heat lock. Stop strangling the trigger."
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "Run 2: truck at 72 armour and the pilot alive, four walkers on the truck out of reach",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-24-convoy-solo-act3/16-death-act3b.png",
+    "quote": "Truck 0 (down), 7 enemies alive"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Stagger the act 3 door drop (3 walkers + 3 drones from (173,313)) and split it between two doors",
+   "why": "The pack arrives in one 20 s spike (QA-1)",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1"
+   ]
+  },
+  {
+   "fix": "Give a solo pilot slack: +60 s IMPOUND at checkpoint 2 and a solo TruckRunShare near 0.35",
+   "why": "Kiting costs the run and the truck dies in 30 s (QA-1, QA-2)",
+   "routes_to": "architect",
+   "refs": [
+    "QA-1",
+    "QA-2"
+   ]
+  },
+  {
+   "fix": "Move H5's band onto the pack's lane path with its lamp on the lane wall",
+   "why": "Hazards are the skilled player's answer to packs and none can fire (QA-3)",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-3"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Roof, jet and cover play and 0.2 s reaction dodging (hands step 1 to 4 s)",
+  "Netsight casts on the pack",
+  "Dock unload and delivery (stop 9 jump only)",
+  "H4, H6, H8 armed on the act 3 route",
+  "Two-player",
+  "Dev jump (stop 4, clear, tp) gave a clean armour 100 and no checkpoint garrison in 2 of 3 act 3 attempts"
+ ]
+}

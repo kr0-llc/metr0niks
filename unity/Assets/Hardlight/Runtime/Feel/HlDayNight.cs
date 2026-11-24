@@ -135,6 +135,12 @@ namespace Hardlight.Runtime.Feel
         public const float SmogFlatFog = 0.25f;
         /// The smog sky's gradient curve (HlInkOutline: h = pow(h, this); 0 = the plain gradient): the ochre horizon fills the lower third of the sky and the teal comes in high.
         public const float SmogSkyCurve = 3.0f;
+        /// Round 3: the Volume under the smog. Global saturation (ColorAdjustments, points) so the street's teal, yellow and red stop shouting
+        /// (the flat look otherwise forces 0), and a neutral split toning (a faint warm grey, balance 0) in place of the Volume's violet.
+        public const float SmogSaturation = -25f;
+        public static readonly Color SmogShadows = new Color(0.50f, 0.50f, 0.50f), SmogHighlights = new Color(0.52f, 0.50f, 0.47f);
+        /// The Volume's saturation for a look: the smog's when it shows, else s (what the caller computed).
+        public static float VolumeSaturation(bool smog, float s) => smog ? SmogSaturation : s;
 
         static Color C(Color a, Color b, float u)   // a linear-space lerp of two sRGB colours
         {

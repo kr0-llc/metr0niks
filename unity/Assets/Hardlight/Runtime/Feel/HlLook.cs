@@ -235,6 +235,7 @@ namespace Hardlight.Runtime.Feel
                 if (!satSaved && vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) { satSaved = true; satOrig = grade.saturation.value; }   // restored on destroy: the shared Volume asset is not left dirty
             }
             flatShadowNight = neon && ucNow ? v.FlatShadow : default; flatUc = ucNow;
+            smogNow = HlDayNight.SmogFor(foundryNow, ucNow);
             ApplyNeon(v, t, neon, low, writeLook);
             // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
             Vector3 sun = Vector3.up;
@@ -265,7 +266,7 @@ namespace Hardlight.Runtime.Feel
             if (p.TryGet(out ColorLookup l)) sb.Append("lut ").Append(l.contribution.value.ToString("0.##")).Append(" active ").Append(l.active).Append("; ");
             return sb.ToString();
         }
-        float lobes; bool satSaved; float satOrig; Color flatShadowNight; bool flatUc;
+        float lobes; bool smogNow; bool satSaved; float satOrig; Color flatShadowNight; bool flatUc;
 
         // ---- fog from above (fix round W, item d): as the raid camera rises over the Foundry street the far cover eases, so roofs keep
         // their contrast from 60 m up: the linear fog's distances stretch (HlFogRules.HighFogStretch), the ink pass's neon haze is cut and
@@ -331,7 +332,8 @@ namespace Hardlight.Runtime.Feel
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
             if (flat) sat = 0f;
-            neonPost.Apply(profile, pv, !low, !low, sat, HlFogRules.UndercityLook(runner != null ? runner.Raid : null));
+            sat = HlDayNight.VolumeSaturation(smogNow, sat);   // round 3: the smog day desaturates the whole frame through the Volume
+            neonPost.Apply(profile, pv, !low, !low, sat, HlFogRules.UndercityLook(runner != null ? runner.Raid : null), smogNow);
         }
 
         void ApplyLights(float t, bool neon, bool low)
