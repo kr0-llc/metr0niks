@@ -1,0 +1,1555 @@
+{
+ "ladle-crane-beam": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -5.15,
+    -2.612,
+    -1
+   ],
+   [
+    5.15,
+    0,
+    1
+   ]
+  ],
+  "bounds1": [
+   [
+    -5.025,
+    -2.551,
+    -1
+   ],
+   [
+    5.025,
+    0,
+    1
+   ]
+  ],
+  "bounds2": [
+   [
+    -5.05,
+    -2.5,
+    -1
+   ],
+   [
+    5.05,
+    -1,
+    1
+   ]
+  ],
+  "box": [
+   [
+    -5.2,
+    -3,
+    -1
+   ],
+   [
+    5.2,
+    0,
+    1
+   ]
+  ],
+  "budget0": 500,
+  "budget1": 160,
+  "budget2": 40,
+  "depth": 2,
+  "frame": "free",
+  "h": 3,
+  "hook_span": 8.6,
+  "lods": 3,
+  "mount": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "note": "origin at the rope attach plane (the sheave tops); hangs to y -3",
+   "on": "ladle-crane-ropes"
+  },
+  "notes": "10 m lifting beam, long axis x (passes between the girders), hazard-banded ends, two sheave blocks at x +-2, two C hooks whose throats are at x +-4.3, y -1.9 (the ladle trunnion pins). Origin: the rope attach plane.",
+  "package": "hall",
+  "pending_id": true,
+  "pin_height": -1.9,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 03 (a ladle hung on C hooks from a lifting beam), ref 02 (hook blocks under the crab), the ASSET-085 ladle gantry",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 174,
+  "tri1": 130,
+  "tri2": 26,
+  "truth": "D",
+  "w": 10.4
+ },
+ "ladle-crane-bridge-s32": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -13.8,
+    0.046,
+    -5
+   ],
+   [
+    13.8,
+    6.175,
+    5.87
+   ]
+  ],
+  "bounds1": [
+   [
+    -13.8,
+    0.08,
+    -5
+   ],
+   [
+    13.8,
+    6.175,
+    5.87
+   ]
+  ],
+  "bounds2": [
+   [
+    -13.8,
+    0,
+    -5
+   ],
+   [
+    13.8,
+    5.8,
+    5.85
+   ]
+  ],
+  "box": [
+   [
+    -13.9,
+    0,
+    -6
+   ],
+   [
+    13.9,
+    6.3,
+    6
+   ]
+  ],
+  "budget0": 1800,
+  "budget1": 600,
+  "budget2": 150,
+  "children": {
+   "ladle-crane-crab": {
+    "at": [
+     0.0,
+     5.8,
+     0.0
+    ],
+    "note": "crab origin on the crab rail tops; keep |x| <= 5.5 so the ropes clear the end diaphragms",
+    "travel_x": [
+     -5.5,
+     5.5
+    ]
+   }
+  },
+  "depth": 12,
+  "frame": "free",
+  "gauge": 26,
+  "h": 6.3,
+  "lods": 3,
+  "mount": {
+   "at": "rail top, x = +- 13 (runway girder centres, hall span 32)",
+   "on": "m-runway-16 rails",
+   "y": 26.0
+  },
+  "notes": "Twin 3 m box girders (z +-3, Ochre crane steel, trim role), end carriages with wheels on the runway rails, a walkway and railing on the +z side, crab rails, a festoon on the -z face and an operator cab with an amber window hung under the +x end. Hall span 32, rail gauge 26 (rails 3 m inboard of the column centres). Origin: x 0, z 0, on the rail top. The cab and the walkway make it asymmetric: turn the bridge 180 degrees about Y for the other hand.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (overhead bridge cranes on runway rails, walkway with railing, festoon, hung operator cab)",
+  "round": "r1",
+  "set": "m",
+  "span": 32,
+  "status": "draft",
+  "travel": {
+   "axis": "z",
+   "note": "along the runways between the stops, stop faces 1.5 m inside each run end"
+  },
+  "tri0": 892,
+  "tri1": 174,
+  "tri2": 48,
+  "truth": "D",
+  "w": 27.8
+ },
+ "ladle-crane-bridge-s40": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -17.8,
+    0.046,
+    -5
+   ],
+   [
+    17.8,
+    6.175,
+    5.87
+   ]
+  ],
+  "bounds1": [
+   [
+    -17.8,
+    0.08,
+    -5
+   ],
+   [
+    17.8,
+    6.175,
+    5.87
+   ]
+  ],
+  "bounds2": [
+   [
+    -17.8,
+    0,
+    -5
+   ],
+   [
+    17.8,
+    5.8,
+    5.85
+   ]
+  ],
+  "box": [
+   [
+    -17.9,
+    0,
+    -6
+   ],
+   [
+    17.9,
+    6.3,
+    6
+   ]
+  ],
+  "budget0": 1800,
+  "budget1": 600,
+  "budget2": 150,
+  "children": {
+   "ladle-crane-crab": {
+    "at": [
+     0.0,
+     5.8,
+     0.0
+    ],
+    "note": "crab origin on the crab rail tops; keep |x| <= 9.5 so the ropes clear the end diaphragms",
+    "travel_x": [
+     -9.5,
+     9.5
+    ]
+   }
+  },
+  "depth": 12,
+  "frame": "free",
+  "gauge": 34,
+  "h": 6.3,
+  "lods": 3,
+  "mount": {
+   "at": "rail top, x = +- 17 (runway girder centres, hall span 40)",
+   "on": "m-runway-16 rails",
+   "y": 26.0
+  },
+  "notes": "Twin 3 m box girders (z +-3, Ochre crane steel, trim role), end carriages with wheels on the runway rails, a walkway and railing on the +z side, crab rails, a festoon on the -z face and an operator cab with an amber window hung under the +x end. Hall span 40, rail gauge 34 (rails 3 m inboard of the column centres). Origin: x 0, z 0, on the rail top. The cab and the walkway make it asymmetric: turn the bridge 180 degrees about Y for the other hand.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (overhead bridge cranes on runway rails, walkway with railing, festoon, hung operator cab)",
+  "round": "r1",
+  "set": "m",
+  "span": 40,
+  "status": "draft",
+  "travel": {
+   "axis": "z",
+   "note": "along the runways between the stops, stop faces 1.5 m inside each run end"
+  },
+  "tri0": 964,
+  "tri1": 174,
+  "tri2": 48,
+  "truth": "D",
+  "w": 35.8
+ },
+ "ladle-crane-bridge-s48": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -21.8,
+    0.046,
+    -5
+   ],
+   [
+    21.8,
+    6.175,
+    5.87
+   ]
+  ],
+  "bounds1": [
+   [
+    -21.8,
+    0.08,
+    -5
+   ],
+   [
+    21.8,
+    6.175,
+    5.87
+   ]
+  ],
+  "bounds2": [
+   [
+    -21.8,
+    0,
+    -5
+   ],
+   [
+    21.8,
+    5.8,
+    5.85
+   ]
+  ],
+  "box": [
+   [
+    -21.9,
+    0,
+    -6
+   ],
+   [
+    21.9,
+    6.3,
+    6
+   ]
+  ],
+  "budget0": 1800,
+  "budget1": 600,
+  "budget2": 150,
+  "children": {
+   "ladle-crane-crab": {
+    "at": [
+     0.0,
+     5.8,
+     0.0
+    ],
+    "note": "crab origin on the crab rail tops; keep |x| <= 13.5 so the ropes clear the end diaphragms",
+    "travel_x": [
+     -13.5,
+     13.5
+    ]
+   }
+  },
+  "depth": 12,
+  "frame": "free",
+  "gauge": 42,
+  "h": 6.3,
+  "lods": 3,
+  "mount": {
+   "at": "rail top, x = +- 21 (runway girder centres, hall span 48)",
+   "on": "m-runway-16 rails",
+   "y": 26.0
+  },
+  "notes": "Twin 3 m box girders (z +-3, Ochre crane steel, trim role), end carriages with wheels on the runway rails, a walkway and railing on the +z side, crab rails, a festoon on the -z face and an operator cab with an amber window hung under the +x end. Hall span 48, rail gauge 42 (rails 3 m inboard of the column centres). Origin: x 0, z 0, on the rail top. The cab and the walkway make it asymmetric: turn the bridge 180 degrees about Y for the other hand.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (overhead bridge cranes on runway rails, walkway with railing, festoon, hung operator cab)",
+  "round": "r1",
+  "set": "m",
+  "span": 48,
+  "status": "draft",
+  "travel": {
+   "axis": "z",
+   "note": "along the runways between the stops, stop faces 1.5 m inside each run end"
+  },
+  "tri0": 1036,
+  "tri1": 174,
+  "tri2": 48,
+  "truth": "D",
+  "w": 43.8
+ },
+ "ladle-crane-crab": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -6.075,
+    0.034,
+    -4.275
+   ],
+   [
+    6.075,
+    5.6,
+    4.275
+   ]
+  ],
+  "bounds1": [
+   [
+    -6.075,
+    0,
+    -4.2
+   ],
+   [
+    6.075,
+    5.6,
+    4.2
+   ]
+  ],
+  "bounds2": [
+   [
+    -6,
+    0.8,
+    -4.2
+   ],
+   [
+    6,
+    5.2,
+    4.2
+   ]
+  ],
+  "box": [
+   [
+    -6.2,
+    0,
+    -4.4
+   ],
+   [
+    6.2,
+    6.1,
+    4.4
+   ]
+  ],
+  "budget0": 1200,
+  "budget1": 400,
+  "budget2": 100,
+  "depth": 8.8,
+  "frame": "free",
+  "h": 6.1,
+  "lods": 3,
+  "mount": {
+   "at": [
+    0.0,
+    5.8,
+    0.0
+   ],
+   "note": "origin on the crab rail tops; wheels at x +-4.5 on rails z +-3",
+   "on": "ladle-crane-bridge"
+  },
+  "notes": "Trolley frame on the crab rails, a gunmetal machinery house and motors either side of the big round drum hood (ref 02: one readable disc, a ring port in the top), railing round the deck. The ropes hang from the hood underside through a 2.4 m slot at (0, 1.8, 0).",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 (the crab with a round drum hood on twin girders), ASSET-092 (a hung trolley under a bridge)",
+  "rope_mount": [
+   0.0,
+   1.8,
+   0.0
+  ],
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 578,
+  "tri1": 214,
+  "tri2": 86,
+  "truth": "D",
+  "w": 12.4
+ },
+ "ladle-crane-ropes": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -2.1,
+    -1,
+    -0.8
+   ],
+   [
+    2.1,
+    0,
+    0.8
+   ]
+  ],
+  "bounds1": [
+   [
+    -2.15,
+    -1,
+    -0.15
+   ],
+   [
+    2.15,
+    0,
+    0.15
+   ]
+  ],
+  "box": [
+   [
+    -2.2,
+    -1,
+    -0.9
+   ],
+   [
+    2.2,
+    0,
+    0.9
+   ]
+  ],
+  "budget0": 48,
+  "budget1": 16,
+  "depth": 1.8,
+  "frame": "free",
+  "h": 1,
+  "lods": 2,
+  "mount": {
+   "at": [
+    0.0,
+    1.8,
+    0.0
+   ],
+   "note": "origin at the rope top; four falls hang 1 m to y -1, scale Y to the hook height",
+   "on": "ladle-crane-crab"
+  },
+  "notes": "Four rope falls at (x +-2.0, z +-0.7), 0.2 m, built 1 m tall: scale Y by the drop (from the crab slot to the sheave tops) so the hook height is free. LOD1 is two falls.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ref 03 (rope falls from the crab down to the hook block)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 32,
+  "tri1": 16,
+  "truth": "D",
+  "w": 4.4
+ },
+ "ladle-hung": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -4.6,
+    -6.4,
+    -3.8
+   ],
+   [
+    4.6,
+    1.6,
+    4.3
+   ]
+  ],
+  "bounds1": [
+   [
+    -4.6,
+    -6.4,
+    -3.8
+   ],
+   [
+    4.6,
+    1.6,
+    4.3
+   ]
+  ],
+  "bounds2": [
+   [
+    -4.6,
+    -6.4,
+    -3.291
+   ],
+   [
+    4.6,
+    1.6,
+    3.291
+   ]
+  ],
+  "box": [
+   [
+    -4.6,
+    -6.4,
+    -4.3
+   ],
+   [
+    4.6,
+    1.6,
+    4.3
+   ]
+  ],
+  "budget0": 600,
+  "budget1": 200,
+  "budget2": 50,
+  "depth": 8.6,
+  "frame": "free",
+  "h": 8.0,
+  "lods": 3,
+  "mount": {
+   "at": [
+    0.0,
+    -1.9,
+    0.0
+   ],
+   "note": "origin at the trunnion axis: hooks at y -1.9 on the beam; bottom at -6.4, rim at +1.6",
+   "on": "ladle-crane-beam"
+  },
+  "notes": "The ladle in its hung pose, 7 m across the shell and 8 m tall (about one mech): tapered riveted bowl, two strap bands, a thick lip, a spout toward +z, trunnion pins at x +-4.6 and a slag crust in the glow role. A standing ladle is the meltshop piece; this one carries no foot.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 03 (ladle hung on C hooks, glowing slag), ref 02 (a hung ladle under a crane), the ASSET-085 ladle gantry",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 334,
+  "tri1": 122,
+  "tri2": 40,
+  "truth": "-",
+  "w": 9.2
+ },
+ "m-column-40": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -1.8,
+    0,
+    -1.8
+   ],
+   [
+    3.8,
+    40,
+    1.8
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.8,
+    0,
+    -1.8
+   ],
+   [
+    3.8,
+    39.7,
+    1.8
+   ]
+  ],
+  "bounds2": [
+   [
+    -1.8,
+    0,
+    -1.8
+   ],
+   [
+    3.8,
+    40,
+    1.8
+   ]
+  ],
+  "box": [
+   [
+    -1.8,
+    0,
+    -1.8
+   ],
+   [
+    3.8,
+    40,
+    1.8
+   ]
+  ],
+  "budget0": 300,
+  "budget1": 90,
+  "budget2": 24,
+  "depth": 3.6,
+  "frame": "free",
+  "h": 40,
+  "lods": 3,
+  "notes": "Corbel faces +x (inboard for the -x row; turn it 180 degrees about Y for the +x row). Corbel top 23.4: the runway origin sits on it at x +3.0. Shaft top 40: a truss origin sits on the bearing plate at y 40. Columns stand 16 m apart along Z.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 (hall columns, runway rails), ASSET-092 (lattice and built-up hall columns with a travelling crane)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 182,
+  "tri1": 56,
+  "tri2": 24,
+  "truth": "S",
+  "voxels": [
+   [
+    -1,
+    0,
+    -1,
+    1,
+    40,
+    1
+   ]
+  ],
+  "w": 5.6
+ },
+ "m-monitor-16": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -6,
+    0,
+    -8
+   ],
+   [
+    6,
+    6.3,
+    8
+   ]
+  ],
+  "bounds1": [
+   [
+    -6,
+    0,
+    -8
+   ],
+   [
+    6,
+    6,
+    8
+   ]
+  ],
+  "bounds2": [
+   [
+    -6,
+    0,
+    -8
+   ],
+   [
+    6,
+    6,
+    8
+   ]
+  ],
+  "box": [
+   [
+    -6.2,
+    0,
+    -8.2
+   ],
+   [
+    6.2,
+    6.4,
+    8.2
+   ]
+  ],
+  "budget0": 320,
+  "budget1": 90,
+  "budget2": 24,
+  "depth": 16.4,
+  "frame": "free",
+  "h": 6.4,
+  "lods": 3,
+  "notes": "Ridge lantern, 16 along Z (one column bay) x 12 across: sits on the truss ridge plateau (12 m wide). The glazing is the glow role, both sides of each pane so it reads from inside the hall; the gables are louvred with a dark recess inside; the lid overhangs 0.2.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ASSET-092 (a glazed roof over the work floor; the lantern profile itself is the ASSET-106 PA brief, no kept image shows a monitor roof: kr0 to confirm)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 152,
+  "tri1": 72,
+  "tri2": 20,
+  "truth": "-",
+  "w": 12.4
+ },
+ "m-portal-16x16": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    16,
+    1.2
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    16,
+    1.2
+   ]
+  ],
+  "box": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    16,
+    16,
+    1.2
+   ]
+  ],
+  "budget0": 320,
+  "budget1": 60,
+  "depth": 1.2,
+  "frame": "wall",
+  "h": 16,
+  "lods": 2,
+  "notes": "Kit wall frame (+x along, +z out, lower-left origin). 16 x 16 outer: 2 m jambs, a 12 m clear opening under a 1.6 m lintel; the roller door is rolled up into the drum, whose underside is 13.2 m, so the clear opening is 12 x 13.2 m. The 1 x 2.3 m pilot door in the left jamb is the scale cue. The spec id is m-portal-16x20; the brief for this build asked for 16 x 16.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "kit wall frame (lower-left corner on the wall plane)",
+  "ref": "ASSET-092 (hazard-banded portal frames and a pilot door beside a mech-size opening), ref 02 (hall wall at mech scale)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 246,
+  "tri1": 40,
+  "truth": "S",
+  "voxels": [
+   [
+    0,
+    0,
+    0,
+    2,
+    16,
+    1
+   ],
+   [
+    14,
+    0,
+    0,
+    16,
+    16,
+    1
+   ],
+   [
+    2,
+    14,
+    0,
+    14,
+    16,
+    1
+   ]
+  ],
+  "w": 16
+ },
+ "m-roof-deck-4x8": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -4,
+    0,
+    -2
+   ],
+   [
+    4,
+    0.45,
+    2
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0.3,
+    -2
+   ],
+   [
+    4,
+    0.45,
+    2
+   ]
+  ],
+  "box": [
+   [
+    -4,
+    0,
+    -2
+   ],
+   [
+    4,
+    0.45,
+    2
+   ]
+  ],
+  "budget0": 40,
+  "budget1": 12,
+  "depth": 4,
+  "frame": "free",
+  "h": 0.45,
+  "lods": 2,
+  "notes": "Flat piece: 8 across the slope (x) x 4 along the ridge (z); the roof strip on top, a dark recess underside with trim purlins. Tilt it to the truss pitch when placing (the kit frame of roof pieces has +x along the ridge; this one has +z along it so a hall needs no rotation).",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ASSET-092 (roof sheeting and glazing seen from inside a hall)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 36,
+  "tri1": 10,
+  "truth": "-",
+  "w": 8
+ },
+ "m-runway-16": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -1.725,
+    0,
+    -8
+   ],
+   [
+    0.8,
+    2.6,
+    8
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.725,
+    0,
+    -8
+   ],
+   [
+    0.7,
+    2.6,
+    8
+   ]
+  ],
+  "bounds2": [
+   [
+    -1.7,
+    0,
+    -8
+   ],
+   [
+    0.7,
+    2.6,
+    8
+   ]
+  ],
+  "box": [
+   [
+    -1.8,
+    0,
+    -8
+   ],
+   [
+    0.8,
+    2.6,
+    8
+   ]
+  ],
+  "budget0": 200,
+  "budget1": 60,
+  "budget2": 16,
+  "depth": 16,
+  "frame": "free",
+  "h": 2.6,
+  "lods": 3,
+  "notes": "Origin: girder centre, underside at y 0. On the column corbel at x +3.0 from the column centre (the -x row; mirror for +x), y 23.4: rail top y 26.0. The 1 m service walk and its railing are on the wall side (-x here), clear of the column flange. Runs 16 m between column stations. Voxels are 1 m cells (the 1.4 m girder rounds to 2).",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (crane runway girders on corbels, a service walk with railing)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 170,
+  "tri1": 36,
+  "tri2": 14,
+  "truth": "S",
+  "voxels": [
+   [
+    -1,
+    0,
+    -8,
+    1,
+    3,
+    8
+   ]
+  ],
+  "w": 2.6
+ },
+ "m-runway-stop": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -1,
+    0,
+    -1.5
+   ],
+   [
+    1,
+    2,
+    1.5
+   ]
+  ],
+  "box": [
+   [
+    -1.0,
+    0,
+    -1.5
+   ],
+   [
+    1.0,
+    2.0,
+    1.5
+   ]
+  ],
+  "budget0": 150,
+  "depth": 3.0,
+  "frame": "free",
+  "h": 2.0,
+  "lods": 1,
+  "notes": "End buffer: origin on the girder top (y 2.4 of the runway) over the rail, centred on the stop position; the hazard face looks +z (turn it for the far end).",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ASSET-092 (hazard-banded steel at a crane and gantry)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 22,
+  "truth": "D",
+  "w": 2.0
+ },
+ "m-truss-s32": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -16.9,
+    0,
+    -0.5
+   ],
+   [
+    16.9,
+    4.9,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -16.25,
+    0,
+    -0.5
+   ],
+   [
+    16.25,
+    4.9,
+    0.5
+   ]
+  ],
+  "bounds2": [
+   [
+    -16.064,
+    0,
+    -0.5
+   ],
+   [
+    16.064,
+    4.9,
+    0.5
+   ]
+  ],
+  "box": [
+   [
+    -17.0,
+    0,
+    -0.5
+   ],
+   [
+    17.0,
+    5.0,
+    0.5
+   ]
+  ],
+  "budget0": 420,
+  "budget1": 120,
+  "budget2": 30,
+  "depth": 1.0,
+  "frame": "free",
+  "h": 5.0,
+  "lods": 3,
+  "notes": "Origin: span centre, bottom chord underside at y 0 (mount at y 40 on the column tops, end verticals on the column centres, span 32 between column centres). Top chord centre line at 2.4 at the eaves, 4.60 on the 12 m ridge plateau (the monitor sits there, its base at y 4.90). Built at three spans from one function.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (long-span roof trusses over crane runways)",
+  "ridge_y": 4.6,
+  "round": "r1",
+  "set": "m",
+  "span": 32,
+  "status": "draft",
+  "tri0": 196,
+  "tri1": 88,
+  "tri2": 30,
+  "truth": "-",
+  "w": 34.0
+ },
+ "m-truss-s40": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -20.9,
+    0,
+    -0.5
+   ],
+   [
+    20.9,
+    5.78,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -20.25,
+    0,
+    -0.5
+   ],
+   [
+    20.25,
+    5.78,
+    0.5
+   ]
+  ],
+  "bounds2": [
+   [
+    -20.064,
+    0,
+    -0.5
+   ],
+   [
+    20.064,
+    5.78,
+    0.5
+   ]
+  ],
+  "box": [
+   [
+    -21.0,
+    0,
+    -0.5
+   ],
+   [
+    21.0,
+    5.880000000000001,
+    0.5
+   ]
+  ],
+  "budget0": 420,
+  "budget1": 120,
+  "budget2": 30,
+  "depth": 1.0,
+  "frame": "free",
+  "h": 5.88,
+  "lods": 3,
+  "notes": "Origin: span centre, bottom chord underside at y 0 (mount at y 40 on the column tops, end verticals on the column centres, span 40 between column centres). Top chord centre line at 2.4 at the eaves, 5.48 on the 12 m ridge plateau (the monitor sits there, its base at y 5.78). Built at three spans from one function.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (long-span roof trusses over crane runways)",
+  "ridge_y": 5.48,
+  "round": "r1",
+  "set": "m",
+  "span": 40,
+  "status": "draft",
+  "tri0": 228,
+  "tri1": 104,
+  "tri2": 30,
+  "truth": "-",
+  "w": 42.0
+ },
+ "m-truss-s48": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -24.9,
+    0,
+    -0.5
+   ],
+   [
+    24.9,
+    6.66,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    -24.25,
+    0,
+    -0.5
+   ],
+   [
+    24.25,
+    6.66,
+    0.5
+   ]
+  ],
+  "bounds2": [
+   [
+    -24.064,
+    0,
+    -0.5
+   ],
+   [
+    24.064,
+    6.66,
+    0.5
+   ]
+  ],
+  "box": [
+   [
+    -25.0,
+    0,
+    -0.5
+   ],
+   [
+    25.0,
+    6.76,
+    0.5
+   ]
+  ],
+  "budget0": 420,
+  "budget1": 120,
+  "budget2": 30,
+  "depth": 1.0,
+  "frame": "free",
+  "h": 6.76,
+  "lods": 3,
+  "notes": "Origin: span centre, bottom chord underside at y 0 (mount at y 40 on the column tops, end verticals on the column centres, span 48 between column centres). Top chord centre line at 2.4 at the eaves, 6.36 on the 12 m ridge plateau (the monitor sits there, its base at y 6.66). Built at three spans from one function.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ASSET-092 (long-span roof trusses over crane runways)",
+  "ridge_y": 6.36,
+  "round": "r1",
+  "set": "m",
+  "span": 48,
+  "status": "draft",
+  "tri0": 260,
+  "tri1": 104,
+  "tri2": 30,
+  "truth": "-",
+  "w": 50.0
+ },
+ "mezz-deck-8": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    1,
+    4
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    1,
+    4
+   ]
+  ],
+  "box": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    4,
+    1.0,
+    4
+   ]
+  ],
+  "budget0": 160,
+  "budget1": 32,
+  "depth": 8,
+  "frame": "free",
+  "h": 1.0,
+  "lods": 2,
+  "notes": "Origin: footprint centre, underside at y 0; set it on the leg caps (y 8 and 16). Grating bars 0.3 wide over a dark plate, a perimeter frame; chains in 8 m steps.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ref 03 (catwalk and grated deck layers), ASSET-092 (a mezzanine gallery along the wall)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 100,
+  "tri1": 10,
+  "truth": "S",
+  "voxels": [
+   [
+    -4,
+    0,
+    -4,
+    4,
+    1,
+    4
+   ]
+  ],
+  "w": 8,
+  "walkable": [
+   {
+    "note": "grated top (mech-walkable), underside at y 0",
+    "rect": [
+     -4,
+     -4,
+     4,
+     4
+    ],
+    "y": 1.0
+   }
+  ]
+ },
+ "mezz-ladder-8": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -0.625,
+    0,
+    -0.375
+   ],
+   [
+    0.625,
+    8,
+    0.775
+   ]
+  ],
+  "bounds1": [
+   [
+    -0.625,
+    0,
+    -0.4
+   ],
+   [
+    0.625,
+    8,
+    0.775
+   ]
+  ],
+  "box": [
+   [
+    -0.7,
+    0,
+    -0.4
+   ],
+   [
+    0.7,
+    8,
+    0.8
+   ]
+  ],
+  "budget0": 180,
+  "budget1": 40,
+  "depth": 1.2,
+  "frame": "free",
+  "h": 8,
+  "lods": 2,
+  "notes": "Caged ladder, 8 m: two rails, 0.8 m rungs, two hoops and two cage straps from 2.4 m. Origin: footprint centre on the floor; the ladder is at z -0.3 (wall on its -z side), the cage opens to +z.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ref 03 (ladders between deck layers), ASSET-092",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 152,
+  "tri1": 40,
+  "truth": "-",
+  "w": 1.4
+ },
+ "mezz-leg-8": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -1,
+    0,
+    -1
+   ],
+   [
+    1,
+    8,
+    1
+   ]
+  ],
+  "bounds1": [
+   [
+    -1,
+    0,
+    -1
+   ],
+   [
+    1,
+    8,
+    1
+   ]
+  ],
+  "box": [
+   [
+    -1,
+    0,
+    -1
+   ],
+   [
+    1,
+    8,
+    1
+   ]
+  ],
+  "budget0": 240,
+  "budget1": 80,
+  "depth": 2,
+  "frame": "free",
+  "h": 8,
+  "lods": 2,
+  "notes": "2 x 2 x 8 braced leg: four 0.4 posts, X braces in two 4 m bays, a tie ring at 4. Origin: footprint centre on the floor; stacks to 16 on the cap plate. The voxel is a solid 2 x 2 column; the mesh is open lattice (the mech is blocked either way).",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ref 03 (X-braced steel legs under catwalk decks)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 212,
+  "tri1": 52,
+  "truth": "S",
+  "voxels": [
+   [
+    -1,
+    0,
+    -1,
+    1,
+    8,
+    1
+   ]
+  ],
+  "w": 2
+ },
+ "mezz-rail-8": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -4,
+    0,
+    -0.15
+   ],
+   [
+    4,
+    1.175,
+    0.15
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0,
+    -0.15
+   ],
+   [
+    4,
+    1.175,
+    0.15
+   ]
+  ],
+  "box": [
+   [
+    -4,
+    0,
+    -0.15
+   ],
+   [
+    4,
+    1.2,
+    0.15
+   ]
+  ],
+  "budget0": 120,
+  "budget1": 24,
+  "depth": 0.3,
+  "frame": "free",
+  "h": 1.2,
+  "lods": 2,
+  "notes": "8 m of guard rail 1.1 m high: posts at x -3, -1, 1, 3 (so runs chain with no double post), top and mid rail, a toe plate. Origin: run centre on the deck top, y 0.",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ref 03 (railings and toe plates on every catwalk), ASSET-092",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 54,
+  "tri1": 22,
+  "truth": "-",
+  "w": 8
+ },
+ "mezz-stair-8": {
+  "asset": "ASSET-106",
+  "bounds0": [
+   [
+    -1.575,
+    0,
+    -3.9
+   ],
+   [
+    1.575,
+    9.063,
+    3.9
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.5,
+    0,
+    -3.9
+   ],
+   [
+    1.5,
+    8,
+    3.9
+   ]
+  ],
+  "box": [
+   [
+    -1.7,
+    0,
+    -3.9
+   ],
+   [
+    1.7,
+    9.1,
+    3.9
+   ]
+  ],
+  "budget0": 340,
+  "budget1": 80,
+  "depth": 7.8,
+  "frame": "free",
+  "h": 9.1,
+  "lods": 2,
+  "notes": "Switchback stair, 8 m rise: flight A up along +z from y 0 at z -3.9 to the landing (y 4, z 2.1 to 3.9), flight B back along -z to y 8 at z -3.9. 1.4 m flights (pilot scale: a view piece, mech cannot climb it), 0.2 riser x 0.3 tread, Ochre stringers. Origin: footprint centre on the lower floor. The top lands on a deck edge at z -3.9 (turn it 180 degrees about Y for the other hand).",
+  "package": "hall",
+  "pending_id": true,
+  "pivot": "see notes (footprint centre on y 0 unless a mount is named)",
+  "ref": "ref 02 and ref 03 (steel stairs between catwalk layers), ASSET-092 (stairs up the gallery)",
+  "round": "r1",
+  "set": "m",
+  "status": "draft",
+  "tri0": 268,
+  "tri1": 42,
+  "truth": "-",
+  "w": 3.4
+ }
+}
