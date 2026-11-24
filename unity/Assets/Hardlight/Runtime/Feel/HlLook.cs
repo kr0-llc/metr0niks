@@ -148,7 +148,7 @@ namespace Hardlight.Runtime.Feel
             BloomThreshold = UcBloomThreshold, BloomIntensity = UcBloomIntensity, BloomScatter = UcBloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = UcLut,
             PostExposure = UcExposure, ContrastAdd = UcContrast, LutKind = 1, FlatShadow = new Color(0.44f, 0.60f, 0.66f, 1f),
         };
-        public const float UcLut = 0.85f, UcBloomThreshold = 1.35f, UcBloomIntensity = 1.9f, UcBloomScatter = 0.7f, UcExposure = -0.3f, UcContrast = 6f;
+        public const float UcLut = 0.85f, UcBloomThreshold = 1.2f, UcBloomIntensity = 2.6f, UcBloomScatter = 0.7f, UcExposure = 0f, UcContrast = 6f;
 
         public static readonly LookValues Day = new LookValues
         {
