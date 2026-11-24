@@ -31,7 +31,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(MoltenRules.Wanted(true, false, false), "smog off: today's game");
             Assert.IsFalse(MoltenRules.Wanted(false, true, false), "not the Foundry");
             Assert.IsFalse(MoltenRules.Wanted(true, true, true), "quality low");
-            Assert.IsFalse(HlDayNight.SmogFor(true, false), "look smog is off by default");
+            Assert.IsFalse(HlDayNight.SmogFor(true, false), "smog off (the setup turns the default off)");
         }
 
         [Test] public void Pools_StandOnlyOnPourHazardRects_ScaledInsideThem()

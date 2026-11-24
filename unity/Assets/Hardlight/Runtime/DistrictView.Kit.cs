@@ -38,6 +38,7 @@ namespace Hardlight.Runtime
         readonly Dictionary<int, List<int>> fkByOwner = new Dictionary<int, List<int>>();
         readonly HashSet<Material> fkStreet = new HashSet<Material>();
         readonly KitBuffer fkBuf = new KitBuffer();
+        bool fkWorks;   // the works palette as the kit was last merged (FoundryWorks.Active)
         readonly Color32[] fkColour = new Color32[Bands * 64 * 3]; readonly bool[] fkColourSet = new bool[Bands * 64 * 3];
         Material[] fkMats; Texture2D fkAtlas, fkAtlasH; bool fkAtlasOwned; MeshRenderer fkProbe;
         readonly Dictionary<int, Material[]> fkMatsBy = new Dictionary<int, Material[]>();   // a chunk's materials by the mask of its non-empty slots
@@ -97,7 +98,9 @@ namespace Hardlight.Runtime
         {
             if (district == null) return;
             GroundLook();   // `look ground` and `look quality` (DistrictView.Ground.cs)
-            if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && (fkKinds != LookProfile.Kinds || fkWarm != LookProfile.KitWarm))) MountFoundryKit();
+            bool wk = FoundryWorks.Active; bool worksFlip = wk != fkWorks; fkWorks = wk;
+            if (worksFlip) { Recolour(); Feel.HlFacadeHalls.SyncWarm(); }
+            if (worksFlip || LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && (fkKinds != LookProfile.Kinds || fkWarm != LookProfile.KitWarm))) MountFoundryKit();
             else if (FoundryKitMounted && HeroesWanted != FoundryHeroesMounted) MountHeroes();   // `look heroes on|off` (DistrictView.Heroes.cs)
         }
 
@@ -316,9 +319,10 @@ namespace Hardlight.Runtime
                 return;
             }
             bool warm = LookProfile.KitWarm && it.Kind == KitBuilding.Hall;
+            var wMass = FoundryWorks.Active ? FoundryWorks.HallMass : KitWarmMass; var wTrim = FoundryWorks.Active ? FoundryWorks.HallTrim : KitWarmTrim;
             int massTone = it.Piece == KitCatalog.BayPlated ? 0 : 1;
-            mass = warm ? KitWarm(KitWarmMass, massTone) : KitColour(it.Mass, it.X, massTone);
-            trim = warm ? KitWarm(KitWarmTrim, it.Tone) : KitColour(it.Trim, it.X, it.Tone);
+            mass = warm ? KitWarm(wMass, massTone) : KitColour(it.Mass, it.X, massTone);
+            trim = warm ? KitWarm(wTrim, it.Tone) : KitColour(it.Trim, it.X, it.Tone);
             if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
         }
 
