@@ -579,7 +579,7 @@ Shader "Hardlight/InkLit"
                         {
                             float hac = abs(dot(hv, float2(-dh.y, dh.x))), hhw = 2.4 + 0.07 * hal;
                             float hf = smoothstep(2.0, 22.0, hal) * pow(saturate(1.0 - hal / 80.0), 1.6);   // fades in and out, no straight end
-                            wetAdd += float3(_HlHoloCol.r, _HlHoloCol.g * 0.4, _HlHoloCol.b * 0.4) * (exp(-2.4 * (hac / hhw) * (hac / hhw)) * hf * 1.1 * lerp(0.3, 1.0, puddle0) * _HlWetCam.w);   // saturated red where it lands in puddles
+                            wetAdd += float3(_HlHoloCol.r, _HlHoloCol.g * 0.4, _HlHoloCol.b * 0.4) * (exp(-2.4 * (hac / hhw) * (hac / hhw)) * hf * 0.5 * lerp(0.2, 1.0, puddle0) * _HlWetCam.w);   // saturated red where it lands in puddles
                         }
                     }
                     // lane marks and crossings (a brighter albedo than the asphalt) catch more of the light
