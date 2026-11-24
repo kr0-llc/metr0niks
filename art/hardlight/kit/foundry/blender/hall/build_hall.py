@@ -30,7 +30,14 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hall_common import (K, Piece, P, bx, cprism, hazard_side, hz_box, railing, ladder, stair, hook, check_box,
-                         band, disc, beam, cyl, h_section, festoon_x)
+                         band, disc, cyl, h_section, festoon_x)
+from hall_common import beam as _beam
+
+
+def beam(p, a, b, t, role, strip, caps=(True, True), tw=None):
+    """hall_common's beam, closed at both ends by default (an open end shows its back faces)."""
+    _beam(p, a, b, t, role, strip, caps=caps, tw=tw)
+
 
 PIECES = {}
 
@@ -42,7 +49,7 @@ def piece(pid, **meta):
     return reg
 
 
-def Hn(p, a, b, t=0.4, tw=None, role='mass', strip='trim', caps=(False, False)):
+def Hn(p, a, b, t=0.4, tw=None, role='mass', strip='trim', caps=(True, True)):
     beam(p, a, b, t, role, strip, caps=caps, tw=tw)
 
 
@@ -66,7 +73,7 @@ def column(lod):
     cprism(p, HSEC, 1.6, 39.7, 'mass', 'plated', top=(lod == 1))
     if lod == 1:
         bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLR')
-        bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTR')
+        bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTRB')
         Hn(p, (1.0, 19.6, 0), (3.4, 22.0, 0), t=1.4, tw=0.5)
         Hn(p, (1.0, 35.6, 0), (3.2, 39.5, 0), t=1.4, tw=0.5)
         return p
@@ -75,8 +82,8 @@ def column(lod):
     hz_box(p, -1.15, 1.15, 1.6, 3.6, -1.15, 1.15, 'FKLR', 'T', 'mass', 'plated', w=0.7)   # hazard guard ring at mech height
     for y in (8.0, 14.0, 20.0, 29.0, 35.0):                                         # collar straps
         bx(p, -1.12, 1.12, y, y + 0.25, -1.12, 1.12, 'mass', 'trim', faces='FKLRT')
-    bx(p, -1.2, 1.2, 39.7, 40.0, -1.2, 1.2, 'mass', 'plated', faces='FKLRT')       # bearing plate under the truss
-    bx(p, 1.0, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTR')         # runway corbel
+    bx(p, -1.2, 1.2, 39.7, 40.0, -1.2, 1.2, 'mass', 'plated', faces='FKLRTB')       # bearing plate under the truss
+    bx(p, 1.0, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTRB')         # runway corbel
     Hn(p, (1.0, 19.6, 0), (3.4, 22.0, 0), t=1.4, tw=0.5)                            # corbel brace
     Hn(p, (1.0, 35.6, 0), (3.2, 39.5, 0), t=1.4, tw=0.5)                            # knee brace to the truss
     return p
@@ -97,24 +104,24 @@ def _truss(span):
         p = P('m-truss-s%d' % span, box)
         if lod == 2:
             bx(p, -hs, hs, 0, 0.6, -0.5, 0.5, 'mass', 'plated', faces='FKTB')
-            Hn(p, (-hs, ye, 0), (-6, yr, 0), t=1.0, tw=0.6)
-            Hn(p, (6, yr, 0), (hs, ye, 0), t=1.0, tw=0.6)
+            Hn(p, (-hs, ye, 0), (-6, yr, 0), t=1.0, tw=0.6, caps=(False, False))
+            Hn(p, (6, yr, 0), (hs, ye, 0), t=1.0, tw=0.6, caps=(False, False))
             bx(p, -6, 6, yr - 0.3, yr + 0.3, -0.5, 0.5, 'mass', 'plated', faces='FKT')
             return p
         Hn(p, (-hs, 0.3, 0), (hs, 0.3, 0), t=1.0, tw=0.6, caps=(True, True))              # bottom chord
-        Hn(p, (-hs, ye, 0), (-6, yr, 0), t=1.0, tw=0.6, caps=(True, False))               # top chord: eave to ridge plateau
+        Hn(p, (-hs, ye, 0), (-6, yr, 0), t=1.0, tw=0.6, caps=(True, True))               # top chord: eave to ridge plateau
         Hn(p, (-6, yr, 0), (6, yr, 0), t=1.0, tw=0.6)
-        Hn(p, (6, yr, 0), (hs, ye, 0), t=1.0, tw=0.6, caps=(False, True))
+        Hn(p, (6, yr, 0), (hs, ye, 0), t=1.0, tw=0.6, caps=(True, True))
         if lod == 1:                                                                       # silhouette web: 8 m panels, Pratt
             nodes = [-hs]
             while nodes[-1] + 8 < -1e-6:
                 nodes.append(nodes[-1] + 8)
             nodes.append(0.0)
             for a, b in zip(nodes, nodes[1:]):
-                Hn(p, (a, yt(a) - 0.3, 0), (b, 0.6, 0), t=0.6, tw=0.5)
-                Hn(p, (-a, yt(-a) - 0.3, 0), (-b, 0.6, 0), t=0.6, tw=0.5)
+                Hn(p, (a, yt(a) - 0.3, 0), (b, 0.6, 0), t=0.6, tw=0.5, caps=(False, False))
+                Hn(p, (-a, yt(-a) - 0.3, 0), (-b, 0.6, 0), t=0.6, tw=0.5, caps=(False, False))
             for x in (-hs, hs):
-                Hn(p, (x, 0.6, 0), (x, yt(x) - 0.3, 0), t=0.6, tw=0.5)
+                Hn(p, (x, 0.6, 0), (x, yt(x) - 0.3, 0), t=0.6, tw=0.5, caps=(False, False))
             return p
         xs = [-hs + 4 * i for i in range(int(span / 4) + 1)]
         for x in xs:                                                                       # verticals every 4 m
@@ -150,8 +157,8 @@ def roof_deck(lod):
     if lod == 1:
         return p
     bx(p, -4, 4, 0.3, 0.45, -2, 2, 'glass', 'panel', faces='B')
-    for x in (-3.0, -1.0, 1.0, 3.0):
-        bx(p, x - 0.15, x + 0.15, 0, 0.3, -2, 2, 'trim', 'trim', faces='LRB')
+    for x in (-2.0, 2.0):
+        bx(p, x - 0.15, x + 0.15, 0, 0.3, -2, 2, 'trim', 'trim', faces='FKLRB')
     return p
 
 
@@ -166,7 +173,7 @@ def monitor(lod):
     if lod == 2:
         bx(p, -6, 6, 0, 0.8, -8, 8, 'mass', 'plated', faces='FKLR')
         bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'glow', 'glazing', faces='LR')
-        bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'mass', 'roller', faces='FK')
+        bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'mass', 'roller', faces='FKT')
         for s in (-1, 1):
             p.face([(s * 6, 4, -8), (0, 6, -8), (0, 6, 8), (s * 6, 4, 8)], 'mass', 'roof', hint=(s * 0.316, 0.949, 0))
         return p
@@ -205,8 +212,8 @@ def monitor(lod):
              'Voxels are 1 m cells (the 1.4 m girder rounds to 2).')
 def runway(lod):
     p = P('m-runway-16', ((-1.8, 0, -8), (0.8, 2.6, 8)))
-    bx(p, -0.7, 0.7, 0, 2.4, -8, 8, 'mass', 'plated', faces='FKTBLR' if lod < 2 else 'FKT')
-    bx(p, -0.15, 0.15, 2.4, 2.6, -8, 8, 'trim', 'trim', faces='TLR' if lod == 2 else 'FKTLR')   # the crane rail
+    bx(p, -0.7, 0.7, 0, 2.4, -8, 8, 'mass', 'plated', faces='FKTBLR' if lod < 2 else 'FKTLR')
+    bx(p, -0.15, 0.15, 2.4, 2.6, -8, 8, 'trim', 'trim', faces='T' if lod == 2 else 'FKTLR')   # the crane rail
     if lod == 2:
         bx(p, -1.7, -0.7, 1.05, 1.2, -8, 8, 'mass', 'panel', faces='T')
         return p
@@ -279,13 +286,14 @@ def mezz_deck(lod):
         bx(p, -4, 4, 0, 1.0, -4, 4, 'mass', 'plated', faces='FKLR')
         p.face([(-4, 1.0, -4), (4, 1.0, -4), (4, 1.0, 4), (-4, 1.0, 4)], 'mass', 'trim', hint=(0, 1, 0))
         return p
-    bx(p, -4, 4, 0, 1.0, -4, -3.6, 'mass', 'plated', faces='FKTLR')
-    bx(p, -4, 4, 0, 1.0, 3.6, 4, 'mass', 'plated', faces='FKTLR')
-    bx(p, -4, -3.6, 0, 1.0, -3.6, 3.6, 'mass', 'plated', faces='LTK')
-    bx(p, 3.6, 4, 0, 1.0, -3.6, 3.6, 'mass', 'plated', faces='RTK')
+    bx(p, -4, 4, 0, 1.0, -4, -3.6, 'mass', 'plated', faces='FKTBLR')
+    bx(p, -4, 4, 0, 1.0, 3.6, 4, 'mass', 'plated', faces='FKTBLR')
+    bx(p, -4, -3.6, 0, 1.0, -3.6, 3.6, 'mass', 'plated', faces='FKLRTB')
+    bx(p, 3.6, 4, 0, 1.0, -3.6, 3.6, 'mass', 'plated', faces='FKLRTB')
     for z in (-2.0, 0.0, 2.0):
         bx(p, -3.6, 3.6, 0, 0.6, z - 0.15, z + 0.15, 'mass', 'trim', faces='FKB')
     p.face([(-3.6, 0.8, -3.6), (3.6, 0.8, -3.6), (3.6, 0.8, 3.6), (-3.6, 0.8, 3.6)], 'glass', 'panel', hint=(0, 1, 0))
+    p.face([(-3.6, 0.79, -3.6), (3.6, 0.79, -3.6), (3.6, 0.79, 3.6), (-3.6, 0.79, 3.6)], 'glass', 'panel', hint=(0, -1, 0))
     for k in range(8):
         z = -3.15 + 0.9 * k
         bx(p, -3.6, 3.6, 0.8, 1.0, z - 0.15, z + 0.15, 'mass', 'trim', faces='TFK')
@@ -308,15 +316,15 @@ def mezz_leg(lod):
         return p
     for ya, yb in ((0.3, 4.0), (4.0, 7.7)):
         for sz in (-1, 1):
-            Hn(p, (-c, ya, sz * c), (c, yb, sz * c), t=0.25, role='mass', strip='trim')
-            Hn(p, (c, ya, sz * c), (-c, yb, sz * c), t=0.25, role='mass', strip='trim')
+            Hn(p, (-c, ya, sz * c), (c, yb, sz * c), t=0.25, role='mass', strip='trim', caps=(False, False))
+            Hn(p, (c, ya, sz * c), (-c, yb, sz * c), t=0.25, role='mass', strip='trim', caps=(False, False))
         for sx in (-1, 1):
-            Hn(p, (sx * c, ya, -c), (sx * c, yb, c), t=0.25, role='mass', strip='trim')
-            Hn(p, (sx * c, ya, c), (sx * c, yb, -c), t=0.25, role='mass', strip='trim')
+            Hn(p, (sx * c, ya, -c), (sx * c, yb, c), t=0.25, role='mass', strip='trim', caps=(False, False))
+            Hn(p, (sx * c, ya, c), (sx * c, yb, -c), t=0.25, role='mass', strip='trim', caps=(False, False))
     for z in (-c, c):
-        Hn(p, (-c, 4.0, z), (c, 4.0, z), t=0.25, role='mass', strip='trim')
+        Hn(p, (-c, 4.0, z), (c, 4.0, z), t=0.25, role='mass', strip='trim', caps=(False, False))
     for x in (-c, c):
-        Hn(p, (x, 4.0, -c), (x, 4.0, c), t=0.25, role='mass', strip='trim')
+        Hn(p, (x, 4.0, -c), (x, 4.0, c), t=0.25, role='mass', strip='trim', caps=(False, False))
     return p
 
 
@@ -344,7 +352,8 @@ def mezz_stair(lod):
     p = P('mezz-stair-8', ((-1.7, 0, -3.9), (1.7, 9.1, 3.9)))
     if lod == 1:
         for x0, x1, za, zb, ya, yb in ((-1.5, -0.1, -3.9, 2.1, 0.0, 4.0), (0.1, 1.5, 2.1, -3.9, 4.0, 8.0)):
-            p.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], 'trim', 'trim', hint=(0, 1, 0.4 if zb > za else -0.4))
+            p.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], 'trim', 'trim', hint=(0, 1, -0.4 if zb > za else 0.4))
+            p.face([(x0, max(ya - 0.03, 0.0), za), (x1, max(ya - 0.03, 0.0), za), (x1, yb - 0.03, zb), (x0, yb - 0.03, zb)], 'trim', 'trim', hint=(0, -1, 0.4 if zb > za else -0.4))
             sl = (yb - ya) / (zb - za); z0 = za + (0.75 if ya == 0 else 0.0) * (1 if zb > za else -1)
             for x in (x0 + 0.15, x1 - 0.15):
                 beam(p, (x, ya + 0.2 + sl * (z0 - za) - 0.45, z0), (x, yb - 0.25, zb + 0.2 * (1 if za > zb else -1)), 0.3, 'trim', 'trim')
@@ -375,18 +384,18 @@ def mezz_ladder(lod):
     p = P('mezz-ladder-8', ((-0.7, 0, -0.4), (0.7, 8, 0.8)))
     if lod == 1:
         for s in (-1, 1):
-            beam(p, (s * 0.3, 0, -0.3), (s * 0.3, 8, -0.3), 0.2, 'trim', 'trim')
-        beam(p, (-0.3, 4.0, -0.3), (0.3, 4.0, -0.3), 0.2, 'trim', 'trim')
+            beam(p, (s * 0.3, 0, -0.3), (s * 0.3, 8, -0.3), 0.2, 'trim', 'trim', caps=(False, False))
+        beam(p, (-0.3, 4.0, -0.3), (0.3, 4.0, -0.3), 0.2, 'trim', 'trim', caps=(False, False))
         for s in (-1, 1):
-            beam(p, (s * 0.55, 2.4, 0.7), (s * 0.55, 8, 0.7), 0.15, 'trim', 'trim')
+            beam(p, (s * 0.55, 2.4, 0.7), (s * 0.55, 8, 0.7), 0.15, 'trim', 'trim', caps=(False, False))
         return p
     ladder(p, 0.0, -0.3, 0.0, 8.0, along='x', w=0.6, pitch=0.8)
     for y in (3.6, 6.4):
-        beam(p, (-0.55, y, -0.3), (-0.55, y, 0.7), 0.15, 'trim', 'trim')
-        beam(p, (0.55, y, -0.3), (0.55, y, 0.7), 0.15, 'trim', 'trim')
-        beam(p, (-0.55, y, 0.7), (0.55, y, 0.7), 0.15, 'trim', 'trim')
+        beam(p, (-0.55, y, -0.3), (-0.55, y, 0.7), 0.15, 'trim', 'trim', caps=(False, False))
+        beam(p, (0.55, y, -0.3), (0.55, y, 0.7), 0.15, 'trim', 'trim', caps=(False, False))
+        beam(p, (-0.55, y, 0.7), (0.55, y, 0.7), 0.15, 'trim', 'trim', caps=(False, False))
     for s in (-1, 1):
-        beam(p, (s * 0.55, 2.4, 0.7), (s * 0.55, 8, 0.7), 0.15, 'trim', 'trim')
+        beam(p, (s * 0.55, 2.4, 0.7), (s * 0.55, 8, 0.7), 0.15, 'trim', 'trim', caps=(False, False))
     return p
 
 
@@ -416,7 +425,7 @@ def _bridge(span):
                 cyl(p, 'x', 0.6, zc, 0.6, xc - 0.3, xc + 0.3, 'glass', 'panel', sides=8 if lod == 0 else 6, caps=(True, True) if lod == 0 else (False, False))
         for sz in (-1, 1):
             zc = sz * 3.0
-            bx(p, -hx, hx, 2.6, 5.6, zc - 0.7, zc + 0.7, 'trim', 'plated', faces='FKTB' if lod < 2 else 'FKT')
+            bx(p, -hx, hx, 2.6, 5.6, zc - 0.7, zc + 0.7, 'trim', 'plated', faces='FKTBLR' if lod < 2 else 'FKTLR')
             bx(p, -hx + 1.0, hx - 1.0, 5.6, 5.8, zc - 0.15, zc + 0.15, 'trim', 'trim', faces='FKTLR' if lod < 2 else 'T')   # crab rails
             if lod == 0:
                 x = -hx + 2.0
@@ -478,7 +487,7 @@ def crab(lod):
         for xc in (-4.5, 4.5):
             if lod == 2:
                 continue
-            cyl(p, 'z', xc, 0.45, 0.45, zc - 0.2, zc + 0.2, 'glass', 'panel', sides=8 if lod == 0 else 6, caps=(lod == 0, lod == 0))
+            cyl(p, 'z', xc, 0.45, 0.45, zc - 0.2, zc + 0.2, 'glass', 'panel', sides=8 if lod == 0 else 6, caps=(True, True))
     f = 'FKTBLR' if lod < 2 else 'FKTLR'
     bx(p, -6, 6, 0.8, 1.8, -4.2, -1.2, 'mass', 'plated', faces=f)
     bx(p, -6, 6, 0.8, 1.8, 1.2, 4.2, 'mass', 'plated', faces=f)
@@ -492,6 +501,7 @@ def crab(lod):
     if lod == 1 or lod == 0:
         band(p, 0, 0, 1.7, 5.2, 1.7, 5.6, sides, 'trim', 'trim')                    # ring port
         band(p, 0, 0, 1.7, 5.6, 1.4, 5.6, sides, 'trim', 'trim')
+        band(p, 0, 0, 1.4, 5.3, 1.4, 5.6, sides, 'trim', 'trim', inner=True)
         disc(p, 0, 0, 1.4, 5.3, sides, True, 'glass', 'panel')
     if lod == 0:
         band(p, 0, 0, 2.9, 3.1, 3.05, 3.1, sides, 'trim', 'trim')
@@ -528,6 +538,8 @@ def beam_piece(lod):
             bx(p, s * 4.85 - 0.2, s * 4.85 + 0.2, -2.5, -1.0, -0.2, 0.2, 'trim', 'trim', faces='FKLR')
         return p
     hz_box(p, -5, 5, -1.9, -1.0, -1, 1, 'LR', 'FKTB', 'mass', 'plated', w=0.6)
+    for sx in (-1, 1):                                                       # backing under the hazard stripes
+        p.face([(sx * 4.97, -1.9, -1), (sx * 4.97, -1.0, -1), (sx * 4.97, -1.0, 1), (sx * 4.97, -1.9, 1)], 'glass', 'panel', hint=(sx, 0, 0))
     for x in (-2.0, 2.0):
         bx(p, x - 0.6, x + 0.6, -1.0, 0.0, -0.9, 0.9, 'mass', 'plated', faces='FKTLR')
     for s in (-1, 1):
@@ -546,7 +558,7 @@ def ropes(lod):
     p = P('ladle-crane-ropes', ((-2.2, -1, -0.9), (2.2, 0, 0.9)))
     if lod == 1:
         for x in (-2.0, 2.0):
-            beam(p, (x, 0, 0), (x, -1, 0), 0.3, 'glass', 'panel')
+            beam(p, (x, 0, 0), (x, -1, 0), 0.3, 'glass', 'panel', caps=(False, False))
         return p
     for x in (-2.0, 2.0):
         for z in (-0.7, 0.7):
@@ -566,11 +578,12 @@ def ladle_hung(lod):
     def r(y):
         return 2.5 + (y + 6.4) / 7.2
     if lod == 2:
+        disc(p, 0, 0, 2.5, -6.4, s, False, 'mass', 'plated')
         band(p, 0, 0, 2.5, -6.4, 3.5, 0.8, s, 'mass', 'plated')
         band(p, 0, 0, 3.8, 0.8, 3.8, 1.6, s, 'trim', 'trim')
         disc(p, 0, 0, 3.8, 1.6, s, True, 'glow', 'glow')
         for sx in (-1, 1):
-            bx(p, sx * 3.5 - (0 if sx > 0 else 1.1), sx * 3.5 + (1.1 if sx > 0 else 0), -0.35, 0.35, -0.35, 0.35, 'trim', 'trim', faces='FKT')
+            bx(p, sx * 3.5 - (0 if sx > 0 else 1.1), sx * 3.5 + (1.1 if sx > 0 else 0), -0.35, 0.35, -0.35, 0.35, 'trim', 'trim', faces='FKTB')
         return p
     disc(p, 0, 0, 2.5, -6.4, s, False, 'mass', 'plated')
     band(p, 0, 0, 2.5, -6.4, 3.5, 0.8, s, 'mass', 'plated')

@@ -23,6 +23,9 @@ for _k in ('ladle-crane-bridge-s32', 'ladle-crane-bridge-s40', 'ladle-crane-brid
     RECIPE[_k] = CRANE
 
 
+HIDE = set(sys.argv[sys.argv.index('--hide') + 1].split(',')) if '--hide' in sys.argv else set()
+
+
 def render(out, only):
     import bpy, bmesh
     from mathutils import Matrix, Euler
@@ -73,6 +76,8 @@ def render(out, only):
     C4i = C4.inverted()
 
     def put(pid, lod, x, y, z, yaw=0.0, roll=0.0, sy=1.0, name=None):
+        if pid in HIDE:
+            return None
         p = B.PIECES[pid][0](lod)
         ob = p.to_object('%s-%d' % (name or pid, lod)); ob.data.materials.append(mat(pid))
         M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(yaw, 4, 'Y') @ Matrix.Rotation(roll, 4, 'Z') @ Matrix.Diagonal((1, sy, 1, 1))
@@ -106,7 +111,7 @@ def render(out, only):
                 V.camera(sc, tgt, 400, size, yaw=yaw, pitch=pitch)
                 shoot(sc, 'tile-%s-%d.png' % (pid, lod))
 
-    if only not in (None, 'scenes'):
+    if only not in (None, 'scenes', 'chase'):
         return
 
     # ---------------------------------------------------------------- the assembled bay
@@ -174,6 +179,7 @@ def render(out, only):
     chase(sc, figs, 2.0, 27.0)
     shoot(sc, 'scene-chase.png')
 
+    if only == 'chase': return
     sc = scene((960, 540), '#9aa3bd')
     figs = hall(sc)
     mech(2.0, 27.0, figs); person(8.5, 21.0, figs)

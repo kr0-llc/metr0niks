@@ -75,8 +75,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 174,
-  "tri1": 138,
+  "tri0": 178,
+  "tri1": 142,
   "tri2": 26,
   "truth": "D",
   "w": 10.4
@@ -171,9 +171,9 @@
    "axis": "z",
    "note": "along the runways between the stops, stop faces 1.5 m inside each run end"
   },
-  "tri0": 892,
-  "tri1": 174,
-  "tri2": 48,
+  "tri0": 932,
+  "tri1": 198,
+  "tri2": 56,
   "truth": "D",
   "w": 27.8
  },
@@ -267,9 +267,9 @@
    "axis": "z",
    "note": "along the runways between the stops, stop faces 1.5 m inside each run end"
   },
-  "tri0": 964,
-  "tri1": 174,
-  "tri2": 48,
+  "tri0": 1012,
+  "tri1": 198,
+  "tri2": 56,
   "truth": "D",
   "w": 35.8
  },
@@ -363,9 +363,9 @@
    "axis": "z",
    "note": "along the runways between the stops, stop faces 1.5 m inside each run end"
   },
-  "tri0": 1036,
-  "tri1": 174,
-  "tri2": 48,
+  "tri0": 1092,
+  "tri1": 198,
+  "tri2": 56,
   "truth": "D",
   "w": 43.8
  },
@@ -448,8 +448,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 578,
-  "tri1": 214,
+  "tri0": 602,
+  "tri1": 270,
   "tri2": 86,
   "truth": "D",
   "w": 12.4
@@ -515,7 +515,7 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 32,
+  "tri0": 48,
   "tri1": 16,
   "truth": "D",
   "w": 4.4
@@ -596,7 +596,7 @@
   "status": "draft",
   "tri0": 334,
   "tri1": 122,
-  "tri2": 40,
+  "tri2": 48,
   "truth": "-",
   "w": 9.2
  },
@@ -665,8 +665,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 182,
-  "tri1": 66,
+  "tri0": 194,
+  "tri1": 76,
   "tri2": 24,
   "truth": "S",
   "voxels": [
@@ -748,7 +748,7 @@
   "status": "draft",
   "tri0": 152,
   "tri1": 72,
-  "tri2": 20,
+  "tri2": 22,
   "truth": "-",
   "w": 12.4
  },
@@ -887,7 +887,7 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 36,
+  "tri0": 32,
   "tri1": 10,
   "truth": "-",
   "w": 8
@@ -958,7 +958,7 @@
   "set": "m",
   "status": "draft",
   "tri0": 170,
-  "tri1": 36,
+  "tri1": 40,
   "tri2": 14,
   "truth": "S",
   "voxels": [
@@ -1083,8 +1083,8 @@
   "set": "m",
   "span": 32,
   "status": "draft",
-  "tri0": 196,
-  "tri1": 88,
+  "tri0": 272,
+  "tri1": 96,
   "tri2": 30,
   "truth": "-",
   "w": 34.0
@@ -1156,8 +1156,8 @@
   "set": "m",
   "span": 40,
   "status": "draft",
-  "tri0": 228,
-  "tri1": 104,
+  "tri0": 320,
+  "tri1": 112,
   "tri2": 30,
   "truth": "-",
   "w": 42.0
@@ -1229,8 +1229,8 @@
   "set": "m",
   "span": 48,
   "status": "draft",
-  "tri0": 260,
-  "tri1": 104,
+  "tri0": 368,
+  "tri1": 112,
   "tri2": 30,
   "truth": "-",
   "w": 50.0
@@ -1287,7 +1287,7 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 100,
+  "tri0": 118,
   "tri1": 10,
   "truth": "S",
   "voxels": [
@@ -1490,8 +1490,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 58,
-  "tri1": 18,
+  "tri0": 82,
+  "tri1": 22,
   "truth": "-",
   "w": 8
  },
@@ -1547,8 +1547,8 @@
   "round": "r1",
   "set": "m",
   "status": "draft",
-  "tri0": 268,
-  "tri1": 42,
+  "tri0": 316,
+  "tri1": 62,
   "truth": "-",
   "w": 3.4
  }
