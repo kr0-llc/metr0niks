@@ -46,4 +46,3 @@ unity/Assets/Hardlight/Tests/HardlightOpSpecTests.cs  # does not build outside U
 unity/Assets/Hardlight/Tests/HardlightFoundryUplinkTests.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Tests/HardlightMissionModsTests.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Tests/HardlightUndercityHazeTests.cs  # does not build outside Unity (2026-11-23)
-unity/Assets/Hardlight/Tests/HardlightEnemyTests.cs  # does not build outside Unity (2026-11-24)
