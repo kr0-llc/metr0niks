@@ -257,9 +257,12 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < UcProtectHues.Length; i++)
             {
                 float nearH = 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, UcProtectHues[i]));
-                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.62f, 0.85f, sat)));
+                p = Math.Max(p, nearH * (i < 3 ? SmoothStep(0.35f, 0.6f, sat) : SmoothStep(0.45f, 0.7f, sat)));
             }
             p *= SmoothStep(0.15f, 0.3f, v);
+            // an emissive (a lit sign, window, lamp head or slot clips toward 1 in the LDR frame) keeps its colour whatever its hue: the street is dark, the lights are not
+            float mxc = Math.Max(s.r, Math.Max(s.g, s.b));
+            p = Math.Max(p, SmoothStep(0.8f, 0.94f, mxc) * SmoothStep(0.28f, 0.45f, sat));
             return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
         }
 

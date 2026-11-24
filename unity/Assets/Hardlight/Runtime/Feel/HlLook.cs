@@ -433,6 +433,7 @@ namespace Hardlight.Runtime.Feel
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
             nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null, () => runner != null ? runner.Cam : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
+            nightPools.SetStreet(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? r0.Mechs[0].Y : 1f; });
             SeedWindows();
             Subscribe();
             ApplyProfile();   // and again on the first LateUpdate: HlRunner.InkGrade runs once after this Init (HlRunner.cs:102) and writes the day block

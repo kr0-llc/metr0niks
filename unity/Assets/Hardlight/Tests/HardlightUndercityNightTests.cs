@@ -86,5 +86,18 @@ namespace Hardlight.Tests
             Assert.Greater(white.g, 0.9f, "a clipped window or sign stays white");
             Assert.LessOrEqual(HlNeonMath.UcCurve(0.05f), 0.0501f);
         }
+
+        [Test] public void Wet_PicksTheNearestSourcesInFrontOfTheLensAndLobesGrowWithHeight()
+        {
+            var src = new System.Collections.Generic.List<HlNightPools.Src>();
+            for (int i = 0; i < 40; i++) src.Add(new HlNightPools.Src { Foot = new Vector3(100f + i * 2f, 1f, 130f), H = 3f, W = 0.5f, C = Color.white });
+            src.Add(new HlNightPools.Src { Foot = new Vector3(100f, 1f, 70f), H = 3f, W = 0.5f, C = Color.white });   // behind the lens
+            var into = new int[HlNightPools.WetMax];
+            int n = HlNightPools.Nearest(src, new Vector3(100f, 3f, 100f), Vector3.forward, into);
+            Assert.AreEqual(HlNightPools.WetMax, n); Assert.AreEqual(0, into[0], "the nearest first");
+            foreach (int k in into) Assert.AreNotEqual(40, k, "a source behind the lens is skipped");
+            Assert.Greater(HlNightPools.LobeLength(7f), HlNightPools.LobeLength(3f));
+            Assert.LessOrEqual(HlNightPools.LobeLength(40f), HlNightPools.WetCap);
+        }
     }
 }
