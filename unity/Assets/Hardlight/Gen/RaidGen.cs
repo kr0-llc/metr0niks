@@ -101,6 +101,7 @@ namespace Hardlight.Gen
         public static readonly int[] ExtractRFallbacks = { 55, 50, 45 };   // EX-7: the first radius whose clear disc fits the podium; never under 45, and none fires at L 480
         public const int TerminalPadR = 5;           // GDD-D103: the zone grows out of the uplink terminal, so no ring is painted; a 5 m ring marks the terminal's pad
         // The uplink area (GDD-D121; design/city-planning.md section 11), in metres from the terminal T.
+        public const int PodiumStrip = 62;           // Undercity look S6: no podium tower on an authored map within 64 m of the west wall (a bare slab strip 62 m deep from x PodX + 2), for the State fortress
         public const int TerminalFromEast = 96;      // T stands at x = L - 96, z = D / 2 plus or minus 8
         public const int ClearR = ExtractR + 8;      // the clear disc: bare podium floor, nothing above it (63 m)
         public const int BandR = 90;                 // the edge band, ClearR to BandR: breakables, the station's west edge, two canopies; buildings stand past it
@@ -328,6 +329,14 @@ namespace Hardlight.Gen
                 for (int x = deckX + deckW; x < podX; x++)
                 {
                     int top = DeckY + (x < podX - 12 ? 0 : Math.Min(PodY - DeckY, ((x - (podX - 12)) >> 1) + 1));
+                    if (Map != null)
+                    {   // Undercity look S6: over the band-4 north-south street the span steps up 6 m and stays up 44 m, so the boss (16 m tall) crosses the spine under it (underside 17 m)
+                        int hc = ((avB + podX) / 2 - St / 2) & ~3, a0 = hc - 12, a1 = hc + St + 12, hump = 0;
+                        if (x >= a0 && x < a0 + 12) hump = Math.Min(6, ((x - a0) >> 1) + 1);
+                        else if (x >= a0 + 12 && x < a1) hump = 6;
+                        else if (x >= a1 && x < a1 + 12) hump = 6 - Math.Min(6, ((x - a1) >> 1) + 1);
+                        top = Math.Max(top, DeckY + hump);
+                    }
                     Box(x, top - 2, plazaSt, 1, 2, St, Ink.Deck);
                 }
 
@@ -433,7 +442,7 @@ namespace Hardlight.Gen
                 {
                     int z0 = row[0], z1 = row[1];
                     int prevX1 = -1, prevH = 0;
-                    for (int x = podX + 2; x < L - 8;)
+                    for (int x = podX + 2 + (Map != null ? PodiumStrip : 0); x < L - 8;)   // the authored map keeps a bare slab strip along the podium's west edge (the State fortress runs along it)
                     {
                         int w = Math.Min(Range(30, 53), L - x), d = z1 - z0;
                         var bl = Blocker(x, z0, w, d);
@@ -484,7 +493,7 @@ namespace Hardlight.Gen
                 // The vault is off the Route (GDD-D121): from the plaza the Route runs through the approach gap's pocket to the terminal.
                 Lv.Route = new[]
                 {
-                    new[] { ix, 0, iz }, new[] { dmid, 0, iz }, new[] { dmid, 0, cross }, new[] { rampX + RampW / 2, 0, cross },
+                    new[] { ix, 0, iz }, new[] { Map != null ? avA + 7 : dmid, 0, iz }, new[] { dmid, 0, cross }, new[] { rampX + RampW / 2, 0, cross },
                     new[] { rampX + RampW / 2, DeckY, rampTopZ }, new[] { dmid, DeckY, rampTopZ }, new[] { dmid, DeckY, pc },
                     new[] { podX + 2, PodY, pc }, new[] { hx - 12, PodY, pc }, new[] { approachX, PodY, approachZ },
                     new[] { tx, PodY, tz },
@@ -843,6 +852,11 @@ namespace Hardlight.Gen
                     {
                         Lv.Hospital[4] = PodY + kit.H;
                         UndercityGen.StampKit(Lv.Under, G, v, kit, hx + (56 - w) / 2, PodY, hz + (56 - d) / 2, r, 5, -1, 0, Sd > 0 ? 3 : 2);
+                        int roofRow = 0;   // (1 m voxels only) the tower's tallest solid row (S2's re-bake rounds the roof down a row), so the "tallest roof within 120 m" is exactly this
+                        for (int zz = hz + (56 - d) / 2; v == 1 && zz < hz + (56 - d) / 2 + d; zz++)
+                            for (int xx = hx + (56 - w) / 2; xx < hx + (56 - w) / 2 + w; xx++)
+                                for (int yy = G.H - 1; yy > roofRow; yy--) if (G.Get(xx, yy, zz) != 0) { roofRow = yy; break; }
+                        if (roofRow > 0) Lv.Hospital[4] = roofRow;
                         int fz0 = Lv.Forecourt[1];
                         Box(Lv.Forecourt[0], PodY - 1, fz0, 56, 1, 26, Ink.Pave);
                         Box(Lv.Forecourt[0], PodY - 1, Sd > 0 ? fz0 : fz0 + 25, 56, 1, 1, Ink.NeonCyan);
@@ -882,11 +896,11 @@ namespace Hardlight.Gen
                 AddDeck(true, Zs(Sd, 68, 78), 10, TX - 40, TX + 8, CanopyTop, PodY, new List<int> { TX - 33, TX - 17, TX - 1 }, Ink.Glass);
             }
 
-            // The vault (36 x 36 m, 60 to 68 m tall so its mast stays under the hospital) on the far z side, 91 m or more from T, its door facing T, off the Route; joined to the band by a
+            // The vault (36 x 36 m, 60 to 68 m tall, and at most 14 m under the hospital's top, so its mast always stays under the hospital: Undercity look S6, the kit hospital is 53 m) on the far z side, 91 m or more from T, its door facing T, off the Route; joined to the band by a
             // State colonnade on 3 pillar pairs 70 to 76 m from T.
             void Vault(int vx, int vz)
             {
-                int vS = 36, vH = Range(60, 69), face = Sd > 0 ? vz + vS - 1 : vz, outward = Sd > 0 ? 1 : -1, vc = vx + vS / 2;
+                int vS = 36, vH = Math.Min(Range(60, 69), Lv.Hospital[4] - 14), face = Sd > 0 ? vz + vS - 1 : vz, outward = Sd > 0 ? 1 : -1, vc = vx + vS / 2;
                 Lv.Vault[4] = vH;
                 reserved.Add(new[] { vx - 1, vz - 1, vS + 2, vS + 2 });
                 Box(vx, PodY, vz, vS, vH - PodY, vS, Ink.Cream);
