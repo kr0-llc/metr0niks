@@ -6,7 +6,7 @@
 // oldest batch runs first, then idle interactive Editors. Never kr0's checkout (HL_IDLE_KEEP) or a project with Temp/hl-keep-open.
 // Log: ~/.local/share/metr0niks-editors/sentinel.log (HL_IDLE_DIR); a line only when it acts or the machine is under pressure.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { pruneLibraries, PRUNE_BELOW_GB, PRUNE_TO_GB, PRUNE_IDLE_H, plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, SILENT_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
+import { pruneLibraries, WT_PRUNE_BELOW_GB, WT_IDLE_DAYS, PRUNE_BELOW_GB, PRUNE_TO_GB, PRUNE_IDLE_H, plan, pressure, staleShm, windows, stuckOnDialog, IDLE_CPU, KEEP_FILE, HUNG_MIN, SILENT_MIN, ORPHAN_MIN, WARN_FREE_GB, CRIT_FREE_GB } from './cap-lib.mjs';
 import { editors, mem, shm, load1, cores, limits, sleep, mainCheckout, disk } from './probe.mjs';
 
 const dry = process.argv.includes('--dry-run');
@@ -130,5 +130,36 @@ if (diskGB < env('HL_SENTINEL_PRUNE_BELOW_GB', PRUNE_BELOW_GB)) {
     if (editors().some(e => e.project === l.project)) { log(`  skipped ${what}: an Editor opened it`); continue; }
     try { fs.rmSync(path.join(l.project, 'Library'), { recursive: true, force: true }); log(`  removed ${what}`); } catch (err) { log(`  could not remove ${what}: ${err.message}`); }
   }
+}
+
+// Still low after Libraries: remove whole git worktrees of the Metr0niks repo (about 5 GB each, mostly art/) whose HEAD is merged
+// into origin/main, with no uncommitted tracked change, untouched for WT_IDLE_DAYS, and no process or Editor in them. Oldest first,
+// until PRUNE_TO_GB is free. Branches stay; untracked files in them are lost. Log: worktree-prune.log (kr0 2026-11-24).
+if (disk() < env('HL_SENTINEL_WT_PRUNE_BELOW_GB', WT_PRUNE_BELOW_GB)) {
+  const repo = path.join(os.homedir(), 'Developer/Metr0niks'); const git = (...a) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', timeout: 120000 });
+  const wlog = s => fs.appendFileSync(path.join(dir, 'worktree-prune.log'), `${new Date().toISOString()} ${s}\n`);
+  try {
+    git('fetch', '-q', 'origin', 'main');
+    const busy = new Set(); for (const p of pids()) { try { busy.add(fs.readlinkSync(`/proc/${p}/cwd`)); } catch {} }
+    const used = w => [...busy].some(c => c === w || c.startsWith(w + '/')) || editors().some(e => e.project.startsWith(w + '/'));
+    const wts = git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).map(l => l.slice(9)).filter(w => w !== repo && !/\/Metr0niks-(run-\d+|web|feedback)$/.test(w));
+    const cands = [];
+    for (const w of wts) {
+      try {
+        const ageD = (Date.now() - fs.statSync(w).mtimeMs) / 864e5; if (ageD < env('HL_SENTINEL_WT_IDLE_DAYS', WT_IDLE_DAYS)) continue;
+        const h = execFileSync('git', ['-C', w, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+        try { git('merge-base', '--is-ancestor', h, 'origin/main'); } catch { continue; }
+        if (execFileSync('git', ['-C', w, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim()) continue;
+        if (!used(w)) cands.push({ w, ageD });
+      } catch {}
+    }
+    cands.sort((a, b) => b.ageD - a.ageD);
+    for (const c of cands) {
+      if (disk() >= env('HL_SENTINEL_PRUNE_TO_GB', PRUNE_TO_GB)) break;
+      if (dry) { log(`  would remove worktree ${c.w} (merged, clean, idle ${Math.round(c.ageD)} d)`); continue; }
+      try { git('worktree', 'remove', '--force', c.w); const m = `removed worktree ${c.w} (merged, clean, idle ${Math.round(c.ageD)} d; branch kept)`; log(`  ${m}`); wlog(m); }
+      catch (err) { log(`  could not remove worktree ${c.w}: ${String(err.stderr || err.message).trim().split('\n').pop()}`); }
+    }
+  } catch (err) { log(`  worktree prune skipped: ${err.message}`); }
 }
 if (!p.level && !close.length && !acts.length) console.log(`ok: ${head}`);
