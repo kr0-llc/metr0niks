@@ -28,7 +28,7 @@ namespace Hardlight.Tests.QA
             var outp = Path.Combine(root, "tuning-runs", "2026-11-23-convoy-r2-sweep.jsonl");
             File.WriteAllText(outp, "");
             for (int seed = 4; seed <= 13; seed++)
-                foreach (var who in new[] { "solo-base", "solo-tell15", "solo-small", "solo-epod", "solo-tell15-epod", "solo-small-epod", "solo-ring18" })
+                foreach (var who in new[] { "solo-base", "solo-a1", "solo-a2", "solo-b", "solo-a1-b", "solo-c4", "pair-a1-b", "pair-base" })
                 {
                     var o = who == "uplink-op1" ? Opening(seed) : Run(who, seed, 2);
                     var line = QaJson.Write(o).Replace("\n", " ").Replace("  ", "").Trim();
@@ -108,11 +108,11 @@ namespace Hardlight.Tests.QA
             var sw = Stopwatch.StartNew();
             Raid r; QaOpPilot pilot = null; ConvoyBot bot = null;
             bool hands = who.StartsWith("ace-hands") || who.StartsWith("solo");
-            if (who == "pair") { r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = MissionTune.Default.With(t => { })), seed, 2, true, seed); bot = new ConvoyBot(r); }
+            if (who.StartsWith("pair")) { var pt = MissionTune.Default.With(t => { if (who.Contains("-a1")) t.SoloAct3Drops = 0.75f; if (who.EndsWith("-b")) t.SoloRamTell = 1.5f; }); r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = pt), seed, 2, true, seed); bot = new ConvoyBot(r); }
             else
             {
                 // each run builds its own tune (a switch set on the shared MissionTune.Default leaked into every later run, 2026-11-23)
-                var tune = MissionTune.Default.With(t => { if (who.EndsWith("-9c")) t.TruckRunPeel = 0f; if (who.EndsWith("-w075")) t.SoloLegWalkerScale = 0.75f; if (who.EndsWith("-w050")) t.SoloLegWalkerScale = 0.5f; if (who.Contains("arm15")) t.SoloPilotArmor = 1.5f; if (who.Contains("tell15")) t.SoloEarlyRamTell = 1.5f; if (who.Contains("small")) t.SoloEarlyLegWalkers = 0.5f; if (who.Contains("epod")) t.SoloEarlyPodArc = 95f; if (who.Contains("ring18")) t.SoloNearR = 18f; });   // GDD-D195 (9c), Proposed: runners peel only on a hit
+                var tune = MissionTune.Default.With(t => { if (who.EndsWith("-9c")) t.TruckRunPeel = 0f; if (who.EndsWith("-w075")) t.SoloLegWalkerScale = 0.75f; if (who.EndsWith("-w050")) t.SoloLegWalkerScale = 0.5f; if (who.Contains("arm15")) t.SoloPilotArmor = 1.5f; if (who.Contains("tell15")) t.SoloEarlyRamTell = 1.5f; if (who.Contains("small")) t.SoloEarlyLegWalkers = 0.5f; if (who.Contains("epod")) t.SoloEarlyPodArc = 95f; if (who.Contains("ring18")) t.SoloNearR = 18f; if (who.Contains("-a1")) t.SoloAct3Drops = 0.75f; if (who.Contains("-a2")) t.SoloAct3Drops = 0.5f; if (who.EndsWith("-b")) t.SoloRamTell = 1.5f; if (who.Contains("-c4")) t.SoloAct3LiveCap = 4; });   // GDD-D195 (9c), Proposed: runners peel only on a hit
                 r = new Raid(RaidSpec.Convoy(alert).With(s => s.Tune = tune), seed, 1, true, seed, null, new[] { QaOpRun.LoadoutFor(QaStyle.Ace, seed, 2) });
                 pilot = new QaOpPilot(0, seed, QaStyle.Ace);
             }
