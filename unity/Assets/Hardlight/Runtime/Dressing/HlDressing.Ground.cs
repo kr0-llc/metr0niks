@@ -186,7 +186,7 @@ namespace Hardlight.Runtime.Dressing
                 int k = GroupOf(dc.Chunk);
                 if (k != 0)
                 {
-                    int rg = RegionOf(dc.Pos);
+                    int rg = DecalRegion(dc.Pos);
                     if (!regionChunks.TryGetValue(rg, out var set)) regionChunks[rg] = set = new HashSet<int>();
                     set.Add(k);
                     if (!chunkRegions.TryGetValue(k, out var rl)) chunkRegions[k] = rl = new List<int>();
@@ -207,6 +207,9 @@ namespace Hardlight.Runtime.Dressing
             foreach (var p in StartRubble) AddRubble(p.Pos, p.Width, p.Yaw, GroupOf(p.Chunk));
         }
 
+        // Decal meshes are static and small: 96 m cells (at most 8 x 6 on the 768 x 512 map), not the 32 m dressing regions.
+        static int DecalRegion(Vector3 p) => Mathf.Clamp((int)p.x / 96, 0, 99) * 100 + Mathf.Clamp((int)p.z / 96, 0, 99);
+
         // One region's merged mesh of the decals on breakable chunks that have not been split out.
         void BuildDecalRegion(int rg)
         {
@@ -215,7 +218,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var dc in Decals)
             {
                 int k = GroupOf(dc.Chunk);
-                if (k == 0 || splitDecalChunks.Contains(k) || gone.Contains(k) || RegionOf(dc.Pos) != rg) continue;
+                if (k == 0 || splitDecalChunks.Contains(k) || gone.Contains(k) || DecalRegion(dc.Pos) != rg) continue;
                 b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, dc.Colour);
             }
             var go = Emit(decalRoot.gameObject, "decals region " + rg, b, litMat, false);
