@@ -102,5 +102,19 @@ namespace Hardlight.Tests
             Assert.AreEqual("HOLD E · OPEN GATE", ConvoyRaceText.UsePrompt("E", StopKind.CraneGate));
             Assert.AreEqual("HOLD F · LOAD UP", ConvoyRaceText.UsePrompt("F", StopKind.Depot));
         }
+
+        [Test]
+        public void APilotWalkingStraightAtTheTrucksTail_RoundsItAndGetsPast()   // playtest C2: behind the truck at stop 1, walking at the ring, it stood there
+        {
+            var r = ConvoyFixtures.Make(1); r.DevConvoyTo(1); r.Enemies.Clear(); r.Garrisons.Clear();
+            var t = r.Truck; var m = r.Mechs[0];
+            m.X = t.X - t.Dx * 12f; m.Z = t.Z - t.Dz * 12f; m.Y = r.FloorAt(m.X, m.Z, 3f, t.Y + 4f);
+            for (int k = 0; k < 60 * 8; k++)
+            {
+                r.Step(new[] { RaidFixtures.Idle(m, 0, t.Dx, t.Dz) }); r.Events.Clear(); r.Enemies.Clear();
+            }
+            float ahead = (m.X - t.X) * t.Dx + (m.Z - t.Z) * t.Dz;
+            Assert.Greater(ahead, ConvoyTruck.HalfL, $"the pilot is past the truck's nose ({ahead:0.0} m along it)");
+        }
     }
 }

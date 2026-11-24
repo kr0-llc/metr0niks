@@ -40,7 +40,6 @@ unity/Assets/Hardlight/Tests/HardlightTuneDataTests.cs  # does not build outside
 unity/Assets/Hardlight/Tests/HardlightUndercityKitTests.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Tests/HardlightWardenMeasure.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Tests/HardlightWave4LullTests.cs  # does not build outside Unity (2026-11-23)
-unity/Assets/Hardlight/Tests/HardlightWinchReelTests.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Web/FeedbackBox.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Web/RaidRecorder.cs  # does not build outside Unity (2026-11-23)
 unity/Assets/Hardlight/Tests/HardlightOpSpecTests.cs  # does not build outside Unity (2026-11-23)

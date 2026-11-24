@@ -65,10 +65,12 @@ namespace Hardlight.Tests
         [Test] public void TheNextRelayLine_SaysTheMetres() { Assert.AreEqual("NEXT RELAY 85 M", RelayFeel.NextRelay(85)); }
 
         [Test]
-        public void TheBeacon_ReadsLocked_FromWave4sClear_UntilTheRelaysAreSpliced()
+        public void TheBeacon_ReadsLocked_FromWave1sClear_UntilTheRelaysAreSpliced()   // GDD-D198 (was from wave 4's clear)
         {
             var r = New(1);
-            Assert.IsFalse(RelayFeel.BeaconLocked(r), "no beacon in the waves");
+            Assert.IsFalse(RelayFeel.BeaconLocked(r), "no beacon in wave 1's fight");
+            r.DevJumpWave(2); r.Step(null);
+            Assert.IsTrue(RelayFeel.BeaconLocked(r), "from wave 1's clear");
             ToApproach(r);
             Assert.IsTrue(RelayFeel.BeaconLocked(r));
             r.DevSpliceRelays();

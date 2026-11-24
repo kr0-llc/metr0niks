@@ -302,6 +302,7 @@ namespace Hardlight.Sim
             foreach (var c in Chunks)
             {
                 if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
+                if (RelaySpots.Count > 0 && RelaySpots.Contains(c.Id)) continue;   // GDD-D199: a relay's spot stands on its own (it grounds nothing else)
                 if (!charging && Immune.Count > 0 && Immune.Contains(c.Id)) continue;   // GDD-D164: an immune chunk lets go only in a charge's chain (Charged comes only from Collapse, whose one sim caller is the Sabotage charge)
                 c.State = ChunkState.Creaking; c.Timer = c.Kind == ChunkKind.Span ? Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
                 if (charging) Charged.Add(c.Id);
@@ -324,6 +325,7 @@ namespace Hardlight.Sim
         {
             var c = ChunkAtCell(x, y, z);
             if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || amount <= 0) return false;
+            if (RelaySpots.Count > 0 && RelaySpots.Contains(c.Id)) return false;   // GDD-D199: a relay's spot
             if (Immune.Count > 0 && Immune.Contains(c.Id)) return false;   // a Foundry support or the chimney (RaidHazards, GDD-D164): only a Sabotage charge brings it down
             int stage = c.Stage;
             c.Hp -= amount; c.LastBy = by;
@@ -341,6 +343,7 @@ namespace Hardlight.Sim
 
         public void Break(Chunk c)
         {
+            if (RelaySpots.Count > 0 && RelaySpots.Contains(c.Id)) return;   // GDD-D199: nothing breaks a relay's spot
             if (Immune.Count > 0 && Immune.Contains(c.Id)) return;   // GDD-D164: nothing breaks a support or the stack but its charge (the boss's slam calls this directly)
             c.Hp = 0; c.State = ChunkState.Gone; Broken++;
             OnBreak?.Invoke(c);
@@ -509,7 +512,7 @@ namespace Hardlight.Sim
             charging = true;
             foreach (var c in list)
             {
-                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble || (!sabotage && Immune.Contains(c.Id))) continue;
+                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble || (!sabotage && Immune.Contains(c.Id)) || RelaySpots.Contains(c.Id)) continue;
                 c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime; c.LastBy = by; Charged.Add(c.Id);
                 Emit(HlEv.ChunkCreak, c); n++;
             }
@@ -533,6 +536,10 @@ namespace Hardlight.Sim
 
         /// <summary>Chunks that take no damage and that only a Sabotage charge brings down (GDD-D164): every Foundry mission's supports and the chimney's topple group.</summary>
         public readonly HashSet<int> Immune = new HashSet<int>();
+        /// <summary>GDD-D199: the relays' spots (each relay's floor chunk and the chunks over its 3 x 3 m spot). Never damaged, broken, dropped
+        /// or charged, and each counts as standing on its own; unlike Immune it grounds nothing else (review 2026-11-23 must-fix 1: the
+        /// catwalk wall, the gantry legs and the buildings round a relay still break and fall).</summary>
+        public readonly HashSet<int> RelaySpots = new HashSet<int>();
 
         // The chimney's topple (slice 8, plan (b)). The group is every chunk holding a cell of the stack's footprint, computed once (EX-9); only a trigger chunk
         // (the support, or a ground chunk of the stack) leaving Standing starts it, once a district; the group is Immune, so only site 2's charge does (GDD-D164). The group then leaves the creak loop: it creaks

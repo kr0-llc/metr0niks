@@ -80,6 +80,50 @@ namespace Hardlight.Tests
             Assert.IsTrue(a1.RelaysLocked);
         }
 
+        // GDD-D198 (kr0 2026-11-23): the relays show from wave 1's clear while the lock holds; not in wave 1's fight, not once all are spliced,
+        // never outside an Uplink
+        [Test]
+        public void TheRelays_ShowFromWave1sClear_UntilTheLastSplice_OnlyInAnUplink()
+        {
+            var r = New(1); Run(r, 2, GodFreeze);
+            Assert.IsFalse(r.RelaysShown, "wave 1's fight");
+            r.DevJumpWave(2); Run(r, 2, GodFreeze);
+            Assert.IsTrue(r.RelaysShown, "wave 2, past wave 1's clear");
+            ToApproach(r);
+            Assert.IsTrue(r.RelaysShown, "the approach");
+            r.DevSpliceRelays();
+            Assert.IsFalse(r.RelaysShown, "every relay spliced");
+            var strike = new Raid(RaidSpec.Strike(2), 77, 1, true, 4); strike.Step(null);
+            Assert.IsFalse(strike.RelaysShown, "no relays outside an Uplink");
+        }
+
+        // GDD-D199 against the real attack (exploit EX-2, review must-fix 2): the plate gantry's legs are shot out; they fall, the slab over the
+        // under relay stays (a relay's spot stands on its own), the relay is not cut and still needs its splice; and the spot grounds nothing
+        // else: a chunk linked to a relay's spot that is not a spot still breaks.
+        [Test]
+        public void ShootingOutTheGantryLegs_LeavesTheSlabOverTheRelay_AndTheRelayUncut()
+        {
+            var r = Foundry(); Run(r, 2, GodFreeze); var d = r.District;
+            Relay under = null; foreach (var g in r.Relays) if (g.Kind == RelayKind.Under) under = g;
+            Assert.IsNotNull(under, "the plate gantry's under relay");
+            Chunk slab = null; int cx = (int)Math.Floor(under.X), cz = (int)Math.Floor(under.Z);
+            for (int y = (int)under.Floor + 1; y < d.Grid.H && slab == null; y++) { var c = d.ChunkAtCell(cx, y, cz); if (c != null && c.Kind != ChunkKind.Ground) slab = c; }
+            Assert.IsNotNull(slab, "a slab over the relay"); Assert.IsTrue(d.RelaySpots.Contains(slab.Id));
+            int legs = 0;
+            foreach (int n in slab.Links)
+            {
+                var o = d.Chunks[n];
+                if (o.Kind == ChunkKind.Ground || d.RelaySpots.Contains(o.Id) || o.State != ChunkState.Standing) continue;
+                d.Break(o); legs++;
+                Assert.AreEqual(ChunkState.Gone, o.State, "a chunk beside a relay's spot still breaks (the spot grounds nothing else)");
+            }
+            Assert.Greater(legs, 0, "the gantry's legs and neighbours were shot out");
+            Run(r, 6 * Hz, GodFreeze);
+            Assert.AreEqual(ChunkState.Standing, slab.State, "the slab over the relay stands");
+            Assert.IsFalse(under.Cut, "the under relay is not cut"); Assert.IsFalse(under.Spliced, "it still needs its splice");
+            Assert.AreEqual(0, r.RelaysCut);
+        }
+
         // Foundry M7b (GDD-D197) and kr0 2026-11-23 ("3 relays to activate for all uplink missions"): foundry.json lists 3 hand-placed relays
         // (smelter yard, furnace catwalk roof, under the plate gantry), so the Foundry Uplink locks until all 3 are spliced.
         [Test]
@@ -590,15 +634,22 @@ namespace Hardlight.Tests
         // ---- the walk
 
         [Test]
-        public void TheTrail_GoesToTheNearestRelay_WithTodaysCubeTotal()
+        public void TheTrail_StartsTheShortestWholeTour_WithTodaysCubeTotal()   // GF-4 (2026-11-23): was the nearest relay first
         {
             int Cubes(Raid x) { int n = 0; foreach (var s in x.Scraps) if (s.Source == RaidStats.SrcKill) n += s.Worth; return n; }
             var open = New(1); open.DevSpliceRelays(); ToApproach(open);
             var locked = New(1); ToApproach(locked);
             Assert.GreaterOrEqual(locked.TrailGoalRelay, 0, "the first leg goes to a relay");
-            var m = locked.Mechs[0]; Relay near = null; float nd = float.MaxValue;
-            foreach (var g in locked.Relays) { float d = (g.X - m.X) * (g.X - m.X) + (g.Z - m.Z) * (g.Z - m.Z); if (d < nd) { nd = d; near = g; } }
-            Assert.AreEqual(near.Index, locked.TrailGoalRelay);
+            // the first stop of the shortest plan walk over every order, from the mech to the terminal (the sim's own rule, by brute force here)
+            var m = locked.Mechs[0]; var rs = new List<Relay>(locked.Relays); float best = float.MaxValue; int first = -1;
+            float D(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+            void Try(List<Relay> left, float x, float z, float len, int head)
+            {
+                if (left.Count == 0) { len += D(x, z, locked.ExtractX, locked.ExtractZ); if (len < best - 1e-3f) { best = len; first = head; } return; }
+                for (int i = 0; i < left.Count; i++) { var g = left[i]; var rest = new List<Relay>(left); rest.RemoveAt(i); Try(rest, g.X, g.Z, len + D(x, z, g.X, g.Z), head < 0 ? g.Index : head); }
+            }
+            Try(rs, m.X, m.Z, 0f, -1);
+            Assert.AreEqual(first, locked.TrailGoalRelay, "the shortest whole tour's first relay");
             Assert.Less(Cubes(locked), Cubes(open), "one leg of the total");
             locked.DevSpliceRelays();
             Assert.AreEqual(-1, locked.TrailGoalRelay, "the last leg goes to the terminal");
