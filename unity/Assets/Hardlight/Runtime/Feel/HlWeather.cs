@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlWeather : MonoBehaviour
     {
         public const float LampSpacing = 28f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
-        public const int MaxLights = 4, RainCount = 500, SplashCount = 420, MaxBarricades = 24;
+        public const int MaxLights = 4, RainCount = 500, SplashCount = 200, MaxBarricades = 24;
         /// Round 4 (kr0 2026-11-21 "the rain doesn't look great"): world-vertical strokes fanned out under the high chase camera and read
         /// as scattered sticks, the same shape and value as the lane dashes and the debris. The rain now falls in the camera's image plane
         /// (RainFall: down the screen with a RainSlant lean), so every streak is parallel, from a box between the lens and the ground point
@@ -321,7 +321,7 @@ namespace Hardlight.Runtime.Feel
             splash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); splash.useAutoRandomSeed = false; splash.randomSeed = 977u;
             sm.startLifetime = SplashLife; sm.startSpeed = 0f; sm.startSize = new ParticleSystem.MinMaxCurve(SplashSize * 0.7f, SplashSize * 1.3f); sm.startColor = RainPale;
             sm.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
-            var se = splash.emission; se.enabled = true; se.rateOverTime = SplashCount / SplashLife * 0.85f;
+            var se = splash.emission; se.enabled = true; se.rateOverTime = SplashCount / SplashLife * 0.85f * 2.4f;   // about half are born off the puddles and dropped (FilterSplashes)
             var ss = splash.shape; ss.enabled = true; ss.shapeType = ParticleSystemShapeType.Box; ss.scale = new Vector3(SplashArea.x, 0f, SplashArea.y);
             var so = splash.sizeOverLifetime; so.enabled = true; so.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.2f, 0f, 3f), new Keyframe(1f, 1f, 0f, 0f)));
             var co = splash.colorOverLifetime; co.enabled = true;
