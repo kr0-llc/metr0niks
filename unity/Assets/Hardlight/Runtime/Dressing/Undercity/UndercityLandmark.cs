@@ -396,7 +396,7 @@ namespace Hardlight.Runtime.Dressing
             var font = UndercityPlan.Font;
             var root = new GameObject(RootName); root.transform.SetParent(parent, false);
 
-            var holoMat = new Material(sh) { name = "uc holo landmark" }; holoMat.SetFloat("_Dim", 1f); holoMat.SetFloat("_DimNear", DimNear); holoMat.SetFloat("_DimFar", DimFar); holoMat.SetFloat("_DimMin", DimMin); holoMat.renderQueue = 2010; holoMat.SetFloat("_Rate", 0.3f); holoMat.SetFloat("_Base", 1.1f); holoMat.SetFloat("_Glow", 1.2f);
+            var holoMat = new Material(sh) { name = "uc holo landmark" }; holoMat.SetFloat("_Dim", 1f); holoMat.SetFloat("_DimNear", DimNear); holoMat.SetFloat("_DimFar", DimFar); holoMat.SetFloat("_DimMin", DimMin); holoMat.renderQueue = 2010; holoMat.SetFloat("_Rate", 0.3f); holoMat.SetFloat("_Base", 1.8f); holoMat.SetFloat("_Glow", 1.2f);
             var holo = new GameObject("hologram"); holo.transform.SetParent(root.transform, false); holo.transform.position = HoloAt; holo.transform.localScale = Vector3.one * HoloScale;
             holo.AddComponent<MeshFilter>().sharedMesh = HologramMesh(font);
             Setup(holo.AddComponent<MeshRenderer>(), holoMat);

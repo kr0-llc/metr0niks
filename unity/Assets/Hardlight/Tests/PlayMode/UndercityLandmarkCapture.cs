@@ -63,6 +63,7 @@ namespace Hardlight.Tests
             yield return Shot("C1-view", true, new Vector3(120, 60, 120), holo, 60f);
             yield return Shot("slum-street", true, new Vector3(250, 4, 262), new Vector3(330, 14, 262), 62f);
             yield return Shot("slum-street-up", true, new Vector3(250, 4, 262), holo, 62f);
+            yield return Shot("avenue-up", true, new Vector3(470, 5, 262), holo, 62f);
             yield return Shot("podium", true, new Vector3(640, 24, 250), new Vector3(672, 90, 262), 60f);
             yield return Shot("podium-100m", true, new Vector3(572, 24, 250), new Vector3(672, 90, 262), 60f);
             yield return Shot("street440", true, new Vector3(452, 5, 100), new Vector3(452, 14, 180), 62f);
