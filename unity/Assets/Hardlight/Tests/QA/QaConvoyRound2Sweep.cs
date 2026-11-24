@@ -28,7 +28,7 @@ namespace Hardlight.Tests.QA
             var outp = Path.Combine(root, "tuning-runs", "2026-11-23-convoy-r2-sweep.jsonl");
             File.WriteAllText(outp, "");
             for (int seed = 4; seed <= 13; seed++)
-                foreach (var who in new[] { "solo-base", "solo-st30", "solo-st20", "solo-st30-b" })
+                foreach (var who in new[] { "solo-base", "solo-st30", "solo-st30-b" })
                 {
                     var o = who == "uplink-op1" ? Opening(seed) : Run(who, seed, 2);
                     var line = QaJson.Write(o).Replace("\n", " ").Replace("  ", "").Trim();

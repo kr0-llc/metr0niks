@@ -213,6 +213,7 @@ namespace Hardlight.Dev
             Add("resume", "CODE", "load a campaign from a save code (not during a mission)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
+            Add("mtune", "[FIELD VALUE | reset]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
@@ -281,6 +282,7 @@ namespace Hardlight.Dev
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
             int lvl = g.Campaign.Save.Level;
             run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
+            if (DevMissionTune != null) { var mt = DevMissionTune; run.Spec = run.Spec.With(s => s.Tune = mt); }   // `mtune` (dev, sandboxed)
             if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : "Convoy") + " (start it from the lobby); banks nothing"; }
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
@@ -466,6 +468,21 @@ namespace Hardlight.Dev
 
         // `tune`: the running game's HlMoveTune for the next Restart (the raid in play keeps its own; TDD-D28). Dev only, refused in a networked session
         // like every mutating command.
+        /// `mtune FIELD VALUE`: a MissionTune value for the next `convoy`/`strike` start (playtests of Proposed, default-off rules such as SoloAct3Stagger); `mtune reset` clears.
+        public static Hardlight.Sim.MissionTune DevMissionTune;
+        string MTune(string[] a)
+        {
+            if (a.Length < 2) return DevMissionTune == null ? "mtune: no changes" : "mtune: set (`mtune reset` clears)";
+            if (a[1] == "reset") { DevMissionTune = null; return "mtune: reset"; }
+            if (a.Length < 3) return "usage: mtune FIELD VALUE";
+            var fi = typeof(Hardlight.Sim.MissionTune).GetField(a[1]);
+            if (fi == null) return "mtune: no field " + a[1];
+            var t = DevMissionTune ?? Hardlight.Sim.MissionTune.Default.With(_ => { });
+            object v = fi.FieldType == typeof(int) ? (object)int.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture) : float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+            fi.SetValue(t, v); DevMissionTune = t;
+            return "mtune: " + a[1] + " = " + a[2] + " for the next convoy or strike";
+        }
+
         string Tune(string[] a)
         {
             var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");

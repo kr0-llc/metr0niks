@@ -169,3 +169,14 @@ Readings:
 | stagger 30 s and ram wind-up x1.5 | 7 | 2 | 5 | 2 | 0.59 | 24% | 292, 300 | 353, 383, 427, 457, 490, 520, 583, 603 |
 
 - The stagger spaces the pieces (30 s steps through 521; one 20 s gap at 582-602 is a piece outside the gate, likely a marker or stop drop). Deaths move later (400-614 s). 30 s with the slower wind-up reaches 2/10, the bottom of the target; the clock is not the limit (292-300 s at the dock).
+
+## Rerun G, with H5 and H7 moved (7ceba132, protocol 102; hands trip on one runner; tuning-runs/2026-11-24-convoy-r2-sweep-g.jsonl)
+
+| Solo, 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | hazard kills |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 9 | 0 | 10 | 0 | 0.50 | 25% | 39/477 (8%) |
+| stagger 30 s | 9 | 0 | 7 | 3 | 0.40 | 25% | 36/460 (8%) |
+| stagger 30 s and ram wind-up x1.5 | 7 | 1 | 6 | 2 | 0.75 | 23% | 30/477 (6%) |
+
+Per hazard (base; fires, kills, runners crossing armed): H1 2, 3, 2; H2a 8, 8, 8; H2b 5, 0, 12; H3 4, 12, 5; H4 0; H5 4, 1, 17; H6 2, 3, 5; H7 3, 0, 2; H8 7, 12, 12. H8 now works (12 kills). H5 sits on the pack (17 runners crossed armed) but kills 1 in 4 fires: the pour (25 a second, 8 s) does not kill a 192 hp walker that walks through it. With the stagger, H5 never fired (the pack arrives in smaller groups, under the hands' threshold).
+- H5 alone does not get solo into 2-8/10 (0/10); H5 with the stagger and the slower wind-up gives 1/10 (2/10 in rerun F: noise at 10 seeds).
