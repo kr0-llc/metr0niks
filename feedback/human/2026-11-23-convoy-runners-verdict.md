@@ -9,4 +9,6 @@ Transcribed from the project thread (Convoy round 2). Asked: accept or reject th
 
 | GDD-D195 (10) repair pods at route markers, solo (the solo-survival card) | Accepted | "More repair pods" (not chosen: solo armour x1.5) | 2026-11-24T00:14Z |
 
+| GDD-D195 (11) act 3 opening spread for a solo pilot, groups about 30 s apart (door drop, lane holders, snipers and clamper); a team keeps today's opening | Accepted | "Yes, spread it for solo" (not accepted: slower ram wind-up, pour x2 (12), anything for teams) | 2026-11-24T12:07Z |
+
 Not covered by these verdicts: the other GDD-D195 rows, and the four Convoy desk questions.
