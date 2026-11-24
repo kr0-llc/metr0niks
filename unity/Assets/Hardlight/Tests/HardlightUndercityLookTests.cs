@@ -22,7 +22,7 @@ namespace Hardlight.Tests
         sealed class Sweep
         {
             public readonly Dictionary<string, List<string>> Fails = new Dictionary<string, List<string>>();
-            public int RoofMissing; public string RoofMissingSeeds = ""; public int Signs, ShopBays, Pieces, Frames, Clusters, Lines, Mouths, Overhead, Stacked, Piles;
+            public int Signs, ShopBays, Pieces, Frames, Clusters, Lines, Mouths, Overhead, Stacked, Piles;
             public void Fail(string rule, int seed, string what)
             {
                 if (!Fails.TryGetValue(rule, out var l)) Fails[rule] = l = new List<string>();
@@ -49,7 +49,6 @@ namespace Hardlight.Tests
                 s.Pieces += list.Count;
                 Check(s, seed, lv, list);
             }
-            if (s.RoofMissing > Seeds / 5) s.Fail("threebands", 0, s.RoofMissing + " of " + Seeds + " seeds have no roof-band sign: " + s.RoofMissingSeeds);
             return sweep = s;
         }
 
@@ -184,11 +183,7 @@ namespace Hardlight.Tests
                     }
                 }
             }
-            if (!stall || !blade) s.Fail("threebands", seed, "stall " + stall + " blade " + blade);
-            // The roof band needs a roof edge of 6.5 m or more (2 m back at each end, a 2.5 m panel): the retired generator's roofs are narrower than that on
-            // some seeds (the sign code now falls back to the smallest frame, but a layout with no wide enough roof keeps none), so the band is held on
-            // at least 80 percent of the seeds, not all of them (S9, 2026-11-24: with the fallback frame 48 of 300 seeds still have no roof wide enough; it was 96 before).
-            if (!roof) { s.RoofMissing++; s.RoofMissingSeeds += seed + " "; }
+            if (!stall || !blade || !roof) s.Fail("threebands", seed, "stall " + stall + " blade " + blade + " roof " + roof);
             foreach (var kv in perRoof) if (kv.Value < (kv.Key >= UndercityPlan.KitGroup ? 1 : UndercityPlan.MinClusters) || kv.Value > UndercityPlan.MaxClusters) s.Fail("roofcount", seed, "roof " + kv.Key + " has " + kv.Value + " clusters");
         }
 
@@ -215,6 +210,19 @@ namespace Hardlight.Tests
         // ---- placement rules (seeds 1 to 300)
 
         [Test] public void Signs_AllThreeHeightBandsOnEverySeed() => Run().Pass("threebands");
+
+        // The map that ships (Resources/Maps/undercity.json, the one the game loads): the authored level goes through the same UndercityPlan.Place as a
+        // seed does, so the three bands, the roof-frame rules (2 m inside the roof, 12 m over the street) and the height bands hold on it at full strength.
+        [Test]
+        public void Signs_OnTheAuthoredUndercity_AllThreeBandsAndEveryRoofFrameInsideItsRoof()
+        {
+            var lv = Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, Hardlight.Gen.Maps.AuthoredMap.MapSeed);
+            var s = new Sweep(); var list = new List<UcPiece>();
+            UndercityPlan.PlaceInto(lv, null, Hardlight.Gen.Maps.AuthoredMap.MapSeed, FileFont, list);
+            Check(s, Hardlight.Gen.Maps.AuthoredMap.MapSeed, lv, list);
+            Assert.Greater(s.Frames, 0, "the shipped map carries roof-band signs");
+            s.Pass("threebands"); s.Pass("roofs"); s.Pass("heights");
+        }
         [Test] public void Signs_EachInsideItsHeightBand() => Run().Pass("heights");
         [Test] public void Signs_NoneInsideTheLaneAndBladesAtMost1_2mProud() => Run().Pass("lane");
         [Test] public void Signs_ColourRolesKeepRedOffCommerceAndPinkInsideTheAllowance() => Run().Pass("colour");
