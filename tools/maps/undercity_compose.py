@@ -62,7 +62,7 @@ lots, yards, errors = [], [], []
 
 # Pieces whose own drawn detail hangs in the air at a scale (HardlightFloatLintTests, 2026-11-23; kit data, for the kit side): the Bicycle shop's roof pole
 # at 150 and 200 %, the cyberpunk tower's roof box at 200 %, the ramen shop's antenna at 150 %, the Twin Tank diner's roof box at 100 %, the pod towers' spires and caps at 150 and 200 %. They are not placed at those scales.
-BAD_SCALE = {('Tokyo_01_Bicycle_Shop', 200), ('Tokyo_01_Bicycle_Shop', 150), ('cyberpunk_tower', 200), ('Tokyo_08_Narrow_Ramen_Shop', 150), ('Tokyo_04_Twin_Tank_Diner', 100), ('PodTower_A', 150), ('PodTower_A', 200), ('PodTower_B', 150), ('PodTower_B', 200), ('PodTower_C', 150), ('PodTower_C', 200)}
+BAD_SCALE = {('Tokyo_01_Bicycle_Shop', 200), ('Tokyo_01_Bicycle_Shop', 150), ('cyberpunk_tower', 200), ('Tokyo_08_Narrow_Ramen_Shop', 150), ('Tokyo_08_Narrow_Ramen_Shop', 200), ('Tokyo_01_Bicycle_Shop', 100), ('PodTower_C', 100), ('Tokyo_04_Twin_Tank_Diner', 100), ('PodTower_A', 150), ('PodTower_A', 200), ('PodTower_B', 150), ('PodTower_B', 200), ('PodTower_C', 150), ('PodTower_C', 200)}
 COUNT = {}
 RESERVED = {}   # roof-route pieces still to be placed (they count toward the cap before they stand)
 def cnt(p): return sum(1 for o in lots if o['_p'] == p) + RESERVED.get(p, 0)
@@ -446,7 +446,7 @@ def infill():
             w, d = fp(p_, f, q)
             if x + w > L or z + d > D: continue
             if cs[x + w, z + d] - cs[x, z + d] - cs[x + w, z] + cs[x, z] != w * d: continue
-            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= 34: continue
+            if sum(1 for o in lots if o['_p'] == p_ and o['_pct'] == q) >= 16 or sum(1 for o in lots if o['_p'] == p_ and not o.get('y')) >= (34 if sum(1 for q_ in (100, 150, 200) if (p_, q_) not in BAD_SCALE) > 1 else 12): continue
             nh = [h_['_h'] for h_ in neighbours(dict(x=x, z=z, _w=w, _d=d))]
             hh = top(p_, q)
             fits.append((w * d, f == pref, all(abs(hh - h_) > 2 for h_ in nh), p_, q, f, w, d))
@@ -464,7 +464,7 @@ def bare_of(piece): return sum(1 for o in lots if o['_p'] == piece and not o.get
 # The kit has 12 slum pieces and the cap is 8 % per type: the infill packs freely, then the pieces over a type budget lose their smallest copies
 # (a 100 % shop is 8 to 11 m, so the hole it leaves is a courtyard, never a tract); stacked composites (their own types) come after.
 def trim_to_budget():
-    n_ = 0; nb0 = sum(1 for o in lots if not o.get('y')); lim_t = int(nb0 * 0.078)   # (N is fixed here: deleting does not tighten the budget)
+    n_ = 0; nb0 = sum(1 for o in lots if not o.get('y')); lim_t = int(nb0 * 0.075)   # (N is fixed here: deleting does not tighten the budget)
     for _ in range(200):
         over = sorted(((bare_of(p_), p_) for p_ in SHAPES if bare_of(p_) > lim_t), reverse=True)
         if not over: break
@@ -760,6 +760,7 @@ def stack_on(base, tier, seed):
     order = sorted(range(len(UPPER)), key=lambda i: (cnt(UPPER[i][0]), (i + seed) % len(UPPER)))
     for i in order:
         piece, q = UPPER[i]
+        if (piece, q) in BAD_SCALE: continue
         for k in range(4):
             face = (seed + k) % 4
             w, d = fp(piece, face, q)

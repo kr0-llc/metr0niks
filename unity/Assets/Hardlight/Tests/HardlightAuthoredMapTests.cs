@@ -64,6 +64,7 @@ namespace Hardlight.Tests
             {
                 Assert.That(l.Tint, Is.InRange(1, 255), $"{l.Shape} at {l.X},{l.Z}");
                 if (s.Lots.Count < 255) Assert.IsTrue(tints.Add(l.Tint), $"tint {l.Tint} is on two buildings");
+                if (l.X < s.Bands[1]) slum++;   // a stacked upper is a building too
                 if (l.Y != 0) continue;
                 UcKitShapes.Provider.TryGet(l.Shape, out var k);
                 int w = KitStamp.WX(k, l.Rot, l.ScalePct), d = KitStamp.WZ(k, l.Rot, l.ScalePct);
@@ -77,7 +78,6 @@ namespace Hardlight.Tests
                 string type = l.Shape + "@" + l.ScalePct + (ups.Count > 0 ? " + " + string.Join(",", ups) : "");
                 types[type] = (types.TryGetValue(type, out int c) ? c : 0) + 1; n++;
                 if (ups.Count == 0) bare[l.Shape] = (bare.TryGetValue(l.Shape, out int b) ? b : 0) + 1;
-                if (l.X < s.Bands[1]) slum++;
             }
             foreach (var kv in types) Assert.LessOrEqual(kv.Value * 100, 8 * n, $"type {kv.Key} is {kv.Value} of {n} buildings");
             foreach (var kv in bare) Assert.LessOrEqual(kv.Value * 100, 8 * n, $"bare {kv.Key} is {kv.Value} of {n} buildings");
