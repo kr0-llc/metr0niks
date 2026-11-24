@@ -25,6 +25,8 @@ export const KEEP_FILE = 'Temp/hl-keep-open';
 export const DISK_MIN_GB = 30;      // no new Editor under this much free disk (HL_EDITOR_DISK_MIN_GB)
 export const PRUNE_BELOW_GB = 100;  // the sentinel prunes idle Libraries when free disk drops under this (HL_SENTINEL_PRUNE_BELOW_GB)
 export const PRUNE_TO_GB = 150;     // and stops once this much is free
+export const WT_PRUNE_BELOW_GB = 60;  // under this, after Libraries, remove whole worktrees that are merged, clean and idle (kr0 2026-11-24)
+export const WT_IDLE_DAYS = 3;
 export const PRUNE_IDLE_H = 48;     // a Library is idle when its project had no Editor and no Library or Logs change for this long
 
 // Every Unity Editor (not import workers, not shells) from `ps -eo pid,ppid,etimes,args` text.
