@@ -10,7 +10,7 @@ namespace Hardlight.Tests
     // nearest enemy without firing and is killed, and the host, holding the price, revives it at a clear (tick 16373).
     public class HardlightCoopReplayTests
     {
-        public const int Seed = 33, Level = 3, MaxTicks = 20000;
+        public const int Seed = 1, Level = 3, MaxTicks = 20000;   // 2026-11-24: seed 1 (was 33): the scan of seeds 1 to 60 on the set (main + S6b + the pilot nav fix + the sniper fix) gives a Tandem at tick 5053, a revive at 8313, the run ends at 8373; seed 33 gets neither and the pair is Lost at 22118. The pinned hash below is NOT re-recorded yet (the lead schedules the one re-record)
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.

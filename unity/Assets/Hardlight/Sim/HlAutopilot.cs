@@ -330,7 +330,7 @@ namespace Hardlight.Sim
         {
             int gn = r.Nav.NodeAt(gx, gy, gz);
             int n0 = r.Nav.NodeAt(p.X, p.Y, p.Z);
-            if (gn != walkGoal || r.Tick - walkTick > 60)
+            if (gn != walkGoal || r.Tick - walkTick > (walkAuto ? 300 : 60))   // the pilot-edge flow is dearer: refreshed every 5 s
             {
                 walkGoal = gn; walkTick = r.Tick; goal1[0] = gn; r.Nav.Flow(walk, goal1); walkAuto = false;
                 // stranded (a roof the ordinary graph cannot leave, a plateau only a jet reaches): the pilot's own drop and jet edges, a fallback; enemies never use them
