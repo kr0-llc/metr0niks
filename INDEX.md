@@ -328,3 +328,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | `design/plans/2026-11-23-undercity-look-swarm.md` | Undercity look swarm: shared rules and one brief per work stream (S1 to S9) of the look critique, with claims, steps, accept checks and what each waits on |
 | `design/handoffs/2026-11-23-undercity.md` | Undercity thread handoff: pass C done (authored 768 x 512 map, whole kit buildings, 3 relays GDD-D197), open look streams from the critique, reds, kr0 rulings, key files |
 | `design/handoffs/2026-11-23-foundry.md` | Foundry thread handoff: done, open reds, furnace read, key files, kr0 rulings |
+| `design/reports/2026-11-24-foundry-megafactory-critique.md` | Foundry Belt mega factory critique (kr0 2026-11-24): why it reads as a town, the casting hall proposal, scope options A/B/C and the hand-off work breakdown; proposed |
+| `design/reports/2026-11-24-foundry-interior-feasibility.md` | Architect's feasibility study of a roofed megahall on the Foundry map: world, camera, sky assumptions, slices |
+| `feedback/synthetic/city-planner/2026-11-24-foundry-megafactory-critique.md` | City-planner layout critique and zone re-plan for the Foundry as one works |
+| `feedback/synthetic/tech-artist/2026-11-24-foundry-megafactory-look.md` | Tech-artist look critique of the Foundry: smog grade, works palette, molten glow, packages F1 to F11 |
+| `art/specs/ASSET-105-foundry-megafactory-gaps.md` | Foundry kit gap list for a megahall interior and megaworks exterior; Blender packages WP-A to WP-D; proposal |
