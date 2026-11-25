@@ -61,7 +61,7 @@ namespace Hardlight.Runtime.Dressing
         public static Color Hex(string h) => HlPalette.Hex(h);
 
         // ---- sizes
-        public const float Lift = 0.05f, MaxFlat = 0.5f, Face = 0.06f;
+        public const float Lift = 0.02f, MaxFlat = 0.5f, Face = 0.06f;
         public const int LatticeZ = 56, MaxPodiumPools = 700, MaxWindows = 2600;
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
