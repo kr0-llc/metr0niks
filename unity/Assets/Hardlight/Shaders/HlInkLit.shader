@@ -130,10 +130,11 @@ Shader "Hardlight/InkLit"
             float4 _InkShadowTint;
             float4 _InkHatchColor;
             float _InkNetsight;
-            float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y street height, z source count, w strength (the night blend)
+            float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y the floor the mech last stood on (only the hologram smear reads it; no light switches on the mech's height), z source count, w strength (the night blend)
             float4 _HlWetCam;       // xyz the camera position, w how much the camera faces the plaza (the hologram's lobe)
             float4 _HlWetK;         // S3 close: x the hologram's red streak in puddles (default 1), y the thin rim on one puddle in four (default 0)
-            float4 _HlLamp[8];      // the nearest lamp heads: xyz position, w 1 when used (a warm pool on the wall beside each)
+            float4 _HlLamp[8];      // the nearest lamp heads to the focus: xyz position, w the fade level 0..1 (a warm pool on the road under it and on the wall beside it)
+            float4 _HlLampF[8];     // x the lamp's foot height (its road pool lights only the surface near it)
             float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
             float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)
             float4 _HlWetPos[32];   // a lit source: xyz its foot on the street, w its lobe length (m)
@@ -553,7 +554,7 @@ Shader "Hardlight/InkLit"
 
                 // wet street (S3 round 5): the street surface itself throws back the nearest lit sources, an additive dashed lobe from each source's foot
                 // toward the camera, narrow, a puddle mask over it. Surface only (no geometry stands on the street), world only (never an actor), night only.
-                if (_HlWet.x > 0.5 && n.y > 0.9 && abs(ws.y - _HlWet.y) < 0.6 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
+                if (_HlWet.x > 0.5 && n.y > 0.9 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)   // any up-facing world surface: never gated on the mech's height (a jump, a jet or a roof climb must not take the street's lights)
                 {
                     float puddle = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz));                 // 2 to 8 m patches, crisp edge, about a fifth of the road
                     float wetMask = 0.06 + 0.94 * puddle;                                        // smears live in the puddles only
@@ -571,6 +572,7 @@ Shader "Hardlight/InkLit"
                     {
                         if (wi >= (int)_HlWet.z) break;
                         float4 sp = _HlWetPos[wi]; float4 sc = _HlWetCol[wi];
+                        if (abs(ws.y - sp.y) > 1.0) continue;   // a source lights the surface at its own foot height: a street lamp its street, a roof's source its roof, wherever the mech is
                         float2 dc = _HlWetCam.xz - sp.xz; float dl = length(dc);
                         if (dl < 3.0) continue;
                         dc /= dl;
@@ -581,7 +583,7 @@ Shader "Hardlight/InkLit"
                         if (al < 0.0 || al > L) continue;
                         float rv = frac(sin(dot(sp.xz, float2(12.9898, 78.233))) * 43758.5453);   // a fixed pick per source: its own length and strength
                         float rs = frac(rv * 7.31);
-                        float ratio = max(_HlWetCam.y - _HlWet.y, 0.5) / max(dl, 1.0);           // camera height over the distance: steep (chase) is large, grazing (hero) is small
+                        float ratio = max(_HlWetCam.y - ws.y, 0.5) / max(dl, 1.0);           // camera height over the distance: steep (chase) is large, grazing (hero) is small
                         float Lcap = lerp(28.0, 12.0, smoothstep(0.15, 0.7, ratio));             // about 12 m from the play camera, long from a low lens
                         float Ls = min(L * (0.6 + 0.55 * rv), Lcap);
                         if (al > Ls) continue;
@@ -593,7 +595,7 @@ Shader "Hardlight/InkLit"
                         wetAdd += sc.rgb * (lobe * head * rip * pow(1.0 - t, 2.0) * 1.4 * (0.7 + 0.5 * rs));
                     }
                     // the hologram's red on streets that run toward the plaza: one faint long lobe from the camera's ground toward it
-                    if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01)
+                    if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01 && abs(ws.y - _HlWet.y) < 1.5)   // the smear lies on the floor the mech last stood on (a jump keeps it)
                     {
                         float2 dh = _HlHolo.xz - _HlWetCam.xz; float dhl = max(length(dh), 1.0); dh /= dhl;
                         float2 hv = ws.xz - _HlWetCam.xz; float hal = dot(hv, dh);
@@ -612,9 +614,9 @@ Shader "Hardlight/InkLit"
                     // every lamp head lays a round warm pool on the road under it
                     [unroll] for (int gi = 0; gi < 8; gi++)
                     {
-                        float4 gp = _HlLamp[gi]; if (gp.w < 0.5) continue;
+                        float4 gp = _HlLamp[gi]; if (gp.w < 0.002 || abs(ws.y - _HlLampF[gi].x) > 1.0) continue;
                         float2 gv = ws.xz - gp.xz;
-                        wetAdd += float3(1.0, 0.55, 0.16) * (exp(-dot(gv, gv) / 14.0) * 0.55);
+                        wetAdd += float3(1.0, 0.55, 0.16) * (exp(-dot(gv, gv) / 14.0) * 0.55 * gp.w);
                     }
                     float spillPart = 1.0;
                     wetAdd *= lerp(1.0, wetMask, 0.55);   // the spill and the pools show everywhere, the smears most in puddles
@@ -628,9 +630,9 @@ Shader "Hardlight/InkLit"
                     float3 lw = float3(0, 0, 0);
                     [unroll] for (int li = 0; li < 8; li++)
                     {
-                        float4 lp = _HlLamp[li]; if (lp.w < 0.5) continue;
+                        float4 lp = _HlLamp[li]; if (lp.w < 0.002) continue;
                         float3 lv = lp.xyz - ws; float ld = max(length(lv), 0.5);
-                        lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0));
+                        lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0) * lp.w);
                     }
                     c += lw * (0.9 * _HlWet.w);
                 }
