@@ -49,7 +49,7 @@ namespace Hardlight.Sim
                 bool sees = dist < HlRoster.TickSight && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * 0.5f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
                 if (!sees || dist > HlRoster.TickChaseNear)
                 {   // the flow field; where it has no route (a mech on a roof or a deck no street reaches) the goal stays the mech, and the walls in the way are climbed (GDD-D104)
-                    int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                    int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = DownhillEnemy(n);
                     if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
                 }
             }

@@ -338,7 +338,7 @@ namespace Hardlight.Sim
             if (packGoal(b, out float fx, out float fz)) { gx = fx; gz = fz; }   // GDD-D149: a flanker walks to its place
             else if (!sees || (dist > 12 && b.PkHunt == 0))   // EX-4: one hunting the mech it saw walks straight at it while it sees it
             {
-                int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = b.Elite ? NextNode(b) : Nav.Downhill(Flow, n);
+                int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = b.Elite ? NextNode(b) : DownhillEnemy(n);
                 if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
             }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);

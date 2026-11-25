@@ -996,6 +996,35 @@ namespace Hardlight.Sim
         // ---- flow toward the mechs, rebaked where the district changed
 
         public readonly Nav.Field Flow = new Nav.Field();
+        // Enemy drop edges (Undercity, lead 2026-11-25): an enemy whose node the ordinary flow does not reach (parked on a deck or a roof higher than NavMaxDrop above the street)
+        // asks this second field, the same one the scripted pilot walks (drop edges only, no jets), so it walks off the edge and falls to the street. Built only while such an
+        // enemy exists and at most every DropFlowTicks; enemies that have an ordinary path never read it. Not hashed (derived from the goals).
+        public readonly Nav.Field FlowDrop = new Nav.Field();
+        public const int DropFlowTicks = 90;
+        int dropFlowTick = -100000; bool dropFlowOn;
+        internal bool DropFlowBuilt => dropFlowTick > -100000;   // a test: the field was built at least once
+        internal bool EnemyDropEdges = true;   // a test switches the fallback off to prove it bites
+        void refreshDropFlow()
+        {
+            bool need = false;
+            if (EnemyDropEdges)
+                foreach (var e in Enemies)
+                {
+                    if (!e.Alive || e.Dropping || (e.Kind != EnemyKind.Walker && e.Kind != EnemyKind.Tick && e.Kind != EnemyKind.Bulwark)) continue;
+                    int n = Nav.NodeAt(e.X, e.Y, e.Z);
+                    if (n >= 0 && n < Flow.Dist.Length && Flow.Dist[n] == int.MaxValue) { need = true; break; }
+                }
+            if (!need) { dropFlowOn = false; return; }
+            if (!dropFlowOn || Tick - dropFlowTick >= DropFlowTicks) { Nav.FlowAuto(FlowDrop, goals); dropFlowTick = Tick; }
+            dropFlowOn = true;
+        }
+        // The next node for an enemy that walks the ordinary flow: down it, else (no ordinary path from its node) down the drop-edge field.
+        internal int DownhillEnemy(int n)
+        {
+            int nx = Nav.Downhill(Flow, n);
+            if (nx < 0 && dropFlowOn && n >= 0 && n < Flow.Dist.Length && Flow.Dist[n] == int.MaxValue && n < FlowDrop.Dist.Length) nx = Nav.DownhillAuto(FlowDrop, n);
+            return nx;
+        }
         // Diagnostics for QA and tuning runs (not in StateHash, never read by a rule): enemies put back by unstick (StuckT 6 s), by the near-stall rule (StragStall) and by the far rule (StragAfter).
         public int RedeployUnstuck, RedeployStall, RedeployFar;
         public int EliteSpawned, EliteUnstuck, EliteStall, EliteFar;   // the same, for Elite walkers only (and how many dropped in), for the FitElite before/after
@@ -1015,6 +1044,7 @@ namespace Hardlight.Sim
             bool el = false;
             foreach (var e in Enemies) if (e.Alive && e.Elite) { el = true; break; }
             if (el) { Nav.Flow(FlowElite, goals, Nav.FitElite); eliteFlowTick = Tick; }
+            refreshDropFlow();
         }
 
         // An Elite walker (7 x 7 cells, 10 tall) follows a field over nodes it fits, like the boss (TDD-D28 part 2, FitElite); where that field has no answer it falls back
@@ -1049,7 +1079,7 @@ namespace Hardlight.Sim
         {
             int n = Nav.NodeAt(b.X, b.Y, b.Z);
             var wide = b.Kind == EnemyKind.Boss ? FlowBoss : b.Elite ? FlowElite : null;
-            if (wide == null) return Nav.Downhill(Flow, n);
+            if (wide == null) return DownhillEnemy(n);   // a Bulwark: the ordinary flow, else the drop edges
             if (n >= 0 && n < wide.Dist.Length && wide.Dist[n] == int.MaxValue)
             {   // standing on a node it does not fit (dropped in a tight spot, or nudged there): walk to the nearest node it does fit
                 int best = -1; float bd = float.MaxValue; int cx = (int)Math.Floor(b.X / Nav.S), cz = (int)Math.Floor(b.Z / Nav.S);
