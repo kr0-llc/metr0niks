@@ -35,7 +35,7 @@ Other landings:
 
 ## Parked, not done
 
-- **Podium dressing, night-light lift and red route wash.** An agent was cut off by a usage limit with uncommitted, unverified work in the worktree `Metr0niks-uclook-s5` (branch `uclook-s10`). Left untouched. It will move the dressing pins again when it lands.
+- **Podium dressing, night-light lift and red route wash:** no longer parked. Resumed after this report was first written and landed 2026-11-25 as `876a3bee` after one tuning round (frames in `art/hardlight/playtest/undercity-look-s10/`). No pin moved. The podium slab is readable at night rather than lit, and stations 01, 06 and 20 got only a mild lift.
 - **Enemy drop edges.** Branch `uclook-drop` (`584f2f4e`) holds a fallback with a switch and three tests. Not merged: enemies with no path already walk off an edge to the mech with or without it, so it would move one recorded hash for no shown benefit.
 
 ## Open decisions and findings
