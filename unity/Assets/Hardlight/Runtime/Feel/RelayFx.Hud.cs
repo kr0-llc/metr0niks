@@ -117,6 +117,9 @@ namespace Hardlight.Runtime.Feel
 
         void PulseMarkers(float now) { pulseStart = now; }
 
+        /// The splice prompt is on screen: the call-out card and the tip stay invisible meanwhile (their lives run on).
+        public bool PromptUp => prompt != null && prompt.gameObject.activeSelf;
+
         void TickHud(float dt, Raid raid, Mech m, float now)
         {
             if (!vaultLooked) { vaultFx = GetComponent<VaultFx>(); vaultLooked = true; }
@@ -126,14 +129,14 @@ namespace Hardlight.Runtime.Feel
             if (callAge >= 0f && call != null)
             {
                 callAge += dt;
-                callGroup.alpha = RelayFeel.CallAlpha(callAge, callLife);
+                callGroup.alpha = RelayFeel.CallAlphaOver(PromptUp, callAge, callLife);   // nothing draws over the splice prompt (playtest 2026-11-25)
                 call.anchoredPosition = vaultUp ? under : CallAt;
                 if (callAge >= callLife) { callAge = -1f; call.gameObject.SetActive(false); }
             }
             if (tipAge >= 0f && tip != null)
             {
                 tipAge += dt;
-                tipGroup.alpha = RelayFeel.CallAlpha(tipAge, RelayFeel.NudgeLife + 1f);
+                tipGroup.alpha = RelayFeel.CallAlphaOver(PromptUp, tipAge, RelayFeel.NudgeLife + 1f);
                 tipHome = (vaultUp ? under : CallAt) + new Vector2(0, -52);
                 if (tipAge >= RelayFeel.NudgeLife + 1f) { tipAge = -1f; tip.gameObject.SetActive(false); }
             }

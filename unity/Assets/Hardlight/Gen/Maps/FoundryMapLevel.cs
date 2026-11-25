@@ -68,6 +68,7 @@ namespace Hardlight.Gen.Maps
             f.Level = lv;
             f.Industry.AddRange(Industry(s));
             f.Works.AddRange(Works(s));
+            lv.Interiors = MapInteriors.Read(s);   // TDD-D55: the roofed halls' record, read and never hashed
             lv.Mission = f.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = f;
             foreach (var m in f.Marks) lv.Marks.Add(new Mark(FoundryGen.ToMark(m.Kind), m.X, m.Y, m.Z));
             foreach (var m in f.Mission.Marks) lv.Marks.Add(new Mark(FoundryGen.ToMark(m.Kind), m.X, m.Y, m.Z));
