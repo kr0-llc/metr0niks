@@ -43,7 +43,10 @@ namespace Hardlight.Runtime.Feel
         readonly int[] picked = new int[MaxLights];
         readonly float[] pickedD = new float[MaxLights];
         readonly HlDayNight.Fade fade = new HlDayNight.Fade(MaxLights);
-        Func<HlDressing> dressingSource; Func<Camera> camSource;
+        Func<HlDressing> dressingSource; Func<Camera> camSource; Func<Vector3?> focusSource;
+        /// The ground point the spill and pool lights are picked around (HlLook: the mech's x and z at the floor it last stood on); null is the lens, as before.
+        /// A jump, a jet or a roof climb raises and pulls back the lens, and the street's lights must not change with it.
+        public void SetFocus(Func<Vector3?> f) { focusSource = f; }
         float nextPick; bool on;
         float level, poolLevel; int cap, poolCap; List<HlDressing.Item> fadeItems;
         public HlDayNight.Fade Fader => fade;
@@ -117,7 +120,7 @@ namespace Hardlight.Runtime.Feel
             {
                 if (goneOf != d) { goneOf = d; goneFn = d.IsGone; }
                 var cands = d.SpillCandidates.Count > 0 ? d.SpillCandidates : d.Items;   // the signs plus the lit board faces (plaza screen, ad tower), inside the same 12
-                int n = SelectNearest(cands, goneFn, cam.position, picked, pickedD, cam.forward);
+                int n = SelectNearest(cands, goneFn, focusSource?.Invoke() ?? cam.position, picked, pickedD, cam.forward);
                 fade.Retarget(picked, Mathf.Min(n, cap));
                 fadeItems = cands;
             }
@@ -149,7 +152,7 @@ namespace Hardlight.Runtime.Feel
             var pl = d.PoolLights; int n = Mathf.Min(pl.Count, poolTaken.Length);
             if (repick)
             {
-                var near = cam.position + cam.forward * 20f;
+                var near = focusSource?.Invoke() ?? cam.position + cam.forward * 20f;
                 for (int i = 0; i < n; i++) poolTaken[i] = false;
                 int want = 0;
                 for (int k = 0; k < Mathf.Min(poolCap, poolPick.Length) && poolLevel > 0f; k++)

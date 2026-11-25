@@ -1,0 +1,12 @@
+market-1ground mech 40.0,1.0,205.0 cam (16.71, 24.54, 205.00) _HlWet (1.00, 1.00, 32.00, 1.00) wetCount 32
+market jet y0 1.0 maxY 11.1 now 11.1
+market-2jetpeak mech 40.0,11.1,205.0 cam (16.71, 34.36, 205.00) _HlWet (1.00, 10.51, 32.00, 1.00) wetCount 32
+market-3air10 mech 40.0,1.0,205.0 cam (16.71, 24.54, 205.00) _HlWet (1.00, 2.24, 32.00, 1.00) wetCount 32
+market roof pick (22, 184, 26, True)
+market-4roof mech 22.0,26.0,184.0 cam (6.84, 49.54, 166.32) _HlWet (1.00, 26.00, 32.00, 1.00) wetCount 32
+insertion-1ground mech 9.0,1.0,415.0 cam (-14.29, 24.54, 415.00) _HlWet (1.00, 1.00, 32.00, 1.00) wetCount 32
+insertion jet y0 1.0 maxY 11.1 now 11.1
+insertion-2jetpeak mech 9.0,11.1,415.0 cam (-14.29, 34.39, 415.00) _HlWet (1.00, 10.51, 32.00, 1.00) wetCount 32
+insertion-3air10 mech 9.0,1.0,415.0 cam (-14.29, 24.54, 415.00) _HlWet (1.00, 2.24, 32.00, 1.00) wetCount 32
+insertion roof pick (60, 490, 25, True)
+insertion-4roof mech 60.0,25.0,490.0 cam (73.09, 48.54, 509.26) _HlWet (1.00, 25.00, 32.00, 1.00) wetCount 32
