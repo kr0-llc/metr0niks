@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Dressing
             litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f); litMat.SetFloat("_WashScale", 0.6f);
             glowMat = new Material(HlPalette.Lit) { name = "uc ground glow" };
             glowMat.SetColor("_BaseColor", Color.white); glowMat.SetFloat("_UseVertexColor", 1f); glowMat.SetFloat("_EmissionFromVertex", 1f);
-            glowMat.SetColor("_EmissionColor", new Color(1.2f, 1.2f, 1.2f, 1f));
+            glowMat.SetColor("_EmissionColor", new Color(0.6f, 0.6f, 0.6f, 1f));
             poolMat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "uc ground pools" }; poolMat.SetFloat("_Intensity", 0f);
             ownMats.Add(litMat); ownMats.Add(glowMat); ownMats.Add(poolMat);
             Draws = 0;
@@ -90,7 +90,8 @@ namespace Hardlight.Runtime.Dressing
             lastLevel = level;
             poolMat.SetFloat("_Intensity", level);
             bool on = level > 0.01f; foreach (var r in poolRenderers) if (r != null && r.enabled != on) r.enabled = on;
-            float e = Mathf.Lerp(0.55f, 1.4f, nb); glowMat.SetColor("_EmissionColor", new Color(e, e, e, 1f));
+            float e = Mathf.Lerp(0.4f, 0.8f, nb); glowMat.SetColor("_EmissionColor", new Color(e, e, e, 1f));
+            float pk = Mathf.Lerp(1f, 0.38f, level); litMat.SetColor("_BaseColor", new Color(pk, pk, pk, 1f));   // paint is not a light: it darkens with the night
         }
     }
 

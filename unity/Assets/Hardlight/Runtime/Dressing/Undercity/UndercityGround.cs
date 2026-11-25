@@ -56,13 +56,13 @@ namespace Hardlight.Runtime.Dressing
         public static bool Enabled = true;
 
         // ---- the palette (sRGB hex; the view converts to linear for the lit material). No pink, no cyan, no green.
-        public const string PaintWhite = "e6e4dd", StateRed = "e5301e", RedDeep = "b8283c", Joint = "454b58", JointHi = "7d8496", Grate = "353a46", StainDark = "565c6c", StainLight = "7a8092",
-            Sodium = "ffb347", WarmWhite = "fff0d4", ColdWhite = "dfe6f2", Board = "4a505e";
+        public const string PaintWhite = "e6e4dd", StateRed = "c23a2c", RedDeep = "b8283c", Joint = "454b58", JointHi = "7d8496", Grate = "353a46", StainDark = "565c6c", StainLight = "7a8092",
+            Sodium = "f2b866", WarmWhite = "ffd9a0", ColdWhite = "dfe6f2", Board = "4a505e";
         public static Color Hex(string h) => HlPalette.Hex(h);
 
         // ---- sizes
         public const float Lift = 0.02f, MaxFlat = 0.5f, Face = 0.06f;
-        public const int LatticeZ = 56, MaxPodiumPools = 700, MaxWindows = 2600;
+        public const int LatticeZ = 56, MaxPodiumPools = 1300, MaxWindows = 2600;
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
 
@@ -257,31 +257,39 @@ namespace Hardlight.Runtime.Dressing
                 for (int i = 0; i < 16 && free; i++) { float a = i * Mathf.PI / 8f; if (!b.Ok(c.x + Mathf.Cos(a) * 14f, c.z + Mathf.Sin(a) * 14f) || !b.Ok(c.x + Mathf.Cos(a) * 7f, c.z + Mathf.Sin(a) * 7f)) free = false; }
                 if (!free || !b.Ok(c.x, c.z)) continue;
                 done.Add(c); p.Emblems++;
-                Disc(p.Lit, b, c, 13.4f, 12.0f, Lift * 1.4f, red, 36);
-                Disc(p.Lit, b, c, 10.6f, 10.2f, Lift * 1.6f, white, 36);
+                Disc(p.Lit, b, c, 13.3f, 12.7f, Lift * 1.4f, red, 36);
+                Disc(p.Lit, b, c, 10.5f, 10.3f, Lift * 1.6f, white, 36);
                 // the eye: an almond of half-width 8.5 and half-height 4, an iris and a pupil
                 const int K = 14;
                 for (int i = 0; i < K; i++)
                 {
                     float t0 = -1f + 2f * i / K, t1 = -1f + 2f * (i + 1) / K;
-                    float y0 = 4f * (1f - t0 * t0), y1 = 4f * (1f - t1 * t1);
-                    var a0 = new Vector3(c.x + t0 * 8.5f, b.Surf + Lift * 1.8f, c.z); var a1 = new Vector3(c.x + t1 * 8.5f, b.Surf + Lift * 1.8f, c.z);
+                    float y0 = 2.6f * (1f - t0 * t0), y1 = 2.6f * (1f - t1 * t1);
+                    var a0 = new Vector3(c.x + t0 * 6.5f, b.Surf + Lift * 1.8f, c.z); var a1 = new Vector3(c.x + t1 * 6.5f, b.Surf + Lift * 1.8f, c.z);
                     var ac = GdPlan.Of(p.Lit, c.x, c.z);
                     ac.Quad(a0 + Vector3.forward * y0, a1 + Vector3.forward * y1, a1 - Vector3.forward * y1, a0 - Vector3.forward * y0, Vector3.up, red);
                 }
-                Disc(p.Lit, b, c, 2.6f, 0f, Lift * 2.2f, white, 20);
-                Disc(p.Lit, b, c, 1.2f, 0f, Lift * 2.6f, red, 16);
+                Disc(p.Lit, b, c, 1.7f, 0f, Lift * 2.2f, white, 20);
+                Disc(p.Lit, b, c, 0.8f, 0f, Lift * 2.6f, red, 16);
                 // night light: a red pool over it, cold white round it
-                GroundPool(b, c.x, c.z, 24f, redPool, 0.62f); GroundPool(b, c.x, c.z, 36f, cold, 0.22f); p.PodiumPools += 2;
+                GroundPool(b, c.x, c.z, 24f, redPool, 0.42f); GroundPool(b, c.x, c.z, 36f, cold, 0.12f); p.PodiumPools += 2;
             }
+            // (g0) low cold-white pools along the walk lines, either side of the band every 14 m, so the grid and stains read round the mech
+            for (float z = z0; z < g.D - 4; z += LatticeZ)
+                for (float x = px + 12f; x < g.W - 8f; x += 14f)
+                {
+                    float zz = z + (((int)(x / 14f) & 1) == 0 ? 5.5f : -5.5f);
+                    if (p.PodiumPools >= MaxPodiumPools || !b.Ok(x, zz) || Hash((int)x, (int)z, 91) % 4 == 0) continue;
+                    GroundPool(b, x, zz, 8.5f, cold, 0.2f); p.PodiumPools++;
+                }
             // (g) floodlight pools: cold white at the crossings of the walk lines and the dashed lines, red round the terminal
-            GroundPool(b, tx, tz, 28f, redPool, 0.62f); GroundPool(b, tx, tz, 42f, cold, 0.22f); p.PodiumPools += 2;
+            GroundPool(b, tx, tz, 28f, redPool, 0.42f); GroundPool(b, tx, tz, 42f, cold, 0.14f); p.PodiumPools += 2;
             for (float z = z0; z < g.D - 4; z += LatticeZ)
                 for (float x = tx - 56f * Mathf.Floor((tx - px - 20f) / 56f); x < g.W - 10f; x += 56f)
                 {
                     if (p.PodiumPools >= MaxPodiumPools || !b.Ok(x, z) || Hash((int)x, (int)z, 77) % 5 == 0) continue;
                     var c = (Hash((int)x, (int)z, 78) & 1) == 0 ? cold : new Color(1f, 0.16f, 0.08f);
-                    GroundPool(b, x, z, 17f, c, 0.62f); p.PodiumPools++;
+                    GroundPool(b, x, z, 17f, c, 0.30f); p.PodiumPools++;
                     p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(x, b.Surf + 0.05f, z), H = 5f, W = 0.5f, C = c * 0.55f, Wt = 14f });
                 }
         }
@@ -340,11 +348,11 @@ namespace Hardlight.Runtime.Dressing
                     var acc = GdPlan.Of(p.Glow, xFace ? face : a, xFace ? a : face);
                     var a0 = At(a, y0 + 0.18f); var a1 = At(a + 5f, y0 + 0.18f); var a2 = At(a + 5f, y0 + 0.48f); var a3 = At(a, y0 + 0.48f);
                     acc.Quad(a0, a1, a2, a3, n, col); p.Strips++;
-                    if (k % 2 == 0 && p.PodiumPools < MaxPodiumPools)
+                    if (p.PodiumPools < MaxPodiumPools)
                     {
                         var ctr = (xFace ? new Vector3(face, b.Surf, a + 2.5f) : new Vector3(a + 2.5f, b.Surf, face)) + n * 2.2f;
                         bool isRed = col.r > col.b * 2f;
-                        GroundPool(b, ctr.x, ctr.z, 4.2f, isRed ? redPool : new Color(0.86f, 0.9f, 0.95f), isRed ? 0.6f : 0.5f, -1f, 3.4f); p.PodiumPools++;
+                        GroundPool(b, ctr.x, ctr.z, 5f, isRed ? redPool : new Color(0.86f, 0.9f, 0.95f), isRed ? 0.36f : 0.26f, -1f, 3.4f); p.PodiumPools++;
                         p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(ctr.x, b.Surf + 0.05f, ctr.z), H = 2.5f, W = 0.4f, C = (isRed ? redPool : new Color(0.86f, 0.9f, 0.95f)) * 0.5f, Wt = 5f });
                     }
                 }
@@ -367,7 +375,7 @@ namespace Hardlight.Runtime.Dressing
                         p.Banners++;
                         // night: a red wash up the wall round the banner
                         var cp = At(a, cy) + n * 0.04f; var cu = t; var cv = Vector3.up;
-                        PoolDisc(p.Pool, cp, cu, cv, 9f, 14f, redPool, 0.7f); p.PodiumPools++;
+                        PoolDisc(p.Pool, cp, cu, cv, 9f, 14f, redPool, 0.45f); p.PodiumPools++;
                         p.BannerSpots.Add(new KeyValuePair<Vector3, Vector3>(new Vector3(cp.x, b.Surf, cp.z), n));
                     }
                 // notice boards: a gunmetal board with a red head and white lines, 2 m up
@@ -452,6 +460,10 @@ namespace Hardlight.Runtime.Dressing
                 for (float x = s.x0; x < s.x1; x += 12f, idx++)
                 {
                     float t = RedGrow(x);
+                    bool decked = false;   // a deck or bridge over the route: pools on the ground with dark asphalt between, no flood
+                    for (int y = 6; y < 40 && !decked; y++)
+                        if (g.Get(Mathf.FloorToInt(x), y, Mathf.FloorToInt(s.z)) != 0 && g.Get(Mathf.FloorToInt(x), y - 1, Mathf.FloorToInt(s.z)) == 0) decked = true;
+                    if (decked && (idx & 1) == 1) continue;
                     float oz = (idx & 1) == 0 ? 3.5f : -3.5f; float z = s.z;
                     float fy = 1f;
                     if (!Open(b, x, z + oz))
@@ -459,10 +471,10 @@ namespace Hardlight.Runtime.Dressing
                         if (Open(b, x, z)) oz = 0f;
                         else { fy = Floor(b, x, z + oz, 24); if (fy < 0f) continue; }   // a deck, a lip or a roof the route crosses: the pool lies on that floor
                     }
-                    GroundPool(b, x, z + oz, 5.5f + 4.5f * t, red, 0.16f + 0.55f * t, fy); b.P.RedGround++;
+                    GroundPool(b, x, z + oz, (5.5f + 4.5f * t) * (decked ? 0.7f : 1f), red, (0.12f + 0.7f * t) * (decked ? 0.8f : 1f), fy); b.P.RedGround++;
                     b.P.Sources.Add(new HlNightPools.Src { Foot = new Vector3(x, fy + 0.05f, z + oz), H = 4f, W = 0.5f, C = red * (0.25f + 0.5f * t), Wt = 6f + 10f * t });
                     // the walls that face the route: the first solid wall each side within 18 m, a red wash up the face
-                    if (idx % 2 == 0)
+                    if (idx % 2 == 0 && !decked)
                         for (int sg = -1; sg <= 1; sg += 2)
                         {
                             for (int dz = 1; dz <= 18; dz++)
@@ -472,7 +484,7 @@ namespace Hardlight.Runtime.Dressing
                                 if (g.Get(ix, 3, iz) == 0 || g.Get(ix, 5, iz) == 0) continue;
                                 if (g.Get(ix, 3, iz - sg) != 0) break;
                                 float fz = sg > 0 ? iz : iz + 1f; var n = new Vector3(0f, 0f, -sg);
-                                PoolDisc(b.P.Pool, new Vector3(x, 6.5f + 3f * t, fz) + n * 0.1f, Vector3.right, Vector3.up, 12f, 12f + 4f * t, red, 0.10f + 0.5f * t); b.P.RedWalls++;
+                                PoolDisc(b.P.Pool, new Vector3(x, 6.5f + 3f * t, fz) + n * 0.1f, Vector3.right, Vector3.up, 10f, 9f + 3f * t, red, 0.06f + 0.34f * t); b.P.RedWalls++;
                                 break;
                             }
                         }
@@ -480,7 +492,7 @@ namespace Hardlight.Runtime.Dressing
                     for (int y = 6; y < 40; y++)
                         if (g.Get(Mathf.FloorToInt(x), y, Mathf.FloorToInt(z)) != 0 && g.Get(Mathf.FloorToInt(x), y - 1, Mathf.FloorToInt(z)) == 0 && Open(b, x, z, y - 1))
                         {
-                            PoolDisc(b.P.Pool, new Vector3(x, y - 0.1f, z), Vector3.right, Vector3.forward, 14f, 12f, red, 0.12f + 0.5f * t); b.P.RedDecks++; break;
+                            PoolDisc(b.P.Pool, new Vector3(x, y - 0.1f, z), Vector3.right, Vector3.forward, 10f, 8f, red, 0.05f * t); b.P.RedDecks++; break;
                         }
                 }
         }
