@@ -342,7 +342,7 @@ namespace Hardlight.Tests
         }
 
         // `look undercity off` is today's district exactly: HlDressing's items and roofs on seed 4, pinned before the pass (a85f5c09).
-        const string DressingPin = "679626:3a73ff63"   /* re-pinned 2026-11-24 (final pin pass): S6's map rework c9be609d; no dressing rule changed; was 492364:06619a0c */   /* re-pinned 2026-11-23 (GDD-D196, the authored 768 x 512 map under HlDressing; no dressing rule changed); was 184240:5d9d25dc; before: */   /* re-recorded 2026-11-23 (Undercity pass B): the new massing under HlDressing; was 202472:55109295 */, RoofsPin = "2284:ce9779f4";   // re-recorded 2026-11-23 (Undercity pass B): the new roofs; was 1936:6c5f4a1f
+        const string DressingPin = "701923:be431e43"   /* re-pinned 2026-11-24 (final pin pass, main 474c14b5): the look rounds after the map (S1, S7, S9); no dressing rule changed; was 679626:3a73ff63 */   /* re-pinned 2026-11-24 (final pin pass): S6's map rework c9be609d; no dressing rule changed; was 492364:06619a0c */   /* re-pinned 2026-11-23 (GDD-D196, the authored 768 x 512 map under HlDressing; no dressing rule changed); was 184240:5d9d25dc; before: */   /* re-recorded 2026-11-23 (Undercity pass B): the new massing under HlDressing; was 202472:55109295 */, RoofsPin = "2037:3818adbb"   /* re-pinned 2026-11-24 (final pin pass): the look rounds after the map (S7 roofs); no roof rule changed; was 2284:ce9779f4 */;   // re-recorded 2026-11-23 (Undercity pass B): the new roofs; was 1936:6c5f4a1f
 
         [Test]
         public void Look_UndercityOffLeavesHlDressingByteEqualToToday()
