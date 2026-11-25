@@ -206,12 +206,15 @@ Shader "Hardlight/InkLit"
                 return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0) * smoothstep(rs * 0.75, rs * 0.75 + 0.25, wt);
             }
 
-            // the puddle field (HlWeather.PuddleNoise's twin): a fine noise (2 to 8 m patches) under a coarse one (which streets are damper)
-            float HlPuddleVal(float2 p)
+            // the puddle mask (HlWeather.PuddleValue's twin, uclook fix2): two low-frequency noises (33 m and 14 m) averaged, so puddles are few and large, plus a bias toward a street's
+            // edge from HlNightPools' kerb map (R8, 1 m a texel: 1 at a kerb or wall foot, 0 six metres in; off above 3 m, so a podium or a roof has none). 0 to 1, soft edge.
+            TEXTURE2D(_HlKerbTex); SAMPLER(sampler_HlKerbTex); float4 _HlKerbRect;   // xy 1/size, z the bias, w 1 when a map is set
+            float HlPuddleMask(float2 p, float y)
             {
                 float c = 0.5 + 0.25 * sin(p.x * 0.19 + 1.3 * sin(p.y * 0.13)) + 0.25 * sin(p.y * 0.21 + 1.1 * sin(p.x * 0.17));
-                float f = 0.5 + 0.25 * sin(p.x * 0.83 + 1.7 * sin(p.y * 0.61)) + 0.25 * sin(p.y * 0.97 + 1.3 * sin(p.x * 0.71));
-                return 0.7 * f + 0.3 * c;
+                float m = 0.5 + 0.25 * sin(p.x * 0.43 + 1.5 * sin(p.y * 0.31)) + 0.25 * sin(p.y * 0.47 + 1.2 * sin(p.x * 0.37));
+                float k = _HlKerbRect.w > 0.5 ? SAMPLE_TEXTURE2D_LOD(_HlKerbTex, sampler_HlKerbTex, p * _HlKerbRect.xy, 0).r * (1.0 - smoothstep(1.6, 3.0, y)) : 0.0;
+                return smoothstep(0.78, 0.83, 0.5 * c + 0.5 * m + _HlKerbRect.z * k);
             }
 
             half4 frag (Varyings i) : SV_Target
@@ -556,16 +559,16 @@ Shader "Hardlight/InkLit"
                 // toward the camera, narrow, a puddle mask over it. Surface only (no geometry stands on the street), world only (never an actor), night only.
                 if (_HlWet.x > 0.5 && n.y > 0.9 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)   // any up-facing world surface: never gated on the mech's height (a jump, a jet or a roof climb must not take the street's lights)
                 {
-                    float puddle = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz));                 // 2 to 8 m patches, crisp edge, about a fifth of the road
+                    float puddle = HlPuddleMask(ws.xz, ws.y);                                    // large, few, gathered at kerbs and wall feet (about 6% of mid-street, 20% at an edge)
                     float wetMask = 0.06 + 0.94 * puddle;                                        // smears live in the puddles only
                     // water reads DARKER than the road; its brightness is only what it reflects (the spill, the lamps, the hologram). The road outside is untouched.
                     // uclook fix1: on a podium, a deck or a roof (above the street's 2 m) the same patches read as leopard camouflage on a big flat slab: there they are a soft hint of wet (30%)
                     float puddleK = 1.0 - 0.7 * smoothstep(2.0, 6.0, ws.y);
-                    c *= lerp(1.0, 0.72, puddle * _HlWet.w * puddleK);
+                    c *= lerp(1.0, 0.84, puddle * _HlWet.w * puddleK);
                     if (_HlWetK.y > 0.001)
                     {
                         float2 toC = _HlWetCam.xz - ws.xz; toC = toC / max(length(toC), 0.5);
-                        float pc2 = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz + toC * 0.35));
+                        float pc2 = HlPuddleMask(ws.xz + toC * 0.35, ws.y);
                         float rimCell = frac(sin(dot(floor(ws.xz / 7.0), float2(12.9898, 78.233))) * 43758.5453);
                         c += float3(0.045, 0.075, 0.105) * (puddle * (1.0 - pc2) * step(0.75, rimCell) * smoothstep(0.2, 0.6, 0.5 + 0.5 * sin(dot(ws.xz, float2(0.9, 0.7)) * 1.3 + rimCell * 40.0)) * _HlWetK.y * _HlWet.w);
                     }

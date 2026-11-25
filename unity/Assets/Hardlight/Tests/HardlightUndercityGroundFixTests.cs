@@ -71,7 +71,29 @@ namespace Hardlight.Tests
         {
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
             StringAssert.Contains("float puddleK = 1.0 - 0.7 * smoothstep(2.0, 6.0, ws.y);", src);
-            StringAssert.Contains("c *= lerp(1.0, 0.72, puddle * _HlWet.w * puddleK);", src);
+            StringAssert.Contains("c *= lerp(1.0, 0.84, puddle * _HlWet.w * puddleK);", src);
+        }
+
+        // uclook fix2 (kr0 2026-11-25: the puddles read as leopard spots): fewer, larger, lower contrast, gathered at kerbs and wall feet.
+        [Test] public void Puddles_AreFewAndGatherAtAStreetsEdge()
+        {
+            var g = new VoxelGrid(64, 8, 64, 1f);
+            for (int x = 0; x < 64; x++) for (int z = 0; z < 64; z++) g.Set(x, 0, z, 1);
+            for (int y = 1; y <= 5; y++) for (int z = 0; z < 64; z++) g.Set(0, y, z, 1);   // a wall along x = 0
+            var k = Hardlight.Runtime.Feel.HlNightPools.BuildKerb(g);
+            Assert.AreEqual(255, k[10 * 64 + 0], "a wall cell is all edge");
+            Assert.Greater(k[10 * 64 + 1], 200, "the foot of the wall is nearly all edge");
+            Assert.AreEqual(0, k[10 * 64 + 20], "twenty metres in is mid-street");
+            int mid = 0, edge = 0, nm = 0, ne = 0;
+            for (float x = 0.5f; x < 400f; x += 1f)
+                for (float z = 0.5f; z < 400f; z += 1f)
+                {
+                    float f = Hardlight.Runtime.Feel.HlWeather.PuddleNoise(x, z);
+                    nm++; if (f > Hardlight.Runtime.Feel.HlWeather.PuddleFrom) mid++;
+                    ne++; if (f + Hardlight.Runtime.Feel.HlNightPools.KerbBias > Hardlight.Runtime.Feel.HlWeather.PuddleFrom) edge++;
+                }
+            Assert.Less(mid / (float)nm, 0.08f, "mid-street puddles cover under 8% (it was about a fifth)");
+            Assert.Greater(edge / (float)ne, 2f * mid / nm, "a street's edge holds at least twice as much water");
         }
     }
 }

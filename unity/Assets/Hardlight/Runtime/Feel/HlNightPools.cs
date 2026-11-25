@@ -83,7 +83,7 @@ namespace Hardlight.Runtime.Feel
              mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; mr.enabled = false;
         }
 
-        void OnDestroy() { Shader.SetGlobalVector(WetId, Vector4.zero); Shader.SetGlobalVector(HoloColId, Vector4.zero); if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
+        void OnDestroy() { Shader.SetGlobalVector(KerbRectId, Vector4.zero); kerb = null; if (kerbTex != null) Destroy(kerbTex); Shader.SetGlobalVector(WetId, Vector4.zero); Shader.SetGlobalVector(HoloColId, Vector4.zero); if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
 
         System.Func<HlDressing> source; System.Func<Hardlight.Gen.VoxelGrid> gridSource; System.Func<IReadOnlyList<HlWeather.Lamp>> lampSource;
         public void Init(System.Func<HlDressing> dressing, System.Func<Hardlight.Gen.VoxelGrid> grid, System.Func<IReadOnlyList<HlWeather.Lamp>> lamps = null, System.Func<Camera> cam = null) { source = dressing; gridSource = grid; lampSource = lamps; camSource = cam; }
@@ -304,8 +304,58 @@ namespace Hardlight.Runtime.Feel
             var hc = UndercityLandmark.LightColor; Shader.SetGlobalVector(HoloColId, new Vector4(hc.r, hc.g, hc.b, holo ? level : 0f));
         }
 
+        // ---- kerb map (uclook fix2, kr0 2026-11-25: "the puddles read as leopard spots"): puddles gather along kerbs and wall feet, so the shader needs to know
+        // where a street's edge is. One byte a street cell (1 m): 255 at a non-open cell, falling to 0 over KerbReach metres of open street (a 4-neighbour
+        // breadth-first pass, built once with the grid), as one R8 texture the shader reads in the wet-street block. Open = ground at y 0 with 3 m of air.
+        public const float KerbReach = 6f, KerbBias = 0.13f;
+        static byte[] kerb; static int kerbW, kerbD; Texture2D kerbTex; Hardlight.Gen.VoxelGrid kerbGrid;
+        static readonly int KerbTexId = Shader.PropertyToID("_HlKerbTex"), KerbRectId = Shader.PropertyToID("_HlKerbRect");
+
+        /// The kerb byte map of a grid (pure; tests read it).
+        public static byte[] BuildKerb(Hardlight.Gen.VoxelGrid g)
+        {
+            int W = g.W, D = g.D; var d = new byte[W * D]; var q = new int[W * D]; int qh = 0, qt = 0; int reach = (int)KerbReach;
+            for (int i = 0; i < d.Length; i++) d[i] = 255;   // 255: not reached yet
+            for (int z = 0; z < D; z++)
+                for (int x = 0; x < W; x++)
+                {
+                    bool open = g.Get(x, 0, z) != 0 && g.Get(x, 1, z) == 0 && g.Get(x, 2, z) == 0 && g.Get(x, 3, z) == 0;
+                    if (!open) { d[z * W + x] = 0; q[qt++] = z * W + x; }
+                }
+            while (qh < qt)
+            {
+                int i = q[qh++], x = i % W, z = i / W, dv = d[i]; if (dv >= reach) continue;
+                if (x > 0 && d[i - 1] == 255) { d[i - 1] = (byte)(dv + 1); q[qt++] = i - 1; }
+                if (x < W - 1 && d[i + 1] == 255) { d[i + 1] = (byte)(dv + 1); q[qt++] = i + 1; }
+                if (z > 0 && d[i - W] == 255) { d[i - W] = (byte)(dv + 1); q[qt++] = i - W; }
+                if (z < D - 1 && d[i + W] == 255) { d[i + W] = (byte)(dv + 1); q[qt++] = i + W; }
+            }
+            for (int i = 0; i < d.Length; i++) d[i] = d[i] == 255 ? (byte)0 : (byte)Mathf.RoundToInt(255f * (1f - d[i] / KerbReach));
+            return d;
+        }
+
+        /// 0 in the middle of a street, 1 at its edge (the CPU twin of the shader's kerb sample; 0 where there is no map).
+        public static float KerbAt(float x, float z)
+        {
+            if (kerb == null) return 0f;
+            int cx = Mathf.FloorToInt(x), cz = Mathf.FloorToInt(z);
+            if (cx < 0 || cz < 0 || cx >= kerbW || cz >= kerbD) return 0f;
+            return kerb[cz * kerbW + cx] / 255f;
+        }
+
+        void BuildKerbMap(Hardlight.Gen.VoxelGrid grid)
+        {
+            if (grid == null || grid == kerbGrid) return;
+            kerbGrid = grid; kerb = BuildKerb(grid); kerbW = grid.W; kerbD = grid.D;
+            if (kerbTex != null) Destroy(kerbTex);
+            kerbTex = new Texture2D(kerbW, kerbD, TextureFormat.R8, false, true) { name = "hl kerb map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            kerbTex.SetPixelData(kerb, 0); kerbTex.Apply(false, false);
+            Shader.SetGlobalTexture(KerbTexId, kerbTex); Shader.SetGlobalVector(KerbRectId, new Vector4(1f / kerbW, 1f / kerbD, KerbBias, 1f));
+        }
+
         void Rebuild(HlDressing d, Hardlight.Gen.VoxelGrid grid)
         {
+            BuildKerbMap(grid);
             built = d; builtCount = d.Items.Count; builtSector = Sector(); builtLamps = lampSource != null ? lampSource().Count : 0; builtUc = d.Uc.Count;
             var b = new Buf(); taken.Clear(); var toCam = -AxisOf(builtSector);
             AddItems(d.Items, false, grid, b, toCam);
