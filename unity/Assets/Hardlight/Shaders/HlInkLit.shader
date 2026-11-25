@@ -559,7 +559,9 @@ Shader "Hardlight/InkLit"
                     float puddle = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz));                 // 2 to 8 m patches, crisp edge, about a fifth of the road
                     float wetMask = 0.06 + 0.94 * puddle;                                        // smears live in the puddles only
                     // water reads DARKER than the road; its brightness is only what it reflects (the spill, the lamps, the hologram). The road outside is untouched.
-                    c *= lerp(1.0, 0.72, puddle * _HlWet.w);
+                    // uclook fix1: on a podium, a deck or a roof (above the street's 2 m) the same patches read as leopard camouflage on a big flat slab: there they are a soft hint of wet (30%)
+                    float puddleK = 1.0 - 0.7 * smoothstep(2.0, 6.0, ws.y);
+                    c *= lerp(1.0, 0.72, puddle * _HlWet.w * puddleK);
                     if (_HlWetK.y > 0.001)
                     {
                         float2 toC = _HlWetCam.xz - ws.xz; toC = toC / max(length(toC), 0.5);
