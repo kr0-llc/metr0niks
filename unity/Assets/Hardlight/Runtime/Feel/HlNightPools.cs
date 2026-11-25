@@ -102,7 +102,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
-            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
+            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || builtExtra != ExtraVersion || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
             mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
             if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
@@ -110,6 +110,8 @@ namespace Hardlight.Runtime.Feel
 
         public struct Src { public Vector3 Foot; public float H, W; public Color C; public float Wt; }
         readonly List<Src> srcs = new List<Src>();
+        /// S10 (Undercity ground dressing): extra wet-street sources (podium light strips, the red wash toward the hologram) appended to the built list; bump ExtraVersion after changing it.
+        public static readonly List<Src> Extra = new List<Src>(); public static int ExtraVersion; int builtExtra = -1;
         // The wet street (look swarm S3 round 5, lead ruling): the ground shader (HlInkLit, the Undercity block "wet street") adds, for each of the
         // WetMax nearest lit sources, a dashed lobe on the street surface from the source's foot toward the camera, times a puddle mask. The sources
         // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
@@ -193,7 +195,7 @@ namespace Hardlight.Runtime.Feel
 
         void Rebuild(HlDressing d, Hardlight.Gen.VoxelGrid grid)
         {
-            built = d; builtCount = d.Items.Count; builtSector = Sector(); builtLamps = lampSource != null ? lampSource().Count : 0; builtUc = d.Uc.Count;
+            built = d; builtCount = d.Items.Count; builtSector = Sector(); builtLamps = lampSource != null ? lampSource().Count : 0; builtUc = d.Uc.Count; builtExtra = ExtraVersion;
             var b = new Buf(); taken.Clear(); var toCam = -AxisOf(builtSector);
             AddItems(d.Items, false, grid, b, toCam);
             AddItems(d.SpillCandidates, true, grid, b, toCam);
@@ -241,6 +243,7 @@ namespace Hardlight.Runtime.Feel
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
                     b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));   // the head's reflection, long and thin, toward the lens
                 }
+            b.S.AddRange(Extra);
             Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); wetCam = new Vector3(1e9f, 0f, 0f);
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
             mesh.Clear(); mesh.SetVertices(b.V); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);
