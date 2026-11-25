@@ -22,7 +22,7 @@ namespace Hardlight.Runtime.Dressing
         readonly List<Mesh> ownMeshes = new List<Mesh>();
         readonly List<Material> ownMats = new List<Material>();
         readonly List<Renderer> poolRenderers = new List<Renderer>();
-        Material litMat, glowMat, poolMat;
+        Material litMat, toneMat, glowMat, poolMat;
 
         public static UndercityGroundView Sync(District d, Transform parent = null)
         {
@@ -52,12 +52,14 @@ namespace Hardlight.Runtime.Dressing
             Instance = this; Built = d; Plan = UndercityGround.Plan(d);
             litMat = new Material(HlPalette.Lit) { name = "uc ground lit" };
             litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f); litMat.SetFloat("_WashScale", 0.6f);
+            toneMat = new Material(litMat) { name = "uc ground tone" };   // the ground's own tones (stains, joints, drains): not scaled with the night
             glowMat = new Material(HlPalette.Lit) { name = "uc ground glow" };
             glowMat.SetColor("_BaseColor", Color.white); glowMat.SetFloat("_UseVertexColor", 1f); glowMat.SetFloat("_EmissionFromVertex", 1f);
             glowMat.SetColor("_EmissionColor", new Color(0.6f, 0.6f, 0.6f, 1f));
             poolMat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "uc ground pools" }; poolMat.SetFloat("_Intensity", 0f);
-            ownMats.Add(litMat); ownMats.Add(glowMat); ownMats.Add(poolMat);
+            ownMats.Add(litMat); ownMats.Add(toneMat); ownMats.Add(glowMat); ownMats.Add(poolMat);
             Draws = 0;
+            foreach (var kv in Plan.Tone) Emit("tone " + kv.Key, kv.Value, toneMat, false, false);
             foreach (var kv in Plan.Lit) Emit("lit " + kv.Key, kv.Value, litMat, false, false);
             foreach (var kv in Plan.Glow) Emit("glow " + kv.Key, kv.Value, glowMat, false, false);
             foreach (var kv in Plan.Pool) Emit("pool " + kv.Key, kv.Value, poolMat, true, true);
@@ -91,7 +93,7 @@ namespace Hardlight.Runtime.Dressing
             poolMat.SetFloat("_Intensity", level);
             bool on = level > 0.01f; foreach (var r in poolRenderers) if (r != null && r.enabled != on) r.enabled = on;
             float e = Mathf.Lerp(0.4f, 0.8f, nb); glowMat.SetColor("_EmissionColor", new Color(e, e, e, 1f));
-            float pk = Mathf.Lerp(1f, 0.38f, level); litMat.SetColor("_BaseColor", new Color(pk, pk, pk, 1f));   // paint is not a light: it darkens with the night
+            float pk = Mathf.Lerp(1f, 0.5f, level); litMat.SetColor("_BaseColor", new Color(pk, pk, pk, 1f));   // paint is not a light: it darkens with the night
         }
     }
 

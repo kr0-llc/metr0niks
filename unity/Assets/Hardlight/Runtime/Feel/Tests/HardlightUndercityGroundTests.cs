@@ -20,7 +20,7 @@ namespace Hardlight.Tests
 
         [SetUp] public void Up() { LookProfile.SetAll(true); UndercityGround.Enabled = true; }
 
-        static IEnumerable<GdAcc> All(GdPlan p) { foreach (var m in new[] { p.Lit, p.Glow, p.Pool }) foreach (var a in m.Values) yield return a; }
+        static IEnumerable<GdAcc> All(GdPlan p) { foreach (var m in new[] { p.Tone, p.Lit, p.Glow, p.Pool }) foreach (var a in m.Values) yield return a; }
 
         [Test] public void Plan_ReadsTheGrid_NeverWritesIt()
         {
@@ -50,7 +50,7 @@ namespace Hardlight.Tests
         [Test] public void GroundPieces_LieFlatOnSolid_UnderHalfAMetre()
         {
             var g = D.Grid; float surf = P.SurfY;
-            foreach (var m in new[] { P.Lit, P.Glow })
+            foreach (var m in new[] { P.Tone, P.Lit, P.Glow })
                 foreach (var a in m.Values)
                     for (int i = 0; i < a.V.Count; i++)
                     {
@@ -69,7 +69,7 @@ namespace Hardlight.Tests
         [Test] public void WallPieces_HaveAVoxelWallBehindThem()
         {
             var g = D.Grid; int bad = 0, n = 0;
-            foreach (var m in new[] { P.Lit, P.Glow })
+            foreach (var m in new[] { P.Tone, P.Lit, P.Glow })
                 foreach (var a in m.Values)
                     for (int i = 0; i < a.V.Count; i++)
                     {

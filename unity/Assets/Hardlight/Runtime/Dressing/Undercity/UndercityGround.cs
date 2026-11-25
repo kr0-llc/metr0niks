@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Dressing
     public sealed class GdPlan
     {
         public const float Region = 256f;
-        public readonly Dictionary<int, GdAcc> Lit = new Dictionary<int, GdAcc>(), Glow = new Dictionary<int, GdAcc>(), Pool = new Dictionary<int, GdAcc>();
+        public readonly Dictionary<int, GdAcc> Tone = new Dictionary<int, GdAcc>(), Lit = new Dictionary<int, GdAcc>(), Glow = new Dictionary<int, GdAcc>(), Pool = new Dictionary<int, GdAcc>();
         public readonly List<HlNightPools.Src> Sources = new List<HlNightPools.Src>();
         public float SurfY;
         public int Slab, Emblems, Banners, Boards, Strips, Windows, Hatches, Bands, Joints, Stains, Drains, PodiumPools, SlumPools, RedGround, RedWalls, RedDecks, StreetMarks;
@@ -48,7 +48,7 @@ namespace Hardlight.Runtime.Dressing
         /// One cell per 256 m of x and none in z: the podium (x 515 on) is one cell, so a podium frame draws three meshes, not twelve.
         public static int Key(float x, float z) => Mathf.Clamp((int)(x / Region), 0, 15);
         public static GdAcc Of(Dictionary<int, GdAcc> m, float x, float z) { int k = Key(x, z); if (!m.TryGetValue(k, out var a)) m[k] = a = new GdAcc(); return a; }
-        public int TotalTris { get { int n = 0; foreach (var m in new[] { Lit, Glow, Pool }) foreach (var a in m.Values) n += a.Tris; return n; } }
+        public int TotalTris { get { int n = 0; foreach (var m in new[] { Tone, Lit, Glow, Pool }) foreach (var a in m.Values) n += a.Tris; return n; } }
     }
 
     public static class UndercityGround
@@ -56,7 +56,7 @@ namespace Hardlight.Runtime.Dressing
         public static bool Enabled = true;
 
         // ---- the palette (sRGB hex; the view converts to linear for the lit material). No pink, no cyan, no green.
-        public const string PaintWhite = "e6e4dd", StateRed = "c23a2c", RedDeep = "b8283c", Joint = "454b58", JointHi = "7d8496", Grate = "353a46", StainDark = "565c6c", StainLight = "7a8092",
+        public const string PaintWhite = "e6e4dd", StateRed = "c23a2c", RedDeep = "b8283c", Joint = "454b58", JointHi = "7d8496", Grate = "353a46", StainDark = "5f6575", StainLight = "7a8092",
             Sodium = "f2b866", WarmWhite = "ffd9a0", ColdWhite = "dfe6f2", Board = "4a505e";
         public static Color Hex(string h) => HlPalette.Hex(h);
 
@@ -185,7 +185,7 @@ namespace Hardlight.Runtime.Dressing
         static void Podium(B b)
         {
             var p = b.P; var g = b.G; var lv = b.Lv; var white = Hex(PaintWhite).linear; var red = Hex(StateRed).linear; var joint = Hex(Joint).linear;
-            var cold = Hex(ColdWhite); var redPool = new Color(1f, 0.10f, 0.05f);
+            var cold = new Color(0.6f, 0.68f, 0.8f); var redPool = new Color(1f, 0.10f, 0.05f);
             int px = b.Px; float tz = b.Term.y, tx = b.Term.x;
             // (a) stains: big patches of lighter and darker slab, so the plane is never one flat tone (view only)
             for (int cz = 8; cz < g.D - 8; cz += 14)
@@ -195,21 +195,21 @@ namespace Hardlight.Runtime.Dressing
                     if ((h & 7) > 2) continue;
                     float x = cx + (h >> 4 & 7) - 3f, z = cz + (h >> 8 & 7) - 3f;
                     if (!b.Ok(x, z)) continue;
-                    Blob(p.Lit, b, x, z, 4f + (h >> 12 & 7), 3f + (h >> 16 & 7) * 0.8f, (h >> 20 & 15) * 0.4f, h, Hex((h >> 3 & 1) == 0 ? StainDark : StainLight).linear, Lift * 0.4f); p.Stains++;
+                    Blob(p.Tone, b, x, z, 4f + (h >> 12 & 7), 3f + (h >> 16 & 7) * 0.8f, (h >> 20 & 15) * 0.4f, h, Hex((h >> 3 & 1) == 0 ? StainDark : StainLight).linear, Lift * 0.4f); p.Stains++;
                 }
             // (b) plaza joints: a 16 m lattice of thin dark lines, one in four lifted a shade
             for (int x = px + 6; x < g.W - 2; x += 16)
-                p.Joints += Line(b, p.Lit, new Vector2(x, 1f), new Vector2(x, g.D - 1f), 0.16f, Lift * 0.6f, joint);
+                p.Joints += Line(b, p.Tone, new Vector2(x, 1f), new Vector2(x, g.D - 1f), 0.16f, Lift * 0.6f, joint);
             for (int z = 4; z < g.D - 2; z += 16)
-                p.Joints += Line(b, p.Lit, new Vector2(px + 1f, z), new Vector2(g.W - 1f, z), 0.16f, Lift * 0.6f, joint);
+                p.Joints += Line(b, p.Tone, new Vector2(px + 1f, z), new Vector2(g.W - 1f, z), 0.16f, Lift * 0.6f, joint);
             // (c) drains: dark grates at some joint crossings, with a sheen lip
             var grate = Hex(Grate).linear;
             for (int z = 4; z < g.D - 4; z += 16)
                 for (int x = px + 6; x < g.W - 4; x += 16)
                 {
                     if ((Hash(x, z, 9) & 3) != 0 || !b.Ok(x, z) || !b.Ok(x + 1.4f, z) || !b.Ok(x - 1.4f, z)) continue;
-                    Flat(p.Lit, b, new Vector3(x, 0f, z), Vector2.right, 1.1f, 0.5f, Lift * 1.4f, grate);
-                    for (int s = -1; s <= 1; s++) Flat(p.Lit, b, new Vector3(x + s * 0.65f, 0f, z), Vector2.up, 0.4f, 0.07f, Lift * 1.9f, joint);
+                    Flat(p.Tone, b, new Vector3(x, 0f, z), Vector2.right, 1.1f, 0.5f, Lift * 1.4f, grate);
+                    for (int s = -1; s <= 1; s++) Flat(p.Tone, b, new Vector3(x + s * 0.65f, 0f, z), Vector2.up, 0.4f, 0.07f, Lift * 1.9f, joint);
                     p.Drains++;
                 }
             // (d) walk lines: east-west bands every LatticeZ metres, through the plaza axis (z of the terminal): a red band between two white lines,
@@ -280,7 +280,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     float zz = z + (((int)(x / 14f) & 1) == 0 ? 5.5f : -5.5f);
                     if (p.PodiumPools >= MaxPodiumPools || !b.Ok(x, zz) || Hash((int)x, (int)z, 91) % 4 == 0) continue;
-                    GroundPool(b, x, zz, 8.5f, cold, 0.2f); p.PodiumPools++;
+                    GroundPool(b, x, zz, 9.5f, cold, 0.14f); p.PodiumPools++;
                 }
             // (g) floodlight pools: cold white at the crossings of the walk lines and the dashed lines, red round the terminal
             GroundPool(b, tx, tz, 28f, redPool, 0.42f); GroundPool(b, tx, tz, 42f, cold, 0.14f); p.PodiumPools += 2;
@@ -289,7 +289,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     if (p.PodiumPools >= MaxPodiumPools || !b.Ok(x, z) || Hash((int)x, (int)z, 77) % 5 == 0) continue;
                     var c = (Hash((int)x, (int)z, 78) & 1) == 0 ? cold : new Color(1f, 0.16f, 0.08f);
-                    GroundPool(b, x, z, 17f, c, 0.30f); p.PodiumPools++;
+                    GroundPool(b, x, z, 17f, c, 0.16f); p.PodiumPools++;
                     p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(x, b.Surf + 0.05f, z), H = 5f, W = 0.5f, C = c * 0.55f, Wt = 14f });
                 }
         }
@@ -352,8 +352,8 @@ namespace Hardlight.Runtime.Dressing
                     {
                         var ctr = (xFace ? new Vector3(face, b.Surf, a + 2.5f) : new Vector3(a + 2.5f, b.Surf, face)) + n * 2.2f;
                         bool isRed = col.r > col.b * 2f;
-                        GroundPool(b, ctr.x, ctr.z, 5f, isRed ? redPool : new Color(0.86f, 0.9f, 0.95f), isRed ? 0.36f : 0.26f, -1f, 3.4f); p.PodiumPools++;
-                        p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(ctr.x, b.Surf + 0.05f, ctr.z), H = 2.5f, W = 0.4f, C = (isRed ? redPool : new Color(0.86f, 0.9f, 0.95f)) * 0.5f, Wt = 5f });
+                        GroundPool(b, ctr.x, ctr.z, 5f, isRed ? redPool : new Color(0.6f, 0.68f, 0.8f), isRed ? 0.34f : 0.14f, -1f, 3.4f); p.PodiumPools++;
+                        p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(ctr.x, b.Surf + 0.05f, ctr.z), H = 2.5f, W = 0.4f, C = (isRed ? redPool : new Color(0.6f, 0.68f, 0.8f)) * 0.5f, Wt = 5f });
                     }
                 }
                 int len = r.A1 - r.A0;
@@ -474,7 +474,7 @@ namespace Hardlight.Runtime.Dressing
                     GroundPool(b, x, z + oz, (5.5f + 4.5f * t) * (decked ? 0.7f : 1f), red, (0.12f + 0.7f * t) * (decked ? 0.8f : 1f), fy); b.P.RedGround++;
                     b.P.Sources.Add(new HlNightPools.Src { Foot = new Vector3(x, fy + 0.05f, z + oz), H = 4f, W = 0.5f, C = red * (0.25f + 0.5f * t), Wt = 6f + 10f * t });
                     // the walls that face the route: the first solid wall each side within 18 m, a red wash up the face
-                    if (idx % 2 == 0 && !decked)
+                    if (!decked)
                         for (int sg = -1; sg <= 1; sg += 2)
                         {
                             for (int dz = 1; dz <= 18; dz++)
