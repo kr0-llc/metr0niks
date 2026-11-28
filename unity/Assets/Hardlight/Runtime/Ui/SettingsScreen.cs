@@ -35,6 +35,7 @@ namespace Hardlight.Runtime.Ui
         public Button GameTab { get; private set; }
         public Button VSync { get; private set; }
         public readonly Button[] Scales = new Button[Diag.DisplaySettings.Scales.Length];
+        public readonly Button[] RenderDistances = new Button[Diag.DisplaySettings.Distances.Length];
         public readonly Button[] Shaders = new Button[LookProfile.ShaderNames.Length];
         public Button FpsMonitor { get; private set; }
         public Button PerfLog { get; private set; }
@@ -97,21 +98,23 @@ namespace Hardlight.Runtime.Ui
 
         void BuildDisplay(Transform card)
         {
-            float y = 290;
+            float y = 305;
             Row(card, "set.vsync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
-            y -= 85; Row(card, "set.scale", y);
-            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetScale(k), 28); }
-            y -= 75; Row(card, "set.shader", y);
-            for (int i = 0; i < Shaders.Length; i++) { int k = i; Shaders[i] = HlUi.Button(card, LookProfile.ShaderNames[i], new Vector2(CtrlX + 75 + i * 162, y), new Vector2(152, 60), HlUi.Dark, () => SetShader(k), 24); }
-            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1200, 60), TextAnchor.MiddleCenter, true), "set.diag");
-            y -= 135; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
-            y -= 70; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
-            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 65), new Vector2(1100, 70), TextAnchor.MiddleLeft);
-            y -= 140;   // verifier F4: the saved path box sat on the GAME and BACK buttons
-            ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 76), HlUi.Dark, BeginReport, 34);
-            OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 76), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
-            statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 58), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            statusPath = HlUi.Field(card, "", new Vector2(0, y - 100), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
+            y -= 72; Row(card, "set.scale", y);
+            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetScale(k), 28); }
+            y -= 72; Row(card, "set.distance", y);
+            for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetDistance(k), 28); }
+            y -= 70; Row(card, "set.shader", y);
+            for (int i = 0; i < Shaders.Length; i++) { int k = i; Shaders[i] = HlUi.Button(card, LookProfile.ShaderNames[i], new Vector2(CtrlX + 75 + i * 162, y), new Vector2(152, 56), HlUi.Dark, () => SetShader(k), 24); }
+            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 62), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
+            y -= 118; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
+            y -= 66; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 60), new Vector2(1100, 66), TextAnchor.MiddleLeft);
+            y -= 126;   // verifier F4: the saved path box sat on the GAME and BACK buttons
+            ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 72), HlUi.Dark, BeginReport, 34);
+            OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 72), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
+            statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 54), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            statusPath = HlUi.Field(card, "", new Vector2(0, y - 96), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
             statusPath.gameObject.SetActive(false);
         }
 
@@ -234,6 +237,8 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(VSync, OnOff(Diag.DisplaySettings.VSync)); HlUi.SetText(FpsMonitor, OnOff(Diag.DiagSettings.Overlay)); HlUi.SetText(PerfLog, OnOff(Diag.DiagSettings.Log));
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
+            int dc = Diag.DisplaySettings.DistanceIndex(Diag.DisplaySettings.RenderDistance);
+            for (int i = 0; i < RenderDistances.Length; i++) RenderDistances[i].GetComponent<Image>().color = i == dc ? PInk.Pink : HlUi.Dark;
             for (int i = 0; i < Shaders.Length; i++) Shaders[i].GetComponent<Image>().color = i == (int)LookProfile.Shader ? PInk.Pink : HlUi.Dark;
             filling = false;
         }
@@ -268,6 +273,7 @@ namespace Hardlight.Runtime.Ui
         /// The shader look (LookProfile.Shader): applied at once, kept on this device.
         public void SetShader(int i) { LookProfile.SetShader((ShaderLook)Mathf.Clamp(i, 0, Shaders.Length - 1)); PlayerPrefs.SetInt(LookProfile.ShaderKey, (int)LookProfile.Shader); Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
+        public void SetDistance(int i) { Diag.DisplaySettings.RenderDistance = Diag.DisplaySettings.Distances[Mathf.Clamp(i, 0, RenderDistances.Length - 1)]; Refresh(); }
         public void SetOverlay(bool on) { Diag.DiagSettings.Overlay = on; Refresh(); }
         public void SetLog(bool on) { Diag.DiagSettings.Log = on; Refresh(); }
 

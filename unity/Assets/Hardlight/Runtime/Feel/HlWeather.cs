@@ -147,8 +147,9 @@ namespace Hardlight.Runtime.Feel
                 headMat.SetColor("_EmissionColor", Sodium * (2.4f * lampLevel));
                 headMat.SetColor("_BaseColor", Color.Lerp(Post, Sodium, lampLevel));
             }
-            if (root != null) root.gameObject.SetActive(true);
-            if (rainRoot != null && rainRoot.gameObject.activeSelf != rainShown) rainRoot.gameObject.SetActive(rainShown);
+            bool worldShown = runner == null || runner.Game == null || runner.Game.WorldShown;
+            if (root != null) root.gameObject.SetActive(worldShown);
+            if (rainRoot != null && rainRoot.gameObject.activeSelf != (worldShown && rainShown)) rainRoot.gameObject.SetActive(worldShown && rainShown);
             if (!on) foreach (var l in lights) if (l != null) l.enabled = false;
             if (on && !was) nextPick = 0f;   // re-pick at once on the switch-on edge only, not on every blend step
         }
@@ -156,7 +157,14 @@ namespace Hardlight.Runtime.Feel
         void LateUpdate()
         {
             if (runner == null) return;
-            var wantRaid = runner.Game == null || runner.Game.WorldShown ? runner.Raid : null;
+            bool worldShown = runner.Game == null || runner.Game.WorldShown;
+            if (root != null && root.gameObject.activeSelf != worldShown) root.gameObject.SetActive(worldShown);
+            if (!worldShown)
+            {
+                if (rainRoot != null && rainRoot.gameObject.activeSelf) rainRoot.gameObject.SetActive(false);
+                return;
+            }
+            var wantRaid = runner.Raid;
             if (wantRaid != seenRaid) { seenRaid = wantRaid; Build(); }
             if (runner.Cam == null) return;
             var cam = runner.Cam.transform;

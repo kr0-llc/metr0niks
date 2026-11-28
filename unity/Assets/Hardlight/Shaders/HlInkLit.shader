@@ -315,11 +315,12 @@ Shader "Hardlight/InkLit"
                     kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.2, kUp));
                 }
                 // Undercity kit shading (S5, InkNoise.hlsl): each feature off at 0, so every other material is unchanged; _HlNightBlend is 0 when unset
+                float distC = distance(ws, _WorldSpaceCameraPos);
                 float3 kitEm = kitWin;
                 if (_UseVertexColor > 0.5 && (_KitPalette + _KitGrime + _KitStreaks + _KitPanels + _KitGround) > 0.001)
-                    InkKitShade(albedo, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), distance(ws, _WorldSpaceCameraPos), i.color.a, i.uv, _KitGround);
+                    InkKitShade(albedo, ws, n, float4(_KitPalette, _KitGrime, _KitStreaks, _KitPanels), distC, i.color.a, i.uv, _KitGround);
                 // Undercity voxel walls (DistrictView sets _KitGround on its materials): the same plinth and pane grid as the kit buildings, on world bays (axis aligned)
-                if (_UseVertexColor < 0.5 && _KitGround > 0.5 && abs(n.y) < 0.5) InkWallGrid(albedo, ws, n, distance(ws, _WorldSpaceCameraPos));
+                if (_UseVertexColor < 0.5 && _KitGround > 0.5 && abs(n.y) < 0.5) InkWallGrid(albedo, ws, n, distC);
                 // Undercity street at night (S5): S3's night grade leans the asphalt green, so the street's albedo takes a cool tint as the night comes in (global
                 // _HlStreetNightTint rgb, w > 0.5 overrides the built-in value: a dev knob); day is untouched
                 if (_UseVertexColor < 0.5 && _KitGround > 0.5 && n.y > 0.9 && ws.y < 1.6)
@@ -327,18 +328,20 @@ Shader "Hardlight/InkLit"
                     float3 stTint = _HlStreetNightTint.w > 0.5 ? _HlStreetNightTint.rgb : float3(1.0, 0.9, 1.15);
                     albedo *= lerp(float3(1, 1, 1), stTint, saturate(max(_HlNightBlend, _HlNeon.x)));
                 }
-                float w = InkFbm3(ws * _WashScale);
-                float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
-                float gran = InkNoise3(ws * 9.0);
-                float washMul = (0.84 + 0.32 * w) * (1 - 0.16 * rim) * (0.96 + 0.08 * gran);
-                if (!cel && !flatLook) albedo *= lerp(1, washMul, _InkWash);   // cel: flat colour blocks, no wash mottling
-                // grime: the foot of a wall is darker and dirtier (the boards' streets), fading out over _Grime metres
-                if (_Grime > 0 && abs(n.y) < 0.5 && !flatLook) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
+                if (!flatLook && distC < 95.0 && ((!cel && _InkWash > 0.001) || (_Grime > 0 && abs(n.y) < 0.5)))
+                {
+                    float w = InkFbm3(ws * _WashScale);
+                    float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
+                    float gran = InkNoise3(ws * 9.0);
+                    float washMul = (0.84 + 0.32 * w) * (1 - 0.16 * rim) * (0.96 + 0.08 * gran);
+                    if (!cel) albedo *= lerp(1, washMul, _InkWash);   // cel: flat colour blocks, no wash mottling
+                    // grime: the foot of a wall is darker and dirtier (the boards' streets), fading out over _Grime metres
+                    if (_Grime > 0 && abs(n.y) < 0.5) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
+                }
 
                 // facade ink detail (look 7): floor lines, panel seams, pilasters, window panes with mullions, sills, vents and AC boxes,
                 // grime streaks running down from sills and units; plain walls only (set dressing carries its own vertex colours)
                 float3 winGlow = 0;
-                float distC = distance(ws, _WorldSpaceCameraPos);
                 float3 ink = float3(0.08, 0.07, 0.15);
                 if (_UseVertexColor < 0.5 && abs(n.y) < 0.5 && _EmissionColor.r + _EmissionColor.g + _EmissionColor.b < 0.02)
                 {
@@ -423,23 +426,27 @@ Shader "Hardlight/InkLit"
                 }
 
                 // ground ink (look 7): slab seams, voronoi cracks and manholes on the street plane
-                if (_UseVertexColor < 0.5 && n.y > 0.7 && ws.y < 0.7)
+                if (distC < 120.0 && _UseVertexColor < 0.5 && n.y > 0.7 && ws.y < 0.7)
                 {
                     float2 g = ws.xz;
                     float gfade = saturate(1.5 - distC / 80.0);
                     float2 sl = g / 7.0; float2 fs = 1 - abs(frac(sl) - 0.5) * 2;
                     float gw = fwidth(sl.x) + fwidth(sl.y);
                     float seam = (1 - smoothstep(0.0, 0.01 + gw * 1.5, min(fs.x, fs.y))) * 0.5;
-                    float2 vc = g / 4.2; float2 vi = floor(vc); float2 vf = frac(vc);
-                    float d1 = 8, d2 = 8;
-                    for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++)
+                    float crack = 0.0;
+                    if (distC < 75.0)
                     {
-                        float2 o = float2(ox, oy);
-                        float2 pt = o + float2(InkHash12(vi + o), InkHash12(vi + o + 17.0));
-                        float dd = distance(vf, pt);
-                        if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+                        float2 vc = g / 4.2; float2 vi = floor(vc); float2 vf = frac(vc);
+                        float d1 = 8, d2 = 8;
+                        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++)
+                        {
+                            float2 o = float2(ox, oy);
+                            float2 pt = o + float2(InkHash12(vi + o), InkHash12(vi + o + 17.0));
+                            float dd = distance(vf, pt);
+                            if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+                        }
+                        crack = (1 - smoothstep(0.0, 0.035 + fwidth(vc.x) * 2.0, d2 - d1)) * smoothstep(0.58, 0.72, InkNoise2(g * 0.23 + 5.0)) * saturate(1.4 - fwidth(vc.x) * 6.0);
                     }
-                    float crack = (1 - smoothstep(0.0, 0.035 + fwidth(vc.x) * 2.0, d2 - d1)) * smoothstep(0.58, 0.72, InkNoise2(g * 0.23 + 5.0)) * saturate(1.4 - fwidth(vc.x) * 6.0);
                     float2 mc = floor(g / 15.0); float mh = InkHash12(mc + 3.0);
                     float2 mp = (mc + 0.2 + 0.6 * float2(mh, InkHash12(mc + 8.0))) * 15.0;
                     float md = distance(g, mp);
@@ -457,16 +464,17 @@ Shader "Hardlight/InkLit"
                     albedo = HlGroundPit(albedo, ws.y, n.y, distC);   // slice F2: a real trench cut's walls and bottom read as F1b's pit
 
                 // dry-brush wash: long soft streaks on every surface, so flat blocks read hand-painted
+                if (!cel && !flatLook && _InkWash > 0.001 && distC < 90.0)
                 {
                     float3 sp = abs(n.y) > 0.7 ? float3(ws.x * 0.5, ws.z * 0.5, 0.3) : float3((ws.x + ws.z) * 0.45, ws.y * 0.09, 0.7);
                     float dry = InkNoise3(sp * float3(1.0, 1.0, 1.0)) * 0.6 + InkNoise3(sp * float3(3.1, 3.1, 1.0) + 7.0) * 0.4;
-                    if (!cel && !flatLook) albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
+                    albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
                 }
 
                 Light L = GetMainLight(TransformWorldToShadowCoord(ws));
                 float ndl = saturate(dot(n, L.direction));
                 float lit = ndl * L.shadowAttenuation;
-                float wob = (InkNoise3(ws * 2.3) - 0.5) * _InkRamp.z;
+                float wob = (!cel && !flatLook && distC < 90.0) ? (InkNoise3(ws * 2.3) - 0.5) * _InkRamp.z : 0.0;
                 float band = lit > _InkRamp.x + wob ? 1.0 : (lit > _InkRamp.y + wob ? 0.5 : 0.0);
                 float litW = max(fwidth(lit) * 2.5, 0.02);   // outside the branch: derivatives stay well defined
                 float celAA = max(fwidth(lit) * 0.75, 0.004);
@@ -496,28 +504,30 @@ Shader "Hardlight/InkLit"
                     c = lerp(fs, fl, fq);
                 }
 
-                float3 an = abs(n);
-                float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
-                huv += (float2(InkNoise3(ws * 1.7), InkNoise3(ws * 1.7 + 11.0)) - 0.5) * 0.08;
-                float hs = _InkHatchScale * _HatchDensity;
-                float h1 = HatchLines((huv.x + huv.y) * 0.7071 * hs, 0.16);
-                float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
-                float hatch = band < 0.5 ? h1 : (band < 0.99 ? h1 * 0.4 : 0.0);   // look 7: density follows value, a light single hatch in the mid-tone
-                hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
-                if (_HlInkV2 > 0.5)
+                if (!cel && !flatLook && _InkHatch > 0.001 && distC < 42.0)
                 {
-                    // v2 (finding 5): hatch only where things crowd (SSAO) and in cast shadow on surfaces near grazing to the
-                    // light; shadow faces stay flat wash. No SSAO keyword means ao = 1, so no AO hatch.
-                    // UNVERIFIED range: the thresholds assume occ (1 - indirect AO) runs about 0 to 0.4 at PC_Renderer's intensity 0.4.
-                    // Measure once on kr0's PC (Rendering Debugger AO view, or a temporary return half4(occ.xxx * 2.5, 1)) and retune.
-                    float occ = 1.0 - GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion;
-                    float crowd = smoothstep(0.12, 0.28, occ);
-                    float contact = (1.0 - L.shadowAttenuation) * smoothstep(0.0, 0.08, ndl) * (1.0 - smoothstep(0.15, 0.35, ndl));
-                    hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
+                    float3 an = abs(n);
+                    float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
+                    huv += (float2(InkNoise3(ws * 1.7), InkNoise3(ws * 1.7 + 11.0)) - 0.5) * 0.08;
+                    float hs = _InkHatchScale * _HatchDensity;
+                    float h1 = HatchLines((huv.x + huv.y) * 0.7071 * hs, 0.16);
+                    float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
+                    float hatch = band < 0.5 ? h1 : (band < 0.99 ? h1 * 0.4 : 0.0);   // look 7: density follows value, a light single hatch in the mid-tone
+                    hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
+                    if (_HlInkV2 > 0.5)
+                    {
+                        // v2 (finding 5): hatch only where things crowd (SSAO) and in cast shadow on surfaces near grazing to the
+                        // light; shadow faces stay flat wash. No SSAO keyword means ao = 1, so no AO hatch.
+                        // UNVERIFIED range: the thresholds assume occ (1 - indirect AO) runs about 0 to 0.4 at PC_Renderer's intensity 0.4.
+                        // Measure once on kr0's PC (Rendering Debugger AO view, or a temporary return half4(occ.xxx * 2.5, 1)) and retune.
+                        float occ = 1.0 - GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion;
+                        float crowd = smoothstep(0.12, 0.28, occ);
+                        float contact = (1.0 - L.shadowAttenuation) * smoothstep(0.0, 0.08, ndl) * (1.0 - smoothstep(0.15, 0.35, ndl));
+                        hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
+                    }
+                    hatch *= saturate(1.6 - distC / 26.0);
+                    c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
                 }
-                hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
-                if (cel || flatLook) hatch = 0;   // cel: shadow is one flat block
-                c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
                 c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor). A night floor off the albedo was tried (review round): it did not lift the legs at 40 m, whose black is the line pass, so it is not kept   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
 
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
@@ -557,7 +567,7 @@ Shader "Hardlight/InkLit"
 
                 // wet street (S3 round 5): the street surface itself throws back the nearest lit sources, an additive dashed lobe from each source's foot
                 // toward the camera, narrow, a puddle mask over it. Surface only (no geometry stands on the street), world only (never an actor), night only.
-                if (_HlWet.x > 0.5 && n.y > 0.9 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)   // any up-facing world surface: never gated on the mech's height (a jump, a jet or a roof climb must not take the street's lights)
+                if (distC < 135.0 && _HlWet.x > 0.5 && n.y > 0.9 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)   // any up-facing world surface: never gated on the mech's height (a jump, a jet or a roof climb must not take the street's lights)
                 {
                     float puddle = HlPuddleMask(ws.xz, ws.y);                                    // large, few, gathered at kerbs and wall feet (about 6% of mid-street, 20% at an edge)
                     float wetMask = 0.06 + 0.94 * puddle;                                        // smears live in the puddles only
@@ -578,12 +588,15 @@ Shader "Hardlight/InkLit"
                         if (wi >= (int)_HlWet.z) break;
                         float4 sp = _HlWetPos[wi]; float4 sc = _HlWetCol[wi];
                         if (abs(ws.y - sp.y) > 1.0) continue;   // a source lights the surface at its own foot height: a street lamp its street, a roof's source its roof, wherever the mech is
+                        float2 wv = ws.xz - sp.xz;
+                        float d2 = dot(wv, wv);
+                        if (d2 > 1024.0) continue;              // past max lobe reach (28 m) and puddle glow radius
                         float2 dc = _HlWetCam.xz - sp.xz; float dl = length(dc);
                         if (dl < 3.0) continue;
                         dc /= dl;
-                        float2 wv = ws.xz - sp.xz; float al = dot(wv, dc);
+                        float al = dot(wv, dc);
                         // a puddle highlight under the source, seen from any angle (from above it is all the player sees of the lobe)
-                        wetAdd += sc.rgb * (exp(-dot(wv, wv) / 18.0) * 0.38 + exp(-dot(wv, wv) / (2.0 + 6.0 * sc.a)) * puddle * 0.5);   // a soft warm spill 6 to 10 m in front of the source, a puddle glint under it
+                        if (d2 < 225.0) wetAdd += sc.rgb * (exp(-d2 / 18.0) * 0.38 + exp(-d2 / (2.0 + 6.0 * sc.a)) * puddle * 0.5);
                         float L = min(sp.w, dl - 2.0);
                         if (al < 0.0 || al > L) continue;
                         float rv = frac(sin(dot(sp.xz, float2(12.9898, 78.233))) * 43758.5453);   // a fixed pick per source: its own length and strength
@@ -621,7 +634,8 @@ Shader "Hardlight/InkLit"
                     {
                         float4 gp = _HlLamp[gi]; if (gp.w < 0.002 || abs(ws.y - _HlLampF[gi].x) > 1.0) continue;
                         float2 gv = ws.xz - gp.xz;
-                        wetAdd += float3(1.0, 0.55, 0.16) * (exp(-dot(gv, gv) / 14.0) * 0.55 * gp.w);
+                        float gd2 = dot(gv, gv);
+                        if (gd2 < 160.0) wetAdd += float3(1.0, 0.55, 0.16) * (exp(-gd2 / 14.0) * 0.55 * gp.w);
                     }
                     float spillPart = 1.0;
                     wetAdd *= lerp(1.0, wetMask, 0.55);   // the spill and the pools show everywhere, the smears most in puddles
@@ -630,12 +644,13 @@ Shader "Hardlight/InkLit"
                 }
 
                 // a warm pool on the wall beside each of the nearest lamp heads (world walls only)
-                if (_HlWet.x > 0.5 && abs(n.y) < 0.5 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
+                if (distC < 120.0 && _HlWet.x > 0.5 && abs(n.y) < 0.5 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
                 {
                     float3 lw = float3(0, 0, 0);
                     [unroll] for (int li = 0; li < 8; li++)
                     {
                         float4 lp = _HlLamp[li]; if (lp.w < 0.002) continue;
+                        if (abs(lp.x - ws.x) > 9.0 || abs(lp.z - ws.z) > 9.0 || abs(lp.y - ws.y) > 9.0) continue;
                         float3 lv = lp.xyz - ws; float ld = max(length(lv), 0.5);
                         lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0) * lp.w);
                     }

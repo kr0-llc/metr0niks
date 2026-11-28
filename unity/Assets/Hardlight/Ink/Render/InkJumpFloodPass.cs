@@ -61,7 +61,8 @@ namespace Hardlight.InkKit
 
             var fieldDesc = maskDesc;
             fieldDesc.name = "_HlActorJfaA";
-            fieldDesc.colorFormat = GraphicsFormat.R32G32_SFloat;   // exact pixel positions at any width (RG16F rounds past 2048 px)
+            // RG16F represents exact integers up to 2048 and halves WebGL JFA bandwidth/VRAM; fall back to R32G32F above 2048 px.
+            fieldDesc.colorFormat = maskDesc.width <= 2048 && maskDesc.height <= 2048 ? GraphicsFormat.R16G16_SFloat : GraphicsFormat.R32G32_SFloat;
             var fieldA = renderGraph.CreateTexture(fieldDesc);
             fieldDesc.name = "_HlActorJfaB";
             var fieldB = renderGraph.CreateTexture(fieldDesc);

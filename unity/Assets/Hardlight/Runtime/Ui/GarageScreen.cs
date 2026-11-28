@@ -512,12 +512,19 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the frame's rect on screen (the cyan corner brackets that drew it are gone: kr0 2026-11-23, f112ddaa)
 
+        Hardlight.InkKit.Breaker cachedMechRoot; int cachedMechChildren = -1; Renderer[] cachedMechRenderers;
         void LateUpdateBrackets()
         {
             var gm = game != null ? game.GarageMech : null; var cam = Camera.main;
             if (gm == null || gm.Mech == null || cam == null) return;
+            int cc = gm.Mech.transform.childCount;
+            if (cachedMechRoot != gm.Mech || cachedMechRenderers == null || cachedMechChildren != cc)
+            {
+                cachedMechRoot = gm.Mech; cachedMechChildren = cc;
+                cachedMechRenderers = gm.Mech.GetComponentsInChildren<Renderer>();
+            }
             Bounds b = default; bool any = false;
-            foreach (var r in gm.Mech.GetComponentsInChildren<Renderer>()) { if (!r.enabled) continue; if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+            foreach (var r in cachedMechRenderers) { if (r == null || !r.enabled) continue; if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
             if (!any) return;
             var canvas = (RectTransform)transform; Vector2 min = new Vector2(1e6f, 1e6f), max = new Vector2(-1e6f, -1e6f);
             for (int k = 0; k < 8; k++)
@@ -672,8 +679,9 @@ namespace Hardlight.Runtime.Ui
                 b.GetComponentInChildren<Text>().text = "";
                 cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(PowW, PowH), Mid);
                 cardCap[i] = HlUi.Img(b.transform, "Key", HlUi.Panel, Color.white, new Vector2(-PowW / 2 + 32, 28), new Vector2(40, 40), Mid);
+                cardCap[i].gameObject.SetActive(false);   // F2 feedback: key badges belong on the left slots, not the power cards on the right
                 cardKey[i] = HlUi.Label(cardCap[i].rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(38, 38), TextAnchor.MiddleCenter, true);
-                cardName[i] = HlUi.Label(b.transform, "", 34, Color.white, new Vector2(-PowW / 2 + 70 + 100, 28), new Vector2(200, 44), TextAnchor.MiddleLeft, true, 1.5f);
+                cardName[i] = HlUi.Label(b.transform, "", 34, Color.white, new Vector2(-PowW / 2 + 18 + 100, 28), new Vector2(200, 44), TextAnchor.MiddleLeft, true, 1.5f);
                 cardName[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 cardSub[i] = HlUi.Label(b.transform, "", MinText, PInk.Hex("cfeff4"), new Vector2(PowW / 2 - 12 - 116, 28), new Vector2(232, 30), TextAnchor.MiddleRight);
                 cardSub[i].horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -1103,7 +1111,7 @@ namespace Hardlight.Runtime.Ui
                 int id = NetCards[i]; int mk = c.NetMkOf(id); bool unlocked = id == NetsightRules.Ping || c.NetUnlocked(id);
                 string key = KeyFor(id, hand, save.HandOpen); bool slotted = key.Length > 0 && id != NetsightRules.Ping;
                 bool isNew = id == NetsightRules.Supply && SalvageRules.IsNew(save, CampaignSave.NewSupply);
-                cardKey[i].text = key; cardCap[i].gameObject.SetActive(key.Length > 0);
+                cardKey[i].text = key; cardCap[i].gameObject.SetActive(false);
                 cardName[i].text = (id == NetsightRules.Ping ? "TRACE" : NetsightView.Name((Power)id).ToUpperInvariant()) + (isNew ? $" {Brand.PinkTag}NEW</color>" : "");
                 cardName[i].color = unlocked ? Color.white : PInk.Hex("8aa6ad");
                 cardSub[i].text = SubFor(id, unlocked, mk, uplink);

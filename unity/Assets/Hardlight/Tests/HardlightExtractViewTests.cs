@@ -136,7 +136,7 @@ namespace Hardlight.Tests
         public void AtTheTerminal_TheStripSaysHoldEHackIt_AndTheZoneOpens()
         {
             var r = AtApproach(); ToPoint(r, 0);
-            Assert.AreEqual("HOLD E · HACK IT", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("HACK THE UPLINK", ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual("THE ZONE OPENS", ExtractHud.Sub(r, r.Mechs[0]));
             r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ);
             Assert.AreEqual("GET TO THE UPLINK", ExtractHud.Strip(r, r.Mechs[0]), "10 m from the terminal: still the way there");

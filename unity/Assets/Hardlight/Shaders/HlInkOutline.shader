@@ -46,6 +46,7 @@ Shader "Hardlight/InkOutline"
             // ink v2 world silhouettes keep at least HlLook.WorldSilPx (2 px at 1080p) out to 140 m and stay full ink to there; normal-only
             // seams thin and fade between 30 and 70 m. A plain global float: no keyword, no variant, no extra taps.
             float _HlWorldLineWeight;
+            float _HlNoNormalsTex;
             // Fog from above (fix round W, item d; HlFogRules.HighGlobal, set by HlLook from the camera's height over the Foundry street;
             // zero at eye height and wherever no look runs): x the share of the neon haze cut, y how far the haze colour goes from the
             // lavender lobes to the sky top's indigo, z the share of the far world line fade cut. A plain global: no keyword, no variant.
@@ -203,7 +204,11 @@ Shader "Hardlight/InkOutline"
 
                 float sil;
                 // no pen creases beyond about 90 m; under the line hierarchy the seams are lighter and gone by 70 m (HlLook.WorldSeamFade)
-                float inner = NormalEdge(suv, rIn) * _HlLine.z * (1.0 - smoothstep(30.0, lerp(90.0, 70.0, wl), cd)) * lerp(1.0, 0.75, wl);
+                // WebGL skips DepthNormals prepass (_HlNoNormalsTex > 0.5), avoiding a duplicate geometry pass every frame.
+                float innerFade = 1.0 - smoothstep(30.0, lerp(90.0, 70.0, wl), cd);
+                float inner = (_HlNoNormalsTex < 0.5 && innerFade > 0.001 && _HlLine.z > 0.001)
+                    ? NormalEdge(suv, rIn) * _HlLine.z * innerFade * lerp(1.0, 0.75, wl)
+                    : 0.0;
                 if (v2)
                 {
                     // v2 (finding 2): one-sided test, two rings (no 1.6x ring), no boiling dry brush on the world

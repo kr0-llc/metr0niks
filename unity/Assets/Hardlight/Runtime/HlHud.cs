@@ -669,6 +669,10 @@ namespace Hardlight.Runtime
             stripPop = Mathf.MoveTowards(stripPop, 0, 2.5f * dt);
             if (on)
             {
+                // F4/F5 feedback: dock the objective banner cleanly in the top band instead of the middle of the screen.
+                float cardTop = string.IsNullOrEmpty(wave.text) ? 28f : 98f;
+                extractRoot.anchoredPosition = new Vector2(0f, -cardTop);
+                extractText.rectTransform.anchoredPosition = subOn ? new Vector2(0f, 17f) : Vector2.zero;
                 extractRoot.localScale = Vector3.one * (1f + (calm ? 0.03f : 0.08f) * stripPop);
                 bool choose = r.Choosing, charge = !choose && r.Charging;
                 SetShown((RectTransform)extractFill.transform.parent, charge || choose);
@@ -1229,7 +1233,8 @@ namespace Hardlight.Runtime
             if (cam != null && r.State == RaidState.Playing)
             {
                 var canvas = ((RectTransform)transform).rect.size; float cx = canvas.x * 0.5f;
-                var cardR = new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH);
+                float cardTop = extractRoot.gameObject.activeSelf ? -extractRoot.anchoredPosition.y : ExtractTop;
+                var cardR = new Rect(cx - ExtractW * 0.5f, canvas.y - cardTop - ExtractH, ExtractW, ExtractH);
                 var topR = new Rect(cx - ExtractW * 0.5f, canvas.y - TopLineY - TopLineH * 0.5f, ExtractW, TopLineH);
                 foreach (var e in r.Enemies)
                 {
@@ -1362,7 +1367,7 @@ namespace Hardlight.Runtime
     // OPENS; the boss up DROP THE JUGGERNAUT / THEN HOLD THE ZONE; the charge HOLD THE ZONE · n% / k/m IN ZONE; at 100% UPLINK READY / EXTRACT ▸ ENTER.
     public static class ExtractHud
     {
-        public const string HoldText = "HOLD E · HACK IT", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
+        public const string HoldText = "HACK THE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "DROP THE " + Ui.PlayerWords.Juggernaut, DropWarden = "DROP THE " + Ui.PlayerWords.Warden,
             DropElite = "DROP THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
@@ -1500,7 +1505,7 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach:
-                    if (Locked(r)) { int n = NextRelayMetres(r, m); return n >= 0 ? Feel.RelayFeel.NextRelay(n) : null; }
+                    if (Locked(r)) return null;   // F4 feedback: distance is already on the relay marker; skip redundant NEXT RELAY sub-line
                     return !m.Dead && r.InReach(m) ? ZoneOpens : Ahead + WholeMetres(r, m) + " M";
                 case ExtractPhase.Boss: return r.ChargedHold ? null : ThenHold;   // full: the beat alone says it (GDD-D112)
                 case ExtractPhase.Charge:
@@ -1512,7 +1517,7 @@ namespace Hardlight.Runtime
                         if (!m.Dead && !r.InZone(m)) return "YOU ARE OUTSIDE · " + speed;
                         return (living - inside == 1 ? "PARTNER OUTSIDE · " : $"{living - inside} OUTSIDE · ") + speed;
                     }
-                default: if (Locked(r)) { int n = NextRelayMetres(r, m); return n >= 0 ? Feel.RelayFeel.NextRelay(n) : null; } return null;   // GF-1
+                default: return null;   // F4 feedback: no redundant NEXT RELAY sub-line during locked waves
             }
         }
 

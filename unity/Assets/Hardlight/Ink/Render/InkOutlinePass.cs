@@ -39,15 +39,18 @@ namespace Hardlight.InkKit
         }
 
         static readonly int BlitTextureId = Shader.PropertyToID("_BlitTexture"), BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias"),
-            ActorJfaId = Shader.PropertyToID("_HlActorJfa"), ActorId = Shader.PropertyToID("_HlActor"), ActorSizeId = Shader.PropertyToID("_HlActorSize");
+            ActorJfaId = Shader.PropertyToID("_HlActorJfa"), ActorId = Shader.PropertyToID("_HlActor"), ActorSizeId = Shader.PropertyToID("_HlActorSize"),
+            NoNormalsTexId = Shader.PropertyToID("_HlNoNormalsTex");
         static MaterialPropertyBlock block;
+        static bool SkipNormalsPrepass => Application.platform == RuntimePlatform.WebGLPlayer;
 
         public InkOutlinePass(Material material, RenderPassEvent evt = RenderPassEvent.BeforeRenderingPostProcessing)
         {
             this.material = material;
             renderPassEvent = evt;
             requiresIntermediateTexture = true;
-            ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Normal);
+            // WebGL skips DepthNormals prepass to avoid rendering the scene geometry a second time per frame.
+            ConfigureInput(SkipNormalsPrepass ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Normal);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -69,6 +72,9 @@ namespace Hardlight.InkKit
             desc.depthBufferBits = DepthBits.None;
             TextureHandle destination = renderGraph.CreateTexture(desc);
 
+            bool noNormals = SkipNormalsPrepass || !resources.cameraNormalsTexture.IsValid();
+            material.SetFloat(NoNormalsTexId, noNormals ? 1f : 0f);
+
             using (var builder = renderGraph.AddRasterRenderPass<PassData>("Ink Outline", out var data))
             {
                 data.source = source;
@@ -79,7 +85,7 @@ namespace Hardlight.InkKit
                 data.size = size;
                 builder.UseTexture(source);
                 if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture);
-                if (resources.cameraNormalsTexture.IsValid()) builder.UseTexture(resources.cameraNormalsTexture);
+                if (!noNormals && resources.cameraNormalsTexture.IsValid()) builder.UseTexture(resources.cameraNormalsTexture);
                 if (data.actorOn) builder.UseTexture(field);
                 if (!NarrowGlobals) builder.UseAllGlobalTextures(true);
                 builder.SetRenderAttachment(destination, 0);
