@@ -184,7 +184,7 @@ namespace Hardlight.Sim
         public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3;
         /// <summary>GDD-D207 (3): with two in reach the hold goes to the one nearest the pilot's aim within this many degrees, else the nearest.</summary>
         public const float HoldAimDeg = 60f;
-        static readonly float HoldAimCos = (float)Math.Cos(HoldAimDeg * Math.PI / 180.0);
+        const float HoldAimCos = 0.5f;   // cos(HoldAimDeg): a constant, so no System.Math trig in the sim (detmath-ban)
         int[] htTick = Array.Empty<int>(), htKind = Array.Empty<int>(), htIdx = Array.Empty<int>();
         float[] htKey = Array.Empty<float>();   // the mech's x, y, z, aim x, aim z the cached pick was taken at (a teleport between ticks re-picks)
 
