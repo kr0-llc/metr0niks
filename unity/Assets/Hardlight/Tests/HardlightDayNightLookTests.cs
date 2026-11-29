@@ -41,6 +41,7 @@ namespace Hardlight.Tests
         [Test]
         public void FoundryDay_IsItsOwnDayKey_TheUndercityKeepsDay()
         {
+            LookProfile.Set("smog", false);   // the Foundry day key as before; smog is the default since 2026-11-24
             Assert.That(HlDayNight.Blend(0f, true), Is.EqualTo(HlDayNight.FoundryDay));
             Assert.That(HlDayNight.Blend(0f, false), Is.EqualTo(HlLook.Day), "the Undercity's day unchanged");
             Assert.That(HlDayNight.Blend(1f, true), Is.EqualTo(HlLook.Night), "night is shared");
@@ -57,10 +58,14 @@ namespace Hardlight.Tests
         // ---- the Foundry smog day (S1/F1, `look smog`, default OFF)
 
         [Test]
-        public void Smog_IsOffByDefault_AndOffIsTodaysFoundryExactly()
+        public void Smog_IsOnByDefault_AndOffIsTodaysFoundryExactly()
         {
-            Assert.That(LookProfile.Smog, Is.False, "default off");
-            Assert.That(LookProfile.Get("smog"), Is.False);
+            Assert.That(LookProfile.Smog, Is.True, "default on (kr0 option A, 2026-11-24)");
+            Assert.That(LookProfile.Get("smog"), Is.True);
+            Assert.That(HlDayNight.SmogFor(true, false), Is.True, "the Foundry defaults to the smog day");
+            Assert.That(HlDayNight.SmogFor(false, false), Is.False, "other districts never");
+            LookProfile.Set("smog", false);
+            Assert.That(LookProfile.Smog, Is.False, "look smog off restores the old look");
             foreach (float t in new[] { 0f, 0.2f, 0.5f, 0.8f, 1f })
             {
                 Assert.That(HlDayNight.Blend(t, true), Is.EqualTo(HlDayNight.Blend(t, true, false)));
@@ -137,8 +142,8 @@ namespace Hardlight.Tests
             Assert.That(HlDayNight.Blend(0f, false), Is.EqualTo(HlLook.Day)); Assert.That(HlDayNight.Blend(1f, false), Is.EqualTo(HlLook.Night));
             Assert.That(HlDayNight.DaySkyWeight(0f, HlDayNight.SmogFor(false, false)), Is.EqualTo(1f));
             LookProfile.SetAll(false); Assert.That(LookProfile.Smog, Is.False, "look old turns it off");
-            LookProfile.Set("smog", true); LookProfile.SetAll(true); Assert.That(LookProfile.Smog, Is.False, "look new keeps the default (off)");
-            StringAssert.Contains(" smog off", LookProfile.Describe());
+            LookProfile.Set("smog", false); LookProfile.SetAll(true); Assert.That(LookProfile.Smog, Is.True, "look new restores the default (on)");
+            StringAssert.Contains(" smog on", LookProfile.Describe());
         }
 
         [Test]

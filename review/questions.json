@@ -3014,6 +3014,24 @@
       "from": "gdd-keeper (via the Foundry worker)",
       "added": "2026-11-23",
       "status": "open"
+    },
+    {
+      "id": "q-foundry-works-palette",
+      "kind": "question",
+      "title": "Foundry works palette for the whole district?",
+      "ask": "The Foundry's four heroes are in soot rust and gunmetal (accepted 2026-11-23). The tech artist remapped every other ink role on the Foundry to the same set: housing, halls and shops lose brick, teal, mustard and blue, and shop neon becomes sodium and warm white. Pink, cyan, State red and molten orange stay the only loud colours. It adds six working steps (a lighter rust, warm concrete, mid gunmetal, dark glass, pillar grey, deck). Proposed wording is in art/bible.md, section 'Foundry works palette (PROPOSED, kr0 to mark)'. `look works off` restores the old colours. Accept it as the bible's works palette?",
+      "options": [
+        "Accept as written",
+        "Accept, change the working steps",
+        "Reject, keep the old district colours"
+      ],
+      "links": [
+        "art/bible.md",
+        "art/hardlight/playtest/2026-11-24-foundry-megafactory-palette/README.md"
+      ],
+      "from": "tech-artist",
+      "added": "2026-11-24",
+      "status": "open"
     }
   ]
 }

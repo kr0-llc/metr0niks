@@ -54,6 +54,7 @@ namespace Hardlight.Runtime.Dressing
         {
             if (UndercityLevel && UndercityRecolour && UndercityRole(i, BuildingKinds.Of(band, i), out var uc)) return uc;
             if (FoundryGround && i == RInk.Street) return FoundryStreet;
+            if (FoundryPalette.Active && FoundryPalette.Role(i, BuildingKinds.Of(band, i), out var wc)) return wc;   // the works palette (FoundryPalette.cs); other districts never read it
             if (LookProfile.Flat)
             {
                 if (LookProfile.Kinds && FlatBlock(BuildingKinds.Of(band, i), i, out var fb)) return fb;

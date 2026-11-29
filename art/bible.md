@@ -41,6 +41,17 @@ Rules: pink and cyan belong to the crew. **Government units and their lasers are
 
 Mechs ~8 m (kr0, 2 November 2026: "lets make the mechs 8m for now"; was 10 m). Enemies keep their size ratio to the mech. Doors, street lamps and cars are the scale cues: a door is 2 m, a street lamp 6 m, a tenement floor 3 m.
 
+## Foundry works palette (PROPOSED, kr0 to mark)
+
+Proposed by the tech artist 2026-11-24 (kr0 picked option A of the Foundry mega-factory scope). Not canon until kr0 marks it. It widens the works row from the four heroes (accepted 2026-11-23, "Soot rust and gunmetal") to the whole Foundry district, housing included.
+
+- **The set:** soot rust `#643834`, hearth `#4a2c2a`, gunmetal `#5c6074` and `#22232e`, dome grey `#8a8f9c`, bone bands `#e8dcc4`.
+- **Working steps (new, need kr0):** a lighter rust `#7a4a40` for housing masses, warm concrete `#6e675c` where the kit had mustard or ochre walls, a mid gunmetal `#3a3d4d` where it had teal, dark glass `#3e4650`, pillar grey `#6f747f`, deck `#46423e`. Hazard banding on the floor may keep a dull ochre.
+- **Every ink role on the Foundry** maps into the set, including the kit's brick, teal, mustard and blue on housing, halls and shops. Housing keeps its shape, lit windows and laundry; it lives under the works' soot.
+- **Shop and housing neon** is sodium `#ff9a2e` and warm white `#fff0d0`, as the Undercity's was.
+- **The only loud colours** stay the crew's pink and cyan, State red (State marks only) and molten orange (heat). No other saturated hue on a wall.
+- Other districts keep their palettes. Switch: `look works on|off`.
+
 ## Text in images
 
 Image models ignore "no text". Generate without words, then add any signage in-engine or in post from `content/text/`. Text an image model wrote is never lore (`lore/style.md`).

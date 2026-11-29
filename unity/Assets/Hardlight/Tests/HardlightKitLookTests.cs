@@ -298,6 +298,7 @@ namespace Hardlight.Tests
         {
             // reviewer round 2 should-fix 2 (Foundry kit slice 2b): under `look kitwalls warm` the far voxel face of a hall (kind 6, past the
             // kit ring) takes the kit's warm mass and trim; slate leaves it untouched. Two globals fed by HlFacadeHalls, no keyword.
+            FoundryPalette.Level = false;   // the twin of the slate Foundry-agnostic path: no stale works flag
             var f = File.ReadAllText(Facade); var s = File.ReadAllText(Lit);
             StringAssert.Contains("float4 _HlHallWarm;", f); StringAssert.Contains("float4 _HlHallWarmTrim;", f);
             StringAssert.Contains("float belt = step(8.0, y) * step(y, 8.8);", f, "the belt band, as kind 6's");

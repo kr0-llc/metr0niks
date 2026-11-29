@@ -697,7 +697,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it0 in Items)
             {
                 if (!Draws(it0, key, chunk)) continue;
-                var it = UcTint(it0);   // an old Undercity shop sign in its shop kind's colour (UndercityDressing, round 3; off: as placed)
+                var it = UcTint(it0); if (FoundryPalette.Active && !it.State && !it.Ad && !(SignWords.Of(it.Word) is { PinkZero: true }) && !EggBuilding(it.Bkey)) it.Colour = FoundryPalette.Sign(it.Colour);   // the Foundry's shop signs in sodium and warm white (FoundryPalette.Sign); an old Undercity shop sign in its shop kind's colour (UndercityDressing, round 3; off: as placed)
                 var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                 var rot = Quaternion.LookRotation(n, Vector3.up);       // local z points out of the wall
                 switch (it.Kind)

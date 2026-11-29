@@ -21,8 +21,8 @@ namespace Hardlight.Tests
         static District shared;
         static District D => shared ?? (shared = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt));
 
-        [SetUp] public void Defaults() { FoundryHeroes.On = true; FoundryHeroes.GlowOnWeb = true; LookProfile.Heroes = true; HlPhoto.On = false; }
-        [TearDown] public void Back() { FoundryHeroes.On = true; FoundryHeroes.GlowOnWeb = true; LookProfile.Heroes = true; HlPhoto.On = false; }
+        [SetUp] public void Defaults() { FoundryHeroes.On = true; FoundryHeroes.GlowOnWeb = true; LookProfile.Heroes = true; HlPhoto.On = false; LookProfile.Works = false; }   // these pin the district's own colour roles; the works palette has its own tests
+        [TearDown] public void Back() { FoundryHeroes.On = true; FoundryHeroes.GlowOnWeb = true; LookProfile.Heroes = true; HlPhoto.On = false; LookProfile.Works = true; }
         [OneTimeTearDown] public void Forget() { shared = null; KitMeshes.ResetSources(); KitMeshes.SetStrips(null); KitCover.Forget(); }
 
         static DistrictView View(District d, bool kit)

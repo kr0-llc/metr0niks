@@ -2245,7 +2245,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheHousingDrawsOnTheHMaterialAndAtlas_WithTheNightScheduleAndShopNeon_AndTheWarmWallsSwitchLeavesIt()
         {
-            bool oldWarm = LookProfile.KitWarm;
+            bool oldWarm = LookProfile.KitWarm, oldWorks = LookProfile.Works; LookProfile.Works = false;   // the hand-off pink and cyan are the district's own roles; the works palette makes them sodium and warm white
             var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
             var dv = View(d, true);
             try
@@ -2275,7 +2275,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(m0, m1, "the warm walls switch does not apply to housing"); Assert.AreEqual(t0, t1);
                 Assert.AreEqual(dv.KitColourOf(wall.Mass, wall.X, 1), m0, "the block's own mass colour"); Assert.AreEqual(dv.KitColourOf(wall.Trim, wall.X, wall.Tone), t0);
             }
-            finally { LookProfile.KitWarm = oldWarm; UnityEngine.Object.DestroyImmediate(dv.gameObject); }
+            finally { LookProfile.KitWarm = oldWarm; LookProfile.Works = oldWorks; UnityEngine.Object.DestroyImmediate(dv.gameObject); }
         }
 
         [Test]

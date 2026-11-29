@@ -616,7 +616,7 @@ namespace Hardlight.Runtime.Dressing
         /// The amber glow vertex (rgb; alpha 255): the furnace band, windows and north lights.
         public static Color32 AmberGlow { get { GlowInit(); return amberGlow; } }
         /// A shop neon's glow vertex (always lit): pink or cyan, today's neon material emission (c x 1.7, linear) over the gain.
-        public static Color32 NeonGlow(byte ink) { GlowInit(); return ink == Hardlight.Gen.Ink.NeonCyan ? cyanGlow : pinkGlow; }
+        public static Color32 NeonGlow(byte ink) { if (FoundryPalette.Active) return GlowVertex((FoundryPalette.Neon(ink) * BoardPalette.Glow(ink)).linear, Feel.HlLook.KitAlwaysLit); GlowInit(); return ink == Hardlight.Gen.Ink.NeonCyan ? cyanGlow : pinkGlow; }
 
         /// A glow-submesh vertex of a pane: the amber, its alpha the night schedule's roll (HlInkLit _KitWin; HlLook.KitWindowOn is the twin):
         /// 255 always lit (the furnace band), a window's or north light's roll otherwise (HlLook.KitRollAlpha of KitInstance.Roll, 0..251), so

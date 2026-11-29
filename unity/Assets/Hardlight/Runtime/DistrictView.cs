@@ -68,7 +68,9 @@ namespace Hardlight.Runtime
             // the Undercity's colour override (BoardPalette.UndercityRole) follows the level; materials built for another level are re-read
             bool ucLevel = d.Level != null && d.Level.Profile == ProfileId.Undercity, ucChanged = Dressing.BoardPalette.UndercityLevel != ucLevel;
             Dressing.BoardPalette.UndercityLevel = ucLevel;
-            if (inkMats == null) BuildMaterials(); else if (ucChanged) Recolour();
+            bool fdLevel = d.Level != null && d.Level.Profile == ProfileId.FoundryBelt, fdChanged = Dressing.FoundryPalette.Level != fdLevel;
+            Dressing.FoundryPalette.Level = fdLevel; fkWorks = Dressing.FoundryPalette.Active; Feel.HlFacadeHalls.SyncWarm();   // the Foundry works palette (FoundryPalette.cs)
+            if (inkMats == null) BuildMaterials(); else if (ucChanged || fdChanged) Recolour();
             foreach (var c in columns.Values) { Destroy(c.mesh); Destroy(c.go); }
             columns.Clear();
             foreach (var p in pieces.Values) if (p) Destroy(p.gameObject);
