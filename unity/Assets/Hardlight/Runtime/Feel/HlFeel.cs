@@ -87,6 +87,7 @@ namespace Hardlight.Runtime.Feel
             Stun = new GameObject("stun fx").AddComponent<StunFx>(); Stun.transform.SetParent(transform, false); Stun.Init(runner, this);
             gameObject.AddComponent<Mission.StrikeView>().Init(runner, this);   // the Strike's sites, charges and pickup, and its objective strip (hand-off B)
             gameObject.AddComponent<Mission.CrewHazardView>().Init(runner, this);   // GDD-D206: the crew hazards of an Uplink or a Sabotage (the Convoy's are ConvoyView's)
+            gameObject.AddComponent<Mission.LiberationZoneView>().Init(runner, this);   // GDD-D208 (S1): the Liberation zone's ring, its incoming arc and its plain objective line
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             drone = new GameObject("charge drone").AddComponent<AudioSource>();

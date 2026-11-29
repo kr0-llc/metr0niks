@@ -430,7 +430,7 @@ namespace Hardlight.Tests.Dev
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
-            { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby }, { "strike", DevConsole.NetPolicy.Lobby },
+            { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby }, { "strike", DevConsole.NetPolicy.Lobby }, { "liberation", DevConsole.NetPolicy.Lobby },
         };
 
         // ---- TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): which commands mark the campaign dev
@@ -454,7 +454,7 @@ namespace Hardlight.Tests.Dev
             { "help", DevConsole.Taint.None }, { "cam", DevConsole.Taint.None }, { "look", DevConsole.Taint.None }, { "netsight", DevConsole.Taint.None }, { "hud", DevConsole.Taint.None }, { "photo", DevConsole.Taint.None },
             { "screenshot", DevConsole.Taint.None }, { "log", DevConsole.Taint.None }, { "code", DevConsole.Taint.None }, { "seed", DevConsole.Taint.None },
             { "resume", DevConsole.Taint.None }, { "freshsave", DevConsole.Taint.None }, { "persist", DevConsole.Taint.None },
-            { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
+            { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "liberation", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
             { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None },   // relays: a list; its splice and tp mark the campaign themselves (solo) or ride the host op (co-op)
         };
 
@@ -555,7 +555,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void EveryCommandWithoutATaint_LeavesTheCodeAsItWas()   // the guard: a command added later without its taint shows up here
         {
             // these change the campaign by design (a load, a new campaign) or start a raid or a scene; setup and scenario mark per field (DevSetupTests)
-            var skip = new HashSet<string> { "resume", "freshsave", "restart", "convoy", "strike", "screenshot", "setup", "scenario" };
+            var skip = new HashSet<string> { "resume", "freshsave", "restart", "convoy", "strike", "liberation", "screenshot", "setup", "scenario" };
             var sample = new Dictionary<string, string> { { "cam", "cam chase" }, { "log", "log state" }, { "seed", "seed 5" }, { "hud", "hud on" }, { "netsight", "netsight open" }, { "look", "look" } };
             using (var g = new GameRig())
             {
@@ -692,6 +692,27 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(RaidKind.Convoy, r.Spec.Kind); Assert.AreEqual(ProfileId.FoundryBelt, r.Spec.Profile); Assert.AreEqual(2, r.LevelNo);
             Assert.IsNotNull(r.Truck, "the Convoy's truck stands at the depot");
             Assert.IsNull(HlRunner.BuildRaid(null, 4, null, 2, LevelPlan.For(4, 2), null, null).Truck, "no spec: the plain raid, no truck");
+        }
+
+        [Test] public void Liberation_IsARegisteredLobbyCommandThatNeedsTheRunningGame()
+        {
+            var c = Console(NewRaid());
+            Assert.AreEqual(DevConsole.NetPolicy.Lobby, c.PolicyOf("liberation"));
+            StringAssert.StartsWith("error: needs the running game", c.Run("liberation 4"));
+        }
+
+        [Test] public void Liberation_BuildsALiberationOnTheUndercityWithItsZone()   // GDD-D208 (S1): `liberation [seed]` plays one
+        {
+            var r = HlRunner.BuildRaid(RaidSpec.Liberation(1), 4, null, 2, LevelPlan.For(4, 2), null, null);
+            Assert.AreEqual(RaidKind.Liberation, r.Spec.Kind); Assert.AreEqual(ProfileId.Undercity, r.Spec.Profile); Assert.AreEqual(2, r.LevelNo);
+            Assert.IsTrue(r.HasLibZone, "the Undercity's market square");
+        }
+
+        [Test] public void Wave_InALiberation_JumpsToThatWave()
+        {
+            var r = HlRunner.BuildRaid(RaidSpec.Liberation(1), 4, null, 1, null, null, null);
+            r.DevJumpWave(4);
+            Assert.AreEqual(4, r.Wave); Assert.AreEqual(3, r.LibWavesEnded); Assert.AreEqual(0.6f, r.LibFill, 1e-5f); Assert.AreEqual(ExtractPhase.Waves, r.Phase);
         }
 
         [Test] public void Stop_IsRegisteredOffInCoopAndRefusesOutsideAConvoy()
