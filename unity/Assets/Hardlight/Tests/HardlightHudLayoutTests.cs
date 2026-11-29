@@ -680,5 +680,12 @@ namespace Hardlight.Tests
                 Assert.AreEqual(1f, card.Size, "no boss: full size");
             }
         }
+
+        [Test] public void TheCallOutAndTip_AreInvisibleWhileTheSplicePromptShows()   // playtest 2026-11-25: cards half covered "HOLD E · SPLICE RELAY"
+        {
+            Assert.AreEqual(0f, RelayFeel.CallAlphaOver(true, 0.5f, RelayFeel.CallLife), "prompt up: nothing over it");
+            Assert.AreEqual(RelayFeel.CallAlpha(0.5f, RelayFeel.CallLife), RelayFeel.CallAlphaOver(false, 0.5f, RelayFeel.CallLife), 1e-6f, "no prompt: the card's own fade");
+            Assert.Greater(RelayFeel.CallAlpha(0.5f, RelayFeel.CallLife), 0f);
+        }
     }
 }

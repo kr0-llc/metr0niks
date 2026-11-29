@@ -269,5 +269,36 @@ namespace Hardlight.Tests
             Assert.IsFalse(DistrictView.RemeshMore(6, 6, 0.0, 2.5f), "never more than RemeshPerFrame");
             Assert.IsTrue(DistrictView.RemeshMore(5, 6, 99.0, 0f), "budget 0: the old count-only rule");
         }
+
+        [Test] public void ChaseCameraLook_DropsWarpSpikesAndBoundsTurns()
+        {
+            Assert.AreEqual(new Vector2(25f, -15f), ChaseCamera.FilterDelta(new Vector2(25f, -15f), ChaseCamera.DefaultSensitivity), "normal mouse delta passes unchanged");
+            Assert.AreEqual(Vector2.zero, ChaseCamera.FilterDelta(new Vector2(ChaseCamera.MaxLookPx + 50f, 0f), ChaseCamera.DefaultSensitivity), "horizontal pointer-lock warp spike is dropped");
+            Assert.AreEqual(Vector2.zero, ChaseCamera.FilterDelta(new Vector2(0f, -(ChaseCamera.MaxLookPx + 50f)), ChaseCamera.DefaultSensitivity), "vertical pointer-lock warp spike is dropped");
+            Assert.AreEqual(Vector2.zero, ChaseCamera.FilterDelta(new Vector2(float.NaN, 10f), ChaseCamera.DefaultSensitivity), "non-finite delta is dropped");
+            var capped = ChaseCamera.FilterDelta(new Vector2(300f, -300f), 1f);
+            Assert.AreEqual(ChaseCamera.MaxLookDeg, capped.x, 1e-4f);
+            Assert.AreEqual(-ChaseCamera.MaxLookDeg, capped.y, 1e-4f);
+
+            var go = new GameObject("look filter test"); var camGo = new GameObject("look filter cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Yaw = 90f; cc.Pitch = 12f; cc.Sensitivity = ChaseCamera.DefaultSensitivity;
+                cc.Look(new Vector2(2000f, -1500f));
+                Assert.AreEqual(90f, cc.Yaw, 1e-4f, "warp spike leaves yaw untouched");
+                Assert.AreEqual(12f, cc.Pitch, 1e-4f, "warp spike leaves pitch untouched");
+                cc.Look(new Vector2(20f, 10f));
+                Assert.AreEqual(90f + 20f * ChaseCamera.DefaultSensitivity, cc.Yaw, 1e-4f);
+                Assert.AreEqual(12f - 10f * ChaseCamera.DefaultSensitivity, cc.Pitch, 1e-4f);
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test] public void ActorViewsLerpAimDeg_CrossesSouthSeamWithoutSpinningThroughNorth()
+        {
+            float deg = ActorViews.LerpAimDeg(3.10f, -3.10f, 0.5f);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(deg, 180f)), Is.LessThan(0.5f), $"crossing +pi..-pi must stay near South (180), got {deg}");
+        }
     }
 }
