@@ -37,19 +37,19 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 - **PlayMode** when a slice's Player moment depends on input timing or physics (a heavy hit landing, a jump-jet arc, a Netsight toggle). Load the scene, drive input, step frames, assert on sim state:
 
 ```csharp
-// Sketch: names other than GameRunner, ScriptedInput and Match are placeholders.
+// Sketch: names other than HlRunner, ScriptedInput and Raid are placeholders.
 [UnityTest] public IEnumerator HeavyHit_LandsOnTimedRelease() {
     yield return SceneManager.LoadSceneAsync("Prototype");
-    var runner = Object.FindFirstObjectByType<GameRunner>();   // once, not per frame
-    runner.ScriptedInput = new MechInput { /* hold heavy */ };
+    var runner = Object.FindFirstObjectByType<HlRunner>();   // once, not per frame
+    runner.ScriptedInput = new PilotInput { /* hold heavy */ };
     for (int i = 0; i < 30; i++) yield return null;
-    runner.ScriptedInput = new MechInput { /* release */ };
+    runner.ScriptedInput = new PilotInput { /* release */ };
     for (int i = 0; i < 5; i++) yield return null;
-    Assert.That(/* runner.Match state shows the heavy hit */ true);
+    Assert.That(/* runner.Raid state shows the heavy hit */ true);
 }
 ```
 
-  Drive the sim through `GameRunner.ScriptedInput` (a `MechInput?`) first: it tests the rule path without device noise. When the test is about the input layer itself (key timing, rebinding), use `InputTestFixture` from the Input System test framework (`com.unity.inputsystem` 1.20 is installed) to press and release keys. PlayMode tests go in `Tests/PlayMode/` with their own asmdef. For whole-loop checks, turn on `GameRunner.Autopilot` (an instance field, F9 in play).
+  Drive the sim through `HlRunner.ScriptedInput` (a `PilotInput?`) first: it tests the rule path without device noise. When the test is about the input layer itself (key timing, rebinding), use `InputTestFixture` from the Input System test framework (`com.unity.inputsystem` 1.20 is installed) to press and release keys. PlayMode tests go in `Tests/PlayMode/` with their own asmdef. The autopilot (`HlRunner.Autopilot`, F9) is not used for checks (kr0 2026-11-29).
 
 ## 4. Unity CLI recipes (run inside `unity/`)
 
@@ -59,7 +59,7 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 | Compile | `unity recompile` (zero errors) |
 | Tests | `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel batchmode; `--class A,B`, `--final` once at a set's last check, `--playmode`; `tools/utest/README.md`). Never one Editor per class; `unity command test run` only for one quick class in an Editor you already have open |
 | Play | `unity command start` / `unity command stop` |
-| Poke state | `unity command eval` on the `GameRunner` instance, e.g. set `ScriptedInput` |
+| Poke state | `unity command eval` on the `HlRunner` instance, e.g. set `ScriptedInput` |
 | Errors | `unity command console get --level error` |
 | Capture | `unity command game_view` (saves under `Assets/`; move to `art/`, delete the asset copy) |
 
