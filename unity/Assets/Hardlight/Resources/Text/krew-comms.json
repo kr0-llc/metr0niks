@@ -349,6 +349,27 @@
         "char.dz33",
         "faction.government"
       ]
+    },
+    {
+      "event": "HazardLure",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.hazard-lure",
+      "note": "placeholder: lore-writer to replace (GDD-D206 GF-10); said the first time two or more enemies stand in an armed crew hazard's area; Spanish draft not checked by a Spanish reader",
+      "variants": [
+        "They're on the hazard. Shoot the amber lamp.",
+        "Pack's in the kill zone. Hit the trigger.",
+        "Street's rigged under them. Shoot the lamp."
+      ],
+      "variants_es": [
+        "Están sobre la trampa. Dispara a la luz ámbar.",
+        "La manada está en la zona. Dale al gatillo.",
+        "La calle está trucada bajo ellos. Dispara a la luz."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
     }
   ]
 }

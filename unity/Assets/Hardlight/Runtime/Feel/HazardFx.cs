@@ -31,8 +31,8 @@ namespace Hardlight.Runtime.Feel
             switch (e.Type)
             {
                 case HlEv.PoolStart: case HlEv.PoolEnd: case HlEv.ChimneyTopple: return true;
-                case HlEv.MechHit: return e.B == SlagHit;
-                case HlEv.EnemyHit: return IsSlagPulse(e);
+                case HlEv.MechHit: return e.B == SlagHit || e.B == Raid.LiveMechB;             // GDD-D206: a live floor's pulse on a mech is ConvoyHazardTells' (no clang per pulse)
+                case HlEv.EnemyHit: return IsSlagPulse(e) || e.B == Raid.LiveHitB;           // and on an enemy (cyan feet, no click)
                 default: return false;
             }
         }

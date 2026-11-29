@@ -27,6 +27,7 @@ namespace Hardlight.Runtime.Ui
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
+        HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
@@ -138,7 +139,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
-                case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
+                case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 default: return KrewSpeaker.None;
@@ -170,9 +171,10 @@ namespace Hardlight.Runtime.Ui
         public const string ResourcePath = "Text/krew-comms";
 
         [Serializable] sealed class FileJson { public bool proposed = false; public LineJson[] lines = null; }
-        [Serializable] sealed class LineJson { public string @event = null; public string speaker = null; public string[] variants = null; }
+        [Serializable] sealed class LineJson { public string @event = null; public string speaker = null; public string[] variants = null; public string[] variants_es = null; }
 
-        struct Entry { public KrewSpeaker Speaker; public string[] Variants; }
+        // VariantsEs: the line's Spanish words (GDD-D191), said when the game speaks Spanish; a line without them is said in English.
+        struct Entry { public KrewSpeaker Speaker; public string[] Variants; public string[] VariantsEs; }
         readonly Entry[] entries = new Entry[Enum.GetValues(typeof(CommsBeat)).Length];
 
         /// True when any words came from the lines file (false: the fallback alone).
@@ -214,7 +216,9 @@ namespace Hardlight.Runtime.Ui
                 if (l.variants != null) foreach (var v in l.variants) if (!string.IsNullOrWhiteSpace(v)) vs.Add(v.Trim());
                 if (vs.Count == 0) continue;
                 var sp = Krew.Parse(l.speaker);
-                k.entries[(int)b] = new Entry { Speaker = sp != KrewSpeaker.None ? sp : CommsLines.SpeakerFor(b), Variants = vs.ToArray() };
+                string[] es = null;
+                if (l.variants_es != null) { var e = new List<string>(); foreach (var v in l.variants_es) if (!string.IsNullOrWhiteSpace(v)) e.Add(v.Trim()); if (e.Count > 0) es = e.ToArray(); }
+                k.entries[(int)b] = new Entry { Speaker = sp != KrewSpeaker.None ? sp : CommsLines.SpeakerFor(b), Variants = vs.ToArray(), VariantsEs = es };
                 k.FromFile = true;
             }
             return k;
@@ -243,12 +247,14 @@ namespace Hardlight.Runtime.Ui
         public KrewSpeaker Speaker(CommsBeat b) => Has(b) ? entries[(int)b].Speaker : KrewSpeaker.None;
         public int VariantCount(CommsBeat b) => Has(b) ? entries[(int)b].Variants.Length : 0;
         public string Variant(CommsBeat b, int i) => Has(b) ? entries[(int)b].Variants[i] : null;
+        public int VariantCountEs(CommsBeat b) => Has(b) && entries[(int)b].VariantsEs != null ? entries[(int)b].VariantsEs.Length : 0;
+        public string VariantEs(CommsBeat b, int i) => Has(b) && entries[(int)b].VariantsEs != null ? entries[(int)b].VariantsEs[i] : null;
 
         /// The line for a beat in this raid (null: the beat has no words and is not said).
         public string Line(CommsBeat b, int seed)
         {
             if (!Has(b)) return null;
-            var vs = entries[(int)b].Variants;
+            var vs = Loc.Current == Lang.Es && entries[(int)b].VariantsEs != null ? entries[(int)b].VariantsEs : entries[(int)b].Variants;
             return vs[Pick(seed, b, vs.Length)];
         }
 
