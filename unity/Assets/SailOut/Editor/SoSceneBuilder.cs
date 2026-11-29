@@ -1,0 +1,189 @@
+// SailOut: builds the prototype scene from the imported packs (all kept out of git; see Assets/SailOut/SOURCES.md).
+// Menu Metr0niks/SailOut/Build Scene, or SoSceneBuilder.Build() from the CLI. Safe to re-run.
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace SailOut.EditorTools
+{
+    public static class SoSceneBuilder
+    {
+        public const string Root = "Assets/SailOut";
+        public const string ScenePath = Root + "/Scenes/SailOut.unity";
+        public const string AdsDemo = "Assets/_DLNK/Neon props - Ads/Scene/Neon ADS Demo.unity";
+        const string FramePack = "Assets/Frame_M_BW";
+        const string FrameAnims = FramePack + "/Animations/Frame_Basic_Animations_Pack_1.fbx";
+        const string FrameController = "Assets/FrameMech/FmMech.controller";
+        const string FlatKitUrp = "Assets/FlatKit/Demos/Common/URP Configs/[FlatKit] Example URP Asset.asset";
+        const string FlatKitRenderer = "Assets/FlatKit/Demos/Common/URP Configs/[FlatKit] Example Renderer.asset";
+
+        [MenuItem("Metr0niks/SailOut/Build Scene")]
+        public static string Build()
+        {
+            int swapped = SoMaterials.ConvertPacks();
+            var urp = Pipeline();
+            var scene = EditorSceneManager.OpenScene(AdsDemo, OpenSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, ScenePath, true);
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            // The demo's built-in post stack and fly script do not exist in URP: strip them.
+            foreach (var go in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject))
+                GameObjectUtility.RemoveMonoBehavioursWithMissingScript(go);
+            var cam = Camera.main;
+            foreach (var mb in cam.GetComponents<MonoBehaviour>()) Object.DestroyImmediate(mb);
+            var camAnim = cam.GetComponent<Animator>(); if (camAnim) Object.DestroyImmediate(camAnim);
+            cam.allowHDR = true; cam.farClipPlane = 3000f;
+            var extra = cam.GetComponent<UniversalAdditionalCameraData>() ?? cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            extra.renderPostProcessing = true;
+
+            Stage();
+            var rig = new GameObject("SailOut");
+            rig.AddComponent<SoPipeline>().Asset = urp;
+            Post(rig);
+
+            var mech = Mech(new Vector3(-2.5f, 0.05f, -48f));   // at the head of the ads street, facing the signs
+            mech.View = cam.transform;
+            var chase = cam.gameObject.AddComponent<SoChaseCam>();
+            chase.Target = mech.transform; chase.Yaw = 0f;
+            var free = cam.gameObject.AddComponent<SoFreeCam>();
+            free.enabled = false;
+            var dir = rig.AddComponent<SoDirector>();
+            dir.Mech = mech; dir.Chase = chase; dir.Free = free;
+            rig.AddComponent<SoHud>().Director = dir;
+
+            EditorSceneManager.SaveScene(scene);
+            return $"built {ScenePath}: {swapped} pack materials converted";
+        }
+
+        // The ads demo's street is made of Neon City prefabs; until that pack is in, they are missing and there is no floor.
+        // A wide toon street plane sits just under it, the moon goes violet and a low fog closes the distance.
+        static void Stage()
+        {
+            var toon = Shader.Find("FlatKit/Stylized Surface");
+            var street = Mat("SoStreet", toon, new Color(0.13f, 0.12f, 0.17f), new Color(0.05f, 0.04f, 0.09f));
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var mats = r.sharedMaterials;
+                bool fix = false;
+                for (int i = 0; i < mats.Length; i++) if (!mats[i]) { mats[i] = street; fix = true; }
+                if (fix) r.sharedMaterials = mats;
+            }
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "SailOut Ground";
+            ground.transform.position = new Vector3(0f, -0.02f, 0f);
+            ground.transform.localScale = new Vector3(80f, 1f, 80f);   // 800 m square
+            ground.GetComponent<Renderer>().sharedMaterial = street;
+
+            var sun = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
+            if (sun)
+            {
+                sun.color = new Color(0.62f, 0.66f, 1f); sun.intensity = 1.3f;
+                sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                sun.shadows = LightShadows.Soft;
+            }
+            string skyPath = Root + "/Materials/SoSky.mat";
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
+            if (!sky)
+            {
+                sky = new Material(Shader.Find("FlatKit/GradientSkybox"));
+                sky.SetColor("_Color1", new Color(0.09f, 0.05f, 0.16f));   // horizon = fog colour
+                sky.SetColor("_Color2", new Color(0.01f, 0.005f, 0.03f));
+                sky.SetFloat("_Exponent", 0.6f);
+                AssetDatabase.CreateAsset(sky, skyPath);
+            }
+            RenderSettings.skybox = sky;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.09f, 0.05f, 0.16f);
+            RenderSettings.fogDensity = 0.006f;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.24f, 0.18f, 0.36f);
+        }
+
+        static Material Mat(string name, Shader shader, Color col, Color dim)
+        {
+            string path = $"{Root}/Materials/{name}.mat";
+            if (!AssetDatabase.IsValidFolder(Root + "/Materials")) AssetDatabase.CreateFolder(Root, "Materials");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m) return m;
+            m = new Material(shader);
+            m.SetColor("_BaseColor", col); m.SetColor("_ColorDim", dim);
+            m.SetFloat("_CelPrimaryMode", 1); m.EnableKeyword("_CELPRIMARYMODE_SINGLE");
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        // Our own copy of Flat Kit's example URP asset and renderer (outline and fog features), so tuning it never touches the packs or Hardlight.
+        static RenderPipelineAsset Pipeline()
+        {
+            const string dir = Root + "/Rendering";
+            string urpPath = dir + "/SailOut-URP.asset", rendPath = dir + "/SailOut-Renderer.asset";
+            if (!AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(urpPath))
+            {
+                AssetDatabase.CopyAsset(FlatKitRenderer, rendPath);
+                AssetDatabase.CopyAsset(FlatKitUrp, urpPath);
+                var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<Object>(urpPath));
+                var listProp = so.FindProperty("m_RendererDataList");
+                listProp.arraySize = 1;
+                listProp.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>(rendPath);
+                so.FindProperty("m_DefaultRendererIndex").intValue = 0;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssets();
+            }
+            return AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(urpPath);
+        }
+
+        // Night city grade: bloom makes the signs glow, ACES keeps the pinks from clipping.
+        static void Post(GameObject rig)
+        {
+            const string path = Root + "/Rendering/SailOut-Post.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (!profile)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+                var bloom = profile.Add<Bloom>(true);
+                bloom.intensity.Override(1.2f); bloom.threshold.Override(0.9f); bloom.scatter.Override(0.7f);
+                profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
+                var ca = profile.Add<ColorAdjustments>(true); ca.postExposure.Override(0.3f); ca.saturation.Override(10f);
+                profile.Add<Vignette>(true).intensity.Override(0.25f);
+                foreach (var c in profile.components) { c.name = c.GetType().Name; AssetDatabase.AddObjectToAsset(c, profile); }
+                AssetDatabase.SaveAssets();
+            }
+            var vol = rig.AddComponent<Volume>();
+            vol.isGlobal = true; vol.sharedProfile = profile;
+        }
+
+        // The FRAME pack's Frame_M_BW, wired like FrameMech does it: Animator on the Armature, Root pinned, toon materials.
+        static SoMech Mech(Vector3 at)
+        {
+            var root = new GameObject("Mech");
+            root.transform.position = at;
+            root.transform.rotation = Quaternion.identity;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/Frame_M_BW.prefab");
+            var body = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+            PrefabUtility.UnpackPrefabInstance(body, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            body.transform.localPosition = Vector3.zero; body.transform.localRotation = Quaternion.identity;
+            foreach (var a in body.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(a);
+            foreach (var c in body.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            var armature = body.transform.Find("Armature");
+            var anim = armature.gameObject.AddComponent<Animator>();
+            anim.avatar = AssetDatabase.LoadAllAssetsAtPath(FrameAnims).OfType<Avatar>().First();
+            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(FrameController);
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            armature.gameObject.AddComponent<SoPin>().Root = armature.Find("Root");
+            SoMaterials.ToonMech(body);
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;   // Ignore Raycast: the chase cam looks past it
+
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = 8.6f; cc.radius = 1.8f; cc.center = new Vector3(0f, 4.4f, 0f); cc.stepOffset = 1.2f; cc.slopeLimit = 50f; cc.skinWidth = 0.1f;
+            var mech = root.AddComponent<SoMech>();
+            mech.Anim = anim;
+            return mech;
+        }
+    }
+}

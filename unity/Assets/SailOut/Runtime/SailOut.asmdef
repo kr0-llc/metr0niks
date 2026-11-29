@@ -1,0 +1,6 @@
+{
+    "name": "SailOut",
+    "rootNamespace": "SailOut",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": false
+}
