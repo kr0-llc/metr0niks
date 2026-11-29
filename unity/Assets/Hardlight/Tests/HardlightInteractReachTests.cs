@@ -320,5 +320,72 @@ namespace Hardlight.Tests
             Assert.AreEqual(Raid.HoldNone, r.HoldTarget(0, inp, out _), "no hold without E");
             Assert.AreEqual(Raid.HoldVault, r.HoldPick(0, out int idx), "the pick is there for the prompt"); Assert.AreEqual(v.Index, idx);
         }
+
+        // ---- the line rule on the real maps (review S5 must-fix 2): no false negatives where a mech can stand
+
+        // A mech body fits at (x, z) on a floor within a step of `floor`.
+        static bool Stands(Raid r, float x, float z, float floor, float rise, out float f)
+        {
+            f = r.FloorAt(x, z, r.Move.MechRadius, floor + rise);
+            return Math.Abs(f - floor) <= rise + 0.01f && !r.Blocked(x, z, f, r.Move.MechRadius, r.Move.MechHeight);
+        }
+
+        // Every Undercity vault, at 60 to 75 degrees off the door's normal, 8 to 9.5 m out (the old F9 case along the wall face): the hold reaches.
+        [Test]
+        public void TheRealVaults_ReachFromAnObliqueStand_8To9Point5MetresOut()
+        {
+            var r = Quiet(); int checkedN = 0;
+            foreach (var v in r.Vaults)
+            {
+                Outward(r, v, out float ox, out float oz);
+                foreach (float deg in new[] { 60f, 65f, 70f, 75f })
+                    foreach (int side in new[] { -1, 1 })
+                        foreach (float d in new[] { 8f, 9f, 9.5f })
+                        {
+                            double a = deg * Math.PI / 180;
+                            float dx = (float)(Math.Cos(a) * ox - side * Math.Sin(a) * oz), dz = (float)(Math.Cos(a) * oz + side * Math.Sin(a) * ox);
+                            float x = v.X + dx * d, z = v.Z + dz * d;
+                            if (!Stands(r, x, z, v.Floor, 1f, out float f)) continue;
+                            checkedN++;
+                            Assert.IsTrue(r.vaultReach(v, x, f, z), $"vault {v.Index}: {deg} deg, side {side}, {d} m");
+                        }
+            }
+            Assert.Greater(checkedN, 40, "enough stands were open to mean something");
+        }
+
+        // Every spot round every Undercity relay where a mech fits within its reach (a roof relay's edge included): the splice reaches.
+        [Test]
+        public void TheRealRelays_ReachFromEveryStandInReach_RoofEdgeIncluded()
+        {
+            var r = Quiet(); int checkedN = 0, roof = 0;
+            foreach (var g in r.Relays)
+                for (int k = 0; k < 16; k++)
+                    foreach (float d in new[] { 2f, 4f, 6f, 6.9f })
+                    {
+                        double a = k * Math.PI / 8; float x = g.X + (float)Math.Cos(a) * d, z = g.Z + (float)Math.Sin(a) * d;
+                        if (!Stands(r, x, z, g.Floor, 1f, out float f)) continue;
+                        checkedN++; if (g.Kind == RelayKind.Roof) roof++;
+                        Assert.IsTrue(r.relayReach(g, x, f, z), $"relay {g.Index} ({g.Kind}): {k * 22.5f} deg, {d} m, floor {f - g.Floor:0.0}");
+                    }
+            Assert.Greater(checkedN, 100); Assert.Greater(roof, 10, "the roof relay's stands, out to its edge");
+        }
+
+        // The terminal's own housing never blocks the ray to the console, on the Undercity and the Foundry, from every stand within 6.9 m.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TheRealTerminal_HousingNeverBlocksTheLine(bool foundry)
+        {
+            var r = foundry ? new Raid(new RaidSpec { Profile = ProfileId.FoundryBelt, Alert = 2 }, 4242, 1, true, HlTune.Seed) : Quiet();
+            int checkedN = 0;
+            for (int k = 0; k < 16; k++)
+                foreach (float d in new[] { 1.5f, 3f, 5f, 6.9f })
+                {
+                    double a = k * Math.PI / 8; float x = r.ExtractX + (float)Math.Cos(a) * d, z = r.ExtractZ + (float)Math.Sin(a) * d;
+                    if (!Stands(r, x, z, r.ExtractY, 1f, out float f)) continue;
+                    checkedN++;
+                    Assert.IsTrue(r.HoldLine(x, f, z, r.ExtractX, r.ExtractY + HlTune.TerminalLineY, r.ExtractZ), $"{k * 22.5f} deg, {d} m");
+                }
+            Assert.Greater(checkedN, 40);
+        }
     }
 }
