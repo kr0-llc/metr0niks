@@ -1,0 +1,685 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-25-shootable-hazards-plan",
+  "date": "2026-11-29",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-25-shootable-hazards-plan",
+    "mode": "plan",
+    "question": "kr0: \"I want hazards that players can activate or like shoot to help them defeat enemies.\" Does the plan (GDD-D206) deliver it: triggers noticed before the fight (readability, Netsight); 1.2 s tell + one shot satisfying; spots where enemies actually bunch (waves, relay guards, Sabotage garrisons); once per raid too stingy; should hazards hurt pilots; agency over luck.",
+    "scope": [
+      "design/plans/2026-11-25-shootable-hazards.md",
+      "decisions/gdd-decisions.md#GDD-D206",
+      "decisions/gdd-decisions.md#GDD-D195",
+      "design/gdd.md#Waves",
+      "design/gdd.md#Netsight",
+      "BOARD.md#shootable-hazards-in-every-mission-2026-11-25-plan",
+      "unity/Assets/Hardlight/Sim/RaidConvoyHazards.cs",
+      "unity/Assets/Hardlight/Runtime/Feel/ConvoyHazardTells.cs"
+    ],
+    "change_ref": "BOARD.md#shootable-hazards-in-every-mission-2026-11-25-plan",
+    "evidence": [
+      "feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md",
+      "feedback/synthetic/qa/2026-11-24-convoy-solo-act3-stagger-playtest.md",
+      "feedback/synthetic/qa/2026-11-24-convoy-solo-act3-playtest.md"
+    ],
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "/tmp/claude-0/rag-game-feel.txt"
+    },
+    {
+      "path": "design/plans/2026-11-25-shootable-hazards.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "BOARD.md"
+    },
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidConvoyHazards.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/MissionTune.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidHazards.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/ConvoyHazardTells.cs"
+    },
+    {
+      "path": "feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md"
+    },
+    {
+      "path": "feedback/synthetic/qa/2026-11-24-convoy-solo-act3-stagger-playtest.md"
+    },
+    {
+      "path": "feedback/synthetic/qa/2026-11-24-convoy-solo-act3-playtest.md"
+    },
+    {
+      "path": "tools/schemas/specialist-report.schema.json"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "Right ask, sound sim (one-shot, 1.2 s tell, tripper's kills, D164 kept). But on paper it leans on luck: Uplink waves land away from the mechs, pours and lives cannot touch the drones that fill waves and relay guards, stray fire trips triggers early, and Netsight never shows a hazard, so the Decoy/Blackout combo that would make it agency is unplanned. Fix spots and kinds, trip accrual and the map.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Pours and Lives cannot hit drones, yet they are aimed at drone-only relay guards and drone-heavy waves",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 81,
+          "quote": "each relay is a small guard site: 2 riot drones on posts, plus a Police walker from alert 3."
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 66,
+          "quote": "| U3 | live | transformer box strapped to a deck pillar (x 322..324, z 488) | 323,4,488 | rect 324..350 x 476..498 | relay overpass's guards (relay at z 470 stays outside) |"
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 51,
+          "quote": "| H10 | pour (ladle on the smelter yard wall top, x 154..156, 12 m) | uplink,sabotage | 155,13,341 | rect 128..154 x 341..353 | relay smelter-yard's guards"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 54,
+          "quote": "| 1 | 2 | 1 | 0 | 0 | 0 | 0 | |"
+        }
+      ],
+      "recommendation": "First Light is alert 1 and the Foundry Uplink alert 2, so every relay is guarded by 2 drones only: U3 (live) and H10 (pour) kill nothing there. Waves 1 to 4 hold 2 to 3 drones and at most 1 walker plus ticks. Make every hazard that serves a relay or a drone-heavy wave a burst or a drop (drop crushes drones under 20 m); keep pours and lives for Sabotage posts and the Bulwark/walker group of wave 4. Add a lint: a record that names a relay must use a kind that can hurt its guards.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "relay approach (overpass, smelter yard); waves 1 to 3",
+        "dimension": "agency",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I timed the transformer perfectly on the relay guards and nothing died"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "kind": "pour",
+            "hits_drones": false,
+            "max_on_walker": "25/s x 8 s = 200 if it stands still; walker 160 (alert 1), 192 (alert 2)"
+          },
+          {
+            "kind": "live",
+            "hits_drones": false,
+            "max_on_walker": "40/s x 6 s = 240; a walker needs 4 to 4.8 s inside"
+          },
+          {
+            "kind": "burst",
+            "hits_drones": true,
+            "on_drone_8m_up": "about 246 at the centre column; drone 60"
+          },
+          {
+            "kind": "drop",
+            "hits_drones": "under 20 m",
+            "on_ground": 600
+          }
+        ],
+        "knobs": [
+          {
+            "param": "U3 kind",
+            "file": "tools/maps/undercity_compose.py",
+            "now": "live (relay overpass)",
+            "try": "burst or drop over the guard posts; move a live to wave 4's Bulwark street"
+          },
+          {
+            "param": "H10 kind",
+            "file": "unity/Assets/Hardlight/Resources/Maps/foundry.json",
+            "now": "pour (relay smelter-yard, Sabotage site 2)",
+            "try": "drop; or keep a pour only for site 2 and add a burst for the relay"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Pours stay at 25/s outside the Convoy: the Convoy's measured dud (H5, 1 kill in 4 fires) is copied into the Uplink",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md",
+          "line": 181,
+          "quote": "H5 sits on the pack (17 runners crossed armed) but kills 1 in 4 fires: the pour (25 a second, 8 s) does not kill a 192 hp walker that walks through it."
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+          "line": 213,
+          "quote": "public float HazPourEnemyMul = 1f;"
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 41,
+          "quote": "| H5 | pour (ladle, trigger 188,6,295, rect 168..190 x 304..316) | convoy,uplink | lies on the Uplink route's band 3 street itself |"
+        }
+      ],
+      "recommendation": "Uplink walkers hunt the mech (close to 14 m and charge), so they cross a pour faster than Convoy runners do. Either widen D195 (12) to every crew pour (50/s on State enemies, pilots unchanged) as part of D206, or do not reuse H5 as an Uplink pour. The plan's Player moment (one hazard wipes the pack) is not reachable with a 25/s pour.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "Foundry Uplink band 3 street (H5), smelter yard (H10)",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The slag poured, they walked through it, why bother"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "HazPourEnemyMul (all crew pours, not only Convoy)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "1 (off), Convoy only",
+            "try": "2 on every crew-hazard pool (RaidHazards Pool.Convoy flag set by PourAt for every kind)"
+          }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "Uplink waves land away from the mechs and spread out: the spots are guesses, bunching is luck unless the plan builds...",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 65,
+          "quote": "Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the mission moves forward"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 62,
+          "quote": "Each lands on open ground away from the mechs. Mobs keep a margin past touching as they close in"
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 64,
+          "quote": "| U1 | burst | gas bottle cage at the back of the plaza (100..120, 385..403) | 110,2,387 | disc 110,405 r 10 | wave 1 on the insertion street (band 1) |"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 290,
+          "quote": "| Decoy | 25 / 21 / 18 | A hologram mech. Drones, walkers, Bulwarks and tick drones within 60 m walk to it for 8 s and don't attack."
+        }
+      ],
+      "recommendation": "Waves are placed relative to the mech, then hunt it; drones hold about 40 m off. So 'serves wave N' only holds if the pilot brings the wave to the hazard. That is the agency kr0 asked for, but the plan never names it. Write the combos into the plan and the fun criteria: Decoy on a footprint (8 s draw, longer than the 1.2 s tell), Blackout on a crowd standing in one (10 s freeze), Supply pod as bait, and kiting walkers across a drop. Add a criterion: in a hand-played Uplink, a Decoy or Blackout plus hazard lands at least once a run.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "waves 1 to 4 landing in their band",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The wave dropped 60 m from the gas cage and never came near it"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "Fun criteria line",
+            "file": "design/plans/2026-11-25-shootable-hazards.md",
+            "now": "fires at least 3 of 6 without being told",
+            "try": "add: one Decoy/Blackout + hazard combo per hand-played run; hazard spots scored by where waves actually fight (sweep heat map), not by where they land"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "high",
+      "title": "Netsight never shows a hazard: the pre-fight plan has nowhere to happen",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 269,
+          "quote": "enemies as heat signatures, mechs as icons in their pilot's colour, pods, Pings, every State vault with its cameras and the vaults left, every relay from the drop"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/ConvoyHazardTells.cs",
+          "line": 30,
+          "quote": "public const float MarkerR = 140f, FootR = 60f;"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 266,
+          "quote": "It is the pillar \"the city is a weapon\" in your hands."
+        }
+      ],
+      "recommendation": "Draw every armed crew hazard on the Netsight map (amber icon, its footprint, grey once spent) and let the Decoy/Blackout cursor preview say when its circle overlaps a footprint. On the street, the amber diamond within 140 m and the footprint within 60 m are good; the map is where a pilot plans the bunch, and it is the pillar this feature belongs to. Views only, no sim change.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Netsight open before a wave or a relay",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I only saw the transformer after the fight was over"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "Netsight map layer",
+            "file": "unity/Assets/Hardlight/Runtime (Netsight map view)",
+            "now": "no hazards",
+            "try": "armed hazards as amber icons + footprints; spent grey; power card shows 'on hazard' when the footprint overlaps"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "high",
+      "title": "Trip damage builds forever from any shot that crosses the box: stray fire spends a one-shot hazard on nobody",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidConvoyHazards.cs",
+          "line": 134,
+          "quote": "foreach (var hz in Hazards) if (hz.State == HazardState.Armed && segBox(hz.Rec, ev.X, ev.Y, ev.Z, ev.X2, ev.Y2, ev.Z2)) addTrip(hz, dmg, ev.A);"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidConvoyHazards.cs",
+          "line": 157,
+          "quote": "hz.Hit += dmg;"
+        },
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 7,
+          "quote": "One-shot keeps them a choice of when, not a farm."
+        }
+      ],
+      "recommendation": "In the Convoy the pilot fights beside the lane; in an Uplink the fight sweeps across the bands and mortar, buster and minigun spray cross triggers all mission. Chip from earlier fights adds up, so a hazard can go off on the next stray round with nobody in it: luck, and it breaks D206's 'a choice of when'. Make the trip need 40 within a short window (Hit decays, say to 0 over 1.5 s), so only deliberate fire trips it. Test: 39 damage, 2 s pause, 39 more does not trip.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "any fight within the line of fire of an armed trigger",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "It went off on its own and wasted itself before the wave came"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "trip accrual window (new)",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "Hit sums for the whole raid",
+            "try": "HazTripWindow 1.5 s: Hit decays by HazTripHp / window per second"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "The sight lint is not the Convoy lesson: H5's lamp passed on paper and could not be shot or seen from the lane",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/2026-11-24-convoy-solo-act3-stagger-playtest.md",
+          "line": 38,
+          "quote": "H5's lamp cannot be shot from where a pilot stands; it sits behind the lane wall and no tell shows."
+        },
+        {
+          "path": "feedback/synthetic/qa/2026-11-24-convoy-solo-act3-stagger-playtest.md",
+          "line": 28,
+          "quote": "There is no lamp glow or marker visible from the lane."
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 78,
+          "quote": "each trigger is in line of sight from a route or site entry point within 60 m."
+        }
+      ],
+      "recommendation": "Make the lint a shot test: a segment from mech gun height at a route point to the trigger box, through the solid blocks, must reach the box with nothing in between, from at least 2 points 20 to 60 m out. Then a capture pass (playtester) on every new trigger from the route before slice B ships: the amber diamond and the prop are on screen at least 3 s before the fight reaches the area. Elevated triggers (H10 at 13 m, H11 at 16 m, U5 at 16 m) need the chase camera's pitch checked too.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "approach to each trigger",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I shot the lamp and hit the wall"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "lint: line of sight",
+            "file": "Gen/Tests/FoundryMapLintTests.cs, Gen/Tests/UndercityMapHazardLintTests.cs",
+            "now": "sight from a route or site entry point within 60 m",
+            "try": "gun-height segment hits the trigger box first, from 2+ route points 20 to 60 m out; capture each trigger"
+          }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Only drops say what they did: bursts, pours and lives need a kill tag and a tripper's credit",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/ConvoyHazardTells.cs",
+          "line": 336,
+          "quote": "ShowTag(ConvoyHazardFeel.Crushed(dropKills), (v != null ? v.AreaC : at) + Vector3.up * 5f, PInkPink);"
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 86,
+          "quote": "Burst: amber tell as today; on fire a fireball ring sized to the disc, a shock ring, debris, boom (Boom 0.6) and shake x falloff, 600 ms."
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidHazards.cs",
+          "line": 219,
+          "quote": "e.LastBy >= 0 ? e.LastBy : p.By"
+        }
+      ],
+      "recommendation": "The payoff is the count. Pop a tag on every kind (burst 'BLASTED xN' on fire; pour and live a running count that settles on HazardEnd), in the tripper's pilot colour so a co-op partner sees whose play it was, and a short hold-frame on a burst with 2+ kills as the drop has. Note: a pour pool credits a kill to the enemy's last hitter, not the tripper, which breaks D206 (2) in co-op; pin the tripper in a test.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "the hazard's fire and its kills",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "Did that do anything? Who got it?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "kill tag per kind",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/ConvoyHazardTells.cs",
+            "now": "CRUSHED xN, drops only",
+            "try": "a tag for burst, pour and live; pilot colour; HoldFrame on burst kills >= 2"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "Keep pilot damage, but a pilot standing in a partner's tell needs a warning of their own",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 7,
+          "quote": "it hurts mechs too (drop 60 and a shove, pour as a slag pool, burst at most 40, live 15 a second)"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 311,
+          "quote": "the dash is a 22 m/s burst for 0.4 s (about 9 m), 1.3 s between dashes"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 306,
+          "quote": "Top speed, 8 m/s at 100, before weight"
+        }
+      ],
+      "recommendation": "Hurting pilots is right: it makes the area a place you lure enemies into, not one you stand in, and it is on theme. Option (d), enemy-only, would make it a free nuke. But in co-op the trip may come from behind you. Add a HUD chip ('CLEAR THE AREA') and a sting on the local pilot only while their mech is inside a tripped area. 1.2 s at 8 m/s is 9.6 m, so a heavy mech at a burst's centre (10 m) only escapes with a dash; test that a dash on the sting escapes from the centre. Keep D206's numbers.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "co-op: partner trips a drop or burst on a splicing pilot",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "My partner dropped a girder on me while I was splicing"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "in-area warning (view)",
+            "file": "unity/Assets/Hardlight/Runtime/MissionViews/CrewHazardView.cs",
+            "now": "tell shown on the area only",
+            "try": "HUD chip + local sting when my mech is inside a tripped area"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Once per raid is fine for the Uplink's forward march; stray trips (GF-5) are what make it feel stingy",
+      "evidence": [
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 56,
+          "quote": "Counts: Foundry Uplink 6 (H3, H4, H5, H9, H10, H13), Sabotage 4 with at least one per site"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 65,
+          "quote": "Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the mission moves forward"
+        }
+      ],
+      "recommendation": "Keep one shot (don't take option (c), re-arm each wave): the mission leaves each band behind, so a re-arm is mostly never seen, and re-arming makes a camp spot. What makes it stingy is losing one to chip, or a duo sharing 6. Make sure every wave band and every relay has at least one hazard that can hurt what is there (GF-1). In co-op, consider 1 more per band at 2+ pilots later, after a playtest.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "the Uplink's five bands",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "We used them all in the first two waves"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "lint: per band",
+            "file": "Gen/Tests/FoundryMapLintTests.cs",
+            "now": "counts per mission",
+            "try": "at least one hazard per wave band 1 to 4 and per relay that can hurt its roster"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "medium",
+      "title": "First Light should teach the trick once, on a sure thing",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 66,
+          "quote": "wave 1's drones hold their fire for 4 s after they land, so a new pilot sees them before they shoot."
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 87,
+          "quote": "One Krew radio line the first time an armed hazard is in reach in an Uplink or Sabotage raid"
+        }
+      ],
+      "recommendation": "Op 1 is the replayed tutorial. Tie the radio line to the first time an armed hazard has 2+ enemies inside it (the moment to shoot), not to being in reach, and point at it ('Gas cage. Light it.'), lore-writer's words. Make U1 a sure first win: put its disc where wave 1 actually fights the insertion (check against a capture), since a burst's 150 edge does not kill a 160 hp alert-1 walker.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "First Light wave 1",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I never knew I could shoot those"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "radio trigger",
+            "file": "unity/Assets/Hardlight/Resources/Text/krew-comms.json + CrewHazardView",
+            "now": "first armed hazard in reach",
+            "try": "first armed hazard with >= 2 enemies in its area, once a campaign"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "Sabotage: a loud hazard opener is a real choice, if the player sees what it costs",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 7,
+          "quote": "A guard a hazard hurts alerts its site, so a hazard never earns the quiet bonus."
+        }
+      ],
+      "recommendation": "Guards on posts are where enemies really bunch, so Sabotage is the best home for these. Trading the quiet bonus for a hazard kill is good agency only if the site's quiet bonus is on screen when the pilot aims at a trigger there (a 'LOUD' note on the site chip after the trip). Site 2's only hazard is H10, a pour (see GF-1/GF-2): give site 2 a burst or a drop so 'one site opened with a hazard' can be met.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Sabotage site approach",
+        "dimension": "agency",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I lost the quiet bonus and didn't know why"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "site 2 hazard kind",
+            "file": "unity/Assets/Hardlight/Resources/Maps/foundry.json",
+            "now": "H10 pour only",
+            "try": "add or swap to a burst or drop over posts (132,347)"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-12",
+      "severity": "low",
+      "title": "Fun criteria are measured by bot hands that never aim: name the hand-played gate",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md",
+          "line": 92,
+          "quote": "the ace's hands trip hazards with `DevTripHazard` and never aim, so every number above is an upper bound for how often a real pilot trips them."
+        },
+        {
+          "path": "design/plans/2026-11-25-shootable-hazards.md",
+          "line": 110,
+          "quote": "a solo ace on an Uplink fires at least 3 of the map's 6 without being told; hazard kills are 10 to 30% of an Uplink's wave kills"
+        }
+      ],
+      "recommendation": "The Convoy share stayed at 6 to 8% even with bot hands that trip on a crowd. Gate slice B on a playtester pass that aims at triggers for real (Undercity and Foundry Uplink, one Sabotage), plus a sweep counting stray trips (fired with 0 enemies in the area: at most 1 a run).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "slice B verification",
+        "dimension": "pacing",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The numbers said they work; in my hands they never did"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "Fun criteria",
+            "file": "design/plans/2026-11-25-shootable-hazards.md",
+            "now": "bot-measurable only",
+            "try": "add hand-played playtester gate and 'stray trips <= 1 a run'"
+          }
+        ],
+        "basis": "sweep"
+      }
+    }
+  ],
+  "not_checked": [
+    "Each coordinate of H9 to H13 and U1 to U6 against the built maps (city-planner's job; no captures).",
+    "Sabotage garrison rosters per site (whether walkers stand on the posts at alert 2).",
+    "Whether a burst's HitKind.Collapse breaks a Bulwark shield (GDD: 'a collapse breaks the shield for 5 s'); a readable combo if so, worth a test.",
+    "Boss arenas and the Uplink clear zone (out of scope by D206).",
+    "Exploit angles (kill-pay farming, quiet bonus): exploit-hunter's report.",
+    "RAG queries not run (no shell): npm run lore:ask -- \"Undercity street props transformer gas bottles fuel bowser hanging sign\"; npm run art:find -- \"Undercity hazard props transformer tank neon sign\"."
+  ]
+}

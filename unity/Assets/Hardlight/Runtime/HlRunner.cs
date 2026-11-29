@@ -130,7 +130,7 @@ namespace Hardlight.Runtime
             moon.transform.SetParent(transform, false);
             moon.transform.rotation = Quaternion.Euler(50f, -38f, 0f);
             moon.type = LightType.Directional; moon.color = new Color(0.86f, 0.86f, 1f); moon.intensity = 1.1f;
-            moon.shadows = LightShadows.Soft; moon.shadowStrength = 1f;
+            moon.shadows = Application.platform == RuntimePlatform.WebGLPlayer ? LightShadows.Hard : LightShadows.Soft; moon.shadowStrength = 1f;
             var camGo = new GameObject("HardlightCamera") { tag = "MainCamera" };
             camGo.transform.SetParent(transform, false);
             Cam = camGo.AddComponent<Camera>();
@@ -205,7 +205,7 @@ namespace Hardlight.Runtime
                     ink.paperTint = 0.2f;
                     ink.Apply();
                 }
-                if (look != null) { look.Silhouette = 2.5f; look.ActorLine = 6f; }
+                if (look != null) { look.Silhouette = 2.2f; look.ActorLine = 4.5f; }
                 if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g2)) g2.saturation.Override(0f);
             }
             // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
@@ -321,6 +321,16 @@ namespace Hardlight.Runtime
             if ((Autopilot || follow != LocalIdx) && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[follow].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
             if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; Chase.Boxes.Clear(); if (bv != null && bv.Reach > 0f) { ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); Chase.Boxes.AddRange(bv.Parts); } } using (MkCam.Auto()) Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
             if (Chase != null && Chase.Cam != null) using (MkSetLens.Auto()) DistrictView.SetLens(Chase.Cam.transform.position, Chase.Pivot, !CameraFree && Chase.Netsight <= 0f);   // falling pieces on the lens line hide (release pass)
+            if (Chase != null && Chase.Cam != null)
+            {
+                bool overview = ChaseCamera.OverviewShown(Chase.Netsight, false) || open;
+                float rDist = Diag.DisplaySettings.RenderDistance;
+                bool cullOn = rDist < Diag.DisplaySettings.Distances[0] - 1f;
+                Chase.Cam.farClipPlane = overview ? 1300f : Mathf.Max(220f, rDist * 1.45f);
+                var camPos = Chase.Cam.transform.position;
+                DistrictView.SetDistanceCull(camPos, cullOn ? rDist : 0f, overview);
+                if (FeelLayer != null && FeelLayer.Dressing != null) FeelLayer.Dressing.SetDistanceCull(camPos, cullOn ? rDist : 0f, overview);
+            }
             using (MkDistrict.Auto()) DistrictView.Render(Alpha);
             if (Chase != null && Chase.Cam != null) EnemyView.LensAt = Chase.Cam.transform.position;   // enemy parts round the lens skip drawing (QA-2)
             using (MkActors.Auto()) Actors.Render(Alpha);

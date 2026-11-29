@@ -11,4 +11,6 @@ Transcribed from the project thread (Convoy round 2). Asked: accept or reject th
 
 | GDD-D195 (11) act 3 opening spread for a solo pilot, groups about 30 s apart (door drop, lane holders, snipers and clamper); a team keeps today's opening | Accepted | "Yes, spread it for solo" (not accepted: slower ram wind-up, pour x2 (12), anything for teams) | 2026-11-24T12:07Z |
 
+| GDD-D195 (12) Convoy slag pours burn State enemies at 50 a second instead of 25 (pilots the same, Sabotage slag pools unchanged; teams too) | Accepted | "Yes, double it" | 2026-11-24T13:16Z |
+
 Not covered by these verdicts: the other GDD-D195 rows, and the four Convoy desk questions.

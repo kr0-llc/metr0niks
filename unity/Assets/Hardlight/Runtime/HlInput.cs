@@ -76,7 +76,7 @@ namespace Hardlight.Runtime
                     float px = Axis(k, Act.Right, Act.Left, k.rightArrowKey, k.leftArrowKey), pz = Axis(k, Act.Forward, Act.Back, k.upArrowKey, k.downArrowKey);
                     if (px != 0 || pz != 0)
                     {
-                        var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
+                        var (wx, wz) = HlControls.MoveFromCamera(0f, px, pz);
                         var before = Chase.NetPan;
                         var pan = before + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
                         Chase.NetPan = ClampPan(pan, Chase.MechFeetXZ, raidForCursor);
@@ -115,13 +115,25 @@ namespace Hardlight.Runtime
                     var delta = ChaseCamera.FilterDelta(m.delta.ReadValue(), Chase != null ? Chase.Sensitivity : ChaseCamera.DefaultSensitivity);
                     if (NetsightOpen && Net != null)
                     {
-                        // in the map the mouse moves the cursor over the ground, relative to the camera's heading
-                        var d = delta * 0.12f;
-                        var (cx, cz) = HlControls.MoveFromCamera(Chase.Yaw, d.x, d.y);
+                        // In fixed North-up Netsight, mouse moves the selector over the ground and pans the camera when pushed near the edges.
+                        float zoom = Chase != null ? Mathf.Max(0.8f, Chase.NetZoom) : 1f;
+                        var d = delta * (0.22f * zoom);
+                        var (cx, cz) = HlControls.MoveFromCamera(0f, d.x, d.y);
                         var c = Net.Cursor + new Vector3(cx, 0, cz);
                         c = ClampCursor(c, raidForCursor);
                         c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
                         Net.Cursor = c;
+                        if (Chase != null)
+                        {
+                            var center = Chase.MechFeetXZ + Chase.NetPan;
+                            var off = new Vector2(c.x - center.x, c.z - center.y);
+                            float dead = 32f * zoom;
+                            if (off.magnitude > dead)
+                            {
+                                var shift = off - off.normalized * dead;
+                                Chase.NetPan = ClampPan(Chase.NetPan + shift, Chase.MechFeetXZ, raidForCursor);
+                            }
+                        }
                     }
                     else Chase.Look(delta);
                 }

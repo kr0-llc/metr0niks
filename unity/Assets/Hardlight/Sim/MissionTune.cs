@@ -210,9 +210,18 @@ namespace Hardlight.Sim
         public float SoloAct3Drops = 1f;                 // act 3 (and later) leg drops for a solo pilot: their walkers x this and their interval / this; 1 off
         public float SoloRamTell = 1f;                   // a walker's ram wind-up x this for a solo pilot, all mission; 1 off
         public int SoloAct3LiveCap = 0;
-        public float HazPourEnemyMul = 1f;               // GDD-D195 (12), Proposed (measurement only): a Convoy hazard's pour burns State enemies at PoolEnemyDps x this (Sabotage vats and pilots unchanged); 1 off
+        public float HazPourEnemyMul = 2f;               // GDD-D195 (12), Accepted (kr0 2026-11-24 13:16Z, "Yes, double it"): a Convoy hazard's pour burns State enemies at PoolEnemyDps x this (Sabotage vats and pilots unchanged); 1 off
         public float SoloAct3Stagger = 30f;              // GDD-D195 (11), Accepted (kr0 2026-11-24, "Yes, spread it for solo"): from checkpoint 2 on, a solo pilot's leg set pieces (set ambushes, branch A's heavy ambush, segment drops with their clamper) land at least this many seconds apart; 0 off; teams are never staggered                  // act 3: a solo pilot's leg drop waits while this many leg walkers (not garrisons) are alive; 0 off                     // the truck's roll ring for a solo pilot (GDD rule: ConvoyNearR 12); 0 off
         public float SoloLegWalkerScale = 1f;            // a solo pilot's leg drops (segment drops, out of a door or round the truck) keep this share of their walkers, rounded, at least one if any; 1 off
+        // ---- GDD-D206, Proposed (shootable hazards in every mission, slice A): Burst and Live at GDD-D195 (2)'s numbers, and game-feel's GF-5
+        public float HazBurstR = 10f;                    // a burst's radius when its disc gives none (m)
+        public float HazBurstCentre = 300f, HazBurstEdge = 150f;   // a burst's blow to an enemy at its centre and at its edge (by squared distance between)
+        public float HazBurstMech = 40f;                 // a burst's blow to a mech at its centre (half at the edge); no shove
+        public float HazLiveTime = 6f;                   // a live floor's seconds unless the record says
+        public float HazLiveEnemyDps = 40f, HazLiveMechDps = 15f, HazLiveHeat = 10f;   // a live floor, every PoolPulse: to a ground enemy, to a grounded mech, and heat to it (per second)
+        public float HazLiveReachY = 0.5f;               // a body's feet within this of a live rect's floor are on it
+        public float HazBossMul = 0.25f;                 // EX-1: a boss takes this share of any crew-hazard blow or pour (never its weak-point or outside multipliers)
+        public float HazTripWindow = 1.5f;               // GF-5: HazTripHp must land within this many seconds; older trigger hits fall out (0: no window)
         // ==== end of the Convoy race block ====
     }
 }

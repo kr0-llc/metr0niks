@@ -193,3 +193,15 @@ Per hazard (base; fires, kills, runners crossing armed): H1 2, 3, 2; H2a 8, 8, 8
 - Walkers spend 2.8 to 4.5 s in a live pour (measured), so 25 a second does 70-110 of a walker's 192: the pour alone cannot kill what crosses it; x2 does 140-225.
 - Stagger 30 s with pour x2 is the first config in target: 3/10 solo deliveries, the truck still ends at half (0.50) and runners deal 19% (inside 15-40%).
 - The hazard share stays 6-8%: H5's lamp is behind the lane wall (playtest) and it only fires under the bot's crowd rule; that is the Foundry map thread's fix.
+
+## Rerun I, live rules after H5's and H1's lamps moved (c4d605bf, protocol 105, Unity; stagger live, pour x2 by override; tuning-runs/2026-11-24-convoy-r2-sweep-i.jsonl)
+
+| 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | hazard kills |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| solo, live rules (stagger 30 s) | 9 | 0 | 8 | 2 | 0.42 | 28% | 36/472 (8%) |
+| solo, live rules and pour x2 (now live, GDD-D195 (12)) | 9 | 1 | 6 | 3 | 0.42 | 29% | 32/508 (6%) |
+| pair (ConvoyBot), live rules | 10 | 10 | 0 | 0 | 0.59 | 4% | 0 (the bot trips none) |
+
+Per hazard, solo live rules (fires, kills): H1 2, 3; H2a 8, 8; H2b 5, 0; H3 4, 12; H4 0; H5 6, 0; H6 2, 1; H7 3, 0; H8 7, 12. With pour x2: H1 2, 3; H2a 7, 8; H2b 4, 0; H3 5, 11; H5 5, 0; H6 1, 0; H7 3, 0; H8 6, 10.
+- H5 now fires (5-6 runs; its lamp is shootable) but kills nothing even at x2: the pack passes its band before the pour builds, or walks the band's edge. H2b and H7 also kill nothing. H3 and H8 do most of the hazard work.
+- Solo deliveries on live rules: 0/10, and 1/10 with pour x2 (rerun H's 3/10 for stagger and pour x2 was on the tree before the lamp moves; 10 seeds swing by two either way).

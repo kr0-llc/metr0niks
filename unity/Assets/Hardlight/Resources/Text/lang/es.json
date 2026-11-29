@@ -23,7 +23,7 @@
   "set.off": "NO",
   "set.vsync": "VSync",
   "set.scale": "Escala de render",
-  "set.shader": "Sombreado",
+  "set.distance": "Distancia de visión",
   "set.diag": "DIAGNÓSTICO",
   "set.fps": "Monitor de FPS",
   "set.perflog": "Log de rendimiento",

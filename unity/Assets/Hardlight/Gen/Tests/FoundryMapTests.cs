@@ -354,6 +354,56 @@ namespace Hardlight.Gen.Tests
             Assert.Throws<FormatException>(() => FoundryMapMissions.Hazards(h));
         }
 
+        // GDD-D206 slice A: kinds "burst" (a disc x, z, r 1 to 20 m) and "live" (its rects), any missions list.
+        const string Burst = "\"blocks\": [140,0,104,48,3,8]}, {\"id\": \"H9\", \"kind\": \"burst\", \"trigger\": [118,1,112], \"disc\": [124,104,10], \"missions\": \"uplink\"";
+        const string Live = "\"blocks\": [140,0,104,48,3,8]}, {\"id\": \"U3\", \"kind\": \"live\", \"trigger\": [323,4,488], \"rects\": [324,476,350,498], \"seconds\": 5, \"missions\": \"uplink,sabotage\"";
+
+        [Test]
+        public void ABurst_ReadsItsDiscAndMissions()
+        {
+            var h = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Burst)))[1];
+            Assert.AreEqual(("H9", "burst", "uplink", -1), (h.Id, h.Kind, h.Missions, h.Stop));
+            CollectionAssert.AreEqual(new[] { 124, 104, 10 }, h.Disc); Assert.AreEqual(0, h.Rects.Length);
+        }
+
+        [Test]
+        public void ALiveFloor_ReadsItsRectsAndSeconds()
+        {
+            var h = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Live)))[1];
+            Assert.AreEqual(("U3", "live", "uplink,sabotage", 5), (h.Id, h.Kind, h.Missions, h.Seconds));
+            CollectionAssert.AreEqual(new[] { 324, 476, 350, 498 }, h.Rects);
+        }
+
+        [TestCase("\"disc\": [124,104,10], ", "")]
+        [TestCase("\"disc\": [124,104,10]", "\"disc\": [124,104,0]")]
+        [TestCase("\"disc\": [124,104,10]", "\"disc\": [124,104,21]")]
+        public void ABurstWithoutAGoodDisc_IsRefused(string from, string to)
+        {
+            var h = AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Burst.Replace(from, to)));
+            Assert.Throws<FormatException>(() => FoundryMapMissions.Hazards(h));
+        }
+
+        [Test]
+        public void ALiveFloorWithoutRects_IsRefused()
+        {
+            var h = AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Live.Replace("\"rects\": [324,476,350,498], ", "")));
+            Assert.Throws<FormatException>(() => FoundryMapMissions.Hazards(h));
+        }
+
+        [Test]
+        public void BurstAndLive_RoundTripThroughWriteHazards()
+        {
+            var a = FoundryMapMissions.Hazards(AuthoredMap.Parse(Hand.Replace("\"blocks\": [140,0,104,48,3,8]", Burst + "}, {" + Live.Substring(Live.IndexOf("\"id\"")))));
+            Assert.AreEqual(3, a.Count);
+            var j = new MapJson(); FoundryMapMissions.WriteHazards(j, a);
+            var b = FoundryMapMissions.Hazards(AuthoredMap.Parse("{\"format\": 1, \"map\": \"foundry\", \"bounds\": {\"L\": 600, \"D\": 480, \"H\": 96}, \"bands\": [1,2,3,4], \"insert\": {\"x\": 1, \"z\": 1}, \"ext\": {" + j + "}}"));
+            for (int i = 1; i < 3; i++)
+            {
+                Assert.AreEqual((a[i].Id, a[i].Kind, a[i].Missions, a[i].Seconds, a[i].Stop), (b[i].Id, b[i].Kind, b[i].Missions, b[i].Seconds, b[i].Stop), a[i].Id);
+                CollectionAssert.AreEqual(a[i].Disc, b[i].Disc, a[i].Id); CollectionAssert.AreEqual(a[i].Rects, b[i].Rects, a[i].Id); CollectionAssert.AreEqual(a[i].Trigger, b[i].Trigger, a[i].Id);
+            }
+        }
+
         // Every hazard record of foundry.json, written by WriteHazards and read back, is the same record field for field.
         [Test]
         public void TheFilesHazards_RoundTripThroughWriteHazards()

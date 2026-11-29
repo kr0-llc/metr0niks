@@ -9,7 +9,7 @@ namespace Hardlight.Sim
     public static class VaultTune
     {
         public const float HoldTime = 3f;           // seconds of E (or a plasma beam on the door) that crack a vault
-        public const float Reach = 4f;              // a holding mech within this of the door (in plan)
+        public const float Reach = 8.5f;            // a holding mech within this of the door (in plan) — expanded per F9 so outside recessed doorway works reliably
         public const float ReachDy = 4f;            // ... and this of the door's floor in height
         public const float HeavyR = 3f;             // a heavy's impact point within this of the door's centre (3D)
         public const float FirerR = 12f;            // ... fired by a mech within this of the door's centre (3D) with a clear line to it

@@ -50,6 +50,17 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, t.VentCue); Assert.AreEqual(4f, t.VentJet); Assert.AreEqual(6f, t.VentCalm); Assert.AreEqual(10f, t.VentCool);   // unused, GDD-D163
             Assert.AreEqual(0.2f, t.PoolPulse); Assert.AreEqual(2f, t.PoolReachY); Assert.AreEqual(8f, t.PoolPourR);
             Assert.AreEqual(1.5f, t.ChimneyCreak); Assert.AreEqual(0.8f, t.ChimneySwing);
+            Assert.AreEqual(10f, t.HazBurstR, "GDD-D206 slice A, D195 (2)'s numbers");
+            Assert.AreEqual(300f, t.HazBurstCentre);
+            Assert.AreEqual(150f, t.HazBurstEdge);
+            Assert.AreEqual(40f, t.HazBurstMech);
+            Assert.AreEqual(6f, t.HazLiveTime);
+            Assert.AreEqual(40f, t.HazLiveEnemyDps);
+            Assert.AreEqual(15f, t.HazLiveMechDps);
+            Assert.AreEqual(10f, t.HazLiveHeat);
+            Assert.AreEqual(0.5f, t.HazLiveReachY);
+            Assert.AreEqual(0.25f, t.HazBossMul, "EX-1");
+            Assert.AreEqual(1.5f, t.HazTripWindow, "GF-5");
         }
 
         [Test]

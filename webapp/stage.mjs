@@ -53,6 +53,14 @@ export function stage(buildDir, outDir = path.join(here, "public")) {
     fs.writeFileSync(p, zlib.brotliDecompressSync(fs.readFileSync(p)));
   }
   copyDir(path.join(here, "shell"), path.join(outDir, "account"));
+  const parentDir = path.dirname(real);
+  for (const z of ["Metr0niks-Hardlight-win64.zip", "Metr0niks-Hardlight-mac.zip"]) {
+    const srcZip = path.join(parentDir, z);
+    if (fs.existsSync(srcZip)) {
+      fs.mkdirSync(path.join(outDir, "downloads"), { recursive: true });
+      fs.copyFileSync(srcZip, path.join(outDir, "downloads", z));
+    }
+  }
   const idx = path.join(outDir, "index.html");
   fs.writeFileSync(idx, injectAccount(fs.readFileSync(idx, "utf8")));
   let buildId = "unknown";

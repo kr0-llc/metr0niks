@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 24, 2026 · @kr0
+Updated Nov 28, 2026 · @kr0
 
 Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-20.
 
@@ -686,6 +686,7 @@ The campaign turns one mission played over and over into ops across the city. Th
   - **Truck runners** (**In progress**, [GDD-D195](../decisions/gdd-decisions.md)): half of the walkers that come out of the State's doors along the route (every other one; never a clamper or an Elite) run for the truck instead of the pilots. A runner turns to fight as usual once a pilot hits it (a hazard the pilot tripped counts) or a pilot on its level (within 4 m of its height) comes within 10 m of it; a pilot on a roof or the crane deck does not turn the runners below.
   - **Marker repair pods** (**In progress**, [GDD-D195](../decisions/gdd-decisions.md)): solo, each route marker the truck passes lays a Field repair pod beside it (see Pods and the salvage crate), so the pilot can heal between fights by detouring to it. With two or more pilots the markers lay none.
   - **Spread-out opening** (**In progress**, [GDD-D195](../decisions/gdd-decisions.md)): solo, the last leg's opening, from checkpoint 2 to the dock, arrives in groups about 30 s apart (the door drop, then the lane holders, then the snipers and the clamper) instead of all at once. The enemies are the same. A team keeps the opening as it is.
+  - **Hazard pours** (**In progress**, [GDD-D195](../decisions/gdd-decisions.md)): in a Convoy, the slag a hazard pours burns State enemies on the ground (walkers and Riot Captains; drones fly over it) at 50 a second, twice the 25 a second of a slag pool anywhere else, so a pack crossing it in a few seconds takes real damage. Pilots standing in it take what they took before. The Sabotage's slag pools are unchanged. It is the same for a team and a solo pilot.
   - **Wipes:** a team wipe loses the mission and the op, before or after the delivery; if any pilot extracts at the dock, the team succeeds. No revive but the Relink spike (see Co-op).
   - **Delivered truck:** once the truck is DELIVERED it is no longer a target and takes no damage; the team still has to reach the exit. The destroyed-truck loss applies only before the delivery.
 

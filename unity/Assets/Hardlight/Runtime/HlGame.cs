@@ -25,7 +25,7 @@ namespace Hardlight.Runtime
         // (PlayerPrefs) always persist. Exception (kr0 2026-11-23, TDD-D53): on WebGL a player signed in with Google gets it on for the session
         // (HlGame.Cloud: the save follows the account); guests and pages without an account stay resume-code only.
         public static bool PersistCampaign = false;
-        public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); SyncCollection(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops), and the collection
+        public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); SyncCollection(); SyncWorldShown(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops), the collection, and the 3D world
         Phase phase;
         public HlSaveStore Store;
         public Campaign Campaign;
@@ -250,7 +250,7 @@ namespace Hardlight.Runtime
         public void SetBackdrop(TitleBackdrop.Mode mode, Texture2D still = null)
         {
             title.Backdrop.Set(mode, still);
-            if (Phase == Phase.Title) { garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage); title.Backdrop.Begin(); }   // a loop picked on the title starts now
+            if (Phase == Phase.Title) { garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage); SyncWorldShown(); title.Backdrop.Begin(); }   // a loop picked on the title starts now
         }
 
         // The drop splash between the garage's DROP IN and the raid (ASSET-053/055, kr0 2026-11-03): it runs DropIn itself after
@@ -389,6 +389,7 @@ namespace Hardlight.Runtime
         readonly Hardlight.Web.EscLikeGate escGate = new Hardlight.Web.EscLikeGate();
         void Update()
         {
+            SyncWorldShown();
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
             CloudTick();    // HlGame.Cloud: WebGL cloud save (TDD-D53), a no-op elsewhere
             IntroTick();    // HlGame.Opening: beat 1's dark second, then Dz33
@@ -721,6 +722,15 @@ namespace Hardlight.Runtime
         {
             if (collection != null) collection.Show(phase == Phase.Collection);
             if (phase == Phase.Raid && Campaign != null) { PostersBefore = Campaign.Save.Records.Posters; BestiaryBefore = Campaign.Save.Records.Bestiary; OwedBefore = Campaign.Save.Records.PostersOwed; Campaign.LastBonusCuts = 0; raidDevSeen = false; postersAck = monstersAck = 0; }
+        }
+
+        // Suspend the 3D district & dressing hierarchy whenever a 2D menu / garage plate covers the screen (avoids 8 FPS garage & megablock bleed-through).
+        void SyncWorldShown()
+        {
+            if (run == null) return;
+            bool show = WorldShown;
+            if (run.DistrictView != null && run.DistrictView.gameObject.activeSelf != show) run.DistrictView.gameObject.SetActive(show);
+            if (run.FeelLayer != null && run.FeelLayer.Dressing != null && run.FeelLayer.Dressing.gameObject.activeSelf != show) run.FeelLayer.Dressing.gameObject.SetActive(show);
         }
 
         /// Opens the collection (the title's small words, the garage's button via CollectionScreen.Open). Esc and BACK return there.

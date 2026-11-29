@@ -152,6 +152,7 @@ namespace Hardlight.Runtime.Garage
             rain = Card(quad, "shutter rain", rainMat);
             rain.localPosition = new Vector3((RainU0 + RainU1) / 2f - 0.5f, (RainV0 + RainV1) / 2f - 0.5f, -0.5f);
             rain.localScale = new Vector3(RainU1 - RainU0, RainV1 - RainV0, 1f);
+            rain.gameObject.SetActive(false);   // disabled per feedback: no shutter rain scrolling behind garage menu
         }
 
         // a few thin pale streaks on a clear tile, tiled and scrolled down over the shutter
@@ -175,7 +176,6 @@ namespace Hardlight.Runtime.Garage
         {
             if (!up) return;
             Place();
-            if (rainMat != null) rainMat.mainTextureOffset = new Vector2(0.03f * Mathf.Sin(Time.unscaledTime * 0.3f), Mathf.Repeat(Time.unscaledTime * RainSpeed, 1f));
         }
 
         // the plate's distance, along the lens's view: where the ray through the painted pad meets the bay floor (the frame's depth),

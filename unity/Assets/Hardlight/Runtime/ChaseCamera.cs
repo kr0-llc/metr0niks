@@ -353,7 +353,8 @@ namespace Hardlight.Runtime
                 // a cut, not a fly-over (the 230 m flight in a few frames was the jerk): any blend > 0 is the overview, settling out as it opens.
                 // The overview's lens never writes the chase's own fov, so the chase comes back exactly as it left (the 34-degree lens used to
                 // leak into it and zoom back out over a second after every close).
-                var nrot = Quaternion.Euler(58f, Yaw, 0);
+                // Overview stays fixed North-up (yaw 0) regardless of mech facing direction.
+                var nrot = Quaternion.Euler(58f, 0f, 0);
                 float settle = Mathf.Lerp(NetsightBlend.OverviewSettle, 1f, Mathf.SmoothStep(0, 1, Netsight));
                 pos = mechFeet + new Vector3(NetPan.x, 6, NetPan.y) - nrot * Vector3.forward * (NetBase * NetZoom * settle);
                 rot = nrot; shownFov = NetFov;
