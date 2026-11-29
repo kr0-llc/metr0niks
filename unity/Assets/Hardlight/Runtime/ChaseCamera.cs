@@ -58,6 +58,44 @@ namespace Hardlight.Runtime
         // The one height probe for the map cursor (the start and every mouse move use it, so a cast before and after a nudge agree).
         public const float CursorProbe = 40f;
         public static float CursorFloor(Raid raid, float x, float z) => raid.FloorAt(x, z, 1f, CursorProbe);
+
+        /// The overview's fixed pitch and yaw: the map is always north-up (kr0 web report 6b2b2e6c), whatever the mech or the chase yaw does.
+        public const float OverviewPitch = 58f, OverviewYaw = 0f;
+        public static Quaternion OverviewRotation => Quaternion.Euler(OverviewPitch, OverviewYaw, 0f);
+        /// The overview lens position at `settle` (1 once the open blend ends): over the mech's feet plus the pan, back along the view axis.
+        public static Vector3 OverviewPosition(Vector3 mechFeet, Vector2 pan, float zoom, float settle)
+            => mechFeet + new Vector3(pan.x, 6, pan.y) - OverviewRotation * Vector3.forward * (ChaseCamera.NetBase * zoom * settle);
+
+        /// The map point under a screen pixel (origin bottom-left, as Input and Screen): the ray of the settled overview lens against the
+        /// plane y = planeY. Pure maths on the lens numbers, so the selector is the raw pointer mapped to the ground with no smoothing and
+        /// no tie to the mech (kr0 web report a305dfe9). False when the ray does not reach the plane.
+        public static bool ScreenToGround(Vector3 camPos, Quaternion camRot, float vfovDeg, Vector2 px, Vector2 screen, float planeY, out Vector3 point)
+        {
+            point = default;
+            if (screen.x < 1f || screen.y < 1f) return false;
+            float t = Mathf.Tan(vfovDeg * 0.5f * Mathf.Deg2Rad), aspect = screen.x / screen.y;
+            float nx = (px.x / screen.x) * 2f - 1f, ny = (px.y / screen.y) * 2f - 1f;
+            var dir = camRot * new Vector3(nx * t * aspect, ny * t, 1f);
+            if (dir.y > -1e-4f) return false;
+            float k = (planeY - camPos.y) / dir.y;
+            if (k <= 0f) return false;
+            point = camPos + dir * k; return true;
+        }
+
+        /// The cursor's map point for a screen pixel: the plane at the mech's feet first, then two passes onto the top surface the map shows there.
+        public static Vector3 CursorFromScreen(Raid raid, Vector3 mechFeet, Vector2 pan, float zoom, Vector2 px, Vector2 screen)
+        {
+            var pos = OverviewPosition(mechFeet, pan, zoom, 1f); var rot = OverviewRotation;
+            float y = mechFeet.y; Vector3 p = default;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!ScreenToGround(pos, rot, ChaseCamera.NetFov, px, screen, y, out p)) return new Vector3(mechFeet.x + pan.x, mechFeet.y, mechFeet.z + pan.y);
+                if (raid == null) break;
+                y = CursorFloor(raid, p.x, p.z);
+            }
+            if (raid != null) p.y = y;
+            return p;
+        }
     }
 
     // Third-person chase camera over the right shoulder of the 6.5 m mech. The mouse orbits it; WASD moves the legs
@@ -354,9 +392,9 @@ namespace Hardlight.Runtime
                 // The overview's lens never writes the chase's own fov, so the chase comes back exactly as it left (the 34-degree lens used to
                 // leak into it and zoom back out over a second after every close).
                 // Overview stays fixed North-up (yaw 0) regardless of mech facing direction.
-                var nrot = Quaternion.Euler(58f, 0f, 0);
+                var nrot = NetsightBlend.OverviewRotation;
                 float settle = Mathf.Lerp(NetsightBlend.OverviewSettle, 1f, Mathf.SmoothStep(0, 1, Netsight));
-                pos = mechFeet + new Vector3(NetPan.x, 6, NetPan.y) - nrot * Vector3.forward * (NetBase * NetZoom * settle);
+                pos = NetsightBlend.OverviewPosition(mechFeet, NetPan, NetZoom, settle);
                 rot = nrot; shownFov = NetFov;
             }
             Cam.fieldOfView = shownFov;

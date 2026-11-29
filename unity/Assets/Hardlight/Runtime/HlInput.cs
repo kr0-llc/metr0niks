@@ -40,6 +40,46 @@ namespace Hardlight.Runtime
         public NetsightView Net;                             // the overlay (for the cursor)
         byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;
+        Vector2 netScreen;   // the map selector's screen pixel (origin bottom-left)
+
+        /// Raw pointer motion for the selector: only NaN, infinities and single-frame warp spikes are dropped (the same guard as the look).
+        public static Vector2 FilterDelta1To1(Vector2 d) => ChaseCamera.FilterDelta(d, 0f);
+
+        /// The edge band (fraction of the screen) where the selector pushes the map camera, and its pan speed in metres per second at zoom 1.
+        public const float EdgeBand = 0.04f, EdgePanSpeed = 110f;
+        /// Keeps the selector on screen and returns the pan push (-1..1 on each axis) from how deep it sits in the edge band.
+        public static Vector2 ClampScreen(ref Vector2 px, Vector2 screen)
+        {
+            px.x = Mathf.Clamp(px.x, 0f, screen.x); px.y = Mathf.Clamp(px.y, 0f, screen.y);
+            float bx = Mathf.Max(1f, screen.x * EdgeBand), by = Mathf.Max(1f, screen.y * EdgeBand);
+            float ex = px.x < bx ? -(bx - px.x) / bx : px.x > screen.x - bx ? (px.x - (screen.x - bx)) / bx : 0f;
+            float ey = px.y < by ? -(by - px.y) / by : px.y > screen.y - by ? (px.y - (screen.y - by)) / by : 0f;
+            return new Vector2(ex, ey);
+        }
+
+        void UpdateNetCursor(Mouse m, bool locked)
+        {
+            var screen = new Vector2(Screen.width, Screen.height);
+            if (!locked) netScreen = m.position.ReadValue();   // a free pointer (editor, unlocked web): its own position, raw
+            var push = ClampScreen(ref netScreen, screen);
+            if (push != Vector2.zero)
+            {
+                // north-up: screen up is +z on the ground, screen right +x; the pan is view only
+                float s = EdgePanSpeed * Chase.NetZoom * Time.unscaledDeltaTime;
+                Chase.NetPan = ClampPan(Chase.NetPan + new Vector2(push.x, push.y) * s, Chase.MechFeetXZ, raidForCursor);
+            }
+            WorldCursorFromScreen();
+        }
+
+        /// The map point under the selector's pixel, clamped to the district (the district edge is the map's, not a tether to the mech).
+        void WorldCursorFromScreen()
+        {
+            var feet = new Vector3(Chase.MechFeetXZ.x, Chase.Pivot.y, Chase.MechFeetXZ.y);
+            if (raidForCursor != null && raidForCursor.Mechs.Count > 0) { var mk = raidForCursor.Mechs[Mathf.Clamp(lastIdx, 0, raidForCursor.Mechs.Count - 1)]; feet = new Vector3(mk.X, mk.Y, mk.Z); }
+            var c = NetsightBlend.CursorFromScreen(raidForCursor, feet, Chase.NetPan, Chase.NetZoom, netScreen, new Vector2(Screen.width, Screen.height));
+            Net.Cursor = ClampCursor(c, raidForCursor);
+            if (raidForCursor != null) { var cc = Net.Cursor; cc.y = NetsightBlend.CursorFloor(raidForCursor, cc.x, cc.z); Net.Cursor = cc; }
+        }
 
         // The map cursor stays on the district (generated size, not a constant); the pan may go a small margin past its edge.
         public const float PanMargin = 24f;
@@ -67,7 +107,7 @@ namespace Hardlight.Runtime
             lastPollFrame = Time.frameCount;
             if (!continuous) wasLocked = false;
             var k = Keyboard.current; var m = Mouse.current;
-            if (k != null && Hit(k, Act.Netsight)) { NetsightOpen = !NetsightOpen; if (NetsightOpen && Chase != null) Chase.NetsightView_Reset(); }
+            if (k != null && Hit(k, Act.Netsight)) { NetsightOpen = !NetsightOpen; if (NetsightOpen && Chase != null) { Chase.NetsightView_Reset(); netScreen = new Vector2(Screen.width, Screen.height) * 0.5f; } }
             if (NetsightOpen && Chase != null)
             {
                 // the leg keys pan the map camera (the mech is braced anyway), the wheel zooms: view only
@@ -80,14 +120,6 @@ namespace Hardlight.Runtime
                         var before = Chase.NetPan;
                         var pan = before + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
                         Chase.NetPan = ClampPan(pan, Chase.MechFeetXZ, raidForCursor);
-                        // the map cursor rides along with the pan, so it stays where the player put it on the screen (kr0 web feedback d491c8da: it was left behind off screen)
-                        if (Net != null)
-                        {
-                            var moved = Chase.NetPan - before;
-                            var c = ClampCursor(Net.Cursor + new Vector3(moved.x, 0, moved.y), raidForCursor);
-                            c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
-                            Net.Cursor = c;
-                        }
                     }
                 }
                 if (m != null)
@@ -115,29 +147,13 @@ namespace Hardlight.Runtime
                     var delta = ChaseCamera.FilterDelta(m.delta.ReadValue(), Chase != null ? Chase.Sensitivity : ChaseCamera.DefaultSensitivity);
                     if (NetsightOpen && Net != null)
                     {
-                        // In fixed North-up Netsight, mouse moves the selector over the ground and pans the camera when pushed near the edges.
-                        float zoom = Chase != null ? Mathf.Max(0.8f, Chase.NetZoom) : 1f;
-                        var d = delta * (0.22f * zoom);
-                        var (cx, cz) = HlControls.MoveFromCamera(0f, d.x, d.y);
-                        var c = Net.Cursor + new Vector3(cx, 0, cz);
-                        c = ClampCursor(c, raidForCursor);
-                        c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
-                        Net.Cursor = c;
-                        if (Chase != null)
-                        {
-                            var center = Chase.MechFeetXZ + Chase.NetPan;
-                            var off = new Vector2(c.x - center.x, c.z - center.y);
-                            float dead = 32f * zoom;
-                            if (off.magnitude > dead)
-                            {
-                                var shift = off - off.normalized * dead;
-                                Chase.NetPan = ClampPan(Chase.NetPan + shift, Chase.MechFeetXZ, raidForCursor);
-                            }
-                        }
+                        // the selector is a screen pixel moved 1:1 by the raw pointer (no sensitivity, no smoothing), mapped to the ground below
+                        netScreen += FilterDelta1To1(m.delta.ReadValue());
                     }
                     else Chase.Look(delta);
                 }
                 wasLocked = locked;
+                if (NetsightOpen && Net != null && Chase != null) UpdateNetCursor(m, locked);
             }
             if (k != null)
             {
