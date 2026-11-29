@@ -1,0 +1,23 @@
+request_id: 2026-11-25-shootable-hazards-plan
+mode: plan
+question: >
+  kr0: "I want hazards that players can activate or like shoot to help them defeat enemies."
+  Does the shootable-hazards plan (GDD-D206) deliver it? Do players notice triggers before the fight
+  (readability, Netsight); is the 1.2 s tell plus one shot satisfying; are the spots where enemies actually
+  bunch (Uplink waves, relay guards, Sabotage garrisons); is once per raid too stingy; should hazards hurt
+  pilots; does it reward agency over luck.
+scope:
+  - design/plans/2026-11-25-shootable-hazards.md
+  - decisions/gdd-decisions.md#GDD-D206
+  - decisions/gdd-decisions.md#GDD-D195
+  - design/gdd.md#Waves
+  - design/gdd.md#Netsight
+  - BOARD.md#shootable-hazards-in-every-mission-2026-11-25-plan
+  - unity/Assets/Hardlight/Sim/RaidConvoyHazards.cs
+  - unity/Assets/Hardlight/Runtime/Feel/ConvoyHazardTells.cs
+change_ref: BOARD.md#shootable-hazards-in-every-mission-2026-11-25-plan
+evidence:
+  - feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md
+  - feedback/synthetic/qa/2026-11-24-convoy-solo-act3-stagger-playtest.md
+  - feedback/synthetic/qa/2026-11-24-convoy-solo-act3-playtest.md
+budget: { max_findings: 12 }
