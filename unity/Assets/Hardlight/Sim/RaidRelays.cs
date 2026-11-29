@@ -8,9 +8,9 @@ namespace Hardlight.Sim
     // GDD-D167 (accepted 2026-11-21). The numbers live here, not in HlTune or MissionTune (held by other branches); tune them here.
     public static class RelayTune
     {
-        public const float HoldTime = 3f;          // seconds of E a splice takes (kept on a let-go)
-        public const float Reach = 4f;             // a splicing mech within this of the relay in plan ...
-        public const float ReachDy = 2f;           // ... its feet within this of the relay's floor, with a clear line from its chest to the splice box (EX-6)
+        public const float HoldTime = 2.5f;        // seconds of E a splice takes (kept on a let-go); GDD-D207: 2.5 (was 3)
+        public const float Reach = 7f;             // a splicing mech within this of the relay in plan (GDD-D207: 7, was 4) ...
+        public const float ReachDy = 4f;           // ... its feet within this of the relay's floor (GDD-D207: 4, was 2), with a clear line from its chest or head to the splice box (EX-6)
         public const float PostR = 60f;            // the guards take their posts when a living mech first comes this close (plan): a raid that never nears a relay hashes as before
         public const float PostOff = 6f;           // the drone posts stand this far from the relay
         public const int Drones = 2, WalkerFrom = 3;   // 2 riot drones on posts, plus 1 Police walker from alert 3
@@ -164,40 +164,69 @@ namespace Hardlight.Sim
 
         // ---- the reach rule (AH-1: one predicate for the splice and the fail-safe)
 
-        /// <summary>EX-6: feet at (x, y, z) splice relay r: within Reach in plan, within ReachDy of its floor, a clear line from the chest to the box.</summary>
+        /// <summary>EX-6: feet at (x, y, z) splice relay r: within Reach in plan, within ReachDy of its floor, a clear line from the chest or head to the box.</summary>
         internal bool relayReach(Relay r, float x, float y, float z)
         {
             if (Dist2(x, z, r.X, r.Z) > RelayTune.Reach * RelayTune.Reach || Math.Abs(y - r.Floor) > RelayTune.ReachDy) return false;
-            return Los(x, y + Move.ChestY, z, r.X, r.BoxY, r.Z);
+            return HoldLine(x, y, z, r.X, r.BoxY, r.Z);
         }
+
+        /// <summary>GDD-D207: the hold's line rule for a relay, a vault door and the terminal: a clear line from the mech's chest or its head
+        /// (feet at x, y, z) to the object's point, so no hold works through a wall or a deck.</summary>
+        internal bool HoldLine(float x, float y, float z, float tx, float ty, float tz)
+            => Los(x, y + Move.ChestY, z, tx, ty, tz) || Los(x, y + Move.EyeHeight, z, tx, ty, tz);
 
         /// <summary>A living mech in reach of relay r.</summary>
         public bool InRelayReach(Mech q, Relay r) => !q.Dead && relayReach(r, q.X, q.Y, q.Z);
 
-        // ---- the hold's target (AH-9, EX-10): one arbitration for vaults, relays and the terminal; the nearest in plan wins
+        // ---- the hold's target (AH-9, EX-10, GDD-D207 (3)): one arbitration for vaults, relays and the terminal
 
         public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3;
+        /// <summary>GDD-D207 (3): with two in reach the hold goes to the one nearest the pilot's aim within this many degrees, else the nearest.</summary>
+        public const float HoldAimDeg = 60f;
+        static readonly float HoldAimCos = (float)Math.Cos(HoldAimDeg * Math.PI / 180.0);
         int[] htTick = Array.Empty<int>(), htKind = Array.Empty<int>(), htIdx = Array.Empty<int>();
+        float[] htKey = Array.Empty<float>();   // the mech's x, y, z, aim x, aim z the cached pick was taken at (a teleport between ticks re-picks)
 
-        /// <summary>What pilot i's E hold works on this tick: HoldVault, HoldRelay or HoldTerminal and its index (the nearest of those in reach), or HoldNone.</summary>
+        /// <summary>What pilot i's E hold works on this tick: HoldVault, HoldRelay or HoldTerminal and its index (HoldPick), or HoldNone when E is up.</summary>
         public int HoldTarget(int i, PilotInput[] inputs, out int idx)
         {
             idx = -1;
             if (i < 0 || i >= Mechs.Count) return HoldNone;
-            if (htTick.Length < Mechs.Count) { Array.Resize(ref htTick, Mechs.Count); Array.Resize(ref htKind, Mechs.Count); Array.Resize(ref htIdx, Mechs.Count); for (int k = 0; k < htTick.Length; k++) if (htTick[k] == 0) htTick[k] = -1; }
-            if (htTick[i] == Tick) { idx = htIdx[i]; return htKind[i]; }
-            int kind = HoldNone; float best = float.MaxValue;
-            var q = Mechs[i];
             bool using_ = inputs != null && i < inputs.Length && inputs[i].Using;
-            if (!q.Dead && using_)
+            if (!using_) return HoldNone;
+            return HoldPick(i, out idx);
+        }
+
+        /// <summary>GDD-D207 (3, 4): what pilot i's E hold would work on now, E held or not (the prompt names the same one): of the shut vaults, unspliced
+        /// relays and the lit terminal in reach, the one nearest the pilot's aim within HoldAimDeg, else the nearest in plan; HoldNone when none.</summary>
+        public int HoldPick(int i, out int idx)
+        {
+            idx = -1;
+            if (i < 0 || i >= Mechs.Count) return HoldNone;
+            var q = Mechs[i];
+            if (htTick.Length < Mechs.Count)
+            {
+                int was = htTick.Length;
+                Array.Resize(ref htTick, Mechs.Count); Array.Resize(ref htKind, Mechs.Count); Array.Resize(ref htIdx, Mechs.Count); Array.Resize(ref htKey, Mechs.Count * 5);
+                for (int k = was; k < htTick.Length; k++) htTick[k] = -1;
+            }
+            int b5 = i * 5;
+            if (htTick[i] == Tick && htKey[b5] == q.X && htKey[b5 + 1] == q.Y && htKey[b5 + 2] == q.Z && htKey[b5 + 3] == q.AimX && htKey[b5 + 4] == q.AimZ) { idx = htIdx[i]; return htKind[i]; }
+            int kind = HoldNone, aKind = HoldNone, aIdx = -1; float best = float.MaxValue, bestCos = HoldAimCos;
+            float ax = q.AimX - q.X, az = q.AimZ - q.Z, al = (float)Math.Sqrt(ax * ax + az * az);
+            bool aims = al > 0.5f;
+            if (aims) { ax /= al; az /= al; }
+            if (!q.Dead)
             {
                 initVaults();
                 if (!VaultsSealed)
                     foreach (var v in vaults)
                     {
-                        if (v.Cracked) continue;
+                        if (v.Cracked || !vaultReach(v, q.X, q.Y, q.Z)) continue;
                         float d = Dist2(q.X, q.Z, v.X, v.Z);
-                        if (d <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy && d < best) { best = d; kind = HoldVault; idx = v.Index; }
+                        if (d < best) { best = d; kind = HoldVault; idx = v.Index; }
+                        if (aims && aimCos(ax, az, q, v.X, v.Z, out float c) && c > bestCos) { bestCos = c; aKind = HoldVault; aIdx = v.Index; }
                     }
                 if (Phase < ExtractPhase.Boss)
                     foreach (var r in Relays)
@@ -205,15 +234,29 @@ namespace Hardlight.Sim
                         if (r.Spliced || !relayReach(r, q.X, q.Y, q.Z)) continue;
                         float d = Dist2(q.X, q.Z, r.X, r.Z);
                         if (d < best) { best = d; kind = HoldRelay; idx = r.Index; }
+                        if (aims && aimCos(ax, az, q, r.X, r.Z, out float c) && c > bestCos) { bestCos = c; aKind = HoldRelay; aIdx = r.Index; }
                     }
                 if (Phase == ExtractPhase.Approach && InReach(q))
                 {
                     float d = Dist2(q.X, q.Z, ExtractX, ExtractZ);
                     if (d < best) { best = d; kind = HoldTerminal; idx = 0; }
+                    if (aims && aimCos(ax, az, q, ExtractX, ExtractZ, out float c) && c > bestCos) { bestCos = c; aKind = HoldTerminal; aIdx = 0; }
                 }
             }
+            if (aKind != HoldNone) { kind = aKind; idx = aIdx; }
             htTick[i] = Tick; htKind[i] = kind; htIdx[i] = idx;
+            htKey[b5] = q.X; htKey[b5 + 1] = q.Y; htKey[b5 + 2] = q.Z; htKey[b5 + 3] = q.AimX; htKey[b5 + 4] = q.AimZ;
             return kind;
+        }
+
+        // The cosine between the pilot's aim (unit ax, az in plan) and the line from it to (tx, tz); false when it stands on the object.
+        static bool aimCos(float ax, float az, Mech q, float tx, float tz, out float c)
+        {
+            float dx = tx - q.X, dz = tz - q.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            c = -2f;
+            if (l < 0.25f) return false;
+            c = (dx * ax + dz * az) / l;
+            return true;
         }
 
         internal bool holdIs(int i, PilotInput[] inputs, int kind, int index) => HoldTarget(i, inputs, out int idx) == kind && idx == index;

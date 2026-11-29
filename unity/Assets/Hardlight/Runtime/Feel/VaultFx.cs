@@ -34,7 +34,7 @@ namespace Hardlight.Runtime.Feel
     public static class VaultFeel
     {
         public const float GlowR = 60f, ConeR = 50f, HoldTickGap = 0.5f;
-        public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;
+        public const float BreachTrauma = InteractFeel.DoneShake, BreachHold = 0.07f, BreachPunch = InteractFeel.LensPunch, NearR = 12f, FarR = 80f;
         public const float CallLife = 3.2f, NudgeLife = 1.7f, CamDownLife = 1f, SealLife = 3f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
         public const float EaseSide = 3.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
         public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, Cubes = 10, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
@@ -105,17 +105,16 @@ namespace Hardlight.Runtime.Feel
         /// The whole breach burst stays under MaxBurst particles.
         public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced) + Count(Cubes, reduced);
 
-        /// The mech is in the sim's reach of the door (VaultTune.Reach in plan, ReachDy in height): the prompt shows.
+        /// The mech is in the door's reach in plan and height (VaultTune.Reach, ReachDy; the sim adds the line rule, Raid.InVaultReach).
         public static bool InReach(Vault v, float x, float y, float z)
             => v != null && (x - v.X) * (x - v.X) + (z - v.Z) * (z - v.Z) <= VaultTune.Reach * VaultTune.Reach && Mathf.Abs(y - v.Floor) <= VaultTune.ReachDy;
 
-        /// The vault whose prompt shows for a mech: a shut vault in reach, doors not sealed; -1 none.
+        /// The vault whose prompt shows for a mech (GDD-D207 (3, 4)): the one the sim's hold would take now, E held or not (Raid.HoldPick: a shut
+        /// door in reach with a clear line, nearest the aim within 60 degrees, else the nearest), doors not sealed; -1 none.
         public static int PromptVault(Raid raid, Mech m)
         {
             if (raid == null || m == null || m.Dead || m.InMap || raid.VaultsSealed || raid.State != RaidState.Playing) return -1;
-            var vs = raid.Vaults;
-            for (int i = 0; i < vs.Count; i++) if (!vs[i].Cracked && InReach(vs[i], m.X, m.Y, m.Z)) return i;
-            return -1;
+            return raid.HoldPick(m.Idx, out int idx) == Raid.HoldVault && idx >= 0 && idx < raid.Vaults.Count ? idx : -1;
         }
 
         /// The cameras still standing over a vault.
@@ -270,6 +269,7 @@ namespace Hardlight.Runtime.Feel
         {
             runner = r; feel = r != null ? r.FeelLayer : null;
             if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; }
+            if (r != null && GetComponent<InteractFx>() == null) gameObject.AddComponent<InteractFx>().Init(r);   // GDD-D207 (5): the beats every E-hold shares
         }
 
         void OnEnable() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }

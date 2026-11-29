@@ -87,12 +87,12 @@ namespace Hardlight.Tests
         // ---- the hold
 
         [Test]
-        public void HoldingE_ThreeSeconds_CracksTheVault()
+        public void HoldingE_TheHoldTime_CracksTheVault()
         {
             var r = Quiet(); var v = Street(r);
             StandAt(r, r.Mechs[0], v, 2.5f);
             Run(r, Hold - 1, Using(r, 0));
-            Assert.IsFalse(v.Cracked, "not before 3 s");
+            Assert.IsFalse(v.Cracked, "not before 2.5 s");
             Run(r, 1, Using(r, 0));
             Assert.IsTrue(v.Cracked);
             Assert.AreEqual(0, v.CrackedBy);
@@ -100,31 +100,34 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, r.Stats.Total(0).Vaults);
         }
 
+        // GDD-D207 (2): a let-go keeps the door's progress (as a splice).
         [Test]
-        public void LettingGo_RestartsTheHold()
+        public void LettingGo_KeepsTheHold()
         {
             var r = Quiet(); var v = Street(r);
             StandAt(r, r.Mechs[0], v, 2.5f);
-            Run(r, 2 * Hz, Using(r, 0));
-            Run(r, 1);
-            Assert.AreEqual(0, v.HoldTicks);
-            Run(r, 2 * Hz, Using(r, 0));
-            Assert.IsFalse(v.Cracked, "2 s + 2 s with a break is not 3 s");
             Run(r, Hz, Using(r, 0));
-            Assert.IsTrue(v.Cracked);
+            Run(r, Hz);
+            Assert.AreEqual(Hz, v.HoldTicks, "the progress stays on the door");
+            Assert.AreEqual(-1, v.HoldBy);
+            Run(r, Hold - Hz - 1, Using(r, 0));
+            Assert.IsFalse(v.Cracked);
+            Run(r, 1, Using(r, 0));
+            Assert.IsTrue(v.Cracked, "1 s + 1.5 s with a break is 2.5 s");
         }
 
+        // GDD-D207 (2): a step out of reach keeps it too.
         [Test]
-        public void SteppingOut_RestartsTheHold()
+        public void SteppingOut_KeepsTheHold()
         {
             var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
             StandAt(r, m, v, 2.5f);
-            Run(r, 2 * Hz, Using(r, 0));
+            Run(r, Hz, Using(r, 0));
             StandAt(r, m, v, VaultTune.Reach + 2f);
             Run(r, 1, Using(r, 0));
-            Assert.AreEqual(0, v.HoldTicks, "out of reach, E held");
+            Assert.AreEqual(Hz, v.HoldTicks, "out of reach, E held: kept, not counting");
             StandAt(r, m, v, 2.5f);
-            Run(r, Hold - 1, Using(r, 0));
+            Run(r, Hold - Hz - 1, Using(r, 0));
             Assert.IsFalse(v.Cracked);
             Run(r, 1, Using(r, 0));
             Assert.IsTrue(v.Cracked);

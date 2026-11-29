@@ -20,7 +20,7 @@ namespace Hardlight.Runtime.Feel
         bool callDims, dimmed; int priceCams = -1; Text[] podLabels; int podLabelCount = -1;
         static readonly Color CallDark = new Color(0.17f, 0.16f, 0.24f, 0.92f);
         float callAge = -1f, callLife;
-        Key promptKey = Key.None;
+        Key promptKey = Key.None; float promptPopAt;
         readonly DropTick[] dropTicks = new DropTick[VaultFeel.MaxDropTicks]; int nextTick;
         float ease, easedSide, easedUp;                                   // the lens ease (0..1) and what it has added to the chase's Shoulder and Height
 
@@ -94,11 +94,12 @@ namespace Hardlight.Runtime.Feel
             bool on = vi >= 0 && v != null && raid != null;
             if (!on) { if (prompt != null && prompt.gameObject.activeSelf) prompt.gameObject.SetActive(false); return; }
             BuildHud();
-            if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
+            if (!prompt.gameObject.activeSelf) { prompt.gameObject.SetActive(true); promptPopAt = Time.unscaledTime; }
             var key = KeyMap.Current.Get(Act.Use);
             if (key != promptKey) { promptKey = key; promptText.text = VaultFeel.Prompt(KeyMap.KeyLabel(key).ToUpperInvariant()); }
-            ring.fillAmount = v.HoldBy >= 0 ? v.Hold : 0f;
-            ring.rectTransform.localScale = Vector3.one * (FeelSettings.Reduced ? 1f : 1f + 0.06f * ring.fillAmount);
+            ring.fillAmount = v.Hold;   // GDD-D207 (4): the kept progress shows as a part ring, held or not
+            ring.rectTransform.localScale = Vector3.one * (FeelSettings.Reduced ? 1f : 1f + 0.06f * (v.HoldBy >= 0 ? v.Hold : 0f));
+            promptText.rectTransform.localScale = Vector3.one * InteractFeel.PopScaleAt(Time.unscaledTime - promptPopAt, FeelSettings.Reduced);   // the keycap pop
         }
 
         // The price chip under the prompt (k standing cameras; -1 hides it). Words rebuilt only when k changes.

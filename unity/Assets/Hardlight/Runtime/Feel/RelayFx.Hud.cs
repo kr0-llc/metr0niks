@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Feel
         Canvas canvas; RectTransform canvasRt, prompt, call, tip; Image ring, track, callTab; Text promptText, callText, tipText; CanvasGroup callGroup, tipGroup;
         readonly Image[] notches = new Image[RelayFeel.NotchCount];
         float callAge = -1f, callLife, tipAge = -1f, pulseStart = -99f;
-        Key promptKey = Key.None; int promptPct = -1; bool promptHeld;
+        Key promptKey = Key.None; int promptPct = -1; bool promptHeld; float promptPopAt;
         readonly Marker[] markers = new Marker[RelayFeel.MaxMarkers];
         VaultFx vaultFx; bool vaultLooked;
 
@@ -85,9 +85,10 @@ namespace Hardlight.Runtime.Feel
             bool on = ri >= 0 && r != null;
             if (!on) { if (prompt != null && prompt.gameObject.activeSelf) prompt.gameObject.SetActive(false); return; }
             BuildHud();
-            if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
+            if (!prompt.gameObject.activeSelf) { prompt.gameObject.SetActive(true); promptPopAt = Time.unscaledTime; }
             var key = KeyMap.Current.Get(Act.Use);
             bool held = r.HoldBy >= 0;
+            promptText.rectTransform.localScale = Vector3.one * InteractFeel.PopScaleAt(Time.unscaledTime - promptPopAt, FeelSettings.Reduced);   // GDD-D207 (5): the keycap pop
             int pct = held ? 0 : RelayFeel.Percent(r.Hold);                     // KEPT while nobody holds it; the ring speaks during a hold
             if (key != promptKey || pct != promptPct || held != promptHeld)
             {

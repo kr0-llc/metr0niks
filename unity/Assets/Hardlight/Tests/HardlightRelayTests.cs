@@ -231,8 +231,8 @@ namespace Hardlight.Tests
         {
             var r = New(2, 1, SeedWith(2, RelayKind.Roof), false); var g = Of(r, RelayKind.Roof);
             var m = r.Mechs[0];
-            r.DevTeleport(m, g.JetX, g.JetZ, g.Floor - 4f); m.Grounded = false;
-            Assert.IsFalse(r.InRelayReach(m, g), "feet 4 m under the roof");
+            r.DevTeleport(m, g.JetX, g.JetZ, g.Floor - RelayTune.ReachDy - 0.5f); m.Grounded = false;   // GDD-D207: just past the 4 m height reach
+            Assert.IsFalse(r.InRelayReach(m, g), "feet 4.5 m under the roof");
             r.DevTeleport(m, g.X, g.Z, g.Floor);
             Assert.IsTrue(r.InRelayReach(m, g), "on the roof");
         }
@@ -248,6 +248,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.InRelayReach(m, g));
         }
 
+        // GDD-D207 (3): with no aim on either, the nearest takes the hold; one E moves one target, and the one let go keeps its progress.
         [Test]
         public void TheNearestHoldTarget_Wins_OneEMovesOneTarget()
         {
@@ -257,13 +258,19 @@ namespace Hardlight.Tests
             g.X = v.X + ox * 4f; g.Z = v.Z + oz * 4f; g.Floor = v.Floor;   // a relay 4 m out from a vault door (a re-seat that broke the rule)
             var m = r.Mechs[0]; r.DevTeleport(m, v.X + ox * 1.5f, v.Z + oz * 1.5f, v.Floor);
             var inp = In(r, GodFreeze, 0);
+            float sx = v.X + ox * 1.5f - oz * 50f, sz = v.Z + oz * 1.5f + ox * 50f;   // aim 90 degrees off both: no aim pick
+            inp[0] = PilotInput.Make(0, 0, sx, v.Floor + 4f, sz, 0).WithUse(true).WithDev(GodFreeze, 0, 0);
             r.Step(inp);
             Assert.AreEqual(Raid.HoldVault, r.HoldTarget(0, inp, out int idx)); Assert.AreEqual(v.Index, idx);
             Run(r, 30, inp);
             Assert.Greater(v.HoldTicks, 0); Assert.AreEqual(0, g.HoldTicks, "the relay waits");
+            int kept = v.HoldTicks;
             r.DevTeleport(m, v.X + ox * 3.2f, v.Z + oz * 3.2f, v.Floor);
+            sx = v.X + ox * 3.2f - oz * 50f; sz = v.Z + oz * 3.2f + ox * 50f;
+            inp[0] = PilotInput.Make(0, 0, sx, v.Floor + 4f, sz, 0).WithUse(true).WithDev(GodFreeze, 0, 0);
             Run(r, 30, inp);
-            Assert.Greater(g.HoldTicks, 0); Assert.AreEqual(0, v.HoldTicks, "the door restarts, the relay is held");
+            Assert.Greater(g.HoldTicks, 0, "the relay is held");
+            Assert.AreEqual(kept, v.HoldTicks, "the door keeps its progress (GDD-D207), not counting");
         }
 
         // ---- the guards and the site (EX-2, EX-4, AH-6)
