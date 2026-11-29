@@ -8,7 +8,7 @@ namespace Hardlight.Tests
     // These are not re-recorded goldens: a change that moves them moved a map with no hall.
     public class HardlightHallGoldenTests
     {
-        const ulong UndercityAt300 = 2042826878928127804UL, FoundryConvoyAt300 = 14354080050075753263UL;
+        const ulong UndercityAt300 = 2042826878928127804UL, FoundryConvoyAt300 = 14354080050075753263UL;   // recorded 2026-11-24 (sim tier, .NET 8, not verified under Mono: feedback/synthetic/qa/2026-11-24-golden-runtime-split.md), the pre-slice-f code at c4d605bf; red in Unity by design until the Sim float fix, like HardlightGoldenHashTests
 
         static ulong Run(Raid r, int ticks)
         {
