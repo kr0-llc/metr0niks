@@ -12,6 +12,7 @@ namespace Hardlight.Runtime.Dressing
             public int Lods;                    // GLB LODs on disk: kit-f-<Id>-lod0 .. lod<Lods-1>
             public int[] Tris;                  // triangles per LOD
             public float W, H, D;               // metres: along x, up, and depth (relief for a wall piece)
+            public bool Placed;                 // a map places it: only then does the mesh-refs rebuild keep it (false for every draft today; the hall slice sets it)
             public string Truth;                // S = voxel truth, D = view only, - = none (the plan's column)
             public string MeshName(int lod) => "kit-f-" + Id + "-lod" + lod;
         }
@@ -61,6 +62,18 @@ namespace Hardlight.Runtime.Dressing
             new MegaPiece { Id = "fume-duct-riser-16", Dir = "Ducts", Frame = "free", Lods = 3, Tris = new[] { 188, 60, 10 }, W = 3.2f, H = 16.0f, D = 3.2f, Truth = "-" },
             new MegaPiece { Id = "fume-hood-12", Dir = "Ducts", Frame = "free", Lods = 3, Tris = new[] { 184, 58, 30 }, W = 12.0f, H = 6.0f, D = 12.0f, Truth = "-" },
         };
+
+        /// True for the mesh of a Mega piece nobody places yet (kit-f-<id>-lod<n>): HlMeshRefsBuilder leaves it out of HlMeshRefs, so a draft is not
+        /// resident (the kit's 13 MiB mesh row, a web budget, counts every kit-f mesh in the refs).
+        public static bool IsUnplacedMegaMesh(string meshName)
+        {
+            foreach (var p in MegaPieces)
+            {
+                if (p.Placed) continue;
+                for (int l = 0; l < p.Lods; l++) if (p.MeshName(l) == meshName) return true;
+            }
+            return false;
+        }
 
         /// The mega-factory draft piece with this id (no kit-f- prefix), or null.
         public static MegaPiece FindMega(string id)

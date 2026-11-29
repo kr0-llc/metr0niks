@@ -22,6 +22,7 @@ namespace Hardlight.Runtime
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 if (!path.EndsWith(".glb") || path.Contains("/_retired/")) continue;   // retired meshes stay in the repo, out of the build
                 var name = Path.GetFileNameWithoutExtension(path);
+                if (Hardlight.Runtime.Dressing.KitCatalog.IsUnplacedMegaMesh(name)) continue;   // mega-factory drafts stay out of the refs until a map places them (KitCatalog.Mega.cs)
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 var mf = prefab != null ? prefab.GetComponentInChildren<MeshFilter>(true) : null;
                 var mr = prefab != null ? prefab.GetComponentInChildren<MeshRenderer>(true) : null;

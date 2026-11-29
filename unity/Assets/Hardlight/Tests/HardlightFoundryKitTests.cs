@@ -2353,6 +2353,27 @@ namespace Hardlight.Tests
             Assert.Greater(strips, 0, note);
         }
 
+        // The mega-factory drafts (ASSET-106, KitCatalog.MegaPieces) are not placed on any map, so none may be resident: the mesh refs hold no
+        // unplaced Mega piece, and a placed one (Placed = true, the hall slice) is the only kind they may hold.
+        [Test]
+        public void TheMeshRefs_HoldNoUnplacedMegaPiece()
+        {
+            var refs = HlMeshRefs.Instance; Assert.IsNotNull(refs, "HlMeshRefs");
+            var names = new HashSet<string>();
+            foreach (var e in refs.entries) if (e != null && e.name != null) names.Add(e.name);
+            int drafts = 0;
+            foreach (var p in KitCatalog.MegaPieces)
+            {
+                for (int l = 0; l < p.Lods; l++)
+                {
+                    drafts++;
+                    Assert.AreEqual(p.Placed, names.Contains(p.MeshName(l)), p.MeshName(l) + (p.Placed ? ": placed, so in the refs" : ": a draft nobody places, so not in the refs"));
+                }
+            }
+            Assert.AreEqual(108, drafts, "the 108 GLBs of Hall, Megaworks and Ducts");
+            Assert.IsFalse(KitCatalog.IsUnplacedMegaMesh("kit-f-bay-window"), "an ordinary kit mesh is never a Mega draft");
+        }
+
         [Test]
         public void TheGlowsAtlasRows_AreTrimLayoutsGlazingAndGlowRows_ForBothSets()
         {
