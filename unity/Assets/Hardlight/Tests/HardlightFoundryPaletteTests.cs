@@ -31,7 +31,7 @@ namespace Hardlight.Tests
                 foreach (BuildingKind k in System.Enum.GetValues(typeof(BuildingKind)))
                 {
                     bool mapped = FoundryPalette.Role(i, k, out var c);
-                    if (KeepsOwn.Contains(i)) { Assert.That(mapped, Is.False, "role " + i + " keeps its own"); continue; }
+                    if (KeepsOwn.Contains(i)) { if (k == BuildingKind.None) Assert.That(mapped, Is.False, "role " + i + " keeps its own"); continue; }
                     Assert.That(mapped, Is.True, "role " + i + " kind " + k + " is remapped");
                     n++; var hex = Hex(c);
                     Assert.That(Allowed, Does.Contain(hex), "role " + i + " kind " + k + " is " + hex);

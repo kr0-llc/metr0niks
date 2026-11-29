@@ -67,6 +67,7 @@ namespace Hardlight.Runtime
 
         void OnDestroy()
         {
+            Dressing.FoundryPalette.Level = false;   // the works palette flag goes with the view
             if (fieldHooked) RenderPipelineManager.beginCameraRendering -= EnqueueField;
             fieldHooked = false;
             if (fieldMat != null) Gone(fieldMat);
