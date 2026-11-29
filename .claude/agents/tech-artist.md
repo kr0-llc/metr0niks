@@ -28,7 +28,7 @@ One of two modes, named in the task:
 
 ## Hard limits
 
-- Before editing, run `git diff -- unity/Assets/Hardlight/Sim unity/Assets/Metr0niks/Sim | sha1sum` and record it; run it again before finishing. They must match, and the note says so. Rules, `Tune.cs`, `tests/reference-sim/` are off limits.
+- Before editing, run `git diff -- unity/Assets/Hardlight/Sim unity/Assets/Core | sha1sum` and record it; run it again before finishing. They must match, and the note says so. Rules and `HlTune.cs` are off limits.
 - Touch only files the plan claims for you. Files another thread owns (Hardlight lead: `ActorViews.cs`, `TripoRig*`, `EnemyView*`) get a change request on `BOARD.md`, never an edit.
 - No new packages, no changes to `ProjectSettings/` or the URP asset defaults without kr0's yes. No paid store assets.
 - Never make art canon or change the style guide: propose wording for the art director instead.

@@ -15,13 +15,13 @@ The plan and the implementer's note on `BOARD.md`: the **Player moment**, the **
 1. Load the `metr0niks-unity` skill and, as the task needs, `unity:urp-postprocessing`, `unity:validate-urp-render-graph-renderer-feature`, `unity:shader-graph-create-custom-node`, `unity:audio-setup-mixers`. Load the `game-feel` skill (`.claude/skills/game-feel/`). Map every player action and significant sim event to visual + audio + motion feedback before you build: the three feedback layers, the perception-action gates, the timing card.
 2. Feedback is driven by sim events and sim state read-only (TDD-D16). The sim never pauses, slows or waits for an effect; hit-stop is faked in the client.
 3. Proportional: trivial actions quiet, big ones loud. Cap shake and flashes, pool particles, respect a reduced-effects setting, never strobe.
-4. Build in `unity/Assets/Metr0niks/Runtime` and `Shaders` only. Add an EditMode test for any logic the effect has (an effect cap, an event-to-cue map), one rule per test.
+4. Build in `unity/Assets/Hardlight/Runtime` and `Shaders` only. Add an EditMode test for any logic the effect has (an effect cap, an event-to-cue map), one rule per test.
 5. Run from inside `unity/`: `unity recompile` (zero errors), then `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel; `--final` only at the last slice of a set).
 6. Write a **Feedback map** (action or event, visual, audio, motion, timing in ms) in your note on `BOARD.md`, for the game feel agent to grade.
 
 ## Hard limits
 
-- Before editing, run `git diff -- unity/Assets/Metr0niks/Sim | sha1sum` and record it. Before finishing, run it again. The two must match, and the note says so. Anything else in `Sim/` (and `Tune.cs`, `tests/reference-sim/`) is off limits: if a rule must change, stop and hand it back to the architect.
+- Before editing, run `git diff -- unity/Assets/Hardlight/Sim unity/Assets/Core | sha1sum` and record it. Before finishing, run it again. The two must match, and the note says so. Anything else in `Sim/` (and `HlTune.cs`) is off limits: if a rule must change, stop and hand it back to the architect.
 - Touch only the files the plan claims for you. Never edit `design/`, `decisions/`, `lore/`, `feedback/`, `CLAUDE.md`, `INDEX.md`.
 - No new packages and no changes to `ProjectSettings/`. Do not push; the verifier does.
 - Never invent lore: names and text on screen come from `lore/` or the plan.

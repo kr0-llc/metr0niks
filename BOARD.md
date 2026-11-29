@@ -8,7 +8,7 @@ Refreshed 2026-11-29 (trimmed; main 06d42a18, protocol 108).
 
 **Playable online with: the Breaker looking nice, the Foundry district good enough for a playthrough, animated ? nodes, the new garage, Crackdown and hazards. Then release web, Windows and Linux to itch** (kr0, 2026-11-21). Hardlight is the game (`unity/Assets/Hardlight`, shared rules in `unity/Assets/Core`); [`design/gdd.md`](design/gdd.md) is the game as it plays, [`design/backlog.md`](design/backlog.md) what is designed but not built. Ops 3 to 6 stay COMING SOON until the first districts play well.
 
-Working rules (kr0): ship first (small commits to main, compile plus scoped tests, kr0 tests by hand); no backwards compatibility (protocol, goldens, saves and codes may break); single player first, co-op a must; threads decide small questions themselves; automated runs start with music off.
+Working rules (kr0): ship first (small commits to main after the slice's one review round and its scoped tests; kr0 tests by hand; no nightly runs unless kr0 asks); no backwards compatibility (protocol, goldens, saves and codes may break); single player first, co-op a must; threads decide small questions themselves; automated runs start with music off.
 
 ## Next for the crew
 

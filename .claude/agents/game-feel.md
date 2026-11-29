@@ -34,7 +34,7 @@ Verdict: a 0 on readable, responsive or fair is `block` (the slice is not Done u
 
 ## Hard limits
 
-- Write only inside `feedback/synthetic/game-feel/`. Never edit code, tuning (`Tune.cs`, `sim.js`), shaders, `design/`, `lore/`, `BOARD.md`, `CLAUDE.md`, `INDEX.md`.
+- Write only inside `feedback/synthetic/game-feel/`. Never edit code, tuning (`HlTune.cs`), shaders, `design/`, `lore/`, `BOARD.md`, `CLAUDE.md`, `INDEX.md`.
 - No Bash: you never run the game or change numbers. `knobs` are suggestions for the architect.
 - Never claim how something feels without a capture, play log or sweep; otherwise `basis` is `on_paper`, and an `on_paper` report can be at most `concerns`, never `pass` for a build.
 - One run, one report pair, at most `budget.max_findings`; the rest go in `not_checked`.

@@ -12,7 +12,7 @@ Unity 6.6, URP 17.6, project in `unity/`. Our own text: the ideas come from the 
 | Folder | What | Who | Rule |
 | --- | --- | --- | --- |
 | `Assets/Core` | Shared rules (`Metr0niks.Core`, `RulesProfile`) and their tests | implementer | No `UnityEngine`, deterministic; both games read it |
-| `Assets/Hardlight/Sim` | Hardlight rules | implementer | Engine-free, references only Core and `Hardlight.Gen`; keep the names of `tests/reference-sim/sim.js` where they exist |
+| `Assets/Hardlight/Sim` | Hardlight rules | implementer | Engine-free, references only Core and `Hardlight.Gen`; the Unity sim and its EditMode tests are the rules reference |
 | `Assets/Hardlight/Gen`, `Ink` | District generator (`Hardlight.Gen`, engine-free) and ink render and kit (`Hardlight.Ink`, namespace `Hardlight.InkKit`) | implementer, juicer | Hardlight owns them; the Legacy copies stay frozen |
 | `Assets/Hardlight/{Net,Runtime,Tests}` | Netplay, views, input, feel, UI; EditMode and PlayMode tests | implementer, juicer | Views read sim state and events and never write a rule (TDD-D16); asmdefs reference only Core, `Hardlight.*` and Unity packages |
 | `Assets/Hardlight/{Shaders,Art,Resources}` | URP shaders, GLBs, the few things that must be in Resources | juicer | No new `Resources.Load`: shaders through `HlShaderRefs.Find`, meshes through `HlMeshRefs` (GLB in `Art/Meshes`, then Hardlight > Build > Rebuild Mesh Refs); nothing large in a `Resources` folder |
@@ -59,14 +59,14 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 | Compile | `unity recompile` (zero errors) |
 | Tests | `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel batchmode; `--class A,B`, `--final` once at a set's last check, `--playmode`; `tools/utest/README.md`). Never one Editor per class; `unity command test run` only for one quick class in an Editor you already have open |
 | Play | `unity command start` / `unity command stop` |
-| Poke state | `unity command eval` on the `GameRunner` instance, e.g. set `Autopilot = true` |
+| Poke state | `unity command eval` on the `GameRunner` instance, e.g. set `ScriptedInput` |
 | Errors | `unity command console get --level error` |
 | Capture | `unity command game_view` (saves under `Assets/`; move to `art/`, delete the asset copy) |
 
 Composite recipes:
 
 - **Build check** (implementer, juicer): `npm run utest -- --changed --no-here` (it compiles first; a compile error shows in its log tail). With an Editor already open: `unity recompile`, console errors empty.
-- **Play check** (verifier): build check, open the plan's scene, start, autopilot or scripted input for 60 s, console errors, one capture per Player moment, stop.
+- **Play check** (verifier): build check, open the plan's scene, start, scripted input or dev console `setup` and scenario lines for 60 s (never the autopilot), console errors, one capture per Player moment, stop.
 - **Visual change** (juicer): capture before and after from the same camera; both go in the Feedback map.
 
 Automated runs (batchmode, the Test Runner) are muted; opt in with `METR0NIKS_AUDIO=1` (or `-audio`) for audio and juice checks.
