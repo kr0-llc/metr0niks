@@ -20,6 +20,10 @@ unity command script eval 'SailOut.EditorTools.SoAssetStore.Download(143368L, 28
 
 Downloads land in `~/.local/share/unity3d/Asset Store-5.x/<publisher>/`. Import each with `AssetDatabase.ImportPackage(path, false)`, then Flat Kit's `Assets/FlatKit/[Render Pipeline] Universal (URP).unitypackage`. Then run **Metr0niks/SailOut/Build Scene** (or `SoSceneBuilder.Build()`): it converts the pack materials and rebuilds `Scenes/SailOut.unity`.
 
+## Daelonik's URP add-ons
+
+The Neon City packs ship for the built-in renderer. Daelonik's URP add-ons are separate unitypackages on OneDrive, linked from each pack's page on dlnkworks.com (kr0 OK'd the download, 2026-11-29). They are applied over the base packs, after each base pack is imported: Neon City 1.3.3 URP Additive (Unity 6, 272 MB), Neon Buildings 1.0 URP (2021, 121 MB), Neon High City 1.0 URP (2021, 0.9 MB), Neon Underground 1.0 URP Additive (2022.3, 132 MB). On kr0-linux they are in `~/Downloads/dlnk-urp/`. To fetch them again: open each OneDrive link in a browser (a plain curl gets 403), then ask the share's `_api/v2.0/shares/u!<base64 link>/driveItem` for `@content.downloadUrl` and curl that.
+
 ## What the builder changes in the packs
 
 Daelonik's screens and holograms use built-in ASE surface shaders that render pink in URP. `SoMaterials.ConvertPacks` moves them to `SailOut/NeonScreen` (same property names, so textures and colours carry over) and moves the packs' Standard and plain Lit materials to Flat Kit's Stylized Surface. It edits the imported pack materials in place; re-run it after re-importing a pack.
