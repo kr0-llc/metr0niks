@@ -632,6 +632,21 @@ namespace Hardlight.Runtime
         // Bulwark's shield), and parts too small to wrap a lens. Mesh and skinned renderers only (the block's filter). The runner sets LensAt.
         public static Vector3 LensAt = new Vector3(0f, -1e6f, 0f);
         public static void ResetLens() => LensAt = new Vector3(0f, -1e6f, 0f);
+        /// The district's grid while the street lens is on (null in Netsight, the free camera and photo mode): an enemy behind a block is not drawn (EnemyCover).
+        public static Hardlight.Gen.VoxelGrid CoverGrid;
+        bool coverHid;
+        void HideBehindCover(Enemy e)
+        {
+            bool hide = CoverGrid != null && EnemyCover.Hidden(CoverGrid, LensAt, e.X, e.CentreY, e.Z, e.R, e.H * 0.5f, e.Ping > 0f);
+            if (!hide && !coverHid) return;
+            coverHid = hide;
+            foreach (var r in rends)
+            {
+                if (!r || Kept(r)) continue;
+                if (hide) { if (!r.forceRenderingOff) r.forceRenderingOff = true; }
+                else if (!lensHid && r.forceRenderingOff) r.forceRenderingOff = false;
+            }
+        }
         public const float LensHidePad = 0.4f, LensHideMinSize = 3f;
         bool lensHid;
         public bool LensHidden => lensHid;
@@ -762,6 +777,7 @@ namespace Hardlight.Runtime
             int lens = UpdateLens(e);
             ApplyBlock(flashQ, shownOff, LensBlockKind && lens == 2);
             HideAroundLens();
+            HideBehindCover(e);
             mark.gameObject.SetActive(e.Marked);
             if (e.Marked) mark.localRotation = Quaternion.Euler(0, Time.time * 120f, 0);
         }

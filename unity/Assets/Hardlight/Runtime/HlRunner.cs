@@ -357,6 +357,7 @@ namespace Hardlight.Runtime
             }
             using (MkDistrict.Auto()) DistrictView.Render(Alpha);
             if (Chase != null && Chase.Cam != null) EnemyView.LensAt = Chase.Cam.transform.position;   // enemy parts round the lens skip drawing (QA-2)
+            EnemyView.CoverGrid = Chase != null && Chase.Cam != null && !CameraFree && Chase.Netsight <= 0f && !open && Raid != null && Raid.District != null ? Raid.District.Grid : null;   // an enemy behind a block is not drawn (kr0 2026-11-29)
             using (MkActors.Auto()) Actors.Render(Alpha);
             if (Chase != null && Chase.Cam != null) using (MkLensHide.Auto()) LensHide.Tick(mv.Breaker ? mv.Breaker.transform : null, Chase.Cam.transform.position, !CameraFree && Chase.Netsight <= 0f && !HlPhoto.On);   // the lens never shows the inside of my mech (op 2 playthrough bug 1)
             using (MkNet.Auto()) Net.Render();
