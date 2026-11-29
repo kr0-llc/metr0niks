@@ -220,15 +220,16 @@ namespace Hardlight.Runtime.Dressing
                 var bk = of(ch);
                 if (!far && k.Glow[t])
                 {
-                    foreach (int v in new[] { a, b, c }) { bk.GV.Add(it.M.MultiplyPoint3x4(k.V[v])); bk.GN.Add(nm.MultiplyVector(k.N[v]).normalized); bk.GC.Add(Colour(k.C[v])); }
+                    for (int vi = 0; vi < 3; vi++) { int v = vi == 0 ? a : vi == 1 ? b : c; bk.GV.Add(it.M.MultiplyPoint3x4(k.V[v])); bk.GN.Add(nm.MultiplyVector(k.N[v]).normalized); bk.GC.Add(Colour(k.C[v])); }
                 }
                 else
                 {
                     if (!maps.TryGetValue(ch, out var map)) { map = new Dictionary<long, int>(); maps[ch] = map; }
                     var V = far ? bk.FV : bk.V; var N = far ? bk.FN : bk.N; var C = far ? bk.FC : bk.C; var T = far ? bk.FT : bk.T; var UV = far ? bk.FUV : bk.UV;
                     int comp = wi.Comp[t];
-                    foreach (int v in new[] { a, b, c })
+                    for (int vi = 0; vi < 3; vi++)
                     {
+                        int v = vi == 0 ? a : vi == 1 ? b : c;
                         // a vertex shared by two faces (or a wall and a sign) is split per face, so each keeps its own bay coordinates and flag
                         long key = (long)v * (wi.Count + 1) + comp;
                         if (!map.TryGetValue(key, out int at))
@@ -353,8 +354,10 @@ namespace Hardlight.Runtime.Dressing
         {
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
             // off palette: any saturated hue from lime through green, cyan, blue and violet to pink (65 to 345 degrees)
-            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float hue, out float sat, out _);
-            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 345f) return c;
+            // by hue in display (gamma) space: in linear space a hot pink's hue slides toward red and slipped past the upper edge
+            var gc = c.gamma; float gm = Mathf.Max(gc.r, Mathf.Max(gc.g, gc.b));
+            Color.RGBToHSV(new Color(gc.r / gm, gc.g / gm, gc.b / gm), out float hue, out float sat, out _);
+            if (sat < 0.25f || hue * 360f < 65f || hue * 360f >= 348f) return c;
             uint h = HlDressing.Hash(Mathf.FloorToInt(at.x / 3f), Mathf.FloorToInt(at.y / 2f), Mathf.FloorToInt(at.z / 3f), 4141, 7) >> 8;
             int k = (int)(h % 8u);
             Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
@@ -363,6 +366,25 @@ namespace Hardlight.Runtime.Dressing
             if (k < 6) return Out(1f, 0.48f, 0.12f);          // orange
             return Out(1f, 0.94f, 0.82f);                     // warm white
         }
+
+        /// What a kit glow vertex is drawn in: a civic lot's white and red, a shop lot's sodium palette. The one place DrawKit and the tests recolour.
+        public static Color GlowOf(bool civic, Color gc, Vector3 at) => civic ? CivicGlow(gc) : ShopGlow(gc, at);
+
+        /// The Hospital_Cross_Tower_Main (and other State, civic and megablock kit pieces) carry lit vertex colours that are teal, blue and violet (kr0 2026-11-23: pink and
+        /// cyan are the Krew's only, no lilac). On those lots the lit colours go to a grey-white at half their peak, pink and magenta to State red (the rare red cross); greys,
+        /// warm whites and amber stay. Alpha (the wall flag) is kept. `CivicLitTint = false` is the A/B.
+        public static bool CivicLitTint = true;
+        public static Color CivicLit1(Color c)
+        {
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
+            Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float h, out float sat, out _);
+            float deg = h * 360f;
+            if (sat < 0.3f || deg < 65f || deg >= 345f) return c;
+            if (deg >= 290f && c.r >= 0.8f * c.b) return new Color(m, m * 0.04f, m * 0.07f, c.a);   // pink and magenta: State red
+            float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, g = lum + (m - lum) * 0.5f;
+            return new Color(g * 1.0f, g * 0.97f, g * 0.92f, c.a);
+        }
+        public static List<Color> CivicLit(List<Color> src) { var o = new List<Color>(src.Count); foreach (var c in src) o.Add(CivicLit1(c)); return o; }
 
         /// True for a State, megacorp or civic kit lot: the State annex, megablock strip and podium bands (3, 4 and 5), any megablock shape, and the hospital.
         public static bool IsCivic(UcLot l) => l != null && (l.Band >= 3 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
@@ -501,16 +523,19 @@ namespace Hardlight.Runtime.Dressing
             foreach (var b in KitBuckets)
             {
                 if (!KitDraws(b, region)) continue;
-                Copy(kitNear, b.V, b.N, b.C, b.T, b.UV);
-                if (KitLodOn) Copy(kitFar, b.FV.Count > 0 ? b.FV : b.V, b.FV.Count > 0 ? b.FN : b.N, b.FV.Count > 0 ? b.FC : b.C, b.FV.Count > 0 ? b.FT : b.T, b.FV.Count > 0 ? b.FUV : b.UV);
+                var lots = district?.Level?.Under?.Lots; bool civic = lots != null && b.Lot >= 0 && b.Lot < lots.Count && UndercityKitView.IsCivic(lots[b.Lot]);
+                // a State, civic or megablock lot's lit colours (the hospital's teal, blue and violet) go grey-white (S5, UndercityKitView.CivicLit); the wall flag in alpha stays
+                var nearC = civic && UndercityKitView.CivicLitTint ? UndercityKitView.CivicLit(b.C) : b.C;
+                var farC = civic && UndercityKitView.CivicLitTint && b.FV.Count > 0 ? UndercityKitView.CivicLit(b.FC) : b.FC;
+                Copy(kitNear, b.V, b.N, nearC, b.T, b.UV);
+                if (KitLodOn) Copy(kitFar, b.FV.Count > 0 ? b.FV : b.V, b.FV.Count > 0 ? b.FN : b.N, b.FV.Count > 0 ? farC : nearC, b.FV.Count > 0 ? b.FT : b.T, b.FV.Count > 0 ? b.FUV : b.UV);
                 if (b.GV.Count > 0)
                 {
-                    var lots = district?.Level?.Under?.Lots; bool civic = lots != null && b.Lot >= 0 && b.Lot < lots.Count && UndercityKitView.IsCivic(lots[b.Lot]);
                     while (neon.U1.Count < neon.V.Count) neon.U1.Add(Vector3.zero);
                     int n0 = neon.V.Count;
                     for (int i = 0; i < b.GV.Count; i++)
                     {
-                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = civic ? UndercityKitView.CivicGlow(b.GC[i]) : UndercityKitView.ShopGlow(b.GC[i], b.GV[i - i % 3]); c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
+                        neon.V.Add(b.GV[i]); neon.N.Add(b.GN[i]); var c = UndercityKitView.GlowOf(civic, b.GC[i], b.GV[i - i % 3]); c.a = 2f; neon.C.Add(c); neon.U.Add(Vector2.zero); neon.U1.Add(new Vector3(0f, 0f, SignGlyphs.Solid));
                         neon.T.Add(n0 + i);
                     }
                 }

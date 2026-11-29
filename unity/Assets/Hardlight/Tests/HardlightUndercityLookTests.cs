@@ -62,7 +62,8 @@ namespace Hardlight.Tests
                 lowest = Mathf.Min(lowest, q.y - p.Size.y * 1.1f);
                 if ((p.End - p.Pos).magnitude * Mathf.Min(k, 20 - k) / 20f > 1.2f && g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)) != 0) s.Fail("overhead", seed, "line through a solid at " + q);
             }
-            if (lowest < UndercityPlan.HangLow - 1e-3f) s.Fail("overhead", seed, "overhead piece down to " + lowest + " m");
+            float floorMin = UndercityPlan.MarketNear(Mathf.FloorToInt((p.Pos.x + p.End.x) * 0.5f), Mathf.FloorToInt((p.Pos.z + p.End.z) * 0.5f)) ? UndercityPlan.MarketLow : UndercityPlan.HangLow;   // round 8: the market streets' strings hang from 9.2 m
+            if (lowest < floorMin - 1e-3f) s.Fail("overhead", seed, "overhead piece down to " + lowest + " m");
             foreach (var e in new[] { p.Pos, p.End })
             {
                 bool tied = false;
@@ -145,7 +146,7 @@ namespace Hardlight.Tests
                     s.Mouths++;
                     int nx = p.Cx + DX[p.Dir], nz = p.Cz + DZ[p.Dir];
                     for (int k = 0; k < p.Cy; k++) if (g.Get(nx, k, nz) == 0) { s.Fail("mouths", seed, "mouth over a deck at y " + p.Cy); break; }
-                    if (HlDressing.FreeRun(g, p.Cx, p.Cy, p.Cz, p.Dir) < UndercityPlan.LaneWidth) s.Fail("mouths", seed, "mouth on an alley");
+                    if (HlDressing.FreeRun(g, p.Cx, p.Cy, p.Cz, p.Dir) < UndercityPlan.LaneWidth && !UndercityPlan.InLaneZone(p.Cx, p.Cz)) s.Fail("mouths", seed, "mouth on an alley");
                     foreach (var v in vaults) if (D2(v, p.Pos.x, p.Pos.z) < UndercityPlan.VaultKeep - 2f) s.Fail("mouths", seed, "mouth by a vault door");
                     foreach (var c in cams) if (D2(c, p.Pos.x, p.Pos.z) < UndercityPlan.CameraKeep - 2f) s.Fail("mouths", seed, "mouth under a camera");
                 }
@@ -166,7 +167,7 @@ namespace Hardlight.Tests
                 }
 
                 // nothing over a street below 12 m but wall signs: lines keep 12 m over everything under their sag
-                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p) && !UndercityPlan.IsMarketStall(p) && !UndercityPlan.IsGroundMark(p))
+                if (p.Band == UcBand.Line && !UndercityPlan.IsOverhead(p) && !UndercityPlan.IsMarketStall(p) && !UndercityPlan.IsGroundMark(p) && !UndercityPlan.IsLaneWall(p))
                 {
                     float low = Mathf.Min(p.Pos.y, p.End.y) - p.Sag;
                     if (p.Size.x < UndercityPlan.LineGauge - 1e-4f) s.Fail("over", seed, "line gauge " + p.Size.x);
@@ -209,6 +210,19 @@ namespace Hardlight.Tests
         // ---- placement rules (seeds 1 to 300)
 
         [Test] public void Signs_AllThreeHeightBandsOnEverySeed() => Run().Pass("threebands");
+
+        // The map that ships (Resources/Maps/undercity.json, the one the game loads): the authored level goes through the same UndercityPlan.Place as a
+        // seed does, so the three bands, the roof-frame rules (2 m inside the roof, 12 m over the street) and the height bands hold on it at full strength.
+        [Test]
+        public void Signs_OnTheAuthoredUndercity_AllThreeBandsAndEveryRoofFrameInsideItsRoof()
+        {
+            var lv = Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, Hardlight.Gen.Maps.AuthoredMap.MapSeed);
+            var s = new Sweep(); var list = new List<UcPiece>();
+            UndercityPlan.PlaceInto(lv, null, Hardlight.Gen.Maps.AuthoredMap.MapSeed, FileFont, list);
+            Check(s, Hardlight.Gen.Maps.AuthoredMap.MapSeed, lv, list);
+            Assert.Greater(s.Frames, 0, "the shipped map carries roof-band signs");
+            s.Pass("threebands"); s.Pass("roofs"); s.Pass("heights");
+        }
         [Test] public void Signs_EachInsideItsHeightBand() => Run().Pass("heights");
         [Test] public void Signs_NoneInsideTheLaneAndBladesAtMost1_2mProud() => Run().Pass("lane");
         [Test] public void Signs_ColourRolesKeepRedOffCommerceAndPinkInsideTheAllowance() => Run().Pass("colour");
@@ -328,7 +342,7 @@ namespace Hardlight.Tests
         }
 
         // `look undercity off` is today's district exactly: HlDressing's items and roofs on seed 4, pinned before the pass (a85f5c09).
-        const string DressingPin = "679626:3a73ff63"   /* re-pinned 2026-11-24 (final pin pass): S6's map rework c9be609d; no dressing rule changed; was 492364:06619a0c */   /* re-pinned 2026-11-23 (GDD-D196, the authored 768 x 512 map under HlDressing; no dressing rule changed); was 184240:5d9d25dc; before: */   /* re-recorded 2026-11-23 (Undercity pass B): the new massing under HlDressing; was 202472:55109295 */, RoofsPin = "2284:ce9779f4";   // re-recorded 2026-11-23 (Undercity pass B): the new roofs; was 1936:6c5f4a1f
+        const string DressingPin = "701923:be431e43"   /* re-pinned 2026-11-24 (final pin pass, main 474c14b5): the look rounds after the map (S1, S7, S9); no dressing rule changed; was 679626:3a73ff63 */   /* re-pinned 2026-11-24 (final pin pass): S6's map rework c9be609d; no dressing rule changed; was 492364:06619a0c */   /* re-pinned 2026-11-23 (GDD-D196, the authored 768 x 512 map under HlDressing; no dressing rule changed); was 184240:5d9d25dc; before: */   /* re-recorded 2026-11-23 (Undercity pass B): the new massing under HlDressing; was 202472:55109295 */, RoofsPin = "2037:3818adbb"   /* re-pinned 2026-11-24 (final pin pass): the look rounds after the map (S7 roofs); no roof rule changed; was 2284:ce9779f4 */;   // re-recorded 2026-11-23 (Undercity pass B): the new roofs; was 1936:6c5f4a1f
 
         [Test]
         public void Look_UndercityOffLeavesHlDressingByteEqualToToday()

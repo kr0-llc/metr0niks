@@ -363,7 +363,7 @@ namespace Hardlight.Runtime.Feel
                 PlayerPrefs.SetInt(FeelSettings.Key, FeelSettings.Reduced ? 1 : 0);
                 Hud.Toast(FeelSettings.Reduced ? "Reduced effects: on (F8)" : "Reduced effects: off (F8)");
             }
-            if (runner.Raid != seenRaid)
+            if (runner.Raid != seenRaid && runner.Raid != null && (runner.Game == null || runner.Game.WorldShown))
             {
                 seenRaid = runner.Raid;
                 Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Round2.Clear(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Warden.Clear(); SafeShade.Clear(); Deck.Clear(); Tandem.Clear(); Throw.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();

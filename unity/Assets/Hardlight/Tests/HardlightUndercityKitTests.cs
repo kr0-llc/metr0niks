@@ -63,6 +63,9 @@ namespace Hardlight.Tests
         {
             var lv = Lv4; var g = lv.Grid; int n = 0;
             Assert.IsTrue(lv.Under.Kit);
+            var steps = new System.Collections.Generic.List<Hardlight.Gen.Maps.MapMark>();
+            foreach (var m in Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity").Landmarks) if (m.Kind == "roofstep") steps.Add(m);
+            Assert.Greater(steps.Count, 0, "the map names its roof routes");
             for (int li = 0; li < lv.Under.Lots.Count; li += 7)
             {
                 var l = lv.Under.Lots[li];
@@ -78,6 +81,9 @@ namespace Hardlight.Tests
                             bool covered = false;   // a stacked upper building (Y above this lot's) stands over this column: its voxels may replace the roof spikes
                             foreach (var u in lv.Under.Lots)
                                 if (u != l && u.Kind == UcLotKind.Kit && u.Y > l.Y && y >= 1 + u.Y && l.KX + x >= u.KX && l.KX + x < u.KX + u.KW && l.KZ + z >= u.KZ && l.KZ + z < u.KZ + u.KD) { covered = true; break; }
+                            // a roof route's deck (a Stone plate at the roof height, its Rail rim and the crates on its last roof: rows Y to Y + 2 of a "roofstep" landmark's footprint) is
+                            // stamped over the kit roof on purpose (map prims go in after the lots): the cells the map's own roof routes name are not the shape's to hold
+                            if (!covered) foreach (var st in steps) if (l.KX + x >= st.X && l.KX + x < st.X + st.W && l.KZ + z >= st.Z && l.KZ + z < st.Z + st.D && y >= st.Y && y <= st.Y + 2) { covered = true; break; }
                             if (c != 0 && !covered) Assert.AreEqual(c, g.Get(l.KX + x, y, l.KZ + z), $"{k.Key} lot {li} at {l.KX + x},{y},{l.KZ + z}");
                         }
                 n++;

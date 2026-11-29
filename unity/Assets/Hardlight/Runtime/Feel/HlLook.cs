@@ -52,6 +52,18 @@ namespace Hardlight.Runtime.Feel
         /// 0.1 so the steep glazing counts too (walls are 0), the glow to 0.2 and the lit albedo to 0.3, so a lit roof is a warm line in the grade.
         public const float KitUpNy = 0.1f, KitNorthGain = 0.2f, KitNorthAlbedo = 0.3f;
         public const byte KitAlwaysLit = 255;
+        /// F3 molten glow (look smog): the Foundry's smog day blooms about as its dusk does (threshold 1.05, intensity 0.95: the hot faces are HDR, a lit wall is not),
+        /// easing to the shared night's values as the post blend rises. Smog off: the day values as they were.
+        public const float SmogDayBloomThreshold = 1.05f, SmogDayBloomIntensity = 0.95f;
+        /// F3 day-gain exemption (look smog): an always-lit amber pane (the tap holes, the furnace band) holds full gain by day, not KitBandDayGain, so the orange
+        /// stands in a dim smoggy day. The molten glow draws its own hot face over such a pane at full gain by day (HlMoltenGlow), so this twin is what the HlInkLit
+        /// block would read once its `kDay` takes the same flag (a shader change, requested on BOARD.md); smog false is KitGlowGain as it was.
+        public static float KitGlowGain(float wt, byte a, bool amber, bool up, bool smog)
+        {
+            if (!smog || a < KitAlwaysLit || !amber) return KitGlowGain(wt, a, amber, up);
+            return Mathf.Lerp(1f, KitWinNightGain, Mathf.Clamp01(wt)) * (up ? KitNorthGain : 1f);
+        }
+
         /// The vertex alpha for a pane whose roll is 0..99 (KitPlan.LitRoll): 0..251, so roll r reads back as r / 100 in the shader.
         public static byte KitRollAlpha(int roll) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(roll, 0, 99) * 2.54f), 0, 254);
         /// How lit a pane is (0..1) at window schedule wt for vertex alpha a.
@@ -177,7 +189,9 @@ namespace Hardlight.Runtime.Feel
         public HlWeather Weather { get; private set; }
         /// The Foundry street fog and lamp glow (HlLookFog; op 2 only, `look fog`).
         public HlLookFog Fog { get; private set; }
-        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky");
+        /// F3: the molten glow (hot faces, pour, shafts, pools under armed slag hazards), `look smog` only.
+        public HlMoltenGlow Molten { get; private set; }
+        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky"), SmogFogId = Shader.PropertyToID("_HlSmogFog"), SmogSkyId = Shader.PropertyToID("_HlSmogSky");
 
         /// The blend this look should show now: the `look night` switch, else the sim's Raid.NightBlend (a pure function of the Tick, so every
         /// co-op machine reads the same value); day on the title, garage, briefing and lobby screens and with no raid.
@@ -235,11 +249,14 @@ namespace Hardlight.Runtime.Feel
                 if (!satSaved && vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) { satSaved = true; satOrig = grade.saturation.value; }   // restored on destroy: the shared Volume asset is not left dirty
             }
             flatShadowNight = neon && ucNow ? v.FlatShadow : default; flatUc = ucNow;
+            smogNow = HlDayNight.SmogFor(foundryNow, ucNow);
             ApplyNeon(v, t, neon, low, writeLook);
             // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
             Vector3 sun = Vector3.up;
             if (dirLights != null) foreach (var l in dirLights) if (l != null) { sun = -l.transform.forward; break; }
-            Shader.SetGlobalVector(DaySkyId, new Vector4(1f - HlDayNight.Smooth(0.05f, 0.5f, t), sun.x, sun.y, sun.z));
+            bool smog = HlDayNight.SmogFor(foundryNow, ucNow);   // S1/F1: the Foundry smog day has no cumulus or sun disc, and a bigger flat-look fog share
+            Shader.SetGlobalVector(DaySkyId, new Vector4(HlDayNight.DaySkyWeight(t, smog), sun.x, sun.y, sun.z));
+            Shader.SetGlobalFloat(SmogFogId, smog ? HlDayNight.SmogFlatFog : 0f); Shader.SetGlobalFloat(SmogSkyId, smog ? HlDayNight.SmogSkyCurve : 0f);
             Shader.SetGlobalVector(SkyPinkId, v.LobePink); Shader.SetGlobalVector(SkyCyanId, v.LobeCyan);
             lobes = v.Lobes;
             Shader.SetGlobalVector(SkyId, SkyHaze);
@@ -263,7 +280,7 @@ namespace Hardlight.Runtime.Feel
             if (p.TryGet(out ColorLookup l)) sb.Append("lut ").Append(l.contribution.value.ToString("0.##")).Append(" active ").Append(l.active).Append("; ");
             return sb.ToString();
         }
-        float lobes; bool satSaved; float satOrig; Color flatShadowNight; bool flatUc;
+        float lobes; bool smogNow; bool satSaved; float satOrig; Color flatShadowNight; bool flatUc;
 
         // ---- fog from above (fix round W, item d): as the raid camera rises over the Foundry street the far cover eases, so roofs keep
         // their contrast from 60 m up: the linear fog's distances stretch (HlFogRules.HighFogStretch), the ink pass's neon haze is cut and
@@ -309,7 +326,7 @@ namespace Hardlight.Runtime.Feel
         // ---- Day to night: the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed), sign spill and pool lights (HlNeonSpill), lamps, rain
         // (HlWeather), bloom and LUT (HlNeonPost). Every channel is a continuous function of the blend (HlDayNight); none steps.
         static readonly int NeonId = Shader.PropertyToID("_HlNeon"), WinSeedId = Shader.PropertyToID("_HlWinSeed");
-        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools;
+        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools; float groundRef = 1f;
         public HlNightPools NightPools => nightPools;
         Hardlight.Sim.Raid seedRaid, lastRaid; uint winSeed;
         public HlNeonSpill Spill => spill;
@@ -325,11 +342,13 @@ namespace Hardlight.Runtime.Feel
             if (neonPost == null) neonPost = new HlNeonPost();
             var pv = v;
             if (!neon) { var d = Day; pv.BloomThreshold = d.BloomThreshold; pv.BloomIntensity = d.BloomIntensity; pv.BloomScatter = d.BloomScatter; pv.BloomTint = d.BloomTint; pv.LutWeight = 0f; pv.PostExposure = 0f; pv.ContrastAdd = 0f; }
+            if (smogNow) { pv.BloomThreshold = Mathf.Lerp(SmogDayBloomThreshold, pv.BloomThreshold, post); pv.BloomIntensity = Mathf.Lerp(SmogDayBloomIntensity, pv.BloomIntensity, post); }   // F3: the Foundry's smog day blooms like its dusk, so a hot core glows; night is the shared night's
             var profile = vol != null ? vol.sharedProfile : null;
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
             if (flat) sat = 0f;
-            neonPost.Apply(profile, pv, !low, !low, sat, HlFogRules.UndercityLook(runner != null ? runner.Raid : null));
+            sat = HlDayNight.VolumeSaturation(smogNow, sat);   // round 3: the smog day desaturates the whole frame through the Volume
+            neonPost.Apply(profile, pv, !low, !low, sat, HlFogRules.UndercityLook(runner != null ? runner.Raid : null), smogNow);
         }
 
         void ApplyLights(float t, bool neon, bool low)
@@ -428,12 +447,17 @@ namespace Hardlight.Runtime.Feel
 
             Weather = gameObject.AddComponent<HlWeather>(); Weather.Init(r);
             Fog = gameObject.AddComponent<HlLookFog>(); Fog.Init(r, Weather);
+            Molten = new GameObject("molten glow root").AddComponent<HlMoltenGlow>(); Molten.transform.SetParent(transform, false); Molten.Init(r);   // F3: draws only under `look smog` on the Foundry
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
             nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null, () => runner != null ? runner.Cam : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
-            nightPools.SetStreet(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? r0.Mechs[0].Y : 1f; });
+            // the street light follows the mech's ground point, never its height or the lens (uclook fix1: the lights went out on a jump or a roof): _HlWet.y is the floor
+            // the mech last stood on (the hologram smear's plane only), and the picks (street sources, lamps, spill and pool lights) are made around the mech's x and z
+            nightPools.SetStreet(() => { var r0 = runner != null ? runner.Raid : null; if (r0 != null && r0.Mechs.Count > 0 && r0.Mechs[0].Grounded) groundRef = r0.Mechs[0].Y; return groundRef; });
+            nightPools.SetFocus(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? new Vector3(r0.Mechs[0].X, r0.Mechs[0].Y, r0.Mechs[0].Z) : (runner != null && runner.Cam != null ? runner.Cam.transform.position : Vector3.zero); });
+            spill.SetFocus(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? new Vector3(r0.Mechs[0].X, groundRef, r0.Mechs[0].Z) : (Vector3?)null; });
             SeedWindows();
             Subscribe();
             ApplyProfile();   // and again on the first LateUpdate: HlRunner.InkGrade runs once after this Init (HlRunner.cs:102) and writes the day block

@@ -1,0 +1,16 @@
+05-market-street day before: renderers 1147 draws 1849 tris 663550
+05b-market-street day before: renderers 131 draws 137 tris 402779
+25-hospital day before: renderers 114 draws 249 tris 177447
+hero day before: renderers 1932 draws 2813 tris 1173726
+05-market-street night before: renderers 135 draws 139 tris 391439
+05b-market-street night before: renderers 135 draws 141 tris 404075
+25-hospital night before: renderers 114 draws 249 tris 177447
+hero night before: renderers 1932 draws 2813 tris 1173726
+05-market-street day after: renderers 117 draws 117 tris 307427
+05b-market-street day after: renderers 137 draws 144 tris 407669
+25-hospital day after: renderers 117 draws 252 tris 179559
+hero day after: renderers 1909 draws 2791 tris 1174519
+05-market-street night after: renderers 146 draws 152 tris 423517
+05b-market-street night after: renderers 137 draws 144 tris 407669
+25-hospital night after: renderers 117 draws 252 tris 179559
+hero night after: renderers 1909 draws 2791 tris 1174519

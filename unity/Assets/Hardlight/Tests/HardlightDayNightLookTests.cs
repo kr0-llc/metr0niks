@@ -54,6 +54,93 @@ namespace Hardlight.Tests
             StringAssert.Contains("HlDayNight.Blend(t, foundryNow, ucNow)", File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs"), "the look asks for the district's day key");
         }
 
+        // ---- the Foundry smog day (S1/F1, `look smog`, default OFF)
+
+        [Test]
+        public void Smog_IsOffByDefault_AndOffIsTodaysFoundryExactly()
+        {
+            Assert.That(LookProfile.Smog, Is.False, "default off");
+            Assert.That(LookProfile.Get("smog"), Is.False);
+            foreach (float t in new[] { 0f, 0.2f, 0.5f, 0.8f, 1f })
+            {
+                Assert.That(HlDayNight.Blend(t, true), Is.EqualTo(HlDayNight.Blend(t, true, false)));
+                Assert.That(HlDayNight.SmogFor(true, false), Is.False);
+            }
+            Assert.That(HlDayNight.Blend(0f, true), Is.EqualTo(HlDayNight.FoundryDay), "the Foundry day key as before");
+            Assert.That(HlDayNight.Blend(1f, true), Is.EqualTo(HlLook.Night), "the shared night as before");
+            Assert.That(HlDayNight.Blend(0.5f, true), Is.EqualTo(HlDayNight.Blend(0.5f, false)), "dusk shared as before");
+            Assert.That(HlDayNight.DaySkyWeight(0f, false), Is.EqualTo(1f), "cumulus and sun on");
+            Assert.That(HlFogRules.At(0f, 0f).HazeMax, Is.EqualTo(0f), "no distance haze on the Foundry today");
+            Assert.That(HlFogRules.At(0f, 0f).Density, Is.EqualTo(HlFogRules.Density * HlFogRules.DayShare).Within(1e-7f));
+        }
+
+        [Test]
+        public void Smog_On_InTheFoundry_IsDarkerAndWarmHorizon_NoCloudsNoLobes()
+        {
+            LookProfile.Set("smog", true);
+            Assert.That(LookProfile.Smog, Is.True);
+            var s = HlDayNight.Blend(0f, true); var f = HlDayNight.FoundryDay;
+            Assert.That(s, Is.EqualTo(HlDayNight.SmogDay));
+            Assert.That(s.KeyIntensity, Is.EqualTo(0.7f).Within(1e-4f)); Assert.That(s.KeyIntensity, Is.LessThan(f.KeyIntensity));
+            Assert.That(Luma(s.SkyTop), Is.LessThan(Luma(f.SkyTop) * 0.5f)); Assert.That(Luma(s.SkyBottom), Is.LessThan(Luma(f.SkyBottom) * 0.6f));
+            Assert.That(s.SkyBottom.r, Is.GreaterThan(s.SkyBottom.b), "a sodium-brown horizon"); Assert.That(s.SkyTop.b, Is.GreaterThanOrEqualTo(s.SkyTop.r), "a steel-teal top");
+            Assert.That(s.Ambient.r, Is.LessThan(f.Ambient.r)); Assert.That(s.Grade.z, Is.EqualTo(0.85f)); Assert.That(s.Grade.w, Is.EqualTo(0.03f));
+            Assert.That(Luma(s.FogColor), Is.LessThan(Luma(f.FogColor)), "a dark fog");
+            Assert.That(s.PostExposure, Is.LessThan(0f), "the flat look has no grade: the Volume carries the gain");
+            Assert.That(HlDayNight.DaySkyWeight(0f, true), Is.EqualTo(0f), "no cumulus, no sun disc");
+            var n = HlDayNight.Blend(1f, true);
+            Assert.That(n, Is.EqualTo(HlDayNight.SmogNight)); Assert.That(n.Lobes, Is.EqualTo(0f), "no crew pink or cyan in the State's sky");
+            Assert.That(Luma(n.SkyTop), Is.LessThan(0.06f)); Assert.That(n.SkyBottom.r, Is.GreaterThan(n.SkyBottom.b), "sodium-brown horizon at night");
+            Assert.That(Luma(n.Background), Is.LessThan(Luma(HlLook.Night.Background)), "near black");
+            var m = HlDayNight.Blend(0.5f, true); Assert.That(m.Lobes, Is.EqualTo(0f)); Assert.That(m.SkyBottom.r, Is.GreaterThan(m.SkyBottom.b), "no pink dusk under the smog");
+            // continuous: no step at either end
+            var a = HlDayNight.Blend(0f, true); var b = HlDayNight.Blend(0.002f, true);
+            Assert.That(Mathf.Abs(a.KeyIntensity - b.KeyIntensity), Is.LessThan(0.01f)); Assert.That(Mathf.Abs(Luma(a.SkyBottom) - Luma(b.SkyBottom)), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void Smog_Volume_NeutralSplitToningAndLowerSaturation_OffLeavesBothAsToday()
+        {
+            var vol = HlNeonPost.VolumeForTests(1.0f, 0.7f, 0.55f, Color.white);
+            var post = new HlNeonPost();
+            try
+            {
+                var before = HlNeonPost.ReadForTests(vol);   // InkVolumeFactory's own: violet shadows
+                post.ApplyForTests(vol, HlDayNight.FoundryDay, 0f, false);
+                var off = HlNeonPost.ReadForTests(vol);
+                Assert.That(off.Saturation, Is.EqualTo(0f), "smog off: the saturation the caller gave");
+                Assert.That(off.SplitShadows, Is.EqualTo(before.SplitShadows), "smog off: the Volume's split toning as today");
+                Assert.That(off.SplitBalance, Is.EqualTo(before.SplitBalance));
+                post.ApplyForTests(vol, HlDayNight.SmogDay, 0f, true);
+                var on = HlNeonPost.ReadForTests(vol);
+                Assert.That(on.Saturation, Is.InRange(-30f, -20f)); Assert.That(on.Saturation, Is.EqualTo(HlDayNight.SmogSaturation));
+                Assert.That(on.SplitShadows, Is.EqualTo(HlDayNight.SmogShadows)); Assert.That(on.SplitBalance, Is.EqualTo(0f));
+                Assert.That(Mathf.Abs(on.SplitShadows.b - on.SplitShadows.r), Is.LessThan(0.05f), "neutral, not violet");
+                Assert.That(Mathf.Abs(on.SplitHighlights.b - on.SplitHighlights.r), Is.LessThan(0.08f));
+                Assert.That(Mathf.Abs(before.SplitShadows.b - before.SplitShadows.r), Is.GreaterThan(0.1f), "the Volume's own is violet (so the test means something)");
+                post.ApplyForTests(vol, HlDayNight.FoundryDay, 0f, false);   // back off: both as today
+                var back = HlNeonPost.ReadForTests(vol);
+                Assert.That(back.Saturation, Is.EqualTo(0f)); Assert.That(back.SplitShadows, Is.EqualTo(before.SplitShadows));
+            }
+            finally { post.ReleaseForTests(vol); HlNeonPost.FreeVolumeForTests(vol); }
+            Assert.That(HlDayNight.VolumeSaturation(false, -18f), Is.EqualTo(-18f)); Assert.That(HlDayNight.VolumeSaturation(true, -18f), Is.EqualTo(-25f));
+        }
+
+        [Test]
+        public void Smog_OtherDistricts_AreNeverTouched()
+        {
+            var uc = new[] { HlDayNight.Blend(0f, false), HlDayNight.Blend(0.5f, false), HlDayNight.Blend(1f, false), HlDayNight.Blend(0f, false, true), HlDayNight.Blend(1f, false, true), HlDayNight.Blend(0.3f, false, true) };
+            LookProfile.Set("smog", true);
+            var uc2 = new[] { HlDayNight.Blend(0f, false), HlDayNight.Blend(0.5f, false), HlDayNight.Blend(1f, false), HlDayNight.Blend(0f, false, true), HlDayNight.Blend(1f, false, true), HlDayNight.Blend(0.3f, false, true) };
+            for (int i = 0; i < uc.Length; i++) Assert.That(uc2[i], Is.EqualTo(uc[i]), "key " + i);
+            Assert.That(HlDayNight.SmogFor(false, false), Is.False); Assert.That(HlDayNight.SmogFor(true, true), Is.False, "the Undercity look wins");
+            Assert.That(HlDayNight.Blend(0f, false), Is.EqualTo(HlLook.Day)); Assert.That(HlDayNight.Blend(1f, false), Is.EqualTo(HlLook.Night));
+            Assert.That(HlDayNight.DaySkyWeight(0f, HlDayNight.SmogFor(false, false)), Is.EqualTo(1f));
+            LookProfile.SetAll(false); Assert.That(LookProfile.Smog, Is.False, "look old turns it off");
+            LookProfile.Set("smog", true); LookProfile.SetAll(true); Assert.That(LookProfile.Smog, Is.False, "look new keeps the default (off)");
+            StringAssert.Contains(" smog off", LookProfile.Describe());
+        }
+
         [Test]
         public void FoundryDay_ReadsAsAnOvercastDay_NotNightBlue()
         {

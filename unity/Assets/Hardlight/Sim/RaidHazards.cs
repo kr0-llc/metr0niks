@@ -9,6 +9,7 @@ namespace Hardlight.Sim
     public sealed class SlagPool
     {
         public int Id, Vat, By;                     // By: the vat's dropper (-1 nobody), credited when a burning enemy has no last hitter
+        public bool Convoy;                         // poured by a Convoy hazard (PourAt): State enemies burn x MissionTune.HazPourEnemyMul (GDD-D195 (12), Proposed, off)
         public int X0, Z0, X1, Z1;                  // the square, whole metres, X1 and Z1 exclusive
         public float Y;                             // its floor
         public int Age, Life;                       // ticks since the spill; ticks it burns (PoolTime)
@@ -215,7 +216,7 @@ namespace Hardlight.Sim
                         if (!burns(p, e)) continue;
                         slagHit = true;
                         float flash = e.Flash; int at = Events.Count;
-                        hitEnemy(e, T.PoolEnemyDps * per, e.LastBy >= 0 ? e.LastBy : p.By, HitKind.Collapse, Grade.None);
+                        hitEnemy(e, T.PoolEnemyDps * per * (p.Convoy ? T.HazPourEnemyMul : 1f), e.LastBy >= 0 ? e.LastBy : p.By, HitKind.Collapse, Grade.None);
                         slagHit = false;
                         e.Flash = flash;   // S2: no white flash per pulse (view only, not hashed)
                         for (int q = at; q < Events.Count; q++)   // and its EnemyHit is tagged B -2 (a slag pulse, no pilot's hit marker); the credit stays with LastBy
@@ -260,7 +261,7 @@ namespace Hardlight.Sim
         /// <summary>GDD-D195 (2): a Convoy pour hazard's pool over the record's rect on its floor, credited to the pilot who tripped it, burning `seconds`. Vat -1 (no vat).</summary>
         internal SlagPool PourAt(HazardRect a, int by, float seconds)
         {
-            var p = new SlagPool { Id = ++poolIds, Vat = -1, By = by, X0 = a.X0, Z0 = a.Z0, X1 = a.X1, Z1 = a.Z1, Y = a.Y, Life = Math.Max(1, DetMath.ToInt(seconds * FixedClock.Hz + 0.5f)) };
+            var p = new SlagPool { Id = ++poolIds, Vat = -1, By = by, Convoy = true, X0 = a.X0, Z0 = a.Z0, X1 = a.X1, Z1 = a.Z1, Y = a.Y, Life = Math.Max(1, DetMath.ToInt(seconds * FixedClock.Hz + 0.5f)) };
             Pools.Add(p); hazOn = true; spills++;
             Emit(HlEv.PoolStart, p.Id, -1, p.CX, p.Y, p.CZ, p.Life / (float)FixedClock.Hz, Grade.None, Math.Max(a.X1 - a.X0, a.Z1 - a.Z0));
             return p;

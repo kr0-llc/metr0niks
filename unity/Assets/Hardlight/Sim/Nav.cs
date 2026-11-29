@@ -262,6 +262,116 @@ namespace Hardlight.Sim
             return best;
         }
 
+        // ---- the scripted pilot's extra edges (GDD-D196, lead 2026-11-23). A mech walks off any edge (it falls, no fall damage) and a jump jet lifts it up to
+        // JetRiseMax, but the graph above only steps down NavMaxDrop and up NavMaxUp, so a stranded pilot on a roof could not come down. These two methods add drop and jet
+        // edges for the HlAutopilot ONLY: Flow and Downhill, which every enemy uses, are untouched, so walkers and the boss still never leave a roof. Used as a
+        // fallback: the autopilot asks for them only when the ordinary flow does not reach its node.
+        // DropMax 96 is the district's height: a mech takes no fall damage at any height (only a collapse landing hurts; HlTune.Gravity), so no drop is illegal and the
+        // limit is only 'inside the map'. The scripted pilot only; enemies never get these edges.
+        public const bool UseJetEdges = false;   // FINDING: a jet edge lands the pilot on a ledge under an overhang where the graph has no node (the 11 m headroom rule), so it stranded on the plateau at (273, 9, 119); drops alone bring every other spot down and straight steering handles that plateau
+        public const int DropMax = 96, JetRiseMax = 12, ReachCols = 5, JetCols = 5;
+
+        // True when a mech on m can walk off toward n (a lower node within ReachCols columns) and fall: the fall column over n and the way out at m's height are clear.
+        bool dropEdge(int m, int n)
+        {
+            int rise = NY[m] - NY[n]; if (rise <= HlTune.NavMaxDrop || rise > DropMax) return false;
+            int x0 = NX[m], z0 = NZ[m], x1 = NX[n], z1 = NZ[n], y0 = NY[m];
+            for (int i = 1; i <= 4; i++)   // the way out along the roof's height
+            {
+                int x = x0 + (x1 - x0) * i / 4, z = z0 + (z1 - z0) * i / 4;
+                for (int k = 1; k <= 4; k++) if (g.Get(x, y0 + k, z) != 0) return false;
+                if (i >= 3 && g.Get(x, y0 - 1, z) != 0) return false;   // the foot must leave the floor: the last stretch is air under it
+            }
+            for (int y = NY[n] + 1; y <= y0 + 2; y++) if (g.Get(x1, y, z1) != 0) return false;
+            return true;
+        }
+
+        // A jet from lower m onto higher n: nothing solid in m's column up to n's level plus 3 (no ceiling over the take-off) and nothing solid along the straight line from m to n
+        // at n's level (the arc is free to the landing: the pilot pushes straight at n, so a wall in between would hold it).
+        bool jetEdge(int m, int n)
+        {
+            int x0 = NX[m], z0 = NZ[m], x1 = NX[n], z1 = NZ[n], top = NY[n] + 3;
+            for (int y = NY[m] + 1; y <= top; y++) if (g.Get(x0, y, z0) != 0) return false;
+            for (int i = 1; i <= 6; i++)
+            {
+                int x = x0 + (x1 - x0) * i / 6, z = z0 + (z1 - z0) * i / 6;
+                for (int y = NY[n]; y <= top; y++) if (g.Get(x, y, z) != 0) return false;
+            }
+            return true;
+        }
+
+        // Nodes m with an extra edge m -> n: roof nodes above n that can drop to it (n is low), and lower nodes a jet lifts onto n (n is high).
+        void extraPreds(int n, List<int> into)
+        {
+            into.Clear();
+            int cx = NX[n] / S, cz = NZ[n] / S;
+            for (int dz = -JetCols; dz <= JetCols; dz++)
+                for (int dx = -JetCols; dx <= JetCols; dx++)
+                {
+                    int ax = cx + dx, az = cz + dz; if (ax < 0 || az < 0 || ax >= NW || az >= ND) continue;
+                    bool near = Math.Abs(dx) <= ReachCols && Math.Abs(dz) <= ReachCols;
+                    foreach (int m in Cols[az * NW + ax])
+                    {
+                        if (!Alive[m] || m == n) continue;
+                        int rise = NY[n] - NY[m];
+                        if (UseJetEdges && rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp) { if (jetEdge(m, n)) into.Add(m); }              // jet up m -> n
+                        else if (near && -rise > HlTune.NavMaxDrop && dropEdge(m, n)) into.Add(m);                       // walk off m -> n
+                    }
+                }
+        }
+
+        // Flow with the pilot's extra edges (cost 14, the dearest step, so a drop or a jet is taken only when nothing cheaper reaches).
+        public void FlowAuto(Field f, IList<int> goals)
+        {
+            f.Ensure(Count);
+            var dist = f.Dist;
+            for (int i = 0; i < dist.Length; i++) dist[i] = int.MaxValue;
+            foreach (var b in buckets) b.Clear();
+            int pending = 0; var preds = new List<int>();
+            for (int i = 0; i < goals.Count; i++) { int gn = goals[i]; if (gn >= 0 && Alive[gn] && dist[gn] != 0) { dist[gn] = 0; buckets[0].Add(gn); pending++; } }
+            for (int d = 0; pending > 0; d++)
+            {
+                var bucket = buckets[d % 15];
+                for (int i = 0; i < bucket.Count; i++)
+                {
+                    int n = bucket[i]; pending--;
+                    if (dist[n] != d) continue;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        int m = Neighbour(n, k); if (m < 0) continue;
+                        int nd = d + Cost[k];
+                        if (nd < dist[m]) { dist[m] = nd; buckets[nd % 15].Add(m); pending++; }
+                    }
+                    extraPreds(n, preds);
+                    foreach (int m in preds) { int nd = d + 14; if (nd < dist[m]) { dist[m] = nd; buckets[nd % 15].Add(m); pending++; } }
+                }
+                bucket.Clear();
+            }
+        }
+
+        // The next node down a FlowAuto field: an ordinary neighbour or one of the pilot's extra edges, whichever is nearest the goal.
+        public int DownhillAuto(Field f, int n)
+        {
+            if (n < 0 || n >= f.Dist.Length || f.Dist[n] == int.MaxValue) return -1;
+            int best = -1, bd = f.Dist[n];
+            for (int k = 0; k < 8; k++) { int m = Neighbour(n, k); if (m >= 0 && f.Dist[m] < bd) { bd = f.Dist[m]; best = m; } }
+            var succ = new List<int>();   // nodes t with an extra edge n -> t: the extra predecessors of t include n, so scan the columns round n for t
+            int cx = NX[n] / S, cz = NZ[n] / S;
+            for (int dz = -JetCols; dz <= JetCols; dz++)
+                for (int dx = -JetCols; dx <= JetCols; dx++)
+                {
+                    int ax = cx + dx, az = cz + dz; if (ax < 0 || az < 0 || ax >= NW || az >= ND) continue;
+                    bool near = Math.Abs(dx) <= ReachCols && Math.Abs(dz) <= ReachCols;
+                    foreach (int t in Cols[az * NW + ax])
+                    {
+                        if (!Alive[t] || t == n || f.Dist[t] >= bd) continue;
+                        int rise = NY[t] - NY[n];
+                        if ((UseJetEdges && rise >= 1 && rise <= JetRiseMax && rise > HlTune.NavMaxUp && jetEdge(n, t)) || (near && -rise > HlTune.NavMaxDrop && dropEdge(n, t))) { bd = f.Dist[t]; best = t; }
+                    }
+                }
+            return best;
+        }
+
         public float PathMetres(Field f, int n) => n < 0 || n >= f.Dist.Length || f.Dist[n] == int.MaxValue ? float.MaxValue : f.Dist[n] * S / 10f;
     }
 }

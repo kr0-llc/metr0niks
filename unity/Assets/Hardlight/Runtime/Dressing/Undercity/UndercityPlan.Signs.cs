@@ -119,7 +119,9 @@ namespace Hardlight.Runtime.Dressing
                 // round 3 (city-planner item 2): only on State fabric
                 if (b.StateFabric && b.Wall >= 5 && !b.Mouth && ((h >> 13) % 100u) < NoticeShare * 2)
                 {
-                    float proud = Mathf.Min(0.08f, b.Kerb);
+                    // the kerb at the bay's middle cell too (the lane rule measures there): a bay whose cells span a narrower alley and a 16 m street keeps its notice flat
+                    float proud = Mathf.Min(0.08f, b.Kerb, Kerb(HlDressing.FreeRun(c.G, b.X, b.Y, b.Z, b.Dir)));
+                    if (proud < 0.02f) return;
                     var p = new UcPiece { Shape = UcShape.StateNotice, Band = UcBand.Stall, Size = new Vector3(1.2f, 1.6f, proud), Colour = UcColour.StateRed, Lit = false, Flicker = UcFlicker.Steady };
                     Hang(c, b, ref p, 2.2f + 0.8f, (((h >> 15) & 3) - 1.5f) * 0.4f);
                     PickWords(c, ref p, p.Colour, h >> 3);

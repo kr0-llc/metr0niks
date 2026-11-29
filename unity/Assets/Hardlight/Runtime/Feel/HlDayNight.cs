@@ -79,6 +79,69 @@ namespace Hardlight.Runtime.Feel
         /// The A/B switch for the Foundry day key (on: FoundryDay; off: HlLook.Day everywhere, the look before fix round W).
         public static bool FoundryDayOn = true;
 
+        // ---- the Foundry smog key (S1/F1, tech-artist 2026-11-24, feedback/synthetic/tech-artist/2026-11-24-foundry-megafactory-look.md P1; kr0's
+        // refs are dark and sodium-brown, ours reads a pale overcast day). `look smog on` (LookProfile.Smog, default OFF: off is the Foundry exactly as
+        // before) swaps the Foundry's three keys for these: a dark steel-teal sky top (#1f2a30) over a dirty sodium-brown horizon (#7d6046), no
+        // cumulus or sun disc (SmogDaySky), a dim warm-grey key (0.7), a cool dim ambient, a darker fog colour (the horizon x SmogFogValue) and
+        // closer linear fog, the flat look's lower exposure. Night is near-black with the brown horizon and no pink or cyan lobes. Other
+        // districts never read these (Blend: foundry and not the Undercity).
+        public static readonly HlLook.LookValues SmogDay = new HlLook.LookValues
+        {
+            FogColor = new Color(0.40f, 0.31f, 0.22f), FogStart = 70f, FogEnd = 460f,
+            Ambient = new Color(0.22f, 0.24f, 0.27f), Background = new Color(0.30f, 0.26f, 0.21f),
+            Key = HlPalette.Hex("d8d0c4"), KeyIntensity = 0.7f,
+            SkyTop = HlPalette.Hex("3a4a4e"), SkyBottom = HlPalette.Hex("8a6a45"),   // round 2: a lighter grey teal top over a wider ochre horizon (the sky curve, SmogSkyCurve)
+            Haze = new Color(0.55f, 0.40f, 0.26f, 0.10f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
+            Saturation = 0f,
+            Facade = true, ShadowTint = new Color(0.62f, 0.66f, 0.72f), PaperTint = 0.1f, Grade = new Vector4(0.32f, 1.22f, 0.85f, 0.03f),
+            BloomThreshold = HlNeonPost.DayThreshold, BloomIntensity = HlNeonPost.DayIntensity, BloomScatter = HlNeonPost.DayScatter, BloomTint = HlNeonPost.DayTint, LutWeight = 0f,
+            PostExposure = SmogExposure,   // the flat look has no _HlGrade: the Volume's exposure is the gain 0.85 there (about -0.23 EV)
+        };
+        /// Post exposure (EV) of the smog day under the flat look (0.85 gain is -0.23 EV; a little more for the flat look's pale bands).
+        public const float SmogExposure = -0.3f;
+        /// Smog dusk: the brown amber horizon with no pink; the dusk between the smog day and the smog night.
+        public static readonly HlLook.LookValues SmogDusk = new HlLook.LookValues
+        {
+            FogColor = new Color(0.20f, 0.15f, 0.11f), FogStart = 90f, FogEnd = 500f,
+            Ambient = new Color(0.20f, 0.20f, 0.25f), Background = new Color(0.20f, 0.15f, 0.12f),
+            Key = HlPalette.Hex("ffa07a"), KeyIntensity = 0.6f,
+            SkyTop = new Color(0.09f, 0.10f, 0.13f), SkyBottom = new Color(0.50f, 0.30f, 0.18f),
+            Haze = new Color(0.5f, 0.32f, 0.2f, 0.12f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
+            Saturation = -9f,
+            Facade = true, ShadowTint = new Color(0.56f, 0.58f, 0.68f), PaperTint = 0.08f, Grade = new Vector4(0.36f, 1.3f, 0.85f, 0.04f),
+            BloomThreshold = 1.05f, BloomIntensity = 0.95f, BloomScatter = 0.6f, BloomTint = new Color(1f, 0.78f, 0.7f), LutWeight = 0.2f,
+        };
+        /// Smog night: near-black air with a sodium-brown horizon, no pink or cyan (Lobes 0), a dim cool key. Bloom, LUT and saturation are the shared night's.
+        public static readonly HlLook.LookValues SmogNight = new HlLook.LookValues
+        {
+            FogColor = new Color(0.09f, 0.07f, 0.055f), FogStart = 100f, FogEnd = 520f,
+            Ambient = new Color(0.14f, 0.15f, 0.20f), Background = new Color(0.04f, 0.035f, 0.035f),
+            Key = new Color(0.62f, 0.68f, 0.78f), KeyIntensity = 0.45f,
+            SkyTop = new Color(0.035f, 0.04f, 0.05f), SkyBottom = new Color(0.20f, 0.135f, 0.085f),
+            Haze = new Color(0.34f, 0.22f, 0.12f, 0.2f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
+            Saturation = -18f,
+            Facade = true, ShadowTint = new Color(0.50f, 0.52f, 0.64f), PaperTint = 0.05f, Grade = new Vector4(0.36f, 1.34f, 0.85f, 0.03f),
+            BloomThreshold = HlNeonPost.BloomThreshold, BloomIntensity = HlNeonPost.BloomIntensity, BloomScatter = HlNeonPost.BloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = HlNeonMath.LutContribution,
+        };
+        /// The smog sky: cumulus and the sun disc off (the weight the ink pass multiplies its day sky by). At t the day sky weight is
+        /// 1 - smoothstep(0.05, 0.5, t) as ever; with the smog on it is 0 (no clouds, no sun at any blend).
+        public static float DaySkyWeight(float t, bool smog) => smog ? 0f : 1f - Smooth(0.05f, 0.5f, t);
+        /// The smog look shows: a Foundry raid (not the Undercity) with `look smog` on.
+        public static bool SmogFor(bool foundry, bool undercity) => foundry && !undercity && Hardlight.Runtime.Dressing.LookProfile.Smog;
+        /// The built-in fog share the flat look mixes into a surface (HlInkLit: 0.35 + this): +0.25 under the smog, 0 otherwise.
+        public const float SmogFlatFog = 0.25f;
+        /// The smog sky's gradient curve (HlInkOutline: h = pow(h, this); 0 = the plain gradient): the ochre horizon fills the lower third of the sky and the teal comes in high.
+        public const float SmogSkyCurve = 3.0f;
+        /// Round 3: the Volume under the smog. Global saturation (ColorAdjustments, points) so the street's teal, yellow and red stop shouting
+        /// (the flat look otherwise forces 0), and a neutral split toning (a faint warm grey, balance 0) in place of the Volume's violet.
+        public const float SmogSaturation = -25f;
+        public static readonly Color SmogShadows = new Color(0.50f, 0.50f, 0.50f), SmogHighlights = new Color(0.52f, 0.50f, 0.47f);
+        /// The Volume's saturation for a look: the smog's when it shows, else s (what the caller computed).
+        public static float VolumeSaturation(bool smog, float s) => smog ? SmogSaturation : s;
+
         static Color C(Color a, Color b, float u)   // a linear-space lerp of two sRGB colours
         {
             if (u <= 0f) return a; if (u >= 1f) return b;
@@ -99,10 +162,12 @@ namespace Hardlight.Runtime.Feel
         /// The same with the district's night: the Undercity (look swarm S3) ends on HlLook.UndercityNight, every other district on HlLook.Night.
         public static HlLook.LookValues Blend(float t, bool foundry, bool undercity)
         {
-            var d = foundry && FoundryDayOn ? FoundryDay : HlLook.Day; var n = undercity ? HlLook.UndercityNight : HlLook.Night;
+            bool smog = SmogFor(foundry, undercity);
+            var d = smog ? SmogDay : foundry && FoundryDayOn ? FoundryDay : HlLook.Day; var n = smog ? SmogNight : undercity ? HlLook.UndercityNight : HlLook.Night;
+            var dusk = smog ? SmogDusk : Dusk;
             if (!(t > 0f)) return d;        // also NaN
             if (t >= 1f) return n;
-            bool lo = t < 0.5f; var a = lo ? d : Dusk; var b = lo ? Dusk : n; float u = lo ? t * 2f : (t - 0.5f) * 2f;
+            bool lo = t < 0.5f; var a = lo ? d : dusk; var b = lo ? dusk : n; float u = lo ? t * 2f : (t - 0.5f) * 2f;
             var r = new HlLook.LookValues
             {
                 FogColor = C(a.FogColor, b.FogColor, u), FogStart = L(a.FogStart, b.FogStart, u), FogEnd = L(a.FogEnd, b.FogEnd, u),

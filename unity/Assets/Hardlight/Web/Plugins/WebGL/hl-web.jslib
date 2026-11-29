@@ -28,11 +28,12 @@ mergeInto(LibraryManager.library, {
     if (!Module.hlWeb) Module.hlWeb = { next: 1, status: {} };
     Module.hlWeb.gameRel = performance.now();
   },
-  HlWebTakeEscLike: function () {
+  $hlWebKeys: function () {
     if (!Module.hlWeb) Module.hlWeb = { next: 1, status: {} };
     var w = Module.hlWeb;
     if (!w.keys) {
-      w.keys = { esc: 0, locked: false };
+      var lockedNow = !!document.pointerLockElement;
+      w.keys = { esc: 0, locked: false, ptrLocked: lockedNow, ptrLockedAt: 0 };
       var k = w.keys, kb = navigator.keyboard;
       var hasLock = !!(kb && kb.lock && kb.unlock);
       // A tab regaining focus or visibility makes the browser drop or re-fire pointer lock and fullscreen events that are not an Esc:
@@ -53,15 +54,54 @@ mergeInto(LibraryManager.library, {
           k.locked = false;
         }
       };
+      var zeroMove = function (e) {
+        try {
+          Object.defineProperty(e, 'movementX', { value: 0, configurable: true });
+          Object.defineProperty(e, 'movementY', { value: 0, configurable: true });
+        } catch (err) { }
+      };
+      var clearMove = function (e) {
+        if (e.movementX || e.movementY) zeroMove(e);
+      };
+      // Unity WebGL reads e.movementX/Y on mousedown, mouseup and wheel too; zero them so clicks never inject cursor jumps.
+      window.addEventListener('mousedown', clearMove, true);
+      window.addEventListener('mouseup', clearMove, true);
+      window.addEventListener('wheel', clearMove, true);
+      // Drop pre-lock deltas, lock-entry center-warp spikes (< 60 ms), and single-event browser warp spikes (> 300 px).
+      window.addEventListener('mousemove', function (e) {
+        var mx = e.movementX, my = e.movementY;
+        if (!mx && !my) return;
+        if (!document.pointerLockElement || (k.ptrLockedAt && (performance.now() - k.ptrLockedAt) < 60)
+            || !Number.isFinite(mx) || !Number.isFinite(my) || Math.abs(mx) > 300 || Math.abs(my) > 300) {
+          zeroMove(e);
+        }
+      }, true);
       document.addEventListener('fullscreenchange', onFs);
       document.addEventListener('webkitfullscreenchange', onFs);
       document.addEventListener('pointerlockchange', function () {
+        var was = k.ptrLocked;
+        k.ptrLocked = !!document.pointerLockElement;
+        k.ptrLockedAt = k.ptrLocked ? (!was ? performance.now() : k.ptrLockedAt) : 0;
         var mine = w.gameRel && (performance.now() - w.gameRel) < 500;   // the game released the pointer itself (HlWebGameReleased)
         if (!document.pointerLockElement && document.hasFocus() && !k.locked && !mine && !quiet()) k.esc++;
       });
+      document.addEventListener('pointerlockerror', function () {
+        k.ptrLocked = false;
+        k.ptrLockedAt = 0;
+      });
       if (fsEl()) onFs();
     }
+    return w;
+  },
+  HlWebTakeEscLike__deps: ['$hlWebKeys'],
+  HlWebTakeEscLike: function () {
+    var w = hlWebKeys();
     var n = w.keys.esc; w.keys.esc = 0;
     return n;
+  },
+  HlWebPointerLocked__deps: ['$hlWebKeys'],
+  HlWebPointerLocked: function () {
+    var k = hlWebKeys().keys;
+    return (document.pointerLockElement && (!k.ptrLockedAt || (performance.now() - k.ptrLockedAt) >= 50)) ? 1 : 0;
   }
 });

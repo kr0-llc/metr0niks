@@ -45,6 +45,7 @@ namespace Hardlight.Gen
         public MissionLayout Mission;                     // the raids' spots: null for the Undercity, set by FoundryGen
         public UndercityLayout Under;                     // the Undercity's lots, walled block and terrace mound (UndercityGen, Undercity pass B; null elsewhere). Not hashed; read by the views and by pickSpawn's first wave (seed-derived rects): a rule that reads it must hash what it reads
         public FoundryLevel Foundry;                      // the Foundry Belt's layout (FoundryGen; null elsewhere). Not hashed; read by the views and the hazard rules: a rule that reads it must hash what it reads (hardlight-tdd.md, Foundry kit slice 2)
+        public InteriorSet Interiors = InteriorSet.Empty;   // Foundry interiors (TDD-D55, ext.interiors of an authored map): the roofed halls' record. Never null, not hashed; read by the views and by a rule that hashes what it reads
         public VoxelGrid Grid;
         public readonly List<Mark> Marks = new List<Mark>();
         public readonly List<Span> Spans = new List<Span>();

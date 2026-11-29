@@ -54,7 +54,7 @@ namespace Hardlight.Tests
                     bool sign = it.Kind == HlDressing.Kind.Graffiti || it.Kind == HlDressing.Kind.BladeSign || it.Kind == HlDressing.Kind.FasciaSign || it.Kind == HlDressing.Kind.VerticalSign;
                     if (!sign || it.Ad || it.Word <= 0 || it.Word > SignWords.All.Length) continue;
                     var w = SignWords.All[it.Word - 1];
-                    if (w.PinkZero || w.Faction != SignFaction.Shop) continue;
+                    if (w.PinkZero || w.Faction != SignFaction.Shop || HlDressing.EggBuilding(it.Bkey)) continue;   // the Krew's egg building is pink
                     words++;
                     Color.RGBToHSV(it.Colour, out float h, out float s, out _);
                     Assert.IsTrue(s < 0.25f || h * 360f <= 50f || h * 360f >= 350f, $"seed {seed}: {w.En} {it.Kind} in {it.Colour}");

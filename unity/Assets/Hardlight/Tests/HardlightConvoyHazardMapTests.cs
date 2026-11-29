@@ -154,5 +154,40 @@ namespace Hardlight.Tests
             Assert.IsTrue(lines.Any(l => l.StartsWith("H7") && l.Contains("reachable from")), "H7 can be shot from the lane\n" + string.Join("\n", lines));
             Assert.IsTrue(lines.Any(l => l.StartsWith("H8") && l.Contains("reachable from")), "H8 can be shot from the lane\n" + string.Join("\n", lines));
         }
+
+        // 2026-11-24 (Convoy thread's act 3 re-measure): every hazard is tripped by real minigun rounds from a lane stand a mech fits on, aimed at the
+        // trigger's centre from the muzzle (the old L13 lint cast from 4.5 m and stopped 1.5 m short, so a lamp behind the lane wall passed).
+        [Test, Timeout(900000)]
+        public void EveryMapHazard_IsTrippedByRealRoundsFromALaneStand()
+        {
+            var lines = new List<string>(); var bad = new List<string>();
+            var names = Make().Hazards.Select(h => h.Rec.Name).ToList();
+            foreach (var name in names)
+            {
+                var r = Make(); var hz = Find(r, name);
+                if (!FindStand(r, hz.Rec, out float sx, out float sz, out float f, out string why)) { bad.Add($"{name}: {why}"); continue; }
+                bool ok = FireAt(r, hz, sx, sz, f);
+                lines.Add($"{name}: stand ({sx:0},{sz:0}) {(ok ? "tripped" : "NOT tripped")}"); if (!ok) bad.Add($"{name} not tripped from ({sx:0},{sz:0})");
+            }
+            TestContext.WriteLine(string.Join("\n", lines));
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad) + "\n" + string.Join("\n", lines));
+        }
+
+        // H5 from where a pilot stands beside the truck when door D6's second walker comes out (truck about z 280 on the x 200 leg).
+        [Test, Timeout(900000)]
+        public void H5_IsTrippedFromTheLaneBesideTheTruck_Z280To310()
+        {
+            var tripped = new List<string>(); var missed = new List<string>();
+            foreach (float z in new[] { 280f, 290f, 300f, 310f })
+                foreach (float x in new[] { 194f, 198f, 204f })
+                {
+                    var r = Make(); var hz = Find(r, "H5");
+                    float f = r.FloorAt(x, z, r.Move.MechRadius, r.Truck.Y + 0.5f);
+                    if (r.Blocked(x, z, f, r.Move.MechRadius, r.Move.MechHeight)) { missed.Add($"({x},{z}) closed"); continue; }
+                    (FireAt(r, hz, x, z, f) ? tripped : missed).Add($"({x},{z})");
+                }
+            TestContext.WriteLine("tripped " + string.Join(" ", tripped) + "; missed " + string.Join(" ", missed));
+            Assert.GreaterOrEqual(tripped.Count, 6, "tripped " + string.Join(" ", tripped) + "; missed " + string.Join(" ", missed));
+        }
     }
 }

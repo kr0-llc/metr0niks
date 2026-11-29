@@ -125,7 +125,9 @@ namespace Hardlight.Gen.Maps
                 FoundryMapMissions.SpotMarks(spec, flv);   // GDD-D197: the map's relays through RelaySites.PlaceAuthored
                 return flv;
             }
-            return RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
+            var ulv = RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
+            ulv.Interiors = MapInteriors.Read(spec);   // TDD-D55: read, never hashed
+            return ulv;
         }
 
         /// <summary>The fixed stream the not-yet-authored parts (podium, uplink area, vault and relay sites) are drawn from.</summary>

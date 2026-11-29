@@ -130,16 +130,18 @@ Shader "Hardlight/InkLit"
             float4 _InkShadowTint;
             float4 _InkHatchColor;
             float _InkNetsight;
-            float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y street height, z source count, w strength (the night blend)
+            float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y the floor the mech last stood on (only the hologram smear reads it; no light switches on the mech's height), z source count, w strength (the night blend)
             float4 _HlWetCam;       // xyz the camera position, w how much the camera faces the plaza (the hologram's lobe)
             float4 _HlWetK;         // S3 close: x the hologram's red streak in puddles (default 1), y the thin rim on one puddle in four (default 0)
-            float4 _HlLamp[8];      // the nearest lamp heads: xyz position, w 1 when used (a warm pool on the wall beside each)
+            float4 _HlLamp[8];      // the nearest lamp heads to the focus: xyz position, w the fade level 0..1 (a warm pool on the road under it and on the wall beside it)
+            float4 _HlLampF[8];     // x the lamp's foot height (its road pool lights only the surface near it)
             float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
             float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)
             float4 _HlWetPos[32];   // a lit source: xyz its foot on the street, w its lobe length (m)
             float4 _HlWetCol[32];   // rgb its colour, a the lobe's half width (m)
             float4 _HlStreetNightTint;   // dev knob: rgb tint of the Undercity street at full night, w 1 to use it (0: the built-in)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
+            float _HlSmogFog;       // `look smog` (Foundry only, HlLook): extra built-in fog share on the flat look; 0 = today
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
             float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeedOf Raid.Seed and level, the same on both co-op machines)
@@ -174,8 +176,13 @@ Shader "Hardlight/InkLit"
             uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
             uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
             int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
+            // S1: the day cells' accent colours: pink and cyan everywhere, warm white and amber in the Undercity (Undercity materials: _KitGround is set only on them)
+            float3 HlDayPink() { return _KitGround > 0.001 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.31, 0.6); }
+            float3 HlDayCyan() { return _KitGround > 0.001 ? float3(1.0, 0.62, 0.25) : float3(0.27, 0.88, 1.0); }
             float3 HlWindow(uint seed, int row, int cell, float dist, float wt, bool plain)
             {
+                plain = plain || _KitGround > 0.001;   // S1: on an Undercity material (DistrictView and the kit set _KitGround only there) an accent run is warm white: violet and cyan are the Krew's, not a window's. Every other district keeps its accents exactly.
+
                 int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
                 int x = cell + sh;
                 int blk = HlFloorDiv(x, 11);
@@ -199,12 +206,15 @@ Shader "Hardlight/InkLit"
                 return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0) * smoothstep(rs * 0.75, rs * 0.75 + 0.25, wt);
             }
 
-            // the puddle field (HlWeather.PuddleNoise's twin): a fine noise (2 to 8 m patches) under a coarse one (which streets are damper)
-            float HlPuddleVal(float2 p)
+            // the puddle mask (HlWeather.PuddleValue's twin, uclook fix2): two low-frequency noises (33 m and 14 m) averaged, so puddles are few and large, plus a bias toward a street's
+            // edge from HlNightPools' kerb map (R8, 1 m a texel: 1 at a kerb or wall foot, 0 six metres in; off above 3 m, so a podium or a roof has none). 0 to 1, soft edge.
+            TEXTURE2D(_HlKerbTex); SAMPLER(sampler_HlKerbTex); float4 _HlKerbRect;   // xy 1/size, z the bias, w 1 when a map is set
+            float HlPuddleMask(float2 p, float y)
             {
                 float c = 0.5 + 0.25 * sin(p.x * 0.19 + 1.3 * sin(p.y * 0.13)) + 0.25 * sin(p.y * 0.21 + 1.1 * sin(p.x * 0.17));
-                float f = 0.5 + 0.25 * sin(p.x * 0.83 + 1.7 * sin(p.y * 0.61)) + 0.25 * sin(p.y * 0.97 + 1.3 * sin(p.x * 0.71));
-                return 0.7 * f + 0.3 * c;
+                float m = 0.5 + 0.25 * sin(p.x * 0.43 + 1.5 * sin(p.y * 0.31)) + 0.25 * sin(p.y * 0.47 + 1.2 * sin(p.x * 0.37));
+                float k = _HlKerbRect.w > 0.5 ? SAMPLE_TEXTURE2D_LOD(_HlKerbTex, sampler_HlKerbTex, p * _HlKerbRect.xy, 0).r * (1.0 - smoothstep(1.6, 3.0, y)) : 0.0;
+                return smoothstep(0.78, 0.83, 0.5 * c + 0.5 * m + _HlKerbRect.z * k);
             }
 
             half4 frag (Varyings i) : SV_Target
@@ -368,7 +378,7 @@ Shader "Hardlight/InkLit"
                         bool stateWin = _StateWindows > 0.5 && fkind > 1.5 && fkind < 5.5;   // clinic, transit, State annex, megacorp: warm and white lights only
                         // day cells on walls only (_SeeThrough 1), as the night rooms below: HlOutskirts' slabs (_SeeThrough 0) carry their own
                         // scheduled window ribbons, so their facade no longer lights pink and cyan cells by day and none at night (look pass 2026-11-21)
-                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (stateWin ? (k7f > 0.91 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.78, 0.5)) : (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5)))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (stateWin ? (k7f > 0.91 ? float3(1.0, 0.95, 0.85) : float3(1.0, 0.78, 0.5)) : (k7f > 0.95 ? HlDayPink() : (k7f > 0.91 ? HlDayCyan() : float3(1.0, 0.78, 0.5)))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                         if (_HlNeon.x > 0.001)
                             winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, stateWin);
                         albedo = lerp(albedo, ink, saturate(fo.lines * fade));
@@ -403,7 +413,7 @@ Shader "Hardlight/InkLit"
                     albedo = lerp(albedo, albedo * float3(0.72, 0.74, 0.86), saturate(inVent + inAc) * above * fade);
                     float k7 = frac(cr * 7.3);
                     // the old day cells fade out as the lit rooms come in (HlDayNight.DayCells); both are the same pixel, so no switch pops
-                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? HlDayPink() : (k7 > 0.91 ? HlDayCyan() : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                     if (_HlNeon.x > 0.001)
                         // runs that bloom, own fade to 160 m; walls only (_SeeThrough 1): an actor (mech, enemy, _SeeThrough 0) never gets lit rooms
                         winGlow += inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x, false);
@@ -547,16 +557,18 @@ Shader "Hardlight/InkLit"
 
                 // wet street (S3 round 5): the street surface itself throws back the nearest lit sources, an additive dashed lobe from each source's foot
                 // toward the camera, narrow, a puddle mask over it. Surface only (no geometry stands on the street), world only (never an actor), night only.
-                if (_HlWet.x > 0.5 && n.y > 0.9 && abs(ws.y - _HlWet.y) < 0.6 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)
+                if (_HlWet.x > 0.5 && n.y > 0.9 && (asuint(unity_RenderingLayer.x) & 0x300u) == 0u)   // any up-facing world surface: never gated on the mech's height (a jump, a jet or a roof climb must not take the street's lights)
                 {
-                    float puddle = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz));                 // 2 to 8 m patches, crisp edge, about a fifth of the road
+                    float puddle = HlPuddleMask(ws.xz, ws.y);                                    // large, few, gathered at kerbs and wall feet (about 6% of mid-street, 20% at an edge)
                     float wetMask = 0.06 + 0.94 * puddle;                                        // smears live in the puddles only
                     // water reads DARKER than the road; its brightness is only what it reflects (the spill, the lamps, the hologram). The road outside is untouched.
-                    c *= lerp(1.0, 0.72, puddle * _HlWet.w);
+                    // uclook fix1: on a podium, a deck or a roof (above the street's 2 m) the same patches read as leopard camouflage on a big flat slab: there they are a soft hint of wet (30%)
+                    float puddleK = 1.0 - 0.7 * smoothstep(2.0, 6.0, ws.y);
+                    c *= lerp(1.0, 0.84, puddle * _HlWet.w * puddleK);
                     if (_HlWetK.y > 0.001)
                     {
                         float2 toC = _HlWetCam.xz - ws.xz; toC = toC / max(length(toC), 0.5);
-                        float pc2 = smoothstep(0.66, 0.675, HlPuddleVal(ws.xz + toC * 0.35));
+                        float pc2 = HlPuddleMask(ws.xz + toC * 0.35, ws.y);
                         float rimCell = frac(sin(dot(floor(ws.xz / 7.0), float2(12.9898, 78.233))) * 43758.5453);
                         c += float3(0.045, 0.075, 0.105) * (puddle * (1.0 - pc2) * step(0.75, rimCell) * smoothstep(0.2, 0.6, 0.5 + 0.5 * sin(dot(ws.xz, float2(0.9, 0.7)) * 1.3 + rimCell * 40.0)) * _HlWetK.y * _HlWet.w);
                     }
@@ -565,6 +577,7 @@ Shader "Hardlight/InkLit"
                     {
                         if (wi >= (int)_HlWet.z) break;
                         float4 sp = _HlWetPos[wi]; float4 sc = _HlWetCol[wi];
+                        if (abs(ws.y - sp.y) > 1.0) continue;   // a source lights the surface at its own foot height: a street lamp its street, a roof's source its roof, wherever the mech is
                         float2 dc = _HlWetCam.xz - sp.xz; float dl = length(dc);
                         if (dl < 3.0) continue;
                         dc /= dl;
@@ -575,7 +588,7 @@ Shader "Hardlight/InkLit"
                         if (al < 0.0 || al > L) continue;
                         float rv = frac(sin(dot(sp.xz, float2(12.9898, 78.233))) * 43758.5453);   // a fixed pick per source: its own length and strength
                         float rs = frac(rv * 7.31);
-                        float ratio = max(_HlWetCam.y - _HlWet.y, 0.5) / max(dl, 1.0);           // camera height over the distance: steep (chase) is large, grazing (hero) is small
+                        float ratio = max(_HlWetCam.y - ws.y, 0.5) / max(dl, 1.0);           // camera height over the distance: steep (chase) is large, grazing (hero) is small
                         float Lcap = lerp(28.0, 12.0, smoothstep(0.15, 0.7, ratio));             // about 12 m from the play camera, long from a low lens
                         float Ls = min(L * (0.6 + 0.55 * rv), Lcap);
                         if (al > Ls) continue;
@@ -587,7 +600,7 @@ Shader "Hardlight/InkLit"
                         wetAdd += sc.rgb * (lobe * head * rip * pow(1.0 - t, 2.0) * 1.4 * (0.7 + 0.5 * rs));
                     }
                     // the hologram's red on streets that run toward the plaza: one faint long lobe from the camera's ground toward it
-                    if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01)
+                    if (_HlWetCam.w > 0.01 && _HlHoloCol.a > 0.01 && abs(ws.y - _HlWet.y) < 1.5)   // the smear lies on the floor the mech last stood on (a jump keeps it)
                     {
                         float2 dh = _HlHolo.xz - _HlWetCam.xz; float dhl = max(length(dh), 1.0); dh /= dhl;
                         float2 hv = ws.xz - _HlWetCam.xz; float hal = dot(hv, dh);
@@ -606,9 +619,9 @@ Shader "Hardlight/InkLit"
                     // every lamp head lays a round warm pool on the road under it
                     [unroll] for (int gi = 0; gi < 8; gi++)
                     {
-                        float4 gp = _HlLamp[gi]; if (gp.w < 0.5) continue;
+                        float4 gp = _HlLamp[gi]; if (gp.w < 0.002 || abs(ws.y - _HlLampF[gi].x) > 1.0) continue;
                         float2 gv = ws.xz - gp.xz;
-                        wetAdd += float3(1.0, 0.55, 0.16) * (exp(-dot(gv, gv) / 14.0) * 0.55);
+                        wetAdd += float3(1.0, 0.55, 0.16) * (exp(-dot(gv, gv) / 14.0) * 0.55 * gp.w);
                     }
                     float spillPart = 1.0;
                     wetAdd *= lerp(1.0, wetMask, 0.55);   // the spill and the pools show everywhere, the smears most in puddles
@@ -622,9 +635,9 @@ Shader "Hardlight/InkLit"
                     float3 lw = float3(0, 0, 0);
                     [unroll] for (int li = 0; li < 8; li++)
                     {
-                        float4 lp = _HlLamp[li]; if (lp.w < 0.5) continue;
+                        float4 lp = _HlLamp[li]; if (lp.w < 0.002) continue;
                         float3 lv = lp.xyz - ws; float ld = max(length(lv), 0.5);
-                        lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0));
+                        lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0) * lp.w);
                     }
                     c += lw * (0.9 * _HlWet.w);
                 }
@@ -655,7 +668,7 @@ Shader "Hardlight/InkLit"
                     c += _SkinTag.rgb * _SkinRim * (smoothstep(0.62, 0.7, fr) * 0.6 + smoothstep(0.82, 0.88, fr) * 0.6);
                 }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
-                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
+                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35 + _HlSmogFog) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
 
                 if (_InkNetsight > 0.001)
                 {

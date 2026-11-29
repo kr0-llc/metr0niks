@@ -141,3 +141,55 @@ Readings:
 - The late wall: every late death is on the act 3 leg, rolling from checkpoint 2 to the dock (stop 9), at route metres 740-840, 4 to 8 walkers within 30 m, killed by rams (70-110 of the pilot's ram damage after cp2, shots 8-50). Clamps are rarely on; the truck is still at 400-900 when the pilot dies. Walkers pile up on that long leg faster than a solo pilot can kill them, and the 12 m ring keeps the pilot in their reach.
 - The early pod hurts: the detour costs the truck (4 of 10 trucks destroyed). The 18 m ring does not help either (8 deaths).
 - Only ram wind-up x1.5 delivered once (1/10).
+
+## Rerun E, act 3 levers (2026-11-24 02:16-03:20Z, protocol 96 tree, Unity batchmode (Mono) through utest; levers off on main; tuning-runs/2026-11-23-convoy-r2-sweep-e.jsonl)
+
+| 10 seeds | cp2 | delivered | pilot died | trucks lost | truck end | runners' share | dock clock |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| solo base | 10 | 0 | 8 | 2 | 0.36 | 25% | - |
+| a1: solo act 3 drops 0.75 (count and interval) | 10 | 0 | 10 | 0 | 0.47 | 23% | - |
+| a2: solo act 3 drops 0.5 | 10 | 0 | 8 | 2 | 0.47 | 21% | - |
+| b: solo ram wind-up x1.5 all mission | 7 | 0 | 7 | 3 | 0.41 | 25% | - |
+| a1 + b | 7 | 0 | 9 | 1 | 0.59 | 30% | - |
+| c4: solo act 3 live leg-walker cap 4 | 10 | 0 | 7 | 3 | 0.44 | 22% | - |
+| pair base (ConvoyBot) | 10 | 10 | 0 | 0 | 0.56 | 4% | 203 s every run |
+| pair a1 + b | 10 | 10 | 0 | 0 | 0.56 | 4% | 203 s (identical: the knobs are solo-gated) |
+
+- No config lands solo delivery in 2 to 8 of 10: every group delivers 0. Halving act 3's drops or capping live leg walkers at 4 does not stop the deaths, so the act 3 drop rate is not the wall either.
+- Walkers do accumulate on that leg (no live cap existed; drops come on their timer), but capping them at 4 changes deaths only from 8 to 7.
+- Next question for the design: what else is on the act 3 leg for a solo pilot (garrisons ahead, set ambushes, the sniper, act 3 markers' drops, clampers), and whether the scripted ace's truck tether makes act 3 unwinnable for it rather than for a person. A hands-on solo playtest of act 3 is the cheapest next check.
+
+## Rerun F, the solo act 3 stagger (GDD-D195 (11) Proposed; 2026-11-24 07:52-08:42Z, protocol 101, Unity; tuning-runs/2026-11-24-convoy-r2-sweep-f.jsonl)
+
+| Solo, 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | dock clock | seed 4 act 3 pieces (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 9 | 0 | 9 | 1 | 0.62 | 24% | - | 355, 361, 393, 396, 430, 440, 453, 463, 475 |
+| stagger 30 s | 9 | 1 | 6 | 3 | 0.40 | 24% | 292 | 355, 385, 431, 461, 491, 521, 582, 602 |
+| stagger 20 s | 9 | 0 | 10 | 0 | 0.64 | 21% | - | 355, 375 |
+| stagger 30 s and ram wind-up x1.5 | 7 | 2 | 5 | 2 | 0.59 | 24% | 292, 300 | 353, 383, 427, 457, 490, 520, 583, 603 |
+
+- The stagger spaces the pieces (30 s steps through 521; one 20 s gap at 582-602 is a piece outside the gate, likely a marker or stop drop). Deaths move later (400-614 s). 30 s with the slower wind-up reaches 2/10, the bottom of the target; the clock is not the limit (292-300 s at the dock).
+
+## Rerun G, with H5 and H7 moved (7ceba132, protocol 102; hands trip on one runner; tuning-runs/2026-11-24-convoy-r2-sweep-g.jsonl)
+
+| Solo, 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | hazard kills |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 9 | 0 | 10 | 0 | 0.50 | 25% | 39/477 (8%) |
+| stagger 30 s | 9 | 0 | 7 | 3 | 0.40 | 25% | 36/460 (8%) |
+| stagger 30 s and ram wind-up x1.5 | 7 | 1 | 6 | 2 | 0.75 | 23% | 30/477 (6%) |
+
+Per hazard (base; fires, kills, runners crossing armed): H1 2, 3, 2; H2a 8, 8, 8; H2b 5, 0, 12; H3 4, 12, 5; H4 0; H5 4, 1, 17; H6 2, 3, 5; H7 3, 0, 2; H8 7, 12, 12. H8 now works (12 kills). H5 sits on the pack (17 runners crossed armed) but kills 1 in 4 fires: the pour (25 a second, 8 s) does not kill a 192 hp walker that walks through it. With the stagger, H5 never fired (the pack arrives in smaller groups, under the hands' threshold).
+- H5 alone does not get solo into 2-8/10 (0/10); H5 with the stagger and the slower wind-up gives 1/10 (2/10 in rerun F: noise at 10 seeds).
+
+## Rerun H, the pour x2 (GDD-D195 (12) Proposed; 2026-11-24 10:15-10:54Z, protocol 103, Unity; tuning-runs/2026-11-24-convoy-r2-sweep-h.jsonl)
+
+| Solo, 10 seeds | cp2 | delivered | died | trucks lost | truck end | runners | hazard kills | walker seconds in a live pour (median) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 9 | 0 | 10 | 0 | 0.50 | 25% | 39/477 (8%) | 3.6 (35 walkers) |
+| stagger 30 s | 9 | 0 | 7 | 3 | 0.40 | 25% | 36/460 (8%) | 4.5 (21) |
+| pour x2 | 9 | 0 | 7 | 3 | 0.24 | 31% | 39/526 (7%) | 2.8 (32) |
+| **stagger 30 s and pour x2** | 9 | **3** | 6 | 1 | 0.50 | 19% | 33/558 (6%) | 2.8 (16) |
+
+- Walkers spend 2.8 to 4.5 s in a live pour (measured), so 25 a second does 70-110 of a walker's 192: the pour alone cannot kill what crosses it; x2 does 140-225.
+- Stagger 30 s with pour x2 is the first config in target: 3/10 solo deliveries, the truck still ends at half (0.50) and runners deal 19% (inside 15-40%).
+- The hazard share stays 6-8%: H5's lamp is behind the lane wall (playtest) and it only fires under the bot's crowd rule; that is the Foundry map thread's fix.

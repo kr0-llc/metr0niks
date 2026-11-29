@@ -2100,15 +2100,8 @@ namespace Hardlight.Gen.Tests
             foreach (var h in hz)
             {
                 if (h.Kind != "pour" && h.Kind != "drop" && h.Kind != "sweep") bad.Add($"{h.Id} kind {h.Kind}");
-                double tx = h.Trigger[0] + 0.5, ty = h.Trigger[1] + 0.5, tz = h.Trigger[2] + 0.5; bool seen = false;
-                for (int i = 0; i < lane.Count && !seen; i += 2)
-                {
-                    var s = lane[i]; if (Sq(s[0] - tx) + Sq(s[1] - tz) > 100 * 100) continue;
-                    for (int off = -6; off <= 6 && !seen; off += 3)
-                        foreach (var (ox, oz) in new[] { (off, 0), (0, off) })
-                            if (!seen && Los(g, s[0] + ox + 0.5, 4.5, s[1] + oz + 0.5, tx, ty, tz, 1.5)) seen = true;
-                }
-                if (!seen) bad.Add($"{h.Id} trigger not seen from the lane");
+                bool seen = ShotStands(g, h.Trigger, lane, 70).Count > 0;
+                if (!seen) bad.Add($"{h.Id} trigger not shootable from the lane (muzzle height, through voxels, into its 3 m box)");
                 if (h.Kind != "drop") continue;
                 var sealedDoors = new List<string>();
                 foreach (var d in doors)
@@ -2124,6 +2117,74 @@ namespace Hardlight.Gen.Tests
                 if (got != want) bad.Add($"{h.Id} seals [{got}], wants [{want}]");
             }
             Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // A real shot at a hazard trigger, as RaidCombat.Muzzle and RaidConvoyHazards.segBox see it (2026-11-24: L13 used to cast from 4.5 m to the
+        // voxel's centre and stop 1.5 m short of it, from any lane point 100 m round, so a lamp on top of a pillar behind the lane wall passed while a
+        // pilot's minigun hit the wall; and it read the grid one voxel up (1 + floor(y)) while the sim's Raycast and the trigger box use the grid's own y,
+        // so a box half inside a pillar's top passed). The muzzle: feet + EyeHeight (7 x MechScale 0.65) - 1.2 x 0.65 up, 4 x 0.65 forward and 2.8 x 0.65 right of
+        // a mech facing the aim; the target: the trigger's 3 m box centred on the record (TX = x - 1.5 ...) padded 0.3 m. Aim points: the box's centre
+        // and its four side and top/bottom middles. A stand is a lane sample within `range` m, 0 or +-3 or +-6 m across the lane (beside the truck).
+        // Returns the stands (x, z) that put at least one shot into the box before a voxel stops it.
+        static List<int[]> ShotStands(VoxelGrid g, int[] trigger, List<int[]> lane, double range)
+        {
+            const double S = 0.65, MuzzleUp = 7 * S - 1.2 * S, Fwd = 4 * S, Side = 2.8 * S, Half = 1.5 + 0.3;
+            double cx = trigger[0], cy = trigger[1], cz = trigger[2];
+            var aims = new[] { (0.0, 0.0, 0.0), (1.2, 0.0, 0.0), (-1.2, 0.0, 0.0), (0.0, 0.0, 1.2), (0.0, 0.0, -1.2), (0.0, 1.2, 0.0), (0.0, -1.2, 0.0) };
+            var o = new List<int[]>();
+            foreach (var s in lane)
+                for (int off = -6; off <= 6; off += 3)
+                    foreach (var (ox, oz) in new[] { (off, 0), (0, off) })
+                    {
+                        if (off == 0 && oz != 0) continue;
+                        double fx = s[0] + ox + 0.5, fz = s[1] + oz + 0.5;
+                        if (Sq(fx - cx) + Sq(fz - cz) > range * range) continue;
+                        if (g.Get((int)Math.Floor(fx), 0, (int)Math.Floor(fz)) == 0 || g.Get((int)Math.Floor(fx), 1, (int)Math.Floor(fz)) != 0) continue;   // floor under, air at the feet
+                        bool hit = false;
+                        foreach (var (ax, ay, az) in aims)
+                        {
+                            double tx = cx + ax, ty = cy + ay, tz = cz + az, hx = tx - fx, hz = tz - fz, hl = Math.Sqrt(hx * hx + hz * hz);
+                            if (hl < 1e-6) continue;
+                            double ux = hx / hl, uz = hz / hl;
+                            double mx = fx + ux * Fwd - uz * Side, my = 1 + MuzzleUp, mz = fz + uz * Fwd + ux * Side;   // feet on the street's top (grid y 1)
+                            double dx = tx - mx, dy = ty - my, dz = tz - mz, len = Math.Sqrt(dx * dx + dy * dy + dz * dz); int n = (int)(len / 0.1) + 1;
+                            for (int k = 1; k <= n; k++)
+                            {
+                                double t = (double)k / n, x = mx + dx * t, y = my + dy * t, z = mz + dz * t;
+                                if (Math.Abs(x - cx) <= Half && Math.Abs(y - cy) <= Half && Math.Abs(z - cz) <= Half) { hit = true; break; }
+                                if (g.Get((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z)) != 0) break;   // the sim's frame: VoxelGrid.Raycast reads Get(x, floor(y), z)
+                            }
+                            if (hit) break;
+                        }
+                        if (hit) o.Add(new[] { s[0] + ox, s[1] + oz });
+                    }
+            return o;
+        }
+
+        // Report: per hazard, how many lane stands within 70 m put a shot into its trigger box, and the nearest one.
+        [Test, Timeout(900000)]
+        public void L13b_HazardTriggerShotReport()
+        {
+            var g = F.Level.Grid; var lane = FileSamples(); var sb = new StringBuilder();
+            foreach (var h in FoundryMapMissions.Hazards(spec))
+            {
+                var st = ShotStands(g, h.Trigger, lane, 70);
+                int[] near = null; double nd = 1e9;
+                foreach (var p in st) { double d = Math.Sqrt(Sq(p[0] - h.Trigger[0]) + Sq(p[1] - h.Trigger[2])); if (d < nd) { nd = d; near = p; } }
+                sb.AppendLine($"{h.Id} trigger {h.Trigger[0]},{h.Trigger[1]},{h.Trigger[2]}: {st.Count} stands" + (near != null ? $", nearest {near[0]},{near[1]} at {nd:0} m" : ""));
+            }
+            TestContext.Out.WriteLine(sb.ToString());
+        }
+
+        // H5 (Convoy thread, 2026-11-24): its lamp is shot from the lane beside the truck at z 280 to 310 on the x 200 leg, where a pilot stands
+        // when door D6's second walker comes out.
+        [Test]
+        public void L13c_H5sLampIsShotFromTheLaneByTheRejoin()
+        {
+            var g = F.Level.Grid; var h = FoundryMapMissions.Hazards(spec).Find(q => q.Id == "H5");
+            var leg = new List<int[]>(); for (int z = 280; z <= 310; z += 2) leg.Add(new[] { 200, z });
+            var st = ShotStands(g, h.Trigger, leg, 70);
+            Assert.GreaterOrEqual(st.Count, 6, "H5's lamp shot from the lane at z 280 to 310: " + string.Join(" ", st.ConvertAll(p => p[0] + "," + p[1])));
         }
 
         // L14: the inner-corner chamfers: no voxel 1 to LaneClearH m up within 8 m of the filleted path at any of the six fillets.

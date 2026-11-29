@@ -209,6 +209,129 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(host); if (root != null) Object.DestroyImmediate(root); }
         }
 
+        // ---------------------------------------------------------------- F4: `look smog` (bigger plumes, roof flues)
+
+        static List<KitBuildingInfo> Roofs()
+        {
+            var l = new List<KitBuildingInfo>();
+            for (int i = 0; i < 9; i++) l.Add(new KitBuildingInfo { Kind = KitBuilding.Hall, Rect = new Hardlight.Gen.Rect2(40 + i * 60, 100 + (i % 3) * 90, 90 + i * 60, 160 + (i % 3) * 90), Height = 22 + i % 3 * 4 });
+            l.Add(new KitBuildingInfo { Kind = KitBuilding.ScaleHouse, Rect = new Hardlight.Gen.Rect2(300, 20, 316, 36), Height = 8 });
+            l.Add(new KitBuildingInfo { Kind = KitBuilding.Shed, Rect = new Hardlight.Gen.Rect2(10, 10, 40, 40), Height = 12 });
+            return l;
+        }
+
+        [Test]
+        public void SmogOff_IsTodaysSizesAndSources()
+        {
+            var off = FoundrySmoke.Sources(false, false, Roofs());
+            Assert.That(off.Count, Is.EqualTo(6), "no flues, no extra sources with smog off");
+            Assert.That(off.All(s => !s.Smog && s.Kind != SmokeKind.Flue));
+            var k = FoundrySmoke.Look(SmokeKind.Smoke, 5f, false);
+            Assert.That(k.Size0, Is.EqualTo(6f)); Assert.That(k.Size1, Is.EqualTo(21f)); Assert.That(k.Rise, Is.EqualTo(55f)); Assert.That(k.Life, Is.EqualTo(11f));
+            Assert.That(FoundrySmoke.PuffsOf(SmokeKind.Smoke, false, false), Is.EqualTo(FoundrySmoke.SmokePuffs));
+            var m = new Mesh();
+            try
+            {
+                int plain = FoundrySmoke.Fill(m, false), flat = FoundrySmoke.Fill(m, false, false, Roofs());
+                Assert.That(flat, Is.EqualTo(plain), "smog off ignores the roofs: the same mesh as today");
+                Assert.That(plain, Is.EqualTo(70));
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void SmogOn_BiggerPlumes_RoofFlues20mUp_UnderMaxPuffs()
+        {
+            var k = FoundrySmoke.Look(SmokeKind.Smoke, 5f, true);
+            Assert.That(k.Size0, Is.EqualTo(12f)); Assert.That(k.Size1, Is.EqualTo(45f)); Assert.That(k.Rise, Is.EqualTo(140f)); Assert.That(k.Life, Is.EqualTo(22f));
+            Assert.That(FoundrySmoke.Look(SmokeKind.Vapour, 10f, true).Size1, Is.GreaterThan(FoundrySmoke.Look(SmokeKind.Vapour, 10f, false).Size1 * 1.8f), "vapour to match");
+            foreach (bool low in new[] { false, true })
+            {
+                var src = FoundrySmoke.Sources(low, true, Roofs());
+                var flues = src.Where(s => s.Kind == SmokeKind.Flue).ToList();
+                Assert.That(flues.Count, Is.InRange(4, 6), "four to six roof flues");
+                Assert.That(src.Count(s => s.Kind != SmokeKind.Flue), Is.EqualTo(low ? 5 : 6), "the heroes' sources stay");
+                Assert.That(src.All(s => s.Smog));
+                foreach (var f in flues)
+                {
+                    Assert.That(f.Mouth.y, Is.GreaterThanOrEqualTo(FoundrySmoke.FlueMouthMin), "mouth 20 m or more over the street");
+                    Assert.That(f.Mouth.x, Is.InRange(0, W)); Assert.That(f.Mouth.z, Is.InRange(0, D));
+                    int si = src.IndexOf(f); int n = FoundrySmoke.PuffsOf(f, low);
+                    for (int p = 0; p < n; p++)
+                    {
+                        FoundrySmoke.PuffOf(si, p, n, out _, out float seed);
+                        for (int a = 0; a <= 64; a++)
+                        {
+                            float aa = a / 64f; float bottom = FoundrySmoke.CentreAt(f, seed, aa).y - FoundrySmoke.RadiusAt(f, aa);
+                            Assert.That(bottom, Is.GreaterThanOrEqualTo(FoundrySmoke.FlueBottomMin), $"flue puff {p} age {aa}: stays over a unit's sight line");
+                        }
+                    }
+                }
+                var m = new Mesh();
+                try
+                {
+                    int n = FoundrySmoke.Fill(m, low, true, Roofs());
+                    Assert.That(n, Is.LessThanOrEqualTo(FoundrySmoke.MaxPuffs));
+                    Assert.That(m.vertexCount, Is.EqualTo(n * 4));
+                    if (!low) Assert.That(n, Is.GreaterThan(70), "more puffs than today, one mesh");
+                    Debug.Log($"[smoke] smog low {low}: {n} puffs");
+                }
+                finally { Object.DestroyImmediate(m); }
+            }
+            Assert.That(FoundrySmoke.Sources(false, true, null).Count(s => s.Kind == SmokeKind.Flue), Is.EqualTo(0), "no kit plan, no flues");
+        }
+
+        [Test]
+        public void SmogOn_HeroPlumes_StayPastTheGridEdge_OrHigh()
+        {
+            var m = new Mesh();
+            try
+            {
+                foreach (bool low in new[] { false, true })
+                {
+                    var src = FoundrySmoke.Sources(low, true, Roofs());
+                    for (int si = 0; si < src.Count; si++)
+                    {
+                        var s = src[si]; if (s.Kind == SmokeKind.Flue) continue;
+                        int n = FoundrySmoke.PuffsOf(s, low);
+                        for (int p = 0; p < n; p++)
+                        {
+                            FoundrySmoke.PuffOf(si, p, n, out _, out float seed);
+                            for (int a = 0; a <= 64; a++)
+                            {
+                                float aa = a / 64f; var c = FoundrySmoke.CentreAt(s, seed, aa); float r = FoundrySmoke.RadiusAt(s, aa);
+                                float ox = Mathf.Max(Mathf.Max(-c.x, c.x - W), 0f), oz = Mathf.Max(Mathf.Max(-c.z, c.z - D), 0f);
+                                bool past = Mathf.Sqrt(ox * ox + oz * oz) - r >= PastEdge, high = c.y - r >= 60f;
+                                Assert.That(past || high, Is.True, $"{s.Hero} puff {p} age {aa:0.00}: centre {c} r {r:0.0} is over the grid and low");
+                            }
+                        }
+                    }
+                    FoundrySmoke.Fill(m, low, true, Roofs());
+                    var b = m.bounds;
+                    foreach (var s in src)
+                    {
+                        var k = FoundrySmoke.Look(s);
+                        for (int a = 0; a <= 16; a++) { float aa = a / 16f; var box = new Bounds(FoundrySmoke.CentreAt(s, 0.5f, aa), Vector3.one * (2f * FoundrySmoke.RadiusAt(s, aa))); Assert.That(b.Contains(box.min) && b.Contains(box.max), Is.True, $"{s.Kind} inside the mesh bounds"); }
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void Mounted_SmogRebuildsTheMeshWithTheFlues_AndOffRestoresToday()
+        {
+            var host = new GameObject("smoke host"); var root = new GameObject("foundry heroes");
+            try
+            {
+                var smoke = host.AddComponent<HlSmoke>(); var plan = new KitPlanResult(); plan.Buildings.AddRange(Roofs());
+                smoke.Sync(true, root, false, false); int today = smoke.Puffs;
+                smoke.Sync(true, root, false, false, true, plan); Assert.That(smoke.Puffs, Is.GreaterThan(today));
+                smoke.Sync(true, root, false, false, false, plan); Assert.That(smoke.Puffs, Is.EqualTo(today), "smog off: today's mesh");
+            }
+            finally { Object.DestroyImmediate(host); if (root != null) Object.DestroyImmediate(root); }
+        }
+
         [Test]
         public void Colours_StayOffTheNeonAndTheStateRed()
         {

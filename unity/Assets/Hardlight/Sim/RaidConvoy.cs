@@ -58,6 +58,10 @@ namespace Hardlight.Sim
         float[][] routeX, routeZ; float[] routeLen;            // branch A (0) and B (1), a sample every metre
         float dropT, exitT; int segCount, lastDone = -1, reached;
         int[] stopGarr; int[][] legRecipe; int[] legFired; int legDrawn;
+        float pieceT = -1e9f;   // SoloAct3Stagger: the raid clock when the last act 3 set piece landed (hashed only while the stagger is on)
+        bool staggerOn => Mechs.Count == 1 && Tune.SoloAct3Stagger > 0f && Act >= 3;
+        bool pieceWaits => staggerOn && Clock - pieceT < Tune.SoloAct3Stagger;
+        void pieceLanded() { if (staggerOn) pieceT = Clock; }
         bool bulwarkSpawned, sniperSpawned, tickSpawned, eliteOn;
         bool lastTruckRolling; byte lastTruckWhy = 255;
         float nearT;                                           // the stay-near grace left (a rolling truck keeps rolling a moment after the last mech leaves the radius)
@@ -486,7 +490,8 @@ namespace Hardlight.Sim
                 bool solo3 = Mechs.Count == 1 && Act >= 3;   // measurement levers, off by default
                 if (solo3 && Tune.SoloAct3Drops < 1f && Tune.SoloAct3Drops > 0f) dropT /= Tune.SoloAct3Drops;
                 int legWalkers = 0; if (solo3 && Tune.SoloAct3LiveCap > 0) foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Walker && e.Site < 0) legWalkers++;
-                if (!(solo3 && Tune.SoloAct3LiveCap > 0 && legWalkers >= Tune.SoloAct3LiveCap)) segmentDrop();
+                if (pieceWaits) dropT = 0.5f;   // GDD-D195 (11): the drop waits for the stagger, then lands
+                else if (!(solo3 && Tune.SoloAct3LiveCap > 0 && legWalkers >= Tune.SoloAct3LiveCap)) { segmentDrop(); pieceLanded(); }
             }
             updateLegBeats();
         }
@@ -508,17 +513,18 @@ namespace Hardlight.Sim
             for (int k = 0; k < 2 && k < Tune.AmbushesPerLeg; k++)
             {
                 if ((legFired[leg] & (1 << k)) != 0 || at < (k == 0 ? Tune.AmbushAt1 : Tune.AmbushAt2)) continue;
+                if (pieceWaits) break;
                 legFired[leg] |= 1 << k;
-                ambush(legRecipe[leg][k], leg);
+                ambush(legRecipe[leg][k], leg); pieceLanded();
                 break;
             }
             // the newcomers (GF-4): the first Bulwark stands in the avenue ahead on the stop 3 to 4 leg
             // GDD-D161 (GF-2): not solo unless SoloLeg3Bulwark (a solo pilot meets it in the act 3 drops)
             if (HlRoster.BulwarksOn && leg == 3 && !bulwarkSpawned && at >= 0.20f) { bulwarkSpawned = true; if (Mechs.Count > 1 || Tune.SoloLeg3Bulwark != 0) spawnAhead(EnemyKind.Bulwark, false, 50f, 0f); }
             // branch A is the heavy ambush: roof snipers both sides
-            if (leg == 4 && Branch == 1 && (legFired[leg] & 4) == 0 && at >= 0.45f)
+            if (leg == 4 && Branch == 1 && (legFired[leg] & 4) == 0 && at >= 0.45f && !pieceWaits)
             {
-                legFired[leg] |= 4;
+                legFired[leg] |= 4; pieceLanded();
                 for (int i = 0; i < 2; i++) if (sniperOnNow()) spawnSniper(); else spawnAhead(EnemyKind.Drone, false, 45f, 0f);
                 spawnAhead(EnemyKind.Walker, false, 40f, 6f); spawnAhead(EnemyKind.Walker, false, 40f, -6f);
             }
@@ -729,6 +735,7 @@ namespace Hardlight.Sim
             h.F(nearT); h.F(restT); h.B(restOn); h.B(shuntPend);
             foreach (var lr in legRecipe) if (lr != null) { h.U((ulong)(lr[0] + 1)); h.U((ulong)(lr[1] + 1)); } else h.U(0);
             foreach (int f in legFired) h.U((ulong)f);
+            if (Mechs.Count == 1 && Tune.SoloAct3Stagger > 0f) h.F(pieceT);   // solo only: a team's hash does not carry it
             if (Cp != null) { h.U((ulong)Cp.No); h.U((ulong)Cp.Next); h.U((ulong)Cp.Phase); h.F(Cp.Arc); h.F(Cp.Armor); h.U((ulong)Cp.Branch); h.U((ulong)Cp.Lifts); h.F(Cp.Fill); h.B(Cp.Loaded); h.U((ulong)Cp.Act); }
             HashStops(ref h);
             HashRace(ref h);

@@ -1,0 +1,32 @@
+using System;
+using System.IO;
+using System.Text;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    public class HardlightRuntimeProbe2Tests
+    {
+        [Test]
+        public void ProbeFloatExpressions()
+        {
+            var rnd = new Random(5);
+            long dSqrtPlain = 0, dSqrtCast = 0, dAdd = 0, dAddCast = 0, dMulChain = 0, dMulChainCast = 0;
+            for (int i = 0; i < 20000; i++)
+            {
+                float dx = (float)(rnd.NextDouble() * 10 - 5), dz = (float)(rnd.NextDouble() * 10 - 5), acc = (float)(rnd.NextDouble() * 50), dt = 1f / 60f, vz = (float)(rnd.NextDouble() * 8);
+                float d1 = (float)Math.Sqrt(dx * dx + dz * dz);
+                float sq = dx * dx; float sz = dz * dz; float sum = sq + sz;
+                float d2 = (float)Math.Sqrt(sum);
+                if (d1 != d2) dSqrtPlain++;
+                float v1 = vz; v1 += dz / d1 * acc * dt;
+                float q = dz / d1; float q2 = q * acc; float q3 = q2 * dt; float v2 = vz + q3;
+                if (v1 != v2) dAdd++;
+                float a = dx * acc * dt + dz;
+                float m1 = dx * acc; float m2 = m1 * dt; float a2 = m2 + dz;
+                if (a != a2) dMulChain++;
+            }
+            File.WriteAllText((Environment.GetEnvironmentVariable("PROBE_OUT") ?? "/tmp/probe2-") + "x", "sqrtSumDiff=" + dSqrtPlain + " addChainDiff=" + dAdd + " mulChainDiff=" + dMulChain + "\n");
+        }
+    }
+}
