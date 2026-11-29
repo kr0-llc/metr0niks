@@ -29,6 +29,14 @@ oom=$(journalctl -k --since "@$(( $(cat "$gone") - 600 ))" --no-pager -q 2>/dev/
 say "reopening Claude desktop (gone since $(date -Id -d "@$(cat "$gone")")T$(date +%H:%M:%S -d "@$(cat "$gone")")); $mem; $eds Unity Editors; ${oom:-no OOM kill in the kernel log}"
 [ $dry = 1 ] && { say "  (dry run, not reopened)"; exit 0; }
 echo "$now" >> "$restarts"; rm -f "$gone"
-gtk-launch com.anthropic.Claude >/dev/null 2>&1 || setsid -f claude-desktop >/dev/null 2>&1
+# 2026-11-25: the app kept closing itself because its GPU helper failed to start ("[gpu-recovery] ... terminal crash loop,
+# action: exit" in ~/.config/Claude/logs/main.log), so every reopen died within a minute. After a GPU crash loop, reopen with the
+# GPU off (software rendering: slower UI, same sessions).
+if tail -c 2000000 "$HOME/.config/Claude/logs/main.log" 2>/dev/null | grep -q 'gpu-recovery.*terminal crash loop'; then
+  say "  last exit was a GPU crash loop: reopening with --disable-gpu"
+  setsid -f claude-desktop --disable-gpu >/dev/null 2>&1
+else
+  gtk-launch com.anthropic.Claude >/dev/null 2>&1 || setsid -f claude-desktop >/dev/null 2>&1
+fi
 sleep 20
 if pgrep -u "$USER" -f '^/usr/lib/claude-desktop/claude-desktop' >/dev/null; then say "  reopened"; else say "  still not running after 20 s"; fi
