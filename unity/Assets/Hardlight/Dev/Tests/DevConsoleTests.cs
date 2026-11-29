@@ -758,7 +758,7 @@ namespace Hardlight.Tests.Dev
                 StringAssert.Contains("heroes on", c.Run("look heroes on")); Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Heroes);
                 Assert.AreEqual("look heroes ", c.Complete("look hero"));
                 Assert.AreEqual("look heroes o", c.Complete("look heroes "), "on and off share their first letter");
-                StringAssert.Contains(" heroes smoke;", c.Run("help"));   // the help lists the switches in order; smoke follows heroes since the Foundry smoke (78032283)
+                StringAssert.Contains(" heroes smoke smog;", c.Run("help"));   // the help lists the switches in order; smoke follows heroes since the Foundry smoke (78032283), smog follows smoke (0bd83511)
                 StringAssert.Contains("heroes on|off", c.Run("look frobnicate on"));
             }
             finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
