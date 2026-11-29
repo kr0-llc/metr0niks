@@ -6,6 +6,7 @@
   grounded_in: [faction.government, char.spooky-j]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
+  accepted: "kr0, 2026-11-29, Review Desk mark accept; stays proposed until its grounding entries are canon"
 - id: bark.spooky-j-gemini.2
   kind: bark
   speaker: "Spooky J"
@@ -14,14 +15,7 @@
   grounded_in: [place.garage, char.spooky-j]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
-- id: bark.spooky-j-gemini.3
-  kind: bark
-  speaker: "Spooky J"
-  context: "Garage, at the rack and the gantry"
-  text: "My old colleagues would kill for this algorithm."
-  grounded_in: [char.spooky-j]
-  status: proposed
-  source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
+  accepted: "kr0, 2026-11-29, Review Desk mark accept (kr0 saw it grounded in place.chop-shop; the grounding was renamed to place.garage the same day, text unchanged)"
 - id: bark.spooky-j-gemini.4
   kind: bark
   speaker: "Spooky J"
@@ -30,22 +24,7 @@
   grounded_in: [char.spooky-j]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
-- id: bark.spooky-j-gemini.5
-  kind: bark
-  speaker: "Spooky J"
-  context: "Garage, at the rack and the gantry"
-  text: "Cyan plating hides the thermal vents perfectly."
-  grounded_in: [faction.crew, char.spooky-j]
-  status: proposed
-  source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
-- id: bark.spooky-j-gemini.6
-  kind: bark
-  speaker: "Spooky J"
-  context: "Garage, at the rack and the gantry"
-  text: "Grey hairs mean I know this mechanism, pilot."
-  grounded_in: [char.spooky-j]
-  status: proposed
-  source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
+  accepted: "kr0, 2026-11-29, Review Desk mark accept"
 - id: bark.spooky-j-gemini.7
   kind: bark
   speaker: "Spooky J"
@@ -54,11 +33,4 @@
   grounded_in: [char.spooky-j]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
-- id: bark.spooky-j-gemini.8
-  kind: bark
-  speaker: "Spooky J"
-  context: "Garage, at the rack and the gantry"
-  text: "Dark gunmetal plating needs a complete pink respray."
-  grounded_in: [faction.government, faction.crew, place.garage]
-  status: proposed
-  source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
+  accepted: "kr0, 2026-11-29, Review Desk mark accept"

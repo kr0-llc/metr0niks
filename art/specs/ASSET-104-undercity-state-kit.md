@@ -2,7 +2,7 @@
 id: ASSET-104
 name: Undercity State kit (podium fortress, camera masts, drone docks, State screens), kitbashed
 category: level
-status: review
+status: retired
 owner: tech-artist
 lore_ids: [faction.government, place.the-city]
 target: mesh
@@ -15,7 +15,7 @@ reference_images: [art/levels/megacity/canon/state-propaganda-v1.jpg]
 reference_approved_by: kr0
 canon: []
 tags: [undercity, state, fortress, surveillance, camera, drone-dock, screen, kitbash, draft, hardlight]
-updated: 2026-11-23
+updated: 2026-11-29
 ---
 
 ## Why
@@ -40,8 +40,8 @@ None: no model. The script is the record: `art/hardlight/kit/kitbash/blender/sta
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-23 | hand, Blender 5.3 | none | 0 | 6 pieces, preview `art/drafts/ASSET-104/r1/state-sheet.jpg`, in-game captures `art/hardlight/playtest/undercity-look-s8/` |
+| r1 | 2026-11-23 | hand, Blender 5.3 | none | 0 | 6 pieces, preview `art/drafts/ASSET-104/_retired/r1/state-sheet.jpg`, in-game captures `art/hardlight/playtest/undercity-look-s8/` |
 
 ## kr0's marks
 
-None yet. Draft: pushed on branch `uclook-s8`, not on the Review Desk.
+- 2026-11-29 (Review Desk, ASSET-104): drop. No note. The r1 preview sheet moved to `art/drafts/ASSET-104/_retired/r1/`. The six GLBs under `unity/Assets/Hardlight/Art/Kitbash/state/` and the build script are still used by the Undercity State dressing in the game; whether to pull them out is kr0's call (asked 2026-11-29).

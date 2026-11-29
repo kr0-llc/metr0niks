@@ -2,7 +2,7 @@
 id: ASSET-106
 name: Foundry megafactory kit (enclosed melt hall shell, overhead ladle crane, melt and cast floor machines, catwalks and grated floors, pipe walls and fume ducts, outdoor pipe sea and skyline, works faces for the kr0 kit)
 category: level
-status: spec
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,10 +13,10 @@ model: "Blender 5.3 bpy scripts on the ASSET-081 roles and the F trim atlas (no 
 credit_budget: 20
 reference_images: [art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png]
 reference_approved_by: kr0   # all four are canon by kr0's keep (ASSET-079, ASSET-085, ASSET-093); kr0's own megafactory refs (art/hardlight/refs/2026-11-24-megafactory-kr0/) are the direction for kinds of structure and scale only, never copied
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-megahall-sheet-v1.png, art/levels/foundry-belt/canon/kit-fume-ducts-sheet-v1.png, art/levels/foundry-belt/canon/kit-megaworks-sheet-v1.png]
 tags: [foundry, industrial, megafactory, interior, melt-hall, crane, ladle, eaf, caster, catwalk, grating, pipe-wall, fume-duct, pipe-sea, gas-holder, chimney, skyline, kit, blender, mesh, hardlight]
 canon_tags: []
-updated: 2026-11-24
+updated: 2026-11-29
 ---
 
 ## Why
@@ -50,7 +50,7 @@ From `art/hardlight/playtest/2026-11-24-foundry-screencast/contact-sheet.jpg` an
 - **Span-parametric pieces** (trusses, crane bridge, hanging catwalk) are built at spans 32, 40 and 48 m from one script, with the span in the id (`-s40`).
 - **Free-standing frame** for every structure, crane and machine: origin at the footprint centre on y 0, +Z forward. Wall and roof pieces keep the ASSET-081 frames.
 - **Budgets:** wall bays `bay` 80 / 16 and piers `pier` 120 / 24 from `kit_common`. Clutter under 1.2 m has no LOD1. Structures use LOD0 / LOD1 / LOD2 as in ASSET-095 to ASSET-098, with the numbers below as caps.
-- **Drafts:** `art/drafts/ASSET-106/meshes/<pkg>/`, sheets `art/drafts/ASSET-106/r1/<pkg>-sheet.png`. Every sheet adds one assembled scene: an 8 m mech block and a 1.8 m pilot inside a 40 m melt hall bay at the gameplay camera, plus a 3/4 view.
+- **Drafts:** `art/drafts/ASSET-106/meshes/<pkg>/`, sheets `art/drafts/ASSET-106/r1/<pkg>-sheet.png` (r1 sheets now canon in `art/levels/foundry-belt/canon/`). Every sheet adds one assembled scene: an 8 m mech block and a 1.8 m pilot inside a 40 m melt hall bay at the gameplay camera, plus a 3/4 view.
 
 ## Packages (one Blender agent run each)
 
@@ -189,4 +189,4 @@ None yet. P0's prompt will be saved as `art/prompts/ASSET-106-r1.txt` before any
 
 ## kr0's marks
 
-None yet.
+- 2026-11-29 (Review Desk, ASSET-106): keep. No note, no images starred; the three r1 preview sheets moved to canon as `art/levels/foundry-belt/canon/kit-megahall-sheet-v1.png` (hall), `kit-fume-ducts-sheet-v1.png` (ducts) and `kit-megaworks-sheet-v1.png` (megaworks). The GLBs stay in `art/drafts/ASSET-106/meshes/` where the kit pipeline wrote them. The Foundry mega factory stream stays on hold.

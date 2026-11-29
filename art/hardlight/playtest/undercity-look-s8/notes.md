@@ -30,7 +30,7 @@ Dressing only (kr0, question 2): nothing here detects, blocks, collides, hashes 
 - Night: cones, red slots and dock lights are emissive and constant; no night schedule yet. Rain not checked.
 - Fortress masses read as plain gunmetal blocks at 4.5k tris each; S5's cel pass may want them calmer.
 - Podium towers (Megacorp kind) are deliberately not clad.
-- Draft status: ASSET-104 spec (review), sheet `art/drafts/ASSET-104/r1/state-sheet.jpg`. Pushed on the branch, not on the Review Desk, never canon.
+- Draft status: ASSET-104 spec (review), sheet `art/drafts/ASSET-104/_retired/r1/state-sheet.jpg` (kr0 dropped ASSET-104 on 2026-11-29).
 - INDEX.md rows for the lead: `art/specs/ASSET-104-undercity-state-kit.md`; `art/hardlight/kit/kitbash/blender/state/build_state.py`; `art/hardlight/playtest/undercity-look-s8/notes.md`.
 
 ## Captures

@@ -14,7 +14,7 @@ credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/industrial-assembly-bay-v1.jpg, art/levels/foundry-belt/canon/industrial-blast-furnace-v1.jpg, art/levels/foundry-belt/canon/industrial-pipe-run-v1.jpg, art/levels/foundry-belt/canon/industrial-key-street-v1.jpg, art/levels/foundry-belt/canon/industrial-cooling-tower-v1.jpg]
 canon: []
 tags: [foundry, industrial, megafactory, megahall, interior, critique, gap-list, kit, blender, proposal, hardlight]
-updated: 2026-11-24
+updated: 2026-11-29
 ---
 
 **Proposal, nothing here is decided.** `status: spec` because `npm test` (`tests/art/spec-check.mjs`) allows only spec, drafting, review, canon, retired, and needs an `ASSET-NNN-` file name: this is the next free id, ASSET-105. Read it as "proposed". The numbers ASSET-106 to 112 below are suggestions; each package takes the next free id when it starts.
@@ -248,4 +248,4 @@ None. This spec generates nothing. The reference runs in section 4 get their own
 
 ## kr0's marks
 
-None yet.
+- 2026-11-29 (Review Desk, ASSET-105): keep. No note. This is a proposal with no images, so nothing moves to canon and the status stays `spec`; read it as kr0's accepted critique and gap list for the Foundry mega factory work, which stays on hold.
