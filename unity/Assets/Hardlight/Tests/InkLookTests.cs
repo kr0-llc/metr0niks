@@ -70,8 +70,10 @@ namespace Hardlight.Tests
         public void FlatLook_GivesTheWorldItsOwnCleanerPaletteAndKeepsStateColours()
         {
             var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            bool uc = Hardlight.Runtime.Dressing.BoardPalette.UndercityLevel, fg = Hardlight.Runtime.Dressing.BoardPalette.FoundryGround;
             try
             {
+                Hardlight.Runtime.Dressing.BoardPalette.UndercityLevel = false; Hardlight.Runtime.Dressing.BoardPalette.FoundryGround = false;
                 Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);
                 var inkStreet = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
                 var inkSlate = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Slate, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
@@ -86,7 +88,7 @@ namespace Hardlight.Tests
                 Assert.That(Hardlight.Runtime.Dressing.BoardPalette.FlatBase(Hardlight.Gen.Ink.Stone, Color.black), Is.EqualTo(Hardlight.Runtime.StatePalette.Grey), "State grey stays canon");
                 Assert.That(Hardlight.Runtime.Dressing.BoardPalette.FlatBase(Hardlight.Gen.Ink.Rail, Color.black), Is.EqualTo(Hardlight.Runtime.StatePalette.Gunmetal), "State gunmetal stays canon");
             }
-            finally { Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); }
+            finally { Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); Hardlight.Runtime.Dressing.BoardPalette.UndercityLevel = uc; Hardlight.Runtime.Dressing.BoardPalette.FoundryGround = fg; }
         }
 
         [Test]

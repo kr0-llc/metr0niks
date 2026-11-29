@@ -158,8 +158,16 @@ function landing() {
   const wrap = document.createElement("div"); wrap.className = "acct-land";
   wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "acct-land-h");
   wrap.innerHTML = `<div class="acct-card">
-      <h2 id="acct-land-h">HOW DO YOU WANT TO PLAY?</h2>
-      <p>The game is loading behind this.</p>
+      <div class="acct-desk">
+        <div class="acct-desk-row"><b>DESKTOP STANDALONE</b><span>RECOMMENDED · 60+ FPS</span></div>
+        <p>Browser performance is limited by WebGL (~30 FPS). Download the desktop app for smooth 60+ FPS and responsive controls.</p>
+        <div class="acct-desk-actions">
+          <a class="acct-btn acct-dl" href="downloads/Metr0niks-Hardlight-win64.zip" download>DOWNLOAD WINDOWS (.ZIP)</a>
+          <a class="acct-btn" href="downloads/Metr0niks-Hardlight-mac.zip" download>DOWNLOAD MAC (.ZIP)</a>
+        </div>
+      </div>
+      <h2 id="acct-land-h">HOW DO YOU WANT TO PLAY IN BROWSER?</h2>
+      <p>The web build is loading behind this.</p>
       <div class="acct-opts">
         <button type="button" class="acct-opt" data-k="google"><b>SIGN IN WITH GOOGLE</b><span>Your save is kept in the cloud. Pick it up in any browser.</span></button>
         <button type="button" class="acct-opt" data-k="guest"><b>PLAY AS GUEST</b><span>No account. Your save stays in this browser only.</span></button>
@@ -219,11 +227,13 @@ function render(sync) {
     top.insertBefore(chip, top.querySelector(".badge"));
   }
   chip.textContent = "";
+  const dlWin = document.createElement("a"); dlWin.className = "acct-btn acct-dl"; dlWin.href = "downloads/Metr0niks-Hardlight-win64.zip"; dlWin.download = "";
+  dlWin.textContent = "Download Desktop"; dlWin.title = "Recommended: download standalone desktop build for 60+ FPS";
   const label = document.createElement("span"); label.className = "acct-who";
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "acct-btn";
   if (!fb) {
     label.textContent = "Guest · saves in this browser";
-    chip.append(label); return;
+    chip.append(dlWin, label); return;
   }
   if (st.mode === "google") {
     label.textContent = st.name + (lastSync === "failed" ? " · cloud save failed" : " · cloud save on");
@@ -232,7 +242,7 @@ function render(sync) {
     label.textContent = "Guest";
     btn.textContent = "Sign in with Google"; btn.title = "Keep your save in the cloud and play from any browser"; btn.onclick = () => signIn();
   }
-  chip.append(label, btn);
+  chip.append(dlWin, label, btn);
 }
 function notice(text) {
   if (!note) { note = document.createElement("div"); note.className = "acct-note"; note.setAttribute("role", "status"); document.body.appendChild(note); }

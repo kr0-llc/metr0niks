@@ -276,36 +276,37 @@ Shader "Hardlight/InkOutline"
 
                 if (!sky)
                 {
-                    // look 4: graded in perceptual (gamma) space, so the thresholds mean what they say. The board is a quiet slate:
-                    // mid values, muted colour, near-black ink only in lines and the deepest recesses (HlGrade knobs below).
-                    float3 colIn = col;
-                    float3 pc = pow(max(col, 0.0), 0.4545);
-                    float plum = dot(pc, float3(0.299, 0.587, 0.114));
-                    pc = lerp(pc, smoothstep(0.0, 1.0, pc), _HlGrade.x);                 // S-curve amount
-                    pc = lerp(plum.xxx, pc, _HlGrade.y * (1.0 + 0.12 * actorIn));             // saturation (v2: actors a touch more)
-                    pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45 * (1.0 - actorIn));   // darks lean slate-blue (v2: not on actors, finding 7)
-                    pc = lerp(pc, pc * float3(1.06, 1.02, 0.94), smoothstep(0.55, 0.95, plum) * 0.5); // lights lean cream
-                    pc = pc * _HlGrade.z + _HlGrade.w;                                     // gain, lift
-                    if (_HlNeon.y < 0.999)
+                    if (_HlFlat.x <= 0.5)
                     {
-                        // neon grade (HlNeonMath.NeonDesat): the base desaturation the Volume did (-18) now lives here, so light keeps its
-                        // chroma: a pixel with a channel over 1.55 (signs, lasers, windows, lamp heads) is not desaturated; the knee starts at 1.25,
-                        // above a key-lit white facade and an ordinary spill pool
-                        float emit = smoothstep(1.25, 1.55, max(col.r, max(col.g, col.b)));
-                        float nl = dot(pc, float3(0.299, 0.587, 0.114));
-                        pc = lerp(nl.xxx, pc, lerp(_HlNeon.y, 1.0, emit));
+                        // look 4: graded in perceptual (gamma) space, so the thresholds mean what they say. The board is a quiet slate:
+                        // mid values, muted colour, near-black ink only in lines and the deepest recesses (HlGrade knobs below).
+                        float3 pc = pow(max(col, 0.0), 0.4545);
+                        float plum = dot(pc, float3(0.299, 0.587, 0.114));
+                        pc = lerp(pc, smoothstep(0.0, 1.0, pc), _HlGrade.x);                 // S-curve amount
+                        pc = lerp(plum.xxx, pc, _HlGrade.y * (1.0 + 0.12 * actorIn));             // saturation (v2: actors a touch more)
+                        pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45 * (1.0 - actorIn));   // darks lean slate-blue (v2: not on actors, finding 7)
+                        pc = lerp(pc, pc * float3(1.06, 1.02, 0.94), smoothstep(0.55, 0.95, plum) * 0.5); // lights lean cream
+                        pc = pc * _HlGrade.z + _HlGrade.w;                                     // gain, lift
+                        if (_HlNeon.y < 0.999)
+                        {
+                            // neon grade (HlNeonMath.NeonDesat): the base desaturation the Volume did (-18) now lives here, so light keeps its
+                            // chroma: a pixel with a channel over 1.55 (signs, lasers, windows, lamp heads) is not desaturated; the knee starts at 1.25,
+                            // above a key-lit white facade and an ordinary spill pool
+                            float emit = smoothstep(1.25, 1.55, max(col.r, max(col.g, col.b)));
+                            float nl = dot(pc, float3(0.299, 0.587, 0.114));
+                            pc = lerp(nl.xxx, pc, lerp(_HlNeon.y, 1.0, emit));
+                        }
+                        pc *= 1.0 - 0.22 * smoothstep(0.6, 1.0, pc);                           // the boards have no pure white: a soft shoulder
+                        // hatching in the deepest shadows only: pen strokes in screen space
+                        float dark = smoothstep(_HlHatch.x, _HlHatch.y, plum) * (1.0 - _InkNetsight) * (v2 ? 0.0 : 1.0);   // v2: no screen-space hatch; InkLit hatches from SSAO (finding 5)
+                        float hs = 7.0 + 3.0 * step(plum, 0.18);
+                        float hd = (pxPos.x + pxPos.y) / hs + InkNoise2(pxPos / 31.0 + t * 1.7) * 1.4;
+                        float stroke = 1.0 - smoothstep(0.16, 0.30, abs(frac(hd) - 0.5) * 2.0);
+                        float cross = 1.0 - smoothstep(0.14, 0.26, abs(frac((pxPos.x - pxPos.y) / (hs * 1.3) + 0.37) - 0.5) * 2.0);
+                        float hh = max(stroke, cross * step(plum, _HlHatch.y + 0.04));
+                        pc = lerp(pc, pow(_InkLineColor.rgb, 0.4545) * 1.4, hh * dark * _HlHatch.z * saturate(1.6 - cd / 140.0));
+                        col = pow(max(pc, 0.0), 2.2);
                     }
-                    pc *= 1.0 - 0.22 * smoothstep(0.6, 1.0, pc);                           // the boards have no pure white: a soft shoulder
-                    // hatching in the deepest shadows only: pen strokes in screen space
-                    float dark = smoothstep(_HlHatch.x, _HlHatch.y, plum) * (1.0 - _InkNetsight) * (v2 ? 0.0 : 1.0);   // v2: no screen-space hatch; InkLit hatches from SSAO (finding 5)
-                    float hs = 7.0 + 3.0 * step(plum, 0.18);
-                    float hd = (pxPos.x + pxPos.y) / hs + InkNoise2(pxPos / 31.0 + t * 1.7) * 1.4;
-                    float stroke = 1.0 - smoothstep(0.16, 0.30, abs(frac(hd) - 0.5) * 2.0);
-                    float cross = 1.0 - smoothstep(0.14, 0.26, abs(frac((pxPos.x - pxPos.y) / (hs * 1.3) + 0.37) - 0.5) * 2.0);
-                    float hh = max(stroke, cross * step(plum, _HlHatch.y + 0.04));
-                    pc = lerp(pc, pow(_InkLineColor.rgb, 0.4545) * 1.4, hh * dark * _HlHatch.z * saturate(1.6 - cd / 140.0));
-                    col = pow(max(pc, 0.0), 2.2);
-                    if (_HlFlat.x > 0.5) col = colIn;   // flat look: no board grade, the surface colours pass through as shaded
                     if (_HlNeon.z > 0.001)
                     {
                         // neon haze in depth: towers past 60 m sit in the pink and cyan lobes; actors keep their own colour (government red reads)
@@ -368,24 +369,27 @@ Shader "Hardlight/InkOutline"
                 col = lerp(col, lineCol, actorLine * _InkLine.w);
 
                 float paperAmt = (1 - 0.75 * _InkNetsight) * (_HlFlat.x > 0.5 ? 0.0 : 1.0);   // flat look: no paper grain or cream
-                float grain;
-                if (v2)
+                float grain = 0.5;
+                if (paperAmt > 0.001)
                 {
-                    // v2 (finding 6): a tileable grain texture instead of 1.6 px value noise, and cream showing through the lights
-                    // (weighted by value, so the night darks stay deep)
-                    grain = SAMPLE_TEXTURE2D(_HlPaperTex, sampler_HlPaperTex, pxPos / 512.0).r;
-                    col *= lerp(1, 1 - _InkPaper.x * (grain - 0.5) * 2.0, paperAmt);
-                    float lumaP = pow(max(dot(col, float3(0.2126, 0.7152, 0.0722)), 0.0), 0.4545);
-                    float3 cream = _InkPaperColor.rgb * (0.9 + 0.2 * grain);
-                    col = lerp(col, lerp(col, cream, 0.5), _InkPaper.y * paperAmt * smoothstep(0.2, 0.8, lumaP));
-                }
-                else
-                {
-                    grain = InkNoise2(pxPos / 1.6) * 0.6 + InkNoise2(pxPos / 4.0) * 0.4;
-                    float fibre = InkNoise2(float2(pxPos.x / 60.0, pxPos.y / 2.5)) * InkNoise2(pxPos / 25.0);
-                    float paperMul = 1 - _InkPaper.x * (grain - 0.5) - _InkPaper.z * smoothstep(0.35, 0.6, fibre);
-                    col *= lerp(1, paperMul, paperAmt);
-                    col = lerp(col, col * _InkPaperColor.rgb, _InkPaper.y * paperAmt);
+                    if (v2)
+                    {
+                        // v2 (finding 6): a tileable grain texture instead of 1.6 px value noise, and cream showing through the lights
+                        // (weighted by value, so the night darks stay deep)
+                        grain = SAMPLE_TEXTURE2D(_HlPaperTex, sampler_HlPaperTex, pxPos / 512.0).r;
+                        col *= lerp(1, 1 - _InkPaper.x * (grain - 0.5) * 2.0, paperAmt);
+                        float lumaP = pow(max(dot(col, float3(0.2126, 0.7152, 0.0722)), 0.0), 0.4545);
+                        float3 cream = _InkPaperColor.rgb * (0.9 + 0.2 * grain);
+                        col = lerp(col, lerp(col, cream, 0.5), _InkPaper.y * paperAmt * smoothstep(0.2, 0.8, lumaP));
+                    }
+                    else
+                    {
+                        grain = InkNoise2(pxPos / 1.6) * 0.6 + InkNoise2(pxPos / 4.0) * 0.4;
+                        float fibre = InkNoise2(float2(pxPos.x / 60.0, pxPos.y / 2.5)) * InkNoise2(pxPos / 25.0);
+                        float paperMul = 1 - _InkPaper.x * (grain - 0.5) - _InkPaper.z * smoothstep(0.35, 0.6, fibre);
+                        col *= lerp(1, paperMul, paperAmt);
+                        col = lerp(col, col * _InkPaperColor.rgb, _InkPaper.y * paperAmt);
+                    }
                 }
 
                 if (_InkPaper.w > 0.5)

@@ -417,7 +417,7 @@ namespace Hardlight.Runtime.Feel
             paperTex = MakePaper(512);
             if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
             pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer, EnemyLayer = EnemyLayer, EnemyLinePx = ActorLinePx(DefaultEnemyLine, 1080) };
-            if (Application.isPlaying) LookProfile.LoadShader(PlayerPrefs.GetInt(LookProfile.ShaderKey, (int)LookProfile.DefaultShader));   // the player's pick (Settings, Display); no Changed: the first ApplyProfile reads it
+            if (Application.isPlaying) LookProfile.LoadShader((int)ShaderLook.Flat);   // locked to production FLAT look
             InkV2On = InkV2 || plainForced;   // PLAIN turned the static off last frame (or last Play): the mirror stays the A/B's own value
             appliedV2 = InkV2;
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
@@ -580,11 +580,9 @@ namespace Hardlight.Runtime.Feel
                 if (raid != lastRaid) { lastRaid = raid; ApplyAt(t, true); }
                 else if (t != appliedT && (Mathf.Abs(t - appliedT) >= MinStep || t <= 0f || t >= 1f)) ApplyAt(t, false);
             }
-            // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
-            var kb = Keyboard.current;
-            if (kb != null && kb.f11Key.wasPressedThisFrame) InkV2On = !InkV2On;
+            if (Application.isPlaying) LookProfile.LoadShader((int)ShaderLook.Flat);
             plainForced = LookProfile.Shader == ShaderLook.Plain;
-            InkV2 = InkV2On && !plainForced;   // Settings, Display: PLAIN is the old toon look
+            InkV2 = InkV2On && !plainForced;
             int renderH = Mathf.Max(1, Mathf.RoundToInt(Screen.height * Diag.DisplaySettings.RenderScale));
             float k = renderH / 1080f;
             Shader.SetGlobalVector(LineId, new Vector4(Silhouette * Mathf.Max(0.6f, k), Interior * Mathf.Max(0.6f, k), InteriorDarkness, ThinFrom));

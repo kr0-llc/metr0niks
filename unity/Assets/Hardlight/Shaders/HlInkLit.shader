@@ -236,10 +236,13 @@ Shader "Hardlight/InkLit"
                 bool flatLook = _HlFlat.x > 0.5;
 
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
-                float3 texRaw = tex;
-                tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
-                tex = pow(max(tex, 0.0001), _MapGamma);
-                if (flatLook) tex = lerp(texRaw, tex, _HlFlat.w);   // flat: the model's own colours
+                if (!flatLook || _HlFlat.w > 0.001)
+                {
+                    float3 texRaw = tex;
+                    tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
+                    tex = pow(max(tex, 0.0001), _MapGamma);
+                    if (flatLook) tex = lerp(texRaw, tex, _HlFlat.w);   // flat: the model's own colours
+                }
                 // mech skin (TripoRig MechSkins, 2026-11-07): the bake's most saturated pink (graffiti tags, the lens) and cyan (lamps)
                 // are read before the grade, then repainted after it as neon in the pilot's colours, with a glow. Alpha 0 = off.
                 float tagM = 0, lampM = 0;
@@ -249,7 +252,7 @@ Shader "Hardlight/InkLit"
                     tagM = smoothstep(_SkinGlow.z, _SkinGlow.w, tex.r - tex.g) * _SkinTag.a;
                     lampM = smoothstep(_SkinGlow.z * 0.8, _SkinGlow.w * 0.8, min(tex.g, tex.b) - tex.r) * _SkinLight.a;
                 }
-                if (_GradeAmount > 0.001)
+                if (_GradeAmount > 0.001 && (!flatLook || _HlFlat.w > 0.001 || _GradeSplitAt.w > 0.5))
                 {
                     // the boards' mechs are warm tan and rust with pink lights: map the baked magenta-and-blue ink onto a tan ramp, keep the strongly pink bits
                     float gl = saturate(pow(max(dot(tex, float3(0.299, 0.587, 0.114)), 0.0001), _GradeGamma) * _GradeGain);
@@ -426,7 +429,7 @@ Shader "Hardlight/InkLit"
                 }
 
                 // ground ink (look 7): slab seams, voronoi cracks and manholes on the street plane
-                if (distC < 120.0 && _UseVertexColor < 0.5 && n.y > 0.7 && ws.y < 0.7)
+                if (!flatLook && distC < 120.0 && _UseVertexColor < 0.5 && n.y > 0.7 && ws.y < 0.7)
                 {
                     float2 g = ws.xz;
                     float gfade = saturate(1.5 - distC / 80.0);
@@ -474,26 +477,12 @@ Shader "Hardlight/InkLit"
                 Light L = GetMainLight(TransformWorldToShadowCoord(ws));
                 float ndl = saturate(dot(n, L.direction));
                 float lit = ndl * L.shadowAttenuation;
-                float wob = (!cel && !flatLook && distC < 90.0) ? (InkNoise3(ws * 2.3) - 0.5) * _InkRamp.z : 0.0;
-                float band = lit > _InkRamp.x + wob ? 1.0 : (lit > _InkRamp.y + wob ? 0.5 : 0.0);
-                float litW = max(fwidth(lit) * 2.5, 0.02);   // outside the branch: derivatives stay well defined
-                float celAA = max(fwidth(lit) * 0.75, 0.004);
-                float flatN = max(_HlFlat.y, 1.0);
-                float flatAA = max(fwidth(lit * flatN) * 0.75, 0.004);
-
                 float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
-                float3 shadowCol = albedo * _InkShadowTint.rgb;
-                float3 c = lerp(shadowCol, litCol, band == 1.0 ? 1.0 : (band == 0.5 ? 0.62 : 0.0));
-                if (_HlInkV2 > 0.5)
-                {
-                    // v2 (finding 3): two tones, base and shadow, with the wash pooling a little darker along the terminator
-                    c = lerp(shadowCol, litCol, step(_InkRamp.x + wob, lit));
-                    c *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, litW, abs(lit - (_InkRamp.x + wob))));
-                }
-                if (cel) c = lerp(shadowCol, litCol, smoothstep(_HlCel.y - celAA, _HlCel.y + celAA, lit));   // cel: two flat bands, a crisp anti-aliased edge, no wobble
-
+                float3 c;
                 if (flatLook)
                 {
+                    float flatN = max(_HlFlat.y, 1.0);
+                    float flatAA = max(fwidth(lit * flatN) * 0.75, 0.004);
                     // flat steps: _HlFlat.y bands between the coloured shadow and the lit colour, each edge crisp and anti-aliased
                     float fx = lit * flatN;
                     float fq = saturate((floor(fx) + smoothstep(0.5 - flatAA, 0.5 + flatAA, frac(fx))) / flatN);
@@ -503,30 +492,47 @@ Shader "Hardlight/InkLit"
                     float3 fl = flatWorld ? albedo * lerp(float3(1, 1, 1), L.color, 0.2) * 1.08 : litCol;
                     c = lerp(fs, fl, fq);
                 }
-
-                if (!cel && !flatLook && _InkHatch > 0.001 && distC < 42.0)
+                else
                 {
-                    float3 an = abs(n);
-                    float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
-                    huv += (float2(InkNoise3(ws * 1.7), InkNoise3(ws * 1.7 + 11.0)) - 0.5) * 0.08;
-                    float hs = _InkHatchScale * _HatchDensity;
-                    float h1 = HatchLines((huv.x + huv.y) * 0.7071 * hs, 0.16);
-                    float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
-                    float hatch = band < 0.5 ? h1 : (band < 0.99 ? h1 * 0.4 : 0.0);   // look 7: density follows value, a light single hatch in the mid-tone
-                    hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
+                    float wob = (!cel && distC < 90.0) ? (InkNoise3(ws * 2.3) - 0.5) * _InkRamp.z : 0.0;
+                    float band = lit > _InkRamp.x + wob ? 1.0 : (lit > _InkRamp.y + wob ? 0.5 : 0.0);
+                    float litW = max(fwidth(lit) * 2.5, 0.02);   // outside the branch: derivatives stay well defined
+                    float celAA = max(fwidth(lit) * 0.75, 0.004);
+
+                    float3 shadowCol = albedo * _InkShadowTint.rgb;
+                    c = lerp(shadowCol, litCol, band == 1.0 ? 1.0 : (band == 0.5 ? 0.62 : 0.0));
                     if (_HlInkV2 > 0.5)
                     {
-                        // v2 (finding 5): hatch only where things crowd (SSAO) and in cast shadow on surfaces near grazing to the
-                        // light; shadow faces stay flat wash. No SSAO keyword means ao = 1, so no AO hatch.
-                        // UNVERIFIED range: the thresholds assume occ (1 - indirect AO) runs about 0 to 0.4 at PC_Renderer's intensity 0.4.
-                        // Measure once on kr0's PC (Rendering Debugger AO view, or a temporary return half4(occ.xxx * 2.5, 1)) and retune.
-                        float occ = 1.0 - GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion;
-                        float crowd = smoothstep(0.12, 0.28, occ);
-                        float contact = (1.0 - L.shadowAttenuation) * smoothstep(0.0, 0.08, ndl) * (1.0 - smoothstep(0.15, 0.35, ndl));
-                        hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
+                        // v2 (finding 3): two tones, base and shadow, with the wash pooling a little darker along the terminator
+                        c = lerp(shadowCol, litCol, step(_InkRamp.x + wob, lit));
+                        c *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, litW, abs(lit - (_InkRamp.x + wob))));
                     }
-                    hatch *= saturate(1.6 - distC / 26.0);
-                    c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
+                    if (cel) c = lerp(shadowCol, litCol, smoothstep(_HlCel.y - celAA, _HlCel.y + celAA, lit));   // cel: two flat bands, a crisp anti-aliased edge, no wobble
+
+                    if (!cel && _InkHatch > 0.001 && distC < 42.0)
+                    {
+                        float3 an = abs(n);
+                        float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
+                        huv += (float2(InkNoise3(ws * 1.7), InkNoise3(ws * 1.7 + 11.0)) - 0.5) * 0.08;
+                        float hs = _InkHatchScale * _HatchDensity;
+                        float h1 = HatchLines((huv.x + huv.y) * 0.7071 * hs, 0.16);
+                        float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
+                        float hatch = band < 0.5 ? h1 : (band < 0.99 ? h1 * 0.4 : 0.0);   // look 7: density follows value, a light single hatch in the mid-tone
+                        hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
+                        if (_HlInkV2 > 0.5)
+                        {
+                            // v2 (finding 5): hatch only where things crowd (SSAO) and in cast shadow on surfaces near grazing to the
+                            // light; shadow faces stay flat wash. No SSAO keyword means ao = 1, so no AO hatch.
+                            // UNVERIFIED range: the thresholds assume occ (1 - indirect AO) runs about 0 to 0.4 at PC_Renderer's intensity 0.4.
+                            // Measure once on kr0's PC (Rendering Debugger AO view, or a temporary return half4(occ.xxx * 2.5, 1)) and retune.
+                            float occ = 1.0 - GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion;
+                            float crowd = smoothstep(0.12, 0.28, occ);
+                            float contact = (1.0 - L.shadowAttenuation) * smoothstep(0.0, 0.08, ndl) * (1.0 - smoothstep(0.15, 0.35, ndl));
+                            hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
+                        }
+                        hatch *= saturate(1.6 - distC / 26.0);
+                        c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
+                    }
                 }
                 c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor). A night floor off the albedo was tried (review round): it did not lift the legs at 40 m, whose black is the line pass, so it is not kept   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
 
