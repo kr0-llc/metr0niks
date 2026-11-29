@@ -55,14 +55,20 @@ namespace Hardlight.Sim
         /// <summary>The map records in use (null: none).</summary>
         public ConvoyMap Map => convoyMap;
 
-        /// <summary>The default loader: op 2's Convoy on the authored Foundry map reads foundry.json's ext "doors" and "hazards" (FoundryMapMissions, the kit
-        /// thread's reader), the "convoy" missions only. Null when the map has no file or no records. Floors are read off the raid's grid.</summary>
+        /// <summary>The default loader: a raid on an authored map (the Foundry Belt's foundry.json, the Undercity's undercity.json; none for the Arena)
+        /// reads its ext "hazards" (FoundryMapMissions, the kit thread's reader) and keeps a record when its comma-separated missions name the raid's
+        /// kind: "convoy", "sabotage" (RaidKind.Strike) or "uplink" (GDD-D206; a record without missions is "convoy"). Doors are the Convoy's only.
+        /// Record ids are the file's order, whatever the kind keeps. Null when the map has no file or no records. Floors are read off the raid's grid.</summary>
         public static ConvoyMap FromAuthoredMap(Raid r)
         {
-            if (r == null || r.Spec.Profile != ProfileId.FoundryBelt || !AuthoredMap.Has("foundry")) return null;
-            var spec = AuthoredMap.LoadCached("foundry");
-            var md = FoundryMapMissions.Doors(spec); var mh = FoundryMapMissions.Hazards(spec);
+            if (r == null) return null;
+            string file = MapOf(r.Spec.Profile), want = MissionOf(r.Spec.Kind);
+            if (file == null || !AuthoredMap.Has(file)) return null;
+            var spec = AuthoredMap.LoadCached(file);
+            bool convoy = r.Spec.Kind == RaidKind.Convoy;
+            var md = convoy ? FoundryMapMissions.Doors(spec) : new List<MapSpawnDoor>(); var mh = FoundryMapMissions.Hazards(spec);
             if (md.Count == 0 && mh.Count == 0) return null;
+            if (!convoy) { bool any = false; foreach (var h in mh) if (Arms(h.Missions, want)) { any = true; break; } if (!any) return null; }
             var map = new ConvoyMap { Doors = new ConvoyDoorRec[md.Count] };
             for (int i = 0; i < md.Count; i++)
             {
@@ -75,11 +81,16 @@ namespace Hardlight.Sim
             for (int i = 0; i < mh.Count; i++)
             {
                 var h = mh[i];
-                if (h.Missions != null && h.Missions.IndexOf("convoy", StringComparison.Ordinal) < 0) continue;
+                if (!Arms(h.Missions, want)) continue;
                 var t = h.Trigger;
                 var rec = new ConvoyHazardRec { Id = i + 1, Name = h.Id ?? "", Stop = h.Stop, Life = h.Seconds, Door = h.Door != null ? IdNumber(h.Door, -1) : -1,
-                    Kind = h.Kind == "drop" ? HazardKind.Drop : h.Kind == "sweep" ? HazardKind.Sweep : HazardKind.Pour,
+                    Kind = h.Kind == "drop" ? HazardKind.Drop : h.Kind == "sweep" ? HazardKind.Sweep : h.Kind == "burst" ? HazardKind.Burst : h.Kind == "live" ? HazardKind.Live : HazardKind.Pour,
                     TX = t[0] - 1.5f, TY = t[1] - 1.5f, TZ = t[2] - 1.5f, TW = 3f, TH = 3f, TD = 3f, Blocks = h.Blocks != null };
+                if (rec.Kind == HazardKind.Burst && h.Disc != null)
+                {
+                    rec.DX = h.Disc[0]; rec.DZ = h.Disc[1]; rec.DR = h.Disc[2];
+                    rec.DY = r.FloorAt(rec.DX, rec.DZ, 0.5f, t[1] + 3f) + BurstUp;   // GDD-D206: the floor under the disc's centre plus 2 m
+                }
                 var rects = new List<HazardRect>();
                 for (int k = 0; k + 3 < h.Rects.Length; k += 4)
                 {
@@ -108,6 +119,27 @@ namespace Hardlight.Sim
             return map;
         }
 
+        // The authored map a profile builds from (null: none, the Arena).
+        static string MapOf(ProfileId p) => p == ProfileId.FoundryBelt ? "foundry" : p == ProfileId.Undercity ? "undercity" : null;
+
+        /// <summary>The missions word that arms a hazard in a raid kind (GDD-D206).</summary>
+        public static string MissionOf(RaidKind k) => k == RaidKind.Convoy ? "convoy" : k == RaidKind.Strike ? "sabotage" : "uplink";
+
+        /// <summary>True when the comma-separated missions list (null: "convoy") names `want` (spaces round a name ignored).</summary>
+        public static bool Arms(string missions, string want)
+        {
+            if (missions == null) missions = "convoy";
+            int i = 0;
+            while (i <= missions.Length)
+            {
+                int j = missions.IndexOf(',', i); if (j < 0) j = missions.Length;
+                int a = i, b = j; while (a < b && missions[a] == ' ') a++; while (b > a && missions[b - 1] == ' ') b--;
+                if (b - a == want.Length && string.CompareOrdinal(missions, a, want, 0, want.Length) == 0) return true;
+                i = j + 1;
+            }
+            return false;
+        }
+
         // "D4" -> 4, "H2a" -> 2: the digits of a map id (fallback when it has none).
         static int IdNumber(string id, int fallback)
         {
@@ -115,6 +147,15 @@ namespace Hardlight.Sim
             int n = 0; bool any = false;
             foreach (char ch in id) if (ch >= '0' && ch <= '9') { n = n * 10 + (ch - '0'); any = true; } else if (any) break;
             return any ? n : fallback;
+        }
+
+        // From the constructor for an Uplink or a Sabotage (GDD-D206): the loader's hazards, no doors. A Convoy loads in initConvoy.
+        void initCrewHazards()
+        {
+            var m = ConvoyMapFor != null ? ConvoyMapFor(this) : null;
+            if (m == null || m.Hazards == null || m.Hazards.Length == 0) return;
+            convoyMap = new ConvoyMap { Hazards = m.Hazards };
+            initConvoyHazards(convoyMap);
         }
 
         // From initConvoy: the loader's records, if any.

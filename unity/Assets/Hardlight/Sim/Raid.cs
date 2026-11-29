@@ -252,6 +252,7 @@ namespace Hardlight.Sim
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
             initVaults();   // GDD-D166 (review R4): the watchers' lines are read off the grid before any damage
             initHazards();   // slice 8 (RaidHazards): the Foundry's vats, chimney and immune supports; nothing on a district without their marks
+            if (Spec.Kind != RaidKind.Convoy) initCrewHazards();   // GDD-D206: the map's crew hazards armed for an Uplink or a Sabotage (the Convoy loads in initConvoy)
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -1105,6 +1106,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
+            if (Truck == null) HashConvoyHazards(ref h);   // GDD-D206: an Uplink's or a Sabotage's crew hazards, only once one is tripped (a Convoy hashes them in HashConvoy)
             HashHazards(ref h);   // slice 8: nothing until a vat spills or a dev pool (the topple rides District.Hash)
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1

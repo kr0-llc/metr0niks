@@ -9,7 +9,7 @@ namespace Hardlight.Sim
     public sealed class SlagPool
     {
         public int Id, Vat, By;                     // By: the vat's dropper (-1 nobody), credited when a burning enemy has no last hitter
-        public bool Convoy;                         // poured by a Convoy hazard (PourAt): State enemies burn x MissionTune.HazPourEnemyMul (GDD-D195 (12), Proposed, off)
+        public bool Convoy;                         // poured by a crew hazard (PourAt) in any raid kind (GDD-D206): State enemies burn x MissionTune.HazPourEnemyMul (GDD-D195 (12)) and its tripper takes the credit (GF-7)
         public int X0, Z0, X1, Z1;                  // the square, whole metres, X1 and Z1 exclusive
         public float Y;                             // its floor
         public int Age, Life;                       // ticks since the spill; ticks it burns (PoolTime)
@@ -216,10 +216,13 @@ namespace Hardlight.Sim
                         if (!burns(p, e)) continue;
                         slagHit = true;
                         float flash = e.Flash; int at = Events.Count;
-                        hitEnemy(e, T.PoolEnemyDps * per * (p.Convoy ? T.HazPourEnemyMul : 1f), e.LastBy >= 0 ? e.LastBy : p.By, HitKind.Collapse, Grade.None);
+                        hazardHit = p.Convoy;   // EX-1: a crew pour on a boss as any crew hazard
+                        hitEnemy(e, T.PoolEnemyDps * per * (p.Convoy ? T.HazPourEnemyMul * (e.Kind == EnemyKind.Boss ? T.HazBossMul : 1f) : 1f), p.Convoy && p.By >= 0 ? p.By : e.LastBy >= 0 ? e.LastBy : p.By, HitKind.Collapse, Grade.None);   // GF-7 (GDD-D206): a crew hazard's pour credits its tripper; a vat pool keeps D165's last hitter
+                        hazardHit = false;
+                        if (p.Convoy && !e.Alive) poolKill(p.Id);
                         slagHit = false;
                         e.Flash = flash;   // S2: no white flash per pulse (view only, not hashed)
-                        for (int q = at; q < Events.Count; q++)   // and its EnemyHit is tagged B -2 (a slag pulse, no pilot's hit marker); the credit stays with LastBy
+                        for (int q = at; q < Events.Count; q++)   // and its EnemyHit is tagged B -2 (a slag pulse, no pilot's hit marker); the credit stays with LastBy (a crew pour's with its tripper)
                             if (Events[q].Type == HlEv.EnemyHit && Events[q].A == e.Id) { var ev = Events[q]; ev.B = SlagHitB; Events[q] = ev; }
                     }
                     foreach (var m in Mechs)

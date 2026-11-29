@@ -259,12 +259,12 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
-            bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
+            bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0 && !hazardHit;   // GDD-D206 EX-1: a crew hazard never opens the weak point; a boss's weak points are open: hits count double and ignore its armour
             if (e.Exposed && (e.Kind != EnemyKind.Boss || weak)) d *= Metr0niks.Core.Stops.PlansDamage;   // GDD-D153 (8): St0len OEM Plans, a marked mob (a hit has no location: the body is the weak spot), the step after Trace; a marked boss only while its weak point is open
             if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             if (e.W != null) d *= wardenHullMul(e);   // GDD-D133 (RaidWarden): the hull takes half while a rider rides
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
-            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss && e.W == null) d *= HlRoster.BossOutsideMul;   // GDD-D133: the Warden has no outside cut
+            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss && e.W == null && !hazardHit) d *= HlRoster.BossOutsideMul;   // (EX-1: a hazard's blow takes HazBossMul instead)   // GDD-D133: the Warden has no outside cut
             if (e.Kind == EnemyKind.Tick && kind == HitKind.Impact) d *= HlRoster.TickImpactMul;   // Cryo vent and mortar splash
             if (e.K != null) d *= eliteTaken(e, by, kind);   // GDD-D142 (RaidEliteKit): the riot lock, the surge, the spear spin (the smallest applies)
             d = (float)Math.Round(d);

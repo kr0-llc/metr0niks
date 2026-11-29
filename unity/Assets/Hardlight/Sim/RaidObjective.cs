@@ -11,6 +11,8 @@ namespace Hardlight.Sim
         // The Strike (RaidStrike) and the Convoy (RaidConvoy) are their slices' to fill. Then the hazards, in every kind.
         void updateObjective(float dt, PilotInput[] inputs)
         {
+            hazInputs(inputs);   // GDD-D206 EX-3: this tick's E holds, read by every kind's crew hazards
+            if (Spec.Kind != RaidKind.Convoy) updateConvoyHazards();   // GDD-D206: the crew hazards of an Uplink or a Sabotage (the Convoy ticks them in updateConvoy)
             switch (Spec.Kind)
             {
                 case RaidKind.Strike: updateStrike(dt, inputs); break;
