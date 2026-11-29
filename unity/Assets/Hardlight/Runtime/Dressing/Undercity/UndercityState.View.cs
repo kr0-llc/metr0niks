@@ -295,7 +295,7 @@ namespace Hardlight.Runtime.Dressing
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + 0.5f;
             var run = FindFirstObjectByType<HlRunner>();
-            var d = run != null && run.Raid != null ? run.Raid.District : null;
+            var d = run != null && run.Raid != null && (run.Game == null || run.Game.WorldShown) ? run.Raid.District : null;
             if (d == last && (UndercityStateView.Instance != null) == (d != null && UndercityState.Enabled && d.Level != null && d.Level.Profile == ProfileId.Undercity)) return;
             last = d;
             if (d == null) UndercityStateView.Clear(); else UndercityStateView.Sync(d);

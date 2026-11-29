@@ -209,6 +209,9 @@ namespace Hardlight.Runtime
             b.enabled = true;
         }
 
+        /// Interpolates aim or head angles stored in radians without wrapping the long way around South (+/-pi).
+        public static float LerpAimDeg(float prevRad, float curRad, float alpha) => Mathf.LerpAngle(prevRad * Mathf.Rad2Deg, curRad * Mathf.Rad2Deg, alpha);
+
         public void Render(float alpha)
         {
             if (raid == null) return;
@@ -225,7 +228,7 @@ namespace Hardlight.Runtime
                 b.velocity = Vector3.Lerp(v.PrevVel, v.CurVel, alpha) / mechScale * 2f;
                 b.ExternalLagImpulse = v.Lag.Impulse(alpha, b.LegYaw);
                 b.StrideLength = 3f;
-                b.aimYaw = Mathf.LerpAngle(v.PrevAim, v.CurAim, alpha) * Mathf.Rad2Deg;
+                b.aimYaw = LerpAimDeg(v.PrevAim, v.CurAim, alpha);
                 b.aimPitch = -m.AimPitch * Mathf.Rad2Deg;
                 b.firing = m.Firing;
                 b.grounded = m.Grounded;
@@ -719,7 +722,7 @@ namespace Hardlight.Runtime
             var e = Last;
             if (Kind == EnemyKind.Drone && e.HeldBy == 0 && transform.localScale.x != 1f) transform.localScale = Vector3.one;   // released or dropped: its own size again
             transform.position = Vector3.Lerp(prev, cur, alpha);
-            transform.rotation = Quaternion.Euler(0, Mathf.LerpAngle(prevHead, curHead, alpha) * Mathf.Rad2Deg, 0);
+            transform.rotation = Quaternion.Euler(0, ActorViews.LerpAimDeg(prevHead, curHead, alpha), 0);
             float flash = Mathf.Clamp01(e.Flash / 0.12f);
             if (rebootT > 0f) { rebootT -= Time.deltaTime; flash = Mathf.Max(flash, Mathf.Clamp01(rebootT / 0.3f)); }
             if (Kind == EnemyKind.Drone && e.HeldBy != 0) ExtraFlash = Feel.ThrowFeel.Flicker(Time.time, Id, Feel.FeelSettings.Reduced);   // GDD-D111: a drone in a fist, lamps stuttering

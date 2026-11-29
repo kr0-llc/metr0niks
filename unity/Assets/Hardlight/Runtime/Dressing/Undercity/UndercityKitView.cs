@@ -220,15 +220,16 @@ namespace Hardlight.Runtime.Dressing
                 var bk = of(ch);
                 if (!far && k.Glow[t])
                 {
-                    foreach (int v in new[] { a, b, c }) { bk.GV.Add(it.M.MultiplyPoint3x4(k.V[v])); bk.GN.Add(nm.MultiplyVector(k.N[v]).normalized); bk.GC.Add(Colour(k.C[v])); }
+                    for (int vi = 0; vi < 3; vi++) { int v = vi == 0 ? a : vi == 1 ? b : c; bk.GV.Add(it.M.MultiplyPoint3x4(k.V[v])); bk.GN.Add(nm.MultiplyVector(k.N[v]).normalized); bk.GC.Add(Colour(k.C[v])); }
                 }
                 else
                 {
                     if (!maps.TryGetValue(ch, out var map)) { map = new Dictionary<long, int>(); maps[ch] = map; }
                     var V = far ? bk.FV : bk.V; var N = far ? bk.FN : bk.N; var C = far ? bk.FC : bk.C; var T = far ? bk.FT : bk.T; var UV = far ? bk.FUV : bk.UV;
                     int comp = wi.Comp[t];
-                    foreach (int v in new[] { a, b, c })
+                    for (int vi = 0; vi < 3; vi++)
                     {
+                        int v = vi == 0 ? a : vi == 1 ? b : c;
                         // a vertex shared by two faces (or a wall and a sign) is split per face, so each keeps its own bay coordinates and flag
                         long key = (long)v * (wi.Count + 1) + comp;
                         if (!map.TryGetValue(key, out int at))

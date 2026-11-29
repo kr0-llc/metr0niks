@@ -156,7 +156,8 @@ namespace Hardlight.Runtime.Feel
         void LateUpdate()
         {
             if (runner == null) return;
-            if (runner.Raid != seenRaid) { seenRaid = runner.Raid; Build(); }
+            var wantRaid = runner.Game == null || runner.Game.WorldShown ? runner.Raid : null;
+            if (wantRaid != seenRaid) { seenRaid = wantRaid; Build(); }
             if (runner.Cam == null) return;
             var cam = runner.Cam.transform;
             if (rainOn && rainRoot != null)
@@ -228,7 +229,7 @@ namespace Hardlight.Runtime.Feel
 
         // ---- build
 
-        void Build() { if (runner.Raid == null) { BuildFor(null); return; } BuildFor(runner.Raid.District); }
+        void Build() { if (seenRaid == null) { BuildFor(null); return; } BuildFor(seenRaid.District); }
 
         /// Builds the posts, heads and barricades for a district (the raid's own on a raid change; a test passes one). The previous
         /// build's root and meshes are destroyed first, so a long session of restarts leaks none.

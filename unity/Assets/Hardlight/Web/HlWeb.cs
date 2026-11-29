@@ -15,6 +15,8 @@ namespace Hardlight.Web
         int TakeEscLike() => 0;
         /// The game itself is about to release the pointer (dev console, raid end, a menu): the browser's pointer-lock loss is not an Esc.
         void GameReleased() { }
+        /// True when pointer lock is genuinely active on the host page (off WebGL: always true).
+        bool PointerLocked() => true;
     }
 
     /// Decides when an Esc-like browser event opens the pause. The caller drains the count every frame in every phase (Frame), so a count
@@ -161,6 +163,16 @@ namespace Hardlight.Web
             try { return Sink.TakeEscLike(); } catch (Exception) { return 0; }
         }
 
+        /// True when the browser actually holds pointer lock (or off WebGL, where Cursor.lockState is authoritative).
+        public static bool PointerLocked
+        {
+            get
+            {
+                if (Override != true && Application.platform != RuntimePlatform.WebGLPlayer) return true;
+                try { return Sink.PointerLocked(); } catch (Exception) { return true; }
+            }
+        }
+
         public static string Base64(byte[] png) => png == null ? "" : Convert.ToBase64String(png);
 
         sealed class FetchSink : IWebSink
@@ -174,9 +186,12 @@ namespace Hardlight.Web
             public int TakeEscLike() => HlWebTakeEscLike();
             [DllImport("__Internal")] static extern void HlWebGameReleased();
             public void GameReleased() => HlWebGameReleased();
+            [DllImport("__Internal")] static extern int HlWebPointerLocked();
+            public bool PointerLocked() => HlWebPointerLocked() != 0;
 #else
             public int Post(string route, string json, bool keepalive) => 0;
             public int Status(int id) => 1;
+            public bool PointerLocked() => true;
 #endif
         }
 
