@@ -1,6 +1,6 @@
-# Web stack (TDD-D51; TDD-D44's Firebase design was rejected)
+# Web stack (TDD-D53: the web home is Firebase Hosting, https://metr0niks.web.app)
 
-How the browser build is built, served, watched and triaged. Plan: [design/plans/2026-11-18-online-play-plan.md](../../design/plans/2026-11-18-online-play-plan.md).
+How the browser build is built, deployed, watched and triaged. Since 2026-11-23 the local `serve.mjs` server and the tunnel are off, and the autodeploy timer is off: a release build is deployed only when kr0 asks. Plan: [design/plans/2026-11-18-online-play-plan.md](../../design/plans/2026-11-18-online-play-plan.md).
 
 | Piece | What it does |
 | --- | --- |
@@ -17,9 +17,9 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 
 kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the local server". `metr0niks-web.service` (serve.mjs on 8377) is stopped and disabled, and the Tailscale Funnel on 443 (`https://kr0-home.tail0245a1.ts.net`) is off. The auto deploy below still builds each release into `deploy/current` (now only a staging folder) and deploys it to https://metr0niks.web.app; players' reports come back through Firestore and `npm run firebase:pull`. Desktop and Lab F2 feedback now goes to the same Firestore `intake` collection over the REST API (`HlFirestore.cs`, `HlWeb.DefaultBaseUrl` = `firestore://metr0niks`; the Firebase API key is public), so `npm run firebase:pull` reads it too; `HL_FEEDBACK_URL` / `hl.web.baseUrl` still point a build at a serve.mjs-style http(s) server. To bring the local server back: `systemctl --user enable --now metr0niks-web.service && tailscale funnel --bg 8377`.
 
-## Auto deploy (main to the local server)
+## Auto deploy (off; deploys run only on kr0's ask)
 
-Every push to main that changes the game is built and served by itself. A user timer runs `autodeploy.sh` every 10 minutes (and 2 minutes after boot; `Persistent=true` catches up after sleep).
+Status: the timer is off (kr0, 2026-11-29: no auto deploy). Run `systemctl --user start metr0niks-autodeploy.service` once, or `npm run release:parallel`, only when kr0 asks for a deploy. The rest of this section describes what the script does when it runs. When the timer was on, a user timer ran `autodeploy.sh` every 10 minutes (and 2 minutes after boot; `Persistent=true` catches up after sleep).
 
 **What it does each run:** `flock` (two runs never overlap), `git fetch origin main` in the deploy clone, then `deploy-state.mjs decide`:
 - compares the last deployed commit (`state.json`) with origin/main for `unity/Assets unity/Packages unity/ProjectSettings` only; a docs, tools or lore push does not rebuild (the commit is just remembered);
@@ -67,7 +67,7 @@ All POST bodies are JSON; the server adds `received`, never lets a client choose
 
 **Page events** (sent by the template before Unity loads, same-origin `fetch` with `keepalive`, every event carries `sid`, `build` from `/version` and `surface: "web"`): `page_view` (`ref` = referrer host only, never a path or query; `screen` small under 1024 px, medium under 1600, else large; `supported`), `load_start`, `load_25`, `load_50`, `load_75`, `load_done` (`ms` since the page started), `load_error` (`message` cut to 120), `page_hidden_before_load` (the tab was hidden or closed while loading; `ms`, `progress`). `sid` is random per visit in `sessionStorage`: no cookies, no fingerprint. A phone or a browser without WebGL 2 gets `page_view` with `supported: false` and the message, and loads nothing.
 
-## Landing page (kr0.space)
+## Landing page (kr0.space; local server off since 2026-11-23)
 
 `GET /` on `kr0.space` or `www.kr0.space` (or `HL_WEB_LANDING_HOSTS`) returns `landing.html` from beside serve.mjs: the wordmark, Play in browser (`https://play.kr0.space/`) and the itch page. Every other path and host is the build, so the page borrows `/TemplateData/` font and key art and shows `/version`. autodeploy copies `landing.html` into `deploy/bin` with the server. All three hostnames route through the one tunnel to `http://localhost:8377`.
 
@@ -93,7 +93,7 @@ Feedback lands only on kr0-linux (the data folder is never served), so cloud thr
 
 `npm run feedback:route [-- --json]` lists reports in `feedback/human/web/<id>/` that no triage has routed yet (state in `feedback/human/web/routed.json`). The "Metr0niks Review Desk submit" scheduled task (fired by the desk's Submit, and twice a day) triages them into `feedback/human/web/<date>-triage.md`, routes them through the coordinator, then records them with `npm run feedback:route -- --mark <date>-triage.md <id>...`.
 
-## Exposure model (public tunnel)
+## Exposure model (public tunnel; the tunnel is off since 2026-11-23)
 
 `serve.mjs` is the only thing a Cloudflare tunnel (`play.kr0.space` to `127.0.0.1:8377`) may reach. It listens on 127.0.0.1 only, so every request comes through the tunnel or from this machine.
 

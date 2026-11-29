@@ -10,8 +10,8 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 1. Read `BOARD.md`: the goal, who owns which files, what is open.
 2. Read only the sections of `design/gdd.md` (the game as it plays: Hardlight is the game; no decision logs or tech details) and `design/tdd.md` (general) your task needs, plus the spec and TDD of the prototype you work on in `design/prototypes/`.
-3. Load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`) and pick a track. **Full crew** when the change is large: it touches `Sim/`, `Net/`, the save format or economy numbers, spans more than one system or about 3 files of game logic, is a new mechanic or slice, a GDD rule change, or carries co-op risk. **Quick fix** for the rest (bug, UI or text tweak, view-only tuning, tools, docs): one coder agent on a smaller model, no architect, juicer or reviewer; Claude checks the diff and runs compile and scoped tests. Escalate to the full crew if a quick fix hits a full-crew trigger. kr0 does not need to ask for the crew. **One review round per slice** (kr0 2026-11-23): one reviewer pass, one fix pass, one verify; minor items fold into the next slice. **Tests are a pyramid** (kr0 2026-11-23, `tests/sim/README.md`): (0) `npm test`, node, every push; (1) sim tier, `npm run simtest`: every engine-free EditMode test (Core, Gen, Sim rules, maps, relays, hazards, economy) under plain `dotnet test`, no Editor, run on every rules change; (2) fast Unity tier, `npm run utest` (`tools/utest/README.md`), views, HUD, kit, Net, which leaves tiers 1 and 3 out: `--changed` while building, `--final` once at a slice set's last check, never a full suite twice on one tree; (3) nightly, `[Category("Nightly")]` classes (autopilot, seed sweeps, long raids) and PlayMode: `simtest -- --nightly`, `utest -- --final --nightly`, once a day or before a release. Keep rules tests free of view types so they stay in tier 1. **Editor cap (kr0 2026-11-23): at most 6 Unity Editors on kr0-linux, batch runs and builds included, at most 3 of them utest runners.** Run `npm run editor:slot -- --project <unity dir>` before `unity open` or any other Unity start and wait for it; utest and the web deploy wait on their own; the sentinel closes orphaned, hung, extra and dialog-stuck ones and moves leftover scene backups aside (`tools/editors/README.md`).
-4. Finish by updating `BOARD.md`.
+3. Load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`) and pick a track. **Full crew** when the change is large: it touches `Sim/`, `Net/`, the save format or economy numbers, spans more than one system or about 3 files of game logic, is a new mechanic or slice, a GDD rule change, or carries co-op risk. **Quick fix** for the rest (bug, UI or text tweak, view-only tuning, tools, docs): one coder agent on a smaller model, no architect, juicer or reviewer; Claude checks the diff and runs compile and scoped tests. Escalate to the full crew if a quick fix hits a full-crew trigger. kr0 does not need to ask for the crew. **One review round per slice** (kr0 2026-11-23): one reviewer pass, one fix pass, one verify; minor items fold into the next slice. **Tests are a pyramid** (kr0 2026-11-23, `tests/sim/README.md`): (0) `npm test`, node, every push; (1) sim tier, `npm run simtest`: every engine-free EditMode test (Core, Gen, Sim rules, maps, relays, hazards, economy) under plain `dotnet test`, no Editor, run on every rules change; (2) fast Unity tier, `npm run utest` (`tools/utest/README.md`), views, HUD, kit, Net, which leaves tiers 1 and 3 out: `--changed` while building, `--final` once at a slice set's last check, never a full suite twice on one tree; (3) nightly, `[Category("Nightly")]` classes (autopilot, seed sweeps, long raids) and PlayMode: `simtest -- --nightly`, `utest -- --final --nightly`, only when kr0 asks or before a release kr0 asked for (kr0 2026-11-29: conserve tokens, test per slice then iterate on feedback, no auto-testing for every little change, no nightly runs by default). Keep rules tests free of view types so they stay in tier 1. **Editor cap (kr0 2026-11-23): at most 6 Unity Editors on kr0-linux, batch runs and builds included, at most 3 of them utest runners.** Run `npm run editor:slot -- --project <unity dir>` before `unity open` or any other Unity start and wait for it; utest and the web deploy wait on their own; the sentinel closes orphaned, hung, extra and dialog-stuck ones and moves leftover scene backups aside (`tools/editors/README.md`).
+4. Finish by updating `BOARD.md`. When kr0 asks for a status check, also check the Review Desk (`npm run review:list`: unmarked items, open questions) and report them.
 
 ## The team
 
@@ -20,8 +20,8 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | Agent | Job | Writes |
 | --- | --- | --- |
 | architect | Plans the change against the GDD and TDD | A plan on `BOARD.md`; a decision row if a rule changes |
-| implementer | Builds the plan, with a test per rule it touches | `unity/Assets/Metr0niks/{Sim,Runtime,Tests}` (`game/` once TDD-D22 is accepted), `tests/` |
-| juicer | Feel layer in views only: hit-stop, camera, particles, audio; never `Sim/` | `unity/Assets/Metr0niks/{Runtime,Shaders}` |
+| implementer | Builds the plan, with a test per rule it touches | `unity/Assets/Hardlight/{Sim,Gen,Net,Runtime,Shaders,Tests}`, `unity/Assets/Core/{Campaign,Det,Profile,Rules,Tests}`, `tests/` |
+| juicer | Feel layer in views only: hit-stop, camera, particles, audio; never `Sim/` | `unity/Assets/Hardlight/{Runtime,Shaders}` |
 | reviewer | Synthetic feedback against the GDD and the plan, one round per slice | `feedback/synthetic/` |
 | verifier | `npm test`, Unity tests, plays it, captures, hands evidence to game-feel | Pushes to main, updates `BOARD.md` |
 | exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
@@ -30,11 +30,11 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | lore-writer | The lore agent: drafts text and NPCs (voice, backstory, relationship flags) from the lore bible, answers lore questions, curates the bible and the RAG (`npm run rag:eval`); may co-write with Gemini | `lore/_proposed/`, `content/text/_proposed/` |
 | critic | Adversarial check of generated text and art against the game docs; generate 5, keep 3 (`npm run lore:critic`) (read-only) | `feedback/synthetic/critic/` |
 | art-director | Art specs, drafts (Scenario, Gemini) inside a credit budget, review pages; never makes art canon | `art/` |
-| city-planner | City layout rules for generated levels: connected road and rail networks, districts, building types; reviews generated cities | `design/city-planning.md`, `feedback/synthetic/city-planner/` |
+| city-planner | Level-design specialist: Metro Lab layouts (connected road and rail networks, districts, building types) that graduate to hand-built Hardlight maps via `design/level-design.md`; generated output is a draft only | `design/city-planning.md`, city sections of `design/level-design.md`, `feedback/synthetic/city-planner/` |
 | tech-artist | Unity visuals: URP shaders, renderer features, outlines, hatching, materials, animation playback; reviews the look against canon art, builds only claimed files, never `Sim/` | `feedback/synthetic/tech-artist/`; claimed `unity/Assets/*/{Shaders,Ink,Runtime}` |
 | playtester | Plays single player like a skilled human (kiter, ace, hands-on screenshot passes, dev console scenarios); difficulty and UI/UX report, read-only on code | `feedback/synthetic/qa/`, `art/hardlight/playtest/` |
 | gdd-keeper | Owns the GDD text: folds accepted decisions, drops In progress and Planned tags when a rule lands, moves built backlog rows in, trims the decision log, lints for build detail, ids, duplicates and contradictions; never changes a rule kr0 has not accepted. Other agents delegate GDD edits to it | `design/gdd.md`, `design/backlog.md`, decision Status and trims, `feedback/synthetic/gdd-keeper/` |
-| anomaly-hunter | Break-it QA (EA's SEE): plays to break, not to win; crash, softlock, NaN, sequence, exploit and desync oracles, a repro scenario for each bug a scene reaches; plan and audit now, play only on kr0's go; read-only on code | `feedback/synthetic/qa/` (`repro/`, `plans/`) |
+| anomaly-hunter | Break-it QA (EA's SEE): plays to break, not to win; crash, softlock, NaN, sequence, exploit and desync oracles, a repro scenario for each bug a scene reaches; in no default route: runs on main only when kr0 asks (a thread may recommend a run); plan and audit, play only on kr0's go; read-only on code | `feedback/synthetic/qa/` (`repro/`, `plans/`) |
 
 The gap agent (`npm run gap`, `tools/gap/`) is the crew's sense step: it finds what the GDD and backlog promise that the code lacks, scores it, and checks claims against live branches (`--check-claims`); crew skill, section 3a.
 
@@ -55,7 +55,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 | `level-concepts/` | Level concepts (sibling of research/) | architect |
 | `tuning-runs/` | Sweep records (`*.jsonl`) and `README.md`, the tuning history | verifier |
 | `art/` | All art, checked in. `art/characters/<name>/reference.html` is that character's one clean reference | anyone making art |
-| `game/` | The build | implementer |
+| `unity/` | The build: `Assets/Hardlight` is the game, `Assets/Core` the shared engine-free rules | implementer |
 | `tests/` | What `npm test` runs. `tests/reference-sim/` is the old prototype's rules engine | implementer |
 | `archive/` | Old versions, trimmed decision rows, old tuning history. Never deleted | anyone trimming |
 
@@ -75,7 +75,7 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Threads
 
-- One thread per playable slice, titled by what it adds ("Metr0niks Warden fight"); at most 2 or 3 at once, never two on the same files. Claim files on `BOARD.md`.
+- One thread per playable slice, titled by what it adds ("Metr0niks Warden fight"). Run as many threads as there are independent slices, never two on the same files. Claim files on `BOARD.md`. Consolidate and resolve finished threads promptly to save tokens.
 
 ## Art
 
@@ -91,7 +91,7 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Ask kr0 first
 
-- Anything outward-facing: deploys, messages outside the project, new repos.
+- Anything outward-facing: messages outside the project, new repos. Deploy a release build only when kr0 asks (no auto deploy).
 - Deleting art. Changing a rule in the GDD. Making lore canon.
 
 ## Elsewhere
