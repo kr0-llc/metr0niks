@@ -101,6 +101,23 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void RenderScale_DefaultIsHalfOnAHighDpiWebCanvas()
+        {
+            Assert.AreEqual(1f, DisplaySettings.DefaultScaleFor(false, 2160));
+            Assert.AreEqual(1f, DisplaySettings.DefaultScaleFor(false, 720));
+            Assert.AreEqual(0.5f, DisplaySettings.DefaultScaleFor(true, 1520));   // report 99c53e7c: a retina laptop's browser window
+            Assert.AreEqual(0.75f, DisplaySettings.DefaultScaleFor(true, 1200));
+            Assert.AreEqual(0.75f, DisplaySettings.DefaultScaleFor(true, 950));
+        }
+
+        [Test]
+        public void RenderDistance_DefaultIsThreeQuartersOnTheWeb()
+        {
+            Assert.AreEqual(DisplaySettings.Distances[0], DisplaySettings.DefaultDistanceFor(false));
+            Assert.AreEqual(DisplaySettings.Distances[1], DisplaySettings.DefaultDistanceFor(true));
+        }
+
+        [Test]
         public void VSync_PreflightForceWins()
         {
             Assert.AreEqual(1, DisplaySettings.VSyncCount(true, false));
