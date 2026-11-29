@@ -68,6 +68,12 @@ namespace SailOut.EditorTools
             var scene = EditorSceneManager.OpenScene(src, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject))
                 GameObjectUtility.RemoveMonoBehavioursWithMissingScript(go);
+            // Prefabs from packs not imported yet (the Neon Ads street is built of Neon City pieces) would warn on every open.
+            // The copy drops them; the next Build Scene copies the demo again and they come back once the pack is in.
+            int missing = 0;
+            foreach (var go in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject).ToList())
+                if (go && PrefabUtility.IsPrefabAssetMissing(go) && PrefabUtility.IsOutermostPrefabInstanceRoot(go)) { Object.DestroyImmediate(go); missing++; }
+            if (missing > 0) Debug.Log($"[SailOut] {file}: left out {missing} pieces from packs not imported yet");
             var cam = Camera.main ? Camera.main : Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault();
             var marker = new GameObject("SailOut Spawn");
             if (spawn.HasValue) marker.transform.SetPositionAndRotation(spawn.Value, Quaternion.Euler(0f, yaw, 0f));
