@@ -15,13 +15,14 @@ kr0's goal: playable online with the Breaker looking nice, the Foundry good enou
 | 1 | Shootable hazards, slices B and C (Paused branches) | Hazards | The last goal item with unbuilt rules; B (Foundry) and C (Undercity crew hazards) sit on remote branches `hazards-b`, `hazards-c`. Unpause when kr0 lifts the hold |
 | 2 | Loadout UI views (Players and interface) | New garage | kr0 said of the garage compare "this ui needs major rework"; three views are drafted. Deprioritized by kr0 2026-11-23 |
 | 3 | Foundry casting hall over the Convoy run, then the works palette (Foundry mega factory) | Foundry playthrough | kr0's own critique of the Foundry read; the WIP branch holds the map and kit. On hold since 2026-11-28 |
-| 4 | Map-edge mechanics (City and world) | Foundry playthrough | A player-facing edge rule; deferred by kr0 |
-| 5 | Interior view and Foundry look follow-ups (Foundry mega factory) | Foundry playthrough, Breaker looks | Only after rank 3 |
-| 6 | Throw juice round 3 (Paused branches) | Breaker looks nice | View-only feel on the throw; local branch only |
-| 7 | Garage loadout presets, Loadout tree screen (Players and interface) | New garage | kr0: "not yet" / "leave this for later" |
-| 8 | Music: the Warden's theme; Pirate radio (Players and interface) | Release polish | Accepted direction, not on the goal list |
-| 9 | Relay spacing review fixes; Enemy drop edges (Paused branches) | none directly | Test hardening and a sim proposal that may not be needed |
-| 10 | Everything else (bosses, parts, pods, contracts, three and four pilots, Metro Lab) | after release | Content past the first release |
+| 4 | Make solo Convoy winnable (City and world) | Foundry playthrough, Hazards | Solo delivers about 1 in 10 and hazards land too few kills; on hold since kr0's 2026-11-29 Convoy pause |
+| 5 | Map-edge mechanics (City and world) | Foundry playthrough | A player-facing edge rule; deferred by kr0 |
+| 6 | Interior view and Foundry look follow-ups (Foundry mega factory) | Foundry playthrough, Breaker looks | Only after rank 3 |
+| 7 | Throw juice round 3 (Paused branches) | Breaker looks nice | View-only feel on the throw; local branch only |
+| 8 | Garage loadout presets, Loadout tree screen (Players and interface) | New garage | kr0: "not yet" / "leave this for later" |
+| 9 | Music: the Warden's theme; Pirate radio (Players and interface) | Release polish | Accepted direction, not on the goal list |
+| 10 | Relay spacing review fixes; Enemy drop edges (Paused branches) | none directly | Test hardening and a sim proposal that may not be needed |
+| 11 | Everything else (bosses, parts, pods, contracts, three and four pilots, Metro Lab) | after release | Content past the first release |
 
 ## Bosses and enemies
 
@@ -73,6 +74,7 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Convoy stop: loading hold | The plate store as a Convoy stop kind for a later route: three crane lifts of 25 s, each starting when the last lift's wave is dead. Cut from op 2's Convoy ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
 | Convoy stop: refuel | A Convoy stop kind for a later route: 40 s with no drops, a repair pod, and the truck repaired 30%. Cut from op 2's Convoy with the loading hold ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
 | Slag spill | A Foundry hazard on a later Convoy route: break three quench valves across the lane, then the crust creeps along it at 1 m/s and the truck follows; belongs with the Foundry hazards (slag pools, vats). Cut from op 2's Convoy ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
+| Make solo Convoy winnable | On hold since kr0's 2026-11-29 Convoy pause. A solo pilot delivers the truck about 1 time in 10 (sweep rerun I on c4d605bf: solo 0/10, with pour x2 live 1/10; pair 10/10; runners 28 to 29% of truck damage, in target). Hazards are only 6 to 8% of kills (target 15 to 40%), and H5, H2b and H7 fire but kill nothing even at pour x2 (solo fires/kills per hazard: H1 2/3, H2a 8/8, H2b 5/0, H3 4/12, H5 6/0, H7 3/0, H8 7/12). Root cause: the act 3 opening spike near checkpoint 2. Next: the hands-on last-leg try with H5, then retune or add shootable-hazard Burst kinds on the route (hazards-b, [shootable hazards plan](plans/2026-11-25-shootable-hazards.md)). Also open: the other [GDD-D195](../decisions/gdd-decisions.md) rows and four Convoy desk questions, not synced | [handoff](handoffs/2026-11-23-convoy.md), [sweep report](../feedback/synthetic/qa/2026-11-23-convoy-r2-sweep.md) |
 | Generator marks | Turrets and patrol routes are marked by the district generator but nothing uses them yet (the Undercity's vault and camera marks are now its State vaults, in the GDD) | (build only) |
 | Demolition raid | Bring down a marked State tower before 4 minutes run out; double collapse scrap. Folded into Strike (2026-11-16: the charge brings the structure down); can return as its own raid type | Campaign spec (design/plans) |
 | Hold raid | Defend a liberated uplink node through four waves of counterattack (endgame) | Campaign spec (design/plans) |
