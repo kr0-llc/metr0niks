@@ -4,7 +4,7 @@ All four are in kr0's Unity account (Package Manager > My Assets). None is in gi
 
 | Pack | Publisher | Store id | Folder | Size | State |
 | --- | --- | --- | --- | --- | --- |
-| Neon City Bundle | Daelonik Artworks | 315692 | `Assets/_DLNK/Neon City/BundleSource` | 1 MB | A pointer only: the bundle's four packs (Neon City, Neon Buildings, Neon High City, Neon Underground) are separate store items that must each be added to My Assets from the bundle's store page. Not yet in My Assets (2026-11-29) |
+| Neon City Bundle | Daelonik Artworks | 315692 | `Assets/_DLNK/Neon City/BundleSource` | 1 MB | A pointer only: the bundle's four packs (Neon City, Neon Buildings, Neon High City, Neon Underground) are separate store items that must each be added to My Assets from the bundle's store page. Added to My Assets by kr0 and imported 2026-11-29 (`Assets/_DLNK/Neon City`, 4.3 GB with its expansions) |
 | Neon Ads | Daelonik Artworks | 280240 | `Assets/_DLNK/Neon props - Ads` | 1.6 GB | Imported. Its demo street is built from Neon City prefabs, so the street shows only once Neon City is in |
 | Flat Kit: Toon Shading and Water | Dustyroom | 143368 | `Assets/FlatKit` (+ its URP sub-package) | 160 MB | Imported |
 | FRAME Project | LPSF | 404660 | `Assets/Frame_M_BW` | 586 MB | Already used by FrameMech; see `../FrameMech/SOURCES.md` |

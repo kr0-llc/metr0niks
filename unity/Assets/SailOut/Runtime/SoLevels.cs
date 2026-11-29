@@ -16,7 +16,7 @@ namespace SailOut
     }
 
     // Keeps the mech, cameras and post in this scene and swaps whole levels in and out under them.
-    // Number keys 1-9 pick a level. Each level scene carries a "SailOut Spawn" marker (from its demo camera);
+    // Number keys 1-9 and 0 pick a level, [ and ] step through them all. Each level scene carries a "SailOut Spawn" marker (from its demo camera);
     // the mech lands on the ground below it, or flies there when nothing is below.
     public class SoLevels : MonoBehaviour
     {
@@ -32,28 +32,41 @@ namespace SailOut
         {
             var k = Keyboard.current;
             if (k == null || Loading) return;
-            for (int i = 0; i < Mathf.Min(9, Levels.Count); i++)
-                if (k[Key.Digit1 + i].wasPressedThisFrame && i != Current) { Load(i); return; }
+            for (int i = 0; i < Mathf.Min(10, Levels.Count); i++)
+                if (k[i == 9 ? Key.Digit0 : Key.Digit1 + i].wasPressedThisFrame && i != Current) { Load(i); return; }
+            if (k.rightBracketKey.wasPressedThisFrame) { Load((Current + 1) % Levels.Count); return; }
+            if (k.leftBracketKey.wasPressedThisFrame) { Load((Current - 1 + Levels.Count) % Levels.Count); return; }
             var mech = Director ? Director.Mech : null;
             if (mech && mech.transform.position.y < -400f) Spawn();   // fell out of the world
         }
 
-        public void Load(int i) { StartCoroutine(Swap(i)); }
+        public void Load(int i) { if (!Loading) { Loading = true; StartCoroutine(Swap(i)); } }
 
         IEnumerator Swap(int i)
         {
             Loading = true;
+            // Default background loading integrates a few ms a frame: the big demos took minutes. Load flat out, the screen is a loading card anyway.
+            var priority = Application.backgroundLoadingPriority;
+            Application.backgroundLoadingPriority = ThreadPriority.High;
             if (loaded.IsValid() && loaded.isLoaded) yield return SceneManager.UnloadSceneAsync(loaded);
             var lvl = Levels[i];
-            AsyncOperation op;
+            // A plain load (done at the end of the frame) rather than async: async loads of the big Gallery scenes
+            // stalled in Play mode, and the HUD shows "loading..." for that frame anyway.
 #if UNITY_EDITOR
-            op = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(lvl.Scene, new LoadSceneParameters(LoadSceneMode.Additive));
+            loaded = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(lvl.Scene, new LoadSceneParameters(LoadSceneMode.Additive));
 #else
-            op = SceneManager.LoadSceneAsync(lvl.Scene, LoadSceneMode.Additive);
-#endif
-            yield return op;
+            SceneManager.LoadScene(lvl.Scene, LoadSceneMode.Additive);
             loaded = SceneManager.GetSceneByPath(lvl.Scene);
-            if (!loaded.IsValid()) loaded = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+#endif
+            float until = Time.realtimeSinceStartup + 300f;
+            while (!loaded.isLoaded && Time.realtimeSinceStartup < until) yield return null;
+            if (!loaded.isLoaded)
+            {
+                Debug.LogWarning($"[SailOut] {lvl.Name} did not load in 5 minutes");
+                Application.backgroundLoadingPriority = priority;
+                Loading = false;
+                yield break;
+            }
             SceneManager.SetActiveScene(loaded);   // the level's sky, fog and ambient light
             foreach (var root in loaded.GetRootGameObjects())
             {
@@ -62,8 +75,11 @@ namespace SailOut
             }
             Current = i;
             yield return null;
+            var look = GetComponent<SoLook>();
+            if (look) look.Set(look.Toon);
             Physics.SyncTransforms();
             Spawn();
+            Application.backgroundLoadingPriority = priority;
             Loading = false;
         }
 

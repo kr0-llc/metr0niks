@@ -2,7 +2,7 @@
 
 Started 2026-11-29 · for kr0 · A prototype of Metr0niks next to Hardlight (kr0, 2026-11-29). Step 1 explores kr0's Asset Store library for a new look: Daelonik's Neon City world with Neon Ads, toon shading from Flat Kit, and the FRAME pack's mech. Not a build of the GDD's rules yet: no combat, no raid, no Netsight. Technical design: [sailout-tdd.md](sailout-tdd.md). Packs and how to restore them: `unity/Assets/SailOut/SOURCES.md`.
 
-**Status (2026-11-29).** Steps 1 and 2 built in the Editor: the Neon Ads demo street in URP, Flat Kit toon shading on the mech and the plain pack materials, a free cam and a drivable Frame_M_BW, T to swap, controls always on screen. **Open:** the Neon City packs are not in kr0's My Assets yet (the bundle is a 1 MB pointer; each of its four packs must be added from the bundle's store page), so the demo street's buildings and floor are missing and a flat toon street plane stands in.
+**Status (2026-11-29, evening).** All four Neon City packs are in kr0's My Assets and imported with Daelonik's URP add-ons; the level list holds 14 levels: Neon City 1 to 3, Neon Buildings, Neon High City, Neon Underground, the two pack showrooms, the Neon Ads street and catalogue, and four galleries (city basics, deco, premade, Neon Ads). L swaps Flat Kit toon and the packs' own URP Lit (glowing materials stay Lit). Level scenes are generated and not in git. **Earlier (2026-11-29).** Steps 1 and 2 built in the Editor: the Neon Ads demo street in URP, Flat Kit toon shading on the mech and the plain pack materials, a free cam and a drivable Frame_M_BW, T to swap, controls always on screen. **Open:** the Neon City packs are not in kr0's My Assets yet (the bundle is a 1 MB pointer; each of its four packs must be added from the bundle's store page), so the demo street's buildings and floor are missing and a flat toon street plane stands in.
 
 ## What it is
 
@@ -30,6 +30,7 @@ Always on screen top left; H hides them.
 | Ctrl | descend while flying | | |
 | Left click | melee swing | | |
 | T | free cam | | |
-| 1 to 9 | switch level (list top right) | 1 to 9 | switch level |
+| 1 to 0, [ ] | switch level (list top right) | 1 to 0, [ ] | switch level |
+| L | toon or the packs' own look | L | toon or the packs' own look |
 
 Esc frees the mouse; a click grabs it again. Walk 2.7 m/s and run 12.6 m/s are the clips' own speeds, so the feet plant.

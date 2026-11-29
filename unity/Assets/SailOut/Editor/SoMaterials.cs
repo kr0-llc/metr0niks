@@ -24,6 +24,16 @@ namespace SailOut.EditorTools
                 var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
                 if (!m || !m.shader) continue;
                 string s = m.shader.name;
+                if (!string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)) && Emissive(m))
+                {
+                    // Turned toon by an earlier run before glow was spotted: back to its own Lit, glowing.
+                    m.shader = Shader.Find(m.GetTag(SailOut.SoLook.Tag, false));
+                    m.EnableKeyword("_EMISSION");
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    m.SetOverrideTag(SailOut.SoLook.Tag, "");
+                    EditorUtility.SetDirty(m); n++;
+                    continue;
+                }
                 if (s.StartsWith("DLNK Shaders/ASE/SciFi/Hologram") || s.StartsWith("DLNK Shaders/ASE/SciFi/ScreenGlitchy"))
                 {
                     bool holo = s.Contains("Hologram");
@@ -31,20 +41,52 @@ namespace SailOut.EditorTools
                     Transparent(m, holo);
                     n++;
                 }
-                else if (s == "Standard" || s == "Universal Render Pipeline/Lit")
+                else if (s == toon.name && !string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)))
                 {
-                    var tex = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
-                    if (m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap")) tex = m.GetTexture("_BaseMap");
+                    Toon(m, m.GetTexture("_BaseMap"), m.GetColor("_BaseColor"));   // re-tone with the current recipe
+                }
+                else if ((s == "Standard" || s == "Universal Render Pipeline/Lit") && !Emissive(m) && string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)))
+                {
+                    // Glowing signs stay on URP Lit (Flat Kit has no emission); everything else goes toon.
+                    // The original shader is kept on the material, so L can swap the look back in play (SoLook).
+                    var tex = m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") ? m.GetTexture("_BaseMap") : m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
                     var col = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
-                    var emis = m.IsKeywordEnabled("_EMISSION") && m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : Color.black;
+                    var lit = Shader.Find("Universal Render Pipeline/Lit");
+                    if (s == "Standard") { m.shader = lit; if (tex) m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", col); }
+                    m.SetOverrideTag(SailOut.SoLook.Tag, "Universal Render Pipeline/Lit");
                     m.shader = toon;
                     Toon(m, tex, col);
-                    if (emis.maxColorComponent > 0.01f) { m.SetColor("_FlatRimColor", emis); }
                     n++;
                 }
                 EditorUtility.SetDirty(m);
             }
             AssetDatabase.SaveAssets();
+            return n;
+        }
+
+        // A sign or light strip: emission switched on, or an emission map with a colour (the keyword is lost
+        // when a material spends time on a shader without it, so the map is the reliable mark).
+        static bool Emissive(Material m) =>
+            m.HasProperty("_EmissionColor") && m.GetColor("_EmissionColor").maxColorComponent > 0.02f &&
+            (m.IsKeywordEnabled("_EMISSION") || (m.HasProperty("_EmissionMap") && m.GetTexture("_EmissionMap")));
+
+        // Leaving Play mode puts every swapped material back on toon, so the look in the Editor is always the built one.
+        [InitializeOnLoadMethod]
+        static void Hook()
+        {
+            EditorApplication.playModeStateChanged += st => { if (st == PlayModeStateChange.EnteredEditMode) RestoreToon(); };
+        }
+
+        public static int RestoreToon()
+        {
+            var toon = Shader.Find("FlatKit/Stylized Surface");
+            int n = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", PackRoots.Where(AssetDatabase.IsValidFolder).ToArray()))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!m || string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)) || m.shader == toon) continue;
+                m.shader = toon; n++;
+            }
             return n;
         }
 
@@ -65,8 +107,9 @@ namespace SailOut.EditorTools
             m.SetColor("_BaseColor", col);
             m.SetFloat("_CelPrimaryMode", 1);            // single cel band
             m.EnableKeyword("_CELPRIMARYMODE_SINGLE");
-            m.SetColor("_ColorDim", Color.Lerp(col, new Color(0.18f, 0.12f, 0.35f), 0.55f));
-            m.SetFloat("_SelfShadingSize", 0.45f);
+            // Shadow side: the base darkened and pushed toward night violet, so lit faces keep their texture and dark ones read as night.
+            m.SetColor("_ColorDim", Color.Lerp(col * 0.4f, new Color(0.09f, 0.06f, 0.18f), 0.45f));
+            m.SetFloat("_SelfShadingSize", 0.5f);
             m.SetFloat("_ShadowEdgeSize", 0.05f);
             m.SetFloat("_Flatness", 0.6f);
         }

@@ -53,6 +53,7 @@ namespace SailOut.EditorTools
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
             dir.Levels = lv;
+            rig.AddComponent<SoLook>();
             rig.AddComponent<SoHud>().Director = dir;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -74,6 +75,15 @@ namespace SailOut.EditorTools
             foreach (var go in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject).ToList())
                 if (go && PrefabUtility.IsPrefabAssetMissing(go) && PrefabUtility.IsOutermostPrefabInstanceRoot(go)) { Object.DestroyImmediate(go); missing++; }
             if (missing > 0) Debug.Log($"[SailOut] {file}: left out {missing} pieces from packs not imported yet");
+            // Demo controllers read the old Input class, which this project turned off: they would throw every frame.
+            // Ambient scripts (blinking signs, moving screens, metro trains) stay.
+            int dropped = 0;
+            foreach (var mb in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MonoBehaviour>(true)).ToList())
+            {
+                var script = mb ? MonoScript.FromMonoBehaviour(mb) : null;
+                if (script && script.text.Contains("Input.")) { mb.enabled = false; dropped++; }   // prefab instances keep the component, switched off
+            }
+            if (dropped > 0) Debug.Log($"[SailOut] {file}: dropped {dropped} demo scripts that read the old Input class");
             var cam = Camera.main ? Camera.main : Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault();
             var marker = new GameObject("SailOut Spawn");
             if (spawn.HasValue) marker.transform.SetPositionAndRotation(spawn.Value, Quaternion.Euler(0f, yaw, 0f));
