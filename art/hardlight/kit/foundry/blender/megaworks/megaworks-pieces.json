@@ -11,8 +11,8 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 846,
-  "budget0": 900,
+  "tri0": 1054,
+  "budget0": 1080,
   "bounds0": [
    [
     -8,
@@ -25,8 +25,8 @@
     8
    ]
   ],
-  "tri1": 210,
-  "budget1": 300,
+  "tri1": 218,
+  "budget1": 310,
   "bounds1": [
    [
     -8,
@@ -40,7 +40,7 @@
    ]
   ],
   "tri2": 70,
-  "budget2": 80,
+  "budget2": 84,
   "bounds2": [
    [
     -8,
@@ -343,8 +343,8 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 828,
-  "budget0": 900,
+  "tri0": 904,
+  "budget0": 920,
   "bounds0": [
    [
     -8,
@@ -357,7 +357,7 @@
     8
    ]
   ],
-  "tri1": 276,
+  "tri1": 286,
   "budget1": 300,
   "bounds1": [
    [
@@ -1443,8 +1443,8 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 860,
-  "budget0": 900,
+  "tri0": 902,
+  "budget0": 920,
   "bounds0": [
    [
     -8,
@@ -2219,8 +2219,8 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 340,
-  "budget0": 400,
+  "tri0": 412,
+  "budget0": 420,
   "bounds0": [
    [
     -8,
@@ -2281,7 +2281,7 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 372,
+  "tri0": 396,
   "budget0": 420,
   "bounds0": [
    [
@@ -2295,7 +2295,7 @@
     4
    ]
   ],
-  "tri1": 114,
+  "tri1": 120,
   "budget1": 120,
   "bounds1": [
    [
@@ -2343,7 +2343,7 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 336,
+  "tri0": 384,
   "budget0": 420,
   "bounds0": [
    [
@@ -2578,7 +2578,7 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 766,
+  "tri0": 854,
   "budget0": 900,
   "bounds0": [
    [
@@ -2592,8 +2592,8 @@
     3
    ]
   ],
-  "tri1": 234,
-  "budget1": 280,
+  "tri1": 294,
+  "budget1": 300,
   "bounds1": [
    [
     -20,
@@ -2606,7 +2606,7 @@
     3
    ]
   ],
-  "tri2": 28,
+  "tri2": 36,
   "budget2": 70,
   "bounds2": [
    [
@@ -2802,7 +2802,7 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 1338,
+  "tri0": 1374,
   "budget0": 1800,
   "bounds0": [
    [
@@ -2816,7 +2816,7 @@
     6
    ]
   ],
-  "tri1": 504,
+  "tri1": 558,
   "budget1": 600,
   "bounds1": [
    [
@@ -3166,8 +3166,8 @@
   "dir": "FoundryKit/Megaworks",
   "round": "r1",
   "status": "review",
-  "tri0": 380,
-  "budget0": 400,
+  "tri0": 420,
+  "budget0": 430,
   "bounds0": [
    [
     -6,
@@ -3256,8 +3256,8 @@
     2
    ]
   ],
-  "tri2": 24,
-  "budget2": 24,
+  "tri2": 26,
+  "budget2": 28,
   "bounds2": [
    [
     -2,

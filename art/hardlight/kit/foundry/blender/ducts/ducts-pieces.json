@@ -19,8 +19,8 @@
   "round": "r1",
   "status": "review",
   "relief": 3,
-  "tri0": 408,
-  "budget0": 420,
+  "tri0": 499,
+  "budget0": 500,
   "bounds0": [
    [
     0,
@@ -33,8 +33,8 @@
     3
    ]
   ],
-  "tri1": 112,
-  "budget1": 120,
+  "tri1": 168,
+  "budget1": 176,
   "bounds1": [
    [
     0,
@@ -47,8 +47,8 @@
     2.95
    ]
   ],
-  "tri2": 24,
-  "budget2": 30,
+  "tri2": 32,
+  "budget2": 36,
   "bounds2": [
    [
     0,
@@ -235,7 +235,7 @@
   "round": "r1",
   "status": "review",
   "relief": 3,
-  "tri0": 344,
+  "tri0": 368,
   "budget0": 400,
   "bounds0": [
    [
@@ -249,8 +249,8 @@
     2.62
    ]
   ],
-  "tri1": 82,
-  "budget1": 100,
+  "tri1": 104,
+  "budget1": 110,
   "bounds1": [
    [
     0,
@@ -263,7 +263,7 @@
     2.5
    ]
   ],
-  "tri2": 16,
+  "tri2": 18,
   "budget2": 24,
   "bounds2": [
    [
@@ -305,8 +305,8 @@
   "round": "r1",
   "status": "review",
   "relief": 2.5,
-  "tri0": 108,
-  "budget0": 120,
+  "tri0": 138,
+  "budget0": 140,
   "bounds0": [
    [
     0,
@@ -319,7 +319,7 @@
     2.45
    ]
   ],
-  "tri1": 12,
+  "tri1": 22,
   "budget1": 30,
   "bounds1": [
    [
@@ -400,7 +400,7 @@
   "round": "r1",
   "status": "review",
   "relief": 2,
-  "tri0": 220,
+  "tri0": 290,
   "budget0": 300,
   "bounds0": [
    [
@@ -414,7 +414,7 @@
     2
    ]
   ],
-  "tri1": 44,
+  "tri1": 68,
   "budget1": 90,
   "bounds1": [
    [
@@ -428,8 +428,8 @@
     2
    ]
   ],
-  "tri2": 16,
-  "budget2": 20,
+  "tri2": 22,
+  "budget2": 24,
   "bounds2": [
    [
     0,
@@ -485,7 +485,7 @@
    ]
   ],
   "tri1": 60,
-  "budget1": 60,
+  "budget1": 72,
   "bounds1": [
    [
     -4,
@@ -625,7 +625,7 @@
    ]
   ],
   "tri1": 60,
-  "budget1": 60,
+  "budget1": 66,
   "bounds1": [
    [
     -1.6,
@@ -680,7 +680,7 @@
   "round": "r1",
   "status": "review",
   "depth": 12,
-  "tri0": 166,
+  "tri0": 184,
   "budget0": 400,
   "bounds0": [
    [

@@ -59,7 +59,7 @@ def sleeper(p, cx, cz, ang, a, b, h):
     prism(p, rect_poly(cx, cz, ang, a, b), 0.0, h, 'mass', 'plinth', top=False)
 
 
-@piece('pipe-sea-16', w=16, depth=16, h=6, truth='S', budget=(900, 300, 80), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 6, -8, 8),
+@piece('pipe-sea-16', w=16, depth=16, h=6, truth='S', budget=(1080, 310, 84), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 6, -8, 8),
        size='16 x 16, 6',
        recipe='mass Rust (plated barrels, sleepers), trim Ochre (collars, straps, saddles on the trim and pipe strips), no glow',
        notes='Six parallel lines along x (bores 3.0, 1.8, 2.6, 1.5, 2.8, 2.0 m) on sleepers at staggered heights (tops 3.8, 2.2, 3.8, 2.0, 3.8, '
@@ -104,7 +104,7 @@ def pipe_sea(lod):
 def _arc_y(lod, R): return max(3, round(R * 0.45)) if lod == 0 else max(2, round(R * 0.3))
 
 
-@piece('pipe-sea-16-turn', w=16, depth=16, h=6, truth='S', budget=(900, 300, 80), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 6, -8, 8),
+@piece('pipe-sea-16-turn', w=16, depth=16, h=6, truth='S', budget=(920, 300, 80), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 6, -8, 8),
        size='16 x 16, 6',
        recipe='as pipe-sea-16', notes='The same six lines turn a quarter circle about the corner (x -8, z +8): every line enters at x = -8 as in pipe-sea-16 and '
              'leaves at z = +8 at x = -8 + R (R = 1.65, 4.45, 7.05, 9.5, 12.05, 14.85), heading +z; a pipe-sea-16 turned 90 degrees (yaw -90) about its centre '
@@ -135,7 +135,7 @@ def pipe_sea_turn(lod):
 RISE_R, RISE_XS, RISE_TOP, RACK_X = 4.5, -1.5, 14.0, 5.25
 
 
-@piece('pipe-sea-16-riser', w=16, depth=16, h=14, truth='S', budget=(900, 300, 80), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 14, -8, 8),
+@piece('pipe-sea-16-riser', w=16, depth=16, h=14, truth='S', budget=(920, 300, 80), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 14, -8, 8),
        size='16 x 16, 14',
        recipe='as pipe-sea-16, plus Slate-free steel: trim Ochre rack (uprights, cross girders, brackets)',
        notes='The six lines enter at x = -8 as in pipe-sea-16, run to x -1.5, bend up (R 4.5) and rise to y 14 at x 3.0, each held to a rack of two uprights '
@@ -178,7 +178,7 @@ def giant_flange_prof(x0, x1, lod):
     return prof, segs
 
 
-@piece('giant-pipe-16', w=16, depth=7, h=7, truth='D', budget=(400, 120, 28), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 7, -3.5, 3.5),
+@piece('giant-pipe-16', w=16, depth=7, h=7, truth='D', budget=(420, 120, 28), lods=[0, 1, 2], pal=PAL_PIPE, box=(-8, 8, 0, 7, -3.5, 3.5),
        size='16 x 7 x 7', recipe='as giant-pipe: mass Rust (plated barrel), trim Ochre (flanges, straps, side lines), glass the dark bore at the ends',
        notes='A 16 m module of the r1 giant-pipe: axis y 4.0 along x, x -8 to 8, half flanges at the ends (a run reaches the r1 flange pairs), no mid flange, '
              'two saddle straps at x +-4 over cradles, the two side lines on the +z flank (brackets at +-5). Cradles go at x +-4 (pipe-cradle). D: no voxels.')
@@ -293,7 +293,7 @@ def pier(lod):
 BR_UNDER, BR_DECK, BR_TOP, BR_PIPE_R = 14.0, 15.0, 17.0, 1.3
 
 
-@piece('pipe-bridge-40', w=40, depth=6, h=20, truth='S', budget=(900, 280, 70), lods=[0, 1, 2], pal=PAL_STEEL, box=(-20, 20, 0, 20, -3, 3),
+@piece('pipe-bridge-40', w=40, depth=6, h=20, truth='S', budget=(900, 300, 70), lods=[0, 1, 2], pal=PAL_STEEL, box=(-20, 20, 0, 20, -3, 3),
        size='40 x 6 x 20, underside 14, 32 clear',
        recipe='mass Slate (towers, deck, braces), trim Rust (truss chords, posts, diagonals, the two lines on the pipe strip), glow three amber lamps on posts',
        notes='Two lattice towers (x 16 to 20 each end, legs 0.8 m at x +-16.4, +-19.6, z +-2.5) carry a 40 m through truss: lower chord 14.0 to 14.6 (nothing lower: 14 m clear over '
@@ -305,8 +305,8 @@ def bridge(lod):
     legs = [(sx * 18.0 + o, sz * 2.5) for sx in (-1, 1) for o in (-1.5, 1.5) for sz in (-1, 1)]
     if lod == 2:
         for sx in (-1, 1):
-            box(p, sx * 18.0 - 2.0, sx * 18.0 + 2.0, 0, BR_UNDER, -2.9, 2.9, 'mass', 'panel', faces='FKLR')
-        box(p, -20, 20, BR_UNDER, BR_DECK, -2.85, 2.85, 'mass', 'plated', faces='FKTB')
+            box(p, sx * 18.0 - 2.0, sx * 18.0 + 2.0, 0, BR_UNDER, -2.9, 2.9, 'mass', 'panel', faces='FKLRT')
+        box(p, -20, 20, BR_UNDER, BR_DECK, -2.85, 2.85, 'mass', 'plated', faces='FKTBLR')
         for z in (-1.5, 1.5):
             box(p, -20, 20, BR_DECK, BR_DECK + 2.9, z - 1.2, z + 1.2, 'trim', 'pipe', faces='T')
         return p
@@ -323,10 +323,10 @@ def bridge(lod):
             box(p, xc - 2.0, xc + 2.0, 7.0 - 0.15, 7.0 + 0.15, -2.5, 2.5, 'mass', 'panel', faces='TB')
         else:
             beam(p, (xc - 1.5, 0.5, -2.5), (xc + 1.5, BR_UNDER - 0.3, -2.5), 0.3, 'mass', 'panel')
-        box(p, xc - 2.0, xc + 2.0, 13.4, BR_UNDER, -3.0, 3.0, 'mass', 'plated', faces='FKBLR' if lod == 0 else 'FKB')
+        box(p, xc - 2.0, xc + 2.0, 13.4, BR_UNDER, -3.0, 3.0, 'mass', 'plated', faces='FKBLR')
     for z in (-ZC, ZC):
-        box(p, -20, 20, BR_UNDER, 14.6, z - 0.15, z + 0.15, 'trim', 'trim', faces='FKTB')
-        box(p, -20, 20, BR_TOP, BR_TOP + 0.5, z - 0.15, z + 0.15, 'trim', 'trim', faces='FKTB')
+        box(p, -20, 20, BR_UNDER, 14.6, z - 0.15, z + 0.15, 'trim', 'trim', faces='FKTBLR')
+        box(p, -20, 20, BR_TOP, BR_TOP + 0.5, z - 0.15, z + 0.15, 'trim', 'trim', faces='FKTBLR')
         posts = [-16.0, -8.0, 0.0, 8.0, 16.0]
         for x in posts:
             box(p, x - 0.2, x + 0.2, 14.6, BR_TOP, z - 0.15, z + 0.15, 'trim', 'trim', faces='FKLR')
@@ -422,7 +422,7 @@ def stove(lod):
     return p
 
 
-@piece('stove-flue-arch', w=12, depth=3.5, h=8, truth='D', budget=(400, 120, 32), lods=[0, 1, 2], pal=PAL_WORKS, box=(-6, 6, 0, 8, -1.75, 1.75),
+@piece('stove-flue-arch', w=12, depth=3.5, h=8, truth='D', budget=(430, 120, 32), lods=[0, 1, 2], pal=PAL_WORKS, box=(-6, 6, 0, 8, -1.75, 1.75),
        size='12 x 3.5 x 8', recipe='trim Gunmetal (flue barrel on the pipe strip, collars, strap), mass Soot rust (plated band at the crown)',
        notes='A curved flue of 3.2 m bore running along x from a flange at x -6 to one at x +6, both centred at y 1.75 (the stove-unit stub height), rising in a raised-cosine '
              'hump to a crown at y 6.25 (outer top 7.85). Joins two stove-units 24 m apart (their stub faces are 12 m apart). D: no voxels; the span is view only.')
@@ -455,7 +455,7 @@ def add_(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
 
 # ---------------------------------------------------------------- the 90 m chimney
-@piece('chimney-thin-90', w=4, depth=4, h=90, truth='S', budget=(320, 90, 24), lods=[0, 1, 2], pal=PAL_WORKS, box=(-2, 2, 0, 90, -2, 2),
+@piece('chimney-thin-90', w=4, depth=4, h=90, truth='S', budget=(320, 90, 28), lods=[0, 1, 2], pal=PAL_WORKS, box=(-2, 2, 0, 90, -2, 2),
        size='4 x 4 x 90', recipe='mass Soot rust (plinth, riveted shaft on the plated strip), trim Gunmetal (belt, platform rings, ladder, lip), glass the dark throat, glow three obstruction lamps',
        notes='A thin riveted stack: plinth R 2.0 (0 to 3), shaft tapering R 1.6 to 1.15, one belt at y 46, platform rings (R 2.0) at y 58 and 78, a fixed ladder on the +z side '
              '(rungs 1.2 m up to 12 m, then every 6 m), a flared lip, a dark throat, three amber lamps (two on the top lip, one on the lower ring). S: a 3 x 3 voxel column.')
@@ -468,6 +468,7 @@ def chimney(lod):
         prof = [(0.0, 2.0), (3.0, 1.8), (88.0, 1.15), (90.0, 1.5)]
         segs = [PL, ('mass', 'plated', False, 'along', 2), ('trim', 'trim', False, 'along', 1)]
         sweep(p, line_stations((0, 0, 0), UP, X_, prof), sides, segs)
+        disc_up(p, 1.5, 90.0, sides, 'trim', 'trim')
         return p
     prof = [(0.0, 2.0), (3.0, 2.0), (3.0, r(3.0))]
     segs = [PL, PL]
@@ -567,6 +568,14 @@ def scene(S):
     S.mech(2, 46, face=-1)
     S.person(8, 50); S.person(-9, 20)
     return {'game': ((2, 6.0, 46), 0), '34': ((0, 12, -10), 150, 36, 22)}
+
+
+# ---------------------------------------------------------------- seal
+# Close every opening a camera can see (hall/seal_common.py, shared by the three ASSET-106 packages), so no back face shows from outside.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'hall'))
+import seal_common as SEAL
+for _pid, _m in PIECES.items():
+    _m['fn'] = SEAL.sealed(_m['fn'], _pid)
 
 
 # ---------------------------------------------------------------- run

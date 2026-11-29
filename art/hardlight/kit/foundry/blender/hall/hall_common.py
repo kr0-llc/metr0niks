@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(KIT, 'cranes'))
 sys.path.insert(0, KIT)
 from cranes_common import (K, Piece, bx, cprism, hazard, hazard_side, hz_box, railing, ladder, stair, hook, check_box,   # noqa: E402,F401
                            band, revolve, disc, prism, crect, cbox, ngon, beam)
+from cranes_common import _clip, area2, bx as _bx   # noqa: E402
 
 
 def P(pid, box):
@@ -60,3 +61,36 @@ def festoon_x(p, z, y, x0, x1, n, sag, t=0.22):
         for A, B in zip(pts, pts[1:]):
             beam(p, A, B, t, 'glass', 'panel')
         bx(p, xa - 0.2, xa + 0.2, y - 0.1, y + 0.25, z - 0.2, z + 0.2, 'trim', 'trim', faces='FKBLR')
+
+
+# ---- hazard bands on the mass role (kr0 2026-11-24 brief): the broad stripes are mass and black glass, only a thin Ochre strip at the top
+# of each band keeps the trim role, so a district palette recolours the band with the steel instead of painting a yellow slab.
+def hazard(p, O, U, V, hint, w=0.7, lean=1.0, strip=0.15):
+    """cranes_common.hazard with mass/glass stripes and a `strip` m trim edge along the top of the rectangle O, O+U, O+U+V, O+V."""
+    Lu = math.sqrt(K._dot(U, U)); Lv = math.sqrt(K._dot(V, V))
+    uh = tuple(c / Lu for c in U); vh = tuple(c / Lv for c in V)
+    Lb = Lv - strip if Lv > 3 * strip else Lv
+    rect = [(0.0, 0.0), (Lu, 0.0), (Lu, Lb), (0.0, Lb)]
+    k0 = math.floor((0 - lean * Lb) / w) - 1; k1 = math.ceil(Lu / w) + 1
+    for k in range(k0, k1):
+        poly = _clip(rect, 1.0, -lean, (k + 1) * w)
+        poly = _clip(poly, -1.0, lean, -k * w)
+        if len(poly) < 3: continue
+        if abs(area2(poly)) / 2 < 1e-4: continue
+        pts = [tuple(O[i] + a * uh[i] + b * vh[i] for i in range(3)) for a, b in poly]
+        p.face(pts, 'mass' if k % 2 == 0 else 'glass', 'plated' if k % 2 == 0 else 'panel', hint=hint)
+    if Lb < Lv:
+        a = tuple(O[i] + Lb * vh[i] for i in range(3))
+        p.face([a, tuple(a[i] + U[i] for i in range(3)), tuple(O[i] + U[i] + V[i] for i in range(3)), tuple(O[i] + V[i] for i in range(3))],
+               'trim', 'trim', hint=hint)
+
+
+def hazard_side(p, x0, x1, y0, y1, z0, z1, k, w=0.7):
+    O, U, n = {'F': ((x0, y0, z1), (x1 - x0, 0, 0), (0, 0, 1)), 'K': ((x1, y0, z0), (x0 - x1, 0, 0), (0, 0, -1)),
+               'L': ((x0, y0, z0), (0, 0, z1 - z0), (-1, 0, 0)), 'R': ((x1, y0, z1), (0, 0, z0 - z1), (1, 0, 0))}[k]
+    hazard(p, O, U, (0, y1 - y0, 0), n, w=w)
+
+
+def hz_box(p, x0, x1, y0, y1, z0, z1, hz, plain, role, strip, w=0.7):
+    _bx(p, x0, x1, y0, y1, z0, z1, role, strip, faces=plain)
+    for k in hz: hazard_side(p, x0, x1, y0, y1, z0, z1, k, w)

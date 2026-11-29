@@ -58,7 +58,7 @@ COL_H, CORBEL_TOP = 40.0, 23.4
 HSEC = h_section()
 
 
-@piece('m-column-40', budget=(300, 90, 24), box=((-1.8, 0, -1.8), (3.8, 40, 1.8)), truth='S',
+@piece('m-column-40', budget=(300, 90, 28), box=((-1.8, 0, -1.8), (3.8, 40, 1.8)), truth='S',
        voxels=[[-1, 0, -1, 1, 40, 1]],
        ref='ref 02 (hall columns, runway rails), ASSET-092 (lattice and built-up hall columns with a travelling crane)',
        notes='Corbel faces +x (inboard for the -x row; turn it 180 degrees about Y for the +x row). Corbel top 23.4: the runway origin sits on it at x +3.0. '
@@ -67,12 +67,12 @@ def column(lod):
     p = P('m-column-40', ((-1.8, 0, -1.8), (3.8, 40, 1.8)))
     if lod == 2:
         bx(p, -1, 1, 1.6, 40, -1, 1, 'mass', 'plated', faces='FKLRT')
-        bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLR')
+        bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLRT')
         bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKT')
         return p
     cprism(p, HSEC, 1.6, 39.7, 'mass', 'plated', top=(lod == 1))
     if lod == 1:
-        bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLR')
+        bx(p, -1.8, 1.8, 0, 1.6, -1.8, 1.8, 'mass', 'plinth', faces='FKLRT')
         bx(p, 1, 3.8, 22.0, 23.4, -0.8, 0.8, 'mass', 'plated', faces='FKTRB')
         Hn(p, (1.0, 19.6, 0), (3.4, 22.0, 0), t=1.4, tw=0.5)
         Hn(p, (1.0, 35.6, 0), (3.2, 39.5, 0), t=1.4, tw=0.5)
@@ -139,7 +139,7 @@ def _truss(span):
 
 for _s in (32, 40, 48):
     _fn, _box, _yr = _truss(_s)
-    piece('m-truss-s%d' % _s, budget=(420, 120, 30), box=_box, truth='-', span=_s, ridge_y=round(_yr, 3),
+    piece('m-truss-s%d' % _s, budget=(420, 140, 48), box=_box, truth='-', span=_s, ridge_y=round(_yr, 3),
           ref='ref 02 and ASSET-092 (long-span roof trusses over crane runways)',
           notes='Origin: span centre, bottom chord underside at y 0 (mount at y 40 on the column tops, end verticals on the column centres, '
                 'span %d between column centres). Top chord centre line at 2.4 at the eaves, %.2f on the 12 m ridge plateau (the monitor sits there, '
@@ -162,7 +162,7 @@ def roof_deck(lod):
     return p
 
 
-@piece('m-monitor-16', budget=(320, 90, 24), box=((-6.2, 0, -8.2), (6.2, 6.4, 8.2)), truth='-',
+@piece('m-monitor-16', budget=(320, 90, 28), box=((-6.2, 0, -8.2), (6.2, 6.4, 8.2)), truth='-',
        ref='ASSET-092 (a glazed roof over the work floor; the lantern profile itself is the ASSET-106 PA brief, no kept image shows a monitor roof: kr0 to confirm)',
        notes='Ridge lantern, 16 along Z (one column bay) x 12 across: sits on the truss ridge plateau (12 m wide). The glazing is the glow role, both sides '
              'of each pane so it reads from inside the hall; the gables are louvred with a dark recess inside; the lid overhangs 0.2.')
@@ -171,7 +171,7 @@ def monitor(lod):
     ZM = (-7.75, -3.9, 0.0, 3.9, 7.75)
     bays = [(ZM[i] + 0.25, ZM[i + 1] - 0.25) for i in range(4)]
     if lod == 2:
-        bx(p, -6, 6, 0, 0.8, -8, 8, 'mass', 'plated', faces='FKLR')
+        bx(p, -6, 6, 0, 0.8, -8, 8, 'mass', 'plated', faces='FKLRT')
         bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'glow', 'glazing', faces='LR')
         bx(p, -5.5, 5.5, 0.8, 4.0, -8, 8, 'mass', 'roller', faces='FKT')
         for s in (-1, 1):
@@ -343,7 +343,7 @@ def mezz_rail(lod):
     return p
 
 
-@piece('mezz-stair-8', budget=(340, 80), box=((-1.7, 0, -3.9), (1.7, 9.1, 3.9)), truth='-',
+@piece('mezz-stair-8', budget=(480, 80), box=((-1.7, 0, -3.9), (1.7, 9.1, 3.9)), truth='-',
        ref='ref 02 and ref 03 (steel stairs between catwalk layers), ASSET-092 (stairs up the gallery)',
        notes='Switchback stair, 8 m rise: flight A up along +z from y 0 at z -3.9 to the landing (y 4, z 2.1 to 3.9), flight B back along -z to y 8 at z -3.9. '
              '1.4 m flights (pilot scale: a view piece, mech cannot climb it), 0.2 riser x 0.3 tread, Ochre stringers. Origin: footprint centre on the lower floor. '
@@ -352,20 +352,30 @@ def mezz_stair(lod):
     p = P('mezz-stair-8', ((-1.7, 0, -3.9), (1.7, 9.1, 3.9)))
     if lod == 1:
         for x0, x1, za, zb, ya, yb in ((-1.5, -0.1, -3.9, 2.1, 0.0, 4.0), (0.1, 1.5, 2.1, -3.9, 4.0, 8.0)):
-            p.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], 'trim', 'trim', hint=(0, 1, -0.4 if zb > za else 0.4))
-            p.face([(x0, max(ya - 0.03, 0.0), za), (x1, max(ya - 0.03, 0.0), za), (x1, yb - 0.03, zb), (x0, yb - 0.03, zb)], 'trim', 'trim', hint=(0, -1, 0.4 if zb > za else -0.4))
+            p.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], 'mass', 'plated', hint=(0, 1, -0.4 if zb > za else 0.4))
+            p.face([(x0, max(ya - 0.03, 0.0), za), (x1, max(ya - 0.03, 0.0), za), (x1, yb - 0.03, zb), (x0, yb - 0.03, zb)], 'mass', 'plated', hint=(0, -1, 0.4 if zb > za else -0.4))
             sl = (yb - ya) / (zb - za); z0 = za + (0.75 if ya == 0 else 0.0) * (1 if zb > za else -1)
             for x in (x0 + 0.15, x1 - 0.15):
-                beam(p, (x, ya + 0.2 + sl * (z0 - za) - 0.45, z0), (x, yb - 0.25, zb + 0.2 * (1 if za > zb else -1)), 0.3, 'trim', 'trim')
-        bx(p, -1.5, 1.5, 3.7, 4.0, 2.1, 3.9, 'trim', 'trim', faces='TFB')
+                beam(p, (x, ya + 0.2 + sl * (z0 - za) - 0.45, z0), (x, yb - 0.25, zb + 0.2 * (1 if za > zb else -1)), 0.3, 'mass', 'plated')
+        bx(p, -1.5, 1.5, 3.7, 4.0, 2.1, 3.9, 'mass', 'plated', faces='TFBLR')
         return p
     stair(p, -1.5, -0.1, -3.9, 2.1, 0.0, 4.0, 20, role='mass', strip='plated')
     stair(p, 0.1, 1.5, 2.1, -3.9, 4.0, 8.0, 20, role='mass', strip='plated')
-    for x0, x1, za, zb, ya, yb in ((-1.5, -0.1, -3.9, 2.1, 0.0, 4.0), (0.1, 1.5, 2.1, -3.9, 4.0, 8.0)):   # Ochre stringers under the nosing line
+    for x0, x1, za, zb, ya, yb in ((-1.5, -0.1, -3.9, 2.1, 0.0, 4.0), (0.1, 1.5, 2.1, -3.9, 4.0, 8.0)):   # close each flight: its two saw-tooth sides and the soffit
+        n = 20
+        prof = [(za, ya)]
+        for k in range(n):
+            zk = za + (zb - za) * k / n; zk1 = za + (zb - za) * (k + 1) / n
+            yk1 = ya + (yb - ya) * (k + 1) / n
+            prof += [(zk, yk1), (zk1, yk1)]
+        for x, hx in ((x0, -1), (x1, 1)):
+            p.face([(x, y, z) for z, y in prof], 'mass', 'plated', hint=(hx, 0, 0), axes=(2, 1))
+        p.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], 'mass', 'plated', hint=(0, -1, 0))
+    for x0, x1, za, zb, ya, yb in ((-1.5, -0.1, -3.9, 2.1, 0.0, 4.0), (0.1, 1.5, 2.1, -3.9, 4.0, 8.0)):   # stringers under the nosing line (mass role)
         sl = (yb - ya) / (zb - za)
         z0 = za + (0.75 if ya == 0 else 0.0) * (1 if zb > za else -1)
         for x in (x0 + 0.15, x1 - 0.15):
-            beam(p, (x, ya + 0.2 + sl * (z0 - za) - 0.45, z0), (x, yb - 0.25, zb + 0.2 * (1 if za > zb else -1)), 0.3, 'trim', 'trim')
+            beam(p, (x, ya + 0.2 + sl * (z0 - za) - 0.45, z0), (x, yb - 0.25, zb + 0.2 * (1 if za > zb else -1)), 0.3, 'mass', 'plated')
     bx(p, -1.5, 1.5, 3.7, 4.0, 2.1, 3.9, 'mass', 'plated', faces='FKTBLR')
     for x in (-1.4, 1.4):
         beam(p, (x, 0, 3.8), (x, 3.7, 3.8), 0.2, 'trim', 'trim')
@@ -377,7 +387,7 @@ def mezz_stair(lod):
     return p
 
 
-@piece('mezz-ladder-8', budget=(180, 40), box=((-0.7, 0, -0.4), (0.7, 8, 0.8)), truth='-',
+@piece('mezz-ladder-8', budget=(180, 48), box=((-0.7, 0, -0.4), (0.7, 8, 0.8)), truth='-',
        ref='ref 02 and ref 03 (ladders between deck layers), ASSET-092',
        notes='Caged ladder, 8 m: two rails, 0.8 m rungs, two hoops and two cage straps from 2.4 m. Origin: footprint centre on the floor; the ladder is at z -0.3 (wall on its -z side), the cage opens to +z.')
 def mezz_ladder(lod):
@@ -425,12 +435,12 @@ def _bridge(span):
                 cyl(p, 'x', 0.6, zc, 0.6, xc - 0.3, xc + 0.3, 'glass', 'panel', sides=8 if lod == 0 else 6, caps=(True, True) if lod == 0 else (False, False))
         for sz in (-1, 1):
             zc = sz * 3.0
-            bx(p, -hx, hx, 2.6, 5.6, zc - 0.7, zc + 0.7, 'trim', 'plated', faces='FKTBLR' if lod < 2 else 'FKTLR')
+            bx(p, -hx, hx, 2.6, 5.6, zc - 0.7, zc + 0.7, 'mass', 'plated', faces='FKTBLR' if lod < 2 else 'FKTLR')
             bx(p, -hx + 1.0, hx - 1.0, 5.6, 5.8, zc - 0.15, zc + 0.15, 'trim', 'trim', faces='FKTLR' if lod < 2 else 'T')   # crab rails
             if lod == 0:
                 x = -hx + 2.0
                 while x <= hx - 2.0 + 1e-6:                                    # girder stiffeners, 4 m rhythm
-                    bx(p, x - 0.15, x + 0.15, 2.8, 5.4, zc + sz * 0.7, zc + sz * 0.8, 'trim', 'trim', faces='FLRT')
+                    bx(p, x - 0.15, x + 0.15, 2.8, 5.4, zc + sz * 0.7, zc + sz * 0.8, 'mass', 'trim', faces='FLRT')
                     x += 4.0
         if lod == 2:
             bx(p, -hx + 0.5, hx - 0.5, 4.85, 5.0, 3.7, 5.0, 'mass', 'panel', faces='T')
@@ -438,7 +448,7 @@ def _bridge(span):
             return p
         for sx in (-1, 1):                                                       # end diaphragms between the girders
             xc = sx * (hx - 1.5)
-            bx(p, xc - 0.5, xc + 0.5, 3.0, 4.2, -2.3, 2.3, 'trim', 'plated', faces='LRTB')
+            bx(p, xc - 0.5, xc + 0.5, 3.0, 4.2, -2.3, 2.3, 'mass', 'plated', faces='LRTB')
         bx(p, -hx + 0.5, hx - 0.5, 4.85, 5.0, 3.7, 5.0, 'mass', 'panel', faces='FKTBLR' if lod == 0 else 'FKT')   # walkway deck
         if lod == 1:
             beam(p, (-hx + 0.5, 6.1, 5.0), (hx - 0.5, 6.1, 5.0), 0.15, 'trim', 'trim')
@@ -447,7 +457,7 @@ def _bridge(span):
         else:
             x = -hx + 2.0
             while x <= hx - 2.0 + 1e-6:                                         # walkway brackets
-                beam(p, (x, 3.6, 3.7), (x, 4.85, 5.0), 0.2, 'trim', 'trim')
+                beam(p, (x, 3.6, 3.7), (x, 4.85, 5.0), 0.2, 'mass', 'trim')
                 x += 4.0
             railing(p, [(-hx + 0.5, 5.0), (hx - 0.5, 5.0)], 5.0, h=1.1, spacing=2.5)
             festoon_x(p, -3.8, 5.3, -hx + 2.0, hx - 2.0, 6, 0.9)
@@ -457,7 +467,7 @@ def _bridge(span):
         p.face([(cx0 + 3.02, 1.5, 4.1), (cx0 + 3.02, 3.0, 4.1), (cx0 + 3.02, 3.0, 5.6), (cx0 + 3.02, 1.5, 5.6)], 'glow', 'glow', hint=(1, 0, 0))
         if lod == 0:
             for x in (cx0 + 0.4, cx0 + 2.6):
-                beam(p, (x, 2.6, 3.7), (x, 3.5, 3.9), 0.2, 'trim', 'trim')
+                beam(p, (x, 2.6, 3.7), (x, 3.5, 3.9), 0.2, 'mass', 'trim')
         return p
     return build, box, g
 
@@ -492,7 +502,7 @@ def crab(lod):
     bx(p, -6, 6, 0.8, 1.8, -4.2, -1.2, 'mass', 'plated', faces=f)
     bx(p, -6, 6, 0.8, 1.8, 1.2, 4.2, 'mass', 'plated', faces=f)
     for sx in (-1, 1):
-        bx(p, sx * 5.6 - 0.4, sx * 5.6 + 0.4, 0.8, 1.8, -1.2, 1.2, 'mass', 'plated', faces='FKTBLR' if lod < 2 else 'FKT')
+        bx(p, sx * 5.6 - 0.4, sx * 5.6 + 0.4, 0.8, 1.8, -1.2, 1.2, 'mass', 'plated', faces='FKTBLR' if lod < 2 else 'FKTLR')
     sides = 12 if lod == 0 else 8
     disc(p, 0, 0, 2.9, 1.8, sides, False, 'glass', 'panel')
     band(p, 0, 0, 2.9, 1.8, 2.9, 4.6, sides, 'mass', 'plated')                      # the drum hood
@@ -550,7 +560,7 @@ def beam_piece(lod):
     return p
 
 
-@piece('ladle-crane-ropes', budget=(48, 16), box=((-2.2, -1, -0.9), (2.2, 0, 0.9)), truth='D',
+@piece('ladle-crane-ropes', budget=(48, 24), box=((-2.2, -1, -0.9), (2.2, 0, 0.9)), truth='D',
        mount={'on': 'ladle-crane-crab', 'at': [0.0, 1.8, 0.0], 'note': 'origin at the rope top; four falls hang 1 m to y -1, scale Y to the hook height'},
        ref='ref 02 and ref 03 (rope falls from the crab down to the hook block)',
        notes='Four rope falls at (x +-2.0, z +-0.7), 0.2 m, built 1 m tall: scale Y by the drop (from the crab slot to the sheave tops) so the hook height is free. LOD1 is two falls.')
@@ -566,7 +576,7 @@ def ropes(lod):
     return p
 
 
-@piece('ladle-hung', budget=(600, 200, 50), box=((-4.6, -6.4, -4.3), (4.6, 1.6, 4.3)), truth='-',
+@piece('ladle-hung', budget=(600, 200, 56), box=((-4.6, -6.4, -4.3), (4.6, 1.6, 4.3)), truth='-',
        mount={'on': 'ladle-crane-beam', 'at': [0.0, -1.9, 0.0], 'note': 'origin at the trunnion axis: hooks at y -1.9 on the beam; bottom at -6.4, rim at +1.6'},
        ref='ref 03 (ladle hung on C hooks, glowing slag), ref 02 (a hung ladle under a crane), the ASSET-085 ladle gantry',
        notes='The ladle in its hung pose, 7 m across the shell and 8 m tall (about one mech): tapered riveted bowl, two strap bands, a thick lip, a spout toward +z, trunnion pins '
@@ -605,6 +615,13 @@ def ladle_hung(lod):
         bx(p, x0, x1, -0.35, 0.35, -0.35, 0.35, 'trim', 'trim', faces='FKTB' + ('R' if sx > 0 else 'L'))
     bx(p, -0.9, 0.9, 0.2, 1.6, 3.4, 4.3, 'mass', 'plated', faces='FKTLR')          # spout
     return p
+
+
+# ================================================================ seal
+# Close every opening a camera can see (hall/seal_common.py), so no back face shows from outside; the caps cost a few triangles.
+import seal_common as SEAL
+for _pid, (_fn, _meta) in list(PIECES.items()):
+    PIECES[_pid] = (SEAL.sealed(_fn, _pid), _meta)
 
 
 # ================================================================ build
