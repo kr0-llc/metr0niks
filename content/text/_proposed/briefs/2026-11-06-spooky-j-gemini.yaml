@@ -6,7 +6,7 @@ speaker: Spooky J
 grounding:
   - char.spooky-j
   - faction.crew
-  - place.chop-shop
+  - place.garage
   - faction.government
 context: Garage, at the rack and the gantry
 constraints: At most 8 words each. A robotics and AI genius thrown out of academia for speaking against the industrial complex; dry, precise, fond of the machines. No two lines share an opening. Refer to him as he if at all.

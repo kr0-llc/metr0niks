@@ -11,7 +11,7 @@
   speaker: "Spooky J"
   context: "Garage, at the rack and the gantry"
   text: "Viaduct dampness corrodes these servos. Keep them oiled."
-  grounded_in: [place.chop-shop, char.spooky-j]
+  grounded_in: [place.garage, char.spooky-j]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
 - id: bark.spooky-j-gemini.3
@@ -59,6 +59,6 @@
   speaker: "Spooky J"
   context: "Garage, at the rack and the gantry"
   text: "Dark gunmetal plating needs a complete pink respray."
-  grounded_in: [faction.government, faction.crew, place.chop-shop]
+  grounded_in: [faction.government, faction.crew, place.garage]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-gemini"
