@@ -33,7 +33,7 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | city-planner | Level-design specialist: Metro Lab layouts (connected road and rail networks, districts, building types) that graduate to hand-built Hardlight maps via `design/level-design.md`; generated output is a draft only | `design/city-planning.md`, city sections of `design/level-design.md`, `feedback/synthetic/city-planner/` |
 | tech-artist | Unity visuals: URP shaders, renderer features, outlines, hatching, materials, animation playback; reviews the look against canon art, builds only claimed files, never `Sim/` | `feedback/synthetic/tech-artist/`; claimed `unity/Assets/*/{Shaders,Ink,Runtime}` |
 | playtester | Plays single player like a skilled human (kiter, ace, hands-on screenshot passes, dev console scenarios); difficulty and UI/UX report, read-only on code | `feedback/synthetic/qa/`, `art/hardlight/playtest/` |
-| gdd-keeper | Owns the GDD text: folds accepted decisions, drops In progress and Planned tags when a rule lands, moves built backlog rows in, trims the decision log, lints for build detail, ids, duplicates and contradictions; never changes a rule kr0 has not accepted. Other agents delegate GDD edits to it | `design/gdd.md`, `design/backlog.md`, decision Status and trims, `feedback/synthetic/gdd-keeper/` |
+| gdd-keeper | Owns the GDD text: folds accepted decisions, drops In progress and Planned tags when a rule lands, moves built backlog rows in, trims the decision log, lints for build detail, ids, duplicates and contradictions, and (`docs` mode) the rules docs for stale facts; never changes a rule kr0 has not accepted. Other agents delegate GDD edits to it | `design/gdd.md`, `design/backlog.md`, decision Status and trims, `feedback/synthetic/gdd-keeper/` |
 | anomaly-hunter | Break-it QA (EA's SEE): plays to break, not to win; crash, softlock, NaN, sequence, exploit and desync oracles, a repro scenario for each bug a scene reaches; in no default route: runs on main only when kr0 asks (a thread may recommend a run); plan and audit, play only on kr0's go; read-only on code | `feedback/synthetic/qa/` (`repro/`, `plans/`) |
 
 The gap agent (`npm run gap`, `tools/gap/`) is the crew's sense step: it finds what the GDD and backlog promise that the code lacks, scores it, and checks claims against live branches (`--check-claims`); crew skill, section 3a.
@@ -65,13 +65,13 @@ Every new or retired document gets a row in `INDEX.md`.
 
 - Rows are `GDD-Dn`, `TDD-Dn` or `LORE-Dn`, newest first. Proposed until kr0 accepts or rejects.
 - Ideas kr0 hasn't adopted go in `design/proposals.md`, never in the GDD.
-- **Trim at each milestone:** fold accepted rows into the GDD/TDD text, keep the 10 newest in each log, move the rest to `archive/`. Trim `tuning-runs/README.md` and `BOARD.md` the same day.
+- **Trim at each milestone:** fold accepted rows into the GDD/TDD text, keep the 10 newest in each log, move the rest to `archive/`. Trim `tuning-runs/README.md` and `BOARD.md` the same day; run gdd-keeper in `docs` mode.
 
 ## Pushing
 
 - Trunk-based: push straight to main. No pull requests at this stage.
 - `npm test` must pass (pre-push hook: `git config core.hooksPath .githooks`). CI comes later.
-- Small commits that say what changed and why.
+- Small commits that say what changed and why. A thread that moves, renames or retires a folder, file, service or agent fixes every doc that names it in the same commit (`npm run docs:renames`, run by the hook).
 
 ## Threads
 

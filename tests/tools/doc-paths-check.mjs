@@ -89,5 +89,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error('Fix the doc, or add the path to tests/tools/doc-paths-allow.txt with a reason.');
     process.exit(1);
   }
+  // Team table parity: a row for every agent file, a file for every row.
+  const claude = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+  const agents = new Set(fs.readdirSync(path.join(ROOT, '.claude/agents')).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
+  const rows = [...claude.matchAll(/^\| ([a-z][a-z-]*) \| (?!What lives)/gm)].map((m) => m[1]).filter((r) => !['Agent', 'Folder'].includes(r));
+  const teamRows = rows.slice(0, rows.indexOf('design') < 0 ? rows.length : rows.indexOf('design'));
+  const bad = [...agents].filter((a) => !teamRows.includes(a)).map((a) => `.claude/agents/${a}.md has no row in the CLAUDE.md team table`)
+    .concat(teamRows.filter((r) => !agents.has(r)).map((r) => `CLAUDE.md team table row ${r} has no .claude/agents/${r}.md`));
+  if (bad.length) { for (const b of bad) console.error(b); process.exit(1); }
   console.log(`doc-paths: ${checked} paths in the rules docs all exist`);
 }
