@@ -106,7 +106,7 @@ for (const f of fs.readdirSync(path.join(ROOT, '.claude/agents')).filter(f => f.
 for (const a of [...AGENTS, 'lore-writer']) {
   t(`${a} cannot Edit and has a tool list`, () => { const tl = tools(`${a}.md`); assert.ok(tl.length, `${a} must list tools`); assert.ok(!tl.includes('Edit') && !tl.includes('NotebookEdit') && !tl.includes('Agent'), tl.join()); });
 }
-t('juicer may edit views but is barred from Sim/', () => { assert.ok(tools('juicer.md').includes('Edit')); const b = fs.readFileSync(path.join(ROOT, '.claude/agents/juicer.md'), 'utf8'); assert.match(b, /git diff -- unity\/Assets\/Metr0niks\/Sim \| sha1sum/); assert.ok(!tools('juicer.md').includes('Agent')); });
+t('juicer may edit views but is barred from Sim/', () => { assert.ok(tools('juicer.md').includes('Edit')); const b = fs.readFileSync(path.join(ROOT, '.claude/agents/juicer.md'), 'utf8'); assert.match(b, /git diff -- unity\/Assets\/Hardlight\/Sim unity\/Assets\/Core \| sha1sum/); assert.ok(!tools('juicer.md').includes('Agent')); });
 t('game-feel has no Bash', () => assert.ok(!tools('game-feel.md').includes('Bash')));
 // The crew runbook, CLAUDE.md and the agent files stay in step.
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
