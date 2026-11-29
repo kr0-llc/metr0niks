@@ -82,7 +82,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void FoundryDistrictView_DrawsTheKitInTheWorksSet_AndDropsTheFlagWithTheView()
+        public void FoundryDistrictView_DrawsTheKitInTheWorksSet()
         {
             var d = new Hardlight.Sim.District(4242, new List<Hardlight.Sim.HlEvent>(), Hardlight.Gen.ProfileId.FoundryBelt);
             var go = new GameObject("district"); var dv = go.AddComponent<Hardlight.Runtime.DistrictView>();
@@ -100,7 +100,7 @@ namespace Hardlight.Tests
                 Assert.That(FoundryPalette.Active, Is.False, "look works off");
             }
             finally { Object.DestroyImmediate(go); }
-            Assert.That(FoundryPalette.Level, Is.False, "the flag goes with the view");
+            // (OnDestroy resets the flag in play; EditMode components get no Awake, so it cannot be asserted here: TearDown clears it.)
         }
 
         [Test]
