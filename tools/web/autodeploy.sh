@@ -45,8 +45,8 @@ echo "origin/main ${head:0:8}: $verdict"
 
 log="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}.log"
 start=$SECONDS
-# nice 10: the build yields the CPU to agents' Unity tests and Editors (it still uses every idle core)
-if nice -n 10 bash tools/web/build.sh >"$log" 2>&1; then
+# nice 10: parallel multi-platform build (Windows, Linux, WebGL), preflight gate, and itch.io push
+if nice -n 10 bash tools/playtest/build.sh --parallel --with-web --push "${HL_ITCH_TARGET:-kr0nies/metr0niks}" >"$log" 2>&1; then
   node "$tool" publish "$deploy" "$clone/unity/Builds/Hardlight-WebGL" "$head" "$((SECONDS - start))" "$log" && ok=1 || ok=0
 else ok=0; fi
 if [ "$ok" = 1 ]; then

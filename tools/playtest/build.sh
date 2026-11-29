@@ -3,13 +3,14 @@
 #   bash tools/playtest/build.sh                         # Windows build + zip (unity/Builds/Metr0niks-Hardlight-win64.zip)
 #   bash tools/playtest/build.sh --only linux            # just the Linux player (what preflight.sh and smoke.sh run)
 #   bash tools/playtest/build.sh --only mac              # macOS universal (Intel + Apple Silicon) Mono app + zip; needs the mac-mono module
+#   bash tools/playtest/build.sh --parallel              # parallel multi-platform build (Windows + Linux in target-pinned worktrees)
+#   bash tools/playtest/build.sh --parallel --with-web   # parallel build of Windows, Linux, and WebGL
 #   bash tools/playtest/build.sh --dev                   # DEVELOPMENT build with the dev console; never for testers
 #   bash tools/playtest/build.sh --preflight             # build Windows + Linux, run preflight.sh on the Linux build
 #   bash tools/playtest/build.sh --smoke                 # also run smoke.sh (two Linux copies, LAN) on the Linux build
 #   add --preflight-seconds N to run the preflight for N seconds instead of its default
 #   add --dry-run to print the Unity, zip, smoke, preflight and butler commands instead of running them
-#   bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # preflight first (NO-GO refuses), then butler push of the Windows folder
-#   bash tools/playtest/build.sh --only mac --push USER/GAME:mac-hardlight   # same, pushing the Mac folder instead
+#   bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # preflight first (NO-GO refuses), then butler push
 # Env: UNITY (Editor binary), BUTLER (butler binary), BUTLER_API_KEY (or a prior `butler login`).
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
 set -euo pipefail
@@ -17,17 +18,19 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 project="$repo/unity"; builds="$project/Builds"
 UNITY="${UNITY:-/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity}"
-only=win dev=0 preflight=0 smoke=0 push="" dry=0 pfsecs=""
+only=win dev=0 preflight=0 smoke=0 push="" dry=0 pfsecs="" parallel=0 with_web=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --only) only="$2"; shift 2;;
     --dev) dev=1; shift;;
+    --parallel) parallel=1; only=all; shift;;
+    --with-web) with_web=1; shift;;
     --preflight) preflight=1; shift;;
     --smoke) smoke=1; shift;;
     --preflight-seconds) pfsecs="$2"; shift 2;;   # run length for preflight.sh (its own default when unset)
     --push) push="$2"; shift 2;;
     --dry-run) dry=1; shift;;   # print the Unity, zip, smoke, preflight and butler commands instead of running them
-    -h|--help) sed -n 2,14p "$0"; exit 0;;
+    -h|--help) sed -n 2,16p "$0"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
@@ -43,14 +46,14 @@ run() { if [ "$dry" = 1 ]; then printf 'DRY:'; printf ' %q' "$@"; echo; else "$@
 butler=""
 if [ -n "$push" ]; then
   [ "$dev" = 0 ] || { echo "--push with --dev would ship the development build (dev console); refused" >&2; exit 2; }
-  case "$only" in win|mac) ;; *) echo "--push ships one platform: --only win or --only mac" >&2; exit 2;; esac
+  case "$only" in win|mac|linux|all) ;; *) echo "--push ships win, linux, mac, or all" >&2; exit 2;; esac
   case "$push" in */*) ;; *) echo "--push wants USER/GAME[:CHANNEL]" >&2; exit 2;; esac
   case "$push" in *:) echo "--push has an empty channel" >&2; exit 2;; esac
   butler="${BUTLER:-$(command -v butler || true)}"
   if [ "$dry" = 1 ]; then [ -n "$butler" ] || butler=butler
   else [ -n "$butler" ] && [ -x "$butler" ] || { echo "butler not found (set BUTLER= or put it on PATH)" >&2; exit 1; }; fi
   dirty="$(git -C "$repo" status --porcelain -- . ':!unity/Builds')"
-  if [ -n "$dirty" ]; then
+  if [ -n "$dirty" ] && [ "$parallel" = 0 ]; then
     if [ "$dry" = 1 ]; then echo "DRY: a real --push would refuse this dirty tree:"; echo "$dirty" | head -5
     else echo "--push needs a clean tree (uncommitted changes would ship under commit $sha):" >&2; echo "$dirty" >&2; exit 1; fi
   fi
@@ -59,18 +62,20 @@ mkdir -p "$builds"
 dirName=Hardlight; zipName=Metr0niks-Hardlight
 if [ "$dev" = 1 ]; then dirName=Hardlight-Dev; zipName=Metr0niks-Hardlight-DEV; fi
 
-# unity_build METHOD OUTDIR DEV(0|1)
+# unity_build METHOD OUTDIR DEV(0|1) [PROJECT_DIR] [LOGFILE]
 unity_build() {
-  local method="$1" out="$2" isdev="$3" log="$builds/build-$1-$stamp.log"
-  echo "Building $method -> $out (log: $log)"
-  local args=(-batchmode -quit -projectPath "$project" -logFile "$log" -executeMethod "$cls.$method" -buildOutput "$out" -hlBuildId "$buildId")
+  local method="$1" out="$2" isdev="$3" proj="${4:-$project}" log="${5:-$builds/build-$1-$stamp.log}"
+  echo "Building $method -> $out (project: $proj, log: $log)"
+  local args=(-batchmode -quit -projectPath "$proj" -logFile "$log" -executeMethod "$cls.$method" -buildOutput "$out" -hlBuildId "$buildId")
+  [ "$method" = WebGL ] && args+=(-buildTarget WebGL -hlWebHosted)
   [ "$isdev" = 1 ] && args+=(-hlDevBuild)
   if [ "$dry" = 1 ]; then run "$UNITY" "${args[@]}"; return 0; fi
   local rc=0; "$UNITY" "${args[@]}" || rc=$?
   if [ "$rc" != 0 ]; then
-    echo "Unity build $method FAILED (exit $rc); see $log" >&2; tail -n 30 "$log" >&2 || true; exit 1
+    echo "Unity build $method FAILED (exit $rc); see $log" >&2; tail -n 30 "$log" >&2 || true; return $rc
   fi
   grep -E '(NETPOC|HLBUILD)' "$log" || true
+  return 0
 }
 
 winDir="$builds/$dirName-Win64"; linDir="$builds/$dirName-Linux64"; macDir="$builds/$dirName-Mac"
@@ -93,44 +98,144 @@ readme_perf() {
 TXT
 }
 
-if [ "$only" = win ] || [ "$only" = all ]; then
-  run rm -rf "$winDir"
-  unity_build Windows "$winDir" "$dev"
-  zip="$builds/$zipName-win64.zip"
-  if [ "$dry" = 1 ]; then echo "DRY: drop *DontShip* from $winDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $winDir && zip -r -q $zip .)"
+if [ "$parallel" = 1 ]; then
+  winWorktree="${HL_BUILD_WIN:-$HOME/Developer/Metr0niks-build-win}"
+  linWorktree="${HL_BUILD_LINUX:-$HOME/Developer/Metr0niks-build-linux}"
+  webWorktree="${HL_BUILD_WEB:-$HOME/Developer/Metr0niks-web}"
+
+  echo "=== Parallel Multi-Platform Build: $buildId ($sha) ==="
+  echo "  Windows worktree: $winWorktree"
+  echo "  Linux worktree:   $linWorktree"
+  [ "$with_web" = 1 ] && echo "  WebGL worktree:   $webWorktree"
+
+  # Sync worktrees to $sha
+  for wt in "$winWorktree" "$linWorktree"; do
+    if [ ! -d "$wt" ]; then
+      echo "Creating $wt at $sha..."
+      git -C "$repo" worktree add --detach "$wt" "$sha"
+    else
+      git -C "$wt" checkout --detach "$sha" --quiet 2>/dev/null || true
+      git -C "$wt" clean -fdq -e unity/Library -e unity/Builds
+    fi
+  done
+  if [ "$with_web" = 1 ]; then
+    if [ -d "$webWorktree" ]; then
+      git -C "$webWorktree" checkout --detach "$sha" --quiet 2>/dev/null || true
+      git -C "$webWorktree" clean -fdq -e unity/Library -e unity/Builds
+    fi
+  fi
+
+  winDir="$winWorktree/unity/Builds/$dirName-Win64"
+  linDir="$linWorktree/unity/Builds/$dirName-Linux64"
+  webDir="$webWorktree/unity/Builds/Hardlight-WebGL"
+  mkdir -p "$(dirname "$winDir")" "$(dirname "$linDir")" "$(dirname "$webDir")"
+  run rm -rf "$winDir" "$linDir" "$webDir"
+
+  pids=()
+  names=()
+
+  # 1. Windows build
+  if [ "$dry" = 1 ]; then
+    unity_build Windows "$winDir" "$dev" "$winWorktree/unity" "$winWorktree/unity/Builds/build-Windows-$stamp.log"
+  else
+    ( unity_build Windows "$winDir" "$dev" "$winWorktree/unity" "$winWorktree/unity/Builds/build-Windows-$stamp.log" ) &
+    pids+=($!)
+    names+=("Windows")
+  fi
+
+  # 2. Linux build
+  if [ "$dry" = 1 ]; then
+    unity_build Linux "$linDir" "$dev" "$linWorktree/unity" "$linWorktree/unity/Builds/build-Linux-$stamp.log"
+  else
+    ( unity_build Linux "$linDir" "$dev" "$linWorktree/unity" "$linWorktree/unity/Builds/build-Linux-$stamp.log" ) &
+    pids+=($!)
+    names+=("Linux")
+  fi
+
+  # 3. WebGL build (if requested)
+  if [ "$with_web" = 1 ]; then
+    if [ "$dry" = 1 ]; then
+      unity_build WebGL "$webDir" "$dev" "$webWorktree/unity" "$webWorktree/unity/Builds/build-WebGL-$stamp.log"
+    else
+      ( unity_build WebGL "$webDir" "$dev" "$webWorktree/unity" "$webWorktree/unity/Builds/build-WebGL-$stamp.log" ) &
+      pids+=($!)
+      names+=("WebGL")
+    fi
+  fi
+
+  # Wait for background builds
+  fail_build=0
+  for i in "${!pids[@]}"; do
+    pid="${pids[$i]}"
+    nm="${names[$i]}"
+    if ! wait "$pid"; then
+      echo "Parallel build for $nm FAILED (pid $pid)" >&2
+      fail_build=1
+    else
+      echo "Parallel build for $nm SUCCEEDED"
+    fi
+  done
+  [ "$fail_build" = 0 ] || exit 1
+
+  # Package Windows zip
+  if [ "$dry" = 1 ]; then
+    echo "DRY: drop *DontShip* from $winDir, copy TESTERS-HARDLIGHT.md, zip Windows"
   else
     find "$winDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
     cp "$here/TESTERS-HARDLIGHT.md" "$winDir/READ ME FIRST.txt"
     readme_perf >> "$winDir/READ ME FIRST.txt"
+    zip="$winWorktree/unity/Builds/$zipName-win64.zip"
     rm -f "$zip"
-    (cd "$winDir" && zip -r -q "$zip" .)   # zip stores forward-slash paths
+    (cd "$winDir" && zip -r -q "$zip" .)
     echo "Windows zip: $zip ($(du -m "$zip" | cut -f1) MB)"
   fi
-fi
 
-if [ "$only" = mac ] || [ "$only" = all ]; then
-  run rm -rf "$macDir"
-  unity_build MacOS "$macDir" "$dev"
-  zip="$builds/$zipName-mac.zip"
-  if [ "$dry" = 1 ]; then echo "DRY: drop *DontShip* from $macDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $macDir && zip -r -y -q $zip .)"
-  else
-    find "$macDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
-    chmod +x "$macDir"/*.app/Contents/MacOS/*   # the exec bit must survive into the zip and the butler push
-    cp "$here/TESTERS-HARDLIGHT.md" "$macDir/READ ME FIRST.txt"
-    readme_perf >> "$macDir/READ ME FIRST.txt"
-    rm -f "$zip"
-    (cd "$macDir" && zip -r -y -q "$zip" .)   # -y keeps any symlinks inside the .app as links
-    echo "Mac zip: $zip ($(du -m "$zip" | cut -f1) MB)"
+  # WebGL build id
+  if [ "$with_web" = 1 ] && [ -d "$webDir" ]; then
+    echo "$buildId" > "$webDir/build-id.txt"
+  fi
+
+else
+  # Serial build fallback (in main project repo)
+  if [ "$only" = win ] || [ "$only" = all ]; then
+    run rm -rf "$winDir"
+    unity_build Windows "$winDir" "$dev"
+    zip="$builds/$zipName-win64.zip"
+    if [ "$dry" = 1 ]; then echo "DRY: drop *DontShip* from $winDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $winDir && zip -r -q $zip .)"
+    else
+      find "$winDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
+      cp "$here/TESTERS-HARDLIGHT.md" "$winDir/READ ME FIRST.txt"
+      readme_perf >> "$winDir/READ ME FIRST.txt"
+      rm -f "$zip"
+      (cd "$winDir" && zip -r -q "$zip" .)   # zip stores forward-slash paths
+      echo "Windows zip: $zip ($(du -m "$zip" | cut -f1) MB)"
+    fi
+  fi
+
+  if [ "$only" = mac ] || [ "$only" = all ]; then
+    run rm -rf "$macDir"
+    unity_build MacOS "$macDir" "$dev"
+    zip="$builds/$zipName-mac.zip"
+    if [ "$dry" = 1 ]; then echo "DRY: drop *DontShip* from $macDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $macDir && zip -r -y -q $zip .)"
+    else
+      find "$macDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
+      chmod +x "$macDir"/*.app/Contents/MacOS/*   # the exec bit must survive into the zip and the butler push
+      cp "$here/TESTERS-HARDLIGHT.md" "$macDir/READ ME FIRST.txt"
+      readme_perf >> "$macDir/READ ME FIRST.txt"
+      rm -f "$zip"
+      (cd "$macDir" && zip -r -y -q "$zip" .)   # -y keeps any symlinks inside the .app as links
+      echo "Mac zip: $zip ($(du -m "$zip" | cut -f1) MB)"
+    fi
+  fi
+
+  if [ "$need_linux" = 1 ]; then
+    ldev=0; [ "$only" = linux ] && ldev="$dev"
+    [ "$ldev" = 1 ] && linDir="$builds/Hardlight-Dev-Linux64"
+    run rm -rf "$linDir"
+    unity_build Linux "$linDir" "$ldev"
   fi
 fi
 
-if [ "$need_linux" = 1 ]; then
-  # The preflight and smoke run this Linux build of the same commit; the dev flag only follows an explicit --only linux --dev.
-  ldev=0; [ "$only" = linux ] && ldev="$dev"
-  [ "$ldev" = 1 ] && linDir="$builds/Hardlight-Dev-Linux64"
-  run rm -rf "$linDir"
-  unity_build Linux "$linDir" "$ldev"
-fi
 linExe="$linDir/Metr0niks-Hardlight.x86_64"
 
 [ "$smoke" = 1 ] && { run bash "$here/smoke.sh" --lan --exe "$linExe" || exit 1; }
@@ -145,11 +250,42 @@ fi
 # Opt-in upload to itch.io, only after the preflight. Push to a restricted page; making it public is kr0's call.
 # butler reads BUTLER_API_KEY or a prior login.
 if [ -n "$push" ]; then
-  pushDir="$winDir"; [ "$only" = mac ] && pushDir="$macDir"
-  target="$push"; case "$push" in *:*) ;; *) target="$push:$([ "$only" = mac ] && echo mac || echo windows)";; esac
-  if [ "$dry" = 1 ]; then run "$butler" push "$pushDir" "$target" --userversion "$stamp-$sha"; echo "DRY: would report Pushed $stamp-$sha to $target."
-  else
-    "$butler" push "$pushDir" "$target" --userversion "$stamp-$sha" || { echo "butler push FAILED (exit $?); nothing is marked pushed" >&2; exit 1; }
-    echo "Pushed $stamp-$sha to $target."
-  fi
+  case "$push" in
+    *:*)
+      pushDir="$winDir"; [ "$only" = mac ] && pushDir="$macDir"; [ "$only" = linux ] && pushDir="$linDir"
+      target="$push"
+      if [ "$dry" = 1 ]; then run "$butler" push "$pushDir" "$target" --userversion "$stamp-$sha"; echo "DRY: would report Pushed $stamp-$sha to $target."
+      else
+        "$butler" push "$pushDir" "$target" --userversion "$stamp-$sha" || { echo "butler push FAILED (exit $?); nothing is marked pushed" >&2; exit 1; }
+        echo "Pushed $stamp-$sha to $target."
+      fi
+      ;;
+    *)
+      targetBase="$push"
+      if [ "$only" = win ] || [ "$only" = all ] || [ "$parallel" = 1 ]; then
+        echo "Pushing Windows to $targetBase:windows-hardlight..."
+        if [ "$dry" = 1 ]; then run "$butler" push "$winDir" "$targetBase:windows-hardlight" --userversion "$stamp-$sha"
+        else "$butler" push "$winDir" "$targetBase:windows-hardlight" --userversion "$stamp-$sha"; fi
+      fi
+      if [ "$need_linux" = 1 ] || [ "$only" = linux ] || [ "$only" = all ] || [ "$parallel" = 1 ]; then
+        echo "Pushing Linux to $targetBase:linux-hardlight..."
+        if [ "$dry" = 1 ]; then run "$butler" push "$linDir" "$targetBase:linux-hardlight" --userversion "$stamp-$sha"
+        else "$butler" push "$linDir" "$targetBase:linux-hardlight" --userversion "$stamp-$sha"; fi
+      fi
+      # WebGL: ONLY on webapp (never pushed to itch per kr0 directive)
+      if [ "$with_web" = 1 ] && [ -d "${webDir:-}" ]; then
+        if [ "${HL_FIREBASE_DEPLOY:-1}" != 0 ] && [ -f "$repo/webapp/stage.mjs" ]; then
+          echo "Deploying WebGL to Firebase Hosting (metr0niks.web.app)..."
+          if [ "$dry" = 1 ]; then
+            echo "DRY: node $repo/webapp/stage.mjs $webDir && (cd $repo/webapp && firebase deploy --only hosting)"
+          else
+            node "$repo/webapp/stage.mjs" "$webDir"
+            (cd "$repo/webapp" && timeout 1800 npx -y firebase-tools deploy --only hosting --project "${HL_FIREBASE_PROJECT:-metr0niks}" --non-interactive)
+            rm -rf "$repo/webapp/public"
+          fi
+        fi
+      fi
+      echo "Release push complete ($stamp-$sha)."
+      ;;
+  esac
 fi

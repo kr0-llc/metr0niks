@@ -227,13 +227,11 @@ function render(sync) {
     top.insertBefore(chip, top.querySelector(".badge"));
   }
   chip.textContent = "";
-  const dlWin = document.createElement("a"); dlWin.className = "acct-btn acct-dl"; dlWin.href = "downloads/Metr0niks-Hardlight-win64.zip"; dlWin.download = "";
-  dlWin.textContent = "Download Desktop"; dlWin.title = "Recommended: download standalone desktop build for 60+ FPS";
   const label = document.createElement("span"); label.className = "acct-who";
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "acct-btn";
   if (!fb) {
     label.textContent = "Guest · saves in this browser";
-    chip.append(dlWin, label); return;
+    chip.append(label); return;
   }
   if (st.mode === "google") {
     label.textContent = st.name + (lastSync === "failed" ? " · cloud save failed" : " · cloud save on");
@@ -242,7 +240,7 @@ function render(sync) {
     label.textContent = "Guest";
     btn.textContent = "Sign in with Google"; btn.title = "Keep your save in the cloud and play from any browser"; btn.onclick = () => signIn();
   }
-  chip.append(dlWin, label, btn);
+  chip.append(label, btn);
 }
 function notice(text) {
   if (!note) { note = document.createElement("div"); note.className = "acct-note"; note.setAttribute("role", "status"); document.body.appendChild(note); }
