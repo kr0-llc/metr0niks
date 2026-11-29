@@ -1,10 +1,27 @@
 # Metr0niks design backlog
 
-Updated Nov 28, 2026 · @kr0
+Updated Nov 29, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
 Note: the archived GDD is written in design units; the build scales lengths by about 4 to 6 and speeds by 1.82 (see the [Hardlight spec](prototypes/hardlight.md), Scale and units).
+
+## Ranked against the goal (2026-11-29)
+
+kr0's goal: playable online with the Breaker looking nice, the Foundry good enough for a playthrough, animated ? nodes, the new garage, Crackdown and hazards; then release web, Windows and Linux. Crackdown is built (per-op clock on main) and the garage waits only on kr0's sign-off, so the backlog feeds the other four. Rank is by how directly an item serves the goal; nothing here starts without kr0.
+
+| Rank | Item (section) | Serves | Why here |
+| --- | --- | --- | --- |
+| 1 | Shootable hazards, slices B and C (Paused branches) | Hazards | The last goal item with unbuilt rules; B (Foundry) and C (Undercity crew hazards) sit on remote branches `hazards-b`, `hazards-c`. Unpause when kr0 lifts the hold |
+| 2 | Loadout UI views (Players and interface) | New garage | kr0 said of the garage compare "this ui needs major rework"; three views are drafted. Deprioritized by kr0 2026-11-23 |
+| 3 | Foundry casting hall over the Convoy run, then the works palette (Foundry mega factory) | Foundry playthrough | kr0's own critique of the Foundry read; the WIP branch holds the map and kit. On hold since 2026-11-28 |
+| 4 | Map-edge mechanics (City and world) | Foundry playthrough | A player-facing edge rule; deferred by kr0 |
+| 5 | Interior view and Foundry look follow-ups (Foundry mega factory) | Foundry playthrough, Breaker looks | Only after rank 3 |
+| 6 | Throw juice round 3 (Paused branches) | Breaker looks nice | View-only feel on the throw; local branch only |
+| 7 | Garage loadout presets, Loadout tree screen (Players and interface) | New garage | kr0: "not yet" / "leave this for later" |
+| 8 | Music: the Warden's theme; Pirate radio (Players and interface) | Release polish | Accepted direction, not on the goal list |
+| 9 | Relay spacing review fixes; Enemy drop edges (Paused branches) | none directly | Test hardening and a sim proposal that may not be needed |
+| 10 | Everything else (bosses, parts, pods, contracts, three and four pilots, Metro Lab) | after release | Content past the first release |
 
 ## Bosses and enemies
 
@@ -51,6 +68,7 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 
 | Item | Designed rule, in short | Archive section |
 | --- | --- | --- |
+| Map-edge mechanics | Deferred by kr0 (2026-11-29, player feedback F13): a rule for what happens at a map's edge. The full text of F13 was not found in the repo; ask kr0 before planning it | (new, not in the archive) |
 | Hazard props | Water tower, container stacks, gantry crane, slag vat, billboard: supports that fall as collapses with their own effects (slag pools burn and heat) | Destruction and environment |
 | Convoy stop: loading hold | The plate store as a Convoy stop kind for a later route: three crane lifts of 25 s, each starting when the last lift's wave is dead. Cut from op 2's Convoy ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
 | Convoy stop: refuel | A Convoy stop kind for a later route: 40 s with no drops, a repair pod, and the truck repaired 30%. Cut from op 2's Convoy with the loading hold ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
@@ -72,6 +90,7 @@ Not planned: Krew tagging of propaganda boards and the tag editor (kr0, Review D
 | Music | The Warden's own theme, rising a step each time a leg breaks |
 | Pirate radio | Accepted direction (kr0, Review Desk 2026-11-20: "Radio, synthwave plus breakbeat"). The Krew comms become a pirate station cutting into the State's grid: a host reads the drop splash, the Uplink beats and the raid receipt on air, and the music plays as a radio mix that widens the synthwave spine with breakbeat. The station, its host and its lines wait on the lore-writer; needs a decision row before it is tagged Planned in the GDD ([JSR options](jsr-influence-options.md), option 3) |
 | Garage loadout presets | Three saved loadouts beside SAVE CODE: one click fits a whole build (parts already owned), kept in the save. Raised by the garage UI critics for quick loadouts; kr0 2026-11-21: "not yet. put in backlog" |
+| Loadout UI views | Three full-screen garage Parts views drafted as ASSET-064 r6 (2026-11-23): **a** exploded mech with callouts, **b** Dao's rack of part cards on a pegboard, **c** Spooky J's blueprint with FITTED vs CANDIDATE and a two-bar compare table. Answers kr0's 2026-11-20 note on the garage ("I can't see the comparison the picture is black. This ui needs major rework"). Deprioritized by kr0 2026-11-23; the thread "Add three more loadout UI views" waits on kr0's pick of a, b or c ([ASSET-064 spec](../art/specs/ASSET-064-loadout-tree-explorer.md), r6) |
 | Loadout tree screen | The garage's frame and slot tree (frames, slots with alternatives, Mk tracks and mods per frame), mocked up as ASSET-064 r1 to r5; parked by kr0 on the Review Desk 2026-11-20 ("Let's leave this for later") until the frames slice |
 | Settings | Remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
 
