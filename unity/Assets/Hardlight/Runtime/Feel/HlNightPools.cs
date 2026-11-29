@@ -132,6 +132,8 @@ namespace Hardlight.Runtime.Feel
         /// Fade seconds of a source that enters or leaves the picked set, and the rank bonus a held source keeps (hysteresis: it must be clearly out-ranked to go).
         public const float FadeSecs = 0.3f, KeepBonus = 1.8f, BehindCut = -0.6f, BehindFull = 0.2f;
 
+        static readonly List<KeyValuePair<float, int>> candBuf = new List<KeyValuePair<float, int>>(64), lampBuf = new List<KeyValuePair<float, int>>(32);
+        static readonly System.Comparison<KeyValuePair<float, int>> ByKey = (x, y) => x.Key.CompareTo(y.Key);
         /// The most important (up to into.Length) sources around the focus (the mech's ground point; the lens only gives the facing, so a camera that
         /// rises or pulls back changes nothing): weight (face area) over squared distance, with a gentle front bias (a smooth ramp from BehindCut
         /// to BehindFull of the facing; fully behind is skipped), within WetReach. held (optional) marks sources already shown: they keep KeepBonus.
@@ -139,7 +141,7 @@ namespace Hardlight.Runtime.Feel
         public static int Nearest(IReadOnlyList<Src> src, Vector3 focus, Vector3 fwd, int[] into, bool[] held = null)
         {
             fwd.y = 0f; if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
-            var cand = new List<KeyValuePair<float, int>>();
+            var cand = candBuf; cand.Clear();   // slice5-webperf: one reused buffer (main thread only), no list or comparer per repick
             for (int i = 0; i < src.Count; i++)
             {
                 var dv = new Vector3(src[i].Foot.x - focus.x, 0f, src[i].Foot.z - focus.z); float d = dv.sqrMagnitude;
@@ -150,7 +152,7 @@ namespace Hardlight.Runtime.Feel
                 if (held != null && i < held.Length && held[i]) score *= KeepBonus;
                 cand.Add(new KeyValuePair<float, int>(-score, i));
             }
-            cand.Sort((x, y) => x.Key.CompareTo(y.Key));
+            cand.Sort(ByKey);
             int n = Mathf.Min(cand.Count, into.Length);
             for (int k = 0; k < n; k++) into[k] = cand[k].Value;
             return n;
@@ -242,7 +244,7 @@ namespace Hardlight.Runtime.Feel
             int ln = 0;
             if (lampSource != null)
             {
-                var lamps = lampSource(); var ld = new List<KeyValuePair<float, int>>();
+                var lamps = lampSource(); var ld = lampBuf; ld.Clear();
                 if (lampHeld.Length < lamps.Count) lampHeld = new bool[lamps.Count];
                 System.Array.Clear(lampHeld, 0, lampHeld.Length);
                 for (int s = 0; s < 8; s++) if (lampSlot[s] >= 0 && lampOn[s] && lampSlot[s] < lampHeld.Length) lampHeld[lampSlot[s]] = true;
@@ -251,7 +253,7 @@ namespace Hardlight.Runtime.Feel
                     float dx = lamps[k].Head.x - f.x, dz = lamps[k].Head.z - f.z, d = dx * dx + dz * dz;
                     if (d < 60f * 60f) ld.Add(new KeyValuePair<float, int>(lampHeld[k] ? d * 0.6f : d, k));
                 }
-                ld.Sort((x, y) => x.Key.CompareTo(y.Key));
+                ld.Sort(ByKey);
                 for (int k = 0; k < 8 && k < ld.Count; k++) lampPick[ln++] = ld[k].Value;
             }
             Retarget(lampSlot, lampLv, lampOn, lampPick, ln, !slotsInit);

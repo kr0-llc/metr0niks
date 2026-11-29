@@ -273,6 +273,24 @@ namespace Hardlight.Runtime
             MkRead = new Unity.Profiling.ProfilerMarker("Hl.InputRead"), MkFlags = new Unity.Profiling.ProfilerMarker("Hl.FlagsFeed"),
             MkEvDistrict = new Unity.Profiling.ProfilerMarker("Hl.EvDistrict"), MkEvFeel = new Unity.Profiling.ProfilerMarker("Hl.EvFeel");
 
+        // The distance cull's last run (slice5-webperf): see CullDue.
+        public const float CullStep = 2f; public const int CullEvery = 15;
+        Vector3 cullPos = new Vector3(float.MaxValue, 0f, 0f); float cullDistLast = -1f; bool cullOverview; int cullFrame;
+        bool CullDue(Vector3 camPos, float dist, bool overview)
+        {
+            int f = Time.frameCount;
+            if (!CullNeeded(camPos, cullPos, dist, cullDistLast, overview, cullOverview, f - cullFrame)) return false;
+            cullPos = camPos; cullDistLast = dist; cullOverview = overview; cullFrame = f;
+            return true;
+        }
+        /// The distance cull runs again when the lens moved CullStep m (in x and z), the distance or the overview changed, or CullEvery frames passed. Pure.
+        public static bool CullNeeded(Vector3 cam, Vector3 last, float dist, float lastDist, bool overview, bool lastOverview, int framesSince)
+        {
+            if (dist != lastDist || overview != lastOverview || framesSince >= CullEvery) return true;
+            float dx = cam.x - last.x, dz = cam.z - last.z;
+            return dx * dx + dz * dz >= CullStep * CullStep;
+        }
+
         void Update()
         {
             // A script reload during Play wipes the runner's non-serialized state (the verifier's NullReferenceException at
@@ -328,8 +346,14 @@ namespace Hardlight.Runtime
                 bool cullOn = rDist < Diag.DisplaySettings.Distances[0] - 1f;
                 Chase.Cam.farClipPlane = overview ? 1300f : Mathf.Max(220f, rDist * 1.45f);
                 var camPos = Chase.Cam.transform.position;
-                DistrictView.SetDistanceCull(camPos, cullOn ? rDist : 0f, overview);
-                if (FeelLayer != null && FeelLayer.Dressing != null) FeelLayer.Dressing.SetDistanceCull(camPos, cullOn ? rDist : 0f, overview);
+                float cullDist = cullOn ? rDist : 0f;
+                // slice5-webperf: the walk over every column and dressing region runs when the lens has moved CullStep metres, the setting or the
+                // overview changed, or every CullEvery frames (a column rebuilt meanwhile settles within a quarter second), not every frame
+                if (CullDue(camPos, cullDist, overview))
+                {
+                    DistrictView.SetDistanceCull(camPos, cullDist, overview);
+                    if (FeelLayer != null && FeelLayer.Dressing != null) FeelLayer.Dressing.SetDistanceCull(camPos, cullDist, overview);
+                }
             }
             using (MkDistrict.Auto()) DistrictView.Render(Alpha);
             if (Chase != null && Chase.Cam != null) EnemyView.LensAt = Chase.Cam.transform.position;   // enemy parts round the lens skip drawing (QA-2)

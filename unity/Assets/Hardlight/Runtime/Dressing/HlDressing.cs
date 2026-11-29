@@ -622,7 +622,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < crates.Count; i++)
             {
                 var (t, it) = crates[i];
-                if (t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk) || !Tramples(mechFeet, it)) continue;
+                if (!Tramples(mechFeet, it) || t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk)) continue;   // the pure test first: no native call for a crate out of reach
                 t.gameObject.SetActive(false);
                 Trampled?.Invoke(it.Pos);
             }

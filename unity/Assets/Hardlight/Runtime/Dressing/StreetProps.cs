@@ -387,7 +387,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < streetProps.Count; i++)
             {
                 var (t, it) = streetProps[i];
-                if (t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk) || !Tramples(mechFeet, it)) continue;
+                if (!Tramples(mechFeet, it) || t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk)) continue;   // the pure test first
                 t.gameObject.SetActive(false);
                 Trampled?.Invoke(it.Pos);
             }
