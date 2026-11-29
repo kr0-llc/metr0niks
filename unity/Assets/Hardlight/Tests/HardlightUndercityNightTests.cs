@@ -101,5 +101,55 @@ namespace Hardlight.Tests
             Assert.Greater(HlNightPools.LobeLength(7f), HlNightPools.LobeLength(3f));
             Assert.LessOrEqual(HlNightPools.LobeLength(40f), HlNightPools.WetCap);
         }
+
+        // uclook fix1 (kr0 2026-11-24: "when jump the lights go away"): the street's lights follow the mech's ground point, never its height or the lens.
+        static HlNightPools.Src Sr(float x, float z, float wt = 4f) => new HlNightPools.Src { Foot = new Vector3(x, 1f, z), H = 3f, W = 0.5f, C = Color.white, Wt = wt };
+
+        [Test] public void Wet_ThePickIsAroundTheFocusAndAGentleFrontBiasKeepsASourceBesideIt()
+        {
+            var src = new System.Collections.Generic.List<HlNightPools.Src> { Sr(100f, 130f), Sr(70f, 90f), Sr(100f, 60f) };   // ahead, beside-behind (dot -0.4), straight behind (dot -1)
+            var into = new int[8];
+            int n = HlNightPools.Nearest(src, new Vector3(100f, 1f, 100f), Vector3.forward, into);
+            Assert.AreEqual(2, n, "straight behind is skipped, the one beside-behind is kept (the old hard cut dropped it at -0.3)");
+            Assert.AreEqual(0, into[0], "the one ahead ranks first"); Assert.AreEqual(1, into[1]);
+            int m = HlNightPools.Nearest(src, new Vector3(100f, 1f, 100f), Vector3.forward, into);
+            Assert.AreEqual(n, m, "the pick takes a focus, not a height: the same focus gives the same set");
+            var close = new System.Collections.Generic.List<HlNightPools.Src> { Sr(101f, 101f) };
+            Assert.AreEqual(1, HlNightPools.Nearest(close, new Vector3(100f, 1f, 100f), Vector3.forward, into), "a source right beside the mech is not skipped");
+        }
+
+        [Test] public void Wet_AHeldSourceKeepsItsPlaceAgainstAnAlmostEqualRival()
+        {
+            var src = new System.Collections.Generic.List<HlNightPools.Src> { Sr(100f, 130f), Sr(100f, 128f) };   // the second is a touch nearer
+            var into = new int[1];
+            HlNightPools.Nearest(src, new Vector3(100f, 1f, 100f), Vector3.forward, into);
+            Assert.AreEqual(1, into[0], "unheld, the nearer wins");
+            HlNightPools.Nearest(src, new Vector3(100f, 1f, 100f), Vector3.forward, into, new[] { true, false });
+            Assert.AreEqual(0, into[0], "held, the shown one stays until clearly out-ranked");
+        }
+
+        [Test] public void Wet_ASourceFadesInAndOutInItsSlotInsteadOfBlinking()
+        {
+            var slot = new[] { -1, -1, -1 }; var lv = new float[3]; var on = new bool[3];
+            HlNightPools.Retarget(slot, lv, on, new[] { 5, 6 }, 2, true);
+            Assert.AreEqual(new[] { 5, 6, -1 }, slot); Assert.AreEqual(1f, lv[0]); Assert.AreEqual(1f, lv[1], "the first fill is at full");
+            HlNightPools.Retarget(slot, lv, on, new[] { 6, 7 }, 2, false);   // 5 leaves, 7 arrives
+            Assert.AreEqual(5, slot[0], "5 keeps its slot while it fades"); Assert.IsFalse(on[0]); Assert.IsTrue(on[1]); Assert.AreEqual(7, slot[2]); Assert.AreEqual(0f, lv[2]);
+            Assert.IsTrue(HlNightPools.FadeStep(slot, lv, on, 0.1f));
+            Assert.Greater(lv[0], 0.5f, "a source going out is still lit a tenth of a second later"); Assert.Less(lv[0], 1f);
+            Assert.Greater(lv[2], 0f); Assert.Less(lv[2], 0.5f, "and one coming in has not popped on");
+            for (int i = 0; i < 4; i++) HlNightPools.FadeStep(slot, lv, on, 0.1f);
+            Assert.AreEqual(-1, slot[0], "faded out, the slot frees"); Assert.AreEqual(1f, lv[2], 1e-4f);
+        }
+
+        [Test] public void Wet_ShaderNeverSwitchesTheStreetLightOnTheMechsHeight()
+        {
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
+            StringAssert.DoesNotContain("abs(ws.y - _HlWet.y) < 0.6", src, "the mech's height must not gate the wet street");
+            StringAssert.DoesNotContain("_HlWetCam.y - _HlWet.y", src, "the camera height over the street is read at the surface");
+            StringAssert.Contains("float ratio = max(_HlWetCam.y - ws.y, 0.5)", src);
+            StringAssert.Contains("if (abs(ws.y - sp.y) > 1.0) continue;", src, "each source lights the surface at its own foot height");
+            StringAssert.Contains("abs(ws.y - _HlLampF[gi].x) > 1.0", src, "and each lamp's pool its own road");
+        }
     }
 }

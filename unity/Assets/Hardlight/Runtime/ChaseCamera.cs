@@ -214,10 +214,12 @@ namespace Hardlight.Runtime
         /// RestPitch (degrees down), and HlFeel starts each new raid at HlLook.StartPitch (5) until the mouse takes it.</summary>
         public const float PlayDistance = 19f, PlayMinDistance = 13f, PlayHeight = 7.5f, PlayShoulder = 7f, PlayFov = 60f, PlayFovUnderDeck = 68f, RestPitch = 12f;
 
+        public const float DefaultSensitivity = 0.11f;
+        public const float MaxLookPx = 400f, MaxLookDeg = 65f;
         public Camera Cam;
         public float Yaw = 90f, Pitch = RestPitch;
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
-        public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
+        public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = DefaultSensitivity;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
         public float HardMin = 4f;     // the closest the lens may pull in to the pivot when a wall is right behind the mech
         /// The occlusion fade (`look fade`, Undercity pass C; deep playtest 2026-11-23: against a wall the lens pulled in onto the mech and
@@ -242,8 +244,23 @@ namespace Hardlight.Runtime
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
 
+        /// Drops non-finite or single-frame cursor-warp spikes and bounds the largest turn per frame.
+        public static Vector2 FilterDelta(Vector2 delta, float sensitivity)
+        {
+            if (float.IsNaN(delta.x) || float.IsNaN(delta.y) || float.IsInfinity(delta.x) || float.IsInfinity(delta.y)) return Vector2.zero;
+            if (Mathf.Abs(delta.x) > MaxLookPx || Mathf.Abs(delta.y) > MaxLookPx) return Vector2.zero;
+            if (sensitivity > 1e-4f)
+            {
+                float cap = MaxLookDeg / sensitivity;
+                delta.x = Mathf.Clamp(delta.x, -cap, cap);
+                delta.y = Mathf.Clamp(delta.y, -cap, cap);
+            }
+            return delta;
+        }
+
         public void Look(Vector2 delta)
         {
+            delta = FilterDelta(delta, Sensitivity);
             Yaw += delta.x * Sensitivity;
             var vp = Params();
             Pitch = Mathf.Clamp(Pitch - delta.y * Sensitivity * (InvertY ? -1f : 1f), vp.PitchMin, vp.PitchMax);

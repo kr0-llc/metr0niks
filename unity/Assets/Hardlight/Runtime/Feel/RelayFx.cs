@@ -82,8 +82,6 @@ namespace Hardlight.Runtime.Feel
         public const float BeamH = 90f, BeamW = 0.9f;
         /// GF-6: the jet cell's ring (JetRingD across) shows within JetNear of it; the chip within JetChipR while the mech is below the roof.
         public const float JetRingD = 6f, JetNear = 40f, JetChipR = 12f;
-        /// GF-1: the breather call: the relays left and the next one's metres.
-        public static string BreatherCall(int spliced, int needed, int metres) => $"RELAYS {spliced} OF {needed} \u00b7 NEXT {metres} M";
         public static string JetChip(string key) => "JET \u00b7 " + key;
         public static bool BeaconLocked(Raid r) => r != null && r.RelaysShown;   // GF-1 (kr0 2026-11-23): from wave 1's clear, not only the approach
 
@@ -99,6 +97,8 @@ namespace Hardlight.Runtime.Feel
         public static int GuardParticles(bool reduced) => Count(GuardDust, reduced) + Count(GuardSparks, reduced);
 
         /// A call-out's alpha at age: eases in, holds, fades; never flashes.
+        /// A call-out or tip card's alpha while the splice prompt may be up: nothing draws over the prompt (playtest 2026-11-25).
+        public static float CallAlphaOver(bool promptUp, float age, float life) => promptUp ? 0f : CallAlpha(age, life);
         public static float CallAlpha(float age, float life) => VaultFeel.CallAlpha(age, life);
         /// The ghost column's alpha at age (0..GhostLife): eases out, never blinks.
         public static float GhostAlpha(float age) => age < 0f || age >= GhostLife ? 0f : 1f - Mathf.SmoothStep(0f, 1f, age / GhostLife);
@@ -246,8 +246,7 @@ namespace Hardlight.Runtime.Feel
         Transform world; Material bodyMat, notchOn, notchOff, segOff, segOn, inkMat, beamMat; Texture2D soft;
         Transform segRoot; Renderer[] segs = new Renderer[0]; Renderer beaconR; MaterialPropertyBlock mpb; bool tinted; float segFlash = -1f;
         int lastSpliceTick = -1, lastMoveTick = -1, lastTick = -1, lastHold = -1, lastLitSeg = -1, jetChipFor = -1;
-        bool jetChipShown; int breatherCalled = -1;
-        static int NextMetres(Raid raid, Mech m) { int i = RelayFeel.NextRelay(raid, m.X, m.Z); return i >= 0 ? RelayFeel.Metres(raid.Relays[i], m.X, m.Z) : -1; }
+        bool jetChipShown;
         float holdTickT;
         bool wasLocked;
 
@@ -412,13 +411,8 @@ namespace Hardlight.Runtime.Feel
                     if (i == jetChipFor || chip) { jetChipShown = chip; jetChipFor = chip ? i : -1; }
                 }
             }
-            // GF-1: at each breather from wave 1's clear while the lock holds, a call names the next relay (the Krew's words come with the lines file)
-            if (raid.Phase == ExtractPhase.Waves && raid.Breather > 0f && raid.RelaysShown && raid.Wave != breatherCalled && m != null)
-            {
-                breatherCalled = raid.Wave;
-                int n = RelayFx.NextMetres(raid, m);
-                if (n >= 0) Call(RelayFeel.BreatherCall(raid.RelaysSpliced, raid.RelaysRequired, n), Cyan, RelayFeel.CallLife);
-            }
+            // The breather call-out ("RELAYS n OF N · NEXT m M") is gone (playtest 2026-11-25): the Uplink strip already says SPLICE RELAYS n OF N with NEXT RELAY m M live,
+            // and the call's distance was a snapshot at the breather, so the two disagreed. One strip, one distance.
             Splices(raid, local);
             Hold(raid, m, local, dt);
             TickBeacon(raid, now, dt, calm);
