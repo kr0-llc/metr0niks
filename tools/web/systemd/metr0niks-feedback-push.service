@@ -1,5 +1,8 @@
 [Unit]
 Description=Metr0niks: push new player feedback from the game server to main
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/web/README.md
+X-Metr0niks-Note=see section feedback:push
 
 [Service]
 Type=oneshot

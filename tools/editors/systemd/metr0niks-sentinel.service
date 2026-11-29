@@ -1,5 +1,7 @@
 [Unit]
 Description=Metr0niks: memory sentinel (stale /dev/shm, orphaned or hung batch Editors, Editor cap)
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/editors/README.md
 
 [Service]
 Type=oneshot

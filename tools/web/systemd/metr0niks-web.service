@@ -1,5 +1,8 @@
 [Unit]
 Description=Metr0niks web build server (Hardlight, port 8377)
+X-Metr0niks-Status=off
+X-Metr0niks-Readme=tools/web/README.md
+X-Metr0niks-Note=local server off since 2026-11-23, the web home is Firebase metr0niks.web.app
 After=network.target
 
 [Service]

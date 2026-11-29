@@ -1,5 +1,8 @@
 [Unit]
 Description=Metr0niks auto deploy: build the latest main and publish it to the web server
+X-Metr0niks-Status=off
+X-Metr0niks-Readme=tools/web/README.md
+X-Metr0niks-Note=deploy only when kr0 asks
 
 [Service]
 Type=oneshot

@@ -1,5 +1,8 @@
 [Unit]
 Description=Metr0niks private dashboard (127.0.0.1:8378, local only)
+X-Metr0niks-Status=off
+X-Metr0niks-Readme=tools/web/README.md
+X-Metr0niks-Note=local only; reads the local data folder that npm run firebase:pull fills
 After=network.target
 
 [Service]

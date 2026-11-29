@@ -1,5 +1,8 @@
 [Unit]
 Description=Metr0niks web: Cloudflare tunnel to the game server (127.0.0.1:8377 only)
+X-Metr0niks-Status=off
+X-Metr0niks-Readme=tools/web/README.md
+X-Metr0niks-Note=since 2026-11-23, with the local server
 After=network-online.target metr0niks-web.service
 Wants=network-online.target
 

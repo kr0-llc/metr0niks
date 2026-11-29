@@ -2,6 +2,9 @@
 # Install: see tools/desk/README.md. The desk serves its own clone (plan section 1), never kr0's working checkout.
 [Unit]
 Description=Metr0niks Project Desk (127.0.0.1:4317, local only)
+X-Metr0niks-Status=on-ask
+X-Metr0niks-Readme=tools/desk/README.md
+X-Metr0niks-Note=start it when kr0 wants the Project Desk
 After=network-online.target
 Wants=network-online.target
 

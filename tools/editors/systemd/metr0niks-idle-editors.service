@@ -1,5 +1,7 @@
 [Unit]
 Description=Metr0niks: close Unity Editors idle for 30 minutes
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/editors/README.md
 
 [Service]
 Type=oneshot

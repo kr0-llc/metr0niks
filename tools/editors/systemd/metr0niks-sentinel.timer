@@ -1,5 +1,7 @@
 [Unit]
 Description=Metr0niks: run the memory sentinel every minute
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/editors/README.md
 
 [Timer]
 OnBootSec=1min

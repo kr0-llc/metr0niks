@@ -1,5 +1,8 @@
 [Unit]
 Description=Metr0niks feedback push every 15 minutes
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/web/README.md
+X-Metr0niks-Note=see section feedback:push
 
 [Timer]
 OnBootSec=5min
