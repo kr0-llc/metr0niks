@@ -131,6 +131,19 @@ namespace SailOut
             }
         }
 
+        // Puts the mech somewhere new: on its feet, or hovering when there is no ground under it.
+        public void Warp(Vector3 at, float yaw, bool fly)
+        {
+            if (!cc) cc = GetComponent<CharacterController>();
+            if (drive == null) drive = new SoDrive(Anim);
+            cc.enabled = false;
+            transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            cc.enabled = true;
+            vy = 0f; speed = 0f;
+            if (fly) EnterFly();
+            else { Move = SoMove.Ground; drive.Go(null, null); drive.Play("Idle_1", 0f); }
+        }
+
         void Turn(Quaternion look, float dt)
         {
             transform.rotation = Quaternion.RotateTowards(transform.rotation, look, TurnRate * dt);

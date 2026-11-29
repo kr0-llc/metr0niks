@@ -9,6 +9,7 @@ namespace SailOut
         public SoMech Mech;
         public SoChaseCam Chase;
         public SoFreeCam Free;
+        public SoLevels Levels;
         public bool FreeCam;
         public bool ShowHelp = true;
 

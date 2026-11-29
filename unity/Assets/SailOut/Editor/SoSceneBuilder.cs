@@ -20,47 +20,68 @@ namespace SailOut.EditorTools
         const string FlatKitUrp = "Assets/FlatKit/Demos/Common/URP Configs/[FlatKit] Example URP Asset.asset";
         const string FlatKitRenderer = "Assets/FlatKit/Demos/Common/URP Configs/[FlatKit] Example Renderer.asset";
 
+        public const string LevelDir = Root + "/Levels";
+        const string AdsCatalogue = "Assets/_DLNK/Neon props - Ads/Scene/Neon ADS Assets.unity";
+
+        // The SailOut scene holds only the mech, the cameras, the post and the level list; each level is its own scene.
         [MenuItem("Metr0niks/SailOut/Build Scene")]
         public static string Build()
         {
             int swapped = SoMaterials.ConvertPacks();
             var urp = Pipeline();
-            var scene = EditorSceneManager.OpenScene(AdsDemo, OpenSceneMode.Single);
-            EditorSceneManager.SaveScene(scene, ScenePath, true);
-            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var levels = SoLevelBuilder.BuildAll();
 
-            // The demo's built-in post stack and fly script do not exist in URP: strip them.
-            foreach (var go in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject))
-                GameObjectUtility.RemoveMonoBehavioursWithMissingScript(go);
-            var cam = Camera.main;
-            foreach (var mb in cam.GetComponents<MonoBehaviour>()) Object.DestroyImmediate(mb);
-            var camAnim = cam.GetComponent<Animator>(); if (camAnim) Object.DestroyImmediate(camAnim);
-            cam.allowHDR = true; cam.farClipPlane = 3000f;
-            var extra = cam.GetComponent<UniversalAdditionalCameraData>() ?? cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
-            extra.renderPostProcessing = true;
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
+            cam.allowHDR = true; cam.farClipPlane = 3000f; cam.nearClipPlane = 0.3f;
+            camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
 
-            Stage();
             var rig = new GameObject("SailOut");
             rig.AddComponent<SoPipeline>().Asset = urp;
             Post(rig);
 
-            var mech = Mech(new Vector3(-2.5f, 0.05f, -48f));   // at the head of the ads street, facing the signs
+            var mech = Mech(Vector3.zero);
             mech.View = cam.transform;
-            var chase = cam.gameObject.AddComponent<SoChaseCam>();
-            chase.Target = mech.transform; chase.Yaw = 0f;
-            var free = cam.gameObject.AddComponent<SoFreeCam>();
+            var chase = camGo.AddComponent<SoChaseCam>();
+            chase.Target = mech.transform;
+            var free = camGo.AddComponent<SoFreeCam>();
             free.enabled = false;
             var dir = rig.AddComponent<SoDirector>();
             dir.Mech = mech; dir.Chase = chase; dir.Free = free;
+            var lv = rig.AddComponent<SoLevels>();
+            lv.Director = dir; lv.Levels = levels;
+            dir.Levels = lv;
             rig.AddComponent<SoHud>().Director = dir;
 
-            EditorSceneManager.SaveScene(scene);
-            return $"built {ScenePath}: {swapped} pack materials converted";
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            return $"built {ScenePath}: {levels.Count} levels ({string.Join(", ", levels.Select(l => l.Name))}), {swapped} pack materials converted";
         }
+
+        // A level from one of the packs' scenes: a copy under Levels/, the dead built-in scripts stripped,
+        // and a spawn marker where the demo's own camera stood.
+        public static SoLevel CopyLevel(string src, string file, string name, string note, bool stage, Vector3? spawn = null, float yaw = 0f)
+        {
+            if (!AssetDatabase.IsValidFolder(LevelDir)) AssetDatabase.CreateFolder(Root, "Levels");
+            string dst = $"{LevelDir}/{file}.unity";
+            var scene = EditorSceneManager.OpenScene(src, OpenSceneMode.Single);
+            foreach (var go in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject))
+                GameObjectUtility.RemoveMonoBehavioursWithMissingScript(go);
+            var cam = Camera.main ? Camera.main : Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault();
+            var marker = new GameObject("SailOut Spawn");
+            if (spawn.HasValue) marker.transform.SetPositionAndRotation(spawn.Value, Quaternion.Euler(0f, yaw, 0f));
+            else if (cam) marker.transform.SetPositionAndRotation(cam.transform.position, Quaternion.Euler(0f, cam.transform.eulerAngles.y, 0f));
+            if (stage) Stage();
+            EditorSceneManager.SaveScene(scene, dst, true);
+            return new SoLevel { Name = name, Scene = dst, Note = note };
+        }
+
+        public static void Stage(bool ground = true) => StageImpl(ground);
 
         // The ads demo's street is made of Neon City prefabs; until that pack is in, they are missing and there is no floor.
         // A wide toon street plane sits just under it, the moon goes violet and a low fog closes the distance.
-        static void Stage()
+        static void StageImpl(bool withGround)
         {
             var toon = Shader.Find("FlatKit/Stylized Surface");
             var street = Mat("SoStreet", toon, new Color(0.13f, 0.12f, 0.17f), new Color(0.05f, 0.04f, 0.09f));
@@ -71,13 +92,16 @@ namespace SailOut.EditorTools
                 for (int i = 0; i < mats.Length; i++) if (!mats[i]) { mats[i] = street; fix = true; }
                 if (fix) r.sharedMaterials = mats;
             }
+            if (withGround) {
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "SailOut Ground";
             ground.transform.position = new Vector3(0f, -0.02f, 0f);
             ground.transform.localScale = new Vector3(80f, 1f, 80f);   // 800 m square
             ground.GetComponent<Renderer>().sharedMaterial = street;
+            }
 
             var sun = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
+            if (!sun) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
             if (sun)
             {
                 sun.color = new Color(0.62f, 0.66f, 1f); sun.intensity = 1.3f;
@@ -103,7 +127,7 @@ namespace SailOut.EditorTools
             RenderSettings.ambientLight = new Color(0.24f, 0.18f, 0.36f);
         }
 
-        static Material Mat(string name, Shader shader, Color col, Color dim)
+        public static Material Mat(string name, Shader shader, Color col, Color dim)
         {
             string path = $"{Root}/Materials/{name}.mat";
             if (!AssetDatabase.IsValidFolder(Root + "/Materials")) AssetDatabase.CreateFolder(Root, "Materials");

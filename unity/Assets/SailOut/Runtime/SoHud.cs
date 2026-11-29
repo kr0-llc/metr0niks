@@ -13,12 +13,12 @@ namespace SailOut
         {
             { "W A S D", "walk, strafe, back up" }, { "Shift", "run" }, { "Mouse", "look around" }, { "Wheel", "zoom" },
             { "Space", "jump (fly: climb)" }, { "F", "fly on / off" }, { "Ctrl", "fly: descend" }, { "Left click", "melee swing" },
-            { "T", "free cam" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
+            { "T", "free cam" }, { "1 - 9", "switch level" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
         };
         static readonly string[,] FreeKeys =
         {
             { "W A S D", "fly along the view" }, { "Q / E", "down / up" }, { "Mouse", "look around" }, { "Shift", "4x speed" },
-            { "Ctrl", "slow" }, { "Wheel", "base speed" }, { "T", "back to the mech" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
+            { "Ctrl", "slow" }, { "Wheel", "base speed" }, { "T", "back to the mech" }, { "1 - 9", "switch level" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
         };
 
         void Styles()
@@ -56,6 +56,30 @@ namespace SailOut
                 }
             }
             else GUILayout.Label("H: show controls", body);
+            GUILayout.EndVertical();
+            GUILayout.EndArea();
+            Picker(s);
+        }
+
+        // The level list, top right: number, name, and a note; the current one in pink.
+        void Picker(float s)
+        {
+            var lv = Director ? Director.Levels : null;
+            if (lv == null || lv.Levels.Count == 0) return;
+            float w = 400f, sw = Screen.width / s;
+            GUILayout.BeginArea(new Rect(sw - w - 20, 20, w, 900));
+            GUILayout.BeginVertical(panel);
+            GUILayout.Label(lv.Loading ? "LEVELS  <color=#ff4f9a>loading...</color>" : "LEVELS", key);
+            if (Director.ShowHelp || lv.Loading)
+                for (int i = 0; i < lv.Levels.Count; i++)
+                {
+                    var l = lv.Levels[i];
+                    bool on = i == lv.Current;
+                    string n = i < 9 ? (i + 1).ToString() : " ";
+                    GUILayout.Label($"<b>{n}</b>  " + (on ? $"<color=#ff4f9a>{l.Name}</color>" : l.Name)
+                        + (string.IsNullOrEmpty(l.Note) ? "" : $"\n     <size=12><color=#8a84a0>{l.Note}</color></size>"), body);
+                }
+            else if (lv.Current >= 0) GUILayout.Label($"<color=#ff4f9a>{lv.Levels[lv.Current].Name}</color>", body);
             GUILayout.EndVertical();
             GUILayout.EndArea();
         }
