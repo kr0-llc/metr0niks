@@ -8,6 +8,9 @@ namespace Hardlight.Gen.Maps
     // an optional disc (x, z, r), the spawn door it covers (optional), the cells a drop leaves (optional, x, y, z, w, h, d each), the
     // missions that arm it, a pour's seconds (optional, 0: the sim's own) and the boxes a drop clears when it falls (optional, x, y, z, w,
     // h, d each: the standing prop, as H3's stack). Read from ext "hazards"; nothing here fires it.
+    // Kinds "burst" (GDD-D206: a bottle cage or fuel bowser that blows once round its disc, x, z, r 1 to 20 m; its rects may be empty) and
+    // "live" (a transformer that electrifies its rects for its seconds, 0: the sim's own). Missions: comma-separated, any of convoy,
+    // sabotage, uplink (default convoy).
     // Kind "sweep" (slice M4b, the Convoy thread's playtest ask): a crane arm that swings once round a vertical pivot. Pivot (x, y, z) the
     // mast's foot; Arm the arm's reach in metres; From and To the arc it sweeps, whole degrees, 0 along +x and 90 along +z (counter-clockwise
     // seen from above), From < To, at most 360 apart; Height the swung load's underside over the floor; Seconds one sweep's length (default
@@ -162,7 +165,7 @@ namespace Hardlight.Gen.Maps
             foreach (var e in Items(spec, "hazards"))
             {
                 string kind = e.Str("kind");
-                if (kind != "pour" && kind != "drop" && kind != "sweep") throw new FormatException("hazard '" + e.Str("id") + "': kind is pour, drop or sweep");
+                if (kind != "pour" && kind != "drop" && kind != "sweep" && kind != "burst" && kind != "live") throw new FormatException("hazard '" + e.Str("id") + "': kind is pour, drop, sweep, burst or live");
                 var h = new MapHazard { Id = e.Str("id"), Kind = kind, Stop = e.Int("stop", -1), Trigger = e.Arr("trigger"), Armour = e.Int("armour", 0),
                     Rects = e.Arr("rects") ?? new int[0], Disc = e.Arr("disc"), Door = e.Str("door"), Blocks = e.Arr("blocks"), Missions = e.Str("missions", "convoy"),
                     Seconds = e.Int("seconds", kind == "sweep" ? 4 : 0), Clears = e.Arr("clears"),
@@ -183,6 +186,9 @@ namespace Hardlight.Gen.Maps
                 if (h.Blocks != null && h.Blocks.Length % 6 != 0) throw new FormatException("hazard '" + h.Id + "': blocks are x, y, z, w, h, d each");
                 if (h.Clears != null && h.Clears.Length % 6 != 0) throw new FormatException("hazard '" + h.Id + "': clears are x, y, z, w, h, d each");
                 if (h.Seconds < 0) throw new FormatException("hazard '" + h.Id + "': seconds is 0 or more");
+                // GDD-D206: a burst blows round its disc (x, z, r 1 to 20 m); a live floor needs the rects it electrifies
+                if (kind == "burst" && (h.Disc == null || h.Disc[2] < 1 || h.Disc[2] > 20)) throw new FormatException("hazard '" + h.Id + "': a burst's disc is x, z, r (r 1 to 20 m)");
+                if (kind == "live" && h.Rects.Length == 0) throw new FormatException("hazard '" + h.Id + "': a live floor needs its rects");
                 o.Add(h);
             }
             return o;
