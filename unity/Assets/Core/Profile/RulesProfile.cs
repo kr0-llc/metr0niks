@@ -124,6 +124,23 @@ namespace Metr0niks.Core
 
         public bool Has(Features f) => (Features & f) == f;
 
+        /// <summary>GDD-D208: Liberation's five waves from these rules. Rows 1 to 4 as these rules' own; row 5 is row 4 plus LibWave5Elites Elite and
+        /// LibWave5Snipers sniper, and no wave holds a boss, so an Elite comes on waves 3 and 5. Counts still grow with the alert (WaveTable).
+        /// Apply it once to a raid's rules (Raid does, for a Liberation spec); a profile with fewer than four rows repeats its last row.</summary>
+        public RulesProfile ForLiberation() => With(p =>
+        {
+            var w = new int[LibWaves][]; var r = new int[LibWaves][];
+            for (int i = 0; i < LibWaves - 1; i++)
+            {
+                w[i] = (int[])Waves[Math.Min(i, Waves.Length - 1)].Clone();
+                r[i] = Roster.Length > 0 ? (int[])Roster[Math.Min(i, Roster.Length - 1)].Clone() : new[] { 0, 0, 0 };
+            }
+            w[LibWaves - 1] = new[] { w[3][0], w[3][1], w[3][2] + LibWave5Elites };
+            r[LibWaves - 1] = new[] { r[3][0] + LibWave5Snipers, r[3][1], r[3][2] };
+            p.Waves = w; p.Roster = r; p.Bosses = new int[0][];
+        });
+        public const int LibWaves = 5, LibWave5Elites = 1, LibWave5Snipers = 1;   // GDD-D208: five waves; wave 5 = wave 4 + 1 Elite + 1 sniper
+
         // A copy with edits: RulesProfile.Default.With(p => p.RingGood = 0.4f). Default itself is never edited.
         public RulesProfile With(Action<RulesProfile> edit)
         {

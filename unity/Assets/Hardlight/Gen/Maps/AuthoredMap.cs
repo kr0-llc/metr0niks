@@ -127,7 +127,25 @@ namespace Hardlight.Gen.Maps
             }
             var ulv = RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
             ulv.Interiors = MapInteriors.Read(spec);   // TDD-D55: read, never hashed
+            var lib = LiberationMark(spec); if (lib.HasValue) ulv.Marks.Add(lib.Value);   // GDD-D208: appended last, so no older mark index moves
             return ulv;
+        }
+
+        /// <summary>GDD-D208: the map's Liberation zone, from its `liberation` landmark (x, y, z the centre on its floor, r the radius in metres) and
+        /// its `liberation-insert` landmark (x, z: where a Liberation's mechs drop in). Null without the zone; refused when a field is out of range.</summary>
+        public static Mark? LiberationMark(MapSpec spec)
+        {
+            MapMark? zone = null, ins = null;
+            foreach (var m in spec.Landmarks)
+            {
+                if (m.Kind == "liberation") { if (zone.HasValue) throw new FormatException("map: two 'liberation' landmarks"); zone = m; }
+                else if (m.Kind == "liberation-insert") { if (ins.HasValue) throw new FormatException("map: two 'liberation-insert' landmarks"); ins = m; }
+            }
+            if (!zone.HasValue) { if (ins.HasValue) throw new FormatException("map: 'liberation-insert' without a 'liberation' zone"); return null; }
+            var z = zone.Value;
+            if (z.R <= 0) throw new FormatException("map: the 'liberation' landmark needs r (its radius in metres)");
+            if (!ins.HasValue) throw new FormatException("map: the 'liberation' zone needs a 'liberation-insert' landmark");
+            return new Mark(MarkKind.Liberation, z.X, z.Y, z.Z, new[] { z.R, ins.Value.X, ins.Value.Z });
         }
 
         /// <summary>The fixed stream the not-yet-authored parts (podium, uplink area, vault and relay sites) are drawn from.</summary>
