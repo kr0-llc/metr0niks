@@ -84,6 +84,7 @@ namespace Hardlight.Sim
         // wave's band if it can, in sight of a mech if it can.
         public int podNode()
         {
+            if (Spec.Kind == RaidKind.Liberation) { int ln = libPodNode(); if (ln >= 0) return ln; }   // GDD-D208: a Liberation's pods land 15 to 40 m from the zone's centre
             for (int pass = 0; pass < 3; pass++)
             {
                 podCands.Clear();

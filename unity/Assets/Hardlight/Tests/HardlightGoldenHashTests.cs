@@ -142,6 +142,27 @@ namespace Hardlight.Tests
             Assert.AreEqual(FoundryConvoyPair, h);
         }
 
+        // GDD-D208 (S1 Liberation, 2026-11-29): a Liberation on the Undercity, autopiloted for 60 s, solo at alert 1 and a pair with loadouts at alert 3. Recorded on the sim
+        // tier (.NET 8, not verified under Mono: feedback/synthetic/qa/2026-11-24-golden-runtime-split.md) at protocol 109. The plain Uplink goldens above did not move.
+        const ulong LiberationSolo = 1510855553903358301UL, LiberationPair = 7533087176553001609UL;
+
+        [Test]
+        public void LiberationSoloKeepsItsStateHash()
+        {
+            ulong h = Play(new Raid(RaidSpec.Liberation(1), 77, 1), 3600);
+            if (LiberationSolo == 0UL) Assert.Inconclusive("record: LiberationSolo = " + h + "UL");
+            Assert.AreEqual(LiberationSolo, h);
+        }
+
+        [Test]
+        public void LiberationPairKeepsItsStateHash()
+        {
+            var r = new Raid(RaidSpec.Liberation(3), 5, 2, true, HlTune.Seed, HlTune.MechSpeed, new[] { Fit("shotgun", "buster"), Fit("treads", "slag") });
+            ulong h = Play(r, 3600);
+            if (LiberationPair == 0UL) Assert.Inconclusive("record: LiberationPair = " + h + "UL");
+            Assert.AreEqual(LiberationPair, h);
+        }
+
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()
         {

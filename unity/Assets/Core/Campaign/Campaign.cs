@@ -282,11 +282,12 @@ namespace Metr0niks.Core
         /// <summary>A mission's end (extract, death or quit, before the loss is applied): the meter the raid ended at (a co-op room's end meter
         /// for every pilot whose own op is the room's op, EX-2) becomes this op's meter, never lower than it was (EX-3), or the climb's for a climb raid (opId -1). A raid of
         /// another pilot's op, or one unstamped (0), touches neither. True when a meter was set.</summary>
-        public bool EndCrack(int opId, int end)
+        /// reset (GDD-D208, EX-5/GF-5): a Liberation extracted LIBERATED (Raid.CrackdownResets): this op's meter goes back to 0, so the next mission starts fresh.
+        public bool EndCrack(int opId, int end, bool reset = false)
         {
             end = Math.Max(0, Math.Min(CampaignSave.MaxCrack, end));
             var p = Save.OpState;
-            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = Math.Max(p.Crack, end); return true; }   // EX-3: never lowers this op's meter
+            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = reset ? 0 : Math.Max(p.Crack, end); return true; }   // EX-3: never lowers this op's meter, but a Liberation's extract resets it
             if (opId < 0) { Save.ClimbCrack = end; return true; }
             return false;
         }

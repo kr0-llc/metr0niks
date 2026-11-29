@@ -180,7 +180,7 @@ namespace Hardlight.Sim
         /// the wave's roster size at its start; WaveKills counts every mob killed since (any kind, any source: a patrol, a called drone, a wave unit).
         public int WaveQuota, WaveKills;
         /// GDD-D171: true while the wave in play ends on kills (waves 1 to 4 of the Waves phase).
-        public bool KillWave => WavesOn && Phase == ExtractPhase.Waves && Wave >= 1 && Wave < Rules.Waves.Length && WaveQuota > 0;
+        public bool KillWave => WavesOn && Phase == ExtractPhase.Waves && Wave >= 1 && (Wave < Rules.Waves.Length || Spec.Kind == RaidKind.Liberation) && WaveQuota > 0;   // GDD-D208: Liberation's wave 5 ends on its kill count too
         /// GDD-D171: the HUD's "k LEFT" in a kill wave: kills still needed (never below 0).
         public int KillsLeft => Math.Max(0, WaveQuota - WaveKills);
         /// GDD-D155: units still to land (held groups) plus the live queue.
@@ -220,21 +220,23 @@ namespace Hardlight.Sim
             Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
             if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D187 (D133's switch, asked for by the spec): the Warden is wave 5's boss and wave 3 keeps its Elite (no Juggernaut); only the boss table changes, a custom profile keeps the rest
+            if (Spec.Kind == RaidKind.Liberation) Rules = Rules.ForLiberation();   // GDD-D208: five waves, wave 5 = wave 4 + an Elite and a sniper, no boss
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
             District = new District(districtSeed, Events, Spec.Profile, LevelNo);
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
             Nav = new Nav(District.Grid, HlTune.NavClear, roofBar()) { BossHeight = Move.BossHeight };   // roofBar: null unless the map has an interior (RaidInteriors)
-            WavesOn = waves && Spec.Kind == RaidKind.Uplink;   // Strike and Convoy raids run no waves: their objectives drop their own enemies
+            WavesOn = waves && (Spec.Kind == RaidKind.Uplink || Spec.Kind == RaidKind.Liberation);   // Strike and Convoy raids run no waves: their objectives drop their own enemies; Liberation runs its own (RaidLiberation)
             Stats = new RaidStats(Math.Max(1, players));
             if (HlTune.CrackdownOn && Rules.CrackStart > 0) CrackdownPts = Math.Min(HlTune.CrackMax, Rules.CrackStart);   // GDD-D158: the op's meter; the first tick sets its tier silently (updateCrackdown)
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
-            float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6;
+            float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6, iz = ins[2];
+            if (Spec.Kind == RaidKind.Liberation) initLiberation(ref ix, ref iz);   // GDD-D208: the zone, and the map's Liberation insertion
             int hist = Math.Max(1, (int)Math.Round(Rules.StillWindow / HlTune.StillSample));
             for (int i = 0; i < Math.Max(1, players); i++)
             {
-                var m = new Mech { Idx = i, X = ix, Z = ins[2] + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
+                var m = new Mech { Idx = i, X = ix, Z = iz + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
                 m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f;
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
@@ -670,7 +672,7 @@ namespace Hardlight.Sim
             int extra = HlTune.CrackWaveExtra(crackTier); byte extraCode = crackTier >= HlTune.CrackWaveWalkerFrom ? (byte)1 : (byte)0;
             if (boss && elites > 0) elites--;
             // drop order (GDD Wave pacing): the boss slot, then Bulwarks and walkers, snipers, drones, and last the tick pack (it lands together)
-            if (n == 4 && HlTune.Wave4Groups >= 3)
+            if ((n == 4 || n == 5 && Spec.Kind == RaidKind.Liberation) && HlTune.Wave4Groups >= 3)   // GDD-D208: Liberation's wave 5 lands in three groups too
             {
                 // GDD-D155: three groups, a lull between: Elites, walkers and half the drones; Bulwarks, snipers and the rest; the tick pack.
                 int d1 = (drones + 1) / 2;
@@ -823,6 +825,7 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
+            if (Spec.Kind == RaidKind.Liberation && band > 0) { int lr = pickLibRing(walks); if (lr >= 0) return lr; }   // GDD-D208: a Liberation wave lands 60 to 100 m round the zone, in the called sector
             // GDD-D101, D103: from the activation on, every band drop and redeploy (band 0 too) lands around the terminal, past the full zone
             if (Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
@@ -1109,6 +1112,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
+            HashLiberation(ref h);   // GDD-D208: nothing outside a Liberation
             if (Truck == null) HashConvoyHazards(ref h);   // GDD-D206: an Uplink's or a Sabotage's crew hazards, only once one is tripped (a Convoy hashes them in HashConvoy)
             HashHazards(ref h);   // slice 8: nothing until a vat spills or a dev pool (the topple rides District.Hash)
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
