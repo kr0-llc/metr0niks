@@ -11,13 +11,13 @@
 #   add --preflight-seconds N to run the preflight for N seconds instead of its default
 #   add --dry-run to print the Unity, zip, smoke, preflight and butler commands instead of running them
 #   bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # preflight first (NO-GO refuses), then butler push
-# Env: UNITY (Editor binary), BUTLER (butler binary), BUTLER_API_KEY (or a prior `butler login`).
+# Env: UNITY (the Unity CLI command, default `unity`), BUTLER (butler binary), BUTLER_API_KEY (or a prior `butler login`).
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 project="$repo/unity"; builds="$project/Builds"
-UNITY="${UNITY:-/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity}"
+UNITY="${UNITY:-unity}"
 only=win dev=0 preflight=0 smoke=0 push="" dry=0 pfsecs="" parallel=0 with_web=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$only" in win|linux|mac|all) ;; *) echo "--only must be win, linux, mac or all" >&2; exit 2;; esac
-[ "$dry" = 1 ] || [ -x "$UNITY" ] || { echo "Unity not found at $UNITY (set UNITY=)" >&2; exit 1; }
+[ "$dry" = 1 ] || command -v "$UNITY" >/dev/null || { echo "Unity CLI not found: $UNITY (set UNITY=)" >&2; exit 1; }
 cls=Hardlight.Runtime.HardlightBuild
 sha="$(git -C "$repo" rev-parse --short HEAD)"
 buildId="$(date +%Y-%m-%d).$sha"   # computed once: both builds and the preflight must carry the same id
@@ -66,9 +66,11 @@ if [ "$dev" = 1 ]; then dirName=Hardlight-Dev; zipName=Metr0niks-Hardlight-DEV; 
 unity_build() {
   local method="$1" out="$2" isdev="$3" proj="${4:-$project}" log="${5:-$builds/build-$1-$stamp.log}"
   echo "Building $method -> $out (project: $proj, log: $log)"
-  local args=(-batchmode -quit -projectPath "$proj" -logFile "$log" -executeMethod "$cls.$method" -buildOutput "$out" -hlBuildId "$buildId")
-  [ "$method" = WebGL ] && args+=(-buildTarget WebGL -hlWebHosted)
-  [ "$isdev" = 1 ] && args+=(-hlDevBuild)
+  local tgt=StandaloneWindows64 extra="-hlBuildId $buildId"
+  case "$method" in Linux) tgt=StandaloneLinux64;; MacOS) tgt=StandaloneOSX;; WebGL) tgt=WebGL; extra+=" -hlWebHosted";; esac
+  [ "$isdev" = 1 ] && extra+=" -hlDevBuild"
+  # `unity build` reads the Editor version from the project; --allow-dirty-build because the --push guard above already checks the tree.
+  local args=(build "$proj" --target "$tgt" --execute-method "$cls.$method" --output-path "$out" --log-file "$log" --no-tail --allow-dirty-build --non-interactive --no-banner --args "$extra")
   if [ "$dry" = 1 ]; then run "$UNITY" "${args[@]}"; return 0; fi
   local rc=0; "$UNITY" "${args[@]}" || rc=$?
   if [ "$rc" != 0 ]; then

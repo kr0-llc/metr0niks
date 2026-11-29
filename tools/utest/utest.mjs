@@ -142,7 +142,7 @@ export async function main(argv) {
   if (!cand.length) { console.error('no runner folder'); process.exit(3); }
 
   const start = new Date(); const stamp = start.toISOString().replace(/[:.]/g, '-');
-  const bin = io.unityBin(ROOT); const style = process.env.UTEST_FILTER || 'plain';
+  const bin = io.unityBin(); const style = process.env.UTEST_FILTER || 'plain';
   const only = Object.fromEntries(all.filter((t) => t.only).map((t) => [t.full, t.only]));   // a class with both kinds runs only its non-Explicit tests (an all-Explicit class runs whole by --class)
   const locks = new Set(); let rsyncSecs = 0;
   const unlockAll = () => { locks.forEach(io.unlock); locks.clear(); };

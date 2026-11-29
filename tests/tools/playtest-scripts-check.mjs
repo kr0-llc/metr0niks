@@ -11,7 +11,7 @@ for (const f of ['build', 'preflight', 'smoke']) {
 }
 const pre = readFileSync('tools/playtest/preflight.sh', 'utf8');
 const bsh = readFileSync('tools/playtest/build.sh', 'utf8');
-for (const needle of ['unity_build', 'preflight.sh', '-hlBuildId "$buildId"', 'HL_EXPECT_BUILD="$buildId"', 'push "$pushDir"', 'unity_build MacOS']) if (!bsh.includes(needle)) fail(`build.sh lacks ${needle} (truncated?)`);
+for (const needle of ['unity_build', 'preflight.sh', '-hlBuildId $buildId', 'HL_EXPECT_BUILD="$buildId"', 'push "$pushDir"', 'unity_build MacOS']) if (!bsh.includes(needle)) fail(`build.sh lacks ${needle} (truncated?)`);
 const fn = pre.split('\n').find((l) => l.startsWith('build_id()'))?.split('   #')[0];
 if (!fn) fail('preflight.sh has no build_id()');
 else {

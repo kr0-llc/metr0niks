@@ -10,7 +10,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"; project="$repo/unity"; out="$project/Builds/preflight"
-UNITY="${UNITY:-/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity}"
+UNITY="${UNITY:-unity}"   # the Unity CLI
 exe="$project/Builds/Hardlight-Linux64/Metr0niks-Hardlight.x86_64"; editor=0; record=0; seed=4242; secs=90; width=1920; height=1080
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -38,14 +38,14 @@ add_row() {
 # 1. Editor checks
 if [ "$editor" = 1 ]; then
   rm -f "$out/shaders.txt"; echo 'Editor: shader compile check'
-  "$UNITY" -batchmode -quit -projectPath "$project" -logFile "$out/editor-shaders.log" -executeMethod Hardlight.Runtime.HlPreflightShaders.Run -hlPreflightOut "$out/shaders.txt"
+  "$UNITY" run "$project" --log-file "$out/editor-shaders.log" --no-tail --non-interactive --no-banner -- -quit -executeMethod Hardlight.Runtime.HlPreflightShaders.Run -hlPreflightOut "$out/shaders.txt"
   if [ -f "$out/shaders.txt" ]; then problems=$(($(wc -l < "$out/shaders.txt") - 1)); [ "$problems" -lt 0 ] && problems=0
     tail -n +2 "$out/shaders.txt" | head -10 | while IFS= read -r l; do echo "shader: $l"; done > "$out/.shader-notes"
     while IFS= read -r l; do notes+=("$l"); done < "$out/.shader-notes"
   else problems=99; notes+=("shader: no result; see $out/editor-shaders.log"); fi
   add_row 'Shaders compile (Editor)' "$problems" 0 ' problems'
   rm -f "$out/golden-hash.xml"; echo 'Editor: golden state-hash tests'
-  "$UNITY" -batchmode -projectPath "$project" -logFile "$out/editor-tests.log" -runTests -testPlatform EditMode -testFilter HardlightGoldenHashTests -testResults "$out/golden-hash.xml"
+  "$UNITY" test "$project" --mode EditMode --filter HardlightGoldenHashTests --output "$out/golden-hash.xml" --non-interactive --no-banner --quiet -- -logFile "$out/editor-tests.log"
   failed=99
   if [ -f "$out/golden-hash.xml" ]; then
     failed=$(grep -o '<test-run [^>]*' "$out/golden-hash.xml" | sed -n 's/.* failed="\([0-9]*\)".*/\1/p' | head -1)

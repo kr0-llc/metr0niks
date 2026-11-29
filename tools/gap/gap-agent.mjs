@@ -116,7 +116,7 @@ function build(args, brief, log) {
   return { ok: r.status === 0, noLogin: /Not logged in|\/login/.test(r.stdout + r.stderr) };
 }
 
-const UNITY = process.env.UNITY_EDITOR || '/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity';
+const UNITY = process.env.UNITY_CLI || 'unity';   // the Unity CLI; it reads the Editor version from the project
 
 // Headless EditMode tests for one filter. Batchmode runs are muted by the game (no METR0NIKS_AUDIO), and the Editor
 // quits when the run ends, so no Editor is left open.
@@ -124,7 +124,7 @@ export function unityTest(root, filter, outDir) {
   const xml = resolve(outDir, 'unity-tests.xml'); const logf = resolve(outDir, 'unity-tests.log');   // absolute: Unity reads relative paths from unity/
   if (existsSync(xml)) rmSync(xml);
   const env = { ...process.env }; delete env.METR0NIKS_AUDIO;
-  const r = spawnSync(UNITY, ['-batchmode', '-nographics', '-projectPath', join(root, 'unity'), '-runTests', '-testPlatform', 'EditMode', '-testFilter', filter, '-testResults', xml, '-logFile', logf],
+  const r = spawnSync(UNITY, ['test', join(root, 'unity'), '--mode', 'EditMode', '--filter', filter, '--output', xml, '--non-interactive', '--no-banner', '--quiet', '--', '-nographics', '-logFile', logf],
     { env, encoding: 'utf8', timeout: 90 * 60 * 1000 });
   if (!existsSync(xml)) {
     const tail = existsSync(logf) ? readFileSync(logf, 'utf8').split('\n').filter((l) => /error CS|Exception|Aborting/.test(l)).slice(0, 30).join('\n') : '';
