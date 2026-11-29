@@ -92,16 +92,21 @@ namespace Hardlight.Sim
             return up >= -HlTune.ZoneHeight && up <= (q.Grounded ? HlTune.ZoneHeight : HlTune.ZoneAirCeiling);
         }
 
-        /// <summary>The enemy contests the zone now (before the ContestFor clock): a living, landed wave unit on the ground inside it. Air drones,
-        /// latched ticks, parts and units past ContestFor never contest.</summary>
+        /// <summary>The enemy contests the zone now: a living, landed hostile on the ground inside it, under its ContestFor clock. Hostiles are the
+        /// wave's units, its spilled units (still up after the kill count was met: still on the ground, and the 15 s clock rules out a softlock)
+        /// and Crackdown patrols (kr0's correction to D208: "like any ground unit, under the 15 s rule"). Air drones, latched ticks, parts and
+        /// units past ContestFor never contest.</summary>
         public bool LibContests(Enemy e)
         {
-            if (!e.Alive || e.Dropping || !isWaveUnit(e) || e.LibIn >= LibTune.ContestFor) return false;
+            if (!e.Alive || e.Dropping || e.LibIn >= LibTune.ContestFor || !libHostile(e)) return false;
             if (e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Part || e.Kind == EnemyKind.Tick && e.Latch >= 0) return false;
             if (Dist2(e.X, e.Z, LibX, LibZ) > LibR * LibR) return false;
             float up = e.Y - LibY;
             return up >= -HlTune.ZoneHeight && up <= HlTune.ZoneHeight;
         }
+
+        // A wave unit, a spilled one or a Crackdown patrol (a patrol is Trickle and Crack); never a called drone or a garrison response.
+        static bool libHostile(Enemy e) => !e.Called && e.RespOf < 0 && (!e.Trickle || e.Crack);
 
         // ---- once a tick (updateObjective)
 

@@ -230,6 +230,47 @@ namespace Hardlight.Tests
             Assert.Greater(r.LibFill, g, "the fill goes on with it still standing there"); Assert.Greater(g, f - 1e-6f);
         }
 
+        [Test] public void ACrackdownPatrolInside_HoldsTheFill_ThenLetsGoAfter15Seconds()   // review M1, kr0's correction: patrols contest like any ground unit
+        {
+            var r = Lib(); r.DevLibJump(1); InZone(r, r.Mechs[0]);
+            var p = r.SpawnAt(EnemyKind.Walker, false, r.LibX + 5f, r.LibZ); p.Trickle = true; p.Crack = true;
+            Run(r, 2f);
+            Assert.IsTrue(r.LibContests(p)); Assert.IsTrue(r.LibHeld);
+            float f = r.LibFill; Run(r, 3f);
+            Assert.AreEqual(f, r.LibFill, "held while the patrol stands inside");
+            Run(r, LibTune.ContestFor);
+            Assert.IsFalse(r.LibContests(p), "past ContestFor it lets go");
+            float g = r.LibFill; Run(r, 2f);
+            Assert.Greater(r.LibFill, g);
+        }
+
+        [Test] public void ASpilledWaveUnitInside_HoldsTheFill()
+        {
+            var r = Lib(); r.DevLibJump(1); InZone(r, r.Mechs[0]);
+            var w = r.SpawnAt(EnemyKind.Walker, false, r.LibX + 5f, r.LibZ); w.Spill = true;
+            Run(r, 2f);
+            Assert.IsTrue(r.LibContests(w)); Assert.IsTrue(r.LibHeld);
+            float f = r.LibFill; Run(r, 2f);
+            Assert.AreEqual(f, r.LibFill);
+        }
+
+        [Test] public void PatrolKills_CountTowardTheWavesKillCount()
+        {
+            var r = Lib(); r.DevLibJump(1); Run(r, 0.5f);
+            int k = r.WaveKills;
+            var m = r.Mechs[0]; var p = r.SpawnAt(EnemyKind.Walker, false, m.X + 12f, m.Z); p.Trickle = true; p.Crack = true;   // by the mech: inside the patrol leash
+            Run(r, 2f); Assert.IsTrue(p.Alive); r.DevKill(p);
+            Assert.AreEqual(k + 1, r.WaveKills);
+        }
+
+        [Test] public void TheHash_MovesWithTheFillAndAUnitsContestClock()
+        {
+            var r = Lib(); r.DevLibJump(1); Run(r, 0.5f);
+            ulong a = r.StateHash();
+            r.DevLibFill(0.1f); ulong b = r.StateHash(); Assert.AreNotEqual(a, b, "the fill");
+            r.Enemies[0].LibIn = 3f; Assert.AreNotEqual(b, r.StateHash(), "a unit's contest clock");
+        }
+
         [Test] public void ALatchedTick_NeverContests_AndAFreeTickOnTheGroundDoes()
         {
             var r = Lib(); r.DevLibJump(1); InZone(r, r.Mechs[0]);
