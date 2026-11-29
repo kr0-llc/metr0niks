@@ -1,0 +1,4 @@
+# Deliberate references to repo paths that do not exist in a checkout. One path per line, then " # reason".
+# A path ending in / allows everything under it.
+unity/Builds/  # build output, made by tools/playtest/build.sh, not in git
+art/hardlight/kit/kitbash/blend  # kr0's open question on BOARD.md (keep the source blends in git or not); the folder is not in this checkout
