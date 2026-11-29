@@ -2584,5 +2584,257 @@ namespace Hardlight.Gen.Tests
             for (int z = c.Z1; z < c.Z1 + 6 && !jet; z++) for (int x = c.X0; x < c.X1 && !jet; x++) jet = seen[g.Index(x, 1, z)];
             Assert.IsTrue(jet, "a walked floor cell within 6 m of the catwalk's edge (the jet climbs 8 m)");
         }
+
+        // ================= GDD-D206 slice B (design/plans/2026-11-25-shootable-hazards.md sections 3 and 5): crew hazards armed in the
+        // Foundry Uplink and Sabotage. The rules below read only the records a non-Convoy raid arms; the Convoy's records keep the lane rules above.
+        // Sim-side checks (a relay's posted guards at alert 1, the Sabotage roster each kind can hurt, a tripped burst) are HardlightFoundryHazardSpotTests.
+
+        // The missions word that arms a record (Raid.Arms mirrored: comma-separated, a record without missions is the Convoy's).
+        static bool ArmsIn(MapHazard h, string want)
+        {
+            foreach (var w in (h.Missions ?? "convoy").Split(',')) if (w.Trim() == want) return true;
+            return false;
+        }
+        List<MapHazard> CrewHazards() => FoundryMapMissions.Hazards(spec).FindAll(h => ArmsIn(h, "uplink") || ArmsIn(h, "sabotage"));
+
+        // What each record armed outside the Convoy serves (plan section 3, its "Serves" column): a relay's posted guards, a Sabotage site's
+        // posted guards (index into ext "sites"), or the waves of the Uplink route. H4's rect lies 9 m south of relay plate-gantry's drone posts,
+        // so it serves the plate yard's door and wave 3, not that relay (flagged in the slice B hand-off).
+        static readonly Dictionary<string, string> CrewServes = new Dictionary<string, string>
+        {
+            { "H4u", "wave" }, { "H5", "wave" }, { "H9", "wave" }, { "H13", "wave" }, { "H14", "wave" }, { "H15", "relay:smelter-yard" },
+            { "H10", "site:1" }, { "H11", "site:2" }, { "H12", "site:0" }, { "H16", "site:1" },
+        };
+
+        // A record's plan area: its rects, or its disc (x, z, r).
+        static double AreaGap(MapHazard h, double px, double pz)
+        {
+            double best = double.MaxValue;
+            for (int i = 0; i + 3 < h.Rects.Length; i += 4)
+            {
+                double dx = Math.Max(0, Math.Max(h.Rects[i] - px, px - h.Rects[i + 2])), dz = Math.Max(0, Math.Max(h.Rects[i + 1] - pz, pz - h.Rects[i + 3]));
+                best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+            }
+            if (h.Disc != null) best = Math.Min(best, Math.Max(0, Math.Sqrt(Sq(px - h.Disc[0]) + Sq(pz - h.Disc[1])) - h.Disc[2]));
+            return best;
+        }
+        static double AreaGap(MapHazard h, Rect2 r)
+        {
+            double best = double.MaxValue;
+            for (int i = 0; i + 3 < h.Rects.Length; i += 4) best = Math.Min(best, Math.Sqrt(new Rect2(h.Rects[i], h.Rects[i + 1], h.Rects[i + 2], h.Rects[i + 3]).GapSq(r)));
+            if (h.Disc != null)
+            {
+                double dx = Math.Max(0, Math.Max(r.X0 - h.Disc[0], h.Disc[0] - r.X1)), dz = Math.Max(0, Math.Max(r.Z0 - h.Disc[1], h.Disc[1] - r.Z1));
+                best = Math.Min(best, Math.Max(0, Math.Sqrt(dx * dx + dz * dz) - h.Disc[2]));
+            }
+            return best;
+        }
+
+        [Test]
+        public void B1_TheUplinkAndTheSabotageArmTheirRecords_AndTheConvoyKeepsItsNine()
+        {
+            var hz = FoundryMapMissions.Hazards(spec);
+            string Of(string w) => string.Join(",", hz.FindAll(h => ArmsIn(h, w)).ConvertAll(h => h.Id));
+            Assert.AreEqual("H1,H2a,H2b,H3,H5,H4,H6,H7,H8", Of("convoy"));
+            Assert.AreEqual("H5,H9,H13,H14,H15,H4u", Of("uplink"));
+            Assert.AreEqual("H10,H11,H12,H16", Of("sabotage"));
+        }
+
+        // Kind matches its targets (GF-1, EX-4): a relay's guards are drones at alert 1 and 2, so a relay hazard is a burst or a drop; every
+        // record names what it serves.
+        [Test]
+        public void B2_EveryCrewRecordNamesWhatItServes_AndARelayHazardIsABurstOrADrop()
+        {
+            var bad = new List<string>();
+            foreach (var h in CrewHazards())
+            {
+                if (!CrewServes.TryGetValue(h.Id, out var s)) { bad.Add(h.Id + " names nothing it serves"); continue; }
+                if (s.StartsWith("relay:"))
+                {
+                    if (h.Kind != "burst" && h.Kind != "drop") bad.Add($"{h.Id} serves {s} as a {h.Kind}");
+                    if (spec.Relays.Find(r => r.Id == s.Substring(6)) == null) bad.Add($"{h.Id}: no relay {s}");
+                }
+                if (s.StartsWith("site:") && !ArmsIn(h, "sabotage")) bad.Add($"{h.Id} serves {s} but is not armed in the Sabotage");
+                if (s == "wave" && !ArmsIn(h, "uplink")) bad.Add($"{h.Id} serves the waves but is not armed in the Uplink");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // A bottle blows up where it stands: a burst's trigger is within 4 m of its disc's centre in plan, and the disc's centre stands on a street
+        // cell with 4 m of air (not on its own prop, so the sim's FloorAt under it is the street the targets stand on).
+        [Test]
+        public void B3_EveryBurstsTriggerIsWithin4mOfItsDisc_WhoseCentreIsOnTheStreet()
+        {
+            var g = F.Level.Grid; var bad = new List<string>();
+            foreach (var h in FoundryMapMissions.Hazards(spec))
+            {
+                if (h.Kind != "burst") continue;
+                double d = Math.Sqrt(Sq(h.Trigger[0] - h.Disc[0]) + Sq(h.Trigger[2] - h.Disc[1]));
+                if (d > 4) bad.Add($"{h.Id} trigger {d:0.0} m from its disc");
+                for (int dz = -1; dz <= 0; dz++) for (int dx = -1; dx <= 0; dx++)
+                    {
+                        int x = h.Disc[0] + dx, z = h.Disc[1] + dz;
+                        if (g.Get(x, 0, z) == 0) bad.Add($"{h.Id} disc centre cell {x},{z} has no floor");
+                        for (int y = 1; y <= 4; y++) if (g.Get(x, y, z) != 0) { bad.Add($"{h.Id} disc centre cell {x},{z} solid at y {y}"); break; }
+                    }
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // Area on walkable floor: a record also armed in the Convoy (H5) counts its walkable cells, 85% or more (its rect holds the gate pillar);
+        // every other rect is wholly walkable (floor, and 6 m of air over it).
+        [Test]
+        public void B4_EveryCrewRectIsWalkable_SharedConvoyRecordsAt85Percent()
+        {
+            var g = F.Level.Grid; var bad = new List<string>(); var sb = new StringBuilder();
+            foreach (var h in CrewHazards())
+            {
+                int n = 0, ok = 0;
+                for (int i = 0; i + 3 < h.Rects.Length; i += 4)
+                    for (int z = h.Rects[i + 1]; z < h.Rects[i + 3]; z++)
+                        for (int x = h.Rects[i]; x < h.Rects[i + 2]; x++)
+                        {
+                            n++; bool w = g.Get(x, 0, z) != 0;
+                            for (int y = 1; y <= 6 && w; y++) w = g.Get(x, y, z) == 0;
+                            if (w) ok++;
+                        }
+                if (n == 0) continue;
+                double share = (double)ok / n; sb.Append($"{h.Id} {ok}/{n} ");
+                if (share < (ArmsIn(h, "convoy") ? 0.85 : 1.0)) bad.Add($"{h.Id} {share:P0} walkable");
+            }
+            TestContext.Out.WriteLine(sb.ToString());
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // Where a pilot stands in an Uplink or a Sabotage: every metre of the Uplink route, each site's entry and the straight walk from it to
+        // the site's support, and every relay spot on the street.
+        List<int[]> CrewStands()
+        {
+            var a = spec.Ext["level"][0].Arr("route"); var r = new List<int[]>();
+            for (int i = 0; i + 2 < a.Length; i += 3) r.Add(new[] { a[i], a[i + 2] });
+            var o = Samples(r.ToArray());
+            foreach (var s in spec.Ext["sites"])
+            {
+                var e = s.Arr("entry"); var sp = s.Arr("support");
+                if (e[1] == 0) o.AddRange(Samples(new[] { new[] { e[0], e[2] }, new[] { sp[0], sp[2] } }));
+            }
+            foreach (var rl in spec.Relays) if (rl.Y == 0) o.Add(new[] { rl.X, rl.Z });
+            return o;
+        }
+
+        // Line of sight (GF-6): a gun-height shot (ShotStands, the sim's muzzle and the 3 m trigger box) reaches the trigger before any voxel
+        // from 2 or more stands 20 to 60 m out.
+        [Test, Timeout(900000)]
+        public void B5_EveryCrewTriggerIsShotFromTwoStands20To60mOut()
+        {
+            var g = F.Level.Grid; var stands = CrewStands(); var bad = new List<string>(); var sb = new StringBuilder();
+            foreach (var h in CrewHazards())
+            {
+                var near = stands.FindAll(s => { double d = Math.Sqrt(Sq(s[0] - h.Trigger[0]) + Sq(s[1] - h.Trigger[2])); return d >= 14 && d <= 66; });
+                var st = ShotStands(g, h.Trigger, near, 60).FindAll(s => Math.Sqrt(Sq(s[0] + 0.5 - h.Trigger[0]) + Sq(s[1] + 0.5 - h.Trigger[2])) >= 20);
+                var keys = new HashSet<long>(); foreach (var s in st) keys.Add(s[0] * 1000L + s[1]);
+                sb.AppendLine($"{h.Id}: {keys.Count} stands" + (st.Count > 0 ? $", e.g. {st[0][0]},{st[0][1]}" : ""));
+                if (keys.Count < 2) bad.Add($"{h.Id} shot from {keys.Count} stands");
+            }
+            TestContext.Out.WriteLine(sb.ToString());
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        const double MechR = 2.4 * 0.65, RelayReach = 4, ShoveM = 8;   // HlTune.MechRadius, RelayTune.Reach, MissionTune.HazDropShove (Sim), mirrored
+
+        // Hold rings (EX-3): an area keeps relay Reach 4 + mech radius + 2 m off every relay spot, PlantR + 2 m off each support's footprint
+        // (Sabotage records) and the same ring off the terminal (Uplink records); a drop or sweep adds its 8 m shove. A burst that serves a relay's
+        // drones must reach a post 6 m from the relay, so it keeps only 2 m (it has no shove; the full ring and a post 6 m out cannot both hold).
+        [Test]
+        public void B6_EveryCrewAreaKeepsTheHoldRings()
+        {
+            var bad = new List<string>(); var lv = spec.Ext["layout"][0].Arr("terminal");
+            foreach (var h in CrewHazards())
+            {
+                double shove = h.Kind == "drop" || h.Kind == "sweep" ? ShoveM : 0;
+                CrewServes.TryGetValue(h.Id, out var serves);
+                foreach (var rl in spec.Relays)
+                {
+                    double need = serves == "relay:" + rl.Id && h.Kind == "burst" ? 2 : RelayReach + MechR + 2 + shove, gap = AreaGap(h, rl.X + 0.5, rl.Z + 0.5);
+                    if (gap < need) bad.Add($"{h.Id} {gap:0.0} m from relay {rl.Id} (needs {need:0.0})");
+                }
+                if (ArmsIn(h, "sabotage"))
+                    for (int i = 0; i < 3; i++)
+                        foreach (var sr in Supports(P, i))
+                        {
+                            double gap = AreaGap(h, sr), need = PlantR + 2 + shove;
+                            if (gap < need) bad.Add($"{h.Id} {gap:0.0} m from site {i + 1}'s support {sr} (needs {need:0.0})");
+                        }
+                if (ArmsIn(h, "uplink"))
+                {
+                    double gap = AreaGap(h, lv[0] + 0.5, lv[2] + 0.5), need = RelayReach + MechR + 2 + shove;
+                    if (gap < need) bad.Add($"{h.Id} {gap:0.0} m from the terminal");
+                }
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // Drop-ins and bosses (EX-1, EX-2): an area stays 15 m from the insertion (the Foundry's one fixed drop-in for these kinds: waves land on
+        // nav nodes, response drones 40 to 70 m round their site, and the sim skips a body still dropping in), and outside the extraction disc
+        // grown by 20 m (the Warden's arena). The Foundry has no deck Juggernaut.
+        [Test]
+        public void B7_EveryCrewAreaKeepsOffTheInsertionAndTheWardensArena()
+        {
+            var bad = new List<string>(); var ins = F.Level.Route[0]; var ex = spec.Landmarks.Find(l => l.Kind == "extract");
+            Assert.IsNotNull(ex, "the extraction landmark");
+            foreach (var h in CrewHazards())
+            {
+                if (AreaGap(h, ins[0] + 0.5, ins[2] + 0.5) < 15) bad.Add($"{h.Id} within 15 m of the insertion");
+                if (AreaGap(h, ex.X, ex.Z) < ex.R + 20) bad.Add($"{h.Id} within {ex.R + 20} m of the extraction");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // D164: a Sabotage record keeps off every support's footprint and the gallery's vat spills (a vat falls only with its charge).
+        [Test]
+        public void B8_EverySabotageAreaKeepsOffTheSupportsAndTheGallerysVats()
+        {
+            var bad = new List<string>();
+            foreach (var h in CrewHazards())
+            {
+                if (!ArmsIn(h, "sabotage")) continue;
+                foreach (var mk in F.Marks)
+                {
+                    if (mk.Kind != FoundryMarkKind.Vat) continue;
+                    int s = P.VatSize / 2 + P.VatSize;
+                    if (AreaGap(h, new Rect2(mk.X - s, mk.Z - s, mk.X + s, mk.Z + s)) <= 0) bad.Add($"{h.Id} on the vat spill at {mk.X},{mk.Z}");
+                }
+                for (int i = 0; i < 3; i++) foreach (var sr in Supports(P, i)) if (AreaGap(h, sr) <= 0) bad.Add($"{h.Id} on site {i + 1}'s support");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // The stand-in props (plan section 3): one Rust or Slate box per new record, holding its trigger's centre within 2 m, off the Convoy's pod
+        // pads (H12 and H13 stand on the Convoy's working floors; the lane itself is F2's and F3's).
+        static readonly Dictionary<string, int[]> CrewProps = new Dictionary<string, int[]>
+        {
+            { "H9", new[] { 123, 0, 100, 3, 3, 2 } }, { "H10", new[] { 154, 12, 340, 2, 2, 2 } }, { "H11", new[] { 280, 10, 384, 4, 2, 4 } },
+            { "H12", new[] { 180, 7, 55, 3, 3, 3 } }, { "H13", new[] { 390, 0, 320, 4, 3, 8 } }, { "H14", new[] { 134, 14, 186, 4, 3, 4 } },
+            { "H15", new[] { 159, 0, 332, 3, 3, 3 } }, { "H16", new[] { 137, 0, 394, 3, 3, 2 } },
+        };
+
+        [Test]
+        public void B9_EveryNewRecordHasItsPropPrim_AtItsTrigger_OffThePodPads()
+        {
+            var bad = new List<string>(); var pads = spec.Ext["convoy"][0].Arr("podPads");
+            foreach (var kv in CrewProps)
+            {
+                var b = kv.Value; var h = FoundryMapMissions.Hazards(spec).Find(q => q.Id == kv.Key);
+                if (h == null) { bad.Add(kv.Key + " missing"); continue; }
+                var pr = spec.Prims.Find(p => p.X == b[0] && p.Y == b[1] && p.Z == b[2] && p.W == b[3] && p.H == b[4] && p.D == b[5]);
+                if (pr == null || (pr.Ink != "Rust" && pr.Ink != "Slate")) { bad.Add(kv.Key + " has no Rust or Slate prop prim"); continue; }
+                double cx = b[0] + b[3] * 0.5, cy = 1 + b[1] + b[4] * 0.5, cz = b[2] + b[5] * 0.5;   // the grid frame (prims stamp from 1 + y)
+                if (Math.Abs(cx - h.Trigger[0]) > 2 || Math.Abs(cz - h.Trigger[2]) > 2 || Math.Abs(cy - h.Trigger[1]) > 2) bad.Add($"{kv.Key} trigger off its prop");
+                for (int i = 0; i + 3 < pads.Length; i += 4)
+                    if (new Rect2(b[0], b[2], b[0] + b[3], b[2] + b[5]).GapSq(new Rect2(pads[i] - pads[i + 3], pads[i + 2] - pads[i + 3], pads[i] + pads[i + 3], pads[i + 2] + pads[i + 3])) == 0)
+                        bad.Add($"{kv.Key} on the pod pad at {pads[i]},{pads[i + 2]}");
+            }
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
     }
 }
