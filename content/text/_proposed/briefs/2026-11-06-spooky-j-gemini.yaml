@@ -1,0 +1,12 @@
+request_id: 2026-11-06-spooky-j-gemini
+kind: bark
+ask: Catchphrases for Spooky J, the Krew mechanic (a man): short repeatable lines he says in the garage while fitting, repairing and upgrading a pilot's mech.
+count: 8
+speaker: Spooky J
+grounding:
+  - char.spooky-j
+  - faction.crew
+  - place.chop-shop
+  - faction.government
+context: Garage, at the rack and the gantry
+constraints: At most 8 words each. A robotics and AI genius thrown out of academia for speaking against the industrial complex; dry, precise, fond of the machines. No two lines share an opening. Refer to him as he if at all.
