@@ -281,7 +281,7 @@ namespace Hardlight.Tests
             using (var rig = new Rig(r))
             {
                 rig.Tick(); Assert.IsFalse(rig.Hud.HoldRingShown);
-                r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ); rig.Tick(); Assert.IsFalse(rig.Hud.HoldRingShown, "10 m from the terminal");
+                r.DevTeleport(r.Mechs[0], r.ExtractX + 2f * HlTune.TerminalReach + 1f, r.ExtractZ); rig.Tick(); Assert.IsFalse(rig.Hud.HoldRingShown, "past twice the reach");   // GDD-D207 (4): inside 2x the reach the dim ring shows (HardlightInteractFeelTests)
                 ToPoint(r, 0); r.Mechs[0].ActivateT = r.Rules.ActivateHold * 0.25f; rig.Tick();
                 Assert.IsTrue(rig.Hud.HoldRingShown); Assert.AreEqual(0.25f, rig.Hud.HoldRingFill, 0.01f);
             }
