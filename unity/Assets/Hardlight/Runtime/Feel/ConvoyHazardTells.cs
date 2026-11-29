@@ -82,7 +82,10 @@ namespace Hardlight.Runtime.Feel
             switch (e.Type)
             {
                 case HlEv.HazardTripped: return new Cue { Sound = Sfx.FarSiren, Volume = 0.75f, Pitch = 1.45f };   // the siren sting
-                case HlEv.HazardFire: return e.B == (int)HazardKind.Drop ? new Cue { Sound = Sfx.Boom, Volume = 1f, Pitch = 0.5f } : new Cue { Sound = Sfx.Whoosh, Volume = 0.85f, Pitch = 0.45f };
+                case HlEv.HazardFire:
+                    if (e.B == (int)HazardKind.Burst) return new Cue { Sound = Sfx.Boom, Volume = 1f, Pitch = 0.6f };            // GDD-D206: the bottle goes up
+                    if (e.B == (int)HazardKind.Live) return new Cue { Sound = Sfx.BlackoutZap, Volume = 0.9f, Pitch = 0.8f };    // the floor goes live
+                    return e.B == (int)HazardKind.Drop ? new Cue { Sound = Sfx.Boom, Volume = 1f, Pitch = 0.5f } : new Cue { Sound = Sfx.Whoosh, Volume = 0.85f, Pitch = 0.45f };
                 case HlEv.DoorOpen: return e.B == 0 ? new Cue { Sound = Sfx.Creak, Volume = 0.55f, Pitch = 1.4f } : new Cue { Sound = Sfx.Clang, Volume = 0.45f, Pitch = 1.6f };
                 case HlEv.DoorShut: return new Cue { Sound = Sfx.Clang, Volume = 1f, Pitch = 0.45f };
                 default: return default;
@@ -95,7 +98,10 @@ namespace Hardlight.Runtime.Feel
             switch (e.Type)
             {
                 case HlEv.HazardTripped: return new Cue { Sound = Sfx.Tell, Volume = 0.6f, Pitch = 0.8f };
-                case HlEv.HazardFire: return e.B == (int)HazardKind.Drop ? new Cue { Sound = Sfx.Crumble, Volume = 0.9f, Pitch = 0.8f } : new Cue { Sound = Sfx.Overheat, Volume = 0.7f, Pitch = 0.6f };
+                case HlEv.HazardFire:
+                    if (e.B == (int)HazardKind.Burst) return new Cue { Sound = Sfx.MortarBoom, Volume = 0.8f, Pitch = 0.7f };
+                    if (e.B == (int)HazardKind.Live) return new Cue { Sound = Sfx.PowerBuzz, Volume = 0.7f, Pitch = 0.6f };
+                    return e.B == (int)HazardKind.Drop ? new Cue { Sound = Sfx.Crumble, Volume = 0.9f, Pitch = 0.8f } : new Cue { Sound = Sfx.Overheat, Volume = 0.7f, Pitch = 0.6f };
                 case HlEv.DoorShut: return new Cue { Sound = Sfx.Boom, Volume = 0.6f, Pitch = 0.8f };
                 default: return default;
             }
@@ -103,7 +109,7 @@ namespace Hardlight.Runtime.Feel
     }
 
     /// The Convoy's hazard and door views (see the header). Built by ConvoyView once a raid has records; `feel` and `runner` may be null (tests).
-    public sealed class ConvoyHazardTells
+    public sealed partial class ConvoyHazardTells
     {
         sealed class HazView
         {
@@ -111,6 +117,8 @@ namespace Hardlight.Runtime.Feel
             public GroundShape[] Foot; public GroundShape[] Close; public Transform[] Lamps; public Renderer[] LampR;
             public Transform Sheet, Slab; public Transform[] Haze; public float SheetT = -1f, SlabT = -1f, CoolT = -1f, SlabY0, SlabY1;
             public Vector3 Centre, AreaC; public float AreaY;
+            // GDD-D206 (ConvoyHazardTells.Crew.cs): a burst's disc and its countdown ring, the fireball and shock rings, a live floor's arcs, the warning latch
+            public GroundShape Disc, DiscClose, Fireball, Shock; public LineRenderer[] Arc; public float DiscR, BurstT = -1f, LiveT = -1f; public int ArcShown = -1; public bool Warned;
         }
 
         sealed class DoorView
@@ -168,8 +176,8 @@ namespace Hardlight.Runtime.Feel
 
         public void Destroy()
         {
-            foreach (var h in hazards) { foreach (var g in h.Foot) g.Destroy(); foreach (var g in h.Close) g.Destroy(); }
-            Kill(hazeMat); Kill(tagMat);
+            foreach (var h in hazards) { foreach (var g in h.Foot) g.Destroy(); foreach (var g in h.Close) g.Destroy(); DestroyCrew(h); }
+            Kill(hazeMat); Kill(tagMat); Kill(arcMat);
             if (root != null) Kill(root.gameObject);
         }
 
@@ -220,6 +228,8 @@ namespace Hardlight.Runtime.Feel
                 ax += (a.X0 + a.X1) * 0.5f; az += (a.Z0 + a.Z1) * 0.5f; ay += a.Y;
             }
             v.AreaC = n > 0 ? new Vector3(ax / n, ay / n, az / n) : new Vector3(rec.CX, rec.TY, rec.CZ); v.AreaY = v.AreaC.y;
+            if (CrewHazardFeel.IsDisc(rec)) MakeDisc(r, v, lamps, red);   // a burst's area is its disc (GDD-D206)
+            MakeCrew(r, v);
             v.Lamps = lamps.ToArray(); v.LampR = new Renderer[v.Lamps.Length];
             for (int i = 0; i < v.Lamps.Length; i++) { v.LampR[i] = v.Lamps[i].GetComponent<Renderer>(); v.Lamps[i].gameObject.SetActive(false); }
             // the pour's sheet and haze, the drop's slab: hidden until it fires
@@ -289,6 +299,7 @@ namespace Hardlight.Runtime.Feel
             {
                 case HlEv.HazardTripped:
                     Play(e, at);
+                    TrippedCrew(e, r);   // EX-6: TRIPS SITE n ALARM over a quiet Sabotage site's hazard
                     break;
                 case HlEv.HazardSweep:   // the sim's arm angle each tick (H8)
                     Sweep(e.A, at, e.X2, e.V, e.Y2, e.Z2);
@@ -297,6 +308,8 @@ namespace Hardlight.Runtime.Feel
                     {
                         Play(e, at);
                         var v = Find(e.A); if (v == null || e.B == (int)HazardKind.Sweep) break;   // a sweep draws through HazardSweep
+                        if (e.B == (int)HazardKind.Burst) { FireBurst(v, reduced); break; }      // GDD-D206 (ConvoyHazardTells.Crew.cs)
+                        if (e.B == (int)HazardKind.Live) { FireLive(v); break; }
                         if (e.B == (int)HazardKind.Drop)
                         {
                             dropOpen = e.A; dropKills = 0;
@@ -324,19 +337,23 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyKilled:
                     if (dropOpen != int.MinValue) dropKills++;   // a drop's kills land between its fire and its end, in the same tick
                     break;
+                case HlEv.EnemyHit:
+                    if (e.B == Raid.LiveHitB) LiveFeet(e, r, reduced);   // a live floor's pulse: cyan at the feet (the cue table is silent for it)
+                    break;
+                case HlEv.MechHit:
+                    if (e.B == Raid.LiveMechB) LiveMine(e);
+                    break;
                 case HlEv.HazardEnd:
                     {
                         var v = Find(e.A);
-                        if (e.A == dropOpen)
-                        {
-                            LastCrushed = dropKills;
-                            if (dropKills > 0)
-                            {
-                                if (feel != null) feel.HoldFrame(ConvoyHazardFeel.Hold(dropKills));
-                                ShowTag(ConvoyHazardFeel.Crushed(dropKills), (v != null ? v.AreaC : at) + Vector3.up * 5f, PInkPink);
-                            }
-                            dropOpen = int.MinValue; dropKills = 0;
-                        }
+                        // GDD-D206 GF-7: HazardEnd carries the kills (V) for every kind; a drop's own count stands in for a sim without it
+                        int kills = Mathf.Max(Mathf.RoundToInt(e.V), e.A == dropOpen ? dropKills : 0);
+                        var kind = (HazardKind)e.B;
+                        if (e.A == dropOpen) { LastCrushed = kills; dropOpen = int.MinValue; dropKills = 0; if (kills > 0 && feel != null) feel.HoldFrame(ConvoyHazardFeel.Hold(kills)); }
+                        else if (kind == HazardKind.Burst && feel != null) { float hold = CrewHazardFeel.BurstHold(kills); if (hold > 0f) feel.HoldFrame(hold); }
+                        var tag = CrewHazardFeel.KillText(kind, kills);
+                        if (tag != null) { LastKillTag = tag; ShowTag(tag, (v != null ? v.AreaC : at) + Vector3.up * 5f, CrewHazardFeel.Tripper(v != null ? v.Hz.By : -1)); }
+                        if (kind == HazardKind.Live && v != null) EndLive(v);
                         if (v != null) v.CoolT = 0f;
                         break;
                     }
@@ -368,8 +385,6 @@ namespace Hardlight.Runtime.Feel
                     }
             }
         }
-
-        static readonly Color PInkPink = Hardlight.InkKit.Ink.Pink;
 
         Vector3 Focus(Vector3 fallback) => runner != null && runner.Chase != null ? runner.Chase.Pivot : runner != null && runner.Cam != null ? runner.Cam.transform.position : fallback;
         float Metres(Vector3 at) => Vector3.Distance(at, Focus(at));
@@ -505,6 +520,7 @@ namespace Hardlight.Runtime.Feel
             var camRot = cam != null ? cam.transform.rotation : Quaternion.identity;
             var face = cam != null ? cam.transform.forward : Vector3.forward; face.y = 0f; var faceRot = face.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(face) : Quaternion.identity;
             foreach (var v in hazards) TickHazard(v, dt, r, lm, faceRot, reduced);
+            TickWarn(r, lm);   // GF-8: my mech in a tripped area
             foreach (var d in doors) TickDoor(d, dt, r, reduced);
             foreach (var t in tags)
             {
@@ -532,10 +548,12 @@ namespace Hardlight.Runtime.Feel
                 bool vis = s != HazardState.Tell || ConvoyHazardFeel.BlinkOn(clock, reduced);
                 v.Diamond.gameObject.SetActive(vis && s != HazardState.Spent && s != HazardState.Live);
                 float sc = ConvoyHazardFeel.MarkerScale(s, clock, reduced);
+                sc *= CrewHazardFeel.Reach(metres);   // GF-6: still a readable lamp at MarkerR (140 m)
                 v.Diamond.rotation = faceRot * Quaternion.Euler(0f, 0f, 45f); v.Diamond.localScale = new Vector3(1.1f * sc, 1.1f * sc, 0.3f);
             }
             // the footprint and the countdown
-            bool foot = ConvoyHazardFeel.FootDue(s, metres) || (v.CoolT >= 0f && v.CoolT < ConvoyHazardFeel.CoolLife);
+            bool liveFloor = s == HazardState.Live && hz.Rec.Kind == HazardKind.Live;
+            bool foot = ConvoyHazardFeel.FootDue(s, metres) || liveFloor || (v.CoolT >= 0f && v.CoolT < ConvoyHazardFeel.CoolLife);
             float tellLeft = s == HazardState.Tell ? ConvoyHazardFeel.TellLeft(hz.T, hz.TellTicks) : 0f;
             for (int i = 0; i < v.Foot.Length; i++)
             {
@@ -546,6 +564,7 @@ namespace Hardlight.Runtime.Feel
                     Color line, fill;
                     if (s == HazardState.Armed) { line = ConvoyLook.Sodium; line.a = ConvoyHazardFeel.LineAlpha * (reduced ? 1f : 0.75f + 0.25f * Mathf.Sin(clock * ConvoyHazardFeel.ArmedHz * 2f * Mathf.PI)); fill = ConvoyLook.Sodium; fill.a = ConvoyHazardFeel.FootAlpha; }
                     else if (s == HazardState.Tell) { line = ConvoyLook.Red; line.a = 1f; fill = ConvoyLook.Red; fill.a = Mathf.Lerp(ConvoyHazardFeel.TellFill, ConvoyHazardFeel.FootAlpha, tellLeft); }
+                    else if (liveFloor) { line = CrewHazardFeel.LiveWhite; fill = CrewHazardFeel.LiveCyan; fill.a = CrewHazardFeel.LiveFill * (reduced ? 1f : 0.8f + 0.2f * Mathf.Sin(clock * CrewHazardFeel.ArcHz * 2f * Mathf.PI)); }
                     else { float k = 1f - Mathf.Clamp01(v.CoolT / ConvoyHazardFeel.CoolLife); line = HazardFeel.SlagCool; line.a = 0.8f * k; fill = HazardFeel.InkDark; fill.a = 0.35f * k; }
                     f.Colour(line, fill);
                 }
@@ -553,6 +572,7 @@ namespace Hardlight.Runtime.Feel
                 if (c.Go.activeSelf != closing) c.Go.SetActive(closing);
                 if (closing) { Corners(hz.Rec.Rects[i], ConvoyHazardFeel.FootLift + 0.04f, Mathf.Max(0.04f, tellLeft)); c.SetQuad(four); var rc = ConvoyLook.Red; c.Colour(rc, new Color(rc.r, rc.g, rc.b, 0f)); }
             }
+            TickDisc(v, dt, r, metres, s, tellLeft, liveFloor, reduced);   // a burst's disc, the fireball, the shock, a live floor's arcs
             bool lamps = s == HazardState.Tell && ConvoyHazardFeel.BlinkOn(clock, reduced);
             for (int i = 0; i < v.Lamps.Length; i++) if (v.Lamps[i].gameObject.activeSelf != lamps) v.Lamps[i].gameObject.SetActive(lamps);
             if (v.CoolT >= 0f) { v.CoolT += dt; if (v.CoolT >= ConvoyHazardFeel.CoolLife) v.CoolT = ConvoyHazardFeel.CoolLife; }
@@ -563,7 +583,7 @@ namespace Hardlight.Runtime.Feel
                 if (v.SheetT >= ConvoyHazardFeel.SheetLife) { v.SheetT = -1f; v.Sheet.gameObject.SetActive(false); }
                 else PlaceSheet(v, Mathf.Clamp01((ConvoyHazardFeel.SheetLife - v.SheetT) / 0.3f));
             }
-            bool haze = s == HazardState.Live;
+            bool haze = s == HazardState.Live && hz.Rec.Kind != HazardKind.Live;   // the pour's heat; a live floor has its arcs
             for (int i = 0; i < v.Haze.Length; i++)
             {
                 var h = v.Haze[i];

@@ -43,6 +43,13 @@ namespace Hardlight.Runtime.Ui
             Walk(4, true, c, width, dash, gap, phase);
         }
 
+        /// An axis-aligned rectangle on the ground at height y (a crew hazard's rect, GDD-D206).
+        public void Rect(float x0, float z0, float x1, float z1, float y, float width, float dash, float gap, float phase)
+        {
+            pts[0] = new Vector3(x0, y, z0); pts[1] = new Vector3(x0, y, z1); pts[2] = new Vector3(x1, y, z1); pts[3] = new Vector3(x1, y, z0);
+            Walk(4, true, new Vector3((x0 + x1) * 0.5f, y, (z0 + z1) * 0.5f), width, dash, gap, phase);
+        }
+
         public void Line(Vector3 a, Vector3 b, float width, float dash, float gap, float phase)
         {
             pts[0] = a; pts[1] = b;

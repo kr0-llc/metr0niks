@@ -13,7 +13,7 @@ namespace Hardlight.Runtime
     // and pictogram markers over it. Each standing pillar carries slate load lines to the spans it holds, a marked pillar flashes amber, and the hand's footprints
     // (Blackout, Ping, Decoy, Supply, Mark) are ink dashes on the ground that follow the cursor and stay where a power was cast. The map cursor sits on the ground
     // or a pillar; a range line runs from the casting mech to it. Reads the sim only; the powers go through PilotInput.
-    public sealed class NetsightView : MonoBehaviour
+    public sealed partial class NetsightView : MonoBehaviour
     {
         public bool Open { get; private set; }
         public Vector3 Cursor;                       // the map point, world metres (set by HlInput)
@@ -191,6 +191,7 @@ namespace Hardlight.Runtime
             Map.SetCastSlots(Ui.PlayerWords.CastSlots(LocalMech != null ? LocalMech.Loadout : null));
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);
+            DrawHazards(phase);   // GDD-D206 GF-4: the crew hazards and the Decoy / Blackout overlap note (NetsightView.Hazards.cs)
             DrawExtract(cam, phase);
             // the range line from the casting mech to the cursor
             if (runner != null && runner.LocalIdx < raid.Mechs.Count && !raid.Mechs[runner.LocalIdx].Dead)

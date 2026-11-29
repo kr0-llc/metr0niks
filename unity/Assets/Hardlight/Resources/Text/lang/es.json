@@ -187,5 +187,17 @@
   "pw.powerscaps": "PODERES NETSIGHT",
   "pw.ping": "Ping (botón central)",
   "pw.savecode": "código de guardado",
-  "pw.savecodecaps": "CÓDIGO DE GUARDADO"
+  "pw.savecodecaps": "CÓDIGO DE GUARDADO",
+  "hz.warn": "PELIGRO ACTIVADO · APÁRTATE",
+  "hz.site": "DISPARA LA ALARMA DEL SITIO {0}",
+  "hz.map": "PELIGRO",
+  "hz.spent": "PELIGRO · GASTADO",
+  "hz.live": "PELIGRO · ACTIVO",
+  "hz.pour": "COLADA",
+  "hz.drop": "CAÍDA",
+  "hz.burst": "EXPLOSIÓN",
+  "hz.livek": "SUELO ELECTRIFICADO",
+  "hz.sweep": "BARRIDO",
+  "hz.over1": "SOBRE UN PELIGRO",
+  "hz.overn": "SOBRE {0} PELIGROS"
 }

@@ -186,5 +186,17 @@
   "pw.powerscaps": "NETSIGHT POWERS",
   "pw.ping": "Ping (middle mouse)",
   "pw.savecode": "save code",
-  "pw.savecodecaps": "SAVE CODE"
+  "pw.savecodecaps": "SAVE CODE",
+  "hz.warn": "TRIPPED HAZARD · GET CLEAR",
+  "hz.site": "TRIPS SITE {0} ALARM",
+  "hz.map": "HAZARD",
+  "hz.spent": "HAZARD · SPENT",
+  "hz.live": "HAZARD · LIVE",
+  "hz.pour": "POUR",
+  "hz.drop": "DROP",
+  "hz.burst": "BURST",
+  "hz.livek": "LIVE FLOOR",
+  "hz.sweep": "SWEEP",
+  "hz.over1": "OVER A HAZARD",
+  "hz.overn": "OVER {0} HAZARDS"
 }
