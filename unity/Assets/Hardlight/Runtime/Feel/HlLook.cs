@@ -326,7 +326,7 @@ namespace Hardlight.Runtime.Feel
         // ---- Day to night: the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed), sign spill and pool lights (HlNeonSpill), lamps, rain
         // (HlWeather), bloom and LUT (HlNeonPost). Every channel is a continuous function of the blend (HlDayNight); none steps.
         static readonly int NeonId = Shader.PropertyToID("_HlNeon"), WinSeedId = Shader.PropertyToID("_HlWinSeed");
-        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools;
+        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools; float groundRef = 1f;
         public HlNightPools NightPools => nightPools;
         Hardlight.Sim.Raid seedRaid, lastRaid; uint winSeed;
         public HlNeonSpill Spill => spill;
@@ -453,7 +453,11 @@ namespace Hardlight.Runtime.Feel
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
             nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null, () => runner != null ? runner.Cam : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
-            nightPools.SetStreet(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? r0.Mechs[0].Y : 1f; });
+            // the street light follows the mech's ground point, never its height or the lens (uclook fix1: the lights went out on a jump or a roof): _HlWet.y is the floor
+            // the mech last stood on (the hologram smear's plane only), and the picks (street sources, lamps, spill and pool lights) are made around the mech's x and z
+            nightPools.SetStreet(() => { var r0 = runner != null ? runner.Raid : null; if (r0 != null && r0.Mechs.Count > 0 && r0.Mechs[0].Grounded) groundRef = r0.Mechs[0].Y; return groundRef; });
+            nightPools.SetFocus(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? new Vector3(r0.Mechs[0].X, r0.Mechs[0].Y, r0.Mechs[0].Z) : (runner != null && runner.Cam != null ? runner.Cam.transform.position : Vector3.zero); });
+            spill.SetFocus(() => { var r0 = runner != null ? runner.Raid : null; return r0 != null && r0.Mechs.Count > 0 ? new Vector3(r0.Mechs[0].X, groundRef, r0.Mechs[0].Z) : (Vector3?)null; });
             SeedWindows();
             Subscribe();
             ApplyProfile();   // and again on the first LateUpdate: HlRunner.InkGrade runs once after this Init (HlRunner.cs:102) and writes the day block

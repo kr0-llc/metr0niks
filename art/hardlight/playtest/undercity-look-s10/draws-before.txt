@@ -1,0 +1,13 @@
+24-day draws 722 tris 408488
+25-day draws 695 tris 580056
+24-night draws 725 tris 415898
+25-night draws 697 tris 581268
+01-night draws 436 tris 915771
+06-night draws 478 tris 795317
+20-night draws 421 tris 717094
+H-01 draws 574 tris 1265887
+H-02 draws 514 tris 1358984
+H-03 draws 658 tris 1349033
+H-04 draws 3875 tris 1449603
+H-05 draws 384 tris 832377
+H-06 draws 421 tris 754049

@@ -1,0 +1,123 @@
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hardlight.Runtime.Dressing
+{
+    // The view of UndercityGround.Plan (S10): the lit marks, the glow strips and windows and the night pools, merged into one mesh each per 256 m cell.
+    // Dressing only: no collider, no sim read after the plan. The pools are the NeonHalo material (additive, flat, uv at the middle so the stipple
+    // never clears them), on at night with the sign schedule, off by day (the renderers are disabled, so they cost no draw). The glow material
+    // dims by day. Attaches itself to the running raid's district (UndercityGroundBoot), as the State layer does.
+    public sealed class UndercityGroundView : MonoBehaviour
+    {
+        public const string RootName = "uc ground";
+        public static UndercityGroundView Instance { get; private set; }
+        public GdPlan Plan { get; private set; }
+        public District Built { get; private set; }
+        public int Draws { get; private set; }
+
+        readonly List<Mesh> ownMeshes = new List<Mesh>();
+        readonly List<Material> ownMats = new List<Material>();
+        readonly List<Renderer> poolRenderers = new List<Renderer>();
+        Material litMat, toneMat, glowMat, poolMat;
+
+        public static UndercityGroundView Sync(District d, Transform parent = null)
+        {
+            if (Instance != null) { if (Instance.Built == d && d != null) return Instance; Instance.Dispose(); }
+            if (!UndercityGround.Enabled || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
+            var go = new GameObject(RootName);
+            if (parent != null) go.transform.SetParent(parent, false);
+            var v = go.AddComponent<UndercityGroundView>(); v.Make(d); return v;
+        }
+
+        public static void Clear() { if (Instance != null) Instance.Dispose(); }
+
+        void Dispose()
+        {
+            foreach (var m in ownMeshes) if (m) Kill(m);
+            foreach (var m in ownMats) if (m) Kill(m);
+            ownMeshes.Clear(); ownMats.Clear(); poolRenderers.Clear();
+            if (Instance == this) { Instance = null; HlNightPools.Extra.Clear(); HlNightPools.ExtraVersion++; }
+            Kill(gameObject);
+        }
+
+        void OnDestroy() { if (Instance == this) Instance = null; }
+        static void Kill(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+        void Make(District d)
+        {
+            Instance = this; Built = d; Plan = UndercityGround.Plan(d);
+            litMat = new Material(HlPalette.Lit) { name = "uc ground lit" };
+            litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f); litMat.SetFloat("_WashScale", 0.6f);
+            toneMat = new Material(litMat) { name = "uc ground tone" };   // the ground's own tones (stains, joints, drains): not scaled with the night
+            glowMat = new Material(HlPalette.Lit) { name = "uc ground glow" };
+            glowMat.SetColor("_BaseColor", Color.white); glowMat.SetFloat("_UseVertexColor", 1f); glowMat.SetFloat("_EmissionFromVertex", 1f);
+            glowMat.SetColor("_EmissionColor", new Color(0.6f, 0.6f, 0.6f, 1f));
+            poolMat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "uc ground pools" }; poolMat.SetFloat("_Intensity", 0f);
+            ownMats.Add(litMat); ownMats.Add(toneMat); ownMats.Add(glowMat); ownMats.Add(poolMat);
+            Draws = 0;
+            foreach (var kv in Plan.Tone) Emit("tone " + kv.Key, kv.Value, toneMat, false, false);
+            foreach (var kv in Plan.Lit) Emit("lit " + kv.Key, kv.Value, litMat, false, false);
+            foreach (var kv in Plan.Glow) Emit("glow " + kv.Key, kv.Value, glowMat, false, false);
+            foreach (var kv in Plan.Pool) Emit("pool " + kv.Key, kv.Value, poolMat, true, true);
+            HlNightPools.Extra.Clear(); HlNightPools.Extra.AddRange(Plan.Sources); HlNightPools.ExtraVersion++;
+            Update();
+        }
+
+        void Emit(string name, GdAcc a, Material m, bool pool, bool halo)
+        {
+            if (a.V.Count == 0) return;
+            var go = new GameObject(name); go.transform.SetParent(transform, false);
+            var mesh = new Mesh { name = "uc ground " + name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(a.V); mesh.SetNormals(a.N); mesh.SetColors(a.C);
+            if (halo) { var uv = new Vector2[a.V.Count]; for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(0.5f, 0.5f); mesh.SetUVs(0, uv); }
+            mesh.SetTriangles(a.T, 0); mesh.RecalculateBounds(); ownMeshes.Add(mesh);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = !pool;
+            if (!pool) r.renderingLayerMask |= HlLook.SpillLayer;
+            if (pool) { r.enabled = false; poolRenderers.Add(r); }
+            Draws++;
+        }
+
+        float lastLevel = -1f;
+        void Update()
+        {
+            if (poolMat == null) return;
+            float nb = Mathf.Clamp01(Shader.GetGlobalFloat("_HlNightBlend"));
+            float level = HlDayNight.Signs(nb);
+            if (Mathf.Abs(level - lastLevel) < 0.002f) return;
+            lastLevel = level;
+            poolMat.SetFloat("_Intensity", level);
+            bool on = level > 0.01f; foreach (var r in poolRenderers) if (r != null && r.enabled != on) r.enabled = on;
+            float e = Mathf.Lerp(0.4f, 0.8f, nb); glowMat.SetColor("_EmissionColor", new Color(e, e, e, 1f));
+            float pk = Mathf.Lerp(1f, 0.5f, level); litMat.SetColor("_BaseColor", new Color(pk, pk, pk, 1f));   // paint is not a light: it darkens with the night
+        }
+    }
+
+    public sealed class UndercityGroundBoot : MonoBehaviour
+    {
+        float next; District last;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Init()
+        {
+            if (FindFirstObjectByType<UndercityGroundBoot>() != null) return;
+            var go = new GameObject("uc ground boot") { hideFlags = HideFlags.HideAndDontSave };
+            DontDestroyOnLoad(go); go.AddComponent<UndercityGroundBoot>();
+        }
+
+        void Update()
+        {
+            if (Time.unscaledTime < next) return;
+            next = Time.unscaledTime + 0.5f;
+            var run = FindFirstObjectByType<HlRunner>();
+            var d = run != null && run.Raid != null && (run.Game == null || run.Game.WorldShown) ? run.Raid.District : null;
+            if (d == last && (UndercityGroundView.Instance != null) == (d != null && UndercityGround.Enabled && d.Level != null && d.Level.Profile == ProfileId.Undercity)) return;
+            last = d;
+            if (d == null) UndercityGroundView.Clear(); else UndercityGroundView.Sync(d);
+        }
+    }
+}

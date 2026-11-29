@@ -544,8 +544,25 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
+        /// True when a flat mark of this size and yaw lies wholly over open street floor: its four corners and four edge middles are ground with no wall in the first 3 m (uclook fix1:
+        /// only the centre was tested, so a 5 m patch or a 6 m gutter hung over a kerb, a wall foot or a building).
+        public static bool MarkFits(Hardlight.Gen.VoxelGrid g, Vector3 pos, float w, float d, float yaw)
+        {
+            var f = Quaternion.Euler(0f, yaw, 0f); var fwd = f * Vector3.forward * (d * 0.5f); var rt = f * Vector3.right * (w * 0.5f);
+            for (int i = -1; i <= 1; i++)
+                for (int k = -1; k <= 1; k++)
+                {
+                    if (i == 0 && k == 0) continue;
+                    var q = pos + rt * i + fwd * k; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                    if (g.Get(qx, 0, qz) == 0) return false;
+                    for (int y = 1; y <= 3; y++) if (g.Get(qx, y, qz) != 0) return false;
+                }
+            return true;
+        }
+
         static void AddMark(Ctx c, List<UcPiece> list, Mark kind, Vector3 pos, float w, float d, float yaw, Color col)
         {
+            if (!MarkFits(c.G, pos, w, d, yaw)) return;
             int px = Mathf.FloorToInt(pos.x), pz = Mathf.FloorToInt(pos.z);
             list.Add(new UcPiece
             {
@@ -769,6 +786,7 @@ namespace Hardlight.Runtime.Dressing
                     else if (roll < 84 && wallDist <= 5f) { if (!lane && wallDist > 3.5f) continue; kind = Mark.Gutter; w = 6f; dd = 0.7f; yaw = Mathf.Atan2(wn.x, wn.z) * Mathf.Rad2Deg + 90f; pos = new Vector3(cx, 1.03f, cz) + wn * (wallDist - 0.4f); col = new Color(0.10f, 0.10f, 0.15f); }
                     else { kind = Mark.Dashes; w = 0.25f; dd = 6f; col = new Color(0.58f, 0.40f, 0.18f); }   // sodium-faded paint
                     if (!Street((int)pos.x, (int)pos.z)) continue;
+                    if (!MarkFits(g, pos, w, dd, yaw)) continue;   // the whole mark on open street, not only its middle
                     int px = Mathf.FloorToInt(pos.x), pz = Mathf.FloorToInt(pos.z);
                     list.Add(new UcPiece
                     {

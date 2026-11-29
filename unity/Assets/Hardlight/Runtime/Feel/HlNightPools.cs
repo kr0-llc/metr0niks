@@ -76,13 +76,14 @@ namespace Hardlight.Runtime.Feel
 
         void Awake()
         {
+            ResetSlots();
             mf = gameObject.AddComponent<MeshFilter>(); mr = gameObject.AddComponent<MeshRenderer>();
             mat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "hl night pools" }; mat.SetFloat("_Intensity", 0f);
             mr.sharedMaterial = mat;
              mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false; mr.enabled = false;
         }
 
-        void OnDestroy() { Shader.SetGlobalVector(WetId, Vector4.zero); Shader.SetGlobalVector(HoloColId, Vector4.zero); if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
+        void OnDestroy() { Shader.SetGlobalVector(KerbRectId, Vector4.zero); kerb = null; if (kerbTex != null) Destroy(kerbTex); Shader.SetGlobalVector(WetId, Vector4.zero); Shader.SetGlobalVector(HoloColId, Vector4.zero); if (mesh != null) Destroy(mesh); if (mat != null) Destroy(mat); }
 
         System.Func<HlDressing> source; System.Func<Hardlight.Gen.VoxelGrid> gridSource; System.Func<IReadOnlyList<HlWeather.Lamp>> lampSource;
         public void Init(System.Func<HlDressing> dressing, System.Func<Hardlight.Gen.VoxelGrid> grid, System.Func<IReadOnlyList<HlWeather.Lamp>> lamps = null, System.Func<Camera> cam = null) { source = dressing; gridSource = grid; lampSource = lamps; camSource = cam; }
@@ -102,7 +103,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
-            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
+            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || builtExtra != ExtraVersion || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
             mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
             if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
@@ -110,6 +111,8 @@ namespace Hardlight.Runtime.Feel
 
         public struct Src { public Vector3 Foot; public float H, W; public Color C; public float Wt; }
         readonly List<Src> srcs = new List<Src>();
+        /// S10 (Undercity ground dressing): extra wet-street sources (podium light strips, the red wash toward the hologram) appended to the built list; bump ExtraVersion after changing it.
+        public static readonly List<Src> Extra = new List<Src>(); public static int ExtraVersion; int builtExtra = -1;
         // The wet street (look swarm S3 round 5, lead ruling): the ground shader (HlInkLit, the Undercity block "wet street") adds, for each of the
         // WetMax nearest lit sources, a dashed lobe on the street surface from the source's foot toward the camera, times a puddle mask. The sources
         // are passed here as two global vector arrays, refreshed when the camera moves; no geometry stands on the street, so it is additive, under
@@ -121,22 +124,31 @@ namespace Hardlight.Runtime.Feel
         static readonly int WetKId = Shader.PropertyToID("_HlWetK"), HoloId = Shader.PropertyToID("_HlHolo"), HoloColId = Shader.PropertyToID("_HlHoloCol"), WetId = Shader.PropertyToID("_HlWet"), WetCamId = Shader.PropertyToID("_HlWetCam"), WetPosId = Shader.PropertyToID("_HlWetPos"), WetColId = Shader.PropertyToID("_HlWetCol");
         readonly Vector4[] wetPos = new Vector4[WetMax], wetCol = new Vector4[WetMax], lampV = new Vector4[8];
         static readonly int LampId = Shader.PropertyToID("_HlLamp");
-        Vector3 wetCam = new Vector3(1e9f, 0f, 0f); float wetYaw = 1e9f; bool wetOn;
+        Vector3 wetCam; float wetYaw = 1e9f; bool wetOn;
         public int WetCount { get; private set; }
         System.Func<float> streetY;
         public void SetStreet(System.Func<float> y) { streetY = y; }
 
-        /// The most important (up to max) sources: weight (face area) over squared distance, in front of the camera within WetReach: index list, nearest first. Pure.
-        public static int Nearest(IReadOnlyList<Src> src, Vector3 cam, Vector3 fwd, int[] into)
+        /// Fade seconds of a source that enters or leaves the picked set, and the rank bonus a held source keeps (hysteresis: it must be clearly out-ranked to go).
+        public const float FadeSecs = 0.3f, KeepBonus = 1.8f, BehindCut = -0.6f, BehindFull = 0.2f;
+
+        /// The most important (up to into.Length) sources around the focus (the mech's ground point; the lens only gives the facing, so a camera that
+        /// rises or pulls back changes nothing): weight (face area) over squared distance, with a gentle front bias (a smooth ramp from BehindCut
+        /// to BehindFull of the facing; fully behind is skipped), within WetReach. held (optional) marks sources already shown: they keep KeepBonus.
+        /// Index list, best first. Pure.
+        public static int Nearest(IReadOnlyList<Src> src, Vector3 focus, Vector3 fwd, int[] into, bool[] held = null)
         {
             fwd.y = 0f; if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
             var cand = new List<KeyValuePair<float, int>>();
             for (int i = 0; i < src.Count; i++)
             {
-                var dv = new Vector3(src[i].Foot.x - cam.x, 0f, src[i].Foot.z - cam.z); float d = dv.sqrMagnitude;
-                if (d > WetReach * WetReach || d < 25f) continue;
-                if (Vector3.Dot(dv.normalized, fwd) < -0.3f) continue;
-                cand.Add(new KeyValuePair<float, int>(-(Mathf.Max(src[i].Wt, 0.01f) / Mathf.Max(d, 25f)), i));   // by importance: the big and the bright first, then the near
+                var dv = new Vector3(src[i].Foot.x - focus.x, 0f, src[i].Foot.z - focus.z); float d = dv.sqrMagnitude;
+                if (d > WetReach * WetReach) continue;
+                float front = d < 1e-4f ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BehindCut, BehindFull, Vector3.Dot(dv.normalized, fwd)));
+                if (front <= 0f) continue;
+                float score = Mathf.Max(src[i].Wt, 0.01f) / Mathf.Max(d, 25f) * (0.3f + 0.7f * front);   // by importance: the big and the bright first, then the near
+                if (held != null && i < held.Length && held[i]) score *= KeepBonus;
+                cand.Add(new KeyValuePair<float, int>(-score, i));
             }
             cand.Sort((x, y) => x.Key.CompareTo(y.Key));
             int n = Mathf.Min(cand.Count, into.Length);
@@ -147,38 +159,141 @@ namespace Hardlight.Runtime.Feel
         /// A source's lobe length in metres: WetLen times the light's height, 6 to WetCap (a reflection is as long on screen as its light is tall).
         public static float LobeLength(float height) => Mathf.Clamp(height * WetLen, 6f, WetCap);
 
-        readonly int[] wetPick = new int[WetMax];
+        /// Slot-stable fade (the same idea as HlNeonSpill's): a picked source that holds a slot stays on it, a new one takes a free slot (or the weakest fading-out one)
+        /// and fades in, a source that left the pick fades out in its slot before the slot frees. instant (the first fill): picked sources start at full. Pure.
+        public static void Retarget(int[] slotSrc, float[] slotLv, bool[] slotOn, int[] pick, int n, bool instant)
+        {
+            for (int s = 0; s < slotSrc.Length; s++) slotOn[s] = false;
+            for (int k = 0; k < n; k++) { int at = System.Array.IndexOf(slotSrc, pick[k]); if (at >= 0) slotOn[at] = true; }
+            for (int k = 0; k < n; k++)
+            {
+                if (System.Array.IndexOf(slotSrc, pick[k]) >= 0) continue;
+                int free = -1, weak = -1;
+                for (int s = 0; s < slotSrc.Length; s++)
+                {
+                    if (slotSrc[s] < 0) { free = s; break; }
+                    if (!slotOn[s] && (weak < 0 || slotLv[s] < slotLv[weak])) weak = s;
+                }
+                int use = free >= 0 ? free : weak; if (use < 0) continue;
+                slotSrc[use] = pick[k]; slotLv[use] = instant ? 1f : 0f; slotOn[use] = true;
+            }
+        }
+
+        /// One fade step of dt seconds; true when any slot level moved. A slot that has faded out frees itself.
+        public static bool FadeStep(int[] slotSrc, float[] slotLv, bool[] slotOn, float dt)
+        {
+            float d = dt / FadeSecs; bool moved = false;
+            for (int s = 0; s < slotSrc.Length; s++)
+            {
+                if (slotSrc[s] < 0) continue;
+                float to = slotOn[s] ? 1f : 0f, v = slotLv[s];
+                if (v == to) continue;
+                v = to > v ? Mathf.Min(to, v + d) : Mathf.Max(to, v - d);
+                slotLv[s] = v; moved = true;
+                if (!slotOn[s] && v <= 0f) slotSrc[s] = -1;
+            }
+            return moved;
+        }
+
+        readonly int[] wetPick = new int[WetMax], lampPick = new int[8];
+        readonly int[] slotSrc = new int[WetMax], lampSlot = new int[8];
+        readonly float[] slotLv = new float[WetMax], lampLv = new float[8];
+        readonly bool[] slotOn = new bool[WetMax], lampOn = new bool[8];
+        bool[] heldBuf = new bool[0], lampHeld = new bool[0]; bool slotsInit;
+        readonly Vector4[] lampF = new Vector4[8];
+        static readonly int LampFId = Shader.PropertyToID("_HlLampF");
+        Vector3 wetFocus = new Vector3(1e9f, 0f, 0f);
+        System.Func<Vector3> focusSource;
+        /// The ground point the street light is picked around (HlLook: the mech's x and z); without it the camera's own ground point.
+        public void SetFocus(System.Func<Vector3> f) { focusSource = f; }
+
+        void ResetSlots()
+        {
+            for (int k = 0; k < WetMax; k++) { slotSrc[k] = -1; slotLv[k] = 0f; slotOn[k] = false; }
+            for (int k = 0; k < 8; k++) { lampSlot[k] = -1; lampLv[k] = 0f; lampOn[k] = false; }
+            slotsInit = false; wetFocus = new Vector3(1e9f, 0f, 0f);
+        }
+
         void LayWet(bool force)
         {
             var cam = camSource != null ? camSource() : null;
             if (cam == null) return;
             var p = cam.transform.position; float yaw = cam.transform.eulerAngles.y;
-            if (!force && (p - wetCam).sqrMagnitude < WetStep * WetStep && Mathf.Abs(Mathf.DeltaAngle(yaw, wetYaw)) < 4f) return;
-            wetCam = p; wetYaw = yaw;
-            int n = Nearest(srcs, p, cam.transform.forward, wetPick);
-            for (int k = 0; k < WetMax; k++)
-            {
-                if (k >= n) { wetPos[k] = Vector4.zero; wetCol[k] = Vector4.zero; continue; }
-                var s = srcs[wetPick[k]];
-                wetPos[k] = new Vector4(s.Foot.x, s.Foot.y, s.Foot.z, LobeLength(s.H));
-                wetCol[k] = new Vector4(s.C.r, s.C.g, s.C.b, Mathf.Clamp(s.W, 0.3f, 0.8f));
-            }
-            WetCount = n;
-            // the 8 nearest lamp heads, for the warm pool on the wall beside each
-            for (int k = 0; k < 8; k++) lampV[k] = Vector4.zero;
+            var f = focusSource != null ? focusSource() : p;
+            bool moved = force || new Vector2(f.x - wetFocus.x, f.z - wetFocus.z).sqrMagnitude >= WetStep * WetStep || Mathf.Abs(Mathf.DeltaAngle(yaw, wetYaw)) >= 4f;
+            if (moved) Repick(cam, p, f, yaw);
+            LensToShader(cam, p, f);
+            bool faded = FadeStep(slotSrc, slotLv, slotOn, Time.unscaledDeltaTime);
+            faded |= FadeStep(lampSlot, lampLv, lampOn, Time.unscaledDeltaTime);
+            if (moved || faded) Upload();
+            SetWetFlag(true);
+        }
+
+        // The pick follows the focus (the mech), not the lens: the camera rises and pulls back on a jump, a jet and a roof, and the street's lights must not.
+        void Repick(Camera cam, Vector3 p, Vector3 f, float yaw)
+        {
+            wetFocus = f; wetYaw = yaw; wetCam = p;
+            if (heldBuf.Length < srcs.Count) heldBuf = new bool[srcs.Count];
+            System.Array.Clear(heldBuf, 0, heldBuf.Length);
+            for (int s = 0; s < WetMax; s++) if (slotSrc[s] >= 0 && slotOn[s] && slotSrc[s] < heldBuf.Length) heldBuf[slotSrc[s]] = true;
+            int n = Nearest(srcs, f, cam.transform.forward, wetPick, heldBuf);
+            Retarget(slotSrc, slotLv, slotOn, wetPick, n, !slotsInit);
+            // the 8 nearest lamp heads to the focus, for the warm pool under each and on the wall beside it; a held one keeps a 40% nearer rank
+            int ln = 0;
             if (lampSource != null)
             {
                 var lamps = lampSource(); var ld = new List<KeyValuePair<float, int>>();
-                for (int k = 0; k < lamps.Count; k++) { float d = (lamps[k].Head - p).sqrMagnitude; if (d < 60f * 60f) ld.Add(new KeyValuePair<float, int>(d, k)); }
+                if (lampHeld.Length < lamps.Count) lampHeld = new bool[lamps.Count];
+                System.Array.Clear(lampHeld, 0, lampHeld.Length);
+                for (int s = 0; s < 8; s++) if (lampSlot[s] >= 0 && lampOn[s] && lampSlot[s] < lampHeld.Length) lampHeld[lampSlot[s]] = true;
+                for (int k = 0; k < lamps.Count; k++)
+                {
+                    float dx = lamps[k].Head.x - f.x, dz = lamps[k].Head.z - f.z, d = dx * dx + dz * dz;
+                    if (d < 60f * 60f) ld.Add(new KeyValuePair<float, int>(lampHeld[k] ? d * 0.6f : d, k));
+                }
                 ld.Sort((x, y) => x.Key.CompareTo(y.Key));
-                for (int k = 0; k < 8 && k < ld.Count; k++) { var h = lamps[ld[k].Value].Head; lampV[k] = new Vector4(h.x, h.y, h.z, 1f); }
+                for (int k = 0; k < 8 && k < ld.Count; k++) lampPick[ln++] = ld[k].Value;
             }
-            Shader.SetGlobalVectorArray(LampId, lampV);
-            Shader.SetGlobalVectorArray(WetPosId, wetPos); Shader.SetGlobalVectorArray(WetColId, wetCol);
+            Retarget(lampSlot, lampLv, lampOn, lampPick, ln, !slotsInit);
+            slotsInit = true;
+        }
+
+        // The lens for the shader, every frame (the lobes lie toward it, the hologram's streak starts under it): its x and z as they are, its height over the
+        // floor the mech last stood on, so a jump or a jet (the lens rises with the mech) does not change how long the lobes run (the shader's ratio).
+        void LensToShader(Camera cam, Vector3 p, Vector3 f)
+        {
+            float rise = focusSource != null && streetY != null ? Mathf.Max(0f, f.y - streetY()) : 0f;
             var toHolo = UndercityLandmark.LightPos - p; toHolo.y = 0f; var cf = cam.transform.forward; cf.y = 0f;
             float aim = toHolo.sqrMagnitude > 1f && cf.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(toHolo.normalized, cf.normalized) * 2f - 0.2f) : 0f;
-            Shader.SetGlobalVector(WetCamId, new Vector4(p.x, p.y, p.z, UndercityLandmark.Enabled ? aim : 0f));
-            SetWetFlag(true);
+            Shader.SetGlobalVector(WetCamId, new Vector4(p.x, p.y - rise, p.z, UndercityLandmark.Enabled ? aim : 0f));
+        }
+
+        // The slots to the shader: the sources and lamps with a level, compacted, their colour (and a lamp's strength) times the fade level.
+        void Upload()
+        {
+            int c = 0;
+            for (int s = 0; s < WetMax; s++)
+            {
+                if (slotSrc[s] < 0 || slotLv[s] <= 0.002f || slotSrc[s] >= srcs.Count) continue;
+                var sr = srcs[slotSrc[s]];
+                wetPos[c] = new Vector4(sr.Foot.x, sr.Foot.y, sr.Foot.z, LobeLength(sr.H));
+                wetCol[c] = new Vector4(sr.C.r * slotLv[s], sr.C.g * slotLv[s], sr.C.b * slotLv[s], Mathf.Clamp(sr.W, 0.3f, 0.8f));
+                c++;
+            }
+            WetCount = c;
+            for (; c < WetMax; c++) { wetPos[c] = Vector4.zero; wetCol[c] = Vector4.zero; }
+            for (int k = 0; k < 8; k++) { lampV[k] = Vector4.zero; lampF[k] = Vector4.zero; }
+            if (lampSource != null)
+            {
+                var lamps = lampSource(); int q = 0;
+                for (int s = 0; s < 8; s++)
+                {
+                    if (lampSlot[s] < 0 || lampLv[s] <= 0.002f || lampSlot[s] >= lamps.Count) continue;
+                    var l = lamps[lampSlot[s]]; lampV[q] = new Vector4(l.Head.x, l.Head.y, l.Head.z, lampLv[s]); lampF[q] = new Vector4(l.Foot.y, 0f, 0f, 0f); q++;
+                }
+            }
+            Shader.SetGlobalVectorArray(LampId, lampV); Shader.SetGlobalVectorArray(LampFId, lampF);
+            Shader.SetGlobalVectorArray(WetPosId, wetPos); Shader.SetGlobalVectorArray(WetColId, wetCol);
         }
 
         void SetWetFlag(bool on)
@@ -191,9 +306,59 @@ namespace Hardlight.Runtime.Feel
             var hc = UndercityLandmark.LightColor; Shader.SetGlobalVector(HoloColId, new Vector4(hc.r, hc.g, hc.b, holo ? level : 0f));
         }
 
+        // ---- kerb map (uclook fix2, kr0 2026-11-25: "the puddles read as leopard spots"): puddles gather along kerbs and wall feet, so the shader needs to know
+        // where a street's edge is. One byte a street cell (1 m): 255 at a non-open cell, falling to 0 over KerbReach metres of open street (a 4-neighbour
+        // breadth-first pass, built once with the grid), as one R8 texture the shader reads in the wet-street block. Open = ground at y 0 with 3 m of air.
+        public const float KerbReach = 6f, KerbBias = 0.13f;
+        static byte[] kerb; static int kerbW, kerbD; Texture2D kerbTex; Hardlight.Gen.VoxelGrid kerbGrid;
+        static readonly int KerbTexId = Shader.PropertyToID("_HlKerbTex"), KerbRectId = Shader.PropertyToID("_HlKerbRect");
+
+        /// The kerb byte map of a grid (pure; tests read it).
+        public static byte[] BuildKerb(Hardlight.Gen.VoxelGrid g)
+        {
+            int W = g.W, D = g.D; var d = new byte[W * D]; var q = new int[W * D]; int qh = 0, qt = 0; int reach = (int)KerbReach;
+            for (int i = 0; i < d.Length; i++) d[i] = 255;   // 255: not reached yet
+            for (int z = 0; z < D; z++)
+                for (int x = 0; x < W; x++)
+                {
+                    bool open = g.Get(x, 0, z) != 0 && g.Get(x, 1, z) == 0 && g.Get(x, 2, z) == 0 && g.Get(x, 3, z) == 0;
+                    if (!open) { d[z * W + x] = 0; q[qt++] = z * W + x; }
+                }
+            while (qh < qt)
+            {
+                int i = q[qh++], x = i % W, z = i / W, dv = d[i]; if (dv >= reach) continue;
+                if (x > 0 && d[i - 1] == 255) { d[i - 1] = (byte)(dv + 1); q[qt++] = i - 1; }
+                if (x < W - 1 && d[i + 1] == 255) { d[i + 1] = (byte)(dv + 1); q[qt++] = i + 1; }
+                if (z > 0 && d[i - W] == 255) { d[i - W] = (byte)(dv + 1); q[qt++] = i - W; }
+                if (z < D - 1 && d[i + W] == 255) { d[i + W] = (byte)(dv + 1); q[qt++] = i + W; }
+            }
+            for (int i = 0; i < d.Length; i++) d[i] = d[i] == 255 ? (byte)0 : (byte)Mathf.RoundToInt(255f * (1f - d[i] / KerbReach));
+            return d;
+        }
+
+        /// 0 in the middle of a street, 1 at its edge (the CPU twin of the shader's kerb sample; 0 where there is no map).
+        public static float KerbAt(float x, float z)
+        {
+            if (kerb == null) return 0f;
+            int cx = Mathf.FloorToInt(x), cz = Mathf.FloorToInt(z);
+            if (cx < 0 || cz < 0 || cx >= kerbW || cz >= kerbD) return 0f;
+            return kerb[cz * kerbW + cx] / 255f;
+        }
+
+        void BuildKerbMap(Hardlight.Gen.VoxelGrid grid)
+        {
+            if (grid == null || grid == kerbGrid) return;
+            kerbGrid = grid; kerb = BuildKerb(grid); kerbW = grid.W; kerbD = grid.D;
+            if (kerbTex != null) Destroy(kerbTex);
+            kerbTex = new Texture2D(kerbW, kerbD, TextureFormat.R8, false, true) { name = "hl kerb map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            kerbTex.SetPixelData(kerb, 0); kerbTex.Apply(false, false);
+            Shader.SetGlobalTexture(KerbTexId, kerbTex); Shader.SetGlobalVector(KerbRectId, new Vector4(1f / kerbW, 1f / kerbD, KerbBias, 1f));
+        }
+
         void Rebuild(HlDressing d, Hardlight.Gen.VoxelGrid grid)
         {
-            built = d; builtCount = d.Items.Count; builtSector = Sector(); builtLamps = lampSource != null ? lampSource().Count : 0; builtUc = d.Uc.Count;
+            BuildKerbMap(grid);
+            built = d; builtCount = d.Items.Count; builtSector = Sector(); builtLamps = lampSource != null ? lampSource().Count : 0; builtUc = d.Uc.Count; builtExtra = ExtraVersion;
             var b = new Buf(); taken.Clear(); var toCam = -AxisOf(builtSector);
             AddItems(d.Items, false, grid, b, toCam);
             AddItems(d.SpillCandidates, true, grid, b, toCam);
@@ -241,7 +406,8 @@ namespace Hardlight.Runtime.Feel
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
                     b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));   // the head's reflection, long and thin, toward the lens
                 }
-            Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); wetCam = new Vector3(1e9f, 0f, 0f);
+            b.S.AddRange(Extra);
+            Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); ResetSlots();
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
             mesh.Clear(); mesh.SetVertices(b.V); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);
             mesh.RecalculateBounds();

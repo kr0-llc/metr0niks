@@ -65,6 +65,8 @@ namespace Hardlight.Runtime
         public static float EffectsVolume => Instance != null ? Instance.Effects : 1f;
         public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
         public bool RaidEnded => ended;
+        /// True when the 3D district world is actually shown on screen (skip dressing builds at the 2D title backdrop / garage screens).
+        public bool WorldShown => Phase == Phase.Raid || Phase == Phase.Report || Phase == Phase.Lobby || (Phase == Phase.Title && title != null && title.Backdrop != null && title.Backdrop.NeedsWorld);
         static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
 
         void Awake() { Instance = this; }

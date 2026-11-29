@@ -13,6 +13,8 @@ namespace Hardlight.Runtime
     {
         public ChaseCamera Chase;
         byte latched;
+        bool wasLocked;
+        int lastPollFrame = -2;
         public Vector3 AimPoint { get; private set; }
         public bool AimOnEnemy { get; private set; }
         public bool NetsightOpen { get; private set; }       // Tab toggles it (kr0, 2026-11-02: no hold)
@@ -23,7 +25,9 @@ namespace Hardlight.Runtime
         public byte Pending => latched; public byte PendingSlot => slot;
         /// Drops every press waiting for the next tick, the armed hand slot and the open map: the dev console closing in a co-op raid
         /// (keys typed into it must not fire as Extract, Ping or a jet on the first input after).
-        public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; flag = default; echoReady = false; }
+        public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; flag = default; echoReady = false; wasLocked = false; lastPollFrame = -2; }
+        /// True when Unity and the WebGL host page agree pointer lock is engaged (off WebGL, Cursor.lockState alone).
+        public static bool IsPointerLocked() => Cursor.lockState == CursorLockMode.Locked && Hardlight.Web.HlWeb.PointerLocked;
         // The crew Flag (GDD-D91, middle mouse; not Ping): resolved on the press (Poll) so it can show at once, sent with the next Read.
         PilotInput flag; bool echoReady; int lastIdx, pressCount;
         /// The flag press waiting for the next Read (tests): Flag 0 when none.
@@ -59,6 +63,9 @@ namespace Hardlight.Runtime
 
         public void Poll()
         {
+            bool continuous = Time.frameCount - lastPollFrame <= 1;
+            lastPollFrame = Time.frameCount;
+            if (!continuous) wasLocked = false;
             var k = Keyboard.current; var m = Mouse.current;
             if (k != null && Hit(k, Act.Netsight)) { NetsightOpen = !NetsightOpen; if (NetsightOpen && Chase != null) Chase.NetsightView_Reset(); }
             if (NetsightOpen && Chase != null)
@@ -94,24 +101,31 @@ namespace Hardlight.Runtime
                 // through HlGame as in the street, and the map is still open on resume (Poll does not run while paused).
             if (m != null)
             {
+                bool locked = IsPointerLocked();
                 // a click in the raid view takes the mouse (never over a UI element)
-                if (m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked
+                if (m.leftButton.wasPressedThisFrame && !locked
                     && (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
-                    Cursor.lockState = CursorLockMode.Locked;
-                if (Cursor.lockState == CursorLockMode.Locked)
                 {
+                    if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None;
+                    Cursor.lockState = CursorLockMode.Locked;
+                    locked = false;
+                }
+                if (locked && wasLocked)
+                {
+                    var delta = ChaseCamera.FilterDelta(m.delta.ReadValue(), Chase != null ? Chase.Sensitivity : ChaseCamera.DefaultSensitivity);
                     if (NetsightOpen && Net != null)
                     {
                         // in the map the mouse moves the cursor over the ground, relative to the camera's heading
-                        var d = m.delta.ReadValue() * 0.12f;
+                        var d = delta * 0.12f;
                         var (cx, cz) = HlControls.MoveFromCamera(Chase.Yaw, d.x, d.y);
                         var c = Net.Cursor + new Vector3(cx, 0, cz);
                         c = ClampCursor(c, raidForCursor);
                         c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
                         Net.Cursor = c;
                     }
-                    else Chase.Look(m.delta.ReadValue());
+                    else Chase.Look(delta);
                 }
+                wasLocked = locked;
             }
             if (k != null)
             {
