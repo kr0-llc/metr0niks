@@ -569,6 +569,7 @@ namespace Hardlight.Runtime.Dressing
             UcRegionKeys(keys);
             foreach (var b in Boards) if (!b.Standalone) keys.Add(RegionOf(b.Pos));
             foreach (var k in keys) BuildRegion(k);
+            lit.Trim(); shut.Trim(); neon.Trim(); halo.Trim(); kitNear.Trim(); kitFar.Trim();
             BuildProps(d, seed);
             HousingStepAsideProps();   // Undercity pass B: the Scenario AC meshes of the units that stepped aside for the housing
             KitStepAsideProps();       // Undercity pass C: the props standing on a whole kit building
@@ -978,6 +979,7 @@ namespace Hardlight.Runtime.Dressing
             // project), so every colour given as sRGB hex is converted here on the way in (rgb only; alpha is data), whatever look switches are
             // on. The switches choose the palette, never the colour space.
             public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); U1.Clear(); T.Clear(); }
+            public void Trim() { Clear(); V.TrimExcess(); N.TrimExcess(); C.TrimExcess(); U.TrimExcess(); U1.TrimExcess(); T.TrimExcess(); }
             static Color Lin(Color c) { float a = c.a; c = c.linear; c.a = a; return c; }
             void Pad() { while (U1.Count < V.Count) U1.Add(Vector3.zero); }
 

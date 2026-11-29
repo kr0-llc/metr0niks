@@ -56,7 +56,10 @@ namespace Hardlight.Runtime.Dressing
             Color.RGBToHSV(c, out float hh, out float ss, out float vv);
             return Color.HSVToRGB(hh, ss, Mathf.Clamp01(vv + dv));
         }
-        public const float PatchSteps = 0.05f, PuddleSteps = 0.058f;
+        /// Half of HlInkLit's night tint of the Undercity street (1.0, 0.9, 1.15): the shader tints the street's own albedo only, never a decal's vertex colour, so a tonal decal drawn
+        /// in the street's plain grey reads green-grey against the night street. This keeps it in the street's hue family by day and by night (uclook fix1).
+        public static Color StreetCast(Color c) => new Color(c.r, c.g * 0.95f, c.b * 1.07f, c.a);
+        public const float PatchSteps = 0.05f, PuddleSteps = 0.058f, GrimeSteps = -0.035f;   // GrimeSteps: a grime blot, steps off its surface (darker; three more steps of variation by hash)
 
         /// True when this district's Foundry floor really draws (DistrictView.GroundWantedFor: the look, GroundPlan.On, atlas G present, layout built):
         /// PlaceGround leaves the road marks off only then.
@@ -108,7 +111,13 @@ namespace Hardlight.Runtime.Dressing
                         if (c == InkStreet || c == InkDeck)
                         {
                             if (laid && (r < 40 || (r >= 47 && r < 58))) { }   // the works floor: no grime blot, tone patch or crack (the wall-foot puddles stay)
-                            else if (r < 28) Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime, DecalKind.Grime);
+                            else if (r < 28)
+                            {
+                                // uclook fix1 (kr0 2026-11-24, "the ground texture doesn't seem right"): the grime blot's own navy (3d4866) went to the shader raw and read as blue camouflage on the
+                                // avenues, the megablock and the podium. The new look draws it a few steps darker than the surface it lies on, as the patches are (the old look keeps the raw colour).
+                                var gcol = nu ? StreetCast(Shift(BoardPalette.District(c, grime, Band.Avenue), GrimeSteps - ((h >> 12) & 3) * 0.012f)) : grime;
+                                Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, gcol, DecalKind.Grime);
+                            }
                             else if (r < 40)
                             {
                                 // new: a patch only in a grime pool and near a wall, lane-aligned, within 5 value steps of the road

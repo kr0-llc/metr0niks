@@ -45,6 +45,8 @@ namespace Hardlight.Runtime.Ui
 
         /// The garage must be shown while the title is up (LiveGarage only).
         public bool NeedsGarage => Current == Mode.LiveGarage;
+        /// The 3D district is visible behind the title (CityOrbit only).
+        public bool NeedsWorld => Current == Mode.CityOrbit;
         /// The picture covers the whole screen (a loop or its poster, a still): the 3D camera can be off.
         public bool CoversScreen => Image != null && Image.gameObject.activeSelf && Image.texture != null && (Current == Mode.Loop || Current == Mode.Still);
 
