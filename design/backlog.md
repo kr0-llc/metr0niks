@@ -69,7 +69,7 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 
 | Item | Designed rule, in short | Archive section |
 | --- | --- | --- |
-| Map-edge mechanics | Deferred by kr0 (2026-11-29, player feedback F13): a rule for what happens at a map's edge. The full text of F13 was not found in the repo; ask kr0 before planning it | (new, not in the archive) |
+| Map-edge mechanics | Deferred by kr0 (2026-11-29, player feedback F13): a rule for what happens at a map's edge. Very likely F13: web report `4041554f` (2026-11-28, feedback/human/web/20261128033249-4041554f/) asks for a mechanic for players running out of the zone, such as a dz33-style "omg you're getting too far from our signal" message, or another way to make the map edges better. No plan until kr0 lifts the deferral | (new, not in the archive) |
 | Hazard props | Water tower, container stacks, gantry crane, slag vat, billboard: supports that fall as collapses with their own effects (slag pools burn and heat) | Destruction and environment |
 | Convoy stop: loading hold | The plate store as a Convoy stop kind for a later route: three crane lifts of 25 s, each starting when the last lift's wave is dead. Cut from op 2's Convoy ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
 | Convoy stop: refuel | A Convoy stop kind for a later route: 40 s with no drops, a repair pod, and the truck repaired 30%. Cut from op 2's Convoy with the loading hold ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
