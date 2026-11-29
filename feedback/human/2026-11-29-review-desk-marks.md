@@ -23,3 +23,15 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-06-spooky-j-gemini--bark-spooky-j-gemini-6 | 2026-11-06-spooky-j-gemini · bark.spooky-j-gemini.6 | reject |  |  | 2026-11-29T18:38:30.995Z |
 | text-2026-11-06-spooky-j-gemini--bark-spooky-j-gemini-7 | 2026-11-06-spooky-j-gemini · bark.spooky-j-gemini.7 | accept |  |  | 2026-11-29T18:38:22.532Z |
 | text-2026-11-06-spooky-j-gemini--bark-spooky-j-gemini-8 | 2026-11-06-spooky-j-gemini · bark.spooky-j-gemini.8 | reject |  |  | 2026-11-29T18:38:19.089Z |
+| dec-gdd-d195 | GDD-D195 (2026-11-23) | accept |  |  | 2026-11-29T19:18:36.593Z |
+| dec-gdd-d206 | GDD-D206 (2026-11-25) | change |  | we are deprioritizing this. | 2026-11-29T19:19:42.421Z |
+| dec-tdd-d55 | TDD-D55 (2026-11-24) | reject |  |  | 2026-11-29T19:18:14.936Z |
+| q-backlog-slum-spike | Drop the backlog row 'Slum district spike (Slice 4)'? | Drop it |  |  | 2026-11-29T19:15:23.514Z |
+| q-convoy-dock-perch | Convoy level: the dock crane perch, over the truck or beside it? | Over the truck (as you said) |  |  | 2026-11-29T19:17:46.604Z |
+| q-convoy-hazard-mechs | Convoy hazards: do they hurt mechs? | As planned (light on mechs) |  |  | 2026-11-29T19:17:23.853Z |
+| q-convoy-spawn-doors | Convoy: where do enemies come from? | Doors and hatches only |  |  | 2026-11-29T19:17:13.141Z |
+| q-convoy-weigh-door | Convoy: the weigh-gate as the factory door? | Yes, next round (two terminals) |  |  | 2026-11-29T19:16:59.851Z |
+| q-gdd-convoy-sabotage-tags | GDD: drop the Convoy's In progress and Sabotage's Planned tags? | Drop both tags; keep only what plays |  |  | 2026-11-29T19:16:04.078Z |
+| q-gdd-first-light-after-op2 | First Light lines once op 2 plays | see-note |  | first light is just the name of the first mission they ever go on it's like a tutorial, it's mission 1 of undercity. there's nothing else special about it. when you come back it remains the same tutorial like, same insertion point. | 2026-11-29T19:15:00.781Z |
+| q-gdd-intro-date | GDD intro: 'as of 2026-11-20' | Follow the Updated line |  |  | 2026-11-29T19:15:13.525Z |
+| q-gdd-sabotage-as-built | Write down Sabotage's rules as built? | No, keep it short |  |  | 2026-11-29T19:15:43.927Z |

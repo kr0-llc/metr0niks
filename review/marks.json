@@ -6068,6 +6068,114 @@
       "rev": "05f50642",
       "at": "2026-11-29T18:38:19.089Z",
       "done": false
+    },
+    "dec-gdd-d195": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "ad4250f8",
+      "at": "2026-11-29T19:18:36.593Z",
+      "done": false
+    },
+    "dec-gdd-d206": {
+      "mark": "change",
+      "note": "we are deprioritizing this.",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "20804fad",
+      "at": "2026-11-29T19:19:42.421Z",
+      "done": false
+    },
+    "dec-tdd-d55": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "7ea9e760",
+      "at": "2026-11-29T19:18:14.936Z",
+      "done": false
+    },
+    "q-backlog-slum-spike": {
+      "mark": "Drop it",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "6256f11e",
+      "at": "2026-11-29T19:15:23.514Z",
+      "done": false
+    },
+    "q-convoy-dock-perch": {
+      "mark": "Over the truck (as you said)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "6dd6311e",
+      "at": "2026-11-29T19:17:46.604Z",
+      "done": false
+    },
+    "q-convoy-hazard-mechs": {
+      "mark": "As planned (light on mechs)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "9ca170e2",
+      "at": "2026-11-29T19:17:23.853Z",
+      "done": false
+    },
+    "q-convoy-spawn-doors": {
+      "mark": "Doors and hatches only",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "f3f8bdf2",
+      "at": "2026-11-29T19:17:13.141Z",
+      "done": false
+    },
+    "q-convoy-weigh-door": {
+      "mark": "Yes, next round (two terminals)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "7439a21f",
+      "at": "2026-11-29T19:16:59.851Z",
+      "done": false
+    },
+    "q-gdd-convoy-sabotage-tags": {
+      "mark": "Drop both tags; keep only what plays",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "a4f4c717",
+      "at": "2026-11-29T19:16:04.078Z",
+      "done": false
+    },
+    "q-gdd-first-light-after-op2": {
+      "mark": "see-note",
+      "note": "first light is just the name of the first mission they ever go on it's like a tutorial, it's mission 1 of undercity. there's nothing else special about it. when you come back it remains the same tutorial like, same insertion point.",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "7f3459ec",
+      "at": "2026-11-29T19:15:00.781Z",
+      "done": false
+    },
+    "q-gdd-intro-date": {
+      "mark": "Follow the Updated line",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "ce7d8dbd",
+      "at": "2026-11-29T19:15:13.525Z",
+      "done": false
+    },
+    "q-gdd-sabotage-as-built": {
+      "mark": "No, keep it short",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "3846c81f",
+      "at": "2026-11-29T19:15:43.927Z",
+      "done": false
     }
   }
 }
