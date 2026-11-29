@@ -909,11 +909,28 @@
     {"kind": "box", "ink": "Slate", "x": 26, "y": 1, "z": 179, "w": 4, "h": 13, "d": 10},
     {"kind": "box", "ink": "Slate", "x": 31, "y": 1, "z": 184, "w": 1, "h": 13, "d": 5},
     {"kind": "box", "ink": "Slate", "x": 39, "y": 1, "z": 184, "w": 1, "h": 7, "d": 1},
-    {"kind": "box", "ink": "Slate", "x": 164, "y": 1, "z": 40, "w": 4, "h": 7, "d": 3}
+    {"kind": "box", "ink": "Slate", "x": 164, "y": 1, "z": 40, "w": 4, "h": 7, "d": 3},
+    {"kind": "box", "ink": "Rust", "x": 101, "y": 0, "z": 430, "w": 3, "h": 3, "d": 3},
+    {"kind": "box", "ink": "Slate", "x": 227, "y": 13, "z": 430, "w": 6, "h": 6, "d": 1},
+    {"kind": "box", "ink": "Slate", "x": 229, "y": 18, "z": 431, "w": 2, "h": 1, "d": 6},
+    {"kind": "box", "ink": "Slate", "x": 348, "y": 2, "z": 456, "w": 2, "h": 3, "d": 2},
+    {"kind": "box", "ink": "Slate", "x": 335, "y": 0, "z": 480, "w": 4, "h": 3, "d": 8},
+    {"kind": "box", "ink": "Slate", "x": 459, "y": 12, "z": 280, "w": 1, "h": 8, "d": 12},
+    {"kind": "box", "ink": "Slate", "x": 461, "y": 0, "z": 225, "w": 3, "h": 3, "d": 3}
   ],
   "relays": [
     {"id": "slum-roof", "x": 196, "y": 9, "z": 401},
     {"id": "overpass", "x": 330, "y": 0, "z": 470},
     {"id": "megablocks", "x": 450, "y": 0, "z": 300}
-  ]
+  ],
+  "ext": {
+    "hazards": [
+      {"id": "U1", "kind": "burst", "trigger": [102, 1, 431], "disc": [103, 428, 10], "missions": "uplink", "_serves": "wave band 1: the first junction (the north lane and the row-4 cross street)"},
+      {"id": "U2", "kind": "drop", "trigger": [230, 14, 431], "rects": [222, 416, 242, 432], "missions": "uplink", "_serves": "wave band 2 on the insertion street, under the sign"},
+      {"id": "U3", "kind": "live", "trigger": [349, 3, 457], "rects": [326, 442, 348, 462], "missions": "uplink", "_serves": "relay overpass: its approach (the ground units that follow pilots in)"},
+      {"id": "U4", "kind": "burst", "trigger": [336, 1, 481], "disc": [334, 483, 10], "missions": "uplink", "_serves": "relay overpass: its north drone post"},
+      {"id": "U5", "kind": "drop", "trigger": [459, 16, 286], "rects": [444, 278, 460, 298], "missions": "uplink", "_serves": "relay megablocks: its east drone post, and wave 4 on the splicer"},
+      {"id": "U6", "kind": "live", "trigger": [462, 3, 226], "rects": [440, 216, 460, 236], "missions": "uplink", "_serves": "wave band 4 under the skybridge"}
+    ]
+  }
 }

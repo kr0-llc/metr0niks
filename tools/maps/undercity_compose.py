@@ -953,6 +953,34 @@ M['relays'] = [   # kr0 2026-11-23 16:34Z: "Let's make it 3 relays to activate f
     dict(id='overpass', x=avA + 24, y=0, z=470),                                           # under the transit deck, north of the insertion street
     dict(id='megablocks', x=XC + 10, y=0, z=300),                                          # band 4's north-south street, by the freight yard
 ]
+# ---- the crew hazards (GDD-D206 slice C, Proposed; design/plans/2026-11-25-shootable-hazards.md section 4, the city-planner's table of
+# 2026-11-25): six one-shot props a pilot shoots to fire, armed in the Uplink only. Trigger x, y, z (the sim's 3 m box round it); a burst blows
+# round its disc (x, z, r), a drop or a live floor hits its rects [x0, z0, x1, z1] (x1, z1 exclusive). "_serves" is a note for people (the
+# reader skips "_" keys); Gen/Tests/UndercityMapHazardLintTests checks each spot against the plan's section 5 rules. Moves from the table (each
+# at most 4 m, to pass the lint): U3's rect 2 m south (the overpass relay's hold ring), U4's disc 2 m west and its bowser 1 m west (a drone
+# post inside its sphere) and its trigger to the bowser's south-west corner, 336,1,481 (within 4 m of the disc, and a box that holds the faces a
+# pilot on the relay's approach shoots: the bowser's centre box sat 0.2 m inside its walls), U5's rect 3 m north (the megablocks relay's east
+# drone post under it).
+HAZARDS = [
+    dict(id='U1', kind='burst', trigger=[102, 1, 431], disc=[103, 428, 10], missions='uplink', _serves='wave band 1: the first junction (the north lane and the row-4 cross street)'),
+    dict(id='U2', kind='drop', trigger=[230, 14, 431], rects=[222, 416, 242, 432], missions='uplink', _serves='wave band 2 on the insertion street, under the sign'),
+    dict(id='U3', kind='live', trigger=[349, 3, 457], rects=[326, 442, 348, 462], missions='uplink', _serves='relay overpass: its approach (the ground units that follow pilots in)'),
+    dict(id='U4', kind='burst', trigger=[336, 1, 481], disc=[334, 483, 10], missions='uplink', _serves='relay overpass: its north drone post'),
+    dict(id='U5', kind='drop', trigger=[459, 16, 286], rects=[444, 278, 460, 298], missions='uplink', _serves='relay megablocks: its east drone post, and wave 4 on the splicer'),
+    dict(id='U6', kind='live', trigger=[462, 3, 226], rects=[440, 216, 460, 236], missions='uplink', _serves='wave band 4 under the skybridge'),
+]
+# Their stand-in props as voxel prims (plain kit inks; the tech-artist's UndercityHazardProps dresses them): Slate or Rust only.
+HAZARD_PROPS = [
+    dict(kind='box', ink='Rust', x=101, y=0, z=430, w=3, h=3, d=3),    # U1 cooking-gas cage, flush on PodTower_A's south face
+    dict(kind='box', ink='Slate', x=227, y=13, z=430, w=6, h=6, d=1),  # U2 hanging sign (sodium orange in the view, no brand) ...
+    dict(kind='box', ink='Slate', x=229, y=18, z=431, w=2, h=1, d=6),  # ... on its bracket to the corner shop's south face (z 437)
+    dict(kind='box', ink='Slate', x=348, y=2, z=456, w=2, h=3, d=2),   # U3 transformer strapped to the east deck pillar's west face
+    dict(kind='box', ink='Slate', x=335, y=0, z=480, w=4, h=3, d=8),   # U4 State fuel bowser under the overpass (gunmetal, yellow-black bands)
+    dict(kind='box', ink='Slate', x=459, y=12, z=280, w=1, h=8, d=12), # U5 billboard on the megablock's west face (a megacorp panel, no brand)
+    dict(kind='box', ink='Slate', x=461, y=0, z=225, w=3, h=3, d=3),   # U6 kerbside transformer kiosk
+]
+M['prims'] = M['prims'] + HAZARD_PROPS
+M['ext'] = dict(hazards=HAZARDS)
 # ---- the recolour index (S6 request D): each building gets its own int 1..255 (unique while there are under 255 buildings; neighbours differ), read
 # as MapLot.Tint -> UcLot.Tint by the kit view and the shader (a hue and value offset per building).
 for i, o in enumerate(lots): o['tint'] = (i * 97 + 13) % 255 + 1
@@ -1002,6 +1030,10 @@ def dump(m):
             out.append(f'  "{k}": [')
             out.append(',\n'.join('    ' + json.dumps(e) for e in v))
             out.append('  ]' + comma)
+        elif k == 'ext':   # GDD-D206: ext lists one item a line, as foundry.json
+            out.append('  "ext": {')
+            out.append(',\n'.join(f'    "{n}": [\n' + ',\n'.join('      ' + json.dumps(e) for e in l) + '\n    ]' for n, l in v.items()))
+            out.append('  }' + comma)
         else:
             out.append(f'  "{k}": {json.dumps(v)}{comma}')
     out.append('}')
