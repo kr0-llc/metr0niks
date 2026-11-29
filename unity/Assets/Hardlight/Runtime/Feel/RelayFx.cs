@@ -375,7 +375,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || masts.Count == 0) { ShowPrompt(-1, null); TickHud(dt, null, null, now); return; }
+            if (raid == null || masts.Count == 0) { ShowPrompt(-1, null, false, 1f); TickHud(dt, null, null, now); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > RelayFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -522,7 +522,10 @@ namespace Hardlight.Runtime.Feel
         {
             int ri = RelayFeel.PromptRelay(raid, m);
             bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
-            ShowPrompt(live ? ri : -1, ri >= 0 ? raid.Relays[ri] : null);
+            bool dim = false;
+            if (ri < 0 && InteractFeel.DimKind(raid, m, out int di) == Raid.HoldRelay) { ri = di; dim = true; }   // GDD-D207 (4): the dim ring at 2x reach
+            var rr = ri >= 0 ? raid.Relays[ri] : null;
+            ShowPrompt(live ? ri : -1, rr, dim, rr != null ? InteractFeel.PromptAlphaAt(runner.Cam, new Vector3(rr.X, rr.BoxY, rr.Z)) : 1f);
             int holding = RelayFeel.Holding(raid, local);
             if (holding >= 0 && feel != null)
             {

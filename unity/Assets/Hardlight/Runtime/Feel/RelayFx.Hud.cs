@@ -24,11 +24,14 @@ namespace Hardlight.Runtime.Feel
         Canvas canvas; RectTransform canvasRt, prompt, call, tip; Image ring, track, callTab; Text promptText, callText, tipText; CanvasGroup callGroup, tipGroup;
         readonly Image[] notches = new Image[RelayFeel.NotchCount];
         float callAge = -1f, callLife, tipAge = -1f, pulseStart = -99f;
-        Key promptKey = Key.None; int promptPct = -1; bool promptHeld; float promptPopAt;
+        Key promptKey = Key.None; int promptPct = -1; bool promptHeld, promptDim; float promptPopAt; CanvasGroup promptGroup;
         readonly Marker[] markers = new Marker[RelayFeel.MaxMarkers];
         VaultFx vaultFx; bool vaultLooked;
 
-        public string PromptShown => prompt != null && prompt.gameObject.activeSelf ? promptText.text : null;
+        public string PromptShown => prompt != null && prompt.gameObject.activeSelf && !promptDim ? promptText.text : null;
+        /// GDD-D207 (4): the dim ring (2x reach, no words) is up, and the prompt's alpha now.
+        public bool DimShown => prompt != null && prompt.gameObject.activeSelf && promptDim;
+        public float PromptAlpha => promptGroup != null && prompt.gameObject.activeSelf ? promptGroup.alpha : 0f;
         public float RingFill => ring != null && prompt.gameObject.activeSelf ? ring.fillAmount : -1f;
         public string CallShown => call != null && call.gameObject.activeSelf ? callText.text : null;
         public string TipShown => tip != null && tip.gameObject.activeSelf ? tipText.text : null;
@@ -56,6 +59,7 @@ namespace Hardlight.Runtime.Feel
             }
             promptText = HlUi.Label(prompt, "", 40, PInk.Cyan, new Vector2(0, 150), new Vector2(720, 56), TextAnchor.MiddleCenter, true, 3f);
             promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            promptGroup = prompt.gameObject.AddComponent<CanvasGroup>(); promptGroup.blocksRaycasts = false; promptGroup.interactable = false;
             prompt.gameObject.SetActive(false);
             // the call-out: a paper card with ink words and a colour tab on its left (GF lesson: readable words, never red on dark)
             var bg = HlUi.Img(canvas.transform, "RelayCall", HlUi.Panel, HlUi.Paper, CallAt, new Vector2(VaultFeel.CallW, 60), new Vector2(0.5f, 0.5f));
@@ -80,12 +84,17 @@ namespace Hardlight.Runtime.Feel
         }
 
         // The prompt over the crosshair and the notched ring (Relay.Hold: the kept progress, live while anyone holds it).
-        void ShowPrompt(int ri, Relay r)
+        // GDD-D207 (4): dim = outside the reach but within 2x it: the ring alone (the kept progress as a part ring), no words, at DimAlpha;
+        // alpha = brighter in front of the camera (InteractFeel.PromptAlphaAt).
+        void ShowPrompt(int ri, Relay r, bool dim, float alpha)
         {
             bool on = ri >= 0 && r != null;
             if (!on) { if (prompt != null && prompt.gameObject.activeSelf) prompt.gameObject.SetActive(false); return; }
             BuildHud();
-            if (!prompt.gameObject.activeSelf) { prompt.gameObject.SetActive(true); promptPopAt = Time.unscaledTime; }
+            if (!prompt.gameObject.activeSelf || (promptDim && !dim)) { prompt.gameObject.SetActive(true); promptPopAt = Time.unscaledTime; }
+            promptDim = dim;
+            promptGroup.alpha = dim ? InteractFeel.DimAlpha : alpha;
+            if (promptText.gameObject.activeSelf == dim) promptText.gameObject.SetActive(!dim);
             var key = KeyMap.Current.Get(Act.Use);
             bool held = r.HoldBy >= 0;
             promptText.rectTransform.localScale = Vector3.one * InteractFeel.PopScaleAt(Time.unscaledTime - promptPopAt, FeelSettings.Reduced);   // GDD-D207 (5): the keycap pop
@@ -119,7 +128,7 @@ namespace Hardlight.Runtime.Feel
         void PulseMarkers(float now) { pulseStart = now; }
 
         /// The splice prompt is on screen: the call-out card and the tip stay invisible meanwhile (their lives run on).
-        public bool PromptUp => prompt != null && prompt.gameObject.activeSelf;
+        public bool PromptUp => prompt != null && prompt.gameObject.activeSelf && !promptDim;
 
         void TickHud(float dt, Raid raid, Mech m, float now)
         {

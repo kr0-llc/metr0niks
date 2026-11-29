@@ -65,6 +65,59 @@ namespace Hardlight.Runtime.Feel
         /// The dim ring shows on an object outside its reach but within DimRingMul x its reach in plan.
         public static bool DimRing(float planDist, float reach, bool inReach) => !inReach && planDist <= reach * DimRingMul;
 
+        /// The prompt's brightness for an object at `at` seen from a camera (no camera: full).
+        public static float PromptAlphaAt(Camera cam, Vector3 at)
+            => cam == null ? 1f : PromptAlpha(Vector3.Angle(cam.transform.forward, at - cam.transform.position));
+
+        /// The relay whose dim ring shows for a mech: the nearest unspliced one outside its reach but within DimRingMul x its reach in plan (and its
+        /// height band), before the activation; -1 none. The prompt (in reach) wins over it.
+        public static int DimRelay(Raid raid, Mech m)
+        {
+            if (raid == null || m == null || m.Dead || m.InMap || raid.State != RaidState.Playing || raid.Phase >= ExtractPhase.Boss) return -1;
+            int best = -1; float bd = float.MaxValue; var rs = raid.Relays;
+            for (int i = 0; i < rs.Count; i++)
+            {
+                var g = rs[i]; if (g.Spliced || Mathf.Abs(m.Y - g.Floor) > RelayTune.ReachDy) continue;
+                float d = Plan(m.X, m.Z, g.X, g.Z);
+                if (d < bd && DimRing(d, RelayTune.Reach, raid.InRelayReach(m, g))) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        /// The vault whose dim ring shows for a mech: the nearest shut door outside its reach but within DimRingMul x its reach, doors unsealed; -1 none.
+        public static int DimVault(Raid raid, Mech m)
+        {
+            if (raid == null || m == null || m.Dead || m.InMap || raid.State != RaidState.Playing || raid.VaultsSealed) return -1;
+            int best = -1; float bd = float.MaxValue; var vs = raid.Vaults;
+            for (int i = 0; i < vs.Count; i++)
+            {
+                var v = vs[i]; if (v.Cracked || Mathf.Abs(m.Y - v.Floor) > VaultTune.ReachDy) continue;
+                float d = Plan(m.X, m.Z, v.X, v.Z);
+                if (d < bd && DimRing(d, VaultTune.Reach, raid.InVaultReach(m, v))) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        /// The terminal's dim ring: the approach, unlocked, the mech outside its reach but within DimRingMul x it in plan.
+        public static bool DimTerminal(Raid raid, Mech m)
+            => raid != null && m != null && !m.Dead && raid.Phase == ExtractPhase.Approach && !raid.RelaysLocked
+               && DimRing(Plan(m.X, m.Z, raid.ExtractX, raid.ExtractZ), HlTune.TerminalReach, raid.InReach(m));
+
+        /// The one dim ring on screen (they all sit round the crosshair): none while the hold would take something (the prompt shows);
+        /// else the nearest in plan of the dim relay, vault and terminal. HoldNone when none.
+        public static int DimKind(Raid raid, Mech m, out int idx)
+        {
+            idx = -1;
+            if (raid == null || m == null || m.Dead || raid.HoldPick(m.Idx, out _) != Raid.HoldNone) return Raid.HoldNone;
+            int kind = Raid.HoldNone; float bd = float.MaxValue;
+            int ri = DimRelay(raid, m); if (ri >= 0) { var g = raid.Relays[ri]; float d = Plan(m.X, m.Z, g.X, g.Z); if (d < bd) { bd = d; kind = Raid.HoldRelay; idx = ri; } }
+            int vi = DimVault(raid, m); if (vi >= 0) { var v = raid.Vaults[vi]; float d = Plan(m.X, m.Z, v.X, v.Z); if (d < bd) { bd = d; kind = Raid.HoldVault; idx = vi; } }
+            if (DimTerminal(raid, m)) { float d = Plan(m.X, m.Z, raid.ExtractX, raid.ExtractZ); if (d < bd) { kind = Raid.HoldTerminal; idx = 0; } }
+            return kind;
+        }
+
+        static float Plan(float ax, float az, float bx, float bz) => Mathf.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+
         /// The local pilot's live fill (0..1) of what it holds now, and the kind; HoldNone when it holds nothing.
         public static int LocalFill(Raid raid, int local, out float fill)
         {

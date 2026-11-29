@@ -411,7 +411,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null); return; }
+            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null, false, 1f); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > VaultFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); beats.Skip(raid); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -542,7 +542,10 @@ namespace Hardlight.Runtime.Feel
         {
             int vi = VaultFeel.PromptVault(raid, m);
             bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
-            ShowPrompt(live ? vi : -1, vi >= 0 ? raid.Vaults[vi] : null, raid);
+            bool dim = false;
+            if (vi < 0 && InteractFeel.DimKind(raid, m, out int di) == Raid.HoldVault) { vi = di; dim = true; }   // GDD-D207 (4): the dim ring at 2x reach
+            var vv = vi >= 0 ? raid.Vaults[vi] : null;
+            ShowPrompt(live ? vi : -1, vv, raid, dim, vv != null ? InteractFeel.PromptAlphaAt(runner.Cam, new Vector3(vv.X, vv.DoorY, vv.Z)) : 1f);
             int pv = live ? VaultFeel.PriceVault(raid, m) : -1;
             ShowPrice(pv >= 0 ? VaultFeel.Standing(raid, raid.Vaults[pv]) : -1);
             int holding = VaultFeel.Holding(raid, local);
