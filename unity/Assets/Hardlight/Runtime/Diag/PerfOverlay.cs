@@ -18,7 +18,16 @@ namespace Hardlight.Runtime.Diag
         string text = "";
         float nextBuild; int ticksSum, lostFrames; float lostSum;
 
-        void Awake() { run = GetComponent<HlRunner>(); }
+        HlGame game;
+        void Awake() { run = GetComponent<HlRunner>(); game = GetComponent<HlGame>(); }
+
+        /// Where the block sits: top right in play, but in the garage that is the item card's header, so it drops to the bottom left corner (kr0 web report b720394b).
+        public static void Place(Phase phase, out Vector2 anchor, out Vector2 pos)
+        {
+            if (phase == Phase.Garage) { anchor = Vector2.zero; pos = new Vector2(14f, 80f); }
+            else { anchor = new Vector2(1f, 1f); pos = new Vector2(-14f, -168f); }
+        }
+        public RectTransform Block => label != null ? (RectTransform)label.transform.parent : null;
 
         void LateUpdate()
         {
@@ -66,6 +75,7 @@ namespace Hardlight.Runtime.Diag
                 var back = Ui.HlUi.Img(canvas.transform, "Perf", null, new Color(0f, 0f, 0f, 0.6f), new Vector2(-14f, -168f), new Vector2(390f, 186f), new Vector2(1f, 1f));
                 label = Ui.HlUi.Label(back.rectTransform, "", 16, Color.white, Vector2.zero, new Vector2(370f, 176f), TextAnchor.UpperLeft);
             }
+            if (on && game != null) { Place(game.Phase, out var an, out var ps); var br = Block; if (br.anchorMin != an) { br.anchorMin = br.anchorMax = br.pivot = an; } br.anchoredPosition = ps; }
             if (canvas != null && canvas.enabled != on) canvas.enabled = on;
             if (on && !ReferenceEquals(label.text, text)) label.text = text;
         }

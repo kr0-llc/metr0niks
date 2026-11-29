@@ -142,5 +142,47 @@ namespace Hardlight.Tests
             var one = ShotSize.Downscale(two, 2, 1, 1, 1);
             CollectionAssert.AreEqual(new byte[] { 100, 50, 25, 255 }, one, "a 2:1 box average");
         }
-    }
+    
+        // ---- kr0 web report b720394b: the perf block sat on the item card header, and rain fell behind the bay
+
+        [Test]
+        public void PerfOverlay_LeavesTheTopRight_InTheGarage()
+        {
+            Hardlight.Runtime.Diag.PerfOverlay.Place(Phase.Garage, out var a, out _);
+            Hardlight.Runtime.Diag.PerfOverlay.Place(Phase.Raid, out var r, out _);
+            Assert.That(a, Is.EqualTo(Vector2.zero), "garage: bottom left, clear of the item card");
+            Assert.That(r, Is.EqualTo(new Vector2(1f, 1f)), "in play: the usual top right");
+        }
+
+        [Test]
+        public void TheGarageStage_BuildsNoRainBehindTheBay()
+        {
+            var amb = new GameObject("amb").AddComponent<GarageAmbient>();
+            try
+            {
+                amb.Init(Vector3.zero, Vector3.zero, Vector3.one, Vector3.zero, Vector3.one, Vector3.zero, Vector3.one);
+                Assert.That(amb.GetComponentsInChildren<ParticleSystem>(true).Count(p => p.name.Contains("rain")), Is.EqualTo(0));
+            }
+            finally { Object.DestroyImmediate(amb.gameObject); }
+        }
+
+        // ---- kr0 web reports cd402106, b22cb563, a554c436: DZ33 asks for every power, no key badges on the power cards, no top hint card
+
+        [Test]
+        public void Dz33sNetsightLine_AsksToEquipAllThePowers()
+        {
+            Assert.That(HlGame.OpeningLines.Netsight, Does.Contain("Equip all the powers you can"));
+        }
+
+        [Test]
+        public void TheCalibrateHintCard_StaysHidden_AndThePowerCardsShowNoKeyBadge()
+        {
+            g.Campaign.Save.Opening = 0;
+            var gs = GarageScreen.Create(g);
+            var op = gs.GetComponent<GarageOpening>();
+            if (op != null) { Assert.IsFalse(op.CalibrateCard.gameObject.activeSelf); }
+            foreach (var cap in gs.GetComponentsInChildren<UnityEngine.UI.Image>(true).Where(i => i.name == "Key" && (i.transform.parent.name.StartsWith("Power") || i.transform.parent.name == "Trace card")))
+                Assert.IsFalse(cap.gameObject.activeSelf);
+        }
+}
 }
