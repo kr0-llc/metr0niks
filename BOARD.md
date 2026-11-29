@@ -102,7 +102,7 @@ On the Review Desk unless noted.
 - **Asset packs:** still buy bigmediumsmall Industrial Zone (Cyberpunk only on sale, skip Chiba City)? Your district kitbash (ASSET-102, now in, re-signed) covers much of what Industrial Zone was for (roof clutter, HVAC, tanks, shacks, barriers, highways); your call whether the purchase is still wanted.
 - **Kitbash sources in git:** keep the 14 source blends (`art/hardlight/kit/kitbash/blend/`, 19 MB) and the 27 handoff previews (2 MB), which still show the BigMediumSmall-style lettering we replaced, or move them out of git (the exported GLBs carry none of it)?
 - **Desk questions:** `q-foundry-op2-look`, `q-foundry-uplink-snipers`, `q-foundry-one-op`, `q-lore-contradictions`, `q-megacorp-crackdown`, `q-foundry-kit-spend`, `-housing`, `-roofs`.
-- **Review Desk marks 2026-11-29 (applied):** ASSET-104 Undercity State kit dropped, but its six pieces still dress Undercity in the game: pull them out or keep them? Megacorp units in the Foundry (LORE-D14 says players first see them there) need a GDD rule and a unit before they can be built.
+- **Review Desk marks 2026-11-29 (applied):** ASSET-104 State kit pulled out of Undercity on kr0's card. Megacorp units in the Foundry (LORE-D14 says players first see them there) need a GDD rule and a unit before they can be built.
 - **Smaller calls (thread only):** web page tagline and the DEV BUILD badge; UPLINK READY auto-extract after 6 s; co-op boss card credit (last damager or team); smoke in the Foundry (needs a plan line).
 
 ## Later (not on the goal)

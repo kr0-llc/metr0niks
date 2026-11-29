@@ -44,4 +44,4 @@ None: no model. The script is the record: `art/hardlight/kit/kitbash/blender/sta
 
 ## kr0's marks
 
-- 2026-11-29 (Review Desk, ASSET-104): drop. No note. The r1 preview sheet moved to `art/drafts/ASSET-104/_retired/r1/`. The six GLBs under `unity/Assets/Hardlight/Art/Kitbash/state/` and the build script are still used by the Undercity State dressing in the game; whether to pull them out is kr0's call (asked 2026-11-29).
+- 2026-11-29 (Review Desk, ASSET-104): drop. No note. The r1 preview sheet moved to `art/drafts/ASSET-104/_retired/r1/`. - 2026-11-29 (thread, decision card): "Pull them out." The State kit layer is off in the game (`UndercityState.KitShown = false`: no fortress, legs, masts, camera heads, docks, banners, screens or annex skin; the podium keeps its State civic paint). The seven GLBs moved from `unity/Assets/Hardlight/Art/Kitbash/state/` to `art/drafts/ASSET-104/_retired/unity/state/`, and `Resources/Undercity/UcStateRefs.asset` is empty. The Blender script stays as the record.

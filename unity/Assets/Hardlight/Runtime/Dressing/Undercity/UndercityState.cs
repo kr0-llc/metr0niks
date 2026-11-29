@@ -52,6 +52,9 @@ namespace Hardlight.Runtime.Dressing
         // ---- the look: the State palette (art/bible.md State family: red, gunmetal, white, grey, sodium orange; never pink or cyan)
         public const string Gunmetal = "5b6272", GunmetalLift = "646c7c", GunmetalDeep = "3e4350", Concrete = "9a9ea9", State = "e5301e", Lens = "f4f0e6";
         public static bool Enabled = true;
+        /// kr0 dropped the ASSET-104 State kit (Review Desk 2026-11-29, then "Pull them out"): the fortress, legs, masts, camera heads, docks,
+        /// banners, screens and the annex skin are no longer built (UndercityStateView). Enabled still gives the podium its State civic paint.
+        public static bool KitShown = false;
         /// The podium deck as State concrete (DistrictView.Kit.cs paints the Podium ink material with it on the Undercity; view only, no voxel or map change).
         public const string DeckGrey = "6a7080";
 

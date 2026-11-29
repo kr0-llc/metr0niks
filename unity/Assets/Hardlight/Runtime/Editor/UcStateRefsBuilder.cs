@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace Hardlight.Runtime
 {
+    // Retired with ASSET-104 (kr0 2026-11-29): the GLBs now live in art/drafts/ASSET-104/_retired/unity/state, so this writes an empty asset.
     // Writes Resources/Undercity/UcStateRefs.asset from the GLBs in Hardlight/Art/Kitbash/state (ASSET-104, made by
     // art/hardlight/kit/kitbash/blender/state/build_state.py). Run after replacing a GLB: Hardlight > Build > Rebuild State Refs.
     public static class UcStateRefsBuilder

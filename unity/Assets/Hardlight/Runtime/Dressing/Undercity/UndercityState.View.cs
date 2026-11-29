@@ -57,7 +57,7 @@ namespace Hardlight.Runtime.Dressing
         public static UndercityStateView Sync(District d, Transform parent = null)
         {
             if (Instance != null) { if (Instance.Built == d && d != null) return Instance; Instance.Dispose(); }
-            if (!UndercityState.Enabled || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
+            if (!UndercityState.Enabled || !UndercityState.KitShown || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
             var go = new GameObject(RootName);
             if (parent != null) go.transform.SetParent(parent, false);
             var v = go.AddComponent<UndercityStateView>();
@@ -296,7 +296,7 @@ namespace Hardlight.Runtime.Dressing
             next = Time.unscaledTime + 0.5f;
             var run = FindFirstObjectByType<HlRunner>();
             var d = run != null && run.Raid != null && (run.Game == null || run.Game.WorldShown) ? run.Raid.District : null;
-            if (d == last && (UndercityStateView.Instance != null) == (d != null && UndercityState.Enabled && d.Level != null && d.Level.Profile == ProfileId.Undercity)) return;
+            if (d == last && (UndercityStateView.Instance != null) == (d != null && UndercityState.Enabled && UndercityState.KitShown && d.Level != null && d.Level.Profile == ProfileId.Undercity)) return;
             last = d;
             if (d == null) UndercityStateView.Clear(); else UndercityStateView.Sync(d);
         }
