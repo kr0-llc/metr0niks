@@ -486,20 +486,32 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// Ground marks lie this far over the floor decals (the sidewalk bands, repair patches, covers and lane paint of UndercityFloor sit at 0 to 0.009 over Y 1.03): a mark never shares a plane with one.
+        public const float MarkLift = 0.015f;
+        /// The tonal marks' value steps off the street colour (1 step = 0.01 of HSV value; flat bands, as UndercityFloor's).
+        public const float PatchDark = -0.055f, PatchLight = 0.035f, OilSteps = -0.085f, ManholeSteps = -0.11f, GutterSteps = -0.08f;
+        static Color OnStreet(float steps) => HlDressing.StreetCast(HlDressing.Shift(BoardPalette.District(Hardlight.Gen.Ink.Street, Color.magenta, Band.Undercity), steps));
+
         // A ground mark (S7 round 5): flat quads a few centimetres over the street floor, in the lit mesh. Yaw in Proud (degrees about +y), colour in End.
         static void GroundMark(in UcPiece p, HlDressing.MeshB lit)
         {
-            var c = new Color(p.End.x, p.End.y, p.End.z); float yaw = p.Proud; var at = p.Pos; float w = p.Size.x, d = p.Size.z;
+            var c = new Color(p.End.x, p.End.y, p.End.z); float yaw = p.Proud; var at = p.Pos + Vector3.up * MarkLift; float w = p.Size.x, d = p.Size.z;
+            // the tonal marks (repair patches, oil, covers, gutters) take the street's own grey a few steps off, never their authored navy and lilac, which read as camouflage, holes and floating tiles on the asphalt (uclook fix1)
+            var kindOf = UndercityPlan.MarkOf(p);
+            if (kindOf == UndercityPlan.Mark.Patch) c = OnStreet(c.r + c.g + c.b > 0.8f ? PatchLight : PatchDark);
+            else if (kindOf == UndercityPlan.Mark.Oil) c = OnStreet(OilSteps);
+            else if (kindOf == UndercityPlan.Mark.Manhole) c = OnStreet(ManholeSteps);
+            else if (kindOf == UndercityPlan.Mark.Gutter) c = OnStreet(GutterSteps);
             var f = Quaternion.Euler(0f, yaw, 0f); var fwd = f * Vector3.forward; var rt = f * Vector3.right;
             uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 782, 9);
             switch (UndercityPlan.MarkOf(p))
             {
-                case UndercityPlan.Mark.Patch: lit.Flat(at, yaw, w, d, c); lit.Flat(at + Vector3.up * 0.004f + rt * (w * 0.2f) + fwd * (d * 0.15f), yaw + 7f, w * 0.45f, d * 0.4f, c * 1.12f); break;
+                case UndercityPlan.Mark.Patch: lit.Flat(at, yaw, w, d, c); lit.Flat(at + Vector3.up * 0.004f + rt * (w * 0.2f) + fwd * (d * 0.15f), yaw + 7f, w * 0.45f, d * 0.4f, c * 1.08f); break;
                 case UndercityPlan.Mark.Oil:
-                    lit.Flat(at, yaw, w, d, c); lit.Flat(at + Vector3.up * 0.004f + rt * (w * 0.25f), yaw + 40f, w * 0.55f, d * 0.6f, c * 1.5f + new Color(0.02f, 0.02f, 0.05f)); break;
+                    lit.Flat(at, yaw, w, d, c); lit.Flat(at + Vector3.up * 0.004f + rt * (w * 0.25f), yaw + 40f, w * 0.55f, d * 0.6f, OnStreet(OilSteps + 0.04f)); break;
                 case UndercityPlan.Mark.Manhole:
-                    lit.Flat(at, 0f, w, w, c); lit.Flat(at + Vector3.up * 0.004f, 45f, w, w, c); lit.Flat(at + Vector3.up * 0.008f, 0f, w * 0.7f, w * 0.7f, c * 2.2f);
-                    for (int i = -1; i <= 1; i++) lit.Flat(at + Vector3.up * 0.012f + rt * (i * 0.2f), yaw, 0.07f, w * 0.6f, c * 0.6f); break;
+                    lit.Flat(at, 0f, w, w, c); lit.Flat(at + Vector3.up * 0.004f, 45f, w, w, c); lit.Flat(at + Vector3.up * 0.008f, 0f, w * 0.7f, w * 0.7f, OnStreet(ManholeSteps + 0.07f));
+                    for (int i = -1; i <= 1; i++) lit.Flat(at + Vector3.up * 0.012f + rt * (i * 0.2f), yaw, 0.07f, w * 0.6f, OnStreet(ManholeSteps - 0.03f)); break;
                 case UndercityPlan.Mark.Bays:
                     for (int i = 0; i < 3; i++) lit.Flat(at + rt * ((i - 1) * w) , yaw, 0.12f, d, c);
                     lit.Flat(at - fwd * (d * 0.5f), yaw + 90f, w * 2f + 0.12f, 0.12f, c); break;

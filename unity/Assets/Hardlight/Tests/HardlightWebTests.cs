@@ -23,6 +23,8 @@ namespace Hardlight.Tests
             public int Status(int id) => Result;
             public int Released;
             public void GameReleased() => Released++;
+            public bool Locked = true;
+            public bool PointerLocked() => Locked;
         }
 
         IWebSink oldSink; FakeSink sink;
@@ -253,6 +255,16 @@ namespace Hardlight.Tests
             HlWeb.GameReleasedPointer(); Assert.AreEqual(0, sink.Released, "off the web the page is not told");
             HlWeb.Override = true; HlWeb.GameReleasedPointer();
             Assert.AreEqual(1, sink.Released); Assert.AreEqual(Time.unscaledTime, HlWeb.GameReleasedAt, 1e-4f);
+        }
+
+        [Test] public void PointerLocked_ReadsSinkOnWebAndStaysTrueOffWeb()
+        {
+            sink.Locked = false;
+            Assert.IsTrue(HlWeb.PointerLocked, "off the web, Cursor.lockState is authoritative");
+            HlWeb.Override = true;
+            Assert.IsFalse(HlWeb.PointerLocked, "on the web, asks the sink");
+            sink.Locked = true;
+            Assert.IsTrue(HlWeb.PointerLocked);
         }
 
         [Test] public void EscLike_ARealEscJustAfterAnEscLikeOpenedThePauseDoesNotCloseIt()
