@@ -31,6 +31,29 @@ namespace Hardlight.Runtime
         public static bool RemeshMore(int done, int perFrame, double spentMs, float budgetMs) => done < perFrame && (done == 0 || budgetMs <= 0f || spentMs < budgetMs);
         public Material Override;                  // M3: when set, every column draws with it (the Netsight hologram)
         public void ApplyOverride() { foreach (var k in columns.Keys) ReMat(k); }
+
+        /// Culls distant 16 m columns in street view when RenderDistance is reduced; Netsight overview keeps all columns visible.
+        public void SetDistanceCull(Vector3 camPos, float maxDist, bool overview)
+        {
+            if (district == null) return;
+            int w = district.Grid.ChunksX;
+            bool all = overview || maxDist <= 0f;
+            float r = maxDist + 24f;
+            float r2 = r * r;
+            foreach (var kv in columns)
+            {
+                var go = kv.Value.go;
+                if (!go) continue;
+                bool show = all;
+                if (!show)
+                {
+                    float cx = (kv.Key % w + 0.5f) * VoxelGrid.Chunk - camPos.x;
+                    float cz = (kv.Key / w + 0.5f) * VoxelGrid.Chunk - camPos.z;
+                    show = cx * cx + cz * cz <= r2;
+                }
+                if (go.activeSelf != show) go.SetActive(show);
+            }
+        }
         void ReMat(int key)
         {
             var col = columns[key]; var mr = col.go.GetComponent<MeshRenderer>();

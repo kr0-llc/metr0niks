@@ -88,10 +88,10 @@ namespace Hardlight.Runtime.Feel
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
         [Tooltip("Ink v2: the actor silhouette, px at 1080p (the Jet Set Radio line)")]
-        public float ActorLine = 6f;
+        public float ActorLine = 4.5f;
         /// The enemies' silhouette line in px at 1080p (mechs keep ActorLine). Kr0 2026-11-12: "still sort of thick on the enemies".
         public float EnemyLine = DefaultEnemyLine;
-        public const float DefaultEnemyLine = 3.2f, EnemyThinFrom = 20f, EnemyThinSpan = 120f, EnemyFarMul = 0.55f;
+        public const float DefaultEnemyLine = 2.6f, EnemyThinFrom = 20f, EnemyThinSpan = 120f, EnemyFarMul = 0.55f;
         [Tooltip("Ink v2 A/B (mirrors HlLook.InkV2; F11 flips it in Play)")]
         public bool InkV2On = true;
         [Header("See-through")]
@@ -417,7 +417,7 @@ namespace Hardlight.Runtime.Feel
             paperTex = MakePaper(512);
             if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
             pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer, EnemyLayer = EnemyLayer, EnemyLinePx = ActorLinePx(DefaultEnemyLine, 1080) };
-            if (Application.isPlaying) LookProfile.LoadShader(PlayerPrefs.GetInt(LookProfile.ShaderKey, (int)LookProfile.DefaultShader));   // the player's pick (Settings, Display); no Changed: the first ApplyProfile reads it
+            if (Application.isPlaying) LookProfile.LoadShader((int)ShaderLook.Flat);   // locked to production FLAT look
             InkV2On = InkV2 || plainForced;   // PLAIN turned the static off last frame (or last Play): the mirror stays the A/B's own value
             appliedV2 = InkV2;
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
@@ -580,12 +580,11 @@ namespace Hardlight.Runtime.Feel
                 if (raid != lastRaid) { lastRaid = raid; ApplyAt(t, true); }
                 else if (t != appliedT && (Mathf.Abs(t - appliedT) >= MinStep || t <= 0f || t >= 1f)) ApplyAt(t, false);
             }
-            // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
-            var kb = Keyboard.current;
-            if (kb != null && kb.f11Key.wasPressedThisFrame) InkV2On = !InkV2On;
+            if (Application.isPlaying) LookProfile.LoadShader((int)ShaderLook.Flat);
             plainForced = LookProfile.Shader == ShaderLook.Plain;
-            InkV2 = InkV2On && !plainForced;   // Settings, Display: PLAIN is the old toon look
-            float k = Screen.height / 1080f;
+            InkV2 = InkV2On && !plainForced;
+            int renderH = Mathf.Max(1, Mathf.RoundToInt(Screen.height * Diag.DisplaySettings.RenderScale));
+            float k = renderH / 1080f;
             Shader.SetGlobalVector(LineId, new Vector4(Silhouette * Mathf.Max(0.6f, k), Interior * Mathf.Max(0.6f, k), InteriorDarkness, ThinFrom));
             Shader.SetGlobalFloat(WorldLineId, WorldLineWeightClamped);
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
@@ -609,10 +608,10 @@ namespace Hardlight.Runtime.Feel
             if (pass != null)
             {
                 // cel look (LookProfile.Cel): the thick mech line and a lighter enemy line, even (no boil along the contour)
-                float px = ActorLinePx(cel ? LookProfile.CelLine : ActorLine, Screen.height);
+                float px = ActorLinePx(cel ? LookProfile.CelLine : ActorLine, renderH);
                 pass.NarrowGlobals = InkV2;
                 pass.ActorLinePx = px;
-                pass.EnemyLinePx = Mathf.Min(ActorLinePx(cel ? LookProfile.CelEnemyLine : EnemyLine, Screen.height), px);   // never wider than a mech
+                pass.EnemyLinePx = Mathf.Min(ActorLinePx(cel ? LookProfile.CelEnemyLine : EnemyLine, renderH), px);   // never wider than a mech
                 pass.JfaFirstStep = JfaFirstStep(px + 2f);
                 pass.ActorBoil = cel ? 0f : ink != null ? ink.lineBoil : 0.5f;
             }
@@ -628,7 +627,8 @@ namespace Hardlight.Runtime.Feel
             var fade = FadeGlobal(SeeThrough, HlPhoto.On, SeeKeep, SeeStop);
             fade.w = LookProfile.Fade ? feet.y + FloorGuard + 1f : 0f;   // the occlusion fade (HlInk.hlsl): the floor guard's height + 1
             Shader.SetGlobalVector(FadeId, fade);
-            Shader.SetGlobalVector(Focus2Id, LookProfile.Fade && fade.x > 0.5f ? AttackerFocus(runner.Raid, feet) : Vector4.zero);
+            // Cutaway cone around nearby enemies through walls removed per human feedback (keep FocusId on my mech only).
+            Shader.SetGlobalVector(Focus2Id, Vector4.zero);
         }
 
         /// The occlusion fade (`look fade`, Undercity pass C; deep playtest 2026-11-23: in narrow streets the walls hid the mech and what

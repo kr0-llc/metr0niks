@@ -10,12 +10,16 @@ namespace Hardlight.Runtime.Diag
     // -hlpreflight forces VSync off (ForceVSyncOff), so preflight frame times stay comparable with the pinned budgets.
     public static class DisplaySettings
     {
-        public const string VSyncKey = "hl.vsync", ScaleKey = "hl.renderScale";
+        public const string VSyncKey = "hl.vsync", ScaleKey = "hl.renderScale", DistKey = "hl.renderDist";
         public static readonly float[] Scales = { 1f, 0.75f, 0.5f };
         public static readonly string[] ScaleNames = { "100%", "75%", "50%" };
+        public static readonly float[] Distances = { 420f, 260f, 175f };
+        public static readonly string[] DistanceNames = { "100%", "75%", "50%" };
 
         /// Set by the preflight probe before the first Apply: VSync stays off whatever the setting says.
         public static bool ForceVSyncOff;
+
+        static float DefaultScale => Application.platform == RuntimePlatform.WebGLPlayer && Screen.height > 1200 ? 0.75f : 1f;
 
         public static bool VSync
         {
@@ -25,8 +29,14 @@ namespace Hardlight.Runtime.Diag
 
         public static float RenderScale
         {
-            get => Snap(PlayerPrefs.GetFloat(ScaleKey, 1f));
+            get => Snap(PlayerPrefs.GetFloat(ScaleKey, DefaultScale));
             set { PlayerPrefs.SetFloat(ScaleKey, Snap(value)); PlayerPrefs.Save(); Apply(); }
+        }
+
+        public static float RenderDistance
+        {
+            get => SnapDistance(PlayerPrefs.GetFloat(DistKey, Distances[0]));
+            set { PlayerPrefs.SetFloat(DistKey, SnapDistance(value)); PlayerPrefs.Save(); Apply(); }
         }
 
         /// The nearest of 1, 0.75 and 0.5 (anything odd in the prefs lands on a real step).
@@ -38,6 +48,16 @@ namespace Hardlight.Runtime.Diag
         }
 
         public static int ScaleIndex(float v) { v = Snap(v); for (int i = 0; i < Scales.Length; i++) if (Scales[i] == v) return i; return 0; }
+
+        /// The nearest distance preset in Distances (420, 260, 175 m).
+        public static float SnapDistance(float v)
+        {
+            int best = 0;
+            for (int i = 1; i < Distances.Length; i++) if (Mathf.Abs(v - Distances[i]) < Mathf.Abs(v - Distances[best])) best = i;
+            return Distances[best];
+        }
+
+        public static int DistanceIndex(float v) { v = SnapDistance(v); for (int i = 0; i < Distances.Length; i++) if (Distances[i] == v) return i; return 0; }
 
         /// The vSyncCount a setting gives (the preflight's force wins).
         public static int VSyncCount(bool on, bool forceOff) => on && !forceOff ? 1 : 0;
@@ -66,7 +86,7 @@ namespace Hardlight.Runtime.Diag
         }
 
         /// For tests: back to the defaults.
-        public static void ResetAll() { PlayerPrefs.DeleteKey(VSyncKey); PlayerPrefs.DeleteKey(ScaleKey); }
+        public static void ResetAll() { PlayerPrefs.DeleteKey(VSyncKey); PlayerPrefs.DeleteKey(ScaleKey); PlayerPrefs.DeleteKey(DistKey); }
     }
 
     // Settings > Diagnostics: the monitor overlay and the opt-in performance log, both off until the player turns them on.

@@ -801,9 +801,33 @@ namespace Hardlight.Runtime.Dressing
             mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); if (b.U1.Count > 0) { while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero); mesh.SetUVs(1, b.U1); } mesh.SetTriangles(b.T, 0);
             mesh.RecalculateBounds(); ownMeshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m;
+            // WebGL skips shadow casting on small dressing/kit geometry (structural district columns still cast shadows).
+            bool cast = shadows && Application.platform != RuntimePlatform.WebGLPlayer;
+            r.shadowCastingMode = cast ? ShadowCastingMode.On : ShadowCastingMode.Off;
             r.renderingLayerMask |= Feel.HlLook.SpillLayer;   // the neon spill lights (SpillLayer only) colour the dressing; enemies and mechs never carry it
             return go;
+        }
+
+        /// Culls distant 32 m dressing/kit regions beyond RenderDistance in street view (negatives are crates/decals/skyline).
+        public void SetDistanceCull(Vector3 camPos, float maxDist, bool overview)
+        {
+            bool all = overview || maxDist <= 0f;
+            float r = maxDist + 48f;
+            float r2 = r * r;
+            foreach (var kv in regions)
+            {
+                var go = kv.Value;
+                if (!go) continue;
+                bool show = all || kv.Key < 0;
+                if (!show)
+                {
+                    float cx = (kv.Key / 100 + 0.5f) * Region - camPos.x;
+                    float cz = (kv.Key % 100 + 0.5f) * Region - camPos.z;
+                    show = cx * cx + cz * cz <= r2;
+                }
+                if (go.activeSelf != show) go.SetActive(show);
+            }
         }
 
         // Destroy in play, DestroyImmediate in EditMode tests.

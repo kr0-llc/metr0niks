@@ -84,7 +84,7 @@ namespace Hardlight.Tests
         {
             var r = New(1); ToApproach(r);
             Assert.AreEqual("SPLICE RELAYS 0 OF 3", ExtractHud.Strip(r, r.Mechs[0]));
-            StringAssert.StartsWith("NEXT RELAY ", ExtractHud.Sub(r, r.Mechs[0]));
+            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]));
         }
 
         [Test]

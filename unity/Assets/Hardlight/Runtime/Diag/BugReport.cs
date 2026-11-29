@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Diag
         public static readonly string[] SettingKeys =
         {
             "hl.volume", "hl.music", "hl.mouse", "hl.invertY", "hl.camera", "hl.tips",
-            DisplaySettings.VSyncKey, DisplaySettings.ScaleKey, DiagSettings.OverlayKey, DiagSettings.LogKey,
+            DisplaySettings.VSyncKey, DisplaySettings.ScaleKey, DisplaySettings.DistKey, DiagSettings.OverlayKey, DiagSettings.LogKey,
         };
 
         /// settings.json: only keys that start with "hl.", sorted, as a flat JSON object of strings.
@@ -86,6 +86,7 @@ namespace Hardlight.Runtime.Diag
             sb.Append("Screen: ").Append(res.width).Append('x').Append(res.height).Append(" @ ").Append(res.refreshRateRatio.value.ToString("0.##", CultureInfo.InvariantCulture)).Append(" Hz, dpi ").Append(Screen.dpi.ToString("0", CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("Window: ").Append(Screen.width).Append('x').Append(Screen.height).Append(", ").Append(Screen.fullScreenMode).Append('\n');
             sb.Append("Render size: ").Append(Mathf.RoundToInt(Screen.width * scale)).Append('x').Append(Mathf.RoundToInt(Screen.height * scale)).Append(" (scale ").Append(scale.ToString("0.##", CultureInfo.InvariantCulture)).Append(")\n");
+            sb.Append("Render distance: ").Append(DisplaySettings.RenderDistance.ToString("0", CultureInfo.InvariantCulture)).Append(" m\n");
             sb.Append("Quality: ").Append(QualitySettings.names.Length > 0 ? QualitySettings.names[QualitySettings.GetQualityLevel()] : "?").Append('\n');
             sb.Append("VSync: ").Append(QualitySettings.vSyncCount > 0 ? "on" : "off").Append(" (setting ").Append(DisplaySettings.VSync ? "on" : "off").Append(")\n");
             sb.Append("Target frame rate: ").Append(Application.targetFrameRate).Append('\n');

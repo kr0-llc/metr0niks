@@ -46,9 +46,9 @@ namespace Hardlight.Tests
         // ---- HOLD E
 
         [Test]
-        public void ThePrompt_SaysHoldE_NeverPress()
+        public void ThePrompt_SaysHackingTitle_NeverPress()
         {
-            StringAssert.StartsWith("HOLD E", ExtractHud.HoldText);
+            Assert.AreEqual("HACK THE UPLINK", ExtractHud.HoldText);
             Assert.AreEqual("HOLD E", ExtractHud.HoldLabel(false));
             foreach (var s in new[] { ExtractHud.HoldText, ExtractHud.HoldLabel(false), ExtractHud.HoldLabel(true) })
                 StringAssert.DoesNotContain("PRESS", s.ToUpperInvariant());
@@ -220,7 +220,7 @@ namespace Hardlight.Tests
                 StringAssert.StartsWith("▲ ", hud.SubText);
                 StringAssert.Contains("Get to the Upl", CommsLines.GetToUplink, "the comms line is the same beat");
                 ToTerminal(r, 0); hud.Tick(r, 0, cam, Vector3.zero, false);
-                Assert.AreEqual("HOLD E · HACK IT", hud.StripText); Assert.AreEqual("THE ZONE OPENS", hud.SubText);
+                Assert.AreEqual("HACK THE UPLINK", hud.StripText); Assert.AreEqual("THE ZONE OPENS", hud.SubText);
                 StringAssert.DoesNotContain("NODE", hud.StripText.ToUpperInvariant());
             }
             finally { Object.DestroyImmediate(hud.gameObject); Object.DestroyImmediate(cam.gameObject); }

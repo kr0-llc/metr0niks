@@ -22,7 +22,7 @@
   "set.off": "OFF",
   "set.vsync": "VSync",
   "set.scale": "Render scale",
-  "set.shader": "Shader",
+  "set.distance": "Render distance",
   "set.diag": "DIAGNOSTICS",
   "set.fps": "FPS monitor",
   "set.perflog": "Performance log",

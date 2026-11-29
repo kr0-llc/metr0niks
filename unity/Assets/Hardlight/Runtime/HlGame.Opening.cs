@@ -20,7 +20,7 @@ namespace Hardlight.Runtime
             public const string Contact = "... yo? You there? I'm patching you into the map now. Spooky J is at the garage. Get in your mech, we're going on an Uplink raid.";
             public const string NoMech = "No mech? I got a few spare frames. Pick one and hit EQUIP.";
             public const string GoodChoice = "Good choice. Talk to Dz33 to get your Netsight calibrated.";
-            public const string Netsight = "Your AI implant is weak sauce. This is all I got for you. Click each power to calibrate it. Press Tab in your mech to use them.";
+            public const string Netsight = "Your AI implant is weak sauce. This is all I got for you. Equip all the powers you can — pick a slot on the left, then click a power to fit it. Press Tab in your mech to use them.";
             public const string Dao = "[Draft] So you're Spooky's new pilot. Here's 30 scrap for showing up. I buy, I sell, I don't ask where it came from.";
             public const string SkipHint = "TAB · SKIP THE GARAGE INTRO";
         }
@@ -120,6 +120,7 @@ namespace Hardlight.Runtime
             calCard = HlUi.Img(root, "Calibrate", HlUi.Panel, HlUi.Paper, new Vector2(-30, 420), new Vector2(560, 110), new Vector2(0.5f, 0.5f)).rectTransform;
             HlUi.Label(calCard, "CALIBRATE NETSIGHT", 26, HlUi.Ink0, new Vector2(0, 28), new Vector2(520, 34), TextAnchor.MiddleCenter, true);
             calText = HlUi.Label(calCard, "", 20, HlUi.Ink0, new Vector2(0, -18), new Vector2(520, 50), TextAnchor.MiddleCenter);
+            calCard.gameObject.SetActive(false);   // F3 feedback: remove top banner; Dz33 voice + empty slots guide the player
             g.DropBlocker = DropHeld;
             g.AfterRefresh += Restyle;
             g.OnTab += OnTab;
@@ -147,13 +148,17 @@ namespace Hardlight.Runtime
         {
             if (!Solo || C.OpeningGarageDone) return null;
             if (!C.OpeningHas(Opening.FrameEquipped)) return "Pick a frame and press EQUIP first.";
-            return "Open POWERS and click all three Netsight powers first.";
+            return "Open POWERS and equip your Netsight powers first.";
         }
 
         void PressEquip()
         {
             if (!Solo || C.OpeningHas(Opening.FrameEquipped)) return;
-            C.EquipFirstFrame(); game.SaveCampaignNow();
+            C.EquipFirstFrame();
+            // F1 feedback: start with empty power slots during onboarding so the player chooses and fits powers into the two open slots
+            if (C.Save.Hand != null && C.Save.Hand.Length >= 2) { C.Save.Hand[0] = 0; C.Save.Hand[1] = 0; }
+            C.MarkOpening(Opening.CalTrace);
+            game.SaveCampaignNow();
             game.RefreshGarage();
             if (game.GarageMech != null) game.GarageMech.Show(C.ToLoadout(), Slot.ArmR, false);
             game.Transmission.Say(KrewSpeaker.SpookyJ, HlGame.OpeningLines.GoodChoice, () => { C.MarkOpening(Opening.EquipSaid); game.SaveCampaignNow(); Restyle(); });
@@ -163,7 +168,16 @@ namespace Hardlight.Runtime
         {
             if (!Solo) return;
             if (t == GarageScreen.Tab.Powers && C.OpeningHas(Opening.FrameEquipped) && !C.OpeningHas(Opening.PowersMet))
+            {
+                if (!C.OpeningHas(Opening.CalBlackout) && !C.OpeningHas(Opening.CalDecoy) && C.Save.Hand != null && C.Save.Hand.Length >= 2)
+                {
+                    C.Save.Hand[0] = 0; C.Save.Hand[1] = 0;
+                    C.MarkOpening(Opening.CalTrace);
+                    game.SaveCampaignNow();
+                    g.RefreshHand();
+                }
                 game.Transmission.Say(KrewSpeaker.Dz33, HlGame.OpeningLines.Netsight, () => { C.MarkOpening(Opening.PowersMet); game.SaveCampaignNow(); });
+            }
             if (t == GarageScreen.Tab.NextRaid && !C.OpeningHas(Opening.DaoMet))
                 game.Transmission.Say(KrewSpeaker.Dao, HlGame.OpeningLines.Dao, () => { if (C.MeetDao()) game.SaveCampaignNow(); game.RefreshGarage(); });
             Restyle();
@@ -181,21 +195,25 @@ namespace Hardlight.Runtime
         {
             if (C == null) return;
             bool solo = Solo, framed = !solo || C.OpeningHas(Opening.FrameEquipped), done = !solo || C.OpeningGarageDone;
+            // Completing both open power slots in the Powers holo finishes Netsight onboarding without the old top banner.
+            if (solo && framed && !done && C.Save.Hand != null)
+            {
+                var h = C.Save.Hand;
+                bool changed = false;
+                if (System.Array.IndexOf(h, (byte)NetsightRules.Blackout) >= 0 && !C.OpeningHas(Opening.CalBlackout)) { C.MarkOpening(Opening.CalBlackout); changed = true; }
+                if (System.Array.IndexOf(h, (byte)NetsightRules.Decoy) >= 0 && !C.OpeningHas(Opening.CalDecoy)) { C.MarkOpening(Opening.CalDecoy); changed = true; }
+                if (h.Length >= 2 && h[0] != 0 && h[1] != 0 && !C.OpeningHas(Opening.CalAll)) { C.MarkOpening(Opening.CalAll); changed = true; }
+                if (changed) { game.SaveCampaignNow(); done = C.OpeningGarageDone; }
+            }
             if (solo && game.DropOpensMap()) HlUi.SetText(g.DropButton, "DROP IN");
-            if (done) { equip.gameObject.SetActive(false); calCard.gameObject.SetActive(false); pulsePowers = false; g.PowersLink.transform.localScale = Vector3.one; return; }   // past the opening: the garage's own rules
+            calCard.gameObject.SetActive(false);
+            if (done) { equip.gameObject.SetActive(false); pulsePowers = false; g.PowersLink.transform.localScale = Vector3.one; return; }   // past the opening: the garage's own rules
             equip.gameObject.SetActive(!framed && g.Current == GarageScreen.Tab.Parts);
             g.DropButton.gameObject.SetActive(framed);
             g.DropButton.interactable = true;   // cfc7b895: never a dead button; DropBlocker says what is missing
             if (game.GarageMech != null) game.GarageMech.gameObject.SetActive(framed);
             if (g.Rail != null && !framed) g.Rail.gameObject.SetActive(false);   // no mech yet: no parts on the rail, only the FRAME tile
             else if (g.Rail != null) g.Rail.gameObject.SetActive(g.Current == GarageScreen.Tab.Parts);
-            bool calibrating = solo && framed && !done && g.Current == GarageScreen.Tab.Powers;
-            calCard.gameObject.SetActive(calibrating);
-            if (calibrating)
-            {
-                int b = C.OpeningBits;
-                calText.text = $"{Mark(b, Opening.CalBlackout)} BLACKOUT (1)    {Mark(b, Opening.CalDecoy)} DECOY (2)    {Mark(b, Opening.CalTrace)} TRACE (R)";
-            }
             g.PowersLink.transform.localScale = Vector3.one;
             pulsePowers = solo && framed && !C.OpeningHas(Opening.PowersMet) && g.Current != GarageScreen.Tab.Powers;
         }
