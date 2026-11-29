@@ -250,6 +250,18 @@ namespace Hardlight.Tests
             }
         }
 
+        [Test]
+        public void TheStrip_SitsWhereTheWaveNumberSat_NotMidScreen()   // web playtest ea795159 / 1734aecc / 158ef637
+        {
+            Assert.AreEqual(HlHud.TopLineY - HlHud.ExtractH * 0.5f, HlHud.StripTopFor(""), 1e-3f, "no wave line: the card's centre is the top line's centre");
+            Assert.AreEqual(98f, HlHud.StripTopFor("WAVE 1/4 · 3 LEFT"), "the wave line up: the card hangs under it");
+            var r = AtApproach(); Away(r, 0);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick(); Assert.AreEqual(HlHud.StripTopFor(""), rig.Hud.StripTop, 1e-3f);
+            }
+        }
+
         // ---- the hold ring and the arrow
 
         [Test]

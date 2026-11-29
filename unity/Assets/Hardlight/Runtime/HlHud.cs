@@ -524,6 +524,11 @@ namespace Hardlight.Runtime
         /// and beat; any boss that puts the bar up) with the top line while the beat sits there, else the Uplink strip card, else none.
         public Rect BeatBand => BeatBandFor(((RectTransform)transform).rect.size, bossRoot.gameObject.activeInHierarchy ? bossY : -1f, beatOnTop, extractRoot.gameObject.activeInHierarchy);
 
+        /// kr0 web playtest 2026-11-28 (ea795159, 1734aecc, 158ef637): the objective strip sits where the wave number sat (the top line's centre);
+        /// only while the wave line itself is up does it hang under it.
+        public static float StripTopFor(string waveText) => string.IsNullOrEmpty(waveText) ? TopLineY - ExtractH * 0.5f : 98f;
+        /// Where the strip card's top edge sits now, px down from the canvas top; -1 when the card is not up.
+        public float StripTop => extractRoot.gameObject.activeSelf ? -extractRoot.anchoredPosition.y : -1f;
         public const float TopLineY = 60f, TopLineH = 72f;   // the top line (wave line, or the boss beat at wave 5) centred 60 px down
         public static Rect BeatBandFor(Vector2 canvas, float bossBarY, bool beatOnTop, bool stripUp)
         {
@@ -670,7 +675,7 @@ namespace Hardlight.Runtime
             if (on)
             {
                 // F4/F5 feedback: dock the objective banner cleanly in the top band instead of the middle of the screen.
-                float cardTop = string.IsNullOrEmpty(wave.text) ? 28f : 98f;
+                float cardTop = StripTopFor(wave.text);
                 extractRoot.anchoredPosition = new Vector2(0f, -cardTop);
                 extractText.rectTransform.anchoredPosition = subOn ? new Vector2(0f, 17f) : Vector2.zero;
                 extractRoot.localScale = Vector3.one * (1f + (calm ? 0.03f : 0.08f) * stripPop);
