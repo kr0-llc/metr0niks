@@ -99,10 +99,11 @@ namespace Hardlight.Runtime.Dressing
         public static float Sodium = DefaultSodium;             // sodium street-light spill on the first 6 m of walls at night; `look sodium 0.8`, 0..1.5
         public static float RoofVariety = DefaultRoofVariety;   // share of roofs that get a second prop; `look roofvariety 0.7`, 0..1
         public static float Grime = DefaultGrime;               // facade grime: soot streaks and a dirty plinth; `look grime 1`, 0..2
-        public const float DefaultCelBand = 0.4f, DefaultCelLine = 9f, DefaultCelEnemyLine = 4.5f;
+        // outline widths halved (kr0 web report 780fed51, 2026-11-28: "the outlines on the mech and units is too thick"): mech 9 to 4.5, enemies 4.5 to 2.5 px at 1080p
+        public const float DefaultCelBand = 0.4f, DefaultCelLine = 4.5f, DefaultCelEnemyLine = 2.5f;
         public static float CelBand = DefaultCelBand;            // where light turns to shadow (N.L times shadow, 0..1); `look celband 0.4`
-        public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 9`
-        public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 4.5`
+        public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 4.5`
+        public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 2.5`
 
         // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
         public const string ShaderKey = "hl.shaderLook2";   // 2: FLAT became the default (kr0 2026-11-20 "make flat all by default"); an old saved pick is dropped

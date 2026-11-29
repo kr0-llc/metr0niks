@@ -507,9 +507,10 @@ namespace Hardlight.Runtime.Feel
         /// _HlCel for Hardlight/InkLit: x on, y the light band threshold (0.05..0.95), z the bake's two steps (0.42 and 0.9 of the grade ramp).
         public static Vector4 CelGlobal(bool on, float band, bool world = false) => on ? new Vector4(world ? 2f : 1f, Mathf.Clamp(band, 0.05f, 0.95f), 0.42f, 0.9f) : Vector4.zero;
 
-        /// The actor line in pixels at this screen height (ActorLine is px at 1080p), clamped to what the flood covers well.
+        /// The actor line in pixels at this render height (ActorLine is px at 1080p), clamped to what the flood covers well. The same share of
+        /// the screen at any render height or render scale (no 0.6 floor any more: below a 648 px render height it drew the line thicker on screen).
         public static float ActorLinePx(float at1080, int screenHeight)
-            => Mathf.Clamp(at1080 * Mathf.Max(0.6f, screenHeight / 1080f), 1.5f, 24f);
+            => Mathf.Clamp(at1080 * screenHeight / 1080f, 1.5f, 24f);
 
         /// An enemy's line in pixels at a screen height and an eye distance in metres: the 1080p width scaled like ActorLinePx,
         /// thinning from EnemyThinFrom to EnemyFarMul of it over EnemyThinSpan m. Mirrors Hardlight/InkOutline.
