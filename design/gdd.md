@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 28, 2026 · @kr0
+Updated Nov 29, 2026 · @kr0
 
 Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-20.
 
@@ -566,7 +566,7 @@ One look on every player screen: cream paper panels in the ink fonts, crew pink 
 - **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the mission loads: the alert, the district's name, three cards (the contract with its line and pay, the sector condition with its line, the twist with its line) and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
 - **Mission HUD:** top left, ARMOUR, HEAT (orange and LOCKED with seconds during a lockout) and BANDWIDTH as outlined bars, Bandwidth in ten segments with a marker at each power's cost that lights when the meter covers it. Under them the cast list ([1] BLACKOUT 40, [2] DECOY 25, a [3] when the third slot holds a power, [R] TRACE, and [Q] with its cooldown when a shoulder active is fitted), the condition tag, active effects such as Overclock with time left, and the crew comms card. Scrap sits top right. The top line reads WAVE n/4 · k LEFT for waves 1 to 4, then the Uplink beats. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside it. Marks show a wave's last enemies, edge marks show shooters off screen, and toasts announce waves, pods, collapses and partner events. The contract shows only as a short strip when its progress changes. In solo the bottom of the screen holds nothing but tips and pods.
 - **Uplink beats:** one card names each step of wave 5: GET TO THE UPLINK with the distance and an edge arrow; while the terminal is locked the card reads SPLICE RELAYS n OF 3 with NEXT RELAY n M instead, from wave 1's clear (see Relays); HOLD E · HACK IT with a fill ring in reach; DROP THE BOSS · THEN HOLD THE ZONE once it is called; HOLD THE ZONE with the charge percent and how many living mechs are inside (PAUSED · NOBODY IN THE ZONE when empty); and at 100% with the boss dead UPLINK READY · EXTRACT ▸ ENTER, a single stamp whose 6 s run-out extracts the team. Krew comms (see Audio) type in through the extraction. The Uplink has one player-facing name, **Uplink**; "Upl1nk", with the 1 in crew pink, is only occasional comms flavour.
-- **Convoy clock** (**Planned**, [GDD-D161](../decisions/gdd-decisions.md)): the IMPOUND clock sits top centre, large, and turns red and ticks under 0:30; each add pops beside it, or MAX when the cap swallows it. In overtime it reads OVERTIME in red over the 60 s bar and the fuse, with HOLDING while you hold. A truck lost to the clock reads TRUCK IMPOUNDED on the report. **Planned** ([GDD-D169](../decisions/gdd-decisions.md)): the generator's energy shows as a bar with the truck, edging red at a brownout; a banner names each checkpoint and what it gives; and incoming drops and ambushes show as edge arrows on the street 5 s before they land.
+- **Convoy clock:** the IMPOUND clock sits top centre, large, and turns red and ticks under 0:30; each add pops beside it, or MAX when the cap swallows it. In overtime it reads OVERTIME in red over the 60 s bar and the fuse, with HOLDING while you hold. A truck lost to the clock reads TRUCK IMPOUNDED on the report. **Planned** ([GDD-D169](../decisions/gdd-decisions.md)): the generator's energy shows as a bar with the truck, edging red at a brownout; a banner names each checkpoint and what it gives; and incoming drops and ambushes show as edge arrows on the street 5 s before they land.
 - **Boss:** as the Juggernaut lands a banner reads JUGGERNAUT across the screen once (WARDEN for the Warden). Its bar docks top centre, lettered with its name, with phase pips, and the Uplink beat sits under it; while the boss's body would cover it the bar moves to the lowest free band. WEAK POINT floats beside the open chest core, never over it.
 - **Netsight map:** a header with the Bandwidth bar and the wave or Uplink beat; big power cards bottom centre with key, name and cost, each counting how many enemies it would catch at the cursor; a controls card; a legend on L. Tab returns to the street; Esc opens the pause.
 - **Pause:** Esc, opening Settings or the feedback form pauses the mission, in co-op for everyone (the screen says who paused, either pilot resumes, and a 3 s countdown runs before the mission moves again); the window losing focus pauses only in solo. Three panels: RESUME, SETTINGS, ABANDON MISSION (it asks once: leaving counts as a death) and the tips row; the mission's modifiers (the contract with its line, progress and pay, DONE when done; the sector condition with its line; the twist with its line), then the alert and district, with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
@@ -752,7 +752,7 @@ One word per idea. **Player word** is what screens and Krew comms say (empty whe
 | Charge | The zone filling from 0 to 100% once the Uplink boss lands; Extract also needs the boss dead. Not the heavy weapon's charge (ATB) or Sabotage's explosive charges |
 | Checkpoint | One of the Convoy's three major stops (the furnace gate, the held stop after the barricade, the dock) that end its acts; a chapter end, never a restart point (Planned, [GDD-D169](../decisions/gdd-decisions.md)) |
 | Chunk | A group of blocks that breaks as one |
-| Clamp | A clamper walker's clamp bolted to the Convoy truck: it stops the truck until shot off (Planned, [GDD-D161](../decisions/gdd-decisions.md)) |
+| Clamp | A clamper walker's clamp bolted to the Convoy truck: it stops the truck until shot off |
 | Collection | A pilot's Posters, Monsters and Vows: the propaganda cuts torn (14), the monsters killed (7), and the vows (10) and chapel arts seen, shown on the Collection screen |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A mission's optional shared goal for bonus scrap |
@@ -760,7 +760,7 @@ One word per idea. **Player word** is what screens and Krew comms say (empty whe
 | Elite | The Riot Captain: the walkers' officer, a torso on a four-legged ram base, with double health; carries the salvage crate (its Netsight icon is a crown, which is only an icon) |
 | Energy cell | A power cell off the Convoy route, carried to the truck to refill its shield generator (Planned, [GDD-D169](../decisions/gdd-decisions.md)) |
 | Field repair | The pod that restores 40% armour |
-| Impound clock | The Convoy's race clock, IMPOUND on screen: cleared stops add time, and the truck is impounded if overtime fails (Planned, [GDD-D161](../decisions/gdd-decisions.md)); separate from Crackdown |
+| Impound clock | The Convoy's race clock, IMPOUND on screen: cleared stops add time, and the truck is impounded if overtime fails; separate from Crackdown |
 | Juggernaut | The State's boss walker that answers First Light's Uplink on wave 5; shoulder-bashes a mech that stays close too long |
 | Lockout | The 3 s after heat reaches 100 |
 | Mk I, II, III | A weapon's, power's or Trace's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
@@ -768,7 +768,7 @@ One word per idea. **Player word** is what screens and Krew comms say (empty whe
 | Netsight powers | Blackout, Decoy and Supply; Trace is not one |
 | New poster | A propaganda cut the pilot has not collected; pays 10 once |
 | Overclock | The pod that speeds up your attacks for 15 s |
-| Overtime | The Convoy after its clock hits 0:00: it goes on while a living pilot holds the truck or the stop, for at most 60 s (Planned, [GDD-D161](../decisions/gdd-decisions.md)) |
+| Overtime | The Convoy after its clock hits 0:00: it goes on while a living pilot holds the truck or the stop, for at most 60 s |
 | Pack | A mech's hunting walkers: one leads, the rest flank, and they lurk out of sight from a mech up on a roof |
 | Patrol | Crackdown's units: they hunt the mechs, are not part of any wave and pay half scrap |
 | Ping | The team marker on the middle mouse button; changes nothing in play |

@@ -191,9 +191,12 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
 | [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
 | [archive/board-2026-11-21.md](archive/board-2026-11-21.md) | Metr0niks board, full detail archived 2026-11-21 (every plan, build note and verifier note up to main dd9a7d31) |
+| [archive/board-2026-11-29.md](archive/board-2026-11-29.md) | Metr0niks board, full detail archived 2026-11-29 (plan sections and build notes trimmed from the board, main 06d42a18) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |
 | [archive/gdd-decisions-2026-11-22.md](archive/gdd-decisions-2026-11-22.md) | Metr0niks GDD decisions, archived 2026-11-22 (D173/D174 fold trim) |
+| [archive/gdd-decisions-2026-11-29.md](archive/gdd-decisions-2026-11-29.md) | Metr0niks GDD decisions, archived 2026-11-29 (milestone trim) |
+| [archive/tdd-decisions-2026-11-29.md](archive/tdd-decisions-2026-11-29.md) | Metr0niks TDD decisions D43 to D45, archived 2026-11-29 (milestone trim) |
 | [archive/tdd-decisions-2026-11-21.md](archive/tdd-decisions-2026-11-21.md) | Metr0niks TDD decisions D32 to D42, archived 2026-11-21 (sprint start trim) |
 | [archive/tuning-history-2026-11-21.md](archive/tuning-history-2026-11-21.md) | Tuning history up to 2026-11-19, archived 2026-11-21 (the old tuning-runs README) |
 | [research/2026-11-21-branch-cleanup.md](research/2026-11-21-branch-cleanup.md) | Branch cleanup list for kr0 (merged, live, not merged by commit) |
