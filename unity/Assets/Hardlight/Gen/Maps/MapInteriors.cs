@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Hardlight.Gen.Maps
 {
     // Reads ext "interiors" (TDD-D55) into an InteriorSet. One item per interior: id (string), rect [x0, z0, x1, z1], floorY, ceilY, roofY,
-    // bays (flat, 4 ints each: x0, z0, x1, z1), portals (flat, 6 ints each: x0, z0, x1, z1, floorY, h). Every list is flat because an ext item
+    // bays (flat, 4 ints each: x0, z0, x1, z1), portals (flat, 6 ints each: x0, z0, x1, z1, floorY, h), dropRule (string), immune (flat boxes, 6 ints each), perches (flat, 3 ints each). Every list is flat because an ext item
     // holds integers, strings and flat integer arrays only. A map without the list has no interiors. Throws FormatException on a bad record.
     public static class MapInteriors
     {
@@ -48,6 +48,19 @@ namespace Hardlight.Gen.Maps
                         if (p.H <= 0) throw new FormatException(at + ".portals[" + i / 6 + "]: h must be over 0");
                         it.Portals.Add(p);
                     }
+                }
+                it.DropRule = e.Str("dropRule", "");
+                var imm = e.Arr("immune");
+                if (imm != null)
+                {
+                    if (imm.Length % 6 != 0) throw new FormatException(at + ".immune: 6 ints a box");
+                    for (int i = 0; i < imm.Length; i += 6) it.Immune.Add(new[] { imm[i], imm[i + 1], imm[i + 2], imm[i + 3], imm[i + 4], imm[i + 5] });
+                }
+                var pch = e.Arr("perches");
+                if (pch != null)
+                {
+                    if (pch.Length % 3 != 0) throw new FormatException(at + ".perches: 3 ints a perch");
+                    for (int i = 0; i < pch.Length; i += 3) it.Perches.Add(new[] { pch[i], pch[i + 1], pch[i + 2] });
                 }
                 foreach (var o in set.Items)
                     if (it.Rect.X0 < o.Rect.X1 && o.Rect.X0 < it.Rect.X1 && it.Rect.Z0 < o.Rect.Z1 && o.Rect.Z0 < it.Rect.Z1)

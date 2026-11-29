@@ -1271,6 +1271,7 @@ namespace Hardlight.Gen.Tests
                         if (Reach(g, x, z, dx, dz, P.Headroom, 80) <= M4Lane.OpenReach) continue;
                         int wx = x + dx * 13, wz = z + dz * 13; bool known = false;   // the wall band's cell on this side
                         foreach (var o in M4Lane.Openings) known |= o.Gap.Grow(1).Contains(wx, wz);
+                        known |= M4Lane.HallAlcove.Contains(wx, wz);   // casting hall amendment K-C2: the alcove runs through to the hall's south ground (its walk link), not a door
                         if (!known) { bad.Add($"undeclared opening at {wx},{wz}"); break; }
                     }
                     if (bad.Count > 6) break;
@@ -1333,7 +1334,9 @@ namespace Hardlight.Gen.Tests
                     {
                         if (!seen.Add(z * g.W + x)) continue;
                         if (Math.Abs(x - ds[0]) <= P.DeckHalfX && Math.Abs(z - ds[2]) <= P.DeckHalfZ) continue;   // the one perch, over the truck
-                        for (int y = 1; y < g.H - 5; y++)
+                        int hall = F.Level.Interiors.InteriorAt(x, z);   // casting hall amendment K-C1: a hall's roof is immune and non-standable (GDD-D204): its top is no perch
+                        int roofRow = hall >= 0 ? 1 + F.Level.Interiors.Items[hall].CeilY : int.MaxValue;
+                        for (int y = 1; y < Math.Min(g.H - 5, roofRow); y++)
                             if (Top(g, x, y, z) && g.Get(x - 1, y, z - 1) != 0 && g.Get(x + 1, y, z + 1) != 0 && g.Get(x - 1, y, z + 1) != 0 && g.Get(x + 1, y, z - 1) != 0 && Air(g, x, y, z, 4))
                             { if (bad.Count < 5) bad.Add($"{x},{y},{z}"); bad.Add(null); break; }
                     }
@@ -1957,6 +1960,9 @@ namespace Hardlight.Gen.Tests
                 new Opening { Id = "O11", Gap = new Rect2(428, 226, 430, 242), Leg = 7, Door = "D10", Pocket = "margin" },
                 new Opening { Id = "O12", Gap = new Rect2(460, 196, 476, 198), Leg = 7, Door = "D11", Pocket = "alcove" },
             };
+            // Casting hall amendment K-C2 (design/plans/2026-11-24-foundry-casting-hall.md): the hall's S wall seals the south ground, so the alcove's back wall
+            // and its west side wall open (x 278-298, z 48-50 and x 278-280, z 48-54) into the 5 m corridor (z 47-52) west of the ramp; the lane reach through it passes the 16 m niche reach.
+            public static readonly Rect2 HallAlcove = new Rect2(278, 48, 296, 54);
             public static readonly Pocket[] Pockets =
             {
                 new Pocket { Id = "spur", Area = new Rect2(342, 80, 358, 102) }, new Pocket { Id = "A1", Area = new Rect2(252, 80, 288, 102) },
@@ -2185,6 +2191,164 @@ namespace Hardlight.Gen.Tests
             var leg = new List<int[]>(); for (int z = 280; z <= 310; z += 2) leg.Add(new[] { 200, z });
             var st = ShotStands(g, h.Trigger, leg, 70);
             Assert.GreaterOrEqual(st.Count, 6, "H5's lamp shot from the lane at z 280 to 310: " + string.Join(" ", st.ConvertAll(p => p[0] + "," + p[1])));
+        }
+
+        // Casting hall (slice e): H2b's lamp hangs on the crane's ladle (262,22,76) and H8's on the sweep's mast (270,14,90), both inside the hall.
+        // Each is shot by a real muzzle round (ShotStands) from the lane beside the truck: lane points x 250 to 290 at z 66 (the centreline, where the
+        // truck rolls, and +-3 and +-6 m across it). H8's shot crosses the lane's north wall (8 m) and the column line at z 86 (columns x 265-267 and 281-283).
+        void HallLamp(string id, int lo, int hi, int minAtCentre, int minAcross)
+        {
+            var g = F.Level.Grid; var h = FoundryMapMissions.Hazards(spec).Find(q => q.Id == id); Assert.IsNotNull(h, id);
+            var leg = new List<int[]>(); for (int x = lo; x <= hi; x += 2) leg.Add(new[] { x, 66 });
+            var st = ShotStands(g, h.Trigger, leg, 70);
+            int centre = st.FindAll(p => p[1] == 66).Count, across = st.FindAll(p => p[1] != 66).Count;
+            string all = string.Join(" ", st.ConvertAll(p => p[0] + "," + p[1]));
+            Assert.GreaterOrEqual(centre, minAtCentre, $"{id} lamp shot from the lane centre (z 66) x {lo}-{hi}: {all}");
+            Assert.GreaterOrEqual(across, minAcross, $"{id} lamp shot from across the lane (z 60/72, 54/78 off the truck): {all}");
+        }
+
+        [Test] public void L13d_H2bsLampOnTheLadleIsShotFromTheLaneBesideTheTruck() { HallLamp("H2b", 250, 290, 12, 12); }
+        [Test] public void L13e_H8sLampOnTheMastIsShotFromTheLaneBesideTheTruckPastTheColumnLine() { HallLamp("H8", 252, 290, 12, 12); }
+
+        [Test] public void TheHallLamps_StandWhereTheRecordSays_InAirUnderTheRoof()
+        {
+            var hz = FoundryMapMissions.Hazards(spec); var g = F.Level.Grid; var hall = F.Level.Interiors.Items[0];
+            var h2 = hz.Find(q => q.Id == "H2b"); var h8 = hz.Find(q => q.Id == "H8");
+            Assert.AreEqual("262,22,76", string.Join(",", h2.Trigger)); Assert.AreEqual("270,14,90", string.Join(",", h8.Trigger));
+            Assert.AreEqual("270,0,89", string.Join(",", h8.Pivot));
+            foreach (var h in new[] { h2, h8 })
+            {
+                Assert.IsTrue(hall.Rect.Contains(h.Trigger[0], h.Trigger[2]), h.Id + " inside the hall");
+                for (int dy = -1; dy <= 1; dy++) Assert.AreEqual(0, g.Get(h.Trigger[0], 1 + h.Trigger[1] + dy, h.Trigger[2]), h.Id + " lamp stands in air");
+                Assert.Less(h.Trigger[1], hall.CeilY);
+            }
+        }
+
+        // ---- the casting hall (slice e): the lane stays what the K-rules made it, under a roof
+
+        static bool InCover(int x, int z) => x >= 282 && x < 294 && z >= 56 && z < 59;   // the lane cover skip at (282,57): 12 x 1 x 4, the one prop in the hall's lane
+
+        // The lane is 24 m wall to wall (z 54-78) and clear to the roof across the whole hall but for the cover skip; a mech passes the truck on both sides.
+        [Test]
+        public void Hall_TheLaneStaysClearUnderTheRoof_AndTheTruckBandHasRoomToPassOnBothSides()
+        {
+            var g = F.Level.Grid; var bad = new List<string>(); var hall = F.Level.Interiors.Items[0];
+            for (int x = hall.Rect.X0 + 2; x < hall.Rect.X1 - 2; x++)
+                for (int z = 54; z < 78; z++)
+                    for (int y = 1; y < hall.CeilY; y++)
+                        if (g.Get(x, y, z) != 0 && !InCover(x, z)) { bad.Add($"{x},{y - 1},{z}"); break; }
+            Assert.AreEqual(0, bad.Count, "solid in the lane band: " + string.Join(" ", bad.GetRange(0, Math.Min(6, bad.Count))));
+            // truck band z 62.4-69.6 (7.2 m): the free run beside it, floor to 12 m, is at least 4 cells (a 3.1 m mech) on the south and 8 on the north
+            for (int x = hall.Rect.X0 + 2; x < hall.Rect.X1 - 2; x++)
+            {
+                int south = 0, north = 0;
+                for (int z = 61; z >= 54; z--) { bool free = true; for (int y = 1; y <= 12 && free; y++) free = g.Get(x, y, z) == 0; if (!free) break; south++; }
+                for (int z = 70; z < 78; z++) { bool free = true; for (int y = 1; y <= 12 && free; y++) free = g.Get(x, y, z) == 0; if (!free) break; north++; }
+                if (south < 4 || north < 8) bad.Add($"x {x}: {south} south, {north} north");
+            }
+            Assert.AreEqual(0, bad.Count, "passing room beside the truck band: " + string.Join("; ", bad.GetRange(0, Math.Min(6, bad.Count))));
+        }
+
+        // Posts (columns, deck legs, ramp, runway) stay 3 m or more off the truck band (z 62.4-69.6): nothing solid at z 59-73 but the cover skip, the whole hall.
+        [Test]
+        public void Hall_NoPostStandsWithin3mOfTheTruckBand()
+        {
+            var g = F.Level.Grid; var hall = F.Level.Interiors.Items[0]; int n = 0;
+            for (int x = hall.Rect.X0 + 2; x < hall.Rect.X1 - 2; x++)
+                for (int z = 59; z < 73; z++)
+                    for (int y = 1; y < hall.CeilY; y++) if (g.Get(x, y, z) != 0 && !InCover(x, z)) n++;
+            Assert.AreEqual(0, n);
+        }
+
+        // H8's sweep (pivot (270,0,89), arm 12, 0 to 180 degrees over +z, 6 m up): no column, post or deck in the half disc but the mast it turns on.
+        [Test]
+        public void Hall_H8sSweepSectorHoldsNoPost()
+        {
+            var g = F.Level.Grid; var h = FoundryMapMissions.Hazards(spec).Find(q => q.Id == "H8"); var bad = new List<string>();
+            double px = h.Pivot[0] + 0.5, pz = h.Pivot[2] + 0.5;
+            for (int z = h.Pivot[2]; z < h.Pivot[2] + h.Arm + 2; z++)
+                for (int x = h.Pivot[0] - h.Arm - 2; x <= h.Pivot[0] + h.Arm + 2; x++)
+                {
+                    if (Math.Sqrt(Sq(x + 0.5 - px) + Sq(z + 0.5 - pz)) > h.Arm || z + 0.5 < pz) continue;
+                    if (x >= 269 && x < 271 && z >= 88 && z < 90) continue;   // the mast block the arm turns on
+                    for (int y = 2; y <= 40; y++) if (g.Get(x, y, z) != 0) { bad.Add($"{x},{y - 1},{z}"); break; }   // y 0 is the 1 m floor pegs (Ochre 1 x 1 x 1 studs on z 90), no post
+                }
+            Assert.AreEqual(0, bad.Count, "solid in H8's sector: " + string.Join(" ", bad.GetRange(0, Math.Min(8, bad.Count))));
+        }
+
+        // No deck over a door hatch: the column over every door's mouth is clear from the floor to 20 m above the hatch (D3's mouth is inside the hall).
+        [Test]
+        public void Hall_NoDeckStandsOverAnyDoorHatch()
+        {
+            var g = F.Level.Grid; var bad = new List<string>();
+            var hall = F.Level.Interiors.Items[0]; int inside = 0;
+            foreach (var d in FoundryMapMissions.Doors(spec))
+            {
+                if (!hall.Rect.Contains(d.Mouth[0], d.Mouth[1])) continue;   // a deck is a hall's: only the doors whose mouth is under the roof can have one over them
+                inside++;
+                for (int z = d.Mouth[1]; z < d.Mouth[3]; z++)
+                    for (int x = d.Mouth[0]; x < d.Mouth[2]; x++)
+                        for (int y = 1; y <= d.HatchY + 20 && y < 41; y++) if (g.Get(x, y, z) != 0) { bad.Add($"{d.Id} at {x},{y - 1},{z}"); goto next; }
+                next:;
+            }
+            Assert.AreEqual(1, inside, "D3 is the one door inside the hall");
+            Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
+        }
+
+        // D3 serves the north gap: the door sits at the gap's mouth, facing south into the hall, its routeM the gap's arc (L12 checks the arc within 2 m).
+        [Test]
+        public void Hall_D3SitsInTheNorthGap()
+        {
+            var d = FoundryMapMissions.Doors(spec).Find(q => q.Id == "D3");
+            Assert.AreEqual("262,0,101", string.Join(",", d.Pos)); Assert.AreEqual(3, d.Facing);
+            Assert.AreEqual("258,94,266,100", string.Join(",", d.Mouth)); Assert.AreEqual(10, d.HatchY);
+        }
+
+        // The hall's north wall (z 102-104) stands behind the avenue's wall: nothing of the hall stands at z 104 or beyond over 12 m, so the 10 m pinch
+        // (z 111-121, barricade 320,0,116) is not narrowed.
+        [Test]
+        public void Hall_TheNorthWallLeavesThePinchAlone()
+        {
+            var g = F.Level.Grid;
+            for (int z = 104; z < 124; z++) for (int x = 244; x < 344; x++) for (int y = 13; y < 44; y++) Assert.AreEqual(0, g.Get(x, y, z), $"solid at {x},{y - 1},{z}: the hall must stay inside z 104");
+            for (int x = 300; x < 340; x++) { int free = 0; for (int z = 104; z < 124; z++) { bool f2 = true; for (int y = 1; y <= 12 && f2; y++) f2 = g.Get(x, y, z) == 0; if (f2) free++; } Assert.GreaterOrEqual(free, 10, $"the pinch at x {x}"); }
+        }
+
+        // The portals: W and E are 24 x 16 cuts (z 54-78, y 0-16) under a solid lintel; N is the avenue gap x 258-266, 12 m high under a solid lintel.
+        [Test]
+        public void Hall_ThePortalsAreCutToSizeUnderSolidLintels()
+        {
+            var g = F.Level.Grid;
+            foreach (int wx in new[] { 244, 245, 314, 315 })
+                for (int z = 54; z < 78; z++)
+                {
+                    for (int y = 1; y <= 16; y++) Assert.AreEqual(0, g.Get(wx, y, z), $"portal W/E open at {wx},{y - 1},{z}");
+                    for (int y = 17; y <= 42; y++) Assert.AreNotEqual(0, g.Get(wx, y, z), $"lintel at {wx},{y - 1},{z}");
+                    Assert.AreNotEqual(0, g.Get(wx, 0, z), "floor in the portal");
+                }
+            for (int x = 258; x < 266; x++)
+                for (int z = 102; z < 104; z++)
+                {
+                    for (int y = 1; y <= 12; y++) Assert.AreEqual(0, g.Get(x, y, z), $"north gap open at {x},{y - 1},{z}");
+                    for (int y = 13; y <= 42; y++) Assert.AreNotEqual(0, g.Get(x, y, z), $"north lintel at {x},{y - 1},{z}");
+                }
+            Assert.AreNotEqual(0, g.Get(257, 1, 102)); Assert.AreNotEqual(0, g.Get(266, 1, 102));
+            for (int z = 42; z < 54; z++) Assert.AreNotEqual(0, g.Get(244, 1, z), "the shell is closed south of the portal");
+            for (int z = 40; z < 42; z++) for (int x = 244; x < 316; x++) Assert.AreNotEqual(0, g.Get(x, 20, z), "the south wall is solid");
+        }
+
+        // The open bays: the slab is air over x 250-266 and x 282-298 (z 54-78), solid elsewhere; the roof slab is 2 m, y 40-42.
+        [Test]
+        public void Hall_TheRoofSlabIsTwoMetresWithTwoOpenBays()
+        {
+            var g = F.Level.Grid;
+            for (int z = 42; z < 102; z++)
+                for (int x = 246; x < 314; x++)
+                {
+                    bool bay = z >= 54 && z < 78 && ((x >= 250 && x < 266) || (x >= 282 && x < 298));
+                    foreach (int y in new[] { 40, 41 }) Assert.AreEqual(bay ? 0 : 1, g.Get(x, 1 + y, z) != 0 ? 1 : 0, $"slab at {x},{y},{z}");
+                    Assert.AreEqual(0, g.Get(x, 1 + 42, z), $"nothing over the roof at {x},{z}");
+                }
         }
 
         // L14: the inner-corner chamfers: no voxel 1 to LaneClearH m up within 8 m of the filleted path at any of the six fillets.
