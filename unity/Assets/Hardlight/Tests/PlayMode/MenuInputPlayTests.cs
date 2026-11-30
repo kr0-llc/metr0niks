@@ -44,6 +44,15 @@ namespace Hardlight.Tests
             return null;
         }
 
+        // A button by its object name (the garage CTA's label changes with the campaign, GDD-D222).
+        static Button Named(string name)
+        {
+            foreach (var b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None))
+                if (b.isActiveAndEnabled && b.name == name) return b;
+            Assert.Fail($"no active button named '{name}'");
+            return null;
+        }
+
         IEnumerator Click(Button b)
         {
             var rt = (RectTransform)b.transform;
@@ -55,38 +64,29 @@ namespace Hardlight.Tests
         }
 
         [UnityTest]
-        public IEnumerator AMouseClick_OnTheTitle_ThenTheGarage_ReachesTheRaid()
-        {
-            yield return Load();
-            Assert.AreEqual(Phase.Title, game.Phase);
-            yield return Click(Find("NEW CAMPAIGN"));
-            Assert.AreEqual(Phase.Garage, game.Phase, "the title's button took the click");
-            Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the cursor stays free in a menu");
-            yield return Click(Find("DROP IN"));
-            Assert.AreEqual(Phase.Splash, game.Phase, "the garage's Drop in opens the drop splash");
-            Assert.IsFalse(game.Campaign.Save.InRaid, "nothing is marked in-raid during the splash");
-            yield return new WaitForSecondsRealtime(Hardlight.Runtime.Ui.DropSplash.Hold + 0.4f);
-            Assert.AreEqual(Phase.Raid, game.Phase, "the splash drops in by itself: no second button");
-            Assert.IsTrue(game.Campaign.Save.InRaid);
-        }
-
-        [UnityTest]
-        public IEnumerator Enter_OnDropIn_ThenNoSecondConfirm_ReachesTheRaid()
+        public IEnumerator AMouseClick_OnTheGarageCta_OpensTheCityMap()
         {
             yield return Load();
             game.NewCampaign(); game.ShowGarage();
             for (int i = 0; i < 3; i++) yield return null;
-            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(Find("DROP IN").gameObject);
+            Assert.AreEqual(Phase.Garage, game.Phase);
+            Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the cursor stays free in a menu");
+            yield return Click(Named(Hardlight.Runtime.Ui.GarageScreen.CtaName));
+            Assert.AreEqual(Phase.CityMap, game.Phase, "GDD-D222: TO METR0NIKS opens the city map (START is there)");
+            Assert.IsFalse(game.Campaign.Save.InRaid, "nothing is marked in-raid");
+        }
+
+        [UnityTest]
+        public IEnumerator Enter_OnTheGarageCta_OpensTheCityMap()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage();
+            for (int i = 0; i < 3; i++) yield return null;
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(Named(Hardlight.Runtime.Ui.GarageScreen.CtaName).gameObject);
             yield return null;
             PressAndRelease(keyboard.enterKey);
             for (int i = 0; i < 3; i++) yield return null;
-            Assert.AreEqual(Phase.Splash, game.Phase, "Enter on DROP IN shows the splash");
-            float t0 = Time.realtimeSinceStartup;
-            while (game.Phase == Phase.Splash && Time.realtimeSinceStartup - t0 < 5f) yield return null;
-            Assert.AreEqual(Phase.Raid, game.Phase, "and the raid starts with no second press");
-            // the splash holds DropSplash.Hold, then the raid is built: about 1.1 s in the Editor (the district, views and the nav), so 2.5 s of
-            // margin is honest; the old 1 s failed on the tree before the S4 merge too (verifier 2026-11-16)
-            Assert.LessOrEqual(Time.realtimeSinceStartup - t0, Hardlight.Runtime.Ui.DropSplash.Hold + 2.5f);
+            Assert.AreEqual(Phase.CityMap, game.Phase, "GDD-D222: Enter on TO METR0NIKS opens the city map, no splash");
         }
 
         // Verifier F1: the main Enter key extracts on UPLINK READY, and that same press must not also press BACK TO THE GARAGE on the receipt.

@@ -8,7 +8,8 @@ namespace Hardlight.Runtime.Ui
     // Dao's webcam feed, top left of the city map (GDD-D222 (2), kr0 2026-11-30: "move the dao webcam feed icon to top left of the city
     // map"). The garage's feed look (ASSET-082 canon garage-feed-dao-v1: the painted portrait cropped to the box, scanlines, a red REC dot)
     // with a DAO strip under it, like a Transmission's webcam. A click replays his city map line (HlGame.OpeningLines.Dao) when no other
-    // transmission is up. View only: the greeting's once-a-campaign rule and his 30 scrap are HlGame's (DaoGreetTick, Campaign.MeetDao).
+    // transmission is up. Solo only: in co-op the feed is hidden (Dao greets solo campaigns). View only: the greeting's once-a-campaign
+    // rule is HlGame's (DaoGreetTick, Opening.DaoMet); no scrap comes with it (kr0 2026-11-30).
     public sealed class DaoFeed : MonoBehaviour
     {
         /// The feed's centre and size on the 1920 x 1080 map canvas: inside the map viewport's top left corner, under the CITY MAP title,
@@ -16,20 +17,25 @@ namespace Hardlight.Runtime.Ui
         public static readonly Vector2 At = new Vector2(-820f, 340f), Size = new Vector2(220f, 150f);
         public const float VideoH = 118f;
 
-        Func<bool> canReplay; Action replay;
+        Func<bool> canReplay; Action replay; CanvasGroup group;
+        /// True while the feed shows (solo; hidden in co-op).
+        public bool Shown => group == null || group.alpha > 0f;
+        /// Shows the feed only in a solo campaign.
+        public void Apply() { bool on = canReplay == null || canReplay(); if (group != null) { group.alpha = on ? 1f : 0f; group.blocksRaycasts = on; group.interactable = on; } }
         RawImage pic; Image rec;
         public Button Button { get; private set; }
         public RectTransform Rect => (RectTransform)transform;
         /// The portrait the feed shows (null when the art is missing: the initials show).
         public Texture Portrait => pic != null ? pic.texture : null;
 
-        /// Builds the feed on the city map's root. replay says Dao's line again; canReplay is false while another transmission is up.
+        /// Builds the feed on the city map's root. replay says Dao's line again; solo is false in co-op (the feed hides) and with no campaign.
         public static DaoFeed Build(RectTransform root, Func<bool> canReplay, Action replay)
         {
             DaoFeed f = null;
             var b = HlUi.Button(root, "", At, Size, new Color(0, 0, 0, 0.001f), () => f.Press(), GarageScreen.MinText, false);
             b.name = "DaoFeed";
             f = b.gameObject.AddComponent<DaoFeed>(); f.Button = b; f.canReplay = canReplay; f.replay = replay;
+            f.group = b.gameObject.AddComponent<CanvasGroup>(); f.Apply();
             f.BuildFace();
             return f;
         }
@@ -61,6 +67,7 @@ namespace Hardlight.Runtime.Ui
 
         void LateUpdate()
         {
+            Apply();
             float t = Time.unscaledTime;
             bool blink = Mathf.Repeat(t, 1.2f) < 0.8f;
             if (rec != null && rec.enabled != blink) rec.enabled = blink;

@@ -89,7 +89,6 @@ namespace Hardlight.Runtime.Ui
         /// The garage's loadout keys on PARTS (r4).
         public static string GarageKeys => Loc.T("pw.keysparts");
         public static string GarageKeysPowers => Loc.T("pw.keyspowers");
-        public static string GarageKeysTabs => Loc.T("pw.keystabs");
         /// The action button on an empty slot that is already empty (r4 pass 2: not "FITTED").
         public static string EmptySlot => Loc.T("pw.emptyslot");
         public static string ScrapChip(int n) => Loc.T("pw.scrapchip", n);

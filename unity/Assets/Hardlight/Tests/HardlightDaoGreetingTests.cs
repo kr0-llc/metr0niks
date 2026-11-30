@@ -65,6 +65,16 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, game.Campaign.Save.Bank, "a replay from his feed pays nothing");
         }
 
+        [Test] public void DaosFeed_HidesInCoop()
+        {
+            root = new GameObject("feed root", typeof(RectTransform));
+            bool solo = false; int replays = 0;
+            var feed = DaoFeed.Build((RectTransform)root.transform, () => solo, () => replays++);
+            Assert.IsFalse(feed.Shown, "co-op: hidden"); feed.Press(); Assert.AreEqual(0, replays, "and a click does nothing");
+            solo = true; feed.Apply();
+            Assert.IsTrue(feed.Shown); feed.Press(); Assert.AreEqual(1, replays);
+        }
+
         [Test] public void ToMetr0niks_OpensTheCityMap_WithAndWithoutAnOpInProgress()
         {
             var c = WithOpening(Opening.All);

@@ -314,7 +314,8 @@ namespace Hardlight.Tests
             WithGarage((g, s) =>
             {
                 var c = g.Campaign;
-                Assert.IsNull(c.StartOp(Ops.FirstLight, 7)); c.Save.OpState.Step = 1; Assert.IsFalse(c.CanRefit(), "an op that has moved on");
+                c.Save.OpState.InOp = true; c.Save.OpState.Op = 2; c.Save.OpState.Step = 2;   // op 2's Strike: an op that has moved on (any route length)
+                Assert.IsFalse(c.CanRefit(), "an op that has moved on");
                 s.Refresh(); int bank = c.Save.Bank;
                 System.Linq.Enumerable.First(s.Rows, r => r.name == "Row rail").onClick.Invoke();
                 Assert.IsFalse(s.ActionButton.interactable, "the refit rule shuts BUY too");
