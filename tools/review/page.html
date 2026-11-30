@@ -940,7 +940,17 @@ async function copyText(btn, text) {
   catch (e) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} btn.textContent = ok ? 'Copied' : 'Select and copy'; ta.remove(); }
   setTimeout(() => { btn.textContent = 'Copy markdown'; }, 1600);
 }
+// On the PC desk the lore agent runs on the server (POST /api/ask: claude -p with read-only tools in the repo).
+async function askServer(q) {
+  const history = chat.slice(0, -1).slice(-8).map(m => ({ role: m.role, text: m.text }));
+  const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: JSON.stringify({ question: q, history }) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw Object.assign(new Error(j.code === 'not_logged_in' ? 'Claude Code is not signed in on the PC. Run claude setup-token there once (see tools/desk/README.md).' : (j.error || 'HTTP ' + r.status)), { code: r.status === 429 ? 'rate_limited' : j.code });
+  const st = splitTags(j.text);
+  return { text: st.text, tags: st.tags, sources: j.sources || [], model: 'Claude Code on the PC' };
+}
 async function askAgent(q, out) {
+  if (SERVER) { out.textContent = 'Searching the repo on the PC… (about 20 to 60 s)'; return askServer(q); }
   if (!sampler) { try { sampler = await window.claude?.use?.('sample'); } catch (e) { sampler = null; } }
   if (!sampler) throw new Error('Asking Claude only works with the desk open signed in to claude.ai');
   await loadRag();
@@ -958,7 +968,7 @@ async function askAgent(q, out) {
 function askPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   box.append(el('h2', { class: 'vh' }, 'Ask the lore agent'));
-  if (SERVER) { box.append(el('div', { class: 'empty' }, 'The lore agent arrives in M2 on this desk (it will run on this PC). Until then, ask in a thread or run npm run lore:ask in the repo.')); return box; }
+  if (SERVER && !D.ask) { box.append(el('div', { class: 'empty' }, 'The lore agent is off on this desk (DESK_ASK=0). Ask in a thread or run npm run lore:ask in the repo.')); return box; }
   box.append(el('p', { class: 'how', style: 'margin:0' }, 'Ask about the world, the rules or the art. Claude searches the same files the crew\'s RAG reads (lore, GDD and TDD, specs, decisions, your verdicts) and cites them. Answers are not canon: to change lore or a rule, mark it on the desk or tell a thread.'));
   const log = el('div', { class: 'chat', 'aria-live': 'polite' });
   const bubble = m => {

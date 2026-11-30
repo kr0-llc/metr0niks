@@ -1,4 +1,4 @@
-// tools/desk (Project Desk M1): path guard, Cloudflare Access JWT check, URL-mode desk data, and the server end to end.
+// tools/desk (Project Desk): path guard, Cloudflare Access JWT check, Tailscale logins, the lore agent endpoint, URL-mode desk data, and the server end to end.
 // Dependency-free (node:crypto keys, node:http); thumbnails are off here (no Pillow needed), so ?w= serves the original.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import { ROOT } from '../../tools/rag/lib.mjs';
 import { resolveMedia, createThumbs, typeHeaders } from '../../tools/desk/media.mjs';
 import { createAccessVerifier, teamOrigin } from '../../tools/desk/access.mjs';
-import { createDesk, hostAllowed, checkExposure, watchTree } from '../../tools/desk/server.mjs';
+import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } from '../../tools/desk/server.mjs';
+import { createAsk } from '../../tools/desk/ask.mjs';
 import { buildData, collect } from '../../tools/review/build.mjs';
 
 let n = 0;
@@ -121,15 +122,15 @@ ok(Object.values(D.served).every(u => u.startsWith('/media/') && /\.(glb|gltf)$/
 ok(D.items.filter(i => i.kind === 'audio').every(i => i.audio.served.startsWith('/media/')), 'audio served from /media/');
 
 // ---------- the server ----------
-assert.throws(() => checkExposure(['desk.example.com'], null), /Access is not configured/); n++;
+assert.throws(() => checkExposure(['desk.example.com'], null), /nor Tailscale is configured/); n++;
 assert.throws(() => createDesk({ root: repo, hosts: ['desk.example.com'], thumbs: createThumbs(path.join(tmp, 't0'), { workers: 0 }), watch: false }), /Access/); n++;
 ok((() => { checkExposure([], null); checkExposure(['desk.example.com'], verify); return true; })(), 'localhost without Access, or a tunnel host with Access, is fine (F2)');
 
-const get = (srv, p, { method = 'GET', headers = {} } = {}) => new Promise((resolve, reject) => {
+const get = (srv, p, { method = 'GET', headers = {}, body = null } = {}) => new Promise((resolve, reject) => {
   const r = http.request({ host: '127.0.0.1', port: srv.address().port, path: p, method, headers }, res => {
     const chunks = []; res.on('data', c => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
   });
-  r.on('error', reject); r.end();
+  r.on('error', reject); r.end(body);
 });
 const thumbsOff = createThumbs(path.join(tmp, 'thumbs'), { workers: 0 });
 const srv = createDesk({ root: ROOT, thumbs: thumbsOff, watch: false });
@@ -224,6 +225,33 @@ try {
   h = await get(locked, '/healthz', { headers: { 'Cf-Access-Jwt-Assertion': sign(good) } });
   ok('commit' in JSON.parse(h.body.toString()), 'Access on: /healthz details with a token');
 } finally { locked.close(); }
+
+// Tailscale mode: the ts.net host needs an allowed Tailscale-User-Login; localhost passes; the lore agent is same-origin only.
+const ts = tailscaleFromEnv({ DESK_TAILSCALE_USERS: ' Owner@Example.com ' });
+ok(ts.has('owner@example.com') && tailscaleFromEnv({}) === null, 'Tailscale logins from env');
+ok((() => { checkExposure(['kr0-home.example.ts.net'], null, ts); return true; })(), 'a ts.net host with Tailscale logins is fine');
+const prompts = [];
+const fakeAsk = createAsk({ root: ROOT, run: async prompt => { prompts.push(prompt); return { text: 'The Juggernaut is 8 m. [lore/x.md]\n\nTags: #juggernaut', ms: 5 }; } });
+const tsd = createDesk({ root: ROOT, thumbs: createThumbs(path.join(tmp, 't4'), { workers: 0 }), watch: false, tailscale: ts, hosts: ['kr0-home.example.ts.net'], data: () => ({ ...D }), ask: fakeAsk });
+await new Promise(r => tsd.listen(0, '127.0.0.1', r));
+try {
+  const H = 'kr0-home.example.ts.net';
+  ok((await get(tsd, '/', { headers: { Host: H } })).status === 403, 'Tailscale: no login is refused');
+  ok((await get(tsd, '/', { headers: { Host: H, 'Tailscale-User-Login': 'someone@else.com' } })).status === 403, 'Tailscale: another login is refused');
+  ok((await get(tsd, '/', { headers: { Host: H, 'Tailscale-User-Login': 'owner@example.com' } })).status === 200, 'Tailscale: the owner passes');
+  ok((await get(tsd, '/')).status === 200, 'Tailscale: localhost still passes');
+  const q = JSON.stringify({ question: 'How big is the Juggernaut?', history: [{ role: 'me', text: 'hi' }] });
+  ok((await get(tsd, '/api/ask', { method: 'POST', headers: { Host: H, 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: q })).status === 403, 'ask: refused without the login');
+  ok((await get(tsd, '/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: q })).status === 403, 'ask: refused without the X-Desk header (cross-site)');
+  ok((await get(tsd, '/api/ask')).status === 405, 'ask: POST only');
+  let r = await get(tsd, '/api/ask', { method: 'POST', headers: { Host: H, 'Tailscale-User-Login': 'owner@example.com', 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: q });
+  const j = JSON.parse(r.body.toString());
+  ok(r.status === 200 && /Juggernaut/.test(j.text) && Array.isArray(j.sources) && j.sources.length > 0, 'ask: answers with sources');
+  ok(prompts.length === 1 && /# Search results/.test(prompts[0]) && /How big is the Juggernaut/.test(prompts[0]) && /kr0: hi/.test(prompts[0]), 'ask: the prompt carries search results, history and the question');
+  r = await get(tsd, '/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: '{"question":""}' });
+  ok(r.status === 400, 'ask: empty question is a 400');
+  ok((await get(tsd, '/media/BOARD.md', { method: 'POST' })).status === 405, 'Tailscale: other writes stay refused');
+} finally { tsd.close(); }
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`desk: ok (${n} checks)`);
