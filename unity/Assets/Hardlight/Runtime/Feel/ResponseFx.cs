@@ -26,6 +26,16 @@ namespace Hardlight.Runtime.Feel
         public const float Stagger = 0.35f, FadeIn = 0.15f, FadeOut = 0.3f, ArriveLead = 0.4f;
         public const float HornVolume = 0.5f, HornPitch = 0.85f, HornClimb = 0.05f, DropHornVolume = 0.55f;
         public const float WhooshVolume = 0.35f, WhooshPitch = 0.7f;
+        /// GF-5: the landing ring stays this far inside the canvas edges, and below the HUD band (contract strip, toast, boss bar) at the top.
+        public const float RingEdgeX = 110f, RingBottom = 200f, RingTop = 420f, RingSize = 72f;
+
+        /// Where the landing ring sits (canvas units, bottom-left origin): the landing's screen point, or the nearest point of the inset box when
+        /// it is off screen or up in the HUD band. Behind the camera the point is flipped through the centre first.
+        public static Vector2 RingAt(Vector2 screen, bool behind, Vector2 canvas)
+        {
+            if (behind) screen = canvas - screen;
+            return new Vector2(Mathf.Clamp(screen.x, RingEdgeX, canvas.x - RingEdgeX), Mathf.Clamp(screen.y, RingBottom, canvas.y - RingTop));
+        }
 
         /// The event-to-cue map for the responses: the drop's roster keeps the wave-1 horn; a splice's response a lower horn climbing per roster;
         /// the cancel at the activation nothing. No shake or flash: the splice's own click and the activation's thud carry those beats.
@@ -107,6 +117,9 @@ namespace Hardlight.Runtime.Feel
         }
 
         HlRunner runner; HlFeel feel; Raid seen; Material mat;
+        Canvas ringCanvas; RectTransform ringCanvasRt; UnityEngine.UI.Image[] rings;
+        /// The landing ring of volley i, in canvas units, while it shows (tests); null when not.
+        public Vector2? RingPosition(int i) => rings != null && i < rings.Length && rings[i] != null && rings[i].gameObject.activeSelf ? rings[i].rectTransform.anchoredPosition : (Vector2?)null;
         readonly Volley[] volleys = new Volley[ResponseFeel.MaxVolleys];
         int serial;
 
@@ -177,6 +190,36 @@ namespace Hardlight.Runtime.Feel
             float dt = Time.unscaledDeltaTime;
             bool hide = HlPhoto.On;
             foreach (var v in volleys) if (v != null && v.Live) Step(v, dt, hide);
+            DrawRings(hide);
+        }
+
+        // GF-5: a ring where each live response lands, held inside the screen and under the HUD band, so a landing 60 to 100 m out still has a mark in view.
+        void DrawRings(bool hide)
+        {
+            var cam = runner != null ? runner.Cam : null;
+            if (ringCanvas == null)
+            {
+                if (cam == null) return;
+                ringCanvas = HlUi.Canvas("HlResponseRings", 22); ringCanvas.transform.SetParent(transform, false); ringCanvasRt = (RectTransform)ringCanvas.transform;
+                var gr = ringCanvas.GetComponent<UnityEngine.UI.GraphicRaycaster>(); if (gr != null) gr.enabled = false;
+                rings = new UnityEngine.UI.Image[volleys.Length];
+            }
+            var size = ringCanvasRt.rect.size; float sc = Mathf.Max(0.01f, ringCanvas.scaleFactor);
+            for (int i = 0; i < volleys.Length; i++)
+            {
+                var v = volleys[i]; bool on = !hide && cam != null && v != null && v.Live && v.Cancel < 0f && v.N > 0 && ResponseFeel.Alpha(v.Age, v.Delay) > 0.001f;
+                if (rings[i] == null)
+                {
+                    if (!on) continue;
+                    var im = HlUi.Img(ringCanvas.transform, "ResponseRing " + i, HlUi.Ring, HlPalette.GovGlow, Vector2.zero, Vector2.one * ResponseFeel.RingSize, new Vector2(0.5f, 0.5f));
+                    im.rectTransform.anchorMin = im.rectTransform.anchorMax = Vector2.zero; rings[i] = im;
+                }
+                if (rings[i].gameObject.activeSelf != on) rings[i].gameObject.SetActive(on);
+                if (!on) continue;
+                var sp = cam.WorldToScreenPoint(v.Land);
+                rings[i].rectTransform.anchoredPosition = ResponseFeel.RingAt(new Vector2(sp.x, sp.y) / sc, sp.z < 0f, size);
+                var c = HlPalette.GovGlow; c.a = ResponseFeel.Alpha(v.Age, v.Delay); rings[i].color = c;
+            }
         }
 
         void Step(Volley v, float dt, bool hide)

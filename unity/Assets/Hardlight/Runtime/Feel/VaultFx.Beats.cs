@@ -194,7 +194,7 @@ namespace Hardlight.Runtime.Feel
                 counter.horizontalOverflow = HorizontalWrapMode.Overflow;
                 var rt = counter.rectTransform; rt.anchorMin = rt.anchorMax = Vector2.zero;
             }
-            counter.text = VaultFeel.CubesText(v.Cubes); counterAt = at + Vector3.up * 2f; counterAge = 0f;
+            counter.text = VaultFeel.CubesText(v.Cubes); counterAt = at + Vector3.up * 2f; counterAge = -VaultFeel.CounterDelay;
             counter.gameObject.SetActive(false);
             UiSfx.Play(Sfx.Scrap, 0.55f, 0.8f);
             if (mine) { beatAge = 0f; beatGain = VaultFeel.BeatScale(FeelSettings.Reduced); }
@@ -204,10 +204,11 @@ namespace Hardlight.Runtime.Feel
         {
             var cam = runner != null ? runner.Cam : null;
             bool mapOpen = runner != null && runner.Net != null && runner.Net.Open;
-            if (counterAge >= 0f && counter != null)
+            if (counterAge > -1f && counter != null)   // -1 is off; from -CounterDelay it waits its stagger (GF-8)
             {
                 counterAge += dt;
-                if (counterAge >= VaultFeel.CounterLife || cam == null) { counterAge = -1f; counter.gameObject.SetActive(false); }
+                if (counterAge < 0f) { }
+                else if (counterAge >= VaultFeel.CounterLife || cam == null) { counterAge = -1f; counter.gameObject.SetActive(false); }
                 else
                 {
                     var sp = cam.WorldToScreenPoint(counterAt);

@@ -275,7 +275,8 @@ namespace Hardlight.Runtime
             var err = Campaign.LeaveRestStop(StopIsCoop);
             if (err != null) return err;
             Save(Campaign.Save);
-            DropIn();
+            if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // GF-1: the same splash rule as the city map's START
+            else DropIn();
             return null;
         }
 

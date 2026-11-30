@@ -282,6 +282,7 @@ namespace Hardlight.Runtime
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
             run.Rules = keptRules;
             AfterOpStart(true);
+            if (run.Hud != null) run.Hud.ClearToast();   // GF-7
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
             title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;

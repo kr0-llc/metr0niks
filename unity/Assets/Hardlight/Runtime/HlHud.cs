@@ -853,6 +853,8 @@ namespace Hardlight.Runtime
         /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line (op 2 playtest: OVERHEATED sat on the clock).
         public const float ToastH = 56f;
         public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
+        /// GF-7: a raid's start clears the last raid's toast ("Left on the floor: n" must not greet the next drop).
+        public void ClearToast() { toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
         void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
 
         // GF-3 (build): a Perfect latch on a drone at 40 m lands at the frame edge and its halo is lost: while the winch stun runs and the
