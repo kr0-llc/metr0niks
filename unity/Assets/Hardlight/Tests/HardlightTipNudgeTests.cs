@@ -324,5 +324,43 @@ namespace Hardlight.Tests
             var t = New().TextOf(TipId.Boss);
             StringAssert.DoesNotContain("boss", t.ToLowerInvariant()); StringAssert.DoesNotContain("'", t);
         }
+
+        // ---- GDD-D213 (5): First Light's beats teach moving, jets and dash, the gun and the heavy
+
+        [Test] public void Training_QuietsTheMoveNudge()
+        {
+            var s = New(); var v = V(moving: false); v.Training = true;
+            Run(s, v, TipNudges.IdleMove + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_QuietsTheFireAndHeavyNudges()
+        {
+            var s = New(); var v = V(enemy: true); v.Training = true;
+            Run(s, v, TipNudges.HeavyAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_QuietsTheJumpDashNudge()
+        {
+            var s = New(); var v = V(); v.Training = true;
+            Run(s, v, TipNudges.JumpDashAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_EndsATaughtNudgeAlreadyUp()
+        {
+            var s = New(); Run(s, V(moving: false), TipNudges.IdleMove + 0.2f);
+            Assert.AreEqual(TipId.Move, s.CurrentId, "self-test");
+            var v = V(moving: false); v.Training = true; s.Observe(v, Dt);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_LeavesTheOtherTipsAlone()
+        {
+            var s = New(); var v = V(trace: true); v.Training = true;
+            Run(s, v, TipNudges.TraceAfter + 1f);
+            Assert.AreEqual(TipId.Trace, s.CurrentId);
+        }
     }
 }

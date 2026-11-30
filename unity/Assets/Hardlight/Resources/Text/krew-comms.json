@@ -420,6 +420,150 @@
         "faction.government",
         "place.extraction-point"
       ]
+    },
+    {
+      "event": "TutMove",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Pilot. Only mech we have. Walk to the mark."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutMoveHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Twenty-five metres. WASD. The mark is lit."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutJetDash",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Space for jets, Shift to dash. One of each."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutJetDashHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Two keys. Space, then Shift. Even security manages that."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutShoot",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Two riot drones ahead. Left mouse. Put them down."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutShootHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Two drones, one trigger. Aim and hold left mouse."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutHeavy",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "State walker. Hold right mouse. Let go on the ring."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutHeavyMiss",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Missed. One second. Again."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutHeavyHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Seven metres. Hold right mouse. Release as the ring closes."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutBox",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Our junction box. Hold E. Two and a half seconds."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutBoxHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Walk up to the box. Hold E. Lamps go pink."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutDone",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Street is ours. Three State cameras. One mech. Break them."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
     }
   ]
 }

@@ -169,7 +169,7 @@ namespace Hardlight.Runtime.Mission
             for (int i = 0; i < camMarks.Count; i++)
             {
                 var k = camMarks[i];
-                bool show = cam != null && i < cs.Count && !cs[i].Broken && raid.State == RaidState.Playing;
+                bool show = cam != null && i < cs.Count && !cs[i].Broken && raid.State == RaidState.Playing && raid.LibCamsShown;   // GDD-D213: First Light's box reveals them
                 if (k.Rt.gameObject.activeSelf != show) k.Rt.gameObject.SetActive(show);
                 if (!show) continue;
                 var c = cs[i];

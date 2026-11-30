@@ -57,7 +57,16 @@ namespace Hardlight.Runtime
             return s.IsOp && p != null && p.InOp && p.Op == s.OpId && (p.Sweep || p.StepPaid(s.OpId, s.Step));
         }
         /// <summary>The spec the op flow builds for `s` on campaign `c` (both callers: the solo drop and the co-op room op): a Sweep share lights no Krew pickup.</summary>
-        public static RaidSpec SpecFor(Campaign c, OpStamp s) => SpecFor(s, SweepShare(c, s));
+        public static RaidSpec SpecFor(Campaign c, OpStamp s) => SpecFor(c, s, false);
+        /// <summary>The same for a solo drop (solo true): GDD-D213, a solo pilot's first First Light trains (Opening.Trains: op 1 step 0, no Sweep,
+        /// the Trained bit clear). The room op passes false: co-op never trains.</summary>
+        public static RaidSpec SpecFor(Campaign c, OpStamp s, bool solo)
+        {
+            bool sweep = SweepShare(c, s);
+            var spec = SpecFor(s, sweep);
+            if (spec != null && spec.Kind == RaidKind.Liberation && c != null && Opening.Trains(c.Save.Opening, solo, s.OpId, s.Step, sweep || c.Progress != null && c.Progress.Sweep)) spec.Tutorial = true;
+            return spec;
+        }
 
         /// GDD-D185 (2): the facts the modifier pools read for a mission of district d (MissionMods.Fits): the spec the step builds (SpecFor:
         /// its profile and its furnace draft) and the spans and band-3 deck of the district that spec builds (CampaignExtensions.DistrictFacts).

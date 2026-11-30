@@ -33,6 +33,9 @@ namespace Hardlight.Runtime.Ui
         public Button SaveCode { get; private set; }
         public Button TipsToggle { get; private set; }
         public Button TipsReset { get; private set; }
+        /// GDD-D213 (4): SKIP TRAINING, shown only while First Light's beats run (HlGame.Training); ends them and marks the pilot trained.
+        public Button SkipTraining { get; private set; }
+        public bool SkipTrainingShown => SkipTraining != null && SkipTraining.gameObject.activeSelf;
         public Button SettingsButton => settings;
         public GameObject Default => resume.gameObject;
         public bool Confirming { get; private set; }
@@ -70,6 +73,8 @@ namespace Hardlight.Runtime.Ui
             // Teaching (GDD-D90): "Show tips" switches the moment tips; "Reset tips" lets the seen ones show again
             TipsToggle = HlUi.Word(menu, "", new Vector2(-110, -262), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
             TipsReset = HlUi.Word(menu, Loc.T("pz.tipsreset"), new Vector2(120, -262), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
+            SkipTraining = LocBind.Bind(HlUi.Word(menu, Loc.T("pz.skiptraining"), new Vector2(0, -214), () => game?.SkipTraining(), 32, PInk.Pink, false), "pz.skiptraining");
+            SkipTraining.gameObject.SetActive(false);
 
             // middle: the contract note and the save code
             Card = HlUi.Img(Root, "Contract", HlUi.Panel, HlUi.Note, new Vector2(20, 205), new Vector2(580, 430), Mid).rectTransform;
@@ -167,6 +172,7 @@ namespace Hardlight.Runtime.Ui
             Confirming = on;
             abandon.gameObject.SetActive(!on); settings.gameObject.SetActive(!on);
             TipsToggle.gameObject.SetActive(!on); TipsReset.gameObject.SetActive(!on);
+            SkipTraining.gameObject.SetActive(!on && game != null && game.Training);
             Warning.gameObject.SetActive(on); confirm.gameObject.SetActive(on); keep.gameObject.SetActive(on);
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(on ? keep.gameObject : resume.gameObject);
@@ -178,6 +184,7 @@ namespace Hardlight.Runtime.Ui
         {
             var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
+            { bool sk = !Confirming && !net && r.TutActive; if (SkipTraining.gameObject.activeSelf != sk) SkipTraining.gameObject.SetActive(sk); }   // GDD-D213: solo, while the beats run
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? Loc.T("pz.keepsrunning", r.Mechs[me].Armor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : NetLineFor(pausedBy);
             string where = WhereLine(r, game != null ? game.RaidOp : OpStamp.None);   // canon pause-v1: no seed

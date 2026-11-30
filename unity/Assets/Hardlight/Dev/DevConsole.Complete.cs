@@ -42,6 +42,7 @@ namespace Hardlight.Dev
             { "check", (w, i) => i == 1 ? new[] { "stall", "watch" } : i == 2 && Prev(w, i) == "watch" ? new[] { "on", "off" } : null },
             { "tune", (w, i) => i == 1 ? new[] { "reset", "MechScale", "GunRange", "DroneSight", "DroneRange", "WalkerEngage" } : null },
             { "cast", (w, i) => i == 1 ? Powers : i == 2 ? new[] { "ahead" } : null },
+            { "tutorial", (w, i) => i == 1 ? new[] { "on", "skip", "beat" } : i == 2 && Prev(w, i) == "beat" ? new[] { "1", "2", "3", "4", "5" } : null },
             { "libcams", (w, i) => i == 1 ? new[] { "break" } : i == 2 && Prev(w, i) == "break" ? new[] { "all", "0", "1", "2" } : null },
             { "relays", (w, i) => i == 1 ? new[] { "splice", "tp" } : i == 2 ? (Prev(w, i) == "splice" ? new[] { "all", "0", "1", "2", "3" } : Prev(w, i) == "tp" ? new[] { "0", "1", "2", "3" } : null) : null },
             { "tp", (w, i) => i == 1 ? new[] { "pod", "enemy" } : null },

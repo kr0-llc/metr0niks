@@ -16,6 +16,7 @@ namespace Hardlight.Runtime
         public bool TraceReady;   // Trace (R) is off cooldown and the meter covers it
         public bool CanCast;      // the meter covers at least one power in the hand
         public bool Beaming;      // the plasma cutter is burning (its heavy has no Heavy event)
+        public bool Training;     // GDD-D213 (5): First Light's beats run: the move, jump-dash, fire and heavy nudges stay quiet (the beats teach them)
     }
 
     // Training nudges (GDD-D106, kr0 2026-11-13: "let the user explore features and if they haven't used them or there is a specific
@@ -136,14 +137,15 @@ namespace Hardlight.Runtime
             mapT = v.CanCast && v.InMap ? mapT + dt : 0f;
             // a nudge on screen whose moment has passed goes (the map closed under the cast nudge)
             if (current == TipId.NetsightCast && !v.InMap) End();
+            if (v.Training && current.HasValue && Taught(current.Value)) End();   // GDD-D213 (5): a beat teaches it now
             if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0) return;
             while (moments.Count > 0) { var mo = moments.Dequeue(); if (krew[(int)mo]) continue; Show(mo, MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
             // each branch falls through when its nudge is refused (seen or used), so a spent one never blocks the rest
-            if (idle >= IdleMove && Offer(TipId.Move)) { }
-            else if (enemyT >= FireAfter && Offer(TipId.Fire)) { }
-            else if (hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
-            else if (canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
+            if (!v.Training && idle >= IdleMove && Offer(TipId.Move)) { }
+            else if (!v.Training && enemyT >= FireAfter && Offer(TipId.Fire)) { }
+            else if (!v.Training && hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
+            else if (!v.Training && canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
             else if (quietT >= TraceAfter && Offer(TipId.Trace)) { }
             else if (bwT >= NetsightAfter && Offer(TipId.Netsight)) { }
         }
@@ -170,6 +172,9 @@ namespace Hardlight.Runtime
 
         /// H hides the tips for the rest of the raid.
         public void Hide() { Hidden = true; current = null; moments.Clear(); }
+
+        /// GDD-D213 (5): the nudges First Light's beats teach (quiet while they run).
+        public static bool Taught(TipId id) => id == TipId.Move || id == TipId.JumpDash || id == TipId.Fire || id == TipId.Heavy;
 
         // ---- internals
 
