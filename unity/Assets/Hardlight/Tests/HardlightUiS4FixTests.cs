@@ -264,6 +264,46 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(cgo); }
         }
 
+        // kr0 2026-11-30: the styled 0 gets a dark rim on a pink button only.
+        static SlashedZero StyledOnButton(Transform canvas, Color button)
+        {
+            var b = HlUi.Button(canvas, "", Vector2.zero, new Vector2(600, 90), button, () => { }, 64);
+            var t = Brand.Style(b.GetComponentInChildren<Text>(), PlayerWords.ToMetr0niks);
+            Canvas.ForceUpdateCanvases(); t.SetVerticesDirty(); Canvas.ForceUpdateCanvases();
+            return t.GetComponent<SlashedZero>();
+        }
+
+        [Test]
+        public void ThePinkZero_GetsADarkRim_OnAPinkButton()
+        {
+            var cgo = new GameObject("canvas", typeof(Canvas)); cgo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            try
+            {
+                var sz = StyledOnButton(cgo.transform, Hardlight.InkKit.Ink.Pink);
+                Assert.IsTrue(sz.OnPinkButton());
+                if (sz.Slashes == 0) Assert.Inconclusive("the canvas built no mesh in this batch run");
+                Assert.IsTrue(sz.Rimmed, "TO METR0NIKS: the 0 carries its ink rim");
+            }
+            finally { Object.DestroyImmediate(cgo); }
+        }
+
+        [Test]
+        public void ThePinkZero_HasNoRim_OffAPinkButton()
+        {
+            var cgo = new GameObject("canvas", typeof(Canvas)); cgo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            try
+            {
+                var sz = StyledOnButton(cgo.transform, HlUi.Dark);
+                Assert.IsFalse(sz.OnPinkButton());
+                if (sz.Slashes == 0) Assert.Inconclusive("the canvas built no mesh in this batch run");
+                Assert.IsFalse(sz.Rimmed, "a dark button: the 0 stays as it was");
+                var label = Brand.Style(HlUi.Label(cgo.transform, "", 60, HlUi.Paper, new Vector2(0, 200), new Vector2(600, 90), TextAnchor.MiddleLeft, true, 2f), Brand.WordmarkCaps);
+                Canvas.ForceUpdateCanvases(); label.SetVerticesDirty(); Canvas.ForceUpdateCanvases();
+                Assert.IsFalse(label.GetComponent<SlashedZero>().Rimmed, "a plain label: no rim");
+            }
+            finally { Object.DestroyImmediate(cgo); }
+        }
+
         [Test]
         public void GarageWallSign_CarriesTheSlash()
         {

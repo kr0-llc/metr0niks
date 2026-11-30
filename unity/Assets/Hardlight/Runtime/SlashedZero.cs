@@ -11,6 +11,9 @@ namespace Hardlight.Runtime
     // the slash goes BEHIND the 0 ("the slash should be behind"; it read as a bean when drawn over the ring), so the bars are siblings placed
     // just under the Text in its parent, not children, and the ring draws over them with the slash showing through the hole and poking past
     // the top and bottom. They follow every layout, alignment and best-fit size, and the mesh is not touched.
+    // kr0 2026-11-30: on a pink button (TO METR0NIKS) the pink 0 vanished into the pink, so there the 0 gets a dark rim: ink copies of its
+    // glyph, offset in 8 directions by RimK of its height, drawn behind it (0.2: thinner was lost under the text outline). Only when the nearest Button's image is Brand pink; elsewhere the
+    // 0 stays as it was.
     [RequireComponent(typeof(Text))]
     public sealed class SlashedZero : BaseMeshEffect
     {
@@ -26,14 +29,22 @@ namespace Hardlight.Runtime
         /// The pink glyph boxes (Text-local units) the last mesh build found: one per styled 0. For tests.
         public IReadOnlyList<Rect> Zeros => zeros;
         public int Slashes => zeros.Count;
+        /// The dark rim's width as a share of the 0's height, and whether the last mesh build drew it (on a pink button only).
+        public const float RimK = 0.2f;
+        public bool Rimmed { get; private set; }
+        static readonly List<UIVertex> rim = new List<UIVertex>();
+        static readonly Vector2[] RimDirs = { new Vector2(1, 0), new Vector2(-1, 0), new Vector2(0, 1), new Vector2(0, -1), new Vector2(0.7071f, 0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, -0.7071f) };
+        /// True when this Text sits on a pink button (its nearest Button's image is Brand pink).
+        public bool OnPinkButton() { var b = GetComponentInParent<Button>(true); var img = b != null ? b.targetGraphic as Image : null; return img != null && IsPink(img.color); }
 
         public static bool IsPink(Color32 c) => Mathf.Abs(c.r - PinkVert.r) <= 3 && Mathf.Abs(c.g - PinkVert.g) <= 3 && Mathf.Abs(c.b - PinkVert.b) <= 3;
 
         public override void ModifyMesh(VertexHelper vh)
         {
-            zeros.Clear(); dirty = true;
+            zeros.Clear(); dirty = true; Rimmed = false;
             if (!IsActive() || vh.currentVertCount == 0) return;
             stream.Clear(); vh.GetUIVertexStream(stream);
+            bool pinkButton = OnPinkButton(); rim.Clear();
             for (int q = 0; q + 5 < stream.Count; q += 6)
             {
                 bool pink = true;
@@ -44,8 +55,17 @@ namespace Hardlight.Runtime
                     if (!IsPink(v.color)) { pink = false; break; }
                     x0 = Mathf.Min(x0, v.position.x); x1 = Mathf.Max(x1, v.position.x); y0 = Mathf.Min(y0, v.position.y); y1 = Mathf.Max(y1, v.position.y);
                 }
-                if (pink && x1 > x0 && y1 > y0) zeros.Add(Rect.MinMaxRect(x0, y0, x1, y1));
+                if (pink && x1 > x0 && y1 > y0)
+                {
+                    zeros.Add(Rect.MinMaxRect(x0, y0, x1, y1));
+                    if (pinkButton)
+                    {
+                        float w = (y1 - y0) * RimK; Color32 ink = Hardlight.InkKit.Ink.Ink0;
+                        foreach (var d in RimDirs) for (int k = 0; k < 6; k++) { var v = stream[q + k]; v.position += (Vector3)(d * w); v.color = ink; rim.Add(v); }
+                    }
+                }
             }
+            if (rim.Count > 0) { rim.AddRange(stream); vh.Clear(); vh.AddUIVertexTriangleStream(rim); Rimmed = true; }   // the rim first: behind every glyph
         }
 
         // the bars move after the mesh is built (never during a canvas rebuild)
