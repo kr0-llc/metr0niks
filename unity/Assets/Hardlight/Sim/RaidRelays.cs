@@ -612,12 +612,12 @@ namespace Hardlight.Sim
         void responsesDevReset() { respPend.Clear(); RespOn = false; }
 
         /// <summary>GDD-D209: a response's drop: RespLo to RespHi from its anchor within RespCos of the line to its goal, near the anchor's floor; then
-        /// without the floor; then anywhere on the ring. Never within AroundLo of the terminal. -1 when the ring has no node (the band rule picks).</summary>
+        /// without the floor; then anywhere on the ring. Never within AroundLo of the terminal or HlTune.SpawnNear of a living mech. -1 when the ring has no node (the band rule picks).</summary>
         int pickResponse(bool walks)
         {
             float ux = RespGX - RespAX, uz = RespGZ - RespAZ, ul = (float)Math.Sqrt(ux * ux + uz * uz);
             bool cone = ul >= 1f; if (cone) { ux /= ul; uz /= ul; }
-            float lo2 = RelayTune.RespLo * RelayTune.RespLo, hi2 = RelayTune.RespHi * RelayTune.RespHi, near2 = HlTune.AroundLo * HlTune.AroundLo;
+            float lo2 = RelayTune.RespLo * RelayTune.RespLo, hi2 = RelayTune.RespHi * RelayTune.RespHi, near2 = HlTune.AroundLo * HlTune.AroundLo, mech2 = HlTune.SpawnNear * HlTune.SpawnNear;
             for (int pass = cone ? 0 : 2; pass < 3; pass++)
             {
                 cands.Clear();
@@ -629,12 +629,19 @@ namespace Hardlight.Sim
                     if (pass == 0 && Math.Abs(Nav.NY[n] - RespAY) > HlTune.AroundFloor) continue;
                     if (pass < 2 && (dx * ux + dz * uz) < RelayTune.RespCos * (float)Math.Sqrt(d2)) continue;
                     if (Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ) < near2) continue;
+                    if (mechNear(Nav.NX[n], Nav.NZ[n], mech2)) continue;   // review M1: never on or by a living mech (the splicer may walk into the arc; a partner may stand in it)
                     if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;
                     cands.Add(n);
                 }
                 if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
             }
             return -1;
+        }
+
+        bool mechNear(float x, float z, float d2)
+        {
+            foreach (var q in Mechs) if (!q.Dead && Dist2(q.X, q.Z, x, z) < d2) return true;
+            return false;
         }
 
         void HashResponses(ref StateHasher h)

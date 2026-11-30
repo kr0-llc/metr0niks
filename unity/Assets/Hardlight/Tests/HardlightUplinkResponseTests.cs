@@ -240,6 +240,98 @@ namespace Hardlight.Tests
             Assert.AreEqual(HunterTune.CapWalk, r.HunterCap, "the third splice");
         }
 
+        // Review M1 (2026-11-30): a response never lands on or by a living mech, whoever walks or stands in its arc.
+        static void NoDropNear(List<HlEvent> ev, Raid r, string who)
+        {
+            foreach (var e in ev)
+            {
+                if (e.Type != HlEv.EnemySpawn || e.B == (int)EnemyKind.Sniper) continue;   // a sniper takes its own rooftop perch
+                foreach (var q in r.Mechs)
+                {
+                    float dx = e.X - q.X, dz = e.Z - q.Z;
+                    Assert.GreaterOrEqual((float)Math.Sqrt(dx * dx + dz * dz), HlTune.SpawnNear - 4f, who + ": kind " + e.B + " by mech " + q.Idx);   // a tick pack spreads round its node
+                }
+            }
+        }
+
+        [Test]
+        public void ASoloPilotWhoWalksIntoTheArc_GetsNoDropOnIt()
+        {
+            var r = Dropped(New());
+            r.DevSpliceRelay(0, 0);
+            var call = r.Events.Find(e => e.Type == HlEv.SpliceResponse); r.Events.Clear();
+            r.DevTeleport(r.Mechs[0], call.X, call.Z);   // it dashed toward the next relay, into the arc
+            var ev = Run(r, Delay + 6 * Hz);
+            Assert.Greater(Count(ev, HlEv.EnemySpawn), 0, "the response landed");
+            NoDropNear(ev, r, "solo");
+        }
+
+        [Test]
+        public void APartnerStandingInTheArc_GetsNoDropOnIt()
+        {
+            var r = Dropped(New(1, 2));
+            r.DevSpliceRelay(0, 0);
+            var call = r.Events.Find(e => e.Type == HlEv.SpliceResponse); r.Events.Clear();
+            r.DevTeleport(r.Mechs[1], call.X, call.Z);
+            var ev = Run(r, Delay + 6 * Hz);
+            Assert.Greater(Count(ev, HlEv.EnemySpawn), 0, "the response landed");
+            NoDropNear(ev, r, "co-op");
+        }
+
+        [Test]
+        public void ASpliceByPilot1_AnchorsAtPilot1()
+        {
+            var r = Dropped(New(1, 2));
+            var g = r.Relays[0];
+            r.DevTeleport(r.Mechs[1], g.X, g.Z, g.Floor);
+            float x = r.Mechs[1].X, z = r.Mechs[1].Z;
+            r.DevSpliceRelay(0, 1);
+            Run(r, Delay + 1);
+            Assert.IsTrue(r.RespOn, "the response is landing");
+            Assert.AreEqual(x, r.RespAX, 1e-4f); Assert.AreEqual(z, r.RespAZ, 1e-4f);
+        }
+
+        [Test]
+        public void TheLastTwoOfARoster_AreMarked()
+        {
+            var r = Dropped(New());
+            r.DevSpliceRelay(0, 0);
+            Run(r, Delay + 15 * Hz);   // wave 2's roster has landed (frozen, nobody fights)
+            Assert.AreEqual(0, r.Unlanded);
+            var wave = new List<Enemy>(); foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) wave.Add(e);
+            Assume.That(wave.Count > HlTune.MarkLast, "more than two landed");
+            foreach (var e in wave) Assert.IsFalse(e.Marked, "not while more than two are left");
+            for (int i = HlTune.MarkLast; i < wave.Count; i++) { wave[i].LastBy = 0; r.DevKill(wave[i]); }
+            Run(r, 1);
+            for (int i = 0; i < HlTune.MarkLast; i++) Assert.IsTrue(wave[i].Marked, "the last two close in");
+        }
+
+        [Test]
+        public void ARosterThatDragsOn_IsMarkedAfterCloseInAfter()
+        {
+            var r = Dropped(New()); var m = r.Mechs[0];
+            r.Wave = 1;
+            var far = new List<Enemy>();
+            for (int i = 0; i < 4; i++)
+            {
+                var e = r.SpawnAt(EnemyKind.Drone, false, m.X + 200 + 3 * i, m.Z + 200); e.Dropping = false; far.Add(e);
+            }
+            Run(r, (int)((HlTune.CloseInAfter - 2f) * Hz));
+            foreach (var e in far) Assert.IsFalse(e.Marked, "not yet: more than two are left and the tail is young");
+            Run(r, 4 * Hz);
+            foreach (var e in far) Assert.IsTrue(e.Marked, "every straggler is marked so it closes in");
+        }
+
+        [Test]
+        public void EachResponse_PlansItsOwnPods()
+        {
+            var r = Dropped(New());
+            int before = r.PodsDue;
+            r.DevSpliceRelay(0, 0);
+            Run(r, Delay + 1);
+            Assert.Greater(r.PodsDue, before, "the response's pods join the ones still due");
+        }
+
         [Test]
         public void TheFoundryUplink_RunsSpliceResponsesToo()
         {
