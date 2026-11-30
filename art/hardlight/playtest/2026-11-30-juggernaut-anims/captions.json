@@ -1,0 +1,134 @@
+{
+  "title": "Juggernaut boss: every in-game animation (2026-11-30)",
+  "video": "juggernaut-animations.mp4",
+  "fps": 30,
+  "size": "1280x720",
+  "notes": [
+    "The boss alone on a plain grey floor, fixed 3/4 camera per clip; each clip holds its first and last frame for 0.5 s.",
+    "Poses are driven exactly as the game drives them, from the game's own timings; moving clips run in place.",
+    "Red warning lines and rings, dust, and other units (the grabbed drone, the target pillar) are left out.",
+    "Phase colours: back vents dim red in stage 1, amber in stage 2 (pillar slam), white-hot in stage 3 (enrage).",
+    "No death animation exists yet. Ground smash and leap have no body pose of their own yet (see their captions)."
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "file": "01_idle.mp4",
+      "start_s": 0.0,
+      "length_s": 4.0,
+      "caption": "Standing still at rest, upright, arms hanging; nothing moves."
+    },
+    {
+      "name": "land",
+      "file": "02_land.mp4",
+      "start_s": 4.0,
+      "length_s": 3.4,
+      "caption": "Falls the last few metres onto the ground, absorbs the impact in a deep knee crouch, holds it, then straightens up."
+    },
+    {
+      "name": "walk",
+      "file": "03_walk.mp4",
+      "start_s": 7.4,
+      "length_s": 5.0,
+      "caption": "Walking pace: a heavy gorilla-style knuckle-walk, body pitched forward, the big right fist planting on the ground each stride (walking in place)."
+    },
+    {
+      "name": "gallop",
+      "file": "04_gallop.mp4",
+      "start_s": 12.4,
+      "length_s": 5.0,
+      "caption": "Running pace: the same knuckle-walk sped up into a bounding gallop with a short airborne beat each stride (in place)."
+    },
+    {
+      "name": "charge",
+      "file": "05_charge.mp4",
+      "start_s": 17.4,
+      "length_s": 6.0,
+      "caption": "Wind-up crouch with the big arm drawn back, then a full-speed forward gallop, then it slows and pulls upright to recover (in place)."
+    },
+    {
+      "name": "block",
+      "file": "06_block.mp4",
+      "start_s": 23.4,
+      "length_s": 7.0,
+      "caption": "The big arm folds across the chest and its armour plates slide and swing out into a shield wall, holds it, then folds it away; the chest light opens after."
+    },
+    {
+      "name": "core open",
+      "file": "07_core_open.mp4",
+      "start_s": 30.4,
+      "length_s": 5.3,
+      "caption": "The chest vents slide apart and the glowing chest light swells and pulses; the body rears up and spreads both arms to bare the chest, then closes up."
+    },
+    {
+      "name": "pillar slam",
+      "file": "08_pillar_slam.mp4",
+      "start_s": 35.7,
+      "length_s": 5.7,
+      "caption": "Crouches and raises the big fist high overhead, holds the wind-up, then drives it down into the ground, stays bent over, and slowly pushes back up."
+    },
+    {
+      "name": "ground smash",
+      "file": "09_ground_smash.mp4",
+      "start_s": 41.4,
+      "length_s": 4.8,
+      "caption": "Stands braced for about a second (no wind-up pose of its own yet), then jolts back in a short recoil while the chest light opens."
+    },
+    {
+      "name": "grab throw",
+      "file": "10_grab_throw.mp4",
+      "start_s": 46.2,
+      "length_s": 5.2,
+      "caption": "Reaches out with the small left hand, lifts it overhead and arches back holding it, then snaps forward to throw and follows through (the hand is empty here; in the game it holds a small drone)."
+    },
+    {
+      "name": "rubble hurl",
+      "file": "11_rubble_hurl.mp4",
+      "start_s": 51.4,
+      "length_s": 4.2,
+      "caption": "Rips a slab of road out of the ground in front of it, lifts it overhead with the small hand, holds, then snaps forward to throw it."
+    },
+    {
+      "name": "roar",
+      "file": "12_roar.mp4",
+      "start_s": 55.6,
+      "length_s": 3.6,
+      "caption": "Rears back, throws both arms out wide and shakes, then settles."
+    },
+    {
+      "name": "shoulder bash",
+      "file": "13_shoulder_bash.mp4",
+      "start_s": 59.2,
+      "length_s": 3.9,
+      "caption": "From a walk it stops, rolls onto its big right shoulder and crouches low, then lunges forward with the shoulder and walks on."
+    },
+    {
+      "name": "leap",
+      "file": "14_leap.mp4",
+      "start_s": 63.1,
+      "length_s": 5.3,
+      "caption": "Stands for a second, then flies forward in a high arc and lands with a recoil while the chest light opens (no crouch or in-air pose of its own yet: the standing body travels the arc)."
+    },
+    {
+      "name": "stagger",
+      "file": "15_stagger.mp4",
+      "start_s": 68.4,
+      "length_s": 4.4,
+      "caption": "Mid-walk it is knocked off balance: rocks upright and back, arms loose, then drops back into the walk."
+    },
+    {
+      "name": "shut off",
+      "file": "16_shut_off.mp4",
+      "start_s": 72.8,
+      "length_s": 6.5,
+      "caption": "Mid-walk it flashes and powers down: colours go grey, it stops and stands slack for 3 seconds, then flashes back on and resumes walking."
+    },
+    {
+      "name": "enrage",
+      "file": "17_enrage.mp4",
+      "start_s": 79.3,
+      "length_s": 5.7,
+      "caption": "Walking normally, then switches to its angry final stage: back vents turn white-hot, the body trembles constantly and it walks faster."
+    }
+  ]
+}
