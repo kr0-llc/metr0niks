@@ -20,7 +20,11 @@ namespace SailOut.EditorTools
         public sealed class Look { public bool Fog; public FogMode Mode; public Color FogColor; public float Density, Start, End; public Material Sky; public AmbientMode Amb; public Color AmbSky, AmbEq, AmbGround; public float AmbI; public float ReflI; }
 
         // One subtree of a demo scene as a prefab with its lightmaps. Returns the prefab and the demo's look.
-        public static (GameObject prefab, Look look) Section(string scene, string subtree, string name)
+        public static (GameObject prefab, Look look) Section(string scene, string subtree, string name) => Section(scene, new[] { subtree }, name, default, null);
+
+        // Several subtrees of one demo scene as one section. `clip` (in the demo's coordinates) drops the direct children of the
+        // `clipped` subtrees whose bounds centre falls outside it: the demos hang ads and props a long way off.
+        public static (GameObject prefab, Look look) Section(string scene, string[] subtrees, string name, Rect clip, string[] clipped)
         {
             if (!AssetDatabase.IsValidFolder(SectionDir)) AssetDatabase.CreateFolder(SoSceneBuilder.LevelDir, "Sections");
             var sc = EditorSceneManager.OpenScene(Demos + scene + ".unity", OpenSceneMode.Single);
@@ -31,8 +35,27 @@ namespace SailOut.EditorTools
                 AmbSky = RenderSettings.ambientSkyColor, AmbEq = RenderSettings.ambientEquatorColor, AmbGround = RenderSettings.ambientGroundColor,
                 AmbI = RenderSettings.ambientIntensity, ReflI = RenderSettings.reflectionIntensity,
             };
-            var t = sc.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).First(x => x.name == subtree);
-            var go = t.gameObject;
+            var all = sc.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
+            GameObject go;
+            if (subtrees.Length == 1) go = all.First(x => x.name == subtrees[0]).gameObject;
+            else
+            {
+                go = new GameObject(name);
+                foreach (var st in subtrees)
+                {
+                    var t = all.FirstOrDefault(x => x && x.name == st);
+                    if (!t) { Debug.LogWarning($"[SailOut] {scene}: no {st}"); continue; }
+                    if (clipped != null && clipped.Contains(st))
+                        foreach (Transform c in t.Cast<Transform>().ToArray())
+                        {
+                            var rs = c.GetComponentsInChildren<Renderer>(true);
+                            if (rs.Length == 0) continue;
+                            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                            if (!clip.Contains(new Vector2(b.center.x, b.center.z))) Object.DestroyImmediate(c.gameObject);
+                        }
+                    t.SetParent(go.transform, true);
+                }
+            }
             // The demos' 2021 bakes do not load in Unity 6 (no lightmaps come with the scene), so a section is lit in real time and
             // keeps static batching. If a demo ever brings lightmaps, SoBakedLight carries them over (and batching is dropped for it).
             var maps = LightmapSettings.lightmaps;
@@ -115,8 +138,67 @@ namespace SailOut.EditorTools
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = "M1 slums: Neon City demo Low Town and High Town, lifted whole" };
         }
 
+        public const string M2Note = "M1 slums + M2 avenue: Neon High City's streets east of the slums";
+
+        // M2, the avenue: Neon High City's street grid (its streets, street-high fronts, bridge, decks, lights, plants and the ads its
+        // artist hung over them), lifted whole and set east of the slums with its roads at the slums' street level. The kit ground
+        // runs on under it and across the seam, a kit road joins the slums' ring road to it, and its streets get traffic.
+        [MenuItem("Metr0niks/SailOut/Rebuild M2 Avenue")]
+        public static SoLevel M2()
+        {
+            M1();
+            var av = Section("Neon High City", new[]
+            {
+                "NEON CITY", "ENV_Streets", "ENV_StreetHigh", "ENV_BridgePlatform", "ENV_PlatformLow",
+                "StreetPlatformBridge01", "StreetPlatformBridge02", "StreetPlatformBridge03", "StreetPlatformBridge04",
+                "StreetPlatformBridge04 (1)", "StreetPlatformBridge04 (2)", "StreetPlatformBridge03 (1)", "StreetPlatformBridge02 (1)",
+                "HighPlatform_LargeBridge01",
+                "DECO_StreetDeco", "DECO_StreetLights", "DECO_Grafitti", "DECO_Vegetation", "DECO_StreetDecals", "DECO_ADS Deco",
+            }, "M2_Avenue", new Rect(-50, -65, 145, 195), new[] { "DECO_ADS Deco", "DECO_StreetDeco", "DECO_Vegetation" });
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            var avenue = new GameObject("2 Avenue").transform; avenue.SetParent(root);
+            avenue.position = AvenueAt;
+            PrefabUtility.InstantiatePrefab(av.prefab, avenue);
+            // the kit ground under the whole avenue and across the 26 m seam from the slums' ground
+            var area = new Rect(AvenueAt.x - 50, AvenueAt.z - 65, 145, 195);
+            Fill(root, "Ground (avenue)", new Rect(94, area.yMin, area.xMax - 94, area.height), -1.05f);
+            // a two-lane kit road from the slums' ring road (east side, x 64) straight into the avenue's grid
+            var link = new GameObject("Link road").transform; link.SetParent(root);
+            for (float x = 69; x < AvenueAt.x - 44; x += 5)
+            { Fit(Road + "StreetRoad00.prefab", link, x, 10f - 2.5f, -1f, 0); Fit(Road + "StreetRoad01.prefab", link, x, 10f + 2.5f, -1f, 180); }
+            foreach (var t in link.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            int lanes = Traffic(scene, avenue, area);
+            var tr = avenue.GetComponentInChildren<SoTraffic>();
+            if (tr)
+            {
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(64, -0.9f, 7.5f), To = new Vector3(AvenueAt.x - 44, -0.9f, 7.5f), Speed = 10, Cars = 2 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(AvenueAt.x - 44, -0.9f, 12.5f), To = new Vector3(64, -0.9f, 12.5f), Speed = 10, Cars = 2 });
+            }
+            Debug.Log($"[SailOut] M2 traffic: {lanes} lanes");
+            // 120 placed lights: shadows on every one of them is 6 shadow renders each (14,000 draws a frame); only the moon keeps its shadows
+            foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
+            EditorSceneManager.SaveScene(scene, M1Path);
+            return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
+        }
+
+        // Neon High City's streets (roads at y 0, grid x -44..90, z -60..128) placed east of the slums, roads at -1 like Low Town's.
+        static readonly Vector3 AvenueAt = new Vector3(134f, -1f, -24f);
+
+        // Kit city ground tiles over a rect, just under street level.
+        static void Fill(Transform parent, string label, Rect r, float y)
+        {
+            var holder = new GameObject(label).transform; holder.SetParent(parent);
+            for (float x = r.xMin; x < r.xMax; x += 10)
+                for (float z = r.yMin; z < r.yMax; z += 10)
+                {
+                    var go = Fit(Terrain + "CityTerrain_Base_10x10.prefab", holder, x + 5, z + 5, y, 0);
+                    if (go) go.isStatic = true;
+                }
+        }
+
         // A demo section is thousands of small renderers (Low Town about 10,000): 95 ms a frame just to cull and submit them.
-        // Merge the still ones into one mesh per material per 40 m cell (LOD 0 only, the far LODs dropped), keep every collider,
+        // Merge the still ones into one mesh per material per 80 m cell (LOD 0 only, the far LODs dropped), keep every collider,
         // light and moving part as it was.
         // An animator or a script on the renderer or any parent up to the section root: the part may move.
         static bool Live(Transform t, Transform root)
@@ -134,7 +216,7 @@ namespace SailOut.EditorTools
 
         static int Merge(GameObject go, string name)
         {
-            const float Cell = 40f;
+            const float Cell = 80f;   // 40 m cells left 6,000 draws with the avenue in; 80 m halves that and culling still works per block
             var skip = new HashSet<Renderer>();
             foreach (var lg in go.GetComponentsInChildren<LODGroup>(true))
             {
@@ -144,6 +226,7 @@ namespace SailOut.EditorTools
             }
             var groups = new Dictionary<(int, int, int, Material), List<CombineInstance>>();
             var done = new List<MeshRenderer>();
+            var flips = new Dictionary<(Mesh, int), Mesh>();
             foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(false))
             {
                 if (!mr.enabled || skip.Contains(mr)) continue;
@@ -158,7 +241,11 @@ namespace SailOut.EditorTools
                     if (!mats[sm]) continue;
                     var key = (key0.Item1, key0.Item2, key0.Item3, mats[sm]);
                     if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<CombineInstance>();
-                    list.Add(new CombineInstance { mesh = mf.sharedMesh, subMeshIndex = sm, transform = go.transform.worldToLocalMatrix * mr.transform.localToWorldMatrix });
+                    var xf = go.transform.worldToLocalMatrix * mr.transform.localToWorldMatrix;
+                    // A mirrored part (negative scale) is drawn with its faces turned back by the renderer; baked into a merged mesh
+                    // it would be culled from outside (the see-through walls kr0 saw), so it goes in with its triangles reversed.
+                    bool flip = xf.determinant < 0;
+                    list.Add(new CombineInstance { mesh = flip ? Flipped(mf.sharedMesh, sm, flips) : mf.sharedMesh, subMeshIndex = flip ? 0 : sm, transform = xf });
                 }
                 done.Add(mr);
             }
@@ -186,6 +273,19 @@ namespace SailOut.EditorTools
             foreach (var r in skip) if (r) Object.DestroyImmediate(r);
             AssetDatabase.SaveAssets();
             return done.Count;
+        }
+
+        // One submesh of a mesh with every triangle's winding reversed (normals and tangents stay; the mirror flips them back).
+        static Mesh Flipped(Mesh src, int sm, Dictionary<(Mesh, int), Mesh> cache)
+        {
+            if (cache.TryGetValue((src, sm), out var have)) return have;
+            var m = new Mesh { indexFormat = IndexFormat.UInt32 };
+            m.vertices = src.vertices; m.normals = src.normals; m.tangents = src.tangents;
+            m.uv = src.uv; if (src.uv2.Length > 0) m.uv2 = src.uv2; if (src.colors.Length > 0) m.colors = src.colors;
+            var t = src.GetTriangles(sm);
+            for (int i = 0; i < t.Length; i += 3) { int a = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = a; }
+            m.SetTriangles(t, 0);
+            return cache[(src, sm)] = m;
         }
 
         // Traffic for a section: find the streets (open-sky cells at street level, from rays every 2 m), take the longest straight

@@ -23,6 +23,7 @@ namespace SailOut
         public void Set(bool toon)
         {
             Toon = toon;
+            Features(toon);
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 var sc = SceneManager.GetSceneAt(i);
@@ -43,7 +44,26 @@ namespace SailOut
             if (want && m.shader != want) m.shader = want;
         }
 
+        // Flat Kit's screen passes (ink outline, neon gradient fog) sit on SailOut's renderer and run only in the toon look.
+        // Found by type name, so SailOut needs no reference to Flat Kit's assembly (the pack is not in git).
+        static void Features(bool on)
+        {
+            var rp = QualitySettings.renderPipeline ?? UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
+            if (!rp) return;
+            var f = rp.GetType().GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (f?.GetValue(rp) is not ScriptableObject[] list) return;
+            foreach (var data in list)
+            {
+                if (!data) continue;
+                var ff = data.GetType().GetProperty("rendererFeatures");
+                if (ff?.GetValue(data) is not System.Collections.IEnumerable feats) continue;
+                foreach (var o in feats)
+                    if (o is ScriptableObject so && so && so.GetType().Name.StartsWith("FlatKit") && so.name.StartsWith("SoToon"))
+                        so.GetType().GetMethod("SetActive")?.Invoke(so, new object[] { on });
+            }
+        }
+
         void Start() { Set(Toon); }
-        void OnDisable() { if (!Toon) Set(true); }   // the assets stay toon in the Editor (the builder's state)
+        void OnDisable() { bool keep = Toon; if (!Toon) Set(true); Toon = keep; Features(false); }   // the field keeps the scene's choice   // the assets stay toon in the Editor (the builder's state)
     }
 }

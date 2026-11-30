@@ -34,7 +34,7 @@ namespace SailOut
 
         // The panel's backdrop is drawn from last frame's layout rect with the built-in white texture
         // (a texture of our own gets swept when a level unloads).
-        readonly Rect[] rects = new Rect[2];
+        readonly Rect[] rects = new Rect[3];
         void Panel(int i)
         {
             if (rects[i].width > 0) GUI.DrawTexture(rects[i], Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, PanelTint, 0, 0);
@@ -58,7 +58,7 @@ namespace SailOut
             GUILayout.BeginArea(new Rect(20, 20, 380, 640));
             Panel(0);
             GUILayout.Label("<color=#ffffff>Metr</color><color=#ff4f9a>0</color><color=#ffffff>niks</color>  <size=15><color=#9aa3b8>SailOut</color></size>", title);
-            GUILayout.Label("<color=#ff4f9a>" + mode + "</color>" + (look && !look.Toon ? "  <color=#9aa3b8>LIT</color>" : "") + (mech && !free ? $"   <color=#d8e0f2>{mech.SpeedNow:0.0} m/s</color>" : ""), body);
+            GUILayout.Label("<color=#ff4f9a>" + mode + "</color>" + (mech && !free ? $"   <color=#d8e0f2>{mech.SpeedNow:0.0} m/s</color>" : ""), body);
             if (Director == null || Director.ShowHelp)
             {
                 GUILayout.Space(8);
@@ -74,7 +74,26 @@ namespace SailOut
             else GUILayout.Label("<color=#d8e0f2>H: show controls</color>", body);
             EndPanel(0);
             GUILayout.EndArea();
+            LookBadge(look, s);
             Picker(s);
+        }
+
+        // Which look is on, top centre, always shown (kr0 2026-11-30): both names, the active one lit up, and a flash on a swap.
+        bool lastToon; float flash;
+        void LookBadge(SoLook look, float s)
+        {
+            if (!look) return;
+            if (look.Toon != lastToon) { lastToon = look.Toon; flash = 1f; }
+            flash = Mathf.Max(0f, flash - Time.unscaledDeltaTime * 1.5f);
+            float sw = Screen.width / s, w = 420;
+            GUILayout.BeginArea(new Rect((sw - w) / 2, 20, w, 80));
+            Panel(2);
+            string on = flash > 0 ? "#ffffff" : "#ff4f9a";
+            string lit = look.Toon ? "<color=#5d6478>LIT  pack's own</color>" : $"<color={on}><b>LIT  pack's own</b></color>";
+            string toon = look.Toon ? $"<color={on}><b>TOON  Flat Kit</b></color>" : "<color=#5d6478>TOON  Flat Kit</color>";
+            GUILayout.Label($"<color=#5cf2ff>LOOK</color>   {lit}   <color=#5d6478>|</color>   {toon}   <color=#9aa3b8>L</color>", body);
+            EndPanel(2);
+            GUILayout.EndArea();
         }
 
         // The level list, top right: number, name, and a note; the current one in pink.
