@@ -212,6 +212,12 @@ namespace SailOut.EditorTools
                 tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(AvenueAt.x - 44, -0.9f, 12.5f), To = new Vector3(64, -0.9f, 12.5f), Speed = 10, Cars = 2 });
             }
             Debug.Log($"[SailOut] M2 traffic: {lanes} lanes");
+            // one realtime reflection probe over both districts, rendered once on load: chrome and wet metal reflect the neon
+            // instead of reading black (visual critic 2026-11-30)
+            var probe = new GameObject("Reflections").AddComponent<ReflectionProbe>(); probe.transform.SetParent(root);
+            probe.transform.position = new Vector3(80f, 20f, 10f); probe.size = new Vector3(420f, 160f, 260f);
+            probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; probe.resolution = 128; probe.boxProjection = false;
             // 120 placed lights: shadows on every one of them is 6 shadow renders each (14,000 draws a frame); only the moon keeps its shadows
             foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
             EditorSceneManager.SaveScene(scene, M1Path);
