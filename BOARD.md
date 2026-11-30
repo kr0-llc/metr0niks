@@ -150,7 +150,7 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
   - **Player moment:** every ? is one clear choice you feel next mission: hotter guns, a wider Perfect, a fresh weapon, or the State off your back. **Fun criteria:** game-feel names a felt change for each of the six; a Chapel card reads in under 5 s; no stop screen with more than 4 choices.
   - Specialists: exploit-hunter (plan mode now: Swarm pay with the four kept vows stacked, Bazaar mid-op refit, Expunge vs Liberation's Crackdown reset); game-feel (plan mode now on the kept list); narrative-consistency (plan mode: a one-deal Defector, the Bazaar as Dao's only shop).
 - **GDD fold (gdd-keeper, after each slice lands):** Interface (Boss), The Juggernaut and The Warden (A); The campaign (The opening, city map, Garage), Glossary (Dao, DROP IN) (B); The campaign after First Light (C); Unknown stops, Chapel vows, Night Bazaar, Meet the Defector, Damage order (Stolen plans), Glossary (D).
-- **Open for kr0:** D225 (wipe every wave-5 minor too, or only the boss's called units: default only called); keep a SELL button in Spooky J's list (default no); keep Dao's 30 scrap with the greeting (default yes); the credit names; the kept six powers (any swap).
+- **Open for kr0:** D225 Rejected by kr0 2026-11-30 (only the boss's called units die with it); keep a SELL button in Spooky J's list (default no); keep Dao's 30 scrap with the greeting (default yes); the credit names; the kept six powers (any swap).
 
 ### Liberation, Uplink split and the simple objective HUD (2026-11-29): plan (architect; [GDD-D207 to D212](decisions/gdd-decisions.md) Accepted by kr0 2026-11-29; numbers are architect defaults kr0 settles in play)
 
