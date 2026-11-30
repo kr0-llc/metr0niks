@@ -226,6 +226,14 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True when the report shows a Crackdown line: the raid banked (not a dev raid, campaign or room) and gained points.</summary>
         public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
 
+        // GDD-D208 (EX-5/GF-5) and game-feel 2026-11-30 GF-3: a LIBERATED extract resets the op's meter (Raid.CrackdownResets), and the
+        // report says so as a reward: the same stamp reads "CRACKDOWN RESET" over "TIER n -> 0" (n: the tier the mission ended at).
+        public const string CrackResetWords = "CRACKDOWN RESET";
+        /// <summary>"TIER 3 -> 0": the tier the Liberation ended at, back to 0.</summary>
+        public static string CrackResetTierLine(int endPts) => $"TIER {HlTune.CrackTierOf(System.Math.Max(0, endPts))} -> 0";
+        /// <summary>True when the stamp shows the reset: a banked, living extract of a Liberation that reset the meter.</summary>
+        public static bool CrackResetShown(bool banked, bool died, bool resets) => banked && !died && resets;
+
         void BuildCrack(Transform root)
         {
             crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, new Vector2(560, 250), new Vector2(420, 150), Mid).rectTransform;
@@ -241,9 +249,17 @@ namespace Hardlight.Runtime.Ui
             crackGained = r != null ? r.CrackdownGained : 0;
             bool devConvoy = r != null && r.Spec != null && r.Spec.Kind != RaidKind.Uplink && !g.RaidOp.IsOp;   // as HlGame.EndDevRaid reads it
             bool banked = r != null && HlGame.NothingBankedNote(r.Dev.Used || devConvoy, g.IsDevCampaign, g.RaidDevRoom) == null;
-            bool on = !died && CrackLineShown(banked, crackGained);   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
+            bool reset = CrackResetShown(banked, died, r != null && r.CrackdownResets);   // GF-3: the Liberation's reward, shown at once (no count)
+            bool on = reset || (!died && CrackLineShown(banked, crackGained));   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
             crackBox.gameObject.SetActive(on);
             if (!on) { crackT = 99f; return; }
+            if (reset)
+            {
+                crackGain.text = CrackResetWords; crackTier.text = CrackResetTierLine(after); crackTier.gameObject.SetActive(true);
+                crackTier.rectTransform.localScale = Vector3.one; crackTier.color = CrackRed;
+                crackBox.anchoredPosition = new Vector2(560, 250); crackBox.SetAsLastSibling();
+                crackT = 99f; return;   // no count and no ticks: TickCrack leaves it as set
+            }
             crackTo = after; crackFrom = System.Math.Max(0, after - crackGained);
             crackMoved = HlTune.CrackTierOf(crackFrom) != HlTune.CrackTierOf(crackTo);
             crackTier.text = CrackTierLine(crackFrom, crackTo);

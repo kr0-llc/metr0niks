@@ -360,6 +360,24 @@ namespace Hardlight.Tests
             StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP LOST · BACK TO STEP 1 CONVOY", d.reached);   // GDD-D158
         }
 
+        // GDD-D208 (EX-5/GF-5), game-feel 2026-11-30 GF-3: a LIBERATED extract's Crackdown reset reads as a reward on the report
+        [Test]
+        public void ALiberationExtract_StampsCrackdownReset_FromItsTierToZero()
+        {
+            Assert.AreEqual("CRACKDOWN RESET", ReportScreen.CrackResetWords);
+            Assert.AreEqual("TIER " + HlTune.CrackTierOf(3000) + " -> 0", ReportScreen.CrackResetTierLine(3000));
+            Assert.AreEqual("TIER 0 -> 0", ReportScreen.CrackResetTierLine(0));
+        }
+
+        [Test]
+        public void TheResetStamp_ShowsOnlyForABankedLivingResettingExtract()
+        {
+            Assert.IsTrue(ReportScreen.CrackResetShown(true, false, true));
+            Assert.IsFalse(ReportScreen.CrackResetShown(false, false, true), "a dev raid banks nothing");
+            Assert.IsFalse(ReportScreen.CrackResetShown(true, true, true), "a death");
+            Assert.IsFalse(ReportScreen.CrackResetShown(true, false, false), "any other extract");
+        }
+
         [Test]
         public void AClimbDeath_KeepsTheClimbWords()
         {
