@@ -646,8 +646,7 @@ namespace Metr0niks.Core
         public bool DefectorOpen { get { var p = Save.OpState; return CurrentStopFor(false) == StopType.Defector && !p.StopAnswered(p.Step); } }
         public int WipePrice() => Stops.WipePrice(Rules, AlertNow);
         public int PlansPrice() => Stops.PlansPrice(Rules, AlertNow);
-        // The Plans this Defector offers (Stops.Unit types, up to Stops.PlansCards, none already exposed); empty when not a Defector or every
-        // offerable type is exposed (8 with a Warden in the rules, 7 without).
+        // The Plans this Defector offers: always empty since GDD-D224 cut Stolen plans (Stops.PlansOffer).
         public int[] PlansOffer()
         {
             var p = Save.OpState;
@@ -725,10 +724,8 @@ namespace Metr0niks.Core
         public int MalfunctionLoss() => (int)Math.Floor(MaxArmorNow() * Stops.MalfunctionArmor + 0.5f);
 
         public string BuyAtStall(int slot) => BuyAtStall(slot, out _);
-        // Buys the good on stall card `slot` (0..2): pays StallPrice, owns it for good (SalvageRules.Apply) and fits it now. A weapon takes its
-        // slot (the part it replaces stays owned); Supply goes in the first empty open hand slot, else waits for the garage; the third slot
-        // opens holding an unlocked power not in the hand. A Netsight good that Stops.Malfunctions still installs, but burns MalfunctionLoss
-        // armour (never below 1), and the checkpoint keeps the lower armour. Null or why not.
+        // Buys the weapon on the stall's card: pays StallPrice, owns it for good (SalvageRules.Apply) and fits it now (the part it replaces stays
+        // owned). GDD-D224: one weapon a visit, so any buy already made at this stop (an older save's included) refuses another. Null or why not.
         public string BuyAtStall(int slot, out bool malfunction)
         {
             malfunction = false;
@@ -736,7 +733,7 @@ namespace Metr0niks.Core
             var stock = StallStock();
             if (slot < 0 || slot >= stock.Length) return "no such good";
             int good = stock[slot];
-            if (StallSold(good)) return "already bought";
+            if (StallSold(good) || Save.OpState.StallBought != 0) return "already bought";
             int item = Stops.GoodItem(good);
             if (!SalvageRules.InPool(SalvageRules.Pool(Save), item)) return "already owned";
             int price = StallPrice(good);
