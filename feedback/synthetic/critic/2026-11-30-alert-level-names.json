@@ -1,0 +1,432 @@
+{
+  "request_id": "2026-11-30-alert-level-names",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "bark.alert-level-name-l1.1",
+      "slot": "L1",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.89,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l1.2",
+      "slot": "L1",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l1.3",
+      "slot": "L1",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l1.4",
+      "slot": "L1",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l1.5",
+      "slot": "L1",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.875,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l2.1",
+      "slot": "L2",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l2.2",
+      "slot": "L2",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.84,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l2.3",
+      "slot": "L2",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.87,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l2.4",
+      "slot": "L2",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l2.5",
+      "slot": "L2",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.89,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l3.1",
+      "slot": "L3",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.89,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l3.2",
+      "slot": "L3",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.86,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l3.3",
+      "slot": "L3",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.875,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l3.4",
+      "slot": "L3",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.83,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l3.5",
+      "slot": "L3",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.775,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l4.1",
+      "slot": "L4",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.9,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l4.2",
+      "slot": "L4",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.91,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l4.3",
+      "slot": "L4",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.86,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l4.4",
+      "slot": "L4",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.775,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l4.5",
+      "slot": "L4",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.7,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l5.1",
+      "slot": "L5",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.96,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l5.2",
+      "slot": "L5",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l5.3",
+      "slot": "L5",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.83,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l5.4",
+      "slot": "L5",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.75,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l5.5",
+      "slot": "L5",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.85,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l6.1",
+      "slot": "L6",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l6.2",
+      "slot": "L6",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.725,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l6.3",
+      "slot": "L6",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.8,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l6.4",
+      "slot": "L6",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.89,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l6.5",
+      "slot": "L6",
+      "status": "fail",
+      "reason": [
+        "critic agent: Uses image-model board lettering: lore/style.md:30 bans 'any text an image model put on an art board'; RE-EDUCATION comes only from 'SCREEN RESERVED FOR RE-EDUCATION' drawn on the poster sheet (lore/propaganda.md:42-52, 'reference, not canon'), and that cut is 'Kept out of the game: ... a-re-education' (lore/propaganda.md:63)"
+      ],
+      "warnings": [
+        "very short"
+      ],
+      "score": 1,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l7.1",
+      "slot": "L7",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l7.2",
+      "slot": "L7",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.725,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l7.3",
+      "slot": "L7",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.84,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l7.4",
+      "slot": "L7",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.86,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l7.5",
+      "slot": "L7",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.9,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l8.1",
+      "slot": "L8",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l8.2",
+      "slot": "L8",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l8.3",
+      "slot": "L8",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.875,
+      "kept": true
+    },
+    {
+      "id": "bark.alert-level-name-l8.4",
+      "slot": "L8",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "very short"
+      ],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.alert-level-name-l8.5",
+      "slot": "L8",
+      "status": "fail",
+      "reason": [
+        "critic agent: Not the State's voice: GDD-D234 (4) wants 'one short name a level in the State's procedure voice' on a 'Gunmetal plate, State red' panel (decisions/gdd-decisions.md:7); this line is spoken by Dz33 (speaker 'Dz33 (HUD, Krew twist)'), and no entry has the Krew hijack the panel; the note admits 'implies she hijacks the panel, which no entry settles'"
+      ],
+      "warnings": [],
+      "score": 1.1,
+      "kept": false
+    }
+  ]
+}

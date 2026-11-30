@@ -1,0 +1,492 @@
+# Alert Level names (GDD-D234 (4)): one name a level under the HUD panel's pointer, level 1 to 8,
+# the level 8 name held past the list. At most 3 words, about 18 characters (320 px panel).
+# `display` is the on-screen form (ALL CAPS); `text` is the same words in sentence case, because
+# lore:critic's proper-noun check reads every all-caps word as a new name. The HUD uppercases.
+# Voice: the State's own procedure and propaganda (lore/style.md Voice: "Security speaks in procedure";
+# lore/propaganda.md The State's voice: cheerful and paternal, the threat under the smile).
+# Arc: calm smile -> paperwork -> watching -> dispersal -> curfew and seal -> force -> sentence -> the smile again
+# (or Dz33 reading the procedure back, the one Krew twist, slot L8).
+# Grounding: faction.government is proposed; the slogans (lore/propaganda.md, SignWords.cs) and the security
+# barks (content/text/_proposed/2026-11-06-state-bot-catchphrases.yaml) they lean on are proposed too.
+# The procedure voice itself rests on canon char.the-defector and char.dz33. Each line's `note` says which.
+# Avoided on purpose: "alert", "alarm", "tier", "wave", "Crackdown", "MAX".
+
+- id: bark.alert-level-name-l1.1
+  slot: L1
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 1 (GDD-D234 (4))"
+  text: "All citizens calm"
+  display: "ALL CITIZENS CALM"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "Censorship keeps people believing things are OK (place.extraction-point, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l1.2
+  slot: L1
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 1 (GDD-D234 (4))"
+  text: "Smile, you're safe"
+  display: "SMILE, YOU'RE SAFE"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "Slogan SMILE, YOU ARE SAFE (lore/propaganda.md, proposed); the censorship that says things are OK (place.extraction-point, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l1.3
+  slot: L1
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 1 (GDD-D234 (4))"
+  text: "Queue calmly"
+  display: "QUEUE CALMLY"
+  grounded_in: [faction.government, term.nutrient-plus]
+  note: "Slogan QUEUE CALMLY, LIVE LONGER (lore/propaganda.md, proposed); the State feeds all (term.nutrient-plus)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l1.4
+  slot: L1
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 1 (GDD-D234 (4))"
+  text: "Nothing to report"
+  display: "NOTHING TO REPORT"
+  grounded_in: [faction.government, char.the-defector]
+  note: "Procedure voice of char.the-defector (canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l1.5
+  slot: L1
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 1 (GDD-D234 (4))"
+  text: "Streets tidy"
+  display: "STREETS TIDY"
+  grounded_in: [faction.government, place.the-city]
+  note: "Slogan A TIDY STREET IS A HAPPY STREET (lore/propaganda.md, proposed)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l2.1
+  slot: L2
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 2 (GDD-D234 (4))"
+  text: "Notice filed"
+  display: "NOTICE FILED"
+  grounded_in: [char.the-defector, faction.government]
+  note: "File and form words (char.the-defector Voice, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l2.2
+  slot: L2
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 2 (GDD-D234 (4))"
+  text: "Form received"
+  display: "FORM RECEIVED"
+  grounded_in: [char.the-defector, faction.government]
+  note: "File and form words (char.the-defector Voice, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l2.3
+  slot: L2
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 2 (GDD-D234 (4))"
+  text: "Incident logged"
+  display: "INCIDENT LOGGED"
+  grounded_in: [faction.government, char.dz33]
+  note: "Dz33 treats a raid like an audit (char.dz33 Voice, canon); the State logs it."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l2.4
+  slot: L2
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 2 (GDD-D234 (4))"
+  text: "Kindly stand by"
+  display: "KINDLY STAND BY"
+  grounded_in: [faction.government, char.the-defector]
+  note: "Cheerful and paternal State voice (lore/propaganda.md, proposed) in procedure form (char.the-defector, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l2.5
+  slot: L2
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 2 (GDD-D234 (4))"
+  text: "Stamp pending"
+  display: "STAMP PENDING"
+  grounded_in: [char.the-defector, faction.government]
+  note: "\"Restricted copy. You never saw the stamp.\" (char.the-defector, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l3.1
+  slot: L3
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 3 (GDD-D234 (4))"
+  text: "Block observed"
+  display: "BLOCK OBSERVED"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "The eye over the crowd; raids hit surveillance (faction.government, proposed)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l3.2
+  slot: L3
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 3 (GDD-D234 (4))"
+  text: "Report neighbours"
+  display: "REPORT NEIGHBOURS"
+  grounded_in: [faction.government, place.the-city]
+  note: "Slogan REPORT A NEIGHBOUR, EARN A HUG (lore/propaganda.md, proposed; the informer reward is still open there)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l3.3
+  slot: L3
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 3 (GDD-D234 (4))"
+  text: "File flagged"
+  display: "FILE FLAGGED"
+  grounded_in: [faction.government, char.the-defector]
+  note: "FLAGGED was the old in-game word at the meter's top (lore/propaganda.md In-game text); file words from char.the-defector (canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l3.4
+  slot: L3
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 3 (GDD-D234 (4))"
+  text: "Stay indoors"
+  display: "STAY INDOORS"
+  grounded_in: [faction.government, place.the-city]
+  note: "Paternal order with the threat under it (lore/propaganda.md, proposed)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l3.5
+  slot: L3
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 3 (GDD-D234 (4))"
+  text: "Roll call"
+  display: "ROLL CALL"
+  grounded_in: [char.the-defector, faction.government]
+  note: "\"Pay first. I am already late for roll call.\" (char.the-defector, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l4.1
+  slot: L4
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 4 (GDD-D234 (4))"
+  text: "Disperse"
+  display: "DISPERSE"
+  grounded_in: [enemy.riot-drone, faction.government]
+  note: "Riot drone bark \"Disperse. This assembly is unlicensed.\" (proposed content; enemy.riot-drone canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l4.2
+  slot: L4
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 4 (GDD-D234 (4))"
+  text: "Units dispatched"
+  display: "UNITS DISPATCHED"
+  grounded_in: [char.the-defector, faction.government]
+  note: "The Defector talks about units as inventory (char.the-defector, canon); patrols grow with the level (GDD Crackdown)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l4.3
+  slot: L4
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 4 (GDD-D234 (4))"
+  text: "Unlicensed crowd"
+  display: "UNLICENSED CROWD"
+  grounded_in: [enemy.riot-drone, faction.government]
+  note: "Riot drone bark \"This assembly is unlicensed.\" (proposed content; enemy.riot-drone canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l4.4
+  slot: L4
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 4 (GDD-D234 (4))"
+  text: "Comply calmly"
+  display: "COMPLY CALMLY"
+  grounded_in: [enemy.riot-drone, faction.government]
+  note: "Riot drone bark \"Cooperation is mandatory. You will comply.\" (proposed content). Shares CALMLY with L1.3: keep at most one of the two."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l4.5
+  slot: L4
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 4 (GDD-D234 (4))"
+  text: "Patrols routed"
+  display: "PATROLS ROUTED"
+  grounded_in: [faction.government, enemy.police-walker]
+  note: "Patrols are the meter's units (GDD Crackdown); a police walker leads them from level 2."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l5.1
+  slot: L5
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 5 (GDD-D234 (4))"
+  text: "Curfew in force"
+  display: "CURFEW IN FORCE"
+  grounded_in: [faction.government, place.the-city]
+  note: "Procedure order; curfew is a generic word, not a proper noun, and no entry covers it."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l5.2
+  slot: L5
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 5 (GDD-D234 (4))"
+  text: "District sealed"
+  display: "DISTRICT SEALED"
+  grounded_in: [enemy.warden, faction.government]
+  note: "Warden bark \"District sealed. Nobody leaves.\" (enemy.warden proposed, unbuilt boss)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l5.3
+  slot: L5
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 5 (GDD-D234 (4))"
+  text: "Nobody leaves"
+  display: "NOBODY LEAVES"
+  grounded_in: [enemy.warden, faction.government]
+  note: "Warden bark (proposed); reads against the GDD's pressure to leave."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l5.4
+  slot: L5
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 5 (GDD-D234 (4))"
+  text: "Exits closed"
+  display: "EXITS CLOSED"
+  grounded_in: [faction.government, place.the-city]
+  note: "Procedure order (lore/style.md Voice)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l5.5
+  slot: L5
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 5 (GDD-D234 (4))"
+  text: "Movement suspended"
+  display: "MOVEMENT SUSPENDED"
+  grounded_in: [faction.government, place.the-city]
+  note: "Raids hit transit (faction.government, proposed). 18 characters, at the limit."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l6.1
+  slot: L6
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 6 (GDD-D234 (4))"
+  text: "Force authorised"
+  display: "FORCE AUTHORISED"
+  grounded_in: [enemy.rooftop-sniper, faction.government]
+  note: "Sniper bark \"Use of lethal force has been authorized.\" (proposed content; enemy.rooftop-sniper canon). British spelling as in AUTHORISED SMILES ONLY."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l6.2
+  slot: L6
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 6 (GDD-D234 (4))"
+  text: "Hugs suspended"
+  display: "HUGS SUSPENDED"
+  grounded_in: [faction.government, place.the-city]
+  note: "Turns REPORT A NEIGHBOUR, EARN A HUG (lore/propaganda.md, proposed; the hug reward is an open question there)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l6.3
+  slot: L6
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 6 (GDD-D234 (4))"
+  text: "Resistance noted"
+  display: "RESISTANCE NOTED"
+  grounded_in: [faction.government, faction.crew]
+  note: "Flat procedure answer to the Krew fighting back (faction.crew)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l6.4
+  slot: L6
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 6 (GDD-D234 (4))"
+  text: "No appeals"
+  display: "NO APPEALS"
+  grounded_in: [faction.government, char.the-defector]
+  note: "File and form words (char.the-defector, canon)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l6.5
+  slot: L6
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 6 (GDD-D234 (4))"
+  text: "Re-education"
+  display: "RE-EDUCATION"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "Weakest grounding in the batch: the poster line SCREEN RESERVED FOR RE-EDUCATION is art-sheet reference, not canon, and that cut is kept out of the game (lore/propaganda.md)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l7.1
+  slot: L7
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 7 (GDD-D234 (4))"
+  text: "Sentence passed"
+  display: "SENTENCE PASSED"
+  grounded_in: [enemy.warden, faction.government]
+  note: "Warden bark \"Sentence is passed. Carrying it out.\" (enemy.warden proposed)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l7.2
+  slot: L7
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 7 (GDD-D234 (4))"
+  text: "Carrying it out"
+  display: "CARRYING IT OUT"
+  grounded_in: [enemy.warden, faction.government]
+  note: "Warden bark (proposed). Pairs with L7.1; keep at most one."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l7.3
+  slot: L7
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 7 (GDD-D234 (4))"
+  text: "File closing"
+  display: "FILE CLOSING"
+  grounded_in: [char.the-defector, faction.government]
+  note: "File words (char.the-defector, canon); the case closes on the Krew. Echoes L3.3 FILE FLAGGED: a deliberate callback if both are kept, sameness if not."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l7.4
+  slot: L7
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 7 (GDD-D234 (4))"
+  text: "Names struck"
+  display: "NAMES STRUCK"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "Censorship through the Uplinks (place.extraction-point, canon): people erased from the record."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l7.5
+  slot: L7
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 7 (GDD-D234 (4))"
+  text: "Full correction"
+  display: "FULL CORRECTION"
+  grounded_in: [faction.government, char.the-defector]
+  note: "Paternal euphemism for punishment (lore/propaganda.md, proposed), in form words (char.the-defector)."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l8.1
+  slot: L8
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 8 and every level past it (GDD-D234 (4))"
+  text: "State loves you"
+  display: "STATE LOVES YOU"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "Slogan THE STATE LOVES YOU cut to 3 words (lore/propaganda.md, proposed). The smile comes back at the top: the HAHAHA beat."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l8.2
+  slot: L8
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 8 and every level past it (GDD-D234 (4))"
+  text: "Unity is mandatory"
+  display: "UNITY IS MANDATORY"
+  grounded_in: [faction.government, enemy.riot-drone]
+  note: "Slogan and poster line (lore/propaganda.md); cooperation is mandatory (faction.government, proposed). 18 characters, at the limit."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l8.3
+  slot: L8
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 8 and every level past it (GDD-D234 (4))"
+  text: "Keep smiling"
+  display: "KEEP SMILING"
+  grounded_in: [faction.government, place.extraction-point]
+  note: "The threat under the smile (lore/propaganda.md, proposed); closes the loop on L1.2."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l8.4
+  slot: L8
+  kind: bark
+  speaker: "The State (HUD)"
+  context: "Alert Level panel, name under the pointer at level 8 and every level past it (GDD-D234 (4))"
+  text: "Remain calm"
+  display: "REMAIN CALM"
+  grounded_in: [char.dz33, faction.government]
+  note: "\"Security says remain calm. I say run.\" (char.dz33, canon): the State's half of the line, flat at the worst moment."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
+
+- id: bark.alert-level-name-l8.5
+  slot: L8
+  kind: bark
+  speaker: "Dz33 (HUD, Krew twist)"
+  context: "Alert Level panel, name under the pointer at level 8 and every level past it (GDD-D234 (4))"
+  text: "I say run"
+  display: "I SAY RUN"
+  grounded_in: [char.dz33, faction.crew]
+  note: "Krew twist: Dz33 reads the procedure back (\"Security says remain calm. I say run.\", char.dz33, canon: 'mocks security by reading their procedure back to them'). The only non-State voice in the batch; implies she hijacks the panel, which no entry settles."
+  status: proposed
+  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
