@@ -1,8 +1,16 @@
-// Hardlight/Holo: the Undercity's State hologram and its tall vertical ad screens (S9, undercity look swarm). One transparent pass, no grab pass,
-// no texture: the vertex colour is the picture (linear, alpha = how solid), uv1.x scales the opacity, uv1.y how strongly the scanlines
-// sweep it. Flat-shaded scanlines slide up the figure; only where a line is bright does the colour climb past 1, so only those lines meet the
-// bloom threshold. _Dim 1 (the landmark) fades the whole figure toward _DimMin as the camera comes inside _DimFar metres, so it never hides a
-// fight on the podium. _HlNightBlend (global, 0 when unset) lifts the glow at night. No depth write, no outline, no collision.
+// Hardlight/Holo: the Undercity's State holograms (the skyline figure and the street projectors) and, under `look adpics off`, its tall ad screens
+// (S9, undercity look swarm; holograms and ads pass 2026-11-30). One transparent pass, no grab pass, no texture, no keyword: the vertex colour is the
+// picture (linear, alpha = how solid), uv1 = (opacity, scanline sweep strength, rim, height up the figure 0..1), uv2 = (pivot xyz, billboard flag).
+// Flat-shaded scanlines slide up the figure; only where a line is bright does the colour climb past 1, so only those lines meet the bloom threshold.
+// _Dim 1 fades the whole figure toward _DimMin as the camera comes inside _DimFar metres, so it never hides a fight. _HlNightBlend (global, 0 when
+// unset) lifts the glow at night. No depth write in the colour pass, no outline, no collision.
+//
+// _Canon 1 (`look holocanon`, the canon Health-Link hologram of megacorp-ads-v1): a see-through core (_CoreAlpha) inside a bright edge ring (rim
+// vertices, uv1.z 1), fine horizontal lines fixed in world y (_FineRate per metre), a fade into the projector at the base (_BaseFade of the height),
+// and a glitch every few seconds (_Glitch 1: for 0.12 to 0.2 s a few of nine bands jump sideways by up to _GlitchAmt local metres and dip in alpha).
+// uv2.w 1 (the street projectors, one mesh for all): the vertex is a local offset from the pivot uv2.xyz, turned in the vertex stage to face the
+// camera about the vertical axis and leaned back up to _LeanMax degrees toward a high camera; _MechDim 1 also fades it near the line from the lens to
+// the mech (_HlFocus), so a projector never stands over the crew. uv1.z 2: the puck's light cone (no core fade, no base fade).
 Shader "Hardlight/Holo"
 {
     Properties
@@ -15,6 +23,16 @@ Shader "Hardlight/Holo"
         _Rate ("Scanline lines per metre", Float) = 0.45
         _Base ("Resting brightness", Float) = 0.85
         _WhiteBoost ("Extra glow on white parts", Float) = 0
+        _Canon ("Canon hologram look (1 on)", Float) = 0
+        _CoreAlpha ("Core opacity (canon)", Range(0,1)) = 0.62
+        _FineRate ("Fine lines per metre (canon)", Float) = 0.6
+        _FineDepth ("Fine line depth (canon)", Range(0,1)) = 0.45
+        _BaseFade ("Base fade, share of the height (canon)", Range(0,0.5)) = 0.15
+        _Glitch ("Glitch (canon, 1 on)", Float) = 0
+        _GlitchAmt ("Glitch jump (local m)", Float) = 1
+        _LeanMax ("Lean toward a high camera (deg)", Float) = 30
+        _LeanH ("Lean pivot height (m)", Float) = 6
+        _MechDim ("Fade near the lens-to-mech line (1 on)", Float) = 0
     }
     SubShader
     {
@@ -24,10 +42,48 @@ Shader "Hardlight/Holo"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate, _Base, _WhiteBoost;
+            float _Canon, _CoreAlpha, _FineRate, _FineDepth, _BaseFade, _Glitch, _GlitchAmt, _LeanMax, _LeanH, _MechDim;
         CBUFFER_END
         float _HlNightBlend;
-        // 1 past _DimFar from the camera, _DimMin inside _DimNear (the landmark only)
+        float4 _HlFocus;   // the mech's chest (HlLook), xyz
+        // 1 past _DimFar from the camera, _DimMin inside _DimNear
         float HoloDim(float3 ws) { float d = distance(ws, _WorldSpaceCameraPos); return _Dim > 0.5 ? lerp(_DimMin, 1.0, smoothstep(_DimNear, _DimFar, d)) : 1.0; }
+        float HoloHash(float x) { return frac(sin(x * 12.9898) * 43758.5453); }
+        // 1 while a glitch is on: one in every 6 s slot, starting 0.5 to 5 s in, 0.12 to 0.2 s long; id names the slot
+        float HoloGlitchOn(float seed, out float id)
+        {
+            float t = _Time.y + seed * 3.7, slot = floor(t / 6.0), u = t - slot * 6.0;
+            float start = 0.5 + HoloHash(slot + seed * 1.37) * 4.5, len = 0.12 + 0.08 * HoloHash(slot * 1.7 + 3.1);
+            id = slot; return step(start, u) * step(u, start + len);
+        }
+        // The vertex in world space (the glitch jump, then the street billboard or the object transform); ga: the glitch's alpha share
+        float3 HoloWorld(float3 posOS, float4 uv1, float4 uv2, out float ga)
+        {
+            ga = 1.0; float3 p = posOS; bool bb = uv2.w > 0.5;
+            float seed = bb ? uv2.x * 0.13 + uv2.z * 0.07 : 0.0;
+            if (_Canon > 0.5 && _Glitch > 0.5 && uv1.z < 1.5)
+            {
+                float id; float on = HoloGlitchOn(seed, id);
+                float band = floor(saturate(uv1.w) * 9.0);
+                float hit = on * step(0.62, HoloHash(band * 7.13 + id * 1.31 + seed));
+                p.x += hit * (HoloHash(band + id * 3.7 + seed) - 0.5) * 2.0 * _GlitchAmt;
+                ga = 1.0 - hit * 0.55;
+            }
+            if (!bb) return TransformObjectToWorld(p);
+            float3 piv = uv2.xyz;
+            float2 f = _WorldSpaceCameraPos.xz - piv.xz; float fl = max(length(f), 1e-3); f /= fl;
+            float3 fwd = float3(-f.x, 0.0, -f.y), right = float3(fwd.z, 0.0, -fwd.x);   // the figure's front (-z local) faces the lens
+            float a = clamp(atan2(_WorldSpaceCameraPos.y - (piv.y + _LeanH), fl), 0.0, radians(_LeanMax));
+            float s = sin(a), c = cos(a);
+            return piv + right * p.x + float3(0.0, p.y * c - p.z * s, 0.0) + fwd * (p.y * s + p.z * c);
+        }
+        // 1 away from the line from the lens to the mech's chest, 0.15 on it (street projectors only)
+        float HoloMechDim(float3 ws)
+        {
+            if (_MechDim < 0.5 || dot(_HlFocus.xyz, _HlFocus.xyz) < 1.0) return 1.0;
+            float3 a = _WorldSpaceCameraPos, ab = _HlFocus.xyz - a; float t = saturate(dot(ws - a, ab) / max(dot(ab, ab), 1e-3));
+            return lerp(0.15, 1.0, smoothstep(3.0, 10.0, distance(ws, a + ab * t)));
+        }
         ENDHLSL
 
         Pass
@@ -37,19 +93,19 @@ Shader "Hardlight/Holo"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float3 uv1 : TEXCOORD1; };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 color : COLOR; float3 uv1 : TEXCOORD1; float3 positionWS : TEXCOORD2; };
+            struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float3 positionWS : TEXCOORD2; float ga : TEXCOORD3; };
             Varyings vert (Attributes i)
             {
                 Varyings o;
-                o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
+                o.positionWS = HoloWorld(i.positionOS.xyz, i.uv1, i.uv2, o.ga);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.color = i.color; o.uv1 = i.uv1;
                 return o;
             }
             half4 frag (Varyings i) : SV_Target
             {
-                float dim = HoloDim(i.positionWS);
+                float dim = HoloDim(i.positionWS) * HoloMechDim(i.positionWS);
                 float t = frac(i.positionWS.y * _Rate - _Time.y * 0.35);
                 float edge = pow(saturate(1.0 - t), 12.0);              // a bright leading edge that trails off below it
                 float gap = lerp(1.0, smoothstep(0.0, 0.3, frac(i.positionWS.y * _Rate * 2.0 + 0.5)), i.uv1.y * 0.45);   // the dark seams between lines
@@ -59,13 +115,23 @@ Shader "Hardlight/Holo"
                 lift *= 1.0 + white * _WhiteBoost;
                 float rimFlick = lerp(1.0, 0.72 + 0.28 * sin(_Time.y * 1.1 + i.positionWS.y * 0.04 + i.positionWS.x * 0.03), saturate(i.uv1.z));   // the outer rays and outline breathe slowly; the core (uv1.z 0) stays opaque
                 float a = i.color.a * i.uv1.x * gap * dim * rimFlick * (1.0 + 0.5 * i.uv1.y * edge);
+                if (_Canon > 0.5)
+                {
+                    float core = i.uv1.z < 0.5 ? 1.0 : 0.0, light = i.uv1.z > 1.5 ? 1.0 : 0.0;
+                    float fl = 0.5 + 0.5 * cos(6.2831853 * i.positionWS.y * _FineRate);                // fine lines fixed in world y
+                    a *= lerp(1.0, _CoreAlpha, core) * (1.0 - _FineDepth * smoothstep(0.55, 0.95, fl));
+                    a *= lerp(smoothstep(0.0, _BaseFade, i.uv1.w), 1.0, light);                        // the figure fades into its projector
+                    a *= i.ga;
+                    lift *= lerp(1.0, 1.25, (1.0 - core) * (1.0 - light));                             // the edge ring is the brightest line
+                }
                 return half4(i.color.rgb * lift * night, saturate(a));
             }
             ENDHLSL
         }
 
-        // The ink pass reads the depth prepass to tell sky from geometry (it paints the sky over every far pixel): the figure must be in it,
-        // or the sky wash covers the figure. Clipped while dimmed, so a dimmed figure over a fight is not an ink surface.
+        // The ink pass reads the depth prepass to tell sky from geometry (it paints the sky over every far pixel): the skyline figure must be in it,
+        // or the sky wash covers the figure. Clipped while dimmed, so a dimmed figure over a fight is not an ink surface. The street projectors'
+        // material turns both depth passes off (UndercityLandmark.Mount): a see-through figure in front of a wall must not draw ink edges.
         Pass
         {
             Name "DepthOnly"
@@ -74,9 +140,9 @@ Shader "Hardlight/Holo"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct Attributes { float4 positionOS : POSITION; };
+            struct Attributes { float4 positionOS : POSITION; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
-            Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); return o; }
+            Varyings vert (Attributes i) { Varyings o; float ga; o.positionWS = HoloWorld(i.positionOS.xyz, i.uv1, i.uv2, ga); o.positionCS = TransformWorldToHClip(o.positionWS); return o; }
             half frag (Varyings i) : SV_Target { clip(HoloDim(i.positionWS) - 0.5); return 0; }
             ENDHLSL
         }
@@ -90,9 +156,9 @@ Shader "Hardlight/Holo"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; };
-            Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); o.normalWS = TransformObjectToWorldNormal(i.normalOS); return o; }
+            Varyings vert (Attributes i) { Varyings o; float ga; o.positionWS = HoloWorld(i.positionOS.xyz, i.uv1, i.uv2, ga); o.positionCS = TransformWorldToHClip(o.positionWS); o.normalWS = TransformObjectToWorldNormal(i.normalOS); return o; }
             half4 frag (Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 clip(HoloDim(i.positionWS) - 0.5);

@@ -65,6 +65,36 @@ namespace Hardlight.Runtime.Dressing
         /// The Commerce family's tint in the board material (NC-8): it pulls the ads' magenta at least 20 degrees of hue off crew pink #ff4f9a.
         public static readonly Color CommerceTint = new Color(0.82f, 0.9f, 1f, 1f);
 
+        /// The colour a cut's lit face throws (holograms and ads pass, change 7: ad spill takes the picture's colour): the mean of the brighter half of its
+        /// picture, read from the two atlases (tech-artist 2026-11-30), at full value. Pale by nature (saturation 0.04 to 0.5); warm white for an unknown id.
+        public static Color GlowOf(string id)
+        {
+            if (glow == null)   // built on first use (never in a static initialiser of a ScriptableObject)
+            {
+                glow = new Dictionary<string, Color>();
+                for (int i = 0; i < GlowHex.Length; i += 2) glow[GlowHex[i]] = H(GlowHex[i + 1]);
+            }
+            return id != null && glow.TryGetValue(id, out var c) ? c : WarmGlow;
+        }
+        public static Color GlowOf(int cut) => cut >= 0 && cut < Cuts.Length ? GlowOf(Cuts[cut].Id) : WarmGlow;
+        static readonly Color WarmGlow = new Color(1f, 0.94f, 0.82f, 1f);
+        /// Id, hex pairs: the brighter half's mean of each cut's picture.
+        public static readonly string[] GlowHex =
+        {
+            "a-brick-hands", "d1a793", "a-eye-crowd", "c79b8a", "a-feeds-all", "e1bda9", "a-gear-heart", "c58b7b",
+            "a-labor-tower", "dcbca7", "a-many-hands", "dbb19e", "a-officer-drones", "e5c4b1", "f-eye-truss", "b65a5b",
+            "b-exec-smile", "95d3df", "b-grin", "dac5bc", "b-helper-bot", "baced2", "b-holo-doctor", "b0f2f5",
+            "b-pill-pack", "bdbfc4", "b-umbrella-family", "bdc5cf",
+        };
+        static Dictionary<string, Color> glow;
+        // a hex at full value (the glow is a hue and a saturation; the source's own gain sets how bright)
+        static Color H(string hex)
+        {
+            int v = Convert.ToInt32(hex, 16);
+            Color.RGBToHSV(new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f), out float h, out float s, out _);
+            var o = Color.HSVToRGB(h, s, 1f); o.a = 1f; return o;
+        }
+
         static int[] stateIdx, commerceIdx;
         /// Indices into Cuts of one family, in table order.
         public static int[] Of(Faction f)
