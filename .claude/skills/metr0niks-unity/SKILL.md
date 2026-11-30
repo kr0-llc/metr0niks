@@ -57,7 +57,8 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 | --- | --- |
 | Editor up? | `unity status`. To open one: `npm run editor:slot -- --project unity` first (also clears a leftover scene backup so the start does not stop on a dialog) (waits while 6 Editors are open or memory is short; cap kr0 2026-11-23), then `unity open`, wait for ready. Close it when done |
 | Compile | `unity recompile` (zero errors) |
-| Tests | `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel batchmode; `--class A,B`, `--final` once at a set's last check, `--playmode`; `tools/utest/README.md`). Never one Editor per class; `unity command test run` only for one quick class in an Editor you already have open |
+| Tests | `npm run utest -- --changed --no-here` from the repo root (scoped, cached, parallel batchmode through `unity test`; `--class A,B`, `--final` once at a set's last check, `--playmode`; `tools/utest/README.md`). Never one Editor per class; `unity command test run` only for one quick class in an Editor you already have open |
+| Build, preflight | `bash tools/playtest/build.sh` and `bash tools/web/build.sh` call `unity build --target … --execute-method Hardlight.Runtime.HardlightBuild.<Win/Linux/WebGL> --output-path … --args "-hlBuildId …"`; preflight uses `unity run` and `unity test`. Run `npm run editor:slot` first; after any batch run `git checkout -- unity/ProjectSettings/ unity/Assets/Settings/` |
 | Play | `unity command start` / `unity command stop` |
 | Poke state | `unity command eval` on the `HlRunner` instance, e.g. set `ScriptedInput` |
 | Errors | `unity command console get --level error` |

@@ -33,7 +33,7 @@ Three guards keep kr0-linux (125 GB RAM, 8 GB swap, 16 cores) from running out o
 Closes interactive Unity Editors that sat idle for 30 minutes, so forgotten Editors stop holding RAM.
 
 - **Idle** means under 2% of one CPU core averaged over the last 30 minutes (an idle Editor measures 0.0%; importing, compiling, tests and Play Mode all run well above it).
-- **Never closed:** batch runs (`-batchmode`, they quit on their own), kr0's checkout `~/Developer/Metr0niks/unity`, and any Editor whose project has `Temp/hl-keep-open` (an agent that needs its Editor through a long pause: `touch <project>/Temp/hl-keep-open`; Unity wipes `Temp/` when the Editor closes).
+- **Never closed:** batch runs (`unity test`, `unity build`, `unity run`, which start the Editor with `-batchmode` and quit on their own), kr0's checkout `~/Developer/Metr0niks/unity`, and any Editor whose project has `Temp/hl-keep-open` (an agent that needs its Editor through a long pause: `touch <project>/Temp/hl-keep-open`; Unity wipes `Temp/` when the Editor closes).
 - **How it closes:** `unity close <project> --force`, which **does not save**. Save scenes before walking away from an Editor. Agent Editors also quit without the "save changes to scene?" dialog (`QuitWithoutScenePrompt.cs`, Hardlight Runtime Editor): on quit, dirty scenes are dropped, except in kr0's checkout or a project with `Temp/hl-keep-scene-prompt`.
 - **Log:** `~/.local/share/metr0niks-editors/idle.log` (one line per close); samples in `state.json` next to it.
 - **Tune:** `HL_IDLE_MINUTES`, `HL_IDLE_CPU` (0.02 = 2%), `HL_IDLE_KEEP` (colon-separated projects) in the service's `Environment=`.

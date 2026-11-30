@@ -10,11 +10,8 @@ export const cacheRoot = () => process.env.UTEST_CACHE || join(HOME, '.cache', '
 export const poolPattern = () => process.env.UTEST_POOL || join(HOME, 'Developer', 'Metr0niks-run-<n>');
 const git = (root, args, opts = {}) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, ...opts });
 
-export function unityBin(root) {
-  if (process.env.UNITY_BIN) return process.env.UNITY_BIN;
-  const v = readFileSync(join(root, 'unity/ProjectSettings/ProjectVersion.txt'), 'utf8').match(/m_EditorVersion:\s*(\S+)/)[1];
-  return join(HOME, 'Unity/Hub/Editor', v, 'Editor/Unity');
-}
+// The Unity CLI (`unity test`) picks the Editor from the project's ProjectVersion.txt; UNITY_CLI overrides the command.
+export function unityBin() { return process.env.UNITY_CLI || 'unity'; }
 
 function walk(dir, out) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -181,7 +178,8 @@ export function rsyncSources(from, to) {
 export function runShard({ bin, project, platform, filter, xml, log }) {
   mkdirSync(dirname(xml), { recursive: true });
   const env = { ...process.env }; delete env.METR0NIKS_AUDIO;
-  const args = ['-batchmode', '-projectPath', project, '-runTests', '-testPlatform', platform, '-testFilter', filter, '-testResults', xml, '-logFile', log];
+  // `unity test` runs the batch Editor and writes the NUnit XML; the log goes to --log via the Editor's own -logFile.
+  const args = ['test', project, '--mode', platform, '--filter', filter, '--output', xml, '--non-interactive', '--no-banner', '--quiet', '--', '-logFile', log];
   const t0 = Date.now();
   return new Promise((res) => {
     const p = spawn(bin, args, { env, stdio: 'ignore' });

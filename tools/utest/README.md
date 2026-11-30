@@ -1,8 +1,9 @@
 # utest: faster Unity tests for agents
 
 `npm run utest` picks the test classes your change needs, skips the ones that
-already passed on the same code, and runs the rest in a few batchmode Editors,
-each Editor taking many classes in one `-testFilter`. One Editor start costs
+already passed on the same code, and runs the rest in a few batchmode Editors started by the Unity CLI
+(`unity test <project> --mode … --filter … --output …`, command override `UNITY_CLI`),
+each Editor taking many classes in one `--filter`. One Editor start costs
 about 22 s, so fewer starts is most of the win.
 
 ## Three common commands
