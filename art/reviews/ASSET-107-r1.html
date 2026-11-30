@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASSET-107 r1 · SailOut lore ads</title>
+<style>
+:root{--night:#0e1118;--n2:#1a1f2b;--fg:#ece8f4;--mute:#9aa0b4;--pink:#ff4f9a;--cyan:#38e1ff;--red:#e0283c}
+body{background:var(--night);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 60px}
+h1{margin:0;font-size:32px} h1 span{color:var(--pink)} h2{margin-top:32px}
+.lede,.mute{color:var(--mute)}
+.grid{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+figure{margin:0;background:var(--n2);padding:8px;border-radius:4px}
+figure img{display:block;background:repeating-conic-gradient(#222633 0 25%,#2c3140 0 50%) 0 0/24px 24px}
+.Vertical img{width:180px} .Wide img{width:360px} .UltraWide img{width:560px} .Square img,.Logo img{width:240px}
+figcaption{font-size:12px;color:var(--mute);max-width:560px}
+ul{padding-left:20px} li::marker{color:var(--pink)}
+</style>
+<div class="wrap">
+<h1>ASSET-107 r1 · SailOut <span>lore ads</span></h1>
+<p class="lede">24 screen images for the Neon Undercity in the Neon Ads pack's shapes, drawn by <code>tools/sailout-ads/make_ads.py</code> (no image model, 0 credits). Drafts, not canon: mark keep, fix or drop on the Review Desk (ASSET-107). Spec: <code>art/specs/ASSET-107-sailout-lore-ads.md</code>.</p>
+<p><img src="../drafts/ASSET-107/r1/ASSET-107-r1-contact.jpg" alt="contact sheet" style="width:100%"></p>
+<h2>Look checklist</h2>
+<ul>
+<li>State and megacorp never on one image: yes (each image is one family).</li>
+<li>State: red constructivist on cream, rays, the eye, labour, many hands, smiling diverse citizens: yes.</li>
+<li>Megacorp: glossy cyan #38e1ff and magenta #d23cff, pills, chrome helper, hologram, Nutrient+ the only product: yes.</li>
+<li>Krew: pink #ff4f9a and cyan pirate broadcast; magenta 45 degrees of hue off Krew pink: yes.</li>
+<li>Chinglish, set in type (no model lettering), at most about six words a face: yes.</li>
+<li>Reads as a glowing screen at 20 to 60 m: big shapes, bright type; scanlines, bloom, vignette.</li>
+</ul>
+<h2>Findings</h2>
+<ul>
+<li>Canon poster cuts reused (picture part only, duotone): a-eye-crowd, a-labor-tower, a-many-hands, a-brick-hands, a-gear-heart, b-holo-doctor, b-umbrella-family, b-grin. They are small (about 400 to 800 px), so the upscale is soft up close; at street range it reads.</li>
+<li>Cream State faces are the brightest screens in the set (like the pack's brightest); tone the emissive down in Unity if they glare.</li>
+<li>New lines for kr0: NUTRIENT+ ALL YOU NEED, CERTIFIED HAPPY. (megacorp); THINGS ARE NOT OK, UPLINK HACKED, BE FREE (Krew). The rest come from SignWords.cs and lore/propaganda.md. Chinese lines unchecked by a native reader.</li>
+<li>EMOTION CONTROL., TOTAL VIGILANCE. ALWAYS HOME. are poster-sheet lines (reference, not canon) in lore/propaganda.md; used as proposed copy.</li>
+<li>Words are baked into the textures (kr0 asked for whole ads); propaganda.md says final sign text is set in engine, so a re-wording means re-running the script.</li>
+</ul>
+<h2>All 24</h2>
+<div class="grid">
+<figure class="Vertical state"><img src="../drafts/ASSET-107/r1/ASSET-107-v-state-unity.png" alt="UNITY IS MANDATORY" loading="lazy">
+<figcaption><b>v-state-unity</b> · Vertical 768x1536 · state<br>UNITY IS MANDATORY <span lang="zh-Hant">團結是義務</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Vertical state"><img src="../drafts/ASSET-107/r1/ASSET-107-v-state-labor.png" alt="LABOR IS GLORY" loading="lazy">
+<figcaption><b>v-state-labor</b> · Vertical 768x1536 · state<br>LABOR IS GLORY <span lang="zh-Hant">勞動是光榮的</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Vertical state"><img src="../drafts/ASSET-107/r1/ASSET-107-v-state-loves.png" alt="THE STATE LOVES YOU" loading="lazy">
+<figcaption><b>v-state-loves</b> · Vertical 768x1536 · state<br>THE STATE LOVES YOU <span lang="zh-Hant">國家愛你</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Vertical state"><img src="../drafts/ASSET-107/r1/ASSET-107-v-state-queue.png" alt="QUEUE CALMLY, LIVE LONGER" loading="lazy">
+<figcaption><b>v-state-queue</b> · Vertical 768x1536 · state<br>QUEUE CALMLY, LIVE LONGER <span lang="zh-Hant">排隊冷靜，活得更久</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Vertical megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-v-mega-nutrient.png" alt="NUTRIENT+ PURE NUTRITION. TOTAL VITALITY." loading="lazy">
+<figcaption><b>v-mega-nutrient</b> · Vertical 768x1536 · megacorp<br>NUTRIENT+ PURE NUTRITION. TOTAL VITALITY. <span lang="zh-Hant">純淨營養，全面活力</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+<figure class="Vertical megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-v-mega-doctor.png" alt="CERTIFIED CARE." loading="lazy">
+<figcaption><b>v-mega-doctor</b> · Vertical 768x1536 · megacorp<br>CERTIFIED CARE. <span lang="zh-Hant">認證關懷</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+<figure class="Vertical megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-v-mega-helper.png" alt="EFFICIENT. SILENT. LOYAL." loading="lazy">
+<figcaption><b>v-mega-helper</b> · Vertical 768x1536 · megacorp<br>EFFICIENT. SILENT. LOYAL. <span lang="zh-Hant">高效。安靜。忠誠。</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+<figure class="Vertical krew"><img src="../drafts/ASSET-107/r1/ASSET-107-v-krew-notok.png" alt="THINGS ARE NOT OK" loading="lazy">
+<figcaption><b>v-krew-notok</b> · Vertical 768x1536 · krew<br>THINGS ARE NOT OK <span lang="zh-Hant">一切都不好</span> · glow <i style="color:#ff4f9a">#ff4f9a</i></figcaption></figure>
+<figure class="Wide state"><img src="../drafts/ASSET-107/r1/ASSET-107-w-state-hands.png" alt="MANY HANDS, ONE BUILD" loading="lazy">
+<figcaption><b>w-state-hands</b> · Wide 1536x768 · state<br>MANY HANDS, ONE BUILD <span lang="zh-Hant">眾手共建</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Wide state"><img src="../drafts/ASSET-107/r1/ASSET-107-w-state-smile.png" alt="SMILE, YOU ARE SAFE" loading="lazy">
+<figcaption><b>w-state-smile</b> · Wide 1536x768 · state<br>SMILE, YOU ARE SAFE <span lang="zh-Hant">微笑，你很安全</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Wide state"><img src="../drafts/ASSET-107/r1/ASSET-107-w-state-report.png" alt="REPORT A NEIGHBOUR, EARN A HUG" loading="lazy">
+<figcaption><b>w-state-report</b> · Wide 1536x768 · state<br>REPORT A NEIGHBOUR, EARN A HUG <span lang="zh-Hant">舉報鄰居，獲得擁抱</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Wide megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-w-mega-family.png" alt="YOUR FAMILY&#x27;S FUTURE SECURED." loading="lazy">
+<figcaption><b>w-mega-family</b> · Wide 1536x768 · megacorp<br>YOUR FAMILY&#x27;S FUTURE SECURED. <span lang="zh-Hant">家人的未來有保障</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+<figure class="Wide megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-w-mega-pills.png" alt="EMOTION CONTROL." loading="lazy">
+<figcaption><b>w-mega-pills</b> · Wide 1536x768 · megacorp<br>EMOTION CONTROL. <span lang="zh-Hant">情緒控制</span> · glow <i style="color:#d23cff">#d23cff</i></figcaption></figure>
+<figure class="Wide krew"><img src="../drafts/ASSET-107/r1/ASSET-107-w-krew-uplink.png" alt="UPLINK HACKED" loading="lazy">
+<figcaption><b>w-krew-uplink</b> · Wide 1536x768 · krew<br>UPLINK HACKED <span lang="zh-Hant">上行鏈路已破解</span> · glow <i style="color:#ff4f9a">#ff4f9a</i></figcaption></figure>
+<figure class="UltraWide state"><img src="../drafts/ASSET-107/r1/ASSET-107-u-state-faces.png" alt="MANY FACES, ONE STATE" loading="lazy">
+<figcaption><b>u-state-faces</b> · UltraWide 2048x512 · state<br>MANY FACES, ONE STATE <span lang="zh-Hant">萬人一心</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="UltraWide state"><img src="../drafts/ASSET-107/r1/ASSET-107-u-state-safety.png" alt="SAFETY IS EVERYONE&#x27;S DUTY" loading="lazy">
+<figcaption><b>u-state-safety</b> · UltraWide 2048x512 · state<br>SAFETY IS EVERYONE&#x27;S DUTY <span lang="zh-Hant">安全人人有責</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="UltraWide megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-u-mega-nutrient.png" alt="NUTRIENT+ ALL YOU NEED" loading="lazy">
+<figcaption><b>u-mega-nutrient</b> · UltraWide 2048x512 · megacorp<br>NUTRIENT+ ALL YOU NEED <span lang="zh-Hant">你需要的一切</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+<figure class="UltraWide megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-u-mega-camera.png" alt="TOTAL VIGILANCE. ALWAYS HOME." loading="lazy">
+<figcaption><b>u-mega-camera</b> · UltraWide 2048x512 · megacorp<br>TOTAL VIGILANCE. ALWAYS HOME. <span lang="zh-Hant">全面警戒。永遠在家。</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+<figure class="Square state"><img src="../drafts/ASSET-107/r1/ASSET-107-s-state-tidy.png" alt="A TIDY STREET IS A HAPPY STREET" loading="lazy">
+<figcaption><b>s-state-tidy</b> · Square 1024x1024 · state<br>A TIDY STREET IS A HAPPY STREET <span lang="zh-Hant">整潔街道，快樂街道</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Square state"><img src="../drafts/ASSET-107/r1/ASSET-107-s-state-heart.png" alt="ONE HEART, ONE MECHANISM" loading="lazy">
+<figcaption><b>s-state-heart</b> · Square 1024x1024 · state<br>ONE HEART, ONE MECHANISM <span lang="zh-Hant">一心一德</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Square megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-s-mega-grin.png" alt="CERTIFIED HAPPY." loading="lazy">
+<figcaption><b>s-mega-grin</b> · Square 1024x1024 · megacorp<br>CERTIFIED HAPPY. <span lang="zh-Hant">認證快樂</span> · glow <i style="color:#d23cff">#d23cff</i></figcaption></figure>
+<figure class="Square krew"><img src="../drafts/ASSET-107/r1/ASSET-107-s-krew-free.png" alt="BE FREE" loading="lazy">
+<figcaption><b>s-krew-free</b> · Square 1024x1024 · krew<br>BE FREE <span lang="zh-Hant">要自由</span> · glow <i style="color:#ff4f9a">#ff4f9a</i></figcaption></figure>
+<figure class="Logo state"><img src="../drafts/ASSET-107/r1/ASSET-107-l-state-eye.png" alt="國家" loading="lazy">
+<figcaption><b>l-state-eye</b> · Logo 1024x1024 · state<br> <span lang="zh-Hant">國家</span> · glow <i style="color:#e0283c">#e0283c</i></figcaption></figure>
+<figure class="Logo megacorp"><img src="../drafts/ASSET-107/r1/ASSET-107-l-mega-nutrient.png" alt="NUTRIENT+" loading="lazy">
+<figcaption><b>l-mega-nutrient</b> · Logo 1024x1024 · megacorp<br>NUTRIENT+ <span lang="zh-Hant">營養</span> · glow <i style="color:#38e1ff">#38e1ff</i></figcaption></figure>
+</div>
+</div>

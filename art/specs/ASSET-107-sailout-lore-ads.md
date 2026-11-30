@@ -1,0 +1,49 @@
+---
+id: ASSET-107
+name: SailOut lore ads (State propaganda, megacorp ads, Krew takeovers for the Neon Ads screens)
+category: texture
+status: review
+owner: art-director
+lore_ids: [faction.government, faction.megacorps, faction.crew, term.nutrient-plus, place.extraction-point]
+target: texture
+size: 768x1536, 1536x768, 2048x512, 1024x1024
+format: png
+tool: hand
+model: "none (tools/sailout-ads/make_ads.py, PIL + numpy)"
+credit_budget: 0
+reference_images: [art/levels/megacity/canon/kit/cuts/a-eye-crowd.png, art/levels/megacity/canon/kit/cuts/a-labor-tower.png, art/levels/megacity/canon/kit/cuts/a-many-hands.png, art/levels/megacity/canon/kit/cuts/a-brick-hands.png, art/levels/megacity/canon/kit/cuts/a-gear-heart.png, art/levels/megacity/canon/kit/cuts/b-holo-doctor.png, art/levels/megacity/canon/kit/cuts/b-umbrella-family.png, art/levels/megacity/canon/kit/cuts/b-grin.png]
+canon: []
+tags: [sailout, neon-undercity, propaganda, posters, ads, screens, hologram, state, megacorp, krew]
+canon_tags: []
+updated: 2026-11-30
+---
+
+## Why
+
+kr0, 2026-11-30: "Use a separate agent to clone ads from the kit and edit the look so it shows propaganda from our lore." SailOut's Neon Undercity (`design/prototypes/sailout.md`) is dressed with the paid Daelonik Neon Ads screens; this set replaces their generic ads with our own State, megacorp and Krew images in the pack's four screen shapes plus two logo holograms. The pack's images were only looked at for format and brightness; nothing of the pack is copied.
+
+## Look
+
+- Two families never meet (`lore/propaganda.md`): State is red constructivist on cream (rays, the eye, marching labour, many hands, gear heart, smiling diverse citizens; cheerful threat); megacorp is glossy cyan `#38e1ff` and magenta `#d23cff` on night navy (pills with faces, chrome helper, Nutrient+ pack, holo doctor, home camera).
+- Krew takeovers are the pirate broadcast on a hacked screen (`faction.crew`, `place.extraction-point`): black static, brand pink `#ff4f9a` and cyan, skull, Uplink mast, broken chain. Megacorp magenta (hue 287) stays 45 degrees off Krew pink (hue 332).
+- Chinglish on every face: one English line, one Traditional Chinese line (the script of `SignWords.cs`), set in type by the script. No image-model lettering anywhere.
+- Reads at 20 to 60 m as a glowing screen: one big shape, at most about six words, dark or saturated ground, bright type. Scanlines, bloom and a vignette for the screen finish.
+- Names: Nutrient+ is the one product. No megacorp names, no real brands, no real places.
+- Picture parts of the canon poster cuts (ASSET-042) are reused in a duotone, cropped above their drawn words.
+- Sizes match the pack: Vertical 768x1536, Wide 1536x768, UltraWide 2048x512, Square 1024x1024, Logo 1024x1024 with transparency.
+
+## Prompt
+
+`art/prompts/ASSET-107-r1.txt` (a recipe, no model run). Generator: `tools/sailout-ads/make_ads.py`; `--unity` also copies the set to `unity/Assets/SailOut/Ads/<Shape>/` and writes `ads.json` (file, shape, family, slogan_en, slogan_zh, glow_color).
+
+Slogans: State lines from `SignWords.cs` (UNITY IS MANDATORY, THE STATE LOVES YOU, QUEUE CALMLY LIVE LONGER, SMILE YOU ARE SAFE, REPORT A NEIGHBOUR EARN A HUG, MANY FACES ONE STATE, SAFETY IS EVERYONE'S DUTY, A TIDY STREET IS A HAPPY STREET) and the poster-sheet lines listed in `lore/propaganda.md` (LABOR IS GLORY, MANY HANDS ONE BUILD, ONE HEART ONE MECHANISM). Megacorp lines from the sheet list in `lore/propaganda.md` (PURE NUTRITION. TOTAL VITALITY., CERTIFIED CARE., EFFICIENT. SILENT. LOYAL., YOUR FAMILY'S FUTURE SECURED., EMOTION CONTROL., TOTAL VIGILANCE. ALWAYS HOME.). **New, proposed here, need kr0:** NUTRIENT+ ALL YOU NEED, CERTIFIED HAPPY. (megacorp); THINGS ARE NOT OK, UPLINK HACKED, BE FREE (Krew, from the censorship and pirate broadcast facts). Every Chinese line is unchecked by a native reader.
+
+## Runs
+
+| Run | Date | Tool / model | Asset ids | Credits | Result |
+| --- | --- | --- | --- | --- | --- |
+| r1 | 2026-11-30 | hand, `tools/sailout-ads/make_ads.py` (PIL, numpy) | none | 0 | 24 images (8 Vertical, 6 Wide, 4 UltraWide, 4 Square, 2 Logo): State 11, megacorp 8, Krew 3, plus 2 Logo holograms (one State eye, one Nutrient+). Drafts `art/drafts/ASSET-107/r1/`, contact sheet `ASSET-107-r1-contact.jpg`, review page `art/reviews/ASSET-107-r1.html`, game copy `unity/Assets/SailOut/Ads/`. Self-check fixes before review: Krew letters were lost under glitch and drips (now clean heavy letters, light glitch); the queue first stacked into a tower (now a snaking line, far to near); the first labour poster's stepped tower read like a real landmark (now the canon a-labor-tower crop). |
+
+## kr0's marks
+
+None yet.
