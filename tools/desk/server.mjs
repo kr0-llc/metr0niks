@@ -12,6 +12,8 @@
 //   DESK_PULL=1       git pull --ff-only every 60 s in DESK_REPO
 //   DESK_ACCESS_TEAM, DESK_ACCESS_AUD, DESK_ACCESS_EMAILS  Cloudflare Access JWT check (off when unset)
 //   DESK_TAILSCALE_USERS  Tailscale logins allowed through `tailscale serve` (the Tailscale-User-Login header), comma separated
+//   DESK_DATA         folder for the desk's database (drafts, marks, submissions; default ~/.local/share/metr0niks-desk)
+//   DESK_FIRE_URL, DESK_FIRE_TOKEN  optional HTTP fire of a routine after Submit (tools/desk/submit.mjs)
 //   DESK_ASK=0        turn the lore agent (POST /api/ask, `claude -p` on this PC) off
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,6 +25,9 @@ import { buildData, renderPage } from '../review/build.mjs';
 import { resolveMedia, sendFile, createThumbs, THUMB_WIDTHS } from './media.mjs';
 import { accessFromEnv, tokenOf } from './access.mjs';
 import { createAsk } from './ask.mjs';
+import { createStore } from './store.mjs';
+import { createSubmitter, fireFromEnv, seedMarks, syncSubmissionFiles } from './submit.mjs';
+import os from 'node:os';
 
 export const WATCH = ['art', 'lore', 'review', 'design', 'decisions', 'content', 'BOARD.md'];
 const REBUILD_MIN_MS = 10e3;
@@ -97,8 +102,9 @@ export function watchTree(root, names, onChange, rearmMs = 30e3) {
   return { close: () => { closed = true; for (const x of live.values()) try { x.close(); } catch (e) {} }, live: () => [...live.keys()], watcherOf: w => live.get(w) };
 }
 
-export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }) } = {}) {
+export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null } = {}) {
   checkExposure(hosts, access, tailscale);
+  const boot = Date.now().toString(36);
   const th = thumbs || createThumbs(path.join(root, '.cache/desk/thumbs'), { log });
   let page = null, builtAt = 0, dirty = true, building = null, stats = { builds: 0, lastBuildMs: 0 };
   async function rebuild() {
@@ -108,6 +114,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
     await new Promise(r => setImmediate(r));
     const D = data({ images: 'urls' });
     D.pull = pullState();
+    D.readonly = !store; D.sync = null; D.notify = null;   // with a store the page marks and submits through /api/db
     D.ask = !!ask;          // the page's Ask view posts to /api/ask   // the page shows a banner when pulls fail
     page = { html: renderPage(D), etag: `"d-${t0.toString(36)}"`, items: D.items.length, commit: D.commit };
     builtAt = Date.now(); stats.builds++; stats.lastBuildMs = builtAt - t0;
@@ -149,6 +156,37 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
           return send(e.status || 502, JSON.stringify({ error: e.message, code: e.code || null }), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         }
       }
+      // The desk's database and Submit. Writes need the X-Desk header (a custom header forces a CORS preflight, never allowed)
+      // and JSON; GET of a collection is cached by ETag so the page can poll cheaply.
+      const dbm = pathname.match(/^\/api\/db\/([a-z]+)(?:\/([^/]+))?$/), subm = pathname.match(/^\/api\/submit\/([^/]+)$/);
+      if (dbm || subm) {
+        if (!store) return send(404, 'this desk is read only\n');
+        const json = (status, o, h = {}) => send(status, JSON.stringify(o), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...h });
+        try {
+          if (dbm && req.method === 'GET' && !dbm[2]) {
+            const { v, docs } = store.list(dbm[1]), etag = `"${boot}-${dbm[1]}-${v}"`;
+            if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ...SECURITY, ETag: etag }); return res.end(); }
+            return json(200, { v, docs }, { ETag: etag });
+          }
+          if (req.method === 'GET' || req.method === 'HEAD') return send(405, 'use POST, PUT, PATCH or DELETE here\n');
+          if (req.headers['x-desk'] !== 'db') return send(403, 'bad request origin\n');
+          if (dbm && dbm[2]) {
+            const id = decodeURIComponent(dbm[2]);
+            if (req.method === 'DELETE') { store.delete(dbm[1], id); return json(200, { ok: true }); }
+            if (req.method === 'PUT' || req.method === 'PATCH') {
+              if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(415, 'JSON only\n');
+              const body = await readJson(req, 300e3);
+              if (req.method === 'PUT') store.set(dbm[1], id, body); else store.update(dbm[1], id, body);
+              return json(200, { ok: true });
+            }
+          }
+          if (subm && req.method === 'POST') {
+            if (!submitter) return json(501, { error: 'Submit is not set up on this desk' });
+            return json(200, await submitter.submit(decodeURIComponent(subm[1])));
+          }
+          return send(405, 'not allowed\n');
+        } catch (e) { if (e.status !== 409) log('desk: api error:', req.method, pathname, e.message); return json(e.status || 500, { error: e.message }); }
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'read only\n', { Allow: 'GET, HEAD' });
       // /healthz: without a verified token (Access on) only {"ok":true}; the details need the same check as the page.
       if (pathname === '/healthz') return send(200, JSON.stringify(authed ? { ok: true, commit: page?.commit || null, items: page?.items || null, built: builtAt ? new Date(builtAt).toISOString() : null, dirty, thumbs: { format: th.format(), ...(th.stats?.() || {}) }, pull: pullState(), watching: watcher?.live() || [], ...stats } : { ok: true }) + '\n', { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -186,13 +224,13 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
 // git pull --ff-only every 60 s (DESK_PULL=1). The clone never holds local edits. No prompts (GIT_TERMINAL_PROMPT=0),
 // no hooks (core.hooksPath=/dev/null). A failed pull is logged, kept in the state (healthz, page banner) and retried.
 // Returns stop(); stop.state is { ok, last_try, last_ok, error, failures, head }.
-export function startPullLoop(repo, onChange, everyMs = 60e3, onState = () => {}) {
+export function startPullLoop(repo, onChange, everyMs = 60e3, onState = () => {}, isBusy = () => false) {
   let running = false;
   const state = { ok: null, last_try: null, last_ok: null, error: null, failures: 0, head: null };
   const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'echo', SSH_ASKPASS: 'echo', GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND || 'ssh -o BatchMode=yes' };
   const git = args => new Promise(resolve => execFile('git', ['-C', repo, '-c', 'core.hooksPath=/dev/null', ...args], { timeout: 50e3, env }, (err, out, errOut) => resolve({ err, out: String(out || '').trim(), errOut: String(errOut || '').trim() })));
   const tick = async () => {
-    if (running) return; running = true;
+    if (running || isBusy()) return; running = true;
     try {
       const before = (await git(['rev-parse', 'HEAD'])).out;
       const r = await git(['pull', '--ff-only', '--quiet']);
@@ -231,8 +269,12 @@ async function main() {
   const tailscale = tailscaleFromEnv(env);
   try { checkExposure(hosts, access, tailscale); } catch (e) { console.error('desk: refusing to start: ' + e.message); process.exit(2); }
   let pull = null, server;
-  if (env.DESK_PULL === '1') pull = startPullLoop(repo, () => server?.desk.markDirty(), 60e3, () => server?.desk.markDirty());
-  server = createDesk({ root: repo, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
+  const store = createStore(path.join(env.DESK_DATA || path.join(os.homedir(), '.local/share/metr0niks-desk'), 'db.json'));
+  const after = () => { try { seedMarks(repo, store); syncSubmissionFiles(repo, store); } catch (e) { log('desk: marks sync failed:', e.message); } server?.desk.markDirty(); };
+  after();
+  const submitter = createSubmitter({ root: repo, store, fire: fireFromEnv(env), log, onDone: after });
+  if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy());
+  server = createDesk({ root: repo, store, submitter, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
   server.listen(port, host, () => {
     log(`desk: http://${host}:${port}  repo ${repo}  access ${access ? 'Cloudflare' : tailscale ? 'Tailscale (' + tailscale.size + ' login)' : 'off (localhost)'}  pull ${env.DESK_PULL === '1' ? 'every 60 s' : 'off'}`);
     server.desk.getPage().catch(e => log('desk: first build failed:', e.message));
