@@ -21,7 +21,6 @@ Plan, 2026-11-30 · for kr0 · Proposed until kr0 says go. kr0's brief: "the map
 | NeonBuildings00 | Street Environment | wide | Avenue pieces and skyline |
 | Neon High City | ENV_Streets, BridgePlatform, StreetHigh | 135 x 188 | The avenue with the elevated street over it |
 | Neon High City | ENV_Platforms | 503 x 710 | The podium and sky platforms |
-| NeonUnderground00 | Metro stations, tunnels, entrances, train | 160 x 160 | The metro under the avenue and the podium station |
 
 All at the kit's own scale: with the mech at 4 m, a kit street (8 to 10 m) is a real street for it. Nothing is stretched or scaled.
 
@@ -38,11 +37,11 @@ Same areas and order as the Undercity, west to east, about 620 x 240 m. No Hardl
  | alleys, market  | elevated    | plaza, billboards    | Uplink on the top |
  | [insert]  (R1)  | street (R2) |        (R3)          | deck, sky bridges |
  +-----------------+-------------+----------------------+-------------------+
-          metro (Neon Underground): entrance in the slums, line under the avenue, station under the podium
 ```
 
+- **No underground and no building interiors** (kr0 2026-11-30): street level, roofs and the High City levels only. Interior rooms in lifted sections are left out or closed off.
 - **Sections are lifted whole** from the demo scenes (the subtree as the artist built it), cleaned (demo cameras, input scripts, the 9-level LOD clutter far from play), and joined with the kit's own road, wall and bridge pieces. Where two sections meet, I build the seam by hand from kit pieces.
-- **Traffic** on real roads: the avenue is the main artery (ground lanes in both directions), each section's through-street gets a lane, air lanes run over the avenue and between the megablocks. Cars are the kit's (UrbanCar, FloatingCar, the metro train on its line). Cars stop being ghosts: they follow the road pieces' lanes.
+- **Traffic** on real roads: the avenue is the main artery (ground lanes in both directions), each section's through-street gets a lane, air lanes run over the avenue and between the megablocks. Cars are the kit's (UrbanCar, FloatingCar). Cars stop being ghosts: they follow the road pieces' lanes.
 - **Ads** stay where the demos' artist hung them. Our lore propaganda (ASSET-107) replaces the picture on those same screens: megacorp in the megablock row, State on the podium, mixed in the slums. No ad is placed by code.
 - **Look**: each section keeps the demo's own lighting recipe (fog, sky, emissive, placed lights), tuned to one night look for the whole map. Recommended: the packs' own URP look, not toon (L still toggles for comparison).
 - **Vertical play**: the elevated street over the avenue, roofs in the slums, and the High City platforms and sky bridges up to the Uplink, all at kit scale so stairs and ramps work for a 4 m mech.
@@ -53,9 +52,9 @@ Same areas and order as the Undercity, west to east, about 620 x 240 m. No Hardl
 | # | Milestone | What kr0 sees | Done when |
 | --- | --- | --- | --- |
 | M1 | **Slums** | One slum district (Low Town + a neighbourhood block, about 220 x 200 m) with its alleys, shops and signs, a through-street with traffic, night lighting, the insertion | Walkable end to end with the 4 m mech, no holes, 30+ fps in the Editor, screenshots |
-| M2 | **Avenue and elevated street** | The avenue with heavy ground and air traffic, the elevated street crossing it, ramps up, the metro entrance | Slums connect to it; the mech can cross under and over |
+| M2 | **Avenue and elevated street** | The avenue with heavy ground and air traffic, the elevated street crossing it, ramps up | Slums connect to it; the mech can cross under and over |
 | M3 | **Megablock row** | Neon Buildings blocks, the plaza and the big billboards with megacorp lore ads | Connected to the avenue; reads as corporate, not slum |
-| M4 | **Podium and Uplink** | High City platforms as the State's podium, sky bridges, the Uplink deck, the metro station below | Climbable from the megablock row |
+| M4 | **Podium and Uplink** | High City platforms as the State's podium, sky bridges, the Uplink deck | Climbable from the megablock row |
 | M5 | **Whole map** | Seams closed, relays and the Uplink run moved over, lore ads on the demos' screens, performance pass | The Uplink run plays start to finish on the new map |
 
 The current generated Neon Undercity stays as it is until M1 is accepted, then it is retired (the builder code stays in git history).
