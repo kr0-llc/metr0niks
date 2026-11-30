@@ -190,6 +190,14 @@ Out of scope of [GDD-D145](../decisions/gdd-decisions.md), [GDD-D146](../decisio
 - **A Marked hunter that cannot see its mech (QA1, 2026-11-19):** Marked hunters can walk a viaduct 16 m above the street for 30 s and more in no sight of anyone (also on main). The small fix is on `BOARD.md` ("QA1 fix"); a full answer is Marked drones and walkers that path to a spot the mech can see, not to the mech's floor cell.
 - **A Lab slider for the new numbers** (`SquadFireGap`, `CampAfter`, `SprintHi`, `SprintTime`, `HurlEvery`, `CallMax`): they are `const` in `HlTune` and `HlRoster` now, so a sweep needs a rebuild.
 
+### Alert Level: left out of the first slice (2026-11-30, architect)
+
+Out of scope of [GDD-D234](../decisions/gdd-decisions.md) (BOARD plan "Alert Level panel and rename"); none is a rule until kr0 says so.
+
+- **The code rename (M):** `Crackdown*` → `AlertLevel*` (sim fields, events, `HlTune.Crack*`, `CrackdownStrip`, the dev console's `crackdown`) and the hidden per-op number `OpStamp.Alert`, `RaidSpec` levels, `MissionMods` alerts → op tuning. About 90 files for Crackdown and 140 for Alert (many "alert" hits are guard sites, which keep the word); touches `Net/` messages and save or campaign-code keys (`Crack`, `ClimbCrack`), so it needs a protocol bump, a save migration check and a quiet tree (no other thread in `Sim/` or `Core/`). One mechanical commit, no rule change.
+- **An op clock (S-M):** a run timer for the whole op (RoR2's run timer) beside the per-mission one: a saved `OpProgress` field counting mission seconds, shown on the report, the city map and the op's end card. Needs a save field in `Core/Campaign`.
+- **Level names in the Krew's voice** for the comms when a named level comes ("They've gone to LOCKDOWN.").
+
 ## 3. Open calls
 
 kr0 answered every earlier call on the Review Desk on 2026-11-06 (GDD-D80) and the ten calls of 2026-11-08 on 2026-11-08. The adopted ones became decision rows (GDD-D95 to D99) and left this list; the dropped ones are in section 4. On 2026-11-10 kr0 marked them: D98 Tandem Accepted, D95 Rejected, D96 changed into GDD-D101 (activate the boss, then hold the extraction zone; Accepted the same day). Later that day kr0 dropped D99's cast meter (parked in section 2, Later) and kept its faster Bandwidth, accepted D97 with the combo half only (no Bandwidth penalty), and accepted the names Ping (the marker) and Trace (the R ability) of GDD-D100. Extraction is GDD-D101 (D89's helipad and D94's lift were rejected); the first raid is GDD-D90 (Accepted). Nothing is open here today. A new call is an idea, not a rule: a yes moves it into the GDD with a decision row. Cost is S (a day), M (a slice), L (several slices).
