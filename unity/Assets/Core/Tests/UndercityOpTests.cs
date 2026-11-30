@@ -105,6 +105,38 @@ namespace Metr0niks.Core.Tests
                 Assert.AreEqual(Twist.None, MissionMods.ForStep(Ops.SeedFor(31, 1), run, 0, op, Liberation).Twist, "run " + run);
         }
 
+        [Test] public void ALostUplinkRaid_MayRefitBeforeTheRetry()   // GDD-D210, orchestrator's call 2026-11-30 (kr0 settles in play)
+        {
+            var c = AtUplink(); Assert.IsFalse(c.CanRefit(), "on the way to the Uplink raid: no refit mid-op");
+            c.BeginRaid(9, 1, Uplink); c.LoseOp();
+            Assert.IsTrue(c.CanRefit(), "a lost Uplink raid refits as a restarted op's step 0");
+        }
+
+        [Test] public void ALostUplinkRaid_OnASweep_RestartsAtTheUplinkStep_AndValidates()
+        {
+            var c = AtUplink(); Assert.IsNull(Extract(c)); Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep);
+            Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
+            c.BeginRaid(9, 1, Uplink); c.LoseOp();
+            Assert.AreEqual(Uplink, c.Progress.Step); Assert.IsTrue(c.Progress.Sweep); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void TheCode_RoundTripsOp1AtItsStop()
+        {
+            var c = Started(); Assert.IsNull(Extract(c)); c.Progress.MarkStopDone(Stop);
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
+            Assert.IsTrue(b.OpState.InOp); Assert.AreEqual(Stop, b.OpState.Step); Assert.AreEqual(Stop, b.OpState.Checkpoint); Assert.IsTrue(b.OpState.StopAnswered(Stop));
+        }
+
+        [Test] public void TheCode_RoundTripsOp1AtItsUplinkStep_AndAfterALoss()
+        {
+            var c = AtUplink();
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
+            Assert.AreEqual(Uplink, b.OpState.Step); Assert.AreEqual(Stop, b.OpState.Checkpoint);
+            c.BeginRaid(9, 1, Uplink); c.LoseOp();
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out b));
+            Assert.AreEqual(Uplink, b.OpState.Step); Assert.AreEqual(0, b.OpState.Checkpoint); Assert.IsTrue(new Campaign(b, P).CanRefit(), "the retry's refit survives a code");
+        }
+
         [Test] public void AnOlderSave_ClearsTheOpInProgress_KeepingBankUnlocksAndTakenOps()
         {
             var c = AtUplink(); c.Save.Bank = 321; c.Save.Version = 13;

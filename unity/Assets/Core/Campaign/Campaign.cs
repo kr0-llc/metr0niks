@@ -97,11 +97,17 @@ namespace Metr0niks.Core
         // Refits happen only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op"): no frame, part, loadout or upgrade
         // change once an op has moved on from its start. An Unknown stop offers repair (the Chapel), never a refit. Every refit action below
         // (SetHand, Fit, Upgrade, UpgradeNet) answers RefitRefused (Dao's Buy and Sell answer DaoClosed under the same rule, GDD-D184 (2)) while this is false; a view reads CanRefit to grey its controls and
-        // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun:
-        // the garage is the only screen a pilot who died in First Light can reach, so it must still refit. Repair All of worn parts is
-        // upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
+        // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun,
+        // so it refits. GDD-D210 (orchestrator's call 2026-11-30, kr0 settles in play): a lost op 1 Uplink raid restarts at that step
+        // (Ops.LossRestartStep) and refits as a restarted op's step 0 does; it is told apart by its checkpoint, 0 after the loss (LoseOp)
+        // and the stop's step after a Continue from it. Repair All of worn parts is upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
         public const string RefitRefused = "no refits during an op: finish or leave it first (a Chapel offers repair)";
-        public bool CanRefit() => Save.OpState == null || !Save.OpState.InOp || Save.OpState.Step == 0;
+        public bool CanRefit()
+        {
+            var p = Save.OpState;
+            if (p == null || !p.InOp || p.Step == 0) return true;
+            return p.Checkpoint == 0 && Ops.LossRestartStep(p.Op, p.Step) == p.Step;   // a lost op 1 Uplink, waiting for its retry
+        }
 
         // Puts power 1, 4 or 5 in hand slot 0..2. A slot at or past HandOpen and a locked ability answer "locked"; Ping and id 2 are
         // refused ("no such slot or power"). A power already in another slot swaps places, so the hand never repeats. Returns null or why not.

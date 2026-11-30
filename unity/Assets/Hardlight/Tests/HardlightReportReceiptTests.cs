@@ -372,10 +372,20 @@ namespace Hardlight.Tests
         [Test]
         public void TheResetStamp_ShowsOnlyForABankedLivingResettingExtract()
         {
-            Assert.IsTrue(ReportScreen.CrackResetShown(true, false, true));
-            Assert.IsFalse(ReportScreen.CrackResetShown(false, false, true), "a dev raid banks nothing");
-            Assert.IsFalse(ReportScreen.CrackResetShown(true, true, true), "a death");
-            Assert.IsFalse(ReportScreen.CrackResetShown(true, false, false), "any other extract");
+            Assert.IsTrue(ReportScreen.CrackResetShown(true, true));
+            Assert.IsFalse(ReportScreen.CrackResetShown(false, true), "a dev raid banks nothing");
+            Assert.IsFalse(ReportScreen.CrackResetShown(true, false), "this pilot's meter took no reset (another op, any other end)");
+        }
+
+        // GDD-D210 (review M1): a lost op 1 Uplink raid restarts at that step: the report loses the mission, never the op or its route
+        [Test]
+        public void ALostOp1Uplink_ReadsAsALostMission_NotALostOp()
+        {
+            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 2, 50, HlTune.CrackTierAt(2) + 5);
+            Assert.AreEqual("UPLINK RAID LOST · RETRY THE UPLINK", d.reached);
+            StringAssert.DoesNotContain("OP LOST", d.reached); StringAssert.DoesNotContain("the op's route", d.lost);
+            StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
+            StringAssert.Contains("the op's route", d.kept);
         }
 
         [Test]

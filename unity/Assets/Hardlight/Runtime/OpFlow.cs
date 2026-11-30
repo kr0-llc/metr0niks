@@ -145,8 +145,8 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Uplink: return "Uplink raid";
                 case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
-                case StepKind.Unknown: return "Unknown";
-                case StepKind.Liberation: return "Liberation";   // GDD-D208   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
+                case StepKind.Unknown: return "Unknown";   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
+                case StepKind.Liberation: return "Liberation";   // GDD-D208
                 default: return k.ToString();
             }
         }
@@ -379,6 +379,8 @@ namespace Hardlight.Runtime
                 return true;
             }
             if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
+            // The reset keys on the kind, not on a recorded LIBERATED: today a Liberation extracts only LIBERATED (RaidLiberation's prompt);
+            // if a Liberation ever gets an earlier extract, the host must record LIBERATED and this must read it.
             c.EndCrack(s.OpId, crack, s.Kind == StepKind.Liberation);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower); GDD-D208 (EX-5/GF-5): a Liberation extracts only LIBERATED, which resets the op's meter (Raid.CrackdownResets)
             var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
             Extracted(c, s, res, false, out var why);

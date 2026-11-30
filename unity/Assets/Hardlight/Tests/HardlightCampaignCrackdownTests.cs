@@ -188,7 +188,15 @@ namespace Hardlight.Tests
             var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9);
             var r = LiberatedAndExtracted(3000);
             g.BankCrackdown(r);
+            Assert.IsTrue(g.LastCrackReset, "the report stamps CRACKDOWN RESET (GF-3)");
             Assert.AreEqual(0, c.Progress.Crack); Assert.IsNull(Extract(c)); Assert.AreEqual(0, c.CrackNow, "the stop and the Uplink raid start fresh");
+        }
+
+        [Test] public void AGuestOnAnotherOp_TakesNoReset_AndGetsNoStamp()   // review minor 1: the stamp follows this pilot's meter
+        {
+            var c = InOp2(700); var g = GameOn(c); g.BeginRaidMark(Stamp(1, 0), 9);   // the room plays the host's First Light; this pilot's op is 2
+            g.BankCrackdown(LiberatedAndExtracted(3000));
+            Assert.IsFalse(g.LastCrackReset); Assert.AreEqual(700, c.Progress.Crack);
         }
 
         [Test] public void FirstLightsExtract_ForAPilotCutOff_ResetsTheOpsMeterToo()   // OpFlow.RoomEnd, the co-op stay-on path
