@@ -337,7 +337,7 @@ namespace Hardlight.Tests
 
         static Raid FinalWave(int enemiesAlive, int queued, int pods, bool liberation = false)
         {
-            var r = liberation ? new Raid(RaidSpec.Liberation(1), HlTune.Seed, 1) : new Raid(HlTune.Seed, 1); r.Wave = RulesProfile.Default.Waves.Length; if (r.Responses) { r.Wave = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; } r.Breather = 0; r.Queue.Clear();   // GDD-D228: an Uplink raid's boss stage
+            var r = liberation ? new Raid(RaidSpec.Liberation(1), HlTune.Seed, 1) : new Raid(HlTune.Seed, 1); r.Wave = RulesProfile.Default.Waves.Length; if (r.Responses) { r.Wave = 0; r.DevSetStage(RulesProfile.Default.Waves.Length); } r.Breather = 0; r.Queue.Clear();   // GDD-D228: an Uplink raid's boss stage
             r.Enemies.Clear(); r.Pods.Clear();
             for (int i = 0; i < enemiesAlive; i++) r.Enemies.Add(new Enemy { Id = i + 1, Alive = true });
             for (int i = 0; i < queued; i++) r.Queue.Add(0);
@@ -371,7 +371,7 @@ namespace Hardlight.Tests
         [Test]
         public void PodsOnlyExpireAtTheFinalWaveClear()
         {
-            var r = FinalWave(1, 0, 1); r.UplinkStage = 3;
+            var r = FinalWave(1, 0, 1); r.DevSetStage(3);
             Assert.IsFalse(PodWatch.Expiring(r), "pods stay through the breather after waves 1 to 4");
             Assert.IsFalse(PodWatch.Warning(r));
             StringAssert.DoesNotContain("expire", PodWatch.Line(r));

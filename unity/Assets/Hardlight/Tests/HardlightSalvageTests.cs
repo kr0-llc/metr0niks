@@ -180,7 +180,7 @@ namespace Hardlight.Tests
         public void AnUntouchedCrate_IsLostAtExtract_WithAnEvent()
         {
             var r = WavesRaidOf(NeedyLoadout()); var m = r.Mechs[0]; var c = Dropped(r); m.X += 300; m.Z += 300;
-            r.Enemies.Clear(); r.Queue.Clear(); if (r.Responses) r.UplinkStage = P.Waves.Length; else r.Wave = P.Waves.Length; r.Breather = 0;   /* GDD-D228 */ r.Step(null);
+            r.Enemies.Clear(); r.Queue.Clear(); if (r.Responses) r.DevSetStage(P.Waves.Length); else r.Wave = P.Waves.Length; r.Breather = 0;   /* GDD-D228 */ r.Step(null);
             Assert.IsTrue(r.Choosing); r.Events.Clear();
             r.Step(new[] { PilotInput.Make(0, 0, m.X, m.Y + HlTune.EyeHeight, m.Z + 40, PilotInput.Extract) });
             Assert.AreEqual(RaidState.Extracted, r.State);
@@ -191,7 +191,7 @@ namespace Hardlight.Tests
         public void ACrateOpenedBeforeExtract_IsNotLost()
         {
             var r = WavesRaidOf(NeedyLoadout()); var m = r.Mechs[0]; var c = Dropped(r); StandOn(m, c); r.Step(null);
-            r.Enemies.Clear(); r.Queue.Clear(); if (r.Responses) r.UplinkStage = P.Waves.Length; else r.Wave = P.Waves.Length; r.Breather = 0;   /* GDD-D228 */ r.Step(null); r.Events.Clear();
+            r.Enemies.Clear(); r.Queue.Clear(); if (r.Responses) r.DevSetStage(P.Waves.Length); else r.Wave = P.Waves.Length; r.Breather = 0;   /* GDD-D228 */ r.Step(null); r.Events.Clear();
             r.Step(new[] { PilotInput.Make(0, 0, m.X, m.Y + HlTune.EyeHeight, m.Z + 40, PilotInput.Extract) });
             Assert.AreEqual(0, Count(r, HlEv.CrateLost));
         }

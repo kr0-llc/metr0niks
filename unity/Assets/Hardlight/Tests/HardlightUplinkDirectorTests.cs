@@ -304,6 +304,29 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(landed, 0);
         }
 
+        [Test]
+        public void TheThirdSplicesHold_EndsHoldMaxAfterItsFirstGroup_EvenWithItsLaterGroupsHeld()
+        {   // review must-fix: wave 4's later groups wait for the first group's kills; one unit kept alive must not hold the stream off for good
+            var r = New(); Run(r, 2);
+            r.DevSpliceRelay(0, 0); r.DevSpliceRelay(1, 0); Run(r, (int)(RelayTune.RespDelay * Hz) + 2);
+            r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); Run(r, 2);
+            r.DevSpliceRelay(2, 0);
+            Assert.IsTrue(r.StreamHeld(0), "the third splice holds the stream off its splicer");
+            int down = -1;
+            for (int t = 0; t < 30 * Hz && down < 0; t++) { Run(r, 1); if (r.ResponsesPending == 0 && r.Queue.Count == 0) down = r.Tick; }
+            Assume.That(down, Is.GreaterThanOrEqualTo(0), "the first group landed");
+            Assume.That(r.Held.Count, Is.GreaterThan(0), "its later groups wait behind it");
+            var m = r.Mechs[0]; Enemy kept = null;
+            foreach (var e in r.Enemies) if (e.Alive && !e.Trickle && e.Kind != EnemyKind.Boss) { kept = e; break; }
+            Assume.That(kept, Is.Not.Null);
+            kept.X = m.X + 20f; kept.Z = m.Z;   // one response unit stays alive near the pilot (frozen)
+            Run(r, 2 * Hz);
+            Assert.IsTrue(r.StreamHeld(0), "a response unit near the pilot keeps the hold");
+            int left = (int)((DirTune.HoldMax + 1f) * Hz) - (r.Tick - down);
+            Run(r, left);
+            Assert.IsFalse(r.StreamHeld(0), "HoldMax after the first group landed, the hold ends");
+        }
+
         // ---- the hack
 
         [Test]

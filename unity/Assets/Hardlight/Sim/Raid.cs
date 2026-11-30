@@ -174,7 +174,9 @@ namespace Hardlight.Sim
         /// <summary>GDD-D228: how far an Uplink raid with splice responses has got, in place of a wave: 0 before the drop, 1 the drop to the first
         /// splice, 2 and 3 after the first and second splices (k + 1 after splice k), 4 after the third (the road and the hack), 5 the boss (from
         /// the activation). It indexes the stats and the roster tables as the wave did; no counter shows it. Always 0 in any other raid.</summary>
-        public int UplinkStage { get; set; }
+        public int UplinkStage { get; private set; }
+        /// <summary>Dev and test hook: puts an Uplink raid at stage n (as a scenario or a test sets the wave); no roster, no event.</summary>
+        public void DevSetStage(int n) { UplinkStage = Math.Max(0, Math.Min(Rules.Waves.Length, n)); }
         /// <summary>The row the stats and the roster tables read: the Uplink stage in an Uplink raid with splice responses, else the wave.</summary>
         public int Row => Responses ? UplinkStage : Wave;
         /// <summary>The boss stage of an Uplink raid (from the activation), or the last wave of any other.</summary>

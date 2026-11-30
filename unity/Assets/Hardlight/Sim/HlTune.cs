@@ -374,7 +374,7 @@ namespace Hardlight.Sim
         public const int TooCheap = 6;                       // (3) a card whose cost x 6 is below the credits leaves the set (unless that empties it)
         public static int GroupCap(int alert) => alert <= 1 ? 3 : alert <= 3 ? 4 : 5;   // (4)
         // (5) timing
-        public const float FirstA1 = 25f, FirstLater = 8f, AfterGroup = 6f;
+        public const float FirstA1 = 15f, FirstLater = 8f, AfterGroup = 6f;
         public static float AfterFail(int alert) => alert <= 1 ? 10f : alert == 2 ? 8f : 6f;
         // (6) stream units alive a pilot: before the first splice, until the third, from it; + 1 from Crackdown tier 3, never past AliveMax
         public static int AliveCap(int alert, int col) => alert <= 1 ? (col == 0 ? 2 : col == 1 ? 3 : 4) : alert == 2 ? (col < 2 ? 3 : 4) : 3 + col;

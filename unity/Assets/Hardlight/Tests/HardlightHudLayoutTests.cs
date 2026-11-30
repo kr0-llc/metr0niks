@@ -274,7 +274,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                var r = rig.Raid; r.UplinkStage = 5; r.Phase = ExtractPhase.Boss;
+                var r = rig.Raid; r.DevSetStage(5); r.Phase = ExtractPhase.Boss;
                 r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = r.Mechs[0].X, Z = r.Mechs[0].Z + 40, R = 4, H = 12 });
                 rig.Tick();
                 Assert.IsNull(rig.Hud.WaveText, "the top line hides while the bar carries the beat");

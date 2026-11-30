@@ -98,7 +98,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
             m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true, Worth = 1 });
-            r.Breather = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; r.Queue.Clear();   // GDD-D228: the boss stage, not wave 5
+            r.Breather = 0; r.DevSetStage(RulesProfile.Default.Waves.Length); r.Queue.Clear();   // GDD-D228: the boss stage, not wave 5
             Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(12, r.Banked); Assert.AreEqual(1, r.CubesLost);

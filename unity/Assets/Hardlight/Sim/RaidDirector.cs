@@ -186,7 +186,7 @@ namespace Hardlight.Sim
         // A held pilot is free again once its response has landed and none of its units stands within HoldNear of it, or HoldMax after it landed.
         void releaseHolds()
         {
-            bool landing = respPend.Count > 0 || Unlanded > 0;
+            bool landing = respPend.Count > 0 || Queue.Count > 0;   // review: a response has landed once its first group is down; its held groups (wave 4's lull) do not hold the stream
             if (landing) { respDoneTick = -1; return; }
             if (respDoneTick < 0) respDoneTick = Tick;
             bool late = Tick - respDoneTick >= Ticks(DirTune.HoldMax);
@@ -220,13 +220,13 @@ namespace Hardlight.Sim
 
         void opener()
         {
-            dirOpened = true;
-            var m = streamTarget(out _) ?? nearestPlayer(dirInsX, dirInsZ);
+            var m = streamTarget(out _);   // a pilot a response holds gets no opener either (D229 (8)); it waits as a failed attempt
             if (m == null) { dirNext = Tick + Ticks(DirTune.AfterFail(dirAlert)); return; }
             streamGoal(m, out float gx, out float gz);
             if (!gatherSpots(dirInsX, dirInsY, dirInsZ, gx, gz, DirTune.OpenerLo, DirTune.OpenerHi, true, false))
                 gatherSpots(m.X, m.Y, m.Z, gx, gz, DirTune.LandLo, DirTune.LandHi, false, true);
             if (spotsSeen.Count + spotsHidden.Count == 0) { dirNext = Tick + Ticks(DirTune.AfterFail(dirAlert)); return; }
+            dirOpened = true;
             int spot = drawSpot();
             float sx = Nav.NX[spot] + 0.5f, sy = Nav.NY[spot], sz = Nav.NZ[spot] + 0.5f;
             int k = landRing(0, DirTune.OpenerDrones, sx, sy, sz, m, 2);
@@ -263,6 +263,7 @@ namespace Hardlight.Sim
             int units = 0;
             while (units < max && dirCredits - units * cost >= cost && room - (units + 1) * cardRoom(card) >= 0) units++;
             int landed = landRing(card, units, sx, sy, sz, m, 1);
+            if (landed == 0) return false;   // review: nothing landed: a failed attempt (no event, the failure wait)
             long pay = landed * cost;
             dirCredits -= pay; dirSpent += pay;
             dirGroups++;

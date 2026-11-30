@@ -193,12 +193,14 @@ namespace Hardlight.Runtime.Feel
         /// hack, else 1 (the district's raid track). Never 3: no splice plays the boss track.
         public static int MusicWave(RaidKind kind, ExtractPhase phase, int spliced, int wave)
             => !WaveFree(kind) ? wave : Stage(phase, spliced) >= BossStage ? BossStage : 1;
-        public static int MusicWave(Raid r) => r == null ? 0 : MusicWave(r.Spec != null ? r.Spec.Kind : RaidKind.Liberation, r.Phase, r.RelaysSpliced, r.Wave);
+        public static int MusicWave(Raid r) => r == null ? 0 : r.Responses ? (r.UplinkStage >= BossStage ? BossStage : 1)   // the sim's own stage (Raid.UplinkStage)
+            : MusicWave(r.Spec != null ? r.Spec.Kind : RaidKind.Liberation, r.Phase, r.RelaysSpliced, r.Wave);
 
         /// The number the ambience's combat pulse reads where it read the wave: the wave, or the Uplink stage (1..5), so the pulse is there from
         /// the drop and climbs with each splice and the hack.
         public static int PulseWave(RaidKind kind, ExtractPhase phase, int spliced, int wave) => !WaveFree(kind) ? wave : Stage(phase, spliced);
-        public static int PulseWave(Raid r) => r == null ? 0 : PulseWave(r.Spec != null ? r.Spec.Kind : RaidKind.Liberation, r.Phase, r.RelaysSpliced, r.Wave);
+        public static int PulseWave(Raid r) => r == null ? 0 : r.Responses ? Mathf.Max(1, r.UplinkStage)   // the sim's own stage (Raid.UplinkStage)
+            : PulseWave(r.Spec != null ? r.Spec.Kind : RaidKind.Liberation, r.Phase, r.RelaysSpliced, r.Wave);
     }
 
     /// The relays' beats at the wave clears (views only): First Light's nudge at wave 3's clear (alert 1, relays needed, once a raid), and at

@@ -213,7 +213,7 @@ namespace Hardlight.Tests
         public void Pods_OnTheFloorDespawnWhenThePromptOpens()
         {
             var r = new Raid(HlTune.Seed, 1); LandPod(r, PodType.Repair, 30f);
-            r.Breather = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; r.Queue.Clear();   // GDD-D228: the boss stage
+            r.Breather = 0; r.DevSetStage(RulesProfile.Default.Waves.Length); r.Queue.Clear();   // GDD-D228: the boss stage
             r.Step(new[] { Idle(r.Mechs[0]) });
             Assert.IsTrue(r.Choosing); Assert.AreEqual(0, r.Pods.Count);
         }
@@ -291,7 +291,7 @@ namespace Hardlight.Tests
         static Raid AtPrompt(int scrap = 0)
         {
             var r = new Raid(HlTune.Seed, 1); r.Mechs[0].Scrap = scrap;
-            r.Breather = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; r.Queue.Clear();   // GDD-D228: the boss stage
+            r.Breather = 0; r.DevSetStage(RulesProfile.Default.Waves.Length); r.Queue.Clear();   // GDD-D228: the boss stage
             r.Step(new[] { Idle(r.Mechs[0]) });
             return r;
         }
