@@ -194,6 +194,10 @@ namespace Hardlight.Runtime
         Text bossLabelText; int bossKindShown = -1;   // the bar's name follows the boss's kind (WARDEN or JUGGERNAUT)
         public string BossWeakText => bossWeak.text;
 
+        // P2 review: the strip box goes with the HUD (all zero means "no strip" for P3's shaders)
+        void OnDisable() { if (stripBoxSet != Vector4.zero) { stripBoxSet = Vector4.zero; Shader.SetGlobalVector(Ui.ObjectiveStrip.StripBoxId, Vector4.zero); } }
+        void OnDestroy() => OnDisable();
+
         public static HlHud Create()
         {
             var go = new GameObject("HlHud");
@@ -626,14 +630,8 @@ namespace Hardlight.Runtime
                 case HlEv.Heavy:
                     {
                         if (noGrade) break;
-                        var g = e.G;   // P2 (DP-14): the grade cuts into the centre lane at once; what it cuts waits (a card) or goes (a toast)
-                        Lane.Push(Ui.LaneKind.Grade, on =>
-                        {
-                            if (!on) { gradeT = 0f; return; }
-                            grade.text = g == Grade.Perfect ? "PERFECT!" : g == Grade.Good ? "GOOD" : "MISS";
-                            grade.color = g == Grade.Perfect ? PInk.Pink : g == Grade.Good ? PInk.Cyan : PInk.Hex("a39d93");
-                            gradeT = Ui.ToastLane.GradeTime;
-                        });
+                        gradeNext = e.G;   // P2 (DP-14): the grade cuts into the centre lane at once; what it cuts waits (a card) or goes (a toast)
+                        Lane.Push(Ui.LaneKind.Grade, gradeShow ??= GradeShow);
                         break;
                     }
                 case HlEv.HeavyDenied: Toast("Heavy not charged"); break;
@@ -649,11 +647,11 @@ namespace Hardlight.Runtime
                 case HlEv.SniperLock:                                    // a lock on a point within the hit radius of my mech: an edge mark toward the sniper's eye
                     { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
                     break;
-                case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }      // wave 5 is the boss's: the banner says it
-                case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, true); break; }
-                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
+                case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, false, true); break; }      // wave 5 is the boss's: the banner says it
+                case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, true, true); break; }
+                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
                 case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
-                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound"); } break;   // a Liberation's call named it (one toast)
+                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); } break;   // a Liberation's call named it (one toast)
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
@@ -912,26 +910,40 @@ namespace Hardlight.Runtime
         /// GF-7: a raid's start clears the last raid's toast ("Left on the floor: n" must not greet the next drop).
         public void ClearToast() { Lane.Clear(); toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
         // P2 (DP-14): every toast line goes through the centre lane: shown at once when the lane is free, else queued (ToastLane.ToastWait at most)
-        void Toast(string s, bool cleared = false)
+        // call: a wave's arrival or end, an Elite inbound (GDD-D211 (4)): it cuts a card and is never dropped for waiting (ToastLane)
+        void Toast(string s, bool cleared = false, bool call = false) => Lane.Push(call ? Ui.LaneKind.Call : Ui.LaneKind.Toast, toastShow ??= ToastShow, s, -1f, cleared ? 1 : 0);
+
+        // the lane's show callbacks, cached (no closure per event): the words and the cleared flag ride on the lane's current item
+        Action<bool> toastShow, gradeShow; Grade gradeNext;
+        void ToastShow(bool on)
         {
-            Lane.Push(Ui.LaneKind.Toast, on =>
-            {
-                if (!on) { if (ReferenceEquals(toastOn, s)) { toastOn = null; toastT = 0f; toastCleared = false; } return; }
-                toastOn = s; toast.text = s; toastT = Ui.ToastLane.ToastTime; toastCleared = cleared;
-            }, s);
+            if (!on) { toastOn = null; toastT = 0f; toastCleared = false; return; }
+            toastOn = Lane.CurrentKey; toast.text = toastOn; toastT = Ui.ToastLane.ToastTime; toastCleared = Lane.CurrentTag == 1;
         }
+        void GradeShow(bool on)
+        {
+            if (!on) { gradeT = 0f; return; }
+            var g = gradeNext;
+            grade.text = g == Grade.Perfect ? "PERFECT!" : g == Grade.Good ? "GOOD" : "MISS";
+            grade.color = g == Grade.Perfect ? PInk.Pink : g == Grade.Good ? PInk.Cyan : PInk.Hex("a39d93");
+            gradeT = Ui.ToastLane.GradeTime;
+        }
+
+        /// P2 review 1: any HOLD E on screen holds the lane: the terminal, a relay, a vault door, First Light's junction box (the sim's own pick
+        /// for the local mech in reach, as InteractFx and RelayFx draw it).
+        public static bool PromptUp(Raid r, Mech m) => r != null && m != null && r.State == RaidState.Playing && !m.Dead && !m.InMap && r.HoldPick(m.Idx, out _) != Raid.HoldNone;
 
         /// The one centre lane (P2, DP-14): the grade, the Tandem stamp, the toast line and the ADDED TO cards take turns in it.
         public readonly Ui.ToastLane Lane = new Ui.ToastLane();
         Raid laneRaid; string laneBeat, toastOn; float laneBeatT = -1f;
         /// The lane's prompt hold: HOLD E's ring is up, or a First Light beat line changed within ToastLane.BeatHold.
-        void TickLane(Raid r, float udt)
+        void TickLane(Raid r, Mech m, float udt)
         {
             if (!ReferenceEquals(r, laneRaid)) { laneRaid = r; Lane.Clear(); laneBeat = null; laneBeatT = -1f; }
             string beat = r.TutActive ? Ui.ObjectiveStrip.Line(r) : null;
             if (!ReferenceEquals(beat, laneBeat)) { laneBeat = beat; laneBeatT = beat != null ? 0f : -1f; }
             else if (laneBeatT >= 0f) { laneBeatT += udt; if (laneBeatT >= Ui.ToastLane.BeatHold) laneBeatT = -1f; }
-            Lane.Prompt = holdLabel.gameObject.activeSelf || laneBeatT >= 0f;
+            Lane.Prompt = holdLabel.gameObject.activeSelf || laneBeatT >= 0f || PromptUp(r, m);
             Lane.Training = r.TutActive;
             Lane.Tick(udt);
         }
@@ -1124,7 +1136,7 @@ namespace Hardlight.Runtime
             { var line = Ui.ObjectiveStrip.Line(r); if (!ReferenceEquals(line, shownLine)) { shownLine = line; wave.text = ExtractHud.Printable(line) ?? ""; beatKey = long.MinValue; } }
             { var sk = Ui.ObjectiveStrip.SkipHint(r); if (!ReferenceEquals(sk, shownSkip)) { shownSkip = sk; skipHint.text = ExtractHud.Printable(sk) ?? ""; skipHint.gameObject.SetActive(sk != null); } }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
-            TickLane(r, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
+            TickLane(r, m, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             { bool clockUp = r.Truck != null && r.RaceOn && !r.Delivered; float ty = -ToastY(clockUp); if (!Mathf.Approximately(toast.rectTransform.anchoredPosition.y, ty)) toast.rectTransform.anchoredPosition = new Vector2(0, ty); }
             float udt = TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;

@@ -266,6 +266,7 @@ namespace Hardlight.Runtime.Feel
                 if (monsterAge >= PropagandaFeel.MonsterLife) { monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); }
                 return;
             }
+            if (monsterPending && Lane != null && !Lane.Has(Ui.LaneKind.Bestiary)) monsterPending = false;   // the HUD cleared the lane (a raid change, ClearToast): nothing waits any more
             if (monsterPending) return;                                     // one waits in the lane: the next kind waits behind it
             if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.FilesNothingNow || runner.Game.Phase != Phase.Raid) return;
             if (Mission.ConvoyRaceText.CardsHold(raid)) return;   // Convoy fun round 1 (finding 14): the card waits while a stop, a clamp or the last load is live, then shows
