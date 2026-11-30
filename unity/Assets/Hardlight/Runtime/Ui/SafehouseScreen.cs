@@ -179,7 +179,7 @@ namespace Hardlight.Runtime.Ui
             Prompt = HlUi.Label(p, VowText.Prompt, 22, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
             VowsLine = HlUi.Label(p, "", 20, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
             Cards = new Button[3];
-            for (int i = 0; i < 3; i++) { int at = i; Cards[i] = HlUi.Button(p, "Vow " + (i + 1), new Vector2(0, 215 - 104 * i), new Vector2(700, 100), HlUi.Paper, () => DoTake(at), 20, false); }
+            for (int i = 0; i < 3; i++) { int at = i; Cards[i] = HlUi.Button(p, "Vow " + (i + 1), new Vector2(0, CardYFor(i, 3)), new Vector2(700, 100), HlUi.Paper, () => DoTake(at), 20, false); }
             WalkOn = HlUi.Button(p, VowText.WalkOn, new Vector2(0, -82), new Vector2(420, 50), HlUi.Paper, () => DoWalkOn(), 22, false);
             Info = HlUi.Label(p, "Checkpoint saved here.", 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(700, 32), TextAnchor.MiddleCenter);
             armour = HlUi.MakeBar(p, "ARMOUR", new Vector2(0, -165), 620);
@@ -512,7 +512,7 @@ namespace Hardlight.Runtime.Ui
             {
                 open = c.StallOpen;
                 stock = c.StallStock();
-                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted), !sold && c.Save.Bank >= c.StallPrice(stock[i])); }
+                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted), !sold && c.Progress.StallBought == 0 && c.Save.Bank >= c.StallPrice(stock[i])); }
                 Prompt.text = StopText.BazaarPrompt;
                 VowsLine.text = stock.Length == 0 ? StopText.StallEmpty : BoughtText(c, stock);   // GF-9: nothing left to sell says so plainly
                 if (stock.Length == 0) open = false;   // no cards, no buy prompt, no WALK ON: repair only
@@ -539,6 +539,7 @@ namespace Hardlight.Runtime.Ui
                 VowsLine.text = HeldText(c.Save.Vows);
             }
             for (int i = cards; i < Cards.Length; i++) Cards[i].gameObject.SetActive(false);
+            for (int i = 0; i < cards && i < Cards.Length; i++) ((RectTransform)Cards[i].transform).anchoredPosition = new Vector2(0, CardYFor(i, cards));   // GDD-D224: one or two cards sit centred in the three-card band
             if (stop != StopType.Defector) pending = -1; else for (int i = 0; i < cards; i++) MarkSelected(Cards[i], i == pending);
             Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(open);
             foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
@@ -586,7 +587,7 @@ namespace Hardlight.Runtime.Ui
         {
             var sb = new StringBuilder("YOUR VOWS: ");
             bool any = false;
-            foreach (var v in Vows.All) if (Vows.Holds(mask, v.Id)) { if (any) sb.Append(", "); sb.Append(v.Name); any = true; }
+            foreach (var v in Vows.All) if (Vows.Kept(v.Id) && Vows.Holds(mask, v.Id)) { if (any) sb.Append(", "); sb.Append(v.Name); any = true; }   // GDD-D224: a cut vow is never named
             if (!any) sb.Append("none");
             return sb.ToString();
         }
@@ -772,6 +773,10 @@ namespace Hardlight.Runtime.Ui
             TickFeel(0f);
         }
 
+        /// The y of card i when n cards show: the n cards centred on the middle of the three-card band (CardTop, CardStep), so one or two
+        /// cards leave no empty band under them. Three cards sit where they always did.
+        public const float CardTop = 215f, CardStep = 104f;
+        public static float CardYFor(int i, int n) => CardTop - CardStep + CardStep * 0.5f * (System.Math.Max(1, n) - 1) - CardStep * i;
         // The card's height on the panel (a stall stamp lands on its own card).
         float CardY(int card) => card >= 0 && card < Cards.Length ? Cards[card].GetComponent<RectTransform>().anchoredPosition.y : VowsLine.rectTransform.anchoredPosition.y;
 

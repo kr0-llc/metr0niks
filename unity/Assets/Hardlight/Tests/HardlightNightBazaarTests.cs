@@ -145,6 +145,14 @@ namespace Hardlight.Tests
             Assert.IsTrue(weaponSeen, "unsold, the stalls do offer weapons");
         }
 
+        // review 2026-11-30 (4): an older save paused mid-visit after buying another card (one bit already in StallBought) buys nothing more
+        [Test] public void AnEarlierBuyThisVisit_RefusesAnotherWeapon_EvenOnAnOldSave()
+        {
+            var c = AtBazaar(); int good = c.StallStock()[0], other = (good + 1) % Stops.BazaarWeapons.Count;
+            c.Progress.StallBought = 1 << other; int bank = c.Save.Bank;
+            Assert.AreEqual("already bought", c.BuyAtStall(0)); Assert.AreEqual(bank, c.Save.Bank); Assert.IsFalse(c.Owns(Stops.BazaarWeapons[good]), "not bought");
+        }
+
         [Test] public void AGood_IsBoughtOnceAVisit()
         {
             var c = AtBazaar(); Assert.IsNull(c.BuyAtStall(0)); int bank = c.Save.Bank;
@@ -253,6 +261,13 @@ namespace Hardlight.Tests
             Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.IsTrue(sh.Repair.interactable);
             Assert.IsTrue(sh.Continue.interactable, "a good never holds Continue back");
             Assert.AreEqual(10 + (int)StopType.Bazaar, sh.ChapelScene, "the ASSET-083 stall art");
+        }
+
+        // review 2026-11-30 (5): the one weapon card sits centred in the three-card band, no empty band under it
+        [Test] public void TheScreen_CentresTheOneCard()
+        {
+            var sh = Open(AtBazaar());
+            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), ((RectTransform)sh.Cards[0].transform).anchoredPosition.y, 1e-3f);
         }
 
         [Test] public void TheScreen_MarksABoughtGoodSold()
