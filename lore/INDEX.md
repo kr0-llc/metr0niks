@@ -20,7 +20,7 @@ Start with [bible.md](bible.md) (premise, tone, the city, the sides) and [style.
 | Id | Name | Status | Summary |
 | --- | --- | --- | --- |
 | [`char.crew-hacker`](_retired/char.crew-hacker.md) | The crew hacker | retired | The crew's voiced hacker who talks to the pilot over the radio in solo raids and comments on the Netsight map. |
-| [`char.dao-mandela`](characters/char.dao-mandela.md) | Dao Mandela | canon | Dao Mandela, the fixer: runs a Krew garage and keeps a stall in the Night Bazaar. |
+| [`char.dao-mandela`](characters/char.dao-mandela.md) | Dao Mandela | canon | Dao Mandela, the Krew's planner: plans its ops on the city map and greets the pilot from his webcam feed there. No longer trades. |
 | [`char.dz33`](characters/char.dz33.md) | Dz33 | canon | Dz33: NPC, the Krew's hacker and the voice in the pilot's ear; updates Netsight pings and installs powers. Short, blonde, knows AI; father is a megacorp CEO. |
 | [`char.spooky-j`](characters/char.spooky-j.md) | Spooky J | canon | Spooky J: Krew mechanic, a robotics genius from the inner city thrown out of academia for speaking against the industrial complex. |
 | [`char.the-defector`](characters/char.the-defector.md) | The Defector | canon | The Defector: a State officer who wants out, met in a back alley at Meet the Defector; sells Expunge records and Stolen plans to the Krew. |
