@@ -42,7 +42,7 @@
     "value": "Wave 4 elsewhere"
    }
   ],
-  "job": "Clear the waves, get to the Uplink, drop the Juggernaut, hold the zone.",
+  "job": "Splice the relays, hack the Uplink, drop the Juggernaut, hold the zone.",
   "dropButton": "DROP IN \u00b7 UPLINK RAID",
   "missionKind": "UPLINK RAID"
  },
