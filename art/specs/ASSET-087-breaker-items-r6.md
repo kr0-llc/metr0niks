@@ -79,3 +79,7 @@ Image runs are made from the cloud thread (Scenario MCP is signed in there; kr0-
 Transcribed from `feedback/human/2026-11-22-review-desk-marks.md`.
 
 **Canon (kr0 keep, Review Desk 2026-11-22):** nanite (r2 pick plus its alternate), cryo, composite and fusion mounted views moved to `art/characters/breaker/canon/items-r6/`. The other r1 and r2 mounted views stay drafts. Salvage magnet dropped from the game.
+
+## Modeling brief (2026-11-30)
+
+kr0 is hiring human 3D modelers to retopologise and remake the AI meshes. The brief for them is a phone-viewable page: https://claude.ai/artifact/R9Z2zJLLENFF6GbWv4fBkq (source in that thread's scratchpad). Per item: slot, mount point, size envelope in metres (Breaker 6.5 m, measured from `assembled-r6.glb`), named moving-part nodes the game animates, kr0's note, the concept (canon or the r1/r2 draft) and the in-game `fit/` view. Also the base Breaker retopo (shoulder and knee/hip fixes from kr0's notes) and proposed triangle budgets (desk `q-breaker-item-mesh-brief`). Order: P1 minigun, pile-bunker, jump-jets, Reactor Mk1; P2 cryo, composite, nanite, Mk2, Mk3, fusion; P3 shotgun, rail, winch, mortar, flash-vent, Uplink, strider, slag; later plasma and the wall-jump legs. Bunker-buster left out (kr0: drop it). No automated mesh runs until kr0 asks.

@@ -3050,6 +3050,25 @@
       "from": "District 1 polish thread",
       "added": "2026-11-30",
       "status": "open"
+    },
+    {
+      "id": "q-breaker-item-mesh-brief",
+      "kind": "question",
+      "title": "Breaker item meshes: confirm the modeler brief's budgets, and drop the Bunker-buster?",
+      "ask": "The modeling brief for the Breaker's items is ready to send to a 3D modeler: https://claude.ai/artifact/R9Z2zJLLENFF6GbWv4fBkq (P1 the starter parts, then the kept concepts, then the drafts; the base Breaker retopo is in it too). Two calls: (1) triangle budgets: arm weapon 4,000 to 6,000, shoulder/core/reactor 2,000 to 3,500, a pair of legs 6,000 to 8,000, whole Breaker with stock items under 40,000. (2) You asked to drop the Bunker-buster on the parts sheet; it is still sold in the garage and at the Night Bazaar. Remove it from the game? The brief leaves it out either way.",
+      "options": [
+        "Budgets OK, remove the Bunker-buster",
+        "Budgets OK, keep the Bunker-buster for now",
+        "Change the budgets (note)"
+      ],
+      "links": [
+        "https://claude.ai/artifact/R9Z2zJLLENFF6GbWv4fBkq",
+        "art/specs/ASSET-087-breaker-items-r6.md",
+        "feedback/human/2026-11-21-breaker-parts-sheet-notes.md"
+      ],
+      "from": "thread Finish Breaker spec, garage, Crackdown tests",
+      "added": "2026-11-30",
+      "status": "open"
     }
   ]
 }
