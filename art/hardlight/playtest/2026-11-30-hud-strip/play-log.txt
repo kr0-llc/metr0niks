@@ -1,0 +1,16 @@
+Verifier play log, 2026-11-30 (Editor play, branch land-s4 at be7a1db1f; S4 objective strip, GDD-D211 option A; no autopilot)
+Inputs: dev console (freshsave, liberation, god on, freeze on, tp, timescale, wave 5, killall, op 1, op next, relays, relays tp N) and HlRunner.ScriptedInput (E held aimed at each relay box and the terminal; Netsight held). Strip state read with ObjectiveStrip.Line/Readout each step.
+
+Liberation (single, Undercity, alert 1)
+- Drop: GET IN THE ZONE over 5 segments. tp into the zone: wave 1 called, HOLD THE BLOCK, segment 1 filling (liberation-hold-the-block-segments.png).
+- freeze on, timescale 4: fill stops at 0.20 with wave 1 units alive: CLEAR THE WAVE, lock tick on segment 1, pulse true (liberation-clear-the-wave-lock-tick.png).
+- wave 5, killall, timescale 4 to fill 1, killall: LIBERATED · EXTRACT ▸ ENTER over the pink run-out bar (part 0.82 at capture), LIBERATED · +30 SCRAP stamp, Crackdown x2 tag up (liberation-liberated-extract-runout.png). Auto extract to the report.
+
+Uplink raid (op 1 step 3 via op 1; op next; op next; DropIn, alert 1)
+- SPLICE THE RELAYS over 3 pips; E-hold on relay 0 (roof): pips 1/3 (uplink-splice-the-relays-1-of-3-pips.png).
+- E-holds on relays 1 and 2: HACK THE UPLINK; Crackdown x2 tag up (uplink-crackdown-x2-after-splice-3.png).
+- tp to the terminal, E-hold: phase Boss, line INCOMING · 8 .. 2, then HOLD THE ZONE under the JUGGERNAUT bar, strip hidden (uplink-hold-the-zone-under-boss-bar.png).
+- timescale 4 to charge 1: KILL THE JUGGERNAUT under the bar over a full zone bar. Standing in the zone the cyan beat sits on the cyan beacon pillar and cannot be read (uplink-kill-on-beacon-unreadable.png); 30 m off it reads cleanly (uplink-kill-the-juggernaut-under-boss-bar.png).
+- Netsight held: title NETSIGHT · KILL THE JUGGERNAUT under the plate, faint over the bright map (uplink-netsight-title.png).
+- Pods line bottom right still reads "PODS 8 = expire at wave clear (30 enemies left)" in the Uplink boss phase (PodWatch, not S4).
+- Console: 0 errors (warnings are compile CS0618 only).
