@@ -29,8 +29,14 @@ namespace Hardlight.Runtime.Dressing
         public const float RingMargin = 12f, ZoneMargin = 15f;
         /// The street material: the camera dim (fully dim inside 18 m, full past 32 m), the lean, fine lines per metre, the base fade and the glitch jump (m).
         public const float StreetDimNear = 18f, StreetDimFar = 32f, StreetDimMin = 0.15f, LeanMax = 30f, StreetLeanH = 6f, StreetFine = 2.4f, StreetBaseFade = 0.15f, StreetGlitch = 0.6f;
-        /// The figure's height over its floor (puck to the star's tip), metres.
-        public static float StreetHoloHeight => HoloLift + (HoloFigTop - HoloFigY0) * HoloStreetScale;
+        /// P3 (TA-1, `look holostreet`, off by default until kr0 decides: the TopDown frame cuts a taller figure's top): the street figures at street scale, HoloStreetBig of the landmark's metres
+        /// (about 20 m, inside TA-1's 18 to 30), leaned back up to StreetLeanBig toward the high lens so more of the taller figure stays in the frame.
+        public const float HoloStreetBig = 0.25f, StreetLeanBig = 40f;
+        /// The street figures' scale and lean now (`look holostreet`).
+        public static float StreetScale => LookProfile.HoloStreet ? HoloStreetBig : HoloStreetScale;
+        public static float StreetLean => LookProfile.HoloStreet ? StreetLeanBig : LeanMax;
+        /// The figure's height over its floor (puck to the star's tip), metres, at the scale now.
+        public static float StreetHoloHeight => HoloLift + (HoloFigTop - HoloFigY0) * StreetScale;
 
         // The floor a thing stands on in column (x, z): the y over its highest solid cell, ground (y 0) included; 0 when the column is empty.
         internal static int ColTop(VoxelGrid g, int x, int z) { for (int y = g.H - 1; y >= 0; y--) if (g.Get(x, y, z) != 0) return y + 1; return 0; }
@@ -82,7 +88,7 @@ namespace Hardlight.Runtime.Dressing
         public static Mesh StreetHolosMesh(List<Holo> holos, bool ring)
         {
             var b = new Mb { Nrm = Vector3.back };
-            float figH = (HoloFigTop - HoloFigY0) * HoloStreetScale, figW = HoloFigW * HoloStreetScale;
+            float sc = StreetScale, figH = (HoloFigTop - HoloFigY0) * sc, figW = HoloFigW * sc;
             var bounds = new Bounds(); bool first = true;
             foreach (var h in holos)
             {
@@ -97,7 +103,7 @@ namespace Hardlight.Runtime.Dressing
                 b.Quad(P(-1.5f, 0f), P(1.5f, 0f), P(1.5f, 0.6f), P(-1.5f, 0.6f), new Color(0.14f, 0.12f, 0.12f), 0.95f);
                 b.Quad(P(-1.15f, 0.6f), P(1.15f, 0.6f), P(1.15f, 0.82f), P(-1.15f, 0.82f), StateRed, 1f);
                 // the figure (no plinth), in the landmark's own shapes
-                b.S = HoloStreetScale; b.Y0 = HoloFigY0; b.Lift = HoloLift; b.Fig = true; b.H0 = HoloFigY0; b.H1 = HoloFigTop; b.Op = 1f; b.Scan = 0.35f;
+                b.S = sc; b.Y0 = HoloFigY0; b.Lift = HoloLift; b.Fig = true; b.H0 = HoloFigY0; b.H1 = HoloFigTop; b.Op = 1f; b.Scan = 0.35f;
                 if (!ring) Figure(b, Edge, true, false);
                 Figure(b, 0f, false, false);
                 if (ring) Figure(b, Edge, true, true);

@@ -162,8 +162,21 @@ namespace Hardlight.Runtime.Feel
             nextTick = (nextTick + 1) % dropTicks.Length;
         }
 
+        /// P3 (DP-15, `look hudkeep`): in a Liberation only the vault a crew can open (band 2, Raid.VaultShut false) carries the street marker;
+        /// the marker over a shut door sat on the mech and pointed at nothing to do. Pure.
+        public static bool MarkerAllowed(Raid raid, int vi, bool keep)
+            => !keep || raid == null || raid.Spec == null || raid.Spec.Kind != RaidKind.Liberation || (vi >= 0 && !raid.VaultShut(vi));
+
+        void KeepShutMarker(Raid raid)
+        {
+            if (marker == null || !marker.gameObject.activeSelf || raid == null || runner == null || raid.Mechs.Count == 0) return;
+            var m = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];
+            if (!MarkerAllowed(raid, VaultFeel.Nearest(raid, m.X, m.Z), Dressing.LookProfile.HudKeep)) marker.gameObject.SetActive(false);   // Marker (Beats) ran this frame first
+        }
+
         void TickHud(float dt, Raid raid)
         {
+            KeepShutMarker(raid);
             if (callAge >= 0f && call != null)
             {
                 callAge += dt;
