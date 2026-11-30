@@ -73,8 +73,7 @@ namespace Hardlight.Runtime.Ui
         static string LibLine(Raid r)
         {
             if (r.Liberated) return Liberated;
-            int cams = CamsLeft(r);
-            if (cams > 0 && r.LibFill >= 1f - 1e-5f && r.LibWavesEnded >= LibTune.Segments) return BreakCams;   // GDD-D214 (4): the count is the camera pips beside the bar (D211: no count in the line)
+            if (r.LibCamsWait) return BreakCams;   // GDD-D214 (4): the sim's own wait (S7 review minor 5); the count is the camera pips beside the bar (D211: no count in the line)
             if (!r.LibStarted) return GetIn;
             if (r.LibHeld) return StateIn;
             if (LibCapped(r)) return ClearWave;

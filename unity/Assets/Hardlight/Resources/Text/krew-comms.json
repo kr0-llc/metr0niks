@@ -420,6 +420,54 @@
         "faction.government",
         "place.extraction-point"
       ]
+        },
+    {
+      "event": "LibCamFirst",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cam-first",
+      "note": "placeholder: lore-writer to replace (GDD-D214 S7 juice); the first State camera by the Liberation zone broken: that side of the block goes dark (the dim arc on the ring)",
+      "variants": [
+        "Camera's dead. That side just went dark.",
+        "Lens is out. They lost that street.",
+        "One eye shut. Keep shooting glass."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "LibCamNext",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cam-next",
+      "note": "placeholder: lore-writer to replace (GDD-D214 S7 juice); a later camera down but not the last; may be said more than once a raid",
+      "variants": [
+        "Another lens down. They're squinting now.",
+        "Another eye shut. Keep hunting glass.",
+        "That one's done. Keep looking up."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "LibCamsBlind",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cams-blind",
+      "note": "placeholder: lore-writer to replace (GDD-D214 S7 juice); the last State camera by the zone broken: the State is blind on this block",
+      "variants": [
+        "Last camera's gone. They're blind.",
+        "Every lens is dark. They're blind out here.",
+        "That's all of them. State can't see you."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
     }
   ]
 }

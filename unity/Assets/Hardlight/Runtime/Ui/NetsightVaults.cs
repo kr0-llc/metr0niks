@@ -121,7 +121,7 @@ namespace Hardlight.Runtime.Ui
         {
             var vs = raid != null ? raid.Vaults : null;
             int nv = vs != null ? vs.Count : 0;
-            if (nv == 0) { Hide(); return; }
+            if (nv == 0) { Hide(); if (raid != null) DrawLibCams(raid); return; }   // a Liberation map with no vault still shows its cameras
             int left = Left(raid);
             if (left != shownLeft) { shownLeft = left; countText.text = CountRich(left); }
             if (!countCard.gameObject.activeSelf) countCard.gameObject.SetActive(true);
@@ -199,7 +199,7 @@ namespace Hardlight.Runtime.Ui
         void DrawLibCams(Raid raid)
         {
             var ls = raid.LibCameras;
-            while (libDots.Count < ls.Count) libDots.Add(MakeCam().Dot);
+            while (libDots.Count < ls.Count) libDots.Add(MakeDot());   // S7 review minor 8: a dot alone, no unused watch line
             for (int i = 0; i < libDots.Count; i++)
             {
                 Vector2 q = default;
@@ -281,12 +281,22 @@ namespace Hardlight.Runtime.Ui
         {
             var line = HlUi.Img(host, "watch line", null, CamRed, Vector2.zero, new Vector2(10, LineWidth), Vector2.zero);
             line.rectTransform.pivot = new Vector2(0f, 0.5f);
+            line.gameObject.SetActive(false);
+            return new Cam { Dot = MakeDot(), Line = line };
+        }
+
+        // A camera's dot (a vault camera's with its watch line above; a Liberation camera's alone, GDD-D214).
+        Image MakeDot()
+        {
             var dot = HlUi.Img(host, "camera", NetsightArt.Disc(), CamRed, Vector2.zero, Vector2.one * CamSize, Vector2.zero);
             dot.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             dot.gameObject.AddComponent<Outline>().effectColor = NetsightScreen.Ink;
-            line.gameObject.SetActive(false); dot.gameObject.SetActive(false);
-            return new Cam { Dot = dot, Line = line };
+            dot.gameObject.SetActive(false);
+            return dot;
         }
+
+        /// The objects drawn for Liberation cameras (tests: a dot each, no watch line).
+        public int LibCamObjects => libDots.Count;
 
         Edge MakeEdge()
         {

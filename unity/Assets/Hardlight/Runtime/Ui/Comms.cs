@@ -29,6 +29,7 @@ namespace Hardlight.Runtime.Ui
         WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
         ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
+        LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
@@ -144,6 +145,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
+                case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
                 default: return KrewSpeaker.None;
             }
         }
@@ -299,6 +301,11 @@ namespace Hardlight.Runtime.Ui
                         if (e.B < 0) return CommsBeat.None;
                         var rb = Hardlight.Runtime.Feel.ResponseFeel.Beat(e.A, Raid != null && !Raid.RelaysLocked);
                         return rb == CommsBeat.None ? CommsBeat.None : Once(rb);
+                    }
+                case HlEv.LibCamBroken:   // GDD-D214 (S7 juice): a line on each camera down; the middle ones may repeat, the first and the last once
+                    {
+                        var lb = Hardlight.Runtime.Feel.LibCamFeel.Beat((int)e.V, Raid != null && Raid.LibCameras.Count > 0 ? Raid.LibCameras.Count : LibTune.Cameras);
+                        return lb == CommsBeat.LibCamNext ? lb : Once(lb);
                     }
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
