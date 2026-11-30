@@ -1,0 +1,320 @@
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Mission;
+using Hardlight.Runtime.Ui;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hardlight.Tests
+{
+    // GDD-D211 (S4, option A): the top of the screen is one line and one readout per mission kind; no WAVE, no LEFT, no metres in the strip.
+    // Also the S4 fixes: LIBERATED wording (no UPLINK READY in a Liberation), one line at the top in Liberation (no breather strip, no stamp in
+    // the toast band), the Crackdown x2 tag (GF-2), no Uplink wave counter. Views only; one rule per test.
+    public class HardlightObjectiveStripTests
+    {
+        static Raid Lib() { var r = new Raid(RaidSpec.Liberation(1), 77, 1); r.Dev.God = true; r.Dev.Freeze = true; return r; }
+        static Raid Uplink() => new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+        static void Run(Raid r, float s) { var inp = new PilotInput[r.Mechs.Count]; for (int t = 0; t < (int)(s * 60); t++) { r.Step(inp); r.Events.Clear(); } }
+        static void InZone(Raid r) => r.DevTeleport(r.Mechs[0], r.LibX, r.LibZ, r.LibY);
+        static Raid Liberated()
+        {
+            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f);
+            var inp = new PilotInput[1];
+            for (int t = 0; t < 120 * 60 && !r.Liberated; t++) { r.Step(inp); r.Events.Clear(); if (t % 60 == 0) r.DevKillAll(); }
+            Assert.IsTrue(r.Liberated, "self-test: LIBERATED");
+            return r;
+        }
+
+        // Every state the strip can be in, both kinds, as (name, raid).
+        static IEnumerable<(string, Raid)> States()
+        {
+            yield return ("lib: before wave 1", Lib());
+            { var r = Lib(); InZone(r); Run(r, 0.5f); yield return ("lib: wave 1 called", r); }
+            { var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f); yield return ("lib: filling", r); }
+            { var r = Lib(); r.DevLibJump(1); Run(r, 0.5f); yield return ("lib: nobody inside", r); }
+            { var r = Lib(); r.DevLibJump(1); InZone(r); r.DevLibFill(0.2f); Run(r, 0.5f); yield return ("lib: capped", r); }
+            { var r = Lib(); r.DevLibJump(1); InZone(r); r.SpawnAt(EnemyKind.Walker, false, r.LibX + 5f, r.LibZ); Run(r, 2f); yield return ("lib: contested", r); }
+            { var r = Lib(); r.DevLibJump(1); Run(r, 6f); r.DevLibFill(0.2f); r.DevKillAll(); Run(r, 0.5f); yield return ("lib: breather", r); }
+            yield return ("lib: liberated", Liberated());
+            { var r = Uplink(); yield return ("uplink: drop", r); }
+            { var r = Uplink(); Run(r, 1f); yield return ("uplink: first second", r); }
+            { var r = Uplink(); Run(r, 1f); r.Phase = ExtractPhase.Approach; yield return ("uplink: approach", r); }
+            { var r = Uplink(); r.Phase = ExtractPhase.Boss; yield return ("uplink: boss on its way", r); }
+            { var r = Uplink(); r.Phase = ExtractPhase.Boss; r.ChargeBossId = 77; yield return ("uplink: the Elite alone", r); }
+            { var r = Uplink(); r.Phase = ExtractPhase.Charge; yield return ("uplink: charge", r); }
+            { var r = Uplink(); r.Choosing = true; yield return ("uplink: extract", r); }
+        }
+
+        static readonly Regex Metres = new Regex(@"\d+\s*M\b"), WaveCount = new Regex(@"WAVE\s*\d");
+
+        [Test]
+        public void EveryState_IsOneLineOf28OrFewer_WithNoWaveLeftOrMetres_AndOneReadout()
+        {
+            foreach (var (name, r) in States())
+            {
+                var line = ObjectiveStrip.Line(r);
+                Assert.IsNotNull(line, name + ": a line");
+                Assert.LessOrEqual(line.Length, ObjectiveStrip.MaxChars, name + ": " + line);
+                StringAssert.DoesNotContain("\n", line, name);
+                Assert.IsFalse(WaveCount.IsMatch(line.ToUpperInvariant()), name + ": no wave counter (WAVE n) in the strip: " + line);   // CLEAR THE WAVE is a plan word
+                StringAssert.DoesNotContain("LEFT", line.ToUpperInvariant(), name + ": no kill count in the strip");
+                Assert.IsFalse(Metres.IsMatch(line), name + ": no metres in the strip: " + line);
+                var o = ObjectiveStrip.Readout(r);
+                if (r.Spec.Kind == RaidKind.Liberation) Assert.AreEqual(r.Choosing ? ReadoutKind.Bar : ReadoutKind.Segments, o.Kind, name + ": the five segments (the run-out at the Extract prompt)");
+                Assert.LessOrEqual(ObjectiveStrip.ReadoutW(o), ObjectiveStrip.MaxW, name + ": the readout fits the strip");
+            }
+        }
+
+        [Test]
+        public void EveryWord_TheStripCanSay_Is28OrFewer_AndFitsTheStripInItsFont()
+        {
+            var go = new GameObject("strip width", typeof(RectTransform), typeof(Text));
+            try
+            {
+                var t = go.GetComponent<Text>(); t.font = HlUi.Shout; t.fontSize = ObjectiveStrip.LineMinSize; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                foreach (var f in typeof(ObjectiveStrip).GetFields(BindingFlags.Public | BindingFlags.Static))
+                {
+                    if (f.FieldType != typeof(string) || !f.IsLiteral) continue;
+                    var s = (string)f.GetRawConstantValue();
+                    Assert.LessOrEqual(s.Length, ObjectiveStrip.MaxChars, f.Name);
+                    t.text = ExtractHud.Printable(s);
+                    Assert.LessOrEqual(t.preferredWidth + 6f, ObjectiveStrip.MaxW, f.Name + " fits " + ObjectiveStrip.MaxW + " px at the best-fit floor");
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ALiberation_AtLiberated_SaysLiberatedExtract_NeverUplinkReady()
+        {
+            var r = Liberated();
+            Assert.AreEqual(ObjectiveStrip.Liberated, ObjectiveStrip.Line(r));
+            Assert.AreEqual("LIBERATED · EXTRACT ▸ ENTER", ObjectiveStrip.Liberated);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                Assert.AreEqual(ExtractHud.Printable(ObjectiveStrip.Liberated), rig.Hud.ObjectiveLine);
+                Assert.IsNull(rig.Hud.StripText, "the old Uplink card (UPLINK READY / EXTRACT) stays down");
+                foreach (var t in rig.Hud.GetComponentsInChildren<Text>(false)) StringAssert.DoesNotContain("UPLINK", t.text.ToUpperInvariant(), "no Uplink words in a Liberation");
+            }
+        }
+
+        [Test]
+        public void ALiberation_ShowsNoUplinkWaveCounterOrCard_AtAnyWave()
+        {
+            var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                Assert.AreEqual(ObjectiveStrip.HoldBlock, rig.Hud.ObjectiveLine);
+                Assert.IsNull(rig.Hud.StripText, "no Uplink card");
+                Assert.AreEqual(ReadoutKind.Segments, rig.Hud.ReadoutShown);
+            }
+        }
+
+        [Test]
+        public void TheBreatherStrip_IsOff_InALiberationAndAnUplinkRaidWithResponses()
+        {
+            var lib = Lib(); lib.DevLibJump(1); Run(lib, 6f); lib.DevLibFill(0.2f); lib.DevKillAll(); Run(lib, 0.5f);
+            Assert.Greater(lib.Breather, 0f, "self-test: the Liberation is in its breather");
+            Assert.IsFalse(LoopHud.BreatherShows(lib, false), "one line at the top in a Liberation (GF-5)");
+            var up = Uplink(); Assert.IsTrue(up.Responses, "self-test: splice responses");
+            for (int t = 0; t < 60; t++) { up.Step(new PilotInput[1]); up.Events.Clear(); Assert.IsFalse(LoopHud.BreatherShows(up, false), "no WAVE 1 IN 1 in the first second"); }
+        }
+
+        [Test]
+        public void TheLockTick_ShowsOnTheFullSegment_WhileItsKillsAreLeft()
+        {
+            var r = Lib(); r.DevLibJump(1); InZone(r); r.DevLibFill(0.2f); Run(r, 0.5f);
+            Assert.AreEqual(ObjectiveStrip.ClearWave, ObjectiveStrip.Line(r));
+            var o = ObjectiveStrip.Readout(r);
+            Assert.IsTrue(o.Capped); Assert.AreEqual(1, o.Lit);
+            using (var rig = new Rig(r)) { rig.Tick(); Assert.IsTrue(rig.Hud.LockTickShown); }
+        }
+
+        [Test]
+        public void TheEliteWaves_AreMarked_OnTheirSegments()
+        {
+            var o = ObjectiveStrip.Readout(Lib());
+            Assert.AreNotEqual(0, o.EliteMask & (1 << 2), "wave 3 holds an Elite");
+            Assert.AreNotEqual(0, o.EliteMask & (1 << 4), "wave 5 holds an Elite");
+        }
+
+        [Test]
+        public void TheCameraPips_StayHidden_UntilARaidHasCameras_ThenTheHookFillsThem()
+        {
+            var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f);
+            Assert.AreEqual(-1, ObjectiveStrip.Readout(r).Cams);
+            using (var rig = new Rig(r)) { rig.Tick(); Assert.AreEqual(0, rig.Hud.CamPipsShown, "no cameras yet (S7)"); }
+            var was = ObjectiveStrip.CamsLeft;
+            try
+            {
+                ObjectiveStrip.CamsLeft = _ => 2;
+                Assert.AreEqual(2, ObjectiveStrip.Readout(r).Cams);
+                using (var rig = new Rig(r)) { rig.Tick(); Assert.AreEqual(3, rig.Hud.CamPipsShown, "three pips, two lit"); }
+            }
+            finally { ObjectiveStrip.CamsLeft = was; }
+        }
+
+        [Test]
+        public void WaveArrivals_AreToasts_WithTheElite_AndAWaveHeld()
+        {
+            var r = Lib();
+            Assert.AreEqual("Wave 3 · Elite incoming", ObjectiveStrip.Toast(r, new HlEvent { Type = HlEv.LibIncoming, A = 3 }, out bool own)); Assert.IsTrue(own);
+            Assert.AreEqual("Wave 2 incoming", ObjectiveStrip.Toast(r, new HlEvent { Type = HlEv.LibIncoming, A = 2 }, out _));
+            Assert.AreEqual("Wave 1 held", ObjectiveStrip.Toast(r, new HlEvent { Type = HlEv.WaveCleared, A = 1 }, out _));
+            Assert.IsNull(ObjectiveStrip.Toast(r, new HlEvent { Type = HlEv.WaveStart, A = 1 }, out own)); Assert.IsTrue(own, "the call said it");
+            Assert.IsNull(ObjectiveStrip.Toast(Uplink(), new HlEvent { Type = HlEv.WaveStart, A = 2 }, out own)); Assert.IsTrue(own, "an Uplink raid counts no waves");
+        }
+
+        [Test]
+        public void TheLiberatedStamp_SaysTheBounty() => Assert.AreEqual("LIBERATED · +30 SCRAP", LiberationZoneView.StampWords(30));
+
+        // ---- the x2 tag (GF-2)
+
+        [Test]
+        public void TheCrackdownX2Tag_ShowsAfterLiberationsWave4_AndFromAnUplinkRaidsLateClock()
+        {
+            var r = Lib(); Assert.IsFalse(CrackdownStrip.LateShown(r), "wave 1: single time");
+            r.DevLibJump(5); Assert.IsTrue(r.CrackdownLate, "self-test"); Assert.IsTrue(CrackdownStrip.LateShown(r), "after wave 4: x2");
+            var u = Uplink(); Assert.IsFalse(CrackdownStrip.LateShown(u));
+            u.Phase = ExtractPhase.Boss; Assert.IsTrue(CrackdownStrip.LateShown(u), "past the third splice: x2");
+            Assert.AreEqual("x2", CrackdownStrip.LateTag);
+            if (!HlTune.CrackdownOn) return;
+            using (var rig = new Rig(r)) { rig.Tick(); Assert.IsTrue(rig.Hud.Crackdown.LateTagShown); }
+            using (var rig = new Rig(Lib())) { rig.Tick(); Assert.IsFalse(rig.Hud.Crackdown.LateTagShown); }
+        }
+
+        // ---- layout at 16:9, 16:10 and 21:9 (1280 x 720 is the 1920 x 1080 canvas: the scaler expands)
+
+        static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };
+
+        [Test]
+        public void TheStrip_ClearsTheVitals_TheScrapAndCrackdownColumnWithItsTag_ThePartnerCard_TheToastAndTheStamp()
+        {
+            foreach (var c in Canvases)
+                foreach (bool coop in new[] { false, true })
+                {
+                    var s = ObjectiveStrip.Area(c, coop); string at = c + (coop ? " co-op" : " solo");
+                    Assert.LessOrEqual(s.width, ObjectiveStrip.MaxW, at);
+                    Assert.Greater(s.xMin, HlHud.VitalsX + HlHud.HudTopLeftW - 10f, at + ": right of the vitals and the cast list");
+                    float colLeft = c.x - 40f - CrackdownStrip.W - CrackdownStrip.LateGap - CrackdownStrip.LateW;
+                    Assert.Less(s.xMax, colLeft, at + ": left of the Crackdown plate and its x2 tag");
+                    if (coop) Assert.Greater(s.xMin, PartnerCard.At.x + PartnerCard.Size.x, at + ": right of the partner card");
+                    float toastTop = HlHud.ToastY(false) - HlHud.ToastH * 0.5f;
+                    Assert.Less(c.y - s.yMin, toastTop, at + ": the toast sits under the strip");
+                    Assert.GreaterOrEqual(LiberationZoneView.StampTop, toastTop + HlHud.ToastH, at + ": the LIBERATED stamp sits under the toast");
+                    Assert.Greater(s.yMin, c.y - (-CommsCard.At.y), at + ": above the comms card");
+                }
+        }
+
+        [Test]
+        public void TheReadout_WithItsCameraPips_FitsTheStripWidth()
+        {
+            var o = new StripReadout { Kind = ReadoutKind.Segments, Count = 5, Cams = 3 };
+            Assert.LessOrEqual(ObjectiveStrip.CamX(2) + ObjectiveStrip.CamD * 0.5f, ObjectiveStrip.MaxW * 0.5f, "the last camera pip inside the strip");
+            Assert.LessOrEqual(ObjectiveStrip.ReadoutW(o), ObjectiveStrip.MaxW);
+        }
+
+        [Test]
+        public void TheStrip_YieldsToTheBossBar() => Assert.IsFalse(ObjectiveStrip.Shown(Uplink(), true, true));
+
+        // ---- review round (2026-11-30): M1 to M3 and the cheap minors
+
+        [Test]
+        public void TheNetsightTitle_IsTheStripsLine_NeverAWaveCountOrUplinkReady()   // M1
+        {
+            var lib2 = Lib(); lib2.DevLibJump(2); InZone(lib2); Run(lib2, 0.5f);
+            var up = Uplink(); Run(up, 1f); up.Phase = ExtractPhase.Approach;
+            foreach (var (name, r) in new[] { ("lib wave 2", lib2), ("liberated", Liberated()), ("uplink approach", up) })
+            {
+                var t = NetsightView.Title(r);
+                Assert.IsFalse(WaveCount.IsMatch(t), name + ": " + t); StringAssert.DoesNotContain("LEFT", t, name); StringAssert.DoesNotContain("UPLINK READY", t, name);
+                StringAssert.Contains(ExtractHud.Printable(ObjectiveStrip.Line(r)), t, name + ": the strip's line");
+            }
+        }
+
+        [Test]
+        public void ALiberationsExtractPrompt_ShowsThePinkRunOut_AndItFalls()   // M2
+        {
+            var r = Liberated(); Assert.IsTrue(r.Choosing, "self-test: the Extract prompt");
+            var o = ObjectiveStrip.Readout(r);
+            Assert.AreEqual(ReadoutKind.Bar, o.Kind); Assert.IsTrue(o.Pink);
+            float before = o.Part; Run(r, 1f);
+            if (r.State == RaidState.Playing) Assert.Less(ObjectiveStrip.Readout(r).Part, before, "the run-out drains");
+            var u = Uplink(); u.Choosing = true; u.ChooseT = u.Rules.ChooseTime * 0.5f;
+            Assert.AreEqual(0.5f, ObjectiveStrip.Readout(u).Part, 1e-4f, "the Uplink raid's too");
+        }
+
+        [Test]
+        public void UnderTheBossBar_TheStripsLineAndTheZoneBarShow_InOneWordKill()   // M3
+        {
+            Assert.AreEqual(ObjectiveStrip.KillJuggernaut, ExtractHud.DropBoss, "one word for the boss action");
+            StringAssert.StartsWith("KILL ", ExtractHud.DropElite); StringAssert.StartsWith("KILL ", ExtractHud.DropWarden);
+            var r = Uplink(); r.Phase = ExtractPhase.Boss; r.Charge = 0.4f;
+            var m = r.Mechs[0];
+            r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = m.X, Z = m.Z + 40, R = 4, H = 12 });
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                Assert.IsNull(rig.Hud.ObjectiveLine, "the top strip yields to the bar");
+                Assert.AreEqual(ExtractHud.Printable(ObjectiveStrip.Line(r)), rig.Hud.BossBeatText, "the strip's line under the bar");
+                Assert.AreEqual(0.4f, rig.Hud.BossZoneFill, 1e-4f, "the zone bar under it");
+            }
+        }
+
+        [Test]
+        public void TheBusyRects_HoldTheStrip_AndBeatBandIsTheStrip()
+        {
+            var c = new Vector2(1920f, 1080f); var busy = new List<Rect>();
+            HlHud.BusyFor(c, new HlHud.HudUp { Strip = true }, busy);
+            CollectionAssert.Contains(busy, ObjectiveStrip.Area(c, false));
+            var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                var size = ((RectTransform)rig.Hud.transform).rect.size;
+                Assert.AreEqual(ObjectiveStrip.Area(size, false), rig.Hud.BeatBand, "pod tags keep out of the strip");
+            }
+        }
+
+        [Test]
+        public void TheHudsToasts_ReadTheRaidTheyArePassed_AndAnEliteWaveGetsOneToast()   // minors 2 and 4
+        {
+            var r = Lib();
+            using (var rig = new Rig(r))
+            {
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.LibIncoming, A = 3 }, false, r);
+                Assert.AreEqual("Wave 3 · Elite incoming", rig.Hud.ToastText);
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.EnemySpawn, A = 1, V = 1 }, false, r);
+                Assert.AreEqual("Wave 3 · Elite incoming", rig.Hud.ToastText, "no second Elite toast");
+            }
+            var u = Uplink();
+            using (var rig = new Rig(u))
+            {
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.WaveStart, A = 2 }, false, u);
+                Assert.IsFalse(rig.Hud.ToastUp, "an Uplink raid with responses toasts no wave");
+            }
+        }
+
+        [Test]
+        public void TheEliteMask_IsWorkedOutOncePerRaid() { var r = Lib(); Assert.AreEqual(ObjectiveStrip.EliteMask(r), ObjectiveStrip.EliteMask(r)); Assert.AreNotEqual(0, ObjectiveStrip.EliteMask(r)); }
+
+        sealed class Rig : System.IDisposable
+        {
+            public HlHud Hud; Camera cam; readonly Raid raid;
+            public Rig(Raid r)
+            {
+                raid = r; Hud = HlHud.Create(); Hud.TipDt = 0.016f;
+                var go = new GameObject("strip cam"); cam = go.AddComponent<Camera>();
+                var m = r.Mechs[0]; go.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); go.transform.LookAt(new Vector3(m.X, m.Y, m.Z));
+            }
+            public void Tick() => Hud.Tick(raid, 0, cam, Vector3.zero, false);
+            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(cam.gameObject); }
+        }
+    }
+}

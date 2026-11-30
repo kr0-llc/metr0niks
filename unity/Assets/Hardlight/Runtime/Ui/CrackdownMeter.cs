@@ -87,6 +87,14 @@ namespace Hardlight.Runtime.Ui
 
         /// <summary>The label: CRACKDOWN · TIER n (GDD-D158: no top tier).</summary>
         public static string Label(int tier) => $"CRACKDOWN · TIER {tier}";
+        /// <summary>GF-2 (crackdown build, S4): the clock counts double (Raid.CrackdownLate: after Liberation's wave 4, from an Uplink raid's third
+        /// splice), and the plate says so with a small tag left of it. One silent pulse at the switch (no glow, no siren).</summary>
+        public static string LateTag => LateWords;
+        const string LateWords = "x2";
+        public const int LateSize = 30;
+        public const float LateW = 52f, LateGap = 8f;   // the tag's box, outside the plate's left edge at the label row
+        public static bool LateShown(Raid r) => r != null && r.State == RaidState.Playing && r.CrackdownLate;
+
         /// <summary>The strip's tier ticks: 8, all lit past tier 8 (GDD-D158 has no top; the label carries the number).</summary>
         public const int TickCount = 8;
     }
@@ -94,7 +102,11 @@ namespace Hardlight.Runtime.Ui
     public sealed class CrackdownMeter
     {
         readonly RectTransform root; readonly Image fill; readonly Image[] ticks; readonly Text label; readonly Image glow; readonly Image plate;
-        int shownTier = -1, flashTick = -1; float pulseT = 99f, clock, fillShown; bool dropPulse, hardPulse; object raidFor;
+        int shownTier = -1, flashTick = -1; float pulseT = 99f, clock, fillShown; bool dropPulse, hardPulse, lateShown; object raidFor;
+        Text late;
+        /// <summary>The x2 tag is up (GF-2).</summary>
+        public bool LateTagShown => late != null && late.gameObject.activeInHierarchy;
+        public Text LateText => late;
 
         public RectTransform Root => root;
         public bool Visible => root.gameObject.activeSelf;
@@ -149,8 +161,13 @@ namespace Hardlight.Runtime.Ui
                 r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(0f, CrackdownStrip.GlowH);
                 edge.type = Image.Type.Simple; edge.transform.SetAsFirstSibling(); edge.gameObject.SetActive(false);
             }
+            // GF-2: the x2 tag, outside the plate on its left at the label row, off until the clock counts double
+            var tag = HlUi.Label(rt, CrackdownStrip.LateTag, CrackdownStrip.LateSize, CrackdownStrip.Hot, Vector2.zero, new Vector2(CrackdownStrip.LateW, CrackdownStrip.LabelH), TextAnchor.MiddleRight, true, 1.5f);
+            if (shout != null) tag.font = shout;
+            { var r = tag.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(1, 1); r.anchoredPosition = new Vector2(-CrackdownStrip.LateGap, -p); }
+            tag.gameObject.SetActive(false);
             rt.gameObject.SetActive(false);
-            return new CrackdownMeter(rt, f, ticks, lbl, edge);
+            return new CrackdownMeter(rt, f, ticks, lbl, edge) { late = tag };
         }
 
         // A soft vertical fade: opaque at the top, gone at the bottom (built once).
@@ -176,7 +193,7 @@ namespace Hardlight.Runtime.Ui
             int tier = System.Math.Max(r.CrackdownTier, HlTune.CrackTierOf(r.CrackdownStart));
             if (!ReferenceEquals(r, raidFor))
             { // a new raid: show its start tier as it is, with one silent pulse when it is above 0 (GF-5)
-                raidFor = r; flashTick = -1; shownTier = tier; label.text = CrackdownStrip.Label(tier); fillShown = r.CrackdownTierShare;
+                raidFor = r; flashTick = -1; shownTier = tier; lateShown = CrackdownStrip.LateShown(r); if (late != null) late.gameObject.SetActive(lateShown); label.text = CrackdownStrip.Label(tier); fillShown = r.CrackdownTierShare;
                 dropPulse = CrackdownStrip.DropPulse(r.CrackdownStart); pulseT = dropPulse ? 0f : 99f; hardPulse = false;
             }
             if (tier != shownTier)
@@ -184,6 +201,12 @@ namespace Hardlight.Runtime.Ui
                 if (tier > shownTier) { pulseT = 0f; flashTick = System.Math.Min(tier, CrackdownStrip.TickCount) - 1; dropPulse = false; hardPulse = CrackdownStrip.Hard(tier); fillShown = 0f; }   // the bar starts over toward the next tier
                 shownTier = tier;
                 label.text = CrackdownStrip.Label(tier);
+            }
+            bool lateNow = CrackdownStrip.LateShown(r);
+            if (lateNow != lateShown)
+            {
+                if (lateNow && pulseT >= CrackdownStrip.PulseTime) { pulseT = 0f; dropPulse = true; hardPulse = false; }   // one silent pulse at the switch
+                lateShown = lateNow; if (late != null) late.gameObject.SetActive(lateNow);
             }
             pulseT += dt; clock += dt;
             fillShown = CrackdownStrip.Ease(fillShown, r.CrackdownTierShare, dt, reduced);

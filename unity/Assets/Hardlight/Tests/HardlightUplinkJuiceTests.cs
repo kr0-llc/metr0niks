@@ -216,12 +216,13 @@ namespace Hardlight.Tests
             try
             {
                 hud.Tick(r, 0, cam, Vector3.zero, false);
-                Assert.AreEqual("GET TO THE UPLINK", hud.StripText);
-                StringAssert.StartsWith("▲ ", hud.SubText);
+                // GDD-D211 (S4): the objective strip says the beat in one line, no metres (the beacon and its arrow say where)
+                Assert.AreEqual("HACK THE UPLINK", hud.ObjectiveLine);
+                Assert.IsNull(hud.SubText, "no ▲ n M sub line");
                 StringAssert.Contains("Get to the Upl", CommsLines.GetToUplink, "the comms line is the same beat");
                 ToTerminal(r, 0); hud.Tick(r, 0, cam, Vector3.zero, false);
-                Assert.AreEqual("HACK THE UPLINK", hud.StripText); Assert.AreEqual("THE ZONE OPENS", hud.SubText);
-                StringAssert.DoesNotContain("NODE", hud.StripText.ToUpperInvariant());
+                Assert.AreEqual("HACK THE UPLINK", hud.ObjectiveLine);
+                StringAssert.DoesNotContain("NODE", hud.ObjectiveLine.ToUpperInvariant());
             }
             finally { Object.DestroyImmediate(hud.gameObject); Object.DestroyImmediate(cam.gameObject); }
         }

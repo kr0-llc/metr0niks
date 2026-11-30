@@ -698,14 +698,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapTitle_CarriesTheHudsWaveLine_AndNeverSaysOutOfFive()
+        public void TheMapTitle_CarriesTheHudsStripLine_AndNeverSaysOutOfFive()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Wave = 3; r.Phase = ExtractPhase.Waves;
-            Assert.AreEqual("NETSIGHT  ·  " + HudText.WaveLine(r), NetsightView.Title(r), "the HUD hides its line while the map is open (S3 review M1)");
-            StringAssert.StartsWith("NETSIGHT  ·  WAVE 3/4", NetsightView.Title(r));
-            r.Wave = 0; Assert.AreEqual("NETSIGHT  ·  GET READY", NetsightView.Title(r));
-            r.Wave = 5; r.Phase = ExtractPhase.Approach; StringAssert.Contains(PlayerWords.UplinkCaps, NetsightView.Title(r));
+            // the HUD hides its line while the map is open (S3 review M1); since S4 (GDD-D211, review M1) that line is the objective strip's
+            Assert.AreEqual("NETSIGHT  ·  " + ExtractHud.Printable(ObjectiveStrip.Line(r)), NetsightView.Title(r));
+            StringAssert.DoesNotContain("LEFT", NetsightView.Title(r));
+            r.Wave = 5; r.Phase = ExtractPhase.Approach; Assert.AreEqual("NETSIGHT  ·  " + ExtractHud.Printable(ObjectiveStrip.Line(r)), NetsightView.Title(r), "the approach: the strip's line (relays or the hack)");
             for (int w = 0; w <= 5; w++) { r.Wave = w; foreach (ExtractPhase ph in System.Enum.GetValues(typeof(ExtractPhase))) { r.Phase = ph; StringAssert.DoesNotContain("/5", NetsightView.Title(r)); } }
         }
 

@@ -288,8 +288,8 @@ namespace Hardlight.Tests
             }
             var raid = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); raid.Phase = ExtractPhase.Boss;
             StringAssert.StartsWith("UPLINK CHARGING ", PlayerWords.UplinkCharging(40)); Assert.AreEqual("UPLINK CHARGING 40% · HOLD THE ZONE", PlayerWords.UplinkCharging(40));
-            Assert.AreEqual("UPLINK CHARGED · DROP THE JUGGERNAUT", ExtractHud.ChargedText, "NC-1: names what to drop");
-            Assert.AreEqual("UPLINK CHARGED · DROP THE ELITE", ExtractHud.ChargedElite, "NC-1: the Elite variant");
+            Assert.AreEqual("UPLINK CHARGED · KILL THE JUGGERNAUT", ExtractHud.ChargedText, "NC-1: names what to kill (S4 review M3: one word, KILL)");
+            Assert.AreEqual("UPLINK CHARGED · KILL THE ELITE", ExtractHud.ChargedElite, "NC-1: the Elite variant");
             // every beat fits under the bar at its size
             var go = new GameObject("beat width", typeof(RectTransform), typeof(Text));
             try
@@ -353,31 +353,6 @@ namespace Hardlight.Tests
         {
             Assert.GreaterOrEqual(PartnerCard.At.x, HlHud.VitalsX + HlHud.VitalsW, "right of the panel");
             Assert.AreEqual(-HlHud.VitalsTop, PartnerCard.At.y, "level with it");
-        }
-
-        // Review S2 M1: every string the top line can carry, measured in its font, clears the vitals in solo and the partner card in co-op.
-        [Test]
-        public void EveryTopLine_ClearsTheVitalsInSolo_AndThePartnerCardInCoop()
-        {
-            var lines = new List<string> { "GET READY", "WAVE 4/4 · 99 LEFT", "WAVE 4/4 · 199 LEFT" };
-            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Phase = ExtractPhase.Boss;
-            lines.Add(HudText.TopLine(r, 0));                                   // no boss up yet: the Juggernaut is on its way
-            r.ChargeBossId = 77; lines.Add(HudText.TopLine(r, 0));              // the Elite alone
-            CollectionAssert.Contains(lines, ExtractHud.DropBoss); CollectionAssert.Contains(lines, ExtractHud.DropElite);
-            // GDD-D112 (main): the charge rides the boss beat, and the hold at 100% says so
-            lines.Add(ExtractHud.DropBoss + " · 99%"); lines.Add(ExtractHud.DropElite + " · 99%"); lines.Add(ExtractHud.ChargedTop); lines.Add(ExtractHud.ChargedEliteTop);   // UI S4: with the boss up its beat sits under the bar; an Elite alone keeps the top line
-            var go = new GameObject("top line width", typeof(RectTransform), typeof(Text));
-            try
-            {
-                var t = go.GetComponent<Text>(); t.font = HlUi.Shout; t.fontSize = 52; t.horizontalOverflow = HorizontalWrapMode.Overflow;
-                foreach (var s in lines)
-                {
-                    t.text = s; float half = t.preferredWidth * 0.5f + 6f;   // its outline and shadow in
-                    Assert.Greater(1920f * 0.5f - half, HlHud.VitalsX + HlHud.VitalsW, "solo: " + s + " clears the vitals");
-                    Assert.Greater(1920f * 0.5f + HudText.CoopWaveShift - half, PartnerCard.At.x + PartnerCard.Size.x, "co-op: " + s + " clears the partner card");
-                }
-            }
-            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]
@@ -466,7 +441,7 @@ namespace Hardlight.Tests
             foreach (var bad in new[] { "ZONE CHARGED", "EXTRACTION  ·  50%", "EXTRACTING", "GET TO THE UPLINK NODE", "the uplink node", "Get to the Upl1nk", "UPL1NK" }) Assert.IsTrue(IsBad(bad), bad);
             foreach (var ok in new[] { "GET TO THE UPLINK", "Get to the Upl<color=#ff4f9a>1</color>nk...", "UPLINK READY", "EXTRACT ▸ ENTER", "EXTRACTED!", "HOLD THE ZONE · 40%" }) Assert.IsFalse(IsBad(ok), ok);
             Assert.IsTrue(IsBadBoss("BOSS")); Assert.IsFalse(IsBadBoss("WARDEN"), "the Warden names itself");
-            Assert.IsFalse(IsBadBoss("JUGGERNAUT")); Assert.IsFalse(IsBadBoss("Boss")); Assert.IsFalse(IsBadBoss("DROP THE JUGGERNAUT"));
+            Assert.IsFalse(IsBadBoss("JUGGERNAUT")); Assert.IsFalse(IsBadBoss("Boss")); Assert.IsFalse(IsBadBoss("KILL THE JUGGERNAUT"));
         }
 
         [Test]

@@ -1,4 +1,5 @@
 using Hardlight.Runtime;
+using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -47,7 +48,7 @@ namespace Hardlight.Tests
         // GDD-D116 (main): until the landing tick the beat is the INCOMING countdown; these tests read the beat after it, so the boss has landed.
         static Raid Landed(Raid r) { r.BossLandAt = r.Tick; return r; }
 
-        // GDD-D112: at 100% with the boss alive the card holds CHARGED · DROP THE JUGGERNAUT. The rule itself is
+        // GDD-D112: at 100% with the boss alive the card holds CHARGED · KILL THE JUGGERNAUT. The rule itself is
         // HardlightExtractTests.AtFull_WithTheBossAlive_ItHolds_UntilTheBossDies, which runs in the sim tier (no ExtractHud there).
         [Test]
         public void AtFull_WithTheBossAlive_TheCardSaysCharged()
@@ -65,10 +66,10 @@ namespace Hardlight.Tests
             Assert.Greater(r.BossIncomingT, 0f, "the boss is still coming");
             string inc = Hardlight.Runtime.Feel.IncomingFeel.Strip(r.BossIncomingT);
             Assert.AreEqual(inc, ExtractHud.Strip(r, r.Mechs[0]), "the card");
-            Assert.AreEqual(inc, HudText.TopLine(r, HudText.Left(r)), "the top line");
+            Assert.AreEqual(inc, ObjectiveStrip.Line(r), "the strip's line");
             Assert.AreEqual(inc, ExtractHud.UnderBar(r), "under the bar");
             Landed(r);
-            Assert.AreEqual(ExtractHud.DropBoss, HudText.TopLine(r, HudText.Left(r)), "landed: the beat");
+            CollectionAssert.Contains(new[] { ObjectiveStrip.HoldZone, ObjectiveStrip.GetIn }, ObjectiveStrip.Line(r), "landed: the zone charges alongside the boss");
             StringAssert.DoesNotStartWith("INCOMING", ExtractHud.UnderBar(r), "landed: under the bar too");
         }
 
@@ -144,13 +145,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void WithTheBossUp_TheBeatSaysDropTheJuggernaut_ThenHoldTheZone_OnTheTopLine()
+        public void WithTheBossUp_TheBeatSaysKillTheJuggernaut_ThenHoldTheZone()
         {
             var r = Landed(Growing(10));
-            Assert.AreEqual("DROP THE JUGGERNAUT", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("KILL THE JUGGERNAUT", ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
-            Assert.IsTrue(ExtractHud.OnTop(r), "the beat takes the top line so the boss bar keeps its home");
-            Assert.AreEqual("DROP THE JUGGERNAUT", HudText.TopLine(r, HudText.Left(r)), "the beat alone on the top line (review S2 M1)");
+            Assert.IsTrue(ExtractHud.OnTop(r), "the beat docks under the boss bar");
+            r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
+            Assert.AreEqual(ObjectiveStrip.HoldZone, ObjectiveStrip.Line(r), "in the zone while it charges: HOLD THE ZONE (S4 review M3)");
+            Assert.AreEqual(ObjectiveStrip.HoldZone, ExtractHud.UnderBar(r), "the same line under the bar");
         }
 
         // GDD-D112 (main): the zone charges during the boss fight; the top line carries the percent once it shows a whole one.
@@ -158,8 +161,8 @@ namespace Hardlight.Tests
         public void WithTheBossUp_AndTheZoneCharging_TheTopLineCarriesThePercent()
         {
             var r = Landed(Growing(10)); r.Charge = 0.42f;
-            Assert.AreEqual("DROP THE JUGGERNAUT · 42%", ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual("DROP THE JUGGERNAUT · 42%", HudText.TopLine(r, HudText.Left(r)));
+            Assert.AreEqual("KILL THE JUGGERNAUT · 42%", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual(0.42f, ObjectiveStrip.Readout(r).Part, 1e-4f, "the strip's zone bar carries it, no percent in the line");
             Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
@@ -170,20 +173,11 @@ namespace Hardlight.Tests
             var r = Landed(Growing(10)); r.Charge = 1f;
             Assert.IsTrue(r.ChargedHold);
             Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual(ExtractHud.ChargedTop, HudText.TopLine(r, HudText.Left(r)), "UI S4: the top line drops UPLINK (the full line sits under the bar)");
+            Assert.AreEqual(ObjectiveStrip.KillJuggernaut, ObjectiveStrip.Line(r), "full, the boss alive: KILL THE JUGGERNAUT");
             Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]), "the beat alone");
             Assert.AreEqual(ExtractHud.ChargedText, NetsightView.ExtractLabel(r, r.Mechs[0]));
             foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Boss) e.Alive = false;   // the Juggernaut is down, an Elite alone left
             r.ChargeBossId = 77; Assert.AreEqual(ExtractHud.ChargedElite, ExtractHud.Strip(r, r.Mechs[0]), "an Elite alone holds it");
-        }
-
-        [Test]
-        public void TheBossTopKey_ChangesWithThePercent_AndTheHold()
-        {
-            var r = Growing(10); r.Charge = 0.421f; long k = HudText.TopKey(r, 0);
-            r.Charge = 0.429f; Assert.AreEqual(k, HudText.TopKey(r, 0), "same whole percent");
-            r.Charge = 0.43f; Assert.AreNotEqual(k, HudText.TopKey(r, 0));
-            r.Charge = 0.999f; long k99 = HudText.TopKey(r, 0); r.Charge = 1f; Assert.AreNotEqual(k99, HudText.TopKey(r, 0), "the hold");
         }
 
         [Test]
@@ -245,20 +239,19 @@ namespace Hardlight.Tests
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); Assert.AreEqual("GET TO THE UPLINK", rig.Hud.StripText); Assert.IsTrue(rig.Hud.SubArrowShown, "the ahead arrow by the metres");
-                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.StripText);
+                rig.Tick(); Assert.IsNotNull(rig.Hud.ObjectiveLine, "GDD-D211: the objective strip"); StringAssert.DoesNotContain(" M", rig.Hud.ObjectiveLine, "no metres in it"); Assert.IsNull(rig.Hud.StripText, "the old card stays down");
+                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.ObjectiveLine);
             }
         }
 
         [Test]
         public void TheStrip_SitsWhereTheWaveNumberSat_NotMidScreen()   // web playtest ea795159 / 1734aecc / 158ef637
         {
-            Assert.AreEqual(HlHud.TopLineY - HlHud.ExtractH * 0.5f, HlHud.StripTopFor(""), 1e-3f, "no wave line: the card's centre is the top line's centre");
-            Assert.AreEqual(98f, HlHud.StripTopFor("WAVE 1/4 · 3 LEFT"), "the wave line up: the card hangs under it");
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); Assert.AreEqual(HlHud.StripTopFor(""), rig.Hud.StripTop, 1e-3f);
+                rig.Tick(); Assert.AreEqual(-1f, rig.Hud.StripTop, "GDD-D211: the card is down, the objective strip sits on the top line");
+                Assert.IsNotNull(rig.Hud.ObjectiveLine);
             }
         }
 
