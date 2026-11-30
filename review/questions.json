@@ -3069,6 +3069,20 @@
       "from": "thread Finish Breaker spec, garage, Crackdown tests",
       "added": "2026-11-30",
       "status": "open"
+    },
+    {
+      "id": "q-d1-polish-calls",
+      "kind": "question",
+      "title": "District 1 polish: small calls",
+      "ask": "(1) The pink 0 on the pink TO METR0NIKS button barely reads: keep, or a dark rim on the 0 on pink buttons? (2) Credits font is all caps (KR0, MUSHISLOVE, MY LOVE MHZ): keep, or a font with lowercase? (3) Collection still counts VOWS n OF 10 but only Glass and Still Water can be taken: show only the two? (4) At an Unknown stop the garage button reads REST STOP, a retired word: rename it? (5) The planned Relink spike (GDD-D162) is still a Night Bazaar good: keep it after the prune? (6) D221 says the mission line keeps KILL THE JUGGERNAUT but the screen says DROP THE JUGGERNAUT · THEN HOLD THE ZONE: fine as built?",
+      "links": [
+        "decisions/gdd-decisions.md",
+        "art/hardlight/playtest/2026-11-30-district1/garage-cta.jpg",
+        "art/hardlight/playtest/2026-11-30-district1/credits.jpg"
+      ],
+      "from": "District 1 polish thread (gdd-keeper, reviewers)",
+      "added": "2026-11-30",
+      "status": "open"
     }
   ]
 }
