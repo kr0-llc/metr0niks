@@ -68,8 +68,13 @@ namespace Hardlight.Tests
         [Test]
         public void Holos_AreStreetScale_ForTheTopDownFrame()
         {
-            // the TopDown lens (23 m up, frame top 14 degrees under the horizon) shows h <= 24 - 0.25 d: a figure must stay under 14 m to show whole 40 m out
+            // the TopDown lens (23 m up, frame top 14 degrees under the horizon) shows h <= 24 - 0.25 d: a figure must stay under 14 m to show whole 40 m out.
+            // P3 (TA-1, `look holostreet`, on by default unless kr0 says no): street scale, 18 to 30 m, leaned further back toward the lens
+            LookProfile.Set("holostreet", false);
             Assert.That(UndercityLandmark.StreetHoloHeight, Is.InRange(9f, 14f));
+            LookProfile.Set("holostreet", true);
+            Assert.That(UndercityLandmark.StreetHoloHeight, Is.InRange(18f, 30f));
+            Assert.Greater(UndercityLandmark.StreetLean, UndercityLandmark.LeanMax);
             var m = UndercityLandmark.StreetHolosMesh(UndercityLandmark.PlanHolos(D), true);
             Assert.Greater(m.vertexCount, 0);
             var uv2 = new List<Vector4>(); m.GetUVs(2, uv2);

@@ -13,6 +13,10 @@
 //   uv5.w 1 (a mast's panel): it fades to 20% near the line from the lens to the mech (_HlFocus), so an ad over the street never hides the crew.
 // _Mode 1, a lit board face (Billboards.Mesh, opaque, its material's own blend): the atlas at uv0 times _BaseColor and the vertex colour, lit
 // by day and glowing with its picture at night (_Level, the sign schedule), in place of the flat grey flood.
+// P3 look (Undercity polish round, `look adread`; deep playtest DP-21: "a dim grey crop", "T MKT NIGH"): _Punch > 0 lifts the picture's
+// saturation (1 + 0.35 _Punch) and contrast (1 + 0.2 _Punch) and holds its peak at _PeakCap, so a pale cut no longer blooms to a lavender-grey
+// sheet; the material's _Scroll 0 holds the word band still and centred (it fits the band, so no word is cut). _StripDim > 0 (`look holocap`)
+// takes the screens to _StripDim inside the HUD strip box (_HlStripBox, else _HlStripBoxDefault), as Hardlight/Holo.
 Shader "Hardlight/Screen"
 {
     Properties
@@ -29,6 +33,9 @@ Shader "Hardlight/Screen"
         _Scan ("Scanline depth", Range(0,1)) = 0.22
         _ScanRate ("Scanlines per metre", Float) = 2
         _Scroll ("Word band scroll (m/s)", Float) = 0.9
+        _Punch ("Picture punch: saturation and contrast (0 off)", Range(0,1)) = 0
+        _PeakCap ("Picture peak cap, linear (with punch)", Float) = 1
+        _StripDim ("Strength inside the HUD strip box (0 off)", Range(0,1)) = 0
         [HideInInspector] _SrcBlend ("Src", Float) = 5
         [HideInInspector] _DstBlend ("Dst", Float) = 10
         [HideInInspector] _ZWrite ("ZWrite", Float) = 0
@@ -41,8 +48,18 @@ Shader "Hardlight/Screen"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half4 _PirateCol;
-            float _Mode, _Day, _Glow, _Level, _Motion, _Pirate, _Scan, _ScanRate, _Scroll, _SrcBlend, _DstBlend, _ZWrite;
+            float _Mode, _Day, _Glow, _Level, _Motion, _Pirate, _Scan, _ScanRate, _Scroll, _SrcBlend, _DstBlend, _ZWrite, _Punch, _PeakCap, _StripDim;
         CBUFFER_END
+        float4 _HlStripBox, _HlStripBoxDefault;
+        float ScStrip(float4 cs)
+        {
+            if (_StripDim <= 0.0) return 1.0;
+            float4 b = any(_HlStripBox != 0.0) ? _HlStripBox : _HlStripBoxDefault;
+            if (b.z <= b.x || b.w <= b.y) return 1.0;
+            float2 vp = cs.xy / max(cs.w, 1e-4); vp.y *= _ProjectionParams.x; vp = vp * 0.5 + 0.5;
+            float2 inn = smoothstep(b.xy - 0.02, b.xy, vp) * (1.0 - smoothstep(b.zw, b.zw + 0.02, vp));
+            return lerp(1.0, _StripDim, inn.x * inn.y);
+        }
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         float _HlNightBlend;
         float4 _HlFocus;   // the mech's chest (HlLook)
@@ -79,12 +96,12 @@ Shader "Hardlight/Screen"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION; float4 color : COLOR; float2 uv0 : TEXCOORD0; float4 uv1 : TEXCOORD1;
-                float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float3 positionWS : TEXCOORD6; float bandX : TEXCOORD7;
+                float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float3 positionWS : TEXCOORD6; float bandX : TEXCOORD7; float4 clip : TEXCOORD8;
             };
             Varyings vert (ScIn i)
             {
                 Varyings o; float shift;
-                o.positionWS = ScWorld(i, shift); o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionWS = ScWorld(i, shift); o.positionCS = TransformWorldToHClip(o.positionWS); o.clip = o.positionCS;
                 o.color = i.color; o.uv0 = i.uv0; o.uv1 = i.uv1; o.uv2 = i.uv2; o.uv3 = i.uv3; o.uv4 = i.uv4; o.uv5 = i.uv5; o.bandX = i.uv0.x + shift;
                 return o;
             }
@@ -112,7 +129,7 @@ Shader "Hardlight/Screen"
                     float lit = lerp(_Day, _Glow, _Level);
                     return half4(alb * lit * lerp(1.0, scan, _Level), 1.0);
                 }
-                float light = lerp(_Day, _Glow, night), fade = ScMechFade(i.positionWS, i.uv5.w);
+                float light = lerp(_Day, _Glow, night), fade = ScMechFade(i.positionWS, i.uv5.w) * ScStrip(i.clip);
                 if (i.uv1.x < 0.5) return half4(i.color.rgb * light, i.color.a * fade);
                 if (i.uv1.x > 1.5) { ScBandClip(i.uv1, i.bandX, i.uv5.z); return half4(i.color.rgb * light * 1.1, i.color.a * fade); }
                 // the picture
@@ -131,7 +148,15 @@ Shader "Hardlight/Screen"
                 float4 R = Rect(useOld > 0.5 ? prev : idx, i.uv2, i.uv3, i.uv4);
                 half3 pic = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, R.xy + uv * R.zw).rgb * _BaseColor.rgb;
                 if (_Pirate > 0.5 && moving > 0.5 && fmod(cyc, 6.0) > 4.5) pic = Pirate(uv, i.uv5.z, cyc);
-                return half4(pic * light * flash * scan, fade);
+                half3 outc = pic * light * flash * scan;
+                if (_Punch > 0.0)
+                {
+                    float l = dot(pic, float3(0.2126, 0.7152, 0.0722));
+                    half3 p2 = saturate((lerp(l.xxx, pic, 1.0 + 0.35 * _Punch) - 0.5) * (1.0 + 0.2 * _Punch) + 0.5);
+                    outc = p2 * light * flash * scan;
+                    outc *= min(1.0, _PeakCap * flash / max(max(outc.r, max(outc.g, outc.b)), 1e-4));   // the cut's flash still flares past it
+                }
+                return half4(outc, fade);
             }
             ENDHLSL
         }

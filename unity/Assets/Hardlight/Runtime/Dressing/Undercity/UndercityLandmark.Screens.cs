@@ -26,6 +26,8 @@ namespace Hardlight.Runtime.Dressing
             new ScreenPic { Id = "b-grin", Pic = TopDown(.10f, .12f, .90f, .56f) },
         };
         public const int PicsPerScreen = 3;
+        /// P3 (`look adread`): the picture's linear peak (a pale cut stops at 1, under most of the bloom) and the ink frame's width (m).
+        public const float ScreenPeak = 1f, ScreenInkRead = 0.32f;
         /// The picture box is never narrower than MinPicAspect (width over height): a tall screen keeps its lower part for the words.
         public const float MinPicAspect = 0.55f, SpillGain = 0.9f;
 
@@ -73,6 +75,9 @@ namespace Hardlight.Runtime.Dressing
             m.SetTexture("_BaseMap", refs.commerce); m.SetColor("_BaseColor", BoardRefs.CommerceTint); m.SetFloat("_Mode", 0f);
             m.SetFloat("_Day", 0.95f); m.SetFloat("_Glow", 1.35f);
             m.SetFloat("_Motion", LookProfile.AdMotion ? 1f : 0f); m.SetFloat("_Pirate", LookProfile.AdPirate ? 1f : 0f); m.SetColor("_PirateCol", HlPalette.Hex("ff4f9a"));
+            bool read = LookProfile.AdRead;   // P3 (DP-21, `look adread`): punch, a peak cap and a still word band
+            m.SetFloat("_Punch", read ? 1f : 0f); m.SetFloat("_PeakCap", ScreenPeak); if (read) m.SetFloat("_Scroll", 0f);
+            m.SetFloat("_StripDim", LookProfile.HoloCap ? HoloStripDim : 0f);
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
             m.renderQueue = 3000;
             return m;
@@ -146,7 +151,7 @@ namespace Hardlight.Runtime.Dressing
                     b.Nrm = right; b.Quad(foot - s.N * x, foot + s.N * x, back + s.N * x, back - s.N * x, mc, 0.95f);
                     b.Nrm = nf;
                 }
-                const float ink = 0.14f;
+                float ink = LookProfile.AdRead ? ScreenInkRead : 0.14f;   // P3: a heavier ink frame round the screen
                 b.Quad(C(-hw - ink, -hh - ink, -0.03f), C(hw + ink, -hh - ink, -0.03f), C(hw + ink, hh + ink, -0.03f), C(-hw - ink, hh + ink, -0.03f), new Color(0.05f, 0.04f, 0.035f), 0.95f);   // the ink edge
                 b.Quad(C(-hw, -hh), C(hw, -hh), C(hw, hh), C(-hw, hh), new Color(0.09f, 0.06f, 0.04f), 0.92f);                                                                                  // the glass
                 b.Quad(C(-hw, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, -hh + fw, 0.04f), C(-hw, -hh + fw, 0.04f), col, 0.95f);                                                                    // the frame

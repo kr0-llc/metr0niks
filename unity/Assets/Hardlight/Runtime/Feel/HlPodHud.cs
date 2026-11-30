@@ -165,12 +165,25 @@ namespace Hardlight.Runtime.Feel
             float w = Mathf.Min(LabelW, a.Dist.preferredWidth + 8f);
             var at = a.Root.anchoredPosition + off;
             at = StackLabel(at, w, placedLabels);
+            if (Dressing.LookProfile.HudKeep) at = KeepLabel(at, w, root.rect.size);   // P3 (DP-15): out of the HUD panels and off any other layer's label
             off = at - a.Root.anchoredPosition;
             placedLabels.Add(new Rect(at.x - w * 0.5f, at.y - LabelH * 0.5f, w, LabelH));
+            if (Dressing.LookProfile.HudKeep) Ui.HudKeepOut.Claim(placedLabels[placedLabels.Count - 1]);
             a.Dist.rectTransform.anchoredPosition = off;
         }
 
         public const float LabelH = 34f;
+        static readonly List<Rect> panels = new List<Rect>(4);
+        /// A label centre (canvas units) whose LabelH box of width w is pushed out of the HUD panels, then spread off the labels other layers
+        /// placed this frame (HudKeepOut.Claimed; this HUD's own are StackLabel's). Pure but for the frame's claims.
+        public static Vector2 KeepLabel(Vector2 at, float w, Vector2 canvas)
+        {
+            if (canvas.x <= 0f || canvas.y <= 0f) return at;
+            Ui.HudKeepOut.Rects(canvas, panels);
+            var box = Ui.HudKeepOut.Push(new Rect(at.x - w * 0.5f, at.y - LabelH * 0.5f, w, LabelH), canvas, panels);
+            box = Ui.HudKeepOut.Spread(box, Ui.HudKeepOut.Claimed);
+            return box.center;
+        }
         readonly List<Rect> placedLabels = new List<Rect>(MaxArrows);
         /// The label's centre moved down (then up, past the bottom) a row at a time until its box (width w, LabelH tall) clears every placed box.
         public static Vector2 StackLabel(Vector2 at, float w, IList<Rect> placed)

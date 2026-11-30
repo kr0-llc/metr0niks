@@ -129,6 +129,16 @@ namespace Hardlight.Runtime.Feel
         // Where an off-screen pod's arrow sits: on the screen edge (inside margin) along the line from the centre to the
         // pod, and the arrow's angle in degrees (0 = right). A pod behind the camera is mirrored so the arrow points the
         // way to turn. Returns false when the pod is on screen (no arrow).
+        static readonly System.Collections.Generic.List<Rect> panels = new System.Collections.Generic.List<Rect>(4);
+        /// An edge arrow (screen pixels) moved out of the HUD's panels (HudKeepOut, canvas units at h / 1080), ArrowRoom to spare.
+        public static Vector2 KeepOut(Vector2 pos, float w, float h)
+        {
+            float k = h / 1080f; if (k <= 0f) return pos;
+            var canvas = new Vector2(w / k, 1080f);
+            Ui.HudKeepOut.Rects(canvas, panels);
+            return Ui.HudKeepOut.PushPoint(pos / k, canvas, panels, ArrowRoom) * k;
+        }
+
         public static bool EdgeArrow(Vector3 screen, float w, float h, float margin, out Vector2 pos, out float angle) => EdgeArrow(screen, w, h, margin, default, out pos, out angle);
 
         /// keepOut: the HUD's beat band in screen pixels (HlHud.BeatBand: the boss bar and beat, else the Uplink strip card); an arrow in it drops
@@ -151,6 +161,7 @@ namespace Hardlight.Runtime.Feel
             if (!onScreen && keepOut.width > 0f && pos.x > keepOut.xMin - ArrowRoom * k && pos.x < keepOut.xMax + ArrowRoom * k
                 && pos.y > keepOut.yMin - ArrowRoom * k && pos.y < keepOut.yMax + (ArrowRoom + LabelDrop) * k)
                 pos.y = keepOut.yMin - ArrowRoom * k;   // and out of the beat band: below it (an arrow just above it would hang its label in it)
+            if (!onScreen && Dressing.LookProfile.HudKeep) pos = KeepOut(pos, w, h);   // P3 (DP-15): and out of every HUD panel (HudKeepOut)
             angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             return !onScreen;
         }

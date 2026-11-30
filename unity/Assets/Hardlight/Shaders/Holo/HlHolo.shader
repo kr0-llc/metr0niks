@@ -11,6 +11,11 @@
 // uv2.w 1 (the street projectors, one mesh for all): the vertex is a local offset from the pivot uv2.xyz, turned in the vertex stage to face the
 // camera about the vertical axis and leaned back up to _LeanMax degrees toward a high camera; _MechDim 1 also fades it near the line from the lens to
 // the mech (_HlFocus), so a projector never stands over the crew. uv1.z 2: the puck's light cone (no core fade, no base fade).
+//
+// P3 look (Undercity polish round, `look holocap`; deep playtest DP-20: "a white-pink blob with spark cubes"): _CoreCap > 0 holds the core's
+// brightest channel at _CoreCap, under the night bloom's knee (threshold 1.1, knee from 0.55), so only the edge ring and the cone bloom (held at
+// 2.2x the cap) and the fine lines read through; _StripDim > 0 takes the figure to _StripDim of its strength inside the objective strip's screen box (_HlStripBox,
+// viewport xMin, yMin, xMax, yMax, set by the HUD; all zero falls back to _HlStripBoxDefault, HudKeepOut.StripDefault). ALU only, no keyword.
 Shader "Hardlight/Holo"
 {
     Properties
@@ -33,6 +38,8 @@ Shader "Hardlight/Holo"
         _LeanMax ("Lean toward a high camera (deg)", Float) = 30
         _LeanH ("Lean pivot height (m)", Float) = 6
         _MechDim ("Fade near the lens-to-mech line (1 on)", Float) = 0
+        _CoreCap ("Core peak cap, linear (0 off)", Float) = 0
+        _StripDim ("Strength inside the HUD strip box (0 off)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -42,8 +49,19 @@ Shader "Hardlight/Holo"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate, _Base, _WhiteBoost;
-            float _Canon, _CoreAlpha, _FineRate, _FineDepth, _BaseFade, _Glitch, _GlitchAmt, _LeanMax, _LeanH, _MechDim;
+            float _Canon, _CoreAlpha, _FineRate, _FineDepth, _BaseFade, _Glitch, _GlitchAmt, _LeanMax, _LeanH, _MechDim, _CoreCap, _StripDim;
         CBUFFER_END
+        float4 _HlStripBox, _HlStripBoxDefault;   // the objective strip's viewport box (P2's HUD; the default until it sets one)
+        // _StripDim inside the strip box (soft 2% edge), 1 outside or when off; cs: the clip-space position
+        float HoloStrip(float4 cs)
+        {
+            if (_StripDim <= 0.0) return 1.0;
+            float4 b = any(_HlStripBox != 0.0) ? _HlStripBox : _HlStripBoxDefault;
+            if (b.z <= b.x || b.w <= b.y) return 1.0;
+            float2 vp = cs.xy / max(cs.w, 1e-4); vp.y *= _ProjectionParams.x; vp = vp * 0.5 + 0.5;
+            float2 inn = smoothstep(b.xy - 0.02, b.xy, vp) * (1.0 - smoothstep(b.zw, b.zw + 0.02, vp));
+            return lerp(1.0, _StripDim, inn.x * inn.y);
+        }
         float _HlNightBlend;
         float4 _HlFocus;   // the mech's chest (HlLook), xyz
         // 1 past _DimFar from the camera, _DimMin inside _DimNear
@@ -94,12 +112,12 @@ Shader "Hardlight/Holo"
             #pragma vertex vert
             #pragma fragment frag
             struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float3 positionWS : TEXCOORD2; float ga : TEXCOORD3; };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float3 positionWS : TEXCOORD2; float ga : TEXCOORD3; float4 clip : TEXCOORD4; };
             Varyings vert (Attributes i)
             {
                 Varyings o;
                 o.positionWS = HoloWorld(i.positionOS.xyz, i.uv1, i.uv2, o.ga);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = TransformWorldToHClip(o.positionWS); o.clip = o.positionCS;
                 o.color = i.color; o.uv1 = i.uv1;
                 return o;
             }
@@ -124,7 +142,10 @@ Shader "Hardlight/Holo"
                     a *= i.ga;
                     lift *= lerp(1.0, 1.25, (1.0 - core) * (1.0 - light));                             // the edge ring is the brightest line
                 }
-                return half4(i.color.rgb * lift * night, saturate(a));
+                float3 col = i.color.rgb * lift * night;
+                if (_CoreCap > 0.0)   // the core under the bloom knee; the edge ring and the cone bloom, but at most 2.2x that (no white-out halo)
+                    col *= min(1.0, _CoreCap * (i.uv1.z < 0.5 ? 1.0 : 2.2) / max(max(col.r, max(col.g, col.b)), 1e-4));
+                return half4(col, saturate(a * HoloStrip(i.clip)));
             }
             ENDHLSL
         }

@@ -22,7 +22,24 @@ namespace Hardlight.Runtime
         // under an emission of only x1.3, so the bloom keeps it red; the net colour stays the red too.
         public const float OrbHdr = 1.3f;
         public static readonly Color OrbCore = Feel.HlPalette.GovRedDeep, OrbEmission = Feel.HlPalette.GovGlow * OrbHdr;
-        public static Material OrbMaterial() => InkVolumeFactory.Lit(OrbCore, OrbEmission, Feel.HlPalette.GovGlow);
+        // DP-19 (deep playtest 2026-11-30: sampled #fd83aa at night): x1.3 still met the night bloom (threshold 1.1, knee from 0.55, tint d8d0ff), and
+        // the lavender bloom on a clipped red read crew pink. `look orbred`: the canon State red (e0283c) at OrbGain, its linear peak under OrbPeakMax,
+        // a darker core, and a hard red fresnel rim (HlInkLit _SkinRim in _SkinTag) for the ink edge; so the orb never feeds the bloom and stays red.
+        // The glow leans a few degrees warm of e0283c (green a touch over blue): the night haze and grade add a lavender lift after the material
+        // (capture 2026-11-30: e0283c read #ff5875, hue 350), so a warm source lands nearer the State red than the canon hex itself.
+        public static readonly Color OrbInk = Feel.HlPalette.Hex("e0283c"), OrbGlow = Feel.HlPalette.Hex("f0281e"), OrbCoreRed = Feel.HlPalette.GovRedDeep * 0.5f;
+        public const float OrbGain = 0.92f, OrbRim = 0.3f, OrbPeakMax = 0.8f;
+        /// The orb's emission (gamma-space colour, as SetColor takes it): State red under the bloom knee with `look orbred`, else the old x1.3 glow.
+        public static Color OrbEmissionFor(bool red) { if (!red) return OrbEmission; var c = OrbGlow * OrbGain; c.a = 1f; return c; }
+        public static Material OrbMaterial() => OrbMaterial(Dressing.LookProfile.OrbRed);
+        public static Material OrbMaterial(bool red)
+        {
+            if (!red) return InkVolumeFactory.Lit(OrbCore, OrbEmission, Feel.HlPalette.GovGlow);
+            var m = new Material(InkVolumeFactory.Lit(OrbCoreRed, OrbEmissionFor(true), Feel.HlPalette.GovGlow)) { name = "orb State red" };   // a copy: the rim is this material's own
+            m.SetColor("_SkinTag", OrbInk); m.SetFloat("_SkinRim", OrbRim);
+            return m;
+        }
+        bool orbRedNow;
 
         Raid raid;
         public readonly List<MechView> Mechs = new List<MechView>();
@@ -53,7 +70,7 @@ namespace Hardlight.Runtime
             if (orbMat == null)
             {
                 TripoKit.Prewarm();
-                orbMat = OrbMaterial();   // government shots are red, never pink
+                orbMat = OrbMaterial(orbRedNow = Dressing.LookProfile.OrbRed);   // government shots are red, never pink
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
                 podRepairMat = PInk.Glow(PInk.Cyan, 1.4f, PInk.Cyan); podClockMat = PInk.Glow(PInk.Pink, 1.4f, PInk.Pink);
                 podBeamMat = InkVolumeFactory.Blob(PInk.Cyan * 2f, 0f, 0f);
@@ -238,6 +255,7 @@ namespace Hardlight.Runtime
             }
             heldNow.Clear();
             foreach (var ev in enemies.Values) { ev.Render(alpha); if (ev.Last != null && ev.Last.HeldBy != 0) heldNow.Add(ev); }   // GDD-D111: the drones in the Juggernaut's fist
+            if (orbRedNow != Dressing.LookProfile.OrbRed) orbMat = OrbMaterial(orbRedNow = Dressing.LookProfile.OrbRed);   // `look orbred` A/B: the next Sync swaps it in
             Sync(orbs, raid.Orbs.Count, orbMat, sphere, 1.1f);
             eliteIds.Clear(); foreach (var en in raid.Enemies) if (en.K != null) eliteIds.Add(en.Id);
             for (int i = 0; i < raid.Orbs.Count; i++)
@@ -247,6 +265,11 @@ namespace Hardlight.Runtime
                 bool tracer = o.Red && eliteIds.Contains(o.From);
                 var mr = tr.GetComponent<MeshRenderer>(); var want = tracer ? eliteTracerMat : orbMat;
                 if (mr.sharedMaterial != want) mr.sharedMaterial = want;
+                // `look orbred`: the orb is an enemy part to the ink (actor and enemy bits): the world-only light terms (wet street, wall pools, the
+                // hologram's red wash) stop tinting it pink, and the enemy silhouette line inks its edge; off the default and spill light layers, so no
+                // street lamp or neon spill light lifts it toward pink either
+                uint lm = orbRedNow && !tracer ? Feel.HlLook.ActorLayer | Feel.HlLook.EnemyLayer : 1u;   // an Elite tracer keeps the default mask
+                if (mr.renderingLayerMask != lm) mr.renderingLayerMask = lm;
                 if (tracer)
                 {   // kr0 2026-11-22 ("its bullets look dumb"): an Elite's minigun bolt is a tracer streak like the player's, its head on the bolt (the sim's bolt is unchanged)
                     var dir = new Vector3(o.Vx, o.Vy, o.Vz).normalized;
