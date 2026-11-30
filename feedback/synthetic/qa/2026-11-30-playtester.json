@@ -1,0 +1,316 @@
+{
+  "persona": "playtester",
+  "request_id": "2026-11-30-playtester",
+  "date": "2026-11-30",
+  "runs_read": [
+    "feedback/synthetic/qa/2026-11-30-undercity-deep-playtest.md",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/20-heavy3-hit.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/44-sniper-lock.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/45-sniper-hunt.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/50-liberated.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/51-lib-report.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/71-swarm.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/72-low-armour.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/73-stuck-deck.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/74-relay1-under.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/84-boss-fight.jpg",
+    "art/hardlight/playtest/2026-11-30-undercity-deep/90-coop-host-lobby.jpg"
+  ],
+  "other_inputs_read": [
+    "design/prototypes/hardlight.md",
+    "design/gdd.md",
+    "BOARD.md",
+    "art/bible.md",
+    "feedback/synthetic/tech-artist/2026-11-30-undercity-holograms-ads.md",
+    "feedback/synthetic/qa/2026-11-30-anomaly.md"
+  ],
+  "verdict": {
+    "fun": 3,
+    "clarity": 2,
+    "overall": "block",
+    "basis": "played"
+  },
+  "summary": "Main 1b4684f44, scripted input, no autopilot or god. Tutorial 22 s, works. The Liberation is too easy: a rookie in the ring only took sniper damage. The op 1 Uplink killed a moving pilot 3 of 3 times, to patrol drones 26 to 31 m up, out of frame. No low-armour warning, strip and centre toasts collide, orbs read pink. Co-op blocked. Itch: NO-GO.",
+  "bugs": [
+    {
+      "id": "QA-11",
+      "severity": "high",
+      "title": "Op 1 Uplink raid: patrol drones from the drop kill a moving new pilot on the road (3 of 3 runs)",
+      "repro": [
+        "playtester, fresh campaign, op 1 step 3 Uplink raid, alert 1",
+        "clear wave 1 while strafing (0 damage), then walk toward relay 0 or 1",
+        "Crackdown patrol riot drones at y 26 to 31 m chip the mech, and killing them brings more: dead at 179 s and 368 s with 1 of 3 relays"
+      ],
+      "expected": "A new pilot can splice at least 2 relays at alert 1",
+      "actual": "Drone orb damage was about 85% of all damage taken. The drones sat at the top edge of the frame or above it",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/71-swarm.jpg",
+          "quote": "drone at the top-right corner under the Crackdown panel; enemy readout Drone y=26, y=27"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/73-stuck-deck.jpg",
+          "quote": "ARMOUR 2, SPLICE THE RELAYS, 1 of 3 pips lit"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-12",
+      "severity": "high",
+      "title": "No low-armour warning: no vignette, pulse, sound cue or bark at 16 and at 2 armour",
+      "repro": [
+        "playtester, op 1 Uplink raid, take drone damage below 30 armour"
+      ],
+      "expected": "A clear danger read before death",
+      "actual": "The armour bar goes white and nothing else changes",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/72-low-armour.jpg",
+          "quote": "ARMOUR 16, no screen-edge or HUD warning"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-13",
+      "severity": "high",
+      "title": "Liberation wave 5 sniper hits a still mech from 51 m with no tell in frame",
+      "repro": [
+        "playtester, fresh campaign, First Light Liberation, wave 5",
+        "stand in the ring after the tick pack: 100 to 40 armour in about 16 s from a sniper at (203, 211)"
+      ],
+      "expected": "A lock line, an edge arrow or a marker for an off-screen sniper",
+      "actual": "Nothing on screen shows where the hits come from",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/44-sniper-lock.jpg",
+          "quote": "ARMOUR 40, CLEAR THE WAVE, no sniper, line or arrow in frame"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-14",
+      "severity": "high",
+      "title": "Centre toasts stack: PERFECT, SPLICE THE BOX, ADDED TO BESTIARY and COMBO in one frame; VAULTS SEAL over HOLD E",
+      "repro": [
+        "playtester, First Light HEAVY beat: land the Perfect that kills the training walker",
+        "op 1 Uplink: stand at relay 1"
+      ],
+      "expected": "One message at a time in the centre lane",
+      "actual": "Three to four cards overlap the mech and the reticle",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/20-heavy3-hit.jpg",
+          "quote": "PERFECT! stamp, SPLICE THE BOX · HOLD E, ADDED TO BESTIARY card, COMBO X2"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/74-relay1-under.jpg",
+          "quote": "VAULTS SEAL AT ACTIVATION · 4 LEFT over HOLD E · SPLICE RELAY over RELAY 0 M"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-15",
+      "severity": "high",
+      "title": "Drone orbs read crew pink at night (#fd83aa sampled), against the canon government-red rule",
+      "repro": [
+        "playtester, op 1 Uplink raid at night, drones firing near the lens"
+      ],
+      "expected": "Government red #e0283c",
+      "actual": "Pastel pink orbs, the crew colour",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/71-swarm.jpg",
+          "quote": "orb pixel sampled at (718, 610) = #fd83aa"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-16",
+      "severity": "medium",
+      "title": "Boss fight: the camera goes inside the Juggernaut; the screen is a dark blur, no mech visible",
+      "repro": [
+        "playtester, Uplink raid after the hack, orbit the Juggernaut within 10 m"
+      ],
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/84-boss-fight.jpg",
+          "quote": "full-frame dark blur, WEAK POINT!, reticle only"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-17",
+      "severity": "medium",
+      "title": "Tutorial HEAVY prompt shows while the walker is still dropping; the first press is a Miss",
+      "repro": [
+        "playtester, NEW CAMPAIGN, First Light, after SHOOT: press RMB for 1.0 s as HOLD RMB appears"
+      ],
+      "expected": "The beat starts when its target can be hit",
+      "actual": "MISS, then Heavy not charged, then a Perfect 6 s later",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/18-heavy-after.jpg",
+          "quote": "MISS stamp, Dz33: Missed. One s..."
+        }
+      ],
+      "routes_to": "implementer"
+    },
+    {
+      "id": "QA-18",
+      "severity": "low",
+      "title": "Stale opening copy: 'we're going on an Uplink raid'; WHAT IT GIVES lists the garage; route chip lights '?'",
+      "repro": [
+        "playtester, NEW CAMPAIGN: the opening transmission, then the city map at op 1 steps 1 and 3"
+      ],
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/03-opening-b.jpg",
+          "quote": "Get in your mech, we're going on an Uplink raid."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/56-citymap-retry.jpg",
+          "quote": "ROUTE: 1 Liberation, 2 ? (orange), 3 Uplink raid; IN PROGRESS · STEP 3 OF 3"
+        }
+      ],
+      "routes_to": "implementer"
+    }
+  ],
+  "ux_confusions": [
+    {
+      "id": "UX-1",
+      "where": "Objective strip",
+      "what": "The State hologram's glare and enemies 40 to 60 m ahead sit behind the strip; CLEAR THE WAVE is unreadable",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/45-sniper-hunt.jpg",
+          "quote": "CLEAR THE WAVE over pink and white hologram rays"
+        }
+      ]
+    },
+    {
+      "id": "UX-2",
+      "where": "Liberation strip",
+      "what": "Cameras are never named until after wave 5; the strip says HOLD THE BLOCK all raid",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/47-wave5-end.jpg",
+          "quote": "BREAK THE CAMERAS appears only once the five segments are full"
+        }
+      ]
+    },
+    {
+      "id": "UX-3",
+      "where": "World markers",
+      "what": "CAMERA markers under the Crackdown panel, REPAIR and CAMERA labels stacked, a VAULT label on the mech in a Liberation",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/47-wave5-end.jpg",
+          "quote": "CAMERA · 30 M drawn under CRACKDOWN · TIER 1"
+        }
+      ]
+    },
+    {
+      "id": "UX-4",
+      "where": "HUD bottom edge",
+      "what": "A row of unlabelled dotted red rings; meaning unknown",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/84-boss-fight.jpg",
+          "quote": "five dotted rings along the bottom centre"
+        }
+      ]
+    },
+    {
+      "id": "UX-5",
+      "where": "? stop",
+      "what": "The Defector is a non-event in op 1: Crackdown is 0 after the Liberation, there is no repair, and armour reads 80/100",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/52-stop.jpg",
+          "quote": "Nothing to expunge: Crackdown is at 0."
+        }
+      ]
+    },
+    {
+      "id": "UX-6",
+      "where": "Report",
+      "what": "Contract FAILED that was never shown in the raid; no line for the +30 bounty; subtitle KREW GARAGE",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/51-lib-report.jpg",
+          "quote": "Contract: Wrecking crew FAILED; BANKED 92"
+        }
+      ]
+    },
+    {
+      "id": "UX-7",
+      "where": "Co-op lobby",
+      "what": "Everyone is ready. Press START. with the second slot empty",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-undercity-deep/90-coop-host-lobby.jpg",
+          "quote": "Waiting for a pilot... / Everyone is ready. Press START."
+        }
+      ]
+    }
+  ],
+  "best_moment": {
+    "what": "LIBERATED: the ring flips pink and Dz33 says the State can't see you",
+    "evidence": [
+      {
+        "path": "art/hardlight/playtest/2026-11-30-undercity-deep/50-liberated.jpg",
+        "quote": "LIBERATED · EXTRACT > ENTER, pink ring, That's all of them. State can't see you."
+      }
+    ]
+  },
+  "worst_moment": {
+    "what": "Uplink run 3: at 16 then 2 armour with no warning, trading fire with drones out of frame, then stuck on a deck pillar",
+    "evidence": [
+      {
+        "path": "art/hardlight/playtest/2026-11-30-undercity-deep/73-stuck-deck.jpg",
+        "quote": "ARMOUR 2, RELAY 46 M, a pink orb at the mech"
+      }
+    ]
+  },
+  "top_fixes": [
+    {
+      "fix": "Alert-1 Uplink: no Crackdown patrol before splice 1 and at most 1 patrol drone until splice 2; clamp the riot drone cruise height to about 12 m over the mech's floor",
+      "why": "Every Uplink death came from drones the player could not see",
+      "routes_to": "architect",
+      "refs": [
+        "QA-11"
+      ]
+    },
+    {
+      "fix": "Low-armour pulse and bark under 30%, plus an edge arrow and line during a sniper's lock",
+      "why": "Damage with no tell breaks the perception-action cycle",
+      "routes_to": "juicer",
+      "refs": [
+        "QA-12",
+        "QA-13"
+      ]
+    },
+    {
+      "fix": "One centre toast lane with a queue, and the objective strip on a solid paper plate",
+      "why": "The core read (objective, prompt, grade) collides at the key beats",
+      "routes_to": "juicer",
+      "refs": [
+        "QA-14",
+        "UX-1"
+      ]
+    }
+  ],
+  "not_checked": [
+    "Co-op play (LAN port collision with another agent's batch; the relay join timed out at 1 fps under Xephyr)",
+    "A clean Uplink win, the charge and the extract after the boss",
+    "Chapel and Night Bazaar stops",
+    "The look switches as A/B (holocanon, adpics, admotion)",
+    "Web build, audio and sound juice"
+  ]
+}
