@@ -544,22 +544,37 @@ namespace Hardlight.Runtime.Feel
             lastCamTick = raid.LastCameraTick;
         }
 
-        // GDD-D214 (S7, plain): a Liberation camera shot gets the vault camera's spark puff and crack (the juicer budgets its own pop).
+        // GDD-D214 (S7 juice, LibCamFeel): a Liberation camera's pop. A spark spray off the lens, a short upward glint of glass, gunmetal
+        // chips; a glass tinkle over a low clunk of the mount; a hair of shake for the pilot who shot it (a partner near it by distance). The
+        // last lens adds a second spray, a power-down and a 40 ms client hold for its breaker. Proportional: a camera is not a kill. Reduced
+        // effects halve the bursts; FeelSettings drops the hold and scales the shake.
         void LibCamerasDown(Raid raid, int local)
         {
             if (raid.LibCamsBroken == libCamsBroken) return;
             libCamsBroken = raid.LibCamsBroken;
             var cs = raid.LibCameras;
+            var cam = runner != null ? runner.Cam : null;
+            bool lastDone = false;
             for (int i = 0; i < cs.Count; i++)
             {
                 var c = cs[i];
                 if (!c.Broken || c.BrokenTick <= lastLibCamTick || feel == null) continue;
                 var at = new Vector3(c.X, c.Y, c.Z);
-                bool reduced = FeelSettings.Reduced;
-                feel.Bursts.Emit(Burst.Sparks, at, VaultFeel.Count(VaultFeel.CamSparks, reduced), Vector3.down, 0.9f, HlPalette.GovGlow);
-                feel.Bursts.Emit(Burst.Chips, at, VaultFeel.Count(VaultFeel.CamChips, reduced), Vector3.down, 0.7f, Gunmetal);
-                feel.Audio.Play(Sfx.Crack, 0.4f, 1.45f, at);
-                if (c.BrokenBy == local) feel.CameraFx.Shake.Add(0.03f);
+                bool reduced = FeelSettings.Reduced, mine = c.BrokenBy == local;
+                bool last = raid.LibCamsLeft == 0 && !lastDone;                  // a blast that takes two at once plays one "last" pop
+                if (last) lastDone = true;
+                feel.Bursts.Emit(Burst.Sparks, at, LibCamFeel.Count(LibCamFeel.Sparks, reduced), Vector3.down, 0.9f);
+                feel.Bursts.Emit(Burst.Sparks, at, LibCamFeel.Count(LibCamFeel.Glass, reduced), Vector3.down * 0.3f, 0.5f);   // the glass glint: a short spray up and out
+                feel.Bursts.Emit(Burst.Chips, at, LibCamFeel.Count(LibCamFeel.Chips, reduced), Vector3.down, 0.7f);
+                if (last) feel.Bursts.Emit(Burst.Sparks, at, LibCamFeel.Count(LibCamFeel.LastSparks, reduced), Vector3.up, 1.1f);
+                feel.Audio.Play(Sfx.Ping, LibCamFeel.GlassVol, LibCamFeel.GlassPitch, at);     // the glass tinkle
+                feel.Audio.Play(Sfx.Crack, LibCamFeel.SnapVol, LibCamFeel.SnapPitch, at);
+                feel.Audio.Play(Sfx.Clang, LibCamFeel.ClunkVol, LibCamFeel.ClunkPitch, at);    // the low clunk of the mount
+                if (last) feel.Audio.Play(Sfx.PowerDown, LibCamFeel.DeadVol, LibCamFeel.DeadPitch, at);
+                float dist = cam != null ? Vector3.Distance(cam.transform.position, at) : float.MaxValue;
+                feel.CameraFx.Shake.Add(LibCamFeel.Trauma(mine, last, dist));
+                float hold = LibCamFeel.Hold(mine, last);
+                if (hold > 0f) feel.HoldFrame(hold);
             }
             lastLibCamTick = raid.LastLibCamTick;
         }
