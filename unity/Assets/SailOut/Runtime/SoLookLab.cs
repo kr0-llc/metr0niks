@@ -1,0 +1,131 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SailOut
+{
+    // K in play: the Look Lab, the toon profile's sliders in game (kr0 2026-11-30: play with Flat Kit and see the shader change
+    // in the scene). Moves switch the look to toon. Flat Kit's own preset materials (FlatKit/PresetsShared) can be tried on the
+    // whole city with one click: their shading, rim and shine settings go onto every toon material, the textures and glow stay.
+    // Changes write into the profile asset, so the Inspector shows them and they survive Play mode.
+    public class SoLookLab : MonoBehaviour
+    {
+        public SoToonProfile Profile;
+        public bool Open;
+        Vector2 scroll;
+        int preset = -1;
+        GUIStyle body, head;
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null && k.kKey.wasPressedThisFrame) { Open = !Open; if (Open) Cursor.lockState = CursorLockMode.None; }
+        }
+
+        void OnGUI()
+        {
+            if (!Open || !Profile) return;
+            if (body == null)
+            {
+                body = new GUIStyle(GUI.skin.label) { richText = true, fontSize = 13 };
+                head = new GUIStyle(body) { fontSize = 15, fontStyle = FontStyle.Bold };
+            }
+            float s = Mathf.Max(1f, Screen.height / 1080f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            var r = new Rect(20, 200, 400, Screen.height / s - 240);
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.03f, 0.08f, 0.88f), 0, 0);
+            GUILayout.BeginArea(new Rect(r.x + 14, r.y + 10, r.width - 28, r.height - 20));
+            GUILayout.Label("<color=#5cf2ff>LOOK LAB</color>  <color=#9aa3b8>K closes · saved in SoToonProfile</color>", head);
+            var look = FindAnyObjectByType<SoLook>();
+            if (look && !look.Toon && GUILayout.Button("Switch to toon to see changes")) look.Set(true);
+            scroll = GUILayout.BeginScrollView(scroll);
+            var p = Profile;
+            bool ch = false;
+            Section("Shade");
+            ch |= Slider("Shadow size", ref p.ShadowSize, 0, 1);
+            ch |= Slider("Shadow edge", ref p.ShadowEdge, 0, 0.5f);
+            ch |= Slider("Flatness", ref p.Flatness, 0, 1);
+            ch |= Slider("Shadow tint", ref p.ShadowTintAmount, 0, 1);
+            ch |= Slider("Shadow darken", ref p.ShadowDarken, 0, 1);
+            ch |= Toggle("Second band", ref p.SecondBand);
+            ch |= Slider("Second band size", ref p.SecondBandSize, 0, 1);
+            ch |= Slider("Light colour", ref p.LightContribution, 0, 1);
+            Section("Rim and shine");
+            ch |= Toggle("Rim", ref p.Rim);
+            ch |= Slider("Rim size", ref p.RimSize, 0, 1);
+            ch |= Hue("Rim colour", ref p.RimColor);
+            ch |= Toggle("Shine", ref p.Shine);
+            ch |= Slider("Shine size", ref p.ShineSize, 0, 1);
+            ch |= Slider("Sign glow", ref p.GlowBoost, 0, 4);
+            Section("Outline");
+            ch |= Toggle("Outline", ref p.Outline);
+            float th = p.OutlineThickness; if (Slider("Thickness", ref th, 1, 6)) { p.OutlineThickness = Mathf.RoundToInt(th); ch = true; }
+            ch |= Slider("Depth edges", ref p.OutlineDepth, 0, 1);
+            ch |= Slider("Normal edges", ref p.OutlineNormals, 0, 1);
+            ch |= Slider("Fade from (m)", ref p.OutlineFadeStart, 0, 300);
+            ch |= Slider("Fade to (m)", ref p.OutlineFadeEnd, 0, 600);
+            Section("Fog");
+            ch |= Toggle("Fog", ref p.Fog);
+            ch |= Slider("Fog start (m)", ref p.FogStart, 0, 200);
+            ch |= Slider("Fog end (m)", ref p.FogEnd, 50, 1000);
+            float far = p.FogFar.a; if (Slider("Far haze", ref far, 0, 1)) { p.FogFar.a = far; ch = true; }
+            ch |= Hue("Haze colour", ref p.FogFar);
+            ch |= Slider("Ground mist", ref p.GroundMistAmount, 0, 1);
+            if (ch) { preset = -1; p.Apply(); }
+            var Presets = p.Presets;
+            if (Presets != null && Presets.Length > 0)
+            {
+                Section("Flat Kit presets (on the whole city)");
+                for (int i = 0; i < Presets.Length; i++)
+                    if (Presets[i] && GUILayout.Button((i == preset ? "<color=#ff4f9a>> </color>" : "") + Presets[i].name.Split("__")[0].Split('_')[0], new GUIStyle(GUI.skin.button) { richText = true, alignment = TextAnchor.MiddleLeft }))
+                    { preset = i; Try(Presets[i]); }
+                if (GUILayout.Button("Back to the profile")) { preset = -1; p.Apply(); }
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        void Section(string t) { GUILayout.Space(6); GUILayout.Label($"<color=#ff4f9a>{t}</color>", body); }
+
+        bool Slider(string label, ref float v, float lo, float hi)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"<color=#d8e0f2>{label}</color>", body, GUILayout.Width(130));
+            float n = GUILayout.HorizontalSlider(v, lo, hi, GUILayout.Width(170));
+            GUILayout.Label($"<color=#9aa3b8>{n:0.00}</color>", body, GUILayout.Width(50));
+            GUILayout.EndHorizontal();
+            if (Mathf.Approximately(n, v)) return false;
+            v = n; return true;
+        }
+
+        bool Toggle(string label, ref bool v)
+        {
+            bool n = GUILayout.Toggle(v, $" <color=#d8e0f2>{label}</color>", new GUIStyle(GUI.skin.toggle) { richText = true });
+            if (n == v) return false;
+            v = n; return true;
+        }
+
+        // colour by hue, keeping its brightness and alpha
+        bool Hue(string label, ref Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float sa, out float va);
+            float h2 = h;
+            if (!Slider(label + " hue", ref h2, 0, 1)) return false;
+            var n = Color.HSVToRGB(h2, Mathf.Max(sa, 0.5f), va, true); n.a = c.a; c = n; return true;
+        }
+
+        // A Flat Kit preset on every toon material: its shading floats, colours (not base colour, texture or glow) and keywords.
+        void Try(Material pre)
+        {
+            var keep = new[] { "_BaseColor", "_Color", "_EmissionColor", "_SoGlowBase" };
+            foreach (var m in Profile.Materials)
+            {
+                if (!m || m.shader != pre.shader) continue;
+                foreach (var name in pre.GetPropertyNames(MaterialPropertyType.Float)) if (m.HasFloat(name) && name != "_Cull" && name != "_Surface") m.SetFloat(name, pre.GetFloat(name));
+                foreach (var name in pre.GetPropertyNames(MaterialPropertyType.Vector))
+                    if (System.Array.IndexOf(keep, name) < 0 && m.HasColor(name)) m.SetColor(name, pre.GetColor(name));
+                foreach (var kw in new[] { "DR_CEL_EXTRA_ON", "DR_RIM_ON", "DR_SPECULAR_ON", "DR_GRADIENT_ON", "_CELPRIMARYMODE_SINGLE", "_CELPRIMARYMODE_STEPS", "_CELPRIMARYMODE_CURVE" })
+                    if (pre.IsKeywordEnabled(kw)) m.EnableKeyword(kw); else m.DisableKeyword(kw);
+            }
+        }
+    }
+}

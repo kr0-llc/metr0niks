@@ -24,16 +24,6 @@ namespace SailOut.EditorTools
                 var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
                 if (!m || !m.shader) continue;
                 string s = m.shader.name;
-                if (!string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)) && Emissive(m))
-                {
-                    // Turned toon by an earlier run before glow was spotted: back to its own Lit, glowing.
-                    m.shader = Shader.Find(m.GetTag(SailOut.SoLook.Tag, false));
-                    m.EnableKeyword("_EMISSION");
-                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-                    m.SetOverrideTag(SailOut.SoLook.Tag, "");
-                    EditorUtility.SetDirty(m); n++;
-                    continue;
-                }
                 if (s.StartsWith("DLNK Shaders/ASE/SciFi/Hologram") || s.StartsWith("DLNK Shaders/ASE/SciFi/ScreenGlitchy"))
                 {
                     bool holo = s.Contains("Hologram");
@@ -45,23 +35,49 @@ namespace SailOut.EditorTools
                 {
                     Toon(m, m.GetTexture("_BaseMap"), m.GetColor("_BaseColor"));   // re-tone with the current recipe
                 }
-                else if ((s == "Standard" || s == "Universal Render Pipeline/Lit") && !Emissive(m) && string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)))
+                else if ((s == "Standard" || s == "Universal Render Pipeline/Lit") && string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false)))
                 {
-                    // Glowing signs stay on URP Lit (Flat Kit has no emission); everything else goes toon.
+                    // Everything goes toon, signs and ad frames too (kr0 2026-11-30: toon did not reach the ads): Stylized Surface
+                    // has emission under the same property names as Lit, so a sign keeps its glow.
                     // The original shader is kept on the material, so L can swap the look back in play (SoLook).
                     var tex = m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") ? m.GetTexture("_BaseMap") : m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
                     var col = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
                     var lit = Shader.Find("Universal Render Pipeline/Lit");
                     if (s == "Standard") { m.shader = lit; if (tex) m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", col); }
                     m.SetOverrideTag(SailOut.SoLook.Tag, "Universal Render Pipeline/Lit");
+                    bool glow = Emissive(m);
                     m.shader = toon;
                     Toon(m, tex, col);
+                    if (glow) { m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
                     n++;
                 }
                 EditorUtility.SetDirty(m);
             }
+            var prof = Profile();
+            prof.Materials = AssetDatabase.FindAssets("t:Material", PackRoots.Where(AssetDatabase.IsValidFolder).ToArray())
+                .Select(g => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g)))
+                .Where(m => m && !string.IsNullOrEmpty(m.GetTag(SailOut.SoLook.Tag, false))).ToList();
+            prof.Apply();
+            EditorUtility.SetDirty(prof);
             AssetDatabase.SaveAssets();
             return n;
+        }
+
+        public const string ProfilePath = SoSceneBuilder.Root + "/Rendering/SoToonProfile.asset";   // not Resources: Hardlight builds would pull the packs in
+
+        // The one toon profile (SoToonProfile): every toon material plus Flat Kit's outline and fog settings.
+        public static SailOut.SoToonProfile Profile()
+        {
+            var p = AssetDatabase.LoadAssetAtPath<SailOut.SoToonProfile>(ProfilePath);
+            if (!p)
+            {
+                p = ScriptableObject.CreateInstance<SailOut.SoToonProfile>(); AssetDatabase.CreateAsset(p, ProfilePath);
+            }
+            p.Presets = AssetDatabase.FindAssets("t:Material", new[] { "Assets/FlatKit/PresetsShared/Materials" })
+                .Select(g => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g))).Where(m => m && m.shader && m.shader.name == "FlatKit/Stylized Surface").ToArray();
+            p.OutlineSettings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(SoSceneBuilder.Root + "/Rendering/SoToon-Outline.asset");
+            p.FogSettings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(SoSceneBuilder.Root + "/Rendering/SoToon-Fog.asset");
+            return p;
         }
 
         // A sign or light strip: emission switched on, or an emission map with a colour (the keyword is lost

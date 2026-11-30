@@ -10,14 +10,14 @@ namespace SailOut
 
         static readonly string[,] MechKeys =
         {
-            { "W A S D", "move (full speed)" }, { "Shift", "creep" }, { "Mouse", "aim, look around" }, { "Wheel", "zoom" },
-            { "Space", "jump; again in air: jet" }, { "Q / Ctrl", "dash" }, { "F", "fly on / off" }, { "V", "melee swing" },
-            { "T", "free cam" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
+            { "W A S D", "walk" }, { "Shift", "hold to run; in the air: air dash" }, { "Mouse", "aim, look around" }, { "Wheel", "zoom" },
+            { "Space", "jump; again in air: jet" }, { "Q / Ctrl", "ground dash" }, { "L / R mouse", "saw gun / heavy weapon (X: switch)" }, { "F", "fly on / off" }, { "V", "melee swing" },
+            { "T", "free cam" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "menu" }, { "F2 · `", "feedback · console" }, { "K", "look lab" },
         };
         static readonly string[,] FreeKeys =
         {
             { "W A S D", "fly along the view" }, { "Q / E", "down / up" }, { "Mouse", "look around" }, { "Shift", "4x speed" },
-            { "Ctrl", "slow" }, { "Wheel", "base speed" }, { "T", "back to the mech" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
+            { "Ctrl", "slow" }, { "Wheel", "base speed" }, { "T", "back to the mech" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "menu" }, { "F2 · `", "feedback · console" }, { "K", "look lab" },
         };
 
         void Styles()

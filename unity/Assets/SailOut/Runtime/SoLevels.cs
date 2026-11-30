@@ -31,7 +31,7 @@ namespace SailOut
         void Update()
         {
             var k = Keyboard.current;
-            if (k == null || Loading) return;
+            if (k == null || Loading || SoInput.Blocked) return;
             for (int i = 0; i < Mathf.Min(10, Levels.Count); i++)
                 if (k[i == 9 ? Key.Digit0 : Key.Digit1 + i].wasPressedThisFrame && i != Current) { Load(i); return; }
             if (k.rightBracketKey.wasPressedThisFrame) { Load((Current + 1) % Levels.Count); return; }

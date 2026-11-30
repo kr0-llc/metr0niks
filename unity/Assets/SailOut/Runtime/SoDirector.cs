@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace SailOut
 {
-    // Switches between piloting the mech and the free cam (T), hides the controls (H), frees the mouse (Esc).
+    // Switches between piloting the mech and the free cam (T), hides the controls (H), the menu (Esc, SoMenu) frees the mouse and pauses.
     public class SoDirector : MonoBehaviour
     {
         public SoMech Mech;
@@ -17,13 +17,15 @@ namespace SailOut
         {
             if (!Mech) FreeCam = true;
             Apply();
-            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            SoInput.Apply();
         }
 
         void Update()
         {
             var k = Keyboard.current; var m = Mouse.current;
             if (k == null) return;
+            if (SoInput.Blocked) { if (Mech) Mech.Controlled = false; return; }   // a menu, the feedback panel or the console owns the keys
+            if (Mech) Mech.Controlled = !FreeCam;
             if (k.tKey.wasPressedThisFrame && Mech)
             {
                 FreeCam = !FreeCam;
@@ -31,9 +33,6 @@ namespace SailOut
                 Apply();
             }
             if (k.hKey.wasPressedThisFrame) ShowHelp = !ShowHelp;
-            if (k.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
-            else if (m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
-            { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         }
 
         public void Apply()

@@ -41,7 +41,7 @@ namespace SailOut
                 return;
             }
             var k = Keyboard.current;
-            if (k != null && k.rKey.wasPressedThisFrame) { Restart(); return; }
+            if (k != null && !SoInput.Blocked && k.rKey.wasPressedThisFrame) { Restart(); return; }
             msgT -= Time.deltaTime;
             bool e = k != null && k.eKey.isPressed && Mech && Mech.Controlled;
 

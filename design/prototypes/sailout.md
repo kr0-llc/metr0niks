@@ -19,6 +19,14 @@ Started 2026-11-29 · for kr0 · A prototype of Metr0niks next to Hardlight (kr0
 | Unit | The FRAME mech scaled to **4 m** (kr0 2026-11-30); walk and run keep the clips' speeds at that scale, flight keeps full speed |
 | Who plays it | kr0, in the Editor |
 
+## Tools (2026-11-30)
+
+Three tools, all in `unity/Assets/SailOut/Runtime`, wired into the rig by `SoSceneBuilder.Build()` (SoMenu, SoFeedback, SoConsole) and styled like the HUD and Hardlight's paper panels (`SoUi`). While any of them is open `SoInput.Blocked` is true: SoDirector stops the mech reading keys, the free cam, level keys, L and R skip their input.
+
+- **Pause menu (Esc)**, laid out like Hardlight's pause: PAUSED card with RESUME, LEVELS (pick any level), LOOK (lit / toon), SETTINGS (mouse speed, invert Y, field of view, volume, VSync, fullscreen, resolution; kept in PlayerPrefs `so.*`), SEND FEEDBACK, QUIT TO DESKTOP (asks once; stops Play in the Editor); a yellow where-you-are note; CONTROLS from the HUD's own key list plus the tool keys. Esc pauses time and frees the mouse; Esc again, or RESUME, closes it (inside LEVELS or SETTINGS it goes back one step).
+- **Feedback (F2, or the menu)**: grabs the frame first (HUD in, tool overlays out), then a panel with the shot, a kind (look, level, mech, bug, idea) and a note (500 characters). SEND writes `<yyyyMMdd-HHmmss>.png` and `.json` (note, kind, level, look, free cam or mech, camera and mech position and rotation, fps, resolution, Unity version, status `new`) to `~/.local/share/metr0niks-sailout/feedback/` (`SAILOUT_FEEDBACK_DIR` overrides) and prints the path. Nothing leaves the machine. Read with `npm run sailout:feedback` (`-- --mark <id> done`, `-- --all`; `tools/sailout-feedback/README.md`).
+- **Dev console (backquote)**: IMGUI overlay, always-on autocomplete: the matching commands, or the arguments of the command being typed (level names, lit/toon, on/off, component and field names), list under the input; Tab completes and cycles, Shift+Tab goes back, Up and Down walk the history, Enter runs, Esc or backquote closes. Errors and warnings from the Unity log show in it too. Commands: `help [cmd]`, `clear`, `quit`, `menu`, `levels`, `level <name|index>`, `look lit|toon`, `pos`, `tp <x y z>` / `tp <x z>` (lands on the ground) / `tp spawn`, `fly`, `freecam on|off`, `timescale <x>`, `fps on|off` (fps, ms, draws, triangles in the Editor), `traffic on|off`, `fog on|off`, `lights shadows on|off` / `lights on|off`, `shot [note]`, `feedback [kind] <note>`, `fov`, `sens`, `uplink relays|start|win|reset`, and `get` / `set <Component.field> <value>` for any public field or property of a SailOut component (and Camera, Light) in the scene, such as `set SoMech.WalkSpeed 5`. Other scripts add commands with `[SoCommand("name", "help", Args = "on|off;@levels")]` on a static `string Name(string[] args)`, or `SoCmd.Register`.
+
 ## Controls
 
 Always on screen top left; H hides them.
@@ -45,7 +53,8 @@ The FRAME mech is named Bell-E and moves like the Breaker (feel numbers ported i
 
 | Key | Action |
 | --- | --- |
-| WASD, Shift | Move; top speed is the default (8 m/s), Shift creeps (3 m/s) |
+| WASD | Walk (4.5 m/s) |
+| Shift | Hold to run (8 m/s); pressed in the air: air dash |
 | Q or Ctrl | Dash (Ctrl descends while flying) |
 | Space | Jump; a second press in the air is a jet burst |
 | Left mouse | Saw gun (hold) |
@@ -58,3 +67,5 @@ The FRAME mech is named Bell-E and moves like the Breaker (feel numbers ported i
 Feel numbers: ground accel 0.4 s to top speed, braking 1.6x faster, air control 0.45x; dash 22 m/s for 0.4 s (8.8 m), cooldown 1.2 s, one flat air dash per airtime; jump 15 m/s, gravity 30, fall 1.5x, short hop 1.8x when Space is released; jet 17 m/s, 1.2 s cooldown, once per airtime (jump plus jet reaches about 5 m). The camera kicks and widens on dash, jump, landing and every shot (`SoChaseCam.Punch/Shake/Fov`).
 
 Weapons (`SoBellE`): muzzles come from the model's bones (`Saw_barrel`, `Arty_barrel`) and its 16 rocket pods (a fired pod hides until the salvo reloads); shots are the pack's `BW_Saw_Bullet`, `BW_MRL_Roket` and `BW_Arty_Shell` prefabs, pooled, swept with sphere casts against the level. Saw: 12 shots/s, 150 m/s. Rockets: salvo of 4, 0.09 s apart, 2.4 s cooldown, 28 to 85 m/s, 5.5 m blast. Artillery: one ballistic lob onto the aim point, 3.2 s cooldown, 10 m blast. Explosions are pooled flashes (fire, sparks, light) that push `SoTarget` dummies and physics bodies. Aim is the camera centre; the mech turns to face it while firing. Animator clips used: Slide_* (dash), Jump_Idle_Fall_*, SAW_Shot, Arty_Shot_F/U, Melee_1. Scripted checks use the `TestMove/TestDash/TestJump` and `TestSaw/TestHeavy/TestSwitch/TestTargets` fields.
+
+Bell-E, round 2 (2026-11-30): walk by default, Shift runs, Shift pressed while airborne is the air dash (Q or Ctrl is the ground dash). Clips from the pack: Walk/Run/strafe Start-loop-End (a stop plays its End clip and a new move cancels it), Idle_rot_L/R turn in place (camera more than 65 degrees off the body), Dodge_1_L/R and Slide_F/B for the ground dash, Fly_Dodge_L/R and Fly_F for the air dash, Jump_Idle_Fall Start/loop/End, SAW_Shot, Arty_Shot_F/U, Melee_1. Juice (`SoMoveFx`, adapted from Hardlight's feel code): dust plume and ring bursts, twin hot/cool dash streaks, jet plume, dash speed lines, footfall puffs/thumps synced to the stride clip, landing thump scaled by fall speed, squash and stretch, lens FOV spring, strafe roll lean, shake, and a short hold (hit-stop without touching Time.timeScale) on hard landings and explosion hits; procedural sounds. Bell-E follows the look switch through `SoMechLook` (toon copies in toon, the pack's own materials in lit) fed by `SoLook.OnLook`.

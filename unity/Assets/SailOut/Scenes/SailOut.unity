@@ -134,6 +134,9 @@ GameObject:
   - component: {fileID: 418826473}
   - component: {fileID: 418826472}
   - component: {fileID: 418826471}
+  - component: {fileID: 418826480}
+  - component: {fileID: 418826479}
+  - component: {fileID: 418826478}
   m_Layer: 0
   m_Name: SailOut
   m_TagString: Untagged
@@ -167,6 +170,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoLook
   Toon: 0
+  Profile: {fileID: 11400000, guid: 1bc968c0c32f8f04e9dab057a5c7b401, type: 2}
 --- !u!114 &418826473
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -293,6 +297,44 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &418826478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418826470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99502b43d694da95fa0a061ffddd7391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoConsole
+  ShowFps: 0
+--- !u!114 &418826479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418826470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 241575fef7b9d592cab0695c0dd0a082, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoFeedback
+--- !u!114 &418826480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418826470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b1b5641bdb11552a86e5ba80513a4ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoMenu
+  Director: {fileID: 418826474}
 --- !u!1 &609275328
 GameObject:
   m_ObjectHideFlags: 0
@@ -305,6 +347,8 @@ GameObject:
   - component: {fileID: 609275330}
   - component: {fileID: 609275329}
   - component: {fileID: 609275332}
+  - component: {fileID: 609275334}
+  - component: {fileID: 609275333}
   m_Layer: 2
   m_Name: Bell-E
   m_TagString: Untagged
@@ -327,7 +371,7 @@ MonoBehaviour:
   Anim: {fileID: 1219229335248802221}
   View: {fileID: 888785042}
   Scale: 0.43478262
-  WalkSpeed: 3
+  WalkSpeed: 4.5
   RunSpeed: 8
   FlySpeed: 30
   Climb: 12
@@ -345,8 +389,8 @@ MonoBehaviour:
   DashSpeed: 22
   DashTime: 0.4
   DashCooldown: 1.2
-  AlwaysRun: 1
-  Controlled: 0
+  AlwaysRun: 0
+  Controlled: 1
   FaceUntil: 0
 --- !u!143 &609275330
 CharacterController:
@@ -423,6 +467,150 @@ MonoBehaviour:
   ArtyDamage: 90
   ArtyGravity: 30
   ShowPanel: 1
+--- !u!114 &609275333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609275328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11dfb97dafba9ba71939d1f5399e260e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoMoveFx
+  Mech: {fileID: 609275329}
+  Sound: 1
+  Gain: 0.5
+--- !u!114 &609275334
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609275328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5db505c5b45ffae498af99061d5d53ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoMechLook
+  Entries:
+  - R: {fileID: 6429036851539032055}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 6681387189886327191}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    - {fileID: 2100000, guid: d3be12fe7568606458747e7066c9e28e, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+    - {fileID: 2100000, guid: 16b63d998f98e8920ad82a236ca805e8, type: 2}
+  - R: {fileID: 7668055192648070523}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 1123586388775803986}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 3318536302622980200}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 6424293702761098901}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 2142426206719789219}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 3751325921327051576}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 3670140753767975073}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 6917464707010195632}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 4459007293167341779}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 1814750176975732523}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 5186966630896686035}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 5708204950609880980}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 6543475877102466972}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 7342057558968339371}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 2788735050366162092}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 7226065822687806339}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+  - R: {fileID: 3697534774693339138}
+    Pack:
+    - {fileID: 2100000, guid: ded780f150c59c844910f0e58cd38302, type: 2}
+    - {fileID: 2100000, guid: d3be12fe7568606458747e7066c9e28e, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: f05bbc57954c08d60ac04f10cf922189, type: 2}
+    - {fileID: 2100000, guid: 16b63d998f98e8920ad82a236ca805e8, type: 2}
+  - R: {fileID: 920366226075841983}
+    Pack:
+    - {fileID: 2100000, guid: 65be209f2fcd5bc47b3487b5f6a3bb93, type: 2}
+    - {fileID: 2100000, guid: 51e5921dc00c56a4d99167b3c9767d44, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: 4e1c365227b73ea40a7e338e40f83585, type: 2}
+    - {fileID: 2100000, guid: 7456c6c8cfd646b648e97d2e279f66b3, type: 2}
+  - R: {fileID: 3058628723896332777}
+    Pack:
+    - {fileID: 2100000, guid: 65be209f2fcd5bc47b3487b5f6a3bb93, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: 4e1c365227b73ea40a7e338e40f83585, type: 2}
+  - R: {fileID: 3091543932096014788}
+    Pack:
+    - {fileID: 2100000, guid: d3be12fe7568606458747e7066c9e28e, type: 2}
+    Toon:
+    - {fileID: 2100000, guid: 16b63d998f98e8920ad82a236ca805e8, type: 2}
 --- !u!115 &730655122
 MonoScript:
   m_ObjectHideFlags: 0
@@ -515,6 +703,7 @@ MonoBehaviour:
   Blockers:
     serializedVersion: 2
     m_Bits: 4294967291
+  Lean: 0
 --- !u!114 &888785045
 MonoBehaviour:
   m_ObjectHideFlags: 0

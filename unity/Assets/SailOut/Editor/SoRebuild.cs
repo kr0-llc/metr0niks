@@ -181,8 +181,19 @@ namespace SailOut.EditorTools
             // 120 placed lights: shadows on every one of them is 6 shadow renders each (14,000 draws a frame); only the moon keeps its shadows
             foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
             EditorSceneManager.SaveScene(scene, M1Path);
+            SoUplinkScene.Build();   // the Uplink run always plays the latest map
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
         }
+
+        // The Uplink run's relays and terminal on the rebuilt map (y is where the beacon search starts; it drops to the floor).
+        public static ((string name, Vector3 at)[] relays, Vector3 terminal) UplinkSpots() => (new[]
+        {
+            ("Relay slums south", new Vector3(-10f, 40f, -40f)),
+            ("Relay slums market", new Vector3(10f, 40f, 30f)),
+            ("Relay link road", new Vector3(77f, 40f, 10f)),
+            ("Relay avenue south", new Vector3(147f, 40f, -40f)),
+            ("Relay avenue north", new Vector3(157f, 40f, 70f)),
+        }, new Vector3(157f, -1f, 15f));
 
         // Neon High City's streets (roads at y 0, grid x -44..90, z -60..128) placed east of the slums, roads at -1 like Low Town's.
         static readonly Vector3 AvenueAt = new Vector3(134f, -1f, -24f);
