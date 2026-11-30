@@ -1,0 +1,44 @@
+Undercity polish round P1+P2+P3, protocol 114: verifier play check, 2026-11-30
+Tree: branch land-polish114 (origin/main 0d3226ff2 + merges of polish-p1 3099594e4, polish-p2 6855a08b3, polish-p3 f4008f406).
+Editor: Unity 6000.6.5f1, HardlightRaid.unity, Game view fixed 1280x720 (true size, capture source=screen with the overlay HUD),
+audio master muted, save sandbox /tmp/hardlight-editor-save, perf overlay component disabled for the captures, no god mode, no autopilot.
+Input: HlRunner.ScriptedInput (move, aim, fire, heavy, E hold) driven from `unity command script eval`; dev console for setup only
+(DevTutorialBeat Heavy, op next, wave 5, spawn sniper, armor 100 top-ups, freeze, tp, cam, look bosslift).
+
+00 title: NEW CAMPAIGN pressed (TitleScreen.Primary).
+01 opening: Dz33 contact line; Tab skip (SkipOpeningNow); Dao's city map line.
+02 city map: Undercity card, route Liberation / ? / Uplink raid, START -> drop splash -> First Light.
+04 First Light drop: tutorial on (TutActive, stage Move), MOVE · WASD, ESC · SKIP TRAINING hint.
+05 dev jump to the Heavy beat: strip WALKER INCOMING while the walker drops (ObjectiveStrip.WalkerDropping true).
+06 walker landed: strip HOLD RMB · RELEASE ON RING, Dz33 "State walker. Hold right mouse. Let go on the ring." (one card).
+   Note: the strip plate sits over the walker's marker at the top of the frame and reads faded while the walker is under it (keep-out dim).
+07 heavy (scripted hold RingTarget s, release): TutHeavyLanded on the first press, lane = Grade, stage Box, strip empty.
+   07a live capture ~0.7 s later: hit and debris, no stamp (the 0.8 s grade had gone by the capture's latency).
+   07d second pass (runner.Restart with FirstLightTraining, Editor paused 3 frames after the hit): PERFECT! alone in the centre,
+       strip empty, no card. 07e 1.0 s later: SPLICE THE BOX · HOLD E on the strip and Dz33's TutBox line typing; lane empty.
+08 walked to the box (scripted), held E: progress fills in the strip bar; at 2.5 s stage Done, lane Bestiary (the card waited for TutDone),
+   strip GET IN THE ZONE. Note: while holding E 1.9 m from the box the strip still reads WALK TO THE BOX · HOLD E.
+09 wave 1: strip HOLD THE BLOCK · 3 CAMERAS on the cream plate, 3 camera pips, cameras 48/38/32 m marked.
+   Lane order seen: Collection, Bestiary, Call (wave call), Toast; never two at once in the samples.
+   Note: the top-right CAMERA · 38 M marker overlaps the CRACKDOWN panel (LiberationZoneView keep-out, left for qa-fixes-1).
+10 low armour: armour 50 -> 33 -> 19 in wave 2 at alert 1 (scripted stand-and-shoot in the zone): bar turns red, red edge pulse on screen.
+   Not reached in the samples: a death. Armour fell from 100 to 50 in wave 1 (walker + 2 drones) for a pilot standing in the zone.
+11 abandon (= death): MECH DESTROYED, OP LOST · BACK TO STEP 1 LIBERATION.
+12-14 op next x2 (dev) -> Uplink raid, alert 1, night, strip SPLICE THE RELAYS.
+   Two deaths by standing still near the drop (100 -> 0 in about 90 s, and 100 -> 22 in 60 s with heat-locked fire):
+   QA-3 / GDD-D226 territory (P1 steps 3-4 wait on kr0), not a merge issue.
+15 drones in frame: riot drone 8 m over the mech's floor (samples h=8, never above the 12 m cap), in frame at 30 m and 14 m.
+16 off-screen sniper (spawned 55 m off the frame's right): edge arrow at the right edge and the red beam from the edge to the mech,
+   paint shown (Hud.PaintMarksShown 1) three times; the side reads at once. Note: the OVERCLOCK pod marker and label sat inside the beam.
+   Orbs: sampled #b9443a / #fd5e4e / #fd796a, hue 5 to 6 (State red band), on walkers and drones at night (14, 10, 17e).
+17 Juggernaut (wave 5 by dev, boss on its podium at y 21; freeze on, mech tp'd 7 m in front of it along the camera's forward):
+   17a TopDown, bosslift on: lens at (680.9, 37.6) just over the boss's 37.25 m top, near plane 0.5; the boss's back and head fill the
+       frame and the mech is hidden behind it (occlusion; the lens is not inside the hull).
+   17b same with `look bosslift off`: identical camera and frame (mean pixel diff 0.87): the lift does not engage here; the push-out
+       takes it, as P3's own repro found. Pre-existing, not a regression of this landing.
+   17c Chase: the mech in frame, the boss's arm lower left; readable.
+   17d/17e live fight (freeze off, scripted fire): the lens lifts to y 53-55 with the near plane at 5 to 7 m when the boss is behind;
+       17d the boss's back covers the mech; 17e the mech in frame with the boss in the foreground and its smash telegraph.
+       One sample had the lens 4 m behind the mech at y 28 (near 0.5) for a frame. No frame had the lens inside the hull.
+Console: 0 errors in play (the only error is the SailOut-Renderer RendererFeatures line at Editor load, before play, unrelated).
+Warnings: GPU Resident Drawer raw buffer (platform), my capture folder's meta files. Editor closed after.
