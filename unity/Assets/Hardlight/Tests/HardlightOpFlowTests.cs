@@ -287,7 +287,9 @@ namespace Hardlight.Tests
         {
             Ops.ResetBuilt(); Ops.SetBuilt(StepKind.Strike, false);
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, RulesProfile.Default).IsOp);
-            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
+            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 2, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
+            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Liberation, 1, 1, RulesProfile.Default).IsOp, "GDD-D210: First Light's Liberation");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp, "op 1 step 0 is no Uplink raid any more");
         }
 
         [Test] public void AStepsRaidSeed_IsFixed_AndValid()
@@ -432,7 +434,7 @@ namespace Hardlight.Tests
 
         [Test] public void ADownedPilot_OnTheirOwnUplinkStep_TakesTheNode_ButBanksNothing()
         {
-            var c = Fresh(); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;
+            var c = Fresh(); ToOp1Uplink(c); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;   // GDD-D210: op 1's Uplink step
             var res = Res(s, 100, 0); res.CrateItem = 3;
             Assert.AreEqual(OpAfter.CityMap, OpFlow.Extracted(c, s, res, false, out var note));
             Assert.IsTrue(c.Progress.IsDone(1), "the team extracted: the node is this pilot's too"); Assert.IsFalse(c.Progress.InOp);

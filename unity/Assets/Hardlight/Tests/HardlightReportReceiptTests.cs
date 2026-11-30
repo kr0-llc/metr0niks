@@ -356,8 +356,8 @@ namespace Hardlight.Tests
         [Test]
         public void AnOpUplinkDeath_KeepsTheWaveInTheLostLine()
         {
-            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Uplink, Alert = 1 }, 0, 50);
-            StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP LOST · BACK TO STEP 1 UPLINK", d.reached);   // GDD-D158
+            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 2, Step = 4, Kind = StepKind.Uplink, Alert = 2 }, 0, 50);   // GDD-D210: op 1 starts with First Light, so op 2's Uplink
+            StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP LOST · BACK TO STEP 1 CONVOY", d.reached);   // GDD-D158
         }
 
         [Test]

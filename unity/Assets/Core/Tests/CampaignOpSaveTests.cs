@@ -98,7 +98,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void EachOpHasItsOwnSeed_FromTheSavesSeedBase()
         {
             var c = Fresh(); Assert.IsNull(c.StartOp(1, 1234)); Assert.AreEqual(1234, c.Progress.SeedBase);
-            Assert.AreEqual(Ops.SeedFor(1234, 1), c.Progress.OpSeed); Extract(c, 0, Full);
+            Assert.AreEqual(Ops.SeedFor(1234, 1), c.Progress.OpSeed); Assert.IsNull(c.LeaveOp()); Finish(c, 1);   // GDD-D210: op 1 played through
             Assert.AreEqual(1234, c.Progress.SeedBase, "the base outlives the op"); Assert.IsNull(c.StartOp(2, 77));
             Assert.AreEqual(1234, c.Progress.SeedBase); Assert.AreEqual(Ops.SeedFor(1234, 2), c.Progress.OpSeed);
             Assert.AreNotEqual(Ops.SeedFor(1234, 1), Ops.SeedFor(1234, 2));
