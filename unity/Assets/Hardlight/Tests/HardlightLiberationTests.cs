@@ -48,7 +48,7 @@ namespace Hardlight.Tests
         }
 
         static Raid played; static List<HlEvent> playedEv;
-        static List<HlEvent> Played() { if (played == null) { played = Lib(); playedEv = PlayOut(played); } return playedEv; }
+        static List<HlEvent> Played() { if (played == null) { played = Lib(); played.DevLibCamBreak(); playedEv = PlayOut(played); } return playedEv; }   // GDD-D214: the cameras down first (HardlightLibCameraTests has the rule)
 
         // ---- the spec and the map
 
@@ -320,7 +320,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheExtract_OpensOnlyAt100Percent_WithWave5Ended()
         {
-            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f); Run(r, 2f);
+            var r = Lib(); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f); Run(r, 2f);
             Assert.IsFalse(r.Liberated); Assert.IsFalse(r.Choosing, "wave 5's kills are not met");
             var ev = PlayOut(r, 120f);
             Assert.IsTrue(r.Liberated); Assert.AreEqual(1, Count(ev, HlEv.Liberated)); Assert.AreEqual(1, Count(ev, HlEv.ChooseStart));
@@ -336,7 +336,7 @@ namespace Hardlight.Tests
         {
             foreach (int alert in new[] { 1, 3 })
             {
-                var r = Lib(2, alert); r.DevLibJump(5); r.DevLibFill(1f);
+                var r = Lib(2, alert); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f);
                 r.Mechs[1].Dead = true;
                 int[] before = { r.Mechs[0].Scrap, r.Mechs[1].Scrap };
                 int expect = (int)Math.Floor(30 * LevelScale.Scrap(r.Rules, alert) + 0.5f);
@@ -350,7 +350,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheBountyLandsInMissionScrap_OnTheLiberatedTick()
         {
-            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f); int scrapBefore = 0;
+            var r = Lib(); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f); int scrapBefore = 0;
             Run(r, 120f, null, x => { if (!x.Liberated) { foreach (var e in x.Enemies.ToArray()) if (e.Alive && !e.Dropping) x.DevKill(e); scrapBefore = x.Mechs[0].Scrap; } });
             Assert.IsTrue(r.Liberated);
             Assert.GreaterOrEqual(r.Mechs[0].Scrap - scrapBefore, r.LibBounty);
@@ -358,7 +358,7 @@ namespace Hardlight.Tests
 
         [Test] public void NoPatrolLands_OnceLiberated()
         {
-            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(20000);
+            var r = Lib(); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(20000);
             Run(r, 120f, null, x => { if (!x.Liberated) foreach (var e in x.Enemies.ToArray()) if (e.Alive && !e.Dropping) x.DevKill(e); });
             Assert.IsTrue(r.Liberated);
             var ev = Run(r, 5f);
@@ -367,7 +367,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheExtract_AfterLiberated_ResetsTheOpsCrackdown()
         {
-            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(3000);
+            var r = Lib(); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(3000);
             for (int t = 0; t < 120 * 60 && !r.Liberated; t++) { r.Step(new PilotInput[1]); r.Events.Clear(); if (t % 60 == 0) foreach (var e in r.Enemies.ToArray()) if (e.Alive && !e.Dropping) r.DevKill(e); }
             Assert.IsTrue(r.Liberated); Assert.IsTrue(r.Choosing, "the Extract prompt is open");
             var go = new PilotInput[1]; go[0].Buttons = PilotInput.Extract;

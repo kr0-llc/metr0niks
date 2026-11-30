@@ -84,7 +84,7 @@ namespace Hardlight.Sim
     // camera falls, so an untouched raid plays and hashes as before. Views poll Vaults, Cameras and the counters below (no new HlEv).
     public sealed partial class Raid
     {
-        List<Vault> vaults; List<VaultCamera> cameras;
+        List<Vault> vaults; List<VaultCamera> cameras, libCams;
         bool vaultsTouched;
         int capBumpUntil = -1, squadNext = -1;
         readonly List<int> squadQ = new List<int>();   // queued squad units: vault index x 8 + by x 2 + (walker ? 1 : 0)
@@ -95,6 +95,8 @@ namespace Hardlight.Sim
         public IReadOnlyList<Vault> Vaults => vaults;
         /// <summary>The cameras that watch a vault. Read-only for views.</summary>
         public IReadOnlyList<VaultCamera> Cameras => cameras;
+        /// <summary>GDD-D214: the State security cameras by the Liberation zone (Vault -1), only in a Liberation; empty on any other raid. Read-only for views.</summary>
+        public IReadOnlyList<VaultCamera> LibCameras { get { initVaults(); return libCams; } }
         /// <summary>Counters for the views (poll and compare): vaults opened, the last breach's tick, vault and pilot.</summary>
         public int VaultBreaches { get; private set; }
         public int LastBreachTick { get; private set; } = -1;
@@ -119,8 +121,15 @@ namespace Hardlight.Sim
         void initVaults()
         {
             if (vaults != null) return;
-            vaults = new List<Vault>(); cameras = new List<VaultCamera>();
+            vaults = new List<Vault>(); cameras = new List<VaultCamera>(); libCams = new List<VaultCamera>();
             var marks = Level.Marks;
+            if (Spec.Kind == RaidKind.Liberation)   // GDD-D214: a Liberation's cameras, a list of their own so the vault list, its hash and every Uplink golden stay put
+                for (int i = 0; i < marks.Count; i++)
+                {
+                    if (marks[i].Kind != MarkKind.LibCamera) continue;
+                    VaultSites.CameraPoint(marks[i], out float lx, out float ly, out float lz);
+                    libCams.Add(new VaultCamera { Index = libCams.Count, Mark = i, Vault = -1, X = lx, Y = ly, Z = lz });
+                }
             var camOf = new Dictionary<int, int>();
             for (int i = 0; i < marks.Count; i++)
             {
@@ -175,6 +184,15 @@ namespace Hardlight.Sim
                 float px = wx - ux * t, py = wy - uy * t, pz = wz - uz * t;
                 if (px * px + py * py + pz * pz <= VaultTune.CamHitR * VaultTune.CamHitR) breakCamera(c, by);
             }
+            for (int i = 0; i < libCams.Count; i++)   // GDD-D214: the same one hit breaks a Liberation camera
+            {
+                var c = libCams[i];
+                if (c.Broken) continue;
+                float wx = c.X - ox, wy = c.Y - oy, wz = c.Z - oz, t = wx * ux + wy * uy + wz * uz;
+                if (t < 0) t = 0; else if (t > len) t = len;
+                float px = wx - ux * t, py = wy - uy * t, pz = wz - uz * t;
+                if (px * px + py * py + pz * pz <= VaultTune.CamHitR * VaultTune.CamHitR) breakLibCam(c, by);
+            }
         }
 
         /// <summary>A blast (the bunker-buster's) breaks every camera inside r of (x, y, z).</summary>
@@ -183,6 +201,8 @@ namespace Hardlight.Sim
             initVaults();
             foreach (var c in cameras)
                 if (!c.Broken && (c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y) + (c.Z - z) * (c.Z - z) <= r * r) breakCamera(c, by);
+            foreach (var c in libCams)
+                if (!c.Broken && (c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y) + (c.Z - z) * (c.Z - z) <= r * r) breakLibCam(c, by);
         }
 
         void breakCamera(VaultCamera c, int by)

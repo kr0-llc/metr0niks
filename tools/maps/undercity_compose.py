@@ -995,6 +995,9 @@ M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'roofstep'] + STEPS
 # GDD-D208 (S1 Liberation, 2026-11-29): the Liberation zone, the market square on the spine in band 2 (25 m round its centre on the street floor), and
 # where a Liberation's mechs drop in, 75 m from its edge down the spine street (insertion 60 to 90 m from the edge; lint: HardlightLiberationZoneLintTests)
 M['landmarks'] = [l for l in M['landmarks'] if l['kind'] not in ('liberation', 'liberation-insert')] + [dict(kind='liberation', x=160, y=0, z=205, r=25), dict(kind='liberation-insert', x=60, z=205)]
+# GDD-D214 (S7 Liberation cameras, 2026-11-30): the zone's three State cameras, one per wave sector, on walls facing the zone, 32 to 48 m from its
+# centre and 6.5 to 7.5 m up (the lens), each in sight of the zone's edge and the insertion street (lint: LiberationCameraLintTests)
+M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'lib-camera'] + [dict(kind='lib-camera', x=204, y=7, z=223), dict(kind='lib-camera', x=138, y=6, z=181), dict(kind='lib-camera', x=185, y=6, z=177)]
 
 def dump(m):
     out = ['{']

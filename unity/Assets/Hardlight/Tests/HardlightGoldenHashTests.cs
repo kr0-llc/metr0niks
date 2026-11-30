@@ -163,6 +163,26 @@ namespace Hardlight.Tests
             Assert.AreEqual(LiberationPair, h);
         }
 
+        // GDD-D214 (S7 Liberation cameras, 2026-11-30): the solo Liberation above with one State camera broken mid-wave (dev break at 30 s, in wave 1),
+        // autopiloted for 60 s. Recorded on the sim tier (.NET 8) at protocol 111 (landing as 112; the protocol is not hashed).
+        const ulong LiberationCameras = 16796405018157374956UL;
+
+        [Test]
+        public void LiberationCamerasKeepsItsStateHash()
+        {
+            var r = new Raid(RaidSpec.Liberation(1), 77, 1);
+            var pilot = new HlAutopilot(0); var inp = new PilotInput[1];
+            for (int t = 0; t < 3600; t++)
+            {
+                if (t == 1800) { Assert.Greater(r.Wave, 0, "mid-wave"); Assert.AreEqual(0, r.LibNext); r.DevLibCamBreak(1); }
+                inp[0] = pilot.Next(r); r.Step(inp); r.Events.Clear();
+            }
+            Assert.GreaterOrEqual(r.LibCamsBroken, 1);
+            ulong h = r.StateHash();
+            if (LiberationCameras == 0UL) Assert.Inconclusive("record: LiberationCameras = " + h + "UL");
+            Assert.AreEqual(LiberationCameras, h);
+        }
+
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()
         {

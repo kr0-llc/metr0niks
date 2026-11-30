@@ -82,6 +82,7 @@ namespace Hardlight.Runtime.Ui
         readonly RectTransform countCard; readonly Text countText;
         readonly List<Box> boxes = new List<Box>();
         readonly List<Cam> cams = new List<Cam>();
+        readonly List<Image> libDots = new List<Image>();   // GDD-D214 (5): the Liberation's State cameras, a red dot each while it stands (no watch line)
         readonly List<Edge> edges = new List<Edge>();
         readonly Ping[] pings = new Ping[MaxPings]; int nextPing;
         int shownLeft = -1;
@@ -99,6 +100,7 @@ namespace Hardlight.Runtime.Ui
         public string CountShown => countCard.gameObject.activeSelf ? countText.text : null;
         public Color CountColour => countText.color;
         public int BoxesShown { get { int n = 0; for (int i = 0; i < boxes.Count; i++) if (boxes[i].Rt.gameObject.activeSelf) n++; return n; } }
+        public int LibCamsShown { get { int n = 0; for (int i = 0; i < libDots.Count; i++) if (libDots[i].gameObject.activeSelf) n++; return n; } }
         public int LinesShown { get { int n = 0; for (int i = 0; i < cams.Count; i++) if (cams[i].Line.gameObject.activeSelf) n++; return n; } }
         public int EdgesShown { get { int n = 0; for (int i = 0; i < edges.Count; i++) if (edges[i].Rt.gameObject.activeSelf) n++; return n; } }
         public bool Pulsing(int vault) => vault >= 0 && vault < boxes.Count && boxes[vault].Ring.gameObject.activeSelf;
@@ -154,6 +156,7 @@ namespace Hardlight.Runtime.Ui
                 }
             }
             for (int i = cs.Count; i < cams.Count; i++) { Set(cams[i].Dot.gameObject, false); Set(cams[i].Line.gameObject, false); }
+            DrawLibCams(raid);
             while (boxes.Count < nv) boxes.Add(MakeBox());
             while (edges.Count < nv) edges.Add(MakeEdge());
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
@@ -191,6 +194,20 @@ namespace Hardlight.Runtime.Ui
             for (int i = nv; i < boxes.Count; i++) Set(boxes[i].Rt.gameObject, false);
             for (int i = nv; i < edges.Count; i++) Set(edges[i].Rt.gameObject, false);
             DrawPings(now);
+        }
+
+        void DrawLibCams(Raid raid)
+        {
+            var ls = raid.LibCameras;
+            while (libDots.Count < ls.Count) libDots.Add(MakeCam().Dot);
+            for (int i = 0; i < libDots.Count; i++)
+            {
+                Vector2 q = default;
+                bool on = i < ls.Count && !ls[i].Broken && !raid.Liberated && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
+                Set(libDots[i].gameObject, on);
+                if (!on) continue;
+                libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = CamRed; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * 1.25f;
+            }
         }
 
         // An amber chevron at the keep-in box's edge toward an off-frame shut vault, with its distance from the local mech.
@@ -237,6 +254,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < boxes.Count; i++) Set(boxes[i].Rt.gameObject, false);
             for (int i = 0; i < edges.Count; i++) Set(edges[i].Rt.gameObject, false);
             for (int i = 0; i < cams.Count; i++) { Set(cams[i].Dot.gameObject, false); Set(cams[i].Line.gameObject, false); }
+            for (int i = 0; i < libDots.Count; i++) Set(libDots[i].gameObject, false);
             for (int i = 0; i < pings.Length; i++) if (pings[i] != null && pings[i].Ring != null) Set(pings[i].Ring.gameObject, false);
         }
 

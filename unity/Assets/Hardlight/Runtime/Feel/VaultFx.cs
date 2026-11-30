@@ -259,8 +259,10 @@ namespace Hardlight.Runtime.Feel
         Raid seen;
         readonly List<Door> doors = new List<Door>();
         readonly List<CamView> camViews = new List<CamView>();
+        readonly List<CamView> libCamViews = new List<CamView>();   // GDD-D214 (S7, plain): the Liberation's State cameras, the vault camera's mesh facing the zone
         readonly VaultNudge nudge = new VaultNudge();
         Transform world; Material plateMat; Texture2D soft; Mesh cone;
+        int libCamsBroken, lastLibCamTick = -1;
         int breaches, camsBroken, squadLanded, lastCrackTick = -1, lastCamTick = -1, lastSquadTick = -1, lastTick = -1;
         float holdTickT, squadCallT = -1f; int squadCallN; int lastHold = -1;
         bool lullSeen, sealCalled;
@@ -269,6 +271,9 @@ namespace Hardlight.Runtime.Feel
         public int NudgesShown { get; private set; }
         public int SquadCalls { get; private set; }
         public int CamDownCalls { get; private set; }
+        /// The Liberation cameras drawn, and those drawn broken (tests).
+        public int LibCamViews => libCamViews.Count;
+        public int LibCamViewsBroken { get { int n = 0; foreach (var c in libCamViews) if (c.Broken) n++; return n; } }
         public VaultNudge Nudge => nudge;
 
         public void Init(HlRunner r)
@@ -306,6 +311,8 @@ namespace Hardlight.Runtime.Feel
             if (world != null) Destroy(world.gameObject);
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
+            for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
+            libCamViews.Clear();
             doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, raid.Responses); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
@@ -316,11 +323,14 @@ namespace Hardlight.Runtime.Feel
             if (plateMat == null) { plateMat = new Material(HlPalette.Lit) { name = "vault gunmetal" }; plateMat.SetColor("_BaseColor", Gunmetal); }
             for (int i = 0; i < raid.Vaults.Count; i++) doors.Add(MakeDoor(raid, raid.Vaults[i]));
             for (int i = 0; i < raid.Cameras.Count; i++) camViews.Add(MakeCam(raid, raid.Cameras[i]));
+            var lz = new Vector3(raid.LibX, raid.LibY + 2f, raid.LibZ);
+            for (int i = 0; i < raid.LibCameras.Count; i++) libCamViews.Add(MakeCam(raid, raid.LibCameras[i], lz));
         }
 
         // The counters as they stand now: nothing before this frame is played.
         void TakeCounters(Raid raid)
         {
+            libCamsBroken = raid != null ? raid.LibCamsBroken : 0; lastLibCamTick = raid != null ? raid.LastLibCamTick : -1;
             breaches = raid != null ? raid.VaultBreaches : 0; camsBroken = raid != null ? raid.CamerasBroken : 0; squadLanded = raid != null ? raid.SquadLanded : 0;
             lastCrackTick = raid != null ? raid.LastBreachTick : -1; lastCamTick = raid != null ? raid.LastCameraTick : -1; lastSquadTick = raid != null ? raid.LastSquadTick : -1;
             lastTick = raid != null ? raid.Tick : -1;
@@ -354,12 +364,13 @@ namespace Hardlight.Runtime.Feel
             return d;
         }
 
-        CamView MakeCam(Raid raid, VaultCamera c)
+        // target: what it faces (a Liberation camera: the zone); null for a vault camera (its door)
+        CamView MakeCam(Raid raid, VaultCamera c, Vector3? target = null)
         {
-            var root = new GameObject("vault camera " + c.Index).transform; root.SetParent(world, false);
+            var root = new GameObject((target.HasValue ? "liberation camera " : "vault camera ") + c.Index).transform; root.SetParent(world, false);
             var at = new Vector3(c.X, c.Y, c.Z); root.position = at;
             var v = c.Vault >= 0 && c.Vault < raid.Vaults.Count ? raid.Vaults[c.Vault] : null;
-            var look = v != null ? new Vector3(v.X, v.DoorY, v.Z) - at : Vector3.down;
+            var look = target.HasValue ? target.Value - at : v != null ? new Vector3(v.X, v.DoorY, v.Z) - at : Vector3.down;
             if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
             float ground = Mast(raid.District, c);
             if (ground >= 0f)                                                         // no wall holds it: a pole down to the street
@@ -445,8 +456,15 @@ namespace Hardlight.Runtime.Feel
                 cv.Cone.enabled = a > 0.01f;
                 if (cv.Cone.enabled) { var col = HlPalette.GovGlow; col.a = 0.13f * a; cv.ConeMat.color = col; }
             }
+            for (int i = 0; i < libCamViews.Count && i < raid.LibCameras.Count; i++)   // GDD-D214: no cone (it watches the whole block), a droop once broken
+            {
+                var cv = libCamViews[i];
+                if (raid.LibCameras[i].Broken && !cv.Broken) Break(cv, true);
+                cv.Cone.enabled = false;
+            }
             Breach(raid, local);
             CamerasDown(raid, local);
+            LibCamerasDown(raid, local);
             SquadDrops(raid, now);
             Hold(raid, m, local, dt);
             if (nudge.Tick(raid.Tick, NetsightVaults.Cracked(raid))) beats.Force();   // First Light: the Krew's VaultNearby, whatever the distance
@@ -524,6 +542,26 @@ namespace Hardlight.Runtime.Feel
                 if (c.BrokenBy == local) feel.CameraFx.Shake.Add(0.03f);
             }
             lastCamTick = raid.LastCameraTick;
+        }
+
+        // GDD-D214 (S7, plain): a Liberation camera shot gets the vault camera's spark puff and crack (the juicer budgets its own pop).
+        void LibCamerasDown(Raid raid, int local)
+        {
+            if (raid.LibCamsBroken == libCamsBroken) return;
+            libCamsBroken = raid.LibCamsBroken;
+            var cs = raid.LibCameras;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                var c = cs[i];
+                if (!c.Broken || c.BrokenTick <= lastLibCamTick || feel == null) continue;
+                var at = new Vector3(c.X, c.Y, c.Z);
+                bool reduced = FeelSettings.Reduced;
+                feel.Bursts.Emit(Burst.Sparks, at, VaultFeel.Count(VaultFeel.CamSparks, reduced), Vector3.down, 0.9f, HlPalette.GovGlow);
+                feel.Bursts.Emit(Burst.Chips, at, VaultFeel.Count(VaultFeel.CamChips, reduced), Vector3.down, 0.7f, Gunmetal);
+                feel.Audio.Play(Sfx.Crack, 0.4f, 1.45f, at);
+                if (c.BrokenBy == local) feel.CameraFx.Shake.Add(0.03f);
+            }
+            lastLibCamTick = raid.LastLibCamTick;
         }
 
         // Each response-squad unit that landed since the last frame: a 2 s edge tick toward it and a ping on Netsight (GF-7).
@@ -644,6 +682,7 @@ namespace Hardlight.Runtime.Feel
         {
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
+            for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
             Kill(plateMat); Kill(soft); Kill(cone);
             UnEase(); UnBeat();
         }

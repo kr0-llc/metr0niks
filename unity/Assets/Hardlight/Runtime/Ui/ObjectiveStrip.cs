@@ -48,9 +48,10 @@ namespace Hardlight.Runtime.Ui
         public const float Bottom = ReadoutY + ReadoutH * 0.5f;  // the strip's foot, 103 px down: the toast (from 164) sits clear under it
         public static float SegmentsW => 5 * SegW + 4 * SegGap;
 
-        /// <summary>S7's hook (GDD-D214): the cameras still standing in a Liberation, -1 when the raid has none. S7 points it at Raid.LibCamsLeft;
-        /// until then the camera pips stay hidden.</summary>
-        public static Func<Raid, int> CamsLeft = _ => -1;
+        /// <summary>GDD-D214 (5): the cameras still standing in a Liberation (Raid.LibCamsLeft, S7), -1 when none stands or the raid has none: the
+        /// three pips show only while a camera stands. A hook so a test can feed it.</summary>
+        public static Func<Raid, int> CamsLeft = LibCamsLeft;
+        public static int LibCamsLeft(Raid r) { int n = r != null && r.Spec != null && r.Spec.Kind == RaidKind.Liberation ? r.LibCamsLeft : 0; return n > 0 ? n : -1; }
 
         /// <summary>The kinds the strip speaks for: the Uplink raid and Liberation.</summary>
         public static bool Owns(Raid r) => r != null && r.Spec != null && (r.Spec.Kind == RaidKind.Uplink || r.Spec.Kind == RaidKind.Liberation);
@@ -73,7 +74,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (r.Liberated) return Liberated;
             int cams = CamsLeft(r);
-            if (cams > 0 && r.LibFill >= 1f - 1e-5f && r.LibWavesEnded >= LibTune.Segments) return BreakCams;   // GDD-D214 (4)
+            if (cams > 0 && r.LibFill >= 1f - 1e-5f && r.LibWavesEnded >= LibTune.Segments) return BreakCams;   // GDD-D214 (4): the count is the camera pips beside the bar (D211: no count in the line)
             if (!r.LibStarted) return GetIn;
             if (r.LibHeld) return StateIn;
             if (LibCapped(r)) return ClearWave;

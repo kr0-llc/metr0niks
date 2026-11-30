@@ -202,6 +202,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("relays", "[splice N|all|tp N]", "the Uplink's relays (GDD-D167): list each with its place, state and distance from you; splice N (or all) splices it as the sim does (host only in co-op); tp N stands you at it (solo)", NetPolicy.Any, a => Relays(a), false);
+            Add("libcams", "[break N|all]", "the Liberation's State cameras (GDD-D214): list each with its place, state and distance from you; break N (or all) breaks it as a hit does (solo)", NetPolicy.Off, a => LibCams(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity uchousing heroes smoke smog; smog is the Foundry smog day (dark steel-teal sky over a sodium-brown horizon, no cumulus or sun, a dim key, distance haze, a dark fog; off by default, view only, off is the Foundry as before, other districts never change); uchousing is the Undercity housing kit over the voxel blocks (storefront bays, AC rows, crowns, the walled block's gate and the terrace's shacks; on by default, view only, off shows the voxel massing with the undercity dressing); undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); smoke is the Foundry's stack smoke, cooling-tower vapour and furnace fumes over the heroes (on by default, drawn with the heroes, view only; quality low halves it, reduced effects slow it; off under look old); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
@@ -803,6 +804,30 @@ namespace Hardlight.Dev
             float x = Num(a, 1), z = Num(a, 2);
             r.DevTeleport(m, x, z, a.Length > 3 ? Num(a, 3) : (float?)null);
             return "at " + F(m.X) + ", " + F(m.Y) + ", " + F(m.Z);
+        }
+
+        // GDD-D214: the Liberation's cameras by the zone; break N|all as a hit would (Raid.DevLibCamBreak: the noise and the event, LIBERATED on the next tick once all are down).
+        string LibCams(string[] a)
+        {
+            var r = NeedRaid();
+            var list = r.LibCameras;
+            if (list.Count == 0) return "no State cameras here (a Liberation on the Undercity has them)";
+            var sub = a.Length > 1 ? a[1].ToLowerInvariant() : "";
+            if (sub == "")
+            {
+                var m = Ctx.Mech; var sb = new StringBuilder("cameras " + r.LibCamsLeft + "/" + list.Count + " standing");
+                foreach (var c in list)
+                {
+                    sb.Append("\n  ").Append(c.Index).Append(": (").Append(F(c.X)).Append(", ").Append(F(c.Y)).Append(", ").Append(F(c.Z)).Append(") ").Append(c.Broken ? "broken" : "standing");
+                    if (m != null) sb.Append(", ").Append(F(Mathf.Sqrt((m.X - c.X) * (m.X - c.X) + (m.Z - c.Z) * (m.Z - c.Z)))).Append(" m");
+                }
+                return sb.ToString();
+            }
+            if (sub != "break" || a.Length < 3) throw new Exception("libcams break N|all");
+            int i = a[2].ToLowerInvariant() == "all" ? -1 : Int(a, 2);
+            if (i >= list.Count) throw new Exception("no camera " + i + " (" + list.Count + " placed)");
+            r.DevLibCamBreak(i, Ctx.Mech != null ? Ctx.Mech.Idx : 0); MarkDevCampaign();
+            return "libcams break " + (i < 0 ? "all" : i.ToString(Inv)) + ": " + r.LibCamsLeft + " standing";
         }
 
         string Relays(string[] a)

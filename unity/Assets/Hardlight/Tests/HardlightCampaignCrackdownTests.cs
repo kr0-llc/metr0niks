@@ -174,7 +174,7 @@ namespace Hardlight.Tests
         static Raid LiberatedAndExtracted(int crack)
         {
             var r = new Raid(RaidSpec.Liberation(1), 77, 1); r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(crack);
+            r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(crack);   // GDD-D214: the cameras down, so the end is LIBERATED
             for (int t = 0; t < 120 * 60 && !r.Liberated; t++) { r.Step(new PilotInput[1]); r.Events.Clear(); if (t % 60 == 0) foreach (var e in r.Enemies.ToArray()) if (e.Alive && !e.Dropping) r.DevKill(e); }
             Assert.IsTrue(r.Liberated, "LIBERATED");
             var go = new PilotInput[1]; go[0].Buttons = PilotInput.Extract;
