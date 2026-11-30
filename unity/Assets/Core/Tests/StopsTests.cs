@@ -11,12 +11,10 @@ namespace Metr0niks.Core.Tests
 
         [SetUp] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); Collection.BulwarksOn = true; }   // the plan tests below count all 8 types; the shipping state (off) has its own test
         [TearDown] public void BulwarksBackOff() { Collection.BulwarksOn = false; }
-        [Test] public void GDD_D190_TheDefectorNeverOffersTheBulwark_AndSevenAreOfferable()
+        [Test] public void GDD_D190_SevenAreOfferable_WhileBulwarksAreOff()
         {
             Collection.BulwarksOn = false;
-            for (int run = 1; run <= 400; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(31, run, 1, 0, true), (int)Stops.Unit.Bulwark);
             Assert.AreEqual(6, Stops.Offerable(false)); Assert.AreEqual(7, Stops.Offerable(true));
-            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255 & ~(1 << (int)Stops.Unit.Bulwark), true).Length, "everything else exposed: nothing left to offer");
         }
         [TearDown] public void PutTheTablesBack() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
@@ -54,7 +52,7 @@ namespace Metr0niks.Core.Tests
         {
             Assert.AreEqual(40, Stops.WipeScale); Assert.AreEqual(60, Stops.PlansScale); Assert.AreEqual(1.5f, Stops.PlansDamage);
             Assert.AreEqual(2, Stops.BazaarMarkup); Assert.AreEqual(200, Stops.BazaarNetPrice);
-            Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(3, Stops.StallGoods); Assert.AreEqual(3, Stops.MalfunctionOneIn);
+            Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(1, Stops.StallGoods, "GDD-D224: one weapon a visit"); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
             Assert.AreEqual(8, Stops.ExposedTypes); Assert.AreEqual(255, Stops.ExposedMaskAll);
             Assert.AreEqual(10, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards);
@@ -65,35 +63,23 @@ namespace Metr0niks.Core.Tests
 
         // ---- the Plans' offer and the weak-point roll (GDD-D153 (8), reworked 2026-11-20)
 
-        [Test] public void ThePlansOffer_IsTwoDistinctUnexposedTypes_FixedBySeedRunAndStep()
+        // GDD-D224: Stolen plans are cut, so the Defector never offers a Plan, whatever is exposed or fielded
+        [Test] public void ThePlansOffer_IsAlwaysEmpty()
         {
-            for (int run = 1; run <= 40; run++)
-            {
-                var a = Stops.PlansOffer(777, run, 3, 0, false);
-                Assert.AreEqual(2, a.Length); Assert.AreNotEqual(a[0], a[1]);
-                CollectionAssert.AreEqual(a, Stops.PlansOffer(777, run, 3, 0, false), "same seed, run and step: the same two");
-                foreach (int u in a) Assert.IsTrue(u >= 0 && u < Stops.ExposedTypes);
-            }
+            for (int run = 1; run <= 200; run++) { Assert.AreEqual(0, Stops.PlansOffer(777, run, 3, 0, false).Length); Assert.AreEqual(0, Stops.PlansOffer(31, run, 1, 0, true).Length); }
         }
-        [Test] public void ThePlansOffer_NeverNamesAnExposedType()
+        // GDD-D224: the stall stocks weapons only: Supply (7) and the third Netsight slot (8) never, over 200 seeds
+        [Test] public void TheStall_NeverStocksTheNetsightGoods()
         {
-            int exposed = 0b00011111;   // the original five
-            for (int run = 1; run <= 40; run++) foreach (int u in Stops.PlansOffer(5, run, 1, exposed, false)) Assert.IsTrue(u == 5 || u == 6, "only the drone or the tick is left");
+            var save = CampaignSave.NewCampaign(7); bool any = false;
+            for (int seed = 1; seed <= 200; seed++)
+                foreach (int g in Stops.StallStock(save, seed * 131, 1 + seed % 3, 1, 0)) { Assert.Less(g, Stops.SupplyGood, Stops.GoodName(g)); any = true; }
+            Assert.IsTrue(any, "a fresh pilot lacks some weapon");
         }
-        [Test] public void ThePlansOffer_ShrinksAsTypesRunOut_AndNoWardenWhileTheRulesDoNotField_It()
+        // GDD-D224: the Malfunction rule is cut: no good ever malfunctions
+        [Test] public void NoGoodEverMalfunctions()
         {
-            Assert.AreEqual(1, Stops.PlansOffer(5, 1, 1, 0b01111111 & ~(1 << 6), false).Length, "one type left: one card");
-            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 0b01111111, false).Length, "seven exposed, no Warden: none offered (the cap is 7)");
-            CollectionAssert.AreEqual(new[] { (int)Stops.Unit.Warden }, Stops.PlansOffer(5, 1, 1, 0b01111111, true), "with the Warden fielded the eighth is offered");
-            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255, true).Length);
-            for (int run = 1; run <= 60; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(9, run, 2, 0, false), (int)Stops.Unit.Warden);
-            Assert.AreEqual(7, Stops.Offerable(false)); Assert.AreEqual(8, Stops.Offerable(true));
-        }
-        [Test] public void ThePlansOffer_ReachesEveryOfferableType()
-        {
-            var seen = new HashSet<int>();
-            for (int run = 1; run <= 400; run++) foreach (int u in Stops.PlansOffer(31, run, 1, 0, true)) seen.Add(u);
-            Assert.AreEqual(8, seen.Count);
+            for (int run = 1; run <= 200; run++) for (int g = 0; g < Stops.GoodCount; g++) Assert.IsFalse(Stops.Malfunctions(4242, run, 1, g));
         }
         [Test] public void ThePlansRoll_HitsAboutOneInTen_Over3000Ids()
         {

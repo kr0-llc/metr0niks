@@ -64,11 +64,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void OnArrival_ThreeCardsAndWalkOnShow_AndEachCardHasNameKindAndNumbers()
+        public void OnArrival_BothVowCardsAndWalkOnShow_AndEachCardHasNameKindAndNumbers()   // GDD-D224: Still Water and Glass
         {
             var c = AtSafehouse(); var sh = Open(c); var offer = c.VowOffer();
-            Assert.AreEqual(3, offer.Length);
-            for (int i = 0; i < 3; i++)
+            Assert.AreEqual(2, offer.Length); Assert.IsFalse(Active(sh.Cards[2]));
+            for (int i = 0; i < 2; i++)
             {
                 Assert.IsTrue(Active(sh.Cards[i]));
                 var t = sh.Cards[i].GetComponentInChildren<Text>().text;
@@ -151,10 +151,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ARaidBuiltWithGardener_HealsFiftyFivePercentFromARepairPod_NotForty()
+        public void ARaidBuiltWithTheCutGardenerBit_StillHealsFortyPercentFromARepairPod()   // GDD-D224: Gardener is cut
         {
             var c = new Campaign(CampaignSave.NewCampaign(11)); c.Save.Vows = 1 << 0;
-            Assert.AreEqual(0.55f, HealOfOnePod(c.VowedRules), 1e-3f);
+            Assert.AreEqual(0.40f, HealOfOnePod(c.VowedRules), 1e-3f);
             Assert.AreEqual(0.40f, HealOfOnePod(null), 1e-3f);
         }
 
