@@ -173,6 +173,9 @@ namespace SailOut.EditorTools
                 so.ApplyModifiedPropertiesWithoutUndo();
                 AssetDatabase.SaveAssets();
             }
+            // Forward+: the Neon Undercity has a few hundred street and sign lights.
+            var rd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendPath);
+            if (rd && rd.renderingMode != RenderingMode.ForwardPlus) { rd.renderingMode = RenderingMode.ForwardPlus; EditorUtility.SetDirty(rd); AssetDatabase.SaveAssets(); }
             return AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(urpPath);
         }
 
