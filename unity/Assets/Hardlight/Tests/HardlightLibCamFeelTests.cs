@@ -163,6 +163,23 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
+        // QA-4 (2026-11-30): an abandoned raid (State still Playing) or a co-op HostLeft goes to the garage with the HUD off: no camera markers there
+        [Test]
+        public void TheScreenLayer_HidesWithTheHud_EvenWhileTheRaidStillPlays()
+        {
+            var r = Lib(); Run(r, 0.1f);
+            var go = new GameObject("lib view test");
+            try
+            {
+                bool hud = true;
+                var v = go.AddComponent<LiberationZoneView>(); v.HudShown = () => hud;
+                v.Tick(0.016f, r); Assert.IsTrue(v.CanvasShown, "in the raid");
+                hud = false; v.Tick(0.016f, r);
+                Assert.AreEqual(RaidState.Playing, r.State); Assert.IsFalse(v.CanvasShown, "the garage after an abandon: no markers");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test]
         public void AnUplinkRaid_DrawsNoBrokenArc()
         {

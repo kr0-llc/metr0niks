@@ -774,6 +774,61 @@ namespace Hardlight.Tests
             rig.Run(1.6); Assert.AreEqual(NetErr.HostLeft, c.EndReason);
         }
 
+        // ---- QA-1 (2026-11-30): the host builds the raid on its main thread right after the Start and is silent for seconds
+
+        // the countdown runs out and the host sends the Start; then the host "builds" (does not pump) for `seconds`
+        static NetClient StartWithHostBuild(Rig rig, double seconds)
+        {
+            var c = rig.Add(); rig.Host.SetReady(true); c.SetReady(true); rig.Run(0.5);
+            Assert.IsTrue(rig.Host.RequestStart());
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Raid, 8), "the countdown ends");
+            rig.Silent.Add(rig.Host); rig.Run(seconds); rig.Silent.Clear();
+            return c;
+        }
+
+        // the transport flushes at the end of the frame: the host's own build (same frame as its TakeSetup) must come a Pump after the Start
+        [Test]
+        public void StartHandoff_TheHostTakesItsSetupOnlyOnThePumpAfterTheStartIsSent()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Host.SetReady(true); c.SetReady(true); rig.Run(0.5);
+            Assert.IsTrue(rig.Host.RequestStart());
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Raid, 8));
+            Assert.IsTrue(rig.Host.SetupHeld); Assert.IsFalse(rig.Raids.ContainsKey(rig.Host), "no build on the Start's own frame");
+            rig.Run(1.0 / 60);
+            Assert.IsFalse(rig.Host.SetupHeld); Assert.IsTrue(rig.Raids.ContainsKey(rig.Host), "the next Pump hands the setup over");
+        }
+
+        [Test]
+        public void StartHandoff_AHostBuildLongerThanFiveSecondsDoesNotDropTheGuest()
+        {
+            var rig = new Rig(); var c = StartWithHostBuild(rig, 12.0);   // a slow web host: well past HostSilence
+            Assert.AreEqual(NetPhase.Raid, c.Phase, "the guest still waits for the host's first frame");
+            Assert.IsTrue(c.InStartHandoff);
+            rig.Run(3.0);
+            Assert.AreEqual(NetPhase.Raid, c.Phase); Assert.IsFalse(c.InStartHandoff, "the host's first frame ends the wait");
+            Assert.GreaterOrEqual(c.LastHandoff, 11.9, "the wait is measured (the HLNET start handoff log line)");
+            Assert.AreEqual(NetErr.None, c.EndReason);
+            AssertSameHashes(rig, rig.Host, c, 1);
+        }
+
+        [Test]
+        public void StartHandoff_EndsAtTheFirstFrame_ThenFiveSecondsOfSilenceIsAHostLeft()
+        {
+            var rig = new Rig(); var c = StartWithHostBuild(rig, 6.0); rig.Run(1.0);
+            Assert.IsFalse(c.InStartHandoff); Assert.AreEqual(rig.Cfg.HostSilence, c.SilenceLimit);
+            rig.Silent.Add(rig.Host); rig.Run(4.0); Assert.AreEqual(NetPhase.Raid, c.Phase, "not yet");
+            rig.Run(1.6); Assert.AreEqual(NetErr.HostLeft, c.EndReason);
+        }
+
+        [Test]
+        public void StartHandoff_AHostThatNeverComesBackIsCaughtAtTheStartSilence()
+        {
+            var rig = new Rig(); var c = StartWithHostBuild(rig, rig.Cfg.StartSilence - 1.0);
+            Assert.AreEqual(NetPhase.Raid, c.Phase, "not yet");
+            rig.Silent.Add(rig.Host); rig.Run(2.0);
+            Assert.AreEqual(NetErr.HostLeft, c.EndReason);
+        }
+
         [Test]
         public void GuestDrop_HostIdlesTheirMechAndTheRaidGoesOn()
         {

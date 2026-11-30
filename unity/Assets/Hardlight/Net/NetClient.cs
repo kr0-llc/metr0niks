@@ -25,6 +25,14 @@ namespace Hardlight.Netplay
         /// TDD-D50 (c): this pilot plays a dev campaign; sent as PilotSet's trailing byte (a host without it reads a clean pilot).
         public bool Dev { get; private set; }
         bool sentHello; double helloAt; NetErr? byeWhy;
+        /// QA-1: a Start came and the host's first Frame has not (the host builds the raid then and is silent): the silence limit is
+        /// Cfg.StartSilence, not HostSilence. Cleared by the first Frame, the end of the raid and a Lobby message.
+        public bool InStartHandoff { get; private set; }
+        double handoffSince;
+        /// How long the last start handoff lasted, Start to the host's first Frame, in seconds (logged as `HLNET start handoff`; -1 none yet).
+        public double LastHandoff { get; private set; } = -1;
+        /// The silence the guest takes before it calls the host gone, now (QA-1).
+        public double SilenceLimit => InStartHandoff && Phase == NetPhase.Raid ? Cfg.StartSilence : Cfg.HostSilence;
 
         public NetClient(INetTransport t, Func<double> clock, string token, string name, NetConfig cfg = null) : base(t, clock, cfg)
         {
@@ -71,7 +79,7 @@ namespace Hardlight.Netplay
             while (T.TryPoll(out var ev)) Handle(ev, now);
             if (byeWhy.HasValue && Frames.Count == 0) { var w = byeWhy.Value; byeWhy = null; Say(w); End(w); T.Shutdown(); }
             if (Phase == NetPhase.Ended) return;
-            if (sentHello && now - LastRecv > Cfg.HostSilence) { Say(NetErr.HostLeft); End(NetErr.HostLeft); T.Shutdown(); }   // no host message for 5 s
+            if (sentHello && now - LastRecv > SilenceLimit) { Say(NetErr.HostLeft); End(NetErr.HostLeft); T.Shutdown(); }   // no host message for 5 s (30 s while the host builds the raid, QA-1)
         }
 
         void Handle(NetEv ev, double now)
@@ -105,7 +113,7 @@ namespace Hardlight.Netplay
                     if (r.More) { byte e = r.B(); int op = r.I(), step = r.I(), crack = r.More ? r.I() : 0; if (e == NetHost.EndExtracted || e == NetHost.EndLost) { roomEnd = e; roomEndOp = op; roomEndStep = step; roomEndCrack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)); } }   // protocol 33 (round 4, the meter round 5)
                     SendSet(); break;
                 case MsgKind.Lobby:
-                    HostInLobby = true;
+                    HostInLobby = true; InStartHandoff = false;
                     if (Phase == NetPhase.Raid)
                     {
                         // still stepping the last frames: the lobby waits for our EndRaid. But a raid with no frames left while the host sits
@@ -124,6 +132,7 @@ namespace Hardlight.Netplay
                         catch (InvalidDataException) { Rejected = NetErr.VersionMismatch; RejectedBuild = "another tune layout"; Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break; }   // a tune this build cannot read: refuse, do not sit in the lobby
                         Players = PendingSetup.Players; HostInLobby = false; lobbyInRaidSince = -1;
                         Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0; ClearPause();
+                        InStartHandoff = true; handoffSince = now;   // QA-1: the host builds the raid now; its first Frame ends the wait
                         break;
                     }
                 case MsgKind.Backlog:
@@ -142,6 +151,7 @@ namespace Hardlight.Netplay
                         if (Phase != NetPhase.Raid) break;
                         int tick = r.I(); DelayTicks = r.B(); int n = r.B();
                         var f = new PilotInput[n]; for (int s = 0; s < n; s++) f[s] = r.Input();
+                        if (InStartHandoff) { InStartHandoff = false; LastHandoff = now - handoffSince; UnityEngine.Debug.Log($"HLNET start handoff {LastHandoff:0.0} s"); }   // QA-1: the host is stepping
                         if (!Frames.Push(tick, f)) { AskResync(); return; }
                         LastFrameAt = now;
                         // our input for tick + D leaves now, one per frame (a frame that was a duplicate sends nothing)
@@ -179,7 +189,7 @@ namespace Hardlight.Netplay
         public void EndRaid()
         {
             if (Phase != NetPhase.Raid) return;
-            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0; lobbyInRaidSince = -1; ClearPause();
+            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0; lobbyInRaidSince = -1; ClearPause(); InStartHandoff = false;
             foreach (var p in PilotList) p.Ready = false;
             SendSet();
         }

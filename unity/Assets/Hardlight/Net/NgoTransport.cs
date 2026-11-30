@@ -35,6 +35,7 @@ namespace Hardlight.Netplay
         {
             if (host) { if (id != NetworkManager.ServerClientId) q.Enqueue(new NetEv { Kind = NetEvKind.Disconnected, Peer = (int)id }); return; }
             var reason = nm.DisconnectReason ?? "";
+            UnityEngine.Debug.Log("[Hardlight.Net] transport disconnected" + (reason.Length > 0 ? ": " + reason : " (no reason)"));   // QA-6: say why a guest drops
             if (reason.StartsWith("V|")) q.Enqueue(new NetEv { Kind = NetEvKind.Data, Peer = 0, Data = new W(MsgKind.Reject).I((int)NetErr.VersionMismatch).Str(reason.Substring(2)).Done() });
             else if (reason.StartsWith("M|")) q.Enqueue(new NetEv { Kind = NetEvKind.Data, Peer = 0, Data = new W(MsgKind.Reject).I((int)NetErr.MathMismatch).Str(reason.Substring(2)).Done() });
             else if (reason == "FULL") q.Enqueue(new NetEv { Kind = NetEvKind.Data, Peer = 0, Data = new W(MsgKind.Reject).I((int)NetErr.RoomFull).Str("").Done() });
