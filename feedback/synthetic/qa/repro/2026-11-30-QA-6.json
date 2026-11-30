@@ -1,0 +1,4 @@
+{
+ "name": "2026-11-30-QA-6",
+ "note": "QA-6, a guest who rejoins mid-raid drops again. Co-op Liberation as QA-1 (after a start that held), host `god on` and `wave 5`, kill the guest process at about tick 1300, relaunch it with the same profile and home folder inside 60 s: the host logs PilotRejoined then PilotLeft, the guest logs `HLNET note Dropped` twice and `HLNET ended Dropped` (1 of 1 tries)."
+}

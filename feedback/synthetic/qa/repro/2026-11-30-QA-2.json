@@ -1,0 +1,4 @@
+{
+ "name": "2026-11-30-QA-2",
+ "note": "QA-2, quitting op 1's Uplink at the drop refills armour. Needs a clean campaign (a dev campaign banks no loss), so this file only names the steps: NEW CAMPAIGN, START First Light, win it with low armour (35 of 100), at the ? stop buy no repair, CONTINUE into the Uplink raid, ABANDON MISSION at once, RESUME from the city map: the Uplink starts at 100 of 100 (GF-3 full armour), for one death on the record."
+}

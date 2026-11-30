@@ -1,0 +1,7 @@
+{
+ "name": "2026-11-30-QA-4",
+ "note": "QA-4, Liberation camera markers on the garage. `liberation 7`, then ABANDON MISSION from the Esc menu and go to the garage (or, in co-op, let the guest drop with HostLeft): three red CAMERA nn M markers stay drawn over the garage. LiberationZoneView shows them while raid.State == Playing, and an abandoned raid keeps that state.",
+ "commands": [
+  "liberation 7"
+ ]
+}

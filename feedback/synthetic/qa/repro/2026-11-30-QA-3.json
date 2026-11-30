@@ -1,0 +1,30 @@
+{
+ "name": "2026-11-30-QA-3",
+ "note": "QA-3, a fast hack freezes wave 5's drops. Level-1 Uplink with god on: do not fight; splice every relay (`relays splice all`), walk or `tp` to the terminal and hold E. Waves 1 to 4's units left alive near the insertion (600 m away) fill the alert-1 minor cap of 4, so wave 5's 8 queued units never land through the boss fight and the whole charge (`log state` queue stays 8).",
+ "level": 1,
+ "flags": {
+  "god": true,
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "commands": [
+  "relays splice all",
+  "relays"
+ ],
+ "script": [
+  {
+   "t": 30,
+   "cmd": "log state"
+  },
+  {
+   "t": 90,
+   "cmd": "log state"
+  },
+  {
+   "t": 150,
+   "cmd": "log state"
+  }
+ ],
+ "check": true
+}

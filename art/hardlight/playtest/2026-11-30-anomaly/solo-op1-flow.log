@@ -1,0 +1,68 @@
+# Anomaly hunter play pass 2026-11-30, solo scenes in the Editor (worktree Metr0niks-anomaly at efd16269a, then 1b4684f44 for S6).
+# Driven by `unity command script eval`: HlDev.Run for console lines, HlGame.PickOp / ContinueFromRestStop / Abandon / StartNewCampaign
+# (the city map, stop and pause buttons' own entry points, so a clean campaign stays clean), Raid.Dev* sim hooks to win a Liberation fast.
+# Probe line: phase, bank, op progress (op, step, run, crack, carried armour), then the raid.
+
+## Q-1 clean: abandon First Light before wave 1
+phase=Report bank=0 inRaid=False op=1 step=0 run=2 crack=0 armor=100/100 ckpt=0 stopDone=0 done=0 paid1=0 sweep=False
+dev=False next=CityMap deaths=1
+
+## Liberation won clean (fill, kills, cameras), at the ? stop
+phase=Report bank=30 inRaid=False op=1 step=1 run=2 crack=0 armor=100/100 ckpt=1 stopDone=0 done=0 paid1=1 sweep=False stop=Bazaar
+
+## S-1 code round trip at the stop: same op, step, run, stop type; only ClimbSeed rerolls (HlGame.ResumeFromCode RollSeed)
+before: HL1-EwEBHgAAAGa11xEB... after resume: HL1-EwEBHgAAADH0pxUB... (bytes 7-10 = ClimbSeed)
+phase=Garage bank=30 inRaid=False op=1 step=1 run=2 crack=0 armor=100/100 ckpt=1 stopDone=0 done=0 paid1=1 sweep=False stop=Bazaar
+
+## Q-3 clean: continue to the Uplink, abandon mid-raid -> GF-3 restart at step 2
+phase=Raid ... op=1 step=2 run=2 crack=0 armor=100/100 ... raid{kind=Uplink state=Playing tick=15 ...}
+phase=Report bank=30 inRaid=False op=1 step=2 run=3 crack=0 armor=100/100 ckpt=0 stopDone=0 done=0 paid1=1 sweep=False
+next=CityMap deaths=2 dev=False
+
+## QA-2: carried armour 35 at the stop (no repair bought), drop into the Uplink, abandon at tick 15, RESUME
+phase=RestStop bank=48 inRaid=False op=1 step=1 run=4 crack=0 armor=35/100 ckpt=1 stopDone=0 ... stop=Bazaar
+phase=Raid bank=48 inRaid=True op=1 step=2 run=4 crack=0 armor=35/100 ... raid{kind=Uplink state=Playing tick=15 ... mechArmor=35}
+phase=Report bank=48 inRaid=False op=1 step=2 run=5 crack=0 armor=100/100 ckpt=0 stopDone=0 ...
+phase=Raid bank=48 inRaid=True op=1 step=2 run=5 crack=0 armor=100/100 ... raid{kind=Uplink state=Playing tick=15 ... mechArmor=100}
+
+## Q-4: a code copied mid-Liberation survives the quit (known EX-1 of 2026-11-21)
+abandon: run=8 deaths=5; resume the mid-raid code: run=7 deaths=4 inRaid=False
+
+## S-3 version-13 saves through HlSaveStore.Load + Campaign.ResolveInterrupted(true)
+v13-mid-firstlight: v=14 lost=True pending=False bank=500 inRaid=False op=- step=0 run=3 crack=0 done=0 deaths=5 err=
+v13-taken-op2-stop: v=14 lost=False pending=False bank=800 inRaid=False op=- step=0 run=4 crack=0 done=1 unl=3 paid=1,1 err=
+v13-coop-held: v=14 lost=False pending=True bank=48 inRaid=True op=- step=0 run=2 crack=0 done=0 err=
+
+## S-2 bad codes: refused with a message each (checksum, too short, bad character); lower-case hl1- and surrounding spaces load
+
+## K-1 cameras: wave 5 ended with 3 cameras up
+t=1734 ended=5 fill=1 cams=3 wait=True lib=False crack=55
+t=5422 line=BREAK THE CAMERAS alive=0 crack=179
+t=11571 alive=1 crack=383 (first patrol unit, about 163 s after wave 5 ended)
+break 0 and 1 (1 twice): cams=1; break 2: cams=0; next read: lib=True state=Playing bounty=30
+
+## QA-3 B-1: level-1 Uplink, relays splice all at the drop, wave 1-4 rosters left alive near the insertion, hack at the terminal
+t=2038 ph=Approach w=4 cap=4 w5minors=9 q=10 (all 9 at 618-690 m from the terminal)
+t=2676 ph=Boss w=5 cap=4 w5minors=8 q=8 | ... Bo dT=19
+t=4510 boss killed (DevKill), charge=0.34
+t=8411 ph=Choose charge=1.00 (extract prompt)
+t=8428 ph=Choose w=5 cap=4 w5minors=5 q=8  <- wave 5's 8 queued units never landed through the boss fight and the charge
+
+## D-1: `wave 3` then `relays splice all` in a relay raid: two wave-3 Elites alive at once (dev-only trap, as planned)
+
+## QA-5: `freshsave` campaign is already trained (tutorial never plays)
+freshsave; PickOp(1): phase=Raid trained=True op=1 step=0 run=1 ... raid kind=Liberation tutOn=False stage=Off
+StartNewCampaign (the title's NEW CAMPAIGN); PickOp(1): phase=Raid trained=False ... tutOn=True stage=Move
+
+## S6 tutorial (1b4684f44)
+quit during MOVE (t=15): phase=Report trained=True op=1 step=0 run=2 deaths=1; START again: tutOn=False stage=Off
+SKIP TRAINING in MOVE: trained=True stage=Done; wave 1 called (libStarted=True) about 25 s later
+quit after the skip: phase=Report trained=True op=1 step=0 run=2 crack=0 armor=100
+NEW CAMPAIGN over it: trained=False tutOn=True stage=Move
+load the old code (CONTINUE): trained=True op=1 step=0 run=2 -> START: tutOn=False stage=Off
+HEAVY (`tutorial beat 4`): two Misses (misses=2, walker 80 -> 36, beat held), hint ladder 0..3, a Good hit: stage=Box heavyLanded=True
+HOLD E at the box: stage=Done spliced=True camsShown=True, line GET IN THE ZONE; quit then START: tutOn=False
+SKIP TRAINING mid-HEAVY: stage=Done, no unit left, scrap 0, pods 0; `check` ok
+
+## N-3 (dev player build, own HOME and save folder): `persist on`, `freshsave`, quit, relaunch
+save folder holds player-0.json; the relaunched title shows NEW CAMPAIGN and the save code card, no CONTINUE (PersistCampaign is a session switch, off at launch)
