@@ -361,4 +361,5 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | `feedback/synthetic/tech-artist/2026-11-24-foundry-megafactory-look.md` | Tech-artist look critique of the Foundry: smog grade, works palette, molten glow, packages F1 to F11 |
 | `art/specs/ASSET-105-foundry-megafactory-gaps.md` | Foundry kit gap list for a megahall interior and megaworks exterior; Blender packages WP-A to WP-D; proposal |
 | `art/specs/ASSET-107-sailout-lore-ads.md` | SailOut lore ads: State, megacorp and Krew screen images for the Neon Undercity in the Neon Ads shapes; generator `tools/sailout-ads/make_ads.py`, game copy `unity/Assets/SailOut/Ads/` with `ads.json`; review |
+| `art/specs/ASSET-113-bell-e-concept.md` | Bell-E (SailOut's FRAME mech) concept art in the ink look: hero, four-view sheet, weapons callout; drafts in `art/drafts/ASSET-113/r1/`; review |
 | `landing/README.md` | The play.kr0.space landing site on Firebase Hosting (`metr0niks-landing`): home, Read me and The Making of Metr0niks pages under `/metr0niks/`; deploy by hand |
