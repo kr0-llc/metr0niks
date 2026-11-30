@@ -7,7 +7,7 @@ namespace Hardlight.Gen.Tests
 {
     // GDD-D213 (S6 First Light tutorial): the Undercity's training spots (the map's `tut-move`, `tut-drones`, `tut-walker` and `tut-box` landmarks, read into
     // MarkKind.Tutorial marks after the cameras). Laid in beat order along the street from the Liberation insertion to the zone, on the open street,
-    // the move mark about 25 m out, the box at the zone's near edge (outside the zone, within 4 m of its edge), the whole beat path 90 m or less (GF-6).
+    // the move mark about 25 m out, the box by the zone's near edge (3 to 12 m outside its ring), the whole beat path 90 m or less (GF-6).
     // One rule per test.
     public class TutorialMarkLintTests
     {
@@ -42,11 +42,11 @@ namespace Hardlight.Gen.Tests
             foreach (var m in s) { float d = Plan(X(m), Z(m), Ix, Iz); Assert.Greater(d, last, "role " + m.Holds[0]); last = d; }
         }
 
-        [Test] public void TheBox_IsAtTheZonesNearEdge_OutsideTheZone()
+        [Test] public void TheBox_IsByTheZonesNearEdge_3To12MetresOutsideIt()   // review minor 3: a splice never stands the pilot in the zone
         {
             var b = Spots()[3]; int r = Zone().Holds[0];
             float d = Plan(X(b), Z(b), Cx, Cz);
-            Assert.Greater(d, r, "outside the zone"); Assert.Less(d, r + 4f, "at its edge");
+            Assert.That(d - r, Is.InRange(3f, 12f), "outside the ring, by its near edge");
             Assert.Less(Plan(X(b), Z(b), Ix, Iz), Plan(Cx, Cz, Ix, Iz), "on the insertion's side");
         }
 

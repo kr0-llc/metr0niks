@@ -36,7 +36,7 @@ namespace Hardlight.Runtime.Ui
             GetReady = "GET READY";
         // GDD-D213: First Light's beat lines (each names its key), their plain lines at the 30 s hint, and the skip hint under the strip
         public const string TutMove = "MOVE · WASD", TutJetDash = "JET · SPACE  DASH · SHIFT", TutJet = "JET · SPACE", TutDash = "DASH · SHIFT",
-            TutShoot = "SHOOT THE DRONES · LMB", TutHeavy = "HOLD RMB · RELEASE ON RING", TutBox = "SPLICE THE BOX · HOLD E",
+            TutShoot = "SHOOT THE DRONES · LMB", TutHeavy = "HOLD RMB · RELEASE ON RING", TutCut = "HOLD RMB · CUT THE WALKER", TutBox = "SPLICE THE BOX · HOLD E",
             TutMovePlain = "WALK TO THE MARK · WASD", TutShootPlain = "AIM AT A DRONE · HOLD LMB", TutHeavyPlain = "GET CLOSE · HOLD RMB",
             TutBoxPlain = "WALK TO THE BOX · HOLD E", SkipTraining = "ESC · SKIP TRAINING";
         public const int MaxChars = 28;
@@ -96,7 +96,7 @@ namespace Hardlight.Runtime.Ui
                 case TutStep.Move: return plain ? TutMovePlain : TutMove;
                 case TutStep.JetDash: return r.TutJetDone ? TutDash : r.TutDashDone ? TutJet : TutJetDash;
                 case TutStep.Shoot: return plain ? TutShootPlain : TutShoot;
-                case TutStep.Heavy: return plain ? TutHeavyPlain : TutHeavy;
+                case TutStep.Heavy: return r.TutCutter ? TutCut : plain ? TutHeavyPlain : TutHeavy;   // review M2: the cutter has no ring
                 case TutStep.Box: return plain ? TutBoxPlain : TutBox;
                 default: return null;
             }

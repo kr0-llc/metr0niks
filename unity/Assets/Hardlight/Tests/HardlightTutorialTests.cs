@@ -13,7 +13,7 @@ namespace Hardlight.Tests
     {
         int verbAt = -1, ringAt = -1; bool released;
         public Grade Release = Grade.Perfect;   // the grade the heavy is let go for (Perfect, Good or Miss)
-        public float RingAt = 5f;               // or the press this close to a walker standing (the ring takes a second to close)
+        public float RingAt = 8f;               // or the press this close to the walker (the ring takes a second to close while the pilot closes in)
         public float TellLeft = 0.1f;           // the press this late in the walker's ram tell: the ring closes as its charge reaches the mech
 
         public PilotInput Next(Raid r)
@@ -50,7 +50,7 @@ namespace Hardlight.Tests
                         b = p.Ring + 1f / 60f >= target - 0.5f / 60f ? (byte)0 : PilotInput.Heavy;   // let go on the tick the ring meets the grade's time
                     }
                     else if ((w.State == EState.Tell && w.T <= TellLeft || dist < RingAt) && r.Mechs[0].Atb >= r.Rules.AtbFill && p.Retract <= 0f && (p.Prev & PilotInput.Heavy) == 0) b = PilotInput.Heavy;   // the press as its charge starts: the ring closes as it arrives
-                    return Walk(p, w.X, w.Z, w.X, w.Y + 2f, w.Z, b, dist > 16f);   // walks up past its engage range, then stands and lets it come
+                    return Walk(p, w.X, w.Z, w.X, w.Y + 2f, w.Z, b, dist > 3.5f);   // the training walker does not ram (review minor 1): walk up to it
                 }
                 case TutStep.Box:
                 {
@@ -222,8 +222,8 @@ namespace Hardlight.Tests
         [Test] public void Heavy_PassesOnAGoodHit()
         {
             var r = At(TutStep.Heavy); Land(r);
-            var w = Walker(r); r.hitEnemy(w, r.Move.PileDmg, 0, HitKind.Heavy, Grade.Good); Step(r, default);
-            Assert.IsTrue(w.Alive, "a Good does 45 of 80"); Assert.AreEqual(TutStep.Box, r.TutStage);
+            var w = Walker(r); r.hitEnemy(w, r.Move.PileDmg, 0, HitKind.Heavy, Grade.Good);
+            Assert.IsTrue(w.Alive, "a Good does 45 of 80"); Step(r, default); Assert.AreEqual(TutStep.Box, r.TutStage);
         }
 
         [Test] public void Heavy_NeverPassesOnAMiss()
@@ -471,6 +471,93 @@ namespace Hardlight.Tests
         {
             var a = new Raid(RaidSpec.Liberation(1), 77, 1); var b = new Raid(RaidSpec.FirstLightTraining(1), 77, 1);
             Assert.AreNotEqual(a.StateHash(), b.StateHash());
+        }
+
+        // ---- the review fix pass (review M1, M2, minors 1 to 4)
+
+        static Loadout Fit(string id) { var l = Loadout.Starter(); l.Fitted[(int)Parts.Get(id).Slot] = id; return l; }
+
+        [Test] public void Heavy_WalkersDownedBeforeThePass_PayNothing()
+        {
+            var r = At(TutStep.Heavy); Land(r);
+            int kills = r.Mechs[0].Kills; float bw = r.Mechs[0].Bw.Value;
+            for (int k = 0; k < 3; k++)
+            {
+                var w = Walker(r); Assert.IsNotNull(w, "walker " + k);
+                while (w.Alive) r.hitEnemy(w, 400f, 0, HitKind.Light, Grade.None);
+                Step(r, default); Land(r);
+            }
+            Assert.AreEqual(0, r.Scraps.Count, "no scrap cube dropped");
+            Assert.AreEqual(kills, r.Mechs[0].Kills); Assert.AreEqual(bw, r.Mechs[0].Bw.Value, 1e-4f);
+            Assert.AreEqual(TutStep.Heavy, r.TutStage, "still no softlock: another walker stands");
+            Assert.IsNotNull(Walker(r));
+        }
+
+        [Test] public void Heavy_TheWalkerDownedByThePassingHit_Pays()
+        {
+            var r = At(TutStep.Heavy); Land(r);
+            r.hitEnemy(Walker(r), r.Move.PileDmg, 0, HitKind.Heavy, Grade.Perfect);
+            Assert.Greater(r.Scraps.Count, 0);
+        }
+
+        [Test] public void Heavy_ThePlasmaCutter_PassesOnABeamHit()
+        {
+            var r = At(TutStep.Heavy, 77, Fit("plasma")); Land(r);
+            Assert.IsTrue(r.TutCutter);
+            r.tutBeam = true; r.hitEnemy(Walker(r), 10f, 0, HitKind.Light, Grade.None, true); r.tutBeam = false;
+            Step(r, default);
+            Assert.AreEqual(TutStep.Box, r.TutStage);
+        }
+
+        [Test] public void Heavy_TheGun_DoesNotPassWithTheCutter()
+        {
+            var r = At(TutStep.Heavy, 77, Fit("plasma")); Land(r);
+            r.hitEnemy(Walker(r), 10f, 0, HitKind.Light, Grade.None); Step(r, default);
+            Assert.AreEqual(TutStep.Heavy, r.TutStage);
+        }
+
+        [Test] public void Heavy_IsSkipped_WithNoHeavyFitted()
+        {
+            var l = Loadout.Starter(); l.Fitted[(int)Slot.ArmL] = null;
+            var r = At(TutStep.Heavy, 77, l);
+            Assert.AreEqual(TutStep.Box, r.TutStage);
+            Assert.AreEqual(0, Units(r, 2).Count, "no walker dropped");
+        }
+
+        [Test] public void Heavy_TheTrainingWalker_NeverRamsBeforeThePass()
+        {
+            var r = At(TutStep.Heavy); Land(r);
+            var w = Walker(r); r.DevTeleport(r.Mechs[0], w.X - 10f, w.Z);
+            var ev = Run(r, 20f);
+            foreach (var e in ev) Assert.IsFalse((e.Type == HlEv.WalkerTell || e.Type == HlEv.WalkerSprint) && e.A == w.Id, "it told a ram or a sprint");
+            Assert.AreEqual(EState.Hunt, w.State);
+        }
+
+        [Test] public void Box_TheWalkerLeftAfterThePass_LiftsOff()
+        {
+            var r = At(TutStep.Heavy); Land(r);
+            r.hitEnemy(Walker(r), r.Move.PileDmg, 0, HitKind.Heavy, Grade.Good); Step(r, default);
+            Assert.AreEqual(TutStep.Box, r.TutStage);
+            Assert.AreEqual(0, Units(r, 2).Count);
+        }
+
+        [Test] public void Box_IsNeverSplicedFromInsideTheZone()
+        {
+            var r = At(TutStep.Box); Run(r, TutTune.Hint3 + 0.1f);   // the eased reach (14 m) would reach into the zone
+            float dx = r.LibX - r.TutBoxX, dz = r.LibZ - r.TutBoxZ, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            float t = l - r.LibR + 1f;   // 1 m inside the ring, on the line to the box
+            r.DevTeleport(r.Mechs[0], r.TutBoxX + dx / l * t, r.TutBoxZ + dz / l * t, r.LibY);
+            Assert.Less(t, r.TutBoxReach, "self-test: within the eased reach");
+            Assert.AreNotEqual(Raid.HoldBox, r.HoldPick(0, out _));
+        }
+
+        [Test] public void TheCameras_CannotBeBroken_BeforeTheyShow()
+        {
+            var r = Tut(); Step(r, default);
+            r.DevLibCamBreak();
+            Assert.AreEqual(0, r.LibCamsBroken);
+            r.SkipTutorial(); r.DevLibCamBreak(0);
+            Assert.AreEqual(1, r.LibCamsBroken);
         }
     }
 }

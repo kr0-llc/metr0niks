@@ -77,7 +77,7 @@ namespace Hardlight.Sim
                 District.Damage(hx, hy, hz, HlTune.PlasmaStruct, p.Idx);
             }
             // a light hit scales with the Arm-R gun's Mk; the cutter is a heavy, so swap that for its own Mk
-            if (hit != null) { kind = 1; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); }
+            if (hit != null) { kind = 1; tutBeam = true; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); tutBeam = false; }   // GDD-D213 (review M2): the beam is the cutter's heavy in First Light's HEAVY
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 2, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166

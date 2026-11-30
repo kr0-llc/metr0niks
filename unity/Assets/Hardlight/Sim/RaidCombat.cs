@@ -250,7 +250,7 @@ namespace Hardlight.Sim
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (by_ != null && by_.Overclock > 0 && kind != HitKind.Collapse) d *= Rules.OverclockDmg;   // GDD-D107: an Overclocked pilot's own hits (guns, heavies, vents, mortar)
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
-            if (kind == HitKind.Light && e.Tut != 0) d *= tutLightMul(e);   // GDD-D213 (GF-1): the light guns do a quarter to the training walker until a Good heavy lands
+            if (kind == HitKind.Light && e.Tut != 0 && !tutBeam) d *= tutLightMul(e);   // GDD-D213 (GF-1): the light guns do a quarter to the training walker until a Good heavy lands
             bool dropAfter = false;   // GDD-D105, damage order step 1: the Juggernaut's raised shield stops a front hit (a ricochet block sends it back)
             if (e.Kind == EnemyKind.Boss && bossBlocks(e, by, kind, grade, d, out dropAfter)) return 0;
             bool perfectHeavy = grade == Grade.Perfect && kind == HitKind.Heavy;
@@ -368,8 +368,9 @@ namespace Hardlight.Sim
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
                 Trickle = b.Trickle,                             // GDD-D101: a trickle kill pays half, rounded once with the rest
             });
-            if (b.Called) count = 0;                             // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
-            if (pl != null && !b.Called)
+            bool tutFree = tutNoPay(b);                          // GDD-D213 (review M1): a training walker downed before HEAVY passes pays nothing (no farm)
+            if (b.Called || tutFree) count = 0;                  // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
+            if (pl != null && !b.Called && !tutFree)
             {
                 pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);

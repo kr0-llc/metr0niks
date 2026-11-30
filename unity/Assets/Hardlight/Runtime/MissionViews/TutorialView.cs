@@ -151,7 +151,8 @@ namespace Hardlight.Runtime.Mission
             lampMat.color = raid.TutBoxSpliced ? TutorialLook.BoxOurs : TutorialLook.Box;
             // the ring: the move mark, the heavy's reach round the walker, the box's reach
             bool has = raid.TutTarget(out float tx, out float ty, out float tz);
-            bool on = raid.TutActive && has && (raid.TutStage == TutStep.Move || raid.TutStage == TutStep.Heavy || raid.TutStage == TutStep.Box);
+            bool pileRing = raid.TutStage == TutStep.Heavy && !raid.TutCutter && raid.Mechs[0].Stats.Heavy == Metr0niks.Core.HeavyKind.Pile;   // review minor 7: the 7.3 m ring is the pile's reach
+            bool on = raid.TutActive && has && (raid.TutStage == TutStep.Move || pileRing || raid.TutStage == TutStep.Box);
             if (ring.Go.activeSelf != on) ring.Go.SetActive(on);
             if (on)
             {

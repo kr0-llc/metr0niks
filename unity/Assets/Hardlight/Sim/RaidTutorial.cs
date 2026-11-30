@@ -106,6 +106,11 @@ namespace Hardlight.Sim
         }
 
         int tutEv;   // the first event of this tick the beats read (Step's garrEv)
+        internal bool tutBeam;   // set while the plasma cutter's beam hits (RaidItems.firePlasma): its Light hit is the cutter's heavy here
+
+        /// <summary>The pilot's heavy in HEAVY: none fitted (the beat is skipped), the plasma cutter (a beam hit passes, no ring), or a ringed heavy.</summary>
+        public bool TutNoHeavy => Mechs.Count > 0 && Mechs[0].Loadout != null && Mechs[0].Loadout.Fitted[(int)Slot.ArmL] == null;
+        public bool TutCutter => Mechs.Count > 0 && !TutNoHeavy && Mechs[0].Stats.Heavy == HeavyKind.Plasma;
 
         // From the constructor, once the mechs and the zone are placed: the spots from the map's `tut-*` marks, or along the street.
         void initTutorial()
@@ -176,8 +181,8 @@ namespace Hardlight.Sim
                         var e = Events[i];
                         if (e.Type == HlEv.Heavy && e.A == p.Idx && e.G == Grade.Miss && !TutHeavyLanded) { TutMisses++; Emit(HlEv.TutTick, (int)TutStep.Heavy, 0, p.X, p.Y, p.Z, TutTune.MissCount); }
                     }
-                    if (TutHeavyLanded) { tutBegin(TutStep.Box); break; }
-                    if (p.Ring < 0 && p.WinchOn == 0) p.Atb = Math.Min(Rules.AtbFill, p.Atb + Rules.AtbFill * dt / TutTune.AtbRefill);   // GF-2: the bar refills in 2 s
+                    if (TutHeavyLanded || TutNoHeavy) { tutBegin(TutStep.Box); break; }   // review M2: no heavy fitted, nothing to teach
+                    if (!TutCutter && p.Ring < 0 && p.WinchOn == 0) p.Atb = Math.Min(Rules.AtbFill, p.Atb + Rules.AtbFill * dt / TutTune.AtbRefill);   // GF-2: the bar refills in 2 s
                     tutWalkerKeep(p);
                     break;
                 case TutStep.Box:
@@ -207,7 +212,8 @@ namespace Hardlight.Sim
                     float off = (k == 0 ? -1f : 1f) * TutTune.DroneSpread;
                     tutDrop(EnemyKind.Drone, 1, TutDroneX, TutDroneZ + off, TutDroneY);
                 }
-            else if (s == TutStep.Heavy) { p.Atb = Rules.AtbFill; tutWalker(); }
+            else if (s == TutStep.Heavy) { if (TutNoHeavy) { tutBegin(TutStep.Box); return; } p.Atb = Rules.AtbFill; tutWalker(); }
+            else if (s == TutStep.Box) tutLiftWalkers();   // review minor 2: a walker left after the pass leaves the box to the pilot
             tutSay();
         }
 
@@ -244,6 +250,21 @@ namespace Hardlight.Sim
             Emit(HlEv.TutTick, (int)TutStep.Heavy, 2, TutWalkerX, TutWalkerY, TutWalkerZ);
         }
 
+        // The training walkers still up lift off unpaid (TrickleRecalled).
+        void tutLiftWalkers()
+        {
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Tut != 2) continue;
+                e.Alive = false; e.Hp = 0;
+                Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
+            }
+        }
+
+        /// <summary>RaidCombat.killBot (review M1): a training walker downed before HEAVY has passed pays nothing (no scrap, Bandwidth or kill stats);
+        /// the one downed by the passing hit pays as usual (the pass is set before the kill).</summary>
+        internal bool tutNoPay(Enemy b) => b.Tut == 2 && !TutHeavyLanded;
+
         void tutFinish(bool skipped)
         {
             TutStage = TutStep.Done; TutDoneTick = Tick; TutSkipped = skipped; TutT = 0f; TutHint = 0;
@@ -252,11 +273,13 @@ namespace Hardlight.Sim
 
         // ---- the hooks the other rules call
 
-        /// <summary>RaidCombat.hitEnemy: a heavy hit on the tutorial walker. A Good or Perfect one (or a gradeless heavy, the plasma cutter's beam)
-        /// passes HEAVY; a Miss does not.</summary>
+        /// <summary>RaidCombat.hitEnemy: a heavy hit on the tutorial walker. A Good or Perfect one, or a plasma cutter beam hit (tutBeam), passes
+        /// HEAVY; a Miss does not.</summary>
         internal void tutHeavyHit(Enemy e, int by, HitKind kind, Grade grade)
         {
-            if (TutStage != TutStep.Heavy || e.Tut != 2 || kind != HitKind.Heavy || by != 0 || grade == Grade.Miss) return;
+            if (TutStage != TutStep.Heavy || e.Tut != 2 || by != 0) return;
+            bool beam = tutBeam && kind == HitKind.Light;   // review M2: the cutter's beam passes
+            if (!beam && (kind != HitKind.Heavy || grade == Grade.Miss)) return;
             TutHeavyLanded = true;
         }
 
@@ -272,6 +295,7 @@ namespace Hardlight.Sim
             if (TutStage != TutStep.Box) return false;
             float r = TutBoxReach;
             if (Dist2(x, z, TutBoxX, TutBoxZ) > r * r || Math.Abs(y - TutBoxY) > TutTune.BoxReachDy) return false;
+            if (Dist2(x, z, LibX, LibZ) <= LibR * LibR) return false;   // review minor 3: never from inside the zone, so the splice never calls wave 1 on its own tick
             return HoldLine(x, y, z, TutBoxX, TutBoxPointY, TutBoxZ);
         }
 

@@ -333,6 +333,7 @@ namespace Hardlight.Sim
         // (a broken camera's sector is painted by the views; the next wave's side stays the draw at its call).
         void breakLibCam(VaultCamera c, int by)
         {
+            if (!LibCamsShown) return;   // GDD-D213 (review minor 4): First Light's cameras cannot be hit before the box shows them
             c.Broken = true; c.BrokenBy = by; c.BrokenTick = Tick;
             LibCamsBroken++; LastLibCamTick = Tick;
             CrackdownNoise(VaultTune.CamNoise);

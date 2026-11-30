@@ -324,8 +324,9 @@ namespace Hardlight.Sim
             if (packStep(b, p, dt)) return;                // GDD-D149 (RaidPack): lurking out of sight of a roof camper, or the rush when it comes down
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
-            if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
-            if (sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
+            bool tutCalm = b.Tut == 2 && !TutHeavyLanded;   // GDD-D213 (review minor 1): the training walker walks in without a ram, sprint or stomp until HEAVY passes
+            if (!tutCalm && walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
+            if (!tutCalm && sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
             {
                 if (b.K != null) gunStop(b);                 // GDD-D142: no bolts while it tells and charges
                 takeRam(p);
