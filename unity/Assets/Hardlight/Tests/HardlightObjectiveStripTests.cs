@@ -130,7 +130,7 @@ namespace Hardlight.Tests
             using (var rig = new Rig(r))
             {
                 rig.Tick();
-                Assert.AreEqual(ObjectiveStrip.HoldBlock, rig.Hud.ObjectiveLine);
+                Assert.AreEqual(ObjectiveStrip.HoldLine(ObjectiveStrip.CamsLeft(r)), rig.Hud.ObjectiveLine);   // P2 (DP-6): the cameras named
                 Assert.IsNull(rig.Hud.StripText, "no Uplink card");
                 Assert.AreEqual(ReadoutKind.Segments, rig.Hud.ReadoutShown);
             }
@@ -356,8 +356,71 @@ namespace Hardlight.Tests
             Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(Training(TutStep.Move)));
             Assert.AreEqual(ObjectiveStrip.TutJetDash, ObjectiveStrip.Line(Training(TutStep.JetDash)));
             Assert.AreEqual(ObjectiveStrip.TutShoot, ObjectiveStrip.Line(Training(TutStep.Shoot)));
-            Assert.AreEqual("HOLD RMB · RELEASE ON RING", ObjectiveStrip.Line(Training(TutStep.Heavy)));
-            Assert.AreEqual(ObjectiveStrip.TutBox, ObjectiveStrip.Line(Training(TutStep.Box)));
+            Assert.AreEqual("HOLD RMB · RELEASE ON RING", ObjectiveStrip.Line(Landed(Training(TutStep.Heavy))));
+            var box = Training(TutStep.Box); Run(box, ObjectiveStrip.BoxDelay + 0.05f);
+            Assert.AreEqual(ObjectiveStrip.TutBox, ObjectiveStrip.Line(box));
+        }
+
+        // HEAVY's walker drops in: run until it stands (the line waits for it, P2)
+        static Raid Landed(Raid r) { for (int i = 0; i < 600 && ObjectiveStrip.WalkerDropping(r); i++) { r.Step(new PilotInput[1]); r.Events.Clear(); } return r; }
+
+        // ---- P2 HUD and onboarding (polish round 2026-11-30)
+
+        [Test] public void Training_TheHeavyLine_WaitsForTheWalkersLanding()
+        {
+            var r = Training(TutStep.Heavy);
+            Assert.IsTrue(ObjectiveStrip.WalkerDropping(r));
+            Assert.AreEqual(ObjectiveStrip.WalkerIncoming, ObjectiveStrip.Line(r));
+            Assert.IsFalse(ObjectiveStrip.RingCue(r), "no timing ring cue before the walker stands");
+        }
+
+        [Test] public void Training_TheHeavyLine_CuesTheTimingRing()
+        {
+            Assert.IsTrue(ObjectiveStrip.RingCue(Landed(Training(TutStep.Heavy))));
+        }
+
+        [Test] public void Training_ThePlainHeavyLine_KeepsTheRelease()
+        {
+            var r = Landed(Training(TutStep.Heavy)); Run(r, TutTune.Hint2 + 0.1f);
+            Assert.AreEqual(ObjectiveStrip.TutHeavyPlain, ObjectiveStrip.Line(r));
+            StringAssert.Contains("LET GO", ObjectiveStrip.TutHeavyPlain);
+            Assert.LessOrEqual(ObjectiveStrip.TutHeavyPlain.Length, ObjectiveStrip.MaxChars);
+        }
+
+        [Test] public void Training_TheBoxLine_Waits12SecondsAfterThePass()
+        {
+            var r = Training(TutStep.Box);
+            Assert.IsNull(ObjectiveStrip.Line(r), "PERFECT's beat: the strip is quiet");
+            Run(r, ObjectiveStrip.BoxDelay + 0.05f);
+            Assert.AreEqual(ObjectiveStrip.TutBox, ObjectiveStrip.Line(r));
+        }
+
+        [Test] public void Training_DzsHeavyLine_WaitsForTheLanding()
+        {
+            var r = Training(TutStep.Heavy);
+            var go = new GameObject("tutorial view"); var v = go.AddComponent<TutorialView>();
+            try
+            {
+                v.OnSim(new HlEvent { Type = HlEv.TutBeat, A = (int)TutStep.Heavy, B = 0 }, r);
+                Assert.AreEqual(Hardlight.Runtime.Ui.CommsBeat.TutHeavy, v.Pending, "held while the walker drops");
+                Landed(r); v.TickPending(r);
+                Assert.AreEqual(Hardlight.Runtime.Ui.CommsBeat.None, v.Pending, "said once it stands");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void Liberation_HoldTheBlock_NamesTheCamerasStanding()
+        {
+            Assert.AreEqual("HOLD THE BLOCK · 3 CAMERAS", ObjectiveStrip.HoldLine(3));
+            Assert.AreEqual("HOLD THE BLOCK · 1 CAMERA", ObjectiveStrip.HoldLine(1));
+            Assert.AreEqual(ObjectiveStrip.HoldBlock, ObjectiveStrip.HoldLine(-1));
+            foreach (var l in new[] { ObjectiveStrip.HoldBlock3, ObjectiveStrip.HoldBlock2, ObjectiveStrip.HoldBlock1, ObjectiveStrip.WalkerIncoming }) Assert.LessOrEqual(l.Length, ObjectiveStrip.MaxChars, l);
+        }
+
+        [Test] public void Liberation_TheExtractPrompt_NeverReadsUplinkReady()
+        {
+            var r = Liberated();
+            Assert.AreNotEqual(ExtractHud.Ready, ExtractHud.Strip(r, r.Mechs[0]));
         }
 
         [Test] public void Training_JetAndDash_DropsEachVerbOnceDone()

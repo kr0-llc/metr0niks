@@ -29,6 +29,37 @@ namespace Hardlight.Tests
 
         // ---- each nudge on its condition
 
+        // ---- P2 HUD and onboarding (GF-7, DP-10)
+
+        [Test] public void Quiet_HoldsEveryNudge()
+        {
+            var s = New(); var v = V(moving: false, trace: true); v.Quiet = true;
+            Run(s, v, TipNudges.IdleMove + TipNudges.TraceAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Quiet_IsFirstLight_UntilWave1sBreather()
+        {
+            var r = new Raid(RaidSpec.FirstLightTraining(1), 77, 1); r.Step(new PilotInput[1]);
+            Assert.IsTrue(TipNudges.QuietFor(r), "the beats");
+            Assert.IsFalse(TipNudges.QuietFor(new Raid(RaidSpec.Liberation(1), 77, 1)), "a plain Liberation");
+        }
+
+        [Test] public void Bandwidth40_ShowsTheTabLine_OnceEvenAfterTheKrewSaidIt()
+        {
+            var s = New(); s.KrewSaid(TipId.Netsight);
+            var v = V(); v.Bandwidth = TipNudges.NetsightAt;
+            s.Observe(v, Dt);
+            Assert.AreEqual(TipId.Netsight, s.CurrentId);
+        }
+
+        [Test] public void Bandwidth40_SaysNothing_OnceNetsightWasOpened()
+        {
+            var s = New(); s.Observe(V(map: true), Dt); s.Observe(V(), Dt);
+            var v = V(); v.Bandwidth = 60f; Run(s, v, TipNudges.Gap + 0.5f);
+            Assert.AreNotEqual(TipId.Netsight, s.CurrentId);
+        }
+
         [Test] public void NoTip_AtDropIn()
         {
             var s = New(); Run(s, V(moving: false), 1f);

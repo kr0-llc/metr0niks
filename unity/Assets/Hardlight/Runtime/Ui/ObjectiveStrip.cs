@@ -37,8 +37,13 @@ namespace Hardlight.Runtime.Ui
         // GDD-D213: First Light's beat lines (each names its key), their plain lines at the 30 s hint, and the skip hint under the strip
         public const string TutMove = "MOVE · WASD", TutJetDash = "JET · SPACE  DASH · SHIFT", TutJet = "JET · SPACE", TutDash = "DASH · SHIFT",
             TutShoot = "SHOOT THE DRONES · LMB", TutHeavy = "HOLD RMB · RELEASE ON RING", TutCut = "HOLD RMB · CUT THE WALKER", TutBox = "SPLICE THE BOX · HOLD E",
-            TutMovePlain = "WALK TO THE MARK · WASD", TutShootPlain = "AIM AT A DRONE · HOLD LMB", TutHeavyPlain = "GET CLOSE · HOLD RMB",
+            TutMovePlain = "WALK TO THE MARK · WASD", TutShootPlain = "AIM AT A DRONE · HOLD LMB", TutHeavyPlain = "GET CLOSE · LET GO ON RING",
             TutBoxPlain = "WALK TO THE BOX · HOLD E", SkipTraining = "ESC · SKIP TRAINING";
+        // P2 (GF-1, DP-9): HEAVY's line waits for the walker to land; GF-3: the box's line comes BoxDelay after the HEAVY pass (PERFECT's read)
+        public const string WalkerIncoming = "WALKER INCOMING";
+        public const float BoxDelay = 1.2f;
+        // P2 (DP-6): the cameras are named from wave 1 while they stand (the pips beside the segments count them)
+        public const string HoldBlock3 = HoldBlock + " · 3 CAMERAS", HoldBlock2 = HoldBlock + " · 2 CAMERAS", HoldBlock1 = HoldBlock + " · 1 CAMERA";
         public const int MaxChars = 28;
 
         // ---- layout, canvas px at the 1920 x 1080 reference (HlHud's scaler expands, so 1280 x 720 is the same canvas)
@@ -51,6 +56,25 @@ namespace Hardlight.Runtime.Ui
         public const float BarW = 352f;
         public const float CamGap = 18f, CamD = 16f, CamStep = 24f;   // the camera pips right of the segments (to 258 px from the centre)
         public const float Bottom = ReadoutY + ReadoutH * 0.5f;  // the strip's foot, 103 px down: the toast (from 164) sits clear under it
+        // P2 (DP-13): the strip sits on the cream paper plate the comms cards use, ink words on it, so the State hologram's glare and a
+        // threat under it never wash it out. The plate spans the line and the readout with PlatePad round them.
+        public const float PlatePad = 10f, PlatePadX = 24f;
+        public const float PlateTop = LineY - LineH * 0.5f - PlatePad;   // 21 px down
+        /// The plate's height: the line alone, or down to the readout's foot.
+        public static float PlateH(bool readout) => (readout ? Bottom : LineY + LineH * 0.5f) + PlatePad - PlateTop;
+        /// The plate's width: the line's drawn width or the readout's, whichever is wider, with PlatePadX each side; never past MaxW + the pad.
+        public static float PlateW(float lineW, float readoutW) => Mathf.Min(MaxW, Mathf.Max(lineW, readoutW)) + 2f * PlatePadX;
+        /// The plate in canvas px from the bottom left.
+        public static Rect PlateRect(Vector2 canvas, bool coop, float lineW, float readoutW, bool readout)
+        {
+            float w = PlateW(lineW, readoutW), h = PlateH(readout);
+            return new Rect(CentreX(canvas, coop) - w * 0.5f, canvas.y - PlateTop - h, w, h);
+        }
+        /// P2 for P3: the global shader vector the HUD sets to the plate's rect in viewport units (xMin, yMin, xMax, yMax; 0..1, bottom-left
+        /// origin), all zero while the strip is down. P3's holograms and screens dim inside it.
+        public const string StripBoxId = "_HlStripBox";
+        public static Vector4 StripBox(Rect plate, Vector2 canvas) => canvas.x <= 0f || canvas.y <= 0f ? Vector4.zero
+            : new Vector4(plate.xMin / canvas.x, plate.yMin / canvas.y, plate.xMax / canvas.x, plate.yMax / canvas.y);
         public static float SegmentsW => 5 * SegW + 4 * SegGap;
 
         /// <summary>GDD-D214 (5): the cameras still standing in a Liberation (Raid.LibCamsLeft, S7), -1 when none stands or the raid has none: the
@@ -84,7 +108,29 @@ namespace Hardlight.Runtime.Ui
             if (r.LibHeld) return StateIn;
             if (LibCapped(r)) return ClearWave;
             if (r.LibInside == 0 && r.Breather <= 0f) return GetIn;
-            return HoldBlock;
+            return HoldLine(CamsLeft(r));
+        }
+
+        /// HOLD THE BLOCK, with the cameras still standing named (P2, DP-6): "HOLD THE BLOCK · 3 CAMERAS"; plain once none stands.
+        public static string HoldLine(int cams) => cams >= 3 ? HoldBlock3 : cams == 2 ? HoldBlock2 : cams == 1 ? HoldBlock1 : HoldBlock;
+
+        /// P2 (GF-1, DP-9): First Light's training walker is still dropping (or not down yet): the HEAVY line and Dz33's wait for its landing.
+        public static bool WalkerDropping(Raid r)
+        {
+            if (r == null || r.TutStage != TutStep.Heavy) return false;
+            foreach (var e in r.Enemies) if (e.Alive && e.Id == r.TutWalkerId) return e.Dropping;
+            return true;
+        }
+
+        /// P2 (GF-3): the HOLD E beat's line waits BoxDelay after the HEAVY pass, so PERFECT and the bestiary have the frame to themselves.
+        public static bool BoxWaits(Raid r) => r != null && r.TutStage == TutStep.Box && r.TutT < BoxDelay && r.TutHint == 0;
+
+        /// P2 (GF-1): the HEAVY line is up (walker landed, a ringed heavy): the reticle's timing ring pulses at its target size to show which
+        /// ring "RELEASE ON RING" means.
+        public static bool RingCue(Raid r)
+        {
+            var l = Line(r);
+            return l != null && (ReferenceEquals(l, TutHeavy) || ReferenceEquals(l, TutHeavyPlain));
         }
 
         /// <summary>GDD-D213: the beat's line; from the 30 s hint (TutHint 2) the plainer one. JET AND DASH drops each verb once it is done (the tick).</summary>
@@ -96,8 +142,8 @@ namespace Hardlight.Runtime.Ui
                 case TutStep.Move: return plain ? TutMovePlain : TutMove;
                 case TutStep.JetDash: return r.TutJetDone ? TutDash : r.TutDashDone ? TutJet : TutJetDash;
                 case TutStep.Shoot: return plain ? TutShootPlain : TutShoot;
-                case TutStep.Heavy: return r.TutCutter ? TutCut : plain ? TutHeavyPlain : TutHeavy;   // review M2: the cutter has no ring
-                case TutStep.Box: return plain ? TutBoxPlain : TutBox;
+                case TutStep.Heavy: return WalkerDropping(r) ? WalkerIncoming : r.TutCutter ? TutCut : plain ? TutHeavyPlain : TutHeavy;   // review M2: the cutter has no ring
+                case TutStep.Box: return BoxWaits(r) ? null : plain ? TutBoxPlain : TutBox;
                 default: return null;
             }
         }

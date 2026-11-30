@@ -266,6 +266,8 @@ namespace Hardlight.Runtime.Feel
         int breaches, camsBroken, squadLanded, lastCrackTick = -1, lastCamTick = -1, lastSquadTick = -1, lastTick = -1;
         float holdTickT, squadCallT = -1f; int squadCallN; int lastHold = -1;
         bool lullSeen, sealCalled;
+        /// P2: the activation found vaults still shut (the Krew line and the map say it; the street shows no call). Tests.
+        public bool SealWarned { get; private set; }
 
         public int Breaches => breaches;
         public int NudgesShown { get; private set; }
@@ -299,7 +301,9 @@ namespace Hardlight.Runtime.Feel
             else if (e.Type == HlEv.ExtractOpen)
             {
                 lullSeen = true;
-                if (!sealCalled) { sealCalled = true; var s = VaultFeel.SealText(NetsightVaults.Left(raid)); if (s != null && raid.Vaults.Count > 0) Call(s, Amber, VaultFeel.SealLife); }
+                // P2 (DP-14): the seal leaves the centre: at the activation the centre belongs to HOLD E and the relay; the Netsight map shows the
+                // vaults sealed and Dz33's VaultSealed line says it, so no street call stacks on the prompt
+                if (!sealCalled) { sealCalled = true; SealWarned = VaultFeel.SealText(NetsightVaults.Left(raid)) != null && raid.Vaults.Count > 0; }
             }
         }
 
@@ -313,7 +317,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
             for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
             libCamViews.Clear();
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, raid.Responses); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, raid.Responses); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();
