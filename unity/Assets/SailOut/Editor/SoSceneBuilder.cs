@@ -54,7 +54,7 @@ namespace SailOut.EditorTools
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
             dir.Levels = lv;
-            rig.AddComponent<SoLook>();
+            rig.AddComponent<SoLook>().Toon = false;
             rig.AddComponent<SoHud>().Director = dir;
 
             EditorSceneManager.SaveScene(scene, ScenePath);

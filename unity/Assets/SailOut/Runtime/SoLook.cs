@@ -11,7 +11,7 @@ namespace SailOut
     public class SoLook : MonoBehaviour
     {
         public const string Tag = "SailOutOriginal";
-        public bool Toon = true;
+        public bool Toon = false;   // kr0 2026-11-30: the packs' own look by default; L shows Flat Kit toon
         readonly Dictionary<Material, Shader> toonShader = new Dictionary<Material, Shader>();
 
         void Update()
@@ -43,6 +43,7 @@ namespace SailOut
             if (want && m.shader != want) m.shader = want;
         }
 
-        void OnDisable() { if (!Toon) Set(true); }
+        void Start() { Set(Toon); }
+        void OnDisable() { if (!Toon) Set(true); }   // the assets stay toon in the Editor (the builder's state)
     }
 }

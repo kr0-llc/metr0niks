@@ -166,7 +166,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1989712aacb8dc35ea67cafd9ba35eb8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoLook
-  Toon: 1
+  Toon: 0
 --- !u!114 &418826473
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -180,6 +180,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoLevels
   Levels:
+  - Name: Undercity rebuild
+    Scene: Assets/SailOut/Levels/UndercityRebuild.unity
+    Note: 'M1 slums: Neon City demo Low Town and High Town, lifted whole'
   - Name: Neon Undercity
     Scene: Assets/SailOut/Levels/NeonUndercity.unity
     Note: 'Hardlight''s Undercity map: 309 buildings, 245 ads, 192 lamps, 132 cars, 57 sky pieces'

@@ -64,3 +64,7 @@ The current generated Neon Undercity stays as it is until M1 is accepted, then i
 1. **Look:** the packs' own URP look (recommended; it is what makes the demos read) or Flat Kit toon as the default.
 2. **Scale:** kit 1:1 with the 4 m mech (recommended), map about 620 x 240 m instead of 768 x 512.
 3. **Start:** go on M1 (slums).
+
+## Progress
+
+- **M1 slums, built 2026-11-30, waiting on kr0.** `Metr0niks/SailOut/Rebuild M1 Slums` (`unity/Assets/SailOut/Editor/SoRebuild.cs`) lifts NeonScene01's Low Town and its High Town skyline whole into `Levels/UndercityRebuild.unity` (level 1, "Undercity rebuild"), with the demo's sky and fog. Found on the way: the demos' 2021 light bakes do not load in Unity 6, so sections are lit in real time (the demo's own placed lights and emissive windows) at ambient 1; `SoBakedLight` would carry a bake over if one existed. Low Town is 10,000 small renderers (95 ms a frame): each section's still parts are merged into one mesh per material per 40 m cell (15 ms, 5,000 draws). Low Town is an island (120 x 120 m, streets at -1 m): a two-lane ring road of kit road tiles goes round it with kit ground 30 m beyond. Traffic: two loops round the ring (one each way), lanes on the four longest inner streets found by ray tests, air lanes over the streets and across the district. The default look is now the packs' own (L shows toon).
