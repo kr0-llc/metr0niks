@@ -7,7 +7,7 @@ namespace Hardlight.Runtime.Ui
 {
     // Dao's webcam feed, top left of the city map (GDD-D222 (2), kr0 2026-11-30: "move the dao webcam feed icon to top left of the city
     // map"). The garage's feed look (ASSET-082 canon garage-feed-dao-v1: the painted portrait cropped to the box, scanlines, a red REC dot)
-    // with a DAO strip under it, like a Transmission's webcam. A click replays his city map line (HlGame.OpeningLines.Dao) when no other
+    // with a DAO strip under it, like a Transmission's webcam; framed in the map's Netsight teal and cyan (GDD-D230 (1)). A click replays his city map line (HlGame.OpeningLines.Dao) when no other
     // transmission is up. Solo only: in co-op the feed is hidden (Dao greets solo campaigns). View only: the greeting's once-a-campaign
     // rule is HlGame's (DaoGreetTick, Opening.DaoMet); no scrap comes with it (kr0 2026-11-30).
     public sealed class DaoFeed : MonoBehaviour
@@ -44,7 +44,7 @@ namespace Hardlight.Runtime.Ui
         {
             var mid = new Vector2(0.5f, 0.5f);
             var cap = Button.GetComponentInChildren<Text>(); cap.text = ""; cap.raycastTarget = false;
-            var frame = HlUi.Img(transform, "Frame", HlUi.Panel, GarageScreen.TermPanel, new Vector2(0, Size.y / 2 - VideoH / 2), new Vector2(Size.x, VideoH), mid);
+            var frame = HlUi.Img(transform, "Frame", HlUi.Panel, Hardlight.Runtime.CityMap.NetsightMesh.Teal, new Vector2(0, Size.y / 2 - VideoH / 2), new Vector2(Size.x, VideoH), mid);
             frame.raycastTarget = false;
             pic = new GameObject("Feed", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             pic.transform.SetParent(frame.rectTransform, false);
@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Ui
             if (tex != null) { pic.texture = tex; pic.uvRect = GarageScreen.FeedUv(tex.width / (float)tex.height, (Size.x - 10) / (VideoH - 10), 0f, 2); }
             else { pic.gameObject.SetActive(false); HlUi.Label(frame.rectTransform, Krew.Initials(KrewSpeaker.Dao), 48, GarageScreen.TermCyan, Vector2.zero, new Vector2(Size.x, VideoH), TextAnchor.MiddleCenter, true).raycastTarget = false; }
             for (int i = 0; i < 18; i++) HlUi.Img(frame.rectTransform, "Scan", null, new Color(0f, 0.05f, 0.08f, 0.18f), new Vector2(0, VideoH / 2 - 4 - i * 6.4f), new Vector2(Size.x - 10, 2), mid).raycastTarget = false;
-            HlUi.Img(frame.rectTransform, "Rim", HlUi.Border, GarageScreen.TermCyan, Vector2.zero, new Vector2(Size.x, VideoH), mid).raycastTarget = false;
+            HlUi.Img(frame.rectTransform, "Rim", HlUi.Border, Hardlight.Runtime.CityMap.NetsightMesh.Cyan, Vector2.zero, new Vector2(Size.x, VideoH), mid).raycastTarget = false;
             rec = HlUi.Img(frame.rectTransform, "RecDot", HlUi.Ring, GarageScreen.StateRed, new Vector2(-Size.x / 2 + 18, VideoH / 2 - 16), new Vector2(12, 12), mid); rec.raycastTarget = false;
             HlUi.Label(frame.rectTransform, "REC", GarageScreen.MinText, Color.white, new Vector2(-Size.x / 2 + 52, VideoH / 2 - 16), new Vector2(56, 26), TextAnchor.MiddleLeft, true, 1.5f).raycastTarget = false;
             var strip = HlUi.Img(transform, "Name", HlUi.Panel, Krew.Colour(KrewSpeaker.Dao), new Vector2(0, -Size.y / 2 + 15), new Vector2(Size.x, 30), mid);
