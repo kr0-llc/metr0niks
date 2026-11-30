@@ -30,6 +30,7 @@ namespace Hardlight.Runtime.CityMap
         public static StepHolo Build(Transform parent, Vector2 pos)
         {
             var back = HlUi.Img(parent, "Holo", HlUi.Panel, NetsightMesh.HoloBack, pos, Size, new Vector2(0.5f, 0.5f));
+            back.gameObject.AddComponent<Canvas>();   // review S6: its own nested canvas, so the per-frame redraw rebatches only the holo, not the map's UI (no raycaster: not clickable)
             back.gameObject.AddComponent<RectMask2D>();
             var h = back.gameObject.AddComponent<StepHolo>(); h.rt = back.rectTransform; h.Make();
             return h;
