@@ -2,7 +2,7 @@
 id: ASSET-107
 name: SailOut lore ads (State propaganda, megacorp ads, Krew takeovers for the Neon Ads screens)
 category: texture
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, faction.megacorps, faction.crew, term.nutrient-plus, place.extraction-point]
 target: texture
@@ -12,10 +12,11 @@ tool: hand
 model: "none (tools/sailout-ads/make_ads.py, PIL + numpy)"
 credit_budget: 0
 reference_images: [art/levels/megacity/canon/kit/cuts/a-eye-crowd.png, art/levels/megacity/canon/kit/cuts/a-labor-tower.png, art/levels/megacity/canon/kit/cuts/a-many-hands.png, art/levels/megacity/canon/kit/cuts/a-brick-hands.png, art/levels/megacity/canon/kit/cuts/a-gear-heart.png, art/levels/megacity/canon/kit/cuts/b-holo-doctor.png, art/levels/megacity/canon/kit/cuts/b-umbrella-family.png, art/levels/megacity/canon/kit/cuts/b-grin.png]
-canon: []
+canon: [art/sailout/canon/ads/ASSET-107-l-mega-nutrient.png, art/sailout/canon/ads/ASSET-107-l-state-eye.png, art/sailout/canon/ads/ASSET-107-s-krew-free.png, art/sailout/canon/ads/ASSET-107-s-mega-grin.png, art/sailout/canon/ads/ASSET-107-s-state-heart.png, art/sailout/canon/ads/ASSET-107-s-state-tidy.png, art/sailout/canon/ads/ASSET-107-u-mega-camera.png, art/sailout/canon/ads/ASSET-107-u-mega-nutrient.png, art/sailout/canon/ads/ASSET-107-u-state-faces.png, art/sailout/canon/ads/ASSET-107-u-state-safety.png, art/sailout/canon/ads/ASSET-107-v-krew-notok.png, art/sailout/canon/ads/ASSET-107-v-mega-doctor.png, art/sailout/canon/ads/ASSET-107-v-mega-helper.png, art/sailout/canon/ads/ASSET-107-v-mega-nutrient.png, art/sailout/canon/ads/ASSET-107-v-state-labor.png, art/sailout/canon/ads/ASSET-107-v-state-loves.png, art/sailout/canon/ads/ASSET-107-v-state-queue.png, art/sailout/canon/ads/ASSET-107-v-state-unity.png, art/sailout/canon/ads/ASSET-107-w-krew-uplink.png, art/sailout/canon/ads/ASSET-107-w-mega-family.png, art/sailout/canon/ads/ASSET-107-w-mega-pills.png, art/sailout/canon/ads/ASSET-107-w-state-hands.png, art/sailout/canon/ads/ASSET-107-w-state-report.png, art/sailout/canon/ads/ASSET-107-w-state-smile.png]
 tags: [sailout, neon-undercity, propaganda, posters, ads, screens, hologram, state, megacorp, krew]
 canon_tags: []
 updated: 2026-11-30
+canon_by: "kr0, Review Desk 2026-11-30 (keep, every image)"
 ---
 
 ## Why
@@ -46,4 +47,4 @@ Slogans: State lines from `SignWords.cs` (UNITY IS MANDATORY, THE STATE LOVES YO
 
 ## kr0's marks
 
-None yet.
+- 2026-11-30, Review Desk (submission sub-20261130183352-641): **keep**, no note, no starred images, so the whole r1 set is canon (feedback/human/2026-11-30-review-desk-marks.md).
