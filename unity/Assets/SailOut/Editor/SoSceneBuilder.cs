@@ -58,7 +58,8 @@ namespace SailOut.EditorTools
             rig.AddComponent<SoHud>().Director = dir;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            return $"built {ScenePath}: {levels.Count} levels ({string.Join(", ", levels.Select(l => l.Name))}), {swapped} pack materials converted";
+            var uplink = SoUplinkScene.Build();
+            return $"{uplink}; built {ScenePath}: {levels.Count} levels ({string.Join(", ", levels.Select(l => l.Name))}), {swapped} pack materials converted";
         }
 
         // A level from one of the packs' scenes: a copy under Levels/, the dead built-in scripts stripped,

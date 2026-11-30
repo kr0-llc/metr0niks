@@ -95,6 +95,8 @@ namespace SailOut.EditorTools
             int deck = DeckAds(lv, AdPieces(), dRoot, rng);
             int lines = StreetLines(cut, lv, dRoot);
             int sky = SkyRoute(g, lv, dRoot, rng);
+            Physics.SyncTransforms();
+            int ring = UplinkScreens(lv, AdPieces(), dRoot, rng);
             int glow = SignLights(root.transform, rng);
             LevelPost(root.transform);
             Uplink(lv, dRoot);
@@ -677,7 +679,7 @@ namespace SailOut.EditorTools
         {
             var holder = new GameObject("Sign glow").transform; holder.SetParent(root);
             int n = 0;
-            foreach (var t in root.GetComponentsInChildren<Transform>(true).Where(t => t.parent && (t.parent.name == "Neon Ads" || t.parent.name == "Deck ads")).ToList())
+            foreach (var t in root.GetComponentsInChildren<Transform>(true).Where(t => t.parent && (t.parent.name == "Neon Ads" || t.parent.name == "Deck ads" || t.parent.name == "Uplink screens") && t.name != "pole").ToList())
             {
                 int tag = t.name.IndexOf("|lore#");
                 if (rng.NextDouble() > (tag >= 0 ? 0.6 : 0.25)) continue;
@@ -832,10 +834,10 @@ namespace SailOut.EditorTools
             return null;
         }
 
-        static void Lorify(GameObject go, GameObject prefab, System.Random rng)
+        static void Lorify(GameObject go, GameObject prefab, System.Random rng, bool always = false)
         {
             var shape = ShapeOf(prefab);
-            if (shape == null || rng.NextDouble() > 0.65) return;
+            if (shape == null || (!always && rng.NextDouble() > 0.65)) return;
             var pool = LoreFor(shape);
             if (pool.Count == 0) return;
             var a = pool[rng.Next(pool.Count)];
@@ -848,6 +850,42 @@ namespace SailOut.EditorTools
                     return m.GetFloat("_SoTransparent") > 0.5f ? a.holo : a.opaque;
                 }).ToArray();
             if (any) go.name += "|lore" + a.glow_color;
+        }
+
+        // A ring of big State and megacorp screens on poles round the Uplink's fight floor, facing the terminal: the
+        // propaganda the Krew's hack takes over (SoUplinkMission flickers and glitches every screen in the zone).
+        static int UplinkScreens(RaidLevel lv, List<Piece> ads, Transform parent, System.Random rng)
+        {
+            if (lv.Extract == null) return 0;
+            var root = new GameObject("Uplink screens").transform; root.SetParent(parent);
+            var big = ads.Where(a => { var sh = ShapeOf(a.Prefab); return sh == "Wide" || sh == "Vertical" || sh == "UltraWide"; }).ToList();
+            if (big.Count == 0) return 0;
+            var c = new Vector3(lv.Extract[0], 1 + lv.Extract[1], lv.Extract[2]);
+            var poleMat = SoSceneBuilder.Mat("SoPole", Shader.Find("FlatKit/Stylized Surface"), new Color(0.12f, 0.11f, 0.16f), new Color(0.05f, 0.04f, 0.08f));
+            int n = 0;
+            const int count = 14;
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 2f / count;
+                var at = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (lv.ExtractR + 6 + rng.Next(10));
+                if (Physics.Raycast(at + Vector3.up * 60f, Vector3.down, out var hit, 120f)) at.y = hit.point.y;
+                var pc = big[rng.Next(big.Count)];
+                var go = BakedCopy(pc.Prefab, root);
+                if (!go) continue;
+                Lorify(go, pc.Prefab, rng, true);
+                float scale = Mathf.Clamp(16f / Mathf.Max(pc.Size.x, pc.Size.y, pc.Size.z), 1f, 6f);
+                var toTerminal = new Vector3(c.x - at.x, 0, c.z - at.z).normalized;
+                bool thinX = pc.Size.x < pc.Size.z;
+                float lift = 9f + rng.Next(6);
+                go.transform.SetPositionAndRotation(at + Vector3.up * lift, Quaternion.LookRotation(-toTerminal) * Quaternion.Euler(0, thinX ? 90 : 0, 0));
+                go.transform.localScale = Vector3.one * scale;
+                var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pole.name = "pole"; pole.transform.SetParent(root);
+                pole.transform.position = at + Vector3.up * (lift * 0.5f); pole.transform.localScale = new Vector3(0.8f, lift * 0.5f, 0.8f);
+                pole.GetComponent<Renderer>().sharedMaterial = poleMat;
+                n++;
+            }
+            return n;
         }
     }
 }
