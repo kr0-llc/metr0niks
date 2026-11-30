@@ -38,3 +38,23 @@ Always on screen top left; H hides them.
 | L | toon or the packs' own look | L | toon or the packs' own look |
 
 Esc frees the mouse; a click grabs it again. Walk 2.7 m/s and run 12.6 m/s are the clips' own speeds, so the feet plant.
+
+## Bell-E (2026-11-30)
+
+The FRAME mech is named Bell-E and moves like the Breaker (feel numbers ported into `SoMech`; no Hardlight code is referenced).
+
+| Key | Action |
+| --- | --- |
+| WASD, Shift | Move; top speed is the default (8 m/s), Shift creeps (3 m/s) |
+| Q or Ctrl | Dash (Ctrl descends while flying) |
+| Space | Jump; a second press in the air is a jet burst |
+| Left mouse | Saw gun (hold) |
+| Right mouse | Heavy weapon (hold): rocket salvo or artillery lob |
+| X | Switch the heavy weapon |
+| V | Melee swing (was left mouse) |
+| B | Rebuild the target row ahead (it also rebuilds after a warp) |
+| F, T, H, L, 1-0, [ ] | Unchanged |
+
+Feel numbers: ground accel 0.4 s to top speed, braking 1.6x faster, air control 0.45x; dash 22 m/s for 0.4 s (8.8 m), cooldown 1.2 s, one flat air dash per airtime; jump 15 m/s, gravity 30, fall 1.5x, short hop 1.8x when Space is released; jet 17 m/s, 1.2 s cooldown, once per airtime (jump plus jet reaches about 5 m). The camera kicks and widens on dash, jump, landing and every shot (`SoChaseCam.Punch/Shake/Fov`).
+
+Weapons (`SoBellE`): muzzles come from the model's bones (`Saw_barrel`, `Arty_barrel`) and its 16 rocket pods (a fired pod hides until the salvo reloads); shots are the pack's `BW_Saw_Bullet`, `BW_MRL_Roket` and `BW_Arty_Shell` prefabs, pooled, swept with sphere casts against the level. Saw: 12 shots/s, 150 m/s. Rockets: salvo of 4, 0.09 s apart, 2.4 s cooldown, 28 to 85 m/s, 5.5 m blast. Artillery: one ballistic lob onto the aim point, 3.2 s cooldown, 10 m blast. Explosions are pooled flashes (fire, sparks, light) that push `SoTarget` dummies and physics bodies. Aim is the camera centre; the mech turns to face it while firing. Animator clips used: Slide_* (dash), Jump_Idle_Fall_*, SAW_Shot, Arty_Shot_F/U, Melee_1. Scripted checks use the `TestMove/TestDash/TestJump` and `TestSaw/TestHeavy/TestSwitch/TestTargets` fields.

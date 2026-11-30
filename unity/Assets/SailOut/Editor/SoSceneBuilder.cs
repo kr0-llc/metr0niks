@@ -54,7 +54,7 @@ namespace SailOut.EditorTools
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
             dir.Levels = lv;
-            rig.AddComponent<SoLook>();
+            rig.AddComponent<SoLook>().Toon = false;
             rig.AddComponent<SoHud>().Director = dir;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -205,7 +205,7 @@ namespace SailOut.EditorTools
         // The FRAME pack's Frame_M_BW, wired like FrameMech does it: Animator on the Armature, Root pinned, toon materials.
         static SoMech Mech(Vector3 at)
         {
-            var root = new GameObject("Mech");
+            var root = new GameObject("Bell-E");
             root.transform.position = at;
             root.transform.rotation = Quaternion.identity;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/Frame_M_BW.prefab");
@@ -232,6 +232,12 @@ namespace SailOut.EditorTools
             const float height = 4f;
             mech.Scale = height / 9.2f;
             root.transform.localScale = Vector3.one * mech.Scale;
+            // Bell-E's weapons: the pack's own saw, rocket and artillery shots (see SoBellE).
+            var bell = root.AddComponent<SoBellE>();
+            bell.Mech = mech;
+            bell.BulletPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Saw_Bullet.prefab");
+            bell.RocketPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_MRL_Roket.prefab");
+            bell.ShellPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Arty_Shell.prefab");
             return mech;
         }
     }

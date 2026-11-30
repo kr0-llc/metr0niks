@@ -18,6 +18,10 @@ namespace Metr0niks.Core.Tests
         [Test] public void SkipBits_LeaveTheTrainedBitClear() => Assert.IsFalse(Opening.Has(Opening.SkipBits, Opening.Trained));
         [Test] public void TheTrainedBit_SharesNoBitWithTheGarageBeats() => Assert.AreEqual(0, (Opening.Intro | Opening.GarageMet | Opening.FrameEquipped | Opening.EquipSaid | Opening.PowersMet | Opening.CalAll | Opening.DaoMet) & Opening.Trained);
 
+        // QA-5 (2026-11-30): the console's `freshsave` trains like the title's NEW CAMPAIGN, past the garage beats it skips
+        [Test] public void AConsoleFreshCampaign_Trains() => Assert.IsTrue(Opening.Trains(Opening.ConsoleFresh, true, 1, 0, false));
+        [Test] public void AConsoleFreshCampaign_HasTheGarageBeatsDone() => Assert.IsTrue(Opening.GarageDone(Opening.ConsoleFresh) && Opening.Has(Opening.ConsoleFresh, Opening.Intro | Opening.DaoMet));
+
         [Test] public void MarkingTheBit_EndsTraining()
         {
             var c = new Campaign(CampaignSave.NewCampaign(1)); c.Save.Opening = 0;

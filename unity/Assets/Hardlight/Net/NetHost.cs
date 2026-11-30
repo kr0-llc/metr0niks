@@ -160,10 +160,19 @@ namespace Hardlight.Netplay
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
             Frames.Reset(); raidStart = Clock(); LastFrameAt = raidStart;
-            PendingSetup = setup; Phase = NetPhase.Raid; SyncTarget = 0;
+            heldSetup = setup; PendingSetup = null; Phase = NetPhase.Raid; SyncTarget = 0;   // QA-1: the host's own setup waits for the next Pump (ReleaseHeldSetup)
             pause.Begin(); ClearPause();
             foreach (var kv in slotOf) { SendStart(kv.Key); }
         }
+
+        // QA-1 (2026-11-30): the Start leaves with the transport's end-of-frame flush, but the game builds the raid from the setup on the
+        // same frame and blocks for seconds, so the Start used to reach the guest only after the build, past its 5 s silence limit. The
+        // host's own setup is held until the next Pump: the Start is on the wire, the guest is in its start handoff (Cfg.StartSilence),
+        // and only then does this machine build. The tick clock is unchanged (raidStart is set in BeginRaid; frames due meanwhile queue).
+        RaidSetup heldSetup;
+        /// The host's setup is sent but not yet handed to this machine's game (one Pump after BeginRaid; tests).
+        public bool SetupHeld => heldSetup != null;
+        void ReleaseHeldSetup() { if (heldSetup != null && Phase == NetPhase.Raid) { PendingSetup = heldSetup; heldSetup = null; } }
 
         // The raid is over on this machine (it left Playing): the room goes back to the lobby instead of closing (kr0, 2026-11-07:
         // "after finishing a raid and going back to the garage both players are basically disconnected; the lobby should continue").
@@ -172,7 +181,7 @@ namespace Hardlight.Netplay
         public void EndRaid()
         {
             if (Phase != NetPhase.Raid) return;
-            Phase = NetPhase.Lobby; live.Clear(); Frames.Reset(); PendingSetup = null; SyncTarget = 0; CountdownLeft = -1;
+            Phase = NetPhase.Lobby; live.Clear(); Frames.Reset(); PendingSetup = null; heldSetup = null; SyncTarget = 0; CountdownLeft = -1;
             pause.End(); ClearPause();
             log.Clear(); hostHash.Clear(); clientHash.Clear(); LastClosed = null;
             for (int s = PilotList.Count - 1; s >= 1; s--)
@@ -330,6 +339,7 @@ namespace Hardlight.Netplay
             }
             else if (Phase == NetPhase.Raid)
             {
+                ReleaseHeldSetup();   // QA-1: the Start went out with the last frame's flush; now this machine may build
                 if (pause.Tick(now)) PauseChanged(now);
                 if (!pause.Frozen)   // GDD-D139: a paused room closes no frame, so every machine stands on the same tick
                 {

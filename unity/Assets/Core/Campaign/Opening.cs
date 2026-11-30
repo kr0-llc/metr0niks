@@ -29,5 +29,8 @@ namespace Metr0niks.Core
         public static bool Trains(int bits, bool solo, int opId, int step, bool sweep) => solo && opId == 1 && step == 0 && !sweep && !Has(bits, Trained);
         /// Tab at the start (kr0 2026-11-23): skip the first garage visit. The frame is equipped and the powers calibrated; Dao's greeting stays for his first visit.
         public const int SkipBits = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll;
+        /// QA-5 (2026-11-30): the dev console's `freshsave` campaign: the opening's beats done (it goes straight to the garage), but not Trained,
+        /// so First Light trains as after the title's NEW CAMPAIGN. CampaignSave.NewCampaign keeps All (tests and co-op stand-ins play the plain Liberation).
+        public const int ConsoleFresh = All & ~Trained;
     }
 }

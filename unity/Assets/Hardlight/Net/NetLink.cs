@@ -69,6 +69,9 @@ namespace Hardlight.Netplay
         ApprovalState ApprovalOf()
         {
             if (Client == null) return ApprovalState.Waiting;
+            // QA-6 (2026-11-30): a Welcome can sit in the queue through one long frame (a cold first launch compiles shaders for seconds);
+            // pump it before the flow judges the step, so the Approval step's 10 s clock never fails a pilot the host already let in.
+            Client.Pump();
             if (Client.Welcomed) return ApprovalState.Approved;
             if (Client.Phase == NetPhase.Ended) return ApprovalState.Rejected;
             return ApprovalState.Waiting;
@@ -86,13 +89,14 @@ namespace Hardlight.Netplay
             if (b.Length > 0 && b != HlBuild.Id) Toasts.Push(NetErrors.Text(NetErr.VersionMismatch, b, HlBuild.Id), Now, true);   // the invite names another build: warn, the host's check still decides
         }
 
-        public void JoinLan(string addr, ushort port = NetSession.DefaultPort) { Reset(); Lan = true; LastJoinInput = addr; NewFlow(ApprovalOf); Flow.JoinLanAt(addr, port); }
+        public void JoinLan(string addr, ushort port = NetSession.DefaultPort) { Reset(); Lan = true; LastJoinInput = addr; lastLanPort = port; NewFlow(ApprovalOf); Flow.JoinLanAt(addr, port); }
+        ushort lastLanPort = NetSession.DefaultPort;   // Rejoin goes back to the same port (-hlport)
 
         // The dropped pilot's way back: the same code, the same token, so the host gives back their slot.
         public void Rejoin()
         {
             if (!CanRejoin) return;
-            if (Lan) JoinLan(LastJoinInput); else JoinOnline(LastJoinInput);
+            if (Lan) JoinLan(LastJoinInput, lastLanPort); else JoinOnline(LastJoinInput);
         }
 
         public void Cancel() { Flow?.Cancel(); Reset(); Flow = null; }

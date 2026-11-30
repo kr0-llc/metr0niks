@@ -10,6 +10,7 @@ namespace Hardlight.Runtime
     // Launch flags for tests, the smoke run and the web link (plan 3 and 6). Nothing here runs unless a flag or a ?join=
     // is present, so a player who just starts the game sees the title screen as ever.
     //   -hlhost            host online and wait             -hlhostlan         host on the LAN (port 7777)
+    //   -hlport N          the LAN port for -hlhostlan and -hlip (default 7777), so parallel test runs on one PC cannot cross-join
     //   -hljoin CODE       join online (a whole invite works)   -hlip 192.168.1.5   join on the LAN
     //   -autopilot         the local mech flies itself     -hlplayers N       the host starts when N pilots are ready (default 2)
     //   -autopilot and -hlpreflight runs are muted unless -audio is also passed (AudioGate)
@@ -21,7 +22,7 @@ namespace Hardlight.Runtime
         public sealed class Args
         {
             public bool Host, HostLan, Autopilot, Solo; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
-            public int Players = 2; public float ShotAfter = 20, QuitAfter;
+            public int Players = 2; public float ShotAfter = 20, QuitAfter; public ushort Port = NetSession.DefaultPort;
             public bool Any => Host || HostLan || Join.Length > 0 || Ip.Length > 0;
         }
 
@@ -41,6 +42,7 @@ namespace Hardlight.Runtime
                     case "-hlsolo": r.Solo = true; break;      // a single-player raid, for the build smoke test
                     case "-autopilot": r.Autopilot = true; break;
                     case "-hlplayers": int.TryParse(Next(i), out r.Players); i++; break;
+                    case "-hlport": if (ushort.TryParse(Next(i), out var port) && port > 0) r.Port = port; i++; break;
                     case "-hlsavedir": r.SaveDir = Next(i); i++; break;
                     case "-name": r.Name = Next(i); i++; break;
                     case "-profile": r.Profile = Next(i); i++; break;
@@ -106,8 +108,8 @@ namespace Hardlight.Runtime
                 started = true;
                 if (game.Campaign == null) game.NewCampaign();
                 game.OpenLobby();
-                if (a.Host) link.HostOnline(); else if (a.HostLan) link.HostLan();
-                else if (a.Join.Length > 0) link.JoinOnline(a.Join); else if (a.Ip.Length > 0) link.JoinLan(a.Ip);
+                if (a.Host) link.HostOnline(); else if (a.HostLan) link.HostLan(a.Port);
+                else if (a.Join.Length > 0) link.JoinOnline(a.Join); else if (a.Ip.Length > 0) link.JoinLan(a.Ip, a.Port);
             }
             if (started && link != null) Drive(link);
             if (a.Shot.Length > 0 && !shot && t > a.ShotAfter) { shot = true; ScreenCapture.CaptureScreenshot(a.Shot); }

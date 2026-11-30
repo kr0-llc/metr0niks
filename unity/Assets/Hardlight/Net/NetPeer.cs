@@ -12,6 +12,10 @@ namespace Hardlight.Netplay
         public int MaxPilots = 2;                 // 4 behind a flag; art and balance for 3 and 4 wait (plan 2.8)
         public int MinDelay = 4, MaxDelay = 12;   // ticks
         public double HostSilence = 5.0;          // no host message for this long: the host is gone
+        /// QA-1 (2026-11-30): from a Start until the host's first Frame the host is building the raid on its main thread (seconds, more on a
+        /// slow machine or the web) and sends nothing, so a guest waits this long instead of HostSilence. It matches Unity Transport's own 30 s
+        /// disconnect timeout: a host still blocked past it is gone at the transport anyway.
+        public double StartSilence = 30.0;
         public double StallAfter = 0.25;          // a missing frame this long: "Reconnecting"
         public double RejoinWindow = 60.0;
         public double Countdown = 3.0;

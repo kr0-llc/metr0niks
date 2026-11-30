@@ -107,11 +107,31 @@ namespace SailOut.EditorTools
             m.SetColor("_BaseColor", col);
             m.SetFloat("_CelPrimaryMode", 1);            // single cel band
             m.EnableKeyword("_CELPRIMARYMODE_SINGLE");
-            // Shadow side: the base darkened and pushed toward night violet, so lit faces keep their texture and dark ones read as night.
-            m.SetColor("_ColorDim", Color.Lerp(col * 0.4f, new Color(0.09f, 0.06f, 0.18f), 0.45f));
-            m.SetFloat("_SelfShadingSize", 0.5f);
-            m.SetFloat("_ShadowEdgeSize", 0.05f);
-            m.SetFloat("_Flatness", 0.6f);
+            // Moody neon toon (kr0 2026-11-30: toon but still moody and cyberpunk), built from Flat Kit's own recipe (its CelWithRim
+            // preset): the shadow side pushed to night violet, a second deeper band, a thin cyan rim like a sign behind every edge,
+            // a small hard specular for wet metal, and the city's real lights still colouring the bands.
+            m.SetColor("_ColorDim", Color.Lerp(col * 0.35f, new Color(0.07f, 0.05f, 0.16f), 0.55f));
+            m.SetFloat("_SelfShadingSize", 0.55f);
+            m.SetFloat("_ShadowEdgeSize", 0.04f);
+            m.SetFloat("_Flatness", 0.75f);
+            m.SetFloat("_CelExtraEnabled", 1); m.EnableKeyword("DR_CEL_EXTRA_ON");
+            m.SetColor("_ColorDimExtra", new Color(0.03f, 0.02f, 0.08f));
+            m.SetFloat("_SelfShadingSizeExtra", 0.8f);
+            m.SetFloat("_ShadowEdgeSizeExtra", 0.03f);
+            m.SetFloat("_FlatnessExtra", 1f);
+            m.SetFloat("_RimEnabled", 1); m.SetFloat("_FlatRimEnabled", 1); m.EnableKeyword("DR_RIM_ON");
+            m.SetColor("_FlatRimColor", new Color(0.2f, 0.85f, 1f) * 0.9f);
+            m.SetFloat("_FlatRimSize", 0.18f);
+            m.SetFloat("_FlatRimEdgeSmoothness", 0.02f);
+            m.SetFloat("_FlatRimLightAlign", 0.4f);
+            m.SetFloat("_SpecularEnabled", 1); m.SetFloat("_FlatSpecularEnabled", 1); m.EnableKeyword("DR_SPECULAR_ON");
+            m.SetColor("_FlatSpecularColor", new Color(1f, 0.55f, 0.85f) * 0.8f);
+            m.SetFloat("_FlatSpecularSize", 0.06f);
+            m.SetFloat("_FlatSpecularEdgeSmoothness", 0.05f);
+            m.SetFloat("_LightContribution", 0.7f);
+            m.SetFloat("_UnityShadowMode", 1); m.EnableKeyword("_UNITYSHADOWMODE_MULTIPLY");
+            m.SetFloat("_UnityShadowPower", 0.35f);
+            m.SetFloat("_Cull", 2);
         }
 
         // Toon copies of the mech's materials (the pack's own stay as they are for FrameMech).

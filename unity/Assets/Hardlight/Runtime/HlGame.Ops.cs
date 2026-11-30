@@ -42,7 +42,8 @@ namespace Hardlight.Runtime
         {
             if (Phase == Phase.Raid) return "leave the mission first";
             DevClimb = false;
-            NewCampaign(); ShowGarage();
+            NewCampaign(); Campaign.Save.Opening = Opening.ConsoleFresh; Save(Campaign.Save);   // QA-5: untrained, so First Light trains
+            ShowGarage();
             return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (save code only; `code` prints it)");
         }
 

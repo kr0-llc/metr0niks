@@ -1,0 +1,590 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SailOut
+{
+    // Bell-E's weapons: the FRAME model's own saw gun (left mouse), its rocket pods and its shoulder artillery (right mouse,
+    // X switches between the two). Muzzles come from the model's bones and pods, shots fly from the pack's own projectile
+    // prefabs, hit the level by sweep casts, explode in pooled flashes and push or damage SoTarget dummies.
+    // Also draws Bell-E's controls panel (bottom right), a crosshair and floating damage numbers.
+    public class SoBellE : MonoBehaviour
+    {
+        public SoMech Mech;
+        public Transform View;
+        public GameObject BulletPrefab, RocketPrefab, ShellPrefab;   // the pack's BW_Saw_Bullet, BW_MRL_Roket, BW_Arty_Shell
+
+        // ---- tuning (m, s). Saw: a fast stream. Rockets: a salvo off the pods. Arty: one heavy lob.
+        public float SawRate = 12f, SawSpeed = 150f, SawSpread = 0.6f, SawDamage = 6f;
+        public float RocketCooldown = 2.4f, RocketSalvo = 4, RocketGap = 0.09f, RocketStart = 28f, RocketTop = 85f, RocketAccel = 90f, RocketRadius = 5.5f, RocketDamage = 35f;
+        public float ArtyCooldown = 3.2f, ArtyRadius = 10f, ArtyDamage = 90f, ArtyGravity = 30f;
+        public bool ShowPanel = true;
+        [System.NonSerialized] public bool TestSaw, TestHeavy, TestSwitch, TestTargets;   // test seam, see SoMech
+
+        enum Kind { Bullet, Rocket, Shell }
+        class Shot
+        {
+            public GameObject Go; public TrailRenderer Trail; public Kind Kind;
+            public Vector3 Pos, Dir; public float Speed, Life, Radius; public Vector3 Vel; public bool Live;
+        }
+        class Fx
+        {
+            public GameObject Go; public ParticleSystem Fire, Sparks; public Light Light;
+            public float T, Life, Peak;
+        }
+        struct Num { public Vector3 At; public float T; public float Amount; }
+
+        const int PoolShots = 160, PoolFx = 24;
+        static readonly int Mask = ~((1 << 2));   // everything but Ignore Raycast, where the mech sits
+
+        readonly List<Shot> shots = new List<Shot>();
+        readonly Stack<Shot>[] free = { new Stack<Shot>(), new Stack<Shot>(), new Stack<Shot>() };
+        readonly List<Fx> fxs = new List<Fx>();
+        readonly List<SoTarget> targets = new List<SoTarget>();
+        readonly Num[] nums = new Num[10];
+        int numAt, fxAt;
+        Transform sawBarrel, artyBarrel;
+        readonly Renderer[] pods = new Renderer[16];
+        readonly float[] podBack = new float[16];
+        int podIdx;
+        float sawCd, sawAnim, rocketCd, artyCd, salvoLeft, salvoT, hitMark;
+        bool arty, wasLocked;
+        Vector3 lastPos; float rebuildAt = -1f;
+        Material fxMat; Material targetMat;
+        Transform root;
+        GUIStyle title, body, key;
+
+        public bool UsingArty => arty;
+        public float RocketLeft => Mathf.Max(0f, rocketCd);
+        public float ArtyLeft => Mathf.Max(0f, artyCd);
+        public int ShotsLive { get { int n = 0; foreach (var s in shots) if (s.Live) n++; return n; } }
+        public int TargetsDown { get { int n = 0; foreach (var t in targets) if (t && t.Down) n++; return n; } }
+        public int TargetCount => targets.Count;
+        public int LastExplosions { get; private set; }
+
+        void Start()
+        {
+            if (!Mech) Mech = GetComponent<SoMech>();
+            if (!View && Mech) View = Mech.View;
+            root = new GameObject("Bell-E fx").transform;
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Saw_barrel") sawBarrel = t;
+                else if (t.name == "Arty_barrel") artyBarrel = t;
+            }
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("BW_MRL_Rockets_") && int.TryParse(r.name.Substring(15), out int n) && n >= 1 && n <= 16) pods[n - 1] = r;
+            fxMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoftDot() };
+            lastPos = transform.position;
+            BuildFx();
+        }
+
+        void OnDestroy() { if (root) Destroy(root.gameObject); }
+
+        static Texture2D SoftDot()
+        {
+            var t = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(16f, 16f)) / 16f;
+                float a = Mathf.Clamp01(1f - d); a *= a * (3f - 2f * a);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+            t.Apply();
+            return t;
+        }
+
+        // ------------------------------------------------------------------ input and firing
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            var k = Keyboard.current; var m = Mouse.current;
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            bool can = Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy);
+            wasLocked = locked;
+            sawCd -= dt; sawAnim -= dt; rocketCd -= dt; artyCd -= dt; hitMark -= dt;
+            for (int i = 0; i < 16; i++) if (pods[i] && !pods[i].enabled && Time.time >= podBack[i]) pods[i].enabled = true;
+
+            if (Mech && Mech.Controlled)
+            {
+                if ((k != null && k.xKey.wasPressedThisFrame) || TestSwitch) { arty = !arty; TestSwitch = false; }
+                if ((k != null && k.bKey.wasPressedThisFrame) || TestTargets) { TestTargets = false; RebuildTargets(); }
+            }
+            if (can)
+            {
+                if ((TestSaw || m != null && m.leftButton.isPressed) && sawCd <= 0f) FireSaw();
+                if (TestHeavy || m != null && (m.rightButton.wasPressedThisFrame || m.rightButton.isPressed))
+                {
+                    if (arty) { if (artyCd <= 0f) FireArty(); }
+                    else if (rocketCd <= 0f && salvoLeft <= 0f) { salvoLeft = RocketSalvo; salvoT = 0f; rocketCd = RocketCooldown; PlayPose("Arty_Shot_U"); }
+                }
+            }
+            if (salvoLeft > 0f)
+            {
+                salvoT -= dt;
+                if (salvoT <= 0f) { FireRocket(); salvoLeft--; salvoT = RocketGap; }
+            }
+
+            // A warp (a new level) drops the target row at the new spot; B does it on demand.
+            if ((transform.position - lastPos).sqrMagnitude > 400f && !Mech.Dashing) rebuildAt = Time.time + 1.2f;
+            lastPos = transform.position;
+            if (rebuildAt > 0f && Time.time >= rebuildAt) { rebuildAt = -1f; RebuildTargets(); }
+
+            Step(dt);
+            TickFx(dt);
+        }
+
+        Vector3 AimPoint()
+        {
+            var o = View.position;
+            var f = View.forward;
+            float ahead = Mathf.Max(0f, Vector3.Dot(transform.position + Vector3.up * 2f - o, f));
+            o += f * ahead;
+            return Physics.Raycast(o, f, out var h, 600f, Mask, QueryTriggerInteraction.Ignore) ? h.point : o + f * 400f;
+        }
+
+        void PlayPose(string clip)
+        {
+            if (Mech.Standing) Mech.Drive.Once(clip, "Idle_1", 0.1f, true);
+        }
+
+        Vector3 Spread(Vector3 d, float deg)
+        {
+            if (deg <= 0f) return d;
+            return Quaternion.AngleAxis(Random.Range(0f, 360f), d) * Quaternion.AngleAxis(Random.Range(0f, deg), Vector3.Cross(d, Vector3.up).sqrMagnitude > 0.01f ? Vector3.Cross(d, Vector3.up) : Vector3.right) * d;
+        }
+
+        void FireSaw()
+        {
+            sawCd = 1f / SawRate;
+            Mech.FaceUntil = Time.time + 0.5f;
+            if (sawAnim <= 0f) { sawAnim = 1.4f; PlayPose("SAW_Shot"); }
+            var from = sawBarrel ? sawBarrel.position : transform.position + Vector3.up * 2f;
+            var aim = AimPoint();
+            var d = (aim - from); d = d.sqrMagnitude < 9f ? View.forward : d.normalized;
+            from += d * 0.6f;
+            Launch(Kind.Bullet, from, Spread(d, SawSpread), SawSpeed, 1.3f);
+            Flash(from, new Color(1f, 0.85f, 0.4f), 0.25f, 3f, 0.06f);
+            var ch = View ? View.GetComponent<SoChaseCam>() : null;
+            if (ch) { ch.Punch(0.25f, Random.Range(-0.15f, 0.15f)); ch.Shake(0.07f, 0.06f); }
+        }
+
+        void FireRocket()
+        {
+            Mech.FaceUntil = Time.time + 0.6f;
+            int i = podIdx; podIdx = (podIdx + 1) % 16;
+            Vector3 from = pods[i] ? pods[i].bounds.center : transform.position + Vector3.up * 3f;
+            if (pods[i]) { pods[i].enabled = false; podBack[i] = Time.time + RocketCooldown; }
+            var aim = AimPoint();
+            var d = aim - from; d = d.sqrMagnitude < 16f ? View.forward : d.normalized;
+            from += d * 0.9f;
+            Launch(Kind.Rocket, from, Spread(d, 2.2f), RocketStart, 4f);
+            Flash(from, new Color(1f, 0.6f, 0.2f), 0.6f, 5f, 0.12f);
+            var ch = View ? View.GetComponent<SoChaseCam>() : null;
+            if (ch) { ch.Punch(0.8f, Random.Range(-0.3f, 0.3f)); ch.Shake(0.18f, 0.12f); ch.Fov(2f, 0.2f); }
+        }
+
+        void FireArty()
+        {
+            artyCd = ArtyCooldown;
+            Mech.FaceUntil = Time.time + 0.9f;
+            PlayPose("Arty_Shot_F");
+            var from = artyBarrel ? artyBarrel.position : transform.position + Vector3.up * 3f;
+            var aim = AimPoint();
+            var to = aim - from;
+            float flat = new Vector3(to.x, 0f, to.z).magnitude;
+            float t = Mathf.Clamp(flat / 70f, 0.5f, 2.4f);
+            // Ballistic lob that lands on the aim point after t seconds under ArtyGravity.
+            var v = new Vector3(to.x / t, to.y / t + 0.5f * ArtyGravity * t, to.z / t);
+            Launch(Kind.Shell, from + v.normalized * 1.5f, v.normalized, v.magnitude, 6f);
+            Flash(from + v.normalized * 1.5f, new Color(1f, 0.7f, 0.3f), 2.4f, 10f, 0.25f);
+            var ch = View ? View.GetComponent<SoChaseCam>() : null;
+            if (ch) { ch.Punch(3.2f, 0f); ch.Shake(0.55f, 0.35f); ch.Fov(7f, 0.4f); }
+        }
+
+        // ------------------------------------------------------------------ projectiles
+
+        Shot Launch(Kind kind, Vector3 pos, Vector3 dir, float speed, float life)
+        {
+            var s = free[(int)kind].Count > 0 ? free[(int)kind].Pop() : MakeShot(kind);
+            if (s == null) return null;
+            s.Pos = pos; s.Dir = dir.normalized; s.Speed = speed; s.Vel = s.Dir * speed; s.Life = life; s.Live = true;
+            s.Go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(s.Dir));
+            s.Go.SetActive(true);
+            if (s.Trail) s.Trail.Clear();
+            return s;
+        }
+
+        Shot MakeShot(Kind kind)
+        {
+            if (shots.Count >= PoolShots) return null;
+            var prefab = kind == Kind.Bullet ? BulletPrefab : kind == Kind.Rocket ? RocketPrefab : ShellPrefab;
+            var go = new GameObject(kind + " shot");
+            go.transform.SetParent(root, false);
+            go.layer = 2;
+            if (prefab)
+            {
+                var v = Instantiate(prefab, go.transform);
+                v.transform.localPosition = Vector3.zero;
+                v.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);   // the pack's meshes point up their local Y
+                v.transform.localScale = Vector3.one * (kind == Kind.Bullet ? 4f : kind == Kind.Rocket ? 0.8f : 1.2f);
+                foreach (var c in v.GetComponentsInChildren<Collider>()) Destroy(c);
+                foreach (var t in v.GetComponentsInChildren<Transform>()) t.gameObject.layer = 2;
+            }
+            var tr = go.AddComponent<TrailRenderer>();
+            tr.material = fxMat;
+            tr.time = kind == Kind.Bullet ? 0.12f : kind == Kind.Rocket ? 0.6f : 0.9f;
+            tr.widthMultiplier = kind == Kind.Bullet ? 0.18f : kind == Kind.Rocket ? 0.5f : 0.7f;
+            var g = new Gradient();
+            var c0 = kind == Kind.Bullet ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.55f, 0.2f);
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(c0, 0.25f), new GradientColorKey(c0 * 0.4f, 1f) },
+                      new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            tr.colorGradient = g;
+            tr.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+            tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var s = new Shot { Go = go, Trail = tr, Kind = kind, Radius = kind == Kind.Bullet ? 0.12f : kind == Kind.Rocket ? 0.35f : 0.5f };
+            go.SetActive(false);
+            shots.Add(s);
+            return s;
+        }
+
+        void Step(float dt)
+        {
+            for (int i = 0; i < shots.Count; i++)
+            {
+                var s = shots[i];
+                if (!s.Live) continue;
+                if (s.Kind == Kind.Rocket) { s.Speed = Mathf.Min(RocketTop, s.Speed + RocketAccel * dt); s.Vel = s.Dir * s.Speed; }
+                else if (s.Kind == Kind.Shell) s.Vel += Vector3.down * ArtyGravity * dt;
+                var step = s.Vel * dt;
+                float len = step.magnitude;
+                s.Life -= dt;
+                if (len > 0f && Physics.SphereCast(s.Pos, s.Radius, step / len, out var h, len, Mask, QueryTriggerInteraction.Ignore))
+                {
+                    s.Pos = h.point + h.normal * 0.1f;
+                    Impact(s, h.point, h.normal, h.collider);
+                    continue;
+                }
+                s.Pos += step;
+                if (s.Life <= 0f) { Impact(s, s.Pos, Vector3.up, null); continue; }
+                var t = s.Go.transform;
+                t.position = s.Pos;
+                if (s.Vel.sqrMagnitude > 0.01f) t.rotation = Quaternion.LookRotation(s.Vel);
+            }
+        }
+
+        void Impact(Shot s, Vector3 at, Vector3 n, Collider col)
+        {
+            Recycle(s);
+            switch (s.Kind)
+            {
+                case Kind.Bullet:
+                    if (col == null) return;   // timed out in the air
+                    Spark(at + n * 0.1f, 0.5f);
+                    Hurt(col, SawDamage, at, s.Vel.normalized * 4f);
+                    break;
+                case Kind.Rocket: Explode(at + n * 0.3f, RocketRadius, RocketDamage, 0.35f); break;
+                case Kind.Shell: Explode(at + n * 0.3f, ArtyRadius, ArtyDamage, 0.9f); break;
+            }
+        }
+
+        void Recycle(Shot s) { s.Live = false; s.Go.SetActive(false); free[(int)s.Kind].Push(s); }
+
+        void Hurt(Collider col, float dmg, Vector3 at, Vector3 push)
+        {
+            var t = col.GetComponentInParent<SoTarget>();
+            if (t)
+            {
+                t.Hit(dmg, at, push);
+                hitMark = 0.18f;
+                nums[numAt++ % nums.Length] = new Num { At = at, T = Time.time, Amount = dmg };
+            }
+            else if (col.attachedRigidbody) col.attachedRigidbody.AddForceAtPosition(push * 4f, at, ForceMode.Impulse);
+        }
+
+        readonly Collider[] overlap = new Collider[64];
+        readonly HashSet<SoTarget> hitOnce = new HashSet<SoTarget>();
+
+        void Explode(Vector3 at, float radius, float dmg, float shake)
+        {
+            LastExplosions++;
+            Flash(at, new Color(1f, 0.55f, 0.15f), radius, radius * 3f, 0.45f, true);
+            hitOnce.Clear();
+            int n = Physics.OverlapSphereNonAlloc(at, radius, overlap, Mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = overlap[i];
+                var t = c.GetComponentInParent<SoTarget>();
+                var p = c.ClosestPoint(at);
+                float f = 1f - Mathf.Clamp01(Vector3.Distance(p, at) / radius) * 0.6f;
+                var dir = (c.bounds.center - at).normalized;
+                if (t) { if (hitOnce.Add(t)) { t.Hit(dmg * f, p, dir * 14f * f + Vector3.up * 5f * f); hitMark = 0.25f; nums[numAt++ % nums.Length] = new Num { At = t.transform.position + Vector3.up * 3f, T = Time.time, Amount = dmg * f }; } }
+                else if (c.attachedRigidbody) c.attachedRigidbody.AddExplosionForce(900f * f, at, radius, 0.5f, ForceMode.Impulse);
+            }
+            var ch = View ? View.GetComponent<SoChaseCam>() : null;
+            if (ch)
+            {
+                float d = Vector3.Distance(View.position, at);
+                float k = Mathf.Clamp01(1f - d / (radius * 8f));
+                if (k > 0f) { ch.Shake(shake * k * 1.4f, 0.35f); ch.Punch(shake * k * 1.5f, 0f); }
+            }
+        }
+
+        // ------------------------------------------------------------------ pooled flashes and particles
+
+        void BuildFx()
+        {
+            for (int i = 0; i < PoolFx; i++)
+            {
+                var go = new GameObject("fx"); go.SetActive(false);
+                go.transform.SetParent(root, false);
+                var fx = new Fx { Go = go };
+                fx.Fire = MakePs(go.transform, "fire", false);
+                fx.Sparks = MakePs(go.transform, "sparks", true);
+                var lg = new GameObject("light"); lg.transform.SetParent(go.transform, false);
+                fx.Light = lg.AddComponent<Light>(); fx.Light.type = LightType.Point; fx.Light.shadows = LightShadows.None;
+                fxs.Add(fx);
+            }
+        }
+
+        ParticleSystem MakePs(Transform parent, string name, bool sparks)
+        {
+            var go = new GameObject(name); go.SetActive(false);
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.playOnAwake = false; main.loop = false; main.duration = 0.5f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.maxParticles = 64;
+            var em = ps.emission; em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(sparks ? 28 : 18)) });
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = sparks ? 0.2f : 0.5f;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            if (sparks)
+            {
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.7f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(8f, 26f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.3f);
+                main.gravityModifier = 1.6f;
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.95f, 0.6f), new Color(1f, 0.5f, 0.15f));
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.4f, 0.1f), 1f) },
+                          new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            }
+            else
+            {
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.2f, 0.55f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(1f, 6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.6f, 3.4f);
+                main.gravityModifier = -0.15f;
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.35f, 0.1f));
+                g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.95f, 0.7f), 0f), new GradientColorKey(new Color(0.6f, 0.15f, 0.05f), 1f) },
+                          new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.7f, 0.4f), new GradientAlphaKey(0f, 1f) });
+                var sz = ps.sizeOverLifetime; sz.enabled = true;
+                sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.7f)));
+            }
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = fxMat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (sparks) { r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.04f; r.lengthScale = 2f; }
+            return ps;
+        }
+
+        void Spark(Vector3 at, float size) => Flash(at, new Color(1f, 0.8f, 0.4f), size, 2.5f, 0.07f, false);
+
+        // size: radius-ish in metres; reach: light range; life: how long the light holds.
+        void Flash(Vector3 at, Color c, float size, float reach, float life, bool big = false)
+        {
+            var fx = fxs[fxAt++ % fxs.Count];
+            fx.Go.transform.position = at; fx.Go.transform.localScale = Vector3.one * Mathf.Max(0.15f, size * (big ? 0.55f : 0.5f));
+            fx.Go.SetActive(true);
+            fx.Fire.gameObject.SetActive(big || size > 0.3f); fx.Sparks.gameObject.SetActive(true);
+            if (fx.Fire.gameObject.activeSelf) { fx.Fire.Clear(); fx.Fire.Play(); }
+            fx.Sparks.Clear(); fx.Sparks.Play();
+            fx.Light.color = c; fx.Light.range = reach * 1.6f; fx.Peak = big ? 10f : 4f; fx.Light.intensity = fx.Peak;
+            fx.T = 0f; fx.Life = Mathf.Max(life, big ? 0.6f : 0.25f);
+        }
+
+        void TickFx(float dt)
+        {
+            foreach (var fx in fxs)
+            {
+                if (!fx.Go.activeSelf) continue;
+                fx.T += dt;
+                float k = 1f - fx.T / 0.28f;
+                fx.Light.intensity = fx.Peak * Mathf.Clamp01(k) * Mathf.Clamp01(k);
+                if (fx.T >= fx.Life + 0.5f) fx.Go.SetActive(false);
+            }
+        }
+
+        // ------------------------------------------------------------------ target dummies
+
+        void RebuildTargets()
+        {
+            foreach (var t in targets) if (t) Destroy(t.gameObject);
+            targets.Clear();
+            if (Mech.Move == SoMove.Fly) return;
+            float yaw = View ? View.eulerAngles.y : transform.eulerAngles.y;
+            var basis = Quaternion.Euler(0f, yaw, 0f);
+            if (!targetMat)
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Lit");
+                targetMat = new Material(sh ? sh : Shader.Find("Sprites/Default")) { color = new Color(0.9f, 0.25f, 0.3f) };
+            }
+            float[] dist = { 24f, 34f, 34f, 46f, 46f, 60f };
+            float[] side = { 0f, -9f, 9f, -18f, 18f, 0f };
+            for (int i = 0; i < dist.Length; i++)
+            {
+                var p = transform.position + basis * new Vector3(side[i], 0f, dist[i]);
+                if (!Physics.Raycast(p + Vector3.up * 40f, Vector3.down, out var h, 120f, Mask, QueryTriggerInteraction.Ignore)) continue;
+                var go = new GameObject("Target");
+                go.transform.position = h.point; go.transform.rotation = Quaternion.Euler(0f, yaw + 180f, 0f);
+                var t = go.AddComponent<SoTarget>(); t.Build(targetMat, i == 5 ? 2.0f : 1f);
+                targets.Add(t);
+            }
+        }
+
+        // ------------------------------------------------------------------ panel
+
+        static readonly Color Back = new Color(0.04f, 0.05f, 0.09f, 0.82f);
+
+        void OnGUI()
+        {
+            if (!Mech) return;
+            if (title == null)
+            {
+                title = new GUIStyle(GUI.skin.label) { fontSize = 20, richText = true, fontStyle = FontStyle.Bold };
+                body = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true };
+                key = new GUIStyle(body) { fontStyle = FontStyle.Bold };
+            }
+            float s = Mathf.Max(1f, Screen.height / 1080f);
+            var saved = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            float sw = Screen.width / s, sh = Screen.height / s;
+
+            // crosshair and hit tick
+            var c = new Vector2(sw * 0.5f, sh * 0.5f);
+            var cc = hitMark > 0f ? new Color(1f, 0.31f, 0.6f, 1f) : new Color(1f, 1f, 1f, 0.55f);
+            float gap = hitMark > 0f ? 10f : 6f;
+            Bar(new Rect(c.x - gap - 9f, c.y - 1f, 9f, 2f), cc); Bar(new Rect(c.x + gap, c.y - 1f, 9f, 2f), cc);
+            Bar(new Rect(c.x - 1f, c.y - gap - 9f, 2f, 9f), cc); Bar(new Rect(c.x - 1f, c.y + gap, 2f, 9f), cc);
+
+            // damage numbers
+            var cam = Camera.main;
+            if (cam)
+                for (int i = 0; i < nums.Length; i++)
+                {
+                    float a = Time.time - nums[i].T;
+                    if (nums[i].T <= 0f || a > 0.9f) continue;
+                    var sp = cam.WorldToScreenPoint(nums[i].At + Vector3.up * a * 2f);
+                    if (sp.z <= 0f) continue;
+                    var col = new Color(1f, 0.31f, 0.6f, 1f - a / 0.9f);
+                    var old = GUI.color; GUI.color = col;
+                    GUI.Label(new Rect(sp.x / s - 30f, (Screen.height - sp.y) / s - 10f, 60f, 24f), Mathf.RoundToInt(nums[i].Amount).ToString(), key);
+                    GUI.color = old;
+                }
+
+            if (ShowPanel && (!Mech || Mech.Controlled))
+            {
+                const float w = 330f;
+                float h = 292f;
+                var r = new Rect(sw - w - 20f, sh - h - 20f, w, h);
+                GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Back, 0, 0);
+                GUILayout.BeginArea(new Rect(r.x + 12f, r.y + 8f, w - 24f, h - 16f));
+                GUILayout.Label("<color=#ff4f9a>Bell-E</color>  <size=13><color=#9aa3b8>FRAME  ·  Breaker feel</color></size>", title);
+                Line("Mouse L", "Saw gun (hold)");
+                Line("Mouse R", arty ? "Artillery lob" : "Rocket salvo (hold)");
+                Line("X", "Switch: <color=#ffffff>" + (arty ? "ARTILLERY" : "ROCKETS") + "</color>");
+                Line("Q / Ctrl", "Dash (air dash once)");
+                Line("Space", "Jump; again in air: jet");
+                Line("Shift", "Creep   <color=#9aa3b8>V melee  B targets</color>");
+                GUILayout.Space(4);
+                Meter("DASH", Mech.DashLeft, Mech.DashCooldown);
+                Meter("JET", Mech.JetLeft, Mech.JetCooldown);
+                Meter(arty ? "ARTY" : "RKTS", arty ? ArtyLeft : RocketLeft, arty ? ArtyCooldown : RocketCooldown);
+                GUILayout.EndArea();
+            }
+            GUI.matrix = saved;
+        }
+
+        static void Bar(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = o; }
+
+        void Line(string k, string v)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<color=#5cf2ff>" + k + "</color>", key, GUILayout.Width(86));
+            GUILayout.Label("<color=#d8e0f2>" + v + "</color>", body);
+            GUILayout.EndHorizontal();
+        }
+
+        void Meter(string label, float left, float total)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<color=#9aa3b8>" + label + "</color>", body, GUILayout.Width(50));
+            var r = GUILayoutUtility.GetRect(200f, 10f);
+            r.y += 5f; r.height = 8f;
+            Bar(r, new Color(1f, 1f, 1f, 0.12f));
+            float f = total <= 0f ? 1f : 1f - Mathf.Clamp01(left / total);
+            r.width *= f;
+            Bar(r, f >= 1f ? new Color(0.36f, 0.95f, 1f, 1f) : new Color(1f, 0.31f, 0.6f, 1f));
+            GUILayout.EndHorizontal();
+        }
+    }
+
+    // A shootable dummy: a post with a bullseye. It flashes when hit, shoves back, falls over when its health runs out and stands up again.
+    public class SoTarget : MonoBehaviour
+    {
+        public float Health = 150f, Max = 150f;
+        public bool Down { get; private set; }
+        Renderer[] rends;
+        float flash, downT;
+        Vector3 vel; float tilt;
+        Quaternion upRot;
+        Vector3 home;
+
+        public void Build(Material m, float size)
+        {
+            var post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            post.transform.SetParent(transform, false);
+            post.transform.localScale = new Vector3(2.2f * size, 2f * size, 2.2f * size);
+            post.transform.localPosition = new Vector3(0f, 2f * size, 0f);
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.transform.SetParent(transform, false);
+            head.transform.localScale = Vector3.one * 2.2f * size;
+            head.transform.localPosition = new Vector3(0f, 4.6f * size, 0f);
+            foreach (var r in GetComponentsInChildren<Renderer>()) r.sharedMaterial = m;
+            rends = GetComponentsInChildren<Renderer>();
+            Max = Health = 150f * size;
+            home = transform.position; upRot = transform.rotation;
+        }
+
+        public void Hit(float dmg, Vector3 at, Vector3 push)
+        {
+            if (Down) return;
+            Health -= dmg; flash = 0.12f;
+            vel += new Vector3(push.x, 0f, push.z) * 0.15f;
+            if (Health <= 0f) { Down = true; downT = 3.5f; vel = new Vector3(push.x, 0f, push.z).normalized * 3f; }
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (flash > 0f) flash -= dt;
+            var c = Down ? new Color(0.25f, 0.25f, 0.3f) : flash > 0f ? Color.white : Color.Lerp(new Color(0.9f, 0.25f, 0.3f), new Color(1f, 0.5f, 0.2f), 1f - Health / Max);
+            if (rends != null) foreach (var r in rends) if (r) r.material.color = c;
+            if (Down)
+            {
+                tilt = Mathf.MoveTowards(tilt, 85f, 260f * dt);
+                downT -= dt;
+                if (downT <= 0f) { Down = false; Health = Max; tilt = 0f; vel = Vector3.zero; transform.position = home; }
+            }
+            var axis = vel.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, vel.normalized) : Vector3.right;
+            transform.position += Vector3.ClampMagnitude(vel, 6f) * dt * (Down ? 0.4f : 0.6f);
+            vel = Vector3.Lerp(vel, Vector3.zero, 1f - Mathf.Exp(-3f * dt));
+            transform.rotation = Quaternion.AngleAxis(tilt, axis) * upRot;
+            if (!Down) transform.position = Vector3.MoveTowards(transform.position, home, 2f * dt);
+        }
+    }
+}

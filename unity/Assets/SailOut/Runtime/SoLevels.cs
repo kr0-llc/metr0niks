@@ -50,6 +50,7 @@ namespace SailOut
             Application.backgroundLoadingPriority = ThreadPriority.High;
             if (loaded.IsValid() && loaded.isLoaded) yield return SceneManager.UnloadSceneAsync(loaded);
             var lvl = Levels[i];
+            LightmapSettings.lightmaps = new LightmapData[0];   // lifted sections (SoBakedLight) append their own on load
             // A plain load (done at the end of the frame) rather than async: async loads of the big Gallery scenes
             // stalled in Play mode, and the HUD shows "loading..." for that frame anyway.
 #if UNITY_EDITOR

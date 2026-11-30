@@ -77,6 +77,16 @@ namespace Hardlight.Runtime.Mission
 
         public static bool Active(Raid r) => r != null && r.Spec != null && r.Spec.Kind == RaidKind.Liberation;
 
+        /// QA-4 (2026-11-30): the raid's screen layer shows only with the HUD up. An abandoned raid keeps State Playing, and a co-op HostLeft
+        /// leaves its raid behind; both go to the garage, where the camera markers stayed drawn. Null runner (tests): on. Tests can set it.
+        public System.Func<bool> HudShown;
+        bool HudOn => HudShown != null ? HudShown() : runner == null || (runner.Hud != null && runner.Hud.gameObject.activeInHierarchy);
+        /// The zone shows now: a live raid or a LIBERATED block (the ring); its screen layer (the stamp, the camera markers) also needs the HUD.
+        public static bool Shown(Raid r) => r != null && (r.State == RaidState.Playing || r.Liberated);
+        public static bool ScreenShown(Raid r, bool hudOn) => hudOn && Shown(r);
+        /// The zone's screen layer (the stamp and the camera markers) is drawn now (tests).
+        public bool CanvasShown => canvas != null && canvas.enabled;
+
         public void Init(HlRunner r, HlFeel f)
         {
             runner = r;
@@ -178,8 +188,8 @@ namespace Hardlight.Runtime.Mission
         {
             if (!ReferenceEquals(raid, bound)) Bind(raid);
             if (ring == null) return;
-            bool live = raid.State == RaidState.Playing || raid.Liberated;
-            ring.Go.SetActive(live); canvas.enabled = live;
+            bool live = Shown(raid);
+            ring.Go.SetActive(live); canvas.enabled = ScreenShown(raid, HudOn);   // QA-4: the markers never over the garage or the report
             if (!live) return;
             var c = new Vector3(raid.LibX, raid.LibY + LiberationLook.Lift, raid.LibZ);
             ring.SetRing(c, raid.LibR, raid.LibR * Mathf.Sqrt(Mathf.Clamp01(raid.LibFill)));   // the disc's area grows with the fill

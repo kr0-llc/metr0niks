@@ -210,6 +210,16 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ApprovalAfterALongFrame_IsTakenBeforeTheTimeout()   // QA-6: a cold launch's 12 s frame with the Welcome already in
+        {
+            ApprovalState a = ApprovalState.Waiting;
+            var (f, be) = Make(() => a);
+            f.JoinOnline("K7MP3Q"); Run(f, 2); Assert.AreEqual(FlowState.Working, f.State);
+            a = ApprovalState.Approved; t += 12; f.Update();   // one frame, 12 s long
+            Assert.AreEqual(FlowState.Done, f.State);
+        }
+
+        [Test]
         public void ApprovalTimeout_RetriesTheJoin()
         {
             var (f, be) = Make(() => ApprovalState.Waiting);
