@@ -10,8 +10,8 @@
   "sync": {
     "server": "Claude Code Remote",
     "tool": "fire_trigger",
-    "trigger_id": "trig_01Q4Egb9H3kUUKzwZPLTuvGh",
-    "name": "Metr0niks Review Desk sync (button)"
+    "trigger_id": "trig_019KHxQp6W2MEGjLK7NJ8t2H",
+    "name": "Metr0niks Review Desk sync - KEEP"
   },
   "_models_retired": "Superseded models the desk stops showing and serving (paths under art/; the files stay in the repo). A sync removes them from the published version. Add a path here to free room; remove it to show the model again.",
   "models_retired": [
