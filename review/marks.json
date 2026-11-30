@@ -6086,7 +6086,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "3fb0dede",
       "at": "2026-11-30T18:25:51.809Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; built Convoy part folded into the GDD, other missions in design/backlog.md."
     },
     "dec-tdd-d55": {
       "mark": "reject",
@@ -6195,7 +6196,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "f4a75e5e",
       "at": "2026-11-30T18:00:51.023Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/sailout/canon/ads (all 24 + contact sheet), spec status canon, CANON.md rebuilt."
     },
     "q-breaker-item-mesh-brief": {
       "mark": "Change the budgets (note)",
@@ -6204,7 +6206,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "3e38b97b",
       "at": "2026-11-30T18:29:53.754Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded; items stay basic shapes; new item meshes a deprioritized backlog row."
     },
     "q-d1-polish-calls": {
       "mark": "answered",
@@ -6213,7 +6216,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "9dcf189b",
       "at": "2026-11-30T18:33:27.970Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded; credits add Spooky Johnson and Y-Hat; UNKNOWN STOP replaces REST STOP; Relink back at a cheap price (GDD-D233), a backlog slice not yet built."
     },
     "q-unknown-stop-powers-pruned": {
       "mark": "Keep the four",
@@ -6222,7 +6226,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "3ba1d4e7",
       "at": "2026-11-30T18:31:14.913Z",
-      "done": false
+      "done": true,
+      "done_note": "GDD-D233: Chapel offers 3 of Still Water, Glass, Swarm, Overdrive, Quick Feet; Defector has Stolen plans again; built."
     },
     "text-2026-11-23-bazaar-goods": {
       "mark": "reject",
@@ -6231,7 +6236,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "de01ac16",
       "at": "2026-11-30T18:02:50.115Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to content/text/_retired/."
     },
     "text-2026-11-23-chapel-vows": {
       "mark": "change",
@@ -6240,7 +6246,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "a6a8c670",
       "at": "2026-11-30T18:06:58.066Z",
-      "done": false
+      "done": true,
+      "done_note": "Revised: lore line plus icon stat rows; vow cards in game render them (VowCardFace)."
     },
     "text-2026-11-23-convoy-radio": {
       "mark": "change",
@@ -6249,7 +6256,8 @@
       "submission": "sub-20261130183352-641",
       "rev": "f1bdb136",
       "at": "2026-11-30T18:25:02.374Z",
-      "done": false
+      "done": true,
+      "done_note": "Revised: five one-sentence beats, one line per 6 s at most; other beats silent."
     }
   }
 }

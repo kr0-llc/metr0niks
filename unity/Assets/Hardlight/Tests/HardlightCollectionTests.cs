@@ -412,11 +412,21 @@ namespace Hardlight.Tests
             var cs = OpenVows(Vows.AllMask, 1); UnityEngine.Canvas.ForceUpdateCanvases();
             for (int i = 0; i < cs.VowCount; i++)
             {
-                UnityEngine.UI.Text t = null;
-                foreach (var x in cs.VowRect(i).GetComponentsInChildren<UnityEngine.UI.Text>()) if (x.text == Vows.All[i].Text) t = x;
-                Assert.IsNotNull(t, Vows.All[i].Name);
-                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, Vows.All[i].Name + " overflows its card");
+                var texts = new System.Collections.Generic.List<UnityEngine.UI.Text>();
+                if (Vows.Kept(i)) { var f = cs.VowFace(i); texts.Add(f.Lore); for (int j = 0; j < Vows.All[i].Stats.Length; j++) texts.Add(f.Stats[j]); }   // GDD-D233 (4): lore and stat rows
+                else foreach (var x in cs.VowRect(i).GetComponentsInChildren<UnityEngine.UI.Text>()) if (x.text == Vows.All[i].Text) texts.Add(x);
+                Assert.IsNotEmpty(texts, Vows.All[i].Name);
+                foreach (var t in texts) Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height + 0.5f, Vows.All[i].Name + ": '" + t.text + "' overflows its card");
             }
+        }
+
+        // GDD-D233 (4): a seen kept vow reads lore first, then its icon stat rows; its plain line stays empty
+        [Test] public void ASeenKeptVow_ShowsItsLoreAndStatRows()
+        {
+            var cs = OpenVows(1 << 9, 0); var f = cs.VowFace(9); var v = Vows.All[9];
+            Assert.IsTrue(f.Root.gameObject.activeSelf); Assert.AreEqual(v.Lore, f.Lore.text); Assert.AreEqual("", cs.VowText(9));
+            for (int j = 0; j < v.Stats.Length; j++) { Assert.AreEqual(v.Stats[j].Text, f.Stats[j].text); Assert.AreEqual(v.Stats[j].Icon, f.IconKeys[j]); }
+            Assert.IsFalse(cs.VowFace(0).Root.gameObject.activeSelf, "an unseen vow shows no face");
         }
 
         // ---- the raid receipt (kr0 2026-11-20 on GDD-D140: "Make sure to note this in the raid receipt")

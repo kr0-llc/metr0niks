@@ -81,7 +81,7 @@ namespace SailOut
 
         void OnDestroy() { if (root) Destroy(root.gameObject); }
 
-        static Texture2D SoftDot()
+        public static Texture2D SoftDot()
         {
             var t = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
@@ -319,7 +319,7 @@ namespace SailOut
                 var p = c.ClosestPoint(at);
                 float f = 1f - Mathf.Clamp01(Vector3.Distance(p, at) / radius) * 0.6f;
                 var dir = (c.bounds.center - at).normalized;
-                if (t) { if (hitOnce.Add(t)) { t.Hit(dmg * f, p, dir * 14f * f + Vector3.up * 5f * f); hitMark = 0.25f; nums[numAt++ % nums.Length] = new Num { At = t.transform.position + Vector3.up * 3f, T = Time.time, Amount = dmg * f }; } }
+                if (t) { if (hitOnce.Add(t)) { if (View) { var hc = View.GetComponent<SoChaseCam>(); if (hc) hc.Hold(dmg > 60f ? 0.06f : 0.03f); } t.Hit(dmg * f, p, dir * 14f * f + Vector3.up * 5f * f); hitMark = 0.25f; nums[numAt++ % nums.Length] = new Num { At = t.transform.position + Vector3.up * 3f, T = Time.time, Amount = dmg * f }; } }
                 else if (c.attachedRigidbody) c.attachedRigidbody.AddExplosionForce(900f * f, at, radius, 0.5f, ForceMode.Impulse);
             }
             var ch = View ? View.GetComponent<SoChaseCam>() : null;
@@ -489,7 +489,7 @@ namespace SailOut
             if (ShowPanel && (!Mech || Mech.Controlled))
             {
                 const float w = 330f;
-                float h = 292f;
+                float h = 312f;
                 var r = new Rect(sw - w - 20f, sh - h - 20f, w, h);
                 GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Back, 0, 0);
                 GUILayout.BeginArea(new Rect(r.x + 12f, r.y + 8f, w - 24f, h - 16f));
@@ -497,9 +497,10 @@ namespace SailOut
                 Line("Mouse L", "Saw gun (hold)");
                 Line("Mouse R", arty ? "Artillery lob" : "Rocket salvo (hold)");
                 Line("X", "Switch: <color=#ffffff>" + (arty ? "ARTILLERY" : "ROCKETS") + "</color>");
-                Line("Q / Ctrl", "Dash (air dash once)");
-                Line("Space", "Jump; again in air: jet");
-                Line("Shift", "Creep   <color=#9aa3b8>V melee  B targets</color>");
+                Line("Q / Ctrl", "Ground dash");
+                Line("Space", "Jump; again: jet");
+                Line("Shift", "Run; in air: air dash");
+                Line("V / B", "Melee / new targets");
                 GUILayout.Space(4);
                 Meter("DASH", Mech.DashLeft, Mech.DashCooldown);
                 Meter("JET", Mech.JetLeft, Mech.JetCooldown);

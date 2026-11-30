@@ -9,7 +9,12 @@ namespace Hardlight.Runtime.Ui
 {
     // The Krew's race radio (GDD-D169 (6), Convoy fun rounds 1 and 1b): the IMPOUND race said, not only shown. Its own beats, said-mask and lines file
     // (Resources/Text/krew-race-comms.json), shown through the Krew comms card's one outside entry point (CommsCard.Say), so CommsBeat's byte enum
-    // and 32-bit said-mask stay as they are. The queue: one line every 3 s at most, Dao's lines first, any other line waiting more than 4 s dropped.
+    // and 32-bit said-mask stay as they are. The queue: one line every RaceQueue.Gap s at most and only on a card that has been clear for
+    // RaceQueue.Quiet s, Dao's lines first, any other line waiting more than RaceQueue.MaxWait s dropped.
+    // kr0 2026-11-30 (Review Desk, convoy radio: "they are so short they don't really read well. make sure they are clear. reduce number. we
+    // don't want to spam either."): five race slots speak, one full-sentence line each (no variant pool): ClockStart, Left30, ClampBolted,
+    // and StopClear (the loss screen says the truck was impounded); Delivered is CommsBeat.ConvoyDelivered's line (Comms.cs). Every other beat stays in the enum (its byte and
+    // said-mask bit never move) but has no words, so it never reaches the card (RaceLines.Speaks).
     // View only: it reads sim events and polls the raid, and never writes a rule (TDD-D16).
     public enum RaceBeat : byte
     {
@@ -24,42 +29,33 @@ namespace Hardlight.Runtime.Ui
 
     public static class RaceLines
     {
-        // Plain fallback words (the lore-writer's critic picks, content/text/_proposed/2026-11-23-convoy-radio.yaml, status proposed until kr0
-        // accepts them). Apostrophes are fine (the HUD letter font, Patrick Hand SC, has them; e6796223); the fork's line now names checkpoint 2
-        // (GDD-D183). The 1b gate, deck and quay calls and the depot line have no draft yet: plain words from the plan, never lore beyond LORE-D12.
-        /// <summary>The beat a fired hazard's kind calls: a pour's floor, a sweep's arm (a drop waits for its kills: HazardCrush on its end; burst and live have no record).</summary>
+        // The lore-writer's revision (content/text/_proposed/2026-11-23-convoy-radio.yaml, 2026-11-30, status proposed until kr0 accepts it):
+        // one clear sentence per kept slot, saying what happened and what to do. Apostrophes are fine (the HUD letter font has them).
+        /// <summary>The beat a fired hazard's kind calls: a pour's floor, a sweep's arm (a drop waits for its kills: HazardCrush on its end; burst and live have no record).
+        /// Those beats are silent since 2026-11-30 (no words); the mapping stays for the picker.</summary>
         public static RaceBeat FireBeat(HazardKind k) => k == HazardKind.Sweep ? RaceBeat.HazardSwing : k == HazardKind.Drop ? RaceBeat.HazardCrush : RaceBeat.HazardPour;
+
+        /// The five race beats that speak (kr0 2026-11-30: "reduce number"). Overtime, ClampOff, Armour25, Dock, LastLoad, the dock's gate, deck and
+        /// quay calls, the depot line, the hazard, door and runner calls are cut: the HUD's own clock, clamp bar, tells and markers carry them.
+        public static readonly RaceBeat[] Speaking = { RaceBeat.ClockStart, RaceBeat.Left30, RaceBeat.ClampBolted, RaceBeat.StopClear };
+        public static bool Speaks(RaceBeat b) => Array.IndexOf(Speaking, b) >= 0;
 
         public static string[] For(RaceBeat b)
         {
             switch (b)
             {
-                case RaceBeat.ClockStart: return new[] { "Clock is running. Move the truck.", "Clock is on. State impounds it at zero.", "Impound clock live. Clear stops for time." };
-                case RaceBeat.Left30: return new[] { "Thirty seconds. Do the math.", "Half a minute. Stops add time.", "Thirty left. Find a stop." };
-                case RaceBeat.Overtime: return new[] { "Zero. Overtime. Stay near the truck.", "Clock is out. Stay close, hold position.", "Overtime. Don't leave the truck." };
-                case RaceBeat.ClampBolted: return new[] { "Clamp on the truck. Shoot it off.", "They bolted a clamp. Break it.", "Truck is clamped. Fire at the clamp." };
-                case RaceBeat.ClampOff: return new[] { "Clamp is gone. Truck is free.", "Clean shot. Truck is rolling again.", "Clamp off. Don't let another on." };
-                case RaceBeat.StopClear: return new[] { "Stop cleared. Time added.", "Clean. Clock is up. Keep moving.", "Stop is ours. Clock grows. Go." };
-                case RaceBeat.DockGateWest: return new[] { "West gate, they're coming in." };
-                case RaceBeat.DockGateEast: return new[] { "East gate, they're coming in." };
-                case RaceBeat.CraneDeck: return new[] { "Crane deck over the truck. Jet up." };
-                case RaceBeat.QuayApproach: return new[] { "Quay coming up. Dock is close." };
-                case RaceBeat.Depot: return new[] { "State mech cores. Get them to my fixers." };
-                case RaceBeat.Armour25: return new[] { "Truck at a quarter. That's my cargo.", "Quarter armour. Cargo isn't free.", "That truck is twenty-five percent truck." };
-                case RaceBeat.Dock: return new[] { "Dock is ahead. Nearly paid.", "Dock in sight. Don't dent it now.", "Reach the dock and I pay." };
-                case RaceBeat.LastLoad: return new[] { "Final crate. Hold the line.", "Last one aboard. Don't let them near.", "One load left. Then we're paid." };
-                case RaceBeat.HazardNear: return new[] { "Amber lamp. Shoot it when they bunch.", "Lit lamp ahead. Save it for a crowd." };
-                case RaceBeat.HazardPour: return new[] { "Slag is down. Stay out of it.", "Hot floor. Let them walk in." };
-                case RaceBeat.HazardCrush: return new[] { "Flattened. Good trade.", "That landed on them. Clean." };
-                case RaceBeat.DoorAhead: return new[] { "Door ahead, red lamp. They come out there.", "Red lamp is a door. Watch it." };
-                case RaceBeat.DoorSealed: return new[] { "Door sealed. One less way in.", "That door is shut for good." };
-                case RaceBeat.RunnerSeen: return new[] { "They're going for the truck!", "Runner! Truck's the target!" };
-                case RaceBeat.HazardSwing: return new[] { "Crane's swinging. Keep clear of the arm.", "Arm's coming round. Let it sweep them." };
+                case RaceBeat.ClockStart: return new[] { "The impound clock is running: three minutes to get the truck to the dock." };   // MissionTune.RaceStart is 180 s (test-pinned)
+                case RaceBeat.Left30: return new[] { "Thirty seconds left. Clear a stop to add time, or the State takes the truck." };
+                case RaceBeat.ClampBolted: return new[] { "A State clamp is bolted to the truck. Shoot the clamp off to free it." };
+                case RaceBeat.StopClear: return new[] { "Stop cleared and time added to the clock. Get the truck moving to the next one." };
                 default: return null;
             }
         }
 
-        public static KrewSpeaker Speaker(RaceBeat b) => b >= RaceBeat.Depot && b <= RaceBeat.LastLoad ? KrewSpeaker.Dao : b == RaceBeat.None ? KrewSpeaker.None : KrewSpeaker.Dz33;
+        /// A beat that goes up the moment the card can take it, past the queue's Gap: none now (the impound line was cut, kr0 2026-11-30).
+        public static bool Urgent(RaceBeat b) => false;
+
+        public static KrewSpeaker Speaker(RaceBeat b) => (b >= RaceBeat.Depot && b <= RaceBeat.LastLoad) ? KrewSpeaker.Dao : b == RaceBeat.None ? KrewSpeaker.None : KrewSpeaker.Dz33;
 
         /// Beats that can come again in a raid (each clamp, each stop, each surge), with a cooldown; the rest are once a raid.
         public static float Cooldown(RaceBeat b)
@@ -108,7 +104,8 @@ namespace Hardlight.Runtime.Ui
             {
                 if (l == null) continue;
                 if (!Enum.TryParse(l.@event ?? "", false, out RaceBeat b) || b == RaceBeat.None || !Enum.IsDefined(typeof(RaceBeat), b)) { if (!string.IsNullOrEmpty(l.@event)) w.Unknown.Add(l.@event); continue; }
-                var vs = new List<string>(); if (l.variants != null) foreach (var v in l.variants) if (!string.IsNullOrWhiteSpace(v)) vs.Add(v.Trim());
+                if (!RaceLines.Speaks(b)) continue;   // a cut slot stays silent even if an old file still names it
+                var vs = new List<string>(); if (l.variants != null) foreach (var v in l.variants) if (!string.IsNullOrWhiteSpace(v)) { vs.Add(v.Trim()); break; }   // one line per slot (kr0 2026-11-30)
                 if (vs.Count == 0) continue;
                 w.words[(int)b] = vs.ToArray(); var sp = Krew.Parse(l.speaker); w.who[(int)b] = sp != KrewSpeaker.None ? sp : RaceLines.Speaker(b);
                 w.FromFile = true;
@@ -139,14 +136,17 @@ namespace Hardlight.Runtime.Ui
     }
 
     // D169's queue: at most one line every Gap seconds; Dao's waiting lines go before anyone else's; a line from anyone else that has waited
-    // MaxWait seconds is dropped (the moment has passed). Fixed capacity, no allocation per frame.
+    // MaxWait seconds is dropped (the moment has passed). An urgent line (RaceLines.Urgent) skips the Gap. Fixed capacity, no allocation per frame.
+    // kr0 2026-11-30 ("we don't want to spam"): Gap 6 s (was 3) and the card must have been clear for Quiet s, so two cards never stack; MaxWait
+    // 8 s (was 4) so a clamp call that lands during another line still gets said once the card clears.
     public sealed class RaceQueue
     {
-        public const float Gap = 3f, MaxWait = 4f; public const int Capacity = 8;
+        public const float Gap = 6f, MaxWait = 8f, Quiet = 1.5f; public const int Capacity = 8;
         readonly RaceBeat[] beat = new RaceBeat[Capacity]; readonly float[] age = new float[Capacity]; int n;
         float since = Gap;
         public int Count => n;
         public RaceBeat Peek(int i) => i < n ? beat[i] : RaceBeat.None;
+        public bool HasUrgent { get { for (int i = 0; i < n; i++) if (RaceLines.Urgent(beat[i])) return true; return false; } }
 
         public void Push(RaceBeat b)
         {
@@ -161,8 +161,10 @@ namespace Hardlight.Runtime.Ui
         {
             since += dt;
             for (int i = n - 1; i >= 0; i--) { age[i] += dt; if (RaceLines.Speaker(beat[i]) != KrewSpeaker.Dao && age[i] > MaxWait) RemoveAt(i); }
-            if (n == 0 || since < Gap || !cardFree) return RaceBeat.None;
-            int pick = 0; for (int i = 0; i < n; i++) if (RaceLines.Speaker(beat[i]) == KrewSpeaker.Dao) { pick = i; break; }
+            if (n == 0 || !cardFree) return RaceBeat.None;
+            int urgent = -1; for (int i = 0; i < n; i++) if (RaceLines.Urgent(beat[i])) { urgent = i; break; }
+            if (urgent < 0 && since < Gap) return RaceBeat.None;
+            int pick = urgent >= 0 ? urgent : 0; if (urgent < 0) for (int i = 0; i < n; i++) if (RaceLines.Speaker(beat[i]) == KrewSpeaker.Dao) { pick = i; break; }
             var b = beat[pick]; RemoveAt(pick); since = 0f;
             return b;
         }
@@ -282,7 +284,7 @@ namespace Hardlight.Runtime.Ui
             if (r == null || r.Truck == null) return RaceBeat.None;
             Meet(r);
             var w = Picker.Watch(dt, r); if (Words.Has(w)) Queue.Push(w);
-            bool free = card == null || card.CanSay;
+            bool free = card == null || (card.CanSay && (Queue.HasUrgent || (card.SaidLine == null && card.QuietFor >= RaceQueue.Quiet)));   // never over or straight after another card (the impound may cut a race line short)
             var b = Queue.Step(dt, free);
             if (b == RaceBeat.None) return b;
             var line = Words.Line(b, r.Seed);

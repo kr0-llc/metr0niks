@@ -20,11 +20,11 @@ namespace SailOut.EditorTools
         public sealed class Look { public bool Fog; public FogMode Mode; public Color FogColor; public float Density, Start, End; public Material Sky; public AmbientMode Amb; public Color AmbSky, AmbEq, AmbGround; public float AmbI; public float ReflI; }
 
         // One subtree of a demo scene as a prefab with its lightmaps. Returns the prefab and the demo's look.
-        public static (GameObject prefab, Look look) Section(string scene, string subtree, string name) => Section(scene, new[] { subtree }, name, default, null);
+        public static (GameObject prefab, Look look) Section(string scene, string subtree, string name) => Section(scene, new[] { subtree }, name, default, null, null);
 
         // Several subtrees of one demo scene as one section. `clip` (in the demo's coordinates) drops the direct children of the
         // `clipped` subtrees whose bounds centre falls outside it: the demos hang ads and props a long way off.
-        public static (GameObject prefab, Look look) Section(string scene, string[] subtrees, string name, Rect clip, string[] clipped)
+        public static (GameObject prefab, Look look) Section(string scene, string[] subtrees, string name, Rect clip, string[] clipped, System.Action<GameObject> prep = null)
         {
             if (!AssetDatabase.IsValidFolder(SectionDir)) AssetDatabase.CreateFolder(SoSceneBuilder.LevelDir, "Sections");
             var sc = EditorSceneManager.OpenScene(Demos + scene + ".unity", OpenSceneMode.Single);
@@ -82,6 +82,23 @@ namespace SailOut.EditorTools
                 // the TopDown Wizard's zone triggers hide and show renderers that the merge below replaces
                 if (mb && (mb.GetType().Name.StartsWith("TDZone") || mb.GetType().Name == "TDScene")) mb.enabled = false;
             }
+            prep?.Invoke(go);
+            // Props whose floor was not lifted (they stood on a demo root left behind) float: with the other roots off, any small
+            // street prop with nothing solid within 1.2 m under it goes (visual critic 2026-11-30)
+            foreach (var r in sc.GetRootGameObjects()) if (r != go && !go.transform.IsChildOf(r.transform)) r.SetActive(false);
+            Physics.SyncTransforms();
+            int dropped = 0;
+            foreach (var holder in go.GetComponentsInChildren<Transform>(true).Where(t => t.name == "DECO_StreetDeco" || t.name == "DECO_Vegetation" || t.name == "DECO_ADS Deco").ToArray())
+                foreach (Transform prop in holder.Cast<Transform>().ToArray())
+                {
+                    var cs = prop.GetComponentsInChildren<Collider>(true); if (cs.Length == 0) continue;
+                    var b = cs[0].bounds; foreach (var c in cs) b.Encapsulate(c.bounds);
+                    if (b.size.magnitude > 8f) continue;   // big ad structures hang on purpose
+                    var own = new HashSet<Collider>(cs);
+                    var hits = Physics.RaycastAll(new Vector3(b.center.x, b.min.y + 0.05f, b.center.z), Vector3.down, 1.2f);
+                    if (!hits.Any(h => !own.Contains(h.collider))) { Object.DestroyImmediate(prop.gameObject); dropped++; }
+                }
+            if (dropped > 0) Debug.Log($"[SailOut] section {name}: {dropped} floating props dropped");
             int merged = Merge(go, name);
             Debug.Log($"[SailOut] section {name}: {merged} renderers merged");
             string path = $"{SectionDir}/{name}.prefab";
@@ -118,7 +135,18 @@ namespace SailOut.EditorTools
         public static SoLevel M1()
         {
             var low = Section("NeonScene01", "Low Town", "M1_LowTown");
-            var high = Section("NeonScene01", "High Town", "M1_HighTown");
+            // High Town's far fake towers that stand on the island or its road: the player ends up inside them
+            var island = new Rect(-90, -75, 170, 170);
+            var high = Section("NeonScene01", new[] { "High Town" }, "M1_HighTown", default, null, go =>
+            {
+                foreach (var far in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("FarFakeBuildings")).ToArray())
+                    foreach (Transform c in far.Cast<Transform>().ToArray())
+                    {
+                        var rs = c.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) continue;
+                        var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                        if (island.Overlaps(new Rect(b.min.x, b.min.z, b.size.x, b.size.z))) Object.DestroyImmediate(c.gameObject);
+                    }
+            });
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Apply(low.look);
             RenderSettings.ambientIntensity = 1f;   // the demo's 2 was tuned for its (lost) bake: at 2 the street reads as dusk, not night
@@ -133,6 +161,12 @@ namespace SailOut.EditorTools
             var ring = new Rect(-76, -60, 140, 140);
             RingRoad(root.transform, ring, -1f);
             Ground(root.transform, ring, -1.05f, 30f);   // just past the road; M2 joins the next section here
+            // the skyline stands on something: a dark city floor far past the districts (one plane, no collider gaps under towers)
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.name = "City floor"; floor.transform.SetParent(root.transform);
+            floor.transform.position = new Vector3(80f, -1.2f, 10f); floor.transform.localScale = new Vector3(80f, 1f, 80f);
+            var fm = AssetDatabase.LoadAssetAtPath<Material>(SoSceneBuilder.Root + "/Materials/SoCityFloor.mat");
+            if (!fm) { fm = new Material(Shader.Find("Universal Render Pipeline/Lit")); fm.SetColor("_BaseColor", new Color(0.035f, 0.035f, 0.05f)); fm.SetFloat("_Smoothness", 0.55f); AssetDatabase.CreateAsset(fm, SoSceneBuilder.Root + "/Materials/SoCityFloor.mat"); }
+            floor.GetComponent<Renderer>().sharedMaterial = fm; floor.isStatic = true;
             int lanes = Traffic(scene, root.transform, new Rect(-75, -95, 140, 170));
             RingTraffic(root.GetComponentInChildren<SoTraffic>(), ring, -1f);
             Debug.Log($"[SailOut] M1 traffic: {lanes} lanes");
@@ -181,8 +215,19 @@ namespace SailOut.EditorTools
             // 120 placed lights: shadows on every one of them is 6 shadow renders each (14,000 draws a frame); only the moon keeps its shadows
             foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
             EditorSceneManager.SaveScene(scene, M1Path);
+            SoUplinkScene.Build();   // the Uplink run always plays the latest map
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
         }
+
+        // The Uplink run's relays and terminal on the rebuilt map (y is where the beacon search starts; it drops to the floor).
+        public static ((string name, Vector3 at)[] relays, Vector3 terminal) UplinkSpots() => (new[]
+        {
+            ("Relay slums south", new Vector3(-10f, 40f, -40f)),
+            ("Relay slums market", new Vector3(10f, 40f, 30f)),
+            ("Relay link road", new Vector3(77f, 40f, 10f)),
+            ("Relay avenue south", new Vector3(147f, 40f, -40f)),
+            ("Relay avenue north", new Vector3(157f, 40f, 70f)),
+        }, new Vector3(157f, -1f, 15f));
 
         // Neon High City's streets (roads at y 0, grid x -44..90, z -60..128) placed east of the slums, roads at -1 like Low Town's.
         static readonly Vector3 AvenueAt = new Vector3(134f, -1f, -24f);
@@ -219,13 +264,20 @@ namespace SailOut.EditorTools
         static int Merge(GameObject go, string name)
         {
             const float Cell = 80f;   // 40 m cells left 6,000 draws with the avenue in; 80 m halves that and culling still works per block
-            var skip = new HashSet<Renderer>();
+            // Keep each group's first LOD that has renderers and drop the rest. A renderer listed in LOD 0 and in LOD 1+ (the kit's
+            // walls and windows are: 2,133 in Low Town) is the same wall and stays (visual critic 2026-11-30: dropping them left
+            // colliders with no wall, posters hanging in the air).
+            var skip = new HashSet<Renderer>(); var keep = new HashSet<Renderer>();
             foreach (var lg in go.GetComponentsInChildren<LODGroup>(true))
             {
                 var lods = lg.GetLODs();
-                for (int i = 1; i < lods.Length; i++) foreach (var r in lods[i].renderers) if (r) skip.Add(r);
-                foreach (var r in lods.Length > 0 ? lods[0].renderers : new Renderer[0]) if (r) r.enabled = r.enabled;
+                int first = System.Array.FindIndex(lods, l => l.renderers.Any(r => r));
+                if (first < 0) continue;
+                foreach (var r in lods[first].renderers) if (r) keep.Add(r);
+                for (int i = 0; i < lods.Length; i++) if (i != first) foreach (var r in lods[i].renderers) if (r) skip.Add(r);
             }
+            skip.ExceptWith(keep);
+            var backs = new Dictionary<(Mesh, int, bool), Mesh>(); var open = new Dictionary<(Mesh, int), bool>();
             var groups = new Dictionary<(int, int, int, Material), List<CombineInstance>>();
             var done = new List<MeshRenderer>();
             var flips = new Dictionary<(Mesh, int), Mesh>();
@@ -248,6 +300,8 @@ namespace SailOut.EditorTools
                     // it would be culled from outside (the see-through walls kr0 saw), so it goes in with its triangles reversed.
                     bool flip = xf.determinant < 0;
                     list.Add(new CombineInstance { mesh = flip ? Flipped(mf.sharedMesh, sm, flips) : mf.sharedMesh, subMeshIndex = flip ? 0 : sm, transform = xf });
+                    // A one-sided piece (a facade shell made to be seen from the street) gets a back face, so it is a wall from behind too.
+                    if (Open(mf.sharedMesh, sm, open)) list.Add(new CombineInstance { mesh = Back(mf.sharedMesh, sm, !flip, backs), subMeshIndex = 0, transform = xf });
                 }
                 done.Add(mr);
             }
@@ -275,6 +329,33 @@ namespace SailOut.EditorTools
             foreach (var r in skip) if (r) Object.DestroyImmediate(r);
             AssetDatabase.SaveAssets();
             return done.Count;
+        }
+
+        // An open mesh: more than 10% of its edges (welded by position) belong to one triangle only.
+        static bool Open(Mesh m, int sm, Dictionary<(Mesh, int), bool> cache)
+        {
+            if (cache.TryGetValue((m, sm), out var have)) return have;
+            var t = m.GetTriangles(sm); var v = m.vertices; var w = new Dictionary<Vector3Int, int>();
+            int W(int i) { var k = Vector3Int.RoundToInt(v[i] * 1000f); if (!w.TryGetValue(k, out var id)) w[k] = id = w.Count; return id; }
+            var e = new Dictionary<(int, int), int>();
+            for (int i = 0; i < t.Length; i += 3) for (int k = 0; k < 3; k++)
+            { int a = W(t[i + k]), b = W(t[i + (k + 1) % 3]); var key = a < b ? (a, b) : (b, a); e[key] = e.TryGetValue(key, out var n) ? n + 1 : 1; }
+            bool o = e.Count > 0 && e.Values.Count(n => n == 1) > 0.1f * e.Count;
+            return cache[(m, sm)] = o;
+        }
+
+        // The back of one submesh: normals turned round, triangles reversed (or not, for a mirrored part whose front is reversed).
+        static Mesh Back(Mesh src, int sm, bool reverse, Dictionary<(Mesh, int, bool), Mesh> cache)
+        {
+            if (cache.TryGetValue((src, sm, reverse), out var have)) return have;
+            var m = new Mesh { indexFormat = IndexFormat.UInt32 };
+            m.vertices = src.vertices; m.normals = src.normals.Select(n => -n).ToArray();
+            if (src.tangents.Length > 0) m.tangents = src.tangents.Select(t4 => new Vector4(-t4.x, -t4.y, -t4.z, t4.w)).ToArray();
+            m.uv = src.uv; if (src.uv2.Length > 0) m.uv2 = src.uv2; if (src.colors.Length > 0) m.colors = src.colors;
+            var t = src.GetTriangles(sm);
+            if (reverse) for (int i = 0; i < t.Length; i += 3) { int a = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = a; }
+            m.SetTriangles(t, 0);
+            return cache[(src, sm, reverse)] = m;
         }
 
         // One submesh of a mesh with every triangle's winding reversed (normals and tangents stay; the mirror flips them back).

@@ -75,6 +75,15 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(new[] { "kr" + Brand.PinkZero, "mushislove", "my love mhz", "dz33", "JJ" }, names.GetRange(at, 5), "kr0's order");
         }
 
+        // q-d1-polish-calls (kr0 2026-11-30): Spooky Johnson and Y-Hat join the roll after JJ
+        [Test] public void TheRoll_CreditsSpookyJohnsonAndYHat_AfterJJ()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            foreach (var l in CreditsScreen.Lines) if (l.Length > 0 && l[0] != '#') names.Add(l);
+            int at = names.IndexOf("JJ");
+            CollectionAssert.AreEqual(new[] { "Spooky Johnson", "Y-Hat" }, names.GetRange(at + 1, 2));
+        }
+
         [Test] public void TheRoll_TakesAbout20Seconds_AndRisesThroughTheScreen()
         {
             Assert.AreEqual(20f, CreditsScreen.RollTime, 2f);

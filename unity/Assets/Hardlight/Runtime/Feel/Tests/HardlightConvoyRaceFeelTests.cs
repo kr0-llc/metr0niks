@@ -196,23 +196,41 @@ namespace Hardlight.Tests
             for (int i = 0; i < w.Count(RaceBeat.HazardSwing); i++) StringAssert.DoesNotContain("floor", w.Variant(RaceBeat.HazardSwing, i).ToLowerInvariant());
         }
 
-        [Test] public void Radio_HasALinePerBeat_AtMostEightWords()
+        // kr0 2026-11-30 ("so short they don't really read well ... reduce number"): five slots speak, one full sentence each, no variant pool
+        [Test] public void Radio_EachSpeakingBeat_HasOneClearSentence()
         {
             var w = RaceWords.Load();
-            foreach (RaceBeat b in System.Enum.GetValues(typeof(RaceBeat)))
+            CollectionAssert.AreEquivalent(new[] { RaceBeat.ClockStart, RaceBeat.Left30, RaceBeat.ClampBolted, RaceBeat.StopClear }, RaceLines.Speaking);
+            foreach (var b in RaceLines.Speaking)
             {
-                if (b == RaceBeat.None) continue;
-                Assert.IsTrue(w.Has(b), b + " has words");
-                for (int i = 0; i < w.Count(b); i++)
-                {
-                    var s = w.Variant(b, i);
-                    Assert.LessOrEqual(s.Split(' ').Length, 8, s);
-                    StringAssert.DoesNotContain("fork", s.ToLowerInvariant(), "GDD-D183: no fork");
-                    StringAssert.DoesNotContain("BOSS", s.ToUpperInvariant(), "never BOSS in player text");
-                }
+                Assert.IsTrue(w.Has(b), b + " has words"); Assert.AreEqual(1, w.Count(b), b + ": one line, no variants");
+                var s = w.Variant(b, 0);
+                Assert.GreaterOrEqual(s.Split(' ').Length, 10, s + ": says what happened and what to do"); Assert.IsTrue(s.EndsWith("."), s);
+                StringAssert.DoesNotContain("BOSS", s.ToUpperInvariant(), "never BOSS in player text");
             }
             Assert.IsTrue(w.Proposed, "the lines stay proposed until kr0 accepts them");
             Assert.IsEmpty(w.Unknown);
+        }
+
+        // kr0 2026-11-30: every other race beat is silent (the HUD's clock, clamp bar, tells and markers carry them)
+        [Test] public void Radio_TheCutBeats_HaveNoWords()
+        {
+            var w = RaceWords.Load();
+            foreach (RaceBeat b in System.Enum.GetValues(typeof(RaceBeat)))
+                if (b != RaceBeat.None && !RaceLines.Speaks(b)) Assert.IsFalse(w.Has(b), b + " is cut");
+        }
+
+        // the ClockStart line names the clock's real start: MissionTune.RaceStart, 180 s
+        [Test] public void Radio_TheClockStartLine_MatchesTheClock()
+        {
+            Assert.AreEqual(180f, new MissionTune().RaceStart, "three minutes");
+            StringAssert.Contains("three minutes", RaceWords.Load().Variant(RaceBeat.ClockStart, 0));
+        }
+
+        // kr0 2026-11-30: the impound has no radio line (the loss screen says it); the sim event still fires but the picker ignores it
+        [Test] public void Radio_TheImpound_HasNoRadioLine()
+        {
+            Assert.AreEqual(RaceBeat.None, new RacePicker().Note(Ev(HlEv.Impounded), null));
         }
 
         // retired: Radio_DaoBailLine_NamesCheckpointTwoNotTheFork (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
@@ -227,11 +245,12 @@ namespace Hardlight.Tests
 
         // retired: Radio_SaysTheBailLine_WhenThePickupLights (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")
 
-        [Test] public void Radio_CallsTheGateASurgeLandsAt()
+        // kr0 2026-11-30: the dock's gate calls are cut, so a surge landing at a gate queues nothing
+        [Test] public void Radio_AGateSurge_QueuesNothing()
         {
             var r = Make(); var radio = new RaceRadio(); r.CurStop = -1; r.LastLoadOn = true;
             radio.OnSim(Ev(HlEv.EnemySpawn, 1, (int)EnemyKind.Walker, 0f, 600f), r);
-            Assert.AreEqual(RaceBeat.DockGateEast, radio.Queue.Peek(0));
+            Assert.AreEqual(0, radio.Queue.Count);
         }
 
         [Test] public void RaceQueue_DaoGoesFirst()
@@ -240,20 +259,34 @@ namespace Hardlight.Tests
             Assert.AreEqual(RaceBeat.Dock, q.Step(0f, true));
         }
 
-        [Test] public void RaceQueue_DropsANonDaoLineAfterFourSeconds_KeepsDao()
+        [Test] public void RaceQueue_DropsANonDaoLineAfterEightSeconds_KeepsDao()
         {
             var q = new RaceQueue(); q.Push(RaceBeat.ClampBolted); q.Push(RaceBeat.Dock);
-            Assert.AreEqual(RaceBeat.None, q.Step(4.5f, false), "the card is busy");
+            Assert.AreEqual(RaceBeat.None, q.Step(7f, false), "the card is busy"); Assert.AreEqual(2, q.Count, "a clamp call outlives one other line");
+            Assert.AreEqual(RaceBeat.None, q.Step(1.5f, false));
             Assert.AreEqual(1, q.Count, "Dz33's clamp line went stale; Dao's dock line waits");
             Assert.AreEqual(RaceBeat.Dock, q.Peek(0));
         }
 
-        [Test] public void RaceQueue_OneLineEveryThreeSeconds()
+        [Test] public void RaceQueue_OneLineEverySixSeconds()   // kr0 2026-11-30: no spam
         {
             var q = new RaceQueue(); q.Push(RaceBeat.Dock); q.Push(RaceBeat.LastLoad);
             Assert.AreEqual(RaceBeat.Dock, q.Step(0f, true));
-            Assert.AreEqual(RaceBeat.None, q.Step(1f, true));
-            Assert.AreEqual(RaceBeat.LastLoad, q.Step(2.1f, true));
+            Assert.AreEqual(RaceBeat.None, q.Step(3f, true));
+            Assert.AreEqual(RaceBeat.LastLoad, q.Step(3.1f, true));
+        }
+
+        // kr0 2026-11-30: two cards never stack: the radio waits until the card has been clear for RaceQueue.Quiet seconds
+        [Test] public void Radio_WaitsForAClearCard_BeforeItsNextLine()
+        {
+            var go = new GameObject("comms test", typeof(RectTransform)); made.Add(go);
+            var card = CommsCard.Build(go.transform, null, null);
+            var plain = new Raid(4); card.Tick(plain, plain.Mechs[0], 0.01f, true);
+            Assert.IsTrue(card.Say(KrewSpeaker.Dz33, "A line already up.")); card.Tick(plain, plain.Mechs[0], 2f, true);
+            Assert.IsTrue(card.CanSay, "the comms card itself would let a new race line cut in");
+            var r = Make(); var radio = new RaceRadio(); r.RaceOn = true; r.CurStop = -1;
+            radio.Queue.Push(RaceBeat.ClampBolted);
+            Assert.AreEqual(RaceBeat.None, radio.Tick(0.05f, r, card), "a race line is up: the next one waits");
         }
 
         [Test] public void CommsCard_WaitsForABeat_BeforeARaceLine()

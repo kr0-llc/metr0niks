@@ -3,10 +3,39 @@
     "site": "metr0niks-landing",
     "public": ".",
     "cleanUrls": true,
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "README.md", "OFL-*"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "README.md",
+      "OFL-*"
+    ],
     "headers": [
-      { "source": "**/*.@(ttf|jpg|png|svg)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
-      { "source": "**/*.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+      {
+        "source": "**/*.@(ttf|jpg|png|svg|webp)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "/metr0niks/",
+        "type": 302
+      }
     ]
   }
 }

@@ -22,13 +22,14 @@ namespace SailOut
         {
             var k = Keyboard.current; var m = Mouse.current;
             if (k == null) return;
+            if (SoInput.Blocked) { vel = Vector3.zero; return; }
             float dt = Time.unscaledDeltaTime;
             if (m != null)
             {
                 if (Cursor.lockState == CursorLockMode.Locked || m.rightButton.isPressed)
                 {
                     var d = m.delta.ReadValue();
-                    Yaw += d.x * Sensitivity; Pitch = Mathf.Clamp(Pitch - d.y * Sensitivity, -89f, 89f);
+                    Yaw += d.x * Sensitivity; Pitch = Mathf.Clamp(Pitch - d.y * SoSettings.YSign * Sensitivity, -89f, 89f);
                 }
                 float wheel = m.scroll.ReadValue().y;
                 if (wheel != 0f) Speed = Mathf.Clamp(Speed * (wheel > 0 ? 1.2f : 1f / 1.2f), MinSpeed, MaxSpeed);

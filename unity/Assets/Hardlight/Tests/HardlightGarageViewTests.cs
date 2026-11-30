@@ -455,7 +455,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(PlayerWords.ToMetr0niks, GarageScreen.DropLabel(false, true, false), "GDD-D222 (1): with an op in progress");
             Assert.AreEqual(PlayerWords.ToMetr0niks, GarageScreen.DropLabel(false, false, false), "and with none");
             Assert.AreEqual("TO METR" + Brand.PinkZero + "NIKS", PlayerWords.ToMetr0niks, "the styled wordmark (pink 0)");
-            Assert.AreEqual(PlayerWords.RestStopCaps, GarageScreen.DropLabel(false, false, true), "a rest stop keeps its route");
+            Assert.AreEqual(PlayerWords.UnknownStopCaps, GarageScreen.DropLabel(false, false, true), "an Unknown stop keeps its route (its button reads UNKNOWN STOP, not the retired REST STOP)");
+            Assert.AreEqual("UNKNOWN STOP", PlayerWords.UnknownStopCaps);
             Assert.AreEqual("DROP IN", GarageScreen.DropLabel(false, true, true));
             Assert.AreEqual("BACK TO LOBBY", GarageScreen.DropLabel(true, true, false));
         }

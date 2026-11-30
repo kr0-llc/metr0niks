@@ -54,8 +54,11 @@ namespace SailOut.EditorTools
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
             dir.Levels = lv;
-            rig.AddComponent<SoLook>().Toon = false;
+            { var look = rig.AddComponent<SoLook>(); look.Toon = false; look.Profile = SoMaterials.Profile(); }
             rig.AddComponent<SoHud>().Director = dir;
+            rig.AddComponent<SoMenu>().Director = dir;   // Esc: pause menu (levels, look, settings, controls, feedback, quit)
+            rig.AddComponent<SoFeedback>();              // F2: screenshot + note to ~/.local/share/metr0niks-sailout/feedback
+            rig.AddComponent<SoConsole>();               // `: dev console with autocomplete
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var uplink = SoUplinkScene.Build();
@@ -222,6 +225,7 @@ namespace SailOut.EditorTools
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             armature.gameObject.AddComponent<SoPin>().Root = armature.Find("Root");
             SoMaterials.ToonMech(body);
+            SoMechLookWire.Wire(root);   // lit look wears the pack's own materials, toon look the toon copies
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;   // Ignore Raycast: the chase cam looks past it
 
             var cc = root.AddComponent<CharacterController>();
@@ -233,6 +237,7 @@ namespace SailOut.EditorTools
             mech.Scale = height / 9.2f;
             root.transform.localScale = Vector3.one * mech.Scale;
             // Bell-E's weapons: the pack's own saw, rocket and artillery shots (see SoBellE).
+            root.AddComponent<SoMoveFx>().Mech = mech;
             var bell = root.AddComponent<SoBellE>();
             bell.Mech = mech;
             bell.BulletPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Saw_Bullet.prefab");

@@ -190,20 +190,55 @@ namespace Metr0niks.Core.Tests
 
         // ---- Stolen plans and Expunge records
 
-        // GDD-D224: Stolen plans are cut: the Defector offers none, and a TakePlans call changes nothing (no meter, no markers, no lore, no scrap)
-        [Test] public void StolenPlans_AreNeverOffered_AndTakingThemIsRefused()
+        // GDD-D233 (2): Stolen plans are back (GDD-D224 had cut them), with their Crackdown cost
+        [Test] public void StolenPlans_AddTwelveFifty_ToThisOp()
         {
-            var c = AtDefector(1500); int bank = c.Save.Bank;
-            Assert.AreEqual(0, c.PlansOffer().Length);
-            for (int u = 0; u < Stops.ExposedTypes; u++) Assert.IsNotNull(c.TakePlans(u));
-            Assert.AreEqual(1500, c.Progress.Crack); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(0, c.Save.Records.PlansLore); Assert.AreEqual(bank, c.Save.Bank);
-            Assert.IsTrue(c.DefectorOpen, "Expunge records is still open");
+            var c = AtDefector(1500);
+            Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
+            Assert.AreEqual(2750, c.Progress.Crack); Assert.AreEqual(2750, c.StopRules(P).CrackStart);
+        }
+
+        [Test] public void StolenPlans_ExposeTheChosenType_ForThisOp()
+        {
+            var c = AtDefector(1500); int unit = c.PlansOffer()[0];
+            Assert.IsNull(c.TakePlans(unit));
+            Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.AreEqual(1 << unit, c.StopRules(P).WeakPoints);
+        }
+
+        [Test] public void StolenPlans_JoinTheMonsterCollection_TheFirstTime()
+        {
+            var c = AtDefector(0); int unit = c.PlansOffer()[0];
+            Assert.IsFalse(Collection.HasPlansLore(c.Save.Records, unit));
+            Assert.IsNull(c.TakePlans(unit)); Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit));
+            Assert.AreEqual("lore.plans." + Collection.PlansLoreIds[unit], Collection.PlansLoreKey(unit));
+        }
+
+        // GDD-D233 (2): one deal a visit: after Stolen plans, Expunge records is closed
+        [Test] public void StolenPlans_CloseTheDefector_ExpungeIsRefused()
+        {
+            var c = AtDefector(1500); Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(2750, c.Progress.Crack);
+        }
+
+        [Test] public void ALostOp_DropsItsStolenPlans_TheLoreStays()   // exploit-hunter EX-5
+        {
+            var c = AtDefector(0); var offer = c.PlansOffer(); int unit = offer[0];
+            Assert.IsNull(c.TakePlans(unit)); Assert.IsNull(c.LeaveRestStop());
+            c.BeginRaid(9, 2, c.Progress.Step); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Exposed, "the markers are gone"); Assert.AreEqual(0, c.StopRules(P).WeakPoints);
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the lore stays");
         }
 
         [Test] public void ATakenOp_DropsItsStolenPlans()
         {
             var c = Fresh(); Assert.IsNull(c.StartOp(1)); ToOp1Uplink(c); c.Progress.Exposed = 0b1;
             Assert.IsNull(Extract(c)); Assert.AreEqual(0, c.Progress.Exposed); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void ADevCampaign_CollectsNoPlansLore()
+        {
+            var c = AtDefector(0); c.MarkDev(); int unit = c.PlansOffer()[0];
+            Assert.IsNull(c.TakePlans(unit)); Assert.AreEqual(0, c.Save.Records.PlansLore);
         }
 
         [Test] public void ExpungeRecords_TakesOneThousandOffThisOp_NeverBelowZero()
@@ -256,6 +291,12 @@ namespace Metr0niks.Core.Tests
             var c = Fresh(); Assert.IsNull(c.StartOp(1)); ToOp1Uplink(c);
             c.BeginRaid(9, 1, c.Progress.Step); Played(c, 1400); c.LoseOp();
             Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.Crack); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void StolenPlans_Clamp_AtTheGuard()
+        {
+            var c = AtDefector(CampaignSave.MaxCrack - 10); Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
+            Assert.AreEqual(CampaignSave.MaxCrack, c.Progress.Crack);
         }
     }
 }

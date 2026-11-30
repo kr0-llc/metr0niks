@@ -3049,7 +3049,9 @@
       ],
       "from": "District 1 polish thread",
       "added": "2026-11-30",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0 (Review Desk 2026-11-30, \"Keep the four\"): \"keep stolen plans too, swarm, overdrive, quick feet, relink\". GDD-D233: the Chapel offers 3 of Still Water, Glass, Swarm, Overdrive, Quick Feet; the Defector offers Expunge records or Stolen plans; the Relink spike returns to the Night Bazaar at a cheap price.",
+      "answered": "2026-11-30"
     },
     {
       "id": "q-breaker-item-mesh-brief",
@@ -3068,7 +3070,9 @@
       ],
       "from": "thread Finish Breaker spec, garage, Crackdown tests",
       "added": "2026-11-30",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0 (Review Desk 2026-11-30, \"Change the budgets\"): \"let's use basic shapes for now. deprioritize this. put making new models in backlog keep the other changes.\" Items stay basic shapes; new item meshes are a deprioritized row in design/backlog.md; the Bunker-buster stays in the game (the brief leaves it out).",
+      "answered": "2026-11-30"
     },
     {
       "id": "q-d1-polish-calls",
@@ -3082,8 +3086,8 @@
       ],
       "from": "District 1 polish thread (gdd-keeper, reviewers)",
       "added": "2026-11-30",
-      "status": "open",
-      "answer": "kr0 2026-11-30: (1) yes, a dark rim on the pink 0 on pink buttons (built, \"push the rim\"); (2) no, credits stay all caps. (3) to (6) still open.",
+      "status": "answered",
+      "answer": "kr0 (Review Desk 2026-11-30): \"1. yes 2. keep, add \\\"Spooky Johnson\\\" and \\\"Y-Hat\\\" to credits 3. keep. 4. updte. 5. add relink, keep it cheap. 6. fine as built.\" (1) dark rim on the pink 0 (built); (2) credits stay all caps, Spooky Johnson and Y-Hat added; (3) Collection keeps VOWS n OF 10; (4) the REST STOP button is renamed; (5) the Relink spike comes back at a cheap price (GDD-D233), its own slice; (6) DROP THE JUGGERNAUT stays.",
       "answered": "2026-11-30"
     }
   ]

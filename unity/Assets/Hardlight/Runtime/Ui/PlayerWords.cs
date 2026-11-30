@@ -124,8 +124,8 @@ namespace Hardlight.Runtime.Ui
         public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
         public static string CollectionCaps => Loc.T("pw.collection");
         /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.
-        public static string CityMapCaps => Loc.T("pw.citymap"); public static string RestStopCaps => Loc.T("pw.reststop");
-        public static string PickAnOp => Loc.T("pw.pickanop"); public static string PickAnOpLine => Loc.T("pw.pickanopline"); public static string RestStopNext => Loc.T("pw.reststopnext");
+        public static string CityMapCaps => Loc.T("pw.citymap"); public static string UnknownStopCaps => Loc.T("pw.unknownstop");   // q-d1-polish-calls (kr0 2026-11-30): REST STOP was a retired word
+        public static string PickAnOp => Loc.T("pw.pickanop"); public static string PickAnOpLine => Loc.T("pw.pickanopline"); public static string UnknownStopNext => Loc.T("pw.unknownstopnext");
         /// A card's rarity mark (the GDD sells the parts in three rarities).
         public static string RarityWord(Rarity r) => Loc.T(r == Rarity.Epic ? "pw.epic" : r == Rarity.Rare ? "pw.rare" : "pw.common");
         /// An owned weapon's level on its card.

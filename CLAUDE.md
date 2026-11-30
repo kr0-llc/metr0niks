@@ -15,7 +15,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (slices with no Player moment skip the juicer; a quick fix is one implementer alone, step 3). Eleven specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (slices with no Player moment skip the juicer; a quick fix is one implementer alone, step 3). Twelve specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | art-director | Art specs, drafts (Scenario, Gemini) inside a credit budget, review pages; never makes art canon | `art/` |
 | city-planner | Level-design specialist: Metro Lab layouts (connected road and rail networks, districts, building types) that graduate to hand-built Hardlight maps via `design/level-design.md`; generated output is a draft only | `design/city-planning.md`, city sections of `design/level-design.md`, `feedback/synthetic/city-planner/` |
 | tech-artist | Unity visuals: URP shaders, renderer features, outlines, hatching, materials, animation playback; reviews the look against canon art, builds only claimed files, never `Sim/` | `feedback/synthetic/tech-artist/`; claimed `unity/Assets/*/{Shaders,Ink,Runtime}` |
+| visual-critic | Read-only sweep for broken visuals (see-through walls, floating props, seams, pink shaders) by capture and probe, also on kr0's feedback screenshots | `feedback/synthetic/visual-critic/` |
 | playtester | Plays single player like a skilled human (kiter, ace, hands-on screenshot passes, dev console scenarios); difficulty and UI/UX report, read-only on code | `feedback/synthetic/qa/`, `art/hardlight/playtest/` |
 | gdd-keeper | Owns the GDD text: folds accepted decisions, drops In progress and Planned tags when a rule lands, moves built backlog rows in, trims the decision log, lints for build detail, ids, duplicates and contradictions, and (`docs` mode) the rules docs for stale facts; never changes a rule kr0 has not accepted. Other agents delegate GDD edits to it | `design/gdd.md`, `design/backlog.md`, decision Status and trims, `feedback/synthetic/gdd-keeper/` |
 | anomaly-hunter | Break-it QA (EA's SEE): plays to break, not to win; crash, softlock, NaN, sequence, exploit and desync oracles, a repro scenario for each bug a scene reaches; in no default route: runs on main only when kr0 asks (a thread may recommend a run); plan and audit, play only on kr0's go; read-only on code | `feedback/synthetic/qa/` (`repro/`, `plans/`) |
@@ -58,7 +59,6 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 | `unity/` | The build: `Assets/Hardlight` is the game, `Assets/Core` the shared engine-free rules | implementer |
 | `tests/` | What `npm test` runs. `tests/reference-sim/` is the old prototype's rules engine | implementer |
 | `archive/` | Old versions, trimmed decision rows, old tuning history. Never deleted | anyone trimming |
-
 Every new or retired document gets a row in `INDEX.md`.
 
 ## Decisions

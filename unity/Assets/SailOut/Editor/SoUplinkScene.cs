@@ -1,4 +1,4 @@
-// SailOut: the Uplink run scene (kr0 2026-11-30): the Neon Undercity alone, the rig, and SoUplinkMission with the game's
+// SailOut: the Uplink run scene (kr0 2026-11-30): the Undercity alone (the rebuild when built), the rig, and SoUplinkMission with the game's
 // relay spots and Uplink terminal (Hardlight's undercity.json and generator, read only). No enemies.
 // Built after the explorer scene by Metr0niks/SailOut/Build Scene, or alone with Metr0niks/SailOut/Build Uplink Scene.
 using System.Linq;
@@ -17,21 +17,36 @@ namespace SailOut.EditorTools
         [MenuItem("Metr0niks/SailOut/Build Uplink Scene")]
         public static string Build()
         {
-            var spec = AuthoredMap.Load("undercity");
-            var lv = AuthoredMap.Build(spec, UcKitShapes.Provider, AuthoredMap.MapSeed);
-
+            // kr0 2026-11-30: the run always uses the latest level and everything the explorer scene has (it is a copy of
+            // SailOut.unity, rebuilt whenever that scene or the rebuild level is). The rebuilt Undercity when it exists, else the
+            // generated Neon Undercity with the game's own relay spots.
             var scene = EditorSceneManager.OpenScene(SoSceneBuilder.ScenePath, OpenSceneMode.Single);
             var levels = Object.FindAnyObjectByType<SoLevels>();
-            var undercity = levels.Levels.FirstOrDefault(l => l.Name == "Neon Undercity");
-            if (undercity == null) return "no Neon Undercity level: run Build Scene first";
+            var rebuild = levels.Levels.FirstOrDefault(l => l.Scene == SoRebuild.M1Path);
+            var undercity = rebuild ?? levels.Levels.FirstOrDefault(l => l.Name == "Neon Undercity");
+            if (undercity == null) return "no Undercity level: run Build Scene first";
             levels.Levels = new System.Collections.Generic.List<SoLevel> { undercity };
 
             var m = levels.gameObject.AddComponent<SoUplinkMission>();
             m.Levels = levels;
             m.Mech = Object.FindAnyObjectByType<SoMech>();
-            m.Relays = spec.Relays.Select(r => new Vector3(r.X, 1 + r.Y, r.Z)).ToArray();
-            m.RelayNames = spec.Relays.Select(r => "Relay " + r.Id.Replace('-', ' ')).ToArray();
-            m.Terminal = lv.Extract != null ? new Vector3(lv.Extract[0], 1 + lv.Extract[1], lv.Extract[2]) : Vector3.zero;
+            if (rebuild != null)
+            {
+                // relays across the districts built so far (beacons drop onto the street or roof under them); the terminal in the
+                // avenue until the podium (M4) is built
+                var spots = SoRebuild.UplinkSpots();
+                m.Relays = spots.relays.Select(r => r.at).ToArray();
+                m.RelayNames = spots.relays.Select(r => r.name).ToArray();
+                m.Terminal = spots.terminal;
+            }
+            else
+            {
+                var spec = AuthoredMap.Load("undercity");
+                var lv = AuthoredMap.Build(spec, UcKitShapes.Provider, AuthoredMap.MapSeed);
+                m.Relays = spec.Relays.Select(r => new Vector3(r.X, 1 + r.Y, r.Z)).ToArray();
+                m.RelayNames = spec.Relays.Select(r => "Relay " + r.Id.Replace('-', ' ')).ToArray();
+                m.Terminal = lv.Extract != null ? new Vector3(lv.Extract[0], 1 + lv.Extract[1], lv.Extract[2]) : Vector3.zero;
+            }
             string dir = SoSceneBuilder.Root + "/Ads/Materials/";
             var krew = AssetDatabase.FindAssets("t:Material ASSET-107 krew", new[] { dir.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath).ToList();
             m.KrewScreens = krew.Where(p => !p.EndsWith("_holo.mat")).Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();

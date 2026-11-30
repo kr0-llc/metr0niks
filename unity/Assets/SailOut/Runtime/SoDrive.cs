@@ -61,7 +61,7 @@ namespace SailOut
             string old = Gait; Gait = gait;
             if (gait == null)
             {
-                if (old != null && Has(old + "_End")) Once(old + "_End", idle, 0.2f);
+                if (old != null && Has(old + "_End")) Once(old + "_End", idle, 0.2f, true);
                 else Play(idle, 0.3f);
                 return;
             }
@@ -79,9 +79,20 @@ namespace SailOut
             else Play(Has(gait + "_loop") ? gait + "_loop" : gait, 0.25f);
         }
 
+        // A one-shot of a long clip cut short: plays s, then moves on to the given state after this many seconds.
+        public void Chain(string s, float after, string then, float fade = 0.1f)
+        {
+            if (!Has(s)) { if (then != null) Play(then); return; }
+            Gait = null; Play(s, fade);
+            next = then; nextIn = after; busy = 0f;
+        }
+
         public void Tick(float dt)
         {
             busy -= dt;
+            if (Current != null && next == null && anim && (Current.EndsWith("_loop") || Current.EndsWith("_Loop") || Current == "Idle_1") && !anim.IsInTransition(0)
+                && anim.GetCurrentAnimatorStateInfo(0).normalizedTime >= 1f)
+                anim.CrossFadeInFixedTime(Current, 0f, 0, 0f);   // the pack's split loop clips are not set to loop: restart at the seam
             if (next == null) return;
             nextIn -= dt;
             if (nextIn <= 0f) { var n = next; next = null; Play(n, 0.15f); }

@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="/metr0niks/assets/favicon.svg" type="image/svg+xml"><meta name="description" content="Metr0niks: a co-op mech extraction brawler. Hop in your mech, it's time to take down the State."><meta name="viewport" content="width=device-width,initial-scale=1"><title>Metr0niks Read Me</title><style>@font-face{font-family:"Bangers";src:url("/metr0niks/assets/Bangers-Regular.ttf") format("truetype");font-display:swap}
+:root{--ink:#0d0d10;--ink2:#17171c;--paper:#f4ecdc;--pink:#ff4f9a;--cyan:#38e1ff;--dim:#8b8a93;--fg:#e8e6e1;--disp:"Bangers","Impact",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:var(--ink) radial-gradient(circle at 1px 1px,#ff4f9a22 1px,transparent 1.4px) 0 0/9px 9px}
+a{color:var(--pink)}
+/* the zero: a narrow ring, so it reads as the digit and not as the round O beside it */
+.z0{display:inline-block;position:relative;overflow:hidden;width:.54em;height:.78em;border:.14em solid var(--pink);border-radius:50%;transform:skewX(-8deg);vertical-align:baseline;margin:0 .04em;box-shadow:.05em .05em 0 #000}
+.z0::after{content:"";position:absolute;left:50%;top:-20%;width:.13em;height:140%;background:var(--pink);transform:translateX(-50%) rotate(26deg)}
+.z0.sm{width:.5em;height:.74em;border-width:.12em;box-shadow:none}
+.btn{display:inline-flex;align-items:center;gap:.5em;font:400 clamp(20px,2.4vw,26px)/1 var(--disp);letter-spacing:.08em;text-decoration:none;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid #000;padding:13px 22px 10px;box-shadow:5px 5px 0 var(--pink)}
+.btn:hover,.btn:focus-visible{background:var(--pink);outline:0}
+.btn.dark{background:var(--ink);color:var(--paper);border-color:var(--paper);box-shadow:5px 5px 0 #000}
+.btn.dark:hover,.btn.dark:focus-visible{background:var(--pink);color:var(--ink)}
+.btn svg{width:1.15em;height:1.15em;flex:none;position:relative;top:-.06em}
+
+header.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:14px 24px 10px;border-bottom:3px solid var(--pink)}
+.wordmark{font:400 clamp(34px,4.2vw,52px)/1 var(--disp);letter-spacing:.04em;margin:0;color:var(--paper);text-shadow:3px 3px 0 #000;text-decoration:none}
+header .back{margin-left:auto;font:400 16px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--paper);text-decoration:none;border-bottom:3px solid var(--pink);padding-bottom:3px}
+.wrap{max-width:900px;margin:0 auto;padding:32px 20px 48px}
+h2{font:400 34px/1 var(--disp);letter-spacing:.06em;margin:38px 0 10px;color:var(--paper)}
+h2:first-child{margin-top:0}
+p{margin:8px 0}
+.slug{font:400 clamp(22px,2.6vw,28px)/1.2 var(--disp);letter-spacing:.06em;color:var(--cyan);margin:4px 0 14px}
+.panel{background:var(--paper);color:#241f2b;border:3px solid #000;box-shadow:6px 6px 0 var(--cyan);padding:16px 20px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+.keys dd{margin:0}
+kbd{font:400 15px/1 var(--disp);letter-spacing:.05em;background:var(--ink);color:var(--paper);padding:4px 8px 2px;border-radius:2px;box-shadow:1px 1px 0 var(--pink)}
+.two{display:grid;grid-template-columns:1fr 200px;gap:24px;align-items:center}
+.two img{width:100%;height:auto}
+.bug{padding:10px 14px;background:var(--ink2);border-left:6px solid var(--pink)}
+.credits{list-style:none;margin:0;padding:0}
+.credits li{padding:12px 0;border-bottom:1px solid #2a2a33}
+.credits li:last-child{border:0}
+.credits b{color:var(--paper)}
+.credits .dc{color:var(--cyan);text-decoration:none;border-bottom:2px solid var(--cyan)}
+.credits .dc:hover{color:var(--pink);border-color:var(--pink)}
+.credits .role{display:block;color:var(--dim);font-size:14px}
+.todo{color:var(--dim);font-style:italic}
+footer{padding:22px 16px 34px;text-align:center;font-size:12px;color:var(--dim);border-top:3px solid var(--pink)}
+@media(max-width:640px){.two{grid-template-columns:1fr}.two img{max-width:160px;margin:0 auto}}
+</style></head><body>
+<header class="top"><a class="wordmark" href="/metr0niks/" aria-label="Metr0niks">Metr<span class="z0" aria-hidden="true"></span>niks</a><a class="back" href="/metr0niks/">Home</a></header>
+<div class="wrap">
+  <div class="two"><div>
+    <h2>What it is</h2>
+    <p class="slug">Tear down the State one district at a time in a scrap-built mech, with a friend or on your own.</p>
+    <p>Drop into a megacity that covers the whole world in Metr0niks, a fast co-op mech extraction brawler. Bolt your mech together from salvaged parts, each one a tradeoff between power, armour, speed and heat, then drive it through a State district in real time. Land your heavy weapon on the beat, hack the city's grid with Netsight to turn its own defences against it, and bring pillars and overpasses crashing down on the security forces hunting you. Take down the Juggernaut guarding the district's Uplink and fight your way to extraction, because scrap only counts if you get out. Lose the run and the alarm resets, but your garage stays, so every climb starts stronger.</p>
+  </div><img src="/metr0niks/assets/timo.png" alt=""></div>
+
+  <h2>Credits</h2>
+  <ul class="credits">
+    <li><a class="dc" href="https://discord.com/users/234709625113411594">mushislove</a><span class="role">Play testing, Spanish language regionalization</span></li>
+    <li><a class="dc" href="https://mylovemhz.bandcamp.com/">My Love Mhz</a><span class="role">Music and SFX</span></li>
+    <li><b>Third-party assets</b><span class="role todo">List coming: x, y, z</span></li>
+  </ul>
+
+  <h2>AI contributions</h2>
+  <ul class="credits">
+    <li><b>Gemini and Claude</b><span class="role">Music, sound effects and Unity development</span></li>
+  </ul>
+</div>
+<footer>Made by kr<span class="z0 sm" aria-hidden="true"></span></footer>
+</body></html>
