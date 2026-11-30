@@ -8,9 +8,9 @@ namespace Hardlight.Sim
     // GDD-D166 (accepted 2026-11-21): State vaults and cameras. The numbers live here, not in HlTune (held by the Op Crackdown branch); tune them here.
     public static class VaultTune
     {
-        public const float HoldTime = 3f;           // seconds of E (or a plasma beam on the door) that crack a vault
-        public const float Reach = 8.5f;            // a holding mech within this of the door (in plan) — expanded per F9 so outside recessed doorway works reliably
-        public const float ReachDy = 4f;            // ... and this of the door's floor in height
+        public const float HoldTime = 2.5f;         // seconds of E (or a plasma beam on the door) that crack a vault; GDD-D207: 2.5 (was 3)
+        public const float Reach = 10f;             // a holding mech within this of the door (in plan); GDD-D207: 10 (was 8.5)
+        public const float ReachDy = 7f;            // ... and this of the door's floor in height (GDD-D207: 7, was 4), with a clear line from its chest or head to the door
         public const float HeavyR = 3f;             // a heavy's impact point within this of the door's centre (3D)
         public const float FirerR = 12f;            // ... fired by a mech within this of the door's centre (3D) with a clear line to it
         public const int Cubes = 10;                // GDD-D178 (kr0 2026-11-23, one vault type): every vault's stash at alert 1, x LevelScale.Scrap (+20% an alert)
@@ -75,8 +75,9 @@ namespace Hardlight.Sim
     }
 
     // GDD-D166. A district's Vault marks are State vaults and its Camera marks that watch a door are their cameras (VaultSites places both on the
-    // Undercity; the Foundry has none, so the rule is inert there). A vault opens once: a living mech holds E 3 s within 4 m of the door (letting go or
-    // stepping out restarts; two pilots never stack), or a heavy lands on the door (pile, winch, buster), or a plasma beam is held on it 3 s. It sprays
+    // Undercity; the Foundry has none, so the rule is inert there). A vault opens once: a living mech holds E 2.5 s in reach of the door (GDD-D207: 10 m in
+    // plan, 7 m in height, a clear line; letting go or stepping out keeps the progress until the doors seal; two pilots never stack), or a heavy lands
+    // on the door (pile, winch, buster), or a plasma beam is held on it 2.5 s. It sprays
     // its stash (each cube to its picker's wallet), one pod 6 to 8 m out and maybe a crate (GDD-D178), adds Crackdown noise, lifts the pre-Uplink patrol cap for 60 s and calls a
     // response squad that lands round the breacher. Doors seal when the Uplink is activated (EX-1, kr0 2026-11-21: "seal at activation"). Draws: the vault's own stream for the stash, pod and
     // crate; the raid Rng (in tick order) for the squad's landing. Nothing is drawn and nothing hashed until a hold begins, a vault opens or a
@@ -201,7 +202,7 @@ namespace Hardlight.Sim
             {
                 strikes.Clear();
                 if (squadQ.Count > 0) { squadQ.Clear(); squadNext = -1; }   // EX-1: the queue is dropped at the activation
-                foreach (var v in vaults) { v.HoldTicks = 0; v.HoldBy = -1; }
+                foreach (var v in vaults) { v.HoldTicks = 0; v.HoldBy = -1; }   // GDD-D207: the kept progress lasts until the doors seal
                 return;
             }
             int need = (int)Math.Round(VaultTune.HoldTime * FixedClock.Hz);
@@ -214,8 +215,8 @@ namespace Hardlight.Sim
                 if (v.HoldBy >= 0 && holds(v, v.HoldBy, inputs)) v.HoldTicks++;
                 else
                 {
-                    v.HoldBy = -1; v.HoldTicks = 0;
-                    for (int i = 0; i < Mechs.Count; i++) if (holds(v, i, inputs)) { v.HoldBy = i; v.HoldTicks = 1; break; }
+                    v.HoldBy = -1;   // GDD-D207 (2): a let-go or a step out keeps the progress (as a splice); two pilots never stack
+                    for (int i = 0; i < Mechs.Count; i++) if (holds(v, i, inputs)) { v.HoldBy = i; v.HoldTicks++; break; }
                 }
                 if (v.HoldTicks > 0) vaultsTouched = true;
                 if (v.HoldTicks >= need) breach(v, v.HoldBy);
@@ -230,11 +231,19 @@ namespace Hardlight.Sim
             var q = Mechs[i];
             if (q.Dead) return false;
             var inp = inputs != null && i < inputs.Length ? inputs[i] : default;
-            if (inp.Using && Dist2(q.X, q.Z, v.X, v.Z) <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy && holdIs(i, inputs, HoldVault, v.Index)) return true;   // GDD-D167 (AH-9): the nearest hold target wins
+            if (inp.Using && holdIs(i, inputs, HoldVault, v.Index)) return true;   // GDD-D167 (AH-9), GDD-D207 (3): the pick (HoldPick) is in reach (vaultReach) and wins
             if (!q.Beaming || i >= beamTick.Length || Tick - beamTick[i] > (int)Math.Ceiling(FixedClock.Hz / HlTune.PlasmaRate) + 1) return false;
             float dx = beamX[i] - v.X, dy = beamY[i] - v.DoorY, dz = beamZ[i] - v.Z;
             return dx * dx + dy * dy + dz * dz <= VaultTune.HeavyR * VaultTune.HeavyR && firerSees(v, q);
         }
+
+        /// <summary>GDD-D207: feet at (x, y, z) can hold E on vault v's door: within Reach in plan, ReachDy of its floor, a clear line from the chest or
+        /// head to the door's centre (no hold through a wall or a deck).</summary>
+        internal bool vaultReach(Vault v, float x, float y, float z)
+            => Dist2(x, z, v.X, v.Z) <= VaultTune.Reach * VaultTune.Reach && Math.Abs(y - v.Floor) <= VaultTune.ReachDy && HoldLine(x, y, z, v.X, v.DoorY, v.Z);
+
+        /// <summary>A living mech that can hold E on vault v's door now (the prompt's and the hold's reach).</summary>
+        public bool InVaultReach(Mech q, Vault v) => q != null && v != null && !q.Dead && vaultReach(v, q.X, q.Y, q.Z);
 
         bool heavyLands(Vault v, int by, float x, float y, float z)
         {

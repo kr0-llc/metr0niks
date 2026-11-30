@@ -701,14 +701,18 @@ namespace Hardlight.Runtime
             if (dropT >= 0f) { dropT += dt; if (dropT >= Feel.UplinkFeel.DropTime) { dropT = -1f; dropFrom = 0f; } }
             if (m.ActivateT > 0f) { dropT = -1f; dropFrom = 0f; }                  // held again: the live fill takes over
             dropShake = Mathf.MoveTowards(dropShake, 0f, 4f * dt);
-            bool hold = street && (ExtractHud.HoldShown(r, m) || holdFlash > 0f || dropT >= 0f);
+            bool dimHold = street && !ExtractHud.HoldShown(r, m) && Feel.InteractFeel.DimKind(r, m, out _) == Raid.HoldTerminal;   // GDD-D207 (4): the dim ring at 2x reach
+            bool hold = street && (ExtractHud.HoldShown(r, m) || dimHold || holdFlash > 0f || dropT >= 0f);
             if (holdRing.gameObject.activeSelf != hold) { holdRing.gameObject.SetActive(hold); holdTrack.gameObject.SetActive(hold); holdLabel.gameObject.SetActive(hold); }
             if (hold)
             {
-                float live = ExtractHud.HoldFill(m, r.Rules, alpha * FixedClock.Dt);
+                float live = ExtractHud.HoldFill(m, r, alpha * FixedClock.Dt);
+                float a = dimHold ? Feel.InteractFeel.DimAlpha : Feel.InteractFeel.PromptAlphaAt(cam, new Vector3(r.ExtractX, r.ExtractY + HlTune.TerminalLineY, r.ExtractZ));   // brighter in front of the camera
+                if (holdLabel.gameObject.activeSelf == dimHold) holdLabel.gameObject.SetActive(!dimHold);
                 bool dropping = dropT >= 0f && live <= 0f;
                 holdRing.fillAmount = holdFlash > 0f ? 1f : dropping ? Feel.UplinkFeel.DropFill(dropFrom, dropT) : live;
-                holdRing.color = Color.Lerp(dropping ? PInk.Pink : m.ActivateT > 0 ? PInk.Cyan : PInk.Hex("a39d93"), Color.white, holdFlash);
+                var rc = Color.Lerp(dropping ? PInk.Pink : m.ActivateT > 0 ? PInk.Cyan : PInk.Hex("a39d93"), Color.white, holdFlash); rc.a *= a; holdRing.color = rc;
+                var tc = holdTrack.color; tc.a = 0.45f * a; holdTrack.color = tc;
                 // anticipation: the ring swells a little as the hold fills, then pops on the lock-in
                 holdRing.rectTransform.localScale = Vector3.one * (1f + (calm ? 0f : 0.06f * live + 0.15f * holdFlash));
                 string lbl = ExtractHud.HoldLabel(holdFlash > 0f);
@@ -1526,8 +1530,9 @@ namespace Hardlight.Runtime
             }
         }
 
-        /// The hold ring and the prompt: before the activation, while the local mech is in the terminal's reach (GDD-D103).
-        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m) && !r.RelaysLocked;
+        /// The hold ring and the prompt: before the activation, while the local mech's hold would take the terminal (GDD-D103, D207: Raid.HoldPick, the
+        /// same arbitration as the hold, E held or not).
+        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && !r.RelaysLocked && r.HoldPick(m.Idx, out _) == Raid.HoldTerminal;
 
         /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.
         public static string HoldLabel(bool locked) => locked ? LockedPrompt : HoldPrompt;
@@ -1535,6 +1540,9 @@ namespace Hardlight.Runtime
         /// The hold ring's fill: the mech's own ActivateT over the hold, carried on by the render time while it is held.
         public static float HoldFill(Mech m, RulesProfile rules, float renderSeconds) =>
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
+
+        /// GDD-D207 (2, 4): the live fill while this mech holds, else the terminal's kept progress as a part ring (Raid.TerminalHold).
+        public static float HoldFill(Mech m, Raid r, float renderSeconds) => m.ActivateT > 0 ? HoldFill(m, r.Rules, renderSeconds) : r.Phase == ExtractPhase.Approach ? r.TerminalHold : 0f;
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
         public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : r.Charging && !r.InZone(m));

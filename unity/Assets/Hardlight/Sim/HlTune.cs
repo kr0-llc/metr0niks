@@ -190,7 +190,8 @@ namespace Hardlight.Sim
         public const float NightTime = 45f;        // GDD-D111 look: the district dims from day to night over this many seconds from the activation (Raid.NightBlend); a view value, no rule reads it
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
-        public const float TerminalReach = 4f;     // GDD-D103: the uplink terminal stands on the point; a mech within 4 m of it on the floor can hold E to activate it
+        public const float TerminalReach = 7f;     // GDD-D103, D207: the uplink terminal stands on the point; a mech within 7 m of it in plan (was 4) can hold E to activate it
+        public const float TerminalLineY = 2f;     // GDD-D207: the console's point above the terminal's floor; the holder needs a clear line from its chest or head to it
         public const float TerminalReachUp = 8f;   // ... standing within 8 m above or below the terminal's floor, or in the air over it up to ZoneAirCeiling (a jump keeps the hold going)
         public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
         public const float TrickleLo = 80f, TrickleHi = 120f;  // the charge trickle lands 80 to 120 m from the terminal, well outside the zone (GDD-D103, D122; 70 to 110 for the 45 m zone, 30 to 60 before)

@@ -223,25 +223,29 @@ namespace Hardlight.Tests
             Assert.AreEqual(ExtractPhase.Approach, r.Phase); Assert.AreEqual(4, r.Wave);
         }
 
+        // GDD-D207 (2): a step out of reach keeps the hack's progress on the terminal.
         [Test]
-        public void AStepOutOfReach_StartsTheHoldOver()
+        public void AStepOutOfReach_KeepsTheHold()
         {
             var r = AtApproach(); ToPoint(r, 0);
             Run(r, 90, use: true);
             r.DevTeleport(r.Mechs[0], r.ExtractX + HlTune.TerminalReach + 2, r.ExtractZ); Run(r, 1, use: true);
-            Assert.AreEqual(0f, r.Mechs[0].ActivateT, "out of reach: the count is gone");
-            ToPoint(r, 0); Run(r, 90, use: true);
-            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "1.5 s + 1.5 s with a tick out of reach between is not 2 s");
-            Run(r, 30, use: true);
-            Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+            Assert.AreEqual(0f, r.Mechs[0].ActivateT, "out of reach: the pilot holds nothing");
+            Assert.AreEqual(1.5f, r.TerminalHoldT, 1e-3f, "the terminal keeps 1.5 s");
+            ToPoint(r, 0); Run(r, 29, use: true);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            Run(r, 1, use: true);
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase, "1.5 s + 0.5 s is 2 s");
         }
 
+        // GDD-D207 (2): a let-go keeps it too.
         [Test]
-        public void ALetGo_StartsTheHoldOver()
+        public void ALetGo_KeepsTheHold()
         {
             var r = AtApproach(); ToPoint(r, 0);
-            Run(r, 90, use: true); Run(r, 1); Run(r, 90, use: true);
+            Run(r, 90, use: true); Run(r, 30);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            Assert.AreEqual(-1, r.TerminalHoldBy);
             Run(r, 30, use: true);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase);
         }
@@ -265,12 +269,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheTerminalsReach_Is4Metres()
+        public void TheTerminalsReach_Is7Metres()
         {
             var r = AtApproach(); var m = r.Mechs[0];
-            Assert.AreEqual(4f, HlTune.TerminalReach);
-            ToPoint(r, 0, 3.5f); Assert.IsTrue(r.InReach(m), "3.5 m from the terminal is in reach");
-            ToPoint(r, 0, 4.5f); Assert.IsFalse(r.InReach(m), "4.5 m is out of reach");
+            Assert.AreEqual(7f, HlTune.TerminalReach);
+            ToPoint(r, 0, 6.5f); Assert.IsTrue(r.InReach(m), "6.5 m from the terminal is in reach");
+            ToPoint(r, 0, 7.5f); Assert.IsFalse(r.InReach(m), "7.5 m is out of reach");
             ToPoint(r, 0); m.Grounded = true; m.Y = r.ExtractY + HlTune.TerminalReachUp + 2; Assert.IsFalse(r.InReach(m), "standing 10 m up is out of reach");
             m.Grounded = false; Assert.IsTrue(r.InReach(m), "a jump 10 m up keeps it");
             m.Dead = true; Assert.IsFalse(r.InReach(m), "a dead mech reaches nothing");

@@ -98,15 +98,24 @@ namespace Hardlight.Sim
             return up >= -HlTune.ZoneHeight && up <= (q.Grounded ? HlTune.ZoneHeight : HlTune.ZoneAirCeiling);
         }
 
-        /// <summary>True when the living mech can reach the uplink terminal (GDD-D103): within TerminalReach of it on the floor plan, and standing
-        /// within TerminalReachUp of its floor or in the air over it up to ZoneAirCeiling (a jump or jet keeps the E hold going, as in the zone).
-        /// Only a mech in reach can hold E to activate it.</summary>
+        /// <summary>True when the living mech can reach the uplink terminal (GDD-D103, D207): within TerminalReach of it on the floor plan, standing
+        /// within TerminalReachUp of its floor or in the air over it up to ZoneAirCeiling (a jump or jet keeps the E hold going, as in the zone), with a
+        /// clear line from its chest or head to the console (no hack through a wall or from a deck above). Only a mech in reach can hold E to activate it.</summary>
         public bool InReach(Mech q)
         {
             if (q.Dead || Dist2(q.X, q.Z, ExtractX, ExtractZ) > HlTune.TerminalReach * HlTune.TerminalReach) return false;
             float up = q.Y - ExtractY;
-            return up >= -HlTune.TerminalReachUp && up <= (q.Grounded ? HlTune.TerminalReachUp : HlTune.ZoneAirCeiling);
+            if (up < -HlTune.TerminalReachUp || up > (q.Grounded ? HlTune.TerminalReachUp : HlTune.ZoneAirCeiling)) return false;
+            return HoldLine(q.X, q.Y, q.Z, ExtractX, ExtractY + HlTune.TerminalLineY, ExtractZ);
         }
+
+        /// <summary>GDD-D207 (2): the hack's kept progress in seconds (0..ActivateHold): a let-go or a step out keeps it, two pilots never stack. Gone at the
+        /// activation (and on a dev jump). The holder's own Mech.ActivateT mirrors it while it holds.</summary>
+        public float TerminalHoldT { get; private set; }
+        /// <summary>The pilot holding E on the terminal now (-1 none).</summary>
+        public int TerminalHoldBy { get; private set; } = -1;
+        /// <summary>The kept progress, 0..1 (the part ring).</summary>
+        public float TerminalHold => Math.Min(1f, TerminalHoldT / Math.Max(1e-4f, Rules.ActivateHold));
 
         /// <summary>Living mechs in the zone now (the HUD's "2/2 IN ZONE").</summary>
         public int InsideCount() { int n = 0; foreach (var q in Mechs) if (InZone(q)) n++; return n; }
@@ -185,6 +194,7 @@ namespace Hardlight.Sim
             podAt.Clear();
             Phase = ExtractPhase.Approach; PhaseTick = Tick;
             foreach (var q in Mechs) q.ActivateT = 0;
+            TerminalHoldT = 0; TerminalHoldBy = -1;
             Emit(HlEv.ExtractOpen, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
             scrapTrail();
         }
@@ -226,23 +236,34 @@ namespace Hardlight.Sim
             }
         }
 
-        // A living mech in reach of the terminal holding Use for ActivateHold without a break starts wave 5 (GDD-D103); a let-go or a step out of
-        // reach starts the count over.
+        // A living mech in reach of the terminal holding Use for ActivateHold in all starts wave 5 (GDD-D103). GDD-D207 (2): a let-go or a step out of
+        // reach keeps the progress on the terminal (TerminalHoldT), as a splice; one pilot holds at a time (the holder keeps it while it holds, then the
+        // first in slot order), so two pilots never stack. The holder's ActivateT mirrors the kept progress; everyone else's is 0.
         void updateActivation(float dt, PilotInput[] inputs)
         {
+            int by = -1;
+            if (TerminalHoldBy >= 0 && terminalUse(TerminalHoldBy, inputs)) by = TerminalHoldBy;
+            else for (int i = 0; i < Mechs.Count; i++) if (terminalUse(i, inputs)) { by = i; break; }
             for (int i = 0; i < Mechs.Count; i++)
             {
                 var q = Mechs[i];
-                bool use = !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InReach(q) && HoldTarget(i, inputs, out _) == HoldTerminal && !relaysRefuse(i);   // GDD-D167: the nearest hold target wins; locked until the relays are spliced
-                if (use)
-                {
-                    bool first = q.ActivateT <= 0;
-                    q.ActivateT += dt;
-                    if (q.ActivateT >= Rules.ActivateHold - 1e-4f) { activate(q); return; }
-                    if (first || (int)Math.Round(q.ActivateT * FixedClock.Hz) % 15 == 0) Emit(HlEv.ActivateHold, q.Idx, 1, q.X, q.Y, q.Z, q.ActivateT / Rules.ActivateHold);
-                }
-                else if (q.ActivateT > 0) { Emit(HlEv.ActivateHold, q.Idx, 0, q.X, q.Y, q.Z, q.ActivateT / Rules.ActivateHold); q.ActivateT = 0; }
+                if (i == by || q.ActivateT <= 0) continue;
+                Emit(HlEv.ActivateHold, q.Idx, 0, q.X, q.Y, q.Z, TerminalHold); q.ActivateT = 0;   // let go (or another took it): the progress stays on the terminal
             }
+            TerminalHoldBy = by;
+            if (by < 0) return;
+            var h = Mechs[by];
+            bool first = h.ActivateT <= 0;
+            TerminalHoldT += dt; h.ActivateT = TerminalHoldT;
+            if (TerminalHoldT >= Rules.ActivateHold - 1e-4f) { activate(h); return; }
+            if (first || (int)Math.Round(TerminalHoldT * FixedClock.Hz) % 15 == 0) Emit(HlEv.ActivateHold, h.Idx, 1, h.X, h.Y, h.Z, TerminalHold);
+        }
+
+        // Pilot i holds E on the terminal this tick: alive, in reach, the terminal is its pick (GDD-D167, D207: one arbitration), not locked by the relays.
+        bool terminalUse(int i, PilotInput[] inputs)
+        {
+            var q = Mechs[i];
+            return !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InReach(q) && HoldTarget(i, inputs, out _) == HoldTerminal && !relaysRefuse(i);
         }
 
         void activate(Mech q)
@@ -250,6 +271,7 @@ namespace Hardlight.Sim
             Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick; Activator = q.Idx; ActivatedAt = Tick;   // the zone grows from this tick (ZoneGrowth)
             Charge = 0; lastInside = -1; chargeTickT = 0;   // GDD-D112, D116: and charges from the boss's landing
             foreach (var m in Mechs) m.ActivateT = 0;
+            TerminalHoldT = 0; TerminalHoldBy = -1;
             TrickleFrom = -1; trickleStep = 0;
             recallTrickle();
             relaysActivated();   // GDD-D167 (AH-5): the relay sites go quiet and call nothing more
@@ -533,6 +555,7 @@ namespace Hardlight.Sim
             BossLandAt = -1; BossLandNode = -1; bossDropAt = -1; TrickleFrom = -1; trickleStep = 0;   // GDD-D116: a dev jump lands wave 5 at once (no staging)
             ActivatedAt = n == Rules.Waves.Length ? Tick : -1;
             foreach (var q in Mechs) q.ActivateT = 0;
+            TerminalHoldT = 0; TerminalHoldBy = -1;
         }
 
         void HashExtract(ref StateHasher h)
@@ -545,6 +568,7 @@ namespace Hardlight.Sim
             if (BossLandAt >= 0) { h.U(0xB1A); h.U((ulong)BossLandAt); h.U((ulong)BossLandNode); h.U((ulong)bossDropAt); }
             if (w5Anchor >= 0 || w5Group >= 0 || w5Left > 0) { h.U(0x5CA); h.U((ulong)(w5Anchor + 1)); h.U((ulong)(w5Group + 1)); h.U((ulong)w5Left); }
             if (TrickleFrom >= 0) { h.U(0x7F1); h.U((ulong)TrickleFrom); }
+            if (TerminalHoldT > 0 || TerminalHoldBy >= 0) { h.U(0x7E2); h.F(TerminalHoldT); h.U((ulong)(TerminalHoldBy + 1)); }   // GDD-D207: the hack's kept progress
         }
     }
 }

@@ -105,20 +105,12 @@ namespace Hardlight.Runtime.Feel
         /// The HUD pulse's ring scale at age: a slow outward ring (0.8 Hz), still in reduced effects.
         public static float PulseScale(float age, bool calm) => calm ? 1.3f : 1f + 0.8f * (age * 0.8f - Mathf.Floor(age * 0.8f));
 
-        /// The relay whose prompt shows for a mech: unspliced, in the sim's reach (the same predicate as the splice), before the activation; the
-        /// nearest in plan; -1 none.
+        /// The relay whose prompt shows for a mech (GDD-D207 (3, 4)): the one the sim's hold would take now, E held or not (Raid.HoldPick: in reach,
+        /// nearest the aim within 60 degrees, else the nearest), so the prompt and the hold always name the same object; -1 none.
         public static int PromptRelay(Raid raid, Mech m)
         {
             if (raid == null || m == null || m.Dead || m.InMap || raid.State != RaidState.Playing || raid.Phase >= ExtractPhase.Boss) return -1;
-            var rs = raid.Relays; int best = -1; float bd = float.MaxValue;
-            for (int i = 0; i < rs.Count; i++)
-            {
-                var r = rs[i];
-                if (r.Spliced || !raid.InRelayReach(m, r)) continue;
-                float d = (m.X - r.X) * (m.X - r.X) + (m.Z - r.Z) * (m.Z - r.Z);
-                if (d < bd) { bd = d; best = i; }
-            }
-            return best;
+            return raid.HoldPick(m.Idx, out int idx) == Raid.HoldRelay && idx >= 0 && idx < raid.Relays.Count ? idx : -1;
         }
 
         /// The local pilot is holding a relay (the hold ticks): its index, else -1.
@@ -383,7 +375,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || masts.Count == 0) { ShowPrompt(-1, null); TickHud(dt, null, null, now); return; }
+            if (raid == null || masts.Count == 0) { ShowPrompt(-1, null, false, 1f); TickHud(dt, null, null, now); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > RelayFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -530,7 +522,10 @@ namespace Hardlight.Runtime.Feel
         {
             int ri = RelayFeel.PromptRelay(raid, m);
             bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
-            ShowPrompt(live ? ri : -1, ri >= 0 ? raid.Relays[ri] : null);
+            bool dim = false;
+            if (ri < 0 && InteractFeel.DimKind(raid, m, out int di) == Raid.HoldRelay) { ri = di; dim = true; }   // GDD-D207 (4): the dim ring at 2x reach
+            var rr = ri >= 0 ? raid.Relays[ri] : null;
+            ShowPrompt(live ? ri : -1, rr, dim, rr != null ? InteractFeel.PromptAlphaAt(runner.Cam, new Vector3(rr.X, rr.BoxY, rr.Z)) : 1f);
             int holding = RelayFeel.Holding(raid, local);
             if (holding >= 0 && feel != null)
             {
