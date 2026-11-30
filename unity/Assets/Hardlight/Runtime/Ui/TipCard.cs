@@ -126,8 +126,18 @@ namespace Hardlight.Runtime.Ui
         /// Centre of the card for a crosshair at `cross` (canvas units, y up): under the grade text, or above the ring when an enemy is
         /// under the lower spots. `enemies` are projected body circles (x, y, radius with margin). `floorY` is the lowest centre allowed
         /// (the hand's strip). Never over the crosshair. `blocked` is true when every spot is covered: the card is then held back, not drawn over an enemy.
-        public static Vector2 Place(Vector2 cross, IList<Vector3> enemies, float floorY, out bool blocked)
+        public static Vector2 Place(Vector2 cross, IList<Vector3> enemies, float floorY, out bool blocked) => Place(cross, enemies, floorY, false, out blocked);
+
+        /// low (P2, GF-7): the pilot stands in a Liberation's zone, the fight round them: the card goes to the floor of the screen (floorY), off
+        /// the zone's centre and the crosshair, unless an enemy stands there (then the usual spots).
+        public static Vector2 Place(Vector2 cross, IList<Vector3> enemies, float floorY, bool low, out bool blocked)
         {
+            if (low)
+            {
+                bool hit = false;
+                if (enemies != null) for (int k = 0; k < enemies.Count && !hit; k++) hit = Hits(enemies[k], cross.x, floorY);
+                if (!hit) { blocked = false; return new Vector2(cross.x, floorY); }
+            }
             int best = -1;
             for (int i = 0; i < 3 && best < 0; i++)
             {
@@ -147,9 +157,9 @@ namespace Hardlight.Runtime.Ui
         public string Shown => State.Text;
 
         /// Returns true on the frame a tip appeared (the HUD plays the chime).
-        public bool Tick(string current, bool suppressed, float dt, Vector2 cross, IList<Vector3> enemies, float floorY, bool reduced = false)
+        public bool Tick(string current, bool suppressed, float dt, Vector2 cross, IList<Vector3> enemies, float floorY, bool reduced = false, bool low = false)
         {
-            var at = Place(cross, enemies, floorY, out bool blocked);
+            var at = Place(cross, enemies, floorY, low, out bool blocked);
             State.Step(current, suppressed || blocked, dt, reduced);
             bool on = State.Visible;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);

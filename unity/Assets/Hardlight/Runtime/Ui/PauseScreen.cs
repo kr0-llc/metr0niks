@@ -35,6 +35,8 @@ namespace Hardlight.Runtime.Ui
         public Button TipsReset { get; private set; }
         /// GDD-D213 (4): SKIP TRAINING, shown only while First Light's beats run (HlGame.Training); ends them and marks the pilot trained.
         public Button SkipTraining { get; private set; }
+        /// P2 (GF-5): the SKIP TRAINING button under ABANDON MISSION (to -178), and the tips row moved down under it.
+        public const float SkipY = -222f, SkipH = 64f, TipsY = -294f;
         public bool SkipTrainingShown => SkipTraining != null && SkipTraining.gameObject.activeSelf;
         public Button SettingsButton => settings;
         public GameObject Default => resume.gameObject;
@@ -71,9 +73,10 @@ namespace Hardlight.Runtime.Ui
             confirm = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.abandonyes"), new Vector2(-112, -150), new Vector2(210, 72), PInk.Pink, () => game?.Abandon(), 32), "pz.abandonyes");
             keep = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.keep"), new Vector2(112, -150), new Vector2(210, 72), HlUi.Dark, () => SetConfirm(false), 26), "pz.keep");
             // Teaching (GDD-D90): "Show tips" switches the moment tips; "Reset tips" lets the seen ones show again
-            TipsToggle = HlUi.Word(menu, "", new Vector2(-110, -262), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
-            TipsReset = HlUi.Word(menu, Loc.T("pz.tipsreset"), new Vector2(120, -262), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
-            SkipTraining = LocBind.Bind(HlUi.Word(menu, Loc.T("pz.skiptraining"), new Vector2(0, -214), () => game?.SkipTraining(), 32, PInk.Pink, false), "pz.skiptraining");
+            TipsToggle = HlUi.Word(menu, "", new Vector2(-110, TipsY), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
+            TipsReset = HlUi.Word(menu, Loc.T("pz.tipsreset"), new Vector2(120, TipsY), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
+            // P2 (GF-5): SKIP TRAINING is a button like the others (it was a pale text link)
+            SkipTraining = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.skiptraining"), new Vector2(0, SkipY), new Vector2(440, SkipH), HlUi.Dark, () => game?.SkipTraining(), 36), "pz.skiptraining");
             SkipTraining.gameObject.SetActive(false);
 
             // middle: the contract note and the save code

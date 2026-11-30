@@ -122,6 +122,8 @@ namespace Hardlight.Runtime.Feel
             if (e.Type == HlEv.Heavy && e.G == Grade.Perfect) lastPerfect[e.A] = new Vector3(e.X, e.Y, e.Z);
         }
 
+        static readonly System.Action<bool> NoOp = _ => { };
+
         public void Play(in HlEvent e)
         {
             Plays++;
@@ -129,6 +131,8 @@ namespace Hardlight.Runtime.Feel
             Color l = TandemCues.Left(e), r = TandemCues.Right(e);
             tan.color = l; dem.color = r; barL.color = l; barR.color = r;
             stampRoot.localRotation = Quaternion.Euler(0, 0, -5f);
+            var lane = runner != null && runner.Hud != null ? runner.Hud.Lane : null;   // P2 (DP-14): the stamp holds the centre lane like a grade
+            if (lane != null) lane.Push(Ui.LaneKind.Tandem, NoOp, null, TandemCues.StampSlam + TandemCues.StampHold + TandemCues.StampFade);
             var raid = runner != null ? runner.Raid : null;
             AddTether(Strike(TandemCues.Anchor(e), raid), stampAt, Strike(e.B, raid), l, r);
         }

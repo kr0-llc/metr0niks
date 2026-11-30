@@ -120,6 +120,8 @@ namespace Hardlight.Tests
                 Assert.IsTrue(hud.ClearedToastUp, "self-test: WAVE 1 CLEARED is up");
                 Assert.IsFalse(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp));
                 hud.OnEvent(new HlEvent { Type = HlEv.DashDenied, A = 0, B = 1, V = 0.5f });
+                Assert.AreEqual(1, hud.Lane.Waiting, "P2 (DP-14): the dash toast waits its turn in the centre lane");
+                hud.Lane.Tick(Hardlight.Runtime.Ui.ToastLane.ToastTime + 0.01f);
                 Assert.IsTrue(hud.ToastUp, "the dash toast is up");
                 Assert.IsTrue(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp), "the countdown still shows");
             }

@@ -123,7 +123,26 @@ namespace Hardlight.Runtime.Feel
         void Start() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }
         void OnDisable() { if (runner != null) runner.SimEvent -= OnSim; }
 
-        public void Clear() { for (int i = 0; i < chips.Length; i++) Off(chips[i]); capShown = false; next = 0; raidCuts = 0; monstersShown = 0; monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); addedAge = -1f; if (addedCard != null) addedCard.gameObject.SetActive(false); }
+        public void Clear() { for (int i = 0; i < chips.Length; i++) Off(chips[i]); capShown = false; next = 0; raidCuts = 0; monstersShown = 0; monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); addedAge = -1f; if (addedCard != null) addedCard.gameObject.SetActive(false); cardGen++; monsterPending = false; }
+
+        // P2 (DP-14, GF-3): both cards take their turn in the HUD's centre lane (Ui.ToastLane): never under PERFECT or a toast, the bestiary
+        // card held while First Light's beats run and while a prompt is up. No HUD (an EditMode rig): shown at once, as before.
+        int cardGen; bool monsterPending;
+        Ui.ToastLane Lane => runner != null && runner.Hud != null ? runner.Hud.Lane : null;
+        /// Tests: a card waits in the lane.
+        public bool MonsterPending => monsterPending;
+        void Card(Ui.LaneKind kind, System.Action show, System.Action hide, System.Func<bool> ended)
+        {
+            var lane = Lane;
+            if (lane == null) { show(); return; }
+            int gen = cardGen;
+            lane.Push(kind, on =>
+            {
+                if (gen != cardGen) return;                                 // a raid change cleared it
+                if (on) { show(); return; }
+                if (!ended()) hide();                                       // cut by a grade: it goes now and comes back whole
+            });
+        }
 
         /// The local pilot's save masks (0 with no game or campaign: an EditMode test, a lab scene).
         int SavedPosters => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Posters : 0;
@@ -159,7 +178,11 @@ namespace Hardlight.Runtime.Feel
             int before = (raid.PropagandaCuts(e.B) & ~bit) | raidCuts;   // EX-5: the raid's own tears, without this tear's bit (the sim set it this tick)
             bool files = Files(raid);
             bool fresh = files && PropagandaFeel.PaysNewBonus(cut, PostersAtDrop, OwedAtDrop, before);
-            if (files && PropagandaFeel.AddsToCollection(cut, PostersAtDrop, before)) ShowAdded(cut, PostersAtDrop | before | bit);
+            if (files && PropagandaFeel.AddsToCollection(cut, PostersAtDrop, before))
+            {
+                int all = PostersAtDrop | before | bit;
+                Card(Ui.LaneKind.Collection, () => ShowAdded(cut, all), () => { addedAge = -1f; if (addedCard != null) addedCard.gameObject.SetActive(false); }, () => addedAge < 0f || addedAge >= PropagandaFeel.MonsterLife - 0.25f);
+            }
             raidCuts |= bit;
             string pay = PropagandaFeel.PayText(e.V);
             if (fresh)
@@ -243,6 +266,7 @@ namespace Hardlight.Runtime.Feel
                 if (monsterAge >= PropagandaFeel.MonsterLife) { monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); }
                 return;
             }
+            if (monsterPending) return;                                     // one waits in the lane: the next kind waits behind it
             if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.FilesNothingNow || runner.Game.Phase != Phase.Raid) return;
             if (Mission.ConvoyRaceText.CardsHold(raid)) return;   // Convoy fun round 1 (finding 14): the card waits while a stop, a clamp or the last load is live, then shows
             int atDrop = BestiaryAtDrop;
@@ -250,7 +274,11 @@ namespace Hardlight.Runtime.Feel
             if (fresh == 0) return;
             int bit = 0; while ((fresh & (1 << bit)) == 0) bit++;
             monstersShown |= 1 << bit; NewMonsterCards++;
-            ShowMonsterCard(bit, atDrop | monstersShown);
+            int bestiary = atDrop | monstersShown;
+            monsterPending = Lane != null;
+            Card(Ui.LaneKind.Bestiary, () => { monsterPending = false; ShowMonsterCard(bit, bestiary); },
+                () => { monsterAge = -1f; monsterPending = true; if (monsterCard != null) monsterCard.gameObject.SetActive(false); },
+                () => monsterAge < 0f || monsterAge >= PropagandaFeel.MonsterLife - 0.25f);
         }
 
         // the ADDED TO BESTIARY card (one, reused): the portrait, the words, the name and the count. bestiary holds the monster.

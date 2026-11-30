@@ -49,6 +49,23 @@ namespace Hardlight.Runtime.Feel
             return clip;
         }
 
+        // P2 (DP-2): the low-armour heartbeat, not an Sfx (HlHud plays it on its own voice, so the cue table stays as it is). A low lub and a
+        // softer dub 0.22 s later, both under 70 Hz with a dull click: felt more than heard, under the fight; 0.5 s in all.
+        public const float HeartGap = 0.22f;
+        public static AudioClip Heartbeat()
+        {
+            uint keep = seed; seed = 0x4EA27B3Au;
+            var lub = Thump(0.16f, 52f, 1f, 0.25f, 400f); var dub = Thump(0.14f, 46f, 0.7f, 0.2f, 400f);
+            seed = keep;
+            int off = (int)(HeartGap * Rate);
+            var d = new float[Mathf.Max(lub.Length, off + dub.Length) + Rate / 10];
+            for (int i = 0; i < lub.Length; i++) d[i] += lub[i];
+            for (int i = 0; i < dub.Length; i++) d[off + i] += dub[i];
+            Normalise(d, 0.9f);
+            var clip = AudioClip.Create("hl heartbeat", d.Length, 1, Rate, false); clip.SetData(d, 0);
+            return clip;
+        }
+
         public static AudioClip FlagOff()
         {
             uint keep = seed; seed = 0xF1A60FFu;
