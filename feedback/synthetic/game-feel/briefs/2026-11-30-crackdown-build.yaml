@@ -1,0 +1,22 @@
+request_id: 2026-11-30-crackdown-build
+mode: build
+question: "Crackdown on main (GDD-D158, Liberation's reset GDD-D208): does the op clock read and press at a glance (meter, pips, plate, comms at tiers 1, 3, 5), do patrols arrive per tier and feel like pressure to leave rather than noise, and does the Liberation reset land as a reward? Verdict pass, concerns or block for the Crackdown build."
+scope:
+  - design/gdd.md#crackdown
+  - unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs
+  - unity/Assets/Hardlight/Runtime/Ui/Comms.cs
+  - unity/Assets/Hardlight/Sim/RaidCrackdown.cs
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md
+change_ref: 48c432af0
+evidence:
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/01-tier0-natural-1min.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/02-natural-wave4.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/03-natural-3min.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/04-natural-tier1-rising.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/05-tier3-high.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/06-tier5-max.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/07-tier7.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/08-liberation-wave4-ended-x2.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/09-liberated.png
+  - art/hardlight/playtest/2026-11-30-crackdown-pass/10-liberation-report.png
+budget: { max_findings: 6 }

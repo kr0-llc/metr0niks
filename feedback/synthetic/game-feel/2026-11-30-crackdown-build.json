@@ -1,0 +1,373 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-30-crackdown-build",
+  "date": "2026-11-30",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-30-crackdown-build.yaml",
+    "change_ref": "48c432af0",
+    "budget": {
+      "max_findings": 6
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "feedback/synthetic/game-feel/briefs/2026-11-30-crackdown-build.yaml"
+    },
+    {
+      "path": "design/gdd.md#crackdown"
+    },
+    {
+      "path": "decisions/gdd-decisions.md#GDD-D208"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/01-tier0-natural-1min.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/03-natural-3min.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/04-natural-tier1-rising.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/05-tier3-high.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/06-tier5-max.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/07-tier7.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/08-liberation-wave4-ended-x2.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/09-liberated.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/10-liberation-report.png"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "The clock reads at a glance at tiers 0 to 4: red label, eight pips, the bar and the Krew lines at tiers 1, 3 and 5 all show in the captures, and patrols arrive and leash as the table says. Concerns: the plate is covered at tier 5 (known, being fixed), the double clock is invisible, the Liberation reset is never shown as a reward, and tiers 3 to 7 were only reached by dev jumps with god on.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "At tier 5 the COMBO x2 block covers the plate and the scrap count (known, being fixed)",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/06-tier5-max.png",
+          "quote": "Capture: the COMBO x2 lettering and STILL · DRAINS x2 sit over CRACKDOWN · TIER 5, pips 5 to 8 and the scrap 98; the label is half covered."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md",
+          "line": 14,
+          "quote": "**Bug: the COMBO x2 block and STILL · DRAINS x2 draw over the Crackdown plate and the scrap count**"
+        }
+      ],
+      "recommendation": "Land the fix that is in progress before this slice is Done, then take one capture with a combo up at tier 5 or higher. This is the GDD's peak beat (\"From tier 5 the plate turns dark red\") and it is the moment the HUD is busiest.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "tier 5 reached during a kill streak",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The strip pulsed but I could not read which tier it went to"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "combo block anchor",
+            "file": "unity/Assets/Hardlight/Runtime/Ui (combo HUD)",
+            "now": "top right, over the Crackdown plate",
+            "try": "below the scrap count (Top + Head + scrap height + gap), or left of the plate"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The double clock after wave 4 has no sign on screen, so the strongest push to leave is invisible",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 110,
+          "quote": "half that past wave 4 where the clock runs double. Every minute a team lingers makes the rest of the op harder."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/08-liberation-wave4-ended-x2.png",
+          "quote": "Capture: wave 4 has ended and the meter now counts double, but the plate shows only CRACKDOWN · TIER 4, 4 pips and the bar, with no x2, cue or line."
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs",
+          "line": 191,
+          "quote": "float shim = CrackdownStrip.Shimmer(clock, CrackdownStrip.NearNext(r.CrackdownPts, tier), reduced);"
+        }
+      ],
+      "recommendation": "Mark the doubling when it starts: a small x2 tag on the plate (State red, next to the label) while CrackdownLate holds, plus one pulse of the strip with no siren at the switch. Or add one Krew line at the switch. The question asks for \"pressure to leave rather than noise\", and the doubling is that pressure; today a player sees only the bar filling a little faster.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 4 cleared (Uplink raid) or wave 4 ended (Liberation)",
+        "dimension": "readability",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I farmed after wave 4 and did not notice the clock got twice as fast"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "late-clock tag on the strip",
+            "file": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs",
+            "now": "none (label is CRACKDOWN · TIER n)",
+            "try": "CRACKDOWN · TIER n · x2 while CrackdownLate, plus one silent pulse (Pulse, no glow) at the switch"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "The Liberation reset is never shown as a reward",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 19,
+          "quote": "A Liberation extract resets the op's Crackdown meter to 0, so the Uplink raid after it starts fresh."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/09-liberated.png",
+          "quote": "Capture: the banner reads LIBERATED · +30 SCRAP while the plate stays at CRACKDOWN · TIER 4 with the bar about three quarters full; no reset is announced."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/10-liberation-report.png",
+          "quote": "Capture: the report lists Kills, Contract and Dev mission: not banked, with no Crackdown line."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md",
+          "line": 24,
+          "quote": "In play it cannot be seen yet: op 1 is still Uplink-first until slice S3 lands, and a dev Liberation banks nothing."
+        }
+      ],
+      "recommendation": "Make the reset something the player sees. Say it at LIBERATED (for example a second line, CRACKDOWN CLEARS ON EXTRACT, or a Krew line). On the report, show the meter going back to 0 (a \"Crackdown reset\" line in place of +N). When the next raid drops at tier 0, the strip should show it. Today the reward exists only in a test. Re-check once S3 makes op 1 Liberation-first, and add the top-line fix S4 owns (UPLINK READY in a Liberation, 09).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "LIBERATED, the extract and the next raid's drop",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I held the zone and all I got was 30 scrap"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "beat": "LIBERATED (09)",
+            "shown": "TIER 4, bar ~75%, +30 SCRAP"
+          },
+          {
+            "beat": "report (10)",
+            "shown": "no Crackdown line (dev mission)"
+          },
+          {
+            "beat": "next raid",
+            "shown": "not reachable until S3"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "LIBERATED banner second line",
+            "file": "unity/Assets/Hardlight/Runtime/Ui (mission HUD, S4)",
+            "now": "LIBERATED · +30 SCRAP",
+            "try": "add CRACKDOWN CLEARS ON EXTRACT, and drain the strip's bar to 0 at the extract"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Tiers 3 to 7 were reached only by dev jumps with god on, so the pressure is shown but not felt",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md",
+          "line": 3,
+          "quote": "`god on` for the tier steps. Not the F9 autopilot."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md",
+          "line": 22,
+          "quote": "0 to 300 points took 3:15 with steady kills (noise about doubles the 1/s clock). Tier 1 by time alone would be 5:00."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/07-tier7.png",
+          "quote": "Capture: tier 7, seven pips, GET TO THE UPLINK 176 m, and no patrol unit on screen (NOTES: the Bulwarks fell 100 to 160 m behind)."
+        }
+      ],
+      "recommendation": "Before the numbers past tier 5 are tuned (GDD: \"tuned by play\"), run one natural, mortal op (no god, no crackdown jump) to its end and log the tier at each wave clear and at the Uplink, the patrol units alive and the armour lost to patrols. If only Bulwarks and Elites lead past tier 5, a running mech outpaces them (07), and the top tiers may read as a number rather than a threat.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "after wave 4 through the Uplink, tiers 3 to 7",
+        "dimension": "escalation",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "Tier 7 and nothing is chasing me"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "tier": 1,
+            "reached": "3:15 natural, 309 pts"
+          },
+          {
+            "tier": 3,
+            "reached": "dev crackdown 1800"
+          },
+          {
+            "tier": 5,
+            "reached": "dev crackdown 3300"
+          },
+          {
+            "tier": 7,
+            "reached": "dev crackdown 4800, Bulwarks 100 to 160 m behind"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "patrol lead past tier 5",
+            "file": "unity/Assets/Hardlight/Sim/RaidCrackdown.cs",
+            "now": "Bulwarks and Elites in turn (NOTES line 23)",
+            "try": "keep one fast walker or drone in each tier 5+ patrol so a running mech still has something on its heels; confirm by a sweep"
+          }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "In Liberation, two HUD lines collide at the top centre when wave 4 ends (the moment the clock doubles)",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/08-liberation-wave4-ended-x2.png",
+          "quote": "Capture: a red WAVE 4 HELD 4/5 · 80% line is drawn under the white WAVE 5 IN 4: 3 DRONES, 2 WALKERS (AN ELITE) line; neither reads cleanly."
+        }
+      ],
+      "recommendation": "Stack the two lines, or let the held line yield to the next-wave line. This is S4's Liberation HUD, but it lands on the same beat as GF-2, so fix both together.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Liberation, wave 4 ended, 8 s breather",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I could not read what is coming next or how much of the zone I hold"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "Liberation held line offset",
+            "file": "unity/Assets/Hardlight/Runtime/Ui (mission HUD, S4)",
+            "now": "same row as the next-wave line",
+            "try": "one row below it, or hidden during the breather"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "A still mech drifted 160 m out of the Liberation zone over about 100 s of wave 5; cause unknown",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md",
+          "line": 27,
+          "quote": "with `god on`, standing still with `fire nearest`, the mech drifted 160 m out of the Liberation zone over about 100 s of wave 5 (walker hits?). Not chased down"
+        }
+      ],
+      "recommendation": "The fill pauses with nobody inside, so a pilot pushed out by hits they cannot resist is pushed off the objective. Find the cause (knockback from patrol walkers or wave walkers, or the god-mode test setup) before S3 makes this the first mission a new pilot plays.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Liberation, wave 5 under the full patrol table",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I stood on the point and the game pushed me off it"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "knockback on a mech inside a Liberation zone",
+            "file": "unity/Assets/Hardlight/Sim (knockback)",
+            "now": "unknown, drift about 1.6 m/s observed",
+            "try": "measure first; if it is knockback, damp it inside the zone"
+          }
+        ],
+        "basis": "played"
+      }
+    }
+  ],
+  "not_checked": [
+    "Tier-up pulse, tick flash, edge glow and siren in motion: still captures only, and audio was muted (CrackdownMeter.cs lines 44 to 63 read on paper and look in spec).",
+    "The CrackdownRising card on screen: it came and went between poll and capture (NOTES line 12); it was only confirmed as said.",
+    "Pips 5 to 8 taller (20 vs 26 px in code): too small a difference to judge from the captures.",
+    "Co-op meter (highest of the room) and the Defector deals (Expunge, Stolen plans): not in the evidence.",
+    "Lighter mobs early (70 to 90% health by tier): needs a sweep.",
+    "UPLINK READY top line in a Liberation (09): known, owned by slice S4, not re-litigated.",
+    "RAG: rag:context, lore:ask and report-check were not run (no Bash in this session). Queries still needed: lore:ask 'Crackdown State response Krew lines' and 'Liberation reward'; run node tests/crew/report-check.mjs on this file."
+  ]
+}
