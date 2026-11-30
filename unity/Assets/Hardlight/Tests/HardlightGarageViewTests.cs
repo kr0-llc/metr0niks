@@ -255,6 +255,52 @@ namespace Hardlight.Tests
             }, 200);
         }
 
+        // ---- garage polish (game-feel 2026-11-21 sign-off build, GF-3/5/7)
+
+        [Test]
+        public void GF3_ThePickedCard_RestsAt103_WithAThickerRim_AndTheOthersArtDims()
+        {
+            WithGarage((g, s) =>
+            {
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row shotgun").onClick.Invoke();
+                for (int i = 0; i < s.CardCount; i++)
+                {
+                    bool picked = s.CardId(i) == "shotgun";
+                    Assert.AreEqual(picked ? GarageScreen.PickedScale : 1f, s.CardRim(i).transform.localScale.x, 1e-4f, s.CardId(i));
+                    var rim = s.CardRim(i).GetComponents<UnityEngine.UI.Outline>(); bool thick = System.Array.Exists(rim, o => o.enabled && o.effectColor == Hardlight.InkKit.Ink.Pink);
+                    Assert.AreEqual(picked, thick, s.CardId(i) + ": the thicker pink rim");
+                }
+                Assert.Greater(GarageScreen.PickedRim, 0f); Assert.Less(GarageScreen.ArtDimmed.r, 1f, "the other tiles' art dims");
+            }, 200);
+        }
+
+        [Test]
+        public void GF5_TheCta_ScalesAndRims_OnHover()
+        {
+            WithGarage((g, s) =>
+            {
+                var h = s.DropButton.GetComponent<CtaHover>(); Assert.IsNotNull(h);
+                h.Set(true); Assert.AreEqual(CtaHover.Scale, s.DropButton.transform.localScale.x, 1e-4f);
+                h.Set(false); Assert.AreEqual(1f, s.DropButton.transform.localScale.x, 1e-4f);
+            }, 200);
+        }
+
+        [Test]
+        public void GF7_FittedIsOutlineOnly_AndTheKeyLineFollowsTheAction()
+        {
+            WithGarage((g, s) =>
+            {
+                Assert.AreEqual(PlayerWords.Fitted, s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.AreSame(HlUi.Border, s.ActionButton.GetComponent<UnityEngine.UI.Image>().sprite, "FITTED: an outline, not a button");
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row shotgun").onClick.Invoke();
+                Assert.AreSame(HlUi.Panel, s.ActionButton.GetComponent<UnityEngine.UI.Image>().sprite, "BUY · n: a filled button");
+            }, 200);
+            const string keys = "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT   ·   DRAG  TURN";
+            Assert.AreEqual(keys, GarageScreen.PartsKeys(keys, "FIT", true));
+            StringAssert.Contains("ENTER  BUY", GarageScreen.PartsKeys(keys, PlayerWords.BuyFor(40), true));
+            StringAssert.DoesNotContain("ENTER", GarageScreen.PartsKeys(keys, PlayerWords.Fitted, false), "nothing to press: no Enter");
+        }
+
         [Test]
         public void TheKeys_StepTheListedParts()
         {

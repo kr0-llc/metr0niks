@@ -230,6 +230,7 @@ namespace Hardlight.Runtime.Ui
             // TO METR0NIKS (GDD-D222 (1)), big and pink, under the column
             drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);
             Brand.Style(drop.GetComponentInChildren<Text>());   // the slash on TO METR0NIKS's pink 0 (it draws nothing on a label without one)
+            drop.gameObject.AddComponent<CtaHover>();   // game-feel GF-5: a bright pink shows no tint change, so hover scales and rims it
             dropNote = HlUi.Label(root, "", MinText, PInk.Pink, new Vector2(ColX, DropY + DropH / 2 + 18f), new Vector2(ColW - 20f, 30), TextAnchor.MiddleCenter, false, 0f);   // cfc7b895: why DROP IN did not go
             dropNote.name = "DropNote"; dropNote.horizontalOverflow = HorizontalWrapMode.Overflow;   // co-op: back to the lobby, where Ready sends the loadout
             BuildHolo(root);
@@ -891,6 +892,8 @@ namespace Hardlight.Runtime.Ui
             action.interactable = refit && !fitted && (owned || c.CanBuy(selected));   // GDD-D222 (4): FIT, or BUY · n when the bank covers it
             HlUi.SetText(action, ActionLabel(c, slot, selected));
             action.GetComponent<Image>().color = ActionColour(fitted, action.interactable);   // r4: only what you can press is pink
+            StyleAction(action, StateOnly(fitted));   // game-feel GF-7: FITTED and EMPTY SLOT are a state, drawn outline-only
+            if (keyLine != null && Current == Tab.Parts) keyLine.text = PartsKeys(PlayerWords.GarageKeys, ActionLabel(c, slot, selected), action.interactable);
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             bool canUp = sel != null && sel.IsWeapon && owned && o != null;
             upgrade.gameObject.SetActive(canUp);
@@ -983,6 +986,26 @@ namespace Hardlight.Runtime.Ui
         /// pressed, the crew's teal when the part is already on, grey when it cannot be bought yet.
         public static Color ActionColour(bool fitted, bool canPress) => canPress ? PInk.Pink : fitted ? HlUi.Done : ActionGrey;
         public static readonly Color ActionGrey = PInk.Hex("5b5f6e");
+
+        /// Game-feel GF-7 (2026-11-21 sign-off build): FITTED and EMPTY SLOT say a state, not a press: the button is drawn outline-only.
+        public static bool StateOnly(bool fitted) => fitted;
+        static void StyleAction(Button b, bool stateOnly)
+        {
+            var img = b.GetComponent<Image>(); img.sprite = stateOnly ? HlUi.Border : HlUi.Panel;
+            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = stateOnly ? HlUi.Done : Color.white;
+        }
+
+        /// GF-7: the PARTS key line follows the action button: ENTER FIT, ENTER BUY, or no Enter segment when the button cannot be pressed.
+        public static string PartsKeys(string keys, string action, bool pressable)
+        {
+            const string sep = "   ·   ";
+            var parts = new List<string>(keys.Split(new[] { sep }, StringSplitOptions.None));
+            int at = parts.FindIndex(p => p.StartsWith("ENTER", StringComparison.Ordinal));
+            if (at < 0) return keys;
+            if (!pressable) parts.RemoveAt(at);
+            else if (action != null && action.StartsWith("BUY", StringComparison.Ordinal)) parts[at] = "ENTER  BUY";
+            return string.Join(sep, parts);
+        }
 
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
@@ -1176,7 +1199,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         // One card's parts that change on a click (the rest is built once per slot).
-        sealed class CardView { public string Id; public Image Back, Face, WornChip, Art, Edge, StatePill; public Text State, Mk, Worn; }
+        sealed class CardView { public string Id; public Image Back, Face, WornChip, Art, Edge, StatePill; public Text State, Mk, Worn; public Outline PickRim; }
 
         /// The rarity mark's colour: grey, blue, purple.
         public static Color RarityColour(Rarity r) => r == Rarity.Epic ? HlUi.Epic : r == Rarity.Rare ? HlUi.Rare : PInk.Hex("8a8698");
@@ -1198,6 +1221,9 @@ namespace Hardlight.Runtime.Ui
         public static readonly Color FacePlain = PInk.Hex("fbf6ea"), FacePicked = PInk.Hex("ffd9e8");
         /// r3: the picked card's wash over its art: the cream of the art times this is the picked face's pink, so card and art match.
         public static readonly Color ArtPicked = new Color(1f, 0.882f, 0.99f, 1f);
+        /// Game-feel GF-3: the extra pink rim round the picked tile (px, on top of its 6 px face inset), its resting scale, and the dim on the other tiles' art.
+        public const float PickedRim = 4f, PickedScale = 1.03f;
+        public static readonly Color ArtDimmed = new Color(0.68f, 0.68f, 0.72f, 1f);
 
         Button Row(PartDef p, int i)
         {
@@ -1254,7 +1280,12 @@ namespace Hardlight.Runtime.Ui
             var c = game.Campaign; bool picked = selected == v.Id;
             v.Back.color = picked ? PInk.Pink : Color.white;
             v.Face.color = picked ? FacePicked : FacePlain;
-            if (v.Art != null) v.Art.color = picked ? ArtPicked : Color.white;   // r3: the wash runs over the art too, or the card splits in two
+            if (v.Art != null) v.Art.color = picked ? ArtPicked : ArtDimmed;   // r3: the wash runs over the art too; GF-3: the others' art dims
+            // game-feel GF-3: the picked card outshouts the CTA: a thicker pink rim (an outline PickedRim px round the tile) and the tile at 1.03, on top
+            if (v.PickRim == null) { v.PickRim = v.Back.gameObject.AddComponent<Outline>(); v.PickRim.useGraphicAlpha = false; }
+            v.PickRim.effectColor = PInk.Pink; v.PickRim.effectDistance = new Vector2(PickedRim, -PickedRim); v.PickRim.enabled = picked;
+            v.Back.transform.localScale = Vector3.one * (picked ? PickedScale : 1f);
+            if (picked) v.Back.transform.SetAsLastSibling();
             if (v.Edge != null) v.Edge.color = picked ? FacePicked : FacePlain;
             v.State.text = CardState(c, slot, p);
             v.State.color = c.FittedIn(slot) == v.Id ? HlUi.Done : HlUi.Paper;   // FITTED in the crew's teal: what is on the mech, not what is picked
@@ -1449,6 +1480,29 @@ namespace Hardlight.Runtime.Ui
             m.Drag(-e.delta.x / scale * Garage.GarageMech.DragDegPerPx);
         }
         public void OnEndDrag(PointerEventData e) { var m = Mech; if (m != null) m.EndDrag(); }
+    }
+
+    /// Game-feel GF-5 (2026-11-21 sign-off build): the big pink button's hover. A 1.15 tint times 1.3 clamps to the same pink, so a pointer
+    /// over it (or the keyboard focus on it) scales it to 1.03 and draws an ink rim. Views only.
+    public sealed class CtaHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+    {
+        public const float Scale = 1.03f;
+        Outline rim; bool over, focus;
+        public bool On => over || focus;
+        void Awake() => Make();
+        void Make()
+        {
+            if (rim != null) return;
+            rim = gameObject.AddComponent<Outline>(); rim.effectColor = HlUi.Ink0; rim.effectDistance = new Vector2(4, -4); rim.enabled = false;
+        }
+        public void OnPointerEnter(PointerEventData e) { over = true; Apply(); }
+        public void OnPointerExit(PointerEventData e) { over = false; Apply(); }
+        public void OnSelect(BaseEventData e) { focus = true; Apply(); }
+        public void OnDeselect(BaseEventData e) { focus = false; Apply(); }
+        void OnDisable() { over = focus = false; Apply(); }
+        /// Sets the hover look (tests and captures call it directly).
+        public void Set(bool on) { over = on; Apply(); }
+        void Apply() { Make(); transform.localScale = Vector3.one * (On ? Scale : 1f); rim.enabled = On; }
     }
 
     // The six slot icons, drawn once in code as ink pictograms (no texture files): white fill (takes the tint), dark outline.
