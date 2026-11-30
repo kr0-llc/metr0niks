@@ -1,6 +1,16 @@
 # Review Desk
 
-kr0's one page for everything that needs a mark or an answer: https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i
+kr0's one page for everything that needs a mark or an answer. **Since 2026-11-30 it runs as a service on kr0-linux** (`tools/desk/`): https://kr0-home.tail0245a1.ts.net:4317 over Tailscale (tailnet only, kr0's login only). The old claude.ai artifact (https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i) is frozen: kept as a read-only fallback and history; its sections below (Sync, Images, Audio, Limits, Submitting and reading marks) describe how it worked and no longer apply to the service.
+
+## The desk service (how it works now)
+
+- **No sync.** The service pulls `main` every 60 s and rebuilds the page, so a pushed item is on the desk within about a minute. Nobody presses Sync, fires a routine or opens a Claude session for it. Every image, model and audio file is served at full size from the repo.
+- **Marking.** The page stages marks in the desk's own database on the PC (`~/.local/share/metr0niks-desk/db.json`, collections `drafts`, `marks`, `submissions`, shape of the old artifact db). Drafts never enter git.
+- **Submit.** The server resets its own clone to `origin/main`, transcribes the marks word for word (`review/marks.json`, `feedback/human/<date>-review-desk-marks.md`, via `tools/review/marks-lib.mjs`, the same code as `npm run review:apply`), writes `review/submissions/<id>.json` (each item with its owner thread and what the crew does next), commits "Review Desk: transcribe submission <id>" and pushes to main (a rejected push is re-applied, up to 5 times). The marks are safe in git even if nothing else works.
+- **Routing.** Optional HTTP fire of a routine after Submit (`DESK_FIRE_URL`, `DESK_FIRE_TOKEN` in `~/.config/metr0niks-desk/secrets.env`; `tools/desk/submit.mjs`). Without it, any thread that reads the repo routes: `npm run review:list` prints submissions with status `new`; pass each mark to the thread in its `items[].thread`, set `"status": "received"` (and `received_at`, `routed`) in that file and push; the desk shows it.
+- **Ask the lore agent.** `POST /api/ask` runs `claude -p` (read-only tools) in the desk clone after the RAG search; kr0 signs the CLI in once with `claude setup-token`.
+- **Owner.** The thread "Run the Review Desk" owns the desk code, features and bugs; desk asks go to it through the coordinator.
+- **Tests.** `tests/tools/desk-check.mjs` (in `npm test`) covers the store, the API, Tailscale logins, Submit against scratch git repos (rejected push, idempotence, failure) and the lore agent endpoint.
 
 It replaces the separate review and marks pages (they stay as read-only history; links in `library.json`). New review pages are not made any more: put the item where the desk collects it.
 
@@ -39,7 +49,7 @@ The old Reference Sheets page is folded in: its marks were copied into the desk 
 
 To ask kr0 something that has no other home, add an entry to `review/questions.json` (id `q-<slug>`, title, ask, up to 4 short `options`, `links`, `from`, `added`, status `open`). `npm run review:check` (in `npm test`) validates it.
 
-## Sync (how an item reaches kr0)
+## Sync (the frozen artifact desk only)
 
 The desk is a snapshot of `main`, published as an artifact. A thread that only edits the repo has not put anything on the desk: until 2026-11-20 threads did that and stopped, so the desk sat days behind. Now:
 
@@ -67,7 +77,7 @@ The desk is a snapshot of `main`, published as an artifact. A thread that only e
 
 Every item shows suggested hashtags (dashed, from `suggestTags` in `build.mjs`: kind, group, lore ids, asset or decision id, title words, and `hardlight` for Hardlight items). kr0 clicks one to add it, types their own, and removes any with ×. Tags travel with the mark as `tags` (lowercase words, `a-z 0-9 -`). Clicking a tag, or searching `#tag`, lists everything tagged with it; Home shows "Your tags". Agents may filter on tags in `review/marks.json`; a tag is kr0's label, not an instruction.
 
-## Submitting and reading marks (Claude, in any thread)
+## Submitting and reading marks (the frozen artifact desk only)
 
 kr0's marks, notes, stars and tags are **staged** first (db collection `drafts`): the item stays on screen with a Staged chip, and the sidebar's Staged marks counts them. The Staged marks page lists them (unstage or open each one, grouped by owner thread); its Submit button moves every draft into `marks` (adding `submission` and `submitted_at`), writes a doc in `submissions` (`at`, `status: new`, `count`, `ids`, `items`, each item with `thread` and `owner`), deletes the drafts and pings Claude.
 

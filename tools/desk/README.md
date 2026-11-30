@@ -1,6 +1,6 @@
-# Project Desk (M1 read only, plus the lore agent)
+# Project Desk
 
-The whole Review Desk on kr0's PC at full size: every image of every round (no 10, 24 or 40 caps), originals in the lightbox (zoom and pan, 1:1 on click), `.glb` models loaded directly, every audio file, the Project page, and kr0's submitted marks from `review/marks.json`. Marking, Submit and the lore agent arrive in M2. Plan: `research/2026-11-16-project-desk-plan.md` (milestone M1).
+The whole Review Desk on kr0's PC at full size: every image of every round (no 10, 24 or 40 caps), originals in the lightbox (zoom and pan, 1:1 on click), `.glb` models loaded directly, every audio file, the Project page, and kr0's submitted marks from `review/marks.json`. Marking, Submit and the lore agent are built (see below). Plan: `research/2026-11-16-project-desk-plan.md` (milestone M1).
 
 ## Run
 
@@ -82,6 +82,10 @@ From the M1 review (`feedback/synthetic/2026-11-20-project-desk-m1-review.md`):
 - Optional from F7: serve only files `git ls-files` knows (cached per pull).
 - After a pull that changes `tools/desk/` or `tools/review/`, the old code keeps running until a restart (`systemctl --user restart metr0niks-desk`); self-update is plan section 9.
 
-## M2 and later
+## Marking and Submit (built 2026-11-30)
+
+Done: drafts, marks and submissions in a JSON store on the PC (`store.mjs`, `/api/db`), Submit to git (`submit.mjs`), the lore agent (`ask.mjs`), Tailscale logins. See review/README.md, "The desk service". Still open: SSE updates (the page polls every 4 s), server search, a nonce CSP.
+
+## M2 and later (plan)
 
 Marking and Submit (drafts in SQLite, transactional Submit, the fire chain), the lore agent on the PC, SSE updates, server search, and Cloudflare Tunnel plus Access in front. See the plan, sections 4, 11 and 13.
