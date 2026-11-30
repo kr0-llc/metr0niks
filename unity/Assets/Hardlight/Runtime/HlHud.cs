@@ -89,6 +89,7 @@ namespace Hardlight.Runtime
         Ui.EffectsRow effects; Image heatGlow;
         Ui.AlertLevelPanel alertLevel;                    // GDD-D234: the Alert Level panel over the scrap count (was the Crackdown strip)
         public Ui.AlertLevelPanel AlertLevel => alertLevel;
+        Ui.AlertLevelBeat alertBeat;                      // GDD-D234 juice: the level-up beat, the eased fill, the x2 tick
         public Ui.EffectsRow Effects => effects;
         public string HoldLabelText => holdLabel.gameObject.activeSelf ? holdLabel.text : null;
         public bool HoldDropping => dropT >= 0f;
@@ -430,6 +431,7 @@ namespace Hardlight.Runtime
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
             alertLevel = Ui.AlertLevelPanel.Build(scrapRoot, shout);   // GDD-D234: a child of the scrap count (above it), so the map hides both
+            alertBeat = new Ui.AlertLevelBeat(alertLevel);
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -1200,6 +1202,7 @@ namespace Hardlight.Runtime
             if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced, any)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
             { var kt = Ui.CommsTakeover.TipFor(comms.Watched); if (kt.HasValue) tips?.KrewSaid(kt.Value); }   // NetsightReady: the Krew says TAB, the nudge stays quiet
             alertLevel.Tick(r, dt);   // GDD-D234
+            alertBeat.Tick(r, Time.unscaledDeltaTime, Feel.FeelSettings.Reduced);
             { // [R] TRACE cost: ready when the meter covers it and the cooldown is over; the cap's fill is the cooldown, then the meter toward its cost
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv / cost); pingFill.color = HudText.CapFill(ready);
