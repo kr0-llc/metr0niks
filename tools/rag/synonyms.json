@@ -105,6 +105,11 @@
       "units",
       "scale",
       "tunables"
+    ],
+    [
+      "long",
+      "length",
+      "lengths"
     ]
   ]
 }
