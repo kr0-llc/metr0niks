@@ -505,7 +505,6 @@ namespace Hardlight.Runtime.Dressing
                 }
             }
             FillWet(d, holos, plan);
-            Shader.SetGlobalVector(Ui.HudKeepOut.StripDefaultId, Ui.HudKeepOut.StripDefault(new Vector2(1080f * Mathf.Max(1f, (float)UnityEngine.Screen.width / Mathf.Max(1, UnityEngine.Screen.height)), 1080f)));   // until P2's HUD sets _HlStripBox
             root.AddComponent<LookWatch>().Init(parent, d);
             Shader.SetGlobalFloat(LineNearId, LookProfile.LineNear ? 1f : 0f);
             return root;

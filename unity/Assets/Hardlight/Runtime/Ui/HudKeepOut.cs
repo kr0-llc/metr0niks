@@ -8,7 +8,7 @@ namespace Hardlight.Runtime.Ui
     // constants so a layout move cannot drift from them: the top-left stack (vitals and the cast list), the objective strip's band at the top
     // centre, the Crackdown and scrap column at the top right, and the pod chip at the bottom right. Markers push out of them (a top panel sends a
     // label below it, a bottom panel above it), and labels placed this frame (Claim) spread so no two stack. `look hudkeep` turns it off.
-    // The strip box (P2's _HlStripBox, viewport xMin, yMin, xMax, yMax) has a default here (StripDefault) for the shaders until P2 lands.
+    // The shaders' strip box is P2's _HlStripBox alone (all zero while the strip is down means no dim; review 2026-11-30).
     public static class HudKeepOut
     {
         public const float Gap = 10f;                                  // canvas units kept clear round a panel
@@ -30,14 +30,6 @@ namespace Hardlight.Runtime.Ui
             into.Add(new Rect(w - TopRightW, h - TopRightH, TopRightW, TopRightH));                      // Crackdown and scrap
             var chip = Feel.HlPodHud.ChipRect(w, h); chip.y = 0f; chip.height += Feel.HlPodHud.ChipBottom + Gap; chip.xMin -= Gap; into.Add(chip);   // the pod chip
         }
-
-        /// The strip box in viewport units (xMin, yMin, xMax, yMax) on a canvas of this size: the shaders' default until P2 sets _HlStripBox.
-        public static Vector4 StripDefault(Vector2 canvas)
-        {
-            if (canvas.x <= 0f || canvas.y <= 0f) return Vector4.zero;
-            return new Vector4((canvas.x * 0.5f - StripHalfW) / canvas.x, 1f - StripDepth / canvas.y, (canvas.x * 0.5f + StripHalfW) / canvas.x, 1f);
-        }
-        public static readonly int StripDefaultId = Shader.PropertyToID("_HlStripBoxDefault");
 
         /// A box (canvas units) moved out of every panel it overlaps: under a top panel, over a bottom one. Returns the moved box.
         public static Rect Push(Rect box, Vector2 canvas, List<Rect> panels)

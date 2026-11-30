@@ -130,7 +130,8 @@ namespace Hardlight.Runtime.Feel
         // pod, and the arrow's angle in degrees (0 = right). A pod behind the camera is mirrored so the arrow points the
         // way to turn. Returns false when the pod is on screen (no arrow).
         static readonly System.Collections.Generic.List<Rect> panels = new System.Collections.Generic.List<Rect>(4);
-        /// An edge arrow (screen pixels) moved out of the HUD's panels (HudKeepOut, canvas units at h / 1080), ArrowRoom to spare.
+        /// A pod edge arrow (screen pixels) moved out of the HUD's panels (HlPodHud.SetArrow calls it; EdgeArrow itself does not, so another
+        /// layer's arrow, the sniper's, keeps its true bearing) (HudKeepOut, canvas units at h / 1080), ArrowRoom to spare.
         public static Vector2 KeepOut(Vector2 pos, float w, float h)
         {
             float k = h / 1080f; if (k <= 0f) return pos;
@@ -161,7 +162,6 @@ namespace Hardlight.Runtime.Feel
             if (!onScreen && keepOut.width > 0f && pos.x > keepOut.xMin - ArrowRoom * k && pos.x < keepOut.xMax + ArrowRoom * k
                 && pos.y > keepOut.yMin - ArrowRoom * k && pos.y < keepOut.yMax + (ArrowRoom + LabelDrop) * k)
                 pos.y = keepOut.yMin - ArrowRoom * k;   // and out of the beat band: below it (an arrow just above it would hang its label in it)
-            if (!onScreen && Dressing.LookProfile.HudKeep) pos = KeepOut(pos, w, h);   // P3 (DP-15): and out of every HUD panel (HudKeepOut)
             angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             return !onScreen;
         }

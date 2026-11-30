@@ -35,11 +35,13 @@ namespace Hardlight.Runtime
         public static Material OrbMaterial(bool red)
         {
             if (!red) return InkVolumeFactory.Lit(OrbCore, OrbEmission, Feel.HlPalette.GovGlow);
-            var m = new Material(InkVolumeFactory.Lit(OrbCoreRed, OrbEmissionFor(true), Feel.HlPalette.GovGlow)) { name = "orb State red" };   // a copy: the rim is this material's own
-            m.SetColor("_SkinTag", OrbInk); m.SetFloat("_SkinRim", OrbRim);
-            return m;
+            if (orbRedMat != null) return orbRedMat;   // one copy for the session: a `look orbred` flip builds nothing new
+            orbRedMat = new Material(InkVolumeFactory.Lit(OrbCoreRed, OrbEmissionFor(true), Feel.HlPalette.GovGlow)) { name = "orb State red" };   // a copy: the rim is this material's own
+            orbRedMat.SetColor("_SkinTag", OrbInk); orbRedMat.SetFloat("_SkinRim", OrbRim);
+            return orbRedMat;
         }
         bool orbRedNow;
+        static Material orbRedMat;
 
         Raid raid;
         public readonly List<MechView> Mechs = new List<MechView>();

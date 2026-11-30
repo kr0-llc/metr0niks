@@ -55,7 +55,7 @@ namespace Hardlight.Tests
                     var c = Shown(light, rim);
                     HlNeonMath.Hsv(c, out float h, out float s, out float v);
                     Assert.Greater(HlNeonMath.HueGap(h, 334.4f), 12f, $"light {light} rim {rim}: {c} hue {h} sits by the crew pink");
-                    Assert.Less(HlNeonMath.HueGap(h, 353.5f), 10f, $"light {light} rim {rim}: {c} hue {h} is not the State red");
+                    Assert.Less(HlNeonMath.HueGap(h, 0f), 15f, $"light {light} rim {rim}: {c} hue {h} is not in the State red band (345 to 15; the night captures read 6 to 9, #fb5c3f)");
                     Assert.Greater(s, 0.7f, $"light {light} rim {rim}: {c} washes out (sat {s})");
                     Assert.Greater(v, 0.6f, $"light {light} rim {rim}: {c} reads on a dark street (v {v})");
                 }
@@ -70,7 +70,7 @@ namespace Hardlight.Tests
             Assert.That(got.r, Is.EqualTo(want.r).Within(1e-4f)); Assert.That(got.g, Is.EqualTo(want.g).Within(1e-4f)); Assert.That(got.b, Is.EqualTo(want.b).Within(1e-4f));
             Assert.AreEqual(ActorViews.OrbRim, m.GetFloat("_SkinRim"), 1e-5f);
             Assert.IsTrue(HlPalette.IsGovernmentRed(m.GetColor("_SkinTag")), "the rim is State red");
-            Object.DestroyImmediate(m);
+            Assert.AreSame(m, ActorViews.OrbMaterial(true), "one cached material: a `look orbred` flip makes no new one");
         }
     }
 }

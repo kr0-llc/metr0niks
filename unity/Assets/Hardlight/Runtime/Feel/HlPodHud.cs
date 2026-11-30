@@ -151,6 +151,7 @@ namespace Hardlight.Runtime.Feel
             var a = arrows[k];
             a.Root.gameObject.SetActive(true);
             float s = root.rect.width / Mathf.Max(1, Screen.width);
+            if (Dressing.LookProfile.HudKeep) screenPx = PodWatch.KeepOut(screenPx, Screen.width, Screen.height);   // P3 (DP-15): pod arrows out of every HUD panel
             a.Root.anchoredPosition = screenPx * s;
             a.Rot.localRotation = Quaternion.Euler(0, 0, angle);
             colour.a = Mathf.Lerp(0.55f, 1f, pulse);

@@ -1,33 +1,41 @@
 P3 district Undercity kind Liberation
 shot before/04-megablock-row-x440 cam (440.00, 49.37, 86.92) rot (40.00, 0.00, 0.00) near 0.50 draws 28 setpass 1
-shot before/07-state-plaza cam (579.83, 44.54, 188.36) rot (40.00, 60.00, 0.00) near 0.50 draws 928 setpass 67
-shot before/07b-avenue-x470 cam (446.71, 24.54, 262.00) rot (40.00, 90.00, 0.00) near 0.50 draws 594 setpass 47
-shot before/08-ad-screen-street cam (467.40, 13.36, 129.54) rot (40.00, 246.04, 0.00) near 0.50 draws 441 setpass 60
-shot before/09-ad-screen-market cam (128.72, 24.54, 193.72) rot (40.00, 45.00, 0.00) near 0.50 draws 410 setpass 56
-shot before/h-avenue cam (417.21, 24.54, 262.50) rot (40.00, 90.00, 0.00) near 0.50 draws 510 setpass 64
-shot before/h-liberation-road cam (152.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 453 setpass 64
-shot before/holo-landmark-from-avenue cam (446.71, 14.00, 262.00) rot (12.00, 90.00, 0.00) near 0.50 draws 512 setpass 66
-shot before/drone-night cam (37.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 2446 setpass 85 reddest #FA6314
-shot before/lens-near-drone cam (39.00, 26.50, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 559 setpass 62 reddest #FD2627
+shot before/07-state-plaza cam (579.83, 44.54, 188.36) rot (40.00, 60.00, 0.00) near 0.50 draws 930 setpass 67
+shot before/07b-avenue-x470 cam (446.71, 24.54, 262.00) rot (40.00, 90.00, 0.00) near 0.50 draws 592 setpass 47
+shot before/08-ad-screen-street cam (467.40, 13.36, 129.54) rot (40.00, 246.04, 0.00) near 0.50 draws 428 setpass 60
+shot before/09-ad-screen-market cam (128.72, 24.54, 193.72) rot (40.00, 45.00, 0.00) near 0.50 draws 417 setpass 56
+shot before/h-avenue cam (417.21, 24.54, 262.50) rot (40.00, 90.00, 0.00) near 0.50 draws 522 setpass 64
+shot before/h-liberation-road cam (152.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 440 setpass 64
+shot before/holo-landmark-from-avenue cam (446.71, 14.00, 262.00) rot (12.00, 90.00, 0.00) near 0.50 draws 511 setpass 66
+shot before/drone-night cam (37.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 2458 setpass 85 reddest #FC3C1E
+shot before/lens-near-drone cam (39.00, 26.50, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 560 setpass 62 reddest #FE2728
   lens (39.00, 26.50, 205.50) drone (42.54, 21.96, 205.50)
-shot before/boss-camera cam (47.07, 18.43, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 508 setpass 66
-  boss (51.50, 1.00, 205.50) r 3.7 h 16.25 lift 0.0 shown 19.0
-shot before/boss-camera-chase cam (44.54, 18.39, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 561 setpass 72
-  chase boss (53.50, 1.00, 205.50) lift 0.0 shown 20.8 lens (44.54, 18.39, 205.50)
-shot after/04-megablock-row-x440 cam (440.00, 49.37, 86.92) rot (40.00, 0.00, 0.00) near 0.50 draws 561 setpass 68
-shot after/07-state-plaza cam (579.83, 44.54, 188.36) rot (40.00, 60.00, 0.00) near 0.50 draws 928 setpass 67
-shot after/07b-avenue-x470 cam (446.71, 24.54, 262.00) rot (40.00, 90.00, 0.00) near 0.50 draws 594 setpass 47
-shot after/08-ad-screen-street cam (467.40, 13.36, 129.54) rot (40.00, 246.04, 0.00) near 0.50 draws 442 setpass 60
-shot after/09-ad-screen-market cam (128.72, 24.54, 193.72) rot (40.00, 45.00, 0.00) near 0.50 draws 409 setpass 56
-shot after/h-avenue cam (417.21, 24.54, 262.50) rot (40.00, 90.00, 0.00) near 0.50 draws 510 setpass 64
-shot after/h-liberation-road cam (152.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 455 setpass 64
+shot after/04-megablock-row-x440 cam (440.00, 49.37, 86.92) rot (40.00, 0.00, 0.00) near 0.50 draws 505 setpass 66
+shot after/07-state-plaza cam (579.83, 44.54, 188.36) rot (40.00, 60.00, 0.00) near 0.50 draws 930 setpass 67
+shot after/07b-avenue-x470 cam (446.71, 24.54, 262.00) rot (40.00, 90.00, 0.00) near 0.50 draws 592 setpass 47
+shot after/08-ad-screen-street cam (467.40, 13.36, 129.54) rot (40.00, 246.04, 0.00) near 0.50 draws 429 setpass 60
+shot after/09-ad-screen-market cam (128.72, 24.54, 193.72) rot (40.00, 45.00, 0.00) near 0.50 draws 416 setpass 56
+shot after/h-avenue cam (417.21, 24.54, 262.50) rot (40.00, 90.00, 0.00) near 0.50 draws 522 setpass 64
+shot after/h-liberation-road cam (152.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 441 setpass 64
 shot after/holo-landmark-from-avenue cam (446.71, 14.00, 262.00) rot (12.00, 90.00, 0.00) near 0.50 draws 512 setpass 66
-shot holostreet-on/h-avenue cam (417.21, 24.54, 262.50) rot (40.00, 90.00, 0.00) near 0.50 draws 2445 setpass 85
-shot holostreet-on/h-liberation-road cam (152.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 455 setpass 65
-shot after/drone-night cam (37.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 513 setpass 66 reddest #FE594A
-shot after/lens-near-drone cam (39.00, 26.50, 205.50) rot (45.00, 90.00, 0.00) near 8.00 draws 565 setpass 62 reddest #D25115
+shot holostreet-on/h-avenue cam (417.21, 24.54, 262.50) rot (40.00, 90.00, 0.00) near 0.50 draws 2457 setpass 85
+shot holostreet-on/h-liberation-road cam (152.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 442 setpass 65
+shot after/drone-night cam (37.21, 24.54, 205.50) rot (40.00, 90.00, 0.00) near 0.50 draws 511 setpass 66 reddest #FC3C1E
+shot after/lens-near-drone cam (39.00, 26.50, 205.50) rot (45.00, 90.00, 0.00) near 8.00 draws 566 setpass 62 reddest #FD3C1F
   lens (39.00, 26.50, 205.50) drone (42.54, 21.96, 205.50)
-shot after/boss-camera cam (47.07, 18.43, 205.50) rot (45.00, 90.00, 0.00) near 8.00 draws 550 setpass 61
-  boss (51.50, 1.00, 205.50) r 3.7 h 16.25 lift 0.0 shown 19.0
-shot after/boss-camera-chase cam (44.54, 18.39, 205.50) rot (40.00, 90.00, 0.00) near 8.00 draws 581 setpass 69
-  chase boss (53.50, 1.00, 205.50) lift 0.0 shown 20.8 lens (44.54, 18.39, 205.50)
+shot bosslift-off/boss-topdown-6m cam (47.07, 18.43, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 546 setpass 61
+  boss-topdown-6m bosslift off: view TopDown lift 0 shown 19.0 lens (47.07, 18.43, 205.50) near 0.50 lens-in-boss False mech-chest-viewport (0.50, 0.54, z 18.3) mech-hidden False
+shot bosslift-on/boss-topdown-6m cam (47.07, 18.43, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 551 setpass 66
+  boss-topdown-6m bosslift on: view TopDown lift 0 shown 19.0 lens (47.07, 18.43, 205.50) near 0.50 lens-in-boss False mech-chest-viewport (0.50, 0.54, z 18.3) mech-hidden False
+shot bosslift-off/boss-topdown-9m cam (47.07, 18.43, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 551 setpass 66
+  boss-topdown-9m bosslift off: view TopDown lift 0 shown 19.0 lens (47.07, 18.43, 205.50) near 0.50 lens-in-boss False mech-chest-viewport (0.50, 0.54, z 18.3) mech-hidden False
+shot bosslift-on/boss-topdown-9m cam (47.07, 18.43, 205.50) rot (45.00, 90.00, 0.00) near 0.50 draws 561 setpass 68
+  boss-topdown-9m bosslift on: view TopDown lift 0 shown 19.0 lens (47.07, 18.43, 205.50) near 0.50 lens-in-boss False mech-chest-viewport (0.50, 0.54, z 18.3) mech-hidden False
+shot bosslift-off/boss-chase-6m cam (43.87, 12.03, 199.24) rot (12.00, 90.00, 0.00) near 0.92 draws 561 setpass 68
+  boss-chase-6m bosslift off: view Chase lift 0 shown 18.1 lens (43.87, 12.03, 199.24) near 0.92 lens-in-boss False mech-chest-viewport (0.27, 0.38, z 17.5) mech-hidden False
+shot bosslift-on/boss-chase-6m cam (43.87, 12.03, 199.24) rot (12.00, 90.00, 0.00) near 0.92 draws 5143 setpass 107
+  boss-chase-6m bosslift on: view Chase lift 0 shown 18.1 lens (43.87, 12.03, 199.24) near 0.92 lens-in-boss False mech-chest-viewport (0.27, 0.38, z 17.5) mech-hidden False
+shot bosslift-off/boss-chase-9m cam (41.47, 12.54, 198.33) rot (12.00, 90.00, 0.00) near 0.91 draws 5143 setpass 107
+  boss-chase-9m bosslift off: view Chase lift 0 shown 20.7 lens (41.47, 12.54, 198.33) near 0.91 lens-in-boss False mech-chest-viewport (0.27, 0.39, z 20.0) mech-hidden False
+shot bosslift-on/boss-chase-9m cam (41.47, 12.54, 198.33) rot (12.00, 90.00, 0.00) near 0.91 draws 5234 setpass 111
+  boss-chase-9m bosslift on: view Chase lift 0 shown 20.7 lens (41.47, 12.54, 198.33) near 0.91 lens-in-boss False mech-chest-viewport (0.27, 0.39, z 20.0) mech-hidden False

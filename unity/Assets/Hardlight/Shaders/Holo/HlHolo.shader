@@ -15,7 +15,7 @@
 // P3 look (Undercity polish round, `look holocap`; deep playtest DP-20: "a white-pink blob with spark cubes"): _CoreCap > 0 holds the core's
 // brightest channel at _CoreCap, under the night bloom's knee (threshold 1.1, knee from 0.55), so only the edge ring and the cone bloom (held at
 // 2.2x the cap) and the fine lines read through; _StripDim > 0 takes the figure to _StripDim of its strength inside the objective strip's screen box (_HlStripBox,
-// viewport xMin, yMin, xMax, yMax, set by the HUD; all zero falls back to _HlStripBoxDefault, HudKeepOut.StripDefault). ALU only, no keyword.
+// viewport xMin, yMin, xMax, yMax, set by the HUD; all zero, the strip down, dims nothing). ALU only, no keyword.
 Shader "Hardlight/Holo"
 {
     Properties
@@ -51,12 +51,12 @@ Shader "Hardlight/Holo"
             float _Dim, _DimNear, _DimFar, _DimMin, _Glow, _Rate, _Base, _WhiteBoost;
             float _Canon, _CoreAlpha, _FineRate, _FineDepth, _BaseFade, _Glitch, _GlitchAmt, _LeanMax, _LeanH, _MechDim, _CoreCap, _StripDim;
         CBUFFER_END
-        float4 _HlStripBox, _HlStripBoxDefault;   // the objective strip's viewport box (P2's HUD; the default until it sets one)
+        float4 _HlStripBox;   // the objective strip's viewport box (P2's HUD, ObjectiveStrip.StripBoxId); all zero while the strip is down: no dim
         // _StripDim inside the strip box (soft 2% edge), 1 outside or when off; cs: the clip-space position
         float HoloStrip(float4 cs)
         {
             if (_StripDim <= 0.0) return 1.0;
-            float4 b = any(_HlStripBox != 0.0) ? _HlStripBox : _HlStripBoxDefault;
+            float4 b = _HlStripBox;
             if (b.z <= b.x || b.w <= b.y) return 1.0;
             float2 vp = cs.xy / max(cs.w, 1e-4); vp.y *= _ProjectionParams.x; vp = vp * 0.5 + 0.5;
             float2 inn = smoothstep(b.xy - 0.02, b.xy, vp) * (1.0 - smoothstep(b.zw, b.zw + 0.02, vp));

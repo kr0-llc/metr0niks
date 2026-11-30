@@ -124,27 +124,37 @@ namespace Hardlight.Tests
                 yield return Ticks(2);
                 yield return Live(dir, "lens-near-drone", 10);
                 log.AppendLine($"  lens {lens} drone {new Vector3(dr.X, dr.Y, dr.Z)}");
-                // 4. the Juggernaut between the TopDown lens and the mech (the boss fight camera)
-                raid.Enemies.Clear();
-                var back = new Vector3(-Mathf.Sin(run.Chase.Yaw * Mathf.Deg2Rad), 0f, -Mathf.Cos(run.Chase.Yaw * Mathf.Deg2Rad));
-                var bp = feet + back * 9f;
-                var boss = raid.SpawnAt(EnemyKind.Boss, false, bp.x, bp.z);
-                boss.Dropping = false; boss.Y = feet.y;
-                yield return Ticks(4);
-                boss.Dropping = false; boss.X = bp.x; boss.Z = bp.z; boss.Y = feet.y;
-                yield return Ticks(2);
-                yield return Live(dir, "boss-camera", 45);
-                log.AppendLine($"  boss {new Vector3(boss.X, boss.Y, boss.Z)} r {boss.R} h {boss.H} lift {run.Chase.Lift:0.0} shown {run.Chase.ShownDistance:0.0}");
-                // 4b. the same under the Chase view, the boss 7 m behind the mech: the plain pull-in put the lens on the mech's back (frame 84)
-                run.Chase.View = CameraView.Chase; run.Chase.Pitch = 12f; run.Chase.SnapLens();
-                boss.X = feet.x + back.x * 7f; boss.Z = feet.z + back.z * 7f; boss.Y = feet.y; boss.Dropping = false;
-                yield return Ticks(2);
-                yield return Live(dir, "boss-camera-chase", 45);
-                log.AppendLine($"  chase boss {new Vector3(boss.X, boss.Y, boss.Z)} lift {run.Chase.Lift:0.0} shown {run.Chase.ShownDistance:0.0} lens {cam.transform.position}");
-                run.Chase.View = CameraView.TopDown;
                 raid.Enemies.Clear();
                 yield return Ticks(2);
                 run.CameraFree = true;
+            }
+            // 4. the boss camera repro (review 2026-11-30 must-fix 2): the Juggernaut 6 and 9 m behind the mech, TopDown and Chase, `look bosslift`
+            // off then on (the other P3 switches on). Logged: the lift, the lens, whether the lens is inside the boss's body, the mech's place in frame.
+            foreach (var s in P3) LookProfile.Set(s, s != "holostreet");
+            {
+                var feet = new Vector3(60.5f, 1f, 205.5f);
+                var m0 = raid.Mechs[0]; m0.X = feet.x; m0.Y = feet.y; m0.Z = feet.z; run.Actors.Stand(0, feet);
+                raid.Enemies.Clear(); raid.Orbs.Clear();
+                var boss = raid.SpawnAt(EnemyKind.Boss, false, feet.x - 8f, feet.z);
+                boss.Dropping = false; boss.Y = feet.y;
+                yield return Ticks(4);
+                foreach (var view in new[] { CameraView.TopDown, CameraView.Chase })
+                    foreach (float behind in new[] { 6f, 9f })
+                        foreach (bool lift in new[] { false, true })
+                        {
+                            LookProfile.Set("bosslift", lift);
+                            game.CameraIndex = (int)view; run.Chase.View = view; run.Chase.Yaw = 90f; run.Chase.Pitch = view == CameraView.TopDown ? 45f : 12f; run.Chase.SnapLens();
+                            boss.Dropping = false; boss.X = feet.x - behind; boss.Z = feet.z; boss.Y = feet.y;
+                            m0.X = feet.x; m0.Y = feet.y; m0.Z = feet.z;
+                            yield return Ticks(2);
+                            string name = $"boss-{(view == CameraView.TopDown ? "topdown" : "chase")}-{behind:0}m";
+                            yield return Live(lift ? "bosslift-on" : "bosslift-off", name, 45);
+                            var lens = cam.transform.position; float dx = lens.x - boss.X, dz = lens.z - boss.Z;
+                            bool inside = Mathf.Sqrt(dx * dx + dz * dz) < boss.R * ChaseCamera.BossMeshK && lens.y < boss.Y + boss.H;
+                            var vp = cam.WorldToViewportPoint(feet + Vector3.up * 5f);
+                            log.AppendLine($"  {name} bosslift {(lift ? "on" : "off")}: view {run.Chase.View} lift {run.Chase.Lift:0} shown {run.Chase.ShownDistance:0.0} lens {lens} near {cam.nearClipPlane:0.00} lens-in-boss {inside} mech-chest-viewport ({vp.x:0.00}, {vp.y:0.00}, z {vp.z:0.0}) mech-hidden {run.LensHide.Hidden}");
+                        }
+                raid.Enemies.Clear(); yield return Ticks(2);
             }
             LookProfile.SetAll(true);
             File.WriteAllText(Path.Combine(outDir, "run.log"), log.ToString());

@@ -16,7 +16,7 @@
 // P3 look (Undercity polish round, `look adread`; deep playtest DP-21: "a dim grey crop", "T MKT NIGH"): _Punch > 0 lifts the picture's
 // saturation (1 + 0.35 _Punch) and contrast (1 + 0.2 _Punch) and holds its peak at _PeakCap, so a pale cut no longer blooms to a lavender-grey
 // sheet; the material's _Scroll 0 holds the word band still and centred (it fits the band, so no word is cut). _StripDim > 0 (`look holocap`)
-// takes the screens to _StripDim inside the HUD strip box (_HlStripBox, else _HlStripBoxDefault), as Hardlight/Holo.
+// takes the screens to _StripDim inside the HUD strip box (_HlStripBox; all zero dims nothing), as Hardlight/Holo.
 Shader "Hardlight/Screen"
 {
     Properties
@@ -50,11 +50,11 @@ Shader "Hardlight/Screen"
             float4 _BaseMap_ST; half4 _BaseColor; half4 _PirateCol;
             float _Mode, _Day, _Glow, _Level, _Motion, _Pirate, _Scan, _ScanRate, _Scroll, _SrcBlend, _DstBlend, _ZWrite, _Punch, _PeakCap, _StripDim;
         CBUFFER_END
-        float4 _HlStripBox, _HlStripBoxDefault;
+        float4 _HlStripBox;   // P2's strip box; all zero while the strip is down: no dim
         float ScStrip(float4 cs)
         {
             if (_StripDim <= 0.0) return 1.0;
-            float4 b = any(_HlStripBox != 0.0) ? _HlStripBox : _HlStripBoxDefault;
+            float4 b = _HlStripBox;
             if (b.z <= b.x || b.w <= b.y) return 1.0;
             float2 vp = cs.xy / max(cs.w, 1e-4); vp.y *= _ProjectionParams.x; vp = vp * 0.5 + 0.5;
             float2 inn = smoothstep(b.xy - 0.02, b.xy, vp) * (1.0 - smoothstep(b.zw, b.zw + 0.02, vp));

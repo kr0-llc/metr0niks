@@ -51,7 +51,8 @@ namespace Hardlight.Tests
         [Test]
         public void PodArrow_InTheTopRightCorner_LeavesEveryPanel()
         {
-            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(3000f, 2000f, 10f), 1920f, 1080f, 40f, out var pos, out _));
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(3000f, 2000f, 10f), 1920f, 1080f, 40f, out var edge, out _));
+            var pos = PodWatch.KeepOut(edge, 1920f, 1080f);   // the pod HUD's push (the sniper's arrow, through EdgeArrow alone, keeps its bearing)
             foreach (var r in Panels()) Assert.IsFalse(r.Contains(pos), "arrow at " + pos + " in " + r);
             LookProfile.Set("hudkeep", false);
             var kept = PodWatch.KeepOut(new Vector2(1800f, 1000f), 1920f, 1080f);
@@ -67,16 +68,6 @@ namespace Hardlight.Tests
             var placed = new List<Rect> { new Rect(900f, 500f, 200f, 34f) };
             var spread = HudKeepOut.Spread(new Rect(950f, 510f, 200f, 34f), placed);
             Assert.IsFalse(spread.Overlaps(placed[0]), "stacked labels spread");
-        }
-
-        [Test]
-        public void StripDefault_IsTheTopCentreBand_InViewportUnits()
-        {
-            var b = HudKeepOut.StripDefault(Canvas);
-            Assert.That(b.x, Is.InRange(0.3f, 0.5f)); Assert.That(b.z, Is.InRange(0.5f, 0.7f));
-            Assert.That(b.y, Is.InRange(0.85f, 0.95f)); Assert.AreEqual(1f, b.w, 1e-6f);
-            Assert.AreEqual(0.5f, (b.x + b.z) * 0.5f, 1e-4f);
-            Assert.AreEqual(Vector4.zero, HudKeepOut.StripDefault(Vector2.zero));
         }
 
         [Test]

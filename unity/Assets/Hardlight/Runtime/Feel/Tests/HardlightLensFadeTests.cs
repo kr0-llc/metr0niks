@@ -45,6 +45,33 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void NearPlane_NeverSlicesAPartnerMechOrTheBossHull()
+        {
+            var lens = new Vector3(0f, 20f, 0f);
+            var partner = new List<CamBlocker> { new CamBlocker { Base = new Vector3(0f, 12f, 6f), R = 2f, H = 10f } };   // a co-op mech 4 m off the lens
+            float d = ChaseCamera.NearestBody(lens, null, null, partner);
+            Assert.AreEqual(4f, d, 1e-4f);
+            Assert.LessOrEqual(ChaseCamera.NearPlane(30f, 100f, d), d * ChaseCamera.NearWorldK + 1e-5f, "the partner keeps its front");
+            var hull = new List<CamBlocker> { new CamBlocker { Base = new Vector3(0f, 0f, 9f), R = 3f, H = 24f } };      // the Juggernaut (and its raised arms), 6 m off the lens
+            var arm = new List<Bounds> { new Bounds(new Vector3(0f, 20f, 5f), new Vector3(2f, 2f, 2f)) };                // a limb 4 m off
+            Assert.AreEqual(6f, ChaseCamera.NearestBody(lens, hull, null, null), 1e-4f);
+            Assert.AreEqual(4f, ChaseCamera.NearestBody(lens, hull, arm, null), 1e-4f);
+            Assert.LessOrEqual(ChaseCamera.NearPlane(30f, 100f, ChaseCamera.NearestBody(lens, hull, arm, null)), 4f * ChaseCamera.NearWorldK + 1e-5f);
+            Assert.AreEqual(ChaseCamera.NearMax, ChaseCamera.NearPlane(30f, 100f, ChaseCamera.NearestBody(lens, null, null, null)), 1e-5f, "nothing near: out to 8 m");
+            Assert.AreEqual(0f, ChaseCamera.BodyDistance(new Vector3(0f, 5f, 9f), hull[0]), 1e-5f, "inside: 0");
+        }
+
+        [Test]
+        public void NearBodies_AreEveryLiveMech()
+        {
+            var r = new Hardlight.Sim.Raid(Hardlight.Sim.HlTune.Seed, 1, waves: false);
+            var into = new List<CamBlocker>();
+            ChaseCamera.FillNearBodies(r, into);
+            Assert.AreEqual(r.Mechs.Count, into.Count);
+            Assert.Greater(into[0].R, Hardlight.Sim.HlTune.MechRadius);
+        }
+
+        [Test]
         public void WorldDepth_SeesTheFloorAtTheFrameBottom()
         {
             // a chase lens 2 m over the floor, level: the frame's bottom corners reach the floor a few metres out

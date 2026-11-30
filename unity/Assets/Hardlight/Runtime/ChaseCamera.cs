@@ -112,15 +112,30 @@ namespace Hardlight.Runtime
         public readonly System.Collections.Generic.List<CamBlocker> Blockers = new System.Collections.Generic.List<CamBlocker>(8);
         // The boss's limbs as world boxes (BossView.Parts): a melee boss's arm can swing over the mech, round the pivot's cylinder, into the lens.
         public readonly System.Collections.Generic.List<Bounds> Boxes = new System.Collections.Generic.List<Bounds>(16);
+        static System.Collections.Generic.List<CamBlocker> ActiveNearBodies;   // the last enabled chase camera's NearBodies (the runner's FillBlockers fills it)
+        void OnEnable() { ActiveNearBodies = NearBodies; }
+        void OnDisable() { if (ActiveNearBodies == NearBodies) ActiveNearBodies = null; }
         public const float BigR = 2.7f;          // an enemy at least this wide blocks the lens (a plain walker, 2.6, does not: it is short and many)
         public const float BossMeshK = 1.35f;    // the Juggernaut's arms and shoulder plates stand out past its sim radius
         public const float LensMin = 0.6f;       // the closest the lens comes to the pivot (3 m over the mech's head) when a wall or a boss is right behind
         public const float LensPad = 0.6f;       // the gap the lens keeps in front of what it pulled in for
 
+        /// Every live mech as a body the near plane keeps clear of (`look lensnear`; review 2026-11-30: a co-op partner 5 to 8 m from the lens was
+        /// sliced). Filled with the blockers each frame; the near plane also keeps clear of Blockers and Boxes (the boss's hull and limbs).
+        public readonly System.Collections.Generic.List<CamBlocker> NearBodies = new System.Collections.Generic.List<CamBlocker>(4);
+
+        public static void FillNearBodies(Raid r, System.Collections.Generic.List<CamBlocker> into)
+        {
+            into.Clear();
+            if (r == null) return;
+            foreach (var m in r.Mechs) if (!m.Dead) into.Add(new CamBlocker { Base = new Vector3(m.X, m.Y, m.Z), R = HlTune.MechRadius * 1.6f, H = HlTune.MechHeight * 1.1f });   // arms and guns stand out past the sim radius
+        }
+
         public static void FillBlockers(Raid r, System.Collections.Generic.List<CamBlocker> into)
         {
             into.Clear();
             if (r == null) return;
+            if (ActiveNearBodies != null) FillNearBodies(r, ActiveNearBodies);
             foreach (var e in r.Enemies)
             {
                 if (!e.Alive || e.R < BigR) continue;
@@ -301,8 +316,29 @@ namespace Hardlight.Runtime
         /// The near plane: out to NearMax metres, never within NearMechClear of the pivot (the mech stays whole), never past NearWorldK of the
         /// nearest world surface in the frame (worldDepth, view depth), never under NearBase. Pure.
         public const float NearBase = 0.5f, NearMax = 8f, NearMechClear = 6f, NearWorldK = 0.85f, NearOut = 6f;
-        public static float NearPlane(float toPivot, float worldDepth)
-            => Mathf.Clamp(Mathf.Min(NearMax, Mathf.Min(toPivot - NearMechClear, worldDepth * NearWorldK)), NearBase, NearMax);
+        public static float NearPlane(float toPivot, float worldDepth) => NearPlane(toPivot, worldDepth, float.MaxValue);
+        /// bodyDist: the distance from the lens to the nearest body that is not a world cell (another mech, the boss's hull or a limb): the near
+        /// plane stays NearWorldK of it (review 2026-11-30 must-fix 1).
+        public static float NearPlane(float toPivot, float worldDepth, float bodyDist)
+            => Mathf.Clamp(Mathf.Min(NearMax, Mathf.Min(toPivot - NearMechClear, Mathf.Min(worldDepth, bodyDist) * NearWorldK)), NearBase, NearMax);
+
+        /// The distance from p to a body's cylinder (0 inside).
+        public static float BodyDistance(Vector3 p, in CamBlocker b)
+        {
+            float dx = p.x - b.Base.x, dz = p.z - b.Base.z, hz = Mathf.Max(0f, Mathf.Sqrt(dx * dx + dz * dz) - b.R);
+            float vy = Mathf.Max(0f, Mathf.Max(b.Base.y - p.y, p.y - (b.Base.y + b.H)));
+            return Mathf.Sqrt(hz * hz + vy * vy);
+        }
+
+        /// The nearest body to the lens: blockers (big enemies), boss parts and the near bodies (every mech).
+        public static float NearestBody(Vector3 p, System.Collections.Generic.List<CamBlocker> blockers, System.Collections.Generic.List<Bounds> boxes, System.Collections.Generic.List<CamBlocker> bodies)
+        {
+            float best = float.MaxValue;
+            if (blockers != null) foreach (var b in blockers) best = Mathf.Min(best, BodyDistance(p, b));
+            if (bodies != null) foreach (var b in bodies) best = Mathf.Min(best, BodyDistance(p, b));
+            if (boxes != null) foreach (var x in boxes) best = Mathf.Min(best, Mathf.Sqrt(x.SqrDistance(p)));
+            return best;
+        }
 
         /// The view depth of the nearest world surface (a district cell, or the floor plane at floorY) along the frame's centre and four corner
         /// rays, out to reach metres; reach when none is nearer.
@@ -532,7 +568,7 @@ namespace Hardlight.Runtime
             followFrame = Time.frameCount;
             float nearWant = NearBase;
             if (Hardlight.Runtime.Dressing.LookProfile.LensNear && !OverviewShown(Netsight, closing) && !HlPhoto.On)
-                nearWant = NearPlane(Vector3.Distance(pos, Pivot), WorldDepth(pos, rot, shownFov, Cam.aspect, d, mechFeet.y, NearMax / NearWorldK + 1f));
+                nearWant = NearPlane(Vector3.Distance(pos, Pivot), WorldDepth(pos, rot, shownFov, Cam.aspect, d, mechFeet.y, NearMax / NearWorldK + 1f), NearestBody(pos, Blockers, Boxes, NearBodies));
             ApplyNear(nearWant, dt);
         }
     }
