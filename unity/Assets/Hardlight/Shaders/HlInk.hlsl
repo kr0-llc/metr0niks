@@ -7,6 +7,7 @@ float4 _HlFocus;   // xyz: the mech's chest in world space; w: the see-through r
 float4 _HlFade;    // x: on (0/1); y: share of the stipple kept at full fade (0..1); z: metres short of the mech where it stops; w: the occlusion
                    // fade (`look fade`, Undercity pass C): 0 today's cone only; above 0, the wider cone, the floor guard at w - 1 (world y: the
                    // feet plus FloorGuard, so the street between the lens and the mech never cuts) and the second cone on _HlFocus2
+float _HlKitNearDim;   // District 1 item 3 (HlLook, `look ucwindim`): 1 dims kit panes near the lens and lets the see-through cone take panes above the mech's chest
 float4 _HlFocus2;  // the occlusion fade's second cone: xyz the chest of the enemy nearest my mech that can hit it; w its radius (0 none)
 float4 _HlRoofCut;   // the Convoy's furnace bay roof fade (ConvoyLevelDressing, deep playtest 2026-11-23): x0, z0, x1, z1 of the roof in world metres
 float4 _HlRoofCutY;  // its world y span (x bottom, y top) and z the share faded (0 off: every scene but a Convoy with the truck or a pilot under the roof)

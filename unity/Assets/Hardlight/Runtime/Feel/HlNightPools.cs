@@ -21,7 +21,7 @@ namespace Hardlight.Runtime.Feel
         public const float MaxHeight = 13f;
 
         Mesh mesh; Material mat; MeshRenderer mr; MeshFilter mf;
-        HlDressing built; int builtCount = -1, builtLamps = -1, builtUc = -1; int builtSector = -1; System.Func<Camera> camSource; float level;
+        HlDressing built; bool builtSafe; int builtCount = -1, builtLamps = -1, builtUc = -1; int builtSector = -1; System.Func<Camera> camSource; float level;
         public int Quads { get; private set; }
         public float Level => level;
         public bool Shown => mr != null && mr.enabled;
@@ -103,7 +103,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
-            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || builtExtra != ExtraVersion || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
+            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || builtExtra != ExtraVersion || (lampSource != null && lampSource().Count != builtLamps) || builtSafe != LookProfile.UcSafeRed)) Rebuild(d, gridSource != null ? gridSource() : null);
             mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
             if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
@@ -408,6 +408,10 @@ namespace Hardlight.Runtime.Feel
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
                     b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));   // the head's reflection, long and thin, toward the lens
                 }
+            // District 1 item 5 (`look ucsafered`): no State red on the slum ground: a red sign's lobe there goes sodium (UcSafeStreet). The S10 red
+            // wash toward the hologram (Extra) is the State's own route guide and keeps its red.
+            for (int i = 0; i < b.S.Count; i++) { var sc = b.S[i]; var g = UcSafeStreet.Ground(sc.C, sc.Foot, LookProfile.UcSafeRed); if (g != sc.C) { sc.C = g; b.S[i] = sc; } }
+            builtSafe = LookProfile.UcSafeRed;
             b.S.AddRange(Extra);
             Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); ResetSlots();
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }

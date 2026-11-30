@@ -90,6 +90,23 @@ namespace Hardlight.Runtime.Dressing
         // cumulus or sun, a dim key, distance haze and a dark fog. `look smog on|off`, OFF by default (kr0 decides later whether it becomes the base);
         // off is the Foundry exactly as before; the other districts never read it. `look old|new` turn it off. Not in Names, like heroes.
         public static bool Smog = false;
+        // District 1 Undercity look pass (tech-artist build 2026-11-30, feedback/synthetic/tech-artist/2026-11-30-undercity-look.md). View only; each is
+        // its own A/B, not in Names (the pinned switch list); Get and Set take them by name, `look new` restores these defaults, `look old` turns them off.
+        /// Item 1: fewer string lights over the fight lanes (12 to 18 m) and the round 8 fight streets (24 to 40 m): a wire every 7 m, 60 in 100 kept, their bulbs at 0.7 of the string gain; the market keeps its strings. `look uclanewires`.
+        public static bool UcLaneWires = true;
+        /// Item 2: a soft cold-white ground pool under each crew mech at Undercity night (HlCrewPool). `look crewpool`.
+        public static bool CrewPool = true;
+        /// Item 4: the State podium paint keeps more of its value at night (red bands 0.72, white lines and chevrons 0.8, was 0.5). `look ucpodium`.
+        public static bool UcPodium = true;
+        /// Item 5: no State red light on the ground in the slum bands (x under UcSafeStreet.MaxX): red pools, puddles and wet lobes there go sodium. `look ucsafered`.
+        public static bool UcSafeRed = true;
+        /// Item 6: cover reads as cover (CoverTone): props over solid voxels lift their top faces a value step, clutter that never blocks steps toward the asphalt. `look covertone`.
+        public static bool CoverTone = true;
+        /// Item 3, OFF by default (kr0 decides; it reverses S5's "never stipple a lit pane"): kit windows dim near the lens and lit panes above the mech's
+        /// chest fall to the see-through cone (HlInkLit, global _HlKitNearDim). `look ucwindim`.
+        public static bool UcWinDim = false;
+        /// The build stamp of the switches the dressing reads at Build (a flip rebuilds it, HlDressing.UndercityStale).
+        public static int UcBuildStamp => (UcLaneWires ? 1 : 0) | (UcSafeRed ? 2 : 0) | (CoverTone ? 4 : 0);
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
         // change 2): warm (true, the stored default, kr0 2026-11-20: concept A's rust-brown greige mass and
         // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim) or slate (false: section 13's Slate mass and Rust trim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
@@ -189,6 +206,12 @@ namespace Hardlight.Runtime.Dressing
                 case "ucfloor": return UcFloor;
                 case "fog": return Fog;
                 case "smog": return Smog;
+                case "uclanewires": return UcLaneWires;
+                case "crewpool": return CrewPool;
+                case "ucpodium": return UcPodium;
+                case "ucsafered": return UcSafeRed;
+                case "covertone": return CoverTone;
+                case "ucwindim": return UcWinDim;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -226,6 +249,12 @@ namespace Hardlight.Runtime.Dressing
                 case "ucfloor": UcFloor = on; break;
                 case "fog": Fog = on; break;
                 case "smog": Smog = on; break;
+                case "uclanewires": UcLaneWires = on; break;
+                case "crewpool": CrewPool = on; break;
+                case "ucpodium": UcPodium = on; break;
+                case "ucsafered": UcSafeRed = on; break;
+                case "covertone": CoverTone = on; break;
+                case "ucwindim": UcWinDim = on; break;
             }
             Changed?.Invoke();
         }
@@ -279,9 +308,10 @@ namespace Hardlight.Runtime.Dressing
             var mode = on ? NightMode.Auto : NightMode.Off;
             // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Smog || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Smog || UcLaneWires != on || CrewPool != on || UcPodium != on || UcSafeRed != on || CoverTone != on || UcWinDim || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
             NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Smoke = on; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on; Wet = true; Smog = false;
+            UcLaneWires = CrewPool = UcPodium = UcSafeRed = CoverTone = on; UcWinDim = false;   // the District 1 pass: look new is its defaults (ucwindim off), look old all off
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
@@ -377,6 +407,8 @@ namespace Hardlight.Runtime.Dressing
             sb.Append(" fade ").Append(Fade ? "on" : "off");             // the occlusion fade, as undercity
             sb.Append(" ucfloor ").Append(UcFloor ? "on" : "off");   // V3 floor, as undercity
             sb.Append(" smog ").Append(Smog ? "on" : "off");         // the Foundry smog day, as undercity
+            sb.Append(" uclanewires ").Append(UcLaneWires ? "on" : "off").Append(" crewpool ").Append(CrewPool ? "on" : "off").Append(" ucpodium ").Append(UcPodium ? "on" : "off")
+              .Append(" ucsafered ").Append(UcSafeRed ? "on" : "off").Append(" covertone ").Append(CoverTone ? "on" : "off").Append(" ucwindim ").Append(UcWinDim ? "on" : "off");   // District 1 pass
             sb.Append(" statefleet ").Append(StateFleet);
             sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" celline ").Append(CelLine.ToString("0.#", CultureInfo.InvariantCulture))

@@ -104,7 +104,7 @@ namespace Hardlight.Runtime.Dressing
             if (UndercityPlan.IsGroundMark(p)) { GroundMark(p, lit); return; }
             if (UndercityPlan.IsLaneWall(p)) { LaneWall(p, lit); return; }
             if (p.Band == UcBand.Line) { Line(p, lit, neon); return; }
-            if (p.Shape == UcShape.Puddle) { Puddle(halo, p.Pos, p.Dir, p.Size.x, p.Size.z, col, PuddleOuter, PuddleInner, p.Variant, phase); return; }
+            if (p.Shape == UcShape.Puddle) { Puddle(halo, p.Pos, p.Dir, p.Size.x, p.Size.z, UcSafeStreet.Ground(col, p.Pos, LookProfile.UcSafeRed), PuddleOuter, PuddleInner, p.Variant, phase); return; }
             if (OnRoof(p) && p.Shape != UcShape.RoofFrame) { RoofClutter(p, kit, lit, neon); return; }
 
             var n = p.Normal; var rot = Quaternion.LookRotation(n, Vector3.up);
@@ -504,6 +504,13 @@ namespace Hardlight.Runtime.Dressing
             else if (kindOf == UndercityPlan.Mark.Gutter) c = OnStreet(GutterSteps);
             var f = Quaternion.Euler(0f, yaw, 0f); var fwd = f * Vector3.forward; var rt = f * Vector3.right;
             uint h = HlDressing.Hash(p.Cx, p.Cz, p.Variant, 782, 9);
+            int cv0 = lit.V.Count;   // District 1 item 6: the low clutter (crates, cones) never blocks a mech, so it steps back
+            GroundMarkShape(p, lit, kindOf, c, at, w, d, yaw, f, fwd, rt, h);
+            if (kindOf == UndercityPlan.Mark.Crates || kindOf == UndercityPlan.Mark.Cones) CoverTone.Apply(lit, cv0, false);
+        }
+
+        static void GroundMarkShape(in UcPiece p, HlDressing.MeshB lit, UndercityPlan.Mark kindOf, Color c, Vector3 at, float w, float d, float yaw, Quaternion f, Vector3 fwd, Vector3 rt, uint h)
+        {
             switch (UndercityPlan.MarkOf(p))
             {
                 case UndercityPlan.Mark.Patch: lit.Flat(at, yaw, w, d, c); lit.Flat(at + Vector3.up * 0.004f + rt * (w * 0.2f) + fwd * (d * 0.15f), yaw + 7f, w * 0.45f, d * 0.4f, c * 1.08f); break;
@@ -741,6 +748,7 @@ namespace Hardlight.Runtime.Dressing
 
         // A cable or laundry line between two roofs: the wire on the neon material with the Line flag (gauge at least 0.15 m; no outline
         // past SignGlyphs.LineFar), and on a laundry line, cloths hanging every metre or so on the lit material.
+        public const float LaneBulbGain = StringGain * 0.7f;   // District 1 item 1: a fight lane's bulbs (UndercityPlan.IsLaneWire); market and plaza strings keep StringGain
         public const float StringGain = 1.7f;   // string-light bulbs glow harder than a shop bulb, so they read at night and under bloom
         static readonly string[] Laundry = { "cfc4ad", "e6e1d6", "8d90a8", "a8786f", "c8a878", "9aa0a8" };   // muted: off-white, grey, faded red, ochre; no pink or cyan
 
@@ -806,7 +814,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 // string lights: a warm bulb every Size.z metres on the neon material (fading with the wire's distance)
                 int k = Mathf.Clamp(Mathf.FloorToInt(span3 / p.Size.z), 2, 24);
-                var bulb = UndercityPlan.ColourOf(UcColour.Warm) * StringGain;
+                var bulb = UndercityPlan.ColourOf(UcColour.Warm) * (UndercityPlan.IsLaneWire(p) ? LaneBulbGain : StringGain);   // District 1 item 1: lane bulbs under the bloom knee
                 for (int i = 1; i <= k; i++)
                 {
                     var at = LineAt(p, i / (k + 1f)) - Vector3.up * (g * 0.5f + 0.15f);
@@ -890,8 +898,8 @@ namespace Hardlight.Runtime.Dressing
         public int SteppedAsideShutters { get; private set; }
         public int TrampledCounters => trampledUc.Count;
 
-        bool builtUc, builtUcLow, builtUcKit, builtUcFloor;
-        District ucFor; int ucSeed; List<UcPiece> ucCache;
+        bool builtUc, builtUcLow, builtUcKit, builtUcFloor; int builtUcLook;   // builtUcLook: LookProfile.UcBuildStamp (District 1 pass)
+        District ucFor; int ucSeed; List<UcPiece> ucCache; bool ucCacheLane;
         readonly HashSet<(Kind, Vector3)> ucHidden = new HashSet<(Kind, Vector3)>();
         readonly Dictionary<(Kind, Vector3), Color> ucTint = new Dictionary<(Kind, Vector3), Color>();
         /// The block an old sign counts in for the pink cap (48 m cells: about a city block with its streets).
@@ -913,10 +921,10 @@ namespace Hardlight.Runtime.Dressing
         {
             Uc.Clear(); ucHidden.Clear(); ucTint.Clear(); pinkBlocks.Clear(); trampledUc.Clear(); ucCounters.Clear(); ucGroupRegion.Clear();
             OldPinkSigns = SteppedAsideRoofs = SteppedAsideShutters = 0;
-            builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality; builtUcKit = LookProfile.UcKit; builtUcFloor = LookProfile.UcFloor;
+            builtUc = UndercityDressing.On(d); builtUcLow = LookProfile.LowQuality; builtUcKit = LookProfile.UcKit; builtUcFloor = LookProfile.UcFloor; builtUcLook = LookProfile.UcBuildStamp;
             UndercityKitbash.Sync(builtUc && builtUcKit);   // ASSET-102: kr0's kitbash in the swap table (`look uckit`)
             if (!builtUc) { PlaceHousing(d); return; }
-            if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; }
+            if (!ReferenceEquals(ucFor, d) || ucSeed != seed || ucCache == null || ucCacheLane != LookProfile.UcLaneWires) { ucCache = UndercityPlan.Place(d, seed); ucFor = d; ucSeed = seed; ucCacheLane = LookProfile.UcLaneWires; }
             Uc.AddRange(ucCache);
             TallBlades(d);
             MouthKerbs(d);

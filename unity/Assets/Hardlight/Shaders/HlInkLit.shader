@@ -228,7 +228,15 @@ Shader "Hardlight/InkLit"
                     kitWin = InkKitWindows(ws, n, i.uv, i.color.a, max(_HlNightBlend, _HlNeon.x), _KitWindows, _KitWindowStyle, distance(ws, _WorldSpaceCameraPos), _KitGround);
                 // the street surface is never stippled (S3 finding: the cone ate the street between the lens and the mech): upward faces at street height keep drawing
                 bool streetFace = n.y > 0.9 && ws.y < 1.6;
-                if (_SeeThrough > 0.5 && !streetFace && dot(kitWin, float3(1, 1, 1)) < 0.02) HlClipColour(ws, i.positionCS.xy);
+                // District 1 item 3 (`look ucwindim`, _HlKitNearDim 1; off by default, kr0 decides): a lit pane dims inside 30 m of the lens, and one above
+                // the mech's chest no longer keeps its wall from the see-through cone (it reverses S5's "never stipple a lit pane" there only)
+                bool paneKeeps = dot(kitWin, float3(1, 1, 1)) >= 0.02;
+                if (_HlKitNearDim > 0.5)
+                {
+                    kitWin *= lerp(0.35, 1.0, smoothstep(12.0, 30.0, distance(ws, _WorldSpaceCameraPos)));
+                    if (ws.y > _HlFocus.y) paneKeeps = false;
+                }
+                if (_SeeThrough > 0.5 && !streetFace && !paneKeeps) HlClipColour(ws, i.positionCS.xy);
                 // cel look: mechs, bosses and enemies (HlLook.ActorLayer bit 8, EnemyLayer bit 9) get flat two-band shading; the world keeps the ink v2 wash
                 // _HlCel.x 2 (Settings CEL ALL): the world takes the two flat bands too
                 bool cel = _HlCel.x > 0.5 && (_HlCel.x > 1.5 || (asuint(unity_RenderingLayer.x) & 0x300u) != 0u);
