@@ -1,0 +1,48 @@
+UCHA district Undercity t 0.3533333
+UCHA shot before/01-insertion-street mech (60.50, 1.00, 205.50) cam (37.21, 24.54, 205.50) yaw 90 draws 28 setpass 1 tris 994
+UCHA shot before/01b-uplink-insertion-street mech (14.00, 1.00, 418.00) cam (-9.29, 24.54, 418.00) yaw 90 draws 544 setpass 60 tris 960686
+UCHA shot before/02-liberation-market-square mech (132.00, 1.00, 205.00) cam (108.71, 24.54, 205.00) yaw 90 draws 415 setpass 54 tris 756886
+UCHA shot before/03-overpass-deck mech (337.00, 15.00, 440.00) cam (337.00, 38.54, 463.29) yaw 180 draws 480 setpass 63 tris 1153501
+UCHA shot before/04-megablock-row-x440 mech (440.00, 1.00, 110.00) cam (440.00, 49.37, 86.92) yaw 0 draws 719 setpass 57 tris 623956
+UCHA shot before/05-uplink-terminal mech (615.00, 21.00, 262.00) cam (591.71, 44.54, 262.00) yaw 90 draws 911 setpass 65 tris 580555
+UCHA shot before/07-state-plaza mech (600.00, 21.00, 200.00) cam (579.83, 44.54, 188.36) yaw 60 draws 699 setpass 51 tris 247697
+UCHA shot before/07b-avenue-x470 mech (470.00, 1.00, 262.00) cam (446.71, 24.54, 262.00) yaw 90 draws 594 setpass 45 tris 633477
+UCHA shot before/08-ad-screen-street mech (458.30, 1.00, 125.50) cam (467.40, 13.36, 129.54) yaw -113.9625 draws 435 setpass 58 tris 592725
+UCHA shot before/09-ad-screen-market mech (145.19, 1.00, 210.19) cam (128.72, 24.54, 193.72) yaw 45 draws 390 setpass 55 tris 627411
+UCHA shot after/01-insertion-street mech (60.50, 1.00, 205.50) cam (37.21, 24.54, 205.50) yaw 90 draws 515 setpass 62 tris 991983
+UCHA shot after/01b-uplink-insertion-street mech (14.00, 1.00, 418.00) cam (-9.29, 24.54, 418.00) yaw 90 draws 544 setpass 60 tris 962544
+UCHA shot after/02-liberation-market-square mech (132.00, 1.00, 205.00) cam (108.71, 24.54, 205.00) yaw 90 draws 415 setpass 54 tris 758744
+UCHA shot after/03-overpass-deck mech (337.00, 15.00, 440.00) cam (337.00, 38.54, 463.29) yaw 180 draws 481 setpass 64 tris 1157311
+UCHA shot after/04-megablock-row-x440 mech (440.00, 1.00, 110.00) cam (440.00, 49.37, 86.92) yaw 0 draws 720 setpass 58 tris 625908
+UCHA shot after/05-uplink-terminal mech (615.00, 21.00, 262.00) cam (591.71, 44.54, 262.00) yaw 90 draws 912 setpass 65 tris 584365
+UCHA shot after/07-state-plaza mech (600.00, 21.00, 200.00) cam (579.83, 44.54, 188.36) yaw 60 draws 699 setpass 51 tris 247697
+UCHA shot after/07b-avenue-x470 mech (470.00, 1.00, 262.00) cam (446.71, 24.54, 262.00) yaw 90 draws 594 setpass 45 tris 633477
+UCHA shot after/08-ad-screen-street mech (458.30, 1.00, 125.50) cam (467.40, 13.36, 129.54) yaw -113.9625 draws 436 setpass 59 tris 596535
+UCHA shot after/09-ad-screen-market mech (145.19, 1.00, 210.19) cam (128.72, 24.54, 193.72) yaw 45 draws 390 setpass 55 tris 629269
+UCHA holo liberation road at (205.50, 1.00, 205.50)
+UCHA shot after/h-liberation-road mech (175.50, 1.00, 205.50) cam (152.21, 24.54, 205.50) yaw 90 draws 516 setpass 63 tris 995793
+UCHA holo uplink street at (300.50, 1.00, 420.50)
+UCHA shot after/h-uplink-street mech (270.50, 1.00, 420.50) cam (247.21, 24.54, 420.50) yaw 90 draws 501 setpass 65 tris 1144760
+UCHA holo avenue at (470.50, 1.00, 262.50)
+UCHA shot after/h-avenue mech (440.50, 1.00, 262.50) cam (417.21, 24.54, 262.50) yaw 90 draws 733 setpass 58 tris 784200
+UCHA holo podium edge at (532.50, 21.00, 240.50)
+UCHA shot after/h-podium-edge mech (502.50, 21.00, 240.50) cam (479.21, 44.54, 240.50) yaw 90 draws 449 setpass 63 tris 629556
+UCHA screen look 0 route False market False mast False pos (440.30, 18.00, 117.50) n (1.00, 0.00, 0.00) 5.5x14.5 cant 12
+UCHA screen look 1 route False market False mast False pos (460.70, 23.50, 129.50) n (-1.00, 0.00, 0.00) 5.5x25.5 cant 9.024846
+UCHA screen look 2 route False market False mast False pos (439.30, 24.00, 177.50) n (1.00, 0.00, 0.00) 5.5x26.5 cant 8.681602
+UCHA screen look 6 route False market True mast True pos (156.50, 9.00, 221.50) n (-0.71, 0.00, -0.71) 3.2x9 cant -18
+UCHA screen look 7 route False market True mast True pos (124.50, 9.00, 221.50) n (0.71, 0.00, -0.71) 3.2x9 cant -18
+UCHA screen look 8 route False market True mast True pos (124.50, 9.00, 189.50) n (0.71, 0.00, 0.71) 3.2x9 cant -18
+UCHA screen look 9 route True market False mast True pos (224.50, 9.50, 189.50) n (-0.86, 0.00, 0.51) 3.6x5 cant -18
+UCHA shot after/m-route-9 mech (200.49, 1.00, 203.91) cam (180.52, 24.54, 215.89) yaw 120.9638 draws 481 setpass 59 tris 555563
+UCHA screen look 10 route True market False mast True pos (294.50, 9.50, 221.50) n (-0.86, 0.00, -0.51) 3.6x5 cant -18
+UCHA shot after/m-route-10 mech (270.49, 1.00, 207.09) cam (250.52, 24.54, 195.11) yaw 59.03624 draws 513 setpass 63 tris 1046405
+UCHA screen look 11 route True market False mast True pos (368.50, 9.50, 189.50) n (-0.86, 0.00, 0.51) 3.6x5 cant -18
+UCHA shot after/m-route-11 mech (344.49, 1.00, 203.91) cam (324.52, 24.54, 215.89) yaw 120.9638 draws 631 setpass 67 tris 950366
+UCHA screen look 12 route True market False mast True pos (498.50, 9.50, 221.50) n (-0.86, 0.00, -0.51) 3.6x5 cant -18
+UCHA shot after/m-route-12 mech (474.49, 1.00, 207.09) cam (454.52, 24.54, 195.11) yaw 59.03624 draws 523 setpass 67 tris 598204
+UCHA pirate on look 6 at t 14.86344
+UCHA shot pirate-on/09-ad-screen-market mech (145.19, 1.00, 210.19) cam (128.72, 24.54, 193.72) yaw 45 draws 495 setpass 58 tris 575599
+UCHA shot after-day/04-megablock-row-x440 mech (440.00, 1.00, 110.00) cam (440.00, 49.37, 86.92) yaw 0 draws 514 setpass 62 tris 992735
+UCHA shot after-day/07b-avenue-x470 mech (470.00, 1.00, 262.00) cam (446.71, 24.54, 262.00) yaw 90 draws 908 setpass 63 tris 561325
+UCHA shot after-day/09-ad-screen-market mech (145.19, 1.00, 210.19) cam (128.72, 24.54, 193.72) yaw 45 draws 432 setpass 56 tris 588387
