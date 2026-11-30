@@ -32,20 +32,8 @@ namespace Hardlight.Lab
             Debug.Log("Hardlight Lab: saved " + ShowroomPath);
         }
 
-        public const string OpsOrbitPath = "Assets/Scenes/OpsOrbitProto.unity";
-
-        // The Orbital Dive ops prototype (kr0 2026-11-23): a look-only scene, one app object that builds the rest on Play.
-        [MenuItem("Hardlight/Build Ops Orbit Scene")]
-        public static void BuildOpsOrbit()
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            new GameObject("OpsOrbit").AddComponent<OpsOrbitApp>();
-            EditorSceneManager.SaveScene(scene, OpsOrbitPath);
-            Debug.Log("Hardlight Lab: saved " + OpsOrbitPath);
-        }
-
-        [MenuItem("Hardlight/Play Ops Orbit")]
-        public static void PlayOpsOrbit() => PlayScene(OpsOrbitPath, BuildOpsOrbit);
+        // The Ops Orbit lab scene (kr0 2026-11-23) is retired: the city map is that prototype now (GDD-D230, Runtime/CityMap; captures
+        // art/hardlight/playtest/2026-11-23-ops-orbit-proto/, the code in git history).
 
         [MenuItem("Hardlight/Play Lab")]
         public static void Play() => PlayScene(ScenePath, Build);
