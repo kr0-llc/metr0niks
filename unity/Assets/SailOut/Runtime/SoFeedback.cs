@@ -32,7 +32,7 @@ namespace SailOut
         {
             public string id, time, status = "new", category, note, level, look, unity, screenshot;
             public int levelIndex, width, height;
-            public bool freeCam;
+            public bool freeCam, marked;
             public float[] camPos, camRot, mechPos, mechRot;
             public float fps;
             public string source;
@@ -40,6 +40,13 @@ namespace SailOut
 
         SoDirector director;
         Texture2D shot;
+        // kr0 2026-11-30: mark the screenshot (draw on it) and choose whether it goes with the report
+        bool includeShot = true, marked;
+        Color32[] orig;
+        Vector2? last;
+        int ink;
+        static readonly Color32[] Inks = { new Color32(255, 79, 154, 255), new Color32(92, 242, 255, 255), new Color32(255, 214, 64, 255) };
+        static readonly string[] InkNames = { "PINK", "CYAN", "YELLOW" };
         string note = "", category = "", toast = "";
         float toastUntil;
         bool open, capturing;
@@ -68,7 +75,8 @@ namespace SailOut
             var t = Fit(Capture());
             SoInput.HideUi = false;
             if (shot) Destroy(shot);
-            shot = t; note = ""; category = "";
+            shot = t; note = ""; category = ""; includeShot = true; marked = false; last = null;
+            orig = shot ? shot.GetPixels32() : null;
             capturing = false; open = true;
         }
 
@@ -140,7 +148,7 @@ namespace SailOut
         }
 
         // Saves a screenshot (null: grabs one now) and the context under a new id. Returns the path of the .json.
-        public static string Save(Texture2D tex, string note, string category, string source)
+        public static string Save(Texture2D tex, string note, string category, string source, bool marked = false)
         {
             string id = NewId();
             string png = Path.Combine(Dir, id + ".png"), json = Path.Combine(Dir, id + ".json");
@@ -156,7 +164,7 @@ namespace SailOut
                 levelIndex = lv != null ? lv.Current : -1,
                 look = d && d.GetComponent<SoLook>() ? (d.GetComponent<SoLook>().Toon ? "toon" : "lit") : "",
                 unity = Application.unityVersion, screenshot = tex != null ? id + ".png" : "",
-                freeCam = d && d.FreeCam, width = Screen.width, height = Screen.height,
+                freeCam = d && d.FreeCam, marked = marked, width = Screen.width, height = Screen.height,
                 camPos = cam ? V(cam.transform.position) : null, camRot = cam ? V(cam.transform.eulerAngles) : null,
                 mechPos = mech ? V(mech.transform.position) : null, mechRot = mech ? V(mech.transform.eulerAngles) : null,
                 fps = 1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime),
@@ -191,36 +199,79 @@ namespace SailOut
             SoUi.Text(new Rect(card.x + 30, card.y + 14, 700, 70), "SEND FEEDBACK", new GUIStyle(SoUi.Label) { fontSize = 48, fontStyle = FontStyle.Bold });
             if (shot)
             {
-                float w = 480, h = w * shot.height / shot.width;
-                var tr = new Rect(card.x + 30, card.y + 100, w, h);
-                SoUi.Fill(new Rect(tr.x - 3, tr.y - 3, tr.width + 6, tr.height + 6), SoUi.Ink);
+                float w = 600, h = w * shot.height / shot.width;
+                var tr = new Rect(card.x + 30, card.y + 90, w, h);
+                SoUi.Fill(new Rect(tr.x - 3, tr.y - 3, tr.width + 6, tr.height + 6), includeShot ? SoUi.Ink : new Color(0.5f, 0.5f, 0.5f));
+                var pc = GUI.color; if (!includeShot) GUI.color = new Color(1, 1, 1, 0.25f);
                 GUI.DrawTexture(tr, shot, ScaleMode.ScaleToFit, false);
+                GUI.color = pc;
+                if (includeShot) Draw(tr);
+                // the toggle and the pen, beside the shot
+                float rx = card.x + 660;
+                if (SoUi.Chip(new Rect(rx, card.y + 90, 350, 52), (includeShot ? "[x]" : "[  ]") + " INCLUDE SCREENSHOT", includeShot)) includeShot = !includeShot;
+                if (includeShot)
+                {
+                    SoUi.Text(new Rect(rx, card.y + 150, 350, 40), "<b>Mark it</b>: drag on the shot", SoUi.Label);
+                    for (int i = 0; i < Inks.Length; i++)
+                        if (SoUi.Chip(new Rect(rx + i * 118, card.y + 192, 108, 46), InkNames[i], ink == i)) ink = i;
+                    if (marked && SoUi.Button(new Rect(rx, card.y + 248, 230, 46), "CLEAR MARKS", SoUi.Dark, 20)) { shot.SetPixels32(orig); shot.Apply(); marked = false; }
+                }
             }
             else SoUi.Text(new Rect(card.x + 30, card.y + 100, 480, 60), "<color=#ff4f9a>no screenshot (the frame read blank)</color>", SoUi.Label);
             var lv = director ? director.Levels : null;
             string lname = lv != null && lv.Current >= 0 && lv.Current < lv.Levels.Count ? lv.Levels[lv.Current].Name : "";
-            SoUi.Text(new Rect(card.x + 540, card.y + 100, 470, 280),
-                $"Saved with the shot:\n<b>{lname}</b>\nlook {(director && director.GetComponent<SoLook>() && director.GetComponent<SoLook>().Toon ? "toon" : "lit")}, {(director && director.FreeCam ? "free cam" : "mech")}, Unity {Application.unityVersion}\n\n<size=16>to {Dir}</size>", SoUi.Label);
-            SoUi.Text(new Rect(card.x + 30, card.y + 395, 200, 40), "<b>Kind</b> (optional)", SoUi.Label);
+            SoUi.Text(new Rect(card.x + 660, card.y + 300, 350, 100),
+                $"<size=16>Saved with the report: <b>{lname}</b>, look {(director && director.GetComponent<SoLook>() && director.GetComponent<SoLook>().Toon ? "toon" : "lit")}, {(director && director.FreeCam ? "free cam" : "mech")}, Unity {Application.unityVersion}, to {Dir}</size>", SoUi.Label);
+            SoUi.Text(new Rect(card.x + 30, card.y + 440, 200, 40), "<b>Kind</b> (optional)", SoUi.Label);
             for (int i = 0; i < Categories.Length; i++)
-                if (SoUi.Chip(new Rect(card.x + 30 + i * 196, card.y + 440, 180, 52), Categories[i].ToUpperInvariant(), category == Categories[i])) category = category == Categories[i] ? "" : Categories[i];
-            SoUi.Text(new Rect(card.x + 30, card.y + 505, 400, 40), "<b>What did you see?</b>", SoUi.Label);
+                if (SoUi.Chip(new Rect(card.x + 30 + i * 196, card.y + 482, 180, 52), Categories[i].ToUpperInvariant(), category == Categories[i])) category = category == Categories[i] ? "" : Categories[i];
+            SoUi.Text(new Rect(card.x + 30, card.y + 545, 400, 40), "<b>What did you see?</b>", SoUi.Label);
             GUI.SetNextControlName("so-note");
             var prev = GUI.backgroundColor; GUI.backgroundColor = new Color(1f, 0.97f, 0.8f);
             var ta = new GUIStyle(SoUi.Field) { wordWrap = true, fontSize = 22 };
-            note = GUI.TextArea(new Rect(card.x + 30, card.y + 545, 980, 130), note, 500, ta);
+            note = GUI.TextArea(new Rect(card.x + 30, card.y + 585, 980, 115), note, 500, ta);
             GUI.backgroundColor = prev;
             if (GUI.GetNameOfFocusedControl() == "") GUI.FocusControl("so-note");
-            SoUi.Text(new Rect(card.x + 700, card.y + 500, 310, 40), $"<color=#9aa3b8>{note.Length}/500</color>", new GUIStyle(SoUi.Label) { alignment = TextAnchor.MiddleRight });
-            if (SoUi.Button(new Rect(card.x + 30, card.y + 700, 300, 70), "SEND", SoUi.Pink, 36)) Send();
-            if (SoUi.Button(new Rect(card.x + 350, card.y + 700, 300, 70), "CANCEL", SoUi.Dark, 34)) Close();
+            SoUi.Text(new Rect(card.x + 700, card.y + 540, 310, 40), $"<color=#9aa3b8>{note.Length}/500</color>", new GUIStyle(SoUi.Label) { alignment = TextAnchor.MiddleRight });
+            if (SoUi.Button(new Rect(card.x + 30, card.y + 715, 300, 70), "SEND", SoUi.Pink, 36)) Send();
+            if (SoUi.Button(new Rect(card.x + 350, card.y + 715, 300, 70), "CANCEL", SoUi.Dark, 34)) Close();
+        }
+
+        // Pen strokes on the screenshot itself (what is saved is what kr0 sees): a round brush stamped along the drag.
+        void Draw(Rect tr)
+        {
+            var e = Event.current;
+            if (e.type == EventType.MouseUp) { last = null; return; }
+            if ((e.type != EventType.MouseDown && e.type != EventType.MouseDrag) || e.button != 0 || !tr.Contains(e.mousePosition)) return;
+            var uv = new Vector2((e.mousePosition.x - tr.x) / tr.width, 1f - (e.mousePosition.y - tr.y) / tr.height);
+            var px = new Vector2(uv.x * shot.width, uv.y * shot.height);
+            var from = e.type == EventType.MouseDown || last == null ? px : last.Value;
+            int rad = Mathf.Max(3, shot.width / 220);
+            var buf = shot.GetPixels32();
+            float len = Vector2.Distance(from, px);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(len / (rad * 0.5f)));
+            for (int k = 0; k <= steps; k++)
+            {
+                var c = Vector2.Lerp(from, px, k / (float)steps);
+                for (int y = -rad; y <= rad; y++)
+                    for (int x = -rad; x <= rad; x++)
+                    {
+                        if (x * x + y * y > rad * rad) continue;
+                        int ix = (int)c.x + x, iy = (int)c.y + y;
+                        if (ix < 0 || iy < 0 || ix >= shot.width || iy >= shot.height) continue;
+                        buf[iy * shot.width + ix] = Inks[ink];
+                    }
+            }
+            shot.SetPixels32(buf); shot.Apply(false);
+            last = px; marked = true;
+            e.Use();
         }
 
         void Send()
         {
             try
             {
-                string p = Save(shot, note, category, "panel");
+                string p = Save(includeShot ? shot : null, note, category, "panel", includeShot && marked);
                 Toast("Feedback saved: " + p);
                 Debug.Log("[SailOut] feedback saved: " + p);
             }

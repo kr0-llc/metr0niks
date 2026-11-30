@@ -46,6 +46,20 @@ namespace SailOut
             if (Event.current.type == EventType.Repaint) rects[i] = GUILayoutUtility.GetLastRect();
         }
 
+        // Short perf line under the mode (kr0 2026-11-30): fps and frame ms averaged over half a second, worst frame in it.
+        float perfT, perfSum, perfWorst; int perfN; string perfText = "";
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            perfSum += dt; perfN++; perfWorst = Mathf.Max(perfWorst, dt); perfT += dt;
+            if (perfT < 0.5f) return;
+            float ms = 1000f * perfSum / perfN, fps = perfN / perfSum;
+            string c = fps >= 55 ? "#5cf2ff" : fps >= 30 ? "#ffd640" : "#ff4f9a";
+            perfText = $"<color={c}>{fps:0} fps</color>  <color=#9aa3b8>{ms:0.0} ms · worst {1000f * perfWorst:0} ms</color>";
+            perfT = perfSum = perfWorst = 0; perfN = 0;
+        }
+        string Perf() => perfText;
+
         void OnGUI()
         {
             Styles();
@@ -59,6 +73,7 @@ namespace SailOut
             Panel(0);
             GUILayout.Label("<color=#ffffff>Metr</color><color=#ff4f9a>0</color><color=#ffffff>niks</color>  <size=15><color=#9aa3b8>SailOut</color></size>", title);
             GUILayout.Label("<color=#ff4f9a>" + mode + "</color>" + (mech && !free ? $"   <color=#d8e0f2>{mech.SpeedNow:0.0} m/s</color>" : ""), body);
+            GUILayout.Label(Perf(), body);
             if (Director == null || Director.ShowHelp)
             {
                 GUILayout.Space(8);

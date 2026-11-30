@@ -34,7 +34,7 @@ const all = args.includes('--all');
 const items = load().filter((r) => all || r.status !== 'done');
 console.log(`${dir}\n${items.length} ${all ? 'item(s)' : 'new item(s)'}${items.length ? '' : ' (npm run sailout:feedback -- --all for everything)'}`);
 for (const r of items) {
-  const shot = r.screenshot ? path.join(dir, r.screenshot) : '(no screenshot)';
+  const shot = r.screenshot ? path.join(dir, r.screenshot) + (r.marked ? ' (marked by kr0)' : '') : '(no screenshot)';
   const pos = (v) => (v ? v.join(' ') : '-');
   console.log(`\n${r.id}  [${r.status}]  ${r.category || 'no category'}  ${r.level || '?'}  look ${r.look}  ${r.freeCam ? 'free cam' : 'mech'}  via ${r.source || '?'}`);
   console.log(`  note: ${r.note || '(none)'}`);

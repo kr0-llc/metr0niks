@@ -37,7 +37,7 @@ namespace SailOut
             if (!Open && !SoInput.Blocked)
             {
                 var m = Mouse.current;
-                if (m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) SoInput.Apply();   // click to grab the mouse again
+                if (m != null && m.leftButton.wasPressedThisFrame && !SoInput.Lab && Cursor.lockState != CursorLockMode.Locked) SoInput.Apply();   // click to grab the mouse again
             }
         }
 

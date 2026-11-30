@@ -266,7 +266,7 @@ namespace Hardlight.Runtime
 
         void ShowOpPhase(Phase ph)
         {
-            garageRoot.gameObject.SetActive(true); Phase = ph; run.Paused = true; run.CameraFree = true; SetHud(false);
+            garageRoot.gameObject.SetActive(ph != Phase.CityMap); Phase = ph; run.Paused = true; run.CameraFree = true; SetHud(false);   // GDD-D230: the map is its own hologram world; the garage diorama rests under it
             title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }

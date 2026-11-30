@@ -441,7 +441,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Garage) SettingsOpen = true;   // kr0 2026-11-23 (994d1d2f): Esc in the garage opens Settings; BACK leaves
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
-                else if (Phase == Phase.CityMap) ShowGarage();
+                else if (Phase == Phase.CityMap) { if (!cityMap.Back()) ShowGarage(); }   // GDD-D230 (8): a camera move finishes, the district backs up to orbit, orbit to the garage
                 else if (Phase == Phase.Collection) { if (!collection.CloseDetail()) CloseCollection(); }   // a6026d0a: Esc closes the large poster first
                 else if (Phase == Phase.RestStop) safehouse.CancelDeal();   // GDD-D153 (8): Esc backs out of a selected Defector deal
             }
@@ -593,7 +593,7 @@ namespace Hardlight.Runtime
         {
             var cam = run.Cam;
             orbit += Time.unscaledDeltaTime * 4f;
-            bool covered = ph == Phase.Title && title.Backdrop.CoversScreen;   // UI S4: the 3D camera is off while the title loop (or its poster) fills the screen
+            bool covered = (ph == Phase.Title && title.Backdrop.CoversScreen) || (ph == Phase.CityMap && cityMap.CoversScreen);   // UI S4: the 3D camera is off while the title loop (or its poster) or the city map (GDD-D230, its own camera) fills the screen
             if (cam.enabled == covered) cam.enabled = !covered;
             if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
             if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop || ph == Phase.Collection)

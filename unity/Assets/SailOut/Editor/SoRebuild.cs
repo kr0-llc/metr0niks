@@ -122,6 +122,19 @@ namespace SailOut.EditorTools
             return near;
         }
 
+        // The heading with the most open street ahead at eye height (16 directions, rays 3 m up).
+        public static float OpenYaw(UnityEngine.SceneManagement.Scene scene, Vector3 at)
+        {
+            var ps = scene.GetPhysicsScene(); float best = 0, bestYaw = 0;
+            for (int a = 0; a < 16; a++)
+            {
+                float yaw = a * 22.5f; var dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+                float d = ps.Raycast(at + Vector3.up * 3f, dir, out var h, 300f) ? h.distance : 300f;
+                if (d > best) { best = d; bestYaw = yaw; }
+            }
+            return bestYaw;
+        }
+
         public static void Apply(Look l)
         {
             RenderSettings.fog = l.Fog; RenderSettings.fogMode = l.Mode; RenderSettings.fogColor = l.FogColor; RenderSettings.fogDensity = l.Density;
@@ -155,7 +168,8 @@ namespace SailOut.EditorTools
             PrefabUtility.InstantiatePrefab(low.prefab, slums);
             PrefabUtility.InstantiatePrefab(high.prefab, slums);
             var spawn = new GameObject("SailOut Spawn");
-            spawn.transform.SetPositionAndRotation(OpenStreet(scene, new Vector3(-10f, 0f, -40f)), Quaternion.Euler(0, 0, 0));
+            var sp = OpenStreet(scene, new Vector3(-10f, 0f, -40f));
+            spawn.transform.SetPositionAndRotation(sp, Quaternion.Euler(0, OpenYaw(scene, sp), 0));   // face down the longest open street
             // Low Town is an island (x -66..54, z -50..70, streets at -1 m): a two-lane ring road round it and a kit ground beyond,
             // so the district has an edge to drive and nothing falls into the void.
             var ring = new Rect(-76, -60, 140, 140);

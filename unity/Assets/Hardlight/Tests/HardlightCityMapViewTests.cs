@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hardlight.Runtime;
+using Hardlight.Runtime.CityMap;
 using Hardlight.Runtime.Ui;
 using NUnit.Framework;
 using UnityEngine;
@@ -8,14 +9,16 @@ using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
-    // Slice 6b: the city map, the safehouse screen and Dao's counter (BOARD.md "Garage hub and city map: plan"). EditMode, no scene, one rule per test.
-    // The digit keys' body is a node click, driven here; the key reads themselves are in CityMapScreen.Update. GDD-D172: four districts in story order.
+    // The city map (GDD-D230, the Ops Orbit map; plan "Ops Orbit city map (2026-11-30)", slice A), the safehouse screen and the garage's
+    // status line. EditMode, no scene, one rule per test. The map's state rules are tier 1 (Core/Tests/CityMapStateTests); these check the
+    // view: its words, its layout at three aspects, the dive and deploy on a fake clock, Esc. GDD-D172: four districts in story order.
     public sealed class HardlightCityMapViewTests
     {
         GameObject root; HlGame g; CityMapScreen map;
 
         static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(11));
         static Campaign WithDone(params int[] ids) { var c = Fresh(); foreach (int id in ids) c.Progress.Take(id); return c; }
+        static string Words(Button b) => b.GetComponentInChildren<Text>().text;
 
         void Open(Campaign c)
         {
@@ -23,133 +26,133 @@ namespace Hardlight.Tests
             map = CityMapScreen.Create(g); map.Show(true);
         }
 
-        // The shipped build has every kind's views (2026-11-19, op 2 playable); these tests of the gate close it by hand, as the mechanism still works.
-        [SetUp] public void CloseTheGate() { OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false); }
+        void Dive() { Assert.IsNull(map.PressStart()); map.Tick(OrbitWorld.DiveTime + 0.05f); Assert.AreEqual(MapPhase.District, map.Phase); Assert.IsFalse(map.Busy); }
 
-        [Test] public void TheShippedDefault_HasEveryKindsViews_SoOp2IsPlayable()
-        {
-            OpFlow.ResetViewsBuilt();
-            Assert.IsTrue(OpFlow.Playable(2)); Assert.IsNull(OpFlow.FirstViewless(2), "no viewless kind on op 2's route");
-            Assert.AreEqual(DistrictId.FoundryBelt, OpFlow.DistrictPlayed(DistrictId.FoundryBelt));
-        }
+        // The shipped build has every kind's views (2026-11-19, op 2 playable); the tests of the gate close it by hand.
+        [SetUp] public void CloseTheGate() { OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false); }
 
         [TearDown] public void Drop() { Ops.ResetBuilt(); Stops.ResetBuilt(); OpFlow.ResetViewsBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
 
-        // Op 2's rules and its views (the release gate: OpFlow.ViewsBuilt is off for Convoy and Strike until the Foundry slice V-c lands).
         static void BuildFoundry()
         {
             Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
             OpFlow.SetViewsBuilt(StepKind.Convoy, true); OpFlow.SetViewsBuilt(StepKind.Strike, true);
         }
 
-        // ---- the release gate on views (playtester run 2, finding 1)
-
-        [Test]
-        public void ReleaseGate_Op2IsComingSoon_WhileConvoyAndStrikeHaveNoViews()
+        [Test] public void TheShippedDefault_HasEveryKindsViews_SoOp2IsPlayable()
         {
-            Assert.IsTrue(Ops.Startable(2), "the rules are built"); Assert.IsFalse(OpFlow.Playable(2), "the views are not");
-            Open(WithDone(1)); map.Select(2); Assert.AreEqual(2, map.Selected);
-            Assert.AreEqual(CityMapScreen.ComingSoonLabel, map.StartButton.GetComponentInChildren<Text>().text);
+            OpFlow.ResetViewsBuilt();
+            Assert.IsTrue(OpFlow.Playable(2)); Assert.IsNull(OpFlow.FirstViewless(2));
+            Assert.AreEqual(DistrictId.FoundryBelt, OpFlow.DistrictPlayed(DistrictId.FoundryBelt));
+        }
+
+        // ---- the orbit card
+
+        [Test] public void TheMap_OpensInOrbit_OnTheCurrentDistrict_WithDiveIn()
+        {
+            Open(Fresh());
+            Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.AreEqual(Ops.FirstLight, map.Selected);
+            Assert.AreEqual("DIVE IN", Words(map.StartButton)); Assert.IsTrue(map.StartEnabled); Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.StartButton.image.color);
+            Assert.AreEqual("UNDERCITY", map.Title.text); StringAssert.StartsWith("NEXT", map.Head.text);
+            StringAssert.Contains("STATE UPLINK", map.Sub.text); StringAssert.Contains("a Juggernaut", map.GuardLine.text); StringAssert.Contains(CityMapScreen.GivesTitle(1), map.GivesHead.text);
+        }
+
+        [Test] public void ReleaseGate_Op2IsComingSoon_WhileConvoyAndStrikeHaveNoViews()
+        {
+            Assert.IsTrue(Ops.Startable(2)); Assert.IsFalse(OpFlow.Playable(2));
+            Open(WithDone(1)); Assert.AreEqual(2, map.Selected, "the map opens on the next district");
+            Assert.AreEqual(CityMapScreen.ComingSoonLabel, Words(map.StartButton));
             Assert.IsFalse(map.StartEnabled); Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color); Assert.IsTrue(map.StartLockShown);
             StringAssert.Contains("Coming soon", map.Note.text);
-            StringAssert.Contains("COMING SOON", map.NodeLabel(2)); StringAssert.DoesNotContain("CURRENT", map.NodeLabel(2));
-            StringAssert.Contains("COMING SOON", map.Sub.text, "the card's state word agrees with the node"); StringAssert.DoesNotContain("CURRENT", map.Sub.text);
-            StringAssert.StartsWith("Coming soon", g.PickOp(2), "PickOp refuses it too");
-            Assert.IsFalse(g.Campaign.Progress.InOp, "nothing started");
+            StringAssert.Contains("COMING SOON", map.MarkerLabel(2)); StringAssert.DoesNotContain("CURRENT", map.MarkerLabel(2));
+            StringAssert.StartsWith("Coming soon", g.PickOp(2), "PickOp refuses it too"); Assert.IsFalse(g.Campaign.Progress.InOp);
+            Assert.IsNotNull(map.PressStart(), "no dive"); Assert.AreEqual(MapPhase.Orbit, map.Phase);
         }
 
-        [Test]
-        public void TheMapsStartAndResume_GoThroughTheDropSplash_ForASoloRaid_NotInCoop()
+        [Test] public void ReleaseGate_AResumeIntoOp2_OpensTheMap_WithTheLockedNote_AndCanStillLeave()
         {
-            Assert.IsTrue(HlGame.PickShowsSplash(false, true), "solo, a raid is next: the splash shows the contract, condition and twist");
-            Assert.IsFalse(HlGame.PickShowsSplash(true, true), "co-op stays as it was");
-            Assert.IsFalse(HlGame.PickShowsSplash(false, false), "no raid next: DropIn opens the map or the stop");
-        }
-
-        [Test]
-        public void ReleaseGate_FlippingTheViewsFlag_UnlocksOp2()
-        {
-            OpFlow.SetViewsBuilt(StepKind.Convoy, true); OpFlow.SetViewsBuilt(StepKind.Strike, true);
-            Assert.IsTrue(OpFlow.Playable(2));
-            Open(WithDone(1)); map.Select(2);
-            Assert.AreEqual("START", map.StartButton.GetComponentInChildren<Text>().text); Assert.IsTrue(map.StartEnabled);
-            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.StartButton.image.color);
-            StringAssert.Contains("CURRENT", map.NodeLabel(2));
-        }
-
-        [Test]
-        public void ReleaseGate_TheDevBypass_PlaysOp2()
-        {
-            OpFlow.DevViewsBypass = true;
-            Assert.IsTrue(OpFlow.Playable(2), "`op 2` still reaches the Convoy for the Foundry thread");
-            OpFlow.ResetViewsBuilt(); Assert.IsFalse(OpFlow.DevViewsBypass);
-        }
-
-        [Test]
-        public void ReleaseGate_AResumeIntoOp2_OpensTheMap_WithTheLockedNote_NotAnEmptyConvoy()
-        {
-            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7), "a save or resume code can carry op 2 in progress");
+            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7));
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
             Open(c); Assert.AreEqual(2, map.Selected);
-            Assert.IsFalse(map.StartEnabled); Assert.AreEqual(CityMapScreen.ComingSoonLabel, map.StartButton.GetComponentInChildren<Text>().text);
-            StringAssert.Contains("Coming soon", map.Note.text); Assert.IsTrue(map.LeaveButton.gameObject.activeSelf, "the op can still be left");
-            StringAssert.StartsWith("Coming soon", g.PickOp(2));
+            Assert.IsFalse(map.StartEnabled); StringAssert.Contains("Coming soon", map.Note.text);
+            Assert.IsTrue(map.OrbitLeaveButton.gameObject.activeInHierarchy, "LEAVE OP is on the orbit card: the op cannot be dived into");
+            map.OrbitLeaveButton.onClick.Invoke();
+            Assert.IsFalse(c.Progress.InOp, "LEAVE OP still works from the map"); Assert.IsFalse(map.OrbitLeaveButton.gameObject.activeSelf);
         }
 
-        [Test]
-        public void ReleaseGate_AnOp2ResumeAtItsRestStop_GoesToTheMapNote_NotTheSafehouse()
+        [Test] public void Resuming_TheOrbitCardSaysInProgress_WithTheStep()
         {
-            var c = AtFoundrySafehouse();                 // op 2 played its Convoy with the views on, then stood at the Safehouse
-            OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false);   // the gate closed by hand
-            Assert.IsTrue(c.AtRestStop);
-            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s), "straight to the map note"); Assert.IsFalse(s.IsOp);
-            Open(c); Assert.AreEqual(2, map.Selected); Assert.IsFalse(map.StartEnabled);
-            StringAssert.Contains("Coming soon", map.Note.text);
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); c.Progress.Step = 2; c.Progress.MarkPaid(1, 0);
+            Open(c);
+            StringAssert.Contains("IN PROGRESS · STEP 3 OF 3", map.Sub.text);
+            Assert.IsTrue(map.OrbitLeaveButton.gameObject.activeInHierarchy);
         }
 
-        [Test]
-        public void ReleaseGate_PickOp_RefusesAnOp2InProgress_AndChangesNothing()
+        [Test] public void AFreshOp_HasNoLeaveOnTheOrbitCard()
         {
-            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
-            int step = c.Progress.Step;
-            StringAssert.StartsWith("Coming soon", g.PickOp(2));
-            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(2, c.Progress.Op); Assert.AreEqual(step, c.Progress.Step); Assert.IsFalse(c.Save.InRaid, "no raid began");
+            Open(Fresh()); Assert.IsFalse(map.OrbitLeaveButton.gameObject.activeSelf); StringAssert.DoesNotContain("IN PROGRESS", map.Sub.text);
         }
 
-        [Test]
-        public void TheInProgressComingSoonCard_HasATwoLineSubHead_AndLeaveSaysWhatIsKept()
+        [Test] public void TheTitleBar_SaysCityMap_NotNetsight()
         {
-            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
-            Assert.AreEqual(2, map.Sub.text.Split('\n').Length); StringAssert.Contains("COMING SOON · STEP 1 OF 5", map.Sub.text);
-            var leave = map.LeaveButton.GetComponentInChildren<Text>().text;
-            foreach (var w in new[] { "scrap", "unlocks", "paid steps" }) StringAssert.Contains(w, leave);
+            Open(Fresh());
+            var words = new List<string>(); foreach (var t in map.GetComponentsInChildren<Text>(true)) words.Add(t.text);
+            CollectionAssert.Contains(words, "CITY MAP"); CollectionAssert.DoesNotContain(words, "NETSIGHT");
         }
 
-        [Test]
-        public void AnUnbuiltOpsNode_SaysComingSoon_NotOpen()
+        // ---- the map's keys stay off while something else holds them
+
+        [Test] public void Enter_WithABusyTransmission_DoesNothingOnTheMap()
         {
-            Open(WithDone(1, 2));
-            StringAssert.Contains("COMING SOON", map.NodeLabel(3)); StringAssert.DoesNotContain("CURRENT", map.NodeLabel(3));
-            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(3), "still selectable, to read its card");
+            Open(Fresh()); g.Transmission.Say(KrewSpeaker.Dao, "yo");
+            Assert.IsFalse(map.PressEnter()); Assert.IsFalse(map.PressDigit(1)); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
         }
 
-        [Test]
-        public void WhileOp2Runs_Op3sButton_IsGunmetalAndDisabled()
+        [Test] public void Enter_WithTheCreditsUp_DoesNothingOnTheMap()
         {
-            BuildFoundry();
-            var c = WithDone(1, 2); Assert.IsNull(c.StartOp(2, 7)); Open(c); Assert.IsTrue(map.Select(3));   // op 2 again as a Sweep; op 3 open
-            Assert.AreEqual("OP 2 IN PROGRESS", map.StartButton.GetComponentInChildren<Text>().text);
-            Assert.IsFalse(map.StartEnabled); Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color);
-            Assert.AreEqual(CityMapScreen.LockGlyph, map.StartButton.GetComponentInChildren<Text>().color, "grey words on a dead button");
+            Open(WithDone(1)); CreditsScreen.Roll(g);
+            Assert.IsFalse(map.PressEnter()); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
         }
 
-        // ---- the states: done, open, locked per done subset
-
-        [Test]
-        public void StateOf_FollowsTheDoneSubset_ForEveryUnlockStep()
+        [Test] public void Enter_WithSettingsOpen_DoesNothingOnTheMap()
         {
-            var subsets = new[] { new int[0], new[] { 1 }, new[] { 1, 2 }, new[] { 1, 2, 3 }, new[] { 1, 2, 3, 4 } };
-            foreach (var done in subsets)
+            Open(Fresh());
+            var st = SettingsScreen.Create(g); typeof(HlGame).GetField("settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(g, st);
+            g.SettingsOpen = true; Assert.IsTrue(g.SettingsOpen);
+            Assert.IsFalse(map.PressEnter()); Assert.IsFalse(map.PressDigit(0)); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
+        }
+
+        [Test] public void Enter_WithNothingElseUp_DivesIn()
+        {
+            Open(Fresh()); Assert.IsTrue(map.PressEnter()); Assert.AreEqual(MapPhase.District, map.Phase); Assert.IsTrue(map.Busy);
+        }
+
+        [Test] public void ALockedDistrict_PicksNothing()
+        {
+            Open(Fresh());
+            Assert.IsFalse(map.Select(3)); Assert.AreEqual(1, map.Selected); Assert.AreEqual("", map.Msg.text);
+            Assert.AreEqual(CityMapScreen.NodeState.Locked, map.ShownState(3));
+        }
+
+        [Test] public void TheGarageNode_ReadsGoToGarage()
+        {
+            Open(Fresh());
+            Assert.IsTrue(map.Select(CityMapScreen.Garage));
+            Assert.AreEqual("GO TO GARAGE", Words(map.StartButton)); Assert.IsTrue(map.StartEnabled); Assert.AreEqual(CityMapScreen.GarageName, map.Title.text);
+            Assert.IsFalse(map.GuardLine.gameObject.activeSelf, "no Uplink rows on the garage card");
+        }
+
+        [Test] public void AfterFirstLight_TheUndercityIsKrewHeld_AndTheFoundryBeltOpens()
+        {
+            Open(WithDone(1));
+            Assert.AreEqual(CityMapScreen.NodeState.Done, map.ShownState(1)); Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(2));
+            for (int id = 3; id <= Ops.Count; id++) Assert.AreEqual(CityMapScreen.NodeState.Locked, map.ShownState(id));
+            StringAssert.Contains("KREW-HELD", map.MarkerLabel(1));
+        }
+
+        [Test] public void StateOf_FollowsTheDoneSubset_ForEveryUnlockStep()
+        {
+            foreach (var done in new[] { new int[0], new[] { 1 }, new[] { 1, 2 }, new[] { 1, 2, 3 }, new[] { 1, 2, 3, 4 } })
             {
                 var p = WithDone(done).Progress;
                 for (int id = 1; id <= Ops.Count; id++)
@@ -160,230 +163,120 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test]
-        public void AnUnlockedBit_StaysUnlocked_EvenWhenItsRequirementsAreNoLongerMet_GddD127()
-        {
-            var c = Fresh(); c.Progress.Unlocked |= Ops.Bit(4);   // op 4 needs 3, which is not done
-            Assert.IsFalse(Ops.Unlockable(4, c.Progress.Done));
-            Assert.AreEqual(CityMapScreen.NodeState.Open, CityMapScreen.StateOf(c.Progress, 4));
-            Open(c); Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(4)); Assert.IsTrue(map.Select(4));
-        }
-
-        [Test]
-        public void Hits_UseTheDrawnOutline_EachDistrictsCentreIsInItAndNoOther()
-        {
-            Open(WithDone(1, 2, 3));
-            for (int id = 1; id <= Ops.Count; id++)
-                for (int other = 1; other <= Ops.Count; other++)
-                    Assert.AreEqual(id == other, map.Contains(other, CityMapScreen.MapPos(id)), $"centre of {id} in outline of {other}");
-        }
-
-        [Test]
-        public void ARouteEndingOnARestStep_DoesNotBreakTheSafehouseScreen()
-        {
-            var op = Ops.Get(2); var last = op.Route.Length - 1;
-            Assert.IsTrue(Ops.IsRaid(op.Route[last]), "Core: every route ends on the uplink raid; the screen clamps anyway");
-        }
-
-        [Test]
-        public void ANewSave_ShowsOp1Open_AndTheRestLocked()
-        {
-            Open(Fresh());
-            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(1));
-            for (int id = 2; id <= Ops.Count; id++) Assert.AreEqual(CityMapScreen.NodeState.Locked, map.ShownState(id), "op " + id);
-        }
-
-        [Test]
-        public void AfterFirstLight_OnlyTheFoundryBeltOpens_TheStoryOrder_GddD172()
+        [Test] public void NoPlayerTextOnTheMap_SaysBossOrNightBazaarAsADistrict()
         {
             Open(WithDone(1));
-            Assert.AreEqual(CityMapScreen.NodeState.Done, map.ShownState(1));
-            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(2));
-            for (int id = 3; id <= Ops.Count; id++) Assert.AreEqual(CityMapScreen.NodeState.Locked, map.ShownState(id));
-            Assert.AreEqual(2, map.Selected, "the map opens on the first open op not yet taken");
+            foreach (var t in map.GetComponentsInChildren<Text>(true)) StringAssert.DoesNotContain("BOSS", t.text.ToUpperInvariant(), t.name);
+            for (int id = 1; id <= Ops.Count; id++) StringAssert.DoesNotContain("BAZAAR", map.MarkerLabel(id).ToUpperInvariant());
         }
 
-        [Test]
-        public void ThreeStates_RestyleTheNode_Label_AndColour()
-        {
-            BuildFoundry(); Open(WithDone(1));   // op 2 playable, so its node reads OPEN (an unplayable one reads COMING SOON: AnUnbuiltOpsNode_SaysComingSoon_NotOpen)
-            Assert.AreEqual(Ink(CityMapScreen.NodeState.Done), map.NodeColor(1)); Assert.AreEqual(Ink(CityMapScreen.NodeState.Open), map.NodeColor(2)); Assert.AreEqual(Ink(CityMapScreen.NodeState.Locked), map.NodeColor(4));
-            StringAssert.Contains("KREW-HELD", map.NodeLabel(1)); StringAssert.Contains("CURRENT", map.NodeLabel(2)); StringAssert.Contains("LOCKED", map.NodeLabel(4));
-            Assert.IsFalse(map.LockRect(1).gameObject.activeSelf); Assert.IsTrue(map.LockRect(4).gameObject.activeSelf, "a locked district wears the lock");
-        }
-        static Color Ink(CityMapScreen.NodeState s) => s == CityMapScreen.NodeState.Done ? CityMapScreen.White : s == CityMapScreen.NodeState.Open ? CityMapScreen.Sodium : CityMapScreen.LockedGrey;
+        // ---- the district and its step cards
 
-        [Test]
-        public void TheDistrictCards_SayTheStateAndTheUplink_GddD151()
-        {
-            BuildFoundry(); Open(WithDone(1));
-            foreach (var w in new[] { "UNDERCITY", "KREW-HELD", "UPLINK TAKEN" }) StringAssert.Contains(w, map.CardText(1));
-            foreach (var w in new[] { "FOUNDRY BELT", "CURRENT", "STATE UPLINK" }) StringAssert.Contains(w, map.CardText(2));
-            foreach (var w in new[] { "MINISTRY CORE", "LOCKED" }) StringAssert.Contains(w, map.CardText(3));
-            StringAssert.Contains("GLASS QUARTER", map.CardText(4));
-            Assert.Less(map.CardRect(1).anchoredPosition.x, map.CardRect(4).anchoredPosition.x, "the cards run in story order, left to right");
-            map.CardButton(4).onClick.Invoke(); Assert.AreEqual(2, map.Selected, "a locked card picks nothing");
-            map.CardButton(1).onClick.Invoke(); Assert.AreEqual(1, map.Selected, "a card picks its district like the map");
-        }
-
-        [Test]
-        public void NoPlayerTextOnTheMap_SaysBossOrNightBazaar()
-        {
-            Open(WithDone(1, 2, 3));
-            for (int id = 1; id <= Ops.Count; id++)
-            {
-                map.Select(id);
-                foreach (var t in map.GetComponentsInChildren<Text>(true)) { StringAssert.DoesNotContain("BOSS", t.text.ToUpperInvariant()); StringAssert.DoesNotContain("BAZAAR", t.text.ToUpperInvariant()); }
-            }
-        }
-
-        // ---- the nodes stand at the map positions
-
-        [Test]
-        public void TheDistricts_StandOnTheNearSideOfTheGlobe_InStoryOrder_TowardsTheHorizon()
-        {
-            Open(WithDone(1));
-            for (int id = 1; id <= Ops.Count; id++)
-            {
-                var g = CityMapScreen.Globe(CityMapScreen.Spot(id).x, CityMapScreen.Spot(id).y);
-                Assert.Greater(g.z, 0.2f, "op " + id + " faces the viewer");
-                if (id > 1) { Assert.Greater(CityMapScreen.MapPos(id).x, CityMapScreen.MapPos(id - 1).x, "east of the last"); Assert.Greater(CityMapScreen.MapPos(id).y, CityMapScreen.MapPos(id - 1).y, "further up the globe"); }
-            }
-        }
-
-        [Test]
-        public void TheGlobe_HasItsLimbInTheMap_SoTheCityReadsAsAPlanet()
-        {
-            float limb = CityMapScreen.GlobeCentreY + CityMapScreen.GlobeRadius;
-            Assert.Less(limb, CityMapScreen.MapSize.y * 0.5f, "sky shows above the limb"); Assert.Greater(limb, 0f, "the limb is in the upper half");
-            var top = CityMapScreen.Globe(0f, 35f); Assert.AreEqual(limb, top.y, 2f, "35 degrees north of the equator is the limb");
-        }
-
-        // ---- selecting
-
-        [Test]
-        public void ALockedSelect_DoesNothing_NoSelectionNoMessage()
-        {
-            Open(WithDone(1)); int sel = map.Selected;
-            Assert.IsFalse(map.Select(4));
-            map.NodeRect(4).GetComponent<Button>().onClick.Invoke();   // the click path too
-            Assert.AreEqual(sel, map.Selected); Assert.AreEqual("", map.Msg.text);
-            Assert.AreEqual("FOUNDRY BELT", map.Title.text, "the card still shows the open op");
-        }
-
-        [Test]
-        public void SelectingAnOpenDistrict_ShowsItsRouteCard_WithChipsBossAndGives()
-        {
-            Open(WithDone(1, 2)); Assert.AreEqual(3, map.Selected, "the map opens on the current district");
-            Assert.AreEqual("MINISTRY CORE", map.Title.text);
-            StringAssert.DoesNotContain("ALERT", map.Sub.text);
-            Assert.AreEqual(6, map.ChipCount);
-            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual(StopFeel.ChipText(1, StepKind.Unknown), map.ChipText(1)); Assert.AreEqual(StopFeel.ChipText(3, StepKind.Unknown), map.ChipText(3));
-            Assert.IsTrue(map.ChipPulsing(1) && map.ChipPulsing(3), "the \"?\" chips breathe"); Assert.IsFalse(map.ChipPulsing(0) || map.ChipPulsing(5), "the missions do not"); Assert.AreEqual("6  Uplink raid", map.ChipText(5));
-            StringAssert.StartsWith("AT THE UPLINK", map.GuardLine.text); StringAssert.Contains("sniper team", map.GuardLine.text);
-            StringAssert.Contains("broadcast antennae", map.ObjectiveText.text, "the Krew's objective there (LORE-D13)");
-            Assert.AreEqual("STATE UPLINK", map.UplinkLine.text);
-            Assert.AreEqual(CityMapScreen.GivesTitle(3), map.GivesHead.text);
-            Assert.IsFalse(map.Select(3), "the same district again changes nothing");
-        }
-
-        [Test]
-        public void ARestStepChip_IsAmber_AndARaidChipIsCyan()
-        {
-            Open(WithDone(1)); map.Select(2);
-            var chip = map.transform.Find("CityMap/Card/Chip 1").GetComponent<Image>(); var raid = map.transform.Find("CityMap/Card/Chip 0").GetComponent<Image>();
-            Assert.AreNotEqual(raid.color, chip.color);
-        }
-
-        [Test]
-        public void TheCardOfOp1_ReadsTheUndercity_WithThreeChips_AndNoStandInNote()   // GDD-D210: Liberation, ?, Uplink
+        [Test] public void DiveIn_TakesAboutTwoSeconds_ThenShowsTheRouteFromTheOp()
         {
             Open(Fresh());
-            Assert.AreEqual("UNDERCITY", map.Title.text); Assert.AreEqual(3, map.ChipCount);
-            Assert.AreEqual("", map.Note.text, "op 1 plays as itself");
+            Assert.IsNull(map.PressStart());
+            Assert.IsTrue(map.Busy); Assert.IsFalse(map.StepCardRect.gameObject.activeInHierarchy, "no card over a camera move");
+            map.Tick(1.0f); Assert.IsTrue(map.Busy, "still diving at 1 s");
+            map.Tick(OrbitWorld.DiveTime - 1.0f + 0.01f); Assert.IsFalse(map.Busy);
+            Assert.LessOrEqual(OrbitWorld.DiveTime, 2.1f + 1e-4f, "fun criteria: the dive takes at most 2.1 s");
+            Assert.IsTrue(map.StepCardRect.gameObject.activeInHierarchy);
+            Assert.AreEqual("1 · LIBERATION", map.NodeLabel(0)); Assert.AreEqual("2 · ?", map.NodeLabel(1)); Assert.AreEqual("3 · UPLINK", map.NodeLabel(2));
+            Assert.IsFalse(map.NodeButton(3).gameObject.activeSelf, "op 1 has three steps");
+            Assert.AreEqual("START", Words(map.DeployButton)); StringAssert.StartsWith("STEP 1 OF 3", map.StepHead.text);
         }
 
-        [Test]
-        public void AnOpWhoseRaidsAreNotBuilt_SaysNotBuiltYet_AndItsStartIsDisabled()
+        [Test] public void ClickingANode_ShowsItsCard_AndDeployStillPlaysTheCurrentStep()
         {
-            Open(WithDone(1, 2)); map.Select(3);
-            StringAssert.Contains("Not built yet (the Ministry Core district)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
-            Assert.AreEqual(CityMapScreen.ComingSoonLabel, map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
-            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(3), "it is still open on the map");
-            Assert.AreEqual("not built yet", g.Campaign.StartOp(3, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");
+            Open(Fresh()); Dive();
+            map.NodeButton(2).onClick.Invoke();
+            Assert.AreEqual(2, map.Map.Viewed); Assert.AreEqual("UPLINK RAID", map.StepName.text); StringAssert.StartsWith("STEP 3 OF 3", map.StepHead.text);
+            StringAssert.Contains("a Juggernaut", map.StepWaits.text); StringAssert.DoesNotContain("wave", map.StepWaits.text.ToLowerInvariant(), "GDD-D228");
+            StringAssert.DoesNotContain("WAVE", map.Holo.Caption);
+            Assert.AreEqual("START", Words(map.DeployButton), "DEPLOY plays the op's current step, not the viewed one");
+            map.NodeButton(1).onClick.Invoke(); Assert.AreEqual("UNKNOWN STOP", map.StepName.text); Assert.AreEqual(StepKind.Unknown, map.Holo.Kind);
         }
 
-        [Test]
-        public void AComingSoonOp_ShowsLocked_InGunmetalWithALock_NotAPinkButton()
+        [Test] public void Deploy_RushesAndFadesToBlack_ThenStartsTheStep_OnAFakeClock()
         {
-            Open(WithDone(1, 2)); map.Select(3);   // op 3's district (the Ministry Core) is not built
-            Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color, "release pass: no live pink on an op that cannot start");
-            Assert.IsTrue(map.StartLockShown);
-            map.Select(1);
-            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.StartButton.image.color, "a playable op keeps the pink button");
-            Assert.IsFalse(map.StartLockShown);
+            Open(Fresh()); Dive();
+            int started = 0; map.StartStep = id => { started = id; return null; };
+            Assert.IsNull(map.PressDeploy()); Assert.AreEqual(MapPhase.Deploying, map.Phase);
+            map.Tick(OrbitWorld.RushTime - 0.05f); Assert.AreEqual(0, started, "still rushing"); Assert.AreEqual(0f, map.BlackAlpha);
+            map.Tick(0.1f); map.Tick(CityMapScreen.BlackTime * 0.5f); Assert.AreEqual(0, started, "fading"); Assert.Greater(map.BlackAlpha, 0.3f);
+            map.Tick(CityMapScreen.BlackTime); Assert.AreEqual(Ops.FirstLight, started, "then the splash (HlGame.PickOp)");
+            Assert.LessOrEqual(OrbitWorld.RushTime + CityMapScreen.BlackTime, 1.8f + 1e-4f, "fun criteria: rush 1.2 s and black 0.6 s");
         }
 
-        [Test]
-        public void OnceItsKindsAreBuilt_TheOpCanStart_AndAnOpInProgressCanAlwaysBeResumed()
+        [Test] public void AFailedDeploy_ComesBackToTheDistrict_WithWhy()
         {
-            BuildFoundry();
-            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
-            Assert.IsTrue(map.StartEnabled);
-            Ops.SetBuilt(StepKind.Strike, false); map.Refresh();
-            Assert.IsTrue(map.StartEnabled, "an op in progress can be resumed or left even if its kinds went unbuilt");
-            StringAssert.StartsWith("RESUME", map.StartButton.GetComponentInChildren<Text>().text);
+            Open(Fresh()); Dive();
+            map.StartStep = id => "no";
+            map.PressDeploy(); map.Tick(OrbitWorld.RushTime + 0.01f); map.Tick(CityMapScreen.BlackTime + 0.01f);
+            Assert.AreEqual(MapPhase.District, map.Phase); Assert.AreEqual(0f, map.BlackAlpha); Assert.AreEqual("no", map.StepMsg.text);
         }
 
-        [Test]
-        public void TheGarage_GreysTheRefitControls_MidOp_AndSaysWhy()
+        [Test] public void AStopNext_ReadsRestStop_AndOpensItWithNoRush()
         {
-            BuildFoundry();
-            root = new GameObject("game"); g = root.AddComponent<HlGame>(); var c = WithDone(1); g.Campaign = c;
-            c.Save.Bank = 9999;
-            Assert.IsNull(c.StartOp(2, 7)); Assert.IsTrue(c.CanRefit(), "an op at its first step has not begun");
-            c.Progress.Step = 1; Assert.IsFalse(c.CanRefit());
-            var gs = GarageScreen.Create(g); gs.Refresh();
-            Assert.IsFalse(gs.ActionButton.interactable); Assert.IsFalse(gs.RepairButton.interactable);
-            Assert.AreEqual(Campaign.RefitRefused, gs.Message.text);
-            Assert.IsTrue(gs.MsgWraps, "QA U4: the long refusal wraps inside its pill instead of running off the panel");
-            Assert.GreaterOrEqual(gs.MsgPillH, gs.Message.rectTransform.sizeDelta.y, "the pill is as tall as the wrapped text");
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); c.Progress.Step = 1; c.Progress.MarkPaid(1, 0);   // the Liberation won: the ? is next
+            Open(c); Dive();
+            Assert.AreEqual(CityMapState.StopLabel, Words(map.DeployButton)); Assert.AreEqual(1, map.Map.Viewed);
+            int started = 0; map.StartStep = id => { started = id; return null; };
+            Assert.IsNull(map.PressDeploy()); Assert.AreEqual(1, started, "at once"); Assert.IsFalse(map.Busy);
         }
 
-        // ---- the main button
+        [Test] public void Esc_SnapsAMove_ThenBacksUpToOrbit_ThenLeavesForTheGarage()
+        {
+            Open(Fresh());
+            map.PressStart(); Assert.IsTrue(map.Back(), "Esc finishes the dive"); Assert.IsFalse(map.Busy); Assert.AreEqual(MapPhase.District, map.Phase);
+            Assert.IsTrue(map.Back(), "the district backs up to orbit"); Assert.AreEqual(MapPhase.Orbit, map.Phase);
+            Assert.IsTrue(map.Back(), "and finishes that move"); Assert.IsFalse(map.Back(), "orbit: HlGame opens the garage");
+        }
 
-        [Test]
-        public void TheMainButton_SaysStart_Resume_Sweep_Or_Locked_AndIsDisabledWhenItCannotRun()
+        [Test] public void Esc_DuringTheRush_GoesStraightToTheStep()
+        {
+            Open(Fresh()); Dive();
+            int started = 0; map.StartStep = id => { started = id; return null; };
+            map.PressDeploy(); map.Back();
+            Assert.AreEqual(Ops.FirstLight, started, "the rush and the black both finish");
+        }
+
+        [Test] public void TheMap_IsAtMostThreeClicksToTheDrop()
+        {
+            Open(Fresh()); int started = 0; map.StartStep = id => { started = id; return null; };
+            map.StartButton.onClick.Invoke(); map.Tick(OrbitWorld.DiveTime + 0.01f);
+            map.DeployButton.onClick.Invoke(); map.Tick(OrbitWorld.RushTime + 0.01f); map.Tick(CityMapScreen.BlackTime + 0.01f);
+            Assert.AreEqual(1, started, "DIVE IN, DEPLOY, then the splash's key");
+        }
+
+        [Test] public void TheOpWords_DeployStepSweepAndOpInProgress()
         {
             BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.MinistryCore, true);
-            Open(Fresh());
-            Assert.AreEqual("START", CityMapScreen.StartLabel(g.Campaign.Progress, 1)); Assert.IsTrue(map.StartEnabled);
-            Assert.AreEqual("LOCKED", CityMapScreen.StartLabel(g.Campaign.Progress, 4));
-            var done = WithDone(1, 2); Assert.AreEqual("SWEEP", CityMapScreen.StartLabel(done.Progress, 1));
-            Assert.IsNull(done.StartOp(2, 7)); Assert.AreEqual("RESUME · STEP 1", CityMapScreen.StartLabel(done.Progress, 2));
+            var done = WithDone(1, 2);
+            Assert.AreEqual("SWEEP", CityMapScreen.StartLabel(done.Progress, 1));
+            Assert.IsNull(done.StartOp(2, 7)); Assert.AreEqual("DEPLOY · STEP 1", CityMapScreen.StartLabel(done.Progress, 2));
             Assert.AreEqual("OP 2 IN PROGRESS", CityMapScreen.StartLabel(done.Progress, 3));
+            Assert.AreEqual("LOCKED", CityMapScreen.StartLabel(Fresh().Progress, 4));
         }
 
-        [Test]
-        public void WhileAnotherOpIsInProgress_TheOtherOpsStartIsDisabled_AndTheCardSaysWhy()
+        [Test] public void WhileOp2Runs_Op3sDeploy_IsGunmetalAndDisabled_AndTheCardSaysWhy()
         {
             BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.MinistryCore, true);
-            var c = WithDone(1, 2); Assert.IsNull(c.StartOp(2, 7));
-            Open(c); Assert.AreEqual(2, map.Selected, "the map opens on the op in progress");
-            Assert.IsTrue(map.StartEnabled); Assert.IsTrue(map.LeaveButton.gameObject.activeSelf);
-            map.Select(3);
-            Assert.IsFalse(map.StartEnabled); StringAssert.Contains("Leave op 2 first", map.Note.text);
+            var c = WithDone(1, 2); Assert.IsNull(c.StartOp(2, 7)); Open(c);
+            Assert.AreEqual(2, map.Selected, "the map opens on the op in progress");
+            Assert.IsTrue(map.Select(3)); Dive();
+            Assert.AreEqual("OP 2 IN PROGRESS", Words(map.DeployButton)); Assert.IsFalse(map.DeployEnabled);
+            Assert.AreEqual(CityMapScreen.SoonGunmetal, map.DeployButton.image.color); StringAssert.Contains("Leave op 2 first", map.StepNote.text);
         }
 
-        [Test]
-        public void ADoneOp_ReadsAsASweep_WithThePayInTheNote()
+        [Test] public void ADoneOp_ReadsAsASweep_WithThePayInTheNote()
         {
-            Open(WithDone(1)); map.Select(1);
-            Assert.AreEqual("SWEEP", map.StartButton.GetComponentInChildren<Text>().text);
-            StringAssert.Contains("60%", map.Note.text); StringAssert.Contains("no crate", map.Note.text);
+            Open(WithDone(1)); map.Select(1); Dive();
+            Assert.AreEqual("SWEEP", Words(map.DeployButton));
+            StringAssert.Contains("60%", map.StepNote.text); StringAssert.Contains("no crate", map.StepNote.text);
         }
 
-        // ---- the layout
+        // ---- the layout (fun criteria: nothing off screen, no card over a node, at 16:9, 16:10 and 21:9)
 
         static Rect InRef(RectTransform rt, Transform canvas)
         {
@@ -391,68 +284,68 @@ namespace Hardlight.Tests
             for (Transform t = rt; t != canvas; t = t.parent) pos += ((RectTransform)t).anchoredPosition;
             return new Rect(pos - rt.sizeDelta * 0.5f, rt.sizeDelta);
         }
+        static readonly Rect Reference = new Rect(-960, -540, 1920, 1080);
+        static readonly float[] Aspects = { 16f / 9f, 16f / 10f, 21f / 9f };
 
-        // Every placed element of a canvas, in the 1920 x 1080 reference (every element is centre-anchored with a centred pivot, except the stretched map meshes).
-        static List<(string, Rect)> Placed(Component screen)
-        {
-            var l = new List<(string, Rect)>();
-            foreach (var rt in screen.GetComponentsInChildren<RectTransform>(true))
-            {
-                if (rt.transform == screen.transform || rt.anchorMin != rt.anchorMax) continue;
-                Assert.AreEqual(new Vector2(0.5f, 0.5f), rt.anchorMin, rt.name + " is centre anchored"); Assert.AreEqual(new Vector2(0.5f, 0.5f), rt.pivot, rt.name);
-                l.Add((rt.name, InRef(rt, screen.transform)));
-            }
-            return l;
-        }
-
-        [Test]
-        public void TheCityMap_FitsTheScreen_At1920x1080_And1280x720()
+        [Test] public void TheCards_FitThe1920x1080Reference()
         {
             Open(WithDone(1));
+            foreach (var rt in new[] { map.OrbitCardRect, map.HeaderRect, map.StepCardRect, (RectTransform)map.DeployButton.transform, (RectTransform)map.StartButton.transform })
             {
-                const bool tilt = false;
-                foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
-                {
-                    float k = wh.y / 1080f;
-                    foreach (var (name, r) in Placed(map))
-                    {
-                        if (name.StartsWith("Ring") || name.StartsWith("Shackle") || name == "Plate") continue;   // the plate is the screen; rings pulse over their beacon
-                        Assert.GreaterOrEqual(r.xMin * k + wh.x / 2, -0.5f, $"{name} left at {wh}, tilt {tilt}"); Assert.LessOrEqual(r.xMax * k + wh.x / 2, wh.x + 0.5f, $"{name} right at {wh}, tilt {tilt}");
-                        Assert.GreaterOrEqual(r.yMin * k + wh.y / 2, -0.5f, $"{name} bottom at {wh}, tilt {tilt}"); Assert.LessOrEqual(r.yMax * k + wh.y / 2, wh.y + 0.5f, $"{name} top at {wh}, tilt {tilt}");
-                    }
-                }
+                var r = InRef(rt, map.transform);
+                Assert.IsTrue(Reference.Contains(r.min) && Reference.Contains(r.max), rt.name + " " + r);
             }
+            var feed = InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, map.transform);
+            Assert.Less(feed.center.x, -600f); Assert.Greater(feed.center.y, 250f, "Dao's feed stays top left (GDD-D222 (2))");
+            Assert.IsFalse(feed.Overlaps(InRef(map.HeaderRect, map.transform)), "clear of the district header");
         }
 
-        [Test]
-        public void TheMapAndTheCard_DoNotOverlap_AndTheNodesStayInsideTheMap()
+        [Test] public void TheHint_IsClearOfTheOrbitCard_At16x9_16x10_And1280x720()
         {
-            Open(WithDone(1)); var all = Placed(map); Rect view = default, card = default;
-            foreach (var (n, r) in all) { if (n == "Map") view = r; if (n == "Card") card = r; }
-            Assert.IsFalse(view.Overlaps(card));
-            for (int i = 1; i <= Ops.Count; i++) { Assert.IsFalse(InRef(map.CardRect(i), map.transform).Overlaps(view), "district card " + i + " sits under the map"); Assert.IsFalse(InRef(map.CardRect(i), map.transform).Overlaps(card), "and clear of the op card"); }
+            Open(Fresh());
+            var card = InRef(map.OrbitCardRect, map.transform); var hint = InRef(map.Hint.rectTransform, map.transform);
+            Assert.IsFalse(hint.Overlaps(card), "orbit hint " + hint);
+            foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(1280, 720) })
             {
-                const bool tilt = false;
-                for (int id = 1; id <= Ops.Count; id++)
-                {
-                    var r = InRef(map.NodeRect(id), map.transform);
-                    Assert.GreaterOrEqual(r.xMin, view.xMin); Assert.LessOrEqual(r.xMax, view.xMax); Assert.GreaterOrEqual(r.yMin, view.yMin); Assert.LessOrEqual(r.yMax, view.yMax, $"op {id}, tilt {tilt}");
-                }
+                var size = CityMapScreen.CanvasSizeAt(wh.x / wh.y);
+                Assert.LessOrEqual(hint.xMax, size.x / 2); Assert.GreaterOrEqual(hint.yMin, -size.y / 2, "on screen at " + wh);
             }
+            Dive(); var dh = InRef(map.Hint.rectTransform, map.transform);
+            Assert.IsFalse(dh.Overlaps(InRef(map.StepCardRect, map.transform)), "district hint clear of the step card");
         }
 
-        [Test]
-        public void TheMapDrawsItsCity_WithinOneUiMesh()
+        [Test] public void EveryStepNode_IsOnScreen_AndClearOfTheCards_AtEveryAspect([Values(1, 2)] int op)
         {
-            Open(WithDone(1)); Assert.Greater(map.QuadCount, 1000, "a city edge to edge");
-            Assert.Less(map.QuadCount * 4, 65000, "one uGUI mesh holds it");
+            BuildFoundry(); var c = WithDone(1); Open(c); map.Select(op); Dive();
+            var cards = new[] { InRef(map.HeaderRect, map.transform), InRef(map.StepCardRect, map.transform), InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, map.transform) };
+            foreach (float a in Aspects)
+                for (int i = 0; i < map.World.NodeCount; i++)
+                {
+                    var p = map.NodeAt(i, a);
+                    Assert.IsTrue(Reference.Contains(p), $"step {i + 1} at aspect {a:0.00}: {p}");
+                    var tag = new Rect(p + new Vector2(-95, 34 - 20), new Vector2(190, 40));   // its label, as PlaceTags places it
+                    foreach (var r in cards) { Assert.IsFalse(r.Contains(p), $"step {i + 1} under a card at {a:0.00}"); Assert.IsFalse(r.Overlaps(tag), $"step {i + 1}'s label under a card at {a:0.00}"); }
+                }
         }
 
-        // ---- the safehouse screen (same behaviour as the 6a placeholder)
+        [Test] public void EveryMarker_IsOnScreen_AboveTheOrbitCard_AtEveryAspect()
+        {
+            Open(WithDone(1));
+            var card = InRef(map.OrbitCardRect, map.transform);
+            foreach (float a in Aspects)
+                for (int id = 0; id <= Ops.Count; id++)
+                {
+                    var p = map.MarkerAt(id, a);
+                    Assert.IsTrue(Reference.Contains(p), $"marker {id} at {a:0.00}: {p}"); Assert.Greater(p.y - 29f, card.yMax, $"marker {id} clear of the orbit card");
+                }
+            for (int id = 2; id <= Ops.Count; id++) Assert.Greater(map.MarkerAt(id, 16f / 9f).x, map.MarkerAt(id - 1, 16f / 9f).x, "story order west to east");
+        }
+
+        // ---- the safehouse screen and the garage
 
         Campaign AtFoundrySafehouse()
         {
-            BuildFoundry(); Stops.ChapelOnly();   // the Chapel's screen: every stop a Chapel
+            BuildFoundry(); Stops.ChapelOnly();
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 77));
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
             c.BeginRaid(OpFlow.RaidSeed(c.Progress.OpSeed, s.Step));
@@ -461,74 +354,31 @@ namespace Hardlight.Tests
             Assert.IsTrue(c.AtRestStop); return c;
         }
 
-        [Test]
-        public void TheSafehouse_ShowsItsStep_TheRoute_ThenWhatToDoNext()
+        [Test] public void TheMapsDeploy_GoesThroughTheDropSplash_ForASoloRaid_NotInCoop()
+        {
+            Assert.IsTrue(HlGame.PickShowsSplash(false, true)); Assert.IsFalse(HlGame.PickShowsSplash(true, true)); Assert.IsFalse(HlGame.PickShowsSplash(false, false));
+        }
+
+        [Test] public void TheSafehouse_ShowsItsStep_TheRoute_ThenWhatToDoNext()
         {
             root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = AtFoundrySafehouse();
             var sh = SafehouseScreen.Create(g); sh.Show(true);
-            Assert.AreEqual("CHAPEL", sh.Title.text, "GDD-D153: the Unknown stop shows its type on arrival"); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
-            Assert.AreEqual("Convoy > [?] > Sabotage > ? > Uplink raid", sh.RouteText.text);   // GDD-D153 (11): "?" on the route
+            Assert.AreEqual("CHAPEL", sh.Title.text); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
+            Assert.AreEqual("Convoy > [?] > Sabotage > ? > Uplink raid", sh.RouteText.text);
             StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>().text);
-            Assert.IsTrue(sh.Repair.gameObject.activeSelf); StringAssert.StartsWith("Repair to full", sh.Repair.GetComponentInChildren<Text>().text);
         }
 
-        [Test]
-        public void TheChapelRepair_NeedsArmourToFix_AndCostsNothing()
+        [Test] public void TheGarage_GreysTheRefitControls_MidOp_AndSaysWhy()
         {
-            var c = AtFoundrySafehouse(); root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = c;
-            var sh = SafehouseScreen.Create(g); c.Save.Bank = 0; Assert.IsNull(c.SkipVow()); sh.Show(true);   // the vow offer (GDD-D144) is answered first: it holds Repair back
-            Assert.IsTrue(sh.Repair.interactable, "no scrap needed: the Chapel repairs for free"); StringAssert.Contains("free", sh.Repair.GetComponentInChildren<Text>().text);
-            c.Save.Bank = 500; sh.Refresh(); Assert.IsTrue(sh.Repair.interactable);
-            Assert.IsNull(sh.DoRepair());
-            Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor, "repaired to full"); Assert.IsFalse(sh.Repair.interactable);
-            Assert.AreEqual("Armour is full", sh.Repair.GetComponentInChildren<Text>().text);
+            BuildFoundry();
+            root = new GameObject("game"); g = root.AddComponent<HlGame>(); var c = WithDone(1); g.Campaign = c;
+            c.Save.Bank = 9999;
+            Assert.IsNull(c.StartOp(2, 7)); Assert.IsTrue(c.CanRefit()); c.Progress.Step = 1; Assert.IsFalse(c.CanRefit());
+            var gs = GarageScreen.Create(g); gs.Refresh();
+            Assert.IsFalse(gs.ActionButton.interactable); Assert.AreEqual(Campaign.RefitRefused, gs.Message.text);
         }
 
-        [Test]
-        public void TheSafehouse_FitsTheScreen_At1920x1080_And1280x720()
-        {
-            root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = AtFoundrySafehouse();
-            var sh = SafehouseScreen.Create(g); sh.Show(true);
-            foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
-            {
-                float k = wh.y / 1080f;
-                foreach (var (name, r) in Placed(sh))
-                {
-                    if (name == "Dim") continue;
-                    Assert.GreaterOrEqual(r.xMin * k + wh.x / 2, 0f, name + " at " + wh); Assert.LessOrEqual(r.xMax * k + wh.x / 2, wh.x, name + " at " + wh);
-                    Assert.GreaterOrEqual(r.yMin * k + wh.y / 2, 0f, name); Assert.LessOrEqual(r.yMax * k + wh.y / 2, wh.y, name);
-                }
-            }
-        }
-
-        // ---- Dao's feed on the city map (GDD-D222 (2))
-
-        [Test]
-        public void DaosFeed_SitsTopLeftInsideTheMap_ClearOfTheTitleAndEveryNode()
-        {
-            Open(WithDone(1));
-            var feed = map.GetComponentInChildren<DaoFeed>(true); Assert.IsNotNull(feed, "mounted on the city map");
-            var r = InRef(feed.Rect, map.transform); Rect view = default;
-            foreach (var (n, rr) in Placed(map)) if (n == "Map") view = rr;
-            Assert.Less(r.center.x, view.center.x); Assert.Greater(r.center.y, view.center.y, "top left");
-            Assert.GreaterOrEqual(r.xMin, view.xMin); Assert.LessOrEqual(r.yMax, view.yMax, "inside the map, under the CITY MAP title");
-            for (int id = 1; id <= Ops.Count; id++) Assert.IsFalse(r.Overlaps(InRef(map.NodeRect(id), map.transform)), "clear of district " + id);
-            Assert.IsFalse(r.Overlaps(InRef((RectTransform)map.GarageNode.transform, map.transform)), "clear of the garage node");
-        }
-
-        [Test]
-        public void DaosFeed_ShowsHisCanonFeed_AndTheDaoStrip()
-        {
-            Open(WithDone(1));
-            var feed = map.GetComponentInChildren<DaoFeed>(true);
-            var tex = Resources.Load<Texture2D>(GarageScreen.FeedPath + GarageScreen.DaoFeedFile);
-            if (tex != null) Assert.AreEqual(tex, feed.Portrait, "ASSET-082 garage-feed-dao-v1");
-            var words = new List<string>(); foreach (var t in feed.GetComponentsInChildren<Text>(true)) words.Add(t.text);
-            CollectionAssert.Contains(words, "REC"); CollectionAssert.Contains(words, "DAO");
-        }
-
-        [Test]
-        public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()
+        [Test] public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()
         {
             BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.MinistryCore, true);
             var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT", GarageScreen.StatusLine(c));

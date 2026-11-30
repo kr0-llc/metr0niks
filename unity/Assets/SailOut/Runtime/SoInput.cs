@@ -8,9 +8,10 @@ namespace SailOut
     public static class SoInput
     {
         public static bool Menu, Feedback, Console;
+        public static bool Lab;   // the Look Lab (K): frees the mouse for its sliders, but the keys still drive the mech
         public static bool Blocked => Menu || Feedback || Console;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Menu = Feedback = Console = HideUi = false; TimeScale = 1f; EscFrame = -1; }
+        static void Reset() { Menu = Feedback = Console = HideUi = Lab = false; TimeScale = 1f; EscFrame = -1; }
         public static bool HideUi;               // the screenshot grab hides SailOut's tool overlays for a frame
         public static float TimeScale = 1f;      // what the game runs at when nothing pauses it (the console's timescale command sets it)
         public static int EscFrame = -1;         // the frame an Esc was already used by a tool layer
@@ -25,7 +26,7 @@ namespace SailOut
         public static void Apply()
         {
             Time.timeScale = Menu || Feedback ? 0f : TimeScale;
-            if (Blocked) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+            if (Blocked || Lab) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
             else { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         }
     }

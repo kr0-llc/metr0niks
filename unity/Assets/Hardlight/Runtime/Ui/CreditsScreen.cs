@@ -129,21 +129,21 @@ namespace Hardlight.Runtime.Ui
             {
                 string l = Lines[i]; if (l.Length == 0) continue;
                 bool head = l[0] == '#'; string words = head ? l.Substring(1) : l;
-                var tx = HlUi.Label(scroll, "", head ? (int)HeadSize : (int)NameSize, head ? CityMapScreen.Sodium : CityMapScreen.White,
+                var tx = HlUi.Label(scroll, "", head ? (int)HeadSize : (int)NameSize, head ? CityMapScreen.Amber : CityMapScreen.Cream,
                     new Vector2(0, RollHeight / 2 - LineStep / 2 - i * LineStep), new Vector2(1100, LineStep), TextAnchor.MiddleCenter, true, head ? 1f : 2f);
                 tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Overflow;
                 Brand.Style(tx, words);   // the slash on a pink 0 (none on a plain line)
             }
-            skipHint = HlUi.Label(root, SkipHint, 20, CityMapScreen.Grey, new Vector2(0, -500), new Vector2(600, 28), TextAnchor.MiddleCenter, true, 1f);
+            skipHint = HlUi.Label(root, SkipHint, 20, CityMapScreen.Dim, new Vector2(0, -500), new Vector2(600, 28), TextAnchor.MiddleCenter, true, 1f);
 
             // the card: UNDERCITY TAKEN, the still-being-built line, CONTINUE and FEEDBACK, the ? ask
-            card = HlUi.Img(root, "Card", HlUi.Panel, CityMapScreen.Gunmetal, Vector2.zero, new Vector2(820, 520), new Vector2(0.5f, 0.5f)).rectTransform;
+            card = HlUi.Img(root, "Card", HlUi.Panel, CityMapScreen.Teal, Vector2.zero, new Vector2(820, 520), new Vector2(0.5f, 0.5f)).rectTransform;
             HlUi.Img(card, "Edge", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(820, 520), new Vector2(0.5f, 0.5f)).raycastTarget = false;
-            HlUi.Label(card, TakenHead, 64, CityMapScreen.White, new Vector2(0, 186), new Vector2(760, 80), TextAnchor.MiddleCenter, true, 2.5f).name = "Head";
-            HlUi.Label(card, StillBuilding, 26, CityMapScreen.Grey, new Vector2(0, 76), new Vector2(720, 110), TextAnchor.MiddleCenter).name = "Line";
+            HlUi.Label(card, TakenHead, 64, CityMapScreen.Cream, new Vector2(0, 186), new Vector2(760, 80), TextAnchor.MiddleCenter, true, 2.5f).name = "Head";
+            HlUi.Label(card, StillBuilding, 26, CityMapScreen.Dim, new Vector2(0, 76), new Vector2(720, 110), TextAnchor.MiddleCenter).name = "Line";
             ContinueButton = HlUi.Button(card, ContinueWord, new Vector2(-170, -60), new Vector2(300, 84), PInk.Pink, PressContinue, 44);
             FeedbackButton = HlUi.Button(card, FeedbackWord, new Vector2(170, -60), new Vector2(300, 84), HlUi.Dark, PressFeedback, 40);   // white words on the dark key (paper read white on cream)
-            HlUi.Label(card, FeedbackAsk, 28, CityMapScreen.Sodium, new Vector2(0, -170), new Vector2(720, 40), TextAnchor.MiddleCenter, true, 1f).name = "Ask";
+            HlUi.Label(card, FeedbackAsk, 28, CityMapScreen.Amber, new Vector2(0, -170), new Vector2(720, 40), TextAnchor.MiddleCenter, true, 1f).name = "Ask";
             card.gameObject.SetActive(false);
         }
 

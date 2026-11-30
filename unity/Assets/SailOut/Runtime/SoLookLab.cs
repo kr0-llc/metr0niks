@@ -18,8 +18,10 @@ namespace SailOut
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.kKey.wasPressedThisFrame) { Open = !Open; if (Open) Cursor.lockState = CursorLockMode.None; }
+            if (k != null && !SoInput.Blocked && k.kKey.wasPressedThisFrame) { Open = !Open; SoInput.Lab = Open; SoInput.Apply(); }
         }
+
+        void OnDisable() { if (Open) { Open = false; SoInput.Lab = false; } }
 
         void OnGUI()
         {
@@ -34,7 +36,7 @@ namespace SailOut
             var r = new Rect(20, 200, 400, Screen.height / s - 240);
             GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.03f, 0.08f, 0.88f), 0, 0);
             GUILayout.BeginArea(new Rect(r.x + 14, r.y + 10, r.width - 28, r.height - 20));
-            GUILayout.Label("<color=#5cf2ff>LOOK LAB</color>  <color=#9aa3b8>K closes · saved in SoToonProfile</color>", head);
+            GUILayout.Label("<color=#5cf2ff>LOOK LAB</color>  <color=#9aa3b8>K closes · mouse is free · saved in SoToonProfile</color>", head);
             var look = FindAnyObjectByType<SoLook>();
             if (look && !look.Toon && GUILayout.Button("Switch to toon to see changes")) look.Set(true);
             scroll = GUILayout.BeginScrollView(scroll);
