@@ -109,15 +109,17 @@ namespace Hardlight.Tests
         [Test]
         public void TheWipeEvent_ChangesNoState()
         {
-            var a = Fight(out var ba, out _, out _); var c = Fight(out var bc, out _, out _);
-            Kill(a, ba); Kill(c, bc);
-            c.Events.RemoveAll(e => e.Type == HlEv.BossWipe);
+            // The kill lands inside a Step (the host's killall dev op, applied at the top of the tick), so every in-tick scan of Events sees the
+            // wipes. The twin run strips them right after that tick; 30 ticks later both hashes still agree.
+            var a = Fight(out _, out _, out _); var c = Fight(out _, out _, out _);
             var m = a.Mechs[0];
-            for (int t = 0; t < 30; t++)
-            {
-                a.Step(new[] { PilotInput.Make(0, 0, m.X - 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
-                c.Step(new[] { PilotInput.Make(0, 0, m.X - 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
-            }
+            PilotInput Idle() => PilotInput.Make(0, 0, m.X - 40, m.Y + HlTune.EyeHeight, m.Z, 0);
+            var kill = Idle().WithDev((byte)(DevOps.Set | DevOps.God), DevOps.KillAll, 0);
+            a.Step(new[] { kill }); c.Step(new[] { kill });
+            Assert.Greater(Of(a, HlEv.BossWipe).Count, 0, "the wipes fired inside the tick");
+            Assert.AreEqual(a.StateHash(), c.StateHash());
+            c.Events.RemoveAll(e => e.Type == HlEv.BossWipe);
+            for (int t = 0; t < 30; t++) { a.Step(new[] { Idle() }); c.Step(new[] { Idle() }); }
             Assert.AreEqual(a.StateHash(), c.StateHash());
         }
     }

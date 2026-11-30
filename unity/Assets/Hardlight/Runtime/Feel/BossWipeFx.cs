@@ -62,7 +62,16 @@ namespace Hardlight.Runtime.Feel
         }
 
         /// The toast after a boss's fall with n units wiped; null for none.
-        public static string Toast(int n) => n > 0 ? n + " DOWN WITH IT" : null;
+        /// It names the units (review must-fix 1): the Warden's are its ticks; the Juggernaut's are its drones, its swarms (ticks), or both.
+        /// A unit of unknown kind counts as a drone.
+        public static string Toast(int n, int ticks, bool warden)
+        {
+            if (n <= 0) return null;
+            if (warden) return n + " OF ITS TICKS DOWN WITH IT";
+            if (ticks <= 0) return n + " OF ITS DRONES DOWN WITH IT";
+            if (ticks >= n) return n + " OF ITS SWARMS DOWN WITH IT";
+            return n + " OF ITS DRONES AND SWARMS DOWN WITH IT";
+        }
     }
 
     // The view: thin red tethers from each called unit to its boss while both live; at BossWipe the tether snaps and the unit bursts in
@@ -79,7 +88,7 @@ namespace Hardlight.Runtime.Feel
         readonly Dictionary<int, Enemy> byId = new Dictionary<int, Enemy>(64);
         readonly Vector3[] seg = new Vector3[2];
         Material mat;
-        int wipedThisFall, popsThisFall;
+        int wipedThisFall, popsThisFall, ticksThisFall, lastWiped;
         float clock;
 
         /// Tests: bursts fired, toasts shown, tethers drawn now.
@@ -107,7 +116,7 @@ namespace Hardlight.Runtime.Feel
 
         void OnRunnerEvent(HlEvent e) => OnSim(e, runner != null ? runner.Raid : null);
 
-        void Rebind(Raid raid) { bound = raid; pending.Clear(); wipedThisFall = 0; popsThisFall = 0; }
+        void Rebind(Raid raid) { bound = raid; pending.Clear(); wipedThisFall = 0; popsThisFall = 0; ticksThisFall = 0; lastWiped = 0; }
 
         public void OnSim(in HlEvent e, Raid raid)
         {
@@ -115,15 +124,26 @@ namespace Hardlight.Runtime.Feel
             if (e.Type == HlEv.BossWipe)
             {
                 if (wipedThisFall == 0 && pending.Count == 0) popsThisFall = 0;   // a new fall: the pitch climb restarts
-                wipedThisFall++;
+                wipedThisFall++; lastWiped = e.A;
                 pending.Add(new Pending { At = clock + BossWipeLook.Delay(e), Where = new Vector3(e.X, e.Y, e.Z) });
+            }
+            else if (e.Type == HlEv.EnemyKilled && e.A == lastWiped && lastWiped != 0)
+            {
+                if ((EnemyKind)e.B == EnemyKind.Tick) ticksThisFall++;   // the wiped unit's own kill follows its BossWipe (B its kind)
+                lastWiped = 0;
             }
             else if (e.Type == HlEv.BossDown)
             {
-                var s = BossWipeLook.Toast(wipedThisFall);
+                var s = BossWipeLook.Toast(wipedThisFall, ticksThisFall, WardenOf(raid, e.A));
                 if (s != null) { LastToast = s; Toasts++; if (feel != null && feel.Hud != null) feel.Hud.Toast(s); }
-                wipedThisFall = 0;
+                wipedThisFall = 0; ticksThisFall = 0; lastWiped = 0;
             }
+        }
+
+        static bool WardenOf(Raid raid, int boss)
+        {
+            if (raid != null) foreach (var b in raid.Enemies) if (b.Id == boss) return b.W != null;
+            return false;
         }
 
         void LateUpdate()

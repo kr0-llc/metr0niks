@@ -10,9 +10,11 @@ namespace Hardlight.Runtime.Ui
     // called (kr0 2026-11-30: its drones and tick swarms; the Warden's belly ticks). The words are here and only here.
     public static class BossWipeWords
     {
-        public const string Juggernaut = "KILL THE JUGGERNAUT: ITS DRONES AND TICK SWARMS DIE WITH IT";
-        public const string Warden = "KILL THE WARDEN: ITS TICKS DIE WITH IT";
+        public const string Juggernaut = "ITS DRONES AND TICK SWARMS DIE WITH IT";
+        public const string Warden = "ITS TICKS DIE WITH IT";
         public const float Seconds = 3f, FadeOut = 0.4f, Gap = 6f;   // shown 3 s, fading over the last 0.4; 6 px under the banner
+        /// The 3 s start once the boss's name card (HlHud's TickBanner, BossBanner.Seconds) has cleared, so the line is never under it.
+        public const float AfterCard = BossBanner.Seconds;
         /// Juice: a dark ink plate behind the red line so it reads on a busy street; padded round the text, never wider than 1.2 bars.
         public const float PlatePadX = 18f, PlatePadY = 6f, PlateAlpha = 0.82f;
 
@@ -42,7 +44,7 @@ namespace Hardlight.Runtime.Ui
         Raid bound;
         Canvas canvas; Text line; Image plate;
         readonly HashSet<int> shown = new HashSet<int>();
-        float t = -1f;
+        float t = -1e6f;   // seconds since the line showed; under 0 while the name card is up
 
         /// Tests: the line now ("" when hidden), and how many times it showed this raid.
         public string Text => line != null && line.enabled ? line.text : "";
@@ -68,17 +70,17 @@ namespace Hardlight.Runtime.Ui
         {
             if (runner == null) return;
             Rect bar = runner.Hud != null ? runner.Hud.BossBarRect : default;
-            Tick(Time.unscaledDeltaTime, runner.Raid, bar);
+            Tick(runner.Paused ? 0f : Time.deltaTime, runner.Raid, bar);   // scaled game time, held while paused: never fades out behind the pause menu
         }
 
         /// One frame: latch a newly landed boss, then place and fade the line under `bar` (falls back to the bar's home band).
         public void Tick(float dt, Raid raid, Rect bar)
         {
-            if (!ReferenceEquals(raid, bound)) { bound = raid; shown.Clear(); t = -1f; Shows = 0; }
+            if (!ReferenceEquals(raid, bound)) { bound = raid; shown.Clear(); t = -1e6f; Shows = 0; }
             if (line == null) return;
             var boss = BossWipeWords.LandedBoss(raid);
-            if (boss != null && shown.Add(boss.Id)) { line.text = BossWipeWords.For(boss); t = 0f; Shows++; }
-            else if (t >= 0f) t += dt;
+            if (boss != null && shown.Add(boss.Id)) { line.text = BossWipeWords.For(boss); t = -BossWipeWords.AfterCard; Shows++; }
+            else if (t > -1e5f && t < BossWipeWords.Seconds) t += dt;
             bool live = raid != null && raid.State == RaidState.Playing && boss != null;
             float a = live ? BossWipeWords.Alpha(t) : 0f;
             line.enabled = a > 0f;
