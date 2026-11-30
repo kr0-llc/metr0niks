@@ -234,5 +234,129 @@ namespace Hardlight.Tests
             StringAssert.DoesNotContain("WAVE", VaultFeel.NudgeText(false));
             Assert.AreEqual(VaultFeel.NudgeText(), VaultFeel.NudgeText(true));
         }
+
+        // ---- GDD-D228: an Uplink raid has no waves; its cues key on the relays, the splices and the hack
+
+        static int Tk(float s) => Mathf.RoundToInt(s * Metr0niks.Core.FixedClock.Hz);
+
+        [Test]
+        public void OnlyTheUplinkRaid_IsWaveFree()
+        {
+            Assert.IsTrue(UplinkStageFeel.WaveFree(RaidKind.Uplink));
+            Assert.IsFalse(UplinkStageFeel.WaveFree(RaidKind.Liberation), "Liberation keeps its five waves");
+            Assert.IsFalse(UplinkStageFeel.WaveFree(RaidKind.Strike));
+            Assert.IsFalse(UplinkStageFeel.WaveFree(RaidKind.Convoy));
+        }
+
+        [Test]
+        public void TheUplinkStage_ClimbsPerSplice_AndIsTheBossFromTheHack()
+        {
+            Assert.AreEqual(1, UplinkStageFeel.Stage(ExtractPhase.Approach, 0), "from the drop");
+            Assert.AreEqual(3, UplinkStageFeel.Stage(ExtractPhase.Approach, 2));
+            Assert.AreEqual(4, UplinkStageFeel.Stage(ExtractPhase.Approach, 9), "never the boss before the hack");
+            Assert.AreEqual(UplinkStageFeel.BossStage, UplinkStageFeel.Stage(ExtractPhase.Boss, 3));
+            Assert.AreEqual(UplinkStageFeel.BossStage, UplinkStageFeel.Stage(ExtractPhase.Charge, 3));
+        }
+
+        [Test]
+        public void UplinkMusic_PlaysTheBossTrack_FromTheHack_NeverAtASplice()
+        {
+            for (int k = 0; k <= 3; k++)
+                Assert.AreNotEqual(MusicCue.Boss, MusicPlan.ForRaid(1, UplinkStageFeel.MusicWave(RaidKind.Uplink, ExtractPhase.Approach, k, 0)), "splice " + k);
+            Assert.AreEqual(MusicCue.Boss, MusicPlan.ForRaid(1, UplinkStageFeel.MusicWave(RaidKind.Uplink, ExtractPhase.Boss, 3, 0)));
+        }
+
+        [Test]
+        public void LiberationMusic_StillKeysOnItsWave()
+        {
+            Assert.AreEqual(3, UplinkStageFeel.MusicWave(RaidKind.Liberation, ExtractPhase.Waves, 0, 3));
+            Assert.AreEqual(3, UplinkStageFeel.PulseWave(RaidKind.Liberation, ExtractPhase.Waves, 0, 3));
+        }
+
+        [Test]
+        public void TheUplinkCombatPulse_IsOnFromTheDrop_AndRisesToTheBoss()
+        {
+            float drop = AmbientMix.Intensity(UplinkStageFeel.PulseWave(RaidKind.Uplink, ExtractPhase.Approach, 0, 0), 4);
+            float two = AmbientMix.Intensity(UplinkStageFeel.PulseWave(RaidKind.Uplink, ExtractPhase.Approach, 2, 0), 4);
+            float boss = AmbientMix.Intensity(UplinkStageFeel.PulseWave(RaidKind.Uplink, ExtractPhase.Boss, 3, 0), 4);
+            Assert.Greater(drop, 0f, "Raid.Wave stays 0 in an Uplink raid: the pulse must not go silent");
+            Assert.Less(drop, two); Assert.Less(two, boss);
+        }
+
+        [Test]
+        public void TheWave3Nudge_NeverFires_InAnUplinkRaid()
+        {
+            Assert.AreEqual(RelayBeat.None, new RelayNudge().OnWaveCleared(3, 1, 3, 3, true));
+            Assert.AreEqual(RelayBeat.Nudge, new RelayNudge().OnWaveCleared(3, 1, 3, 3, false), "a raid with waves keeps it");
+        }
+
+        [Test]
+        public void TheSecondSplicesReminder_SpeaksAfterItsDelay_Once()
+        {
+            var n = new RelayNudge();
+            n.OnSplices(1, 1, 2, 100, 100); Assert.IsFalse(n.LateArmed, "the first splice is not it");
+            n.OnSplices(2, 1, 1, 500, 500); Assert.IsTrue(n.LateArmed);
+            Assert.IsFalse(n.LateTick(500 + Tk(RelayNudge.SecondSpliceDelay) - 1, 1));
+            Assert.IsTrue(n.LateTick(500 + Tk(RelayNudge.SecondSpliceDelay), 1)); Assert.IsTrue(n.PulseOwed);
+            n.OnSplices(2, 1, 1, 500, 2000); Assert.IsFalse(n.LateTick(4000, 1), "once a raid");
+        }
+
+        [Test]
+        public void TheSecondSplicesReminder_IsAlertOneOnly() { var n = new RelayNudge(); n.OnSplices(2, 2, 1, 500, 500); Assert.IsFalse(n.LateArmed); }
+
+        [Test]
+        public void TheSecondSplicesReminder_StaysQuiet_WhenNoRelayIsNeeded()
+        {
+            var n = new RelayNudge(); n.OnSplices(2, 1, 0, 500, 500); Assert.IsFalse(n.LateArmed, "the second splice opened the Uplink");
+            var m = new RelayNudge(); m.OnSplices(2, 1, 1, 500, 500);
+            Assert.IsFalse(m.LateTick(500 + Tk(RelayNudge.SecondSpliceDelay), 0), "the last relay spliced while it waited");
+        }
+
+        [Test]
+        public void TheSecondSplicesReminder_TakesAnOldSpliceInSilently()
+        {
+            var n = new RelayNudge(); n.OnSplices(2, 1, 1, 100, 100 + Tk(RelayNudge.SecondSpliceDelay)); Assert.IsFalse(n.LateArmed, "a join or a rejoin");
+        }
+
+        [Test]
+        public void TheUplinkVaultNudge_ShowsAfterTheFirstSplice_NotBefore()
+        {
+            var n = new VaultNudge(); int d = Tk(VaultNudge.UplinkDelay);
+            n.OnSplice(0, 1, 2, 0, -1, 100); Assert.IsFalse(n.Armed, "no splice yet");
+            n.OnSplice(1, 1, 2, 0, 300, 300); Assert.IsTrue(n.Armed);
+            Assert.IsFalse(n.Tick(300 + d - 1, 0));
+            Assert.IsTrue(n.Tick(300 + d, 0));
+        }
+
+        [Test]
+        public void TheUplinkVaultNudge_IsAlertOneOnly_AndSkipsAnOldSplice()
+        {
+            var a = new VaultNudge(); a.OnSplice(1, 2, 2, 0, 300, 300); Assert.IsFalse(a.Armed);
+            var b = new VaultNudge(); b.OnSplice(1, 1, 2, 0, 300, 300 + Tk(VaultNudge.UplinkDelay)); Assert.IsFalse(b.Armed);
+        }
+
+        [Test]
+        public void TheBark_KeysOnTheSpliceCount_NotTheEventsWaveIndex()
+        {
+            Assert.AreEqual(2, CommsPicker.ResponseRoster(1, 0), "the first splice's response");
+            Assert.AreEqual(3, CommsPicker.ResponseRoster(2, 1));
+            Assert.AreEqual(CommsBeat.ResponseFirst, ResponseFeel.Beat(CommsPicker.ResponseRoster(1, 99), false));
+            Assert.AreEqual(4, CommsPicker.ResponseRoster(0, 4), "no raid to read: the event's number stands");
+        }
+
+        [Test]
+        public void NoLineAnUplinkRaidCanSay_NamesAWave()
+        {
+            var k = KrewLines.Load();
+            foreach (CommsBeat b in System.Enum.GetValues(typeof(CommsBeat)))
+            {
+                var n = b.ToString();
+                if (b == CommsBeat.None || n.StartsWith("Lib") || n.StartsWith("Tut") || !k.Has(b)) continue;   // Liberation's and First Light's own beats
+                for (int i = 0; i < k.VariantCount(b); i++)
+                    StringAssert.DoesNotContain("wave", k.Variant(b, i).ToLowerInvariant(), b + " variant " + i);
+                for (int i = 0; i < k.VariantCountEs(b); i++)
+                    StringAssert.DoesNotContain("oleada", k.VariantEs(b, i).ToLowerInvariant(), b + " Spanish variant " + i);
+            }
+        }
     }
 }
