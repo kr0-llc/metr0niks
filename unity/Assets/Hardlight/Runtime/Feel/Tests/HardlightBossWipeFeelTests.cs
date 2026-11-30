@@ -51,7 +51,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheRipple_GoesNearestFirst_InsideOneSecond()
         {
-            Assert.AreEqual(0.05f, BossWipeLook.Delay(Wipe(1, 9, 110f, 100f)), 1e-5f);
+            Assert.AreEqual(BossWipeLook.Lead + 0.05f, BossWipeLook.Delay(Wipe(1, 9, 110f, 100f)), 1e-5f);
             Assert.Less(BossWipeLook.Delay(Wipe(1, 9, 110f, 100f)), BossWipeLook.Delay(Wipe(2, 9, 140f, 100f)));
             Assert.Less(BossWipeLook.Delay(Wipe(3, 9, 5000f, 100f)), 1f);
         }
@@ -107,6 +107,60 @@ namespace Hardlight.Tests
                 for (int i = 0; i < 31; i++) c.Tick(0.1f, r, bar);
                 Assert.AreEqual("", c.Text, "gone after 3 s");
                 c.Tick(0.1f, r, bar); Assert.AreEqual(1, c.Shows, "never again for the same boss");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void TheRipple_WaitsOutTheBossCollapse()
+        {
+            Assert.GreaterOrEqual(BossWipeLook.Delay(Wipe(1, 9, 100f, 100f)), 0.2f, "the boss's hit-stop and red glow come first");
+        }
+
+        [Test]
+        public void ThePopCore_IsNotTheBossRed()
+        {
+            var c = BossWipeLook.PopCore; var red = HlPalette.GovGlow;
+            Assert.Greater(Mathf.Abs(c.r - red.r) + Mathf.Abs(c.g - red.g) + Mathf.Abs(c.b - red.b), 0.6f);
+        }
+
+        [Test]
+        public void ThePopTick_ClimbsAndCaps()
+        {
+            Assert.Less(BossWipeLook.PopPitch(0), BossWipeLook.PopPitch(1));
+            Assert.AreEqual(BossWipeLook.PopPitchMax, BossWipeLook.PopPitch(100), 1e-5f);
+        }
+
+        [Test]
+        public void PopSounds_CappedPerFall()
+        {
+            var r = NewRaid(); var go = new GameObject("boss wipe pop test");
+            try
+            {
+                var fx = go.AddComponent<BossWipeFx>();
+                for (int i = 0; i < 20; i++) fx.OnSim(Wipe(i + 1, 99, 100f + i, 100f), r);
+                fx.OnSim(new HlEvent { Type = HlEv.BossDown, A = 99 }, r);
+                fx.Tick(2f, r, 0f);
+                Assert.AreEqual(20, fx.Bursts);
+                Assert.AreEqual(BossWipeLook.PopVoices, fx.PopSounds);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void TheCallout_HasABackingPlate_OnlyWhileTheLineShows()
+        {
+            var r = NewRaid(); r.Enemies.Clear(); r.State = RaidState.Playing;
+            var go = new GameObject("boss wipe plate test");
+            try
+            {
+                var c = go.AddComponent<BossWipeCallout>(); c.Init(null);
+                var bar = new Rect(550f, 728f, 820f, 130f);
+                c.Tick(0.1f, r, bar); Assert.IsFalse(c.PlateShown);
+                Put(r, EnemyKind.Boss, 100f);
+                c.Tick(0.1f, r, bar); Assert.IsTrue(c.PlateShown);
+                for (int i = 0; i < 31; i++) c.Tick(0.1f, r, bar);
+                Assert.IsFalse(c.PlateShown);
             }
             finally { Object.DestroyImmediate(go); }
         }

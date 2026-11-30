@@ -13,6 +13,12 @@ namespace Hardlight.Runtime.Ui
         public const string Juggernaut = "KILL THE JUGGERNAUT: ITS DRONES AND TICK SWARMS DIE WITH IT";
         public const string Warden = "KILL THE WARDEN: ITS TICKS DIE WITH IT";
         public const float Seconds = 3f, FadeOut = 0.4f, Gap = 6f;   // shown 3 s, fading over the last 0.4; 6 px under the banner
+        /// Juice: a dark ink plate behind the red line so it reads on a busy street; padded round the text, never wider than 1.2 bars.
+        public const float PlatePadX = 18f, PlatePadY = 6f, PlateAlpha = 0.82f;
+
+        /// The plate's size for a line of `textSize`, capped at 1.2 times the boss bar's width.
+        public static Vector2 PlateSize(Vector2 textSize, float barW) =>
+            new Vector2(Mathf.Min(barW * 1.2f, textSize.x + 2f * PlatePadX), textSize.y + 2f * PlatePadY);
 
         /// The line for this boss (the Warden has a WardenState).
         public static string For(Enemy boss) => boss != null && boss.W != null ? Warden : Juggernaut;
@@ -34,18 +40,22 @@ namespace Hardlight.Runtime.Ui
     {
         HlRunner runner;
         Raid bound;
-        Canvas canvas; Text line;
+        Canvas canvas; Text line; Image plate;
         readonly HashSet<int> shown = new HashSet<int>();
         float t = -1f;
 
         /// Tests: the line now ("" when hidden), and how many times it showed this raid.
         public string Text => line != null && line.enabled ? line.text : "";
         public int Shows { get; private set; }
+        /// Tests: whether the backing plate is up now.
+        public bool PlateShown => plate != null && plate.enabled;
 
         public void Init(HlRunner r)
         {
             runner = r;
             canvas = HlUi.Canvas("boss wipe callout", 12); canvas.transform.SetParent(transform, false);
+            plate = HlUi.Img(canvas.transform, "boss wipe plate", HlUi.Panel, HlUi.Dark, Vector2.zero, new Vector2(BossBarPlace.BarW, 40f), Vector2.zero);
+            plate.rectTransform.pivot = new Vector2(0.5f, 1f); plate.enabled = false;
             line = HlUi.Label(canvas.transform, "", 26, HlPalette.GovGlow, Vector2.zero, new Vector2(BossBarPlace.BarW, 40f), TextAnchor.MiddleCenter, true, 2f);
             line.horizontalOverflow = HorizontalWrapMode.Overflow;
             var rt = line.rectTransform; rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 1f);
@@ -72,11 +82,19 @@ namespace Hardlight.Runtime.Ui
             bool live = raid != null && raid.State == RaidState.Playing && boss != null;
             float a = live ? BossWipeWords.Alpha(t) : 0f;
             line.enabled = a > 0f;
+            if (plate != null) plate.enabled = line.enabled;
             if (!line.enabled) return;
             var size = ((RectTransform)canvas.transform).rect.size;
             if (bar.y <= 0f) bar = BossBarPlace.BarAt(BossBarPlace.TopY(size), size);
             line.rectTransform.anchoredPosition = new Vector2(bar.center.x, bar.yMin - BossWipeWords.Gap);
             var c = line.color; c.a = a; line.color = c;
+            if (plate != null)
+            {
+                var prt = plate.rectTransform;
+                prt.sizeDelta = BossWipeWords.PlateSize(new Vector2(line.preferredWidth, line.rectTransform.rect.height), Mathf.Max(bar.width, BossBarPlace.BarW));
+                prt.anchoredPosition = line.rectTransform.anchoredPosition + new Vector2(0f, BossWipeWords.PlatePadY);
+                var pc = HlUi.Dark; pc.a = BossWipeWords.PlateAlpha * a; plate.color = pc;
+            }
         }
     }
 }

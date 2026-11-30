@@ -14,6 +14,18 @@ namespace Hardlight.Runtime.Feel
     public static class BossWipeLook
     {
         public const float StaggerPer10m = 0.05f, MaxStagger = 0.6f;     // a 120 m ripple still ends inside the 1 s read
+        /// Juice: the ripple waits out the boss's collapse (hit-stop 0.08 s, the 0.16 s red glow) so the pops read as their own beat.
+        public const float Lead = 0.25f;
+        /// Juice: each pop's core is cyan, never the boss's red, and a white flash; a short rising spark shard sells "popped".
+        public static readonly Color PopCore = Hardlight.InkKit.Ink.Cyan;
+        public const int PopSparks = 10, PopSparksReduced = 4;
+        public const float PopSize = 1.3f;   // the cyan shards a third bigger than a plain kill so they read past the boss's debris
+        /// Juice: a high tick per pop, climbing the ripple; at most PopVoices per fall so a 24-drone wipe stays a run of ticks, not a wall.
+        public const float PopVolume = 0.3f, PopPitch0 = 0.9f, PopPitchStep = 0.08f, PopPitchMax = 1.6f;
+        public const int PopVoices = 8;
+
+        /// The pitch of the i-th pop (0 first) in one fall: rising, capped.
+        public static float PopPitch(int i) => Mathf.Min(PopPitchMax, PopPitch0 + PopPitchStep * Mathf.Max(0, i));
         public const float TetherWidth = 0.12f, TetherAlpha = 0.55f, TetherAlphaReduced = 0.4f;
         public const int MaxTethers = 24, BurstCount = 14, BurstReduced = 6;
         public static readonly Color Tether = HlPalette.GovGlow;
@@ -46,7 +58,7 @@ namespace Hardlight.Runtime.Feel
         public static float Delay(in HlEvent wipe)
         {
             float dx = wipe.X - wipe.X2, dz = wipe.Z - wipe.Z2;
-            return Mathf.Min(MaxStagger, Mathf.Sqrt(dx * dx + dz * dz) / 10f * StaggerPer10m);
+            return Lead + Mathf.Min(MaxStagger, Mathf.Sqrt(dx * dx + dz * dz) / 10f * StaggerPer10m);
         }
 
         /// The toast after a boss's fall with n units wiped; null for none.
@@ -67,11 +79,14 @@ namespace Hardlight.Runtime.Feel
         readonly Dictionary<int, Enemy> byId = new Dictionary<int, Enemy>(64);
         readonly Vector3[] seg = new Vector3[2];
         Material mat;
-        int wipedThisFall;
+        int wipedThisFall, popsThisFall;
         float clock;
 
         /// Tests: bursts fired, toasts shown, tethers drawn now.
         public int Bursts { get; private set; }
+        /// Tests: pop ticks played this fall (capped at PopVoices) and the last pitch.
+        public int PopSounds { get; private set; }
+        public float LastPopPitch { get; private set; }
         public int Toasts { get; private set; }
         public int TethersShown { get; private set; }
         public string LastToast { get; private set; }
@@ -92,13 +107,14 @@ namespace Hardlight.Runtime.Feel
 
         void OnRunnerEvent(HlEvent e) => OnSim(e, runner != null ? runner.Raid : null);
 
-        void Rebind(Raid raid) { bound = raid; pending.Clear(); wipedThisFall = 0; }
+        void Rebind(Raid raid) { bound = raid; pending.Clear(); wipedThisFall = 0; popsThisFall = 0; }
 
         public void OnSim(in HlEvent e, Raid raid)
         {
             if (!ReferenceEquals(raid, bound)) Rebind(raid);
             if (e.Type == HlEv.BossWipe)
             {
+                if (wipedThisFall == 0 && pending.Count == 0) popsThisFall = 0;   // a new fall: the pitch climb restarts
                 wipedThisFall++;
                 pending.Add(new Pending { At = clock + BossWipeLook.Delay(e), Where = new Vector3(e.X, e.Y, e.Z) });
             }
@@ -133,10 +149,18 @@ namespace Hardlight.Runtime.Feel
         void Pop(Vector3 at)
         {
             Bursts++;
+            int i = popsThisFall++;
+            if (i < BossWipeLook.PopVoices)
+            {
+                PopSounds++; LastPopPitch = BossWipeLook.PopPitch(i);
+                if (feel != null && feel.Audio != null) feel.Audio.Play(Sfx.Ping, BossWipeLook.PopVolume, LastPopPitch, at);
+            }
             if (feel == null || feel.Bursts == null) return;
-            int n = FeelSettings.Reduced ? BossWipeLook.BurstReduced : BossWipeLook.BurstCount;
-            feel.Bursts.Emit(Burst.RedFlare, at, n, Vector3.up, 1.2f, BossWipeLook.Tether);
-            feel.Bursts.Emit(Burst.Kill, at, n, Vector3.up, 1f);
+            bool reduced = FeelSettings.Reduced;
+            int n = reduced ? BossWipeLook.BurstReduced : BossWipeLook.BurstCount;
+            feel.Bursts.Emit(Burst.Muzzle, at, 1, Vector3.up);                                                          // the white core
+            feel.Bursts.Emit(Burst.Kill, at, n, Vector3.up, BossWipeLook.PopSize, BossWipeLook.PopCore);                                 // cyan shards, not the boss's red
+            feel.Bursts.Emit(Burst.Sparks, at, reduced ? BossWipeLook.PopSparksReduced : BossWipeLook.PopSparks, Vector3.down);   // dir down: the sparks rise
         }
 
         void DrawTethers(Raid raid, float alpha)
