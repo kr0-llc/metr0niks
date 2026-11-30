@@ -8,7 +8,7 @@ namespace Hardlight.Tests
     // These are not re-recorded goldens: a change that moves them moved a map with no hall.
     public class HardlightHallGoldenTests
     {
-        const ulong UndercityAt300 = 2042826878928127804UL, FoundryConvoyAt300 = 14354080050075753263UL;   // recorded 2026-11-24 (sim tier, .NET 8, not verified under Mono: feedback/synthetic/qa/2026-11-24-golden-runtime-split.md), the pre-slice-f code at c4d605bf; red in Unity by design until the Sim float fix, like HardlightGoldenHashTests
+        const ulong UndercityAt300 = 8367278554472566529UL, FoundryConvoyAt300 = 14354080050075753263UL;   // UndercityAt300 re-recorded 2026-11-29 (sim tier, .NET 8; protocol 110), cause: GDD-D209 S2 (the Uplink lights its terminal and lays its trail at the drop, wave 1 lands as the drop's response): a rule change, not a hall change; was 2042826878928127804. FoundryConvoyAt300 did not move. Both recorded 2026-11-24 (sim tier, .NET 8, not verified under Mono: feedback/synthetic/qa/2026-11-24-golden-runtime-split.md), the pre-slice-f code at c4d605bf; red in Unity by design until the Sim float fix, like HardlightGoldenHashTests
 
         static ulong Run(Raid r, int ticks)
         {

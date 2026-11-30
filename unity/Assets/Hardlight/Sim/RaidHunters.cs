@@ -26,7 +26,9 @@ namespace Hardlight.Sim
     public sealed partial class Raid
     {
         /// <summary>The cap on a pilot's non-wave hunters now: 5 in waves 1 to 4, 6 on the walk, none from the activation on (or outside an Uplink raid).</summary>
-        public int HunterCap => Spec.Kind != RaidKind.Uplink ? int.MaxValue : Phase == ExtractPhase.Waves && !Choosing ? HunterTune.CapEarly : Phase == ExtractPhase.Approach ? HunterTune.CapWalk : int.MaxValue;
+        /// GDD-D209 (3): with splice responses the terminal is lit from the drop, so the walk's 6 holds from the third splice (UplinkLate), 5 before it.
+        public int HunterCap => Spec.Kind != RaidKind.Uplink ? int.MaxValue : Phase == ExtractPhase.Waves && !Choosing ? HunterTune.CapEarly
+            : Phase == ExtractPhase.Approach ? (Responses && !UplinkLate ? HunterTune.CapEarly : HunterTune.CapWalk) : int.MaxValue;
 
         /// <summary>A unit that counts against a pilot's hunter cap (see the header).</summary>
         public static bool NonWaveHunter(Enemy e)

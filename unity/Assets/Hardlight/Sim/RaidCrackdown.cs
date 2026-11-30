@@ -55,10 +55,14 @@ namespace Hardlight.Sim
         }
 
         /// <summary>The raid is past wave 4: the Uplink terminal is lit (or the raid has no wave before its last). Time weighs CrackLateMul here.</summary>
-        public bool CrackdownLate => Spec.Kind == RaidKind.Liberation ? LibWavesEnded >= LibTune.LateFromWave : Phase != ExtractPhase.Waves || FinalClear;   // GDD-D208: Liberation's from wave 4's end
+        public bool CrackdownLate => Spec.Kind == RaidKind.Liberation ? LibWavesEnded >= LibTune.LateFromWave
+            : Responses ? UplinkLate                              // GDD-D209 (3): an Uplink raid's from its third splice (it was from wave 4's clear)
+            : Phase != ExtractPhase.Waves || FinalClear;   // GDD-D208: Liberation's from wave 4's end
 
-        /// <summary>Before the climax: the patrol cap holds at HlTune.CrackWaveCap. The Uplink: until its terminal lights (wave 4 clear). GDD-D208, Liberation: until wave 5 lands.</summary>
-        public bool PreClimax => Spec.Kind == RaidKind.Liberation ? Wave < Rules.Waves.Length : Phase == ExtractPhase.Waves && !FinalClear;
+        /// <summary>Before the climax: the patrol cap holds at HlTune.CrackWaveCap. GDD-D208, Liberation: until wave 5 lands. GDD-D209 (3, kr0 2026-11-29: "we should
+        /// still have the crackdown enemies coming constantly over time"): never in an Uplink raid with splice responses, whose full tier table runs from the drop.
+        /// A raid with counted waves (one-wave rules): until its terminal lights.</summary>
+        public bool PreClimax => Spec.Kind == RaidKind.Liberation ? Wave < Rules.Waves.Length : !Responses && Phase == ExtractPhase.Waves && !FinalClear;
 
         // Once a tick, after the enemies and the scrap moved and before the dead are swept (so this tick's kills are still listed).
         void updateCrackdown()

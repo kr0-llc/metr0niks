@@ -274,6 +274,9 @@ namespace Hardlight.Sim
         Liberated,       // A the bounty each living pilot got (scrap), B pilots paid; X..Z the zone's centre. The Extract prompt (ChooseStart) follows the same tick
         // ---- Boss fight clarity (GDD-D221); appended, never renumber
         BossWipe,        // A the unit that dies with its boss (the drones and ticks it called; never a Warden part), B the boss; X..Z the unit's centre; X2..Z2 the boss's centre. Its EnemyKilled follows; BossDown comes after the last one
+        // ---- the Uplink raid's splice responses (GDD-D209, RaidRelays); appended, never renumber
+        SpliceResponse,  // A the roster called (wave n's: 1 at the drop, 2 to 4 at splices 1 to 3), B the relay spliced (-1: the drop or a dev jump); X..Z the middle of the arc it lands on (80 m from the splicer toward its next goal), Y the splicer's floor; V seconds until its first drop (RelayTune.RespDelay; 0 at the drop)
+        ResponseCancelled,   // at the activation: A response units not landed (cancelled), B rosters still pending; the boss's wave follows the same tick
     }
 
     public struct HlEvent

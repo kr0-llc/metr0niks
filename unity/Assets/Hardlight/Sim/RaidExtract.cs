@@ -6,7 +6,8 @@ namespace Hardlight.Sim
     // Where a raid stands on its way out (GDD-D101, D103). Waves: waves 1 to 4. Approach: wave 4 is clear, the uplink terminal is lit, the approach
     // trickle drops ahead and wave 5 waits for a pilot to hold Use at the terminal. Boss: wave 5 is down on the point and the zone grows out of
     // the terminal. Charge: its boss (or Elite) is dead and the zone fills while living mechs stand in it. Choose: 100%, the Extract prompt
-    // (GDD-D102: Overtime is gone).
+    // (GDD-D102: Overtime is gone). GDD-D209: an Uplink raid with splice responses is in Approach from the drop (no counted waves); Waves is
+    // Liberation's (and a one-wave or Strike/Convoy raid's) phase.
     public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose }
 
     // GDD-D101: activate the boss, then hold the extraction zone. The point is the Route's end (RaidLevel.Extract), where the uplink terminal
@@ -199,6 +200,16 @@ namespace Hardlight.Sim
             scrapTrail();
         }
 
+        // GDD-D209 (1): an Uplink raid with splice responses lights its terminal at the drop (locked while relays are needed): the relays show, the
+        // trail runs from the insertion through them (in the shortest whole walk) to the terminal, and the approach trickle starts ApproachGrace
+        // (10 s) after the drop. A dev jump back to a roster after it keeps the terminal lit: no second trail.
+        bool uplinkOpened;
+        void openUplink()
+        {
+            if (!uplinkOpened) { uplinkOpened = true; openExtract(); return; }
+            Phase = ExtractPhase.Approach; PhaseTick = Tick;
+        }
+
         // TrailLo to TrailHi cubes at each Route waypoint ahead of the mech nearest the point (not on the point itself).
         void scrapTrail()
         {
@@ -275,6 +286,7 @@ namespace Hardlight.Sim
             TrickleFrom = -1; trickleStep = 0;
             recallTrickle();
             relaysActivated();   // GDD-D167 (AH-5): the relay sites go quiet and call nothing more
+            cancelResponses();   // GDD-D209 (EX-4): every splice response not landed yet is cancelled (the living count inside wave 5's cap)
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
             stageLanding();
@@ -550,7 +562,8 @@ namespace Hardlight.Sim
         // Dev: a jump to wave n puts the raid in that wave's phase (wave 5 lands on the point).
         void resetExtract(int n)
         {
-            Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : ExtractPhase.Waves;
+            Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : Responses && uplinkOpened ? ExtractPhase.Approach : ExtractPhase.Waves;   // GDD-D209: a roster jump keeps the terminal lit
+            responsesDevReset();
             ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick; Activator = -1;
             BossLandAt = -1; BossLandNode = -1; bossDropAt = -1; TrickleFrom = -1; trickleStep = 0;   // GDD-D116: a dev jump lands wave 5 at once (no staging)
             ActivatedAt = n == Rules.Waves.Length ? Tick : -1;

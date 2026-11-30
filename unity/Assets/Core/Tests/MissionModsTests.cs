@@ -79,10 +79,12 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void WaveFourElsewhere_NeedsADeckInBandThree()
+        public void AnUplinkRaid_DrawsOnlyDeeperInsertion()   // GDD-D209 (5): Wave 4 elsewhere to the backlog, Elite on wave 4 to Liberation
         {
-            Assert.IsFalse(MissionMods.Fits(Twist.Wave5Elsewhere, StepKind.Uplink, new MissionFacts { Deck = false }));
-            Assert.IsTrue(MissionMods.Fits(Twist.Wave5Elsewhere, StepKind.Uplink, new MissionFacts { Deck = true }));
+            var f = new MissionFacts { Deck = true, Spans = 99 };
+            Assert.IsTrue(MissionMods.Fits(Twist.DeeperInsertion, StepKind.Uplink, f));
+            Assert.IsFalse(MissionMods.Fits(Twist.Wave5Elsewhere, StepKind.Uplink, f));
+            Assert.IsFalse(MissionMods.Fits(Twist.Wave4Elite, StepKind.Uplink, f));
         }
 
         [Test]

@@ -657,13 +657,22 @@ namespace Hardlight.Tests
             p.Roster[0] = new[] { 0, 0, 0 }; p.Roster[1] = new[] { 0, 0, 0 }; p.Roster[2] = new[] { 0, 0, 0 };
         });
 
+        // GDD-D209: an Uplink raid's rosters before the boss come at the splices, so the first frame carries the host's dev jump to wave 3 (as the
+        // console sends it, so a log replays it): the deck Juggernaut drops at once. Idle frames after that.
+        internal static PilotInput[] QuickFrame(Raid r)
+        {
+            var f = BossStage.Frame(r);
+            if (r.Tick == 0) f[0] = f[0].WithDev(DevOps.Set, DevOps.Wave, 3);
+            return f;
+        }
+
         static Raid Pair(InputLog log, out int smashTick, out int span)
         {
             var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, Quick);
             smashTick = -1; span = -1;
             for (int t = 0; t < 40 * Hz && smashTick < 0; t++)
             {
-                var f = BossStage.Frame(r); log.Record(f); r.Step(f);
+                var f = QuickFrame(r); log.Record(f); r.Step(f);
                 foreach (var e in r.Events) if (e.Type == HlEv.DeckSmash) { smashTick = r.Tick; span = e.B; }
                 r.Events.Clear();
             }

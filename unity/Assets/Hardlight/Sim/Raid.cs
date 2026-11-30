@@ -660,8 +660,18 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
+            if (Responses && n < Rules.Waves.Length) { beginResponse(n, false); return; }   // GDD-D209: an Uplink raid's rosters before the boss are splice responses (RaidRelays)
             Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); Held.Clear(); LullT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0; foreach (var m in Mechs) m.PackCalls = 0;
             w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
+            rosterInto(n);
+            WaveQuota = Unlanded;   // GDD-D171: the quota counts the Crackdown extras too
+            planPods(n);
+            Emit(HlEv.WaveStart, n);
+        }
+
+        // Wave n's drop list joins the queue (wave 4's later groups, behind the live one, join Held).
+        void rosterInto(int n)
+        {
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
             if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
@@ -685,7 +695,7 @@ namespace Hardlight.Sim
                 for (int k = 0; k < drones - d1; k++) Held.Add(0);
                 if (ticks > 0) { Held.Add(255); for (int k = 0; k < ticks; k++) Held.Add(4); }
                 for (int k = 0; k < extra; k++) Held.Add(extraCode);   // GDD-D158 (3): wave 4's Crackdown extras join its last group
-                WaveQuota = Unlanded; planPods(n); Emit(HlEv.WaveStart, n); return;   // GDD-D171: the quota counts the Crackdown extras too
+                return;
             }
             bool ticksFirst = n == 2;   // GDD-D171 (kr0 2026-11-22): wave 2 opens with its tick pack (the Krew's first dash tip rides on it)
             if (ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
@@ -697,9 +707,6 @@ namespace Hardlight.Sim
             for (int k = 0; k < drones; k++) Queue.Add(0);
             for (int k = 0; k < extra; k++) Queue.Add(extraCode);   // GDD-D158 (3): the Crackdown extras, before the tick pack (it lands together)
             if (!ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
-            WaveQuota = Unlanded;
-            planPods(n);
-            Emit(HlEv.WaveStart, n);
         }
 
         // The band a wave lands in: wave N in band N. The Wave5Elsewhere twist (the saved id stays) now puts wave 4 on the deck:
@@ -709,8 +716,9 @@ namespace Hardlight.Sim
         void updateWave(float dt)
         {
             if (Done) { if ((ExitT -= dt) <= 0) extract(); return; }
+            if (Responses && Phase == ExtractPhase.Waves && Wave < Rules.Waves.Length) openUplink();   // GDD-D209: the terminal lights (locked) at the drop (RaidExtract)
             if (Breather > 0) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }
-            if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
+            if (Choosing || Phase == ExtractPhase.Approach) { if (Responses && !Choosing) updateResponses(dt); return; }   // GDD-D101: wave 5 waits for the activation; GDD-D209: the splice responses land meanwhile
             WaveT += dt; Stats.At(0, Wave).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;   // the trickle, patrols, called and response drones are not the wave (GDD-D155)
             if (KillWave && WaveKills >= WaveQuota && (alive > 0 || Unlanded > 0))
@@ -826,6 +834,7 @@ namespace Hardlight.Sim
         public int pickSpawn(int band, bool walks)
         {
             if (Spec.Kind == RaidKind.Liberation && band > 0) { int lr = pickLibRing(walks); if (lr >= 0) return lr; }   // GDD-D208: a Liberation wave lands 60 to 100 m round the zone, in the called sector
+            if (RespOn && band > 0 && Phase == ExtractPhase.Approach) { int rr = pickResponse(walks); if (rr >= 0) return rr; }   // GDD-D209: a splice response lands 60 to 100 m from the splicer, toward its next goal
             // GDD-D101, D103: from the activation on, every band drop and redeploy (band 0 too) lands around the terminal, past the full zone
             if (Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the

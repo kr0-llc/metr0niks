@@ -21,6 +21,15 @@ namespace Hardlight.Tests
             return r;
         }
 
+        // GDD-D209: the Uplink raid has no counted waves now; the kill count is Liberation's (GDD-D208), so the count rules are tested there.
+        static Raid AtLib(int n, int seed = HlTune.Seed)
+        {
+            var r = new Raid(RaidSpec.Liberation(1), seed, 1);
+            r.Dev.God = true;
+            r.DevLibJump(n); r.Events.Clear();
+            return r;
+        }
+
         static void Step(Raid r, int ticks, List<HlEvent> ev = null)
         {
             var inp = new PilotInput[r.Mechs.Count];
@@ -38,7 +47,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheQuota_IsTheWavesRoster_AndTheHudCountsKillsStillNeeded()
         {
-            var r = AtWave(3);
+            var r = AtLib(3);
             Assert.Greater(r.WaveQuota, 0);
             Assert.AreEqual(r.Unlanded, r.WaveQuota, "the quota is the roster at the start");
             Assert.AreEqual(r.WaveQuota, HudText.Left(r));
@@ -52,7 +61,7 @@ namespace Hardlight.Tests
         [Test]
         public void AnyMobKilled_Counts_NotOnlyTheWavesOwn()
         {
-            var r = AtWave(2);
+            var r = AtLib(2);
             Step(r, 2);
             // a Crackdown patrol drone (not the wave) still counts toward the wave
             r.DevCrackdown(HlTune.CrackTierAt(1));
@@ -67,10 +76,11 @@ namespace Hardlight.Tests
         [Test]
         public void MeetingTheCount_EndsTheWave_AndTheRestSpillOverAndHuntOn()
         {
-            var r = AtWave(1);
+            var r = AtLib(1);
             Step(r, 15 * Hz);   // the roster lands
             Assume.That(r.Queue.Count == 0);
             var ev = new List<HlEvent>();
+            r.DevLibFill(1f / LibTune.Segments);   // GDD-D208: Liberation's wave also needs its segment full
             r.WaveKills = r.WaveQuota - 1;   // as if every other mob had already been killed: one more ends it
             var e = FirstLanded(r, true); Assert.IsNotNull(e);
             Kill(r, e);
@@ -78,7 +88,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(ev.Exists(x => x.Type == HlEv.WaveCleared && x.A == 1), "the count is met: the wave clears");
             int spilled = 0; foreach (var x in r.Enemies) if (x.Alive && x.Spill) spilled++;
             Assert.Greater(spilled, 0, "units still up spill over");
-            Step(r, (int)(r.Rules.WaveBreather + 2) * Hz, ev);
+            Step(r, (int)(LibTune.Breather + 2) * Hz, ev);
             Assert.AreEqual(2, r.Wave, "the next wave starts on the breather, the spilled units still up");
             foreach (var x in r.Enemies) if (x.Alive && x.Spill) Assert.IsFalse(Raid.isWaveUnit(x), "a spilled unit holds no wave");
         }
@@ -86,7 +96,7 @@ namespace Hardlight.Tests
         [Test]
         public void MeetingTheCount_StopsTheRestOfTheWaveLanding()
         {
-            var r = AtWave(2);
+            var r = AtLib(2);
             Step(r, 1);
             Assume.That(r.Unlanded > 0);
             r.WaveKills = r.WaveQuota;
