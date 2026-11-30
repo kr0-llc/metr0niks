@@ -1,6 +1,6 @@
 # Metr0niks design backlog
 
-Updated Nov 29, 2026 · @kr0
+Updated Nov 30, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
@@ -64,6 +64,24 @@ kr0's goal: playable online with the Breaker looking nice, the Foundry good enou
 | Sector conditions | Brittle city, Loose pillars, Cold front, Night, Pod rain, Sniper's nest |
 
 All under Raid rules (Contracts, Sector conditions) in the archive.
+
+### Sector conditions and twists (built, switched off)
+
+kr0 switched conditions and twists off everywhere for now ([GDD-D215](../decisions/gdd-decisions.md)); the code keeps them so they can return. While off, no mission rolls one and nothing for them shows on the drop splash, the Esc screen or the city map. When they return, each mission draws one condition and one twist at random beside its contract, from pools that fit the mission, shown on the drop splash and in the Esc menu; in one run of an op a mission never draws the condition the mission before it drew, when the pool leaves another.
+
+| Sector condition | Effect for the whole mission | Pool |
+| --- | --- | --- |
+| Reinforced | Buildings take 50% more damage to break, pillars 15% more; collapse scrap doubles | Every mission type |
+| Heat wave | Heat drains 30% slower; the heavy weapon charges 15% faster | Never where the Foundry Belt's furnace draft already gives the same (its Uplink raid and its Sabotage), so on the Foundry Belt only the Convoy |
+| Scrap storm | Scrap drops +30%; every wave adds one drone | Every mission type; on a Convoy or a Sabotage, which have no waves, only "Scrap drops +30%", and it says so |
+
+| Twist | Effect | Pool |
+| --- | --- | --- |
+| Deeper insertion | You drop in one band further on | The Uplink raid's only twist ([GDD-D209](../decisions/gdd-decisions.md)) |
+| Wave 4 elsewhere | Wave 4 lands in another band, on the overpass deck | Was an Uplink raid twist; an Uplink raid has no counted wave 4 now ([GDD-D209](../decisions/gdd-decisions.md)), so it waits for a mission it fits, and only where the district has an overpass deck |
+| Elite on wave 4 | An extra Elite walker joins wave 4 | Liberation's pool, from a later op than op 1 ([GDD-D208](../decisions/gdd-decisions.md), [GDD-D209](../decisions/gdd-decisions.md)) |
+
+A Convoy or a Sabotage has no twist, and its twist card is not shown, until twists of their own are designed.
 
 ## City and world
 
