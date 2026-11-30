@@ -3037,7 +3037,7 @@
       "id": "q-unknown-stop-powers-pruned",
       "kind": "question",
       "title": "? stops pruned to four powers",
-      "ask": "You said: prune the ? powers, keep only powerful game-changing ones. Kept: Chapel (free repair + one vow of two: Glass = armour x0.75 and the heavy charges in 4.5 s; Still Water = faster heat drain and shorter overheat lock), Night Bazaar (repair + one weapon you don't own at 2x price, fitted on the spot), Meet the Defector (Expunge records: 1,000 off the op's Crackdown). Cut: Gardener, Hunted, Overdrive, Iron, Quick Feet, Tithe, Bell, Swarm, the Bazaar's Supply and third Netsight slot, Stolen plans. Keep these four?",
+      "ask": "You said: prune the ? powers, keep only powerful game-changing ones. Kept: Chapel (free repair + one vow of two: Glass = armour x0.75 and the heavy charges in 4.5 s; Still Water = faster heat drain and shorter overheat lock), Night Bazaar stall (repair + ONE weapon you don't own a visit, at 2x price, fitted on the spot; was up to 3), Meet the Defector (Expunge records: 1,000 off the op's Crackdown). Cut: Gardener, Hunted, Overdrive, Iron, Quick Feet, Tithe, Bell, Swarm, the Bazaar's Supply and third Netsight slot, Stolen plans. Keep these four? Also: the eight cut vow cards and the Stolen plans lore in the Collection: hide them or show them as retired?",
       "options": [
         "Keep the four",
         "Swap some (say which)",
