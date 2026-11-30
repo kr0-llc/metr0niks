@@ -28,7 +28,7 @@ namespace Hardlight.Runtime.Ui
         public const float Hold = 2.5f, SkipAfter = 1f;
 
         HlGame game; RectTransform ui; Image barFill; string loaded;
-        public Text Level { get; private set; }                     // the op line (OP 1 · FIRST LIGHT · UPLINK RAID)
+        public Text Level { get; private set; }                     // the op line (OP 1 · FIRST LIGHT · LIBERATION)
         public Text District { get; private set; }                  // the district's name, huge
         public Text Contract { get; private set; }
         public Text Condition { get; private set; }
@@ -169,15 +169,15 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The amber line over the district (ASSET-055 r7, kr0 2026-11-20 21:57Z: no step count): the op, its name when it has its own
-        /// (FIRST LIGHT) and the mission type: "OP 1 · FIRST LIGHT · UPLINK RAID", "OP 2 · CONVOY", "OP 2 · SABOTAGE". No alert and no level
+        /// (FIRST LIGHT) and the mission type: "OP 1 · FIRST LIGHT · LIBERATION", "OP 1 · UPLINK RAID", "OP 2 · CONVOY", "OP 2 · SABOTAGE". No alert and no level
         /// (the alert rises over time on its own meter). Outside an op (the dev climb, a co-op climb room): empty, the district alone.
         public static string OpLine(OpStamp s)
         {
             var op = s.IsOp ? Ops.Get(s.OpId) : null;
             if (op == null) return "";
             string line = $"OP {s.OpId}";
-            string name = OpFlow.OpName(s.OpId);
-            if (name != OpFlow.Name(op.District)) line += " · " + name.ToUpperInvariant();   // the Foundry op has no name of its own: the title already says it
+            string name = OpFlow.MissionTitle(s);
+            if (name != null) line += " · " + name.ToUpperInvariant();   // GDD-D210: only First Light (op 1's Liberation) has a name of its own; the title already says the district
             return line + " · " + PlayerWords.MissionKindCaps(s.Kind);
         }
 

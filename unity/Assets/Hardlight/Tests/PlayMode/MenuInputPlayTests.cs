@@ -13,6 +13,15 @@ namespace Hardlight.Tests
     // and the keyboard's Enter presses the focused one. InputTestFixture gives the test its own devices.
     public class MenuInputPlayTests : InputTestFixture
     {
+
+        // GDD-D210: op 1 is Liberation (First Light), ?, Uplink. These tests read UPLINK READY, so the new campaign stands at op 1's Uplink raid:
+        // First Light extracted through the real rules (no scrap, full armour) and the stop left.
+        static void ToUndercityUplink(Metr0niks.Core.Campaign c)
+        {
+            Assert.IsNull(c.StartOp(Metr0niks.Core.Ops.FirstLight));
+            Assert.IsNull(c.CompleteRaid(new Metr0niks.Core.RaidResult { MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = Metr0niks.Core.Ops.FirstLight, OpStep = 0, Kind = Metr0niks.Core.StepKind.Liberation }));
+            Assert.IsNull(c.LeaveRestStop());
+        }
         Mouse mouse; Keyboard keyboard; HlGame game;
 
         public override void Setup()
@@ -94,7 +103,7 @@ namespace Hardlight.Tests
         public IEnumerator Enter_Extracts_AndTheReceiptStaysUp()
         {
             yield return Load();
-            game.NewCampaign(); game.ShowGarage(); game.DropIn();
+            game.NewCampaign(); ToUndercityUplink(game.Campaign); game.ShowGarage(); game.DropIn();
             float t0 = Time.realtimeSinceStartup;
             while (game.Phase != Phase.Raid && Time.realtimeSinceStartup - t0 < 6f) yield return null;
             Assert.AreEqual(Phase.Raid, game.Phase);
@@ -114,7 +123,7 @@ namespace Hardlight.Tests
             // a press made while the screen is up still works (the guard is only for the press that opened it)
             PressAndRelease(keyboard.enterKey);
             for (int i = 0; i < 3; i++) yield return null;
-            // First Light is op 1: leaving its receipt opens the city map (plan "Garage hub and city map", HlGame.RouteAfterReport), not the garage.
+            // op 1's Uplink raid takes its node: leaving its receipt opens the city map (plan "Garage hub and city map", HlGame.RouteAfterReport), not the garage.
             Assert.AreEqual(Phase.CityMap, game.Phase, "a fresh Enter presses the continue button (ON TO THE CITY MAP after an op extract) and goes to the city map");
         }
 
@@ -125,7 +134,7 @@ namespace Hardlight.Tests
         public IEnumerator AHeldEnter_WithKeyRepeat_OnUplinkReady_KeepsTheReceipt()
         {
             yield return Load();
-            game.NewCampaign(); game.ShowGarage(); game.DropIn();
+            game.NewCampaign(); ToUndercityUplink(game.Campaign); game.ShowGarage(); game.DropIn();
             float t0 = Time.realtimeSinceStartup;
             while (game.Phase != Phase.Raid && Time.realtimeSinceStartup - t0 < 6f) yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var r = run.Raid;

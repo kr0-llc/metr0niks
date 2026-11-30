@@ -13,6 +13,15 @@ namespace Hardlight.Tests
     // pause; abandon. The save goes to a temp folder, never kr0's file.
     public class LoopPlayTests
     {
+
+        // GDD-D210: op 1 is Liberation (First Light), ?, Uplink. These tests read UPLINK READY, so the new campaign stands at op 1's Uplink raid:
+        // First Light extracted through the real rules (no scrap, full armour) and the stop left.
+        static void ToUndercityUplink(Metr0niks.Core.Campaign c)
+        {
+            Assert.IsNull(c.StartOp(Metr0niks.Core.Ops.FirstLight));
+            Assert.IsNull(c.CompleteRaid(new Metr0niks.Core.RaidResult { MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = Metr0niks.Core.Ops.FirstLight, OpStep = 0, Kind = Metr0niks.Core.StepKind.Liberation }));
+            Assert.IsNull(c.LeaveRestStop());
+        }
         HlRunner run; HlGame game;
 
         IEnumerator Load()
@@ -35,7 +44,7 @@ namespace Hardlight.Tests
         {
             yield return Load();
             Assert.AreEqual(Phase.Title, game.Phase);
-            game.NewCampaign(); game.Campaign.Save.Bank = 60; game.ShowGarage();
+            game.NewCampaign(); ToUndercityUplink(game.Campaign); game.Campaign.Save.Bank = 60; game.ShowGarage();
             Assert.AreEqual(Phase.Garage, game.Phase);
             Assert.IsNull(game.Campaign.Buy("composite")); Assert.IsNull(game.Campaign.Fit(Slot.Core, "composite"));   // GDD-D184: bought from Dao, fitted by Spooky J
             int bankAfterBuy = game.Campaign.Save.Bank;
@@ -51,12 +60,12 @@ namespace Hardlight.Tests
             run.StepTicks(1); run.ScriptedInput = null;
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(bankAfterBuy + 30, game.Campaign.Save.Bank);
-            // Foundry slice 6a: a new save's first raid is op 1, First Light; its extract takes the Undercity's node (not a climb level)
+            // Foundry slice 6a, GDD-D210: op 1's Uplink raid (after First Light and the stop) takes the Undercity's node (not a climb level)
             Assert.IsTrue(game.Campaign.Progress.IsDone(Ops.FirstLight)); Assert.AreEqual(1, game.Campaign.Save.Level);
             float t = 0; while (game.Phase != Phase.Report && t < 5) { t += Time.unscaledDeltaTime; yield return null; }
             Assert.AreEqual(Phase.Report, game.Phase);
             game.ShowGarage();                                    // the report's Continue
-            Assert.AreEqual(Phase.CityMap, game.Phase, "First Light's extract opens the city map");
+            Assert.AreEqual(Phase.CityMap, game.Phase, "the Undercity's Uplink extract opens the city map");
             game.ShowGarage();
             Assert.AreEqual(Phase.Garage, game.Phase);
         }

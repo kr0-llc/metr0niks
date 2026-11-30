@@ -28,10 +28,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void InFirstLight_ThePauseNamesTheUndercityAndTheUplinkRaid()
+        public void InFirstLight_ThePauseNamesTheUndercityAndTheLiberation()   // GDD-D210
         {
-            var s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = 1 };
-            Assert.AreEqual("UNDERCITY · Uplink raid", PauseScreen.WhereLine(Plain(1), s));
+            var s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Liberation, Alert = 1 };
+            Assert.AreEqual("UNDERCITY · Liberation", PauseScreen.WhereLine(Plain(1), s));
+            Assert.AreEqual("UNDERCITY · Uplink raid", PauseScreen.WhereLine(Plain(1), new OpStamp { OpId = Ops.FirstLight, Step = 2, Kind = StepKind.Uplink, Alert = 1 }), "op 1's Uplink raid");
         }
 
         [Test]

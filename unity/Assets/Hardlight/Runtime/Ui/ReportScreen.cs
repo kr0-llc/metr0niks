@@ -226,6 +226,15 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True when the report shows a Crackdown line: the raid banked (not a dev raid, campaign or room) and gained points.</summary>
         public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
 
+        // GDD-D208 (EX-5/GF-5) and game-feel 2026-11-30 GF-3: a LIBERATED extract resets the op's meter (Raid.CrackdownResets), and the
+        // report says so as a reward: the same stamp reads "CRACKDOWN RESET" over "TIER n -> 0" (n: the tier the mission ended at).
+        public const string CrackResetWords = "CRACKDOWN RESET";
+        /// <summary>"TIER 3 -> 0": the tier the Liberation ended at, back to 0.</summary>
+        public static string CrackResetTierLine(int endPts) => $"TIER {HlTune.CrackTierOf(System.Math.Max(0, endPts))} -> 0";
+        /// <summary>True when the stamp shows the reset: a banked raid whose end actually reset this pilot's op meter (HlGame.LastCrackReset:
+        /// a guest on another op takes no reset; a pilot down at a team extract does).</summary>
+        public static bool CrackResetShown(bool banked, bool meterReset) => banked && meterReset;
+
         void BuildCrack(Transform root)
         {
             crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, new Vector2(560, 250), new Vector2(420, 150), Mid).rectTransform;
@@ -241,9 +250,17 @@ namespace Hardlight.Runtime.Ui
             crackGained = r != null ? r.CrackdownGained : 0;
             bool devConvoy = r != null && r.Spec != null && r.Spec.Kind != RaidKind.Uplink && !g.RaidOp.IsOp;   // as HlGame.EndDevRaid reads it
             bool banked = r != null && HlGame.NothingBankedNote(r.Dev.Used || devConvoy, g.IsDevCampaign, g.RaidDevRoom) == null;
-            bool on = !died && CrackLineShown(banked, crackGained);   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
+            bool reset = CrackResetShown(banked, g.LastCrackReset);   // GF-3: the Liberation's reward, shown at once (no count), only when this pilot's meter took it
+            bool on = reset || (!died && CrackLineShown(banked, crackGained));   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
             crackBox.gameObject.SetActive(on);
             if (!on) { crackT = 99f; return; }
+            if (reset)
+            {
+                crackGain.text = CrackResetWords; crackTier.text = CrackResetTierLine(after); crackTier.gameObject.SetActive(true);
+                crackTier.rectTransform.localScale = Vector3.one; crackTier.color = CrackRed;
+                crackBox.anchoredPosition = new Vector2(560, 250); crackBox.SetAsLastSibling();
+                crackT = 99f; return;   // no count and no ticks: TickCrack leaves it as set
+            }
             crackTo = after; crackFrom = System.Math.Max(0, after - crackGained);
             crackMoved = HlTune.CrackTierOf(crackFrom) != HlTune.CrackTierOf(crackTo);
             crackTier.text = CrackTierLine(crackFrom, crackTo);
@@ -432,12 +449,21 @@ namespace Hardlight.Runtime.Ui
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
             string crack = crackLost > 0 ? $", its Crackdown TIER {HlTune.CrackTierOf(crackLost)}" : "";
+            if (op.IsOp && Ops.LossRestartStep(op.OpId, op.Step) > 0)   // GDD-D210 (GF-3 default): a lost op 1 Uplink raid loses the mission, not the op or its route
+            {
+                string mlost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
+                return (mlost, MissionLostKept(bank), MissionLostReached(op.Kind));
+            }
             string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}, the op's route{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
             string reached = $"{PlayerWords.OpLost} · BACK TO STEP {to + 1} {toName}";
             return (lost, OpLostKept(bank), reached);
         }
 
         /// <summary>What a lost op keeps (GDD-D158 (6)): "KEPT: 340 banked scrap, your parts, vows, stall goods, unlocks and collection".</summary>
+        /// GDD-D210: the big line after a lost op 1 Uplink raid: "UPLINK RAID LOST · RETRY THE UPLINK" (the route is kept; kr0 settles the words).
+        public static string MissionLostReached(StepKind k) => $"{OpFlow.Name(k).ToUpperInvariant()} LOST · RETRY THE UPLINK";
+        /// GDD-D210: what a lost op 1 Uplink raid keeps: the route too (First Light stays done).
+        public static string MissionLostKept(int bank) => $"<b>KEPT:</b> {bank} banked scrap, the op's route, your parts, vows, stall goods, unlocks and collection";
         public static string OpLostKept(int bank) => $"<b>KEPT:</b> {bank} banked scrap, your parts, vows, stall goods, unlocks and collection";
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.

@@ -58,21 +58,53 @@ namespace Hardlight.Tests
             return OpFlow.Extracted(c, s, Res(s, scrap, armorEnd), true, out _);
         }
 
-        static Campaign AfterFirstLight() { var c = Fresh(); Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80)); return c; }
+        // GDD-D210: op 1 is Liberation (First Light), ?, Uplink: First Light's extract stands at the stop, Continue plays the Uplink raid.
+        static void ToOp1Uplink(Campaign c) { Assert.AreEqual(OpAfter.RestStop, PlayAndExtract(c, 40, 80)); Assert.IsNull(c.LeaveRestStop()); }
+        static Campaign AfterFirstLight() { var c = Fresh(); ToOp1Uplink(c); Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80)); return c; }
 
-        // ---- First Light
+        // ---- First Light (the Undercity op's Liberation) and the Undercity's Uplink raid
 
-        [Test] public void ANewSave_DropsIntoFirstLight_AtAlert1()
+        [Test] public void ANewSave_DropsIntoFirstLight_ALiberation_AtAlert1()
         {
             var c = Fresh();
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
-            Assert.AreEqual(Ops.FirstLight, s.OpId); Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.Uplink, s.Kind); Assert.AreEqual(1, s.Alert);
+            Assert.AreEqual(Ops.FirstLight, s.OpId); Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.Liberation, s.Kind); Assert.AreEqual(1, s.Alert);
             Assert.IsTrue(c.Progress.InOp);
         }
 
-        [Test] public void FirstLightExtract_OpensTheCityMap()
+        [Test] public void FirstLight_BuildsALiberationSpec_AndTheUplinkStepThePlainRaid()
         {
-            var c = Fresh(); int bank = c.Save.Bank;
+            var spec = OpFlow.SpecFor(Stamp(1, 0));
+            Assert.IsNotNull(spec); Assert.AreEqual(RaidKind.Liberation, spec.Kind); Assert.AreEqual(1, spec.Alert);
+            Assert.IsNull(OpFlow.SpecFor(Stamp(1, 2)), "the Undercity's Uplink raid is the plain raid");
+        }
+
+        [Test] public void FirstLight_IsTheMissionsName_TheOpIsTheUndercity()
+        {
+            Assert.AreEqual("Undercity", OpFlow.OpName(1)); Assert.AreEqual("Foundry Belt", OpFlow.OpName(2));
+            Assert.AreEqual("First Light", OpFlow.MissionTitle(Stamp(1, 0))); Assert.IsNull(OpFlow.MissionTitle(Stamp(1, 2))); Assert.IsNull(OpFlow.MissionTitle(Stamp(2, 0)));
+            Assert.AreEqual("Liberation", OpFlow.Name(StepKind.Liberation));
+        }
+
+        [Test] public void FirstLightExtract_GoesToTheStop_NotTheMap()
+        {
+            var c = Fresh();
+            Assert.AreEqual(OpAfter.RestStop, PlayAndExtract(c, 40, 80));
+            Assert.IsFalse(c.Progress.IsDone(1)); Assert.IsFalse(c.Progress.IsUnlocked(2)); Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(c, 77, out _));
+        }
+
+        [Test] public void ALostUndercityUplink_RestartsAtTheUplinkStep_OnTheCityMap()
+        {
+            var c = Fresh(); ToOp1Uplink(c); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5);
+            Assert.AreEqual(StepKind.Uplink, s.Kind);
+            Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s));
+            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(2, c.Progress.Step); Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow());
+            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Uplink, s.Kind, "Drop in plays the Uplink raid again");
+        }
+
+        [Test] public void TheUndercityUplinkExtract_OpensTheCityMap()
+        {
+            var c = Fresh(); ToOp1Uplink(c); int bank = c.Save.Bank;
             Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80));
             Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsTrue(c.Progress.IsUnlocked(2)); Assert.IsFalse(c.Progress.IsUnlocked(3), "story order: op 3 waits for op 2 (GDD-D172)");
             Assert.IsFalse(c.Progress.InOp); Assert.AreEqual(bank + 40, c.Save.Bank, "a first run pays in full");
@@ -233,7 +265,7 @@ namespace Hardlight.Tests
         [Test] public void AfterOp1_TheMapOpens_OnlyOp2Starts_AndSoloDropKeepsTheMap()
         {
             Ops.ResetBuilt();
-            var c = Fresh();
+            var c = Fresh(); ToOp1Uplink(c);
             Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80));
             Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsFalse(c.Progress.InOp);
             for (int id = 3; id <= Ops.Count; id++) Assert.IsNotNull(c.StartOp(id, 5), "op " + id);
@@ -255,7 +287,9 @@ namespace Hardlight.Tests
         {
             Ops.ResetBuilt(); Ops.SetBuilt(StepKind.Strike, false);
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, RulesProfile.Default).IsOp);
-            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
+            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 2, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
+            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Liberation, 1, 1, RulesProfile.Default).IsOp, "GDD-D210: First Light's Liberation");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp, "op 1 step 0 is no Uplink raid any more");
         }
 
         [Test] public void AStepsRaidSeed_IsFixed_AndValid()
@@ -292,6 +326,8 @@ namespace Hardlight.Tests
             var host = Fresh();
             Assert.AreEqual(Ops.FirstLight, OpFlow.RoomOp(host).OpId, "a host without op 1 opens the room on First Light");
             PlayAndExtract(host, 30, 90);
+            Assert.AreEqual(2, OpFlow.RoomOp(host).Step, "at op 1's stop the room plays the Undercity's Uplink raid");
+            Assert.IsNull(host.LeaveRestStop()); PlayAndExtract(host, 30, 90);
             Assert.IsFalse(OpFlow.RoomOp(host).IsOp, "op 1 taken and no op in progress: a climb room");
             host.StartOp(2, 77); PlayAndExtract(host, 30, 70);              // at the Chapel
             var room = OpFlow.RoomOp(host);
@@ -307,8 +343,8 @@ namespace Hardlight.Tests
             OpFlow.JoinRoomOp(guest, room, 5);
             Assert.IsTrue(OpFlow.OwnStep(guest, room));
             guest.BeginRaid(5); int bank = guest.Save.Bank;
-            Assert.AreEqual(OpAfter.CityMap, OpFlow.Extracted(guest, room, Res(room, 40, 60), true, out _));
-            Assert.IsTrue(guest.Progress.IsDone(1)); Assert.AreEqual(bank + 40, guest.Save.Bank, "full pay: it was the guest's own step too");
+            Assert.AreEqual(OpAfter.RestStop, OpFlow.Extracted(guest, room, Res(room, 40, 60), true, out _));
+            Assert.AreEqual(1, guest.Progress.Step, "on to op 1's stop with the room"); Assert.AreEqual(bank + 40, guest.Save.Bank, "full pay: it was the guest's own step too");
         }
 
         [Test] public void AGuestOutsideTheRoomsOp_BanksAtSweepPay_AndMovesNothing()
@@ -398,7 +434,7 @@ namespace Hardlight.Tests
 
         [Test] public void ADownedPilot_OnTheirOwnUplinkStep_TakesTheNode_ButBanksNothing()
         {
-            var c = Fresh(); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;
+            var c = Fresh(); ToOp1Uplink(c); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;   // GDD-D210: op 1's Uplink step
             var res = Res(s, 100, 0); res.CrateItem = 3;
             Assert.AreEqual(OpAfter.CityMap, OpFlow.Extracted(c, s, res, false, out var note));
             Assert.IsTrue(c.Progress.IsDone(1), "the team extracted: the node is this pilot's too"); Assert.IsFalse(c.Progress.InOp);

@@ -44,11 +44,12 @@ namespace Metr0niks.Core
         /// Reinforced and Scrap storm on every kind; Heat wave never where the furnace draft already gives the same.
         public static bool Fits(Condition c, StepKind kind, MissionFacts f) => c != Condition.HeatWave || !f.FurnaceDraft;
 
-        /// The twists only on an Uplink raid; Wave 4 elsewhere only with an overpass deck in band 3 to land on.
+        /// The twists only on an Uplink raid; Wave 4 elsewhere only with an overpass deck in band 3 to land on. A Liberation (op 1's First Light,
+        /// GDD-D210) draws none (GF-6: the first mission teaches the plain rules).
         public static bool Fits(Twist t, StepKind kind, MissionFacts f) => kind == StepKind.Uplink && t != Twist.None && (t != Twist.Wave5Elsewhere || f.Deck);
 
         /// A Convoy or a Sabotage has no waves: Scrap storm there is only its scrap (GDD-D185 (2)). The splash and the Esc menu read this.
-        public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink;
+        public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink || kind == StepKind.Liberation;   // GDD-D208: a Liberation is five waves
 
         /// The facts the op table alone gives (no district built): spans and a deck as the Undercity has them, the furnace draft where the op's
         /// rule is the draft and the mission is not a Convoy (RaidSpec.FurnaceDraftOn). Hardlight passes measured facts instead (OpFlow.Facts).

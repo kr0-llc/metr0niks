@@ -94,7 +94,7 @@ namespace Hardlight.Runtime
             if (Campaign == null || DevClimb) return OpStamp.None;
             var p = Campaign.Progress; if (p == null) return OpStamp.None;
             if (p.InOp) return Campaign.AtRestStop ? OpStamp.None : OpFlow.Current(Campaign);
-            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
+            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = Ops.Get(Ops.FirstLight).Route[0], Alert = Ops.Get(Ops.FirstLight).Alert };   // GDD-D210: First Light, the Liberation
             return OpStamp.None;
         }
 
@@ -119,10 +119,15 @@ namespace Hardlight.Runtime
         /// report's +N), 0 when no meter took it.</summary>
         public int BankCrackdown(Hardlight.Sim.Raid raid)
         {
+            LastCrackReset = false;
             if (Campaign == null || raid == null) return 0;
-            return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts) ? raid.CrackdownGained : 0;
+            bool set = Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts, raid.CrackdownResets);   // GDD-D208 (EX-5/GF-5): a LIBERATED extract resets the op's meter
+            LastCrackReset = set && raid.CrackdownResets && RaidOp.IsOp;
+            return set ? raid.CrackdownGained : 0;
         }
         void BankCrackdown() => BankCrackdown(run != null ? run.Raid : null);
+        /// <summary>The last BankCrackdown reset this pilot's own op meter (a LIBERATED extract of this pilot's op; the report's CRACKDOWN RESET stamp, GF-3).</summary>
+        public bool LastCrackReset { get; private set; }
 
         /// <summary>GDD-D158 round 4 (EX-1, EX-2): applies the host's recorded result of this pilot's last raid in the room (OpFlow.RoomEnd) to
         /// the in-raid mark a drop or a crash left, saves, and says so. False when it did not match this pilot's mark.</summary>

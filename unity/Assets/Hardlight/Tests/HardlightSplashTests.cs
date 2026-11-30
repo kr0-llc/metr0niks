@@ -129,7 +129,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheOpLine_MatchesTheArtPackagesWords()
         {
-            Assert.AreEqual(Seq("underpass").Op, DropSplash.OpLine(Step(1, 0)));
+            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", DropSplash.OpLine(Step(1, 0)), "GDD-D210: the underpass package still letters its Uplink words (OP 1 · FIRST LIGHT · UPLINK RAID) until its art round");
             Assert.AreEqual(Seq("smelter-row").Op, DropSplash.OpLine(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").Op, DropSplash.OpLine(Step(2, 2)));
         }
@@ -137,7 +137,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheDropButton_NamesTheMissionType()
         {
-            Assert.AreEqual(Seq("underpass").DropButton, SplashWords.DropButton(Step(1, 0)));
+            Assert.AreEqual("DROP IN · LIBERATION", SplashWords.DropButton(Step(1, 0)), "GDD-D210: First Light");
+            Assert.AreEqual(Seq("underpass").DropButton, SplashWords.DropButton(Step(1, 2)), "the Undercity's Uplink raid");
             Assert.AreEqual(Seq("smelter-row").DropButton, SplashWords.DropButton(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").DropButton, SplashWords.DropButton(Step(2, 2)));
             Assert.AreEqual("DROP IN", SplashWords.DropButton(OpStamp.None), "outside an op");
@@ -149,6 +150,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Seq("smelter-row").Job, SplashWords.Job(StepKind.Convoy));
             Assert.AreEqual(Seq("freight-yard").Job, SplashWords.Job(StepKind.Strike));
             Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line");
+            Assert.AreEqual(SplashWords.Liberation, SplashWords.Job(StepKind.Liberation), "GDD-D208: a Liberation names its zone, no boss");
         }
 
         // GDD-D185 (6): each card shows its modifier's name and its line; the contract's header carries the pay
@@ -181,7 +183,8 @@ namespace Hardlight.Tests
             try
             {
                 var plan = LevelPlan.For(3, 2);
-                s.Fill(Step(1, 0), 3, plan); Assert.IsTrue(s.TwistShown, "an Uplink raid");
+                s.Fill(Step(1, 2), 3, plan); Assert.IsTrue(s.TwistShown, "an Uplink raid");
+                s.Fill(Step(1, 0), 3, plan); Assert.IsFalse(s.TwistShown, "First Light, a Liberation, has no twist (GF-6)");
                 s.Fill(Step(2, 0), 3, plan); Assert.IsFalse(s.TwistShown, "a Convoy has no twist");
                 s.Fill(Step(2, 2), 3, plan); Assert.IsFalse(s.TwistShown, "a Sabotage has no twist");
                 s.Fill(OpStamp.None, 3, plan); Assert.IsTrue(s.TwistShown, "no op: the climb's Uplink raid");
@@ -246,7 +249,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(StepKind.Uplink, foundry.Kind);
             Assert.AreEqual(BossKind.Warden, SplashWords.UplinkBoss(null, OpFlow.SpecFor(foundry)));
             StringAssert.Contains("Warden", SplashWords.Job(foundry.Kind, SplashWords.UplinkBoss(null, OpFlow.SpecFor(foundry))));
-            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(null, OpFlow.SpecFor(Step(1, 0))), "First Light: the Juggernaut");
+            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(null, OpFlow.SpecFor(Step(1, 2))), "the Undercity's Uplink raid: the Juggernaut");
         }
 
         [Test]

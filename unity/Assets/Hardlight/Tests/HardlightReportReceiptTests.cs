@@ -356,8 +356,36 @@ namespace Hardlight.Tests
         [Test]
         public void AnOpUplinkDeath_KeepsTheWaveInTheLostLine()
         {
-            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Uplink, Alert = 1 }, 0, 50);
-            StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP LOST · BACK TO STEP 1 UPLINK", d.reached);   // GDD-D158
+            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 2, Step = 4, Kind = StepKind.Uplink, Alert = 2 }, 0, 50);   // GDD-D210: op 1 starts with First Light, so op 2's Uplink
+            StringAssert.Contains("(wave 4)", d.lost); StringAssert.StartsWith("OP LOST · BACK TO STEP 1 CONVOY", d.reached);   // GDD-D158
+        }
+
+        // GDD-D208 (EX-5/GF-5), game-feel 2026-11-30 GF-3: a LIBERATED extract's Crackdown reset reads as a reward on the report
+        [Test]
+        public void ALiberationExtract_StampsCrackdownReset_FromItsTierToZero()
+        {
+            Assert.AreEqual("CRACKDOWN RESET", ReportScreen.CrackResetWords);
+            Assert.AreEqual("TIER " + HlTune.CrackTierOf(3000) + " -> 0", ReportScreen.CrackResetTierLine(3000));
+            Assert.AreEqual("TIER 0 -> 0", ReportScreen.CrackResetTierLine(0));
+        }
+
+        [Test]
+        public void TheResetStamp_ShowsOnlyForABankedLivingResettingExtract()
+        {
+            Assert.IsTrue(ReportScreen.CrackResetShown(true, true));
+            Assert.IsFalse(ReportScreen.CrackResetShown(false, true), "a dev raid banks nothing");
+            Assert.IsFalse(ReportScreen.CrackResetShown(true, false), "this pilot's meter took no reset (another op, any other end)");
+        }
+
+        // GDD-D210 (review M1): a lost op 1 Uplink raid restarts at that step: the report loses the mission, never the op or its route
+        [Test]
+        public void ALostOp1Uplink_ReadsAsALostMission_NotALostOp()
+        {
+            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 2, 50, HlTune.CrackTierAt(2) + 5);
+            Assert.AreEqual("UPLINK RAID LOST · RETRY THE UPLINK", d.reached);
+            StringAssert.DoesNotContain("OP LOST", d.reached); StringAssert.DoesNotContain("the op's route", d.lost);
+            StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
+            StringAssert.Contains("the op's route", d.kept);
         }
 
         [Test]

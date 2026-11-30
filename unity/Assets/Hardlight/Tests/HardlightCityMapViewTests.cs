@@ -296,10 +296,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheCardOfFirstLight_ReadsFirstLight_WithOneChip_AndNoStandInNote()
+        public void TheCardOfOp1_ReadsTheUndercity_WithThreeChips_AndNoStandInNote()   // GDD-D210: Liberation, ?, Uplink
         {
             Open(Fresh());
-            Assert.AreEqual("FIRST LIGHT", map.Title.text); Assert.AreEqual(1, map.ChipCount);
+            Assert.AreEqual("UNDERCITY", map.Title.text); Assert.AreEqual(3, map.ChipCount);
             Assert.AreEqual("", map.Note.text, "op 1 plays as itself");
         }
 

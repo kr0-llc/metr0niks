@@ -183,7 +183,7 @@ namespace Metr0niks.Core.Tests
                     Assert.IsTrue(repair, $"op {op} run {run}");
                 }
             }
-            Assert.AreEqual(2, StopSteps(Route(2)).Count); Assert.AreEqual(0, StopSteps(Route(1)).Count);
+            Assert.AreEqual(2, StopSteps(Route(2)).Count); Assert.AreEqual(1, StopSteps(Route(1)).Count, "GDD-D210: op 1 has one stop, the normal random draw");
             for (int op = 2; op <= Ops.Count; op++) Assert.AreEqual(2, Stops.CountOn(Route(op)), "every op past First Light has two stops today");
         }
 
@@ -213,7 +213,7 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void ASweep_CountsARun()
         {
-            var c = Fresh(); Assert.IsNull(c.StartOp(1, 5)); Assert.IsNull(Extract(c)); Assert.IsTrue(c.Progress.IsDone(1));
+            var c = Fresh(); Assert.IsNull(c.StartOp(1, 5)); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop()); Assert.IsNull(Extract(c)); Assert.IsTrue(c.Progress.IsDone(1));   // GDD-D210: Liberation, ?, Uplink
             Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep); Assert.AreEqual(2, c.Progress.Run);
         }
 
