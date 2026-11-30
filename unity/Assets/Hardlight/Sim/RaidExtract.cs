@@ -122,7 +122,7 @@ namespace Hardlight.Sim
         public int InsideCount() { int n = 0; foreach (var q in Mechs) if (InZone(q)) n++; return n; }
 
         // Wave 5's boss and Elite drop on the point itself.
-        bool atPoint() => Phase == ExtractPhase.Boss && Wave == Rules.Waves.Length;
+        bool atPoint() => Phase == ExtractPhase.Boss && Row == Rules.Waves.Length;
 
         // GDD-D105: where wave 5's boss (or the Elite in its slot) lands: never on the terminal. LandFromNode out from it on the side away from
         // the activating mech (no activator, as after a dev jump: the living mech nearest the terminal; standing on the terminal: away from its
@@ -173,14 +173,14 @@ namespace Hardlight.Sim
             {
                 if (Tick == PhaseTick) return;   // it opened this tick: the timers start on the next
                 updateActivation(dt, inputs);
-                if (Phase == ExtractPhase.Approach) approachTrickle(dt);
+                if (Phase == ExtractPhase.Approach) { if (Responses) updateDirector(); else approachTrickle(dt); }   // GDD-D229: the Uplink director in the approach trickle's slot
             }
             else if (Phase == ExtractPhase.Boss)
             {
                 if (Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
                 if (Tick == BossLandAt) Emit(HlEv.ChargeStart, 0, 1, ExtractX, ExtractY, ExtractZ);   // GDD-D116: the boss is down, the charge starts (B 1: the landing)
                 if (Tick > PhaseTick && (BossLandAt < 0 || Tick > BossLandAt)) chargeStep(dt);   // GDD-D112, D116: the zone charges alongside the boss from its landing and holds at 100% until it dies
-                if (HlTune.TrickleDuringCharge && TrickleFrom < 0 && w5Anchor >= 0 && Queue.Count == 0 && Wave == Rules.Waves.Length) TrickleFrom = Tick;   // GDD-D120: wave 5's list is spent
+                if (HlTune.TrickleDuringCharge && TrickleFrom < 0 && w5Anchor >= 0 && Queue.Count == 0 && Row == Rules.Waves.Length) TrickleFrom = Tick;   // GDD-D120: wave 5's list is spent
                 if (TrickleFrom >= 0) chargeTrickle();
             }
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
@@ -201,12 +201,13 @@ namespace Hardlight.Sim
         }
 
         // GDD-D209 (1): an Uplink raid with splice responses lights its terminal at the drop (locked while relays are needed): the relays show, the
-        // trail runs from the insertion through them (in the shortest whole walk) to the terminal, and the approach trickle starts ApproachGrace
-        // (10 s) after the drop. A dev jump back to a roster after it keeps the terminal lit: no second trail.
+        // trail runs from the insertion through them (in the shortest whole walk) to the terminal. GDD-D228, D229: no roster lands; the stream starts
+        // (RaidDirector) and the raid is at stage 1. A dev jump back after it keeps the terminal lit: no second trail.
         bool uplinkOpened;
         void openUplink()
         {
-            if (!uplinkOpened) { uplinkOpened = true; openExtract(); return; }
+            Breather = 0;
+            if (!uplinkOpened) { uplinkOpened = true; UplinkStage = Math.Max(1, UplinkStage); openExtract(); startStream(); return; }
             Phase = ExtractPhase.Approach; PhaseTick = Tick;
         }
 
@@ -284,11 +285,12 @@ namespace Hardlight.Sim
             foreach (var m in Mechs) m.ActivateT = 0;
             TerminalHoldT = 0; TerminalHoldBy = -1;
             TrickleFrom = -1; trickleStep = 0;
-            recallTrickle();
+            recallTrickle();     // GDD-D228 (4): the stream's units lift off with the rest of the trickle
+            stopStream();        // GDD-D229 (9): the stream stops and its credits clear
             relaysActivated();   // GDD-D167 (AH-5): the relay sites go quiet and call nothing more
             cancelResponses();   // GDD-D209 (EX-4): every splice response not landed yet is cancelled (the living count inside wave 5's cap)
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
-            beginWave(Rules.Waves.Length);
+            beginWave(Rules.Waves.Length);   // GDD-D228 (2): in an Uplink raid the boss stage (beginBossStage), no wave
             stageLanding();
         }
 

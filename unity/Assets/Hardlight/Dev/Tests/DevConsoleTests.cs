@@ -91,18 +91,18 @@ namespace Hardlight.Tests.Dev
         {
             var r = NewRaid(); Step(r, 200); Assert.Greater(r.Enemies.Count, 0, "wave 1 is on the field");
             StringAssert.StartsWith("wave 3", Console(r).Run("wave 3"));
-            Assert.AreEqual(3, r.Wave); Assert.AreEqual(0, r.Enemies.Count); Assert.Greater(r.Queue.Count, 0, "wave 3's queue is loaded");
+            Assert.AreEqual(3, r.Row); Assert.AreEqual(0, r.Enemies.Count); Assert.Greater(r.Queue.Count, 0, "wave 3's queue is loaded");
             Step(r, 5); Assert.Greater(r.Enemies.Count, 0, "and it starts dropping in");
         }
         [Test] public void Wave_PastTheLastStopsAtTheLast()   // GDD-D102: no Overtime wave
         {
             var r = NewRaid(); Console(r).Run("wave 6");
-            Assert.AreEqual(r.Rules.Waves.Length, r.Wave);
+            Assert.AreEqual(r.Rules.Waves.Length, r.Row);
         }
         [Test] public void Wave_OutOfAPromptStopsTheChoosePrompt()
         {
             var r = NewRaid(); r.Choosing = true; Console(r).Run("wave 2");
-            Assert.IsFalse(r.Choosing); Assert.AreEqual(2, r.Wave);
+            Assert.IsFalse(r.Choosing); Assert.AreEqual(2, r.Row);
         }
         [Test] public void RScrap_SetsTheRaidWallet() { var r = NewRaid(); Console(r).Run("rscrap 345"); Assert.AreEqual(345, r.Mechs[0].Scrap); }
         [Test] public void Bandwidth_SetsAndClampsTheMeter()
@@ -401,7 +401,7 @@ namespace Hardlight.Tests.Dev
         {
             var r = NewRaid(); Step(r, 50); var json = Console(r).Run("log state");
             Assert.IsFalse(json.Contains("\n")); var o = JsonUtility.FromJson<StateProbe>(json);
-            Assert.AreEqual(r.Tick, o.tick); Assert.AreEqual(r.Wave, o.wave); Assert.AreEqual(r.LevelNo, o.level);
+            Assert.AreEqual(r.Tick, o.tick); Assert.AreEqual(r.Row, o.wave); Assert.AreEqual(r.LevelNo, o.level);
             StringAssert.Contains("\"armor\":", json); StringAssert.Contains("\"flags\":", json);
         }
         [System.Serializable] class StateProbe { public int tick, wave, level; }
@@ -712,7 +712,7 @@ namespace Hardlight.Tests.Dev
         {
             var r = HlRunner.BuildRaid(RaidSpec.Liberation(1), 4, null, 1, null, null, null);
             r.DevJumpWave(4);
-            Assert.AreEqual(4, r.Wave); Assert.AreEqual(3, r.LibWavesEnded); Assert.AreEqual(0.6f, r.LibFill, 1e-5f); Assert.AreEqual(ExtractPhase.Waves, r.Phase);
+            Assert.AreEqual(4, r.Row); Assert.AreEqual(3, r.LibWavesEnded); Assert.AreEqual(0.6f, r.LibFill, 1e-5f); Assert.AreEqual(ExtractPhase.Waves, r.Phase);
         }
 
         [Test] public void Stop_IsRegisteredOffInCoopAndRefusesOutsideAConvoy()
@@ -939,7 +939,7 @@ namespace Hardlight.Tests.Dev
         {
             var r = NewRaid(); Step(r, 10);
             r.Step(new[] { Idle(r).WithDev(DevOps.Set, DevOps.Wave, 3) });
-            Assert.AreEqual(3, r.Wave);
+            Assert.AreEqual(3, r.Row);
         }
 
         [Test] public void SpawnArg_PacksKindEliteAndCount()
@@ -1049,7 +1049,7 @@ namespace Hardlight.Tests.Dev
             var s = DevScenario.Parse("{\"wave\":3,\"bandwidth\":88,\"rscrap\":40,\"loadout\":\"tank\",\"hand\":[5,4,1],\"flags\":{\"god\":true,\"infinite\":[\"heat\"]},\"spawns\":[\"sniper 2 ahead 40\"]}");
             var log = s.Apply(c);
             r.WavesOn = true;
-            Assert.AreEqual(3, r.Wave); Assert.AreEqual(88f, r.Mechs[0].Bw.Value); Assert.AreEqual(40, r.Mechs[0].Scrap);
+            Assert.AreEqual(3, r.Row); Assert.AreEqual(88f, r.Mechs[0].Bw.Value); Assert.AreEqual(40, r.Mechs[0].Scrap);
             Assert.AreEqual("slag", r.Mechs[0].Loadout.Fitted[(int)Slot.Core]); CollectionAssert.AreEqual(new byte[] { 5, 4, 1 }, r.Mechs[0].Loadout.Hand);
             Assert.IsTrue(r.Dev.God); Assert.IsTrue(r.Dev.InfHeat);
             Assert.AreEqual(2, r.Enemies.FindAll(e => e.Kind == EnemyKind.Sniper).Count, log);

@@ -284,7 +284,7 @@ namespace Hardlight.Sim
             v.Cracked = true; v.CrackedTick = Tick; v.CrackedBy = by; v.HoldTicks = 0; v.HoldBy = -1;
             vaultsTouched = true;
             VaultBreaches++; LastBreachTick = Tick; LastBreachVault = v.Index; LastBreachBy = by;
-            if (by >= 0 && by < Mechs.Count) Stats.At(by, Wave).Vaults++;
+            if (by >= 0 && by < Mechs.Count) Stats.At(by, Row).Vaults++;
             int intact = 0; foreach (int c in v.Cams) if (!cameras[c].Broken) intact++;
             CrackdownNoise(VaultTune.NoiseBase + VaultTune.NoisePerCam * intact);
             capBumpUntil = Tick + Ticks(VaultTune.CapBonusTime);   // refreshed, never stacked

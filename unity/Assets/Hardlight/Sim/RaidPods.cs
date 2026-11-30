@@ -35,7 +35,7 @@ namespace Hardlight.Sim
         void updatePods(float dt)
         {
             // a pod due after the wave clears never drops (the queue is empty and nobody is alive, or the prompt is open)
-            if (!Choosing && Breather <= 0 && !Done && Wave > 0)
+            if (!Choosing && Breather <= 0 && !Done && Row > 0)
                 while (podAt.Count > 0 && WaveT >= podAt[0]) { podAt.RemoveAt(0); dropPod(); }
             if (Breather > 0 || Choosing || Done) podAt.Clear();
             for (int i = Pods.Count - 1; i >= 0; i--)
@@ -93,7 +93,7 @@ namespace Hardlight.Sim
                     if (!Nav.Alive[n] || !nodeClearOfMechs(n)) continue;
                     float path = Nav.PathMetres(Flow, n);
                     if (path < HlTune.PodPathLo || path > HlTune.PodPathHi) continue;
-                    if (pass < 2 && !InBand(BandOf(Wave), n)) continue;
+                    if (pass < 2 && !InBand(BandOf(Row), n)) continue;
                     if (pass == 0)
                     {
                         bool seen = false;
@@ -122,7 +122,7 @@ namespace Hardlight.Sim
                 q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime);
             }
             if (o.TruckShare > 0 && Truck != null) repairTruck(o.TruckShare);
-            PodsTakenByMechs++; Stats.At(q.Idx, Wave).PodsTaken++;
+            PodsTakenByMechs++; Stats.At(q.Idx, Row).PodsTaken++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
 
@@ -133,7 +133,7 @@ namespace Hardlight.Sim
             if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * HlTune.EnemyPodHeal);
             else e.Overclocked = true;
             e.PodId = -1; PodsStolen++;
-            var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Wave).PodsStolen++;
+            var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Row).PodsStolen++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, -1 - e.Id);
         }
 
@@ -199,7 +199,7 @@ namespace Hardlight.Sim
         {
             ContractDone = true;
             int pay = LevelPlan.Pay(Rules, LevelNo);
-            foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; }
+            foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Row).ScrapContract += pay; }
             Emit(HlEv.ContractDone, pay);
         }
 

@@ -284,6 +284,9 @@ namespace Hardlight.Sim
         TutBeat,         // a beat starts or its hint ladder steps: A the beat (TutStep: 1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E), B the hint step (0 the start, 1 at 15 s: the line again, 2 at 30 s: the plain line, 3 at 45 s: the ease); X..Z the beat's target (the mark, the drones' drop, the walker's, the box); V seconds into the beat
         TutTick,         // a beat's part done or missed: A the beat; B 1 a jet, 2 a dash (JET AND DASH), the drones down (SHOOT), 0 a Miss (HEAVY: Dz33's count, V its seconds), 2 a walker replaced (HEAVY), 1 the hold began, 2 the box spliced (HOLD E: X..Z the box, the lamps turn Krew pink, the cameras show)
         TutDone,         // the beats are over: A 0 done (the box spliced), 1 skipped (SKIP TRAINING); X..Z the zone's centre. The game marks Opening.Trained
+        // ---- the Uplink director (GDD-D229, RaidDirector); appended, never renumber
+        StreamGroup,     // a stream group lands (its units' EnemySpawn events follow in ring order): A the card's EnemyKind (an Elite walker: Walker with Y2 1), B units; X..Z the spot (Y its floor); V credits left after it; X2 the target pilot; Y2 1 an Elite group; Z2 1 the alert-1 opener (2 drones in sight of the insertion)
+        StreamHold,      // a splice response holds the stream off a pilot (A the pilot, B 1 the hold starts at the splice / 0 it ends: the response is down or away, or HoldMax ran out); X..Z the pilot
     }
 
     public struct HlEvent

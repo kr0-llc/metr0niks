@@ -14,7 +14,7 @@ namespace Hardlight.Sim
         {
             if (packLeft <= 0)
             {
-                int n = pickSpawn(BandOf(Wave), true);
+                int n = pickSpawn(BandOf(Row), true);
                 if (n < 0) return;
                 packLeft = 1; packIdx = 0;
                 foreach (var k in Queue) { if (k == 4) packLeft++; else break; }

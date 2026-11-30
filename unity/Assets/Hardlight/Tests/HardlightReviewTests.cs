@@ -98,7 +98,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
             m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true, Worth = 1 });
-            r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
+            r.Breather = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; r.Queue.Clear();   // GDD-D228: the boss stage, not wave 5
             Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(12, r.Banked); Assert.AreEqual(1, r.CubesLost);
@@ -133,9 +133,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void FirstWave_DropsInSightOfTheInsertion()
+        public void FirstWave_DropsInSightOfTheInsertion()   // GDD-D228: a raid that counts waves (an Uplink raid has no wave 1; its opener is HardlightUplinkDirectorTests')
         {
-            var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
+            var r = new Raid(HlTune.Seed, 1, false); var m = r.Mechs[0];
             for (int k = 0; k < 20; k++)
             {
                 int n = r.pickSpawn(1, true);

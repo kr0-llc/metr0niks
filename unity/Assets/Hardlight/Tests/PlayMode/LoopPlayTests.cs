@@ -52,7 +52,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Phase.Raid, game.Phase);
             Assert.IsTrue(game.Campaign.Save.InRaid);
             yield return null;
-            var r = run.Raid; r.Mechs[0].Scrap = 30; r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
+            var r = run.Raid; r.Mechs[0].Scrap = 30; r.Enemies.Clear(); r.Queue.Clear(); r.UplinkStage = RulesProfile.Default.Waves.Length; r.Breather = 0;   // GDD-D228: the boss stage
             run.StepTicks(1);
             Assert.IsTrue(r.Choosing);
             var m = r.Mechs[0];

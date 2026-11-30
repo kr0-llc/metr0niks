@@ -274,7 +274,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                var r = rig.Raid; r.Wave = 5; r.Phase = ExtractPhase.Boss;
+                var r = rig.Raid; r.UplinkStage = 5; r.Phase = ExtractPhase.Boss;
                 r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = r.Mechs[0].X, Z = r.Mechs[0].Z + 40, R = 4, H = 12 });
                 rig.Tick();
                 Assert.IsNull(rig.Hud.WaveText, "the top line hides while the bar carries the beat");
@@ -372,7 +372,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheWaveLine_CountsWaves1To4_AndSaysNothingAtTheFifth()
         {
-            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Wave = 0;
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, 1); r.Wave = 0;   // GDD-D228: a raid that counts waves (an Uplink raid has none: HardlightUplinkNoWaveWordsTests)
             Assert.AreEqual("GET READY", HudText.WaveLine(r, 0));
             for (int w = 1; w <= 4; w++) { r.Wave = w; Assert.AreEqual($"WAVE {w}/4 · 7 LEFT", HudText.WaveLine(r, 7)); }
             r.Wave = 5; Assert.IsNull(HudText.WaveLine(r, 3), "no WAVE 5/5");

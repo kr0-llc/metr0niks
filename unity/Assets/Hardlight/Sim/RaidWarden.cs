@@ -58,7 +58,7 @@ namespace Hardlight.Sim
         public readonly List<WardenShell> WardenShells = new List<WardenShell>();
 
         /// <summary>GDD-D133: this wave's boss slot holds the Warden (the switch is on).</summary>
-        public bool WardenWave => WaveTable.BossOf(Rules, Wave, LevelNo, out var k) && k == BossKind.Warden;
+        public bool WardenWave => WaveTable.BossOf(Rules, Row, LevelNo, out var k) && k == BossKind.Warden;
 
         // ---- body frame (DetMath): forward f = (sin h, cos h), right = (cos h, -sin h)
 
@@ -234,7 +234,7 @@ namespace Hardlight.Sim
             float spd = HlWarden.Speed * Math.Max(0f, 1f - HlWarden.LegSlow * s.LegsBroken) * fw;
             if (spd <= 0f) return;
             float nx = w.X + fx * spd * dt, nz = w.Z + fz * spd * dt;
-            if (Wave == Rules.Waves.Length)
+            if (Row == Rules.Waves.Length)
             {   // the Uplink's clear disc: never step further out past its rim
                 float disc = Math.Max(0f, ZoneFull - HlWarden.DiscInset);
                 float n2 = Dist2(nx, nz, ExtractX, ExtractZ), c2 = Dist2(w.X, w.Z, ExtractX, ExtractZ);

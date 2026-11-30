@@ -85,7 +85,7 @@ namespace Hardlight.Runtime
             if (raidT > 3f) ms.Add(Time.unscaledDeltaTime * 1000f);       // the first 3 s are load and shader warm-up, budgeted apart
             if (!shadersDone && raidT > 5f) { shadersDone = true; CheckShaders(); }
             if (raid.Tick >= 3600 && rep.hashAtTick3600.Length == 0) { rep.hashTick = raid.Tick; rep.hashAtTick3600 = raid.StateHash().ToString(); }
-            rep.ticks = raid.Tick; rep.wave = raid.Wave; rep.raidState = raid.State.ToString();
+            rep.ticks = raid.Tick; rep.wave = raid.Row; rep.raidState = raid.State.ToString();
             if (raidT >= raidSecs) Finish("");
             else if (game.Phase != Phase.Raid) Finish("the raid ended early (" + raid.State + ") at " + raidT.ToString("0") + " s");
         }

@@ -299,7 +299,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheWaveReadout_SaysNothingOnTheLastWavesClearTick()
         {
-            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, 1);   // GDD-D228: a raid that counts waves (an Uplink raid has none)
             r.Wave = 4; r.Phase = ExtractPhase.Waves; r.Queue.Clear();
             Assert.AreEqual("WAVE 4/4 · 2 LEFT", HudText.WaveLine(r, 2), "still counts while some are left");
             Assert.IsNull(HudText.WaveLine(r, 0), "no WAVE 4/4 · 0 LEFT");

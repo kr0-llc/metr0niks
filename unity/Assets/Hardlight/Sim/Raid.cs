@@ -170,7 +170,15 @@ namespace Hardlight.Sim
         public bool WavesOn = true;
 
         // waves
-        public int Wave;
+        public int Wave;                                       // the wave in play (Liberation, a one-wave raid); GDD-D228: always 0 in an Uplink raid with splice responses
+        /// <summary>GDD-D228: how far an Uplink raid with splice responses has got, in place of a wave: 0 before the drop, 1 the drop to the first
+        /// splice, 2 and 3 after the first and second splices (k + 1 after splice k), 4 after the third (the road and the hack), 5 the boss (from
+        /// the activation). It indexes the stats and the roster tables as the wave did; no counter shows it. Always 0 in any other raid.</summary>
+        public int UplinkStage { get; set; }
+        /// <summary>The row the stats and the roster tables read: the Uplink stage in an Uplink raid with splice responses, else the wave.</summary>
+        public int Row => Responses ? UplinkStage : Wave;
+        /// <summary>The boss stage of an Uplink raid (from the activation), or the last wave of any other.</summary>
+        public bool LastRow => Row == Rules.Waves.Length;
         public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
         public readonly List<byte> Held = new List<byte>();    // GDD-D155: wave 4's later groups, behind the live one (groups split by 255)
         public float LullT;                                    // GDD-D155: seconds to the next held group (0 none running)
@@ -245,10 +253,10 @@ namespace Hardlight.Sim
                 for (int k = 0; k < hist; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
                 Mechs.Add(m);
             }
-            District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
-            District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Wave).Blocks += n; };
+            District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Row); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
+            District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Row).Blocks += n; };
             District.OnBreak += c => propChunk(c.Id, c.LastBy);   // GDD-D135: a chunk's boards fall with it
-            District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
+            District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Row).Spans++; };
             District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
@@ -315,7 +323,7 @@ namespace Hardlight.Sim
                 if (p.Overclock <= 0)
                 {   // GDD-D107: back to normal speed and damage. GDD-D189: the taker overheats now (heat 100, the usual lockout, x OverclockEndLockMul); B 1 marks it forced
                     Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);
-                    p.Heat = 100; p.Over = Rules.HeatLockout * Rules.OverclockEndLockMul; Stats.At(p.Idx, Wave).Overheats++;
+                    p.Heat = 100; p.Over = Rules.HeatLockout * Rules.OverclockEndLockMul; Stats.At(p.Idx, Row).Overheats++;
                     Emit(HlEv.Overheat, p.Idx, 1, p.X, p.Y, p.Z);
                 }
             }
@@ -430,14 +438,14 @@ namespace Hardlight.Sim
         {
             if (p.Overclock > 0) return;   // GDD-D189: an Overclock builds no heat at all (the gun, heavy, dash, jet, items, ticks, the Heat wave)
             p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul);
-            if (p.Heat >= 100 && p.Over <= 0) { p.Over = Rules.HeatLockout; Stats.At(p.Idx, Wave).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
+            if (p.Heat >= 100 && p.Over <= 0) { p.Over = Rules.HeatLockout; Stats.At(p.Idx, Row).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
         }
 
         void setCombo(Mech p, int n)
         {
             if (p.Combo == n) return;
             p.Combo = n;
-            var st = Stats.At(p.Idx, Wave); if (n > st.BestCombo) st.BestCombo = n;
+            var st = Stats.At(p.Idx, Row); if (n > st.BestCombo) st.BestCombo = n;
             Emit(HlEv.Combo, p.Idx, n);
         }
 
@@ -448,7 +456,7 @@ namespace Hardlight.Sim
             q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
             float took = Math.Min(dmg, q.Armor);
-            q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Wave).Taken += took;
+            q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Row).Taken += took;
             Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);
             if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; winchDrop(q, 4); Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }   // GDD-D168 (EX-3): the cable lets go
         }
@@ -661,13 +669,24 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
-            if (Responses && n < Rules.Waves.Length) { beginResponse(n, false); return; }   // GDD-D209: an Uplink raid's rosters before the boss are splice responses (RaidRelays)
+            if (Responses) { if (n < Rules.Waves.Length) beginResponse(n, false); else beginBossStage(); return; }   // GDD-D209, D228: an Uplink raid's rosters are splice responses (RaidRelays) and the boss's adds, never a wave
             Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); Held.Clear(); LullT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0; foreach (var m in Mechs) m.PackCalls = 0;
             w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
             rosterInto(n);
             WaveQuota = Unlanded;   // GDD-D171: the quota counts the Crackdown extras too
             planPods(n);
             Emit(HlEv.WaveStart, n);
+        }
+
+        // GDD-D228 (2): the boss stage starts at the hack (RaidExtract.activate): the boss and its adds (the last row of the table) join the drop list,
+        // released by wave5Release in groups under the adds' cap. No wave index, no WaveStart.
+        void beginBossStage()
+        {
+            int n = Rules.Waves.Length;
+            UplinkStage = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); Held.Clear(); LullT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0; foreach (var m in Mechs) m.PackCalls = 0;
+            w5Anchor = -1; w5Group = -1; w5Left = 0;
+            rosterInto(n);
+            planPods(n);
         }
 
         // Wave n's drop list joins the queue (wave 4's later groups, behind the live one, join Held).
@@ -717,11 +736,12 @@ namespace Hardlight.Sim
         void updateWave(float dt)
         {
             if (Done) { if ((ExitT -= dt) <= 0) extract(); return; }
-            if (Responses && Phase == ExtractPhase.Waves && Wave < Rules.Waves.Length) openUplink();   // GDD-D209: the terminal lights (locked) at the drop (RaidExtract)
-            if (Breather > 0) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }
+            if (Responses && Phase == ExtractPhase.Waves && Row < Rules.Waves.Length) openUplink();   // GDD-D209: the terminal lights (locked) at the drop (RaidExtract)
+            if (Breather > 0 && !Responses) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }   // GDD-D228: an Uplink raid lands no roster at the drop (the stream starts at openUplink)
             if (Choosing || Phase == ExtractPhase.Approach) { if (Responses && !Choosing) updateResponses(dt); return; }   // GDD-D101: wave 5 waits for the activation; GDD-D209: the splice responses land meanwhile
-            WaveT += dt; Stats.At(0, Wave).Time += dt;
+            WaveT += dt; Stats.At(0, Row).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;   // the trickle, patrols, called and response drones are not the wave (GDD-D155)
+            int row = Row;
             if (KillWave && WaveKills >= WaveQuota && (alive > 0 || Unlanded > 0))
             {
                 // GDD-D171: the count is met. Nothing more of this wave lands; its units still up spill over and keep hunting (they no longer hold a wave).
@@ -729,7 +749,7 @@ namespace Hardlight.Sim
                 foreach (var e in Enemies) if (isWaveUnit(e)) e.Spill = true;
                 alive = 0;
             }
-            if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
+            if (Queue.Count > 0 && row == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
             {
                 wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
                 // GDD-D120: the cap makes the queue wait for kills, and the old straggler rule only ran once the queue was empty. A minor that stays out of reach of every mech would hold the
@@ -759,10 +779,11 @@ namespace Hardlight.Sim
             else if (alive == 0)
             {
                 if (FinalClear) return;                                                          // wave 5 is clear and the zone is charging: nothing more to drop
-                Emit(HlEv.WaveCleared, Wave);
-                if (Wave == Rules.Waves.Length && Phase == ExtractPhase.Waves) beginChoose();   // a raid with no wave before its last (one-wave rules): no point to reach
-                else if (Wave == Rules.Waves.Length) { FinalClear = true; if (Phase == ExtractPhase.Boss) startCharge(); }   // GDD-D101: no boss or Elite fell this wave: the charge starts on the clear
-                else if (Wave == Rules.Waves.Length - 1) openExtract();                           // GDD-D101: wave 4 is clear, the point lights (the revive check runs first)
+                if (!Responses) Emit(HlEv.WaveCleared, Wave);                                   // GDD-D228: an Uplink raid clears no wave (its boss stage ends quietly)
+                if (row == Rules.Waves.Length && Phase == ExtractPhase.Waves) beginChoose();   // a raid with no wave before its last (one-wave rules): no point to reach
+                else if (row == Rules.Waves.Length) { FinalClear = true; if (Phase == ExtractPhase.Boss) startCharge(); }   // GDD-D101: no boss or Elite fell this wave: the charge starts on the clear
+                else if (Responses) return;                                                      // GDD-D228: nothing between the boss stage's rows to clear
+                else if (row == Rules.Waves.Length - 1) openExtract();                           // GDD-D101: wave 4 is clear, the point lights (the revive check runs first)
                 else { reviveCheck(); Breather = Rules.WaveBreather; }                             // G: a down partner comes back at the clear of waves 1 to 3
             }
             else if ((KillWave ? Math.Min(alive, KillsLeft) : alive) <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
@@ -810,7 +831,7 @@ namespace Hardlight.Sim
             foreach (var q in Mechs) if (!q.Dead) return;
             if (Spec.Kind == RaidKind.Convoy && convoyResume()) return;   // a crew wipe resumes at the last checkpoint
             State = RaidState.Lost; Banked = 0;
-            Emit(HlEv.RaidLost, Wave);
+            Emit(HlEv.RaidLost, Row);   // GDD-D228: the Uplink stage in an Uplink raid
         }
 
         // ---- spawns: wave N lands in band N of the climb (Undercity, avenue, deck, civic strip, podium), on a standable
@@ -842,7 +863,7 @@ namespace Hardlight.Sim
             // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
             if (band >= 0)   // band 0: a redeploy, anywhere in sight
             {
-                bool first = band == 1 && Wave <= 1;
+                bool first = band == 1 && Row <= 1 && !Responses;   // GDD-D228: no wave 1 in an Uplink raid
                 float lo = first ? HlTune.FirstWaveMin : HlTune.SpawnFar, hi = first ? HlTune.FirstWaveMax : HlTune.SpawnMaxPath;
                 cands.Clear();
                 for (int n = 0; n < Nav.Count; n++)
@@ -864,7 +885,7 @@ namespace Hardlight.Sim
                 }
                 if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
             }
-            bool firstWave = band == 1 && Wave <= 1;
+            bool firstWave = band == 1 && Row <= 1 && !Responses;
             for (int pass = 0; pass < 4; pass++)
             {
                 cands.Clear();
@@ -933,9 +954,9 @@ namespace Hardlight.Sim
             if (k == 3) { spawnSniper(); return; }
             if (k == 4) { spawnTick(); return; }
             if (k == 6 && WardenWave) { spawnWarden(); return; }   // GDD-D133 (RaidWarden): the switch is on and this is the Uplink Warden
-            if (k == 6 && WaveTable.DeckJuggernaut(Rules, Wave, LevelNo)) { spawnDeckBoss(); return; }   // GDD-D134 (RaidDeckBoss): the switch is on and this is the overpass Juggernaut
+            if (k == 6 && WaveTable.DeckJuggernaut(Rules, Row, LevelNo)) { spawnDeckBoss(); return; }   // GDD-D134 (RaidDeckBoss): the switch is on and this is the overpass Juggernaut
             var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
-            int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Wave)) : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
+            int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Row)) : pickSpawn(BandOf(Row), kind != EnemyKind.Drone);
             if (n < 0) return;
             var e = dropIn(kind, k == 2, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
             if ((k == 6 || k == 2) && atPoint() && ChargeBossId == 0) ChargeBossId = e.Id;   // GDD-D101: its death starts the charge
@@ -975,7 +996,7 @@ namespace Hardlight.Sim
             if (Level.Interiors.Any) { BodyOf(kind, elite, out float hr, out _); floorY = UnderRoofFloor(x, z, floorY, kind == EnemyKind.Drone ? 1f : hr); }   // RaidInteriors (GDD-D202): never a floor on a hall's roof
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f) * (UplinkEase ? HlTune.Alert1UplinkDamage : 1f);   // GDD-D226 (4)
-            if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0 && crateWanted()) CarrierId = e.Id;   // the first Elite or boss carries the salvage crate, if any living pilot lacks an item (GDD-D88)
+            if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0 && !dirNoCrate && crateWanted()) CarrierId = e.Id;   // GDD-D229: a stream Elite carries none   // the first Elite or boss carries the salvage crate, if any living pilot lacks an item (GDD-D88)
             if (kind == EnemyKind.Drone) { e.Hp = Move.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = floorY + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
             else if (kind >= EnemyKind.Sniper)
             {
@@ -1112,7 +1133,7 @@ namespace Hardlight.Sim
         public ulong StateHash()
         {
             var h = StateHasher.Start();
-            h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
+            h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); if (UplinkStage != 0) { h.U(0x57A6); h.U((ulong)UplinkStage); } h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
@@ -1162,6 +1183,7 @@ namespace Hardlight.Sim
                 if (e.WinchStun || e.WinchLock > 0 || e.YankBy != 0) { h.U(0x3C6); h.B(e.WinchStun); h.F(e.WinchLock); h.U((ulong)e.YankBy); }   // GDD-D170
                 if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
+                if (e.Stream != 0) { h.U(0x57E); h.U(e.Stream); }   // GDD-D229
                 if (e.Spill) h.U(0x5B11);   // GDD-D171: a wave unit left up after its wave's kill count was met
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
                 if (e.Tut != 0) { h.U(0x7E7C); h.U(e.Tut); }   // GDD-D213: a First Light training unit
@@ -1197,6 +1219,7 @@ namespace Hardlight.Sim
             HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
             HashRelays(ref h);       // GDD-D167: nothing until a relay is posted, held, moved or found unreachable
             HashHunters(ref h);      // GDD-D167 (relays build audit EX-2): nothing until a downed pilot's hunters lift off
+            HashDirector(ref h);     // GDD-D229: nothing outside an Uplink raid's stream
             h.U(District.Hash());
             return h.Value;
         }

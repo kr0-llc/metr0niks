@@ -29,6 +29,8 @@ namespace Hardlight.Runtime.Ui
     public static class ObjectiveStrip
     {
         // ---- words (every line 28 characters or fewer; HardlightObjectiveStripTests)
+        /// <summary>GDD-D228 (5): the arrival toast of a splice's response in an Uplink raid.</summary>
+        public const string ResponseInbound = "RESPONSE INBOUND";
         public const string HoldBlock = "HOLD THE BLOCK", ClearWave = "CLEAR THE WAVE", StateIn = "STATE IN THE ZONE", GetIn = "GET IN THE ZONE",
             BreakCams = "BREAK THE CAMERAS", Liberated = "LIBERATED · EXTRACT ▸ ENTER";
         public const string Splice = "SPLICE THE RELAYS", Hack = "HACK THE UPLINK", HoldZone = "HOLD THE ZONE", ExtractEnter = "EXTRACT ▸ ENTER",
@@ -244,6 +246,7 @@ namespace Hardlight.Runtime.Ui
                 return null;
             }
             if (r.Spec.Kind == RaidKind.Uplink && r.Responses && (e.Type == HlEv.WaveStart || e.Type == HlEv.WaveCleared)) { handled = true; return null; }   // GDD-D209: no counted waves
+            if (r.Spec.Kind == RaidKind.Uplink && r.Responses && e.Type == HlEv.SpliceResponse && e.B >= 0) { handled = true; return ResponseInbound; }   // GDD-D228 (5): a splice's arrival, never a wave
             return null;
         }
 

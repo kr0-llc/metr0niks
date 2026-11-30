@@ -56,7 +56,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void Setup_KrosExampleBuildsTheScene()   // "wave 4, 10 elites, mk3 weapons"
         {
             var r = NewRaid(); var log = Console(r).Run("setup wave 4 elites 10 mk 3");
-            Assert.AreEqual(4, r.Wave, log); Assert.AreEqual(10, Count(r, EnemyKind.Walker, true), log);
+            Assert.AreEqual(4, r.Row, log); Assert.AreEqual(10, Count(r, EnemyKind.Walker, true), log);
             Assert.AreEqual(3, r.Mechs[0].Loadout.MkOf("minigun")); Assert.AreEqual(3, r.Mechs[0].Loadout.MkOf("pile"));
             StringAssert.DoesNotContain("error", log);
         }
@@ -291,7 +291,7 @@ namespace Hardlight.Tests.Dev
             }
             foreach (var r in new[] { host, guest })
             {
-                Assert.AreEqual(4, r.Wave); Assert.IsTrue(r.Dev.God); Assert.IsTrue(r.Dev.Used, "a dev raid on every machine");
+                Assert.AreEqual(4, r.Row); Assert.IsTrue(r.Dev.God); Assert.IsTrue(r.Dev.Used, "a dev raid on every machine");
                 Assert.AreEqual(10, r.Enemies.FindAll(e => e.Kind == EnemyKind.Walker && e.Elite).Count);
             }
         }
@@ -576,13 +576,13 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Check_AFailedOrNoOpWaveAllowsNoJump()   // review #7
         {
-            var r = NewRaid(); Step(r, 120); Assume.That(r.Wave, Is.GreaterThanOrEqualTo(1));
+            var r = NewRaid(); Step(r, 120); Assume.That(r.Row, Is.GreaterThanOrEqualTo(1));
             var c = Console(r); c.Run("check");
-            c.Run("wave " + r.Wave);                                       // the same wave: no jump
-            r.Wave += 2; StringAssert.Contains("FAIL sequence: wave", c.Run("check"));
+            c.Run("wave " + r.Row);                                       // the same wave: no jump
+            r.UplinkStage += 2; StringAssert.Contains("FAIL sequence: wave", c.Run("check"));
             var r2 = NewRaid(); Step(r2, 120); var c2 = Console(r2); c2.Run("check");
             r2.State = RaidState.Lost; StringAssert.StartsWith("error", c2.Run("wave 4"));   // refused: the raid is over
-            r2.State = RaidState.Playing; r2.Wave += 2; StringAssert.Contains("FAIL sequence: wave", c2.Run("check"));
+            r2.State = RaidState.Playing; r2.UplinkStage += 2; StringAssert.Contains("FAIL sequence: wave", c2.Run("check"));
         }
 
         [Test] public void Check_FlagsExtractWithTheBossAlive()
@@ -595,7 +595,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void Check_ASkippedWaveIsFlagged_ButNotAConsoleJump()
         {
             var r = NewRaid(); var chk = new DevChecks(); chk.Check(r);
-            r.Wave += 2; StringAssert.Contains("FAIL sequence: wave", chk.Check(r));
+            r.UplinkStage += 2; StringAssert.Contains("FAIL sequence: wave", chk.Check(r));
             var r2 = NewRaid(); var c = Console(r2); c.Run("check"); c.Run("wave 4");
             Assert.AreEqual("ok", c.Run("check"));
         }
