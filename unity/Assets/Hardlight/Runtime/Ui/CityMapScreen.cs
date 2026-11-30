@@ -201,6 +201,7 @@ namespace Hardlight.Runtime.Ui
             var s = c.gameObject.AddComponent<CityMapScreen>(); s.game = g;
             s.world = OrbitWorld.Create(g != null ? g.transform : null);
             s.Build();
+            CityMapFx.Attach(s);   // the feel layer (juicer): pulses, drift, flashes, card pops, sounds; reads the map, never changes it
             c.gameObject.SetActive(false); s.world.gameObject.SetActive(false);
             return s;
         }
@@ -547,7 +548,7 @@ namespace Hardlight.Runtime.Ui
             Acted(); Sync();
             if (!DeployEnabled) return "not available";
             int id = state.District;
-            if (state.DeployIsStop(id)) return Start(id);
+            if (state.DeployIsStop(id)) return StartOp(id);
             if (!state.Apply(MapIntent.Deploy)) return "not available";
             msg = ""; started = false;
             world.Rush(() => { blackOn = true; blackT = 0f; });
@@ -555,7 +556,7 @@ namespace Hardlight.Runtime.Ui
             return null;
         }
 
-        string Start(int id)
+        string StartOp(int id)   // not Start: Unity reads a Start(int) as a broken message and logs an error
         {
             var err = StartStep != null ? StartStep(id) : game.PickOp(id);
             if (err != null) { state.Apply(MapIntent.Cancel); blackOn = false; SetBlack(0f); world.ShowDistrict(); msg = err; if (gameObject.activeInHierarchy) Refresh(); }
@@ -600,7 +601,7 @@ namespace Hardlight.Runtime.Ui
             if (blackOn)
             {
                 blackT += dt; SetBlack(Mathf.Clamp01(blackT / BlackTime));
-                if (blackT >= BlackTime && !started) { started = true; Start(state.District); }
+                if (blackT >= BlackTime && !started) { started = true; StartOp(state.District); }
             }
             if (wasBusy != Busy) Refresh();
             PlaceTags();
