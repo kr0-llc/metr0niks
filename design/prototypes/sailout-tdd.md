@@ -7,7 +7,7 @@ Started 2026-11-29 · Spec: [sailout.md](sailout.md).
 | Path | What |
 | --- | --- |
 | `unity/Assets/SailOut/Runtime/` (`SailOut.asmdef`, Input System only) | `SoMech` (character controller, gaits by camera heading), `SoDrive` (plays the FRAME clips by state: _Start, _loop, _End; `SoPin` holds the Root bone), `SoChaseCam`, `SoFreeCam`, `SoDirector` (T, H, Esc), `SoLevels` (additive level swap, spawn marker, fall-out respawn), `SoHud` (IMGUI controls and level list), `SoPipeline` |
-| `unity/Assets/SailOut/Editor/` (`SailOut.Editor.asmdef`) | `SoSceneBuilder` (the rig scene, level copies), `SoLevelBuilder` (the level list and the Gallery), `SoMaterials` (pack material conversion, toon copies of the mech's materials), `SoAssetStore` (lists and downloads My Assets through the Package Manager's internal services, by reflection), `SoShots` (camera to JPG) |
+| `unity/Assets/SailOut/Editor/` (`SailOut.Editor.asmdef`) | `SoSceneBuilder` (the rig scene, level copies), `SoLevelBuilder` (the level list and the Gallery), `SoMaterials` (pack material conversion, toon copies of the mech's materials), `SoUndercity` (the Neon Undercity: reads `Hardlight.Gen`'s authored-map build, the editor assembly's only Hardlight reference), `SoAssetStore` (lists and downloads My Assets through the Package Manager's internal services, by reflection), `SoShots` (camera to JPG) |
 | `unity/Assets/SailOut/Shaders/SoNeonScreen.shader` | URP unlit stand-in for Daelonik's ASE ScreenGlitchy, HologramSimple and Hologram: same properties, stripes and a glitch band; `_SO_TRANSPARENT` for holograms |
 | `unity/Assets/SailOut/Rendering/` | `SailOut-URP`, `SailOut-Renderer` (copies of Flat Kit's example), `SailOut-Post` (bloom, ACES, grade, vignette) |
 

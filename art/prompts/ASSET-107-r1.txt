@@ -1,0 +1,14 @@
+ASSET-107 r1: no image model. The set is drawn by tools/sailout-ads/make_ads.py (PIL, numpy), deterministic (seed 1070 + index).
+
+Recipe per family (no model lettering; every word is set type):
+- State (faction.government): red #e0283c and dark red on cream, constructivist rays from a focal point, the eye over the crowd,
+  marching labour, many hands, gear heart, smiling diverse citizens; cheerful threat. Picture crops (lettering cut off) of the
+  canon poster cuts a-eye-crowd, a-labor-tower, a-many-hands, a-brick-hands, a-gear-heart (ASSET-042) in a red/cream duotone.
+  Type: Nimbus Sans Narrow Bold (EN), Noto Sans CJK TC Bold (ZH). Glow: red.
+- Megacorp (faction.megacorps, term.nutrient-plus): night navy, glossy cyan #38e1ff and magenta #d23cff, bokeh, halos, pastel
+  pills with faces, chrome helper robot, Nutrient+ pack, home camera eye. Crops of b-holo-doctor, b-umbrella-family, b-grin in a
+  navy/cyan duotone. Type: URW Gothic Demi (EN, white with coloured bloom), Noto Sans CJK TC Bold (ZH). Glow: cyan or magenta.
+- Krew (faction.crew, place.extraction-point): pirate broadcast takeover. Black static, scanlines, pink #ff4f9a and cyan, skull and
+  crossbones, Uplink mast with broadcast rings, broken chain; paint letters with drips and a cyan/pink ghost, light glitch bands.
+  Type: DejaVu Sans Bold, Nimbus Mono Bold (small print). Glow: pink.
+Screen finish: bloom of the brights, scanlines every 3 px, vignette. Logos: transparent, glow only, no vignette.

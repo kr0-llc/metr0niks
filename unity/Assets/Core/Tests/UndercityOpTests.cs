@@ -5,8 +5,8 @@ namespace Metr0niks.Core.Tests
 {
     // GDD-D210 (Accepted by kr0 2026-11-29): the Undercity's op runs Liberation (the mission First Light), then an Unknown stop (the normal
     // random draw of stop types, kr0: "keep it random selection of ?"), then the Uplink raid. Only the Uplink raid takes the node and opens
-    // op 2; a lost Uplink raid restarts at the Uplink step with full armour and a fresh meter (GF-3 default); a lost Liberation starts the op
-    // over; a Sweep plays all three steps; the Liberation draws no twist (GF-6); saves and codes moved a version. Engine-free, one rule per test.
+    // op 2; a lost mission, the Liberation or the Uplink raid, loses the op run (kr0 2026-11-30, GDD-D158: step 0, a new run, full armour, a
+    // fresh meter; the GF-3 retry at the Uplink step is gone, and a save or code still waiting for it loads as a lost op); a Sweep plays all three steps; the Liberation draws no twist (GF-6); saves and codes moved a version. Engine-free, one rule per test.
     public class UndercityOpTests
     {
         static readonly RulesProfile P = RulesProfile.Default;
@@ -63,12 +63,13 @@ namespace Metr0niks.Core.Tests
             Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsTrue(c.Progress.IsUnlocked(2)); Assert.IsFalse(c.Progress.InOp); Assert.IsNull(c.Save.Validate(P));
         }
 
-        [Test] public void ALostUplinkRaid_RestartsAtTheUplinkStep_AtFullArmour()
+        [Test] public void ALostUplinkRaid_LosesTheOpRun_BackToTheLiberation_AtFullArmour()   // kr0 2026-11-30: "Losing a mission means you lose the OP run"
         {
-            var c = AtUplink(); c.Progress.CarriedArmor = 10;
+            var c = AtUplink(); c.Progress.CarriedArmor = 10; int run = c.Progress.Run;
             c.BeginRaid(9, 1, Uplink); c.LoseOp();
-            Assert.AreEqual(Uplink, c.Progress.Step); Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow()); Assert.IsTrue(c.Progress.InOp);
-            Assert.IsTrue(c.Progress.StepPaid(1, Liberation), "First Light stays paid"); Assert.IsNull(c.Save.Validate(P));
+            Assert.AreEqual(Liberation, c.Progress.Step); Assert.AreEqual(0, c.Progress.Checkpoint); Assert.AreEqual(run + 1, c.Progress.Run);
+            Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow()); Assert.IsTrue(c.Progress.InOp);
+            Assert.IsTrue(c.Progress.StepPaid(1, Liberation), "First Light stays paid (a replay pays at Sweep rates, EX-1)"); Assert.IsNull(c.Save.Validate(P));
         }
 
         [Test] public void ALostUplinkRaid_StartsAFreshMeter()
@@ -105,19 +106,43 @@ namespace Metr0niks.Core.Tests
                 Assert.AreEqual(Twist.None, MissionMods.ForStep(Ops.SeedFor(31, 1), run, 0, op, Liberation).Twist, "run " + run);
         }
 
-        [Test] public void ALostUplinkRaid_MayRefitBeforeTheRetry()   // GDD-D210, orchestrator's call 2026-11-30 (kr0 settles in play)
+        [Test] public void ALostUplinkRaid_RefitsOnlyAsTheRestartedOpsStep0()
         {
             var c = AtUplink(); Assert.IsFalse(c.CanRefit(), "on the way to the Uplink raid: no refit mid-op");
             c.BeginRaid(9, 1, Uplink); c.LoseOp();
-            Assert.IsTrue(c.CanRefit(), "a lost Uplink raid refits as a restarted op's step 0");
+            Assert.AreEqual(Liberation, c.Progress.Step); Assert.IsTrue(c.CanRefit(), "the op starts over: step 0 refits");
         }
 
-        [Test] public void ALostUplinkRaid_OnASweep_RestartsAtTheUplinkStep_AndValidates()
+        [Test] public void ALostUplinkRaid_OnASweep_StartsTheSweepOver_AndValidates()
         {
             var c = AtUplink(); Assert.IsNull(Extract(c)); Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep);
             Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
             c.BeginRaid(9, 1, Uplink); c.LoseOp();
-            Assert.AreEqual(Uplink, c.Progress.Step); Assert.IsTrue(c.Progress.Sweep); Assert.IsNull(c.Save.Validate(P));
+            Assert.AreEqual(Liberation, c.Progress.Step); Assert.IsTrue(c.Progress.Sweep); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        // The state the old GF-3 default left behind: op 1 at its Uplink step with no checkpoint, waiting for a retry.
+        static Campaign WaitingForTheOldRetry() { var c = AtUplink(); c.Progress.Checkpoint = 0; c.Progress.CheckpointArmor = c.Progress.CarriedArmor = c.MaxArmorNow(); return c; }
+
+        [Test] public void ASaveWaitingForTheOldUplinkRetry_LoadsAsALostOp()   // kr0 2026-11-30: no retry, so the save loses the op
+        {
+            var c = WaitingForTheOldRetry(); c.Save.Bank = 321;
+            c.Save.Migrate();
+            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(Liberation, c.Progress.Step); Assert.AreEqual(0, c.Progress.Checkpoint);
+            Assert.AreEqual(321, c.Save.Bank); Assert.IsTrue(c.CanRefit()); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void ACodeWaitingForTheOldUplinkRetry_DecodesAsALostOp()
+        {
+            var c = WaitingForTheOldRetry();
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
+            Assert.IsTrue(b.OpState.InOp); Assert.AreEqual(Liberation, b.OpState.Step); Assert.AreEqual(0, b.OpState.Checkpoint);
+        }
+
+        [Test] public void AnOpOnItsWay_PastTheStop_IsNotMistakenForTheOldRetry()
+        {
+            var c = AtUplink(); c.Save.Migrate();
+            Assert.AreEqual(Uplink, c.Progress.Step); Assert.AreEqual(Stop, c.Progress.Checkpoint);
         }
 
         [Test] public void TheCode_RoundTripsOp1AtItsStop()
@@ -134,7 +159,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(Uplink, b.OpState.Step); Assert.AreEqual(Stop, b.OpState.Checkpoint);
             c.BeginRaid(9, 1, Uplink); c.LoseOp();
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out b));
-            Assert.AreEqual(Uplink, b.OpState.Step); Assert.AreEqual(0, b.OpState.Checkpoint); Assert.IsTrue(new Campaign(b, P).CanRefit(), "the retry's refit survives a code");
+            Assert.AreEqual(Liberation, b.OpState.Step); Assert.AreEqual(0, b.OpState.Checkpoint); Assert.IsTrue(new Campaign(b, P).CanRefit(), "a lost op's step 0 refit survives a code");
         }
 
         [Test] public void AnOlderSave_ClearsTheOpInProgress_KeepingBankUnlocksAndTakenOps()

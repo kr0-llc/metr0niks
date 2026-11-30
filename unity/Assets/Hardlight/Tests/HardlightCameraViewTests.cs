@@ -236,6 +236,7 @@ namespace Hardlight.Tests
         {
             var go = new GameObject("lens hide test"); var camGo = new GameObject("lens hide cam"); var mech = GameObject.CreatePrimitive(PrimitiveType.Cube);
             var hide = new MechLensHide();
+            bool lift = Hardlight.Runtime.Dressing.LookProfile.BossLift; Hardlight.Runtime.Dressing.LookProfile.BossLift = false;   // the pull-in rule itself (`look bosslift` lifts over the body instead: HardlightLensFadeTests)
             try
             {
                 var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
@@ -257,7 +258,7 @@ namespace Hardlight.Tests
                 Assert.IsFalse(hide.Hidden, "not allowed (photo mode, Netsight, free camera): drawn again");
                 Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, mr.shadowCastingMode, "the old shadow mode comes back");
             }
-            finally { hide.Restore(); Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); Object.DestroyImmediate(mech); }
+            finally { hide.Restore(); Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); Object.DestroyImmediate(mech); Hardlight.Runtime.Dressing.LookProfile.BossLift = lift; }
         }
 
         // Op 2 perf pass (2026-11-21): the district remesh stops once a frame spent its budget, but always does at least one chunk.

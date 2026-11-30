@@ -190,7 +190,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheApproachTrickle_RunsFromApproachGraceAfterTheDrop()
         {
-            var r = Dropped(New());
+            var r = Dropped(New(2));   // GDD-D226 (1): alert 1 waits for the first splice (HardlightUplinkEaseTests)
             int Trickle() { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle && !e.Crack && !e.Relay) n++; return n; }
             Run(r, (int)((r.Rules.ApproachGrace - 1.5f) * Hz));
             Assert.AreEqual(0, Trickle(), "nothing before the grace");

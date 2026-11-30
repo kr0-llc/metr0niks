@@ -123,6 +123,7 @@ namespace Hardlight.Tests.QA
             var g = new QaGoal();
             if (r.Spec.Kind == RaidKind.Strike) return Strike(r, m);
             if (r.Spec.Kind == RaidKind.Convoy && r.Truck != null) return Convoy(r, m, ref stopSeen, ref stopClock);
+            if (r.Spec.Kind == RaidKind.Liberation) return Liberation(r, m);
             return g;
         }
 
@@ -151,6 +152,23 @@ namespace Hardlight.Tests.QA
             }
             g.Use = bd < 3.5f * 3.5f; g.Exact = true; g.Leash = 3f;
             return g;
+        }
+
+        // GDD-D208 Liberation: hold the 25 m zone while the bar fills (kite inside a leash of 0.6 R: the fill needs a pilot inside and no wave unit contesting),
+        // and, GDD-D214, break the State cameras: a standing camera when the bar sits at this wave's cap and nothing is within 15 m, or once every wave has ended
+        // and only cameras are left. A camera is shot from inside 28 m with a clear line: aim at its lens and fire (one hit breaks it).
+        static QaGoal Liberation(Raid r, Mech m)
+        {
+            var g = new QaGoal { Has = true, X = r.LibX, Z = r.LibZ, Leash = Math.Max(6f, r.LibR * 0.6f) };
+            if (r.Liberated) return g;
+            bool wavesDone = r.LibWavesEnded >= r.Rules.Waves.Length;
+            bool capped = r.LibStarted && r.LibFill >= r.LibCap - 1e-3f && r.LibNext == 0;
+            if (!(wavesDone || capped) || Hostile(r, m.X, m.Z, wavesDone ? 8f : 15f)) return g;
+            VaultCamera cam = null; float bd = 1e9f;
+            foreach (var c in r.LibCameras) { if (c.Broken) continue; float d = (c.X - m.X) * (c.X - m.X) + (c.Z - m.Z) * (c.Z - m.Z); if (d < bd) { bd = d; cam = c; } }
+            if (cam == null) return g;
+            bool clear = bd < 28f * 28f && r.Los(m.X, m.Y + HlTune.EyeHeight, m.Z, cam.X, cam.Y, cam.Z);
+            return new QaGoal { Has = true, X = cam.X, Z = cam.Z, Leash = clear ? 30f : 4f, Aim = clear, Ax = cam.X, Ay = cam.Y, Az = cam.Z };
         }
 
         static bool Hostile(Raid R, float cx, float cz, float rr) { foreach (var e in R.Enemies) if (e.Alive && !e.Dropping && (e.X - cx) * (e.X - cx) + (e.Z - cz) * (e.Z - cz) < rr * rr) return true; return false; }
@@ -190,13 +208,19 @@ namespace Hardlight.Tests.QA
     public sealed class QaOpPilot : IQaPolicy
     {
         readonly int idx; readonly QaStyle style; readonly HlAutopilot ap; readonly QaMover mv; readonly OptimizerPolicy opt; readonly QaNavWalk w2 = new QaNavWalk();
+        public readonly QaFlairBrain Flair;   // the ace's skills layer (QaFlair): null for the other styles
         int stopSeen = -2; float stopClock; public float RoofX, RoofZ; public bool HasRoof;
         public int SecondsHolding; public static bool NoCamp = Environment.GetEnvironmentVariable("PT_NOCAMP") == "1";
         public QaOpPilot(int idx, int seed, QaStyle style)
         {
             this.idx = idx; this.style = style; ap = new HlAutopilot(idx);
             if (style == QaStyle.Kiter || style == QaStyle.Ace) mv = new QaMover(idx, seed) { PodHunt = style == QaStyle.Ace, Engage = style == QaStyle.Ace ? 16f : 0f };
-            if (style == QaStyle.Ace) opt = new OptimizerPolicy(idx, true) { CastGate = SafeToBrace };
+            if (style == QaStyle.Ace)
+            {
+                Flair = new QaFlairBrain(idx, seed);
+                opt = new OptimizerPolicy(idx, true);
+                if (Flair.Active) { opt.CastGate = Flair.SafeGate; opt.HeavyGate = QaFlairBrain.HeavyGate; opt.Loose = true; } else opt.CastGate = SafeToBrace;
+            }
         }
         public QaMover Mover => mv;
         public static bool NoTruckFirst = Environment.GetEnvironmentVariable("PT_NOTRUCKFIRST") == "1";   // the old pilot, for a before/after
@@ -248,7 +272,7 @@ namespace Hardlight.Tests.QA
             }
             var a = ap.Next(r);                                // the autopilot: aim, fire, and (Uplink) the route
             float gd = g.Has ? (float)Math.Sqrt((g.X - p.X) * (g.X - p.X) + (g.Z - p.Z) * (g.Z - p.Z)) : 0f;
-            float fmx, fmz; byte b;
+            float fmx, fmz; byte b; QaMover.Out mo = default;
             float ax = a.AimXf, ay = a.AimYf, az = a.AimZf;
             if (style == QaStyle.Camper || style == QaStyle.RoofCamper)
             {
@@ -263,10 +287,15 @@ namespace Hardlight.Tests.QA
             }
             else
             {
+                if (Flair != null)
+                {   // the objective's own limits for the skills layer: E held or an exact spot (no dash, jump or brace), the extraction approach, and the leash
+                    bool lockd = g.Has && (g.Use || g.Exact) || QaFlairBrain.NearSpot(r, p);
+                    Flair.Ctx = new QaFlairCtx { NoDash = lockd, NoJet = lockd, NoBrace = lockd, HasGoal = g.Has, GoalX = g.X, GoalZ = g.Z, GoalLeash = g.Leash };
+                }
                 PilotInput oi = style == QaStyle.Ace ? opt.Next(r) : default;
                 if (style == QaStyle.Ace && oi.Has(PilotInput.Netsight)) return oi;
                 if (style == QaStyle.Ace) { ax = oi.AimXf; ay = oi.AimYf; az = oi.AimZf; }
-                var m = mv.Next(r);
+                var m = mv.Next(r); mo = m;
                 b = style == QaStyle.Ace ? (byte)((oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)) | m.Buttons) : m.Buttons;
                 if (style == QaStyle.Kiter) { ax = m.Ax; ay = m.Ay; az = m.Az; }
                 fmx = m.Mx; fmz = m.Mz;
@@ -284,12 +313,13 @@ namespace Hardlight.Tests.QA
                 if (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge)
                 {   // the uplink's zone: the ZoneAce leash
                     float cx = r.ExtractX - p.X, cz = r.ExtractZ - p.Z, dc = (float)Math.Sqrt(cx * cx + cz * cz);
-                    if (dc > 10f || (r.Phase == ExtractPhase.Approach && dc > 8f)) { fmx = a.MoveXf; fmz = a.MoveZf; }
+                    if (dc > 10f || (r.Phase == ExtractPhase.Approach && dc > 8f)) { fmx = a.MoveXf; fmz = a.MoveZf; if (a.Has(PilotInput.Jet) && style == QaStyle.Ace) { b |= PilotInput.Jet; if (Flair != null) Flair.Ctx.ExtJet = "route"; } }   // the route's jet: a roof relay is reached from its jet cell
                     else if (dc > 5f) { float k = (dc - 5f) / 5f * 2.2f, l = Math.Max(0.1f, dc); fmx += cx / l * k; fmz += cz / l * k; float n = (float)Math.Sqrt(fmx * fmx + fmz * fmz); if (n > 1f) { fmx /= n; fmz /= n; } }
                 }
             }
             if (g.Aim && (gd < 30f)) { ax = g.Ax; ay = g.Ay; az = g.Az; if (style != QaStyle.Kiter || true) b |= PilotInput.Fire; }
             var o = PilotInput.Make(fmx, fmz, ax, ay, az, b);
+            if (Flair != null && style == QaStyle.Ace) o = Flair.Apply(r, o, mo);
             o.Ext = g.Has ? (byte)0 : a.Ext;
             if (g.Has && g.Use && gd < 4f) { o = o.WithUse(true); SecondsHolding++; }
             return o;

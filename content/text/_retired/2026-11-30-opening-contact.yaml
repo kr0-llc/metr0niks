@@ -30,3 +30,4 @@
   grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew]
   status: "proposed"
   critic: "pass 0.995"
+# kr0 2026-11-30 13:28Z: "Leave Dz33 line as built". None taken; HlGame.Opening.Contact stays as it is.

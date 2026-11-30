@@ -300,7 +300,7 @@ namespace Hardlight.Tests
             RunTo(r, HlEv.DeckSmashTell, 2 * Hz, out _);
             var hits = new List<HlEvent>();
             RunTo(r, HlEv.DeckSmash, 3 * Hz, out _, -1, () => { foreach (var e in r.Events) if (e.Type == HlEv.MechHit && e.B == 1) hits.Add(e); });
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(HlRoster.SmashDmg, hits[0].V, 1e-3f);
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(HlRoster.SmashDmg * HlTune.Alert1UplinkDamage, hits[0].V, 1e-3f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         // The blow's reading (GDD-D119's ground smash, kept by the review): 5 m round the impact, SmashAhead (8 m) in front of the boss toward the
@@ -413,7 +413,7 @@ namespace Hardlight.Tests
         public void TheLanding_IsThe18Stomp_Within9m()
         {
             var hits = UnderTheSpan(out _);
-            Assert.IsTrue(hits.Exists(e => e.B == 3 && Math.Abs(e.V - HlRoster.BossStompDmg) < 1e-3f), "the stomp (level 1: x1)");
+            Assert.IsTrue(hits.Exists(e => e.B == 3 && Math.Abs(e.V - HlRoster.BossStompDmg * HlTune.Alert1UplinkDamage) < 1e-3f), "the stomp (level 1: x1)");   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]

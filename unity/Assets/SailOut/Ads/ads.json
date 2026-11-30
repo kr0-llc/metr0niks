@@ -1,0 +1,272 @@
+{
+  "asset": "ASSET-107",
+  "status": "review",
+  "spec": "art/specs/ASSET-107-sailout-lore-ads.md",
+  "note": "Drafts until kr0 marks them on the Review Desk. Slogans proposed (lore/propaganda.md); Chinese lines unchecked by a native reader. Rebuild with python3 tools/sailout-ads/make_ads.py --unity.",
+  "ads": [
+    {
+      "file": "Vertical/ASSET-107-v-state-unity.png",
+      "shape": "Vertical",
+      "family": "state",
+      "slogan_en": "UNITY IS MANDATORY",
+      "slogan_zh": "團結是義務",
+      "glow_color": "#e0283c",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-state-labor.png",
+      "shape": "Vertical",
+      "family": "state",
+      "slogan_en": "LABOR IS GLORY",
+      "slogan_zh": "勞動是光榮的",
+      "glow_color": "#e0283c",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-state-loves.png",
+      "shape": "Vertical",
+      "family": "state",
+      "slogan_en": "THE STATE LOVES YOU",
+      "slogan_zh": "國家愛你",
+      "glow_color": "#e0283c",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-state-queue.png",
+      "shape": "Vertical",
+      "family": "state",
+      "slogan_en": "QUEUE CALMLY, LIVE LONGER",
+      "slogan_zh": "排隊冷靜，活得更久",
+      "glow_color": "#e0283c",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-mega-nutrient.png",
+      "shape": "Vertical",
+      "family": "megacorp",
+      "slogan_en": "NUTRIENT+ PURE NUTRITION. TOTAL VITALITY.",
+      "slogan_zh": "純淨營養，全面活力",
+      "glow_color": "#38e1ff",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-mega-doctor.png",
+      "shape": "Vertical",
+      "family": "megacorp",
+      "slogan_en": "CERTIFIED CARE.",
+      "slogan_zh": "認證關懷",
+      "glow_color": "#38e1ff",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-mega-helper.png",
+      "shape": "Vertical",
+      "family": "megacorp",
+      "slogan_en": "EFFICIENT. SILENT. LOYAL.",
+      "slogan_zh": "高效。安靜。忠誠。",
+      "glow_color": "#38e1ff",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Vertical/ASSET-107-v-krew-notok.png",
+      "shape": "Vertical",
+      "family": "krew",
+      "slogan_en": "THINGS ARE NOT OK",
+      "slogan_zh": "一切都不好",
+      "glow_color": "#ff4f9a",
+      "width": 768,
+      "height": 1536,
+      "transparent": false
+    },
+    {
+      "file": "Wide/ASSET-107-w-state-hands.png",
+      "shape": "Wide",
+      "family": "state",
+      "slogan_en": "MANY HANDS, ONE BUILD",
+      "slogan_zh": "眾手共建",
+      "glow_color": "#e0283c",
+      "width": 1536,
+      "height": 768,
+      "transparent": false
+    },
+    {
+      "file": "Wide/ASSET-107-w-state-smile.png",
+      "shape": "Wide",
+      "family": "state",
+      "slogan_en": "SMILE, YOU ARE SAFE",
+      "slogan_zh": "微笑，你很安全",
+      "glow_color": "#e0283c",
+      "width": 1536,
+      "height": 768,
+      "transparent": false
+    },
+    {
+      "file": "Wide/ASSET-107-w-state-report.png",
+      "shape": "Wide",
+      "family": "state",
+      "slogan_en": "REPORT A NEIGHBOUR, EARN A HUG",
+      "slogan_zh": "舉報鄰居，獲得擁抱",
+      "glow_color": "#e0283c",
+      "width": 1536,
+      "height": 768,
+      "transparent": false
+    },
+    {
+      "file": "Wide/ASSET-107-w-mega-family.png",
+      "shape": "Wide",
+      "family": "megacorp",
+      "slogan_en": "YOUR FAMILY'S FUTURE SECURED.",
+      "slogan_zh": "家人的未來有保障",
+      "glow_color": "#38e1ff",
+      "width": 1536,
+      "height": 768,
+      "transparent": false
+    },
+    {
+      "file": "Wide/ASSET-107-w-mega-pills.png",
+      "shape": "Wide",
+      "family": "megacorp",
+      "slogan_en": "EMOTION CONTROL.",
+      "slogan_zh": "情緒控制",
+      "glow_color": "#d23cff",
+      "width": 1536,
+      "height": 768,
+      "transparent": false
+    },
+    {
+      "file": "Wide/ASSET-107-w-krew-uplink.png",
+      "shape": "Wide",
+      "family": "krew",
+      "slogan_en": "UPLINK HACKED",
+      "slogan_zh": "上行鏈路已破解",
+      "glow_color": "#ff4f9a",
+      "width": 1536,
+      "height": 768,
+      "transparent": false
+    },
+    {
+      "file": "UltraWide/ASSET-107-u-state-faces.png",
+      "shape": "UltraWide",
+      "family": "state",
+      "slogan_en": "MANY FACES, ONE STATE",
+      "slogan_zh": "萬人一心",
+      "glow_color": "#e0283c",
+      "width": 2048,
+      "height": 512,
+      "transparent": false
+    },
+    {
+      "file": "UltraWide/ASSET-107-u-state-safety.png",
+      "shape": "UltraWide",
+      "family": "state",
+      "slogan_en": "SAFETY IS EVERYONE'S DUTY",
+      "slogan_zh": "安全人人有責",
+      "glow_color": "#e0283c",
+      "width": 2048,
+      "height": 512,
+      "transparent": false
+    },
+    {
+      "file": "UltraWide/ASSET-107-u-mega-nutrient.png",
+      "shape": "UltraWide",
+      "family": "megacorp",
+      "slogan_en": "NUTRIENT+ ALL YOU NEED",
+      "slogan_zh": "你需要的一切",
+      "glow_color": "#38e1ff",
+      "width": 2048,
+      "height": 512,
+      "transparent": false
+    },
+    {
+      "file": "UltraWide/ASSET-107-u-mega-camera.png",
+      "shape": "UltraWide",
+      "family": "megacorp",
+      "slogan_en": "TOTAL VIGILANCE. ALWAYS HOME.",
+      "slogan_zh": "全面警戒。永遠在家。",
+      "glow_color": "#38e1ff",
+      "width": 2048,
+      "height": 512,
+      "transparent": false
+    },
+    {
+      "file": "Square/ASSET-107-s-state-tidy.png",
+      "shape": "Square",
+      "family": "state",
+      "slogan_en": "A TIDY STREET IS A HAPPY STREET",
+      "slogan_zh": "整潔街道，快樂街道",
+      "glow_color": "#e0283c",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false
+    },
+    {
+      "file": "Square/ASSET-107-s-state-heart.png",
+      "shape": "Square",
+      "family": "state",
+      "slogan_en": "ONE HEART, ONE MECHANISM",
+      "slogan_zh": "一心一德",
+      "glow_color": "#e0283c",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false
+    },
+    {
+      "file": "Square/ASSET-107-s-mega-grin.png",
+      "shape": "Square",
+      "family": "megacorp",
+      "slogan_en": "CERTIFIED HAPPY.",
+      "slogan_zh": "認證快樂",
+      "glow_color": "#d23cff",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false
+    },
+    {
+      "file": "Square/ASSET-107-s-krew-free.png",
+      "shape": "Square",
+      "family": "krew",
+      "slogan_en": "BE FREE",
+      "slogan_zh": "要自由",
+      "glow_color": "#ff4f9a",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false
+    },
+    {
+      "file": "Logo/ASSET-107-l-state-eye.png",
+      "shape": "Logo",
+      "family": "state",
+      "slogan_en": "",
+      "slogan_zh": "國家",
+      "glow_color": "#e0283c",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true
+    },
+    {
+      "file": "Logo/ASSET-107-l-mega-nutrient.png",
+      "shape": "Logo",
+      "family": "megacorp",
+      "slogan_en": "NUTRIENT+",
+      "slogan_zh": "營養",
+      "glow_color": "#38e1ff",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true
+    }
+  ]
+}

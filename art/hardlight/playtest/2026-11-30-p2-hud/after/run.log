@@ -1,0 +1,13 @@
+screen 640x480 cam 1280x720 tut True title False phase Raid
+shot 1a-heavy-walker-incoming: near 0.50 far 609 hudOn True canvas True line 'WALKER INCOMING' lane  grade 'PERFECT!' toast False lowEdge 0.00 paint 0 plate True tip ''
+shot 1b-heavy-line-ring-cue: near 0.50 far 609 hudOn True canvas True line 'HOLD RMB · RELEASE ON RING' lane  grade 'PERFECT!' toast False lowEdge 0.00 paint 0 plate True tip ''
+shot 1c-heavy-hold: near 0.50 far 609 hudOn True canvas True line 'HOLD RMB · RELEASE ON RING' lane  grade 'PERFECT!' toast False lowEdge 0.00 paint 0 plate True tip ''
+press 0: landed True grade GOOD
+shot 1d-heavy-perfect-handoff: near 0.50 far 609 hudOn True canvas True line '' lane Grade grade 'GOOD' toast False lowEdge 0.00 paint 0 plate False tip ''
+shot 1e-handoff-0.5s: near 0.50 far 609 hudOn True canvas True line '' lane  grade 'GOOD' toast False lowEdge 0.00 paint 0 plate False tip ''
+shot 1f-splice-the-box: near 0.50 far 609 hudOn True canvas True line 'SPLICE THE BOX · HOLD E' lane  grade 'GOOD' toast False lowEdge 0.00 paint 0 plate True tip ''
+shot 4-strip-plate-wave1: near 0.50 far 609 hudOn True canvas True line 'HOLD THE BLOCK · 3 CAMERAS' lane  grade 'GOOD' toast False lowEdge 0.00 paint 0 plate True tip ''
+shot 2-low-armour: near 0.50 far 609 hudOn True canvas True line 'HOLD THE BLOCK · 3 CAMERAS' lane  grade 'GOOD' toast False lowEdge 0.50 paint 0 plate True tip ''
+sniper at 111,28,206 alive True paints True screen (640.00, 678.45, -25.60)
+shot 3a-sniper-paint-tracking: near 0.50 far 609 hudOn True canvas True line 'HOLD THE BLOCK · 3 CAMERAS' lane  grade 'GOOD' toast False lowEdge 0.00 paint 1 plate True tip ''
+shot 3b-sniper-paint-locked: near 0.50 far 609 hudOn True canvas True line 'HOLD THE BLOCK · 3 CAMERAS' lane  grade 'GOOD' toast False lowEdge 0.00 paint 1 plate True tip ''

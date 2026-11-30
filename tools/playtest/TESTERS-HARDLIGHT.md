@@ -61,6 +61,6 @@ bash tools/playtest/build.sh                         # Windows build + zip: unit
 bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # builds Linux, runs the preflight, refuses on NO-GO, then butler push
 ```
 
-Unity is `/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity` (override with `UNITY=`); butler from `BUTLER=` or PATH, key from `BUTLER_API_KEY` or a prior `butler login`. The player needs a display: the scripts use `xvfb-run -a` when `DISPLAY` is unset. Runs are muted by pointing PulseAudio at nothing (they never set `METR0NIKS_AUDIO`). Close the Editor on the worktree first.
+Builds and the preflight Editor checks go through the Unity CLI (`unity build`, `unity test`, `unity run`; the command is `unity`, override with `UNITY=`, and it picks the Editor from `ProjectSettings/ProjectVersion.txt`); butler from `BUTLER=` or PATH, key from `BUTLER_API_KEY` or a prior `butler login`. The player needs a display: the scripts use `xvfb-run -a` when `DISPLAY` is unset. Runs are muted by pointing PulseAudio at nothing (they never set `METR0NIKS_AUDIO`). Close the Editor on the worktree first.
 
 Runs with `-autopilot` or `-hlpreflight` are muted unless `-audio` (or `METR0NIKS_AUDIO=1`) is also passed.

@@ -465,7 +465,7 @@ namespace Hardlight.Runtime.Dressing
             bool canon = LookProfile.HoloCanon;
 
             var holoMat = new Material(sh) { name = "uc holo landmark" }; holoMat.SetFloat("_Dim", 1f); holoMat.SetFloat("_DimNear", DimNear); holoMat.SetFloat("_DimFar", DimFar); holoMat.SetFloat("_DimMin", DimMin); holoMat.renderQueue = 2010; holoMat.SetFloat("_Rate", 0.3f); holoMat.SetFloat("_Base", 1.8f); holoMat.SetFloat("_WhiteBoost", 1.2f); holoMat.SetFloat("_Glow", 1.2f);
-            Canon(holoMat, canon, LandmarkFine, LandmarkBaseFade, LandmarkGlitch);
+            Canon(holoMat, canon, LandmarkFine, LandmarkBaseFade, LandmarkGlitch); Cap(holoMat);
             var holo = new GameObject("hologram"); holo.transform.SetParent(root.transform, false); holo.transform.position = HoloAt; holo.transform.localScale = Vector3.one * HoloScale;
             holo.AddComponent<MeshFilter>().sharedMesh = HologramMesh(font, canon);
             Setup(holo.AddComponent<MeshRenderer>(), holoMat);
@@ -476,8 +476,8 @@ namespace Hardlight.Runtime.Dressing
             {
                 var stMat = new Material(sh) { name = "uc holo street" }; stMat.renderQueue = 3005;
                 stMat.SetFloat("_Dim", 1f); stMat.SetFloat("_DimNear", StreetDimNear); stMat.SetFloat("_DimFar", StreetDimFar); stMat.SetFloat("_DimMin", StreetDimMin); stMat.SetFloat("_MechDim", 1f);
-                stMat.SetFloat("_Rate", 1.1f); stMat.SetFloat("_Base", 1.6f); stMat.SetFloat("_WhiteBoost", 1.0f); stMat.SetFloat("_Glow", 1.4f); stMat.SetFloat("_LeanMax", LeanMax); stMat.SetFloat("_LeanH", StreetLeanH);
-                Canon(stMat, canon, StreetFine, StreetBaseFade, StreetGlitch);
+                stMat.SetFloat("_Rate", 1.1f); stMat.SetFloat("_Base", 1.6f); stMat.SetFloat("_WhiteBoost", 1.0f); stMat.SetFloat("_Glow", 1.4f); stMat.SetFloat("_LeanMax", StreetLean); stMat.SetFloat("_LeanH", StreetLeanH);
+                Canon(stMat, canon, StreetFine, StreetBaseFade, StreetGlitch); Cap(stMat);
                 stMat.SetShaderPassEnabled("DepthOnly", false); stMat.SetShaderPassEnabled("DepthNormals", false);   // a see-through figure in front of a wall draws no ink edge
                 var st = new GameObject("street holograms"); st.transform.SetParent(root.transform, false);
                 st.AddComponent<MeshFilter>().sharedMesh = StreetHolosMesh(holos, canon);
@@ -515,6 +515,14 @@ namespace Hardlight.Runtime.Dressing
         {
             m.SetFloat("_Canon", on ? 1f : 0f); m.SetFloat("_Glitch", on ? 1f : 0f); m.SetFloat("_CoreAlpha", CoreAlpha);
             m.SetFloat("_FineRate", fine); m.SetFloat("_FineDepth", 0.45f); m.SetFloat("_BaseFade", baseFade); m.SetFloat("_GlitchAmt", glitch);
+        }
+
+        /// P3 (`look holocap`, DP-20, TA-8): the core's peak (linear) under the night bloom's knee, and the strength inside the HUD strip box.
+        public const float HoloCoreCap = 0.7f, HoloStripDim = 0.4f;
+        static void Cap(Material m)
+        {
+            bool on = LookProfile.HoloCap;
+            m.SetFloat("_CoreCap", on ? HoloCoreCap : 0f); m.SetFloat("_StripDim", on ? HoloStripDim : 0f);
         }
 
         /// Change 2: the canon core opacity; the landmark's fine lines (per metre), base fade and glitch jump (local metres, drawn HoloScale larger).

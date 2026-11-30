@@ -308,7 +308,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(a.SpawnAt(EnemyKind.Boss, false, x, z).DmgMul, b.SpawnAt(EnemyKind.Boss, false, x, z).DmgMul, 1e-6f);
             Run(b, 31 * Hz);
             Enemy p = null; foreach (var e in b.Enemies) if (e.Crack) p = e;
-            Assert.IsNotNull(p, "a patrol landed"); Assert.AreEqual(HlTune.CrackDmgMul(9), p.DmgMul / (LevelScale.Dmg(RulesProfile.Default, 1) * (p.Elite ? HlTune.EliteDmg : 1f)), 1e-4f);
+            Assert.IsNotNull(p, "a patrol landed"); Assert.AreEqual(HlTune.CrackDmgMul(9), p.DmgMul / (LevelScale.Dmg(RulesProfile.Default, 1) * HlTune.Alert1UplinkDamage * (p.Elite ? HlTune.EliteDmg : 1f)), 1e-4f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]

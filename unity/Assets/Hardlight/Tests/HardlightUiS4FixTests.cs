@@ -119,8 +119,14 @@ namespace Hardlight.Tests
                 hud.OnEvent(new HlEvent { Type = HlEv.WaveCleared, A = 1 });
                 Assert.IsTrue(hud.ClearedToastUp, "self-test: WAVE 1 CLEARED is up");
                 Assert.IsFalse(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp));
+                hud.Lane.Tick(1.0f);   // a second into WAVE 1 CLEARED
                 hud.OnEvent(new HlEvent { Type = HlEv.DashDenied, A = 0, B = 1, V = 0.5f });
+                Assert.AreEqual(1, hud.Lane.Waiting, "P2 (DP-14): the dash toast waits its turn in the centre lane");
+                Assert.IsTrue(hud.ClearedToastUp, "the dash toast never replaces WAVE 1 CLEARED: the breather waits for it alone");
+                Assert.IsFalse(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp));
+                hud.Lane.Tick(Hardlight.Runtime.Ui.ToastLane.ToastTime - 1.0f + 0.05f);   // the cleared toast ends while the dash toast is still fresh
                 Assert.IsTrue(hud.ToastUp, "the dash toast is up");
+                Assert.IsFalse(hud.ClearedToastUp, "a dash toast is not the cleared one");
                 Assert.IsTrue(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp), "the countdown still shows");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }

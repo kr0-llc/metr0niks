@@ -68,6 +68,11 @@ namespace Hardlight.Sim
 
         // ---- enemies (GDD bot / loader roles)
         public const float DroneHp = 60f, DroneSpeed = 2.4f * SpeedK, DroneRadius = 1.6f, DroneHover = 8f;
+        // GDD-D226 (Accepted, kr0 2026-11-30): the op 1 Uplink raid survivable for a new pilot who moves (alert 1 only, except FarResponseLift).
+        public const float Alert1UplinkDamage = 0.75f;   // (4) every enemy's damage in an Uplink raid at alert 1, the Juggernaut and wave 5 included
+        public const float SendHomeRadius = 40f;         // (3) at a splice response's first landing, earlier roster units this far from every mech lift off
+        public const float FarResponseLift = 160f;       // (5) at the activation (every alert): splice-response units this far from every mech lift off (QA-3)
+        public const float DroneHoverMax = 12f;   // Undercity polish P1 (2026-11-30, DP-1): a drone within its fire reach of its target flies at most this high over the target's floor, and leaves a roof that would hold it higher
         // Drone fire, prototype tuning (coordinator for kr0, 2026-11-02, reversible). Before: fire every 1.25 s (T), orbs at
         // 8.5 x 1.82 = 15.5 m/s, hit box 3.2 m round x 5.2 m half-height, no tell; the autopilot extracted 0 of seeds 4-8,
         // every point of damage from orbs. After: the numbers below; DroneShotDmg stays T's 7. Results on BOARD.md.

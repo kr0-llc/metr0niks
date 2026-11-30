@@ -2,7 +2,11 @@
 
 Started 2026-11-29 · for kr0 · A prototype of Metr0niks next to Hardlight (kr0, 2026-11-29). Step 1 explores kr0's Asset Store library for a new look: Daelonik's Neon City world with Neon Ads, toon shading from Flat Kit, and the FRAME pack's mech. Not a build of the GDD's rules yet: no combat, no raid, no Netsight. Technical design: [sailout-tdd.md](sailout-tdd.md). Packs and how to restore them: `unity/Assets/SailOut/SOURCES.md`.
 
-**Status (2026-11-29, evening).** All four Neon City packs are in kr0's My Assets and imported with Daelonik's URP add-ons; the level list holds 14 levels: Neon City 1 to 3, Neon Buildings, Neon High City, Neon Underground, the two pack showrooms, the Neon Ads street and catalogue, and four galleries (city basics, deco, premade, Neon Ads). L swaps Flat Kit toon and the packs' own URP Lit (glowing materials stay Lit). Level scenes are generated and not in git. **Earlier (2026-11-29).** Steps 1 and 2 built in the Editor: the Neon Ads demo street in URP, Flat Kit toon shading on the mech and the plain pack materials, a free cam and a drivable Frame_M_BW, T to swap, controls always on screen. **Open:** the Neon City packs are not in kr0's My Assets yet (the bundle is a 1 MB pointer; each of its four packs must be added from the bundle's store page), so the demo street's buildings and floor are missing and a flat toon street plane stands in.
+**Neon Undercity (2026-11-30, kr0: "remake undercity but with our new assets").** Level 1 is Hardlight's own Undercity map (`undercity.json` through Hardlight's engine-free generator, read only): the streets, avenue, transit deck, podium and mound are the game's voxels meshed as one walkable ground at night tones; every building lot (and every big filler box) is a Neon premade building fitted to the lot; street faces carry Neon Ads. Built by Metr0niks/SailOut/Build Neon Undercity (`Editor/SoUndercity.cs`). Dressing pass (2026-11-30): wet asphalt streets, 192 coloured street lights, parked cars and two lanes of flying traffic per street, screens along the transit deck, the hospital and vault tower as Neon buildings, and at the Uplink a giant hologram, a pink light and six sky beams. Each building type is baked to one mesh (3 to 35 fps in the Editor); the packs' own lights and cable lines are off. Round 2 (kr0: streets, light, life, High City vertical play): moving traffic (`SoTraffic`: two ground and two air lanes per street, air lanes over the cross streets), glowing kerb lines, dashed centre lines and zebra crossings, stronger street lights plus a coloured light at most signs and a brighter level grade, and a High City route: a sky-bridge ramp off the middle street and floating islands climbing toward the podium, joined by bridges (walkable; the steep steps take a jump, now about 8 m). Performance pass (2026-11-30): buildings draw near / far (the pack's low LODs) / a lit-window box, the far clip is 700 m, half the lamps carry a light, ads and lamp poles are baked: street level 24,000 draws and 17 M triangles down to 6,300 and 4.3 M, 2,700 from above. Lore ads (2026-11-30): about two screens in three show ASSET-107 (art-director drafts in review: State, megacorp and Krew propaganda from `lore/propaganda.md`, `unity/Assets/SailOut/Ads/`), lit in their own glow colour; the Uplink hologram is the State's eye. Open: the podium slab and deck are still the game's plain voxel shapes; buildings are stretched to fit lots (at most a third in height). **Status (2026-11-29, evening).** All four Neon City packs are in kr0's My Assets and imported with Daelonik's URP add-ons; the level list holds 14 levels: Neon City 1 to 3, Neon Buildings, Neon High City, Neon Underground, the two pack showrooms, the Neon Ads street and catalogue, and four galleries (city basics, deco, premade, Neon Ads). L swaps Flat Kit toon and the packs' own URP Lit (glowing materials stay Lit). Level scenes are generated and not in git. **Earlier (2026-11-29).** Steps 1 and 2 built in the Editor: the Neon Ads demo street in URP, Flat Kit toon shading on the mech and the plain pack materials, a free cam and a drivable Frame_M_BW, T to swap, controls always on screen. **Open:** the Neon City packs are not in kr0's My Assets yet (the bundle is a 1 MB pointer; each of its four packs must be added from the bundle's store page), so the demo street's buildings and floor are missing and a flat toon street plane stands in.
+
+## Uplink run (2026-11-30)
+
+`unity/Assets/SailOut/Scenes/SailOutUplink.unity` (kr0: "play uplink in the new SailOut Undercity, no monsters"): the Neon Undercity alone with `SoUplinkMission`. The 3 relays sit on the game's own relay spots (cyan beams; hold E within 12 m to splice); then the Uplink terminal on the podium opens (pink beam; hold E to start the hack). For 60 s every screen within 220 m of the terminal flickers and cuts to Krew pirate content (ASSET-107 Krew ads), more often as the hack climbs, and the zone's lights stutter; then UPL1NK TAKEN and every screen there stays Krew. R runs it again. A ring of 14 big State and megacorp screens on poles round the fight floor carries the takeover. No enemies, no rules from Hardlight's Sim.
 
 ## What it is
 
@@ -12,7 +16,7 @@ Started 2026-11-29 · for kr0 · A prototype of Metr0niks next to Hardlight (kr0
 | Levels | Every demo scene in the Daelonik packs (found by search, so the Neon City packs join when imported), the Neon Ads street, the Neon Ads catalogue (the pack's showroom), and the Gallery: an empty floor with every pack prefab in labelled rows by folder. The mech lands under the demo camera's spot, or hovers when nothing is below |
 | Stack | Unity 6000.6.5f1, URP 17.6 (the packs agree on URP: Flat Kit ships URP, Neon Ads' shaders are swapped to a URP stand-in), Input System, IMGUI HUD |
 | Look | SailOut's own URP asset (a copy of Flat Kit's example: per-object outline feature), Flat Kit Stylized Surface (one cel band, pink rim on the mech), the ads as emissive screens with bloom, violet moon, violet fog, gradient night sky |
-| Unit | The FRAME mech as shipped: 9.2 m tall (Hardlight's mech is 6.5 m). The demo street was built for people, so the mech towers over it |
+| Unit | The FRAME mech scaled to **4 m** (kr0 2026-11-30); walk and run keep the clips' speeds at that scale, flight keeps full speed |
 | Who plays it | kr0, in the Editor |
 
 ## Controls
@@ -34,3 +38,23 @@ Always on screen top left; H hides them.
 | L | toon or the packs' own look | L | toon or the packs' own look |
 
 Esc frees the mouse; a click grabs it again. Walk 2.7 m/s and run 12.6 m/s are the clips' own speeds, so the feet plant.
+
+## Bell-E (2026-11-30)
+
+The FRAME mech is named Bell-E and moves like the Breaker (feel numbers ported into `SoMech`; no Hardlight code is referenced).
+
+| Key | Action |
+| --- | --- |
+| WASD, Shift | Move; top speed is the default (8 m/s), Shift creeps (3 m/s) |
+| Q or Ctrl | Dash (Ctrl descends while flying) |
+| Space | Jump; a second press in the air is a jet burst |
+| Left mouse | Saw gun (hold) |
+| Right mouse | Heavy weapon (hold): rocket salvo or artillery lob |
+| X | Switch the heavy weapon |
+| V | Melee swing (was left mouse) |
+| B | Rebuild the target row ahead (it also rebuilds after a warp) |
+| F, T, H, L, 1-0, [ ] | Unchanged |
+
+Feel numbers: ground accel 0.4 s to top speed, braking 1.6x faster, air control 0.45x; dash 22 m/s for 0.4 s (8.8 m), cooldown 1.2 s, one flat air dash per airtime; jump 15 m/s, gravity 30, fall 1.5x, short hop 1.8x when Space is released; jet 17 m/s, 1.2 s cooldown, once per airtime (jump plus jet reaches about 5 m). The camera kicks and widens on dash, jump, landing and every shot (`SoChaseCam.Punch/Shake/Fov`).
+
+Weapons (`SoBellE`): muzzles come from the model's bones (`Saw_barrel`, `Arty_barrel`) and its 16 rocket pods (a fired pod hides until the salvo reloads); shots are the pack's `BW_Saw_Bullet`, `BW_MRL_Roket` and `BW_Arty_Shell` prefabs, pooled, swept with sphere casts against the level. Saw: 12 shots/s, 150 m/s. Rockets: salvo of 4, 0.09 s apart, 2.4 s cooldown, 28 to 85 m/s, 5.5 m blast. Artillery: one ballistic lob onto the aim point, 3.2 s cooldown, 10 m blast. Explosions are pooled flashes (fire, sparks, light) that push `SoTarget` dummies and physics bodies. Aim is the camera centre; the mech turns to face it while firing. Animator clips used: Slide_* (dash), Jump_Idle_Fall_*, SAW_Shot, Arty_Shot_F/U, Melee_1. Scripted checks use the `TestMove/TestDash/TestJump` and `TestSaw/TestHeavy/TestSwitch/TestTargets` fields.

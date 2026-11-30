@@ -155,7 +155,7 @@ namespace Hardlight.Tests
         public void TheOrbMaterial_CarriesTheRedCoreAndEmission()
         {
             if (Shader.Find("Hardlight/Kit/InkLit") == null) Assert.Ignore("the ink shader is not loadable here");
-            var mat = ActorViews.OrbMaterial();
+            var mat = ActorViews.OrbMaterial(false);   // the old glow under `look orbred off`; the State-red orb is HardlightOrbHueTests'
             AssertColour(ActorViews.OrbCore, mat.GetColor("_BaseColor"));
             AssertColour(ActorViews.OrbEmission, mat.GetColor("_EmissionColor"));
         }

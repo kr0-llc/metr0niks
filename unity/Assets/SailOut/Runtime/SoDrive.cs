@@ -26,19 +26,31 @@ namespace SailOut
 
         public bool Has(string s) => states.Contains(s);
         public bool Busy => busy > 0f;
+        public bool Interruptible { get; private set; }   // a one-shot the pilot may cancel by moving (a weapon pose)
+
+        // Drops a cancelable one-shot so the gait can take over.
+        public void Cancel() { busy = 0f; next = null; Interruptible = false; Gait = null; }
+
+        // Jumps straight into a gait's loop (after a dash), skipping its _Start.
+        public void Snap(string gait, float fade = 0.1f)
+        {
+            Interruptible = false; Gait = gait;
+            Play(Has(gait + "_loop") ? gait + "_loop" : gait, fade);
+        }
 
         public void Play(string s, float fade = 0.2f, float at = 0f)
         {
             if (!Has(s)) return;
+            Interruptible = false;
             Current = s; next = null; busy = 0f;
             anim.CrossFadeInFixedTime(s, fade, 0, at);
         }
 
         // A one-shot clip (jump start, melee), then the given state.
-        public void Once(string s, string then, float fade = 0.15f)
+        public void Once(string s, string then, float fade = 0.15f, bool interruptible = false)
         {
             if (!Has(s)) { if (then != null) Play(then); return; }
-            Gait = null; Play(s, fade);
+            Gait = null; Play(s, fade); Interruptible = interruptible;
             next = then; nextIn = busy = lengths[s] - 0.1f;
         }
 

@@ -1,0 +1,269 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SailOut
+{
+    // An Uplink run in the Neon Undercity with no enemies (kr0 2026-11-30): splice the map's 3 relays (hold E at each),
+    // then start the hack at the Uplink terminal (hold E). For 60 s every screen in the zone flickers and keeps glitching
+    // into Krew pirate content, as if the Krew has hacked the area; then UPLINK TAKEN and every screen there stays Krew.
+    // R runs it again. Relay spots come from the game's undercity.json; each beacon drops onto whatever stands there now.
+    public class SoUplinkMission : MonoBehaviour
+    {
+        public SoLevels Levels;
+        public SoMech Mech;
+        public Vector3[] Relays;              // map x, y, z (y unused: the beacon drops onto the roof or street below)
+        public string[] RelayNames;
+        public Vector3 Terminal;              // the Uplink terminal, map metres (y = the podium floor)
+        public float ZoneRadius = 220f, HackSeconds = 60f, HoldSeconds = 1.5f, Reach = 12f;
+        public Material[] KrewScreens, KrewHolos;
+
+        enum Phase { Waiting, Relays, Ready, Hacking, Taken }
+        Phase phase = Phase.Waiting;
+        readonly List<Beacon> beacons = new List<Beacon>();
+        Beacon terminal;
+        float hold, hackT, msgT;
+        string msg;
+
+        sealed class Beacon { public Transform Root; public Vector3 Base; public Renderer Beam; public Light Light; public bool Done; public string Name; }
+        sealed class Screen { public Renderer R; public Material[] Own, Krew; public float Next, Until; public bool OnKrew; }
+        readonly List<Screen> screens = new List<Screen>();
+        readonly List<(Light l, float i)> zoneLights = new List<(Light, float)>();
+        MaterialPropertyBlock mpb;
+
+        static readonly Color Cyan = new Color(0.36f, 0.95f, 1f), Pink = new Color(1f, 0.31f, 0.6f), Done = new Color(0.35f, 1f, 0.55f);
+
+        void Update()
+        {
+            if (phase == Phase.Waiting)
+            {
+                if (Levels && !Levels.Loading && Levels.Current >= 0) Setup();
+                return;
+            }
+            var k = Keyboard.current;
+            if (k != null && k.rKey.wasPressedThisFrame) { Restart(); return; }
+            msgT -= Time.deltaTime;
+            bool e = k != null && k.eKey.isPressed && Mech && Mech.Controlled;
+
+            switch (phase)
+            {
+                case Phase.Relays:
+                {
+                    var b = Nearest(false);
+                    if (b != null && e) { hold += Time.deltaTime; if (hold >= HoldSeconds) Splice(b); }
+                    else hold = 0f;
+                    break;
+                }
+                case Phase.Ready:
+                    if (Near(terminal) && e) { hold += Time.deltaTime; if (hold >= HoldSeconds) StartHack(); }
+                    else hold = 0f;
+                    break;
+                case Phase.Hacking:
+                    hackT += Time.deltaTime;
+                    Glitch(hackT / HackSeconds);
+                    if (hackT >= HackSeconds) Take();
+                    break;
+            }
+            foreach (var b in beacons) Pulse(b);
+            if (terminal != null) Pulse(terminal);
+        }
+
+        void Setup()
+        {
+            mpb = new MaterialPropertyBlock();
+            for (int i = 0; i < Relays.Length; i++)
+                beacons.Add(MakeBeacon(Relays[i], RelayNames != null && i < RelayNames.Length ? RelayNames[i] : "relay " + (i + 1), Cyan));
+            terminal = MakeBeacon(Terminal, "Uplink terminal", Pink);
+            terminal.Root.gameObject.SetActive(false);
+            phase = Phase.Relays;
+            Say("Splice the 3 relays: fly or climb to each cyan beam and hold E.");
+        }
+
+        Beacon MakeBeacon(Vector3 at, string name, Color c)
+        {
+            float y = 1f;
+            if (Physics.Raycast(new Vector3(at.x, 250f, at.z), Vector3.down, out var hit, 400f, ~(1 << 2), QueryTriggerInteraction.Ignore)) y = hit.point.y;
+            var root = new GameObject("Beacon " + name).transform;
+            root.SetParent(transform);
+            root.position = new Vector3(at.x, y, at.z);
+            var beam = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(beam.GetComponent<Collider>());
+            beam.transform.SetParent(root, false);
+            beam.transform.localPosition = new Vector3(0, 60f, 0);
+            beam.transform.localScale = new Vector3(2.2f, 60f, 2.2f);
+            var mat = new Material(Shader.Find("Sprites/Default")) { color = c * new Color(1, 1, 1, 0.55f) };
+            var r = beam.GetComponent<Renderer>(); r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(pad.GetComponent<Collider>());
+            pad.transform.SetParent(root, false); pad.transform.localPosition = new Vector3(0, 0.1f, 0); pad.transform.localScale = new Vector3(Reach * 1.6f, 0.05f, Reach * 1.6f);
+            pad.GetComponent<Renderer>().sharedMaterial = new Material(mat) { color = c * new Color(1, 1, 1, 0.25f) };
+            var l = new GameObject("light").AddComponent<Light>();
+            l.transform.SetParent(root, false); l.transform.localPosition = new Vector3(0, 6f, 0);
+            l.type = LightType.Point; l.range = 30f; l.intensity = 12f; l.color = c; l.shadows = LightShadows.None;
+            return new Beacon { Root = root, Base = root.position, Beam = r, Light = l, Name = name };
+        }
+
+        void Pulse(Beacon b)
+        {
+            if (!b.Root.gameObject.activeSelf) return;
+            float s = b.Done ? 0.6f : 1f + 0.15f * Mathf.Sin(Time.time * 4f);
+            b.Beam.transform.localScale = new Vector3(2.2f * s, b.Done ? 20f : 60f, 2.2f * s);
+            b.Beam.transform.localPosition = new Vector3(0, b.Done ? 20f : 60f, 0);
+        }
+
+        bool Near(Beacon b)
+        {
+            if (b == null || !Mech) return false;
+            var d = Mech.transform.position - b.Base;
+            return new Vector2(d.x, d.z).magnitude <= Reach && Mathf.Abs(d.y) <= 10f;
+        }
+
+        Beacon Nearest(bool any)
+        {
+            foreach (var b in beacons) if ((any || !b.Done) && Near(b)) return b;
+            return null;
+        }
+
+        void Splice(Beacon b)
+        {
+            hold = 0f; b.Done = true;
+            b.Beam.sharedMaterial.color = Done * new Color(1, 1, 1, 0.55f); b.Light.color = Done;
+            int left = beacons.FindAll(x => !x.Done).Count;
+            if (left > 0) { Say($"{b.Name} spliced. {left} to go."); return; }
+            phase = Phase.Ready;
+            terminal.Root.gameObject.SetActive(true);
+            Say("All relays spliced. The Uplink terminal is open: go to the pink beam on the podium and hold E to start the hack.");
+        }
+
+        void StartHack()
+        {
+            hold = 0f; hackT = 0f; phase = Phase.Hacking;
+            screens.Clear(); zoneLights.Clear();
+            var c = new Vector2(Terminal.x, Terminal.z);
+            var level = Levels ? UnityEngine.SceneManagement.SceneManager.GetActiveScene() : default;
+            foreach (var root in level.GetRootGameObjects())
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>())
+                {
+                    var p = r.bounds.center;
+                    if (Vector2.Distance(new Vector2(p.x, p.z), c) > ZoneRadius) continue;
+                    var own = r.sharedMaterials;
+                    bool screen = false;
+                    var krew = new Material[own.Length];
+                    for (int i = 0; i < own.Length; i++)
+                    {
+                        krew[i] = own[i];
+                        if (own[i] && own[i].shader.name == "SailOut/NeonScreen")
+                        {
+                            screen = true;
+                            bool holo = own[i].GetFloat("_SoTransparent") > 0.5f;
+                            var pool = holo && KrewHolos != null && KrewHolos.Length > 0 ? KrewHolos : KrewScreens;
+                            if (pool != null && pool.Length > 0) krew[i] = pool[Random.Range(0, pool.Length)];
+                        }
+                    }
+                    if (screen) screens.Add(new Screen { R = r, Own = own, Krew = krew, Next = Random.Range(0f, 1.5f) });
+                }
+                foreach (var l in root.GetComponentsInChildren<Light>())
+                {
+                    var p = l.transform.position;
+                    if (Vector2.Distance(new Vector2(p.x, p.z), c) <= ZoneRadius) zoneLights.Add((l, l.intensity));
+                }
+            }
+            Say($"UPLINK HACK STARTED. {screens.Count} screens in the zone. Hold the area for {HackSeconds:0} s.");
+        }
+
+        // Flicker every screen in the zone and cut it to Krew content for a moment, more often as the hack climbs.
+        void Glitch(float progress)
+        {
+            float t = Time.time;
+            foreach (var s in screens)
+            {
+                if (!s.R) continue;
+                if (t >= s.Next)
+                {
+                    if (s.OnKrew) { s.R.sharedMaterials = s.Own; s.OnKrew = false; s.Next = t + Random.Range(0.4f, 2.5f) * (1.2f - progress); }
+                    else if (Random.value < 0.35f + 0.5f * progress) { s.R.sharedMaterials = s.Krew; s.OnKrew = true; s.Next = t + Random.Range(0.15f, 1.2f) + 2f * progress; }
+                    else s.Next = t + Random.Range(0.2f, 1.2f);
+                }
+                float flick = Random.value < 0.12f ? Random.Range(0f, 0.3f) : Random.Range(0.8f, 1.8f);
+                mpb.Clear(); mpb.SetFloat("_Boost", flick);
+                s.R.SetPropertyBlock(mpb);
+            }
+            foreach (var (l, i) in zoneLights) if (l) l.intensity = i * (Random.value < 0.1f ? 0.1f : Random.Range(0.7f, 1.4f));
+        }
+
+        void Take()
+        {
+            phase = Phase.Taken;
+            foreach (var s in screens) { if (!s.R) continue; s.R.sharedMaterials = s.Krew; mpb.Clear(); mpb.SetFloat("_Boost", 1.4f); s.R.SetPropertyBlock(mpb); }
+            foreach (var (l, i) in zoneLights) if (l) { l.intensity = i; l.color = Pink; }
+            terminal.Done = true;
+            Say("UPLINK TAKEN. The Krew owns the Undercity's signal. Mission complete. R: run it again.", 999f);
+        }
+
+        void Restart()
+        {
+            foreach (var s in screens) if (s.R) { s.R.sharedMaterials = s.Own; s.R.SetPropertyBlock(null); }
+            foreach (var (l, i) in zoneLights) if (l) l.intensity = i;
+            screens.Clear(); zoneLights.Clear();
+            foreach (var b in beacons) if (b.Root) Destroy(b.Root.gameObject);
+            if (terminal != null && terminal.Root) Destroy(terminal.Root.gameObject);
+            beacons.Clear(); terminal = null; hold = 0f; hackT = 0f;
+            if (Levels) Levels.Spawn();
+            Setup();
+        }
+
+        void Say(string s, float secs = 6f) { msg = s; msgT = secs; }
+
+        GUIStyle big, small;
+        void OnGUI()
+        {
+            if (phase == Phase.Waiting) return;
+            if (big == null)
+            {
+                big = new GUIStyle { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, normal = { textColor = Color.white } };
+                small = new GUIStyle(big) { fontSize = 16, fontStyle = FontStyle.Normal };
+            }
+            float sc = Mathf.Max(1f, UnityEngine.Screen.height / 1080f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
+            float w = UnityEngine.Screen.width / sc;
+            var box = new Rect(w * 0.5f - 330, 18, 660, 96);
+            GUI.DrawTexture(box, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.03f, 0.08f, 0.8f), 0, 0);
+            string title, line;
+            int done = beacons.FindAll(b => b.Done).Count;
+            switch (phase)
+            {
+                case Phase.Relays: title = $"<color=#5cf2ff>RELAYS {done} / {beacons.Count}</color>"; line = NextHint(); break;
+                case Phase.Ready: title = "<color=#ff4f9a>UPLINK OPEN</color>"; line = $"Terminal {Dist(terminal):0} m: hold E in the pink ring"; break;
+                case Phase.Hacking:
+                    float left = Mathf.Max(0f, HackSeconds - hackT);
+                    title = $"<color=#ff4f9a>UPLINK HACK  {(int)left / 60}:{(int)left % 60:00}</color>"; line = $"Krew signal {hackT / HackSeconds * 100f:0}%"; break;
+                default: title = "<color=#ff4f9a>UPL1NK TAKEN</color>"; line = "Mission complete. R: run it again"; break;
+            }
+            GUI.Label(new Rect(box.x, box.y + 8, box.width, 40), title, big);
+            GUI.Label(new Rect(box.x, box.y + 50, box.width, 30), line, small);
+            if (hold > 0f)
+            {
+                var bar = new Rect(box.x + 80, box.yMax - 10, (box.width - 160) * Mathf.Clamp01(hold / HoldSeconds), 5);
+                GUI.DrawTexture(bar, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Pink, 0, 0);
+            }
+            if (phase == Phase.Hacking)
+            {
+                var bar = new Rect(box.x + 20, box.yMax + 6, (box.width - 40) * hackT / HackSeconds, 6);
+                GUI.DrawTexture(bar, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Pink, 0, 0);
+            }
+            if (msgT > 0f && !string.IsNullOrEmpty(msg))
+                GUI.Label(new Rect(w * 0.5f - 500, box.yMax + 20, 1000, 30), msg, small);
+        }
+
+        string NextHint()
+        {
+            Beacon best = null; float bd = float.MaxValue;
+            foreach (var b in beacons) if (!b.Done) { float d = Dist(b); if (d < bd) { bd = d; best = b; } }
+            if (best == null) return "";
+            return Near(best) ? $"{best.Name}: hold E to splice" : $"Nearest: {best.Name}, {bd:0} m (follow the cyan beam)";
+        }
+
+        float Dist(Beacon b) => b == null || !Mech ? 0f : Vector3.Distance(Mech.transform.position, b.Base);
+    }
+}

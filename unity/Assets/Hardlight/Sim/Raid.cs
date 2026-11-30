@@ -974,7 +974,7 @@ namespace Hardlight.Sim
         {
             if (Level.Interiors.Any) { BodyOf(kind, elite, out float hr, out _); floorY = UnderRoofFloor(x, z, floorY, kind == EnemyKind.Drone ? 1f : hr); }   // RaidInteriors (GDD-D202): never a floor on a hall's roof
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
-            e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
+            e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f) * (UplinkEase ? HlTune.Alert1UplinkDamage : 1f);   // GDD-D226 (4)
             if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0 && crateWanted()) CarrierId = e.Id;   // the first Elite or boss carries the salvage crate, if any living pilot lacks an item (GDD-D88)
             if (kind == EnemyKind.Drone) { e.Hp = Move.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = floorY + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
             else if (kind >= EnemyKind.Sniper)

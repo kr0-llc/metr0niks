@@ -115,7 +115,23 @@ namespace Hardlight.Runtime
         public int WinchPipsShown { get { int n = 0; foreach (var p in winchPip) if (p.gameObject.activeSelf) n++; return n; } }
         public string WinchHintText => winchHint.gameObject.activeSelf ? winchHint.text : null;
         public static void WinchHintReset_ForTest() => winchHintSeen = false;
-        Image lockMark; float lockT; Vector3 lockAt, mechAt;   // the sniper-lock edge mark (workstream B reads it): where the laser locked, for a moment
+        Image lockMark; float lockT; Vector3 lockAt, mechAt;
+        // P2: the low-armour edge and heartbeat (DP-2), the strip's plate (DP-13), the sniper's paint off screen (DP-4), the combo's fade (DP-17)
+        Image lowEdge, stripPlate; CanvasGroup stripPlateGroup, comboGroup; AudioSource heartVoice; AudioClip heartClip;
+        readonly Image[] paintBeam = new Image[2], paintArrow = new Image[2];
+        float lowT, heartT, comboAge; int comboSeen = -1; bool tabTaught; Raid tabRaid; Vector4 stripBoxSet = new Vector4(-1, -1, -1, -1);
+        public const int SkipHintSize = 30;
+        /// Tests: the low-armour edge's alpha now (0 hidden), the armour bar in its low colour, the heartbeats played this raid.
+        public float LowEdgeAlpha => lowEdge != null && lowEdge.gameObject.activeSelf ? lowEdge.color.a : 0f;
+        public int Heartbeats { get; private set; }
+        /// Tests: the strip's plate is up, its rect on the canvas (bottom-left origin), and the sniper paint marks shown.
+        public bool StripPlateShown => stripPlate != null && stripPlate.gameObject.activeSelf;
+        public Rect StripPlateRect { get; private set; }
+        public int PaintMarksShown { get { int n = 0; foreach (var a in paintArrow) if (a != null && a.gameObject.activeInHierarchy) n++; return n; } }
+        public Vector2 PaintArrowAt(int i) => paintArrow[i].rectTransform.anchoredPosition;
+        public float ComboAlpha => comboGroup != null ? comboGroup.alpha : 1f;
+        public bool TimingCueShown => timing.enabled && cueRing;
+        bool cueRing;   // the sniper-lock edge mark (workstream B reads it): where the laser locked, for a moment
         public const float LockMarkTime = 0.6f;
         public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
         // the boss banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT): a cream band across the screen as the boss lands, BossBanner.Seconds
@@ -178,6 +194,10 @@ namespace Hardlight.Runtime
         Text bossLabelText; int bossKindShown = -1;   // the bar's name follows the boss's kind (WARDEN or JUGGERNAUT)
         public string BossWeakText => bossWeak.text;
 
+        // P2 review: the strip box goes with the HUD (all zero means "no strip" for P3's shaders)
+        void OnDisable() { if (stripBoxSet != Vector4.zero) { stripBoxSet = Vector4.zero; Shader.SetGlobalVector(Ui.ObjectiveStrip.StripBoxId, Vector4.zero); } }
+        void OnDestroy() => OnDisable();
+
         public static HlHud Create()
         {
             var go = new GameObject("HlHud");
@@ -201,6 +221,11 @@ namespace Hardlight.Runtime
             var paper = PInk.Hex("fbf6ea");
 
             combatRoot = Node(transform, "Combat");
+            { // P2 (DP-2): the low-armour edge, a dark red vignette under every HUD piece (LowArmour), hidden until the armour runs low
+                lowEdge = Img(combatRoot, "LowArmourEdge", LowArmour.EdgeSprite(), new Color(LowArmour.EdgeColour.r, LowArmour.EdgeColour.g, LowArmour.EdgeColour.b, 0f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+                var le = lowEdge.rectTransform; le.anchorMin = Vector2.zero; le.anchorMax = Vector2.one; le.offsetMin = le.offsetMax = Vector2.zero;
+                lowEdge.gameObject.SetActive(false);
+            }
             // the vitals (UI S4, canon hud-v1): no panel; three outlined bars with their words and numbers, the ▼ markers over Bandwidth
             var p1 = Img(combatRoot, "P1", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, -VitalsTop), new Vector2(VitalsW, VitalsH), new Vector2(0, 1));
             p1Root = p1.rectTransform;
@@ -231,6 +256,14 @@ namespace Hardlight.Runtime
 
             arrowsRoot = Node(combatRoot, "Arrows");
             winchStun = Img(arrowsRoot, "WinchStun", ringPlain, Feel.StunFx.Hazard, Vector2.zero, new Vector2(70, 70), new Vector2(0.5f, 0.5f)); winchStun.gameObject.SetActive(false);
+            for (int i = 0; i < paintBeam.Length; i++)
+            {   // P2 (DP-4): a sniper painting me from off screen: its laser from the edge to me and an arrow at the edge toward it
+                paintBeam[i] = Img(arrowsRoot, "SniperPaintBeam", null, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(10, Hardlight.Runtime.Feel.SniperLaser.EdgeTrackW), new Vector2(0.5f, 0.5f));
+                paintBeam[i].rectTransform.pivot = new Vector2(0f, 0.5f);
+                paintArrow[i] = Img(arrowsRoot, "SniperPaintArrow", Ui.HlUi.Down, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(46, 34), new Vector2(0.5f, 0.5f));
+                paintArrow[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+                paintBeam[i].gameObject.SetActive(false); paintArrow[i].gameObject.SetActive(false);
+            }
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
             crosshair = Node(combatRoot, "Crosshair");
@@ -302,6 +335,7 @@ namespace Hardlight.Runtime
             Label(comboRoot, "COMBO", shout, 60, Color.white, new Vector2(0, 30), 4f);
             comboX = Label(comboRoot, "x2", shout, 110, Color.white, new Vector2(0, -50), 5f);
             comboRoot.localRotation = Quaternion.Euler(0, 0, 4);
+            comboGroup = comboRoot.gameObject.AddComponent<CanvasGroup>(); comboGroup.interactable = false; comboGroup.blocksRaycasts = false;
             { // the combo's drain bar under the number (GDD-D97): empties as the combo timer runs; orange with STILL x2 while the mech stands still
                 var tr = Img(comboRoot, "DrainTrack", null, new Color(0.08f, 0.07f, 0.12f, 0.45f), new Vector2(0, -128), new Vector2(240, 14), new Vector2(0.5f, 0.5f));
                 comboDrain = Img(tr.rectTransform, "Drain", fill, Color.white, Vector2.zero, Vector2.zero, new Vector2(0, 0));
@@ -309,16 +343,21 @@ namespace Hardlight.Runtime
                 comboStill = Label(comboRoot, ExtractHud.StillText, shout, 30, PInk.Orange, new Vector2(0, -162), 3f); comboStill.gameObject.SetActive(false);
             }
 
-            // the objective strip (GDD-D211, S4): one line (Ui.ObjectiveStrip.Line) at the top centre, MaxW wide at most, and one readout under it
-            wave = Label(combatRoot, "", shout, Ui.ObjectiveStrip.LineSize, paper, Vector2.zero, 3f);
+            // P2 (DP-13): the strip's cream plate (the comms cards' paper), behind the line and the readout; sized to them each time the line changes
+            stripPlate = Img(combatRoot, "StripPlate", panel, paper, new Vector2(0, -Ui.ObjectiveStrip.PlateTop), new Vector2(Ui.ObjectiveStrip.PlateW(0f, 0f), Ui.ObjectiveStrip.PlateH(true)), new Vector2(0.5f, 1));
+            stripPlateGroup = stripPlate.gameObject.AddComponent<CanvasGroup>(); stripPlateGroup.interactable = false; stripPlateGroup.blocksRaycasts = false;
+            stripPlate.gameObject.SetActive(false);
+            // the objective strip (GDD-D211, S4): one line (Ui.ObjectiveStrip.Line) at the top centre, MaxW wide at most, and one readout under it;
+            // P2: ink words on the plate (no outline)
+            wave = Label(combatRoot, "", shout, Ui.ObjectiveStrip.LineSize, PInk.Ink0, Vector2.zero, 0f);
             Anchor(wave.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -Ui.ObjectiveStrip.LineY));
             wave.rectTransform.sizeDelta = new Vector2(Ui.ObjectiveStrip.MaxW, Ui.ObjectiveStrip.LineH);
             wave.horizontalOverflow = HorizontalWrapMode.Wrap; wave.verticalOverflow = VerticalWrapMode.Truncate;
             wave.resizeTextForBestFit = true; wave.resizeTextMinSize = Ui.ObjectiveStrip.LineMinSize; wave.resizeTextMaxSize = Ui.ObjectiveStrip.LineSize;
             BuildReadout();
             // GDD-D213 (GF-8): ESC · SKIP TRAINING under the readout for First Light's MOVE beat (Ui.ObjectiveStrip.SkipHint)
-            skipHint = Label(wave.rectTransform, "", shout, 24, PInk.Cyan, new Vector2(0f, -(Ui.ObjectiveStrip.ReadoutY - Ui.ObjectiveStrip.LineY) - 30f), 2f);
-            skipHint.rectTransform.sizeDelta = new Vector2(Ui.ObjectiveStrip.MaxW, 30f); skipHint.horizontalOverflow = HorizontalWrapMode.Overflow;
+            skipHint = Label(wave.rectTransform, "", shout, SkipHintSize, PInk.Cyan, new Vector2(0f, -(Ui.ObjectiveStrip.ReadoutY - Ui.ObjectiveStrip.LineY) - 40f), 2.5f);   // P2 (GF-5): readout size
+            skipHint.rectTransform.sizeDelta = new Vector2(Ui.ObjectiveStrip.MaxW, SkipHintSize + 6f); skipHint.horizontalOverflow = HorizontalWrapMode.Overflow;
             skipHint.gameObject.SetActive(false);
             // the boss bar, top centre under the top line: JUGGERNAUT, its health in State red, a notch at each phase change, three phase pips,
             // WEAK POINT! in hazard yellow beside the core while a window is open (QA UX-2; canon uplink-boss-banner-v1 lettered JUGGERNAUT, one bar)
@@ -589,10 +628,12 @@ namespace Hardlight.Runtime
             switch (e.Type)
             {
                 case HlEv.Heavy:
-                    if (noGrade) break;
-                    grade.text = e.G == Grade.Perfect ? "PERFECT!" : e.G == Grade.Good ? "GOOD" : "MISS";
-                    grade.color = e.G == Grade.Perfect ? PInk.Pink : e.G == Grade.Good ? PInk.Cyan : PInk.Hex("a39d93");
-                    gradeT = 0.8f; break;
+                    {
+                        if (noGrade) break;
+                        gradeNext = e.G;   // P2 (DP-14): the grade cuts into the centre lane at once; what it cuts waits (a card) or goes (a toast)
+                        Lane.Push(Ui.LaneKind.Grade, gradeShow ??= GradeShow);
+                        break;
+                    }
                 case HlEv.HeavyDenied: Toast("Heavy not charged"); break;
                 case HlEv.DashDenied: if (e.B == 4) break; Toast(e.B == 2 ? "Overheated: no dash" : e.B == 1 ? $"Dash cooling: {e.V:0.0} s" : "Air dash used: land first"); refuseFlash = 1f; break;
                 case HlEv.JetDenied: if (e.B == 4) break; Toast(e.B == 2 ? "Overheated: no jets" : e.B == 1 ? $"Jets cooling: {e.V:0.0} s" : "Jets spent: land first"); refuseFlash = 1f; break;
@@ -606,11 +647,11 @@ namespace Hardlight.Runtime
                 case HlEv.SniperLock:                                    // a lock on a point within the hit radius of my mech: an edge mark toward the sniper's eye
                     { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
                     break;
-                case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }      // wave 5 is the boss's: the banner says it
-                case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) { Toast(w); toastCleared = true; } break; }
-                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
+                case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, false, true); break; }      // wave 5 is the boss's: the banner says it
+                case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, true, true); break; }
+                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
                 case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
-                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound"); } break;   // a Liberation's call named it (one toast)
+                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); } break;   // a Liberation's call named it (one toast)
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
@@ -867,8 +908,45 @@ namespace Hardlight.Runtime
         public const float ToastH = 56f;
         public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
         /// GF-7: a raid's start clears the last raid's toast ("Left on the floor: n" must not greet the next drop).
-        public void ClearToast() { toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
-        void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
+        public void ClearToast() { Lane.Clear(); toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
+        // P2 (DP-14): every toast line goes through the centre lane: shown at once when the lane is free, else queued (ToastLane.ToastWait at most)
+        // call: a wave's arrival or end, an Elite inbound (GDD-D211 (4)): it cuts a card and is never dropped for waiting (ToastLane)
+        void Toast(string s, bool cleared = false, bool call = false) => Lane.Push(call ? Ui.LaneKind.Call : Ui.LaneKind.Toast, toastShow ??= ToastShow, s, -1f, cleared ? 1 : 0);
+
+        // the lane's show callbacks, cached (no closure per event): the words and the cleared flag ride on the lane's current item
+        Action<bool> toastShow, gradeShow; Grade gradeNext;
+        void ToastShow(bool on)
+        {
+            if (!on) { toastOn = null; toastT = 0f; toastCleared = false; return; }
+            toastOn = Lane.CurrentKey; toast.text = toastOn; toastT = Ui.ToastLane.ToastTime; toastCleared = Lane.CurrentTag == 1;
+        }
+        void GradeShow(bool on)
+        {
+            if (!on) { gradeT = 0f; return; }
+            var g = gradeNext;
+            grade.text = g == Grade.Perfect ? "PERFECT!" : g == Grade.Good ? "GOOD" : "MISS";
+            grade.color = g == Grade.Perfect ? PInk.Pink : g == Grade.Good ? PInk.Cyan : PInk.Hex("a39d93");
+            gradeT = Ui.ToastLane.GradeTime;
+        }
+
+        /// P2 review 1: any HOLD E on screen holds the lane: the terminal, a relay, a vault door, First Light's junction box (the sim's own pick
+        /// for the local mech in reach, as InteractFx and RelayFx draw it).
+        public static bool PromptUp(Raid r, Mech m) => r != null && m != null && r.State == RaidState.Playing && !m.Dead && !m.InMap && r.HoldPick(m.Idx, out _) != Raid.HoldNone;
+
+        /// The one centre lane (P2, DP-14): the grade, the Tandem stamp, the toast line and the ADDED TO cards take turns in it.
+        public readonly Ui.ToastLane Lane = new Ui.ToastLane();
+        Raid laneRaid; string laneBeat, toastOn; float laneBeatT = -1f;
+        /// The lane's prompt hold: HOLD E's ring is up, or a First Light beat line changed within ToastLane.BeatHold.
+        void TickLane(Raid r, Mech m, float udt)
+        {
+            if (!ReferenceEquals(r, laneRaid)) { laneRaid = r; Lane.Clear(); laneBeat = null; laneBeatT = -1f; }
+            string beat = r.TutActive ? Ui.ObjectiveStrip.Line(r) : null;
+            if (!ReferenceEquals(beat, laneBeat)) { laneBeat = beat; laneBeatT = beat != null ? 0f : -1f; }
+            else if (laneBeatT >= 0f) { laneBeatT += udt; if (laneBeatT >= Ui.ToastLane.BeatHold) laneBeatT = -1f; }
+            Lane.Prompt = holdLabel.gameObject.activeSelf || laneBeatT >= 0f || PromptUp(r, m);
+            Lane.Training = r.TutActive;
+            Lane.Tick(udt);
+        }
 
         // GF-3 (build): a Perfect latch on a drone at 40 m lands at the frame edge and its halo is lost: while the winch stun runs and the
         // cable end is near or past the edge, a hazard ring sits at the edge toward it (the same colour as the halo), gently breathing.
@@ -1004,6 +1082,7 @@ namespace Hardlight.Runtime
                 wave.rectTransform.anchoredPosition = new Vector2(coop ? HudText.CoopWaveShift : 0f, -Ui.ObjectiveStrip.LineY);
             }
             armor.fillAmount = m.Armor / m.MaxArmor;
+            TickLowArmour(r, m, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             float h01 = m.Heat / 100f;
             heat.fillAmount = h01;
             refuseFlash = Mathf.MoveTowards(refuseFlash, 0, 3f * dt);
@@ -1025,7 +1104,15 @@ namespace Hardlight.Runtime
             TickWinchStun(r, m, cam);
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
-            timing.enabled = charging;
+            cueRing = !charging && Ui.ObjectiveStrip.RingCue(r) && Street(m);   // P2 (GF-1): HEAVY's line names this ring: it pulses at its target size
+            timing.enabled = charging || cueRing;
+            if (cueRing)
+            {
+                bool calm = Feel.FeelSettings.Reduced;
+                float k = calm ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * RingCueHz);
+                timing.rectTransform.localScale = Vector3.one * (calm ? 1f : 1f + 0.08f * k);
+                timing.color = new Color(1f, 1f, 1f, calm ? 0.85f : 0.45f + 0.5f * k);
+            }
             if (charging)
             {
                 // drawn from the press tick plus the render time since the last tick, so it closes smoothly
@@ -1042,11 +1129,14 @@ namespace Hardlight.Runtime
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);
             comboRoot.gameObject.SetActive(m.Combo >= 2 && Street(m));
             comboRoot.localScale = Vector3.one * (1f + comboPop * 0.35f);
+            if (m.Combo != comboSeen) { comboSeen = m.Combo; comboAge = 0f; } else comboAge += TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;
+            comboGroup.alpha = ComboFade(comboAge);   // P2 (DP-17): a combo left standing fades back, it no longer shouts for 10 s
             // strings only when a value changes (reviewer G2): the top line is the objective strip's line (GDD-D211), kept strings compared by reference
             if (m.Combo != shownCombo) { shownCombo = m.Combo; comboX.text = "x" + m.Combo; }
             { var line = Ui.ObjectiveStrip.Line(r); if (!ReferenceEquals(line, shownLine)) { shownLine = line; wave.text = ExtractHud.Printable(line) ?? ""; beatKey = long.MinValue; } }
             { var sk = Ui.ObjectiveStrip.SkipHint(r); if (!ReferenceEquals(sk, shownSkip)) { shownSkip = sk; skipHint.text = ExtractHud.Printable(sk) ?? ""; skipHint.gameObject.SetActive(sk != null); } }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
+            TickLane(r, m, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             { bool clockUp = r.Truck != null && r.RaceOn && !r.Delivered; float ty = -ToastY(clockUp); if (!Mathf.Approximately(toast.rectTransform.anchoredPosition.y, ty)) toast.rectTransform.anchoredPosition = new Vector2(0, ty); }
             float udt = TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;
@@ -1061,6 +1151,7 @@ namespace Hardlight.Runtime
             if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), null, out var centre))
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
+            TickSniperPaint(r, m, cam);
             TickCover(r, cam, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             DrawLockMark(cam, dt, m.InMap);
             // the Bandwidth bar in the vitals (the local pilot's own meter, GDD-D79): a gain pulses it (a white flash that settles to cyan)
@@ -1136,6 +1227,7 @@ namespace Hardlight.Runtime
                 comms.Size = Ui.CommsCard.ScaleFor(bossUp);   // QA U2: smaller while a boss is up
             }
             TickWiggle(TipDt >= 0 ? TipDt : dt);
+            TickTabPulse(r, m, any);
             bool mapOpen = !Street(m);
             StreetShown = !mapOpen;
             SetShown(p1Root, !mapOpen); SetShown(scrapRoot, !mapOpen); SetShown(hintRoot, !mapOpen); SetShown(arrowsRoot, !mapOpen);
@@ -1155,11 +1247,113 @@ namespace Hardlight.Runtime
             if (bossBeatPlate.gameObject.activeSelf != underBar) bossBeatPlate.gameObject.SetActive(underBar);
             wave.gameObject.SetActive(!mapOpen && !underBar && wave.text.Length > 0);          // the map's frame carries the wave and the hint strip
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
+            TickPlate(r);
             crosshair.gameObject.SetActive(!mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
 
         long beatKey = long.MinValue; string beatLine;
+
+        public const float RingCueHz = 1.5f;
+        /// P2 (DP-17): the combo's alpha ComboHold seconds after its last change: full, then it settles to ComboRest (it still shows the count).
+        public const float ComboHold = 3f, ComboRest = 0.4f;
+        public static float ComboFade(float age) => age <= ComboHold ? 1f : Mathf.Lerp(1f, ComboRest, Mathf.Clamp01((age - ComboHold) / 0.5f));
+
+        // P2 (DP-2, GDD Feel "Low armour"): under LowArmour.Share the armour bar turns State red and a dark red edge creeps in and pulses with
+        // a heartbeat; reduced effects: a steady edge, no pulse. Muted runs play nothing (AudioGate).
+        void TickLowArmour(Raid r, Mech m, float udt)
+        {
+            bool low = LowArmour.Low(r, m) && Street(m);
+            float share = m.MaxArmor > 0f ? m.Armor / m.MaxArmor : 1f;
+            armor.color = low ? LowArmour.BarColour : PInk.Pink;
+            if (!low) { lowT = 0f; heartT = 0f; if (lowEdge.gameObject.activeSelf) lowEdge.gameObject.SetActive(false); return; }
+            bool calm = Feel.FeelSettings.Reduced;
+            lowT += udt;
+            if (!lowEdge.gameObject.activeSelf) lowEdge.gameObject.SetActive(true);
+            var c = LowArmour.EdgeColour; c.a = LowArmour.EdgeAlpha(lowT, share, calm); lowEdge.color = c;
+            heartT -= udt;
+            if (heartT <= 0f) { heartT = 1f / LowArmour.Hz(share); Heartbeats++; Heart(); }
+        }
+
+        void Heart()
+        {
+            if (!Application.isPlaying || Feel.AudioGate.Muted) return;
+            float level = Mathf.Clamp01(LowArmour.HeartVolume * Feel.UiSfx.Volume * Mathf.Clamp01(HlGame.EffectsVolume) * 2f);
+            if (level <= 0.001f) return;
+            if (heartVoice == null) { heartVoice = gameObject.AddComponent<AudioSource>(); heartVoice.playOnAwake = false; heartVoice.spatialBlend = 0f; heartClip = Feel.HlSynth.Heartbeat(); }
+            heartVoice.PlayOneShot(heartClip, level);
+        }
+
+        // P2 (DP-13): the plate follows the line: up with it, as wide as the line or the readout, faded with it over a threat (HudCover); and the
+        // global _HlStripBox (viewport units) for P3's holograms and screens, zero while the strip is down.
+        void TickPlate(Raid r)
+        {
+            bool on = wave.gameObject.activeSelf;
+            SetShown(stripPlate.rectTransform, on);
+            var canvas = ((RectTransform)transform).rect.size;
+            Vector4 box = Vector4.zero;
+            if (on)
+            {
+                bool ro = ReadoutShown != Ui.ReadoutKind.None;
+                float rw = ro ? Ui.ObjectiveStrip.ReadoutW(Ui.ObjectiveStrip.Readout(r)) : 0f;
+                var rect = Ui.ObjectiveStrip.PlateRect(canvas, shownCoop == true, Mathf.Min(wave.preferredWidth, Ui.ObjectiveStrip.MaxW), rw, ro);
+                StripPlateRect = rect;
+                var rt = stripPlate.rectTransform;
+                rt.sizeDelta = rect.size; rt.anchoredPosition = new Vector2(rect.center.x - canvas.x * 0.5f, -Ui.ObjectiveStrip.PlateTop);
+                stripPlateGroup.alpha = waveGroup.alpha;
+                box = Ui.ObjectiveStrip.StripBox(rect, canvas);
+            }
+            else StripPlateRect = default;
+            if (box != stripBoxSet) { stripBoxSet = box; Shader.SetGlobalVector(Ui.ObjectiveStrip.StripBoxId, box); }
+        }
+
+        // P2 (DP-10): TAB pulses while a power is affordable and the pilot has not opened Netsight this raid (the Netsight nudge's wiggle wins).
+        void TickTabPulse(Raid r, Mech m, bool canCast)
+        {
+            if (!ReferenceEquals(r, tabRaid)) { tabRaid = r; tabTaught = false; }
+            if (m.InMap) tabTaught = true;
+            if (wiggleWas == TipId.Netsight) return;
+            bool pulse = TabPulses(canCast, tabTaught, r.State == RaidState.Playing && !m.Dead);
+            float k = pulse && !Feel.FeelSettings.Reduced ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * TabPulseHz) : 0f;
+            hintRoot.localScale = Vector3.one * (1f + 0.18f * k);
+            TabPulsing = pulse;
+        }
+        public const float TabPulseHz = 1.2f;
+        public static bool TabPulses(bool canCast, bool openedThisRaid, bool playing) => canCast && !openedThisRaid && playing;
+        public bool TabPulsing { get; private set; }
+
+        // P2 (DP-4): each sniper painting the local mech from outside the frame: an arrow at the edge toward it (PodWatch.EdgeArrow) and its laser
+        // drawn from there to the mech, thin while it tracks and thick once locked, for the whole wind-up.
+        void TickSniperPaint(Raid r, Mech m, Camera cam)
+        {
+            int n = 0;
+            if (cam != null && !m.Dead && Street(m) && r.State == RaidState.Playing)
+            {
+                var chest = new Vector3(m.X, m.Y + HlTune.ChestY, m.Z);
+                var size = ((RectTransform)transform).rect.size;
+                float sw = Mathf.Max(1, cam.pixelWidth), sh = Mathf.Max(1, cam.pixelHeight), kx = size.x / sw, ky = size.y / sh;
+                foreach (var e in r.Enemies)
+                {
+                    if (n >= paintArrow.Length) break;
+                    if (!Feel.SniperLaser.Paints(e, chest)) continue;
+                    var sp = cam.WorldToScreenPoint(Feel.SniperLaser.Eye(e));
+                    if (!Feel.PodWatch.EdgeArrow(sp, sw, sh, Feel.SniperLaser.EdgeMargin * sh / 1080f, out var pos, out float ang)) continue;   // on screen: the world laser reads
+                    var at = new Vector2((pos.x - sw * 0.5f) * kx, (pos.y - sh * 0.5f) * ky);
+                    var ms = cam.WorldToScreenPoint(chest);
+                    var to = ms.z > 0f ? new Vector2((ms.x - sw * 0.5f) * kx, (ms.y - sh * 0.5f) * ky) : Vector2.zero;
+                    var a = paintArrow[n]; var b = paintBeam[n]; n++;
+                    if (!a.gameObject.activeSelf) { a.gameObject.SetActive(true); b.gameObject.SetActive(true); }
+                    a.rectTransform.anchoredPosition = at; a.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ang + 90f);
+                    bool locked = Feel.SniperLaser.Locked(e.Wind);
+                    a.rectTransform.localScale = Vector3.one * (locked || Feel.FeelSettings.Reduced ? 1.15f : 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 18f));
+                    var d = to - at; float len = d.magnitude;
+                    b.rectTransform.anchoredPosition = at; b.rectTransform.sizeDelta = new Vector2(Mathf.Max(0f, len - 40f), Feel.SniperLaser.EdgeWidth(e.Wind));
+                    b.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    var bc = Feel.HlPalette.GovGlow; bc.a = locked ? 0.95f : Feel.SniperLaser.DotOn(e.Wind, Time.time) ? 0.7f : 0.35f; b.color = bc;
+                }
+            }
+            for (int i = n; i < paintArrow.Length; i++) if (paintArrow[i].gameObject.activeSelf) { paintArrow[i].gameObject.SetActive(false); paintBeam[i].gameObject.SetActive(false); }
+        }
 
         // The cast list's rows top to bottom with no gap for a hidden one: 1, 2, 3, R, Q (UI S4). Placed only when a row comes or goes.
         void LayoutCast(bool street)
@@ -1214,6 +1408,13 @@ namespace Hardlight.Runtime
             tipLastSet = false; tipResets = TipSettings.ResetCount;
         }
 
+        /// P2 (GF-7): the tip card goes low: a Liberation, the local mech inside its zone.
+        public static bool TipLow(Raid r, Mech m)
+        {
+            if (r == null || m == null || r.Spec == null || r.Spec.Kind != RaidKind.Liberation) return false;
+            float dx = m.X - r.LibX, dz = m.Z - r.LibZ; return dx * dx + dz * dz <= r.LibR * r.LibR;
+        }
+
         const int TipEnemyEvery = 4, TipEliteEvery = 10, TipViewEvery = 10;      // frames between the projections
         const float TipViewRange = 140f;                                         // an enemy further than this is not "seen"
 
@@ -1235,6 +1436,7 @@ namespace Hardlight.Runtime
                 Playing = playing && KeysLive, InMap = m.InMap, Moved = moved, EnemyInView = tipEnemyInView,
                 TraceReady = m.PingCd <= 0 && m.Bw.Value + 1e-4f >= traceCost, CanCast = tipCanCast, Beaming = m.Beaming,
                 Training = r.TutActive,   // GDD-D213 (5)
+                Quiet = TipNudges.QuietFor(r), Bandwidth = m.Bw.Value,   // P2 (GF-7, DP-10)
             };
             tips.Observe(view, KeysLive ? dt : 0f);
             if (playing && !m.InMap && tips.CurrentId == null && tips.NeedsElite && tipFrame % TipEliteEvery == 0 && EliteInView(r, cam)) tips.EliteSeen();
@@ -1244,7 +1446,8 @@ namespace Hardlight.Runtime
             else if (cur == null && tipEnemies.Count > 0) tipEnemies.Clear();
             var cross = crosshair.anchoredPosition;
             float floorY = -((RectTransform)transform).rect.height * 0.5f + HudBottom * 0.5f + Ui.TipCard.Height * 0.5f;
-            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || !inMapOk || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
+            bool low = TipLow(r, m);   // P2 (GF-7): in a Liberation's zone the card sits at the screen's floor, off the zone's centre
+            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || !inMapOk || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced, low)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
             // the clock and the once-per-device mark run only while the card is on screen (not behind the map, a pause or an enemy)
             bool drawn = tipCard.Visible;
             if (drawn) tips.ConfirmShown();
@@ -1351,17 +1554,18 @@ namespace Hardlight.Runtime
         public static string HandText(int key, Power p, bool ready, int mk = 1, bool uplink = false) =>
             $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk, uplink):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
 
-        // Each ▼'s cast key sits on its right, or on its left when the next mark to the right is too close (release pass: 25 and 40 read "▼2▼1").
+        public const int TickKeySize = 20;
+        // Each ▼'s cast key sits under the bar at its mark (P2; it was beside the ▼, left or right, and read "2▾ ▼1").
         void PlaceTickKeys()
         {
             if (!tickKeysDirty) return; tickKeysDirty = false;
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 if (!tickOpen[i]) continue;
-                bool left = HudText.KeyOnLeft(i, tickXs, tickOpen);
+                // P2 (DP-17): "2▾ ▼1" read as a stray mark: each key now sits under the bar at its ▼, a ruler, never beside a neighbour's ▼
                 var tl = bwTickLabel[i]; var tr = tl.rectTransform;
-                tr.pivot = new Vector2(left ? 1f : 0f, 0.5f); tl.alignment = left ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-                tr.anchoredPosition = new Vector2(tickXs[i] + (left ? -8f : 8f), TickY);
+                tr.pivot = new Vector2(0.5f, 1f); tl.alignment = TextAnchor.UpperCenter; tl.fontSize = TickKeySize;
+                tr.anchoredPosition = new Vector2(tickXs[i], -BarH * 0.5f - 1f);
             }
         }
 
@@ -1442,11 +1646,22 @@ namespace Hardlight.Runtime
                     }
                     pos = ClearOfHud(pos, size, arrowBusy);
                 }
-                if (n >= arrows.Count) arrows.Add(Img(arrowsRoot, "Arrow", ringPlain, PInk.Orange, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f)));
+                if (n >= arrows.Count)
+                {   // P2 (DP-17): the ring gets a pointer, so an edge mark reads as "a threat that way", not a stray dotted ring
+                    var ar = Img(arrowsRoot, "Arrow", ringPlain, PInk.Orange, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f));
+                    var pt = Img(ar.rectTransform, "Pointer", Ui.HlUi.Down, PInk.Orange, Vector2.zero, new Vector2(22, 16), new Vector2(0.5f, 0.5f));
+                    pt.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+                    arrows.Add(ar);
+                }
                 var a = arrows[n++];
                 a.gameObject.SetActive(true);
                 a.rectTransform.anchoredPosition = pos;
                 a.color = e.Marked ? PInk.Orange : PInk.Pink;
+                {
+                    var pt = (RectTransform)a.rectTransform.GetChild(0); bool off = !on;
+                    if (pt.gameObject.activeSelf != off) pt.gameObject.SetActive(off);
+                    if (off) { float ang = Mathf.Atan2(pos.y, pos.x); pt.anchoredPosition = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 30f; pt.localRotation = Quaternion.Euler(0f, 0f, ang * Mathf.Rad2Deg + 90f); pt.GetComponent<Image>().color = a.color; }
+                }
                 a.rectTransform.localScale = Vector3.one * (on ? 0.6f : 1f + 0.2f * Mathf.Sin(Time.time * 10));
             }
             for (int i = n; i < arrows.Count; i++) arrows[i].gameObject.SetActive(false);
@@ -1615,7 +1830,7 @@ namespace Hardlight.Runtime
         /// charge while it runs, UPLINK READY at 100%; null when it has nothing to say (the waves).
         public static string Strip(Raid r, Mech m)
         {
-            if (r.Choosing) return Ready;
+            if (r.Choosing) return r.Spec != null && r.Spec.Kind == RaidKind.Liberation ? Ui.ObjectiveStrip.Liberated : Ready;   // P2 (DP-13): LIBERATED never reads UPLINK READY
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return Locked(r) ? Feel.RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired) : !m.Dead && r.InReach(m) ? HoldText : GetTo;
@@ -1822,5 +2037,53 @@ namespace Hardlight.Runtime
         public static readonly Color Hot = PInk.Hex("ff3b1f");
         /// The boss bar's fill: State red, heating toward Hot while a weak point is open (blink 0..1).
         public static Color Fill(float blink) => Color.Lerp(Colour, Hot, Mathf.Clamp01(blink));
+    }
+
+    // P2 (DP-2; GDD Feel "Low armour": below 35% armour the bar turns red and a dark red vignette creeps in from the edges). The plan said
+    // under 30%; the GDD's 35% holds. A pulse paced like a heartbeat, quicker as the armour drops; reduced effects: a steady edge. Pure.
+    public static class LowArmour
+    {
+        public const float Share = 0.35f;
+        public const float HzHigh = 1.0f, HzLow = 1.8f;               // the beat at Share, and near zero armour
+        public const float EdgeLo = 0.4f, EdgeHi = 0.85f, EdgeCalm = 0.6f, CreepIn = 0.6f;
+        public const float HeartVolume = 0.45f;
+        public static readonly Color EdgeColour = new Color(0.62f, 0.03f, 0.08f, 1f);   // dark State red
+        public static readonly Color BarColour = Feel.HlPalette.GovGlow;
+
+        /// The local mech is low: playing, alive, under Share of its armour.
+        public static bool Low(Raid r, Mech m) => r != null && m != null && r.State == RaidState.Playing && !m.Dead && m.MaxArmor > 0f && m.Armor < Share * m.MaxArmor;
+
+        /// The heartbeat's pace for an armour share: HzHigh at Share, HzLow at 0.
+        public static float Hz(float share) => Mathf.Lerp(HzLow, HzHigh, Mathf.Clamp01(share / Share));
+
+        /// The edge's alpha t seconds into the low state: it creeps in over CreepIn, then pulses with the heartbeat (a quick swell, a slow fall);
+        /// reduced effects: the steady EdgeCalm.
+        public static float EdgeAlpha(float t, float share, bool reduced)
+        {
+            float creep = Mathf.Clamp01(t / CreepIn);
+            if (reduced) return EdgeCalm * creep;
+            float ph = (t * Hz(share)) % 1f;
+            float beat = ph < 0.15f ? ph / 0.15f : 1f - (ph - 0.15f) / 0.85f;
+            return Mathf.Lerp(EdgeLo, EdgeHi, beat) * creep;
+        }
+
+        static Sprite edge;
+        /// A soft frame: clear in the middle, dense toward the edges (a 64 x 36 alpha ramp, built once).
+        public static Sprite EdgeSprite()
+        {
+            if (edge != null) return edge;
+            const int w = 64, h = 36;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "low armour edge" };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = Mathf.Abs((x + 0.5f) / w * 2f - 1f), v = Mathf.Abs((y + 0.5f) / h * 2f - 1f);
+                    float d = Mathf.Max(u, v * 0.92f), a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 0.55f) / 0.45f));
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return edge = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+        }
     }
 }

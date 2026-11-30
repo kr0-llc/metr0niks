@@ -89,7 +89,7 @@ namespace Hardlight.Tests
             float took = Hurl((m, t, sinceLock) => Idle(m), out int tell, out int lk, out int impact, out float v);
             Assert.That(tell, Is.InRange(1, Ticks(HlRoster.HurlFirst + 1.5f)), "the ring comes");
             Assert.That(impact, Is.GreaterThan(tell));
-            Assert.AreEqual((float)Math.Round(HlRoster.LobDmgNear * LevelScale.Dmg(RulesProfile.Default, 1)), took, 0.01f, "the slab lands on it");
+            Assert.AreEqual((float)Math.Round(HlRoster.LobDmgNear * LevelScale.Dmg(RulesProfile.Default, 1) * HlTune.Alert1UplinkDamage), took, 0.01f, "the slab lands on it");   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]

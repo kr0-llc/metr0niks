@@ -160,6 +160,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void InALiberationsZone_TheCardSitsAtTheFloor_OffTheZonesCentre()   // P2 (GF-7)
+        {
+            var at = TipCard.Place(Vector2.zero, null, -400f, true, out bool b); Assert.IsFalse(b);
+            Assert.AreEqual(-400f, at.y, 1e-3f);
+            var body = new[] { new Vector3(0f, -400f, 60f) };
+            Assert.AreNotEqual(-400f, TipCard.Place(Vector2.zero, body, -400f, true, out _).y, "an enemy at the floor: the usual spots");
+        }
+
+        [Test]
         public void ABossBody_BlocksTheSpotsItCovers_AndEverySpotBlockedHoldsTheCardBack()
         {
             var cross = Vector2.zero;

@@ -19,6 +19,10 @@ namespace Hardlight.Runtime.Mission
         public static string Word(TutStep s) => s == TutStep.Move ? MarkWord : s == TutStep.Shoot ? DronesWord : s == TutStep.Heavy ? WalkerWord : s == TutStep.Box ? BoxWord : null;
         public static string Text(TutStep s, int metres) { var w = Word(s); return w == null ? null : metres >= 0 ? w + " · " + metres + " M" : w; }
 
+        /// <summary>P2: the beat lines that wait for their beat to be ready (TutorialView.TickPending): HEAVY's for the walker's landing, HOLD E's
+        /// for ObjectiveStrip.BoxDelay.</summary>
+        public static bool Holds(CommsBeat b) => b == CommsBeat.TutHeavy || b == CommsBeat.TutBox;
+
         /// <summary>The Krew line a beat event asks for: the beat's line at its start and at 15 s, its help line at 30 s, nothing at the ease.</summary>
         public static CommsBeat Line(in HlEvent e)
         {
@@ -123,7 +127,7 @@ namespace Hardlight.Runtime.Mission
             if (ring != null) { Kill(ring.LineMat); Kill(ring.FillMat); Kill(ring.Mesh); ring = null; }
             if (boxMat != null) { Kill(boxMat); boxMat = null; }
             if (lampMat != null) { Kill(lampMat); lampMat = null; }
-            box = null; lamp = null; marker = null; arrow = null; label = null; metres = -2;
+            box = null; lamp = null; marker = null; arrow = null; label = null; metres = -2; pending = CommsBeat.None;
         }
 
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -134,17 +138,39 @@ namespace Hardlight.Runtime.Mission
             if (!ReferenceEquals(raid, bound)) Bind(raid);
             if (world == null) return;
             var b = TutorialLook.Line(e);
-            if (b != CommsBeat.None)
-            {
-                var comms = runner != null && runner.Hud != null ? runner.Hud.Comms : null;
-                if (comms != null && comms.Queue.Lines(b) != null) comms.Queue.Push(b, FeelSettings.Reduced);
-            }
+            if (b == CommsBeat.None) return;
+            // P2 (GF-1, GF-3): HEAVY's line waits for the walker's landing, HOLD E's for BoxDelay after the pass; a later beat drops a held one
+            if (TutorialLook.Holds(b)) { pending = b; return; }
+            pending = CommsBeat.None;
+            Say(b);
+        }
+
+        CommsBeat pending;
+        /// The Dz33 line held back until its beat is ready (tests), None when nothing waits.
+        public CommsBeat Pending => pending;
+
+        void Say(CommsBeat b)
+        {
+            var comms = runner != null && runner.Hud != null ? runner.Hud.Comms : null;
+            if (comms != null && comms.Queue.Lines(b) != null) comms.Queue.Push(b, FeelSettings.Reduced);
+        }
+
+        /// The held line speaks once its beat is ready: the walker down (HEAVY), the box's delay over (HOLD E); any other beat now drops it.
+        public void TickPending(Raid raid)
+        {
+            if (pending == CommsBeat.None || raid == null) return;
+            bool heavy = pending == CommsBeat.TutHeavy, box = pending == CommsBeat.TutBox;
+            if ((heavy && raid.TutStage != TutStep.Heavy) || (box && raid.TutStage != TutStep.Box) || !raid.TutActive) { pending = CommsBeat.None; return; }
+            if (heavy && ObjectiveStrip.WalkerDropping(raid)) return;
+            if (box && ObjectiveStrip.BoxWaits(raid)) return;
+            var b = pending; pending = CommsBeat.None; Say(b);
         }
 
         public void Tick(Raid raid)
         {
             if (!ReferenceEquals(raid, bound)) Bind(raid);
             if (world == null) return;
+            TickPending(raid);
             bool live = raid.State == RaidState.Playing;
             world.gameObject.SetActive(live); canvas.enabled = live;
             if (!live) return;

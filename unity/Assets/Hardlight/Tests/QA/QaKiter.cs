@@ -31,7 +31,7 @@ namespace Hardlight.Tests.QA
 
         public QaMover(int idx, int seed) { this.idx = idx; rng = new Random(seed * 7919 + idx * 31 + 5); }
 
-        public struct Out { public float Mx, Mz; public byte Buttons; public float Ax, Ay, Az; public bool Danger; }
+        public struct Out { public float Mx, Mz; public byte Buttons; public float Ax, Ay, Az; public bool Danger; public bool Tele; public string DashWhy, JetWhy; }   // Tele: a telegraphed threat is being dodged (the flair brain leaves the feet alone); *Why: why this tick's dash or jet went out
 
         public Out Next(Raid r)
         {
@@ -76,11 +76,11 @@ namespace Hardlight.Tests.QA
             }
             // ---- reactions
             byte b = 0; bool dashReady = p.DashCd <= 0 && p.Over <= 0 && (p.Prev & PilotInput.Dash) == 0;
-            float dmx = 0, dmz = 0; bool wantDash = false;
+            float dmx = 0, dmz = 0; bool wantDash = false, shakeDash = false;
             if (latched > 0)
             {
                 cause = "tick-latched"; tele = true;
-                if (dashReady) { wantDash = true; dmx = mx; dmz = mz; if (dmx == 0 && dmz == 0) dmx = 1; Shakes++; }
+                if (dashReady) { wantDash = true; shakeDash = true; dmx = mx; dmz = mz; if (dmx == 0 && dmz == 0) dmx = 1; Shakes++; }
             }
             foreach (var q in r.Orbs)
             {
@@ -117,17 +117,17 @@ namespace Hardlight.Tests.QA
             // a jump: out of melee with anything fast (ticks, walkers close), or when stuck
             float mv = (p.X - lastX) * (p.X - lastX) + (p.Z - lastZ) * (p.Z - lastZ); lastX = p.X; lastZ = p.Z;
             if (mv < 0.0004f) stuckT += dt; else stuckT = 0;
-            bool jet = false;
+            bool jet = false; string jwhy = null;
             if (p.JetCd <= 0 && p.JetReady && (p.Prev & PilotInput.Jet) == 0)
             {
-                if (stuckT > 0.5f) jet = true;
-                else if (nearE != null && nearD < 5f && !wantDash) jet = true;
+                if (stuckT > 0.5f) { jet = true; jwhy = "stuck"; }
+                else if (nearE != null && nearD < 5f && !wantDash) { jet = true; jwhy = "melee"; }
             }
             if (jet) { b |= PilotInput.Jet; Jets++; stuckT = 0; }
             if (nearD < 25f && cause == "none") cause = "near-" + nearE.Kind.ToString().ToLowerInvariant();
             prevCause = cause; prevTelegraph = tele;
             if (mx * mx + mz * mz > 0.01f) SecondsMoving += dt;
-            o.Mx = mx; o.Mz = mz; o.Buttons = b;
+            o.Mx = mx; o.Mz = mz; o.Buttons = b; o.Tele = tele; o.DashWhy = wantDash ? (shakeDash ? "shake" : "dodge") : null; o.JetWhy = jet ? jwhy : null;
             bool still = mx == 0 && mz == 0;
             o.Ax = p.X + (still ? 0 : mx) * 40f; o.Ay = p.Y + HlTune.EyeHeight; o.Az = p.Z + (still ? 40f : mz) * 40f;
             o.Danger = nearD < 18f || tele || latched > 0;
@@ -232,11 +232,14 @@ namespace Hardlight.Tests.QA
     public sealed class AcePolicy : IQaPolicy, IQaReport
     {
         readonly QaMover mv; readonly OptimizerPolicy opt; readonly int idx; int pingAt = -9999; readonly HlAutopilot way;
+        public readonly QaFlairBrain Brain;
         public int Pings, QPresses;
         public AcePolicy(int idx, int seed)
         {
-            this.idx = idx; mv = new QaMover(idx, seed) { PodHunt = true, Engage = 16f }; way = new HlAutopilot(idx);
-            opt = new OptimizerPolicy(idx, true) { CastGate = SafeToBrace };
+            this.idx = idx; mv = new QaMover(idx, seed) { PodHunt = true, Engage = 16f }; way = new HlAutopilot(idx); Brain = new QaFlairBrain(idx, seed);
+            opt = new OptimizerPolicy(idx, true);
+            if (Brain.Active) { opt.CastGate = Brain.SafeGate; opt.HeavyGate = QaFlairBrain.HeavyGate; opt.Loose = true; }   // the skills layer (QaFlair): its heavy range and its looser brace gate
+            else opt.CastGate = SafeToBrace;                                                                                   // PT_OLDACE=1: the ace as it was
         }
         static bool SafeToBrace(Raid r, Mech p)
         {
@@ -252,25 +255,33 @@ namespace Hardlight.Tests.QA
         {
             var p = r.Mechs[idx];
             if (p.Dead) return default;
+            bool zonePhase = r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge; bool atSpot = QaFlairBrain.NearSpot(r, p);   // GDD-D101: the point first: no dash, no jump, no brace while walking to it and holding E
+            Brain.Ctx = new QaFlairCtx { NoDash = atSpot, NoJet = atSpot, NoBrace = atSpot };
             var oi = opt.Next(r);
             if (r.Choosing) return oi;
             if (oi.Has(PilotInput.Netsight)) return oi;          // mid-cast: braced in the map (the gate said it was safe to open)
             var m = mv.Next(r);
             byte b = (byte)(oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)); b |= m.Buttons;
             var o = PilotInput.Make(m.Mx, m.Mz, oi.AimXf, oi.AimYf, oi.AimZf, b);
-            if (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge)
+            if (zonePhase)
             {   // GDD-D101: the point first: the autopilot's feet and its E hold, the optimizer's hands
-                var w = way.Next(r); o = PilotInput.Make(w.MoveXf, w.MoveZf, oi.AimXf, oi.AimYf, oi.AimZf, (byte)(b & ~PilotInput.Dash)); o.Ext = w.Ext;
+                var w = way.Next(r); o = PilotInput.Make(w.MoveXf, w.MoveZf, oi.AimXf, oi.AimYf, oi.AimZf, (byte)((b & ~PilotInput.Dash) | (w.Buttons & PilotInput.Jet))); o.Ext = w.Ext;   // the route's jet too: a roof relay is reached from its jet cell
+                if (w.Has(PilotInput.Jet)) Brain.Ctx.ExtJet = "route";
             }
-            if (p.PingCd <= 0 && p.Bw.Value >= HlTune.PingCost + 15f && r.Tick - pingAt > 60 * 6)
+            if (!Brain.Active)
             {
-                int n = 0; bool sn = false; foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Marked) { n++; if (e.Kind == EnemyKind.Sniper) sn = true; }
-                if (sn || n >= 5) { o = o.WithSlot(HlTune.PingSlot, p.X, p.Y, p.Z); pingAt = r.Tick; Pings++; }
+                o = Brain.Apply(r, o, m);   // measures only
+                if (p.PingCd <= 0 && p.Bw.Value >= HlTune.PingCost + 15f && r.Tick - pingAt > 60 * 6)
+                {
+                    int n = 0; bool sn = false; foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Marked) { n++; if (e.Kind == EnemyKind.Sniper) sn = true; }
+                    if (sn || n >= 5) { o = o.WithSlot(HlTune.PingSlot, p.X, p.Y, p.Z); pingAt = r.Tick; Pings++; }
+                }
             }
-            if ((b & PilotInput.Ability) != 0) QPresses++;
+            else o = Brain.Apply(r, o, m);
+            if ((o.Buttons & PilotInput.Ability) != 0) QPresses++;
             return o;
         }
-        public JObj Report() => mv.Report().Put("pingCasts", Pings).Put("abilityTicksHeld", QPresses);
+        public JObj Report() => mv.Report().Put("pingCasts", Pings + Brain.TraceCasts).Put("abilityTicksHeld", QPresses).Put("flair", Brain.Report());
     }
 
     public sealed class KiterPersona : QaPersona

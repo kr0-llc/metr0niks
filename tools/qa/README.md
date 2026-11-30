@@ -67,6 +67,19 @@ The orchestrator (or the verifier) reads the four reports, de-duplicates, copies
 | `tools/schemas/qa-report.schema.json`, `tests/qa/qa-report-check.mjs` | the report contract and its check |
 | `feedback/synthetic/qa/` | `runs/`, `build/`, and the reports |
 
+### The ace's skills layer and the campaign run (2026-11-30)
+
+The headless ace (`AcePolicy`, `QaOpPilot` in `QaStyle.Ace`) plays like a player who uses the kit: `QaFlair.cs` adds jet hops (every 3 to 6 s while fighting, over a ram when the dash is spent, out of melee), gap-close and strafe dashes, a gun that never stops while the feet move, the heavy at its own range (pile: reach + 2 m, chased for Perfects; buster 50 m; winch range - 6 m) with the ring hold never cut, a looser Netsight brace gate (no melee within 12 m, no ram tell within 25 m, no sniper lock, no orb within 14 m) and R Trace on a sniper or 4+ enemies. Dashes and jets need heat under 75 (`QaFlairBrain.HeatCap`; a gun that never stops sits near 85, so the brief's 60 would never open) and never run while E is held, inside an exact objective or within 14 m of a relay or the terminal. Liberation is a `QaObjective` goal: hold the zone, break the State cameras. `PT_OLDACE=1` (or `QaFlair.Off = true`) puts back the old ace, with the brain only counting, so a before/after counts the same things. Counters: `flair` and `tally` in the op-probe JSON, `ace` per mission in the campaign JSON.
+
+`QaCampaignRun` plays a campaign with garage visits (refits are allowed only at an op's step 0, `Campaign.CanRefit`: so at an op start and after a lost op): op 1 then op 2, at most 10 missions or 6000 s, repair, one heavy part, the Netsight hand, upgrades heavy arm, light arm, shoulder, Blackout; every purchase is logged. It copies the engine-free part of `Runtime/OpFlow.cs` (`QaOpFlow`), because OpFlow does not build in the sim tier.
+
+    npm run simtest -- --class QaAceFlairTests        # AceShowsItsSkills (Nightly; a class run names it)
+    # [Explicit] tests: `--class` skips them and the tool's own filter cannot be extended, so run dotnet directly:
+    cd tests/sim && dotnet test Hardlight.Tests.csproj --no-build -nologo --filter "Name=AceBeforeAfter"   # feedback/synthetic/qa/runs/ace/ace-before-after.json
+    cd tests/sim && HLQA_SEEDS=4,5 dotnet test Hardlight.Tests.csproj --no-build -nologo --filter "Name=CampaignAce"   # runs/ace/campaign-ace-<seed>.json (HLQA_OUT or PT_OUT moves them)
+
+Run `npm run simtest -- --build-only` first (it builds the tests that `--no-build` then runs).
+
 ## 5. Dev tools for scenario set-up
 
 The playtester (and a human) can start any situation from the dev console, the Unity CLI (`Hardlight.Dev.HlDev.Run("...")`) or build flags (`-hlscenario`, `-hldev`, `-hlshots`). Commands, scenarios, the resume code and the development build (`tools/playtest/build.ps1 -Dev`) are listed in the "Dev tools" section of `.claude/agents/playtester.md`; the code is `unity/Assets/Hardlight/Dev/` and its tests are `Hardlight.Tests.Dev`. Dev switches are off by default, never hashed unless on, refused in networked sessions, and the dev assembly is compiled out of release builds. The headless QA runner does not use them (its runs stay deterministic).

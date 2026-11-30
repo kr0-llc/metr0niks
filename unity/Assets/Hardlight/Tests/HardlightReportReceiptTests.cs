@@ -111,11 +111,50 @@ namespace Hardlight.Tests
             Assert.IsTrue(normal.StampBox.gameObject.activeInHierarchy); Assert.IsFalse(normal.Shown.Any(l => l.label == PlayerWords.NotBanked));
         }
 
+        // ---- P2 (DP-12): the bounty, the untouched contract, the Liberation's floor line, the sub line
+
+        [Test]
+        public void Receipt_ContractNeverTouched_PrintsNoFailedLine()
+        {
+            Assert.IsFalse(ReportScreen.Receipt(Snap(done: false), 31, 0, 0).Lines.Any(l => l.Label.StartsWith("Contract")));
+        }
+
+        [Test]
+        public void Receipt_LiberationBounty_HasItsOwnLine_AndTheSumHolds()
+        {
+            var s = Snap(done: false, pay: 30); s.Bounty = 30; s.Liberation = true;
+            var r = ReportScreen.Receipt(s, 61, 0, 0);
+            var line = r.Lines.Single(l => l.Label == ReportScreen.BountyLine);
+            Assert.AreEqual("+30", line.Value);
+            Assert.AreEqual(61, ReportScreen.Sum(r)); Assert.IsFalse(r.NotBanked);
+        }
+
+        [Test]
+        public void Receipt_ContractPay_LeavesTheBountyOut()
+        {
+            var s = Snap(done: true, pay: 48); s.Bounty = 30; s.ContractProgress = 1;
+            Assert.AreEqual("+18", ReportScreen.Receipt(s, 79, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract")).Value);
+        }
+
+        [Test]
+        public void Receipt_Liberation_HasNoFloorLine()
+        {
+            var s = Snap(); s.Liberation = true;
+            Assert.IsFalse(ReportScreen.Receipt(s, 31, 2, 0).Lines.Any(l => l.Label == PlayerWords.FloorLine));
+        }
+
+        [Test]
+        public void Receipt_SubLine_OnlyBackToTheGarage()
+        {
+            Assert.IsTrue(ReportScreen.SubLineShown(false)); Assert.IsFalse(ReportScreen.SubLineShown(true));
+        }
+
         [Test]
         public void Receipt_ContractLine_PaidOrFailed()
         {
             Assert.AreEqual("+18", ReportScreen.Receipt(Snap(done: true, pay: 18), 49, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract")).Value);
-            var failed = ReportScreen.Receipt(Snap(done: false), 31, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract"));
+            var met = Snap(done: false); met.ContractProgress = 1;   // P2 (DP-12): a contract the pilot made a step on
+            var failed = ReportScreen.Receipt(met, 31, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract"));
             Assert.AreEqual(PlayerWords.Failed, failed.Value); Assert.AreEqual(0, failed.Signed);
             Assert.AreEqual("Contract: Bring it down", failed.Label);
             var none = Snap(); none.ContractName = null;
@@ -377,15 +416,14 @@ namespace Hardlight.Tests
             Assert.IsFalse(ReportScreen.CrackResetShown(true, false), "this pilot's meter took no reset (another op, any other end)");
         }
 
-        // GDD-D210 (review M1): a lost op 1 Uplink raid restarts at that step: the report loses the mission, never the op or its route
+        // kr0 2026-11-30 ("Losing a mission means you lose the OP run"): a lost op 1 Uplink raid reads as every lost op, OP LOST back to step 1
         [Test]
-        public void ALostOp1Uplink_ReadsAsALostMission_NotALostOp()
+        public void ALostOp1Uplink_ReadsAsALostOp_BackToTheLiberation()
         {
-            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 2, 50, HlTune.CrackTierAt(2) + 5);
-            Assert.AreEqual("UPLINK RAID LOST · RETRY THE UPLINK", d.reached);
-            StringAssert.DoesNotContain("OP LOST", d.reached); StringAssert.DoesNotContain("the op's route", d.lost);
-            StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
-            StringAssert.Contains("the op's route", d.kept);
+            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 0, 50, HlTune.CrackTierAt(2) + 5);
+            StringAssert.StartsWith("OP LOST · BACK TO STEP 1 LIBERATION", d.reached); StringAssert.DoesNotContain("RETRY", d.reached);
+            StringAssert.Contains("the op's route", d.lost); StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
+            StringAssert.DoesNotContain("the op's route", d.kept);
         }
 
         [Test]

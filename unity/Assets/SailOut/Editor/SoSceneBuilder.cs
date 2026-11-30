@@ -35,7 +35,7 @@ namespace SailOut.EditorTools
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             camGo.AddComponent<AudioListener>();
-            cam.allowHDR = true; cam.farClipPlane = 3000f; cam.nearClipPlane = 0.3f;
+            cam.allowHDR = true; cam.farClipPlane = 700f;   // the night fog closes the view by about 500 m cam.nearClipPlane = 0.3f;
             camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
 
             var rig = new GameObject("SailOut");
@@ -46,6 +46,7 @@ namespace SailOut.EditorTools
             mech.View = cam.transform;
             var chase = camGo.AddComponent<SoChaseCam>();
             chase.Target = mech.transform;
+            chase.Height = 3.2f; chase.Distance = 9f; chase.MinDistance = 3f;
             var free = camGo.AddComponent<SoFreeCam>();
             free.enabled = false;
             var dir = rig.AddComponent<SoDirector>();
@@ -53,11 +54,12 @@ namespace SailOut.EditorTools
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
             dir.Levels = lv;
-            rig.AddComponent<SoLook>();
+            rig.AddComponent<SoLook>().Toon = false;
             rig.AddComponent<SoHud>().Director = dir;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            return $"built {ScenePath}: {levels.Count} levels ({string.Join(", ", levels.Select(l => l.Name))}), {swapped} pack materials converted";
+            var uplink = SoUplinkScene.Build();
+            return $"{uplink}; built {ScenePath}: {levels.Count} levels ({string.Join(", ", levels.Select(l => l.Name))}), {swapped} pack materials converted";
         }
 
         // A level from one of the packs' scenes: a copy under Levels/, the dead built-in scripts stripped,
@@ -173,6 +175,9 @@ namespace SailOut.EditorTools
                 so.ApplyModifiedPropertiesWithoutUndo();
                 AssetDatabase.SaveAssets();
             }
+            // Forward+: the Neon Undercity has a few hundred street and sign lights.
+            var rd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendPath);
+            if (rd && rd.renderingMode != RenderingMode.ForwardPlus) { rd.renderingMode = RenderingMode.ForwardPlus; EditorUtility.SetDirty(rd); AssetDatabase.SaveAssets(); }
             return AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(urpPath);
         }
 
@@ -200,7 +205,7 @@ namespace SailOut.EditorTools
         // The FRAME pack's Frame_M_BW, wired like FrameMech does it: Animator on the Armature, Root pinned, toon materials.
         static SoMech Mech(Vector3 at)
         {
-            var root = new GameObject("Mech");
+            var root = new GameObject("Bell-E");
             root.transform.position = at;
             root.transform.rotation = Quaternion.identity;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/Frame_M_BW.prefab");
@@ -223,6 +228,16 @@ namespace SailOut.EditorTools
             cc.height = 8.6f; cc.radius = 1.8f; cc.center = new Vector3(0f, 4.4f, 0f); cc.stepOffset = 1.2f; cc.slopeLimit = 50f; cc.skinWidth = 0.1f;
             var mech = root.AddComponent<SoMech>();
             mech.Anim = anim;
+            // kr0 2026-11-30: SailOut's mech is 4 m (the FRAME model is 9.2 m). The controller and speeds scale with it.
+            const float height = 4f;
+            mech.Scale = height / 9.2f;
+            root.transform.localScale = Vector3.one * mech.Scale;
+            // Bell-E's weapons: the pack's own saw, rocket and artillery shots (see SoBellE).
+            var bell = root.AddComponent<SoBellE>();
+            bell.Mech = mech;
+            bell.BulletPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Saw_Bullet.prefab");
+            bell.RocketPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_MRL_Roket.prefab");
+            bell.ShellPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Arty_Shell.prefab");
             return mech;
         }
     }

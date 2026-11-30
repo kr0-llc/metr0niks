@@ -6080,14 +6080,13 @@
       "done_note": "Accepted (kr0, 2026-11-29) and folded into the GDD; tags dropped for what is on main."
     },
     "dec-gdd-d206": {
-      "mark": "change",
-      "note": "we are deprioritizing this.",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261129192114-692",
-      "rev": "20804fad",
-      "at": "2026-11-29T19:19:42.421Z",
-      "done": true,
-      "done_note": "Revised: kr0 'we are deprioritizing this' added to the row; GDD text tagged Planned."
+      "submission": "sub-20261130183352-641",
+      "rev": "3fb0dede",
+      "at": "2026-11-30T18:25:51.809Z",
+      "done": false
     },
     "dec-tdd-d55": {
       "mark": "reject",
@@ -6188,6 +6187,69 @@
       "at": "2026-11-29T19:15:43.927Z",
       "done": true,
       "done_note": "No, kept short; nothing new written."
+    },
+    "art-asset-107": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "f4a75e5e",
+      "at": "2026-11-30T18:00:51.023Z",
+      "done": false
+    },
+    "q-breaker-item-mesh-brief": {
+      "mark": "Change the budgets (note)",
+      "note": "let's use basic shapes for now. deprioritize this. put making new models in backlog keep the other changes.",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "3e38b97b",
+      "at": "2026-11-30T18:29:53.754Z",
+      "done": false
+    },
+    "q-d1-polish-calls": {
+      "mark": "answered",
+      "note": "1. yes 2. keep, add \"Spooky Johnson\" and \"Y-Hat\" to credits 3. keep. 4. updte. 5. add relink, keep it cheap. 6. fine as built.",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "9dcf189b",
+      "at": "2026-11-30T18:33:27.970Z",
+      "done": false
+    },
+    "q-unknown-stop-powers-pruned": {
+      "mark": "Keep the four",
+      "note": "keep stolen plans too, swarm, overdrive, quick feet, relink",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "3ba1d4e7",
+      "at": "2026-11-30T18:31:14.913Z",
+      "done": false
+    },
+    "text-2026-11-23-bazaar-goods": {
+      "mark": "reject",
+      "note": "dao doesn't do sell stuff anymore",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "de01ac16",
+      "at": "2026-11-30T18:02:50.115Z",
+      "done": false
+    },
+    "text-2026-11-23-chapel-vows": {
+      "mark": "change",
+      "note": "i like the slay the spire approach where you just get the lore text. so \"Hang one armour plate on the token wall. You'll dash sooner without it.\" becomes \"Hang an armour plate on the chapel wall...\" then under it is info like \"dash cooldown 1.0 s (was 1.3), max armour x0.9\" but formatted well and icon heavy.",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "a6a8c670",
+      "at": "2026-11-30T18:06:58.066Z",
+      "done": false
+    },
+    "text-2026-11-23-convoy-radio": {
+      "mark": "change",
+      "note": "they are so short they don't really read well. make sure they are clear. reduce number. we don't want to spam either.",
+      "keep": [],
+      "submission": "sub-20261130183352-641",
+      "rev": "f1bdb136",
+      "at": "2026-11-30T18:25:02.374Z",
+      "done": false
     }
   }
 }

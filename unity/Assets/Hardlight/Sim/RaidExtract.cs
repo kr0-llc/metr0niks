@@ -398,8 +398,14 @@ namespace Hardlight.Sim
         {
             int el = Tick - PhaseTick - Ticks(Rules.ApproachGrace);
             if (el < 0 || el % Ticks(Rules.ApproachEvery) != 0) return;
+            int cap = Rules.ApproachCap;
+            if (UplinkEase && Responses && RelaysPlaced > 0)   // GDD-D226 (1): at alert 1 none before the first splice, 1 alive until the second
+            {
+                if (RelaysSpliced < 1) return;
+                if (RelaysSpliced < 2) cap = Math.Min(cap, 1);
+            }
             if (HunterRoom(RelaysPlaced > 0 ? trickleTarget() : nearestPlayer(ExtractX, ExtractZ)) <= 0) return;   // GDD-D167 (5): a full pilot gets no trickle drone
-            dropTrickle(false, 1, Rules.ApproachCap, false);
+            dropTrickle(false, 1, cap, false);
         }
 
         // Wave 5's boss (or Elite) is down: the charge trickle comes, and the zone goes on charging from where it stood (GDD-D112: it has charged

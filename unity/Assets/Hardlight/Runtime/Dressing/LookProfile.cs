@@ -123,8 +123,28 @@ namespace Hardlight.Runtime.Dressing
         public static bool WashSrc = true;
         /// Change 8: in the TopDown view, overhead wires and string bulbs (the Line flag) stipple out near the lens and in the top band of the frame (the HUD strip). `look linenear`.
         public static bool LineNear = true;
+        // Undercity polish round P3 Look (tech-artist build 2026-11-30, BOARD.md "Undercity polish round", DP-15/16/19/20/21, TA-1/2/3/8). View only;
+        // each its own A/B like the passes above (not in Names; `look new` restores these defaults, `look old` turns them off).
+        /// DP-19: the drone orb reads State red at night: a dark red core, emission under the bloom knee (ActorViews.OrbEmissionFor). `look orbred`.
+        public static bool OrbRed = true;
+        /// DP-16: nothing big right in front of the lens: drones within LensNear metres draw only their shadow (EnemyView), and the chase lens's near
+        /// plane moves out to clip pods, smoke and debris at the lens, never past the world or the mech (ChaseCamera.NearPlane). `look lensnear`.
+        public static bool LensNear = true;
+        /// DP-16: the lens never sits inside the Juggernaut (or another big body): it lifts over it, the mech kept in frame (ChaseCamera.LiftOver). `look bosslift`.
+        public static bool BossLift = true;
+        /// DP-15: pod arrows and their labels keep out of the HUD's panels (HudKeepOut). `look hudkeep`.
+        public static bool HudKeep = true;
+        /// TA-1: the street projectors at street scale, 18 to 30 m (UndercityLandmark.StreetScale). OFF by default (built on, turned off on the captures,
+        /// art/hardlight/playtest/2026-11-30-polish-p3: in the default TopDown frame a 20 m figure 30 m ahead loses its head and sunburst over the
+        /// frame's top edge, where the 12 m one keeps most of it; kr0 decides). `look holostreet`.
+        public static bool HoloStreet = false;
+        /// DP-20, TA-8: the hologram core stays under the bloom knee (only the edge ring and the bright lines bloom), and holograms and screens dim to
+        /// 40% inside the objective strip's screen box (_HlStripBox, or a default box). `look holocap`.
+        public static bool HoloCap = true;
+        /// DP-21: the ad screens read as ads: the word band holds still and fits its word, the picture has more contrast and colour, a heavier ink frame. `look adread`.
+        public static bool AdRead = true;
         /// The landmark's build stamp: a flip of one of these re-mounts the holograms and the screens (UndercityLandmark.LookWatch).
-        public static int HoloAdStamp => (UcHolos ? 1 : 0) | (HoloCanon ? 2 : 0) | (AdPics ? 4 : 0) | (AdMotion ? 8 : 0) | (AdPirate ? 16 : 0) | (AdFace ? 32 : 0);
+        public static int HoloAdStamp => (UcHolos ? 1 : 0) | (HoloCanon ? 2 : 0) | (AdPics ? 4 : 0) | (AdMotion ? 8 : 0) | (AdPirate ? 16 : 0) | (AdFace ? 32 : 0) | (HoloStreet ? 64 : 0) | (HoloCap ? 128 : 0) | (AdRead ? 256 : 0);
         /// The build stamp of the switches the dressing reads at Build (a flip rebuilds it, HlDressing.UndercityStale).
         public static int UcBuildStamp => (UcLaneWires ? 1 : 0) | (UcSafeRed ? 2 : 0) | (CoverTone ? 4 : 0) | (AdFace ? 8 : 0) | (AdPics ? 16 : 0) | (WashSrc ? 32 : 0);   // AdFace: the low roof boards; AdPics, WashSrc: the lit board faces and their spill
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
@@ -240,6 +260,13 @@ namespace Hardlight.Runtime.Dressing
                 case "adface": return AdFace;
                 case "washsrc": return WashSrc;
                 case "linenear": return LineNear;
+                case "orbred": return OrbRed;
+                case "lensnear": return LensNear;
+                case "bosslift": return BossLift;
+                case "hudkeep": return HudKeep;
+                case "holostreet": return HoloStreet;
+                case "holocap": return HoloCap;
+                case "adread": return AdRead;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -291,6 +318,13 @@ namespace Hardlight.Runtime.Dressing
                 case "adface": AdFace = on; break;
                 case "washsrc": WashSrc = on; break;
                 case "linenear": LineNear = on; break;
+                case "orbred": OrbRed = on; break;
+                case "lensnear": LensNear = on; break;
+                case "bosslift": BossLift = on; break;
+                case "hudkeep": HudKeep = on; break;
+                case "holostreet": HoloStreet = on; break;
+                case "holocap": HoloCap = on; break;
+                case "adread": AdRead = on; break;
             }
             Changed?.Invoke();
         }
@@ -344,11 +378,12 @@ namespace Hardlight.Runtime.Dressing
             var mode = on ? NightMode.Auto : NightMode.Off;
             // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Smog || UcLaneWires != on || CrewPool != on || UcPodium != on || UcSafeRed != on || CoverTone != on || UcWinDim || UcHolos != on || HoloCanon != on || AdPics != on || AdMotion != on || AdPirate || AdFace != on || WashSrc != on || LineNear != on || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Smog || UcLaneWires != on || CrewPool != on || UcPodium != on || UcSafeRed != on || CoverTone != on || UcWinDim || UcHolos != on || HoloCanon != on || AdPics != on || AdMotion != on || AdPirate || AdFace != on || WashSrc != on || LineNear != on || OrbRed != on || LensNear != on || BossLift != on || HudKeep != on || HoloStreet || HoloCap != on || AdRead != on || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
             NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Smoke = on; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on; Wet = true; Smog = false;
             UcLaneWires = CrewPool = UcPodium = UcSafeRed = CoverTone = on; UcWinDim = false;   // the District 1 pass: look new is its defaults (ucwindim off), look old all off
             UcHolos = HoloCanon = AdPics = AdMotion = AdFace = WashSrc = LineNear = on; AdPirate = false;   // the holograms and ads pass: look new is its defaults (adpirate off), look old all off
+            OrbRed = LensNear = BossLift = HudKeep = HoloCap = AdRead = on; HoloStreet = false;   // the polish round's P3 look: look new is its defaults (holostreet off), look old all off
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
@@ -448,6 +483,8 @@ namespace Hardlight.Runtime.Dressing
               .Append(" ucsafered ").Append(UcSafeRed ? "on" : "off").Append(" covertone ").Append(CoverTone ? "on" : "off").Append(" ucwindim ").Append(UcWinDim ? "on" : "off");   // District 1 pass
             sb.Append(" ucholos ").Append(UcHolos ? "on" : "off").Append(" holocanon ").Append(HoloCanon ? "on" : "off").Append(" adpics ").Append(AdPics ? "on" : "off").Append(" admotion ").Append(AdMotion ? "on" : "off")
               .Append(" adpirate ").Append(AdPirate ? "on" : "off").Append(" adface ").Append(AdFace ? "on" : "off").Append(" washsrc ").Append(WashSrc ? "on" : "off").Append(" linenear ").Append(LineNear ? "on" : "off");   // holograms and ads pass
+            sb.Append(" orbred ").Append(OrbRed ? "on" : "off").Append(" lensnear ").Append(LensNear ? "on" : "off").Append(" bosslift ").Append(BossLift ? "on" : "off").Append(" hudkeep ").Append(HudKeep ? "on" : "off")
+              .Append(" holostreet ").Append(HoloStreet ? "on" : "off").Append(" holocap ").Append(HoloCap ? "on" : "off").Append(" adread ").Append(AdRead ? "on" : "off");   // polish round P3
             sb.Append(" statefleet ").Append(StateFleet);
             sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" celline ").Append(CelLine.ToString("0.#", CultureInfo.InvariantCulture))

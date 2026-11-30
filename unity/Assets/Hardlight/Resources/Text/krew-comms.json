@@ -612,6 +612,22 @@
         "char.dz33",
         "faction.crew"
       ]
+    },
+    {
+      "event": "LowArmour",
+      "speaker": "spooky-j",
+      "proposed": true,
+      "id": "dialogue.low-armour.draft",
+      "variants": [
+        "Plates are going. Back off, pilot.",
+        "Hull can't take much more. Pull back.",
+        "Armour's red. Get clear and breathe."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "faction.crew"
+      ],
+      "edited": "[Draft] P2 placeholder by the implementer 2026-11-30 (DP-2): lore-writer drafts 3, critic keeps; kr0 picks. Barks, 8 words at most"
     }
   ]
 }

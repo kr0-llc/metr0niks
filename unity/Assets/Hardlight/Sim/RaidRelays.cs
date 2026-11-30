@@ -14,6 +14,7 @@ namespace Hardlight.Sim
         public const float PostR = 60f;            // the guards take their posts when a living mech first comes this close (plan): a raid that never nears a relay hashes as before
         public const float PostOff = 6f;           // the drone posts stand this far from the relay
         public const int Drones = 2, WalkerFrom = 3;   // 2 riot drones on posts, plus 1 Police walker from alert 3
+        public const int DronesEase = 1, RespAliveEase = 1, ResponseRaidEase = 2;   // GDD-D226 (2), alert-1 Uplink: 1 drone on its post, 1 response drone alive, 2 a mission
         public const float Mul = 0.5f;             // Garrison.Mul: a response every 30 s, at most 2 alive
         public const float FirstResponse = 5f;     // EX-2: the first response drone comes this long after the alert
         public const float AwakeR = 25f;           // EX-2: the site stays awake while a splice is held or a living mech stands this close
@@ -70,6 +71,9 @@ namespace Hardlight.Sim
         /// <summary>GDD-D167: a relay's guard or response drone (also Trickle: never the wave, never marked, half scrap; no Perfect double; recalled at the
         /// activation). RelayOf: the relay's index. Hashed only when set.</summary>
         public bool Relay; public int RelayOf = -1;
+        /// <summary>GDD-D226 (3): a roster unit within SendHomeRadius of a mech at a later response's landing: it fights on but never re-drops as a
+        /// straggler. Hashed only when set.</summary>
+        public bool Kept;
     }
 
     // GDD-D167 and D197: Uplink relays. A district's Relay marks are its relays: the ones its authored map lists (RelaySites.PlaceAuthored), every
@@ -316,7 +320,8 @@ namespace Hardlight.Sim
             if (r.Site < 0) { gs = AddGarrison(r.X, r.Z); gs.Mul = RelayTune.Mul; r.Site = gs.Id; }
             else { gs = Garrisons[r.Site]; gs.X = r.X; gs.Z = r.Z; }
             var ids = new List<int>();
-            for (int k = 0; k < RelayTune.Drones; k++)
+            int drones = UplinkEase ? RelayTune.DronesEase : RelayTune.Drones;   // GDD-D226 (2)
+            for (int k = 0; k < drones; k++)
             {
                 postSpot(r, k, out float px, out float py, out float pz);
                 var e = AddGuard(gs, EnemyKind.Drone, false, px, py, pz, k); e.Trickle = true; e.Relay = true; e.RelayOf = r.Index;
@@ -324,8 +329,8 @@ namespace Hardlight.Sim
             }
             if (LevelNo >= RelayTune.WalkerFrom)
             {
-                postSpot(r, RelayTune.Drones, out float px, out float py, out float pz);
-                var e = AddGuard(gs, EnemyKind.Walker, false, px, py, pz, RelayTune.Drones); e.Trickle = true; e.Relay = true; e.RelayOf = r.Index;
+                postSpot(r, drones, out float px, out float py, out float pz);
+                var e = AddGuard(gs, EnemyKind.Walker, false, px, py, pz, drones); e.Trickle = true; e.Relay = true; e.RelayOf = r.Index;
                 ids.Add(e.Id);
             }
             r.Guards = ids.ToArray(); r.Posted = true; relaysTouched = true;
@@ -452,8 +457,14 @@ namespace Hardlight.Sim
                     else if (ev.Type == HlEv.SiteAlert && ev.A == gs.Id) { gs.RespT = RelayTune.FirstResponse; relaysTouched = true; }   // EX-2: the first response ~5 s after the alert
                 }
                 if (gs.Alerted && !r.Spliced && (r.HoldBy >= 0 || mechWithin(gs.X, gs.Z, RelayTune.AwakeR))) gs.Calm = 0;   // EX-2: awake while held or a mech is close
-                bool done = r.Responses >= RelayTune.ResponseRaid || (r.Spliced && !gs.Alerted);
-                gs.RespCount = done ? T.ResponseMax : T.ResponseMax - (RelayTune.ResponseRaid - r.Responses);   // EX-4: 4 a raid; a new alert never resets it
+                int raidMax = UplinkEase ? RelayTune.ResponseRaidEase : RelayTune.ResponseRaid;   // GDD-D226 (2): 2 a mission at alert 1
+                bool done = r.Responses >= raidMax || (r.Spliced && !gs.Alerted);
+                gs.RespCount = done ? T.ResponseMax : T.ResponseMax - (raidMax - r.Responses);   // EX-4: 4 a raid; a new alert never resets it
+                if (UplinkEase && gs.Alerted)
+                {   // GDD-D226 (2): at most RespAliveEase alive; the clock waits while it is full
+                    int alive = 0; foreach (var e in Enemies) if (e.Alive && e.RespOf == gs.Id) alive++;
+                    if (alive >= RelayTune.RespAliveEase) gs.RespT = Math.Max(gs.RespT, 2f * FixedClock.Dt);
+                }
                 if (gs.Alerted && HunterRoomAt(gs.X, gs.Z) <= 0) gs.RespT = Math.Max(gs.RespT, 2f * FixedClock.Dt);   // GDD-D167 (5): the clock waits while the pilot it would hunt is full
                 if (r.SiteAlerted != gs.Alerted) { r.SiteAlerted = gs.Alerted; relaysTouched = true; }
             }
@@ -505,6 +516,12 @@ namespace Hardlight.Sim
         struct RespPend { public int Due, N, Relay; public float AX, AY, AZ, GX, GZ; }
         readonly List<RespPend> respPend = new List<RespPend>(4);
         readonly List<float> respPods = new List<float>(2);
+        int sendHomeIn = -1;   // GDD-D226 (3): queue drops left before a response's first unit (then the send-home); -1 none
+        /// <summary>GDD-D226: an Uplink raid at alert 1 (the trickle gate, the lighter relay sites, the send-home and the damage share).</summary>
+        public bool UplinkEase => Spec.Kind == RaidKind.Uplink && LevelNo == 1;
+        /// <summary>GDD-D226 (3), (5): a unit of a splice response's roster (wave 1's at the drop included): not the trickle, a relay unit, a patrol,
+        /// a pack call, a site response, a training unit, the boss or what it owns.</summary>
+        static bool rosterUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack && e.Tut == 0 && e.Kind != EnemyKind.Boss && e.Kind != EnemyKind.Part && e.Owner == 0;
         /// <summary>GDD-D209: true when this raid is an Uplink raid with splice responses (no counted waves before the boss).</summary>
         public bool Responses => Spec.Kind == RaidKind.Uplink && WavesOn && Rules.Waves.Length > 1;
         /// <summary>GDD-D209: the drops land at the response's anchor (from its due tick until its last group has landed).</summary>
@@ -554,6 +571,7 @@ namespace Hardlight.Sim
             Wave = n; Breather = 0; TailT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0;
             foreach (var m in Mechs) m.PackCalls = 0;
             if (!anchored) RespOn = false;
+            if (anchored && UplinkEase) sendHomeIn = Queue.Count;   // GDD-D226 (3): after the drops still ahead of this roster
             rosterInto(n);
             if (idle) { SpawnT = 0; LullT = 0; }
             // its own pods (PodRules, the draw a wave makes), timed from now on the running wave clock, after any still due
@@ -586,7 +604,9 @@ namespace Hardlight.Sim
             {
                 if ((SpawnT -= dt) <= 0)
                 {
-                    SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k);
+                    SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0);
+                    if (sendHomeIn == 0) { sendHomeIn = -1; sendHome(); } else if (sendHomeIn > 0) sendHomeIn--;   // GDD-D226 (3): as the response's first unit lands
+                    Spawn(k);
                     if (k == 4 && Queue.Count > 0 && Queue[0] == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
                 }
             }
@@ -609,13 +629,39 @@ namespace Hardlight.Sim
         {
             if (!Responses) return;
             int units = Unlanded, rosters = respPend.Count;
-            respPend.Clear(); RespOn = false;
+            respPend.Clear(); RespOn = false; sendHomeIn = -1;
             Queue.Clear(); Held.Clear(); LullT = 0;
             if (units > 0 || rosters > 0) Emit(HlEv.ResponseCancelled, units, rosters);
+            liftFarResponses();
+        }
+
+        // GDD-D226 (3): every roster unit more than SendHomeRadius from every living mech lifts off, paying nothing; nearer ones stay, Kept (no
+        // straggler re-drop). The crate's carrier never lifts off.
+        void sendHome()
+        {
+            foreach (var e in Enemies)
+            {
+                if (!rosterUnit(e) || e.Id == CarrierId) continue;
+                if (mechWithin(e.X, e.Z, HlTune.SendHomeRadius)) { e.Kept = true; continue; }
+                e.Alive = false; e.Hp = 0;
+                Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
+            }
+        }
+
+        // GDD-D226 (5), QA-3, every alert: at the activation every roster unit FarResponseLift or more from every living mech lifts off, paying
+        // nothing, so it cannot hold wave 5's cap. The crate's carrier stays.
+        void liftFarResponses()
+        {
+            foreach (var e in Enemies)
+            {
+                if (!rosterUnit(e) || e.Id == CarrierId || mechWithin(e.X, e.Z, HlTune.FarResponseLift)) continue;
+                e.Alive = false; e.Hp = 0;
+                Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
+            }
         }
 
         // Dev (a wave jump): pending responses are forgotten with the rest of the wave.
-        void responsesDevReset() { respPend.Clear(); RespOn = false; }
+        void responsesDevReset() { respPend.Clear(); RespOn = false; sendHomeIn = -1; }
 
         /// <summary>GDD-D209: a response's drop: RespLo to RespHi from its anchor within RespCos of the line to its goal, near the anchor's floor; then
         /// without the floor; then anywhere on the ring. Never within AroundLo of the terminal or HlTune.SpawnNear of a living mech. -1 when the ring has no node (the band rule picks).</summary>
@@ -652,6 +698,8 @@ namespace Hardlight.Sim
 
         void HashResponses(ref StateHasher h)
         {
+            if (sendHomeIn >= 0) { h.U(0x5E4DUL); h.U((ulong)sendHomeIn); }   // GDD-D226 (3): only while one is due
+            foreach (var e in Enemies) if (e.Kept && e.Alive) { h.U(0x5E4EUL); h.U((ulong)e.Id); }
             if (respPend.Count == 0 && !RespOn) return;   // no response pending or landing: nothing to hash
             h.U(0x5E5BUL); h.U((ulong)respPend.Count);
             foreach (var p in respPend) { h.U((ulong)p.Due); h.U((ulong)p.N); h.U((ulong)(p.Relay + 1)); h.F(p.AX); h.F(p.AY); h.F(p.AZ); h.F(p.GX); h.F(p.GZ); }

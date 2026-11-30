@@ -93,13 +93,13 @@ namespace Hardlight.Tests
             Assert.IsFalse(c.Progress.IsDone(1)); Assert.IsFalse(c.Progress.IsUnlocked(2)); Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(c, 77, out _));
         }
 
-        [Test] public void ALostUndercityUplink_RestartsAtTheUplinkStep_OnTheCityMap()
+        [Test] public void ALostUndercityUplink_LosesTheOpRun_OnTheCityMap()   // kr0 2026-11-30: "Losing a mission means you lose the OP run"
         {
             var c = Fresh(); ToOp1Uplink(c); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5);
             Assert.AreEqual(StepKind.Uplink, s.Kind);
             Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s));
-            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(2, c.Progress.Step); Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow());
-            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Uplink, s.Kind, "Drop in plays the Uplink raid again");
+            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow());
+            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Liberation, s.Kind, "Drop in plays First Light again");
         }
 
         [Test] public void TheUndercityUplinkExtract_OpensTheCityMap()

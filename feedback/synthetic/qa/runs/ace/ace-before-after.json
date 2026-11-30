@@ -1,0 +1,145 @@
+{
+  "what": "the ace on the same Uplink raids, QaFlair.Off (PT_OLDACE=1: today's ace) against the skills layer",
+  "runs": [
+    {
+      "seed": 4,
+      "level": 1,
+      "capSec": 240,
+      "old": {
+        "outcome": "timeout",
+        "seconds": 240,
+        "kills": 39,
+        "armourLostPerMin": 3,
+        "jets": 8,
+        "jetsByReason": {
+          "route": 1,
+          "stuck": 7
+        },
+        "dashes": 15,
+        "dashesByReason": {
+          "dodge": 15
+        },
+        "heavyPresses": 4,
+        "perfect": 1,
+        "good": 0,
+        "miss": 2,
+        "peakCombo": 2,
+        "secondsComboX2Plus": 6.533,
+        "secondsComboX4": 0,
+        "secondsFiringWhileMoving": 51.933,
+        "secondsMoving": 226.322,
+        "casts": {},
+        "castsTotal": 0,
+        "traceR": 0,
+        "qPresses": 0,
+        "exception": null
+      },
+      "new": {
+        "outcome": "timeout",
+        "seconds": 240,
+        "kills": 43,
+        "armourLostPerMin": 6.7,
+        "jets": 29,
+        "jetsByReason": {
+          "hop": 16,
+          "melee": 2,
+          "ram": 2,
+          "route": 1,
+          "stuck": 8
+        },
+        "dashes": 33,
+        "dashesByReason": {
+          "dodge": 17,
+          "gapclose": 1,
+          "strafe": 15
+        },
+        "heavyPresses": 3,
+        "perfect": 1,
+        "good": 0,
+        "miss": 1,
+        "peakCombo": 2,
+        "secondsComboX2Plus": 15.433,
+        "secondsComboX4": 0,
+        "secondsFiringWhileMoving": 49.383,
+        "secondsMoving": 225.889,
+        "casts": {
+          "Trace": 3
+        },
+        "castsTotal": 3,
+        "traceR": 3,
+        "qPresses": 0,
+        "exception": null
+      }
+    },
+    {
+      "seed": 5,
+      "level": 1,
+      "capSec": 240,
+      "old": {
+        "outcome": "lost",
+        "seconds": 212.7,
+        "kills": 32,
+        "armourLostPerMin": 29.6,
+        "jets": 11,
+        "jetsByReason": {
+          "melee": 2,
+          "route": 1,
+          "stuck": 8
+        },
+        "dashes": 21,
+        "dashesByReason": {
+          "dodge": 21
+        },
+        "heavyPresses": 7,
+        "perfect": 3,
+        "good": 0,
+        "miss": 4,
+        "peakCombo": 2,
+        "secondsComboX2Plus": 39.416,
+        "secondsComboX4": 0,
+        "secondsFiringWhileMoving": 58.333,
+        "secondsMoving": 197.146,
+        "casts": {},
+        "castsTotal": 0,
+        "traceR": 0,
+        "qPresses": 0,
+        "exception": null
+      },
+      "new": {
+        "outcome": "timeout",
+        "seconds": 240,
+        "kills": 45,
+        "armourLostPerMin": 9.9,
+        "jets": 29,
+        "jetsByReason": {
+          "hop": 16,
+          "melee": 2,
+          "ram": 1,
+          "route": 1,
+          "stuck": 9
+        },
+        "dashes": 38,
+        "dashesByReason": {
+          "dodge": 16,
+          "strafe": 22
+        },
+        "heavyPresses": 5,
+        "perfect": 0,
+        "good": 0,
+        "miss": 5,
+        "peakCombo": 1,
+        "secondsComboX2Plus": 0,
+        "secondsComboX4": 0,
+        "secondsFiringWhileMoving": 51.333,
+        "secondsMoving": 225.772,
+        "casts": {
+          "Trace": 4
+        },
+        "castsTotal": 4,
+        "traceR": 4,
+        "qPresses": 0,
+        "exception": null
+      }
+    }
+  ]
+}

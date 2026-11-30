@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ASSET-107-w-mega-family_holo
+  m_Shader: {fileID: 4800000, guid: bed0b04477706200d8b60d7e2e5526b5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _SO_TRANSPARENT
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3000
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: f3867eb5d59dff489aafde9a6e29e5b5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Boost: 1
+    - _DstBlend: 10
+    - _EmissionIntensity: 1.3
+    - _GlitchIntensity: 1.2
+    - _Opacity: 0.85
+    - _PannerSpeed: 0.1
+    - _SoTransparent: 1
+    - _SrcBlend: 5
+    - _StripesIntensity: 0.35
+    - _ZWrite: 0
+    m_Colors:
+    - _EmissiveColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GlitchColor: {r: 1, g: 1, b: 1, a: 0}
+    - _GlitchXSpeedYThickZRotW: {r: 2, g: 1, b: 0.1, a: 90}
+    - _StripesXSpeedYThickZRotW: {r: 100, g: -10, b: 0.5, a: 90}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -42,7 +42,7 @@ namespace Hardlight.Tests.QA
         {
             public Raid R; public QaOpPilot Pilot; public QaHitAttrib Hits = new QaHitAttrib(); public int Tick0;
             public readonly Dictionary<string, int> Ev = new Dictionary<string, int>();
-            public int Kills, CampTicks, StillTicks; public float LastX, LastZ;
+            public int Kills, CampTicks, StillTicks; public float LastX, LastZ; public readonly QaTally Tally = new QaTally(0);
             public readonly Dictionary<string, float> TruckBy = new Dictionary<string, float>(), TruckByStop = new Dictionary<string, float>(); public readonly List<string> DeathsAt = new List<string>();
         }
 
@@ -87,6 +87,7 @@ namespace Hardlight.Tests.QA
                             case HlEv.WaveStart: Count(c, "waveStart"); break;
                         }
                     }
+                    c.Tally.Feed(r, c.Pilot.Flair);
                     r.Events.Clear();
                     if (stopOnDeath && m.Dead && r.Spec.Kind != RaidKind.Convoy) break;
                     if (done != null && done(r)) break;
@@ -107,6 +108,7 @@ namespace Hardlight.Tests.QA
             if (c.DeathsAt.Count > 0) o.Put("deathsAt", new List<object>(c.DeathsAt));
             if (r.Truck != null) o.Put("truckArmourShare", (float)Math.Round(r.Truck.Armor / Math.Max(1f, r.Truck.MaxArmor), 3)).Put("truckArc", (float)Math.Round(r.Truck.Arc)).Put("curStop", r.CurStop).Put("nextStop", r.NextStop).Put("checkpoint", r.CheckpointNo).Put("delivered", r.Delivered).Put("exitLit", r.ExitLit);
             if (c.Pilot.Mover != null) o.Put("mover", c.Pilot.Mover.Report());
+            if (c.Pilot.Flair != null) o.Put("flair", c.Pilot.Flair.Report()).Put("tally", c.Tally.Report());
             o.Put("cpuMs", (int)sw.ElapsedMilliseconds);
             if (exc != null) o.Put("exception", exc);
             return o;
