@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -7,7 +8,9 @@ namespace Hardlight.Tests
     // Undercity polish round P1 (2026-11-30, BOARD.md; the deep playtest's DP-1: op 1's drones rode roofs 20 to 31 m up, out of frame). The GDD's
     // riot drone hovers at 8 m. Step 2, the hover cap (RaidEnemies.hoverCap): a drone within its fire reach (DroneRange x 1.2) of its target flies
     // at most HlTune.DroneHoverMax (12 m) over the target's floor, and a drone over a roof too high for that flies off it toward the target.
-    // Steps 3 and 4 (GDD-D226, D227) wait on kr0; their tests join this class when they land.
+    // Step 3, GDD-D226 (Accepted, kr0 2026-11-30): at alert 1 (except (5)) the approach trickle waits for the first splice and keeps 1 alive until
+    // the second; a relay posts 1 drone and sends 1 response alive, 2 a mission; a response's first landing sends far older roster units home;
+    // every enemy hits for x0.75; at the activation (every alert) roster units 160 m from every mech lift off (QA-3). GDD-D227 is in HardlightLiberationTests.
     public class HardlightUplinkEaseTests
     {
         const int Hz = FixedClock.Hz;
@@ -88,6 +91,133 @@ namespace Hardlight.Tests
             Assert.IsTrue(d.Alive);
             Assert.LessOrEqual(worst, HlTune.DroneHoverMax + 0.5f, $"an engaged drone stays in frame: at most DroneHoverMax over the mech's floor (mech {m.X},{m.Y},{m.Z}) " + log);
             Assert.GreaterOrEqual(d.Y - floor, HlTune.DroneHover - 1f, "... and still hovers at about DroneHover");
+        }
+        // ---- GDD-D226
+
+        static Raid Uplink(int alert) { var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, alert); r.Dev.God = true; r.Dev.Freeze = true; return r; }
+        static int ApproachTrickle(Raid r) { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle && !e.Crack && !e.Relay && e.Vault < 0) n++; return n; }
+        static int MaxTrickle(Raid r, float sec) { int m = 0; Run(r, (int)(sec * Hz), () => { int n = ApproachTrickle(r); if (n > m) m = n; }); return m; }
+
+        [Test]
+        public void D226_1_Alert1_NoApproachTrickleBeforeTheFirstSplice()
+        {
+            var r = Uplink(1);
+            Assert.AreEqual(0, MaxTrickle(r, 60f), "no approach trickle in the first minute with no splice");
+        }
+
+        [Test]
+        public void D226_1_Alert1_AtMostOneTrickleAlive_UntilTheSecondSplice()
+        {
+            var r = Uplink(1); Run(r, Hz);
+            r.DevSpliceRelay(0);
+            int m = MaxTrickle(r, 60f);
+            Assert.AreEqual(1, m, "after the first splice the trickle comes, one alive at most");
+        }
+
+        [Test]
+        public void D226_1_Alert2_TheTrickleIsAsBefore()
+        {
+            var r = Uplink(2);
+            Assert.AreEqual(2, MaxTrickle(r, 60f), "alert 2: from the grace on, ApproachCap alive, no splice needed");
+        }
+
+        static int PostedDrones(int alert)
+        {
+            var r = Uplink(alert); Run(r, 2);
+            var rel = r.Relays[0]; var m = r.Mechs[0];
+            r.DevTeleport(m, rel.X + RelayTune.PostR - 10f, rel.Z);
+            if (!rel.Posted) r.DevTeleport(m, rel.X - (RelayTune.PostR - 10f), rel.Z);
+            Run(r, 30);
+            Assert.IsTrue(rel.Posted, "the guards took their posts");
+            int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Relay && e.RelayOf == 0 && e.Site >= 0 && e.Kind == EnemyKind.Drone) n++;
+            return n;
+        }
+
+        [Test] public void D226_2_ARelayPostsOneDrone_AtAlert1() => Assert.AreEqual(1, PostedDrones(1));
+        [Test] public void D226_2_ARelayPostsTwoDrones_AtAlert2() => Assert.AreEqual(2, PostedDrones(2));
+
+        [Test]
+        public void D226_2_Alert1_TheRelayCapsAre1AliveAnd2AMission()
+        {
+            Assert.AreEqual(1, RelayTune.DronesEase); Assert.AreEqual(1, RelayTune.RespAliveEase); Assert.AreEqual(2, RelayTune.ResponseRaidEase);
+            Assert.AreEqual(2, RelayTune.Drones); Assert.AreEqual(4, RelayTune.ResponseRaid);
+        }
+
+        [Test]
+        public void D226_3_AResponseLanding_SendsFarRosterUnitsHome_KeepsTheNearOneAndTheCarrier_AndPaysNothing()
+        {
+            var r = Uplink(1);
+            Run(r, 20 * Hz);   // wave 1's roster lands at the drop (frozen in place)
+            var roster = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Trickle && !e.Crack && e.RespOf < 0) roster.Add(e);
+            Assert.GreaterOrEqual(roster.Count, 3, "wave 1's roster stands");
+            var m = r.Mechs[0]; var near = roster[0];
+            r.DevTeleport(m, near.X + 10f, near.Z);
+            for (int k = 0; k < 2; k++)   // two more roster-like units (plain, not trickle) far off the mech
+            {
+                var x = r.SpawnAt(k == 0 ? EnemyKind.Walker : EnemyKind.Drone, false, m.X + 90f, m.Z + 10f * k);
+                x.Dropping = false; roster.Add(x);
+            }
+            Enemy carrier = null; var far = new List<Enemy>();
+            foreach (var e in roster) if (e != near && (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) > 46f * 46f) { if (carrier == null) carrier = e; else far.Add(e); }
+            string at = ""; foreach (var e in roster) at += $" {e.Kind}@{System.Math.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z)):0}";
+            Assert.IsNotNull(carrier, "a far unit to carry the crate:" + at); Assert.Greater(far.Count, 0, "far units:" + at);
+            r.CarrierId = carrier.Id;
+            int scrap = m.Scrap, kills = m.Kills;
+            r.DevSpliceRelay(0, 0);
+            Run(r, (int)((RelayTune.RespDelay + 6f) * Hz));
+            Assert.IsTrue(near.Alive, "the unit within 40 m fights on"); Assert.IsTrue(near.Kept, "... and never re-drops as a straggler");
+            Assert.IsTrue(carrier.Alive, "the crate's carrier never lifts off");
+            foreach (var e in far) Assert.IsFalse(e.Alive, "a far roster unit lifted off");
+            Assert.AreEqual(scrap, m.Scrap, "no scrap"); Assert.AreEqual(kills, m.Kills, "no kill");
+        }
+
+        [Test]
+        public void D226_3_AKeptUnit_IsNoStraggler()
+        {
+            var r = Uplink(1); var e = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 200f, r.Mechs[0].Z);
+            e.Dropping = false; e.Marked = true; e.Kept = true; e.Strag = 99f; e.Away = 99f;
+            Assert.IsFalse(r.stragglerRecall(e, 1f / Hz)); Assert.AreEqual(0f, e.Strag);
+        }
+
+        static float DroneMul(Raid r) { var e = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X + 30f, r.Mechs[0].Z); return e.DmgMul * HlTune.DroneShotDmg; }
+
+        [Test] public void D226_4_ADroneOrbHitsFor525_InAnAlert1Uplink() => Assert.AreEqual(7f * 0.75f, DroneMul(Uplink(1)), 1e-4f);
+        [Test] public void D226_4_ADroneOrbHitsFor7_InAnAlert1Liberation() => Assert.AreEqual(7f, DroneMul(new Raid(RaidSpec.Liberation(1), HlTune.Seed)), 1e-4f);
+        [Test] public void D226_4_ADroneOrbHitsFor756_InAnAlert2Uplink() => Assert.AreEqual(7.56f, DroneMul(Uplink(2)), 1e-3f);
+
+        [Test]
+        public void D226_4_TheJuggernautsCharge_IsThreeQuarters_AtAlert1()
+        {
+            // the row's "28 to 21" assumed a 28 charge; at alert 1 the charge is HlRoster.BossDmg x the level's damage, 38 today, so 28.5 (the x0.75 is the rule)
+            var r = Uplink(1); var b = r.SpawnAt(EnemyKind.Boss, false, r.Mechs[0].X + 60f, r.Mechs[0].Z);
+            var lib = new Raid(RaidSpec.Uplink(1), HlTune.Seed, 1, false); var c = lib.SpawnAt(EnemyKind.Boss, false, lib.Mechs[0].X + 60f, lib.Mechs[0].Z);
+            Assert.AreEqual(HlRoster.BossDmg * LevelScale.Dmg(r.Rules, 1) * 0.75f, HlRoster.BossDmg * b.DmgMul, 1e-3f);
+            Assert.AreEqual(b.DmgMul, c.DmgMul, 1e-6f, "waves on or off, an alert-1 Uplink's boss is eased");
+        }
+
+        [Test]
+        public void D226_5_QA3_AFastHack_LandsAllOfWave5()
+        {
+            // the repro (feedback/synthetic/qa/repro/2026-11-30-QA-3.json): alert 1, god, no fighting; every relay spliced at once, the hack done far
+            // from where the rosters landed; wave 5's whole queue must land through the boss fight
+            var r = Uplink(1); r.Dev.Freeze = false;
+            Run(r, 20 * Hz);
+            r.DevSpliceRelays();
+            Run(r, 20 * Hz);
+            int queued, landed = 0;
+            BossStage.Activate(r);
+            var before = new HashSet<int>(); foreach (var e in r.Enemies) if (e.Alive) before.Add(e.Id);
+            queued = r.Queue.Count;
+            Assert.Greater(queued, 1, "wave 5's queue");
+            for (int t = 0; t < 150 * Hz && r.State == RaidState.Playing && r.Queue.Count > 0; t++)
+            {
+                r.Step(BossStage.Frame(r));
+                foreach (var ev in r.Events) if (ev.Type == HlEv.EnemySpawn) landed++;
+                r.Events.Clear();
+                foreach (var e in r.Enemies)   // the pilot downs wave 5's minors as they land (the rosters from before the hack are left alone)
+                    if (e.Alive && !e.Dropping && e.Kind != EnemyKind.Boss && e.Owner == 0 && !before.Contains(e.Id)) r.DevKill(e);
+            }
+            Assert.AreEqual(0, r.Queue.Count, $"every queued wave-5 unit landed ({landed} of {queued})");
         }
     }
 }

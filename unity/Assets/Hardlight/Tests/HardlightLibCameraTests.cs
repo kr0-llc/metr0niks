@@ -245,7 +245,7 @@ namespace Hardlight.Tests
         {
             var r = Lib(2); r.DevLibJump(2); r.DevLibFill(0.25f); InZone(r, r.Mechs[0]); OutOfZone(r, r.Mechs[1]);
             Run(r, 6f);
-            Assert.AreEqual(0.25f + 3f / 150f, r.LibFill, 0.002f);
+            Assert.AreEqual(0.25f + 3f / (LibTune.SegmentTime * LibTune.Segments), r.LibFill, 0.002f);   // GDD-D227: 100 s in all
         }
 
         // ---- the hash

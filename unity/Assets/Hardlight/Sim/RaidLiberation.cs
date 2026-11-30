@@ -9,12 +9,12 @@ namespace Hardlight.Sim
     {
         public const float Radius = 25f;             // the zone's radius when the map's mark carries none (the Undercity's carries 25)
         public const int Segments = 5;               // one segment a wave
-        public const float SegmentTime = 30f;        // seconds of the whole team inside to fill one segment (150 s in all)
+        public const float SegmentTime = 20f;        // seconds of the whole team inside to fill one segment (100 s in all; GDD-D227, kr0 2026-11-30: was 30, 150 s)
         public const float ContestFor = 15f;         // EX-3: a wave unit stops contesting once it has stood this long inside
         public const float Breather = 8f;            // after a wave ends
         public const float CallAhead = 3f;           // GF-8: a wave's sector is called this long before it lands
         public const float StartAfter = 20f;         // wave 1 is called on the first zone entry, or this long after the drop
-        public const float RingLo = 60f, RingHi = 100f;   // a wave lands this far from the zone's centre
+        public const float RingLo = 55f, RingHi = 80f;    // a wave lands this far from the zone's centre (GDD-D227: was 60 to 100; the cameras at 30 to 55 m stay inside)
         public const int Sectors = 3;                // 120 degree sectors; each wave from another than the last
         public const float CallR = 80f;              // the called point (LibIncoming's X, Z): the sector's middle this far out
         public const int Bounty = 30;                // LIBERATED: scrap x the alert's scrap scale, to every living pilot, once a run

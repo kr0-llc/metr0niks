@@ -356,7 +356,7 @@ namespace Hardlight.Tests
             var w2 = r.SpawnAt(EnemyKind.Walker, false, thr.X2 + 1.5f, thr.Z2); w2.Dropping = false; w2.Y = r.FloorAt(w2.X, w2.Z, w2.R, m.Y + 1.5f); w2.Cd = 9999f; float hp = w2.Hp;
             var hits = new List<HlEvent>();
             for (int i = 0; i < 3 * Hz; i++) { Step(r); hits.AddRange(r.Events.FindAll(e => e.Type == HlEv.MechHit)); bool done = r.Events.Exists(e => e.Type == HlEv.LobImpact); r.Events.Clear(); if (done) break; }
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(Math.Round(HlRoster.LobDmgNear * LevelScale.Dmg(r.Rules, 1)), hits[0].V, 1e-4f, "the drone's burst");
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(Math.Round(HlRoster.LobDmgNear * LevelScale.Dmg(r.Rules, 1) * HlTune.Alert1UplinkDamage), hits[0].V, 1e-4f, "the drone's burst");   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
             Assert.AreEqual(hp, w2.Hp, "an enemy beside the burst takes nothing");
         }
 

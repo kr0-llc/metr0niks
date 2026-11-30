@@ -77,6 +77,7 @@ namespace Hardlight.Sim
         // near the mechs, whether or not it is "moving". Drones and ticks fly or sprint and close on their own. Returns true when it redeployed.
         internal bool stragglerRecall(Enemy b, float dt)
         {
+            if (b.Kept) { b.Strag = 0; b.Away = 0; return false; }   // GDD-D226 (3): kept at a send-home: it never re-drops
             if (!b.Marked || b.Latch >= 0 || b.Host != 0 || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; b.Away = 0; return false; }   // Host: GDD-D133, a seated Warden rider
             var p = nearestPlayer(b.X, b.Z);
             if (b.Kind != EnemyKind.Boss && p != null)       // QA-1: a Bulwark circling at 30 m under a kiting mech stalled a wave for 7 minutes, inside StragRange

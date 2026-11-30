@@ -178,7 +178,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheLanding_Stomps18WithinSixteenMetres()
         {
-            Assert.AreEqual(HlWarden.LandStompDmg * LevelScale.Dmg(Switch, 1), StompAt(12f), 0.6f);
+            Assert.AreEqual(HlWarden.LandStompDmg * LevelScale.Dmg(Switch, 1) * HlTune.Alert1UplinkDamage, StompAt(12f), 0.6f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]
@@ -638,7 +638,7 @@ namespace Hardlight.Tests
             var ev = Run(r, 3 * Hz);   // the mech stays where it stood: 3 m from the two middle shells, 9 m from the outer two
             var shells = ev.FindAll(x => x.ev.Type == HlEv.WardenShell);
             CollectionAssert.AreEqual(new[] { 0, 1, 1, 0 }, shells.ConvertAll(x => x.ev.B));
-            foreach (var h in ev.FindAll(x => x.ev.Type == HlEv.MechHit)) Assert.AreEqual(HlWarden.ShellDmg * LevelScale.Dmg(Switch, 1), h.ev.V, 1e-3f);
+            foreach (var h in ev.FindAll(x => x.ev.Type == HlEv.MechHit)) Assert.AreEqual(HlWarden.ShellDmg * LevelScale.Dmg(Switch, 1) * HlTune.Alert1UplinkDamage, h.ev.V, 1e-3f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]
@@ -681,7 +681,7 @@ namespace Hardlight.Tests
                 r.Events.Clear();
             }
             Assert.Greater(tell, 0, "a tell"); Assert.AreEqual(HlWarden.ClawTell * Hz, strike - tell, 1);
-            Assert.AreEqual(HlWarden.ClawDmg * LevelScale.Dmg(Switch, 1), dmg, 1e-3f); Assert.IsTrue(shoved);
+            Assert.AreEqual(HlWarden.ClawDmg * LevelScale.Dmg(Switch, 1) * HlTune.Alert1UplinkDamage, dmg, 1e-3f); Assert.IsTrue(shoved);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]
@@ -739,7 +739,7 @@ namespace Hardlight.Tests
             }
             Assert.Greater(tell, 0); Assert.AreEqual(HlWarden.StompTell * Hz, stomp - tell, 1);
             Assert.AreEqual(1, hit.Count, "the mech under it, not the one 14.5 m out"); Assert.AreEqual(0, hit[0].A);
-            Assert.AreEqual(HlWarden.StompDmg * LevelScale.Dmg(Switch, 1), hit[0].V, 1e-3f);
+            Assert.AreEqual(HlWarden.StompDmg * LevelScale.Dmg(Switch, 1) * HlTune.Alert1UplinkDamage, hit[0].V, 1e-3f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         // Below half with the mech far: the hatch events and the ticks it dropped.

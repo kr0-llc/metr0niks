@@ -151,7 +151,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlRoster.ShoulderTell, (bash - tell) * Dt, Dt * 1.5f, "the ring shows 0.7 s first");
             var te = seen.Find(e => e.Type == HlEv.BossTell && e.B == 7);
             Assert.AreEqual(HlRoster.ShoulderR, te.X2, 1e-4f, "the ring's radius"); Assert.AreEqual(HlRoster.ShoulderTell, te.V, 1e-4f);
-            Assert.AreEqual((float)Math.Round(HlRoster.ShoulderDmg * LevelScale.Dmg(RulesProfile.Default, 1)), armor - m.Armor, 0.51f, "16 x the level's damage");
+            Assert.AreEqual((float)Math.Round(HlRoster.ShoulderDmg * LevelScale.Dmg(RulesProfile.Default, 1) * HlTune.Alert1UplinkDamage), armor - m.Armor, 0.51f, "16 x the level's damage");   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
             Assert.IsTrue(seen.Exists(e => e.Type == HlEv.MechHit && e.B == 7), "a MechHit B 7");
             float x0 = m.X;
             for (int t = 0; t < Ticks(HlRoster.ShoulderPushTime) + 1; t++) { NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear(); }
