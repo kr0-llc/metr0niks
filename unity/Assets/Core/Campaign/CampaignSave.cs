@@ -39,7 +39,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 13;   // 13: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 14;   // 14: the Undercity's op is Liberation, ?, the Uplink raid (GDD-D210): an op in progress is cleared, op 1's paid steps go unless it is taken; 13: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public int Opening = Metr0niks.Core.Opening.All;   // GDD-D181: the opening's beats done (Opening bits); HlGame.NewCampaign starts a player's campaign at 0
@@ -199,6 +199,12 @@ namespace Metr0niks.Core
                 if (!OpState.InOp) OpState.Exposed = 0;
                 if (Records != null) Records.PlansLore = 0;
             }
+            if (Version < 14)   // GDD-D210: op 1's route grew from one Uplink raid to Liberation, ?, Uplink, so no op in progress carries over (no back-compat,
+            {                   // kr0); the bank, parts, unlocks and taken ops stay. Op 1's paid bits meant the old route's steps: kept only when it is taken (a Sweep pays the share anyway).
+                if (OpState.InOp) OpState.Clear();
+                if (!OpState.IsDone(Ops.FirstLight) && OpState.Paid != null && OpState.Paid.Length > 0) OpState.Paid[0] = 0;
+            }
+            OpState.DropLostRetry();   // kr0 2026-11-30: a lost op 1 Uplink raid waiting for its retry (the old GF-3 default) is a lost op
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

@@ -241,10 +241,11 @@ namespace Hardlight.Runtime.Dressing
             bool lane = !NoR5 && F >= 12 && F <= 18;   // round 5: lanes of 14 to 16 m nearly close the sky seen from the chase camera
             if (lane) style = Mathf.Max(style, 66);
             if (mkt) style = 70;
-            int spacing = inMk ? 3 : mkt ? (NoR6b ? 9 : 5) : lane ? 3 : style < 30 ? 16 : style < 65 ? 9 : 5;
+            bool thin = (lane || mkt) && !inMk && LookProfile.UcLaneWires;   // District 1 item 1: a fight lane (12 to 18 m) or a round 8 fight street (24 to 40 m) is framed by its lights, never roofed by them; the market keeps its strings
+            int spacing = inMk ? 3 : thin ? LaneWireSpacing : mkt ? (NoR6b ? 9 : 5) : lane ? 3 : style < 30 ? 16 : style < 65 ? 9 : 5;
             if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
             uint h = H(v, u0, u1, 8100 + axis, c.Seed);
-            if ((h % 100u) >= (lane ? 100u : style < 30 ? 65u : 92u)) return;
+            if ((h % 100u) >= (thin ? LaneWireKeep : lane ? 100u : style < 30 ? 65u : 92u)) return;
             int ua = u0 - 1, ub = u1 + 1;
             int ax = axis == 0 ? ua : v, az = axis == 0 ? v : ua, bx = axis == 0 ? ub : v, bz = axis == 0 ? v : ub;
             int upA = SolidUp(g, ax, az, RefY), upB = SolidUp(g, bx, bz, RefY);
@@ -265,7 +266,7 @@ namespace Hardlight.Runtime.Dressing
             last[key] = v;
             bool web = !laundry && !lights && !tarp;   // a loose bundle: the first cable, a second crossing it and a third at another height
             Wire(c, axis, v, u0, u1, yA, yB, sag, drop, laundry ? UcShape.LaundryLine : UcShape.CableLine, banner ? UcColour.StateRed : tarp ? UcColour.Canvas : lights ? UcColour.Warm : laundry ? UcColour.Laundry : UcColour.Structure,
-                lights ? 1.1f + Rand01(h, 22) * 0.5f : 0f, h, list);
+                lights ? 1.1f + Rand01(h, 22) * 0.5f : 0f, h, list, thin);
             if (inMk)
             {
                 // round 8: two more strings under it at other heights, a metre or two on
@@ -310,7 +311,7 @@ namespace Hardlight.Runtime.Dressing
             return Tied(g, axis == 0 ? ua : v, axis == 0 ? v : ua, yA) && Tied(g, axis == 0 ? ub : v, axis == 0 ? v : ub, yB);
         }
 
-        static void Wire(Ctx c, int axis, int v, int u0, int u1, float yA, float yB, float sag, float drop, UcShape shape, UcColour colour, float bulbs, uint h, List<UcPiece> list)
+        static void Wire(Ctx c, int axis, int v, int u0, int u1, float yA, float yB, float sag, float drop, UcShape shape, UcColour colour, float bulbs, uint h, List<UcPiece> list, bool laneWire = false)
         {
             int ua = u0 - 1, ub = u1 + 1;
             var a = axis == 0 ? new Vector3(u0 - WallInset, yA, v + 0.5f) : new Vector3(v + 0.5f, yA, u0 - WallInset);
@@ -319,9 +320,14 @@ namespace Hardlight.Runtime.Dressing
             list.Add(new UcPiece
             {
                 Shape = shape, Band = UcBand.Line, Pos = a, End = b, Sag = sag, Size = new Vector3(OverheadGauge, drop, bulbs), Dir = -1, Floor = 1f, Colour = colour, Lit = bulbs > 0f,
-                Chunk = ChunkAt(c, ax, Mathf.FloorToInt(yA), az), Chunk2 = ChunkAt(c, bx, Mathf.FloorToInt(yB), bz), Cx = ax, Cy = 1, Cz = az, Group = 0
+                Chunk = ChunkAt(c, ax, Mathf.FloorToInt(yA), az), Chunk2 = ChunkAt(c, bx, Mathf.FloorToInt(yB), bz), Cx = ax, Cy = 1, Cz = az, Group = 0, Big = laneWire
             });
         }
+
+        /// District 1 item 1 (`look uclanewires`): a fight lane's string every LaneWireSpacing cells, LaneWireKeep in 100 kept (was 3 and 100).
+        public const int LaneWireSpacing = 7; public const uint LaneWireKeep = 60u;
+        /// An overhead wire strung over a fight lane under `look uclanewires` (its bulbs glow at UndercityDressing.LaneBulbGain).
+        public static bool IsLaneWire(in UcPiece p) => p.Band == UcBand.Line && p.Big && p.Group == 0;
 
         // A swag along one wall of a wide run (side 0: the wall at the low end, facing +u; side 1: the high end, facing -u): bunting, a string of
         // lights or a laundry line tied to the face at both ends, bowing out from it, so a plaza's middle and a fight street's lane stay open.

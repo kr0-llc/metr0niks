@@ -74,6 +74,7 @@ namespace Hardlight.Sim
             {
                 if (!t.Alive || t.Owner != b.Id) continue;
                 t.Alive = false; t.Hp = 0;
+                if (t.Kind != EnemyKind.Part) Emit(HlEv.BossWipe, t.Id, b.Id, t.X, t.CentreY, t.Z, 0, Grade.None, b.X, b.CentreY, b.Z);   // GDD-D221: it dies with the boss (views only)
                 Emit(HlEv.EnemyKilled, t.Id, (int)t.Kind, t.X, t.CentreY, t.Z, 0, Grade.None);
             }
             Emit(HlEv.BossDown, b.Id, 0, b.X, b.CentreY, b.Z, b.Phase);

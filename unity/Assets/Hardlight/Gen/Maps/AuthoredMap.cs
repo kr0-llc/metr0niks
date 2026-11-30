@@ -127,7 +127,67 @@ namespace Hardlight.Gen.Maps
             }
             var ulv = RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
             ulv.Interiors = MapInteriors.Read(spec);   // TDD-D55: read, never hashed
+            var lib = LiberationMark(spec); if (lib.HasValue) ulv.Marks.Add(lib.Value);   // GDD-D208: appended last, so no older mark index moves
+            ulv.Marks.AddRange(LibCameraMarks(spec));   // GDD-D214: the zone's State cameras, after the zone (no older mark index moves)
+            ulv.Marks.AddRange(TutorialMarks(spec));    // GDD-D213: First Light's training spots, last (no older mark index moves)
             return ulv;
+        }
+
+        /// <summary>GDD-D208: the map's Liberation zone, from its `liberation` landmark (x, y, z the centre on its floor, r the radius in metres) and
+        /// its `liberation-insert` landmark (x, z: where a Liberation's mechs drop in). Null without the zone; refused when a field is out of range.</summary>
+        public static Mark? LiberationMark(MapSpec spec)
+        {
+            MapMark? zone = null, ins = null;
+            foreach (var m in spec.Landmarks)
+            {
+                if (m.Kind == "liberation") { if (zone.HasValue) throw new FormatException("map: two 'liberation' landmarks"); zone = m; }
+                else if (m.Kind == "liberation-insert") { if (ins.HasValue) throw new FormatException("map: two 'liberation-insert' landmarks"); ins = m; }
+            }
+            if (!zone.HasValue) { if (ins.HasValue) throw new FormatException("map: 'liberation-insert' without a 'liberation' zone"); return null; }
+            var z = zone.Value;
+            if (z.R <= 0) throw new FormatException("map: the 'liberation' landmark needs r (its radius in metres)");
+            if (!ins.HasValue) throw new FormatException("map: the 'liberation' zone needs a 'liberation-insert' landmark");
+            return new Mark(MarkKind.Liberation, z.X, z.Y, z.Z, new[] { z.R, ins.Value.X, ins.Value.Z });
+        }
+
+        /// <summary>GDD-D214: the Liberation zone's State security cameras, from the map's `lib-camera` landmarks (x, y, z the camera's cell, read as a
+        /// vault Camera mark: VaultSites.CameraPoint puts the lens at its centre, 1.5 m over y), in file order. Empty without any; refused without the
+        /// zone, or with a camera below the street.</summary>
+        public static List<Mark> LibCameraMarks(MapSpec spec)
+        {
+            var list = new List<Mark>();
+            foreach (var m in spec.Landmarks)
+            {
+                if (m.Kind != "lib-camera") continue;
+                if (m.Y < 0) throw new FormatException("map: a 'lib-camera' landmark below the street");
+                list.Add(new Mark(MarkKind.LibCamera, m.X, m.Y, m.Z));
+            }
+            if (list.Count > 0 && !LiberationMark(spec).HasValue) throw new FormatException("map: 'lib-camera' landmarks without a 'liberation' zone");
+            return list;
+        }
+
+        /// <summary>GDD-D213: the `tut-*` landmark kinds in beat order, each read into a MarkKind.Tutorial mark whose Holds[0] is its index here.</summary>
+        public static readonly string[] TutorialKinds = { "tut-move", "tut-drones", "tut-walker", "tut-box" };
+
+        /// <summary>GDD-D213: First Light's training spots from the map's `tut-move`, `tut-drones`, `tut-walker` and `tut-box` landmarks (x, y, z the floor
+        /// cell), in role order. Empty without any; refused without the Liberation zone, with a role twice, or with only some of the four.</summary>
+        public static List<Mark> TutorialMarks(MapSpec spec)
+        {
+            var found = new Mark?[TutorialKinds.Length];
+            foreach (var m in spec.Landmarks)
+            {
+                int role = Array.IndexOf(TutorialKinds, m.Kind);
+                if (role < 0) continue;
+                if (found[role].HasValue) throw new FormatException("map: two '" + m.Kind + "' landmarks");
+                if (m.Y < 0) throw new FormatException("map: a '" + m.Kind + "' landmark below the street");
+                found[role] = new Mark(MarkKind.Tutorial, m.X, m.Y, m.Z, new[] { role });
+            }
+            var list = new List<Mark>();
+            foreach (var f in found) if (f.HasValue) list.Add(f.Value);
+            if (list.Count == 0) return list;
+            if (list.Count != found.Length) throw new FormatException("map: the 'tut-*' landmarks need all of " + string.Join(", ", TutorialKinds));
+            if (!LiberationMark(spec).HasValue) throw new FormatException("map: 'tut-*' landmarks without a 'liberation' zone");
+            return list;
         }
 
         /// <summary>The fixed stream the not-yet-authored parts (podium, uplink area, vault and relay sites) are drawn from.</summary>

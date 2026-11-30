@@ -1,0 +1,4 @@
+{
+ "name": "2026-11-30-QA-5",
+ "note": "QA-5, `freshsave` makes an already-trained campaign. In the garage console: `freshsave`, then START First Light from the city map: no MOVE beat (Opening.Trained is set, since HlGame.NewCampaign keeps CampaignSave's default Opening.All). The title's NEW CAMPAIGN (StartNewCampaign, Opening 0) trains as it should."
+}

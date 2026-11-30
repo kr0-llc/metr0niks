@@ -3,7 +3,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    public enum RaidKind : byte { Uplink = 0, Strike = 1, Convoy = 2 }
+    public enum RaidKind : byte { Uplink = 0, Strike = 1, Convoy = 2, Liberation = 3 }   // Liberation (GDD-D208): hold a zone through five waves (RaidLiberation)
     /// <summary>A district's signature rule (TDD-D37): None, or the Foundry's Furnace draft (the Heat wave numbers; Strike and Uplink raids only, never the Convoy).</summary>
     public enum RaidRule : byte { None = 0, FurnaceDraft = 1 }
 
@@ -17,6 +17,9 @@ namespace Hardlight.Sim
         public int Alert = 1;
         public RaidRule Rule = RaidRule.None;
         public BossKind Boss = BossKind.Juggernaut;
+        /// <summary>GDD-D213: First Light's training beats (RaidTutorial) run before the waves. Only a solo Liberation trains (OpFlow.SpecFor sets it for a
+        /// solo pilot's first First Light); never on the wire (WireBytes leaves it out: co-op never trains), hashed only when set.</summary>
+        public bool Tutorial;
         MissionTune tune = new MissionTune();
         public MissionTune Tune { get => tune; set { tune = value; hashed = false; } }   // read-only once a raid is built: the hash form below is computed once per spec
         bool hashed, tuneDefault; float[] tuneWire;
@@ -26,6 +29,10 @@ namespace Hardlight.Sim
         public static RaidSpec Convoy(int alert = 2) => new RaidSpec { Kind = RaidKind.Convoy, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
         /// <summary>The Foundry Belt's Strike at an alert (op 2's third step): three guarded sites, the Furnace draft on.</summary>
         public static RaidSpec Strike(int alert = 2) => new RaidSpec { Kind = RaidKind.Strike, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
+        /// <summary>GDD-D208: Liberation on the Undercity at an alert: hold the map's zone through five waves (RaidLiberation). No rule, no boss.</summary>
+        public static RaidSpec Liberation(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert };
+        /// <summary>GDD-D213: First Light as the tutorial: the Liberation at an alert with its training beats first.</summary>
+        public static RaidSpec FirstLightTraining(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert, Tutorial = true };
         public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>
@@ -39,12 +46,13 @@ namespace Hardlight.Sim
         /// <summary>The spec those four bytes name, or null when one is out of range (a corrupt or newer message).</summary>
         public static RaidSpec FromWire(int alert, byte kind, byte profile, byte rule, byte boss)
         {
-            if (kind > (byte)RaidKind.Convoy || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden) return null;
+            if (kind > (byte)RaidKind.Liberation || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden) return null;
             return new RaidSpec { Alert = alert, Kind = (RaidKind)kind, Profile = (ProfileId)profile, Rule = (RaidRule)rule, Boss = (BossKind)boss };
         }
 
         public void Hash(ref StateHasher h)
         {
+            if (Tutorial) h.U(0x7E7A);   // GDD-D213: nothing unless the spec trains, so every other spec hashes as before
             if (!IsPlain) { h.U(0x5BEC); h.U((ulong)Kind); h.U((ulong)Profile); h.U((ulong)Rule); h.U((ulong)Boss); }
             if (!hashed) { tuneDefault = tune.IsDefault; tuneWire = tuneDefault ? null : tune.ToArray(); hashed = true; }   // no reflection or boxing per tick
             if (!tuneDefault) { h.U(0x7E11); foreach (float f in tuneWire) h.F(f); }

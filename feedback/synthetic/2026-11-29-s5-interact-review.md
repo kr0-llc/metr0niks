@@ -1,0 +1,22 @@
+# Review: S5 Interactables (GDD-D207), branch s5-interact (32eaa3a87, 73b7530ea on b002d6a20)
+
+Read cold from the diff; no Unity run. Hand-off failures (UndercityMassing M5, Coop FastForward, DistrictScale, LabArena, Netsight 59, QaSnag) taken as pre-existing.
+
+## Rules vs D207 and the plan: match
+Relay 7 m / 4 m / 2.5 s, terminal 7 m (8 m height kept, 2 s kept), vault 10 m / 7 m / 2.5 s, line from chest or head (`HoldLine`, `Move.ChestY` / `Move.EyeHeight`), aim pick 60 deg via constant `HoldAimCos = 0.5f` (no trig), else nearest, prompts call `HoldPick`. Kept progress: terminal `TerminalHoldT` (hashed, reset at activate, dev jump, ExtractOpen), vault `HoldTicks` kept until seal. Two pilots never stack; partner finish credits the finisher. Determinism clean: sqrt only, float cache key compared by equality, slot-order iteration, Dev reset covered. Protocol 109, TDD and spec lines present.
+
+## Must-fix
+1. **D207 (4) prompt rules are not wired in any view.** `InteractFeel.PromptAlpha` (brighter within 70 deg of the camera), `InteractFeel.DimRing` (ring at 2x reach) and the terminal's prompt, part ring and reticle fill ring are defined and unit-tested but nothing outside tests calls them (`git grep` on the branch: only `InteractFx.cs` and tests). The terminal keeps progress in the sim but the HUD reads `Mech.ActivateT`, which is 0 while nobody holds, so the kept hack never shows. Plan S5 lists "fill ring on object and reticle" and "part ring for kept progress" for all three. Wire them (relay, vault, terminal), or kr0 drops them by name. Dead code with passing tests reads as done.
+2. **Line rule false negatives on the real map are untested.** Every vault and terminal test clears an arena (`Arena`, `ArenaVault`), so the ray never meets real geometry. The vault door sits flush or recessed in a wall and `Los` stops 0.5 m short of the door centre (`DoorY`, `v.X/v.Z`). A mech 8 to 10 m along the wall face at an oblique angle (the old F9 case that 8.5 m was widened for) sends the ray through wall voxels beside the door and the hold now fails. Add one test on the real Undercity vault at roughly 60 to 75 deg off the door normal, 8 m out, and one for a roof-edge or deck-edge stand beside a relay. If either fails, aim the ray at a point 0.5 to 1 m out from the door (along its outward normal) instead of the centre. Same for the terminal: check its own housing does not block the ray to `ExtractY + 2` on the Undercity and the Foundry.
+
+## Minor (next slice's plan)
+- `HoldPick` can pick the terminal while `relaysRefuse` is true (locked). With the aim rule, a pilot who aims at the locked terminal with a relay in reach gets the refusal and no splice. Skip the terminal in the pick while `RelaysLocked`. The prompt follows the pick, so it names a console that will refuse.
+- A vault breach by a heavy (pile, winch, buster) or beam while kept progress exists: no test that the progress ends with the crack; no test that a squad landing leaves it (plan: "a squad landing does not clear it").
+- `VaultFeel.BreachTrauma` and `BreachPunch` were lowered (0.42 to 0.3, 2.5 to 1.5) to meet the plan's caps: this is a feel cut to a shipped beat. game-feel build mode should confirm it.
+- `HoldPick` is called by views every frame; the aim key changes with the mouse so it re-runs up to two `Los` rays per candidate per frame per prompt (relay and vault both call it). Cheap, but share one call per frame.
+- The view writes the sim's pick cache (`htTick`, `htKey`). Harmless today (the key includes position and aim), but a state change inside a tick (a relay spliced before the terminal's pick) returns the stale pick as before; keep the view call read-only if the cache is ever extended.
+- Keycap "tick" sound with the pop is not in the code (only the scale pop).
+- Stamp text `Text` set each completion: no per-frame garbage seen; `Build()` is lazy and once. OK.
+
+## Tests
+Present: reach in plan and height (relay, vault, terminal), hold times, head line, wall and deck blocks (vault, terminal), kept progress (vault until seal, terminal with partner finish), no stacking, aim pick both ways, prompt equals hold with E up. Missing: items 2 and the two minors on kept-progress end cases. Golden ScriptedWave5 re-recorded with a stated cause; other Uplink goldens (Level1Solo, Undercity pair, TandemRevivePair, Foundry Uplink) the plan said to re-record after S5: the hand-off names only one, so confirm the others did not move rather than were skipped (the splice hold ticks are in the hash).

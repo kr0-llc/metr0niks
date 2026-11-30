@@ -9,7 +9,8 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime.Feel
 {
     // Uplink relays (GDD-D167), the feel and view layer. Views only (TDD-D16): it polls Raid.Relays and the relay counters (no new HlEv) and
-    // listens to WaveCleared and ExtractOpen; the sim never waits on it. The HUD half is RelayFx.Hud.cs, the map half Ui/NetsightRelays.cs.
+    // listens to WaveCleared (Liberation-era raids only: an Uplink raid with splice responses has no wave clears, GDD-D209) and ExtractOpen (in an
+    // Uplink raid, the drop); the sim never waits on it. The splice responses' streaks and bark are ResponseFx's. The HUD half is RelayFx.Hud.cs, the map half Ui/NetsightRelays.cs.
     //   the mast     a gunmetal pole with a splice box, a cyan screen and a lamp; the lamp, the screen and a ground spill glow cyan within GlowR
     //                (60 m), dark beyond; a notched ring of 12 round the box shows its kept progress (Relay.Hold), lit notch by notch; spliced,
     //                every notch lit and the lamp steady and dim
@@ -24,7 +25,8 @@ namespace Hardlight.Runtime.Feel
     //                the next relay; "LOCKED · RELAYS n OF N" at the clear; E at the locked terminal: "LOCKED · RELAYS n OF N · NEXT n M" and a
     //                3 s pulse on every relay still needed (on screen or at the edge with metres)
     //   the re-seat  "RELAY MOVED", the mast stands at its new spot at once, a 2 s cyan ghost column fades at the old one
-    //   First Light  alert 1 only: at wave 3's clear with relays needed, Dz33's line when the lines file has one, else a short toast and, once a
+    //   the keys     GF-10: each relay's hold ticks and lock-in click have their own pitch (RelayFeel.Key by relay index)
+    //   First Light  alert 1 only (in an Uplink raid with splice responses: the lock at the drop owes the pulse and the tip): at wave 3's clear with relays needed, Dz33's line when the lines file has one, else a short toast and, once a
     //                session, "TAB · NETSIGHT shows the relays"; the nearest relay's 8 s Netsight pulse runs the next time the map is open
     //   all early    every relay needed spliced before wave 4's clear: "UPLINK OPEN" at the clear (and the Krew's line when the file has one)
     // Timing that gates a beat runs on the sim's tick or its events; a rejoin's fast-forward (a tick jump) is taken in silently. Reduced effects
@@ -87,6 +89,16 @@ namespace Hardlight.Runtime.Feel
 
         /// The mast's glow at plan distance d: 0 beyond GlowR, rising to 1 at the mast (eased).
         public static float Glow(float d) => d >= GlowR ? 0f : Mathf.SmoothStep(0f, 1f, 1f - Mathf.Max(0f, d) / GlowR);
+        /// GF-10 (GDD-D209): each relay has its own key, so the hold ticks and the lock-in click tell the relays apart by ear: semitones 0, +3,
+        /// +5 and -2 by relay index (wrapping past four), the hold's climb (up to +40%) on top. Never past about 1.9 times the base pitch.
+        static readonly float[] keys = { 1f, 1.1892f, 1.3348f, 0.8909f };
+        public const float HoldClimb = 0.4f, LockPitch = 1.15f;
+        public static float Key(int relay) => relay < 0 ? 1f : keys[relay % keys.Length];
+        /// A hold tick's pitch on relay `relay` with kept progress `hold` (0..1).
+        public static float HoldPitch(int relay, float hold) => Key(relay) * (1f + HoldClimb * Mathf.Clamp01(hold));
+        /// The lock-in click's pitch when relay `relay` is spliced.
+        public static float SplicePitch(int relay) => LockPitch * Key(relay);
+
         /// The splice's shake falls off with distance: full within NearR, none past FarR.
         public static float Fall(float d) => 1f - Mathf.Clamp01((d - NearR) / (FarR - NearR));
         /// A burst's count, halved with reduced effects (at least 1).
@@ -105,20 +117,12 @@ namespace Hardlight.Runtime.Feel
         /// The HUD pulse's ring scale at age: a slow outward ring (0.8 Hz), still in reduced effects.
         public static float PulseScale(float age, bool calm) => calm ? 1.3f : 1f + 0.8f * (age * 0.8f - Mathf.Floor(age * 0.8f));
 
-        /// The relay whose prompt shows for a mech: unspliced, in the sim's reach (the same predicate as the splice), before the activation; the
-        /// nearest in plan; -1 none.
+        /// The relay whose prompt shows for a mech (GDD-D207 (3, 4)): the one the sim's hold would take now, E held or not (Raid.HoldPick: in reach,
+        /// nearest the aim within 60 degrees, else the nearest), so the prompt and the hold always name the same object; -1 none.
         public static int PromptRelay(Raid raid, Mech m)
         {
             if (raid == null || m == null || m.Dead || m.InMap || raid.State != RaidState.Playing || raid.Phase >= ExtractPhase.Boss) return -1;
-            var rs = raid.Relays; int best = -1; float bd = float.MaxValue;
-            for (int i = 0; i < rs.Count; i++)
-            {
-                var r = rs[i];
-                if (r.Spliced || !raid.InRelayReach(m, r)) continue;
-                float d = (m.X - r.X) * (m.X - r.X) + (m.Z - r.Z) * (m.Z - r.Z);
-                if (d < bd) { bd = d; best = i; }
-            }
-            return best;
+            return raid.HoldPick(m.Idx, out int idx) == Raid.HoldRelay && idx >= 0 && idx < raid.Relays.Count ? idx : -1;
         }
 
         /// The local pilot is holding a relay (the hold ticks): its index, else -1.
@@ -195,6 +199,15 @@ namespace Hardlight.Runtime.Feel
             return needed > 0 ? RelayBeat.Locked : RelayBeat.Open;
         }
 
+        /// GDD-D209: an Uplink raid lights its terminal locked at the drop and has no wave 3 to clear, so at alert 1 the lock at the drop owes the
+        /// nearest relay's Netsight pulse and the one-time Netsight tip instead (true: show the tip); once a raid, and never after the wave-3 nudge.
+        public bool OnDropLock(int alert, int needed)
+        {
+            if (nudged || alert != 1 || needed <= 0) return false;
+            nudged = true; PulseOwed = true;
+            return true;
+        }
+
         /// True once, when the owed pulse may start (the map is open).
         public bool PulseDue(bool mapOpen, int needed)
         {
@@ -263,6 +276,7 @@ namespace Hardlight.Runtime.Feel
         {
             runner = r; feel = r != null ? r.FeelLayer : null;
             if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; }
+            if (r != null && GetComponent<ResponseFx>() == null) gameObject.AddComponent<ResponseFx>().Init(r);   // GDD-D209 GF-10: the splice responses' sky streaks
         }
 
         void OnEnable() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }
@@ -285,6 +299,8 @@ namespace Hardlight.Runtime.Feel
                 {
                     Call(RelayFeel.LockCall(raid.RelaysSpliced, raid.RelaysRequired), RelayFeel.LockedBeacon, RelayFeel.LockLife);
                     Say(CommsBeat.RelaysLocked);
+                    if (raid.Responses && nudge.OnDropLock(raid.Spec.Alert, raid.RelaysNeeded) && !tipShown)   // GDD-D209: no wave 3 to nudge at
+                    { tipShown = true; Tip(RelayFeel.Tip(KeyMap.KeyLabel(KeyMap.Current.Get(Act.Netsight)).ToUpperInvariant())); }
                 }
                 else if (beat == RelayBeat.Open) ShowOpen(raid);
             }
@@ -383,7 +399,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || masts.Count == 0) { ShowPrompt(-1, null); TickHud(dt, null, null, now); return; }
+            if (raid == null || masts.Count == 0) { ShowPrompt(-1, null, false, 1f); TickHud(dt, null, null, now); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > RelayFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -511,7 +527,7 @@ namespace Hardlight.Runtime.Feel
                 {
                     feel.Bursts.Emit(Burst.Sparks, at, RelayFeel.Count(RelayFeel.SpliceSparks, reduced), Vector3.up, 1.1f, Cyan);
                     feel.Bursts.Emit(Burst.Dust, new Vector3(r.X, r.Floor + 0.3f, r.Z), RelayFeel.Count(RelayFeel.SpliceDust, reduced), Vector3.up, 1.2f);
-                    feel.Audio.Play(Sfx.UplinkLock, r.SplicedBy == local ? 0.6f : 0.4f, 1.15f, at);
+                    feel.Audio.Play(Sfx.UplinkLock, r.SplicedBy == local ? 0.6f : 0.4f, RelayFeel.SplicePitch(r.Index), at);
                     if (r.SplicedBy == local)
                     {
                         float dist = cam != null ? Vector3.Distance(cam.transform.position, at) : 0f;
@@ -530,12 +546,15 @@ namespace Hardlight.Runtime.Feel
         {
             int ri = RelayFeel.PromptRelay(raid, m);
             bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
-            ShowPrompt(live ? ri : -1, ri >= 0 ? raid.Relays[ri] : null);
+            bool dim = false;
+            if (ri < 0 && InteractFeel.DimKind(raid, m, out int di) == Raid.HoldRelay) { ri = di; dim = true; }   // GDD-D207 (4): the dim ring at 2x reach
+            var rr = ri >= 0 ? raid.Relays[ri] : null;
+            ShowPrompt(live ? ri : -1, rr, dim, rr != null ? InteractFeel.PromptAlphaAt(runner.Cam, new Vector3(rr.X, rr.BoxY, rr.Z)) : 1f);
             int holding = RelayFeel.Holding(raid, local);
             if (holding >= 0 && feel != null)
             {
                 holdTickT -= dt;
-                if (holdTickT <= 0f) { holdTickT = RelayFeel.HoldTickGap; feel.Audio.Play(Sfx.HoldTick, 0.32f, 1f + 0.4f * raid.Relays[holding].Hold, null); }
+                if (holdTickT <= 0f) { holdTickT = RelayFeel.HoldTickGap; feel.Audio.Play(Sfx.HoldTick, 0.32f, RelayFeel.HoldPitch(holding, raid.Relays[holding].Hold), null); }
             }
             else
             {
@@ -623,7 +642,9 @@ namespace Hardlight.Runtime.Feel
         {
             OpenCalls++;
             Call(RelayFeel.Open, Cyan, RelayFeel.OpenLife);
-            Say(CommsBeat.UplinkOpen);
+            var comms = runner != null && runner.Hud != null ? runner.Hud.Comms : null;
+            if (!ResponseFeel.OpenSaid(comms != null ? comms.Queue.Current : CommsBeat.None, comms != null ? comms.Queue.Waiting : CommsBeat.None))
+                Say(CommsBeat.UplinkOpen);   // GF-10: the splice's own bark already said the Uplink is open (ResponseOpen); one line, not two
             if (feel != null) feel.Audio.Play(Sfx.BeaconUp, 0.55f, 1.1f, null);
         }
 

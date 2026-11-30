@@ -1,0 +1,103 @@
+using UnityEngine;
+
+namespace SailOut
+{
+    // The controls, always on screen (H hides them), and what the player is driving.
+    public class SoHud : MonoBehaviour
+    {
+        public SoDirector Director;
+        GUIStyle title, body, key, panel;
+
+        static readonly string[,] MechKeys =
+        {
+            { "W A S D", "walk, strafe, back up" }, { "Shift", "run" }, { "Mouse", "look around" }, { "Wheel", "zoom" },
+            { "Space", "jump (fly: climb)" }, { "F", "fly on / off" }, { "Ctrl", "fly: descend" }, { "Left click", "melee swing" },
+            { "T", "free cam" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
+        };
+        static readonly string[,] FreeKeys =
+        {
+            { "W A S D", "fly along the view" }, { "Q / E", "down / up" }, { "Mouse", "look around" }, { "Shift", "4x speed" },
+            { "Ctrl", "slow" }, { "Wheel", "base speed" }, { "T", "back to the mech" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
+        };
+
+        void Styles()
+        {
+            if (title != null) return;
+
+            panel = new GUIStyle { padding = new RectOffset(16, 16, 12, 12) };
+            title = new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, richText = true, normal = { textColor = Color.white } };
+            body = new GUIStyle { fontSize = 15, richText = true, normal = { textColor = new Color(0.85f, 0.88f, 0.95f) } };
+            key = new GUIStyle(body) { fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.36f, 0.95f, 1f) } };
+        }
+
+        static readonly Color PanelTint = new Color(0.04f, 0.03f, 0.08f, 0.78f);
+
+        // The panel's backdrop is drawn from last frame's layout rect with the built-in white texture
+        // (a texture of our own gets swept when a level unloads).
+        readonly Rect[] rects = new Rect[2];
+        void Panel(int i)
+        {
+            if (rects[i].width > 0) GUI.DrawTexture(rects[i], Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, PanelTint, 0, 0);
+            GUILayout.BeginVertical(panel);
+        }
+        void EndPanel(int i)
+        {
+            GUILayout.EndVertical();
+            if (Event.current.type == EventType.Repaint) rects[i] = GUILayoutUtility.GetLastRect();
+        }
+
+        void OnGUI()
+        {
+            Styles();
+            float s = Mathf.Max(1f, Screen.height / 1080f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            bool free = Director && Director.FreeCam;
+            var mech = Director ? Director.Mech : null;
+            var look = Director ? Director.GetComponent<SoLook>() : null;
+            string mode = free ? "FREE CAM" : mech && mech.Move == SoMove.Fly ? "MECH  ·  FLYING" : mech && mech.Running ? "MECH  ·  RUNNING" : "MECH";
+            GUILayout.BeginArea(new Rect(20, 20, 380, 640));
+            Panel(0);
+            GUILayout.Label("<color=#ffffff>Metr</color><color=#ff4f9a>0</color><color=#ffffff>niks</color>  <size=15><color=#9aa3b8>SailOut</color></size>", title);
+            GUILayout.Label("<color=#ff4f9a>" + mode + "</color>" + (look && !look.Toon ? "  <color=#9aa3b8>LIT</color>" : "") + (mech && !free ? $"   <color=#d8e0f2>{mech.SpeedNow:0.0} m/s</color>" : ""), body);
+            if (Director == null || Director.ShowHelp)
+            {
+                GUILayout.Space(8);
+                var keys = free ? FreeKeys : MechKeys;
+                for (int i = 0; i < keys.GetLength(0); i++)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("<color=#5cf2ff>" + keys[i, 0] + "</color>", key, GUILayout.Width(110));
+                    GUILayout.Label("<color=#d8e0f2>" + keys[i, 1] + "</color>", body);
+                    GUILayout.EndHorizontal();
+                }
+            }
+            else GUILayout.Label("<color=#d8e0f2>H: show controls</color>", body);
+            EndPanel(0);
+            GUILayout.EndArea();
+            Picker(s);
+        }
+
+        // The level list, top right: number, name, and a note; the current one in pink.
+        void Picker(float s)
+        {
+            var lv = Director ? Director.Levels : null;
+            if (lv == null || lv.Levels.Count == 0) return;
+            float w = 400f, sw = Screen.width / s;
+            GUILayout.BeginArea(new Rect(sw - w - 20, 20, w, 900));
+            Panel(1);
+            GUILayout.Label("<color=#5cf2ff>LEVELS</color>" + (lv.Loading ? "  <color=#ff4f9a>loading...</color>" : ""), key);
+            if (Director.ShowHelp || lv.Loading)
+                for (int i = 0; i < lv.Levels.Count; i++)
+                {
+                    var l = lv.Levels[i];
+                    bool on = i == lv.Current;
+                    string n = i < 9 ? (i + 1).ToString() : i == 9 ? "0" : " ";
+                    GUILayout.Label($"<color=#5cf2ff><b>{n}</b></color>  " + (on ? $"<color=#ff4f9a>{l.Name}</color>" : $"<color=#d8e0f2>{l.Name}</color>")
+                        + (string.IsNullOrEmpty(l.Note) ? "" : $"\n     <size=12><color=#8a84a0>{l.Note}</color></size>"), body);
+                }
+            else if (lv.Current >= 0) GUILayout.Label($"<color=#ff4f9a>{lv.Levels[lv.Current].Name}</color>", body);
+            EndPanel(1);
+            GUILayout.EndArea();
+        }
+    }
+}

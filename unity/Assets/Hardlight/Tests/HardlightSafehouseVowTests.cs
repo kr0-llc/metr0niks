@@ -64,11 +64,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void OnArrival_ThreeCardsAndWalkOnShow_AndEachCardHasNameKindAndNumbers()
+        public void OnArrival_BothVowCardsAndWalkOnShow_AndEachCardHasNameKindAndNumbers()   // GDD-D224: Still Water and Glass
         {
             var c = AtSafehouse(); var sh = Open(c); var offer = c.VowOffer();
-            Assert.AreEqual(3, offer.Length);
-            for (int i = 0; i < 3; i++)
+            Assert.AreEqual(2, offer.Length); Assert.IsFalse(Active(sh.Cards[2]));
+            for (int i = 0; i < 2; i++)
             {
                 Assert.IsTrue(Active(sh.Cards[i]));
                 var t = sh.Cards[i].GetComponentInChildren<Text>().text;
@@ -97,6 +97,24 @@ namespace Hardlight.Tests
             Assert.IsTrue(Active(sh.VowsLine)); StringAssert.Contains(picked.Name, sh.VowsLine.text); StringAssert.StartsWith("YOUR VOWS", sh.VowsLine.text);
             Assert.IsFalse(Active(sh.Cards[0])); Assert.IsFalse(Active(sh.WalkOn));
             Assert.IsTrue(sh.Continue.interactable); Assert.IsTrue(sh.Quit.interactable); Assert.IsTrue(sh.Repair.interactable);
+        }
+
+        // review 2026-11-30 (2): YOUR VOWS never names a cut vow a save still carries
+        [Test]
+        public void TheHeldLine_NamesOnlyKeptVows()
+        {
+            Assert.AreEqual("YOUR VOWS: Glass", SafehouseScreen.HeldText((1 << 3) | (1 << 8)));
+            Assert.AreEqual("YOUR VOWS: none", SafehouseScreen.HeldText(1 << 4));
+        }
+
+        // review 2026-11-30 (5): two vow cards sit centred in the three-card band
+        [Test]
+        public void TheTwoVowCards_SitCentred()
+        {
+            var sh = Open(AtSafehouse());
+            Assert.AreEqual(SafehouseScreen.CardYFor(0, 2), ((RectTransform)sh.Cards[0].transform).anchoredPosition.y, 1e-3f);
+            Assert.AreEqual(SafehouseScreen.CardYFor(1, 2), ((RectTransform)sh.Cards[1].transform).anchoredPosition.y, 1e-3f);
+            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), (SafehouseScreen.CardYFor(0, 2) + SafehouseScreen.CardYFor(1, 2)) * 0.5f, 1e-3f, "centred on the middle card's place");
         }
 
         [Test]
@@ -151,10 +169,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ARaidBuiltWithGardener_HealsFiftyFivePercentFromARepairPod_NotForty()
+        public void ARaidBuiltWithTheCutGardenerBit_StillHealsFortyPercentFromARepairPod()   // GDD-D224: Gardener is cut
         {
             var c = new Campaign(CampaignSave.NewCampaign(11)); c.Save.Vows = 1 << 0;
-            Assert.AreEqual(0.55f, HealOfOnePod(c.VowedRules), 1e-3f);
+            Assert.AreEqual(0.40f, HealOfOnePod(c.VowedRules), 1e-3f);
             Assert.AreEqual(0.40f, HealOfOnePod(null), 1e-3f);
         }
 

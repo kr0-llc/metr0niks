@@ -188,6 +188,7 @@ namespace Hardlight.Sim
                 if (b.Burst != 0 && b.Wind <= 0 && dist >= Move.DroneRange * 1.2f) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // reviewer F2: out of its fire range mid-burst, the same
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
+                if (b.Tut == 1 && TutEased) range = Math.Min(range, TutTune.EaseRange);   // GDD-D213 (GF-3): the ease brings the training drones closer
                 if (squadOn(b, p)) squadStep(b, p, sees, dt);                  // GDD-D145 (RaidSquad): the squad brain, every SquadThink
                 bool hiding = b.Sq == 1 || b.Sq == 2;
                 if (hiding) { gx = b.SqX; gz = b.SqZ; alt = Math.Max(floor + 4f, b.SqY); want = HlTune.CoverSpeed; }   // ducking to cover, or popping out
@@ -241,12 +242,14 @@ namespace Hardlight.Sim
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
                 }
             }
+            if (!lured && p != null) hoverCap(b, p, floor, ref gx, ref gz, ref want, ref alt);   // P1 (DP-1): in reach, never more than DroneHoverMax over the target's floor
             var pod = podFor(b);                          // a pod it wants beats the hunt (M2)
             b.PodId = pod != null ? pod.Id : -1;
             if (pod != null) { gx = pod.X; gz = pod.Z; want = Move.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;
             b.Vx += (vx - b.Vx) * Math.Min(1, 4 * dt); b.Vz += (vz - b.Vz) * Math.Min(1, 4 * dt);
+            if (b.Tut == 1 && TutEased) alt = Math.Min(alt, floor + TutTune.EaseAlt);   // GDD-D213 (GF-3): ... and lower
             // under a ceiling (the deck) fly below it
             if (District.Ray(b.X, b.Y, b.Z, 0, 1, 0, 12, out _, out int cy, out _, out _)) alt = Math.Min(alt, cy - 2f);
             float vy = Math.Max(-6, Math.Min(6, (alt - b.Y) * 2));
@@ -266,6 +269,32 @@ namespace Hardlight.Sim
             }
             if (!DroneSolid(b.X, b.Y + vy * dt, b.Z, b.R)) b.Y += vy * dt;
         }
+
+        /// <summary>Undercity polish P1 (2026-11-30, the deep playtest's DP-1: drones rode roofs 20 to 31 m up, out of frame; the GDD's riot drone
+        /// hovers at 8 m). A drone within its fire reach (DroneRange x 1.2) of its target flies at most HlTune.DroneHoverMax over the target's
+        /// floor. When the floor under it is a roof too high for that (or the roof's edge still holds it up), it keeps clear of the roof and flies
+        /// off it (unless it is in cover or winding up): toward the lowest floor round it, the target's side on a tie, over a higher part of the
+        /// roof in its way.</summary>
+        void hoverCap(Enemy b, Mech p, float floor, ref float gx, ref float gz, ref float want, ref float alt)
+        {
+            float dx = p.X - b.X, dz = p.Z - b.Z, reach = Move.DroneRange * 1.2f;
+            if (dx * dx + dz * dz > reach * reach) return;
+            float cap = FloorAt(p.X, p.Z, Move.MechRadius, p.Y) + HlTune.DroneHoverMax;
+            bool roof = floor + 4f > cap;
+            if (roof) alt = floor + 4f;                                   // over a roof too high: clear of it, never pressed into it
+            else { alt = Math.Min(alt, cap); if (alt >= b.Y - 0.5f || !DroneSolid(b.X, b.Y - 1f, b.Z, b.R)) return; }   // off it, unless the roof's edge still holds it up
+            if (b.Sq == 1 || b.Sq == 2 || b.Wind > 0) return;             // in cover, or winding up: it leaves after
+            // the way off: of 8 headings, the one whose floor 6 m out is lowest, the one nearest the target's bearing on a tie
+            float l = (float)Math.Sqrt(dx * dx + dz * dz), ux = l > 0.1f ? dx / l : 0f, uz = l > 0.1f ? dz / l : 0f, bestF = float.MaxValue, bestDot = -2f, hx = ux, hz = uz;
+            for (int k = 0; k < 8; k++)
+            {
+                float ax = HoverDX[k], az = HoverDZ[k], f = FloorAt(b.X + ax * 6f, b.Z + az * 6f, 1f, b.Y), dot = ax * ux + az * uz;
+                if (f < bestF - 0.5f || (f <= bestF + 0.5f && dot > bestDot)) { if (f < bestF) bestF = f; bestDot = dot; hx = ax; hz = az; }
+            }
+            gx = b.X + hx * 6f; gz = b.Z + hz * 6f; want = Math.Max(want, Move.DroneSpeed);
+            if (roof && DroneSolid(b.X + hx * 2f, b.Y, b.Z + hz * 2f, b.R)) alt = b.Y + 3f;   // a higher part of the roof in the way: over it
+        }
+        static readonly float[] HoverDX = { 1f, -1f, 0f, 0f, .7071f, .7071f, -.7071f, -.7071f }, HoverDZ = { 0f, 0f, 1f, -1f, .7071f, -.7071f, .7071f, -.7071f };
 
         // ---- police walker: hunts down the flow field, tells for 0.5 s, then rams in a straight line (sim.js loaderAI)
 
@@ -322,8 +351,9 @@ namespace Hardlight.Sim
             if (packStep(b, p, dt)) return;                // GDD-D149 (RaidPack): lurking out of sight of a roof camper, or the rush when it comes down
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
-            if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
-            if (sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
+            bool tutCalm = b.Tut == 2 && !TutHeavyLanded;   // GDD-D213 (review minor 1): the training walker walks in without a ram, sprint or stomp until HEAVY passes
+            if (!tutCalm && walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
+            if (!tutCalm && sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
             {
                 if (b.K != null) gunStop(b);                 // GDD-D142: no bolts while it tells and charges
                 takeRam(p);

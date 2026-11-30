@@ -6068,6 +6068,126 @@
       "rev": "05f50642",
       "at": "2026-11-29T18:38:19.089Z",
       "done": false
+    },
+    "dec-gdd-d195": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "ad4250f8",
+      "at": "2026-11-29T19:18:36.593Z",
+      "done": true,
+      "done_note": "Accepted (kr0, 2026-11-29) and folded into the GDD; tags dropped for what is on main."
+    },
+    "dec-gdd-d206": {
+      "mark": "change",
+      "note": "we are deprioritizing this.",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "20804fad",
+      "at": "2026-11-29T19:19:42.421Z",
+      "done": true,
+      "done_note": "Revised: kr0 'we are deprioritizing this' added to the row; GDD text tagged Planned."
+    },
+    "dec-tdd-d55": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "7ea9e760",
+      "at": "2026-11-29T19:18:14.936Z",
+      "done": true,
+      "done_note": "Rejected (kr0, 2026-11-29); open question for kr0 on the interiors code and D202 to D204."
+    },
+    "q-backlog-slum-spike": {
+      "mark": "Drop it",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "6256f11e",
+      "at": "2026-11-29T19:15:23.514Z",
+      "done": true,
+      "done_note": "Dropped the row from design/backlog.md."
+    },
+    "q-convoy-dock-perch": {
+      "mark": "Over the truck (as you said)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "6dd6311e",
+      "at": "2026-11-29T19:17:46.604Z",
+      "done": true,
+      "done_note": "Over the truck. In the GDD Convoy text and the backlog row Make solo Convoy winnable."
+    },
+    "q-convoy-hazard-mechs": {
+      "mark": "As planned (light on mechs)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "9ca170e2",
+      "at": "2026-11-29T19:17:23.853Z",
+      "done": true,
+      "done_note": "As planned: light damage on mechs. In the GDD (Convoy, Shootable hazards)."
+    },
+    "q-convoy-spawn-doors": {
+      "mark": "Doors and hatches only",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "f3f8bdf2",
+      "at": "2026-11-29T19:17:13.141Z",
+      "done": true,
+      "done_note": "Doors and hatches only. GDD Convoy bullet Spawn doors; Convoy work stays parked."
+    },
+    "q-convoy-weigh-door": {
+      "mark": "Yes, next round (two terminals)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "7439a21f",
+      "at": "2026-11-29T19:16:59.851Z",
+      "done": true,
+      "done_note": "Yes, next round, with two terminals. GDD Route tagged Planned (D195); Convoy work stays parked."
+    },
+    "q-gdd-convoy-sabotage-tags": {
+      "mark": "Drop both tags; keep only what plays",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "a4f4c717",
+      "at": "2026-11-29T19:16:04.078Z",
+      "done": true,
+      "done_note": "Dropped the Convoy In progress and Sabotage Planned tags; the GDD keeps only what plays on main."
+    },
+    "q-gdd-first-light-after-op2": {
+      "mark": "see-note",
+      "note": "first light is just the name of the first mission they ever go on it's like a tutorial, it's mission 1 of undercity. there's nothing else special about it. when you come back it remains the same tutorial like, same insertion point.",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "7f3459ec",
+      "at": "2026-11-29T19:15:00.781Z",
+      "done": true,
+      "done_note": "First Light is the first mission a pilot ever goes on: a tutorial, mission 1 of the Undercity, same insertion point each time. GDD Terms, Glossary and Campaign rewritten."
+    },
+    "q-gdd-intro-date": {
+      "mark": "Follow the Updated line",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "ce7d8dbd",
+      "at": "2026-11-29T19:15:13.525Z",
+      "done": true,
+      "done_note": "Follow the Updated line: the separate date is gone from the GDD intro."
+    },
+    "q-gdd-sabotage-as-built": {
+      "mark": "No, keep it short",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261129192114-692",
+      "rev": "3846c81f",
+      "at": "2026-11-29T19:15:43.927Z",
+      "done": true,
+      "done_note": "No, kept short; nothing new written."
     }
   }
 }

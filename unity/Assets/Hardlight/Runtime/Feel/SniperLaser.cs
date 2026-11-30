@@ -25,6 +25,26 @@ namespace Hardlight.Runtime.Feel
         /// The dot flickers while tracking (it is a moving aim) and holds still once locked.
         public static bool DotOn(float wind, float time) => Locked(wind) || Mathf.Sin(time * 36f) > -0.4f;
 
+        // ---- P2 (DP-4): the paint off screen. A sniper painting the local mech from outside the frame gets an edge arrow toward it (PodWatch.EdgeArrow)
+        // and its laser drawn on the HUD from that edge to the mech, so the pilot sees the side the shot comes from for the whole 1.5 s wind-up.
+        public const float PaintR = 4f;                              // the aim point this close to the local mech's chest: it is painting me
+        public const float EdgeTrackW = 4f, EdgeLockW = 9f;          // the HUD beam's width in canvas px, tracking and locked
+        public const float EdgeMargin = 70f;                         // the arrow's inset from the screen edge at 1080 p
+
+        /// The sniper paints this chest now: winding up (SniperView.Winding) with its aim point on it.
+        public static bool Paints(Enemy e, Vector3 chest)
+        {
+            if (e == null || !e.Alive || e.Kind != EnemyKind.Sniper || !SniperView.Winding(e)) return false;
+            float dx = e.Ax - chest.x, dy = e.Ay - chest.y, dz = e.Az - chest.z;
+            return dx * dx + dy * dy + dz * dz <= PaintR * PaintR;
+        }
+
+        /// Where the sniper's eye is in the world (the HUD projects it).
+        public static Vector3 Eye(Enemy e) => new Vector3(e.X, e.Y + Mathf.Max(1f, e.H) * 0.9f, e.Z);
+
+        /// The HUD beam's width: thicker once locked.
+        public static float EdgeWidth(float wind) => Locked(wind) ? EdgeLockW : EdgeTrackW;
+
         /// Where the beam ends: the aim point (the chest) when the line is clear, else the first world hit. blocked says which.
         public static Vector3 EndPoint(Raid raid, Vector3 tip, Vector3 aim, out bool blocked)
         {

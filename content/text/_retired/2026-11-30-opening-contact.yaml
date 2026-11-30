@@ -1,0 +1,33 @@
+- slot: "opening.contact"
+  id: "dialogue.opening-contact.1"
+  kind: "dialogue"
+  speaker: "char.dz33"
+  listener: "player"
+  context: "NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)"
+  text: "... yo? You there? Patching you into the map. State's sitting on our insertion point. You're our only mech. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew, faction.government]
+  status: "proposed"
+  critic: "pass 0.645"
+
+- slot: "opening.contact"
+  id: "dialogue.opening-contact.2"
+  kind: "dialogue"
+  speaker: "char.dz33"
+  listener: "player"
+  context: "NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)"
+  text: "... line's up. You there? Patching you into the map. Krew needs our insertion cleared. One mech, one pilot: you. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew]
+  status: "proposed"
+  critic: "pass 0.975"
+
+- slot: "opening.contact"
+  id: "dialogue.opening-contact.5"
+  kind: "dialogue"
+  speaker: "char.dz33"
+  listener: "player"
+  context: "NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)"
+  text: "... yo? You there? One pilot, one mech, one block to clear by our insertion. Patching you into the map. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew]
+  status: "proposed"
+  critic: "pass 0.995"
+# kr0 2026-11-30 13:28Z: "Leave Dz33 line as built". None taken; HlGame.Opening.Contact stays as it is.

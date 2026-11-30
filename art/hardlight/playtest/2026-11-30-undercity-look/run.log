@@ -1,0 +1,18 @@
+TALOOK district Undercity view TopDown pitch 40 dist 19 h 7.5 fov 60 kind Liberation
+TALOOK screen look 0 market False mast False pos (440.30, 18.00, 117.50) n (1.00, 0.00, 0.00) 5.5x14.5
+TALOOK screen look 1 market False mast False pos (460.70, 23.50, 129.50) n (-1.00, 0.00, 0.00) 5.5x25.5
+TALOOK screen look 2 market False mast False pos (439.30, 24.00, 177.50) n (1.00, 0.00, 0.00) 5.5x26.5
+TALOOK screen look 6 market True mast True pos (156.50, 9.00, 221.50) n (-0.71, 0.00, -0.71) 3.2x9
+TALOOK screen look 7 market True mast True pos (124.50, 9.00, 221.50) n (0.71, 0.00, -0.71) 3.2x9
+TALOOK screen look 8 market True mast True pos (124.50, 9.00, 189.50) n (0.71, 0.00, 0.71) 3.2x9
+TALOOK shot 01-insertion-street mech (60.50, 1.00, 205.50) yaw 90 pitch 40 cam (37.21, 24.54, 205.50) fov 52 draws 560 setpass 63 tris 1002134 holoVp (0.39, 1.74, 410.77) top (0.38, 2.13, 355.49)
+TALOOK shot 01b-uplink-insertion-street mech (14.00, 1.00, 418.00) yaw 90 pitch 40 cam (-9.29, 24.54, 418.00) fov 52 draws 560 setpass 63 tris 1002130 holoVp (0.77, 1.71, 446.40) top (0.81, 2.06, 391.12)
+TALOOK shot 02-liberation-market-square mech (132.00, 1.00, 205.00) yaw 90 pitch 40 cam (108.71, 24.54, 205.00) fov 52 draws 414 setpass 57 tris 742359 holoVp (0.38, 1.80, 356.00) top (0.35, 2.27, 300.72)
+TALOOK shot 03-overpass-deck mech (337.00, 15.00, 440.00) yaw 180 pitch 40 cam (337.00, 38.54, 463.29) fov 52 draws 492 setpass 66 tris 1192604 holoVp (-2.44, 2.94, 87.69) top (-7.45, 9.18, 32.41)
+TALOOK shot 04-megablock-row-x440 mech (440.00, 1.00, 110.00) yaw 0 pitch 40 cam (440.00, 49.37, 86.92) fov 52 draws 739 setpass 59 tris 636876 holoVp (2.89, 3.02, 74.57) top (9.75, 13.75, 19.29)
+TALOOK shot 05-uplink-terminal mech (615.00, 21.00, 262.00) yaw 90 pitch 40 cam (591.71, 44.54, 262.00) fov 52 draws 938 setpass 67 tris 637079 holoVp (0.50, -112.89, -1.14) top (0.50, -2.99, -56.42)
+TALOOK shot 06-hologram-close mech (630.00, 21.00, 230.00) yaw 60 pitch 40 cam (609.83, 44.54, 218.36) fov 52 draws 693 setpass 52 tris 241342 holoVp (1.60, -26.47, -4.69) top (0.59, -2.73, -59.97)
+TALOOK shot 07-hologram-chaseview-look-up mech (600.00, 21.00, 200.00) yaw 60 pitch -20 cam (579.83, 44.54, 188.36) fov 52 draws 651 setpass 52 tris 577742 holoVp (-0.01, 6.24, 26.71) top (0.98, -7.23, -28.57)
+TALOOK shot 07b-street-chaseview-hologram mech (470.00, 1.00, 262.00) yaw 90 pitch -10 cam (446.71, 24.54, 262.00) fov 52 draws 593 setpass 48 tris 625103 holoVp (0.50, 2.98, 97.08) top (0.50, 7.87, 41.80)
+TALOOK shot 08-ad-screen-street mech (458.30, 1.00, 125.50) yaw -113.9625 pitch 40 cam (467.40, 13.36, 129.54) fov 52 draws 434 setpass 60 tris 590425 holoVp (0.39, 0.72, -267.12) top (0.41, 0.47, -322.40)
+TALOOK shot 09-ad-screen-market mech (145.19, 1.00, 210.19) yaw 45 pitch 40 cam (128.72, 24.54, 193.72) fov 52 draws 429 setpass 56 tris 651361 holoVp (1.51, 1.97, 255.77) top (1.79, 2.72, 200.49)

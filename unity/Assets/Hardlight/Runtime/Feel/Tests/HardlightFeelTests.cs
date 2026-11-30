@@ -335,9 +335,9 @@ namespace Hardlight.Tests
 
         // ---- drop-pod markers (kr0, 2026-11-02): beacon, ring, edge arrow, expiry warning
 
-        static Raid FinalWave(int enemiesAlive, int queued, int pods)
+        static Raid FinalWave(int enemiesAlive, int queued, int pods, bool liberation = false)
         {
-            var r = new Raid(HlTune.Seed, 1); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0; r.Queue.Clear();
+            var r = liberation ? new Raid(RaidSpec.Liberation(1), HlTune.Seed, 1) : new Raid(HlTune.Seed, 1); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0; r.Queue.Clear();
             r.Enemies.Clear(); r.Pods.Clear();
             for (int i = 0; i < enemiesAlive; i++) r.Enemies.Add(new Enemy { Id = i + 1, Alive = true });
             for (int i = 0; i < queued; i++) r.Queue.Add(0);
@@ -380,11 +380,21 @@ namespace Hardlight.Tests
         [Test]
         public void TheStatusLineNamesTheCountAndTheEnemiesLeft()
         {
-            var line = PodWatch.Line(FinalWave(3, 1, 2));
+            var line = PodWatch.Line(FinalWave(3, 1, 2, true));
             StringAssert.Contains("PODS 2", line);
             StringAssert.Contains("expire at wave clear", line);
             StringAssert.Contains("4 enemies left", line);
-            StringAssert.Contains("1 enemy left", PodWatch.Line(FinalWave(1, 0, 1)));
+            StringAssert.Contains("1 enemy left", PodWatch.Line(FinalWave(1, 0, 1, true)));
+        }
+
+        [Test]
+        public void TheStatusLine_InTheUplinksBossPhase_HasNoEnemyCount()
+        {
+            var r = FinalWave(3, 1, 2);
+            Assert.IsTrue(r.Responses, "an Uplink raid");
+            var line = PodWatch.Line(r);
+            StringAssert.Contains("PODS 2", line); StringAssert.Contains("expire at wave clear", line);
+            StringAssert.DoesNotContain("left", line); StringAssert.DoesNotContain("enem", line);
         }
 
         [Test]

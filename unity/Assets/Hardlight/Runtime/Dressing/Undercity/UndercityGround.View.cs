@@ -22,7 +22,7 @@ namespace Hardlight.Runtime.Dressing
         readonly List<Mesh> ownMeshes = new List<Mesh>();
         readonly List<Material> ownMats = new List<Material>();
         readonly List<Renderer> poolRenderers = new List<Renderer>();
-        Material litMat, toneMat, glowMat, poolMat;
+        Material litMat, toneMat, glowMat, poolMat, whiteMat;
 
         public static UndercityGroundView Sync(District d, Transform parent = null)
         {
@@ -60,7 +60,9 @@ namespace Hardlight.Runtime.Dressing
             ownMats.Add(litMat); ownMats.Add(toneMat); ownMats.Add(glowMat); ownMats.Add(poolMat);
             Draws = 0;
             foreach (var kv in Plan.Tone) Emit("tone " + kv.Key, kv.Value, toneMat, false, false);
-            foreach (var kv in Plan.Lit) Emit("lit " + kv.Key, kv.Value, litMat, false, false);
+            // District 1 item 4: the white paint (edge lines, chevrons, rings) on its own material, so the night keeps it readable (`look ucpodium`)
+            whiteMat = new Material(litMat) { name = "uc ground white" }; ownMats.Add(whiteMat);
+            foreach (var kv in Plan.Lit) { SplitWhite(kv.Value, out var wa, out var ra); Emit("lit " + kv.Key, ra, litMat, false, false); Emit("lit white " + kv.Key, wa, whiteMat, false, false); }
             foreach (var kv in Plan.Glow) Emit("glow " + kv.Key, kv.Value, glowMat, false, false);
             foreach (var kv in Plan.Pool) Emit("pool " + kv.Key, kv.Value, poolMat, true, true);
             HlNightPools.Extra.Clear(); HlNightPools.Extra.AddRange(Plan.Sources); HlNightPools.ExtraVersion++;
@@ -88,12 +90,40 @@ namespace Hardlight.Runtime.Dressing
             if (poolMat == null) return;
             float nb = Mathf.Clamp01(Shader.GetGlobalFloat("_HlNightBlend"));
             float level = HlDayNight.Signs(nb);
-            if (Mathf.Abs(level - lastLevel) < 0.002f) return;
+            if (Mathf.Abs(level - lastLevel) < 0.002f && lastPodium == LookProfile.UcPodium) return;
             lastLevel = level;
             poolMat.SetFloat("_Intensity", level);
             bool on = level > 0.01f; foreach (var r in poolRenderers) if (r != null && r.enabled != on) r.enabled = on;
             float e = Mathf.Lerp(0.4f, 0.8f, nb); glowMat.SetColor("_EmissionColor", new Color(e, e, e, 1f));
-            float pk = Mathf.Lerp(1f, 0.5f, level); litMat.SetColor("_BaseColor", new Color(pk, pk, pk, 1f));   // paint is not a light: it darkens with the night
+            bool pod = LookProfile.UcPodium; lastPodium = pod;
+            float pk = NightPaint(level, pod, false); litMat.SetColor("_BaseColor", new Color(pk, pk, pk, 1f));   // paint is not a light: it darkens with the night
+            float pw = NightPaint(level, pod, true); if (whiteMat != null) whiteMat.SetColor("_BaseColor", new Color(pw, pw, pw, 1f));
+        }
+        bool lastPodium;
+
+        /// District 1 item 4: the podium paint's value at night level (0 day, 1 night). Old: 0.5 for all paint. `look ucpodium`: red bands and the
+        /// rest keep PodiumNight, the white lines and chevrons WhiteNight (under the bloom threshold: vertex white is about 0.8 linear).
+        public const float OldNight = 0.5f, PodiumNight = 0.72f, WhiteNight = 0.8f;
+        public static float NightPaint(float level, bool podium, bool white) => Mathf.Lerp(1f, !podium ? OldNight : white ? WhiteNight : PodiumNight, Mathf.Clamp01(level));
+
+        /// White paint: a light, unsaturated vertex colour (linear: the lowest channel over 0.4, the spread under 0.2). The stains, joints and red stay.
+        public static bool IsWhitePaint(Color c) { float lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); return lo > 0.4f && hi - lo < 0.2f; }
+
+        static void SplitWhite(GdAcc a, out GdAcc white, out GdAcc rest)
+        {
+            white = new GdAcc(); rest = new GdAcc();
+            var mapW = new int[a.V.Count]; var mapR = new int[a.V.Count];
+            for (int i = 0; i < mapW.Length; i++) mapW[i] = mapR[i] = -1;
+            for (int t = 0; t + 2 < a.T.Count; t += 3)
+            {
+                bool w = IsWhitePaint(a.C[a.T[t]]); var o = w ? white : rest; var map = w ? mapW : mapR;
+                for (int k = 0; k < 3; k++)
+                {
+                    int vi = a.T[t + k];
+                    if (map[vi] < 0) { map[vi] = o.V.Count; o.V.Add(a.V[vi]); o.N.Add(a.N[vi]); o.C.Add(a.C[vi]); }
+                    o.T.Add(map[vi]);
+                }
+            }
         }
     }
 

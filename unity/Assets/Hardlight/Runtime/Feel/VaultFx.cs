@@ -34,7 +34,7 @@ namespace Hardlight.Runtime.Feel
     public static class VaultFeel
     {
         public const float GlowR = 60f, ConeR = 50f, HoldTickGap = 0.5f;
-        public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;
+        public const float BreachTrauma = InteractFeel.DoneShake, BreachHold = 0.07f, BreachPunch = InteractFeel.LensPunch, NearR = 12f, FarR = 80f;
         public const float CallLife = 3.2f, NudgeLife = 1.7f, CamDownLife = 1f, SealLife = 3f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
         public const float EaseSide = 3.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
         public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, Cubes = 10, CamSparks = 8, CamChips = 4, MaxBurst = 60, MaxDropTicks = 6;
@@ -77,6 +77,11 @@ namespace Hardlight.Runtime.Feel
 
         /// The fallback nudge (Dz33's comms line replaces it when the lines file has a VaultNearby line): after the wave, never into it.
         public static string NudgeText() => "STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE";
+        /// GDD-D209: an Uplink raid with splice responses has no waves to wait out: the fallback names no wave there.
+        public static string NudgeText(bool waves) => waves ? NudgeText() : "STATE VAULT NEARBY · CHECK NETSIGHT";
+        /// First Light teaches in order (no vault call-out before the wave-1 nudge) only where a wave 1 clears: never in an Uplink raid with
+        /// splice responses (GDD-D209), where the nudge would never arm and the vault lines would wait for ever.
+        public static bool WaitForNudge(int alert, bool responses) => alert == 1 && !responses;
 
         /// The response squad's call-out: 2 drones and a walker per standing camera.
         public static string SquadText(int units) => "RESPONSE SQUAD INBOUND · " + units;
@@ -105,17 +110,16 @@ namespace Hardlight.Runtime.Feel
         /// The whole breach burst stays under MaxBurst particles.
         public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced) + Count(Cubes, reduced);
 
-        /// The mech is in the sim's reach of the door (VaultTune.Reach in plan, ReachDy in height): the prompt shows.
+        /// The mech is in the door's reach in plan and height (VaultTune.Reach, ReachDy; the sim adds the line rule, Raid.InVaultReach).
         public static bool InReach(Vault v, float x, float y, float z)
             => v != null && (x - v.X) * (x - v.X) + (z - v.Z) * (z - v.Z) <= VaultTune.Reach * VaultTune.Reach && Mathf.Abs(y - v.Floor) <= VaultTune.ReachDy;
 
-        /// The vault whose prompt shows for a mech: a shut vault in reach, doors not sealed; -1 none.
+        /// The vault whose prompt shows for a mech (GDD-D207 (3, 4)): the one the sim's hold would take now, E held or not (Raid.HoldPick: a shut
+        /// door in reach with a clear line, nearest the aim within 60 degrees, else the nearest), doors not sealed; -1 none.
         public static int PromptVault(Raid raid, Mech m)
         {
             if (raid == null || m == null || m.Dead || m.InMap || raid.VaultsSealed || raid.State != RaidState.Playing) return -1;
-            var vs = raid.Vaults;
-            for (int i = 0; i < vs.Count; i++) if (!vs[i].Cracked && InReach(vs[i], m.X, m.Y, m.Z)) return i;
-            return -1;
+            return raid.HoldPick(m.Idx, out int idx) == Raid.HoldVault && idx >= 0 && idx < raid.Vaults.Count ? idx : -1;
         }
 
         /// The cameras still standing over a vault.
@@ -168,6 +172,7 @@ namespace Hardlight.Runtime.Feel
         public static string PodName(PodType t) => t == PodType.Repair ? "REPAIR" : "OVERCLOCK";
         /// The big counter that pops off the door: "+10 CUBES".
         public static string CubesText(int cubes) => "+" + cubes + " CUBES";
+        public const float CounterDelay = 0.25f;   // GF-8: the +N CUBES counter pops after the CRACKED stamp (0 s), so the words do not overlap on the mech
         public const float CounterLife = 1.6f, CounterRise = 90f, CounterPop = 0.18f, CounterPopScale = 1.5f; public const int CounterFont = 80;   // game-feel r3 GF-4: bigger (was 64 pt, 1.25)
         /// The counter is kept this far in from the screen's sides and top, and this high off its bottom (1080 p canvas units).
         public const float CounterEdge = 300f, CounterFloor = 420f;
@@ -254,22 +259,30 @@ namespace Hardlight.Runtime.Feel
         Raid seen;
         readonly List<Door> doors = new List<Door>();
         readonly List<CamView> camViews = new List<CamView>();
+        readonly List<CamView> libCamViews = new List<CamView>();   // GDD-D214 (S7, plain): the Liberation's State cameras, the vault camera's mesh facing the zone
         readonly VaultNudge nudge = new VaultNudge();
         Transform world; Material plateMat; Texture2D soft; Mesh cone;
+        int libCamsBroken, lastLibCamTick = -1;
         int breaches, camsBroken, squadLanded, lastCrackTick = -1, lastCamTick = -1, lastSquadTick = -1, lastTick = -1;
         float holdTickT, squadCallT = -1f; int squadCallN; int lastHold = -1;
         bool lullSeen, sealCalled;
+        /// P2: the activation found vaults still shut (the Krew line and the map say it; the street shows no call). Tests.
+        public bool SealWarned { get; private set; }
 
         public int Breaches => breaches;
         public int NudgesShown { get; private set; }
         public int SquadCalls { get; private set; }
         public int CamDownCalls { get; private set; }
+        /// The Liberation cameras drawn, and those drawn broken (tests).
+        public int LibCamViews => libCamViews.Count;
+        public int LibCamViewsBroken { get { int n = 0; foreach (var c in libCamViews) if (c.Broken) n++; return n; } }
         public VaultNudge Nudge => nudge;
 
         public void Init(HlRunner r)
         {
             runner = r; feel = r != null ? r.FeelLayer : null;
             if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; }
+            if (r != null && GetComponent<InteractFx>() == null) gameObject.AddComponent<InteractFx>().Init(r);   // GDD-D207 (5): the beats every E-hold shares
         }
 
         void OnEnable() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }
@@ -288,7 +301,9 @@ namespace Hardlight.Runtime.Feel
             else if (e.Type == HlEv.ExtractOpen)
             {
                 lullSeen = true;
-                if (!sealCalled) { sealCalled = true; var s = VaultFeel.SealText(NetsightVaults.Left(raid)); if (s != null && raid.Vaults.Count > 0) Call(s, Amber, VaultFeel.SealLife); }
+                // P2 (DP-14): the seal leaves the centre: at the activation the centre belongs to HOLD E and the relay; the Netsight map shows the
+                // vaults sealed and Dz33's VaultSealed line says it, so no street call stacks on the prompt
+                if (!sealCalled) { sealCalled = true; SealWarned = VaultFeel.SealText(NetsightVaults.Left(raid)) != null && raid.Vaults.Count > 0; }
             }
         }
 
@@ -300,7 +315,9 @@ namespace Hardlight.Runtime.Feel
             if (world != null) Destroy(world.gameObject);
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && raid.Spec.Alert == 1; tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
+            for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
+            libCamViews.Clear();
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, raid.Responses); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();
@@ -310,11 +327,14 @@ namespace Hardlight.Runtime.Feel
             if (plateMat == null) { plateMat = new Material(HlPalette.Lit) { name = "vault gunmetal" }; plateMat.SetColor("_BaseColor", Gunmetal); }
             for (int i = 0; i < raid.Vaults.Count; i++) doors.Add(MakeDoor(raid, raid.Vaults[i]));
             for (int i = 0; i < raid.Cameras.Count; i++) camViews.Add(MakeCam(raid, raid.Cameras[i]));
+            var lz = new Vector3(raid.LibX, raid.LibY + 2f, raid.LibZ);
+            for (int i = 0; i < raid.LibCameras.Count; i++) libCamViews.Add(MakeCam(raid, raid.LibCameras[i], lz));
         }
 
         // The counters as they stand now: nothing before this frame is played.
         void TakeCounters(Raid raid)
         {
+            libCamsBroken = raid != null ? raid.LibCamsBroken : 0; lastLibCamTick = raid != null ? raid.LastLibCamTick : -1;
             breaches = raid != null ? raid.VaultBreaches : 0; camsBroken = raid != null ? raid.CamerasBroken : 0; squadLanded = raid != null ? raid.SquadLanded : 0;
             lastCrackTick = raid != null ? raid.LastBreachTick : -1; lastCamTick = raid != null ? raid.LastCameraTick : -1; lastSquadTick = raid != null ? raid.LastSquadTick : -1;
             lastTick = raid != null ? raid.Tick : -1;
@@ -348,12 +368,13 @@ namespace Hardlight.Runtime.Feel
             return d;
         }
 
-        CamView MakeCam(Raid raid, VaultCamera c)
+        // target: what it faces (a Liberation camera: the zone); null for a vault camera (its door)
+        CamView MakeCam(Raid raid, VaultCamera c, Vector3? target = null)
         {
-            var root = new GameObject("vault camera " + c.Index).transform; root.SetParent(world, false);
+            var root = new GameObject((target.HasValue ? "liberation camera " : "vault camera ") + c.Index).transform; root.SetParent(world, false);
             var at = new Vector3(c.X, c.Y, c.Z); root.position = at;
             var v = c.Vault >= 0 && c.Vault < raid.Vaults.Count ? raid.Vaults[c.Vault] : null;
-            var look = v != null ? new Vector3(v.X, v.DoorY, v.Z) - at : Vector3.down;
+            var look = target.HasValue ? target.Value - at : v != null ? new Vector3(v.X, v.DoorY, v.Z) - at : Vector3.down;
             if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
             float ground = Mast(raid.District, c);
             if (ground >= 0f)                                                         // no wall holds it: a pole down to the street
@@ -411,7 +432,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null); return; }
+            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null, false, 1f); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null); return; }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > VaultFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); beats.Skip(raid); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -439,8 +460,15 @@ namespace Hardlight.Runtime.Feel
                 cv.Cone.enabled = a > 0.01f;
                 if (cv.Cone.enabled) { var col = HlPalette.GovGlow; col.a = 0.13f * a; cv.ConeMat.color = col; }
             }
+            for (int i = 0; i < libCamViews.Count && i < raid.LibCameras.Count; i++)   // GDD-D214: no cone (it watches the whole block), a droop once broken
+            {
+                var cv = libCamViews[i];
+                if (raid.LibCameras[i].Broken && !cv.Broken) Break(cv, true);
+                cv.Cone.enabled = false;
+            }
             Breach(raid, local);
             CamerasDown(raid, local);
+            LibCamerasDown(raid, local);
             SquadDrops(raid, now);
             Hold(raid, m, local, dt);
             if (nudge.Tick(raid.Tick, NetsightVaults.Cracked(raid))) beats.Force();   // First Light: the Krew's VaultNearby, whatever the distance
@@ -520,6 +548,41 @@ namespace Hardlight.Runtime.Feel
             lastCamTick = raid.LastCameraTick;
         }
 
+        // GDD-D214 (S7 juice, LibCamFeel): a Liberation camera's pop. A spark spray off the lens, a short upward glint of glass, gunmetal
+        // chips; a glass tinkle over a low clunk of the mount; a hair of shake for the pilot who shot it (a partner near it by distance). The
+        // last lens adds a second spray, a power-down and a 40 ms client hold for its breaker. Proportional: a camera is not a kill. Reduced
+        // effects halve the bursts; FeelSettings drops the hold and scales the shake.
+        void LibCamerasDown(Raid raid, int local)
+        {
+            if (raid.LibCamsBroken == libCamsBroken) return;
+            libCamsBroken = raid.LibCamsBroken;
+            var cs = raid.LibCameras;
+            var cam = runner != null ? runner.Cam : null;
+            bool lastDone = false;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                var c = cs[i];
+                if (!c.Broken || c.BrokenTick <= lastLibCamTick || feel == null) continue;
+                var at = new Vector3(c.X, c.Y, c.Z);
+                bool reduced = FeelSettings.Reduced, mine = c.BrokenBy == local;
+                bool last = raid.LibCamsLeft == 0 && !lastDone;                  // a blast that takes two at once plays one "last" pop
+                if (last) lastDone = true;
+                feel.Bursts.Emit(Burst.Sparks, at, LibCamFeel.Count(LibCamFeel.Sparks, reduced), Vector3.down, 0.9f);
+                feel.Bursts.Emit(Burst.Sparks, at, LibCamFeel.Count(LibCamFeel.Glass, reduced), Vector3.down * 0.3f, 0.5f);   // the glass glint: a short spray up and out
+                feel.Bursts.Emit(Burst.Chips, at, LibCamFeel.Count(LibCamFeel.Chips, reduced), Vector3.down, 0.7f);
+                if (last) feel.Bursts.Emit(Burst.Sparks, at, LibCamFeel.Count(LibCamFeel.LastSparks, reduced), Vector3.up, 1.1f);
+                feel.Audio.Play(Sfx.Ping, LibCamFeel.GlassVol, LibCamFeel.GlassPitch, at);     // the glass tinkle
+                feel.Audio.Play(Sfx.Crack, LibCamFeel.SnapVol, LibCamFeel.SnapPitch, at);
+                feel.Audio.Play(Sfx.Clang, LibCamFeel.ClunkVol, LibCamFeel.ClunkPitch, at);    // the low clunk of the mount
+                if (last) feel.Audio.Play(Sfx.PowerDown, LibCamFeel.DeadVol, LibCamFeel.DeadPitch, at);
+                float dist = cam != null ? Vector3.Distance(cam.transform.position, at) : float.MaxValue;
+                feel.CameraFx.Shake.Add(LibCamFeel.Trauma(mine, last, dist));
+                float hold = LibCamFeel.Hold(mine, last);
+                if (hold > 0f) feel.HoldFrame(hold);
+            }
+            lastLibCamTick = raid.LastLibCamTick;
+        }
+
         // Each response-squad unit that landed since the last frame: a 2 s edge tick toward it and a ping on Netsight (GF-7).
         void SquadDrops(Raid raid, float now)
         {
@@ -542,7 +605,10 @@ namespace Hardlight.Runtime.Feel
         {
             int vi = VaultFeel.PromptVault(raid, m);
             bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
-            ShowPrompt(live ? vi : -1, vi >= 0 ? raid.Vaults[vi] : null, raid);
+            bool dim = false;
+            if (vi < 0 && InteractFeel.DimKind(raid, m, out int di) == Raid.HoldVault) { vi = di; dim = true; }   // GDD-D207 (4): the dim ring at 2x reach
+            var vv = vi >= 0 ? raid.Vaults[vi] : null;
+            ShowPrompt(live ? vi : -1, vv, raid, dim, vv != null ? InteractFeel.PromptAlphaAt(runner.Cam, new Vector3(vv.X, vv.DoorY, vv.Z)) : 1f);
             int pv = live ? VaultFeel.PriceVault(raid, m) : -1;
             ShowPrice(pv >= 0 ? VaultFeel.Standing(raid, raid.Vaults[pv]) : -1);
             int holding = VaultFeel.Holding(raid, local);
@@ -635,6 +701,7 @@ namespace Hardlight.Runtime.Feel
         {
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
+            for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
             Kill(plateMat); Kill(soft); Kill(cone);
             UnEase(); UnBeat();
         }

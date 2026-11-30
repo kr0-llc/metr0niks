@@ -62,9 +62,11 @@ namespace Hardlight.Tests
             for (int i = 0; i < 4; i++)
                 r.Enemies.Add(new Enemy { Id = i + 1, Kind = EnemyKind.Drone, X = m.X + 200, Y = m.Y + 30, Z = m.Z + 200, Hp = 60, MaxHp = 60, R = HlTune.DroneRadius, H = 2, Cd = 99, Stag = 1000 });
             Run(r, (int)((HlTune.CloseInAfter - 2f) * FixedClock.Hz));
-            foreach (var e in r.Enemies) Assert.IsFalse(e.Marked, "not yet: more than two are left and the tail is young");
+            // GDD-D209: the approach trickle now runs from 10 s after the drop; its drones are not the wave and are never marked, so only the wave's units are checked
+            foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) Assert.IsFalse(e.Marked, "not yet: more than two are left and the tail is young");
             Run(r, (int)(4f * FixedClock.Hz));
-            foreach (var e in r.Enemies) Assert.IsTrue(e.Marked, "every straggler is marked so it closes in");
+            int n = 0; foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) { n++; Assert.IsTrue(e.Marked, "every straggler is marked so it closes in"); }
+            Assert.AreEqual(4, n, "the four stragglers");
         }
 
         [Test]

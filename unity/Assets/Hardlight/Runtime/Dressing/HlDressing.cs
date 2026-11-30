@@ -517,7 +517,7 @@ namespace Hardlight.Runtime.Dressing
         void OnDisable() => LookProfile.Changed -= OnLook;
         void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit || builtGround != LookProfile.Ground || UndercityStale)) Rebuild(); }
         // `look undercity` flipped, or quality low flipped while the new layer draws (it drops the puddles, lines and flicker)
-        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && (builtUcLow != LookProfile.LowQuality || builtUcKit != LookProfile.UcKit || builtUcFloor != LookProfile.UcFloor || builtUcHousing != HousingWanted(district))) || builtUcBldg != UndercityKitView.Wanted(district);
+        bool UndercityStale => builtUc != UndercityDressing.On(district) || (builtUc && (builtUcLow != LookProfile.LowQuality || builtUcKit != LookProfile.UcKit || builtUcFloor != LookProfile.UcFloor || builtUcLook != LookProfile.UcBuildStamp || builtUcHousing != HousingWanted(district))) || builtUcBldg != UndercityKitView.Wanted(district);
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -622,7 +622,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < crates.Count; i++)
             {
                 var (t, it) = crates[i];
-                if (t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk) || !Tramples(mechFeet, it)) continue;
+                if (!Tramples(mechFeet, it) || t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk)) continue;   // the pure test first: no native call for a crate out of reach
                 t.gameObject.SetActive(false);
                 Trampled?.Invoke(it.Pos);
             }

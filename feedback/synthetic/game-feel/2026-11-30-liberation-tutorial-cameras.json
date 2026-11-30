@@ -1,0 +1,266 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-30-liberation-tutorial-cameras",
+  "date": "2026-11-30",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-30-liberation-tutorial-cameras",
+    "mode": "plan",
+    "question": "Does the First Light tutorial (move, jet/dash, shoot drones, pile-bunker a walker, hold E on a junction box; no waves or Crackdown while it runs; solo first run only) onboard a new pilot quickly and make them feel like the Krew's only mech, and do the three Liberation cameras gating wave 1 add a good 'blind them first' beat without a dead hunt? Flag pacing, clarity and reward gaps with numbers.",
+    "scope": [
+      "BOARD.md#liberation-tutorial-and-cameras-2026-11-30-plan",
+      "decisions/gdd-decisions.md",
+      "design/gdd.md"
+    ],
+    "budget": { "max_findings": 8 }
+  },
+  "inputs_read": [
+    { "path": "/tmp/claude-1000/-home-kr0-Developer-Metr0niks--claude-worktrees-eloquent-taussig-ae9351/f55f6605-2c69-4dc8-aeab-fe63f1b5dd0a/scratchpad/rag-arch2.txt" },
+    { "path": "BOARD.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": ".claude/skills/game-feel/SKILL.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" },
+    { "path": "feedback/synthetic/game-feel/2026-11-29-liberation-uplink-split.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper. Beat order, half damage, frozen Crackdown and the camera gate are sound; endorse gate-the-start over 'before LIBERATED'. But the HEAVY beat can end with no heavy hit (the minigun kills its 112 hp walker in about 5 s) and never teaches hold-and-release, a Perfect (90) cannot kill it, no beat has a fail-forward, and camera pops do not yet say where waves come from. No zeros.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "HEAVY beat can finish with no heavy hit, and its line never teaches hold-then-release on the ring",
+      "evidence": [
+        { "path": "BOARD.md", "line": 167, "quote": "HEAVY (1 walker, ATB set full at the beat start; ends on a heavy hit landed and the walker down; a gun kill first drops one more walker, once)" },
+        { "path": "decisions/gdd-decisions.md", "line": 8, "quote": "if the gun kills it first, one more walker comes, once, and its fall ends the beat whatever killed it" },
+        { "path": "BOARD.md", "line": 168, "quote": "HIT IT WITH THE HEAVY · RMB" },
+        { "path": "design/gdd.md", "line": 219, "quote": "| Miss | earlier than 0.69 s, or still held at 1.31 s | ×0.5 |" },
+        { "path": "design/gdd.md", "line": 208, "quote": "Light guns do half damage to armoured enemies (walkers, Bulwarks, the Juggernaut) unless they pierce (rail rifle)." }
+      ],
+      "recommendation": "The beat just before taught LMB, so a new pilot keeps holding it: the starter minigun downs the tutorial walker (160 x 0.7 = 112 hp) in about 5.1 s at 22 dps, and the second walker ends the beat whatever kills it, so the heavy can go untaught. Make the beat need a heavy hit on both walkers: the tutorial walker takes x0.25 from light guns until a heavy lands. Teach the verb, not just the key: the line becomes HOLD RMB · RELEASE ON RING (26 characters) and Dz33's line gives the 1-second count. A click (release before 0.69 s) is a Miss, so count a Miss as a try, not a pass (see GF-2).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "First Light tutorial, HEAVY beat",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Training's over and I still don't know what the right mouse button does; the boss rings me and I just click." },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "source": "walker hp, alert 1, tier 0", "value": "160 x 0.70 = 112" },
+          { "source": "minigun vs armour", "value": "11 x 4 x 0.5 = 22 dps; 112 hp in 5.1 s (overheat at about 7 s)" },
+          { "source": "pile Perfect / Good / Miss", "value": "90 / 45 / 22.5" },
+          { "source": "click-release", "value": "under 0.69 s = Miss, 1.5 s retract, 6 s ATB refill" }
+        ],
+        "knobs": [
+          { "param": "tutorial walker light-gun multiplier until a heavy lands", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "1.0 (not in plan)", "try": "0.25" },
+          { "param": "second walker end condition", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "its fall, whatever killed it", "try": "a heavy hit landed on it, then its fall" },
+          { "param": "HEAVY beat strip line", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "HIT IT WITH THE HEAVY · RMB", "try": "HOLD RMB · RELEASE ON RING" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The player moment wants a first Perfect, but a Perfect (90) cannot down the 112 hp walker and a Miss passes",
+      "evidence": [
+        { "path": "BOARD.md", "line": 170, "quote": "the pile-bunker's first Perfect on a State walker feels like the mech is yours" },
+        { "path": "design/gdd.md", "line": 323, "quote": "ATB melee spike, 45 damage in a short cone; knocks enemies back, and a Perfect knock smashes them through walls. A Perfect kill pays double scrap." },
+        { "path": "design/gdd.md", "line": 222, "quote": "it knocks enemies back 19 m on a Perfect, 6 m on a Good, not at all on a Miss. A Miss retracts the pile-bunker and mag-winch for 1.5 s." },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 58, "quote": "public const float PileDmg = 45f, PileHeat = 28f, PileReach = 1.8f * LenK * MechScale, PileCone = 0.55f, PileRetract = 1.5f;" }
+      ],
+      "recommendation": "Plan for the peak. Give the tutorial walker 80 hp, so a Perfect (90) kills it outright: a 19 m knock, the double-scrap Perfect kill and the moment the plan names. A Good (45) leaves 35 hp for a second pile or 1.6 s of gun. Pass the beat on a Good or better. On a Miss or a whiff (pile reach is 7.3 m), Dz33 calls the grade and the ATB refills in 2 s during this beat, not 6 s, so the retry is fast. Add a 'get close' cue for the 7.3 m reach (the target marker's ring at reach).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "First Light tutorial, HEAVY beat, the release",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I nailed the ring, it went flying, then I had to plink it with the gun; was that it?" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "hp": 112, "perfect_left": 22, "good_left": 67, "miss_left": 89.5 },
+          { "hp": 80, "perfect_left": 0, "good_left": 35, "miss_left": 57.5 },
+          { "retry_wait_now_s": "1.5 retract + 6 refill", "retry_wait_try_s": "1.5 retract + 2 refill" }
+        ],
+        "knobs": [
+          { "param": "tutorial walker health", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "112 (160 x tier-0 70%)", "try": "80" },
+          { "param": "HEAVY beat ATB refill", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "6 s (power 100)", "try": "2 s during the beat only" },
+          { "param": "HEAVY beat pass grade", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "any heavy hit landed", "try": "Good or Perfect landed" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "No fail-forward: 'no beat waits over 45 s' is a criterion with no mechanism behind it",
+      "evidence": [
+        { "path": "BOARD.md", "line": 170, "quote": "a first-time playtester finishes the beats in 2 to 4 min with 0 deaths; each beat done first try in 4 of 5; no beat waits over 45 s" },
+        { "path": "BOARD.md", "line": 167, "quote": "Beats from `tut-*` landmarks near the insertion (city-planner): MOVE (reach a mark 25 m out)" },
+        { "path": "decisions/gdd-decisions.md", "line": 8, "quote": "Each beat has one short Dz33 line and one objective line that names the key." }
+      ],
+      "recommendation": "Each beat ends only on its own input, and nothing helps a stuck pilot: a pilot who looks at the ground and misses the drones 8 m up, cannot find the junction box, or keeps missing the ring. Add a ladder to every beat: at 15 s Dz33 repeats the line with the key and the marker pulses; at 30 s a second, more explicit line; at 45 s the beat eases (drones drop to 4 m and drift closer; the HEAVY Perfect window widens to the Good band; the box's ring shows at 2x reach). Log time per beat in TutBeat so the playtester can check the 45 s cap.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "First Light tutorial, any beat a pilot stalls on",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "Dz33 said one thing once and now nothing happens; am I stuck?" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "beat": "MOVE", "est_first_timer_s": "10-20" },
+          { "beat": "JET AND DASH", "est_first_timer_s": "10-25" },
+          { "beat": "SHOOT (2 drones, 42 hp each at tier 0)", "est_first_timer_s": "15-30" },
+          { "beat": "HEAVY", "est_first_timer_s": "20-60 (the over-45 s risk)" },
+          { "beat": "HOLD E (walk + 2.5 s)", "est_first_timer_s": "15-30" },
+          { "total": "70-165 s plus 5 Dz33 lines (about 15 s): inside 2 to 4 min only if nobody stalls" }
+        ],
+        "knobs": [
+          { "param": "beat hint ladder", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "none", "try": "re-prompt 15 s, explicit 30 s, ease 45 s" },
+          { "param": "TutBeat event payload", "file": "unity/Assets/Hardlight/Sim/RaidTutorial.cs", "now": "beat index", "try": "beat index + seconds taken" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "'Each pop says where a wave will come from' has no feedback tying a camera to its wave sector",
+      "evidence": [
+        { "path": "BOARD.md", "line": 166, "quote": "you pop the State's eyes one by one, each pop says where a wave will come from, and when the last one dies the State knows you are there" },
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "one in each of the three sides the waves come from" },
+        { "path": "BOARD.md", "line": 164, "quote": "Juicer: `Runtime/Feel/{VaultFx,VaultFx.Beats,LiberationFx}.cs` (mesh from `MakeCam`, break pop, world marker and edge arrow per standing camera)" }
+      ],
+      "recommendation": "The juicer's list has the pop, the marker and the arrow, but nothing that turns a broken camera into knowledge. On each break, paint that camera's 120-degree arc on the zone ring in State red (dim, held until the wave from that side lands) and add a sector tag on the Netsight map. Then make the break order a choice: wave 1 comes from the last camera's sector ('the last eye saw you'), so the pilot chooses where the first fight starts. Keep the 3 s call. Each camera breaks to one 4-damage minigun round, so the pop (flash, spark, the lens going dark, a 0.05 s hit-stop) carries the whole beat. Budget it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Liberation opening, breaking cameras 1 to 3",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I shot three little boxes and a wave came from somewhere; what did the cameras have to do with it?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "wave 1 sector", "file": "unity/Assets/Hardlight/Sim/RaidLiberation.cs", "now": "a sector in sight of the zone (rotation start)", "try": "the last-broken camera's sector" },
+          { "param": "sector arc on camera break", "file": "unity/Assets/Hardlight/Runtime/Feel/LiberationFx.cs", "now": "not planned", "try": "red arc on the ring per broken camera, held to that sector's wave" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Camera gate: right call for the first run, but an enemy-free chore on every repeat, Sweep and co-op run",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "(5) Every Liberation, the first one, repeat runs, Sweeps and co-op; never on an Uplink raid." },
+        { "path": "design/gdd.md", "line": 99, "quote": "| 1 | 300 | 40 s | 1 | 2 | a drone |" },
+        { "path": "BOARD.md", "line": 166, "quote": "repeat-run drop to wave 1 called in 40 to 90 s" }
+      ],
+      "recommendation": "Endorse (a) gate the start over (b) before LIBERATED: (b) pulls a pilot out of the zone mid-wave, pausing the fill, and a missed camera holds a won block. But nothing in a Liberation's opening shoots back: tier 1 needs 300 points, there is no approach trickle, and the vault is optional. So every run opens with 40 to 90 s of walking and three one-bullet shots. Recommended (kr0's call, since kr0 asked to require them): place all three cameras in clear sight of the zone edge so a pilot can break them in about 20 s on the way in, and target 30 to 60 s for repeat runs. Fallback for kr0: on non-first runs, entering the zone with a camera still standing calls wave 1 with one extra unit per standing camera ('they saw you'). The cameras then stay worth breaking but never hold the run. Sweep both against the 40 to 90 s criterion.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Liberation opening, drop to wave 1 call",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "Third time through: walk, pop, pop, pop, then the game starts." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "leg": "insertion to zone edge", "metres": "60-90", "seconds_at_8_m_s": "7.5-11" },
+          { "leg": "camera to camera, 120 degrees apart at 30-55 m radius", "metres": "52-95", "seconds_at_8_m_s": "6.5-12" },
+          { "leg": "enemies on field before wave 1", "value": "0 (Crackdown tier 1 at 300 s; no Liberation trickle)" },
+          { "total": "drop to wave 1 call about 30-60 s if all three sit in view of the approach, 60-90 s if the pilot circles" }
+        ],
+        "knobs": [
+          { "param": "camera spots", "file": "unity/Assets/Hardlight/Resources/Maps/undercity.json", "now": "30-55 m out, each seen from some zone-edge point", "try": "all three seen from the insertion-side zone edge or the approach street" },
+          { "param": "repeat-run spotted call", "file": "unity/Assets/Hardlight/Sim/RaidLiberation.cs", "now": "none (gate only)", "try": "zone entry with cameras standing calls wave 1, +1 unit per standing camera (kr0 option)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "First session time grows by 3 to 5 min: drop-to-wave-1 and S3's 15 min to the Uplink both run tight",
+      "evidence": [
+        { "path": "BOARD.md", "line": 170, "quote": "drop to wave 1 called under 5 min including the cameras" },
+        { "path": "BOARD.md", "line": 146, "quote": "new-campaign run reaches the Uplink raid in under 15 min with no dead end" },
+        { "path": "BOARD.md", "line": 139, "quote": "solo ace at alert 1 finishes in 5 to 8 min" }
+      ],
+      "recommendation": "Lay the tut-* marks along the insertion-to-zone street, so every beat moves the pilot toward the hill: MOVE's mark is where the drones show, the walker steps out ahead, and the junction box stands at the zone's near edge, so its HOLD E reveal hands straight to the cameras with no walking back. Then re-check S3's 15 min with the tutorial in. A first-timer is slower than the ace's 5 to 8 min Liberation, so the sum can pass 15. Ask the city-planner to keep the beat path at 90 m or less from insertion to the junction box.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "New campaign: First Light tutorial, Liberation, ?, Uplink",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Fifteen minutes in and I still haven't seen the thing on the store page." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "step": "tutorial beats", "min": "2-4" },
+          { "step": "walk + cameras", "min": "0.5-1.5" },
+          { "step": "Liberation waves (ace 5-8; first-timer slower)", "min": "5-9" },
+          { "step": "report, ? stop, garage, splash", "min": "1-2" },
+          { "total": "8.5-16.5 min to the Uplink raid's drop vs the 15 min criterion" }
+        ],
+        "knobs": [
+          { "param": "tut-* mark layout", "file": "unity/Assets/Hardlight/Resources/Maps/undercity.json", "now": "near the insertion (unspecified)", "try": "in order along the insertion-to-zone street; junction box at the zone's near edge" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "'The only mech they've got' rests on five Dz33 lines; the world never shows the Krew waiting on you",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 8, "quote": "(1) **Framing:** the Krew needs the block by the insertion cleared, and the pilot's mech is the only one they have. Dz33 talks the pilot through it." },
+        { "path": "BOARD.md", "line": 170, "quote": "\"I'm the only mech they've got\": Dz33 in your ear, one verb at a time" }
+      ],
+      "recommendation": "Half damage and a still Crackdown clock make the beats safe, but the player cannot see them. Give the fantasy something to look at with no new art: the junction box splice flips the street's lamps near it to Krew pink (the relay mast's lamp reused); the drones and the walker come for the box, not for you; Dz33's last line counts the State's losses and her one mech. Lore-writer lines, critic pass.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "First Light tutorial, HOLD E beat into the cameras",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "Training dummies with a voice-over; nothing I did changed the street." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "junction box splice payoff", "file": "unity/Assets/Hardlight/Runtime/Feel/LiberationFx.cs", "now": "shows the cameras", "try": "shows the cameras + nearby lamps to Krew pink + SPLICED stamp (D207 beats)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "SKIP TRAINING is hidden in Esc, and JET AND DASH packs two verbs into one beat",
+      "evidence": [
+        { "path": "BOARD.md", "line": 167, "quote": "Skip: Esc SKIP TRAINING calls `Raid.SkipTutorial()` at a tick (units leave unpaid, beats done)." },
+        { "path": "BOARD.md", "line": 168, "quote": "MOVE · WASD, JET · SPACE  DASH · SHIFT, SHOOT THE DRONES · LMB" },
+        { "path": "BOARD.md", "line": 170, "quote": "game-feel reads each beat as one new thing" }
+      ],
+      "recommendation": "A veteran on a new save or a new machine does not know the skip exists. Show 'ESC · SKIP TRAINING' small under the strip for the first 10 s of MOVE. JET AND DASH is fine as one beat (both are traversal), but tick each half on the strip (JET ✓ · DASH) and stamp each, so the beat reads as two quick wins, not one unclear goal. Then the criterion 'each beat one new thing' holds as 'one new kind of thing'.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "First Light tutorial, MOVE and JET AND DASH",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I've played this before; why am I walking to a dot?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "skip hint", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "none", "try": "ESC · SKIP TRAINING, first 10 s of MOVE" },
+          { "param": "JET AND DASH ticks", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "one line", "try": "per-verb tick on the line" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any played, captured or swept evidence: plan mode, every finding is on_paper",
+    "Exploits: stalling before the last camera, tutorial unit pay, the skip, the junction box as a relay (exploit-hunter's brief)",
+    "Dz33 line text and voice, 'the only mech' against the garage beats and co-op (lore-writer, narrative-consistency)",
+    "Camera and tut-* spot geometry, sight lines at street level (city-planner)",
+    "Co-op camera phase with two pilots; Sweep pay during the camera phase",
+    "Overheat during SHOOT plus HEAVY if LMB is held throughout (7 s cap): the first-overheat tip still runs, not modelled",
+    "RAG queries still wanted: npm run lore:ask 'State security cameras street' and art:find 'vault camera mesh' to confirm the reused mesh reads at 30 to 55 m"
+  ]
+}

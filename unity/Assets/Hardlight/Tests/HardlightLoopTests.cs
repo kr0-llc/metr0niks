@@ -143,14 +143,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePlan_IsDeterministic_AndNeverRepeatsAContractOrCondition()
+        public void ThePlan_IsDeterministic_AndNeverRepeatsAContract()   // GDD-D215: the climb draws no condition for now
         {
             for (int seed = 1; seed < 40; seed++)
                 for (int lv = 2; lv <= 5; lv++)
                 {
                     var a = LevelPlan.For(seed, lv); var b = LevelPlan.For(seed, lv); var p = LevelPlan.For(seed, lv - 1);
                     Assert.AreEqual(a.Contract, b.Contract); Assert.AreEqual(a.Twist, b.Twist);
-                    Assert.AreNotEqual(p.Contract, a.Contract); Assert.AreNotEqual(p.Condition, a.Condition);
+                    Assert.AreNotEqual(p.Contract, a.Contract);
                 }
         }
 

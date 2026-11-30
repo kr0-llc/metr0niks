@@ -141,6 +141,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.ScrapCollected: return new Cue { Sound = Sfx.Scrap, Volume = 0.35f, Pitch = 1f, Gap = 0.03f };
                 case HlEv.WaveStart: return new Cue { Sound = Sfx.WaveHorn, Volume = 0.55f, Pitch = 1f };
                 case HlEv.WaveCleared: return new Cue { Sound = Sfx.WaveClear, Volume = 0.6f, Pitch = 1f };
+                // GDD-D209: an Uplink raid has no WaveStart: the horn moves to the splice responses (ResponseFeel); the cancel at the activation is silent
+                case HlEv.SpliceResponse: case HlEv.ResponseCancelled: return ResponseFeel.For(e);
                 case HlEv.Marked: return new Cue { Sound = Sfx.Mark, Volume = 0.35f, Pitch = 1f, Gap = 0.25f };
                 case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f, Burst = Burst.Sparks, Count = 40, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 case HlEv.DroneTell: return new Cue { Sound = Sfx.DroneCharge, Volume = 0.55f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true, Gap = 0.08f };

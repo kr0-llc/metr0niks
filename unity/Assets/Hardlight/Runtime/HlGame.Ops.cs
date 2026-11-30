@@ -46,6 +46,31 @@ namespace Hardlight.Runtime
             return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (save code only; `code` prints it)");
         }
 
+        // ---- GDD-D213: First Light's training (RaidTutorial)
+
+        /// The raid now trains and its beats are running (the pause's SKIP TRAINING row and the HUD's hint read it).
+        public bool Training => Phase == Phase.Raid && run != null && run.Raid != null && run.Raid.TutActive && !run.NetLive;
+
+        /// SKIP TRAINING (the pause row): the beats end now (Raid.SkipTutorial, solo between ticks: co-op never trains), the Trained bit is
+        /// set and saved, and the raid resumes.
+        public void SkipTraining()
+        {
+            if (!Training) return;
+            run.Raid.SkipTutorial();
+            TrainedTick();
+            SetPaused(false);
+        }
+
+        /// Marks Opening.Trained once the beats ended or were skipped, or once a training raid ends any way (a loss plays the plain Liberation
+        /// next time, GDD-D213 (4)). Every frame of a raid; a no-op once the bit is set.
+        void TrainedTick()
+        {
+            var r = run != null ? run.Raid : null;
+            if (Campaign == null || r == null || !r.TutOn || Campaign.OpeningHas(Opening.Trained)) return;
+            if (!r.TutFinished && !ended && r.State == Hardlight.Sim.RaidState.Playing) return;
+            Campaign.MarkOpening(Opening.Trained); Save(Campaign.Save);
+        }
+
         // ---- solo: what Drop in plays
 
         // Called first thing in DropIn. False: no raid starts (the city map or a rest stop opened instead).
@@ -94,7 +119,7 @@ namespace Hardlight.Runtime
             if (Campaign == null || DevClimb) return OpStamp.None;
             var p = Campaign.Progress; if (p == null) return OpStamp.None;
             if (p.InOp) return Campaign.AtRestStop ? OpStamp.None : OpFlow.Current(Campaign);
-            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
+            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = Ops.Get(Ops.FirstLight).Route[0], Alert = Ops.Get(Ops.FirstLight).Alert };   // GDD-D210: First Light, the Liberation
             return OpStamp.None;
         }
 
@@ -119,10 +144,15 @@ namespace Hardlight.Runtime
         /// report's +N), 0 when no meter took it.</summary>
         public int BankCrackdown(Hardlight.Sim.Raid raid)
         {
+            LastCrackReset = false;
             if (Campaign == null || raid == null) return 0;
-            return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts) ? raid.CrackdownGained : 0;
+            bool set = Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts, raid.CrackdownResets);   // GDD-D208 (EX-5/GF-5): a LIBERATED extract resets the op's meter
+            LastCrackReset = set && raid.CrackdownResets && RaidOp.IsOp;
+            return set ? raid.CrackdownGained : 0;
         }
         void BankCrackdown() => BankCrackdown(run != null ? run.Raid : null);
+        /// <summary>The last BankCrackdown reset this pilot's own op meter (a LIBERATED extract of this pilot's op; the report's CRACKDOWN RESET stamp, GF-3).</summary>
+        public bool LastCrackReset { get; private set; }
 
         /// <summary>GDD-D158 round 4 (EX-1, EX-2): applies the host's recorded result of this pilot's last raid in the room (OpFlow.RoomEnd) to
         /// the in-raid mark a drop or a crash left, saves, and says so. False when it did not match this pilot's mark.</summary>
@@ -180,6 +210,7 @@ namespace Hardlight.Runtime
             res.Coop = run.NetLive;   // a co-op raid (OpFlow and the campaign read it)
             if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
+            CreditsScreen.Arm(this, Campaign, RaidOp, run.NetLive);   // GDD-D223: this extract may take op 1 for the first time
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
             if (LastOpNote != null)
             {
@@ -196,6 +227,7 @@ namespace Hardlight.Runtime
         bool RouteAfterReport()
         {
             var next = NextAfterReport; NextAfterReport = OpAfter.Garage;
+            if (next == OpAfter.CityMap && CreditsScreen.TakeDue(this)) { ShowCityMap(); CreditsScreen.Roll(this); return true; }   // GDD-D223: the credits over the map, once
             if (next == OpAfter.CityMap) { ShowCityMap(); return true; }
             if (next == OpAfter.RestStop && Campaign.AtRestStop) { ShowRestStop(); return true; }
             return false;
@@ -268,7 +300,8 @@ namespace Hardlight.Runtime
             var err = Campaign.LeaveRestStop(StopIsCoop);
             if (err != null) return err;
             Save(Campaign.Save);
-            DropIn();
+            if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // GF-1: the same splash rule as the city map's START
+            else DropIn();
             return null;
         }
 

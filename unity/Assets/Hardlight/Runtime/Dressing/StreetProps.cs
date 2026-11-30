@@ -257,6 +257,7 @@ namespace Hardlight.Runtime.Dressing
                 fireMat.SetColor("_BaseColor", BoardPalette.Hex("ff9a3c")); fireMat.SetFloat("_UseVertexColor", 1f); fireMat.SetColor("_EmissionColor", new Color(0.9f, 0.45f, 0.12f));
             }
             var body = new MeshB(); var extra = new MeshB(); var plates = new MeshB();
+            bool ucCover = UndercityDressing.On(d);
             int vendCut = 0; foreach (int i in BoardRefs.Of(Faction.Commerce)) { if (BoardRefs.Cuts[i].Id == "b-pill-pack") vendCut = i; }
             foreach (var p in StreetPropList)
             {
@@ -324,6 +325,8 @@ namespace Hardlight.Runtime.Dressing
                         second = fireMat;
                         break;
                 }
+                // District 1 item 6 (`look covertone`, the Undercity only): a box prop over a solid voxel lifts its top, the rest (trampled) steps back
+                if (ucCover) CoverTone.Apply(body, 0, CoverTone.Blocks(d.Grid, p.Pos, new Vector2(s.x * 0.5f, s.z * 0.5f), p.Yaw, Mathf.FloorToInt(p.Pos.y) - 1));
                 var go = new GameObject(p.Kind.ToString().ToLowerInvariant());
                 go.transform.SetParent(root, false); go.transform.SetPositionAndRotation(p.Pos, rot);
                 var mesh = new Mesh { name = "hl street prop" };
@@ -387,7 +390,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < streetProps.Count; i++)
             {
                 var (t, it) = streetProps[i];
-                if (t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk) || !Tramples(mechFeet, it)) continue;
+                if (!Tramples(mechFeet, it) || t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk)) continue;   // the pure test first
                 t.gameObject.SetActive(false);
                 Trampled?.Invoke(it.Pos);
             }

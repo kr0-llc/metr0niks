@@ -15,13 +15,19 @@ namespace Hardlight.Runtime.Dressing
     //   floats over the plaza at (672, 20, 262), a fixed position with no Uplink logic, turns to face the camera about the vertical axis, has no collider and dims inside
     //   60 m of the camera (shader Hardlight/Holo) so it never hides a fight on the podium. It is built in code from polygons: no texture,
     //   no image, no kit mesh.
-    //   The screens: tall vertical megacorp ad screens (cyan and magenta, the megacorps' own colours, never State red) on megablock
-    //   faces along the x 440 street, and a small cluster of shorter ones round the market square (140, 205). One mesh, one draw. A screen
-    //   hides when the chunk it hangs on falls or is gone.
+    //   The screens: tall vertical megacorp ad screens (warm frames, never State red) on megablock faces along the x 440 street, and a small
+    //   cluster of shorter ones round the market square (140, 205). One mesh, one draw. A screen hides when the chunk it hangs on falls or is gone.
     //
     // The text is placeholder: the State slogan is SignWords' own "UNITY IS MANDATORY"; the screens take words of the sign font by kind
     // (ScreenWords). The lore-writer's lines replace them in HoloSlogan and ScreenWords.
-    public static class UndercityLandmark
+    //
+    // Holograms and ads pass (tech-artist build 2026-11-30, feedback/synthetic/tech-artist/2026-11-30-undercity-holograms-ads.md; kr0 approved changes
+    // 1 to 4 and 6 to 8, each behind its LookProfile switch): street projectors the TopDown camera sees (UndercityLandmark.Holos.cs, `look ucholos`), the
+    // canon hologram look (`look holocanon`), the megacorp pictures on the screens with cycling and a scrolling word band (UndercityLandmark.Screens.cs,
+    // shader Hardlight/Screen; `look adpics`, `look admotion`, `look adpirate` off by default), screens canted toward the street and ad masts along the
+    // crew routes (`look adface`), the wet-street sources of both (WetSources, `look washsrc`) and the near-lens wire fade (`look linenear`). The frames
+    // keep the warm pair until kr0 rules on change 5 (the megacorp colour pair).
+    public static partial class UndercityLandmark
     {
         /// Look switch (a test or the tuning console may turn it off): the hologram and the screens.
         public static bool On = true;
@@ -51,6 +57,24 @@ namespace Hardlight.Runtime.Dressing
         public struct Screen
         {
             public Vector3 Pos, N; public float W, H; public int Chunk; public bool Market; public int Look; public bool Mast; public float MastFoot;
+            /// Change 6 (`look adface`): degrees the face turns about its bottom edge, positive toward the street (a wall screen looks down at it), negative back
+            /// (a mast's face looks up at the high camera). Route: an ad mast along a crew route (not the market's).
+            public float Cant; public bool Route;
+        }
+
+        /// Change 6: a wall screen's top juts at most MaxJut metres into the street (WallCant at most); masts lean back MastCant degrees.
+        public const float MaxJut = 4f, WallCant = 12f, MastCant = -18f;
+
+        /// The cant of a wall screen of height h (the jut rule).
+        public static float WallCantFor(float h) => Mathf.Min(WallCant, Mathf.Asin(Mathf.Clamp01(MaxJut / Mathf.Max(h, 0.1f))) * Mathf.Rad2Deg);
+
+        /// A screen's face frame: right along it, up its tilted height, n out of the face, and the centre of the face (it turns about its bottom edge).
+        public static void Basis(in Screen s, out Vector3 right, out Vector3 up, out Vector3 n, out Vector3 centre)
+        {
+            right = SignGlyphs.RightOf(s.N);
+            float a = s.Cant * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+            up = Vector3.up * ca + s.N * sa; n = s.N * ca - Vector3.up * sa;
+            centre = s.Pos - Vector3.up * (s.H * 0.5f) + up * (s.H * 0.5f);
         }
 
         /// The megacorp ad words, by the sign font's kinds (placeholder: the font's own words; picked by screen index).
@@ -72,11 +96,12 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- the plan: where the screens go (pure, from the grid)
 
-        /// The screens of a district, in a fixed order. Empty off the Undercity.
-        public static List<Screen> PlanScreens(District d)
+        /// The screens of a district, in a fixed order. Empty off the Undercity. face (null: LookProfile.AdFace) cants them and adds the route masts.
+        public static List<Screen> PlanScreens(District d, bool? face = null)
         {
             var list = new List<Screen>();
             if (d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity || d.Grid == null) return list;
+            bool cant = face ?? LookProfile.AdFace;
             var g = d.Grid;
             // the x 440 street: tall faces on both sides, one a side every 44 m, the sides alternating
             int street = 0;
@@ -87,7 +112,7 @@ namespace Hardlight.Runtime.Dressing
                     if (z < nextZ[s]) continue;
                     int side = s == 0 ? -1 : 1;   // the wall's side of the street: west (-1) or east (+1)
                     if (!Face(g, d, StreetX, z, side, StreetScreenW, StreetScreenHMin, StreetScreenHMax, ScreenLow, false, out var sc)) continue;
-                    sc.Look = street; list.Add(sc); street++; nextZ[s] = z + 44f;
+                    sc.Look = street; if (cant) sc.Cant = WallCantFor(sc.H); list.Add(sc); street++; nextZ[s] = z + 44f;
                 }
             // the market square: short screens on the walls round (140, 205), one a compass side
             int market = 0;
@@ -95,7 +120,7 @@ namespace Hardlight.Runtime.Dressing
             for (int k = 0; k < 4 && market < MaxMarketScreens; k++)
             {
                 if (FaceFrom(g, d, MarketAt.x, MarketAt.y, dirs[k, 0], dirs[k, 1], MarketRadius, MarketScreenW, MarketScreenHMin, MarketScreenHMax, 7f + k, out var sc))
-                { sc.Look = MaxStreetScreens + market; sc.Market = true; list.Add(sc); market++; }
+                { sc.Look = MaxStreetScreens + market; sc.Market = true; if (cant) sc.Cant = WallCantFor(sc.H); list.Add(sc); market++; }
             }
             // no wall face round the square: short masts stand on the ground at its edge (view only, no collision, clear of the middle)
             for (int k = 0; k < 4 && market < MaxMarketScreens; k++)
@@ -105,18 +130,20 @@ namespace Hardlight.Runtime.Dressing
                 if (!MastSpot(g, mx, mz, out int gy)) continue;
                 var toMid = new Vector3(-dir.x, 0f, -dir.y);
                 float h = MastScreenH, bottom = MastScreenLow;
-                list.Add(new Screen { Pos = new Vector3(mx + 0.5f, gy + bottom + h * 0.5f, mz + 0.5f), N = toMid, W = MarketScreenW, H = h, Chunk = 0, Market = true, Look = MaxStreetScreens + market, Mast = true, MastFoot = gy });
+                list.Add(new Screen { Pos = new Vector3(mx + 0.5f, gy + bottom + h * 0.5f, mz + 0.5f), N = toMid, W = MarketScreenW, H = h, Chunk = 0, Market = true, Look = MaxStreetScreens + market, Mast = true, MastFoot = gy, Cant = cant ? MastCant : 0f });
                 market++;
             }
+            if (cant) RouteMasts(d, list);
             return list;
         }
 
         public const float MastRadius = 22f, MastScreenH = 9f, MastScreenLow = 3.5f;
 
         // Open ground at (x, z): a solid floor cell with 14 m of air above it over the 5 x 5 round it (nothing to push a mast into a wall or a stall).
-        static bool MastSpot(VoxelGrid g, int x, int z, out int groundTop)
+        internal static bool MastSpot(VoxelGrid g, int x, int z, out int groundTop)
         {
             groundTop = 1;
+            if (!g.InBounds(x - 2, 0, z - 2) || !g.InBounds(x + 2, 15, z + 2)) return false;
             if (g.Get(x, 0, z) == 0) return false;
             for (int dx = -2; dx <= 2; dx++)
                 for (int dz = -2; dz <= 2; dz++)
@@ -215,14 +242,22 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- the meshes
 
-        // A mesh builder with the Holo shader's vertex contract: colour (linear, alpha = how solid), uv1 = (opacity, scanline strength, 0).
+        // A mesh builder with the Holo shader's vertex contract: colour (linear, alpha = how solid), uv1 = (opacity, scanline strength, rim, height up the
+        // figure 0..1), uv2 = (pivot xyz, 1 for a street projector, which the shader turns to the camera; 0 for the rest). A street figure is built in
+        // local metres round its pivot: S scales the figure's own units, Y0 is the figure height that sits at Lift metres over the pivot.
         sealed class Mb
         {
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(); public readonly List<Color> C = new List<Color>();
-            public readonly List<Vector3> U1 = new List<Vector3>(); public readonly List<int> T = new List<int>();
-            public Vector3 Nrm = Vector3.back; public float Op = 1f, Scan = 1f, Rim;   // Rim 1: the outer rays and outline, which flicker slowly (the core stays opaque)
+            public readonly List<Vector4> U1 = new List<Vector4>(), U2 = new List<Vector4>(); public readonly List<int> T = new List<int>();
+            public Vector3 Nrm = Vector3.back; public float Op = 1f, Scan = 1f, Rim;   // Rim 1: the outer rays and outline, which flicker slowly (the core stays opaque); 2: a projector's light
+            public float S = 1f, Y0, Lift, H0 = 2f, H1 = 82f; public bool Fig; public Vector4 Piv;   // Fig: the height share comes from the figure's own y (H0 to H1)
             static Color Lin(Color c, float a) { var l = c.linear; l.a = a; return l; }
-            public int Add(Vector3 p, Color c, float a) { V.Add(p); N.Add(Nrm); C.Add(Lin(c, a)); U1.Add(new Vector3(Op, Scan, Rim)); return V.Count - 1; }
+            public int Add(Vector3 p, Color c, float a)
+            {
+                float hf = Fig ? Mathf.Clamp01((p.y - H0) / (H1 - H0)) : 1f;
+                if (S != 1f || Y0 != 0f || Lift != 0f) p = new Vector3(p.x * S, (p.y - Y0) * S + Lift, p.z * S);
+                V.Add(p); N.Add(Nrm); C.Add(Lin(c, a)); U1.Add(new Vector4(Op, Scan, Rim, hf)); U2.Add(Piv); return V.Count - 1;
+            }
             public void Tri(int a, int b, int c) { T.Add(a); T.Add(b); T.Add(c); }
             public void Fan(Vector3 centre, IList<Vector3> ring, Color c, float a)
             {
@@ -235,11 +270,16 @@ namespace Hardlight.Runtime.Dressing
                 int i = Add(a, col, al); Add(b, col, al); Add(c, col, al); Add(d, col, al);
                 Tri(i, i + 1, i + 2); Tri(i, i + 2, i + 3);
             }
+            // the band between a grown outline and the bare one (the same point count, in the same order)
+            public void Band(IList<Vector3> outer, IList<Vector3> inner, Color col, float al)
+            {
+                for (int i = 0; i < outer.Count; i++) { int j = (i + 1) % outer.Count; Quad(outer[i], outer[j], inner[j], inner[i], col, al); }
+            }
             public Mesh ToMesh(string name)
             {
                 var m = new Mesh { name = name };
                 if (V.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                m.SetVertices(V); m.SetNormals(N); m.SetColors(C); m.SetUVs(1, U1); m.SetTriangles(T, 0);
+                m.SetVertices(V); m.SetNormals(N); m.SetColors(C); m.SetUVs(1, U1); m.SetUVs(2, U2); m.SetTriangles(T, 0);
                 m.RecalculateBounds(); return m;
             }
         }
@@ -251,25 +291,29 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < n; i++) { float a = a0 + i * Mathf.PI * 2f / n; l.Add(P(cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r)); }
             return l;
         }
-        // A thick stroke from a to b (width w), as a quad.
-        static void Stroke(Mb b, Vector3 a, Vector3 c, float w, Color col, float al)
+        // A thick stroke from a to b (width w), as its four corners.
+        static List<Vector3> StrokePoly(Vector3 a, Vector3 c, float w)
         {
             var d = (c - a).normalized; var p = new Vector3(-d.y, d.x, 0f) * (w * 0.5f);
-            b.Quad(a - p, a + p, c + p, c - p, col, al);
+            return new List<Vector3> { a - p, a + p, c + p, c - p };
         }
+        static Vector3 Mid(IList<Vector3> l) { var s = Vector3.zero; foreach (var p in l) s += p; return s / l.Count; }
 
         /// The State figure, local metres: x across (centre 0), y up from 0 to HoloHeight, viewed from -z (right is +x). Red and white only.
-        public static Mesh HologramMesh(UcSignFont font)
+        /// ring (the canon look, `look holocanon`): the white outline is a band round each shape over a see-through fill, not a solid white shape under it.
+        public static Mesh HologramMesh(UcSignFont font, bool ring = false)
         {
-            var b = new Mb { Nrm = Vector3.back, Op = 1f, Scan = 0.35f };
-            // flat graphic shapes, hard edges, opaque: a white outline pass (every shape grown by Edge) under the red and white fill, so the
+            var b = new Mb { Nrm = Vector3.back, Op = 1f, Scan = 0.35f, Fig = true, H0 = 2f, H1 = 82f };
+            // flat graphic shapes, hard edges: a white outline pass (every shape grown by Edge) under the red and white fill, so the
             // silhouette reads at 300 m and the edge is the brightest line (the shader lifts it past the bloom threshold at night)
-            Figure(b, Edge, true);
-            Figure(b, 0f, false);
+            if (!ring) Figure(b, Edge, true, false);
+            Figure(b, 0f, false, false);
             // the plinth under the figure and the slogan on it
+            b.Rim = 0f;
             b.Quad(P(-24f, 14f), P(24f, 14f), P(24f, 2f), P(-24f, 2f), StateRedDeep, 1f);
             b.Quad(P(-24f, 15.4f), P(24f, 15.4f), P(24f, 14.2f), P(-24f, 14.2f), StateWhite, 1f);
             if (font != null) SayInto(b, font, HoloSlogan, P(0f, 8f), Vector3.right, Vector3.up, Vector3.back, 44f, 7.2f, false, StateWhite);
+            if (ring) Figure(b, Edge, true, true);
             return b.ToMesh("uc landmark hologram");
         }
 
@@ -280,46 +324,53 @@ namespace Hardlight.Runtime.Dressing
         /// The outline pass grows every shape by this many local metres (the figure is drawn at HoloScale times its local size).
         public const float Edge = 1.0f;
 
-        // One pass of the figure: grow g metres outward; outline draws everything in white.
-        static void Figure(Mb b, float g, bool outline)
+        // One pass of the figure. Fill (outline false): the shapes in red and white. Outline: every shape grown by g in white, as a solid shape (ring
+        // false, drawn under the fill) or as the band between the grown and the bare shape (ring true, drawn over a see-through fill).
+        static void Figure(Mb b, float g, bool outline, bool ring)
         {
-            Color C(Color c) => outline ? StateWhite : c;
-            b.Rim = outline ? 1f : 0f;
+            void Put(System.Func<float, List<Vector3>> shape, Color c, float rim)
+            {
+                b.Rim = rim;
+                if (!outline) { var bare = shape(0f); b.Fan(Mid(bare), bare, c, 1f); return; }
+                var grown = shape(g);
+                if (ring) b.Band(grown, shape(0f), StateWhite, 1f); else b.Fan(Mid(grown), grown, StateWhite, 1f);
+            }
+            float edgeRim = outline ? 1f : 0f;
             const float cx = 0f, headY = 57f, shY = 47f;
             // the sunburst behind: 12 hard wedges, red and deep red; its tips flicker with the outline (Rim)
-            b.Rim = 1f;
             for (int i = 0; i < 24; i += 2)
             {
-                float a0 = i * Mathf.PI * 2f / 24f, a1 = (i + 1) * Mathf.PI * 2f / 24f, r0 = 12f, r1 = 30f + g;
-                b.Quad(P(cx + Mathf.Cos(a0) * r0, headY + Mathf.Sin(a0) * r0), P(cx + Mathf.Cos(a1) * r0, headY + Mathf.Sin(a1) * r0),
-                       P(cx + Mathf.Cos(a1) * r1, headY + Mathf.Sin(a1) * r1), P(cx + Mathf.Cos(a0) * r1, headY + Mathf.Sin(a0) * r1), C((i & 2) == 0 ? StateRedDeep : StateRed), 1f);
+                float a0 = i * Mathf.PI * 2f / 24f, a1 = (i + 1) * Mathf.PI * 2f / 24f, r0 = 12f;
+                Put(e => new List<Vector3> { P(cx + Mathf.Cos(a0) * r0, headY + Mathf.Sin(a0) * r0), P(cx + Mathf.Cos(a1) * r0, headY + Mathf.Sin(a1) * r0),
+                                             P(cx + Mathf.Cos(a1) * (30f + e), headY + Mathf.Sin(a1) * (30f + e)), P(cx + Mathf.Cos(a0) * (30f + e), headY + Mathf.Sin(a0) * (30f + e)) },
+                    (i & 2) == 0 ? StateRedDeep : StateRed, 1f);
             }
-            b.Rim = outline ? 1f : 0f;
             // the body: a broad red tunic, a white sash across it
-            b.Quad(P(-12f - g, shY + g), P(12f + g, shY + g), P(7.5f + g, 15f - g), P(-7.5f - g, 15f - g), C(StateRed), 1f);
+            Put(e => new List<Vector3> { P(-12f - e, shY + e), P(12f + e, shY + e), P(7.5f + e, 15f - e), P(-7.5f - e, 15f - e) }, StateRed, edgeRim);
+            b.Rim = 0f;
             if (!outline) b.Quad(P(-12f, shY), P(-5f, shY), P(9f, 15f), P(2f, 15f), StateWhite, 1f);
             // a neck, then a blank white head with one eye (the State's eye banner: a red almond, a white iris, a red pupil); no face
-            b.Quad(P(-3f - g, shY), P(3f + g, shY), P(3f + g, headY - 4f), P(-3f - g, headY - 4f), C(StateWhite), 1f);
-            b.Fan(P(cx, headY), Circle(cx, headY, 7f + g, 32), C(StateWhite), 1f);
+            Put(e => new List<Vector3> { P(-3f - e, shY), P(3f + e, shY), P(3f + e, headY - 4f), P(-3f - e, headY - 4f) }, StateWhite, edgeRim);
+            Put(e => Circle(cx, headY, 7f + e, 32), StateWhite, edgeRim);
             if (!outline)
             {
+                b.Rim = 0f;
                 var eye = new List<Vector3>();
                 for (int i = 0; i < 24; i++) { float t = i * Mathf.PI * 2f / 24f, x = Mathf.Cos(t) * 5.2f, y = Mathf.Sin(t) * 2.4f * (1f - Mathf.Abs(Mathf.Cos(t)) * 0.35f); eye.Add(P(cx + x, headY + y)); }
                 b.Fan(P(cx, headY), eye, StateRed, 1f);
                 b.Fan(P(cx, headY), Circle(cx, headY, 1.7f, 16), StateWhite, 1f);
                 b.Fan(P(cx, headY), Circle(cx, headY, 0.8f, 12), StateRed, 1f);
             }
-            b.Rim = outline ? 1f : 0f;
             // both arms up in a wide V, hands open: a thick red sleeve, a white hand
             for (int s = -1; s <= 1; s += 2)
             {
-                Stroke(b, P(s * 10f, shY - 2f), P(s * 22f, 72f), 7f + 2f * g, C(StateRed), 1f);
-                b.Fan(P(s * 23f, 74.5f), Circle(s * 23f, 74.5f, 4.4f + g, 16), C(StateWhite), 1f);
+                int side = s;
+                Put(e => StrokePoly(P(side * 10f, shY - 2f), P(side * 22f, 72f), 7f + 2f * e), StateRed, edgeRim);
+                Put(e => Circle(side * 23f, 74.5f, 4.4f + e, 16), StateWhite, edgeRim);
             }
             // the star between the hands: five points, white, a red core
-            var star = new List<Vector3>();
-            for (int i = 0; i < 10; i++) { float a = Mathf.PI * 0.5f + i * Mathf.PI / 5f, r = (i % 2 == 0 ? 9.5f : 4f) + g; star.Add(P(cx + Mathf.Cos(a) * r, 72.5f + Mathf.Sin(a) * r)); }
-            b.Fan(P(cx, 72.5f), star, C(StateWhite), 1f);
+            Put(e => { var star = new List<Vector3>(); for (int i = 0; i < 10; i++) { float a = Mathf.PI * 0.5f + i * Mathf.PI / 5f, r = (i % 2 == 0 ? 9.5f : 4f) + e; star.Add(P(cx + Mathf.Cos(a) * r, 72.5f + Mathf.Sin(a) * r)); } return star; }, StateWhite, edgeRim);
+            b.Rim = 0f;
             if (!outline) b.Fan(P(cx, 72.5f), Circle(cx, 72.5f, 2.6f, 12), StateRed, 1f);
         }
 
@@ -328,13 +379,14 @@ namespace Hardlight.Runtime.Dressing
         {
             var m = new HlDressing.MeshB();
             int k = SignGlyphs.Text(m, font, s, false, centre, right, up, n, w, h, vertical, col, 1f);
-            int i0 = b.V.Count;
-            for (int i = 0; i < m.V.Count; i++) { b.V.Add(m.V[i]); b.N.Add(n); b.C.Add(m.C[i]); b.U1.Add(new Vector3(b.Op, b.Scan, b.Rim)); }
+            for (int i = 0; i < m.V.Count; i++) { var save = b.Nrm; b.Nrm = n; int at = b.Add(m.V[i], Color.white, 1f); b.C[at] = m.C[i]; b.Nrm = save; }
+            int i0 = b.V.Count - m.V.Count;
             foreach (int t in m.T) b.T.Add(i0 + t);
             return k;
         }
 
-        /// The screens' mesh in world metres: a dark glass panel, a bright frame, a colour field and the ad's word in the screen's colour.
+        /// The screens' mesh in world metres for Hardlight/Holo (`look adpics off`): a dark glass panel, a bright frame, a colour field and the ad's word
+        /// in the screen's colour, each screen on its canted face (Basis).
         public static Mesh ScreensMesh(List<Screen> screens, UcSignFont font, System.Func<int, bool> shown = null, List<Rim> rims = null)
         {
             var b = new Mb { Scan = 0.7f };
@@ -349,17 +401,17 @@ namespace Hardlight.Runtime.Dressing
             {
                 if (shown != null && !shown(k)) continue;
                 var s = screens[k];
-                var right = SignGlyphs.RightOf(s.N); var up = Vector3.up; b.Nrm = s.N;
+                Basis(s, out var right, out var up, out var nf, out var ctr); b.Nrm = nf;
                 var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
                 float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f);
-                Vector3 C(float x, float y, float lift = 0f) => s.Pos + right * x + up * y + s.N * lift;
-                if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its foot
+                Vector3 C(float x, float y, float lift = 0f) => ctr + right * x + up * y + nf * lift;
+                if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its middle
                 {
                     b.Op = 1f; b.Scan = 0f; var mc = new Color(0.16f, 0.12f, 0.1f); float x = 0.22f;
-                    var foot = new Vector3(s.Pos.x, s.MastFoot, s.Pos.z) - s.N * 0.35f; var topP = new Vector3(foot.x, s.Pos.y, foot.z);
+                    var back = ctr - nf * 0.35f; var foot = new Vector3(back.x, s.MastFoot, back.z); var topP = back;
                     b.Nrm = s.N; b.Quad(foot - right * x, foot + right * x, topP + right * x, topP - right * x, mc, 0.95f);
                     var r2 = s.N; b.Nrm = right; b.Quad(foot - r2 * x, foot + r2 * x, topP + r2 * x, topP - r2 * x, mc, 0.95f);
-                    b.Nrm = s.N;
+                    b.Nrm = nf;
                 }
                 b.Op = 1f; b.Scan = 0.45f;
                 b.Quad(C(-hw, -hh), C(hw, -hh), C(hw, hh), C(-hw, hh), new Color(0.09f, 0.06f, 0.04f), 0.82f);                                  // the glass
@@ -381,8 +433,8 @@ namespace Hardlight.Runtime.Dressing
                 {
                     b.Scan = 1f;
                     var w = font.Words[wi];
-                    SayInto(b, font, w.Zh, C(0f, -hh + fw * 2f + fieldH + (s.H - fw * 5f - fieldH - dr * 2f - fw * 3f) * 0.5f, 0.06f), right, up, s.N, s.W - fw * 6f, s.H - fw * 5f - fieldH - dr * 2f - fw * 3f, true, Color.Lerp(col, AdWhite, 0.6f));
-                    SayInto(b, font, w.En, C(0f, -hh + fw * 2f + fieldH * 0.5f, 0.06f), right, up, s.N, s.W - fw * 5f, fieldH * 0.55f, false, AdWhite);
+                    SayInto(b, font, w.Zh, C(0f, -hh + fw * 2f + fieldH + (s.H - fw * 5f - fieldH - dr * 2f - fw * 3f) * 0.5f, 0.06f), right, up, nf, s.W - fw * 6f, s.H - fw * 5f - fieldH - dr * 2f - fw * 3f, true, Color.Lerp(col, AdWhite, 0.6f));
+                    SayInto(b, font, w.En, C(0f, -hh + fw * 2f + fieldH * 0.5f, 0.06f), right, up, nf, s.W - fw * 5f, fieldH * 0.55f, false, AdWhite);
                 }
             }
             return b.ToMesh("uc landmark screens");
@@ -391,39 +443,112 @@ namespace Hardlight.Runtime.Dressing
         // ---- mounting
 
         public const string RootName = "uc landmark";
+        static readonly int LineNearId = Shader.PropertyToID("_HlLineNear");
 
-        /// Builds the hologram and the screens under parent (replacing any it built before); returns the root, or null when it is off or this is not the Undercity.
+        /// Builds the hologram, the street projectors and the screens under parent (replacing any it built before); returns the root, or null when it is off or this is not the Undercity.
         public static GameObject Mount(Transform parent, District d)
         {
-            Enabled = false; var old = parent.Find(RootName); if (old) { if (Application.isPlaying) Object.Destroy(old.gameObject); else Object.DestroyImmediate(old.gameObject); }
+            Enabled = false;
+            // every root built before goes (renamed first: a deferred Destroy leaves it findable this frame, and two look flips in one frame re-mount twice)
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                var old = parent.GetChild(i); if (old.name != RootName) continue;
+                old.name = RootName + " (gone)"; var w = old.GetComponent<LookWatch>(); if (w != null) w.enabled = false;
+                if (Application.isPlaying) Object.Destroy(old.gameObject); else Object.DestroyImmediate(old.gameObject);
+            }
+            ClearWet(); Shader.SetGlobalFloat(LineNearId, 0f);
             if (!On || !LookProfile.Undercity || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
             var sh = HlShaderRefs.Find("Hardlight/Holo");
             if (sh == null) { Debug.LogWarning("[Hardlight] shader 'Hardlight/Holo' is missing: the Undercity landmark is not drawn"); return null; }
             var font = UndercityPlan.Font;
             var root = new GameObject(RootName); root.transform.SetParent(parent, false);
+            bool canon = LookProfile.HoloCanon;
 
             var holoMat = new Material(sh) { name = "uc holo landmark" }; holoMat.SetFloat("_Dim", 1f); holoMat.SetFloat("_DimNear", DimNear); holoMat.SetFloat("_DimFar", DimFar); holoMat.SetFloat("_DimMin", DimMin); holoMat.renderQueue = 2010; holoMat.SetFloat("_Rate", 0.3f); holoMat.SetFloat("_Base", 1.8f); holoMat.SetFloat("_WhiteBoost", 1.2f); holoMat.SetFloat("_Glow", 1.2f);
+            Canon(holoMat, canon, LandmarkFine, LandmarkBaseFade, LandmarkGlitch); Cap(holoMat);
             var holo = new GameObject("hologram"); holo.transform.SetParent(root.transform, false); holo.transform.position = HoloAt; holo.transform.localScale = Vector3.one * HoloScale;
-            holo.AddComponent<MeshFilter>().sharedMesh = HologramMesh(font);
+            holo.AddComponent<MeshFilter>().sharedMesh = HologramMesh(font, canon);
             Setup(holo.AddComponent<MeshRenderer>(), holoMat);
             holo.AddComponent<UndercityHologram>(); Enabled = true;
+
+            var holos = LookProfile.UcHolos ? PlanHolos(d) : new List<Holo>();
+            if (holos.Count > 0)
+            {
+                var stMat = new Material(sh) { name = "uc holo street" }; stMat.renderQueue = 3005;
+                stMat.SetFloat("_Dim", 1f); stMat.SetFloat("_DimNear", StreetDimNear); stMat.SetFloat("_DimFar", StreetDimFar); stMat.SetFloat("_DimMin", StreetDimMin); stMat.SetFloat("_MechDim", 1f);
+                stMat.SetFloat("_Rate", 1.1f); stMat.SetFloat("_Base", 1.6f); stMat.SetFloat("_WhiteBoost", 1.0f); stMat.SetFloat("_Glow", 1.4f); stMat.SetFloat("_LeanMax", StreetLean); stMat.SetFloat("_LeanH", StreetLeanH);
+                Canon(stMat, canon, StreetFine, StreetBaseFade, StreetGlitch); Cap(stMat);
+                stMat.SetShaderPassEnabled("DepthOnly", false); stMat.SetShaderPassEnabled("DepthNormals", false);   // a see-through figure in front of a wall draws no ink edge
+                var st = new GameObject("street holograms"); st.transform.SetParent(root.transform, false);
+                st.AddComponent<MeshFilter>().sharedMesh = StreetHolosMesh(holos, canon);
+                Setup(st.AddComponent<MeshRenderer>(), stMat);
+            }
 
             var plan = PlanScreens(d); var rims = PlanRims(d);
             if (plan.Count > 0 || rims.Count > 0)
             {
-                var adMat = new Material(sh) { name = "uc holo screens" }; adMat.renderQueue = 3000; adMat.SetFloat("_Dim", 0f); adMat.SetFloat("_Rate", 0.3f); adMat.SetFloat("_Glow", 1.6f);
                 var scr = new GameObject("screens"); scr.transform.SetParent(root.transform, false);
-                var mf = scr.AddComponent<MeshFilter>(); mf.sharedMesh = ScreensMesh(plan, font, null, rims);
-                Setup(scr.AddComponent<MeshRenderer>(), adMat);
-                scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims);
+                var mf = scr.AddComponent<MeshFilter>(); var refs = BoardRefs.Load();
+                var pics = LookProfile.AdPics && refs != null && refs.commerce != null ? ScreenMaterial(refs) : null;
+                if (pics != null)
+                {
+                    mf.sharedMesh = ScreenPicsMesh(plan, font, refs, null, rims);
+                    Setup(scr.AddComponent<MeshRenderer>(), pics);
+                    scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, refs);
+                }
+                else
+                {
+                    var adMat = new Material(sh) { name = "uc holo screens" }; adMat.renderQueue = 3000; adMat.SetFloat("_Dim", 0f); adMat.SetFloat("_Rate", 0.3f); adMat.SetFloat("_Glow", 1.6f);
+                    mf.sharedMesh = ScreensMesh(plan, font, null, rims);
+                    Setup(scr.AddComponent<MeshRenderer>(), adMat);
+                    scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, null);
+                }
             }
+            FillWet(d, holos, plan);
+            root.AddComponent<LookWatch>().Init(parent, d);
+            Shader.SetGlobalFloat(LineNearId, LookProfile.LineNear ? 1f : 0f);
             return root;
         }
+
+        // The canon hologram floats (change 2): off is the old look exactly.
+        static void Canon(Material m, bool on, float fine, float baseFade, float glitch)
+        {
+            m.SetFloat("_Canon", on ? 1f : 0f); m.SetFloat("_Glitch", on ? 1f : 0f); m.SetFloat("_CoreAlpha", CoreAlpha);
+            m.SetFloat("_FineRate", fine); m.SetFloat("_FineDepth", 0.45f); m.SetFloat("_BaseFade", baseFade); m.SetFloat("_GlitchAmt", glitch);
+        }
+
+        /// P3 (`look holocap`, DP-20, TA-8): the core's peak (linear) under the night bloom's knee, and the strength inside the HUD strip box.
+        public const float HoloCoreCap = 0.7f, HoloStripDim = 0.4f;
+        static void Cap(Material m)
+        {
+            bool on = LookProfile.HoloCap;
+            m.SetFloat("_CoreCap", on ? HoloCoreCap : 0f); m.SetFloat("_StripDim", on ? HoloStripDim : 0f);
+        }
+
+        /// Change 2: the canon core opacity; the landmark's fine lines (per metre), base fade and glitch jump (local metres, drawn HoloScale larger).
+        public const float CoreAlpha = 0.62f, LandmarkFine = 0.6f, LandmarkBaseFade = 0.03f, LandmarkGlitch = 0.75f;
 
         static void Setup(MeshRenderer r, Material m)
         {
             r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+        }
+
+        /// Re-mounts the landmark when a switch it builds from flips (LookProfile.HoloAdStamp, `look undercity`), and keeps the near-lens wire global
+        /// (`look linenear`, HlNeon's _HlLineNear) in step. One per root; it unhooks itself when the root goes.
+        public sealed class LookWatch : MonoBehaviour
+        {
+            Transform parent; District d; int stamp; bool undercity;
+            public void Init(Transform p, District district) { parent = p; d = district; stamp = LookProfile.HoloAdStamp; undercity = LookProfile.Undercity; LookProfile.Changed += OnLook; }
+            void OnLook()
+            {
+                if (this == null || !enabled || parent == null) { LookProfile.Changed -= OnLook; return; }
+                Shader.SetGlobalFloat(LineNearId, LookProfile.LineNear ? 1f : 0f);
+                if (LookProfile.HoloAdStamp == stamp && LookProfile.Undercity == undercity) return;
+                LookProfile.Changed -= OnLook;
+                Mount(parent, d);
+            }
+            void OnDestroy() { LookProfile.Changed -= OnLook; }
         }
     }
 
@@ -441,9 +566,10 @@ namespace Hardlight.Runtime.Dressing
     /// Hides a screen when the chunk it hangs on falls or is gone: the mesh is rebuilt without it (checked twice a second).
     public sealed class UndercityScreens : MonoBehaviour
     {
-        District d; List<UndercityLandmark.Screen> plan; List<UndercityLandmark.Rim> rims; UcSignFont font; MeshFilter mf; ulong shown = ~0UL; float next;
+        District d; List<UndercityLandmark.Screen> plan; List<UndercityLandmark.Rim> rims; UcSignFont font; MeshFilter mf; BoardRefs refs; ulong shown = ~0UL; float next;
 
-        public void Init(District district, List<UndercityLandmark.Screen> screens, UcSignFont f, MeshFilter filter, List<UndercityLandmark.Rim> rimList) { d = district; plan = screens; font = f; mf = filter; rims = rimList; shown = Mask(); }
+        public void Init(District district, List<UndercityLandmark.Screen> screens, UcSignFont f, MeshFilter filter, List<UndercityLandmark.Rim> rimList, BoardRefs pictures)
+        { d = district; plan = screens; font = f; mf = filter; rims = rimList; refs = pictures; shown = Mask(); }
 
         ulong Mask()
         {
@@ -463,7 +589,8 @@ namespace Hardlight.Runtime.Dressing
             var m = Mask(); if (m == shown) return;
             shown = m;
             var old = mf.sharedMesh;
-            mf.sharedMesh = UndercityLandmark.ScreensMesh(plan, font, k => (m & (1UL << k)) != 0, rims);
+            System.Func<int, bool> keep = k => (m & (1UL << k)) != 0;
+            mf.sharedMesh = refs != null ? UndercityLandmark.ScreenPicsMesh(plan, font, refs, keep, rims) : UndercityLandmark.ScreensMesh(plan, font, keep, rims);
             if (old) Destroy(old);
         }
     }

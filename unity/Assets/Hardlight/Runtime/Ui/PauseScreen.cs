@@ -24,6 +24,8 @@ namespace Hardlight.Runtime.Ui
         public RectTransform Modifiers { get; private set; }
         public RectTransform CodePanel { get; private set; }
         public bool TwistRowShown => TwistName != null && TwistName.transform.parent.gameObject.activeSelf;
+        public bool ConditionRowShown => ConditionName != null && ConditionName.transform.parent.gameObject.activeSelf;
+        public bool ModifiersShown => Modifiers != null && Modifiers.gameObject.activeSelf;
         public Image Shade { get; private set; }
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
         public HlUi.Bar Progress;
@@ -31,6 +33,11 @@ namespace Hardlight.Runtime.Ui
         public Button SaveCode { get; private set; }
         public Button TipsToggle { get; private set; }
         public Button TipsReset { get; private set; }
+        /// GDD-D213 (4): SKIP TRAINING, shown only while First Light's beats run (HlGame.Training); ends them and marks the pilot trained.
+        public Button SkipTraining { get; private set; }
+        /// P2 (GF-5): the SKIP TRAINING button under ABANDON MISSION (to -178), and the tips row moved down under it.
+        public const float SkipY = -222f, SkipH = 64f, TipsY = -294f;
+        public bool SkipTrainingShown => SkipTraining != null && SkipTraining.gameObject.activeSelf;
         public Button SettingsButton => settings;
         public GameObject Default => resume.gameObject;
         public bool Confirming { get; private set; }
@@ -66,8 +73,11 @@ namespace Hardlight.Runtime.Ui
             confirm = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.abandonyes"), new Vector2(-112, -150), new Vector2(210, 72), PInk.Pink, () => game?.Abandon(), 32), "pz.abandonyes");
             keep = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.keep"), new Vector2(112, -150), new Vector2(210, 72), HlUi.Dark, () => SetConfirm(false), 26), "pz.keep");
             // Teaching (GDD-D90): "Show tips" switches the moment tips; "Reset tips" lets the seen ones show again
-            TipsToggle = HlUi.Word(menu, "", new Vector2(-110, -262), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
-            TipsReset = HlUi.Word(menu, Loc.T("pz.tipsreset"), new Vector2(120, -262), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
+            TipsToggle = HlUi.Word(menu, "", new Vector2(-110, TipsY), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
+            TipsReset = HlUi.Word(menu, Loc.T("pz.tipsreset"), new Vector2(120, TipsY), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
+            // P2 (GF-5): SKIP TRAINING is a button like the others (it was a pale text link)
+            SkipTraining = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.skiptraining"), new Vector2(0, SkipY), new Vector2(440, SkipH), HlUi.Dark, () => game?.SkipTraining(), 36), "pz.skiptraining");
+            SkipTraining.gameObject.SetActive(false);
 
             // middle: the contract note and the save code
             Card = HlUi.Img(Root, "Contract", HlUi.Panel, HlUi.Note, new Vector2(20, 205), new Vector2(580, 430), Mid).rectTransform;
@@ -97,7 +107,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         // The Modifiers panel (slice A review items 2 and 3): its top ModGap under the contract note (whose bottom is at -10), two rows tall with
-        // the twist, one row tall without it (ShowTwistRow), so the Code panel under it never touches it.
+        // the twist, one row tall with one, hidden with none (ShowModRows), so the Code panel under it never touches it.
         public const float ModGap = 8f, ModTop = -10f - ModGap, ModRows = 230f, ModRow1 = 118f, ModRowY = 57f;
 
         // One modifier row: a pink header, the name beside it, and the line under (up to two lines, best-fit down to 20).
@@ -111,14 +121,19 @@ namespace Hardlight.Runtime.Ui
             desc.resizeTextForBestFit = true; desc.resizeTextMinSize = 20; desc.resizeTextMaxSize = 26;
         }
 
-        // Shows or hides the twist row and sizes the panel to the rows it shows (the condition row centred when it is alone).
-        void ShowTwistRow(bool on)
+        // Shows or hides the condition and twist rows and sizes the panel to the rows it shows (a row alone is centred); with neither
+        // (GDD-D215: none drawn for now) the panel itself is hidden, so no empty card shows.
+        void ShowModRows(bool cond, bool twist)
         {
-            TwistName.transform.parent.gameObject.SetActive(on);
-            float h = on ? ModRows : ModRow1;
+            ConditionName.transform.parent.gameObject.SetActive(cond);
+            TwistName.transform.parent.gameObject.SetActive(twist);
+            Modifiers.gameObject.SetActive(cond || twist);
+            bool both = cond && twist;
+            float h = both ? ModRows : ModRow1;
             Modifiers.sizeDelta = new Vector2(Modifiers.sizeDelta.x, h);
             Modifiers.anchoredPosition = new Vector2(Modifiers.anchoredPosition.x, ModTop - h / 2f);
-            ((RectTransform)ConditionName.transform.parent).anchoredPosition = new Vector2(0, on ? ModRowY : 0f);
+            ((RectTransform)ConditionName.transform.parent).anchoredPosition = new Vector2(0, both ? ModRowY : 0f);
+            ((RectTransform)TwistName.transform.parent).anchoredPosition = new Vector2(0, both ? -ModRowY : 0f);
         }
 
         /// The mission kind a raid plays, from its own spec (no spec: the plain Uplink raid). Slice A review item 1: never from the op stamp,
@@ -126,7 +141,7 @@ namespace Hardlight.Runtime.Ui
         public static StepKind KindOf(Raid r)
         {
             var k = r != null && r.Spec != null ? r.Spec.Kind : RaidKind.Uplink;
-            return k == RaidKind.Convoy ? StepKind.Convoy : k == RaidKind.Strike ? StepKind.Strike : StepKind.Uplink;
+            return k == RaidKind.Convoy ? StepKind.Convoy : k == RaidKind.Strike ? StepKind.Strike : k == RaidKind.Liberation ? StepKind.Liberation : StepKind.Uplink;
         }
 
         /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).
@@ -160,6 +175,7 @@ namespace Hardlight.Runtime.Ui
             Confirming = on;
             abandon.gameObject.SetActive(!on); settings.gameObject.SetActive(!on);
             TipsToggle.gameObject.SetActive(!on); TipsReset.gameObject.SetActive(!on);
+            SkipTraining.gameObject.SetActive(!on && game != null && game.Training);
             Warning.gameObject.SetActive(on); confirm.gameObject.SetActive(on); keep.gameObject.SetActive(on);
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(on ? keep.gameObject : resume.gameObject);
@@ -171,6 +187,7 @@ namespace Hardlight.Runtime.Ui
         {
             var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
+            { bool sk = !Confirming && !net && r.TutActive; if (SkipTraining.gameObject.activeSelf != sk) SkipTraining.gameObject.SetActive(sk); }   // GDD-D213: solo, while the beats run
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? Loc.T("pz.keepsrunning", r.Mechs[me].Armor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : NetLineFor(pausedBy);
             string where = WhereLine(r, game != null ? game.RaidOp : OpStamp.None);   // canon pause-v1: no seed
@@ -196,7 +213,7 @@ namespace Hardlight.Runtime.Ui
                 ConditionName.text = Loc.T("pz.none"); ConditionDesc.text = ""; TwistName.text = Loc.T("pz.none"); TwistDesc.text = "";
             }
             // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown; nor with no plan or Twist.None (review items 1, 5)
-            ShowTwistRow(SplashWords.TwistShown(kind ?? KindOf(r), r.Plan));
+            ShowModRows(SplashWords.ConditionShown(r.Plan), SplashWords.TwistShown(kind ?? KindOf(r), r.Plan));   // GDD-D215: no condition, no row
             int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
             var l = r.Mechs[me].Loadout;
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }

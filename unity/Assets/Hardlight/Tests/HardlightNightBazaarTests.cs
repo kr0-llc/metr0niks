@@ -10,10 +10,10 @@ using Object = UnityEngine.Object;
 
 namespace Hardlight.Tests
 {
-    // GDD-D153 (7), Unknown stops slice 3: the Night Bazaar, Dao's stall. The goods and their prices, the stock (up to three goods the pilot
-    // lacks, fixed by the draw), buying (owned for good, fitted at once, each once a visit), the Netsight malfunction (1 in 3, fixed by the
-    // draw, never below 1 armour, the checkpoint keeps it), the stall's repair rate, walking on, co-op, and the stop screen. EditMode, no scene,
-    // one rule per test.
+    // GDD-D153 (7), Unknown stops slice 3, trimmed by GDD-D224: the Night Bazaar stall (not Dao's, GDD-D222). The weapons and their prices, the
+    // stock (one weapon the pilot lacks, fixed by the draw; never Supply or the third Netsight slot), buying (owned for good, fitted at once, each
+    // once a visit; nothing malfunctions), the stall's repair rate (always 1 scrap per 2 armour), walking on, co-op, and the stop screen.
+    // EditMode, no scene, one rule per test.
     public sealed class HardlightNightBazaarTests
     {
         static readonly RulesProfile P = RulesProfile.Default;
@@ -46,7 +46,6 @@ namespace Hardlight.Tests
             }
             Assert.Fail("no stall like that in 3000 seeds"); slot = -1; return null;
         }
-        static bool Burns(Campaign c, int good) { var p = c.Progress; return Stops.Malfunctions(p.OpSeed, p.Run, p.Step, good); }
 
         // ---- the goods and their prices
 
@@ -64,17 +63,13 @@ namespace Hardlight.Tests
             Assert.AreEqual(88, Stops.GoodPrice(P, 0), "Shotgun"); Assert.AreEqual(384, Stops.GoodPrice(P, 1), "Rail rifle");
         }
 
-        [Test] public void ANetsightGood_Costs200()
-        {
-            Assert.AreEqual(200, Stops.GoodPrice(P, Stops.SupplyGood)); Assert.AreEqual(200, Stops.GoodPrice(P, Stops.Slot3Good));
-        }
-
         // ---- the stock
 
-        [Test] public void TheStock_IsUpToThreeGoodsThePilotLacks_TheSameEachTimeItIsRead()
+        // GDD-D224 (kr0 2026-11-30): the stall holds one weapon a visit
+        [Test] public void TheStock_IsOneWeaponThePilotLacks_TheSameEachTimeItIsRead()
         {
             var c = AtBazaar(); var stock = c.StallStock();
-            Assert.AreEqual(Stops.StallGoods, stock.Length, "a new pilot lacks all nine");
+            Assert.AreEqual(1, stock.Length, "a new pilot lacks all seven weapons: one on the rack");
             Assert.AreEqual(stock.Length, new HashSet<int>(stock).Count, "no good twice");
             CollectionAssert.AreEqual(stock, c.StallStock());
         }
@@ -82,18 +77,27 @@ namespace Hardlight.Tests
         [Test] public void TheStock_NeverHoldsAGoodThePilotOwns()
         {
             var c = AtBazaar();
+            var first = Stops.BazaarWeapons[c.StallStock()[0]]; c.Save.Owned.Add(new OwnedPart { Id = first });
+            foreach (int g in c.StallStock()) Assert.AreNotEqual(first, Stops.BazaarWeapons[g]);
             foreach (var id in Stops.BazaarWeapons) if (!c.Owns(id)) c.Save.Owned.Add(new OwnedPart { Id = id });
-            c.Save.NetUnlocked[NetsightRules.Supply] = true;
-            var stock = c.StallStock();
-            CollectionAssert.AreEqual(new[] { Stops.Slot3Good }, stock, "only the third slot is left");
-            c.Save.HandOpen = CampaignSave.MaxHandOpen; Assert.AreEqual(0, c.StallStock().Length, "nothing left to sell");
+            Assert.AreEqual(0, c.StallStock().Length, "every weapon owned: nothing left to sell (the Netsight goods are never stocked)");
         }
 
-        [Test] public void EveryGood_ComesUpOnSomeStall()
+        [Test] public void EveryWeapon_ComesUpOnSomeStall()
         {
             var seen = new HashSet<int>();
             for (int run = 1; run <= 200; run++) foreach (int g in Stops.StallStock(CampaignSave.NewCampaign(3), 4242, run, 1, 0)) seen.Add(g);
-            Assert.AreEqual(Stops.GoodCount, seen.Count);
+            Assert.AreEqual(Stops.BazaarWeapons.Count, seen.Count);
+        }
+
+        // GDD-D224: Supply (good 7) and the third Netsight slot (good 8) are cut from the stall, over 200 seeds and runs
+        [Test] public void TheStall_NeverStocksGoods7Or8()
+        {
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var stock = Stops.StallStock(CampaignSave.NewCampaign(seed), seed * 7, 1 + seed % 4, 1 + seed % 3, 0);
+                CollectionAssert.DoesNotContain(stock, Stops.SupplyGood); CollectionAssert.DoesNotContain(stock, Stops.Slot3Good);
+            }
         }
 
         [Test] public void ABoughtGood_KeepsItsCard_SoTheStockNeverShifts()
@@ -110,8 +114,9 @@ namespace Hardlight.Tests
             var c = Find((cc, g) => !Stops.IsNetGood(g), out int slot);
             int good = c.StallStock()[slot]; var part = Parts.Get(Stops.BazaarWeapons[good]);
             string old = c.FittedIn(part.Slot); int bank = c.Save.Bank;
+            int armour = c.Progress.CarriedArmor;
             Assert.IsNull(c.BuyAtStall(slot, out bool burnt));
-            Assert.IsFalse(burnt, "weapons never malfunction");
+            Assert.IsFalse(burnt, "GDD-D224: nothing malfunctions"); Assert.AreEqual(armour, c.Progress.CarriedArmor);
             Assert.AreEqual(bank - Stops.GoodPrice(P, good), c.Save.Bank);
             Assert.IsTrue(c.Owns(part.Id)); Assert.AreEqual(part.Id, c.FittedIn(part.Slot), "fitted at once");
             Assert.IsTrue(old == null || Parts.IsStarter(old) || c.Owns(old), "the part it replaced stays owned");
@@ -135,9 +140,17 @@ namespace Hardlight.Tests
                 var c = AtBazaar(seed);
                 foreach (int g in c.StallStock()) weaponSeen |= !Stops.IsNetGood(g);
                 foreach (var id in Stops.BazaarWeapons) if (!Parts.IsStarter(id) && !c.Owns(id) && !c.Save.Sold.Contains(id)) c.Save.Sold.Add(id);
-                foreach (int g in c.StallStock()) Assert.IsTrue(Stops.IsNetGood(g), $"seed {seed}: {Stops.GoodName(g)} was sold to Dao");
+                foreach (int g in c.StallStock()) Assert.Fail($"seed {seed}: {Stops.GoodName(g)} was sold to Dao");
             }
             Assert.IsTrue(weaponSeen, "unsold, the stalls do offer weapons");
+        }
+
+        // review 2026-11-30 (4): an older save paused mid-visit after buying another card (one bit already in StallBought) buys nothing more
+        [Test] public void AnEarlierBuyThisVisit_RefusesAnotherWeapon_EvenOnAnOldSave()
+        {
+            var c = AtBazaar(); int good = c.StallStock()[0], other = (good + 1) % Stops.BazaarWeapons.Count;
+            c.Progress.StallBought = 1 << other; int bank = c.Save.Bank;
+            Assert.AreEqual("already bought", c.BuyAtStall(0)); Assert.AreEqual(bank, c.Save.Bank); Assert.IsFalse(c.Owns(Stops.BazaarWeapons[good]), "not bought");
         }
 
         [Test] public void AGood_IsBoughtOnceAVisit()
@@ -169,73 +182,6 @@ namespace Hardlight.Tests
             Assert.IsTrue(c.Owns(id)); Assert.AreEqual(0, c.Progress.StallBought, "the visit's marks go with the op");
         }
 
-        [Test] public void Supply_GoesInAnEmptySlot()
-        {
-            var c = Find((cc, g) => g == Stops.SupplyGood && !Burns(cc, g), out int slot);
-            c.Save.Hand = new byte[] { (byte)NetsightRules.Blackout, 0, 0 };
-            Assert.IsNull(c.BuyAtStall(slot));
-            Assert.IsTrue(c.NetUnlocked(NetsightRules.Supply)); Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]);
-            Assert.IsNull(c.Save.Validate(P));
-        }
-
-        [Test] public void Supply_WithNoEmptySlot_WaitsForTheGarage()
-        {
-            var c = Find((cc, g) => g == Stops.SupplyGood && !Burns(cc, g), out int slot);
-            var hand = (byte[])c.Save.Hand.Clone();
-            Assert.IsNull(c.BuyAtStall(slot));
-            Assert.IsTrue(c.NetUnlocked(NetsightRules.Supply)); CollectionAssert.AreEqual(hand, c.Save.Hand, "both open slots are full");
-        }
-
-        [Test] public void TheThirdSlot_OpensHoldingThePowerNotInASlot()
-        {
-            var c = Find((cc, g) => g == Stops.Slot3Good && !Burns(cc, g), out _);
-            c.Save.NetUnlocked[NetsightRules.Supply] = true;   // Blackout and Decoy in hand, Supply unlocked and out (no longer on the stall)
-            int slot = Array.IndexOf(c.StallStock(), Stops.Slot3Good); Assert.GreaterOrEqual(slot, 0);
-            Assert.IsNull(c.BuyAtStall(slot));
-            Assert.AreEqual(CampaignSave.MaxHandOpen, c.Save.HandOpen); Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[2]);
-            Assert.IsNull(c.Save.Validate(P));
-        }
-
-        // ---- the malfunction (1 in 3, fixed by the draw)
-
-        [Test] public void AMalfunction_StillInstalls_AndBurnsAQuarterOfMaxArmour_TheCheckpointKeepsIt()
-        {
-            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot);
-            int good = c.StallStock()[slot], before = c.Progress.CarriedArmor, max = c.MaxArmorNow();
-            Assert.IsNull(c.BuyAtStall(slot, out bool burnt));
-            Assert.IsTrue(burnt);
-            Assert.IsFalse(SalvageRules.InPool(SalvageRules.Pool(c.Save), Stops.GoodItem(good)), "it still installs");
-            Assert.AreEqual((int)Math.Floor(max * 0.25f + 0.5f), c.MalfunctionLoss());
-            Assert.AreEqual(Math.Max(1, before - c.MalfunctionLoss()), c.Progress.CarriedArmor);
-            Assert.AreEqual(c.Progress.CarriedArmor, c.Progress.CheckpointArmor, "a death comes back to the burnt armour");
-        }
-
-        [Test] public void AMalfunction_NeverTakesTheMechBelow1()
-        {
-            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot);
-            c.Progress.CarriedArmor = c.Progress.CheckpointArmor = 3;
-            Assert.IsNull(c.BuyAtStall(slot, out bool burnt)); Assert.IsTrue(burnt);
-            Assert.AreEqual(1, c.Progress.CarriedArmor);
-        }
-
-        [Test] public void TheMalfunction_IsFixedByTheDraw_SoAQuitDoesNotDodgeIt()
-        {
-            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot);
-            Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(2), "resume at the stall");
-            Assert.IsNull(c.BuyAtStall(slot, out bool burnt)); Assert.IsTrue(burnt);
-        }
-
-        [Test] public void WeaponsNeverMalfunction_NetsightGoodsAbout1In3()
-        {
-            int n = 0, burns = 0;
-            for (int run = 1; run <= 1500; run++)
-            {
-                for (int g = 0; g < Stops.BazaarWeapons.Count; g++) Assert.IsFalse(Stops.Malfunctions(4242, run, 1, g));
-                n += 2; if (Stops.Malfunctions(4242, run, 1, Stops.SupplyGood)) burns++; if (Stops.Malfunctions(4242, run, 1, Stops.Slot3Good)) burns++;
-            }
-            Assert.That(burns, Is.InRange(n / 3 - 90, n / 3 + 90));
-        }
-
         // ---- walking on, a death, a new stop
 
         [Test] public void WalkingOn_ClosesTheStall_RepairStaysOpen()
@@ -262,7 +208,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(0, c.Progress.StallBought);
         }
 
-        // ---- repair: 1 scrap per 2 armour (1 per armour under Tithe)
+        // ---- repair: 1 scrap per 2 armour, always (GDD-D224: Tithe is cut)
 
         [Test] public void TheStall_Repairs1ScrapPer2Armour()
         {
@@ -273,11 +219,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(bank - 5, c.Save.Bank); Assert.AreEqual(before + 10, c.Progress.CarriedArmor); Assert.AreEqual(c.Progress.CarriedArmor, c.Progress.CheckpointArmor);
         }
 
-        [Test] public void TheStallRate_IgnoresTheVows_ExceptTithe()
+        [Test] public void TheStallRate_IgnoresEveryVow_TitheIncluded()
         {
-            var c = AtBazaar(); c.Save.Vows = Vows.AllMask & ~(1 << 2);
+            var c = AtBazaar(); c.Save.Vows = Vows.AllMask;
             Assert.AreEqual(5, c.StallRepairPrice(10));
-            c.Save.Vows = 1 << 2; Assert.AreEqual(10, c.StallRepairPrice(10), "Tithe doubles the stall's price");
+            c.Save.Vows = 1 << 2; Assert.AreEqual(5, c.StallRepairPrice(10), "a stray Tithe bit doubles nothing");
         }
 
         [Test] public void TheChapelsRepair_IsNotTheStalls()
@@ -309,11 +255,19 @@ namespace Hardlight.Tests
         {
             var c = AtBazaar(); c.Progress.CarriedArmor = 40; var sh = Open(c);
             Assert.AreEqual("NIGHT BAZAAR", sh.Title.text);
-            for (int i = 0; i < 3; i++) Assert.IsTrue(sh.Cards[i].gameObject.activeSelf, "card " + i);
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsFalse(sh.Cards[1].gameObject.activeSelf, "one weapon, one card");
+            StringAssert.DoesNotContain("Dao", sh.Prompt.text, "GDD-D222: the stall is not Dao's");
             StringAssert.Contains(Stops.GoodName(c.StallStock()[0]).ToUpperInvariant(), sh.Cards[0].GetComponentInChildren<Text>().text);
             Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.IsTrue(sh.Repair.interactable);
             Assert.IsTrue(sh.Continue.interactable, "a good never holds Continue back");
             Assert.AreEqual(10 + (int)StopType.Bazaar, sh.ChapelScene, "the ASSET-083 stall art");
+        }
+
+        // review 2026-11-30 (5): the one weapon card sits centred in the three-card band, no empty band under it
+        [Test] public void TheScreen_CentresTheOneCard()
+        {
+            var sh = Open(AtBazaar());
+            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), ((RectTransform)sh.Cards[0].transform).anchoredPosition.y, 1e-3f);
         }
 
         [Test] public void TheScreen_MarksABoughtGoodSold()
@@ -323,21 +277,15 @@ namespace Hardlight.Tests
             StringAssert.Contains("SOLD", sh.Cards[0].GetComponentInChildren<Text>().text); Assert.IsFalse(sh.Cards[0].interactable);
         }
 
-        [Test] public void TheScreen_SaysMalfunction()
+        // GDD-D224: the screen never shows a Netsight card, only weapons
+        [Test] public void TheScreen_ShowsOnlyWeaponCards()
         {
-            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot); var sh = Open(c);
-            Assert.IsNull(sh.DoTake(slot));
-            Assert.IsTrue(sh.LastMalfunction); StringAssert.StartsWith(StopText.Malfunction, sh.Msg.text);
-        }
-
-        // review 2026-11-20 S3: the message says the armour really lost, after the clamp to 1
-        [Test] public void TheScreen_SaysTheRealLoss_WhenTheClampAt1Bites()
-        {
-            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot);
-            c.Progress.CarriedArmor = c.Progress.CheckpointArmor = 3; Assert.Greater(c.MalfunctionLoss(), 2);
-            var sh = Open(c);
-            Assert.IsNull(sh.DoTake(slot));
-            Assert.AreEqual(2, sh.LastMalfunctionLoss, "3 down to 1"); Assert.AreEqual(StopText.MalfunctionLine(2), sh.Msg.text);
+            var c = AtBazaar(); var sh = Open(c);
+            for (int i = 0; i < c.StallStock().Length; i++)
+            {
+                var t = sh.Cards[i].GetComponentInChildren<Text>().text;
+                StringAssert.DoesNotContain("SUPPLY", t); StringAssert.DoesNotContain("NETSIGHT", t.ToUpperInvariant()); StringAssert.DoesNotContain("surge", t);
+            }
         }
 
         // ---- the juicer pass (game-feel 2026-11-20 GF-2, GF-3, GF-4, GF-5, GF-9)
@@ -352,22 +300,13 @@ namespace Hardlight.Tests
 
         [Test] public void ABuy_StampsSold_AndCountsTheBankDown()
         {
-            var c = Find((cc, g) => !Burns(cc, g), out int slot); var sh = Open(c); int before = c.Save.Bank;   // a good that does not malfunction
+            var c = AtBazaar(); int slot = 0; var sh = Open(c); int before = c.Save.Bank;
             Assert.IsNull(sh.DoTake(slot));
             Assert.AreEqual(StopFeel.Sold, sh.StampShown); Assert.IsTrue(sh.Counting);
             StringAssert.Contains("Bank " + before + " scrap", sh.Info.text, "the count starts at the old bank");
             sh.TickFeel(Hardlight.Runtime.Feel.GarageCues.CountTime + 0.01f);
             StringAssert.Contains("Bank " + c.Save.Bank + " scrap", sh.Info.text); Assert.IsFalse(sh.Counting);
             sh.TickFeel(StopFeel.StampHold + StopFeel.StampFade); Assert.IsNull(sh.StampShown, "the stamp goes");
-        }
-
-        [Test] public void AMalfunction_StampsRed_ShakesThePanel_AndFlashesOnce()
-        {
-            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot); var sh = Open(c);
-            Assert.IsNull(sh.DoTake(slot));
-            Assert.AreEqual(StopFeel.Malfunction, sh.StampShown); Assert.Greater(sh.FlashShown, 0f);
-            sh.TickFeel(0.011f); Assert.AreNotEqual(Vector2.zero, sh.PanelOffset, "the panel jolts");
-            sh.TickFeel(1f); Assert.AreEqual(Vector2.zero, sh.PanelOffset); Assert.AreEqual(0f, sh.FlashShown);
         }
 
         [Test] public void AWeaponCard_NamesItsSlot_AndThePartItReplaces()
@@ -380,17 +319,10 @@ namespace Hardlight.Tests
             StringAssert.Contains("arm", text.ToLowerInvariant());
         }
 
-        [Test] public void ANetsightCard_StatesTheMalfunctionsCost()
-        {
-            StringAssert.Contains("1 in 3: surge, lose 25% armour", StopText.GoodCard(Stops.SupplyGood, 200, false));
-            StringAssert.Contains("1 in 3: surge, lose 25% armour", StopText.GoodCard(Stops.Slot3Good, 200, false));
-        }
-
         [Test] public void AnEmptyStall_SaysDaoHasNothing_AndOffersOnlyRepair()
         {
             var c = AtBazaar(); c.Progress.CarriedArmor = 40;
             foreach (var id in Stops.BazaarWeapons) if (!c.Owns(id)) c.Save.Owned.Add(new OwnedPart { Id = id });
-            c.Save.NetUnlocked[NetsightRules.Supply] = true; c.Save.HandOpen = CampaignSave.MaxHandOpen;
             Assert.AreEqual(0, c.StallStock().Length);
             var sh = Open(c);
             Assert.AreEqual(StopText.StallEmpty, sh.VowsLine.text); Assert.IsTrue(sh.VowsLine.gameObject.activeSelf);

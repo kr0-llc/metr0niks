@@ -8,11 +8,12 @@ namespace Hardlight.Runtime.Ui
     {
         public static string Convoy => Loc.T("sp.convoy");
         public static string Sabotage => Loc.T("sp.sabotage");
+        public static string Liberation => Loc.T("sp.liberation");   // GDD-D208: hold the zone through five waves (no boss to name)
         public static string DropIn => Loc.T("sp.dropin");
 
         /// The one-line job for the mission type (GDD: Convoy, Sabotage); an Uplink raid, or no op, names the boss it meets (TipText.BriefingFor):
-        /// never the word "boss" on screen (kr0).
-        public static string Job(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : TipText.BriefingFor(boss);
+        /// never the word "boss" on screen (kr0). A Liberation (GDD-D208) has no boss: its line is the zone.
+        public static string Job(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : k == StepKind.Liberation ? Liberation : TipText.BriefingFor(boss);
 
         /// The Uplink boss the next raid meets: the Warden when the raid's spec asks for it (GDD-D187: the Foundry Uplink, OpFlow.SpecFor) or
         /// with GDD-D133's switch on in the rules the raid builds with (the dev console's `bosses warden`); otherwise the Juggernaut.
@@ -28,6 +29,9 @@ namespace Hardlight.Runtime.Ui
         public static bool TwistShown(StepKind k) => k == StepKind.Uplink;
         /// ... and only when the plan drew one (no plan, or Twist.None: no card, no row; slice A review items 1 and 6).
         public static bool TwistShown(StepKind k, LevelPlan p) => TwistShown(k) && p != null && p.Twist != Twist.None;
+
+        /// GDD-D215: the condition card and row show only when the plan drew one (no plan, or Condition.None: no card, no row).
+        public static bool ConditionShown(LevelPlan p) => p != null && p.Condition != Condition.None;
 
         /// The contract card's header: "CONTRACT · +15 SCRAP" (the pay at the plan's alert, shared by every living mech).
         public static string ContractHead(RulesProfile rules, LevelPlan p) => p == null ? Loc.T("sp.contractnone") : Loc.T("sp.contracthead", LevelPlan.Pay(rules ?? RulesProfile.Default, p.Level));

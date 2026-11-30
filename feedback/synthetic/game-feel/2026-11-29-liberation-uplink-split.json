@@ -1,0 +1,307 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-29-liberation-uplink-split",
+  "date": "2026-11-29",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-29-liberation-uplink-split",
+    "mode": "plan",
+    "question": "Does the plan's Liberation (king of the hill, elites on waves 3 and 5), the Uplink raid without counted waves (splices call in groups), the op order Liberation then ? then Uplink, the one-line objective HUD (option A) and the wider, forgiving interactables make a fun, readable first op? Flag pacing, reward cadence and feedback gaps with numbers.",
+    "scope": [
+      "BOARD.md#liberation-uplink-split-and-the-simple-objective-hud-2026-11-29-plan",
+      "decisions/gdd-decisions.md",
+      "design/gdd.md"
+    ],
+    "budget": { "max_findings": 10 }
+  },
+  "inputs_read": [
+    { "path": "/tmp/claude-1000/-home-kr0-Developer-Metr0niks--claude-worktrees-eloquent-taussig-ae9351/f55f6605-2c69-4dc8-aeab-fe63f1b5dd0a/scratchpad/rag-arch.txt" },
+    { "path": "BOARD.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": ".claude/skills/game-feel/SKILL.md" },
+    { "path": "tools/schemas/README.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper. S5 interactables and the S4 one-line strip are sound. Liberation's fill is capped by the wave gate most of the run, so the hill barely matters and the capped bar under HOLD THE BLOCK misreads. A boss death in op 1 now replays Liberation too; Crackdown carried from Liberation toughens the first Uplink; hacking with wave 4 alive can stack on the boss. No zeros: concerns.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Liberation's fill is capped most of the run: the hill is held about 90 s of 5 to 8 min, leaving costs nothing",
+      "evidence": [
+        { "path": "BOARD.md", "line": 135, "quote": "Fill 0 to 100% in 90 s (all living mechs inside; share-scaled; paused when empty or a wave ground unit is inside; never drains)" },
+        { "path": "BOARD.md", "line": 135, "quote": "held at n x 20% until wave n's kill count clears, then 8 s breather" },
+        { "path": "BOARD.md", "line": 138, "quote": "fewer than 20% of seconds spent with nobody in the zone" }
+      ],
+      "recommendation": "Make the hold gate the wave, not only the reverse: wave n ends when its kill count is met AND its segment is full, so a team that chases kills outside the zone stalls the next wave. Or slow the fill so a segment takes about as long as its wave (18 s now vs 30 to 70 s waves). Sweep the share of seconds with the fill capped; target under 40%.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "waves 1 to 5 while the fill sits at n x 20%",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "I chased the drones 80 m out and the bar didn't care; why is this a hill?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": [
+          { "wave": 1, "alert1_units": 3, "segment_fill_s": 18, "est_wave_s": "25-35" },
+          { "wave": 2, "alert1_units": 6, "segment_fill_s": 18, "est_wave_s": "35-50" },
+          { "wave": 3, "alert1_units": 5, "segment_fill_s": 18, "est_wave_s": "40-60 (Elite)" },
+          { "wave": 4, "alert1_units": 9, "segment_fill_s": 18, "est_wave_s": "50-70 (3 groups, 6 s lulls)" },
+          { "wave": 5, "alert1_units": 10, "segment_fill_s": 18, "est_wave_s": "50-80 (Elite, sniper)" },
+          { "total": "fill needs 90 s of occupancy; run 5-8 min; zone presence matters ~20-30% of it" }
+        ],
+        "knobs": [
+          { "param": "wave end condition", "file": "unity/Assets/Hardlight/Sim/RaidLiberation.cs", "now": "kill count only (fill capped at n x 20%)", "try": "kill count AND segment n full" },
+          { "param": "Liberation fill time", "file": "unity/Assets/Hardlight/Sim/RaidLiberation.cs", "now": "90 s", "try": "150-200 s (30-40 s a segment) at alert 1, swept" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "A capped bar under HOLD THE BLOCK reads as broken: the line tells you to hold while holding does nothing",
+      "evidence": [
+        { "path": "BOARD.md", "line": 146, "quote": "Liberation: HOLD THE BLOCK / STATE IN THE ZONE over a 5-segment bar, Elite segments marked" },
+        { "path": "decisions/gdd-decisions.md", "line": 8, "quote": "Wave arrivals and Elites are announced by a 2 s toast under the strip, not a standing counter" }
+      ],
+      "recommendation": "Give the strip a third Liberation state: when the fill sits at the wave's cap, the line reads CLEAR THE WAVE (or BREAK WAVE n) and the segment edge shows a lock tick; it returns to HOLD THE BLOCK in the breather. With no k LEFT any more, pulse the segment as the last few get marked so the player knows the end is near. Add these states to HardlightObjectiveStripTests.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "fill reaches n x 20% while wave n is alive",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I'm standing in the circle and the bar stopped. Is it bugged?" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Liberation strip states", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "HOLD THE BLOCK / STATE IN THE ZONE", "try": "+ CLEAR THE WAVE while capped, lock tick on the segment" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "A first boss death now replays Liberation and the stop: about 10 to 17 min lost for a new pilot",
+      "evidence": [
+        { "path": "BOARD.md", "line": 144, "quote": "a loss at step 2 restarts at Liberation" },
+        { "path": "design/gdd.md", "line": 640, "quote": "losing a mission loses the op: it starts over from its first mission with a fresh Crackdown meter and full armour" },
+        { "path": "BOARD.md", "line": 145, "quote": "new-campaign run reaches the Uplink raid in under 15 min with no dead end" }
+      ],
+      "recommendation": "kr0 call: before, a First Light death cost one raid (6 to 9 min). Now the Juggernaut, the hardest beat of op 1, sits at the end, and dying to it replays Liberation (5 to 8 min) plus the stop. Options: (a) op 1 only, a lost Uplink restarts at the Uplink step with full armour; (b) keep the rule but cut the Liberation replay (a Sweep-like quick pass); (c) accept and soften the boss further at op 1. Default suggestion (a), the tutorial exception.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "op 1, step 3 (Uplink), wipe to the Juggernaut",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I died to the boss and now I have to hold that block all over again?" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "step": "Liberation", "min": "5-8" },
+          { "step": "Unknown stop", "min": "~1" },
+          { "step": "Uplink to boss death", "min": "5-8" },
+          { "replay_cost_before": "6-9 min (one raid)", "replay_cost_now": "11-17 min" }
+        ],
+        "knobs": [
+          { "param": "op 1 loss restart step", "file": "unity/Assets/Core/Campaign/Ops.cs", "now": "step 0 (Liberation)", "try": "the lost step for op 1 only" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Hack with wave 4's groups alive: leftovers plus the boss plus wave 5 can stack past First Light's cap of 4",
+      "evidence": [
+        { "path": "BOARD.md", "line": 139, "quote": "splice 3 wave 4's in three groups, 60 to 100 m from the splicer toward the next relay or terminal" },
+        { "path": "BOARD.md", "line": 141, "quote": "hack with 0 kills" },
+        { "path": "design/gdd.md", "line": 85, "quote": "at most 6 of its minor enemies (everything but its boss and the Juggernaut's enraged tick swarm) are alive at once, or 4 at First Light and round the Warden" }
+      ],
+      "recommendation": "At activation, drop splice-response groups not yet landed (as vault squads already are), and count living response units inside wave 5's minor cap (or let them leave like relay guards). Test: hack 2 s after splice 3 at alert 1, count minors alive at the Juggernaut's landing.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "splice 3 then a rushed hack, Juggernaut lands 8 s later",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I hacked it and the whole wave I left behind came in with the boss" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "source": "wave 4 response, alert 1", "units": 9 },
+          { "source": "wave 5 minors cap at First Light", "units": 4 },
+          { "source": "Crackdown full table from splice 3", "units": "up to tier cap" },
+          { "worst_case_minors_at_boss": "9 + 4 + patrols vs 4 intended" }
+        ],
+        "knobs": [
+          { "param": "response groups at activation", "file": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "now": "keep landing", "try": "cancel unlanded; live ones count in wave 5 cap" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Crackdown carried from Liberation makes op 1's Uplink tougher than the First Light it replaces",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 95, "quote": "It climbs only inside the op's missions: one point a second, two a second once wave 4 is clear" },
+        { "path": "design/gdd.md", "line": 106, "quote": "70% at tier 0, 80% at tier 1, 90% at tier 2, full from tier 3" },
+        { "path": "BOARD.md", "line": 135, "quote": "Crackdown x2 from wave 4's clear, 2 patrol units until wave 5 lands" }
+      ],
+      "recommendation": "Estimate: Liberation ends near 570 points (390 s + ~120 doubled + ~60 kill noise), already tier 1; the Uplink reaches tier 2 (1,050) about the boss. Minors land at 80 to 90% health instead of the 70% First Light was tuned on (+14% to +29% effective health), with patrols every 40 then 30 s. Sweep it; if the alert-1 extract rate falls, drop Liberation's x2 at alert 1 or halve op 1's base rate.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "op 1 Uplink raid, entering at tier 1",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "the second mission is way harder and I don't know why" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "point": "Liberation end (6.5 min)", "crackdown": "~570", "tier": 1, "minor_health": "80%" },
+          { "point": "Uplink splice 3 (~4 min in)", "crackdown": "~900", "tier": 1, "minor_health": "80%" },
+          { "point": "Uplink boss (~6.5 min in)", "crackdown": "~1,200-1,300", "tier": 2, "minor_health": "90%" },
+          { "point": "today's First Light boss", "crackdown": "~400-500", "tier": "0-1", "minor_health": "70-80%" }
+        ],
+        "knobs": [
+          { "param": "Liberation Crackdown x2 at alert 1", "file": "unity/Assets/Hardlight/Sim/RaidCrackdown.cs", "now": "x2 from wave 4 clear", "try": "x1 at alert 1" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "The Elite-on-wave-4 twist can put Elites on waves 3, 4 and 5 of the tutorial",
+      "evidence": [
+        { "path": "BOARD.md", "line": 135, "quote": "twist pool: Elite on wave 4 only." },
+        { "path": "decisions/gdd-decisions.md", "line": 11, "quote": "the twist pool is Elite on wave 4 only" },
+        { "path": "BOARD.md", "line": 138, "quote": "a first-time bot or playtester wins 4 of 5" }
+      ],
+      "recommendation": "No twist on op 1 step 1 (First Light): kr0's beat is Elites on 3 and 5 with wave 4 as the swell between. Keep the twist for Liberations at alert 2 and up. If Liberations always roll it, the escalation flattens to Elite, Elite, Elite.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "First Light Liberation, waves 3 to 5",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "three Elites back to back on my first mission" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "Liberation twist pool at op 1", "file": "unity/Assets/Core/Rules/MissionMods.cs", "now": "Elite on wave 4", "try": "empty at First Light" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "No feel beat claimed for LIBERATED, segment clears or contest; the bounty lands silently",
+      "evidence": [
+        { "path": "BOARD.md", "line": 136, "quote": "events `LibWave`, `LibContested`, `Liberated`" },
+        { "path": "BOARD.md", "line": 147, "quote": "new view for the Liberation zone ring `Runtime/MissionViews/LiberationZoneView.cs`" },
+        { "path": "BOARD.md", "line": 135, "quote": "100% + wave 5 cleared: LIBERATED, bounty 30 x alert scrap scale per living pilot, patrols stop, Extract prompt 6 s." }
+      ],
+      "recommendation": "The Player moment ('this is our block') needs a payoff and Liberation has no boss to supply one. Claim a juicer file for the three events: segment full (tick + ring pulse), LibContested (red pulse on the ring, State-red STATE IN THE ZONE, a one-shot warning tone), LIBERATED (a stamp, the zone ring flipping pink, the block's boards or lights turning Krew, a Krew line, +30 counting into scrap, then Extract). The bounty is ~25% of the mission's ~115 scrap: show it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 5 cleared at 100%",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "that was it? the prompt just popped up" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 0, "on_theme": 1, "fair": 2 },
+        "curve": [
+          { "source": "kill scrap, alert 1, waves 1-5 (half cubes)", "scrap": "~84" },
+          { "source": "bounty", "scrap": 30 },
+          { "source": "Liberation total, solo", "scrap": "~115-125 incl. patrols" }
+        ],
+        "knobs": [
+          { "param": "Liberation feel file", "file": "unity/Assets/Hardlight/Runtime/Feel/LiberationFx.cs", "now": "not claimed", "try": "juicer claim for LibWave, LibContested, Liberated" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "Waves from a new 120 degree side with a direction-free 2 s toast: the back-attack tell is missing",
+      "evidence": [
+        { "path": "BOARD.md", "line": 135, "quote": "waves land 60 to 100 m round the zone, each from another 120 degree sector, wave 1 in sight of it" },
+        { "path": "decisions/gdd-decisions.md", "line": 8, "quote": "no wave counter beside relay text, no kill count, no distance or direction in the strip" },
+        { "path": "BOARD.md", "line": 138, "quote": "no wave lands in sight of the pilot's back with no tell" }
+      ],
+      "recommendation": "Put the direction on the world, per D211: 2 to 3 s before a wave's first drop, light a State-red arc on the zone ring facing the landing sector and show an edge arrow if it is off screen. The toast stays wordy; the ring says where. This also makes the King-of-the-Hill read: you turn to face the side they come from.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "each wave's first drop in Liberation",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I got shot from behind by a wave I never saw land" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "incoming sector tell", "file": "unity/Assets/Hardlight/Runtime/MissionViews/LiberationZoneView.cs", "now": "none", "try": "red ring arc + edge arrow 2.5 s before first drop" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Op 1 teaches in a lump: Liberation has no E-hold or side reward, the Uplink adds four new things at once",
+      "evidence": [
+        { "path": "BOARD.md", "line": 135, "quote": "Vaults sealed, no relays or terminal" },
+        { "path": "BOARD.md", "line": 145, "quote": "game-feel reads each step as adding one new thing" },
+        { "path": "BOARD.md", "line": 152, "quote": "walk up, hold, done: it never fights you, and the lock-in clunk feels like a win." }
+      ],
+      "recommendation": "Liberation gives the player nothing to hold and nothing optional to chase; the new S5 hold feel first shows up in step 3 alongside relays, vaults, the hack and the boss. Open one vault in First Light's Liberation (the band-2 one, near the zone) so the hold, its CRACKED beat and the greed-versus-hill choice debut there; vaults then return in the Uplink as known. Op 1's stop: prefer Chapel only (free repair plus a vow is the one new thing); the Bazaar's 88 to 384 goods mostly sit out of reach of a ~150 scrap bank.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "op 1: Liberation, stop, Uplink",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "the first mission was just shooting; the second threw everything at me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "step": "Liberation", "new": "zone hold, Elite crate" },
+          { "step": "stop", "new": "Chapel vows or Bazaar (goods 88-384, bank ~140-160)" },
+          { "step": "Uplink", "new": "relays, splice responses, vaults, hack, Juggernaut, zone charge" }
+        ],
+        "knobs": [
+          { "param": "vaults in First Light's Liberation", "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "now": "all sealed", "try": "band-2 vault open" },
+          { "param": "op 1 stop pool", "file": "unity/Assets/Core/Campaign/Stops.cs", "now": "Chapel or Night Bazaar", "try": "Chapel" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "SPLICED lands and the State answers at once: give cause and effect a beat between",
+      "evidence": [
+        { "path": "BOARD.md", "line": 150, "quote": "done: 0.08 s flash, 1.5 degree lens punch, SPLICED / CRACKED / HACKED stamp, lock-in clunk, shake 0.3 (caps hold)." },
+        { "path": "BOARD.md", "line": 142, "quote": "every splice kicks the hornet's nest" },
+        { "path": "design/gdd.md", "line": 62, "quote": "enemies drop from the sky one every 1.5 s" }
+      ],
+      "recommendation": "S5's beats are well sized (onset under 50 ms, punch small, caps kept). Let the win land first: hold the response's first drop 1.5 to 2 s after SPLICED, with a short Krew bark ('They heard that') and drop streaks in the sky toward the next relay, so the splice reads as a choice with a cost. Pitch the 25% clicks per relay (1st, 2nd, 3rd higher) to avoid the same sound eight times a raid.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "splice completion into its response drop",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "the stamp and the enemies hit at once; I didn't notice I'd caused them" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "splice response first-drop delay", "file": "unity/Assets/Hardlight/Sim/RaidRelays.cs", "now": "at splice", "try": "1.5-2 s after" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "No capture, play log or sweep: every finding is on_paper; build mode needs the verifier's evidence (Liberation fill-capped share, op 1 Crackdown trace, splice-3 rush).",
+    "The Liberation zone cell itself (city-planner picks it): sight lines, cover inside 25 m, height band.",
+    "Co-op: share-scaled fill with one pilot chasing; bounty per living pilot vs a downed partner.",
+    "Foundry and climb Uplink raids under D209 (splice response placement on the Foundry map).",
+    "HUD option B and C compared in captures; the 520 px strip against the boss bar at 21:9.",
+    "Exploits (zone leaving to stall, kept progress through floors): exploit-hunter's brief.",
+    "Lore and naming of 'Liberation' and First Light: narrative-consistency's brief.",
+    "RAG queries not run (no Bash): lore:ask 'liberation broadcast', art:find 'zone ring' for a zone-flip visual."
+  ]
+}

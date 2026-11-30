@@ -1,0 +1,258 @@
+{
+ "persona": "anomaly",
+ "request_id": "2026-11-30-anomaly",
+ "date": "2026-11-30",
+ "runs_read": [
+  "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+  "art/hardlight/playtest/2026-11-30-anomaly/coop-start-drops.log",
+  "art/hardlight/playtest/2026-11-30-anomaly/garage-camera-markers-solo.jpg",
+  "art/hardlight/playtest/2026-11-30-anomaly/garage-camera-markers-coop-guest.jpg"
+ ],
+ "other_inputs_read": [
+  "feedback/synthetic/qa/plans/2026-11-30-op1-break.md",
+  "design/prototypes/hardlight.md",
+  "decisions/gdd-decisions.md",
+  "unity/Assets/Hardlight/Net/NetClient.cs",
+  "unity/Assets/Hardlight/Runtime/MissionViews/LiberationZoneView.cs",
+  "unity/Assets/Hardlight/Sim/RaidExtract.cs",
+  "unity/Assets/Core/Campaign/Campaign.cs",
+  "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "concerns",
+  "basis": "played"
+ },
+ "summary": "Play pass on main efd16269a and 1b4684f44 (S6): Editor eval for solo, two dev builds on Xephyr for co-op, no autopilot. Op 1 flow, codes, old saves, cameras and the tutorial hold up. Bugs: co-op guests drop at raid start (5 s host silence), a quit refills op 1 Uplink armour, a fast hack clogs wave 5, camera markers leak. Fun and clarity not scored (3).",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "oracle": "sequence",
+   "routes_to": "implementer",
+   "title": "Co-op guest drops with HostLeft at the raid start when the host's raid build blocks about 5 s",
+   "repro": [
+    "feedback/synthetic/qa/repro/2026-11-30-QA-1.json",
+    "Two dev builds, LAN loopback, fresh campaigns (room plays First Light), Xephyr, loaded kr0-linux.",
+    "Guest: HLNET in the lobby, then HLNET note HostLeft about 16 s after the host's countdown; the host plays on alone. 5 of 7 starts; 2 held."
+   ],
+   "expected": "Both pilots enter the raid; a slow raid build delays the start, it does not end the room.",
+   "actual": "NetClient ends the room after 5 s with no host message; the synchronous raid build takes about 4.6 s in the Editor, longer on a busy or slower machine (web).",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/coop-start-drops.log",
+     "quote": "guest: HLNET note HostLeft"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Net/NetClient.cs",
+     "quote": "if (sentHello && now - LastRecv > Cfg.HostSilence) { Say(NetErr.HostLeft); End(NetErr.HostLeft); T.Shutdown(); }   // no host message for 5 s",
+     "line": 74
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+     "quote": "Editor timing of `liberation 7` and `level 1`: 4602 to 4642 ms each (HlDev.Run under a Stopwatch)"
+    }
+   ]
+  },
+  {
+   "id": "QA-2",
+   "severity": "medium",
+   "oracle": "exploit",
+   "routes_to": "kr0",
+   "title": "Abandoning op 1's Uplink at the drop is a free full repair (35 to 100 armour) for one death",
+   "repro": [
+    "feedback/synthetic/qa/repro/2026-11-30-QA-2.json",
+    "Clean campaign: First Light won at 35 of 100 armour, no repair at the Bazaar, CONTINUE, ABANDON MISSION at tick 15, RESUME.",
+    "The Uplink restarts at step 2 with 100 of 100, run + 1, meter 0."
+   ],
+   "expected": "A quit should not be cheaper than the ? stop's repair (GDD: armour carries with no floor).",
+   "actual": "GF-3's full-armour restart (GDD-D210) refills armour on any lost or quit op 1 Uplink. Brief: feedback/synthetic/exploit-hunter/briefs/2026-11-30-op1-uplink-quit-repair.yaml.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+     "quote": "phase=Report bank=48 inRaid=False op=1 step=2 run=5 crack=0 armor=100/100 ckpt=0 stopDone=0 ..."
+    },
+    {
+     "path": "unity/Assets/Core/Campaign/Campaign.cs",
+     "quote": "p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();",
+     "line": 830
+    }
+   ]
+  },
+  {
+   "id": "QA-3",
+   "severity": "medium",
+   "oracle": "exploit",
+   "routes_to": "architect",
+   "title": "A fast hack leaves far leftovers in wave 5's minor cap, so wave 5's groups never land",
+   "repro": [
+    "feedback/synthetic/qa/repro/2026-11-30-QA-3.json",
+    "Level-1 Uplink, seed 7, god on, splice all at the drop, hack without fighting.",
+    "9 units of waves 1 to 4 alive 600 m away fill the cap of 4; wave 5's queue stays 8 through the boss and the whole charge."
+   ],
+   "expected": "Wave 5's first group lands 3 s after the Juggernaut (GDD The mission, wave 5).",
+   "actual": "Wave5Minors counts every living unit with no owner, near or far. Brief: feedback/synthetic/exploit-hunter/briefs/2026-11-30-wave5-cap-clog.yaml.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+     "quote": "t=8428 ph=Choose w=5 cap=4 w5minors=5 q=8  <- wave 5's 8 queued units never landed"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Sim/RaidExtract.cs",
+     "quote": "foreach (var e in Enemies) if (e.Alive && e.Id != ChargeBossId && e.Kind != EnemyKind.Boss && e.Owner == 0) n++;",
+     "line": 339
+    }
+   ]
+  },
+  {
+   "id": "QA-4",
+   "severity": "low",
+   "oracle": "sequence",
+   "routes_to": "juicer",
+   "title": "Liberation camera markers stay drawn over the garage after an abandoned raid or a co-op HostLeft",
+   "repro": [
+    "feedback/synthetic/qa/repro/2026-11-30-QA-4.json",
+    "Solo: First Light, ABANDON MISSION, report, garage: three CAMERA nn M markers by the mech.",
+    "Co-op: the guest that dropped with HostLeft shows the same markers on its garage."
+   ],
+   "expected": "Raid markers only during the raid.",
+   "actual": "LiberationZoneView keys on raid.State == Playing; an abandoned raid keeps State Playing (HlGame.Abandon ends the game side only).",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/garage-camera-markers-solo.jpg",
+     "quote": "Garage after an abandoned First Light: three red CAMERA 96 M / 121 M / 83 M markers on the stage"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Runtime/MissionViews/LiberationZoneView.cs",
+     "quote": "bool live = raid.State == RaidState.Playing && i < cs.Count;",
+     "line": 240
+    }
+   ]
+  },
+  {
+   "id": "QA-5",
+   "severity": "low",
+   "oracle": "sequence",
+   "routes_to": "implementer",
+   "title": "`freshsave` makes an already-trained campaign: First Light never runs the tutorial",
+   "repro": [
+    "feedback/synthetic/qa/repro/2026-11-30-QA-5.json",
+    "Console `freshsave`, START First Light: trained=True, no MOVE beat. Title NEW CAMPAIGN path: trained=False, beats run."
+   ],
+   "expected": "A fresh console save plays like the title's NEW CAMPAIGN (StartNewCampaign's comment says so), so QA can test the tutorial.",
+   "actual": "FreshSave calls NewCampaign, which keeps CampaignSave's default Opening.All, and All now includes Trained.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+     "quote": "freshsave; PickOp(1): phase=Raid trained=True op=1 step=0 run=1 ... raid kind=Liberation tutOn=False stage=Off"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs",
+     "quote": "NewCampaign(); ShowGarage();",
+     "line": 45
+    }
+   ]
+  },
+  {
+   "id": "QA-6",
+   "severity": "low",
+   "oracle": "sequence",
+   "routes_to": "implementer",
+   "title": "A guest rejoining a co-op Liberation mid-raid drops again (Dropped twice, then ended)",
+   "repro": [
+    "feedback/synthetic/qa/repro/2026-11-30-QA-6.json",
+    "Co-op First Light, host god on and wave 5, guest killed at about tick 1300, relaunched with the same profile inside 60 s.",
+    "1 of 1 tries; the same slow machine as QA-1."
+   ],
+   "expected": "The guest rebuilds from tick 0 and plays on (as on 2026-11-22's Convoy run).",
+   "actual": "Host: PilotRejoined then PilotLeft; guest: Dropped, Dropped, ended Dropped.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/coop-start-drops.log",
+     "quote": "guest rejoin: HLNET ended Dropped"
+    }
+   ]
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Liberation, bar full with cameras up",
+   "what": "The first Crackdown patrol landed about 160 s after wave 5 ended with all three cameras standing (meter from 55 to 300 at x2), so a camera left up costs nothing for over 2 minutes; D214 (4) reads as if patrols keep landing.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+     "quote": "t=11571 alive=1 crack=383 (first patrol unit, about 163 s after wave 5 ended)"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Title after a relaunch",
+   "what": "With `persist on` in one session the next launch still shows only NEW CAMPAIGN (persist is a session switch): a desktop pilot who quits after the tutorial keeps the campaign only through the save code.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+     "quote": "the relaunched title shows NEW CAMPAIGN and the save code card, no CONTINUE (PersistCampaign is a session switch, off at launch)"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The tutorial's loss and skip rules hold: a quit in MOVE, a skip and a finished run each set Trained once, NEW CAMPAIGN clears it, and an old code keeps it.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-30-anomaly/solo-op1-flow.log",
+    "quote": "NEW CAMPAIGN over it: trained=False tutOn=True stage=Move"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "Co-op could not start on 5 of 7 tries on a busy machine: the guest left at the countdown.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-30-anomaly/coop-start-drops.log",
+    "quote": "host: HLNET countdown"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Do not count host silence while either side builds the raid (a loading message, or a longer silence window from Start until the first frame).",
+   "why": "Co-op guests drop at the raid start on slower machines.",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1",
+    "QA-6"
+   ]
+  },
+  {
+   "fix": "Pick what a lost or quit op 1 Uplink restores (carried armour, not full) and count only wave-5-relevant units in the minor cap.",
+   "why": "A quit is a free repair and a fast hack empties the boss fight.",
+   "routes_to": "kr0",
+   "refs": [
+    "QA-2",
+    "QA-3"
+   ]
+  },
+  {
+   "fix": "Hide mission views when the game leaves the raid phase, and make `freshsave` use StartNewCampaign.",
+   "why": "Markers leak onto the garage; QA cannot test the tutorial from the console.",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-4",
+    "QA-5"
+   ]
+  }
+ ],
+ "not_checked": [
+  "C-1/C-2 full co-op Liberation to LIBERATED (libcams is off in co-op and the pilots stood still): hashes matched at every logged tick (600 to 1800) including a dev wave 5 jump",
+  "C-3, C-6 and C-8 by running the campaign code and reading the sim, not by two pilots: room op, join and credit as designed; holds never stack; co-op never trains",
+  "N-1 and N-3's QUIT prompt by hand (the dev build's title and menus could not be clicked reliably under Xephyr)",
+  "L-1, L-2 Sweep of op 1, L-5 zone edges, Q-2 Chapel and Defector stop round trips (Bazaar only)",
+  "A clean full tutorial run by input (MOVE, JET AND DASH, SHOOT): the HEAVY and HOLD E beats were run after `tutorial beat 4`",
+  "Scripted light-gun fire never hit the tutorial walker (harness aim), so the x0.25 rule and a gun-kill replacement walker were not seen",
+  "Web build and cloud save (TDD-D53)"
+ ]
+}

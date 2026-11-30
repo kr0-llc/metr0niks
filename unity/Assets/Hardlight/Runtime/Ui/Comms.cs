@@ -28,8 +28,14 @@ namespace Hardlight.Runtime.Ui
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
+        ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
+        LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
+        LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
+        // GDD-D213: First Light's beats, Dz33, in story order (a later beat drops a waiting earlier one); each beat's line, its 30 s help line, the
+        // HEAVY Miss count and the last line. Words only from the lines file (placeholders marked proposed until kr0 accepts the lore-writer's)
+        TutMove, TutMoveHelp, TutJetDash, TutJetDashHelp, TutShoot, TutShootHelp, TutHeavy, TutHeavyMiss, TutHeavyHelp, TutBox, TutBoxHelp, TutDone,
     }
 
     public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }
@@ -136,12 +142,14 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
-                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
+                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.LowArmour: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
+                case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
+                case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
                 default: return KrewSpeaker.None;
             }
         }
@@ -289,7 +297,20 @@ namespace Hardlight.Runtime.Ui
         {
             switch (e.Type)
             {
-                case HlEv.ExtractOpen: return Once(CommsBeat.GetToUplink);
+                // GDD-D209: an Uplink raid lights its terminal locked at the drop: "get to the Uplink" would point at a door that refuses, so the
+                // beat waits; the lock's own line (RelaysLocked) speaks, and the splice that opens it says go (ResponseOpen or UplinkOpen)
+                case HlEv.ExtractOpen: return Raid != null && Raid.Responses && Raid.RelaysLocked ? CommsBeat.None : Once(CommsBeat.GetToUplink);
+                case HlEv.SpliceResponse:   // GF-10: a splice's response gets a Krew bark in the 1.75 s before its first drop (the drop's own roster, B -1, none)
+                    {
+                        if (e.B < 0) return CommsBeat.None;
+                        var rb = Hardlight.Runtime.Feel.ResponseFeel.Beat(e.A, Raid != null && !Raid.RelaysLocked);
+                        return rb == CommsBeat.None ? CommsBeat.None : Once(rb);
+                    }
+                case HlEv.LibCamBroken:   // GDD-D214 (S7 juice): a line on each camera down; the middle ones may repeat, the first and the last once
+                    {
+                        var lb = Hardlight.Runtime.Feel.LibCamFeel.Beat((int)e.V, Raid != null && Raid.LibCameras.Count > 0 ? Raid.LibCameras.Count : LibTune.Cameras);
+                        return lb == CommsBeat.LibCamNext ? lb : Once(lb);
+                    }
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
@@ -345,6 +366,7 @@ namespace Hardlight.Runtime.Ui
             if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m) && !r.RelaysLocked) return Once(CommsBeat.InReach);   // GDD-D167: never "Hold E" at a terminal that refuses
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
+            if (Hardlight.Runtime.LowArmour.Low(r, m) && !r.TutActive) return Once(CommsBeat.LowArmour);   // P2 (DP-2): the frame is about to go
             if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);
             return CommsBeat.None;
         }

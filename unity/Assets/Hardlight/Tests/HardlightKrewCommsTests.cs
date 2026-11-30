@@ -279,7 +279,7 @@ namespace Hardlight.Tests
             using (var hud = new Hud())
             {
                 hud.Tick(r);
-                Assert.IsNull(hud.H.WaveText, "no WAVE 4/4 once the point is lit");
+                { var w0 = hud.H.WaveText; Assert.IsTrue(w0 == null || !w0.StartsWith("WAVE"), "no WAVE 4/4 once the point is lit: " + w0); }
                 StringAssert.DoesNotContain("WAVE", NetsightView.Title(r));
                 for (int t = 0; t < 10 * BossStage.Hz; t++) { r.Step(BossStage.Frame(r)); r.Events.Clear(); if (t % 30 == 0) { hud.Tick(r); var w = hud.H.WaveText; Assert.IsTrue(w == null || !w.Contains("LEFT"), "approach: " + w); } }
                 BossStage.Activate(r);

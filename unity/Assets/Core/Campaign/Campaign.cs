@@ -11,7 +11,7 @@ namespace Metr0niks.Core
     {
         public CampaignSave Save;
         public readonly RulesProfile Rules;
-        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
+        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask; }   // GDD-D224: a cut vow is lost at load
 
         // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
         // armour, the Chapel repair price) and the solo raid read this; Rules stays the base the vows apply to.
@@ -97,11 +97,14 @@ namespace Metr0niks.Core
         // Refits happen only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op"): no frame, part, loadout or upgrade
         // change once an op has moved on from its start. An Unknown stop offers repair (the Chapel), never a refit. Every refit action below
         // (SetHand, Fit, Upgrade, UpgradeNet) answers RefitRefused (Dao's Buy and Sell answer DaoClosed under the same rule, GDD-D184 (2)) while this is false; a view reads CanRefit to grey its controls and
-        // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun:
-        // the garage is the only screen a pilot who died in First Light can reach, so it must still refit. Repair All of worn parts is
-        // upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
+        // shows RefitRefused. An op still at its first step (started, or lost and starting over: Step 0, nothing extracted) has not begun,
+        // so it refits. Repair All of worn parts is upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
         public const string RefitRefused = "no refits during an op: finish or leave it first (a Chapel offers repair)";
-        public bool CanRefit() => Save.OpState == null || !Save.OpState.InOp || Save.OpState.Step == 0;
+        public bool CanRefit()
+        {
+            var p = Save.OpState;
+            return p == null || !p.InOp || p.Step == 0;
+        }
 
         // Puts power 1, 4 or 5 in hand slot 0..2. A slot at or past HandOpen and a locked ability answer "locked"; Ping and id 2 are
         // refused ("no such slot or power"). A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
@@ -282,11 +285,12 @@ namespace Metr0niks.Core
         /// <summary>A mission's end (extract, death or quit, before the loss is applied): the meter the raid ended at (a co-op room's end meter
         /// for every pilot whose own op is the room's op, EX-2) becomes this op's meter, never lower than it was (EX-3), or the climb's for a climb raid (opId -1). A raid of
         /// another pilot's op, or one unstamped (0), touches neither. True when a meter was set.</summary>
-        public bool EndCrack(int opId, int end)
+        /// <param name="reset">GDD-D208 (EX-5/GF-5): a Liberation extracted LIBERATED (Raid.CrackdownResets): this op's meter goes back to 0, so the next mission starts fresh.</param>
+        public bool EndCrack(int opId, int end, bool reset = false)
         {
             end = Math.Max(0, Math.Min(CampaignSave.MaxCrack, end));
             var p = Save.OpState;
-            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = Math.Max(p.Crack, end); return true; }   // EX-3: never lowers this op's meter
+            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = reset ? 0 : Math.Max(p.Crack, end); return true; }   // EX-3: never lowers this op's meter, but a Liberation's extract resets it
             if (opId < 0) { Save.ClimbCrack = end; return true; }
             return false;
         }
@@ -625,7 +629,6 @@ namespace Metr0niks.Core
             var p = Save.OpState;
             Save.Vows |= 1 << id;
             p.MarkStopDone(p.Step);
-            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Vows.BankNow(id));
             ClampCarried();   // Glass and Quick Feet lower the max
             return null;
         }
@@ -646,8 +649,7 @@ namespace Metr0niks.Core
         public bool DefectorOpen { get { var p = Save.OpState; return CurrentStopFor(false) == StopType.Defector && !p.StopAnswered(p.Step); } }
         public int WipePrice() => Stops.WipePrice(Rules, AlertNow);
         public int PlansPrice() => Stops.PlansPrice(Rules, AlertNow);
-        // The Plans this Defector offers (Stops.Unit types, up to Stops.PlansCards, none already exposed); empty when not a Defector or every
-        // offerable type is exposed (8 with a Warden in the rules, 7 without).
+        // The Plans this Defector offers: always empty since GDD-D224 cut Stolen plans (Stops.PlansOffer).
         public int[] PlansOffer()
         {
             var p = Save.OpState;
@@ -725,10 +727,8 @@ namespace Metr0niks.Core
         public int MalfunctionLoss() => (int)Math.Floor(MaxArmorNow() * Stops.MalfunctionArmor + 0.5f);
 
         public string BuyAtStall(int slot) => BuyAtStall(slot, out _);
-        // Buys the good on stall card `slot` (0..2): pays StallPrice, owns it for good (SalvageRules.Apply) and fits it now. A weapon takes its
-        // slot (the part it replaces stays owned); Supply goes in the first empty open hand slot, else waits for the garage; the third slot
-        // opens holding an unlocked power not in the hand. A Netsight good that Stops.Malfunctions still installs, but burns MalfunctionLoss
-        // armour (never below 1), and the checkpoint keeps the lower armour. Null or why not.
+        // Buys the weapon on the stall's card: pays StallPrice, owns it for good (SalvageRules.Apply) and fits it now (the part it replaces stays
+        // owned). GDD-D224: one weapon a visit, so any buy already made at this stop (an older save's included) refuses another. Null or why not.
         public string BuyAtStall(int slot, out bool malfunction)
         {
             malfunction = false;
@@ -736,7 +736,7 @@ namespace Metr0niks.Core
             var stock = StallStock();
             if (slot < 0 || slot >= stock.Length) return "no such good";
             int good = stock[slot];
-            if (StallSold(good)) return "already bought";
+            if (StallSold(good) || Save.OpState.StallBought != 0) return "already bought";
             int item = Stops.GoodItem(good);
             if (!SalvageRules.InPool(SalvageRules.Pool(Save), item)) return "already owned";
             int price = StallPrice(good);
@@ -788,10 +788,10 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2; Tithe makes it 1), rounded up.
+        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2), rounded up.
         public int StallRepairPrice(int armour) { int per = StallArmourPerScrap; return armour <= 0 ? 0 : (armour + per - 1) / per; }
-        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, doubled in price (halved here) by the Tithe vow (kr0 2026-11-23: the Chapel is free, so Tithe's repair price moved to the stall).</summary>
-        public int StallArmourPerScrap => Math.Max(1, Stops.BazaarRepairPerScrap * Math.Max(1, VowedRules.RepairPerScrap) / 4);
+        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, always (GDD-D224: Tithe is cut).</summary>
+        public int StallArmourPerScrap => Stops.BazaarRepairPerScrap;
 
         // Repairs up to this much armour at the Night Bazaar (capped at the mech's max) and pays for it. Open before and after the choice.
         public string StallRepair(int armour)
@@ -814,7 +814,8 @@ namespace Metr0niks.Core
         // scrap and crate item are lost (never banked) and the op starts over from its first step with full armour, a new run (its stops draw
         // anew), no stop choices or stall buys, no Stolen plans and a fresh meter. Kept: the bank, parts, vows, Bazaar goods, unlocks, the paid
         // steps (a replay pays at Sweep rates, EX-1) and the collection. ownStep false (a guest's death in someone else's op) counts the death and
-        // moves nothing (EX-3).
+        // moves nothing (EX-3). Every mission of every op, op 1's Liberation and Uplink raid included: kr0 2026-11-30, "Losing a mission
+        // means you lose the OP run" (the GF-3 default that kept a lost op 1 Uplink raid at its step is gone).
         public void LoseOp(bool ownStep = true)
         {
             Save.InRaid = false; Save.Records.Deaths++;

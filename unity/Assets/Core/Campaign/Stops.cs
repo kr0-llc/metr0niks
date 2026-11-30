@@ -25,11 +25,11 @@ namespace Metr0niks.Core
         public const int PlansCrack = 1250;            // GDD-D158 (5): Stolen plans add this many points to this op's Crackdown meter at once (kr0 2026-11-21)
         public const int ExpungeCrack = 1000;          // GDD-D158 (6): Expunge records takes this many off this op's meter at once, never below 0
         public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price
-        public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each
+        public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each (GDD-D224: no longer stocked)
         public const int BazaarRepairPerScrap = 2;     // the stall repairs 1 scrap per 2 armour, Tithe or not
-        public const int StallGoods = 3;               // goods on the stall a visit, at most
-        public const int MalfunctionOneIn = 3;         // a Netsight good bought at the stall malfunctions 1 time in 3
-        public const float MalfunctionArmor = 0.25f;   // the surge burns 25% of max armour (never below 1)
+        public const int StallGoods = 1;               // GDD-D224 (kr0 2026-11-30): one weapon on the stall a visit (was 3)
+        public const int MalfunctionOneIn = 3;         // GDD-D224: the Malfunction rule is cut with the Netsight goods; dormant (Malfunctions is always false)
+        public const float MalfunctionArmor = 0.25f;   // dormant with it
 
         public const int TypeCount = 3;
         public const int ExposedTypes = 8;             // Police walker, Bulwark, Rooftop sniper, Riot Captain, Juggernaut, Riot drone, Tick drone, Warden (OpProgress.Exposed; one byte)
@@ -89,21 +89,9 @@ namespace Metr0niks.Core
         public static int PlansPrice(RulesProfile rules, int alert) => DealPrice(PlansScale, rules, alert);
         static int DealPrice(int scale, RulesProfile rules, int alert) => (int)Math.Floor(scale * LevelScale.Scrap(rules ?? RulesProfile.Default, Math.Max(1, alert)) + 0.5f);
 
-        // The Plans the Defector offers: up to PlansCards distinct unit types not yet exposed (the Warden only when wardenOn), fixed by the op
-        // seed, the run and the step (a death or a quit shows the same ones). Empty when every offerable type is exposed.
-        public static int[] PlansOffer(int opSeed, int run, int step, int exposed, bool wardenOn)
-        {
-            var open = new List<int>(ExposedTypes);
-            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0 && (wardenOn || u != (int)Unit.Warden) && (Collection.BulwarksOn || u != (int)Unit.Bulwark)) open.Add(u);   // GDD-D190: no Plan for a Bulwark while it is off
-            var rng = Stream(0xDEF3C7UL, opSeed, run, step, 0);
-            var pick = new List<int>(PlansCards);
-            while (pick.Count < PlansCards && open.Count > 0)
-            {
-                int i = rng.Range(0, open.Count);
-                pick.Add(open[i]); open.RemoveAt(i);
-            }
-            return pick.ToArray();
-        }
+        // GDD-D224 (kr0 2026-11-30): Stolen plans are cut. The Defector offers one deal, Expunge records, so the Plans offer is always empty
+        // (Campaign.TakePlans refuses every unit). The weak-point code in the sim stays dormant: nothing sets OpProgress.Exposed any more.
+        public static int[] PlansOffer(int opSeed, int run, int step, int exposed, bool wardenOn) => new int[0];
 
         // How many types the Plans can still expose in all: 8 with the Warden, 7 without; one fewer while Bulwarks are off (GDD-D190).
         public static int Offerable(bool wardenOn) => (wardenOn ? ExposedTypes : ExposedTypes - 1) - (Collection.BulwarksOn ? 0 : 1);
@@ -112,7 +100,7 @@ namespace Metr0niks.Core
         // the raid's Rng and the same raid rolls the same mobs.
         public static bool PlansRoll(int raidSeed, int enemyId) => Stream(0x91A25DUL, raidSeed, 0, 0, enemyId).Range(0, PlansOneIn) == 0;
 
-        // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall, up to StallGoods goods the pilot lacks, plus repair
+        // ---- the Night Bazaar (GDD-D153 (7), slice 3; GDD-D224): the stall, StallGoods (one) weapon the pilot lacks, plus repair
 
         // The goods by index (the order rides OpProgress.StallBought: never reorder). 0..6 the weapons, at BazaarMarkup x their garage price;
         // 7 Supply and 8 the third Netsight slot, at BazaarNetPrice each.
@@ -129,8 +117,8 @@ namespace Metr0niks.Core
         public static int GoodPrice(RulesProfile rules, int good) =>
             IsNetGood(good) ? BazaarNetPrice : good >= 0 && good < BazaarWeapons.Count ? BazaarMarkup * Parts.Price(Parts.Get(BazaarWeapons[good]), rules ?? RulesProfile.Default) : 0;
 
-        // The stall's goods this visit (good indexes, up to StallGoods): every good in an order shuffled by the op seed, the run and the step,
-        // keeping the ones the pilot lacks (SalvageRules.Pool) or bought here (bought, OpProgress.StallBought). A good bought here stays on its
+        // The stall's goods this visit (good indexes, up to StallGoods): every weapon in an order shuffled by the op seed, the run and the step
+        // (GDD-D224: Supply and the third slot are never stocked; the shuffle still runs over all nine so a weapon's place never moves), keeping the ones the pilot lacks (SalvageRules.Pool) or bought here (bought, OpProgress.StallBought). A good bought here stays on its
         // card, so the stock never shifts after a buy, and a death or a quit shows the same stall.
         public static int[] StallStock(CampaignSave save, int opSeed, int run, int step, int bought)
         {
@@ -143,19 +131,14 @@ namespace Metr0niks.Core
             foreach (int g in order)
             {
                 if (l.Count >= StallGoods) break;
+                if (IsNetGood(g)) continue;
                 if ((bought >> g & 1) != 0 || SalvageRules.InPool(pool, GoodItem(g))) l.Add(g);
             }
             return l.ToArray();
         }
 
-        // GDD-D153 (7): a Netsight good bought at this stop malfunctions 1 time in MalfunctionOneIn, fixed by the op seed, the run, the step and
-        // the good (so a quit does not dodge it). Weapons never do.
-        public static bool Malfunctions(int opSeed, int run, int step, int good)
-        {
-            if (!IsNetGood(good)) return false;
-            var rng = Stream(0x5A12F0UL, opSeed, run, step, good);
-            return rng.Range(0, MalfunctionOneIn) == 0;
-        }
+        // GDD-D224: the Malfunction rule is cut (it only ever touched the Netsight goods, which the stall no longer stocks): never.
+        public static bool Malfunctions(int opSeed, int run, int step, int good) => false;
 
         // A draw's own stream (never the raid's): the salt names the draw, then the op seed, the run count, the step and one more key.
         static SplitMix Stream(ulong salt, int opSeed, int run, int step, int key)

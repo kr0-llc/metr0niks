@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 namespace Hardlight.Runtime.Diag
 {
     // Settings > Display (Mac performance plan, kr0 2026-11-15): VSync and render scale. View-side, in PlayerPrefs like hl.camera and hl.tips.
-    // hl.vsync = 1 or 0 (default 1: vSyncCount 1; 0 = uncapped, as builds were before); hl.renderScale = 1, 0.75 or 0.5 (default 1), written
+    // hl.vsync = 1 or 0 (default 1: vSyncCount 1; 0 = uncapped, as builds were before); hl.renderScale = 1, 0.75 or 0.5 (default DefaultScaleFor), written
     // to the active URP asset's renderScale. In the Editor the asset's own value is put back on exit, so the asset file never dirties.
     // -hlpreflight forces VSync off (ForceVSyncOff), so preflight frame times stay comparable with the pinned budgets.
     public static class DisplaySettings
@@ -19,7 +19,16 @@ namespace Hardlight.Runtime.Diag
         /// Set by the preflight probe before the first Apply: VSync stays off whatever the setting says.
         public static bool ForceVSyncOff;
 
-        static float DefaultScale => Application.platform == RuntimePlatform.WebGLPlayer && Screen.height > 1200 ? 0.75f : 1f;
+        static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
+        static float DefaultScale => DefaultScaleFor(Web, Screen.height);
+
+        /// The render scale a player gets before they pick one (the saved setting always wins). Desktop: 1. Web (slice5-webperf, report
+        /// 99c53e7c: an M3 Pro laptop ran an Undercity night raid at 16 fps and kr0 found 50% much better): 0.5 on a high-DPI canvas
+        /// (screenHeight over 1200 device pixels: a retina laptop's browser window), else 0.75.
+        public static float DefaultScaleFor(bool web, int screenHeight) => !web ? 1f : screenHeight > 1200 ? 0.5f : 0.75f;
+
+        /// The render distance before the player picks one: 100% on desktop, 75% (260 m) on the web, where every draw call is dear.
+        public static float DefaultDistanceFor(bool web) => web ? Distances[1] : Distances[0];
 
         public static bool VSync
         {
@@ -35,7 +44,7 @@ namespace Hardlight.Runtime.Diag
 
         public static float RenderDistance
         {
-            get => SnapDistance(PlayerPrefs.GetFloat(DistKey, Distances[0]));
+            get => SnapDistance(PlayerPrefs.GetFloat(DistKey, DefaultDistanceFor(Web)));
             set { PlayerPrefs.SetFloat(DistKey, SnapDistance(value)); PlayerPrefs.Save(); Apply(); }
         }
 

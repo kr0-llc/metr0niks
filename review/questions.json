@@ -18,7 +18,9 @@
       ],
       "from": "architect (Convoy fun rounds, round 2)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): Over the truck. In the GDD Convoy text and the backlog row Make solo Convoy winnable."
     },
     {
       "id": "q-convoy-hazard-mechs",
@@ -36,7 +38,9 @@
       ],
       "from": "architect (Convoy fun rounds, round 2)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): As planned: light damage on mechs. In the GDD (Convoy, Shootable hazards)."
     },
     {
       "id": "q-convoy-spawn-doors",
@@ -53,7 +57,9 @@
       ],
       "from": "architect (Convoy fun rounds, round 2)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): Doors and hatches only. GDD Convoy bullet Spawn doors; Convoy work stays parked."
     },
     {
       "id": "q-convoy-weigh-door",
@@ -71,7 +77,9 @@
       ],
       "from": "architect (Convoy fun rounds, round 2)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): Yes, next round, with two terminals. GDD Route tagged Planned (D195); Convoy work stays parked."
     },
     {
       "id": "q-foundry-industrial-huge",
@@ -2948,7 +2956,9 @@
       ],
       "from": "gdd-keeper (via the Foundry worker)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): Dropped the Convoy In progress and Sabotage Planned tags; the GDD keeps only what plays on main."
     },
     {
       "id": "q-gdd-sabotage-as-built",
@@ -2965,7 +2975,9 @@
       ],
       "from": "gdd-keeper (via the Foundry worker)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): No, kept short; nothing new written."
     },
     {
       "id": "q-backlog-slum-spike",
@@ -2981,7 +2993,9 @@
       ],
       "from": "gdd-keeper (via the Foundry worker)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): Dropped the row from design/backlog.md."
     },
     {
       "id": "q-gdd-intro-date",
@@ -2997,7 +3011,9 @@
       ],
       "from": "gdd-keeper (via the Foundry worker)",
       "added": "2026-11-23",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): Follow the Updated line: the separate date is gone from the GDD intro."
     },
     {
       "id": "q-gdd-first-light-after-op2",
@@ -3013,7 +3029,62 @@
       ],
       "from": "gdd-keeper (via the Foundry worker)",
       "added": "2026-11-23",
+      "status": "answered",
+      "answered": "2026-11-29",
+      "answer": "kr0 (Review Desk 2026-11-29): First Light is the first mission a pilot ever goes on: a tutorial, mission 1 of the Undercity, same insertion point each time. GDD Terms, Glossary and Campaign rewritten."
+    },
+    {
+      "id": "q-unknown-stop-powers-pruned",
+      "kind": "question",
+      "title": "? stops pruned to four powers",
+      "ask": "You said: prune the ? powers, keep only powerful game-changing ones. Kept: Chapel (free repair + one vow of two: Glass = armour x0.75 and the heavy charges in 4.5 s; Still Water = faster heat drain and shorter overheat lock), Night Bazaar stall (repair + ONE weapon you don't own a visit, at 2x price, fitted on the spot; was up to 3), Meet the Defector (Expunge records: 1,000 off the op's Crackdown). Cut: Gardener, Hunted, Overdrive, Iron, Quick Feet, Tithe, Bell, Swarm, the Bazaar's Supply and third Netsight slot, Stolen plans. Keep these four? Also: the eight cut vow cards and the Stolen plans lore in the Collection: hide them or show them as retired?",
+      "options": [
+        "Keep the four",
+        "Swap some (say which)",
+        "Cut a stop type too"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "BOARD.md"
+      ],
+      "from": "District 1 polish thread",
+      "added": "2026-11-30",
       "status": "open"
+    },
+    {
+      "id": "q-breaker-item-mesh-brief",
+      "kind": "question",
+      "title": "Breaker item meshes: confirm the modeler brief's budgets, and drop the Bunker-buster?",
+      "ask": "The modeling brief for the Breaker's items is ready to send to a 3D modeler: https://claude.ai/artifact/R9Z2zJLLENFF6GbWv4fBkq (P1 the starter parts, then the kept concepts, then the drafts; the base Breaker retopo is in it too). Two calls: (1) triangle budgets: arm weapon 4,000 to 6,000, shoulder/core/reactor 2,000 to 3,500, a pair of legs 6,000 to 8,000, whole Breaker with stock items under 40,000. (2) You asked to drop the Bunker-buster on the parts sheet; it is still sold in the garage and at the Night Bazaar. Remove it from the game? The brief leaves it out either way.",
+      "options": [
+        "Budgets OK, remove the Bunker-buster",
+        "Budgets OK, keep the Bunker-buster for now",
+        "Change the budgets (note)"
+      ],
+      "links": [
+        "https://claude.ai/artifact/R9Z2zJLLENFF6GbWv4fBkq",
+        "art/specs/ASSET-087-breaker-items-r6.md",
+        "feedback/human/2026-11-21-breaker-parts-sheet-notes.md"
+      ],
+      "from": "thread Finish Breaker spec, garage, Crackdown tests",
+      "added": "2026-11-30",
+      "status": "open"
+    },
+    {
+      "id": "q-d1-polish-calls",
+      "kind": "question",
+      "title": "District 1 polish: small calls",
+      "ask": "(1) The pink 0 on the pink TO METR0NIKS button barely reads: keep, or a dark rim on the 0 on pink buttons? (2) Credits font is all caps (KR0, MUSHISLOVE, MY LOVE MHZ): keep, or a font with lowercase? (3) Collection still counts VOWS n OF 10 but only Glass and Still Water can be taken: show only the two? (4) At an Unknown stop the garage button reads REST STOP, a retired word: rename it? (5) The planned Relink spike (GDD-D162) is still a Night Bazaar good: keep it after the prune? (6) D221 says the mission line keeps KILL THE JUGGERNAUT but the screen says DROP THE JUGGERNAUT · THEN HOLD THE ZONE: fine as built?",
+      "links": [
+        "decisions/gdd-decisions.md",
+        "art/hardlight/playtest/2026-11-30-district1/garage-cta.jpg",
+        "art/hardlight/playtest/2026-11-30-district1/credits.jpg"
+      ],
+      "from": "District 1 polish thread (gdd-keeper, reviewers)",
+      "added": "2026-11-30",
+      "status": "open",
+      "answer": "kr0 2026-11-30: (1) yes, a dark rim on the pink 0 on pink buttons (built, \"push the rim\"); (2) no, credits stay all caps. (3) to (6) still open.",
+      "answered": "2026-11-30"
     }
   ]
 }

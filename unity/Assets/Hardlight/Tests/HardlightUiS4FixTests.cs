@@ -119,8 +119,14 @@ namespace Hardlight.Tests
                 hud.OnEvent(new HlEvent { Type = HlEv.WaveCleared, A = 1 });
                 Assert.IsTrue(hud.ClearedToastUp, "self-test: WAVE 1 CLEARED is up");
                 Assert.IsFalse(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp));
+                hud.Lane.Tick(1.0f);   // a second into WAVE 1 CLEARED
                 hud.OnEvent(new HlEvent { Type = HlEv.DashDenied, A = 0, B = 1, V = 0.5f });
+                Assert.AreEqual(1, hud.Lane.Waiting, "P2 (DP-14): the dash toast waits its turn in the centre lane");
+                Assert.IsTrue(hud.ClearedToastUp, "the dash toast never replaces WAVE 1 CLEARED: the breather waits for it alone");
+                Assert.IsFalse(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp));
+                hud.Lane.Tick(Hardlight.Runtime.Ui.ToastLane.ToastTime - 1.0f + 0.05f);   // the cleared toast ends while the dash toast is still fresh
                 Assert.IsTrue(hud.ToastUp, "the dash toast is up");
+                Assert.IsFalse(hud.ClearedToastUp, "a dash toast is not the cleared one");
                 Assert.IsTrue(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp), "the countdown still shows");
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
@@ -260,6 +266,46 @@ namespace Hardlight.Tests
                 Assert.That(pink.localEulerAngles.z, Is.InRange(30f, 85f), "a / from lower left to upper right");
                 Assert.Greater(ink.sizeDelta.y, pink.sizeDelta.y, "an ink edge under the pink bar");
                 Assert.Less(ink.GetSiblingIndex(), pink.GetSiblingIndex());
+            }
+            finally { Object.DestroyImmediate(cgo); }
+        }
+
+        // kr0 2026-11-30: the styled 0 gets a dark rim on a pink button only.
+        static SlashedZero StyledOnButton(Transform canvas, Color button)
+        {
+            var b = HlUi.Button(canvas, "", Vector2.zero, new Vector2(600, 90), button, () => { }, 64);
+            var t = Brand.Style(b.GetComponentInChildren<Text>(), PlayerWords.ToMetr0niks);
+            Canvas.ForceUpdateCanvases(); t.SetVerticesDirty(); Canvas.ForceUpdateCanvases();
+            return t.GetComponent<SlashedZero>();
+        }
+
+        [Test]
+        public void ThePinkZero_GetsADarkRim_OnAPinkButton()
+        {
+            var cgo = new GameObject("canvas", typeof(Canvas)); cgo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            try
+            {
+                var sz = StyledOnButton(cgo.transform, Hardlight.InkKit.Ink.Pink);
+                Assert.IsTrue(sz.OnPinkButton());
+                if (sz.Slashes == 0) Assert.Inconclusive("the canvas built no mesh in this batch run");
+                Assert.IsTrue(sz.Rimmed, "TO METR0NIKS: the 0 carries its ink rim");
+            }
+            finally { Object.DestroyImmediate(cgo); }
+        }
+
+        [Test]
+        public void ThePinkZero_HasNoRim_OffAPinkButton()
+        {
+            var cgo = new GameObject("canvas", typeof(Canvas)); cgo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            try
+            {
+                var sz = StyledOnButton(cgo.transform, HlUi.Dark);
+                Assert.IsFalse(sz.OnPinkButton());
+                if (sz.Slashes == 0) Assert.Inconclusive("the canvas built no mesh in this batch run");
+                Assert.IsFalse(sz.Rimmed, "a dark button: the 0 stays as it was");
+                var label = Brand.Style(HlUi.Label(cgo.transform, "", 60, HlUi.Paper, new Vector2(0, 200), new Vector2(600, 90), TextAnchor.MiddleLeft, true, 2f), Brand.WordmarkCaps);
+                Canvas.ForceUpdateCanvases(); label.SetVerticesDirty(); Canvas.ForceUpdateCanvases();
+                Assert.IsFalse(label.GetComponent<SlashedZero>().Rimmed, "a plain label: no rim");
             }
             finally { Object.DestroyImmediate(cgo); }
         }

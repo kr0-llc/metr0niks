@@ -276,12 +276,13 @@ namespace Hardlight.Runtime
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = op.IsOp ? OpPlan(op) : LevelPlan.For(seed, level);   // GDD-D185: an op mission rolls its own modifiers; the dev climb keeps its draw
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
-            if (op.IsOp) run.Spec = OpFlow.SpecFor(Campaign, op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
+            if (op.IsOp) run.Spec = OpFlow.SpecFor(Campaign, op, true);   // GDD-D213: solo, so a first First Light trains; op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
             var keptRules = run.Rules;   // GDD-D144 (Proposed): a solo raid plays under the vows this save holds, applied over the dev profile when one is set; GDD-D153 (8): then the Defector's deals; co-op starts are untouched
             run.Rules = SoloRaidRules(keptRules);
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
             run.Rules = keptRules;
             AfterOpStart(true);
+            if (run.Hud != null) run.Hud.ClearToast();   // GF-7
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
             title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
@@ -405,6 +406,7 @@ namespace Hardlight.Runtime
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
                 if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
+                TrainedTick();               // GDD-D213: the Trained bit once First Light's beats end, are skipped or the raid ends
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; RoomEdges(); run.InputMuted = IsPaused; }   // net play: the room's pause holds the frames (GDD-D139); my open menu on a running room mutes my mech
                 else { run.Paused = IsPaused; lastRoom = PauseState.Running; }

@@ -66,6 +66,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [unity/Assets/CircuitForms/Packs/SOURCES.md](unity/Assets/CircuitForms/Packs/SOURCES.md) | CircuitForms packs: source and licence (no redistribution; private repo only) |
 | [art/circuitforms/captures/](art/circuitforms/captures/) | CircuitForms game-view captures, one per look |
 | [unity/Assets/FrameMech/](unity/Assets/FrameMech/) | FrameMechPrototype scene (kr0 2026-11-06): the FRAME Project pack's mech, full control scheme, clip browser and five looks; `Editor/` builds `Scenes/FrameMechPrototype.unity` |
+| [unity/Assets/SailOut/](unity/Assets/SailOut/) | SailOut prototype (2026-11-29): `Editor/` builds `Scenes/SailOut.unity` from the packs |
+| [unity/Assets/SailOut/SOURCES.md](unity/Assets/SailOut/SOURCES.md) | SailOut packs (Neon City Bundle, Neon Ads, Flat Kit, FRAME): store ids, licence, how to restore them, which are not in git |
 | [unity/Assets/FrameMech/SOURCES.md](unity/Assets/FrameMech/SOURCES.md) | FRAME Project: source, licence (store EULA, private only), and how to restore the pack, which is not in git |
 | [unity/Assets/FrameMech/SKINS.md](unity/Assets/FrameMech/SKINS.md) | FrameMech skins (proposed): Breaker from Hardlight's crew palette plus five from the lore bible; colours, lore ids, how they are made |
 | [tools/frame-skins/](tools/frame-skins/README.md) | Generator for the FrameMech skin textures: colour-blocked plates with graffiti, stencils or ad decals; the plate island map |
@@ -217,6 +219,9 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-10-31-unity-multiplayer-prototype-plan.md](decisions/2026-10-31-unity-multiplayer-prototype-plan.md) | Unity multiplayer prototype plan |
 | [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the default (TDD-D26, Accepted, built through stage 6) |
 | [design/prototypes/README.md](design/prototypes/README.md) | Metr0niks prototypes: how specs relate to the GDD |
+| [design/prototypes/sailout.md](design/prototypes/sailout.md) | SailOut prototype spec: Neon City look, Flat Kit toon shading, FRAME mech, controls |
+| [design/sailout-neon-levels.md](design/sailout-neon-levels.md) | SailOut: three Undercity-style level plans from the Neon packs (proposed), with the kit-scale call |
+| [design/prototypes/sailout-tdd.md](design/prototypes/sailout-tdd.md) | SailOut technical design: assemblies, render swap, pack conversion |
 | [design/prototypes/hardlight.md](design/prototypes/hardlight.md) | Hardlight prototype spec: stack, scale, controls, dev tools |
 | [design/prototypes/hardlight-tdd.md](design/prototypes/hardlight-tdd.md) | Hardlight prototype TDD: assemblies, rules core, netcode, saves, tests |
 | [design/prototypes/metrolab.md](design/prototypes/metrolab.md) | Metro Lab prototype spec: the level picker (Hardlight's level, FrameMech sandbox, procedural city, Showcase Street), scale, keys, F2 knobs, presets |

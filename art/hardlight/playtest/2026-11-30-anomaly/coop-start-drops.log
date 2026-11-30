@@ -1,0 +1,85 @@
+== start attempt c1-fail2
+host: HLNET in the lobby as slot 0
+host: HLNET countdown
+host: HLNET note PilotLeft Guest
+host: HLNET state tick=600 hash=16136243653308079578 slot=0 mechs=2 x=60.5 z=202.0 wave=0 scrap=0 delay=4
+host: HLNET state tick=1200 hash=13944121141897123240 slot=0 mechs=2 x=60.5 z=202.0 wave=0 scrap=0 delay=4
+guest: HLNET note Dropped 
+guest: HLNET in the lobby as slot 1
+guest: HLNET note HostLeft 
+guest: HLNET ended HostLeft
+== start attempt c1-fail3
+host: HLNET in the lobby as slot 0
+host: HLNET countdown
+host: HLNET note PilotLeft Guest
+guest: HLNET note Dropped 
+guest: HLNET in the lobby as slot 1
+guest: HLNET note HostLeft 
+guest: HLNET ended HostLeft
+== start attempt c1-fail4
+host: HLNET in the lobby as slot 0
+host: HLNET countdown
+host: HLNET note PilotLeft Guest
+host: HLNET state tick=600 hash=14499677145227952611 slot=0 mechs=2 x=60.5 z=202.0 wave=0 scrap=0 delay=4
+guest: HLNET note Dropped 
+guest: HLNET in the lobby as slot 1
+guest: HLNET note HostLeft 
+== start attempt c1-fail5
+host: HLNET in the lobby as slot 0
+host: HLNET countdown
+host: HLNET note PilotLeft Guest
+guest: HLNET note Dropped 
+guest: HLNET in the lobby as slot 1
+guest: HLNET note HostLeft 
+guest: HLNET ended HostLeft
+== start attempt c1
+host: HLNET in the lobby as slot 0
+host: HLDEV lloook quaality low; look undeercity  off; look uchousing off;  look uckit off; look ucflloor offf -> error: unknown command 'lloook' (try: help)
+host: HLNET countdown
+host: HLNET state tick=600 hash=12975559233726994662 slot=0 mechs=2 x=60.5 z=202.0 wave=0 scrap=0 delay=12
+host: HLDEV wave 33 -> wave 5 (co-op: every pilot, on the next frame)
+host: HLNET state tick=1200 hash=17598390222836758516 slot=0 mechs=2 x=60.5 z=202.0 wave=5 scrap=0 delay=12
+host: HLDEV state {"tick":1263,"clock":21.05,"state":"Playing","phase":"Raid","level":1,"seed":814335205,"wave":5,"choosing":false,"queue":0,"enemies":{"alive":4,"off":0,
+host: HLDEV log state -> {"tick":1263,"clock":21.05,"state":"Playing","phase":"Raid","level":1,"seed":814335205,"wave":5,"choosing":false,"queue":0,"enemies":{"alive":4,"
+host: HLNET note PilotLeft Guest
+host: HLNET note PilotRejoined Guest
+host: HLNET state tick=1800 hash=2628638159503350225 slot=0 mechs=2 x=60.5 z=202.0 wave=5 scrap=0 delay=12
+host: HLNET note PilotLeft Guest
+host: HLNET note PilotRejoined Guest
+host: HLNET note PilotLeft Guest
+guest: HLNET note Dropped 
+guest: HLNET in the lobby as slot 1
+guest: HLNET state tick=600 hash=12975559233726994662 slot=1 mechs=2 x=60.5 z=209.0 wave=0 scrap=0 delay=12
+guest: HLNET state tick=1200 hash=17598390222836758516 slot=1 mechs=2 x=60.5 z=209.0 wave=5 scrap=0 delay=12
+guest rejoin: HLNET note Dropped 
+guest rejoin: HLNET note Dropped 
+guest rejoin: HLNET ended Dropped
+== timestamped attempt (c1-fail4)
+1796030468.203 HLNET in the lobby as slot 0
+1796030503.206 HLNET note Dropped 
+1796030513.206 HLNET in the lobby as slot 1
+1796030515.206 HLNET countdown
+1796030531.208 HLNET note HostLeft 
+1796030541.208 HLNET note PilotLeft Guest
+1796030608.212 HLNET state tick=600 hash=14499677145227952611 slot=0 mechs=2 x=60.5 z=202.0 wave=0 scrap=0 delay=4
+1796030742.221 HLNET in the lobby as slot 0
+1796030775.224 HLNET note Dropped 
+1796030785.224 HLNET in the lobby as slot 1
+1796030787.224 HLNET countdown
+1796030795.225 HLNET note HostLeft 
+1796030795.240 HLNET ended HostLeft
+1796030805.226 HLNET note PilotLeft Guest
+1796030840.228 HLNET in the lobby as slot 0
+1796030895.233 HLNET note Dropped 
+1796030905.233 HLNET in the lobby as slot 1
+1796030906.232 HLNET countdown
+1796030999.238 HLNET state tick=600 hash=12975559233726994662 slot=0 mechs=2 x=60.5 z=202.0 wave=0 scrap=0 delay=12
+1796031001.240 HLNET state tick=600 hash=12975559233726994662 slot=1 mechs=2 x=60.5 z=209.0 wave=0 scrap=0 delay=12
+1796031078.244 HLNET state tick=1200 hash=17598390222836758516 slot=0 mechs=2 x=60.5 z=202.0 wave=5 scrap=0 delay=12
+1796031080.245 HLNET state tick=1200 hash=17598390222836758516 slot=1 mechs=2 x=60.5 z=209.0 wave=5 scrap=0 delay=12
+1796031097.245 HLNET note PilotLeft Guest
+1796031152.260 HLNET note PilotRejoined Guest
+1796031155.263 HLNET state tick=1800 hash=2628638159503350225 slot=0 mechs=2 x=60.5 z=202.0 wave=5 scrap=0 delay=12
+1796031157.262 HLNET note PilotLeft Guest
+1796031166.265 HLNET note PilotRejoined Guest
+1796031172.265 HLNET note PilotLeft Guest

@@ -6,7 +6,8 @@ namespace Metr0niks.Core
     // whose type (Chapel, Night Bazaar, Meet the Defector: Stops.TypeAt) shows only on arrival. The Safehouse, the Bazaar stall as a known step and the
     // Salvage yard route steps are retired (D153: no known stops). A kind without its slice is not built (Ops.KindBuilt): an op whose route has one cannot
     // be started (kr0 2026-11-18, no stand-ins). The byte values ride the co-op Lobby message (NetHost.OpKind): renumbering is a protocol bump.
-    public enum StepKind : byte { Uplink, Strike, Convoy, Unknown, Hold }
+    // GDD-D210: Liberation (GDD-D208, hold a zone through 5 waves) is appended as 5, the first mission of the Undercity's op (First Light).
+    public enum StepKind : byte { Uplink, Strike, Convoy, Unknown, Hold, Liberation = 5 }
 
     // The four districts of the city map in story order, by op id (op n is district n; GDD-D172, LORE-D13). The Night Bazaar is an Unknown
     // stop, not a district.
@@ -36,12 +37,13 @@ namespace Metr0niks.Core
     // Op ids are 1..Count in story order, each unlocking the next; the save keeps done and unlocked ops as bitsets, op n at bit n - 1.
     public static class Ops
     {
+        // FirstLight is op 1's id, the Undercity's op (GDD-D210: First Light names its first mission, the Liberation, not the op).
         public const int FirstLight = 1, Count = 4;
         public const uint AllBits = (1u << Count) - 1u;
 
         public static readonly OpDef[] All =
         {
-            new OpDef { Id = 1, District = DistrictId.Undercity, Alert = 1, Route = new[] { StepKind.Uplink },
+            new OpDef { Id = 1, District = DistrictId.Undercity, Alert = 1, Route = new[] { StepKind.Liberation, StepKind.Unknown, StepKind.Uplink },   // GDD-D210: Liberation (the mission First Light), ?, the Uplink raid
                 Requires = new int[0], Boss = OpBoss.Juggernaut, Rule = DistrictRule.DeckSpans },
             new OpDef { Id = 2, District = DistrictId.FoundryBelt, Alert = 2,
                 Route = new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink },
@@ -85,9 +87,10 @@ namespace Metr0niks.Core
 
         // Which step kinds are built (kr0 2026-11-18, q-foundry-standin-pay: "dont have standins. continue until these are built"). Indexed by
         // StepKind. An op whose route holds an unbuilt kind is listed on the city map but cannot be started (Campaign.StartOp). Slice 4
-        // flipped Convoy, slice 5 Strike; the Unknown stop is built with its first type, the Chapel (GDD-D153 slice 1); Hold waits for the boss steps.
+        // flipped Convoy, slice 5 Strike; the Unknown stop is built with its first type, the Chapel (GDD-D153 slice 1); Hold waits for the boss steps;
+        // Liberation is built (GDD-D208 S1) and runs as op 1's first step (GDD-D210).
         static readonly bool[] Built = ShippedKinds();
-        static bool[] ShippedKinds() => new[] { true /*Uplink*/, true /*Strike: slice 5 (HardlightStrikeTests)*/, true /*Convoy: slice 4 (HardlightConvoyTests)*/, true /*Unknown: GDD-D153 slice 1*/, false /*Hold*/ };
+        static bool[] ShippedKinds() => new[] { true /*Uplink*/, true /*Strike: slice 5 (HardlightStrikeTests)*/, true /*Convoy: slice 4 (HardlightConvoyTests)*/, true /*Unknown: GDD-D153 slice 1*/, false /*Hold*/, true /*Liberation: GDD-D208 S1 (HardlightLiberationTests)*/ };
         public static bool KindBuilt(StepKind k) => (int)k < Built.Length && Built[(int)k];
         // Tests only (and the slices that land a kind): flip one kind, or put the tables (kinds and districts) back to what ships.
         public static void SetBuilt(StepKind k, bool built) => Built[(int)k] = built;

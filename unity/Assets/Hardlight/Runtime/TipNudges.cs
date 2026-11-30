@@ -16,6 +16,9 @@ namespace Hardlight.Runtime
         public bool TraceReady;   // Trace (R) is off cooldown and the meter covers it
         public bool CanCast;      // the meter covers at least one power in the hand
         public bool Beaming;      // the plasma cutter is burning (its heavy has no Heavy event)
+        public bool Training;     // GDD-D213 (5): First Light's beats run: the move, jump-dash, fire and heavy nudges stay quiet (the beats teach them)
+        public bool Quiet;        // P2 (GF-7): First Light from its beats to wave 1's first breather: no nudge starts (moments wait in their queue)
+        public float Bandwidth;   // P2 (DP-10): the local pilot's meter: the first time it reaches NetsightAt, the TAB line (once a device)
     }
 
     // Training nudges (GDD-D106, kr0 2026-11-13: "let the user explore features and if they haven't used them or there is a specific
@@ -38,6 +41,11 @@ namespace Hardlight.Runtime
         public const float HurtQuiet = 3f;           // no new tip this long after the pilot is hit
         public const float Gap = 4f;                 // between two tips
         public const float NudgeSeconds = 5f, MomentSeconds = 6f;
+        public const float NetsightAt = 40f;         // P2 (DP-10): Bandwidth this high for the first time: "Bandwidth ready. TAB opens Netsight" (a Blackout's cost)
+
+        /// P2 (GF-7): the nudges stay quiet in First Light from the drop to wave 1's first breather (the beats, the cameras, Dz33 and GET IN THE
+        /// ZONE own those seconds).
+        public static bool QuietFor(Raid r) => r != null && r.TutOn && r.Spec.Kind == RaidKind.Liberation && (r.TutActive || (r.TutFinished && r.LibWavesEnded < 1));
 
         static readonly string[] Names = { "move", "jumpdash", "fire", "heavy", "trace", "netsight", "netsightcast", "overheat", "elite", "crate", "boss", "zonecharge" };
         public static string IdName(TipId id) => Names[(int)id];
@@ -49,7 +57,7 @@ namespace Hardlight.Runtime
         readonly bool[] used = new bool[Count], triggered = new bool[Count], krew = new bool[Count];
         readonly Queue<TipId> moments = new Queue<TipId>(8);
         float idle, played, enemyT, quietT, bwT, mapT, hurtT, gapT, left, moved;
-        bool jetted, dashed, wasInMap, confirmed;
+        bool jetted, dashed, wasInMap, confirmed, bwDue;
         TipId? current;
 
         public bool Enabled = true, Hidden;
@@ -124,6 +132,7 @@ namespace Hardlight.Runtime
             if (hurtT > 0) hurtT -= dt;
             if (!current.HasValue && gapT > 0) gapT -= dt;
             if (v.InMap && !wasInMap) Use(TipId.Netsight);
+            if (!bwDue && v.Bandwidth >= NetsightAt && !used[(int)TipId.Netsight]) bwDue = true;   // DP-10: owed until shown or Netsight is opened
             wasInMap = v.InMap;
             if (v.Beaming) Use(TipId.Heavy);
             moved += v.Moved; if (moved >= MoveMetres) Use(TipId.Move);
@@ -136,14 +145,16 @@ namespace Hardlight.Runtime
             mapT = v.CanCast && v.InMap ? mapT + dt : 0f;
             // a nudge on screen whose moment has passed goes (the map closed under the cast nudge)
             if (current == TipId.NetsightCast && !v.InMap) End();
-            if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0) return;
+            if (v.Training && current.HasValue && Taught(current.Value)) End();   // GDD-D213 (5): a beat teaches it now
+            if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0 || v.Quiet) return;
+            if (bwDue && !v.InMap) { bwDue = false; if (!used[(int)TipId.Netsight] && !seen.Contains(IdName(TipId.Netsight))) { Show(TipId.Netsight, NudgeSeconds); return; } }   // DP-10: past the Krew's NetsightReady line too
             while (moments.Count > 0) { var mo = moments.Dequeue(); if (krew[(int)mo]) continue; Show(mo, MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
             // each branch falls through when its nudge is refused (seen or used), so a spent one never blocks the rest
-            if (idle >= IdleMove && Offer(TipId.Move)) { }
-            else if (enemyT >= FireAfter && Offer(TipId.Fire)) { }
-            else if (hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
-            else if (canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
+            if (!v.Training && idle >= IdleMove && Offer(TipId.Move)) { }
+            else if (!v.Training && enemyT >= FireAfter && Offer(TipId.Fire)) { }
+            else if (!v.Training && hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
+            else if (!v.Training && canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
             else if (quietT >= TraceAfter && Offer(TipId.Trace)) { }
             else if (bwT >= NetsightAfter && Offer(TipId.Netsight)) { }
         }
@@ -170,6 +181,9 @@ namespace Hardlight.Runtime
 
         /// H hides the tips for the rest of the raid.
         public void Hide() { Hidden = true; current = null; moments.Clear(); }
+
+        /// GDD-D213 (5): the nudges First Light's beats teach (quiet while they run).
+        public static bool Taught(TipId id) => id == TipId.Move || id == TipId.JumpDash || id == TipId.Fire || id == TipId.Heavy;
 
         // ---- internals
 

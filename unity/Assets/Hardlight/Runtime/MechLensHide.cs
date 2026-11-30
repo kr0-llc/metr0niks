@@ -12,7 +12,8 @@ namespace Hardlight.Runtime
     public sealed class MechLensHide
     {
         public const float HidePad = 1f, ShowPad = 1.6f;   // 1 m: the near plane (0.5) and a little; a lens 2 to 3 m over the head is a normal close chase and keeps the mech
-        public static bool On = true;   // A/B switch for a look check (eval); off draws the mech whatever the lens does, as before
+        public static bool On = true;
+        public const float FarSkip = 20f;   // A/B switch for a look check (eval); off draws the mech whatever the lens does, as before
 
         /// The rule (EditMode tested): hide while the lens is within HidePad of the body; once hidden, stay hidden until ShowPad clear.
         public static bool Want(Vector3 lens, Bounds body, bool hidden)
@@ -32,6 +33,8 @@ namespace Hardlight.Runtime
         {
             if (root != target) { Restore(); target = root; }
             if (root == null) return;
+            // slice5-webperf: a lens FarSkip metres from the mech's root cannot be near its body (a mech is at most about 9 m tall): skip the renderer scan
+            if (!Hidden && (lens - root.position).sqrMagnitude > FarSkip * FarSkip) return;
             scan.Clear();
             root.GetComponentsInChildren(false, scan);
             bool any = false; var body = new Bounds();

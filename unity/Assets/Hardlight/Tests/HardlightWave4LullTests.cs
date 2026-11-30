@@ -6,18 +6,32 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D155: wave 4 is a fixed roster that lands in three groups with a lull between; only the wave's own units hold it open; a pack calls
-    // at most twice a wave; Crackdown holds two patrol units before the Uplink lights. One rule per test.
+    // GDD-D155: wave 4 is a fixed roster that lands in three groups with a lull between; a pack calls at most twice a wave. GDD-D209 (S2): in an
+    // Uplink raid that roster is the third splice's response; Liberation keeps the counted waves and Crackdown's two patrol units before its wave 5.
+    // One rule per test.
     public class HardlightWave4LullTests
     {
         const int Hz = FixedClock.Hz;
+        static readonly int Delay = (int)System.Math.Round(RelayTune.RespDelay * Hz);
 
+        // Splices 1 and 2 done and their responses cleared away, then the third splice: wave 4's roster is due Delay later (the raid is left a tick before it).
         static Raid Wave4(int seed = HlTune.Seed)
         {
             var r = new Raid(seed, 1, true, seed, null, null, 1);
             r.Dev.God = true;
-            r.DevSpliceRelays(); r.DevJumpWave(4); r.Events.Clear();
+            Step(r, 2); r.DevSpliceRelay(0, 0); r.DevSpliceRelay(1, 0);
+            Step(r, Delay + 1); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
+            r.DevSpliceRelay(2, 0);
+            Step(r, Delay - 1); r.Events.Clear();
+            Assert.AreEqual(1, r.ResponsesPending, "wave 4's roster is due next tick");
             return r;
+        }
+
+        static int RosterSize(Raid r, int n)
+        {
+            WaveTable.Counts(r.Rules, n, r.LevelNo, r.Plan, out int drones, out int walkers, out int elites);
+            WaveTable.Roster(r.Rules, n, r.LevelNo, out int snipers, out int ticks, out int bulwarks);
+            return drones + walkers + elites + snipers + ticks + (HlRoster.BulwarksOn ? bulwarks : 0);   // no Crackdown extras below tier 6
         }
 
         static void Step(Raid r, int ticks, List<HlEvent> ev = null)
@@ -34,13 +48,14 @@ namespace Hardlight.Tests
             public readonly List<int> FirstLand = new List<int>(), Killed = new List<int>(), Left = new List<int>();
         }
 
-        // Plays wave 4 to its clear: each group is killed the tick it has fully landed.
+        // Plays wave 4's roster out: each group is killed the tick it has fully landed; it ends when nothing is left to land or alive.
         static Play PlayOut(Raid r)
         {
             var p = new Play(); var seen = new HashSet<int>(); List<EnemyKind> cur = null;
-            for (int t = 0; t < 600 * Hz && r.Phase == ExtractPhase.Waves; t++)
+            for (int t = 0; t < 600 * Hz && r.Phase == ExtractPhase.Approach; t++)
             {
                 Step(r, 1);
+                if (r.ResponsesPending == 0 && r.Unlanded == 0 && WaveAlive(r) == 0) break;
                 foreach (var e in r.Enemies)
                     if (Raid.isWaveUnit(e) && seen.Add(e.Id))
                     {
@@ -54,11 +69,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Wave4_LandsItsWholeRoster_InThreeGroups_InOrder()
+        public void TheThirdSplicesResponse_LandsWave4sWholeRoster_InThreeGroups_InOrder()
         {
             RaidFixtures.WithBulwarks(() => {   // GDD-D190: Bulwarks off in missions; the group order runs with the switch on
             var r = Wave4();
-            int total = r.Unlanded;
+            int total = RosterSize(r, 4);
             var p = PlayOut(r);
             Assert.AreEqual(3, p.Groups.Count, "three groups");
             int n = 0; foreach (var g in p.Groups) n += g.Count;
@@ -68,7 +83,8 @@ namespace Hardlight.Tests
             Assert.IsFalse(p.Groups[1].Contains(EnemyKind.Walker) || p.Groups[1].Contains(EnemyKind.Tick));
             Assert.IsTrue(p.Groups[1].Contains(EnemyKind.Bulwark) || p.Groups[1].Contains(EnemyKind.Sniper), "Bulwarks, snipers and the other drones second");
             foreach (var k in p.Groups[2]) Assert.AreEqual(EnemyKind.Tick, k, "the tick pack last");
-            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "wave 4's clear lights the point");
+            Assert.AreEqual(4, r.Wave);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "nothing waits on the roster: the terminal stays lit for the hack");
             });
         }
 
@@ -88,7 +104,8 @@ namespace Hardlight.Tests
         [Test]
         public void ACalledDrone_AndAResponseDrone_NeitherHoldWave4_NorGetMarked()
         {
-            var r = Wave4(); r.Dev.Freeze = true;
+            var r = Lib(4); r.Dev.Freeze = true;   // GDD-D209: counted waves are Liberation's
+            r.DevLibFill(4f / LibTune.Segments);    // its wave also needs segment 4 full
             r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
             var a = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X + 20, r.Mechs[0].Z); a.Called = true;
             var b = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X - 20, r.Mechs[0].Z); b.RespOf = 0;
@@ -98,7 +115,14 @@ namespace Hardlight.Tests
             Assert.IsFalse(a.Marked || b.Marked, "never marked as the wave's last");
             int cleared = 0; foreach (var e in ev) if (e.Type == HlEv.WaveCleared) cleared++;
             Assert.AreEqual(1, cleared, "wave 4 cleared with both still hunting");
-            Assert.AreEqual(0, HudText.Left(r));
+        }
+
+        static Raid Lib(int wave)
+        {
+            var r = new Raid(RaidSpec.Liberation(1), HlTune.Seed, 1);
+            r.Dev.God = true;
+            r.DevLibJump(wave); r.Events.Clear();
+            return r;
         }
 
         const float RoofX = 292, RoofZ = 80;
@@ -145,9 +169,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Crackdown_HoldsTwoPatrolUnits_UntilTheUplinkLights_ThenTheTable()
+        public void Crackdown_HoldsTwoPatrolUnits_InLiberationsWave4_ThenTheTableFromWave5()   // GDD-D208 (5); the Uplink runs the table from the drop (GDD-D209, HardlightUplinkResponseTests)
         {
-            var r = Wave4();
+            var r = Lib(4);
             r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
             var hold = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X + 30, r.Mechs[0].Z); hold.Hp = hold.MaxHp = 1e9f;   // a wave unit that keeps wave 4 open
             r.CrackdownNoise(HlTune.CrackTierAt(HlTune.CrackTableTop));   // GDD-D158: the table's top row (the meter has no top; past it only the stat scale grows)
@@ -157,13 +181,12 @@ namespace Hardlight.Tests
                 Step(r, Hz); hold.Alive = true;
                 int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) n++;
                 most = System.Math.Max(most, n);
-                Assert.AreEqual(ExtractPhase.Waves, r.Phase);
+                Assert.AreEqual(4, r.Wave);
             }
             Assert.Greater(most, 0, "patrols came");
             Assert.LessOrEqual(most, HlTune.CrackWaveCap);
-            hold.Alive = false; hold.Hp = 0;
-            Step(r, 3);
-            Assert.AreNotEqual(ExtractPhase.Waves, r.Phase, "the point is lit");
+            r.DevLibJump(5);
+            Assert.IsFalse(r.PreClimax, "wave 5 is the climax");
             most = 0;
             for (int s = 0; s < 120; s++)
             {
@@ -171,16 +194,16 @@ namespace Hardlight.Tests
                 int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) n++;
                 most = System.Math.Max(most, n);
             }
-            Assert.Greater(most, HlTune.CrackWaveCap, "the full table applies from the clear");
+            Assert.Greater(most, HlTune.CrackWaveCap, "the full table applies from wave 5");
         }
 
         [Test]
-        public void TheHudLeftCount_FallsToZeroAtTheClear_AndNeverRises()
+        public void TheHudLeftCount_ForTheResponse_FallsToZero_AndNeverRises()
         {
             var r = Wave4();
-            int start = HudText.Left(r);
-            Assert.AreEqual(r.Unlanded, start);
+            Assert.AreEqual(0, HudText.Left(r), "nothing before the response lands");
             var p = PlayOut(r);
+            Assert.AreEqual(RosterSize(r, 4), p.Left[0], "the whole roster when it starts");
             for (int i = 1; i < p.Left.Count; i++) Assert.LessOrEqual(p.Left[i], p.Left[i - 1], "never rises (tick " + i + ")");
             Assert.AreEqual(0, HudText.Left(r));
         }

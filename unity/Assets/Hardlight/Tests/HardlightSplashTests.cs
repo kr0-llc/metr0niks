@@ -129,7 +129,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheOpLine_MatchesTheArtPackagesWords()
         {
-            Assert.AreEqual(Seq("underpass").Op, DropSplash.OpLine(Step(1, 0)));
+            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", DropSplash.OpLine(Step(1, 0)), "GDD-D210: the underpass package still letters its Uplink words (OP 1 · FIRST LIGHT · UPLINK RAID) until its art round");
             Assert.AreEqual(Seq("smelter-row").Op, DropSplash.OpLine(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").Op, DropSplash.OpLine(Step(2, 2)));
         }
@@ -137,7 +137,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheDropButton_NamesTheMissionType()
         {
-            Assert.AreEqual(Seq("underpass").DropButton, SplashWords.DropButton(Step(1, 0)));
+            Assert.AreEqual("DROP IN · LIBERATION", SplashWords.DropButton(Step(1, 0)), "GDD-D210: First Light");
+            Assert.AreEqual(Seq("underpass").DropButton, SplashWords.DropButton(Step(1, 2)), "the Undercity's Uplink raid");
             Assert.AreEqual(Seq("smelter-row").DropButton, SplashWords.DropButton(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").DropButton, SplashWords.DropButton(Step(2, 2)));
             Assert.AreEqual("DROP IN", SplashWords.DropButton(OpStamp.None), "outside an op");
@@ -149,6 +150,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Seq("smelter-row").Job, SplashWords.Job(StepKind.Convoy));
             Assert.AreEqual(Seq("freight-yard").Job, SplashWords.Job(StepKind.Strike));
             Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line");
+            Assert.AreEqual(SplashWords.Liberation, SplashWords.Job(StepKind.Liberation), "GDD-D208: a Liberation names its zone, no boss");
         }
 
         // GDD-D185 (6): each card shows its modifier's name and its line; the contract's header carries the pay
@@ -158,7 +160,7 @@ namespace Hardlight.Tests
             var rules = RulesProfile.Default; var s = DropSplash.Create(null);
             try
             {
-                foreach (var c in LevelPlan.All) foreach (Condition cd in System.Enum.GetValues(typeof(Condition))) foreach (Twist t in MissionMods.Twists)   // Twist.None hides the card
+                foreach (var c in LevelPlan.All) foreach (Condition cd in MissionMods.Conditions) foreach (Twist t in MissionMods.Twists)   // Twist.None and Condition.None hide the card
                 {
                     var plan = new LevelPlan { Level = 3, Contract = c, Condition = cd, Twist = t };
                     s.Fill(Step(1, 0), 1, plan, BossKind.Juggernaut, rules);
@@ -180,11 +182,27 @@ namespace Hardlight.Tests
             var s = DropSplash.Create(null);
             try
             {
-                var plan = LevelPlan.For(3, 2);
-                s.Fill(Step(1, 0), 3, plan); Assert.IsTrue(s.TwistShown, "an Uplink raid");
+                var plan = new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.Reinforced, Twist = Twist.DeeperInsertion };   // GDD-D215: no roll draws one now; the view rule stays
+                s.Fill(Step(1, 2), 3, plan); Assert.IsTrue(s.TwistShown, "an Uplink raid");
+                s.Fill(Step(1, 0), 3, plan); Assert.IsFalse(s.TwistShown, "First Light, a Liberation, has no twist (GF-6)");
                 s.Fill(Step(2, 0), 3, plan); Assert.IsFalse(s.TwistShown, "a Convoy has no twist");
                 s.Fill(Step(2, 2), 3, plan); Assert.IsFalse(s.TwistShown, "a Sabotage has no twist");
                 s.Fill(OpStamp.None, 3, plan); Assert.IsTrue(s.TwistShown, "no op: the climb's Uplink raid");
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+        }
+
+        // GDD-D215 (kr0 2026-11-30): no condition and no twist for now: the splash shows neither card, never an empty one
+        [Test]
+        public void TheSplash_HidesTheConditionAndTwistCards_WhenThePlanHasNone()
+        {
+            var s = DropSplash.Create(null);
+            try
+            {
+                var none = new LevelPlan { Level = 2, Contract = Contract.WreckingCrew, Condition = Condition.None, Twist = Twist.None };
+                s.Fill(Step(1, 2), 3, none); Assert.IsFalse(s.ConditionShown, "no condition card"); Assert.IsFalse(s.TwistShown, "no twist card");
+                s.Fill(Step(1, 2), 3, new LevelPlan { Level = 2, Contract = Contract.WreckingCrew, Condition = Condition.HeatWave, Twist = Twist.None });
+                Assert.IsTrue(s.ConditionShown, "a drawn condition still shows its card");
             }
             finally { Object.DestroyImmediate(s.gameObject); }
         }
@@ -199,7 +217,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual("freight-yard", s.Picture.Scene.name, "Sabotage drops into the freight yard");
                 Assert.AreEqual("OP 2 · SABOTAGE", s.Level.text); Assert.AreEqual("FOUNDRY BELT", s.District.text);
                 Assert.AreEqual(SplashWords.Sabotage, s.Job.text); Assert.AreEqual("DROP IN · SABOTAGE", s.DropLabel.text);
-                Assert.IsNotEmpty(s.Twist.text); Assert.IsFalse(s.TwistShown, "Sabotage: no twist card");
+                Assert.IsFalse(s.TwistShown, "Sabotage: no twist card");
                 Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "nothing to click: it drops in by itself");
             }
             finally { Object.DestroyImmediate(s.gameObject); }
@@ -246,7 +264,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(StepKind.Uplink, foundry.Kind);
             Assert.AreEqual(BossKind.Warden, SplashWords.UplinkBoss(null, OpFlow.SpecFor(foundry)));
             StringAssert.Contains("Warden", SplashWords.Job(foundry.Kind, SplashWords.UplinkBoss(null, OpFlow.SpecFor(foundry))));
-            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(null, OpFlow.SpecFor(Step(1, 0))), "First Light: the Juggernaut");
+            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(null, OpFlow.SpecFor(Step(1, 2))), "the Undercity's Uplink raid: the Juggernaut");
         }
 
         [Test]

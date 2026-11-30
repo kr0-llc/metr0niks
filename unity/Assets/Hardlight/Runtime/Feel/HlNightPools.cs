@@ -21,7 +21,7 @@ namespace Hardlight.Runtime.Feel
         public const float MaxHeight = 13f;
 
         Mesh mesh; Material mat; MeshRenderer mr; MeshFilter mf;
-        HlDressing built; int builtCount = -1, builtLamps = -1, builtUc = -1; int builtSector = -1; System.Func<Camera> camSource; float level;
+        HlDressing built; bool builtSafe, builtWash; int builtLm = -1; int builtCount = -1, builtLamps = -1, builtUc = -1; int builtSector = -1; System.Func<Camera> camSource; float level;
         public int Quads { get; private set; }
         public float Level => level;
         public bool Shown => mr != null && mr.enabled;
@@ -103,13 +103,14 @@ namespace Hardlight.Runtime.Feel
         {
             if (mr == null) return;
             var d = level > 0.001f && source != null ? source() : null;
-            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || builtExtra != ExtraVersion || (lampSource != null && lampSource().Count != builtLamps))) Rebuild(d, gridSource != null ? gridSource() : null);
+            if (d != null && (d != built || d.Items.Count != builtCount || d.Uc.Count != builtUc || builtExtra != ExtraVersion || (lampSource != null && lampSource().Count != builtLamps) || builtSafe != LookProfile.UcSafeRed || builtWash != LookProfile.WashSrc || builtLm != UndercityLandmark.WetVersion)) Rebuild(d, gridSource != null ? gridSource() : null);
             mr.enabled = PoolsOn && d != null && Quads > 0;
             if (mr.enabled) mat.SetFloat("_Intensity", level);
             if (d != null && srcs.Count > 0) LayWet(false); else SetWetFlag(false);
         }
 
-        public struct Src { public Vector3 Foot; public float H, W; public Color C; public float Wt; }
+        /// Ad: 0, or 1 + the look of an Undercity ad screen (UndercityLandmark.WetSources): its colour follows the screen's picture and flares on each cut.
+        public struct Src { public Vector3 Foot; public float H, W; public Color C; public float Wt; public int Ad; }
         readonly List<Src> srcs = new List<Src>();
         /// S10 (Undercity ground dressing): extra wet-street sources (podium light strips, the red wash toward the hologram) appended to the built list; bump ExtraVersion after changing it.
         public static readonly List<Src> Extra = new List<Src>(); public static int ExtraVersion; int builtExtra = -1;
@@ -132,6 +133,8 @@ namespace Hardlight.Runtime.Feel
         /// Fade seconds of a source that enters or leaves the picked set, and the rank bonus a held source keeps (hysteresis: it must be clearly out-ranked to go).
         public const float FadeSecs = 0.3f, KeepBonus = 1.8f, BehindCut = -0.6f, BehindFull = 0.2f;
 
+        static readonly List<KeyValuePair<float, int>> candBuf = new List<KeyValuePair<float, int>>(64), lampBuf = new List<KeyValuePair<float, int>>(32);
+        static readonly System.Comparison<KeyValuePair<float, int>> ByKey = (x, y) => x.Key.CompareTo(y.Key);
         /// The most important (up to into.Length) sources around the focus (the mech's ground point; the lens only gives the facing, so a camera that
         /// rises or pulls back changes nothing): weight (face area) over squared distance, with a gentle front bias (a smooth ramp from BehindCut
         /// to BehindFull of the facing; fully behind is skipped), within WetReach. held (optional) marks sources already shown: they keep KeepBonus.
@@ -139,7 +142,7 @@ namespace Hardlight.Runtime.Feel
         public static int Nearest(IReadOnlyList<Src> src, Vector3 focus, Vector3 fwd, int[] into, bool[] held = null)
         {
             fwd.y = 0f; if (fwd.sqrMagnitude > 1e-4f) fwd.Normalize();
-            var cand = new List<KeyValuePair<float, int>>();
+            var cand = candBuf; cand.Clear();   // slice5-webperf: one reused buffer (main thread only), no list or comparer per repick
             for (int i = 0; i < src.Count; i++)
             {
                 var dv = new Vector3(src[i].Foot.x - focus.x, 0f, src[i].Foot.z - focus.z); float d = dv.sqrMagnitude;
@@ -150,7 +153,7 @@ namespace Hardlight.Runtime.Feel
                 if (held != null && i < held.Length && held[i]) score *= KeepBonus;
                 cand.Add(new KeyValuePair<float, int>(-score, i));
             }
-            cand.Sort((x, y) => x.Key.CompareTo(y.Key));
+            cand.Sort(ByKey);
             int n = Mathf.Min(cand.Count, into.Length);
             for (int k = 0; k < n; k++) into[k] = cand[k].Value;
             return n;
@@ -225,7 +228,7 @@ namespace Hardlight.Runtime.Feel
             LensToShader(cam, p, f);
             bool faded = FadeStep(slotSrc, slotLv, slotOn, Time.unscaledDeltaTime);
             faded |= FadeStep(lampSlot, lampLv, lampOn, Time.unscaledDeltaTime);
-            if (moved || faded) Upload();
+            if (moved || faded || adLive) Upload();   // adLive: an ad screen's spill follows its picture every frame (32 slots, no allocation)
             SetWetFlag(true);
         }
 
@@ -242,7 +245,7 @@ namespace Hardlight.Runtime.Feel
             int ln = 0;
             if (lampSource != null)
             {
-                var lamps = lampSource(); var ld = new List<KeyValuePair<float, int>>();
+                var lamps = lampSource(); var ld = lampBuf; ld.Clear();
                 if (lampHeld.Length < lamps.Count) lampHeld = new bool[lamps.Count];
                 System.Array.Clear(lampHeld, 0, lampHeld.Length);
                 for (int s = 0; s < 8; s++) if (lampSlot[s] >= 0 && lampOn[s] && lampSlot[s] < lampHeld.Length) lampHeld[lampSlot[s]] = true;
@@ -251,7 +254,7 @@ namespace Hardlight.Runtime.Feel
                     float dx = lamps[k].Head.x - f.x, dz = lamps[k].Head.z - f.z, d = dx * dx + dz * dz;
                     if (d < 60f * 60f) ld.Add(new KeyValuePair<float, int>(lampHeld[k] ? d * 0.6f : d, k));
                 }
-                ld.Sort((x, y) => x.Key.CompareTo(y.Key));
+                ld.Sort(ByKey);
                 for (int k = 0; k < 8 && k < ld.Count; k++) lampPick[ln++] = ld[k].Value;
             }
             Retarget(lampSlot, lampLv, lampOn, lampPick, ln, !slotsInit);
@@ -265,17 +268,20 @@ namespace Hardlight.Runtime.Feel
             float rise = focusSource != null && streetY != null ? Mathf.Max(0f, f.y - streetY()) : 0f;
             var toHolo = UndercityLandmark.LightPos - p; toHolo.y = 0f; var cf = cam.transform.forward; cf.y = 0f;
             float aim = toHolo.sqrMagnitude > 1f && cf.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(toHolo.normalized, cf.normalized) * 2f - 0.2f) : 0f;
+            if (LookProfile.WashSrc) aim = 0f;   // holograms and ads change 7: no red smear without a source in frame; the street projectors' feet carry the State red (UndercityLandmark.WetSources)
             Shader.SetGlobalVector(WetCamId, new Vector4(p.x, p.y - rise, p.z, UndercityLandmark.Enabled ? aim : 0f));
         }
 
         // The slots to the shader: the sources and lamps with a level, compacted, their colour (and a lamp's strength) times the fade level.
+        bool adLive;   // an ad screen's source holds a slot: its colour moves with the picture, so the slots upload every frame
         void Upload()
         {
-            int c = 0;
+            int c = 0; adLive = false; float now = Time.timeSinceLevelLoad; bool pics = LookProfile.AdPics, motion = LookProfile.AdMotion;
             for (int s = 0; s < WetMax; s++)
             {
                 if (slotSrc[s] < 0 || slotLv[s] <= 0.002f || slotSrc[s] >= srcs.Count) continue;
                 var sr = srcs[slotSrc[s]];
+                if (sr.Ad > 0) { sr.C = UndercityLandmark.AdSpill(sr.Ad - 1, now, pics, motion); adLive |= pics && motion; }
                 wetPos[c] = new Vector4(sr.Foot.x, sr.Foot.y, sr.Foot.z, LobeLength(sr.H));
                 wetCol[c] = new Vector4(sr.C.r * slotLv[s], sr.C.g * slotLv[s], sr.C.b * slotLv[s], Mathf.Clamp(sr.W, 0.3f, 0.8f));
                 c++;
@@ -406,7 +412,13 @@ namespace Hardlight.Runtime.Feel
                     if (!taken.Add(Key(ctr, l.Foot.y) ^ 0x5A5A)) continue;
                     b.Pool(ctr, Vector3.right, Vector3.forward, LampRadius, LampRadius, Sodium, (byte)(b.N * 5));   // the head's reflection, long and thin, toward the lens
                 }
+            // District 1 item 5 (`look ucsafered`): no State red on the slum ground: a red sign's lobe there goes sodium (UcSafeStreet). The S10 red
+            // wash toward the hologram (Extra) is the State's own route guide and keeps its red.
+            for (int i = 0; i < b.S.Count; i++) { var sc = b.S[i]; var g = UcSafeStreet.Ground(sc.C, sc.Foot, LookProfile.UcSafeRed); if (g != sc.C) { sc.C = g; b.S[i] = sc; } }
+            builtSafe = LookProfile.UcSafeRed;
             b.S.AddRange(Extra);
+            builtWash = LookProfile.WashSrc; builtLm = UndercityLandmark.WetVersion;
+            if (builtWash) b.S.AddRange(UndercityLandmark.WetSources);   // holograms and ads change 7: the street projectors' red feet and the screens' spill
             Quads = b.N; srcs.Clear(); srcs.AddRange(b.S); ResetSlots();
             if (mesh == null) { mesh = new Mesh { name = "hl night pools", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mf.sharedMesh = mesh; }
             mesh.Clear(); mesh.SetVertices(b.V); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);

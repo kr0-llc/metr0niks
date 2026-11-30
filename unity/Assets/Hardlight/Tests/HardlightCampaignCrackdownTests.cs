@@ -168,6 +168,45 @@ namespace Hardlight.Tests
             Assert.AreEqual(900, c.Progress.Crack); Assert.IsFalse(c.Save.InRaid); Assert.IsNotNull(note);
         }
 
+        // ---- GDD-D208 (EX-5/GF-5), S1 review minor 1: First Light's LIBERATED extract resets the op's meter through the real end paths
+
+        // A Liberation (op 1's First Light) played to LIBERATED and extracted (the HardlightLiberationTests dev path: frozen, god, jumped to wave 5).
+        static Raid LiberatedAndExtracted(int crack)
+        {
+            var r = new Raid(RaidSpec.Liberation(1), 77, 1); r.Dev.God = true; r.Dev.Freeze = true;
+            r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f); r.DevCrackdown(crack);   // GDD-D214: the cameras down, so the end is LIBERATED
+            for (int t = 0; t < 120 * 60 && !r.Liberated; t++) { r.Step(new PilotInput[1]); r.Events.Clear(); if (t % 60 == 0) foreach (var e in r.Enemies.ToArray()) if (e.Alive && !e.Dropping) r.DevKill(e); }
+            Assert.IsTrue(r.Liberated, "LIBERATED");
+            var go = new PilotInput[1]; go[0].Buttons = PilotInput.Extract;
+            for (int t = 0; t < 6 && r.State == RaidState.Playing; t++) r.Step(go);
+            Assert.AreEqual(RaidState.Extracted, r.State); return r;
+        }
+
+        [Test] public void FirstLightsExtract_BankCrackdown_ResetsTheOpsMeterToZero()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7), P); Assert.IsNull(c.StartOp(1, 77)); c.Progress.Crack = 400;
+            var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9);
+            var r = LiberatedAndExtracted(3000);
+            g.BankCrackdown(r);
+            Assert.IsTrue(g.LastCrackReset, "the report stamps CRACKDOWN RESET (GF-3)");
+            Assert.AreEqual(0, c.Progress.Crack); Assert.IsNull(Extract(c)); Assert.AreEqual(0, c.CrackNow, "the stop and the Uplink raid start fresh");
+        }
+
+        [Test] public void AGuestOnAnotherOp_TakesNoReset_AndGetsNoStamp()   // review minor 1: the stamp follows this pilot's meter
+        {
+            var c = InOp2(700); var g = GameOn(c); g.BeginRaidMark(Stamp(1, 0), 9);   // the room plays the host's First Light; this pilot's op is 2
+            g.BankCrackdown(LiberatedAndExtracted(3000));
+            Assert.IsFalse(g.LastCrackReset); Assert.AreEqual(700, c.Progress.Crack);
+        }
+
+        [Test] public void FirstLightsExtract_ForAPilotCutOff_ResetsTheOpsMeterToo()   // OpFlow.RoomEnd, the co-op stay-on path
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7), P); Assert.IsNull(c.StartOp(1, 77)); c.Progress.Crack = 400;
+            CutOff(c, 1, 0);
+            Assert.IsTrue(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndExtracted, 1, 0, 2500, out _));
+            Assert.AreEqual(1, c.Progress.Step, "on to the stop"); Assert.AreEqual(0, c.Progress.Crack);
+        }
+
         [Test] public void AResultForAnotherRaid_ChangesNothing()
         {
             var c = InOp2(900); CutOff(c, 2, 0);

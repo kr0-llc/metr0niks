@@ -13,7 +13,7 @@
       }
     ]
   },
-  "gdd-extraction": {
+  "gdd-the-uplink-raid": {
     "probes": [
       {
         "re": "RaidState\\.Extracted|OnExtracted",

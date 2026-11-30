@@ -8,9 +8,9 @@ namespace Hardlight.Sim
     // GDD-D167 (accepted 2026-11-21). The numbers live here, not in HlTune or MissionTune (held by other branches); tune them here.
     public static class RelayTune
     {
-        public const float HoldTime = 3f;          // seconds of E a splice takes (kept on a let-go)
-        public const float Reach = 4f;             // a splicing mech within this of the relay in plan ...
-        public const float ReachDy = 2f;           // ... its feet within this of the relay's floor, with a clear line from its chest to the splice box (EX-6)
+        public const float HoldTime = 2.5f;        // seconds of E a splice takes (kept on a let-go); GDD-D207: 2.5 (was 3)
+        public const float Reach = 7f;             // a splicing mech within this of the relay in plan (GDD-D207: 7, was 4) ...
+        public const float ReachDy = 4f;           // ... its feet within this of the relay's floor (GDD-D207: 4, was 2), with a clear line from its chest or head to the splice box (EX-6)
         public const float PostR = 60f;            // the guards take their posts when a living mech first comes this close (plan): a raid that never nears a relay hashes as before
         public const float PostOff = 6f;           // the drone posts stand this far from the relay
         public const int Drones = 2, WalkerFrom = 3;   // 2 riot drones on posts, plus 1 Police walker from alert 3
@@ -21,6 +21,10 @@ namespace Hardlight.Sim
         public const float CheckEvery = 2f;        // the fail-safe's reachability check
         public const float Unreach = 3f;           // ... a relay unreachable this long re-seats (an integer tick count, AH-8)
         public const float JetMargin = 2f;         // AH-3: a Roof relay needs a rise this much under the raid's own jet peak
+        // GDD-D209 (S2): the splice responses. Architect defaults; kr0 settles them in play.
+        public const float RespDelay = 1.75f;      // a response's first drop lands this long after the splice completes (GF-10)
+        public const float RespLo = 60f, RespHi = 100f;   // ... this far from the splicing pilot (plan) ...
+        public const float RespCos = 0.5f;         // ... within 60 degrees of the line to its next goal (the next relay, or the terminal)
     }
 
     /// <summary>An Uplink relay (GDD-D167). Views poll it; only the sim writes it.</summary>
@@ -164,40 +168,69 @@ namespace Hardlight.Sim
 
         // ---- the reach rule (AH-1: one predicate for the splice and the fail-safe)
 
-        /// <summary>EX-6: feet at (x, y, z) splice relay r: within Reach in plan, within ReachDy of its floor, a clear line from the chest to the box.</summary>
+        /// <summary>EX-6: feet at (x, y, z) splice relay r: within Reach in plan, within ReachDy of its floor, a clear line from the chest or head to the box.</summary>
         internal bool relayReach(Relay r, float x, float y, float z)
         {
             if (Dist2(x, z, r.X, r.Z) > RelayTune.Reach * RelayTune.Reach || Math.Abs(y - r.Floor) > RelayTune.ReachDy) return false;
-            return Los(x, y + Move.ChestY, z, r.X, r.BoxY, r.Z);
+            return HoldLine(x, y, z, r.X, r.BoxY, r.Z);
         }
+
+        /// <summary>GDD-D207: the hold's line rule for a relay, a vault door and the terminal: a clear line from the mech's chest or its head
+        /// (feet at x, y, z) to the object's point, so no hold works through a wall or a deck.</summary>
+        internal bool HoldLine(float x, float y, float z, float tx, float ty, float tz)
+            => Los(x, y + Move.ChestY, z, tx, ty, tz) || Los(x, y + Move.EyeHeight, z, tx, ty, tz);
 
         /// <summary>A living mech in reach of relay r.</summary>
         public bool InRelayReach(Mech q, Relay r) => !q.Dead && relayReach(r, q.X, q.Y, q.Z);
 
-        // ---- the hold's target (AH-9, EX-10): one arbitration for vaults, relays and the terminal; the nearest in plan wins
+        // ---- the hold's target (AH-9, EX-10, GDD-D207 (3)): one arbitration for vaults, relays and the terminal
 
-        public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3;
+        public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3, HoldBox = 4;   // HoldBox: GDD-D213, First Light's Krew junction box (RaidTutorial)
+        /// <summary>GDD-D207 (3): with two in reach the hold goes to the one nearest the pilot's aim within this many degrees, else the nearest.</summary>
+        public const float HoldAimDeg = 60f;
+        const float HoldAimCos = 0.5f;   // cos(HoldAimDeg): a constant, so no System.Math trig in the sim (detmath-ban)
         int[] htTick = Array.Empty<int>(), htKind = Array.Empty<int>(), htIdx = Array.Empty<int>();
+        float[] htKey = Array.Empty<float>();   // the mech's x, y, z, aim x, aim z the cached pick was taken at (a teleport between ticks re-picks)
 
-        /// <summary>What pilot i's E hold works on this tick: HoldVault, HoldRelay or HoldTerminal and its index (the nearest of those in reach), or HoldNone.</summary>
+        /// <summary>What pilot i's E hold works on this tick: HoldVault, HoldRelay or HoldTerminal and its index (HoldPick), or HoldNone when E is up.</summary>
         public int HoldTarget(int i, PilotInput[] inputs, out int idx)
         {
             idx = -1;
             if (i < 0 || i >= Mechs.Count) return HoldNone;
-            if (htTick.Length < Mechs.Count) { Array.Resize(ref htTick, Mechs.Count); Array.Resize(ref htKind, Mechs.Count); Array.Resize(ref htIdx, Mechs.Count); for (int k = 0; k < htTick.Length; k++) if (htTick[k] == 0) htTick[k] = -1; }
-            if (htTick[i] == Tick) { idx = htIdx[i]; return htKind[i]; }
-            int kind = HoldNone; float best = float.MaxValue;
-            var q = Mechs[i];
             bool using_ = inputs != null && i < inputs.Length && inputs[i].Using;
-            if (!q.Dead && using_)
+            if (!using_) return HoldNone;
+            return HoldPick(i, out idx);
+        }
+
+        /// <summary>GDD-D207 (3, 4): what pilot i's E hold would work on now, E held or not (the prompt names the same one): of the shut vaults, unspliced
+        /// relays and the lit terminal in reach, the one nearest the pilot's aim within HoldAimDeg, else the nearest in plan; HoldNone when none.</summary>
+        public int HoldPick(int i, out int idx)
+        {
+            idx = -1;
+            if (i < 0 || i >= Mechs.Count) return HoldNone;
+            var q = Mechs[i];
+            if (htTick.Length < Mechs.Count)
+            {
+                int was = htTick.Length;
+                Array.Resize(ref htTick, Mechs.Count); Array.Resize(ref htKind, Mechs.Count); Array.Resize(ref htIdx, Mechs.Count); Array.Resize(ref htKey, Mechs.Count * 5);
+                for (int k = was; k < htTick.Length; k++) htTick[k] = -1;
+            }
+            int b5 = i * 5;
+            if (htTick[i] == Tick && htKey[b5] == q.X && htKey[b5 + 1] == q.Y && htKey[b5 + 2] == q.Z && htKey[b5 + 3] == q.AimX && htKey[b5 + 4] == q.AimZ) { idx = htIdx[i]; return htKind[i]; }
+            int kind = HoldNone, aKind = HoldNone, aIdx = -1; float best = float.MaxValue, bestCos = HoldAimCos;
+            float ax = q.AimX - q.X, az = q.AimZ - q.Z, al = (float)Math.Sqrt(ax * ax + az * az);
+            bool aims = al > 0.5f;
+            if (aims) { ax /= al; az /= al; }
+            if (!q.Dead)
             {
                 initVaults();
                 if (!VaultsSealed)
                     foreach (var v in vaults)
                     {
-                        if (v.Cracked) continue;
+                        if (v.Cracked || !vaultReach(v, q.X, q.Y, q.Z)) continue;
                         float d = Dist2(q.X, q.Z, v.X, v.Z);
-                        if (d <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy && d < best) { best = d; kind = HoldVault; idx = v.Index; }
+                        if (d < best) { best = d; kind = HoldVault; idx = v.Index; }
+                        if (aims && aimCos(ax, az, q, v.X, v.Z, out float c) && c > bestCos) { bestCos = c; aKind = HoldVault; aIdx = v.Index; }
                     }
                 if (Phase < ExtractPhase.Boss)
                     foreach (var r in Relays)
@@ -205,15 +238,35 @@ namespace Hardlight.Sim
                         if (r.Spliced || !relayReach(r, q.X, q.Y, q.Z)) continue;
                         float d = Dist2(q.X, q.Z, r.X, r.Z);
                         if (d < best) { best = d; kind = HoldRelay; idx = r.Index; }
+                        if (aims && aimCos(ax, az, q, r.X, r.Z, out float c) && c > bestCos) { bestCos = c; aKind = HoldRelay; aIdx = r.Index; }
                     }
+                if (TutStage == TutStep.Box && tutBoxReach(q.X, q.Y, q.Z))   // GDD-D213 (EX-2): the box, its own kind: no relay count, guard, alert or trail
+                {
+                    float d = Dist2(q.X, q.Z, TutBoxX, TutBoxZ);
+                    if (d < best) { best = d; kind = HoldBox; idx = 0; }
+                    if (aims && aimCos(ax, az, q, TutBoxX, TutBoxZ, out float c) && c > bestCos) { bestCos = c; aKind = HoldBox; aIdx = 0; }
+                }
                 if (Phase == ExtractPhase.Approach && InReach(q))
                 {
                     float d = Dist2(q.X, q.Z, ExtractX, ExtractZ);
                     if (d < best) { best = d; kind = HoldTerminal; idx = 0; }
+                    if (aims && aimCos(ax, az, q, ExtractX, ExtractZ, out float c) && c > bestCos) { bestCos = c; aKind = HoldTerminal; aIdx = 0; }
                 }
             }
+            if (aKind != HoldNone) { kind = aKind; idx = aIdx; }
             htTick[i] = Tick; htKind[i] = kind; htIdx[i] = idx;
+            htKey[b5] = q.X; htKey[b5 + 1] = q.Y; htKey[b5 + 2] = q.Z; htKey[b5 + 3] = q.AimX; htKey[b5 + 4] = q.AimZ;
             return kind;
+        }
+
+        // The cosine between the pilot's aim (unit ax, az in plan) and the line from it to (tx, tz); false when it stands on the object.
+        static bool aimCos(float ax, float az, Mech q, float tx, float tz, out float c)
+        {
+            float dx = tx - q.X, dz = tz - q.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            c = -2f;
+            if (l < 0.25f) return false;
+            c = (dx * ax + dz * az) / l;
+            return true;
         }
 
         internal bool holdIs(int i, PilotInput[] inputs, int kind, int index) => HoldTarget(i, inputs, out int idx) == kind && idx == index;
@@ -439,6 +492,170 @@ namespace Hardlight.Sim
             LastSpliceTick = Tick; LastSpliceRelay = r.Index;
             if (Phase == ExtractPhase.Approach && trailLegs > 0) layTrailLeg();
             else if (RelaysShown || Phase == ExtractPhase.Approach) setTrailGoal();   // GF-1: the guide moves on at a splice during the waves too
+            scheduleResponse(r, by);   // GDD-D209: the splice kicks the hornet's nest (after the guide moved on: the response lands toward the next goal)
+        }
+
+        // ---- GDD-D209 (S2): the Uplink raid's splice responses replace waves 1 to 4. The drop lands wave 1's roster in sight of the insertion
+        // (beginWave(1) on the drop's breather, band 1 as before); splice k lands wave k + 1's roster (the first splice wave 2's with its ticks, the
+        // second wave 3's with the mission's Elite and its crate, the third wave 4's in its three groups), its first drop RespDelay after the
+        // splice, RespLo to RespHi from the splicing pilot toward its next goal. They are wave units (full scrap, pods, marks and re-drops), but
+        // no counter shows them and nothing waits on them: the hack needs only the splices. At the activation every response not landed yet is
+        // cancelled (cancelResponses); the living ones count inside wave 5's cap on minors (Wave5Minors). Every draw is the raid Rng in tick order.
+
+        struct RespPend { public int Due, N, Relay; public float AX, AY, AZ, GX, GZ; }
+        readonly List<RespPend> respPend = new List<RespPend>(4);
+        readonly List<float> respPods = new List<float>(2);
+        /// <summary>GDD-D209: true when this raid is an Uplink raid with splice responses (no counted waves before the boss).</summary>
+        public bool Responses => Spec.Kind == RaidKind.Uplink && WavesOn && Rules.Waves.Length > 1;
+        /// <summary>GDD-D209: the drops land at the response's anchor (from its due tick until its last group has landed).</summary>
+        public bool RespOn { get; private set; }
+        public float RespAX { get; private set; }
+        public float RespAY { get; private set; }
+        public float RespAZ { get; private set; }
+        public float RespGX { get; private set; }
+        public float RespGZ { get; private set; }
+        /// <summary>GDD-D209: responses scheduled by a splice and not landing yet (their first drop is RespDelay after the splice).</summary>
+        public int ResponsesPending => respPend.Count;
+        /// <summary>GDD-D209 (3): the splices that turn the Crackdown late (x2 and the walk's hunter cap): the one that lands the last response
+        /// roster (the third), or every relay on a map with fewer.</summary>
+        public int LateSplices => Math.Min(RelaysPlaced, Math.Max(1, Rules.Waves.Length - 2));
+        /// <summary>GDD-D209 (3): an Uplink raid with responses is past its third splice (or past the activation): Crackdown counts double and a
+        /// pilot's hunter cap is the walk's.</summary>
+        public bool UplinkLate => Responses && (Phase >= ExtractPhase.Boss || Phase == ExtractPhase.Approach && RelaysSpliced >= LateSplices);
+
+        // A splice (or a cut chain) lands the next roster: wave (spliced + 1)'s, while one before the boss's is left.
+        void scheduleResponse(Relay r, int by)
+        {
+            if (!Responses || Phase >= ExtractPhase.Boss || State != RaidState.Playing) return;
+            reviveCheck();   // G (off by default, GDD-D152): a down partner comes back at a splice, as it did at the clears of waves 1 to 3
+            int n = RelaysSpliced + 1;
+            if (n >= Rules.Waves.Length) return;   // the last roster is the boss's (the activation)
+            Mech a = by >= 0 && by < Mechs.Count && !Mechs[by].Dead ? Mechs[by] : nearestPlayer(r.X, r.Z);
+            var p = new RespPend { Due = Tick + Ticks(RelayTune.RespDelay), N = n, Relay = r.Index };
+            if (a != null) { p.AX = a.X; p.AY = a.Y; p.AZ = a.Z; } else { p.AX = r.X; p.AY = r.Floor; p.AZ = r.Z; }
+            p.GX = RelaysLocked ? TrailGoalX : ExtractX; p.GZ = RelaysLocked ? TrailGoalZ : ExtractZ;
+            respPend.Add(p);
+            respMid(p.AX, p.AZ, p.GX, p.GZ, out float mx, out float mz);
+            Emit(HlEv.SpliceResponse, n, r.Index, mx, p.AY, mz, RelayTune.RespDelay);
+        }
+
+        // The middle of a response's arc: (RespLo + RespHi) / 2 from the anchor toward the goal (the anchor itself when it stands on the goal).
+        static void respMid(float ax, float az, float gx, float gz, out float x, out float z)
+        {
+            float ux = gx - ax, uz = gz - az, l = (float)Math.Sqrt(ux * ux + uz * uz), m = (RelayTune.RespLo + RelayTune.RespHi) * 0.5f;
+            if (l < 1f) { x = ax; z = az; return; }
+            x = ax + ux / l * m; z = az + uz / l * m;
+        }
+
+        /// <summary>GDD-D209: wave n's roster joins the drop list now (after any roster still dropping); anchored: at the due splice's anchor.</summary>
+        void beginResponse(int n, bool anchored)
+        {
+            bool idle = Queue.Count == 0 && Held.Count == 0;
+            Wave = n; Breather = 0; TailT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0;
+            foreach (var m in Mechs) m.PackCalls = 0;
+            if (!anchored) RespOn = false;
+            rosterInto(n);
+            if (idle) { SpawnT = 0; LullT = 0; }
+            // its own pods (PodRules, the draw a wave makes), timed from now on the running wave clock, after any still due
+            PodRules.PlanTimes(Rules, LevelNo, ref Rng, respPods);
+            foreach (var t in respPods) podAt.Add(WaveT + t);
+            podAt.Sort();
+            if (!anchored && Mechs.Count > 0)   // the drop's roster (or a dev jump's): no splice called it
+            {
+                respMid(Mechs[0].X, Mechs[0].Z, ExtractX, ExtractZ, out float mx, out float mz);
+                Emit(HlEv.SpliceResponse, n, -1, mx, Mechs[0].Y, mz, 0f);
+            }
+        }
+
+        // Once a tick while the terminal is lit and not yet activated (updateWave hands over): the responses due join the drop list, which is released at
+        // the wave stagger; wave 4's later groups land after a lull once every wave unit is down; the last few are marked so they close in.
+        void updateResponses(float dt)
+        {
+            for (int i = 0; i < respPend.Count;)
+            {
+                var p = respPend[i];
+                if (Tick < p.Due) { i++; continue; }
+                respPend.RemoveAt(i);
+                RespOn = true; RespAX = p.AX; RespAY = p.AY; RespAZ = p.AZ; RespGX = p.GX; RespGZ = p.GZ;
+                beginResponse(p.N, true);
+            }
+            if (Wave < 1) return;
+            WaveT += dt; Stats.At(0, Wave).Time += dt;
+            int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;
+            if (Queue.Count > 0)
+            {
+                if ((SpawnT -= dt) <= 0)
+                {
+                    SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k);
+                    if (k == 4 && Queue.Count > 0 && Queue[0] == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
+                }
+            }
+            else if (alive == 0 && Held.Count > 0)
+            {
+                if (LullT <= 0) LullT = HlTune.Wave4Lull;   // GDD-D155: the group is down: a lull, then the next lands
+                else if ((LullT -= dt) <= 0)
+                {
+                    LullT = 0; SpawnT = 0; TailT = 0;
+                    while (Held.Count > 0) { byte k = Held[0]; Held.RemoveAt(0); if (k == 255) { if (Queue.Count > 0) break; continue; } Queue.Add(k); }
+                }
+            }
+            else if (alive > 0 && (alive <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter))   // the last few, or any straggler once the roster has dragged on
+                foreach (var e in Enemies) if (isWaveUnit(e) && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+            if (Queue.Count == 0 && Held.Count == 0) RespOn = false;
+        }
+
+        // GDD-D209 (EX-4, GF-4): at the activation every response not landed yet is cancelled: the splices' pending rosters, the drop list and the held groups.
+        void cancelResponses()
+        {
+            if (!Responses) return;
+            int units = Unlanded, rosters = respPend.Count;
+            respPend.Clear(); RespOn = false;
+            Queue.Clear(); Held.Clear(); LullT = 0;
+            if (units > 0 || rosters > 0) Emit(HlEv.ResponseCancelled, units, rosters);
+        }
+
+        // Dev (a wave jump): pending responses are forgotten with the rest of the wave.
+        void responsesDevReset() { respPend.Clear(); RespOn = false; }
+
+        /// <summary>GDD-D209: a response's drop: RespLo to RespHi from its anchor within RespCos of the line to its goal, near the anchor's floor; then
+        /// without the floor; then anywhere on the ring. Never within AroundLo of the terminal or HlTune.SpawnNear of a living mech. -1 when the ring has no node (the band rule picks).</summary>
+        int pickResponse(bool walks)
+        {
+            float ux = RespGX - RespAX, uz = RespGZ - RespAZ, ul = (float)Math.Sqrt(ux * ux + uz * uz);
+            bool cone = ul >= 1f; if (cone) { ux /= ul; uz /= ul; }
+            float lo2 = RelayTune.RespLo * RelayTune.RespLo, hi2 = RelayTune.RespHi * RelayTune.RespHi, near2 = HlTune.AroundLo * HlTune.AroundLo, mech2 = HlTune.SpawnNear * HlTune.SpawnNear;
+            for (int pass = cone ? 0 : 2; pass < 3; pass++)
+            {
+                cands.Clear();
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n]) continue;
+                    float dx = Nav.NX[n] - RespAX, dz = Nav.NZ[n] - RespAZ, d2 = dx * dx + dz * dz;
+                    if (d2 < lo2 || d2 > hi2) continue;
+                    if (pass == 0 && Math.Abs(Nav.NY[n] - RespAY) > HlTune.AroundFloor) continue;
+                    if (pass < 2 && (dx * ux + dz * uz) < RelayTune.RespCos * (float)Math.Sqrt(d2)) continue;
+                    if (Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ) < near2) continue;
+                    if (mechNear(Nav.NX[n], Nav.NZ[n], mech2)) continue;   // review M1: never on or by a living mech (the splicer may walk into the arc; a partner may stand in it)
+                    if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                    cands.Add(n);
+                }
+                if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
+            }
+            return -1;
+        }
+
+        bool mechNear(float x, float z, float d2)
+        {
+            foreach (var q in Mechs) if (!q.Dead && Dist2(q.X, q.Z, x, z) < d2) return true;
+            return false;
+        }
+
+        void HashResponses(ref StateHasher h)
+        {
+            if (respPend.Count == 0 && !RespOn) return;   // no response pending or landing: nothing to hash
+            h.U(0x5E5BUL); h.U((ulong)respPend.Count);
+            foreach (var p in respPend) { h.U((ulong)p.Due); h.U((ulong)p.N); h.U((ulong)(p.Relay + 1)); h.F(p.AX); h.F(p.AY); h.F(p.AZ); h.F(p.GX); h.F(p.GZ); }
+            if (RespOn) { h.U(0x5E5CUL); h.F(RespAX); h.F(RespAY); h.F(RespAZ); h.F(RespGX); h.F(RespGZ); }
         }
 
         // ---- the activation (RaidExtract.activate, after recallTrickle): every relay site goes quiet and calls nothing more (AH-5)
@@ -593,6 +810,7 @@ namespace Hardlight.Sim
 
         void HashRelays(ref StateHasher h)
         {
+            HashResponses(ref h);   // GDD-D209
             if (!relaysTouched) return;   // a raid that never nears a relay hashes as before GDD-D167
             h.U(0x2E1AUL); h.U((ulong)trailBank); h.U((ulong)trailLegs);
             foreach (var r in relays)

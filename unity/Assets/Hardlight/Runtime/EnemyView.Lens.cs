@@ -72,9 +72,55 @@ namespace Hardlight.Runtime
             return scale * (FrontOf(a, yaw, u, v) - TripoKit.Frac(o, seat)) + Vector3.forward * outBy;
         }
 
+        // ---- P3 look (Undercity polish round, DP-16; `look lensnear`): a unit within NearLens metres of the chase lens filled a third of the frame
+        // (a drone hovering past the TopDown lens). Its body draws only its shadow there, so the street and the shadow still say where it is; it shows
+        // again past NearLensOut (hysteresis). Never the boss (the lens lifts over it, ChaseCamera.LiftOver) and never a tell (Kept).
+        public const float NearLens = 8f, NearLensOut = 9.5f;
+        readonly Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode> nearWas = new Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode>();
+        bool nearHid;
+        public bool NearLensHidden => nearHid;
+
+        /// The rule (EditMode tested): hide while the body's box comes within NearLens of the lens; once hidden, stay so until NearLensOut clear.
+        public static bool NearLensWant(Vector3 lens, Bounds body, bool hidden)
+        {
+            float pad = hidden ? NearLensOut : NearLens;
+            return body.SqrDistance(lens) < pad * pad;
+        }
+
+        void NearLensFade()
+        {
+            bool on = Dressing.LookProfile.LensNear && Kind != EnemyKind.Boss && rends.Count > 0 && LensAt.y > -1e5f;
+            float reach = primH + primR + NearLensOut;
+            if (on && !nearHid && (transform.position - LensAt).sqrMagnitude > reach * reach) on = false;   // far: no bounds walk
+            bool want = false;
+            if (on)
+            {
+                bool any = false; var body = new Bounds();
+                foreach (var r in rends) { if (!r || !r.gameObject.activeInHierarchy || Kept(r)) continue; if (!any) { body = r.bounds; any = true; } else body.Encapsulate(r.bounds); }
+                want = any && NearLensWant(LensAt, body, nearHid);
+            }
+            if (want == nearHid) return;
+            nearHid = want;
+            if (want)
+            {
+                foreach (var r in rends)
+                {
+                    if (!r || Kept(r) || nearWas.ContainsKey(r)) continue;
+                    nearWas[r] = r.shadowCastingMode;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;   // the shadow stays on the street (a shadowless part casts one while hidden)
+                }
+            }
+            else
+            {
+                foreach (var kv in nearWas) if (kv.Key) kv.Key.shadowCastingMode = kv.Value;
+                nearWas.Clear();
+            }
+        }
+
         /// Called once a frame from Render before ApplyBlock: returns the lens bits of the block key (0 off, 1 amber, 2 red).
         int UpdateLens(Enemy e)
         {
+            NearLensFade();
             bool fam = Dressing.LookProfile.Fleet >= 2;
             // the tick has no wind-up state: riding a mech is its tell, so its lamps go red while it is latched (review #5; TickView strobes its eye)
             bool red = fam && (StatePalette.LensIsRed(e.State) || (Kind == EnemyKind.Tick && e.Latch >= 0));

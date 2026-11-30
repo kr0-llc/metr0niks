@@ -260,7 +260,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheSplash_OpLineNamesOpAndMissionType()
         {
-            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", DropSplash.OpLine(Step(1, 0)));
+            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", DropSplash.OpLine(Step(1, 0)), "GDD-D210: First Light is the Liberation");
+            Assert.AreEqual("OP 1 · UPLINK RAID", DropSplash.OpLine(Step(1, 2)), "the Undercity's Uplink raid has no name of its own");
             Assert.AreEqual("OP 2 · CONVOY", DropSplash.OpLine(Step(2, 0)), "ASSET-055 r7: no step count");
             Assert.AreEqual("OP 2 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
             Assert.AreEqual("OP 2 · UPLINK RAID", DropSplash.OpLine(Step(2, 4)));
@@ -289,7 +290,7 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
             Assert.AreEqual("UNDERCITY", s.District.text, "First Light plays in the Undercity");
             s.Fill(OpStamp.None, 1, null); Assert.AreEqual("", s.Level.text, "outside an op (the dev climb): no op line");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
@@ -697,14 +698,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapTitle_CarriesTheHudsWaveLine_AndNeverSaysOutOfFive()
+        public void TheMapTitle_CarriesTheHudsStripLine_AndNeverSaysOutOfFive()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Wave = 3; r.Phase = ExtractPhase.Waves;
-            Assert.AreEqual("NETSIGHT  ·  " + HudText.WaveLine(r), NetsightView.Title(r), "the HUD hides its line while the map is open (S3 review M1)");
-            StringAssert.StartsWith("NETSIGHT  ·  WAVE 3/4", NetsightView.Title(r));
-            r.Wave = 0; Assert.AreEqual("NETSIGHT  ·  GET READY", NetsightView.Title(r));
-            r.Wave = 5; r.Phase = ExtractPhase.Approach; StringAssert.Contains(PlayerWords.UplinkCaps, NetsightView.Title(r));
+            // the HUD hides its line while the map is open (S3 review M1); since S4 (GDD-D211, review M1) that line is the objective strip's
+            Assert.AreEqual("NETSIGHT  ·  " + ExtractHud.Printable(ObjectiveStrip.Line(r)), NetsightView.Title(r));
+            StringAssert.DoesNotContain("LEFT", NetsightView.Title(r));
+            r.Wave = 5; r.Phase = ExtractPhase.Approach; Assert.AreEqual("NETSIGHT  ·  " + ExtractHud.Printable(ObjectiveStrip.Line(r)), NetsightView.Title(r), "the approach: the strip's line (relays or the hack)");
             for (int w = 0; w <= 5; w++) { r.Wave = w; foreach (ExtractPhase ph in System.Enum.GetValues(typeof(ExtractPhase))) { r.Phase = ph; StringAssert.DoesNotContain("/5", NetsightView.Title(r)); } }
         }
 
@@ -718,7 +719,8 @@ namespace Hardlight.Tests
             var s = Garage();
             var feed = s.TabButton(GarageScreen.Tab.Parts).GetComponentsInChildren<Text>(true).Select(x => x.text).ToList();   // garage rework: a webcam feed, the tab's word under it and the crew name on it
             Assert.IsTrue(feed.Any(x => x.StartsWith("PARTS · ") && x.Contains("SPOOKY J")), "the caption names the tab and the crew member"); CollectionAssert.Contains(feed, "REC");
-            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("SHOP · DAO", PlayerWords.TabNextRaid);
+            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers);
+            Assert.AreEqual(2, Enum.GetValues(typeof(GarageScreen.Tab)).Length, "GDD-D222 (2): Dao's tab is gone");
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
             {
@@ -728,8 +730,6 @@ namespace Hardlight.Tests
                 Assert.AreEqual(1, pink, "only the open feed has a pink rim (garage r3, P2)");
                 Assert.AreEqual(t == GarageScreen.Tab.Parts, s.Panel.gameObject.activeSelf, "the shelf");
                 Assert.AreEqual(t == GarageScreen.Tab.Powers, s.PowersHolo.gameObject.activeSelf, "the holo");
-                Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Note.gameObject.activeSelf, "Dao's store (GDD-D184)");
-                Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Dao.Inventory.gameObject.activeSelf, "the inventory");
             }
             Assert.IsTrue(s.CloseFolds(), "Esc takes an open tab back to PARTS first ...");
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current);
@@ -751,16 +751,17 @@ namespace Hardlight.Tests
                 string id = row.name.Substring(4); var p = Parts.Get(id);
                 string state = row.GetComponentsInChildren<Text>(true).First(t => t.name == "State").text;
                 if (c.FittedIn(Slot.ArmR) == id) Assert.AreEqual(PlayerWords.Fitted, state, row.name);
-                else { Assert.IsTrue(c.Owns(id), row.name + ": only owned parts are listed"); StringAssert.Contains(PlayerWords.Owned, state, row.name); StringAssert.DoesNotContain(Parts.Price(p, c.Rules).ToString(), state, row.name + ": no price on Spooky J's list"); }
+                else if (c.Owns(id)) StringAssert.Contains(PlayerWords.Owned, state, row.name);
+                else StringAssert.Contains(Parts.Price(p, c.Rules).ToString(), state, row.name + ": GDD-D222 (4): a part for sale shows its price");
             }
             Assert.IsTrue(s.Rows.Any(r => r.GetComponentsInChildren<Image>(true).Any(i => i.name == "Art" && i.sprite != HlUi.Hatch)) || GarageScreen.CardArt("minigun") == null, "some arm-R part has art");
         }
 
         [Test]
-        public void Garage_PartsButton_FitsOrIsLocked_DaoSells()
+        public void Garage_PartsButton_FitsOrBuys()
         {
             var c = WithCampaign(); c.Save.Bank = 999;
-            Assert.AreEqual(PlayerWords.Locked, GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "GDD-D184: buying is Dao's, not Spooky J's");
+            Assert.AreEqual(PlayerWords.BuyFor(Parts.Price(Parts.Get("shotgun"), c.Rules)), GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "GDD-D222 (4): Spooky J sells");
             Assert.AreEqual(PlayerWords.Fitted, GarageScreen.ActionLabel(c, Slot.ArmR, c.FittedIn(Slot.ArmR)), "FIT, UPGRADE and REPAIR keep their words");
         }
 
@@ -878,12 +879,10 @@ namespace Hardlight.Tests
             var pieces = new List<RectTransform>(top) { s.Panel, (RectTransform)s.DropButton.transform };
             Assert.IsTrue(RectOf(s.Panel).Overlaps(RectOf(s.Panel)), "self-test");
             for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++) Assert.IsFalse(RectOf(pieces[i]).Overlaps(RectOf(pieces[j])), pieces[i].name + " over " + pieces[j].name);
-            foreach (var over in new[] { s.PowersHolo, s.Note, s.Dao.Inventory }) foreach (var p in pieces) if (p != s.Panel) Assert.IsFalse(RectOf(over).Overlaps(RectOf(p)), over.name + " over " + p.name);
-            Assert.IsFalse(RectOf(s.Dao.Inventory).Overlaps(RectOf(s.HintPanel)), "Dao's inventory clears the first-visit tip's band (review minor 4)");
-            Assert.IsFalse(RectOf(s.Dao.Inventory).Overlaps(RectOf(s.CounterPanel)), "and Dao's counter under it");
+            foreach (var p in pieces) if (p != s.Panel) Assert.IsFalse(RectOf(s.PowersHolo).Overlaps(RectOf(p)), "the holo over " + p.name);
             // the screen keeps the whole 1920 x 1080 layout at any aspect (CanvasScaler Expand): every piece sits inside it, so 16:9, 16:10 and 21:9 all show it
             foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
-                foreach (var p in pieces.Concat(new[] { s.PowersHolo, s.Note, s.Dao.Inventory }))
+                foreach (var p in pieces.Concat(new[] { s.PowersHolo }))
                 {
                     var r = RectOf(p);
                     Assert.IsTrue(r.xMin >= -canvas.x / 2 && r.xMax <= canvas.x / 2 && r.yMin >= -canvas.y / 2 && r.yMax <= canvas.y / 2, $"{canvas}: {p.name} at {r}");
@@ -911,7 +910,6 @@ namespace Hardlight.Tests
             var bound = new Rect(-GarageScreenShelf.x / 2, -GarageScreenShelf.y / 2, GarageScreenShelf.x, GarageScreenShelf.y);
             var set = new List<RectTransform> { s.Message.rectTransform, (RectTransform)s.ActionButton.transform, (RectTransform)s.UpgradeButton.transform, (RectTransform)s.RepairButton.transform, s.Chips.rectTransform };
             set.Add(s.Line.rectTransform);   // the part's one line
-            set.Add((RectTransform)s.DaoSellsMoreButton.transform);   // GDD-D184 (5), review M1: clear of the line
             foreach (var b in GarageScreen.Bars) set.Add(s.Panel.GetComponentsInChildren<Text>(true).First(t => t.name == "Bar " + b).rectTransform);   // review round 2: the bar labels too
             for (int i = 0; i < set.Count; i++)
             {
@@ -1000,10 +998,9 @@ namespace Hardlight.Tests
                     (RectTransform)s.SaveCodeButton.transform, (RectTransform)s.BackButton.transform, s.Panel, (RectTransform)s.DropButton.transform };
                 foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab))) pieces.Add((RectTransform)s.TabButton(t).transform);
                 if (s.HintPanel.gameObject.activeSelf) pieces.Add(s.HintPanel);
-                if (s.CounterPanel.gameObject.activeSelf) pieces.Add(s.CounterPanel);
                 Assert.IsFalse(s.StatusPanel.gameObject.activeSelf, "kr0 2026-11-21: no status strip under the rail");
                 for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++) Assert.IsFalse(RectOf(pieces[i]).Overlaps(RectOf(pieces[j])), $"pass {pass}: {pieces[i].name} over {pieces[j].name}");
-                foreach (var over in new[] { s.PowersHolo, s.Note }) Assert.IsFalse(RectOf(over).Overlaps(RectOf(s.Frames.Strip)), over.name + " over the FRAME strip");
+                foreach (var over in new[] { s.PowersHolo }) Assert.IsFalse(RectOf(over).Overlaps(RectOf(s.Frames.Strip)), over.name + " over the FRAME strip");
                 foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
                     foreach (var p in pieces)
                     {
@@ -1072,7 +1069,7 @@ namespace Hardlight.Tests
         public void Garage_CrewTabs_CarryTheirPortraits_AndCollectionIsOnTheGarage()
         {
             var s = Garage();
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < GarageScreen.TabCount; i++)
             {
                 var t = (GarageScreen.Tab)i; var tex = Resources.Load<Texture2D>(GarageScreen.FeedPath + GarageScreen.FeedFiles[i]) ?? Krew.Portrait(GarageScreen.TabCrew[i]);   // garage r3: the painted webcam portrait
                 if (tex == null) { Assert.IsNull(s.TabFace(t)); continue; }
@@ -1082,15 +1079,15 @@ namespace Hardlight.Tests
             Assert.IsTrue(s.CollectionButton.gameObject.activeSelf); Assert.AreEqual(PlayerWords.CollectionCaps, Words(s.CollectionButton));
         }
 
-        // QA B1/B2: with First Light taken and no op picked, DROP IN plays nothing, so it says CITY MAP and Dao's card says to pick an op.
+        // GDD-D222 (1): the garage's button reads TO METR0NIKS (the styled pink 0, slashed) whether a raid is next or not.
         [Test]
-        public void Garage_WithNoOpPicked_DropSaysCityMap()
+        public void Garage_TheBigButton_SaysToMetr0niks_WithTheSlashedZero()
         {
             var s = Garage(); var c = g.Campaign;
-            Assert.AreEqual("DROP IN", Words(s.DropButton), "First Light is next: a raid");
-            c.Progress.Take(Ops.FirstLight); s.Refresh(); s.OpenTab(GarageScreen.Tab.NextRaid);
-            Assert.IsNull(g.NextRaidPreview());
-            Assert.AreEqual(PlayerWords.CityMapCaps, Words(s.DropButton));
+            Assert.AreEqual(PlayerWords.ToMetr0niks, Words(s.DropButton), "First Light is next");
+            c.Progress.Take(Ops.FirstLight); s.Refresh();
+            Assert.AreEqual(PlayerWords.ToMetr0niks, Words(s.DropButton), "no op picked");
+            Assert.IsNotNull(s.DropButton.GetComponentInChildren<Text>().GetComponent<SlashedZero>(), "Brand.Style: the 0 carries its slash");
         }
 
         [Test]

@@ -1,0 +1,4 @@
+{
+ "name": "2026-11-30-QA-1",
+ "note": "QA-1, co-op guest drops at the raid start. Not reachable by a scenario (a co-op start). Steps: two dev builds on one PC over LAN, host `-hlplayers 2 -hlhostlan`, guest `-hlplayers 2 -hlip 127.0.0.1`, fresh campaigns (the room plays First Light). On a loaded machine the guest logs `HLNET note HostLeft` right after `HLNET countdown` (4 of 5 kept starts). Cause: NetClient.Pump ends the room after Cfg.HostSilence 5 s with no host message, and the host's synchronous raid build takes about 4.6 s (Editor, `liberation 7` and `level 1` timed)."
+}

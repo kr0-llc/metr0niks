@@ -16,13 +16,14 @@ namespace Hardlight.Runtime.Ui
     // and no code. Co-op: my receipt (LocalSlot, from the end snapshot) and one line per partner under it. Every word is in PlayerWords.
     public sealed class ReportScreen : MonoBehaviour
     {
-        HlGame game; Text title, destroyedWord, bank, stamp, partner, codeText, lost, kept, reached; Button cont, newClimb;
+        HlGame game; Text subLine, title, destroyedWord, bank, stamp, partner, codeText, lost, kept, reached; Button cont, newClimb;
         RectTransform stampBox, receipt, destroyed, destroyedStamp;
         readonly Text[] lineLabel = new Text[MaxLines], lineValue = new Text[MaxLines]; readonly GameObject[] lineRow = new GameObject[MaxLines]; readonly RectTransform[] leader = new RectTransform[MaxLines];
         public Button SaveCode { get; private set; }
         public Text Stamp => stamp;
         public Text Partner => partner;
-        public RectTransform StampBox => stampBox;                 // the juicer slams this (the BANKED stamp)
+        public RectTransform StampBox => stampBox;
+        public bool SubLineUp => subLine != null && subLine.gameObject.activeSelf;                 // the juicer slams this (the BANKED stamp)
         public RectTransform ReceiptCard => receipt;               // the juicer feeds it down from the top
         public RectTransform DestroyedCard => destroyed;           // the destroyed card
         public RectTransform DestroyedStamp => destroyedStamp;     // the juicer slams this (MECH DESTROYED)
@@ -69,7 +70,7 @@ namespace Hardlight.Runtime.Ui
             receipt.localRotation = Quaternion.Euler(0, 0, -0.8f);
             HlUi.Strip(receipt, "Foot", HlUi.Zigzag, ReceiptPaper, new Vector2(0, -RH / 2 - 11), new Vector2(RW, 22), Mid);
             title = HlUi.Label(receipt, "", 76, HlUi.Ink0, new Vector2(0, 318), new Vector2(RW - 40, 90), TextAnchor.MiddleCenter, true);
-            HlUi.Label(receipt, PlayerWords.ReceiptFrom, 26, SubInk, new Vector2(0, 262), new Vector2(RW - 40, 34));
+            subLine = HlUi.Label(receipt, PlayerWords.ReceiptFrom, 26, SubInk, new Vector2(0, 262), new Vector2(RW - 40, 34));
             HlUi.Strip(receipt, "Rule", HlUi.Dashes, HlUi.Ink0, new Vector2(0, 228), new Vector2(RW - 70, 4), Mid);
             for (int i = 0; i < MaxLines; i++)
             {
@@ -131,6 +132,7 @@ namespace Hardlight.Runtime.Ui
             var snap = g.LastReport ?? Snapshot(r, g.LocalSlot);   // taken when the raid ended (round 2): my numbers in co-op, never P1's after a teardown
             if (snap.ContractName == null && g.LastPlan != null) snap.ContractName = LevelPlan.Name(g.LastPlan.Contract);
             receipt.gameObject.SetActive(!died); destroyed.gameObject.SetActive(died);
+            subLine.gameObject.SetActive(SubLineShown(g.RaidOp.IsOp));
             cont.gameObject.SetActive(!died); SaveCode.gameObject.SetActive(!died); codeText.gameObject.SetActive(!died);
             codeText.text = ""; HlUi.SetText(SaveCode, PlayerWords.SaveCodeCaps);
             Shown.Clear();
@@ -226,6 +228,15 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True when the report shows a Crackdown line: the raid banked (not a dev raid, campaign or room) and gained points.</summary>
         public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
 
+        // GDD-D208 (EX-5/GF-5) and game-feel 2026-11-30 GF-3: a LIBERATED extract resets the op's meter (Raid.CrackdownResets), and the
+        // report says so as a reward: the same stamp reads "CRACKDOWN RESET" over "TIER n -> 0" (n: the tier the mission ended at).
+        public const string CrackResetWords = "CRACKDOWN RESET";
+        /// <summary>"TIER 3 -> 0": the tier the Liberation ended at, back to 0.</summary>
+        public static string CrackResetTierLine(int endPts) => $"TIER {HlTune.CrackTierOf(System.Math.Max(0, endPts))} -> 0";
+        /// <summary>True when the stamp shows the reset: a banked raid whose end actually reset this pilot's op meter (HlGame.LastCrackReset:
+        /// a guest on another op takes no reset; a pilot down at a team extract does).</summary>
+        public static bool CrackResetShown(bool banked, bool meterReset) => banked && meterReset;
+
         void BuildCrack(Transform root)
         {
             crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, new Vector2(560, 250), new Vector2(420, 150), Mid).rectTransform;
@@ -241,9 +252,17 @@ namespace Hardlight.Runtime.Ui
             crackGained = r != null ? r.CrackdownGained : 0;
             bool devConvoy = r != null && r.Spec != null && r.Spec.Kind != RaidKind.Uplink && !g.RaidOp.IsOp;   // as HlGame.EndDevRaid reads it
             bool banked = r != null && HlGame.NothingBankedNote(r.Dev.Used || devConvoy, g.IsDevCampaign, g.RaidDevRoom) == null;
-            bool on = !died && CrackLineShown(banked, crackGained);   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
+            bool reset = CrackResetShown(banked, g.LastCrackReset);   // GF-3: the Liberation's reward, shown at once (no count), only when this pilot's meter took it
+            bool on = reset || (!died && CrackLineShown(banked, crackGained));   // GDD-D158: a death loses the op and its meter: OP LOST names it, no +N
             crackBox.gameObject.SetActive(on);
             if (!on) { crackT = 99f; return; }
+            if (reset)
+            {
+                crackGain.text = CrackResetWords; crackTier.text = CrackResetTierLine(after); crackTier.gameObject.SetActive(true);
+                crackTier.rectTransform.localScale = Vector3.one; crackTier.color = CrackRed;
+                crackBox.anchoredPosition = new Vector2(560, 250); crackBox.SetAsLastSibling();
+                crackT = 99f; return;   // no count and no ticks: TickCrack leaves it as set
+            }
             crackTo = after; crackFrom = System.Math.Max(0, after - crackGained);
             crackMoved = HlTune.CrackTierOf(crackFrom) != HlTune.CrackTierOf(crackTo);
             crackTier.text = CrackTierLine(crackFrom, crackTo);
@@ -296,8 +315,10 @@ namespace Hardlight.Runtime.Ui
             var w = s.Total ?? new WaveStats();
             r.Lines.Add(new Line { Label = PlayerWords.KillsLine(w.Kills), Value = w.ScrapKills.ToString(), Signed = w.ScrapKills, Summed = true });
             if (w.Spans > 0 || w.ScrapCollapse > 0) r.Lines.Add(new Line { Label = PlayerWords.SpansLine(w.Spans), Value = w.ScrapCollapse.ToString(), Signed = w.ScrapCollapse, Summed = true });
-            if (s.ContractName != null)
-                r.Lines.Add(new Line { Label = PlayerWords.ContractLine(s.ContractName), Value = s.ContractDone ? "+" + w.ScrapContract : PlayerWords.Failed, Signed = w.ScrapContract, Summed = true });
+            int bounty = Mathf.Clamp(s.Bounty, 0, Mathf.Max(0, w.ScrapContract)), contract = w.ScrapContract - bounty;   // the bounty rides in ScrapContract (RaidLiberation.liberate)
+            if (bounty > 0) r.Lines.Add(new Line { Label = BountyLine, Value = "+" + bounty, Signed = bounty, Summed = true });
+            if (ContractShown(s))
+                r.Lines.Add(new Line { Label = PlayerWords.ContractLine(s.ContractName), Value = s.ContractDone ? "+" + contract : PlayerWords.Failed, Signed = contract, Summed = true });
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
             if (w.Propaganda > 0)   // Dao pays for propaganda (GDD-D135): one row, this pilot's own boards and the scrap they paid (every board counts; the pay stops at the cap)
                 r.Lines.Add(new Line { Label = DaoLine(w.Propaganda), Value = "+" + w.ScrapPropaganda, Signed = w.ScrapPropaganda, Summed = true });
@@ -313,7 +334,7 @@ namespace Hardlight.Runtime.Ui
                 else r.Lines.Add(new Line { Label = PlayerWords.SweepShareLine, Value = "−" + Mathf.Abs(d), Signed = d, Summed = true });   // a Sweep pays part (Rules.SweepPay): not a dev mission
             }
             if (newMonsters > 0) r.Lines.Add(new Line { Label = NewMonstersLine(newMonsters), Value = "" });   // kr0 2026-11-20 on GDD-D140: "note this in the raid receipt"; a full receipt drops it after the floor and crate lines, never a scrap line
-            if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });
+            if (cubesLost > 0 && !s.Liberation) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });   // P2 (DP-12): no PODS LOST at LIBERATED
             if (crate != 0) r.Lines.Add(new Line { Label = PlayerWords.CrateLine(ItemInfo.ItemName(crate)), Value = PlayerWords.Kept });
             for (int i = r.Lines.Count - 1; i >= 0 && r.Lines.Count > MaxLines; i--) if (!r.Lines[i].Summed) r.Lines.RemoveAt(i);   // a full receipt drops the floor and crate lines before any scrap line
             if (r.Lines.Count > MaxLines) r.Lines.RemoveRange(MaxLines, r.Lines.Count - MaxLines);
@@ -458,7 +479,16 @@ namespace Hardlight.Runtime.Ui
             public bool Impounded, Delivered;   // a Convoy's clock ran out (GDD-D161), the truck got out
             public bool TruckLost;   // a Convoy's truck was destroyed (the raid is lost with the mech alive)
             public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
+            public int Bounty; public bool Liberation;   // P2 (DP-12): a Liberation's bounty this pilot got (it rides in ScrapContract), and the mission was a Liberation
         }
+
+        /// P2 (DP-12): the receipt's bounty line ("LIBERATION BOUNTY +30").
+        public const string BountyLine = "LIBERATION BOUNTY";
+        /// P2 (DP-12): the contract line shows only for a contract the pilot met in the raid: done, or with a step made. A contract never
+        /// touched (First Light's, unread on a skipped splash) does not print FAILED.
+        public static bool ContractShown(Snap s) => s.ContractName != null && (s.ContractDone || s.ContractProgress > 0);
+        /// P2 (DP-12): the receipt's sub line, KREW GARAGE, only when the report goes back to the garage (an op's report goes to the map or a stop).
+        public static bool SubLineShown(bool opRaid) => !opRaid;
 
         /// The end snapshot with the partners (co-op): this pilot's numbers at `slot` and one row for every other mech.
         public static Snap Snapshot(Raid r, int slot)
@@ -471,6 +501,8 @@ namespace Hardlight.Runtime.Ui
             s.Impounded = r.Truck != null && r.Truck.Alive && lost && r.RaceOn && !r.Delivered && anyAlive;   // the fuse or budget ran out: the truck lives, the mission is lost
             s.Delivered = r.Truck != null && r.Delivered && r.State == RaidState.Extracted;
             s.Wave = r.Wave; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
+            s.Liberation = r.Spec != null && r.Spec.Kind == RaidKind.Liberation;
+            s.Bounty = r.Liberated && s.Slot < r.Mechs.Count && !r.Mechs[s.Slot].Dead ? r.LibBounty : 0;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
             bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)
             for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Extracted = out_ && !r.Mechs[i].Dead, RaidLost = lost, Impounded = s.Impounded, Scrap = r.Mechs[i].Scrap });

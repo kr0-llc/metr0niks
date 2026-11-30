@@ -23,6 +23,7 @@ namespace Metr0niks.Core.Tests
             return c;
         }
 
+        // GDD-D215: conditions and twists are off, so two draws differ by their contract alone (Same still compares all, for when they return).
         static bool Same(LevelPlan a, LevelPlan b) => a.Contract == b.Contract && a.Condition == b.Condition && a.Twist == b.Twist && a.Level == b.Level;
 
         [Test]
@@ -41,7 +42,7 @@ namespace Metr0niks.Core.Tests
                             string at = $"op {op.Id} step {step} seed {seed} run {run}";
                             Assert.IsTrue(MissionMods.Fits(p.Contract, k, f, P), at + ": contract " + p.Contract);
                             Assert.IsTrue(MissionMods.Fits(p.Condition, k, f), at + ": condition " + p.Condition);
-                            if (k == StepKind.Uplink) Assert.IsTrue(MissionMods.Fits(p.Twist, k, f), at + ": twist " + p.Twist);
+                            if (k == StepKind.Uplink && MissionMods.TwistsOn) Assert.IsTrue(MissionMods.Fits(p.Twist, k, f), at + ": twist " + p.Twist);
                         }
                 }
         }
@@ -65,28 +66,53 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void AConvoyOrASabotage_DrawsNoTwist_AndAnUplinkRaidAlwaysDrawsOne()
+        public void NoPath_DrawsATwistOrACondition()   // GDD-D215 (kr0 2026-11-30): every op mission, Sweep, the climb and a co-op room
         {
-            var op = Ops.Get(2);
-            for (int seed = 1; seed <= 100; seed++)
-                for (int step = 0; step < op.Route.Length; step++)
+            Assert.IsFalse(MissionMods.ConditionsOn); Assert.IsFalse(MissionMods.TwistsOn);
+            foreach (var op in Ops.All)
+                for (int seed = 1; seed <= 40; seed++)
+                    for (int run = 1; run <= 3; run++)
+                        for (int step = 0; step < op.Route.Length; step++)
+                        {
+                            var p = MissionMods.ForStep(seed * 7919, run, run - 1, op, step, Bare, P);
+                            if (p == null) continue;
+                            Assert.AreEqual(Condition.None, p.Condition, $"op {op.Id} seed {seed} run {run} step {step}");
+                            Assert.AreEqual(Twist.None, p.Twist, $"op {op.Id} seed {seed} run {run} step {step}");
+                            var r = MissionMods.Roll(seed, run, 0, step, op.Route[step], op.Alert, Bare(op.District, op.Route[step], op.Alert), null, P);
+                            Assert.AreEqual(Condition.None, r.Condition); Assert.AreEqual(Twist.None, r.Twist);
+                        }
+            for (int seed = 1; seed <= 40; seed++)
+                for (int lv = 1; lv <= 5; lv++)
                 {
-                    var p = MissionMods.ForStep(seed, 1, 0, op, step, Bare, P);
-                    if (p == null) continue;
-                    if (op.Route[step] == StepKind.Uplink) Assert.AreNotEqual(Twist.None, p.Twist, $"seed {seed} Uplink");
-                    else Assert.AreEqual(Twist.None, p.Twist, $"seed {seed} {op.Route[step]}");
+                    var c = LevelPlan.For(seed, lv);   // the dev climb, Campaign.PlanFor and a co-op room's fallback (NetHost)
+                    Assert.AreEqual(Condition.None, c.Condition, $"climb seed {seed} level {lv}"); Assert.AreEqual(Twist.None, c.Twist, $"climb seed {seed} level {lv}");
                 }
+            var sw = Op2(9); Assert.IsNull(sw.StartOp(2, 9)); sw.Save.OpState.Take(2); Assert.IsNull(sw.LeaveOp()); Assert.IsNull(sw.StartOp(2, 9));
+            Assert.IsTrue(sw.Save.OpState.Sweep);
+            var pv = MissionMods.Preview(sw.Save, 2, 0, Bare, P).Value.Plan;
+            Assert.AreEqual(Condition.None, pv.Condition, "a Sweep"); Assert.AreEqual(Twist.None, pv.Twist, "a Sweep");
         }
 
         [Test]
-        public void WaveFourElsewhere_NeedsADeckInBandThree()
+        public void TheSwitches_LeaveTheContractDraw_AsItWas()   // GDD-D215: contracts stay; the condition and twist draws still run underneath
         {
-            Assert.IsFalse(MissionMods.Fits(Twist.Wave5Elsewhere, StepKind.Uplink, new MissionFacts { Deck = false }));
-            Assert.IsTrue(MissionMods.Fits(Twist.Wave5Elsewhere, StepKind.Uplink, new MissionFacts { Deck = true }));
+            var off = new LevelPlan { Level = 2, Contract = Contract.WreckingCrew, Condition = Condition.HeatWave, Twist = Twist.DeeperInsertion };
+            var got = MissionMods.Off(off);
+            Assert.AreEqual(Contract.WreckingCrew, got.Contract); Assert.AreEqual(2, got.Level);
+            Assert.AreEqual(Condition.None, got.Condition); Assert.AreEqual(Twist.None, got.Twist);
         }
 
         [Test]
-        public void WithinARun_AMissionNeverRepeatsTheContractOrConditionBeforeIt()
+        public void AnUplinkRaid_DrawsOnlyDeeperInsertion()   // GDD-D209 (5): Wave 4 elsewhere to the backlog, Elite on wave 4 to Liberation
+        {
+            var f = new MissionFacts { Deck = true, Spans = 99 };
+            Assert.IsTrue(MissionMods.Fits(Twist.DeeperInsertion, StepKind.Uplink, f));
+            Assert.IsFalse(MissionMods.Fits(Twist.Wave5Elsewhere, StepKind.Uplink, f));
+            Assert.IsFalse(MissionMods.Fits(Twist.Wave4Elite, StepKind.Uplink, f));
+        }
+
+        [Test]
+        public void WithinARun_AMissionNeverRepeatsTheContractBeforeIt()
         {
             foreach (var op in Ops.All)
                 for (int seed = 1; seed <= 100; seed++)
@@ -96,11 +122,7 @@ namespace Metr0niks.Core.Tests
                     {
                         var p = MissionMods.ForStep(seed, 2, 0, op, step, Bare, P);
                         if (p == null) continue;
-                        if (prev != null)
-                        {
-                            Assert.AreNotEqual(prev.Contract, p.Contract, $"op {op.Id} seed {seed} step {step} contract");
-                            Assert.AreNotEqual(prev.Condition, p.Condition, $"op {op.Id} seed {seed} step {step} condition");
-                        }
+                        if (prev != null) Assert.AreNotEqual(prev.Contract, p.Contract, $"op {op.Id} seed {seed} step {step} contract");   // GDD-D215: no condition drawn now
                         prev = p;
                     }
                 }
@@ -117,7 +139,7 @@ namespace Metr0niks.Core.Tests
                     var b = MissionMods.ForStep(seed, 2, 0, op, step, Bare, P);
                     n++; if (!Same(a, b)) differ++;
                 }
-            Assert.Greater(differ, n * 6 / 10, $"{differ} of {n} missions differ between two runs");
+            Assert.Greater(differ, n / 3, $"{differ} of {n} missions differ between two runs (GDD-D215: by contract alone)");
         }
 
         [Test]
@@ -131,7 +153,7 @@ namespace Metr0niks.Core.Tests
                 c.BeginRaid(); c.LoseOp();   // GDD-D158
                 if (!Same(before, MissionMods.ForOp(c.Save, 2, 0, 0, Bare, P))) differ++;
             }
-            Assert.Greater(differ, 60, "a lost mission is a lost op: its retry draws anew");
+            Assert.Greater(differ, 33, "a lost mission is a lost op: its retry draws anew (GDD-D215: by contract alone)");
         }
 
         [Test]
@@ -160,7 +182,7 @@ namespace Metr0niks.Core.Tests
                 Assert.IsTrue(c.Save.OpState.Sweep);
                 if (!Same(first, MissionMods.ForOp(c.Save, 2, 0, 0, Bare, P))) differ++;
             }
-            Assert.Greater(differ, 60, "each Sweep is a new run");
+            Assert.Greater(differ, 33, "each Sweep is a new run (GDD-D215: by contract alone)");
         }
 
         [Test]
@@ -219,6 +241,8 @@ namespace Metr0niks.Core.Tests
         [Test]
         public void TwistNone_IsAppended_SoTheWireValuesOfTheOthersStay()
         {
+            Assert.AreEqual(0, (int)Condition.Reinforced); Assert.AreEqual(1, (int)Condition.HeatWave); Assert.AreEqual(2, (int)Condition.ScrapStorm);
+            Assert.AreEqual(3, (int)Condition.None);   // GDD-D215, appended the same way
             Assert.AreEqual(0, (int)Twist.DeeperInsertion); Assert.AreEqual(1, (int)Twist.Wave5Elsewhere); Assert.AreEqual(2, (int)Twist.Wave4Elite);
             Assert.AreEqual(3, (int)Twist.None);
         }

@@ -296,10 +296,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheCardOfFirstLight_ReadsFirstLight_WithOneChip_AndNoStandInNote()
+        public void TheCardOfOp1_ReadsTheUndercity_WithThreeChips_AndNoStandInNote()   // GDD-D210: Liberation, ?, Uplink
         {
             Open(Fresh());
-            Assert.AreEqual("FIRST LIGHT", map.Title.text); Assert.AreEqual(1, map.ChipCount);
+            Assert.AreEqual("UNDERCITY", map.Title.text); Assert.AreEqual(3, map.ChipCount);
             Assert.AreEqual("", map.Note.text, "op 1 plays as itself");
         }
 
@@ -501,18 +501,30 @@ namespace Hardlight.Tests
             }
         }
 
-        // ---- Dao's counter on the garage
+        // ---- Dao's feed on the city map (GDD-D222 (2))
 
         [Test]
-        public void DaosCounter_IsLockedBeforeFirstLight_AndOpensTheMapAfter()
+        public void DaosFeed_SitsTopLeftInsideTheMap_ClearOfTheTitleAndEveryNode()
         {
-            root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = Fresh();
-            var gs = GarageScreen.Create(g); gs.Refresh();
-            Assert.IsFalse(gs.Counter.interactable); Assert.IsFalse(gs.CounterShown, "no locked 'Opens after First Light' button (kr0 2026-11-21)");
-            Assert.IsFalse(GarageScreen.CounterOpen(g.Campaign));
-            g.Campaign.Progress.Take(1); gs.RefreshCounter();   // a second Refresh would Destroy the rows, which edit mode refuses
-            Assert.IsTrue(gs.Counter.interactable); StringAssert.Contains("CITY MAP", gs.Counter.GetComponentInChildren<Text>().text);
-            Assert.IsTrue(GarageScreen.CounterOpen(g.Campaign));
+            Open(WithDone(1));
+            var feed = map.GetComponentInChildren<DaoFeed>(true); Assert.IsNotNull(feed, "mounted on the city map");
+            var r = InRef(feed.Rect, map.transform); Rect view = default;
+            foreach (var (n, rr) in Placed(map)) if (n == "Map") view = rr;
+            Assert.Less(r.center.x, view.center.x); Assert.Greater(r.center.y, view.center.y, "top left");
+            Assert.GreaterOrEqual(r.xMin, view.xMin); Assert.LessOrEqual(r.yMax, view.yMax, "inside the map, under the CITY MAP title");
+            for (int id = 1; id <= Ops.Count; id++) Assert.IsFalse(r.Overlaps(InRef(map.NodeRect(id), map.transform)), "clear of district " + id);
+            Assert.IsFalse(r.Overlaps(InRef((RectTransform)map.GarageNode.transform, map.transform)), "clear of the garage node");
+        }
+
+        [Test]
+        public void DaosFeed_ShowsHisCanonFeed_AndTheDaoStrip()
+        {
+            Open(WithDone(1));
+            var feed = map.GetComponentInChildren<DaoFeed>(true);
+            var tex = Resources.Load<Texture2D>(GarageScreen.FeedPath + GarageScreen.DaoFeedFile);
+            if (tex != null) Assert.AreEqual(tex, feed.Portrait, "ASSET-082 garage-feed-dao-v1");
+            var words = new List<string>(); foreach (var t in feed.GetComponentsInChildren<Text>(true)) words.Add(t.text);
+            CollectionAssert.Contains(words, "REC"); CollectionAssert.Contains(words, "DAO");
         }
 
         [Test]
@@ -522,20 +534,6 @@ namespace Hardlight.Tests
             var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT", GarageScreen.StatusLine(c));
             c.Progress.Take(1); Assert.AreEqual("1 OF 4 NODES TAKEN", GarageScreen.StatusLine(c));
             c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6", GarageScreen.StatusLine(c));
-        }
-
-        [Test]
-        public void TheGarageCounter_SitsClearOfTheOtherGarageControls()
-        {
-            root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = Fresh();
-            var gs = GarageScreen.Create(g);
-            var counter = InRef((RectTransform)gs.Counter.transform, gs.transform);
-            Assert.Greater(counter.width, 0f);
-            Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.transform.Find("Garage/Bank"), gs.transform)), "counter vs the scrap chip");
-            foreach (var t in new[] { GarageScreen.Tab.Parts, GarageScreen.Tab.Powers, GarageScreen.Tab.NextRaid })
-                Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.TabButton(t).transform, gs.transform)), "counter vs tab " + t);
-            Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.SaveCodeButton.transform, gs.transform)), "counter vs SAVE CODE");
-            Assert.GreaterOrEqual(counter.xMin, -960f); Assert.LessOrEqual(counter.yMax, 540f);
         }
     }
 }

@@ -257,12 +257,12 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        // a crew tab opened: PARTS slides the shelf up, NEXT RAID Dao's card, POWERS flickers the holo in; each has its own soft sound
+        // a crew tab opened: PARTS slides the shelf up, POWERS flickers the holo in; each has its own soft sound
         void OnTab(GarageScreen.Tab t)
         {
             UiSfx.Play(UiCues.Tab(t));
             if (slider != null && tabT >= 0f) slider.anchoredPosition = sliderAt;   // a quick second click: the last slide lands first
-            slider = t == GarageScreen.Tab.Parts ? garage.Panel : t == GarageScreen.Tab.NextRaid ? garage.Note : null;
+            slider = t == GarageScreen.Tab.Parts ? garage.Panel : null;   // GDD-D222: Dao's tab is gone
             tabT = slider != null ? 0f : -1f;
             if (slider != null) sliderAt = slider.anchoredPosition;
             holoT = t == GarageScreen.Tab.Powers ? 0f : -1f;

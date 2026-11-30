@@ -202,6 +202,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("relays", "[splice N|all|tp N]", "the Uplink's relays (GDD-D167): list each with its place, state and distance from you; splice N (or all) splices it as the sim does (host only in co-op); tp N stands you at it (solo)", NetPolicy.Any, a => Relays(a), false);
+            Add("libcams", "[break N|all]", "the Liberation's State cameras (GDD-D214): list each with its place, state and distance from you; break N (or all) breaks it as a hit does (solo)", NetPolicy.Off, a => LibCams(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity uchousing heroes smoke smog; smog is the Foundry smog day (dark steel-teal sky over a sodium-brown horizon, no cumulus or sun, a dim key, distance haze, a dark fog; off by default, view only, off is the Foundry as before, other districts never change); uchousing is the Undercity housing kit over the voxel blocks (storefront bays, AC rows, crowns, the walled block's gate and the terrace's shacks; on by default, view only, off shows the voxel massing with the undercity dressing); undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); smoke is the Foundry's stack smoke, cooling-tower vapour and furnace fumes over the heroes (on by default, drawn with the heroes, view only; quality low halves it, reduced effects slow it; off under look old); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
@@ -216,6 +217,8 @@ namespace Hardlight.Dev
             Add("mtune", "[FIELD VALUE | reset]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
+            Add("tutorial", "on [SEED]|skip|beat N", "First Light's training (GDD-D213): on drops a training Liberation on the Undercity now (solo, sandboxed, banks nothing); skip ends the beats as SKIP TRAINING does; beat N (1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E) jumps to that beat; no args shows the beat, its seconds and hint step", NetPolicy.Off, a => Tutorial(a));
+            Add("liberation", "[SEED]", "play a single Liberation on the Undercity (hold the market square through five waves, Elites on 3 and 5) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Liberation));
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
             RegisterHazard();  // hazard: the Foundry's vats, chimney and pools (DevConsole.Hazard.cs)
@@ -272,21 +275,44 @@ namespace Hardlight.Dev
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
         }
         // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
-        /// The `convoy` and `strike` commands: the next raid is a Convoy (RaidSpec.Convoy on the Foundry Belt) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
+        /// The `convoy`, `strike` and `liberation` commands: the next raid is a Convoy or a Sabotage (on the Foundry Belt) or a Liberation (GDD-D208, on the Undercity) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
         string DevSpecRaid(string[] a, RaidKind kind)
         {
-            string name = kind == RaidKind.Strike ? "strike" : "convoy";
+            string name = kind == RaidKind.Strike ? "strike" : kind == RaidKind.Liberation ? "liberation" : "convoy";
             var g = NeedGame(); EnsureSandbox();
             if (g.Campaign == null) g.NewCampaign();
             if (a.Length > 1) SetSeed(Arg(a, 1));
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
             int lvl = g.Campaign.Save.Level;
-            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
+            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : kind == RaidKind.Liberation ? RaidSpec.Liberation(lvl) : RaidSpec.Convoy(lvl);
             if (DevMissionTune != null) { var mt = DevMissionTune; run.Spec = run.Spec.With(s => s.Tune = mt); }   // `mtune` (dev, sandboxed)
-            if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : "Convoy") + " (start it from the lobby); banks nothing"; }
+            if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : kind == RaidKind.Liberation ? "Liberation" : "Convoy") + " (start it from the lobby); banks nothing"; }
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
-            return name + " (Foundry Belt, banks nothing): " + res;
+            return name + (kind == RaidKind.Liberation ? " (Undercity, banks nothing): " : " (Foundry Belt, banks nothing): ") + res;
+        }
+
+        // GDD-D213: First Light's training beats (RaidTutorial). Solo only: co-op never trains.
+        string Tutorial(string[] a)
+        {
+            var sub = a.Length > 1 ? a[1].ToLowerInvariant() : "";
+            if (sub == "on")
+            {
+                var g = NeedGame(); EnsureSandbox();
+                if (g.Campaign == null) g.NewCampaign();
+                if (a.Length > 2) SetSeed(Arg(a, 2));
+                var run = Ctx.Run; if (run == null) throw new Exception("no runner");
+                run.Spec = RaidSpec.FirstLightTraining(g.Campaign.Save.Level);
+                string res;
+                try { res = Restart(); } finally { run.Spec = null; }
+                return "tutorial (Undercity, banks nothing): " + res;
+            }
+            var r = NeedRaid();
+            if (!r.TutOn) return "this raid does not train (`tutorial on` drops one)";
+            if (sub == "skip") { r.SkipTutorial(); MarkDevCampaign(); return "tutorial skipped: wave 1 on the zone entry or in 20 s"; }
+            if (sub == "beat") { int n = Int(a, 2); if (n < 1 || n > 5) throw new Exception("tutorial beat 1..5"); r.DevTutorialBeat(n); MarkDevCampaign(); return "tutorial beat " + n + ": " + r.TutStage; }
+            if (sub != "") throw new Exception("tutorial on [SEED]|skip|beat N");
+            return "tutorial: " + r.TutStage + " " + F(r.TutT) + " s, hint " + r.TutHint + (r.TutEased ? " (eased)" : "") + (r.TutFinished ? (r.TutSkipped ? ", skipped" : ", done") : "");
         }
 
         /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.
@@ -802,6 +828,30 @@ namespace Hardlight.Dev
             float x = Num(a, 1), z = Num(a, 2);
             r.DevTeleport(m, x, z, a.Length > 3 ? Num(a, 3) : (float?)null);
             return "at " + F(m.X) + ", " + F(m.Y) + ", " + F(m.Z);
+        }
+
+        // GDD-D214: the Liberation's cameras by the zone; break N|all as a hit would (Raid.DevLibCamBreak: the noise and the event, LIBERATED on the next tick once all are down).
+        string LibCams(string[] a)
+        {
+            var r = NeedRaid();
+            var list = r.LibCameras;
+            if (list.Count == 0) return "no State cameras here (a Liberation on the Undercity has them)";
+            var sub = a.Length > 1 ? a[1].ToLowerInvariant() : "";
+            if (sub == "")
+            {
+                var m = Ctx.Mech; var sb = new StringBuilder("cameras " + r.LibCamsLeft + "/" + list.Count + " standing");
+                foreach (var c in list)
+                {
+                    sb.Append("\n  ").Append(c.Index).Append(": (").Append(F(c.X)).Append(", ").Append(F(c.Y)).Append(", ").Append(F(c.Z)).Append(") ").Append(c.Broken ? "broken" : "standing");
+                    if (m != null) sb.Append(", ").Append(F(Mathf.Sqrt((m.X - c.X) * (m.X - c.X) + (m.Z - c.Z) * (m.Z - c.Z)))).Append(" m");
+                }
+                return sb.ToString();
+            }
+            if (sub != "break" || a.Length < 3) throw new Exception("libcams break N|all");
+            int i = a[2].ToLowerInvariant() == "all" ? -1 : Int(a, 2);
+            if (i >= list.Count) throw new Exception("no camera " + i + " (" + list.Count + " placed)");
+            r.DevLibCamBreak(i, Ctx.Mech != null ? Ctx.Mech.Idx : 0); MarkDevCampaign();
+            return "libcams break " + (i < 0 ? "all" : i.ToString(Inv)) + ": " + r.LibCamsLeft + " standing";
         }
 
         string Relays(string[] a)

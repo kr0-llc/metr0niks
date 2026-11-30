@@ -114,9 +114,10 @@ namespace Hardlight.Tests
         {
             var c = new Campaign(CampaignSave.NewCampaign(7));
             Assert.AreEqual("FITTED", GarageScreen.ActionLabel(c, Slot.ArmR, "minigun"));
-            c.Save.Bank = 999; Assert.AreEqual(PlayerWords.Locked, GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "GDD-D184: not owned: Dao sells it, Spooky J only fits");
-            Assert.AreEqual(PlayerWords.Locked, GarageScreen.ActionLabel(c, Slot.ArmR, "rail"));
-            c.Buy("shotgun"); Assert.AreEqual(PlayerWords.Fit, GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "bought from Dao: FIT");
+            int shotgun = Parts.Price(Parts.Get("shotgun"), c.Rules), rail = Parts.Price(Parts.Get("rail"), c.Rules);
+            c.Save.Bank = shotgun; Assert.AreEqual(PlayerWords.BuyFor(shotgun), GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "GDD-D222 (4): not owned, for sale: BUY · n");
+            Assert.AreEqual(PlayerWords.NeedMore(rail - shotgun), GarageScreen.ActionLabel(c, Slot.ArmR, "rail"), "short of scrap: NEED n MORE");
+            c.Buy("shotgun"); Assert.AreEqual(PlayerWords.Fit, GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "owned: FIT");
             Assert.AreEqual(PlayerWords.EmptySlot, GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder at the start says so (r4: not FITTED)");
             c.Save.Fitted[(int)Slot.Shoulder] = "cryo"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
         }
@@ -132,16 +133,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void DaosCounter_ShowsOnlyOnceOpen_NeverInCoopOrUnderTheTip()
-        {
-            Assert.IsFalse(GarageScreen.ShowCounter(false, false, false), "no locked 'Opens after First Light' button");
-            Assert.IsTrue(GarageScreen.ShowCounter(false, false, true));
-            Assert.IsFalse(GarageScreen.ShowCounter(true, false, true), "co-op");
-            Assert.IsFalse(GarageScreen.ShowCounter(false, true, true), "the first-visit tip");
-        }
-
-        [Test]
-        public void EveryOwnedPartOfASlot_IsARow_AndDropInSitsBottomRight()
+        public void EveryListedPartOfASlot_IsARow_AndToMetr0niksSitsBottomRight()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
@@ -155,7 +147,7 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(g.gameObject); }
         }
 
-        // ---- Dao's shop (GDD-D184): one rule per test
+        // ---- Spooky J's list sells (GDD-D222 (4)): one rule per test
 
         static void WithGarage(System.Action<HlGame, GarageScreen> body, int bank = 0)
         {
@@ -167,89 +159,6 @@ namespace Hardlight.Tests
                 body(g, s);
             }
             finally { Object.DestroyImmediate(g.gameObject); }
-        }
-
-        [Test]
-        public void TheStoreRows_ShowThePrice_AndOnHoverTheBlurb()
-        {
-            WithGarage((g, s) =>
-            {
-                s.OpenTab(GarageScreen.Tab.NextRaid); var d = s.Dao;
-                int rail = Parts.Price(Parts.Get("rail"), g.Campaign.Rules);
-                StringAssert.Contains(rail.ToString(), d.StoreState("rail"), "a row short of scrap still names its price");
-                StringAssert.Contains(PlayerWords.NeedMoreFor(rail - 60, rail), d.StoreState("rail"));
-                d.ShowBlurb("rail");
-                StringAssert.Contains(Parts.Get("rail").Name, d.Message); StringAssert.Contains(GarageScreen.PartLine(Parts.Get("rail"), Slot.ArmR), d.Message);
-            }, 60);
-        }
-
-        [Test]
-        public void DaosTab_BuildsTheInventoryLeft_AndTheStoreRight()
-        {
-            WithGarage((g, s) =>
-            {
-                s.OpenTab(GarageScreen.Tab.NextRaid); var d = s.Dao; var c = g.Campaign;
-                Assert.IsTrue(d.Inventory.gameObject.activeSelf); Assert.IsTrue(d.Store.gameObject.activeSelf);
-                Assert.Less(d.Inventory.anchoredPosition.x, 0f, "inventory left"); Assert.Greater(d.Store.anchoredPosition.x, 0f, "store right");
-                Assert.AreEqual(PlayerWords.ScrapChip(60), d.Bank, "the bank on top");
-                CollectionAssert.AreEqual(DaoMenu.OwnedInOrder(c), d.InventoryIds, "every owned part");
-                Assert.AreEqual(PlayerWords.Fitted, d.InventoryState("minigun"), "FITTED on the mech's parts");
-                var sale = DaoMenu.ForSale(); Assert.AreEqual(sale.Count, d.StoreRowCount, "every part for sale today");
-                Assert.AreEqual(17, sale.Count); Assert.IsFalse(sale.Exists(p => Parts.IsStarter(p.Id)), "starter parts are not sold");
-                int shotgun = Parts.Price(Parts.Get("shotgun"), c.Rules), rail = Parts.Price(Parts.Get("rail"), c.Rules);
-                Assert.AreEqual(PlayerWords.BuyFor(shotgun), d.StoreState("shotgun"));
-                Assert.AreEqual(PlayerWords.NeedMoreFor(rail - 60, rail), d.StoreState("rail"));
-                foreach (var t in new[] { GarageScreen.Tab.Parts, GarageScreen.Tab.Powers }) { s.OpenTab(t); Assert.IsFalse(d.Inventory.gameObject.activeSelf, t.ToString()); Assert.IsFalse(d.Store.gameObject.activeSelf, t.ToString()); }
-            }, 60);
-        }
-
-        [Test]
-        public void DaosStore_BuyPutsThePartInTheInventory_NotOnTheMech()
-        {
-            WithGarage((g, s) =>
-            {
-                s.OpenTab(GarageScreen.Tab.NextRaid); var d = s.Dao; var c = g.Campaign;
-                d.PressBuy("shotgun");
-                Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual("minigun", c.FittedIn(Slot.ArmR));
-                Assert.AreEqual(PlayerWords.Owned, d.StoreState("shotgun"));
-                CollectionAssert.Contains(d.InventoryIds, "shotgun");
-                Assert.AreEqual(PlayerWords.ScrapChip(c.Save.Bank), s.Scrap.text, "the garage's chip follows");
-            }, 200);
-        }
-
-        [Test]
-        public void DaosInventory_SellTakesTwoPresses_AndFittedOrStarterPartsNeverSell()
-        {
-            WithGarage((g, s) =>
-            {
-                var c = g.Campaign; c.Buy("shotgun"); s.OpenTab(GarageScreen.Tab.NextRaid); var d = s.Dao;
-                int bank = c.Save.Bank, price = c.SellPrice("shotgun");
-                Assert.AreEqual(PlayerWords.SellFor(price), d.InventoryState("shotgun"));
-                d.PressSell("shotgun");
-                Assert.AreEqual(bank, c.Save.Bank, "the first press only asks"); Assert.AreEqual(PlayerWords.ConfirmSell(price), d.InventoryState("shotgun"));
-                d.PressSell("shotgun");
-                Assert.AreEqual(bank + price, c.Save.Bank); Assert.IsFalse(c.Owns("shotgun")); CollectionAssert.DoesNotContain(d.InventoryIds, "shotgun");
-                StringAssert.StartsWith("SOLD", d.Message);
-                Assert.IsFalse(d.InventoryButton("minigun").interactable, "a fitted starter has no SELL");
-                d.PressSell("minigun"); d.PressSell("minigun"); Assert.IsTrue(c.Owns("minigun"));
-            }, 200);
-        }
-
-        [Test]
-        public void ThePartsTab_SaysDaoSellsMore_WhenNothingOwnedFits_AndItOpensDaosTab()
-        {
-            WithGarage((g, s) =>
-            {
-                Assert.AreEqual(Slot.ArmR, s.CurrentSlot);
-                Assert.IsTrue(s.DaoSellsMoreButton.gameObject.activeInHierarchy, "only the minigun: nothing to swap in");
-                s.DaoSellsMoreButton.onClick.Invoke();
-                Assert.AreEqual(GarageScreen.Tab.NextRaid, s.Current, "it opens Dao's shop");
-                g.Campaign.Buy("shotgun"); s.OpenTab(GarageScreen.Tab.Parts); s.Refresh();
-                Assert.IsFalse(s.DaoSellsMoreButton.gameObject.activeInHierarchy, "an owned shotgun to fit");
-                var c = g.Campaign; c.Buy("mortar"); c.Fit(Slot.Shoulder, "mortar");
-                Assert.IsFalse(GarageScreen.OwnsSpare(c, Slot.Shoulder), "review minor 3: only the fitted mortar, so Dao sells more (emptying is not a spare)");
-                c.Buy("cryo"); Assert.IsTrue(GarageScreen.OwnsSpare(c, Slot.Shoulder));
-            }, 200);
         }
 
         // ---- Spooky J's PARTS tab (GDD-D184 (5), slice D): the mech's slots left, stats and the owned parts right
@@ -279,21 +188,48 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheList_ShowsOnlyOwnedParts_NoPrices_AndNoBuyControl()
+        public void TheList_ShowsOwnedPartsAndEveryPartForSale_WithItsPrice()
         {
             WithGarage((g, s) =>
             {
                 var c = g.Campaign;
-                CollectionAssert.AreEqual(new[] { "minigun" }, GarageScreen.ListParts(c, Slot.ArmR).ConvertAll(p => p.Id));
-                Assert.AreEqual(1, s.Rows.Count, "the minigun alone: the shotgun and the rail are Dao's");
-                c.Buy("shotgun"); s.Refresh();
-                Assert.AreEqual(2, s.Rows.Count); Assert.IsNotNull(System.Linq.Enumerable.FirstOrDefault(s.Rows, r => r.name == "Row shotgun"));
-                Assert.IsNull(System.Linq.Enumerable.FirstOrDefault(s.Rows, r => r.name == "Row rail"), "unowned: not listed");
-                foreach (var t in s.Panel.GetComponentsInChildren<UnityEngine.UI.Text>(true)) StringAssert.DoesNotContain("BUY", t.text.ToUpperInvariant(), "no Buy anywhere on PARTS");
-                Assert.AreEqual(PlayerWords.Locked, GarageScreen.ActionLabel(c, Slot.ArmR, "rail"));
-                c.Save.Owned.RemoveAll(o => o.Id == "shotgun"); s.Refresh();
-                Assert.AreEqual(1, s.Rows.Count, "a sold part leaves the list");
+                var want = new List<string>(); foreach (var p in Parts.All) if (p.Slot == Slot.ArmR && (c.Owns(p.Id) || p.Cost > 0)) want.Add(p.Id);
+                CollectionAssert.AreEqual(want, GarageScreen.ListParts(c, Slot.ArmR).ConvertAll(p => p.Id));
+                CollectionAssert.Contains(want, "shotgun"); CollectionAssert.Contains(want, "rail");
+                Assert.AreEqual(want.Count, s.Rows.Count);
+                int i = want.IndexOf("rail"), rail = Parts.Price(Parts.Get("rail"), c.Rules);
+                StringAssert.Contains(rail.ToString(), s.CardStateText(i).text, "an unowned card names its price");
             }, 200);
+        }
+
+        [Test]
+        public void BuyOnTheList_BuysAndFitsInOnePress_AndChargesOnce()
+        {
+            WithGarage((g, s) =>
+            {
+                var c = g.Campaign; int price = Parts.Price(Parts.Get("shotgun"), c.Rules), bank = c.Save.Bank;
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row shotgun").onClick.Invoke();
+                Assert.AreEqual(PlayerWords.BuyFor(price), s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text); Assert.IsTrue(s.ActionButton.interactable);
+                s.ActionButton.onClick.Invoke();
+                Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual("shotgun", c.FittedIn(Slot.ArmR), "bought and fitted");
+                Assert.AreEqual(bank - price, c.Save.Bank, "charged the garage price");
+                Assert.AreEqual(PlayerWords.Fitted, s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.IsFalse(s.ActionButton.interactable, "a second press does nothing");
+                s.ActionButton.onClick.Invoke(); Assert.AreEqual(bank - price, c.Save.Bank, "charged once");
+                Assert.IsFalse(SalvageRules.IsNew(c.Save, "shotgun"), "looked at: no NEW chip");
+            }, 200);
+        }
+
+        [Test]
+        public void BuyOnTheList_IsShut_WhenTheBankIsShort()
+        {
+            WithGarage((g, s) =>
+            {
+                var c = g.Campaign; System.Linq.Enumerable.First(s.Rows, r => r.name == "Row rail").onClick.Invoke();
+                Assert.IsFalse(s.ActionButton.interactable);
+                Assert.AreEqual(PlayerWords.NeedMore(Parts.Price(Parts.Get("rail"), c.Rules) - 10), s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.IsFalse(c.Owns("rail"));
+            }, 10);
         }
 
         [Test]
@@ -319,25 +255,72 @@ namespace Hardlight.Tests
             }, 200);
         }
 
-        [Test]
-        public void TheKeys_StepOnlyOwnedParts()
-        {
-            Assert.AreEqual(0, GarageScreen.StepPart(GarageScreen.ListParts(new Campaign(CampaignSave.NewCampaign(7)), Slot.ArmR).ConvertAll(p => p?.Id), "minigun", 1), "one owned part: W and S stay on it");
-        }
+        // ---- garage polish (game-feel 2026-11-21 sign-off build, GF-3/5/7)
 
         [Test]
-        public void MidOp_DaosShop_ShowsItsStock_WithBuyAndSellShut()
+        public void GF3_ThePickedCard_RestsAt103_WithAThickerRim_AndTheOthersArtDims()
         {
             WithGarage((g, s) =>
             {
-                var c = g.Campaign; c.Buy("shotgun");
-                c.Save.OpState.InOp = true; c.Save.OpState.Step = 1; Assert.IsFalse(c.CanRefit(), "an op that has moved on");
-                s.OpenTab(GarageScreen.Tab.NextRaid); var d = s.Dao; int bank = c.Save.Bank;
-                Assert.AreEqual(DaoMenu.ForSale().Count, d.StoreRowCount, "the stock still shows");
-                Assert.IsFalse(d.StoreButton("rail").interactable); Assert.IsFalse(d.InventoryButton("shotgun").interactable);
-                Assert.AreEqual(PlayerWords.DaoBetweenOps, d.Message);
-                d.PressBuy("rail"); d.PressSell("shotgun"); d.PressSell("shotgun");
-                Assert.AreEqual(bank, c.Save.Bank); Assert.IsTrue(c.Owns("shotgun")); Assert.IsFalse(c.Owns("rail"));
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row shotgun").onClick.Invoke();
+                for (int i = 0; i < s.CardCount; i++)
+                {
+                    bool picked = s.CardId(i) == "shotgun";
+                    Assert.AreEqual(picked ? GarageScreen.PickedScale : 1f, s.CardRim(i).transform.localScale.x, 1e-4f, s.CardId(i));
+                    var rim = s.CardRim(i).GetComponents<UnityEngine.UI.Outline>(); bool thick = System.Array.Exists(rim, o => o.enabled && o.effectColor == Hardlight.InkKit.Ink.Pink);
+                    Assert.AreEqual(picked, thick, s.CardId(i) + ": the thicker pink rim");
+                }
+                Assert.Greater(GarageScreen.PickedRim, 0f); Assert.Less(GarageScreen.ArtDimmed.r, 1f, "the other tiles' art dims");
+            }, 200);
+        }
+
+        [Test]
+        public void GF5_TheCta_ScalesAndRims_OnHover()
+        {
+            WithGarage((g, s) =>
+            {
+                var h = s.DropButton.GetComponent<CtaHover>(); Assert.IsNotNull(h);
+                h.Set(true); Assert.AreEqual(CtaHover.Scale, s.DropButton.transform.localScale.x, 1e-4f);
+                h.Set(false); Assert.AreEqual(1f, s.DropButton.transform.localScale.x, 1e-4f);
+            }, 200);
+        }
+
+        [Test]
+        public void GF7_FittedIsOutlineOnly_AndTheKeyLineFollowsTheAction()
+        {
+            WithGarage((g, s) =>
+            {
+                Assert.AreEqual(PlayerWords.Fitted, s.ActionButton.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.AreSame(HlUi.Border, s.ActionButton.GetComponent<UnityEngine.UI.Image>().sprite, "FITTED: an outline, not a button");
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row shotgun").onClick.Invoke();
+                Assert.AreSame(HlUi.Panel, s.ActionButton.GetComponent<UnityEngine.UI.Image>().sprite, "BUY · n: a filled button");
+            }, 200);
+            const string keys = "Q E  CREW   ·   A D  SLOT   ·   W S  PART   ·   ENTER  FIT   ·   DRAG  TURN";
+            Assert.AreEqual(keys, GarageScreen.PartsKeys(keys, "FIT", true));
+            StringAssert.Contains("ENTER  BUY", GarageScreen.PartsKeys(keys, PlayerWords.BuyFor(40), true));
+            StringAssert.DoesNotContain("ENTER", GarageScreen.PartsKeys(keys, PlayerWords.Fitted, false), "nothing to press: no Enter");
+        }
+
+        [Test]
+        public void TheKeys_StepTheListedParts()
+        {
+            var ids = GarageScreen.ListParts(new Campaign(CampaignSave.NewCampaign(7)), Slot.ArmR).ConvertAll(p => p?.Id);
+            Assert.AreEqual(ids[(ids.IndexOf("minigun") + 1) % ids.Count], ids[GarageScreen.StepPart(ids, "minigun", 1)], "S steps to the next card, owned or for sale");
+        }
+
+        [Test]
+        public void MidOp_BuyIsRefused_AndNothingIsSpent()
+        {
+            WithGarage((g, s) =>
+            {
+                var c = g.Campaign;
+                c.Save.OpState.InOp = true; c.Save.OpState.Op = 2; c.Save.OpState.Step = 2;   // op 2's Strike: an op that has moved on (any route length)
+                Assert.IsFalse(c.CanRefit(), "an op that has moved on");
+                s.Refresh(); int bank = c.Save.Bank;
+                System.Linq.Enumerable.First(s.Rows, r => r.name == "Row rail").onClick.Invoke();
+                Assert.IsFalse(s.ActionButton.interactable, "the refit rule shuts BUY too");
+                Assert.AreEqual(Campaign.RefitRefused, GarageScreen.BuyAndFit(c, Slot.ArmR, "rail"));
+                Assert.AreEqual(bank, c.Save.Bank); Assert.IsFalse(c.Owns("rail"));
             }, 400);
         }
 
@@ -356,7 +339,7 @@ namespace Hardlight.Tests
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
-                var s = GarageScreen.Create(g); s.Refresh(); s.RefreshCounter();
+                var s = GarageScreen.Create(g); s.Refresh(); s.RefreshStatus();
                 Assert.IsFalse(s.HintUp, "0 scrap, no extract: no tip bar (feedback e7c09bdd)");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
@@ -446,12 +429,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void QAndE_CycleTheCrewTabs_AndOneToThreePickOne()
+        public void QAndE_CycleTheCrewTabs_AndOneOrTwoPickOne()
         {
             Assert.AreEqual(GarageScreen.Tab.Powers, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, true, 0));
-            Assert.AreEqual(GarageScreen.Tab.NextRaid, GarageScreen.KeyTab(GarageScreen.Tab.Parts, true, false, 0), "Q wraps left");
-            Assert.AreEqual(GarageScreen.Tab.Parts, GarageScreen.KeyTab(GarageScreen.Tab.NextRaid, false, true, 0), "E wraps right");
-            Assert.AreEqual(GarageScreen.Tab.NextRaid, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 3));
+            Assert.AreEqual(GarageScreen.Tab.Powers, GarageScreen.KeyTab(GarageScreen.Tab.Parts, true, false, 0), "Q wraps left");
+            Assert.AreEqual(GarageScreen.Tab.Parts, GarageScreen.KeyTab(GarageScreen.Tab.Powers, false, true, 0), "E wraps right");
+            Assert.AreEqual(GarageScreen.Tab.Powers, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 2));
+            Assert.IsNull(GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 3), "GDD-D222: no third tab");
             Assert.IsNull(GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 0));
         }
 
@@ -468,9 +452,11 @@ namespace Hardlight.Tests
         [Test]
         public void TheDropButton_SaysWhereItGoes()
         {
-            Assert.AreEqual("DROP IN", GarageScreen.DropLabel(false, true, false));
-            Assert.AreEqual(PlayerWords.CityMapCaps, GarageScreen.DropLabel(false, false, false), "QA B1: no op picked");
-            Assert.AreEqual(PlayerWords.RestStopCaps, GarageScreen.DropLabel(false, false, true));
+            Assert.AreEqual(PlayerWords.ToMetr0niks, GarageScreen.DropLabel(false, true, false), "GDD-D222 (1): with an op in progress");
+            Assert.AreEqual(PlayerWords.ToMetr0niks, GarageScreen.DropLabel(false, false, false), "and with none");
+            Assert.AreEqual("TO METR" + Brand.PinkZero + "NIKS", PlayerWords.ToMetr0niks, "the styled wordmark (pink 0)");
+            Assert.AreEqual(PlayerWords.RestStopCaps, GarageScreen.DropLabel(false, false, true), "a rest stop keeps its route");
+            Assert.AreEqual("DROP IN", GarageScreen.DropLabel(false, true, true));
             Assert.AreEqual("BACK TO LOBBY", GarageScreen.DropLabel(true, true, false));
         }
 

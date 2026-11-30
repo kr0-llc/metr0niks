@@ -113,7 +113,10 @@ namespace Hardlight.Tests
                 Hardlight.Runtime.Feel.HlLook.InkV2 = true; Assert.That(Hardlight.Runtime.Feel.HlLook.CelActive, Is.True);
                 Assert.That(Hardlight.Runtime.Feel.HlLook.CelGlobal(false, 0.4f), Is.EqualTo(Vector4.zero));
                 Assert.That(Hardlight.Runtime.Feel.HlLook.CelGlobal(true, 0.4f).x, Is.EqualTo(1f));
-                // the thick mech line still fits the flood: 9 px at 1080p and 1440p stays under the steps' reach
+                // web report 780fed51: the FLAT/CEL lines are half what they were (mech 4.5, enemies 2.5 px at 1080p), enemies under the mech
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultCelLine, Is.EqualTo(4.5f));
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultCelEnemyLine, Is.EqualTo(2.5f));
+                // the mech line still fits the flood at 1080p, 1440p and 2160p
                 foreach (int h in new[] { 1080, 1440, 2160 })
                 {
                     float px = Hardlight.Runtime.Feel.HlLook.ActorLinePx(Hardlight.Runtime.Dressing.LookProfile.DefaultCelLine, h);
@@ -191,7 +194,9 @@ namespace Hardlight.Tests
         {
             Assert.That(HlLook.ActorLinePx(6f, 1080), Is.EqualTo(6f).Within(1e-4f));
             Assert.That(HlLook.ActorLinePx(6f, 2160), Is.EqualTo(12f).Within(1e-4f));
-            Assert.That(HlLook.ActorLinePx(6f, 300), Is.EqualTo(3.6f).Within(1e-4f));   // floor at 0.6 of 1080p
+            Assert.That(HlLook.ActorLinePx(6f, 540), Is.EqualTo(3f).Within(1e-4f));   // render scale 0.5 of 1080p: the same share of the screen, no 0.6 floor
+            Assert.That(HlLook.ActorLinePx(6f, 300), Is.EqualTo(1.6667f).Within(1e-3f));
+            Assert.That(HlLook.ActorLinePx(3f, 300), Is.EqualTo(1.5f), "a 1.5 px floor keeps a far-scaled line drawable");
             Assert.That(HlLook.ActorLinePx(100f, 1080), Is.EqualTo(24f));
             Assert.That(HlLook.ActorLinePx(0f, 1080), Is.EqualTo(1.5f));
         }

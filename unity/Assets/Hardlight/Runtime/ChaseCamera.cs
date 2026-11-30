@@ -58,6 +58,44 @@ namespace Hardlight.Runtime
         // The one height probe for the map cursor (the start and every mouse move use it, so a cast before and after a nudge agree).
         public const float CursorProbe = 40f;
         public static float CursorFloor(Raid raid, float x, float z) => raid.FloorAt(x, z, 1f, CursorProbe);
+
+        /// The overview's fixed pitch and yaw: the map is always north-up (kr0 web report 6b2b2e6c), whatever the mech or the chase yaw does.
+        public const float OverviewPitch = 58f, OverviewYaw = 0f;
+        public static Quaternion OverviewRotation => Quaternion.Euler(OverviewPitch, OverviewYaw, 0f);
+        /// The overview lens position at `settle` (1 once the open blend ends): over the mech's feet plus the pan, back along the view axis.
+        public static Vector3 OverviewPosition(Vector3 mechFeet, Vector2 pan, float zoom, float settle)
+            => mechFeet + new Vector3(pan.x, 6, pan.y) - OverviewRotation * Vector3.forward * (ChaseCamera.NetBase * zoom * settle);
+
+        /// The map point under a screen pixel (origin bottom-left, as Input and Screen): the ray of the settled overview lens against the
+        /// plane y = planeY. Pure maths on the lens numbers, so the selector is the raw pointer mapped to the ground with no smoothing and
+        /// no tie to the mech (kr0 web report a305dfe9). False when the ray does not reach the plane.
+        public static bool ScreenToGround(Vector3 camPos, Quaternion camRot, float vfovDeg, Vector2 px, Vector2 screen, float planeY, out Vector3 point)
+        {
+            point = default;
+            if (screen.x < 1f || screen.y < 1f) return false;
+            float t = Mathf.Tan(vfovDeg * 0.5f * Mathf.Deg2Rad), aspect = screen.x / screen.y;
+            float nx = (px.x / screen.x) * 2f - 1f, ny = (px.y / screen.y) * 2f - 1f;
+            var dir = camRot * new Vector3(nx * t * aspect, ny * t, 1f);
+            if (dir.y > -1e-4f) return false;
+            float k = (planeY - camPos.y) / dir.y;
+            if (k <= 0f) return false;
+            point = camPos + dir * k; return true;
+        }
+
+        /// The cursor's map point for a screen pixel: the plane at the mech's feet first, then two passes onto the top surface the map shows there.
+        public static Vector3 CursorFromScreen(Raid raid, Vector3 mechFeet, Vector2 pan, float zoom, Vector2 px, Vector2 screen)
+        {
+            var pos = OverviewPosition(mechFeet, pan, zoom, 1f); var rot = OverviewRotation;
+            float y = mechFeet.y; Vector3 p = default;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!ScreenToGround(pos, rot, ChaseCamera.NetFov, px, screen, y, out p)) return new Vector3(mechFeet.x + pan.x, mechFeet.y, mechFeet.z + pan.y);
+                if (raid == null) break;
+                y = CursorFloor(raid, p.x, p.z);
+            }
+            if (raid != null) p.y = y;
+            return p;
+        }
     }
 
     // Third-person chase camera over the right shoulder of the 6.5 m mech. The mouse orbits it; WASD moves the legs
@@ -74,15 +112,30 @@ namespace Hardlight.Runtime
         public readonly System.Collections.Generic.List<CamBlocker> Blockers = new System.Collections.Generic.List<CamBlocker>(8);
         // The boss's limbs as world boxes (BossView.Parts): a melee boss's arm can swing over the mech, round the pivot's cylinder, into the lens.
         public readonly System.Collections.Generic.List<Bounds> Boxes = new System.Collections.Generic.List<Bounds>(16);
+        static System.Collections.Generic.List<CamBlocker> ActiveNearBodies;   // the last enabled chase camera's NearBodies (the runner's FillBlockers fills it)
+        void OnEnable() { ActiveNearBodies = NearBodies; }
+        void OnDisable() { if (ActiveNearBodies == NearBodies) ActiveNearBodies = null; }
         public const float BigR = 2.7f;          // an enemy at least this wide blocks the lens (a plain walker, 2.6, does not: it is short and many)
         public const float BossMeshK = 1.35f;    // the Juggernaut's arms and shoulder plates stand out past its sim radius
         public const float LensMin = 0.6f;       // the closest the lens comes to the pivot (3 m over the mech's head) when a wall or a boss is right behind
         public const float LensPad = 0.6f;       // the gap the lens keeps in front of what it pulled in for
 
+        /// Every live mech as a body the near plane keeps clear of (`look lensnear`; review 2026-11-30: a co-op partner 5 to 8 m from the lens was
+        /// sliced). Filled with the blockers each frame; the near plane also keeps clear of Blockers and Boxes (the boss's hull and limbs).
+        public readonly System.Collections.Generic.List<CamBlocker> NearBodies = new System.Collections.Generic.List<CamBlocker>(4);
+
+        public static void FillNearBodies(Raid r, System.Collections.Generic.List<CamBlocker> into)
+        {
+            into.Clear();
+            if (r == null) return;
+            foreach (var m in r.Mechs) if (!m.Dead) into.Add(new CamBlocker { Base = new Vector3(m.X, m.Y, m.Z), R = HlTune.MechRadius * 1.6f, H = HlTune.MechHeight * 1.1f });   // arms and guns stand out past the sim radius
+        }
+
         public static void FillBlockers(Raid r, System.Collections.Generic.List<CamBlocker> into)
         {
             into.Clear();
             if (r == null) return;
+            if (ActiveNearBodies != null) FillNearBodies(r, ActiveNearBodies);
             foreach (var e in r.Enemies)
             {
                 if (!e.Alive || e.R < BigR) continue;
@@ -143,7 +196,7 @@ namespace Hardlight.Runtime
         public const float EnemyIn = 40f, EnemyOut = 12f, HoldGrow = 0.5f, MaxPushK = 1.6f;
         float enemyNow = -1f, pushNow; bool enemyHeld;
         public float ShownDistance { get; private set; }
-        public void ResetLensState() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; Blockers.Clear(); Boxes.Clear(); }
+        public void ResetLensState() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; liftNow = 0f; liftActive = false; Blockers.Clear(); Boxes.Clear(); }
 
         static bool InSolid(Vector3 p, District d) => d != null && d.Solid(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z));
 
@@ -207,6 +260,128 @@ namespace Hardlight.Runtime
             foreach (var b in Blockers) if (InBlocker(p, b) && !InBlocker(Pivot, b)) return true;
             foreach (var x in Boxes) { var g = x; g.Expand(0.6f); if (g.Contains(p) && !g.Contains(Pivot)) return true; }   // a body round the pivot itself cannot be escaped by pulling in
             return false;
+        }
+
+        // ---- P3 look (Undercity polish round, DP-16): the lens lifts over a big body instead of pulling in onto the mech (`look bosslift`), and the
+        // near plane moves out so nothing fills the frame from right at the lens (`look lensnear`). View only: the aim casts from the camera as before.
+
+        /// The lift: extra pitch in LiftStep steps, up to LiftMaxPitch (degrees down). It starts when a blocker or a boss part pulls the lens in
+        /// by more than LiftPull metres to under LiftKeep metres from the pivot, or the lens would sit inside one; the lens glides there at EnemyIn.
+        public const float LiftStep = 5f, LiftMaxPitch = 82f, LiftPull = 1f, LiftKeep = 5f;
+        float liftNow; bool liftActive; Vector3 liftPos;
+        public float Lift => liftNow;
+
+        /// True when the segment from the pivot along dir for len metres crosses a blocker or a boss part (a body round the pivot itself counts
+        /// only if the lens end is still inside it).
+        public static bool SegmentBlocked(Vector3 pivot, Vector3 dir, float len, System.Collections.Generic.List<CamBlocker> blockers, System.Collections.Generic.List<Bounds> boxes)
+        {
+            var end = pivot + dir * len;
+            if (blockers != null)
+                foreach (var b in blockers)
+                {
+                    if (InBlocker(pivot, b)) { if (InBlocker(end, b)) return true; continue; }
+                    if (RayBlocker(pivot, dir, len, b, out _)) return true;
+                }
+            if (boxes != null)
+                foreach (var x in boxes)
+                {
+                    var g = x; g.Expand(2f * LensPad);
+                    if (g.Contains(pivot)) { if (g.Contains(end)) return true; continue; }
+                    if (g.IntersectRay(new Ray(pivot, dir), out float t) && t < len) return true;
+                }
+            return false;
+        }
+
+        /// The view's offset direction at a pitch (unit), as Follow builds it: the shoulder to the right, the distance behind.
+        public static Vector3 ViewDir(float pitch, float yaw, float shoulder, float back)
+        {
+            var v = Quaternion.Euler(pitch, yaw, 0f) * new Vector3(shoulder, 0f, -back);
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.back;
+        }
+
+        /// The smallest extra pitch (a LiftStep multiple) at which the view's full segment clears every blocker and part: 0 when nothing is in the
+        /// way, LiftMaxPitch - pitch when even that is blocked (the lens then looks straight down over the body).
+        public static float LiftOver(Vector3 pivot, float pitch, float yaw, float shoulder, float back, System.Collections.Generic.List<CamBlocker> blockers, System.Collections.Generic.List<Bounds> boxes, District d = null)
+        {
+            float len = Mathf.Sqrt(shoulder * shoulder + back * back), top = Mathf.Max(0f, LiftMaxPitch - pitch);
+            for (float extra = 0f; extra < top; extra += LiftStep)
+            {
+                var dir = ViewDir(pitch + extra, yaw, shoulder, back); float l = len;
+                if (d != null && d.Ray(pivot.x, pivot.y, pivot.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit)) l = Mathf.Max(LensMin, hit - 1.2f);   // where a wall stops the lens on that line
+                if (!SegmentBlocked(pivot, dir, l, blockers, boxes)) return extra;
+            }
+            return top;
+        }
+
+        /// The near plane: out to NearMax metres, never within NearMechClear of the pivot (the mech stays whole), never past NearWorldK of the
+        /// nearest world surface in the frame (worldDepth, view depth), never under NearBase. Pure.
+        public const float NearBase = 0.5f, NearMax = 8f, NearMechClear = 6f, NearWorldK = 0.85f, NearOut = 6f;
+        public static float NearPlane(float toPivot, float worldDepth) => NearPlane(toPivot, worldDepth, float.MaxValue);
+        /// bodyDist: the distance from the lens to the nearest body that is not a world cell (another mech, the boss's hull or a limb): the near
+        /// plane stays NearWorldK of it (review 2026-11-30 must-fix 1).
+        public static float NearPlane(float toPivot, float worldDepth, float bodyDist)
+            => Mathf.Clamp(Mathf.Min(NearMax, Mathf.Min(toPivot - NearMechClear, Mathf.Min(worldDepth, bodyDist) * NearWorldK)), NearBase, NearMax);
+
+        /// The distance from p to a body's cylinder (0 inside).
+        public static float BodyDistance(Vector3 p, in CamBlocker b)
+        {
+            float dx = p.x - b.Base.x, dz = p.z - b.Base.z, hz = Mathf.Max(0f, Mathf.Sqrt(dx * dx + dz * dz) - b.R);
+            float vy = Mathf.Max(0f, Mathf.Max(b.Base.y - p.y, p.y - (b.Base.y + b.H)));
+            return Mathf.Sqrt(hz * hz + vy * vy);
+        }
+
+        /// The nearest body to the lens: blockers (big enemies), boss parts and the near bodies (every mech).
+        public static float NearestBody(Vector3 p, System.Collections.Generic.List<CamBlocker> blockers, System.Collections.Generic.List<Bounds> boxes, System.Collections.Generic.List<CamBlocker> bodies)
+        {
+            float best = float.MaxValue;
+            if (blockers != null) foreach (var b in blockers) best = Mathf.Min(best, BodyDistance(p, b));
+            if (bodies != null) foreach (var b in bodies) best = Mathf.Min(best, BodyDistance(p, b));
+            if (boxes != null) foreach (var x in boxes) best = Mathf.Min(best, Mathf.Sqrt(x.SqrDistance(p)));
+            return best;
+        }
+
+        /// The view depth of the nearest world surface (a district cell, or the floor plane at floorY) along the frame's centre and four corner
+        /// rays, out to reach metres; reach when none is nearer.
+        public static float WorldDepth(Vector3 pos, Quaternion rot, float vfov, float aspect, District d, float floorY, float reach)
+        {
+            float best = reach, ty = Mathf.Tan(vfov * 0.5f * Mathf.Deg2Rad), tx = ty * aspect;
+            var fwd = rot * Vector3.forward;
+            for (int k = 0; k < 5; k++)
+            {
+                float sx = k == 0 ? 0f : (k == 1 || k == 3 ? -tx : tx), sy = k == 0 ? 0f : (k < 3 ? -ty : ty);
+                var r = (rot * new Vector3(sx, sy, 1f)).normalized; float cos = Vector3.Dot(r, fwd);
+                if (d != null && d.Ray(pos.x, pos.y, pos.z, r.x, r.y, r.z, reach / Mathf.Max(cos, 0.1f), out _, out _, out _, out float hit)) best = Mathf.Min(best, hit * cos);
+                if (r.y < -1e-4f && pos.y > floorY) best = Mathf.Min(best, (floorY - pos.y) / r.y * cos);
+            }
+            return Mathf.Max(0f, best);
+        }
+
+        /// The lens point is inside a blocker or a boss part that does not wrap the pivot (a body round the mech keeps the push-out rule).
+        public bool LensInBody(Vector3 p)
+        {
+            foreach (var b in Blockers) if (InBlocker(p, b) && !InBlocker(Pivot, b)) return true;
+            foreach (var x in Boxes) { var g = x; g.Expand(0.6f); if (g.Contains(p) && !g.Contains(Pivot)) return true; }
+            return false;
+        }
+
+        float nearNow = -1f, nearRest = -1f; int followFrame = -1;
+        public float NearNow => nearNow;
+
+        void ApplyNear(float want, float dt)
+        {
+            if (Cam == null) return;
+            if (nearRest < 0f) nearRest = Cam.nearClipPlane;
+            float baseNear = Mathf.Min(nearRest, NearBase);
+            want = Mathf.Max(want, baseNear);
+            nearNow = nearNow < 0f || want < nearNow ? want : Mathf.MoveTowards(nearNow, want, NearOut * dt);   // in at once (never clip the world), out eased
+            Cam.nearClipPlane = nearNow;
+        }
+
+        // The title, the garage and the report stand the chase down (no Follow): the lens gets its own near plane back.
+        void LateUpdate()
+        {
+            if (followFrame == Time.frameCount || nearRest < 0f || Cam == null) return;
+            Cam.nearClipPlane = nearRest; nearNow = -1f; liftNow = 0f; liftActive = false;
         }
 
         /// <summary>The live gameplay lens, one source for the runtime and the frame tests (Foundry heroes K25): HlRunner.InkGrade ("look 3")
@@ -273,7 +448,7 @@ namespace Hardlight.Runtime
         public const float JumpSnap = 15f;
         Vector3 lastFeet; bool haveFeet;
         public static bool IsJump(Vector3 prev, Vector3 cur) => (cur - prev).sqrMagnitude > JumpSnap * JumpSnap;
-        public void SnapLens() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; dist = 0f; shoulderNow = -1; }
+        public void SnapLens() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; dist = 0f; shoulderNow = -1; liftActive = false; liftNow = 0f; }
 
         public Vector2 MechFeetXZ;   // the followed mech's feet, for clamping the map pan
 
@@ -346,6 +521,34 @@ namespace Hardlight.Runtime
                 var lifted = new Vector3(pos.x, GateLensY(pos.y, mechFeet.y, GateK), pos.z);
                 if (!InSolid(lifted, d)) pos = lifted;   // never into a roof (the furnace bay's fades: ConvoyLevelDressing's roof cut)
             }
+            // DP-16 (`look bosslift`): a big body pulled the lens right onto the mech (closer than LiftKeep: the mech hides and the body fills the frame,
+            // deep playtest frame 84): lift the view over the body instead, the mech kept in frame. The lens glides to the lifted place and back at
+            // EnemyIn m/s (never a pop); a pull-in that leaves LiftKeep metres or more is the old pull-in, unchanged.
+            float backLen = Mathf.Lerp(vp.Distance, Mathf.Min(vp.Distance, 17f), low);
+            float liftWant = 0f;
+            if (Hardlight.Runtime.Dressing.LookProfile.BossLift && !OverviewShown(Netsight, Netsight < netWas) && (Blockers.Count > 0 || Boxes.Count > 0) && ((shown < dist - LiftPull && shown < LiftKeep) || LensInBody(pos)))
+                liftWant = LiftOver(Pivot, Pitch, Yaw, shoulderNow, backLen, Blockers, Boxes, FadeOn ? null : d);   // under the occlusion fade the lens may stand in a wall
+            liftNow = liftWant;
+            if (liftNow > 0.01f || liftActive)
+            {
+                var liftTo = pos;
+                if (liftNow > 0.01f)
+                {
+                    var ldir = ViewDir(Pitch + liftNow, Yaw, shoulderNow, backLen); float lshown = len;
+                    if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, ldir.x, ldir.y, ldir.z, len, out _, out _, out _, out float lhit)) lshown = Mathf.Max(FadeOn ? Mathf.Min(len, FadeKeep) : LensMin, lhit - 1.2f);   // as the plain view: the occlusion fade lets the lens stand in a wall
+                    liftTo = Pivot + ldir * lshown;
+                }
+                if (!liftActive)
+                {   // glide from where the lens was last frame (the unlifted place may have moved this frame too); a cut (Netsight, a jump) starts here
+                    var was = Cam.transform.position;
+                    liftPos = (was - pos).sqrMagnitude < JumpSnap * JumpSnap ? was : pos; liftActive = true;
+                }
+                liftPos = Vector3.MoveTowards(liftPos, liftTo, EnemyIn * dt);
+                if (liftNow <= 0.01f && (liftPos - pos).sqrMagnitude < 1e-6f) liftActive = false;   // home: hand back with no step
+                var off = liftPos - Pivot; float hz = new Vector2(off.x, off.z).magnitude;
+                rot = Quaternion.Euler(Mathf.Clamp(Mathf.Atan2(off.y, Mathf.Max(hz, 1e-3f)) * Mathf.Rad2Deg, vp.PitchMin, LiftMaxPitch), Yaw, 0);
+                pos = liftPos; shown = off.magnitude;
+            }
             float shownFov = fov;
             bool closing = Netsight < netWas; netWas = Netsight;
             if (OverviewShown(Netsight, closing))
@@ -354,13 +557,19 @@ namespace Hardlight.Runtime
                 // The overview's lens never writes the chase's own fov, so the chase comes back exactly as it left (the 34-degree lens used to
                 // leak into it and zoom back out over a second after every close).
                 // Overview stays fixed North-up (yaw 0) regardless of mech facing direction.
-                var nrot = Quaternion.Euler(58f, 0f, 0);
+                var nrot = NetsightBlend.OverviewRotation;
                 float settle = Mathf.Lerp(NetsightBlend.OverviewSettle, 1f, Mathf.SmoothStep(0, 1, Netsight));
-                pos = mechFeet + new Vector3(NetPan.x, 6, NetPan.y) - nrot * Vector3.forward * (NetBase * NetZoom * settle);
+                pos = NetsightBlend.OverviewPosition(mechFeet, NetPan, NetZoom, settle);
                 rot = nrot; shownFov = NetFov;
             }
             Cam.fieldOfView = shownFov;
             Cam.transform.SetPositionAndRotation(pos, rot);
+            // DP-16 (`look lensnear`): pods, drop smoke and debris right at the lens fall behind the near plane; the world and the mech never do
+            followFrame = Time.frameCount;
+            float nearWant = NearBase;
+            if (Hardlight.Runtime.Dressing.LookProfile.LensNear && !OverviewShown(Netsight, closing) && !HlPhoto.On)
+                nearWant = NearPlane(Vector3.Distance(pos, Pivot), WorldDepth(pos, rot, shownFov, Cam.aspect, d, mechFeet.y, NearMax / NearWorldK + 1f), NearestBody(pos, Blockers, Boxes, NearBodies));
+            ApplyNear(nearWant, dt);
         }
     }
 }

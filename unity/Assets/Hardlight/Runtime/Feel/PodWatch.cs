@@ -54,6 +54,7 @@ namespace Hardlight.Runtime.Feel
             if (pods == 0) return "";
             string head = pods == 1 ? "POD 1" : $"PODS {pods}";
             if (!Expiring(r)) return head;
+            if (r.Responses) return head + " — expire at wave clear";   // the Uplink's boss phase: no enemy counts on screen
             int left = EnemiesLeft(r);
             return $"{head} — expire at wave clear ({left} {(left == 1 ? "enemy" : "enemies")} left)";
         }
@@ -128,6 +129,17 @@ namespace Hardlight.Runtime.Feel
         // Where an off-screen pod's arrow sits: on the screen edge (inside margin) along the line from the centre to the
         // pod, and the arrow's angle in degrees (0 = right). A pod behind the camera is mirrored so the arrow points the
         // way to turn. Returns false when the pod is on screen (no arrow).
+        static readonly System.Collections.Generic.List<Rect> panels = new System.Collections.Generic.List<Rect>(4);
+        /// A pod edge arrow (screen pixels) moved out of the HUD's panels (HlPodHud.SetArrow calls it; EdgeArrow itself does not, so another
+        /// layer's arrow, the sniper's, keeps its true bearing) (HudKeepOut, canvas units at h / 1080), ArrowRoom to spare.
+        public static Vector2 KeepOut(Vector2 pos, float w, float h)
+        {
+            float k = h / 1080f; if (k <= 0f) return pos;
+            var canvas = new Vector2(w / k, 1080f);
+            Ui.HudKeepOut.Rects(canvas, panels);
+            return Ui.HudKeepOut.PushPoint(pos / k, canvas, panels, ArrowRoom) * k;
+        }
+
         public static bool EdgeArrow(Vector3 screen, float w, float h, float margin, out Vector2 pos, out float angle) => EdgeArrow(screen, w, h, margin, default, out pos, out angle);
 
         /// keepOut: the HUD's beat band in screen pixels (HlHud.BeatBand: the boss bar and beat, else the Uplink strip card); an arrow in it drops

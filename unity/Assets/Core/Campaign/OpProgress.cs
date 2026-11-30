@@ -57,6 +57,19 @@ namespace Metr0niks.Core
             if (Paid == null || Paid.Length != Ops.Count) { var b = new byte[Ops.Count]; if (Paid != null) Array.Copy(Paid, b, Math.Min(Paid.Length, b.Length)); Paid = b; }
         }
 
+        // kr0 2026-11-30 ("Losing a mission means you lose the OP run"): a save or code written under the old GF-3 default held a lost op 1
+        // Uplink raid at its step, waiting for a retry. Play never leaves an op past an Unknown stop with no checkpoint (Continue from a stop
+        // sets it), so that state is told apart by it and loses the op as every other loss does: back to step 0 (LoseOp already gave the new
+        // run, full armour and a fresh meter). Returns true when it moved. CampaignSave.Migrate and CampaignCode.Decode call it.
+        public bool DropLostRetry()
+        {
+            var def = InOp ? Ops.Get(Op) : null;
+            if (def == null || Checkpoint != 0 || Step <= 0 || Step >= def.Route.Length) return false;
+            for (int i = 1; i < Step; i++)
+                if (Ops.IsRestStop(def.Route[i])) { Step = 0; StopDone = 0; StallBought = 0; return true; }
+            return false;
+        }
+
         // GDD-D153 (4): the stop at this step of the run in progress has had its one choice (vow, deal or walk on).
         public bool StopAnswered(int step) => step >= 0 && step < 8 && (StopDone >> step & 1) != 0;
         public void MarkStopDone(int step) { if (step >= 0 && step < 8) StopDone |= 1 << step; }

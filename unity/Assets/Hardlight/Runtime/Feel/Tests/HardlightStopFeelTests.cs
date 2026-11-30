@@ -79,13 +79,12 @@ namespace Hardlight.Tests
             Assert.AreNotEqual(chapel.Sound, bazaar.Sound); Assert.AreNotEqual(bazaar.Sound, defector.Sound); Assert.AreNotEqual(chapel.Sound, defector.Sound);
         }
 
-        // ---- GF-2: the stamp, the malfunction
+        // ---- GF-2: the stamp (GDD-D224 cut the malfunction and its red stamp, shake and flash)
 
         [Test]
-        public void TheStamp_IsCrewPinkForABuy_AndStateRedForAMalfunction()
+        public void TheStamp_IsCrewPink()
         {
-            Assert.AreEqual(Brand.Pink, StopFeel.StampColour(false));
-            Assert.AreEqual(HlPalette.GovRed, StopFeel.StampColour(true));
+            Assert.AreEqual(Brand.Pink, StopFeel.StampColour);
         }
 
         [Test]
@@ -97,23 +96,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, StopFeel.StampAlpha(StopFeel.StampHold * 0.5f, false));
             Assert.AreEqual(0f, StopFeel.StampAlpha(StopFeel.StampHold + StopFeel.StampFade, false));
             Assert.Less(StopFeel.StampAlpha(0.01f, true), 1f, "reduced: a fade in");
-        }
-
-        [Test]
-        public void TheMalfunctionShake_IsCapped_EndsInAThirdOfASecond_AndIsOffUnderReducedEffects()
-        {
-            for (float t = 0f; t < 1f; t += 0.005f) Assert.LessOrEqual(StopFeel.Shake(t, false).magnitude, StopFeel.ShakePx + 1e-3f);
-            Assert.AreEqual(Vector2.zero, StopFeel.Shake(StopFeel.ShakeTime, false));
-            Assert.AreEqual(Vector2.zero, StopFeel.Shake(0.05f, true));
-            Assert.LessOrEqual(StopFeel.ShakeTime, 0.4f);
-        }
-
-        [Test]
-        public void TheMalfunctionFlash_IsOneFlash_NeverAStrobe()
-        {
-            float last = StopFeel.Flash(0f, false); Assert.AreEqual(StopFeel.FlashPeak, last, 1e-4f); Assert.LessOrEqual(StopFeel.FlashPeak, 0.4f);
-            for (float t = 0f; t < 1f; t += 0.005f) { float a = StopFeel.Flash(t, false); Assert.LessOrEqual(a, last + 1e-5f, "it never comes back"); last = a; }
-            Assert.Less(StopFeel.Flash(0f, true), StopFeel.Flash(0f, false), "reduced: a third");
         }
 
         // ---- GDD-D154: the campaign meter on the HUD strip, the drop pulse (GF-5) and the deal warnings (GF-6). WIPED and FLAGGED are gone.
@@ -180,22 +162,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePlansWarning_NamesBothTiers_ThePoints_AndThisOp()
-        {
-            Assert.AreEqual("WARNING: Crackdown TIER 2 -> TIER 4 (+1,250) for this op.", StopText.PlansWarning(1500));
-            Assert.AreEqual("WARNING: Crackdown TIER 0 -> TIER 2 (+1,250) for this op.", StopText.PlansWarning(0));
-            Assert.AreEqual("WARNING: Crackdown TIER 11 -> TIER 12 (+1,250) for this op.", StopText.PlansWarning(7800));
-        }
-
-        [Test]
-        public void ThePlansWarning_HasNoTopTier()   // GDD-D158 (2)
-        {
-            Assert.AreEqual("WARNING: Crackdown TIER 12 -> TIER 14 (+1,250) for this op.", StopText.PlansWarning(9050));
-            StringAssert.DoesNotContain("already", StopText.PlansWarning(9050));
-        }
-
-        [Test]
-        public void TheExpungeLine_MirrorsIt_MovingOrStaying()
+        public void TheExpungeLine_NamesTheTierMove_OrThatItStays()
         {
             Assert.AreEqual("Crackdown TIER 4 -> TIER 3 (-1,000).", StopText.ExpungeWarning(2900));
             Assert.AreEqual("Crackdown stays TIER 0 (-1,000).", StopText.ExpungeWarning(200));
@@ -204,19 +171,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePlansCard_EndsOnTheWarning_InStateRed()
+        public void TheWarningRed_IsTheStatesRed()
         {
-            string card = StopText.PlansCard((int)Stops.Unit.Walker, 72, 2000);
-            StringAssert.EndsWith(StopText.Red(StopText.PlansWarning(2000)), card);
-            StringAssert.Contains("<color=#" + StopText.WarnHex + ">", card);
+            StringAssert.Contains("<color=#" + StopText.WarnHex + ">", StopText.Red("x"));
             Assert.AreEqual(StopText.WarnHex, ColorUtility.ToHtmlStringRGB(HlPalette.GovRed).ToLowerInvariant(), "the warning is the State's red");
         }
 
         [Test]
-        public void TheConfirmLine_RepeatsTheWarning_AfterThePrice()
+        public void TheConfirmLine_RepeatsTheExpungeMove_AfterThePrice()
         {
-            string line = StopText.ConfirmLine("STOLEN PLANS Walker", 72, StopText.PlansWarning(2000), true);
-            StringAssert.StartsWith("PAY 72 SCRAP", line); StringAssert.Contains(StopText.PlansWarning(2000), line);
+            string line = StopText.ConfirmLine(StopText.ExpungeName, 48, StopText.ExpungeWarning(2900), false);
+            StringAssert.StartsWith("PAY 48 SCRAP", line); StringAssert.Contains(StopText.ExpungeWarning(2900), line);
         }
 
         // ---- the report's Crackdown line (GDD-D154)

@@ -1,0 +1,18 @@
+Verifier play log, 2026-11-30 (Editor play, branch land-s2-s3 at 80d89eef7, protocol 110; no autopilot)
+Inputs: dev console (freshsave, op 1, op next, god on, wave 5, tp, killall, crackdown, relays tp N) and HlRunner.ScriptedInput (E held, aim at the relay or terminal).
+
+Op 1 flow
+- freshsave; op 1 -> drop splash "OP 1 · FIRST LIGHT · LIBERATION", UNDERCITY, contract Wrecking crew, condition Heat wave, no twist, DROP IN · LIBERATION (op1-drop-splash-first-light-liberation.png).
+- Raid kind Liberation, alert 1; Ops.Get(1).Route = Liberation, Unknown, Uplink; pause WhereLine "UNDERCITY · Liberation" (op1-first-light-liberation-drop.png).
+- god on; wave 5; tp to the zone (160, 205); killall x3 -> fill 1, 5 waves ended, LIBERATED, auto extract -> report EXTRACTED (dev mission: not banked, so the op stays at step 0, TDD-D50).
+- op next -> Rest stop: CHAPEL (the random ? draw), "OP 1 · UNDERCITY · STEP 2 OF 3", CONTINUE: UPLINK RAID (op1-step2-random-stop-chapel.png).
+- CONTINUE -> straight into the Uplink raid (no splash from a stop's continue).
+
+Uplink raid (op 1 step 3, alert 1)
+- t 0: terminal locked, SPLICE RELAYS 0 OF 3, beacon line drawn at the drop, wave 1 landed in sight (op1-uplink-drop-splice-0-of-3.png).
+- t 24 to 92 s: crackPts 24 -> 92, tier 0, no patrol yet (tier 1 at 300 pts). Mech idle with no input drifted 313 -> 450 m in x over ~70 s (god on; walkers shoving: same as game-feel GF-6 zone drift).
+- crackdown 1060 (tier 2), no splice yet: 2 Crackdown patrol units landed within ~20 s (crack 2, spliced 0/3).
+- Splice 1 (relay 2, street, scripted E-hold): SpliceResponse A 2 B 2 at 80 m toward the next goal, V 1.75; first EnemySpawn 1.75 s after the splice at 64 m from the mech, then 1.87 s and 1.98 s (3 units). Stamp RELAY SPLICED 1 OF 3 and Spooky J bark (uplink-splice1-stamp-1.2s.png, uplink-splice1-response-landing-1.8s.png).
+- Splice 2 (relay 1, under, guarded): SpliceResponse A 3 B 1, first drop (Elite, V 1) 1.75 s later at 84 m (uplink-splice2-response-1.5s.png).
+- Splice 3 (relay 0, roof): SpliceResponse A 4 B 0, first drop 1.75 s later ~97 m from the splicer; tp to the terminal and hold E: hacked 2.88 s after splice 3 -> ResponseCancelled A 7 (seven unlanded units cancelled), phase Boss, wave 5.
+- Console: 0 errors (warnings are CS0618 obsolete-API compile warnings only).

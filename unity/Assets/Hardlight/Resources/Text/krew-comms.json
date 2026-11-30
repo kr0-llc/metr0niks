@@ -370,6 +370,264 @@
         "char.dz33",
         "faction.crew"
       ]
+    },
+    {
+      "event": "ResponseFirst",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.response-first",
+      "note": "placeholder: lore-writer to replace (GDD-D209 GF-10); said in the 1.75 s between the first relay splice and its response's first drop, so the cost reads as caused by the splice",
+      "variants": [
+        "Splice logged. So are you. State is dropping.",
+        "That splice pinged the State. Units inbound.",
+        "They saw that. Drop coming down ahead."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government",
+        "place.extraction-point"
+      ]
+    },
+    {
+      "event": "ResponseSecond",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.response-second",
+      "note": "placeholder: lore-writer to replace (GDD-D209 GF-10); a later splice's response (the second carries the mission's Elite)",
+      "variants": [
+        "Another splice flagged. They're sending heavier.",
+        "State traffic just doubled. Brace.",
+        "They're escalating. Heavy drop, your way."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "ResponseOpen",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.response-open",
+      "note": "placeholder: lore-writer to replace (GDD-D209 GF-10); the splice that opens the Uplink: the last response drops as the lock goes, so the line says both (RelayFx's UplinkOpen line stays quiet)",
+      "variants": [
+        "Last relay. Uplink's open. They know it.",
+        "Lock is gone. So is our cover. Go.",
+        "Uplink's open. Every unit heard that. Move."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government",
+        "place.extraction-point"
+      ]
+        },
+    {
+      "event": "LibCamFirst",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cam-first",
+      "note": "placeholder: lore-writer to replace (GDD-D214 S7 juice); the first State camera by the Liberation zone broken: that side of the block goes dark (the dim arc on the ring)",
+      "variants": [
+        "Camera's dead. That side just went dark.",
+        "Lens is out. They lost that street.",
+        "One eye shut. Keep shooting glass."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "LibCamNext",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cam-next",
+      "note": "placeholder: lore-writer to replace (GDD-D214 S7 juice); a later camera down but not the last; may be said more than once a raid",
+      "variants": [
+        "Another lens down. They're squinting now.",
+        "Another eye shut. Keep hunting glass.",
+        "That one's done. Keep looking up."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "LibCamsBlind",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cams-blind",
+      "note": "placeholder: lore-writer to replace (GDD-D214 S7 juice); the last State camera by the zone broken: the State is blind on this block",
+      "variants": [
+        "Last camera's gone. They're blind.",
+        "Every lens is dark. They're blind out here.",
+        "That's all of them. State can't see you."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "TutMove",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Pilot. Only mech we have. Walk to the mark."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutMoveHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Twenty-five metres. WASD. The mark is lit."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutJetDash",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Space for jets, Shift to dash. One of each."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutJetDashHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Two keys. Space, then Shift. Even security manages that."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutShoot",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Two riot drones ahead. Left mouse. Put them down."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutShootHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Two drones, one trigger. Aim and hold left mouse."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutHeavy",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "State walker. Hold right mouse. Let go on the ring."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutHeavyMiss",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Missed. One second. Again."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutHeavyHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Seven metres. Hold right mouse. Release as the ring closes."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutBox",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Our junction box. Hold E. Two and a half seconds."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutBoxHelp",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Walk up to the box. Hold E. Lamps go pink."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "TutDone",
+      "speaker": "dz33",
+      "proposed": true,
+      "variants": [
+        "Street is ours. Three State cameras. One mech. Break them."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "LowArmour",
+      "speaker": "spooky-j",
+      "proposed": true,
+      "id": "dialogue.low-armour.draft",
+      "variants": [
+        "Plates are going. Back off, pilot.",
+        "Hull can't take much more. Pull back.",
+        "Armour's red. Get clear and breathe."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "faction.crew"
+      ],
+      "edited": "[Draft] P2 placeholder by the implementer 2026-11-30 (DP-2): lore-writer drafts 3, critic keeps; kr0 picks. Barks, 8 words at most"
     }
   ]
 }

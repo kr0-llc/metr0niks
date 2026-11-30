@@ -266,6 +266,24 @@ namespace Hardlight.Sim
         DoorOpen,        // A door id, B 0 walkers out of the mouth / 1 drones out of the hatch; X..Z the mouth's centre on its floor (B 1: the hatch); V how many
         DoorShut,        // A door id, B the drop hazard's id that shut it; X..Z the door. Shut for the rest of the mission
         HazardSweep,     // every tick a sweep's arm swings (M4b's H8): A hazard id; X..Z the pivot on its floor; V the arm's angle (degrees, 0 along +x, 90 along +z); X2 the arm's length, Y2 the load's height over the floor, Z2 its band width
+        // ---- Liberation (GDD-D208, RaidLiberation); appended, never renumber
+        LibIncoming,     // A the wave called, B its sector (0 to 2, counter-clockwise from +x round the zone); X..Z the sector's middle LibTune.CallR out, on the zone's floor; V seconds until it lands (LibTune.CallAhead)
+        LibSegment,      // A segments now full (1 to 5), B the wave in play; X..Z the zone's centre; V the fill (0 to 1): the lock tick
+        LibWave,         // A the wave that ended (its kill count met and its segment full; WaveCleared fires the same tick), B segments full; X..Z the zone's centre; V the fill
+        LibContested,    // A 1 a wave unit on the ground stands in the zone while a mech is in it (the fill holds) / 0 no longer; B units contesting; X..Z the zone's centre
+        Liberated,       // A the bounty each living pilot got (scrap), B pilots paid; X..Z the zone's centre. The Extract prompt (ChooseStart) follows the same tick
+        // ---- Boss fight clarity (GDD-D221); appended, never renumber
+        BossWipe,        // A the unit that dies with its boss (the drones and ticks it called; never a Warden part), B the boss; X..Z the unit's centre; X2..Z2 the boss's centre. Its EnemyKilled follows; BossDown comes after the last one
+        // ---- the Uplink raid's splice responses (GDD-D209, RaidRelays); appended, never renumber
+        SpliceResponse,  // A the roster called (wave n's: 1 at the drop, 2 to 4 at splices 1 to 3), B the relay spliced (-1: the drop or a dev jump); X..Z the middle of the arc it lands on (80 m from the splicer toward its next goal), Y the splicer's floor; V seconds until its first drop (RelayTune.RespDelay; 0 at the drop)
+        ResponseCancelled,   // at the activation: A response units not landed (cancelled), B rosters still pending; the boss's wave follows the same tick
+        // ---- Liberation cameras (GDD-D214, RaidLiberation); appended, never renumber
+        LibCamBroken,    // A the camera (index in Raid.LibCameras), B the pilot who broke it (by a ray, a pile or a blast); X..Z the lens; V cameras still standing; X2 its sector round the zone (0 to 2, as LibIncoming's B)
+        LibCamsWait,     // once: the fill is full and wave 5 has ended but cameras stand (BREAK THE CAMERAS): A cameras standing, B cameras placed (LibTune.Cameras); X..Z the zone's centre; V the fill (1)
+        // ---- First Light's training beats (GDD-D213, RaidTutorial); appended, never renumber
+        TutBeat,         // a beat starts or its hint ladder steps: A the beat (TutStep: 1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E), B the hint step (0 the start, 1 at 15 s: the line again, 2 at 30 s: the plain line, 3 at 45 s: the ease); X..Z the beat's target (the mark, the drones' drop, the walker's, the box); V seconds into the beat
+        TutTick,         // a beat's part done or missed: A the beat; B 1 a jet, 2 a dash (JET AND DASH), the drones down (SHOOT), 0 a Miss (HEAVY: Dz33's count, V its seconds), 2 a walker replaced (HEAVY), 1 the hold began, 2 the box spliced (HOLD E: X..Z the box, the lamps turn Krew pink, the cameras show)
+        TutDone,         // the beats are over: A 0 done (the box spliced), 1 skipped (SKIP TRAINING); X..Z the zone's centre. The game marks Opening.Trained
     }
 
     public struct HlEvent

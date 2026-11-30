@@ -7,6 +7,7 @@ Each prototype is a build that explores or implements part of [the GDD](../gdd.m
 | Hardlight | [hardlight.md](hardlight.md), [hardlight-tdd.md](hardlight-tdd.md) | `unity/Assets/Hardlight/`, shared rules in `unity/Assets/Core/` | **The game** (since 2026-11-15). The GDD describes it as it plays |
 | Voxel2 | [voxel2.md](voxel2.md), [voxel2-tdd.md](voxel2-tdd.md) | `unity/Assets/Voxel2/` | Exploration: voxel packs, animated robots, part kit. No game rules |
 | Metro Lab | [metrolab.md](metrolab.md), [metrolab-tdd.md](metrolab-tdd.md) | `unity/Assets/MetroLab/` | Lab: level design at Hardlight scale, procedural maps, showcase of buildings and objects. No game rules |
+| SailOut | [sailout.md](sailout.md), [sailout-tdd.md](sailout-tdd.md) | `unity/Assets/SailOut/` | Prototype (2026-11-29): Neon City look with Flat Kit toon shading and a drivable FRAME mech; packs out of git |
 | CircuitForms, FrameMech | none yet | `unity/Assets/CircuitForms/`, `unity/Assets/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |
 | Voxel Excursion (legacy) | [../legacy/voxel-gdd.md](../legacy/voxel-gdd.md), [../legacy/voxel-tdd.md](../legacy/voxel-tdd.md) | `unity/Assets/Legacy/` | Frozen |
 

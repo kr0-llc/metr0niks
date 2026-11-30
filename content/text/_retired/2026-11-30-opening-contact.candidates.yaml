@@ -1,0 +1,45 @@
+- slot: opening.contact
+  id: dialogue.opening-contact.1
+  kind: dialogue
+  speaker: char.dz33
+  listener: player
+  context: NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)
+  text: "... yo? You there? Patching you into the map. State's sitting on our insertion point. You're our only mech. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew, faction.government]
+  status: proposed
+- slot: opening.contact
+  id: dialogue.opening-contact.2
+  kind: dialogue
+  speaker: char.dz33
+  listener: player
+  context: NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)
+  text: "... line's up. You there? Patching you into the map. Krew needs our insertion cleared. One mech, one pilot: you. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew]
+  status: proposed
+- slot: opening.contact
+  id: dialogue.opening-contact.3
+  kind: dialogue
+  speaker: char.dz33
+  listener: player
+  context: NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)
+  text: "... yo? Patching you into the map. The insertion needs clearing before the Krew moves in. You have the only mech. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew]
+  status: proposed
+- slot: opening.contact
+  id: dialogue.opening-contact.4
+  kind: dialogue
+  speaker: char.dz33
+  listener: player
+  context: NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)
+  text: "... hearing me? Patching you into the map. State logged our insertion point as secured. Correct that. You're the only mech. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew, faction.government]
+  status: proposed
+- slot: opening.contact
+  id: dialogue.opening-contact.5
+  kind: dialogue
+  speaker: char.dz33
+  listener: player
+  context: NEW CAMPAIGN, the black screen, first transmission of the campaign (GDD-D181)
+  text: "... yo? You there? One pilot, one mech, one block to clear by our insertion. Patching you into the map. Spooky J's at the garage."
+  grounded_in: [char.dz33, char.spooky-j, place.garage, faction.crew]
+  status: proposed

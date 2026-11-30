@@ -80,15 +80,16 @@ namespace Hardlight.Tests
             Assert.IsTrue(a1.RelaysLocked);
         }
 
-        // GDD-D198 (kr0 2026-11-23): the relays show from wave 1's clear while the lock holds; not in wave 1's fight, not once all are spliced,
-        // never outside an Uplink
+        // GDD-D198 (kr0 2026-11-23), GDD-D209: the relays show from the drop while the lock holds; not once all are spliced, never outside an Uplink
         [Test]
-        public void TheRelays_ShowFromWave1sClear_UntilTheLastSplice_OnlyInAnUplink()
+        public void TheRelays_ShowFromTheDrop_UntilTheLastSplice_OnlyInAnUplink()
         {
-            var r = New(1); Run(r, 2, GodFreeze);
-            Assert.IsFalse(r.RelaysShown, "wave 1's fight");
+            var r = New(1);
+            Assert.IsFalse(r.RelaysShown, "before the drop");
+            Run(r, 2, GodFreeze);
+            Assert.IsTrue(r.RelaysShown, "from the drop (wave 1's roster is landing)");
             r.DevJumpWave(2); Run(r, 2, GodFreeze);
-            Assert.IsTrue(r.RelaysShown, "wave 2, past wave 1's clear");
+            Assert.IsTrue(r.RelaysShown, "a dev jump keeps them");
             ToApproach(r);
             Assert.IsTrue(r.RelaysShown, "the approach");
             r.DevSpliceRelays();
@@ -204,11 +205,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void SplicingAtWave1_Counts()
+        public void SplicingRightAfterTheDrop_Counts()
         {
             var r = New(1); var g = r.Relays[0]; At(r, 0, g);
             Run(r, Need + 2, GodFreeze, 0);
-            Assert.AreEqual(1, r.Wave); Assert.AreEqual(ExtractPhase.Waves, r.Phase);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "GDD-D209: the terminal is lit from the drop");
             Assert.IsTrue(g.Spliced); Assert.AreEqual(r.RelaysPlaced - 1, r.RelaysNeeded);
         }
 
@@ -231,8 +232,8 @@ namespace Hardlight.Tests
         {
             var r = New(2, 1, SeedWith(2, RelayKind.Roof), false); var g = Of(r, RelayKind.Roof);
             var m = r.Mechs[0];
-            r.DevTeleport(m, g.JetX, g.JetZ, g.Floor - 4f); m.Grounded = false;
-            Assert.IsFalse(r.InRelayReach(m, g), "feet 4 m under the roof");
+            r.DevTeleport(m, g.JetX, g.JetZ, g.Floor - RelayTune.ReachDy - 0.5f); m.Grounded = false;   // GDD-D207: just past the 4 m height reach
+            Assert.IsFalse(r.InRelayReach(m, g), "feet 4.5 m under the roof");
             r.DevTeleport(m, g.X, g.Z, g.Floor);
             Assert.IsTrue(r.InRelayReach(m, g), "on the roof");
         }
@@ -248,6 +249,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.InRelayReach(m, g));
         }
 
+        // GDD-D207 (3): with no aim on either, the nearest takes the hold; one E moves one target, and the one let go keeps its progress.
         [Test]
         public void TheNearestHoldTarget_Wins_OneEMovesOneTarget()
         {
@@ -257,13 +259,19 @@ namespace Hardlight.Tests
             g.X = v.X + ox * 4f; g.Z = v.Z + oz * 4f; g.Floor = v.Floor;   // a relay 4 m out from a vault door (a re-seat that broke the rule)
             var m = r.Mechs[0]; r.DevTeleport(m, v.X + ox * 1.5f, v.Z + oz * 1.5f, v.Floor);
             var inp = In(r, GodFreeze, 0);
+            float sx = v.X + ox * 1.5f - oz * 50f, sz = v.Z + oz * 1.5f + ox * 50f;   // aim 90 degrees off both: no aim pick
+            inp[0] = PilotInput.Make(0, 0, sx, v.Floor + 4f, sz, 0).WithUse(true).WithDev(GodFreeze, 0, 0);
             r.Step(inp);
             Assert.AreEqual(Raid.HoldVault, r.HoldTarget(0, inp, out int idx)); Assert.AreEqual(v.Index, idx);
             Run(r, 30, inp);
             Assert.Greater(v.HoldTicks, 0); Assert.AreEqual(0, g.HoldTicks, "the relay waits");
+            int kept = v.HoldTicks;
             r.DevTeleport(m, v.X + ox * 3.2f, v.Z + oz * 3.2f, v.Floor);
+            sx = v.X + ox * 3.2f - oz * 50f; sz = v.Z + oz * 3.2f + ox * 50f;
+            inp[0] = PilotInput.Make(0, 0, sx, v.Floor + 4f, sz, 0).WithUse(true).WithDev(GodFreeze, 0, 0);
             Run(r, 30, inp);
-            Assert.Greater(g.HoldTicks, 0); Assert.AreEqual(0, v.HoldTicks, "the door restarts, the relay is held");
+            Assert.Greater(g.HoldTicks, 0, "the relay is held");
+            Assert.AreEqual(kept, v.HoldTicks, "the door keeps its progress (GDD-D207), not counting");
         }
 
         // ---- the guards and the site (EX-2, EX-4, AH-6)
@@ -397,18 +405,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void RelayGuards_NeverHoldAWaveOpen()   // AH-6: wave 4 clears with every relay's guards up at alert 3 (2 drones and a walker each)
+        public void RelayGuards_AreNeverWaveUnits()   // AH-6 (GDD-D209: no wave waits on anything, but the guards still never count as the wave): alert 3, 2 drones and a walker each
         {
             var r = New(3);
             r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
-            var hold = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 30f, r.Mechs[0].Z);   // one wave unit holds wave 4 open while the guards post
             foreach (var g in r.Relays) { r.DevTeleport(r.Mechs[0], g.X + 45f, g.Z); Run(r, 1); }
-            Assert.AreEqual(ExtractPhase.Waves, r.Phase);
-            hold.Alive = false; hold.Hp = 0;
-            int guards = 0; foreach (var e in r.Enemies) if (e.Alive && e.Relay) guards++;
+            int guards = 0; foreach (var e in r.Enemies) if (e.Alive && e.Relay) { guards++; Assert.IsFalse(Raid.isWaveUnit(e), "guard " + e.Id); }
             Assert.AreEqual(3 * r.RelaysPlaced, guards);
-            Run(r, 2);
-            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
         }
 
         [Test]
@@ -437,12 +440,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheHunterCap_IsFiveAPilotBeforeWave4_SixOnTheWalk_NoneAfter()
+        public void TheHunterCap_IsFiveAPilotBeforeTheThirdSplice_SixOnTheWalk_NoneAfter()   // GDD-D209 (3): the walk starts at the third splice
         {
             var r = New(1);
             Assert.AreEqual(HunterTune.CapEarly, r.HunterCap);
-            ToApproach(r); Assert.AreEqual(HunterTune.CapWalk, r.HunterCap);
-            r.DevSpliceRelays(); AtTerminal(r, 0);
+            ToApproach(r); Assert.AreEqual(HunterTune.CapEarly, r.HunterCap, "the terminal is lit, no splice yet");
+            r.DevSpliceRelays(); Assert.AreEqual(HunterTune.CapWalk, r.HunterCap, "every relay spliced");
+            AtTerminal(r, 0);
             int ticks = 0; while (r.Phase == ExtractPhase.Approach && ticks++ < 4 * Hz) r.Step(In(r, GodFreeze, 0));
             Assert.AreEqual(int.MaxValue, r.HunterCap);
         }
@@ -477,7 +481,7 @@ namespace Hardlight.Tests
         [Test]
         public void ACoopSplit_PutsAtMostSixOnTheLonePilot_AndTheTrickleOnThePartner()
         {
-            var r = New(1, 2); ToApproach(r, God);
+            var r = New(1, 2); ToApproach(r, God); r.DevSpliceRelays();   // GDD-D209: the walk's cap of 6 holds from the third splice
             var lone = r.Mechs[0]; var w = r.Level.Route[r.Level.Route.Length - 5];
             r.DevTeleport(lone, w[0], w[2]); AtTerminal(r, 1);   // the lone pilot on the plaza, the partner at the terminal
             for (int k = 0; k < HunterTune.CapWalk; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, lone.X + 20f + 2 * k, lone.Z); e.Dropping = false; e.Crack = true; e.Trickle = true; }

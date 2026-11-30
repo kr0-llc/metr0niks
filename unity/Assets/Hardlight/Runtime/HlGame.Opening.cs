@@ -9,10 +9,10 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime
 {
     // The new campaign's opening (GDD-D181; script https://claude.ai/artifact/P7ksu1cDwyWHa5xPBFDKiF). NEW CAMPAIGN goes dark and Dz33 makes
-    // contact; the city map opens with only the Krew's garage open; in the garage Spooky J has the pilot pick a frame and EQUIP it, Dz33 has them
-    // calibrate each Netsight power, Dao greets them (30 scrap) on their first visit to his tab; then DROP IN opens the city map with the Undercity
-    // next. Every Krew line is a Transmission. Each beat plays once a campaign (CampaignSave.Opening); Tab at the start skips the garage beats.
-    // The lines are drafts in kr0's words (the lore writer owns them).
+    // contact; the city map opens with only the Krew's garage open and Dao greets the pilot there from his feed (GDD-D222 (3), once; no scrap, kr0 2026-11-30);
+    // in the garage Spooky J has the pilot pick a frame and EQUIP it, Dz33 has them calibrate each Netsight power; then TO METR0NIKS opens the
+    // city map with the Undercity next. Every Krew line is a Transmission. Each beat plays once a campaign (CampaignSave.Opening); Tab at the
+    // start skips the garage beats (Dao still greets). The lines are drafts in kr0's words (the lore writer owns them).
     public sealed partial class HlGame
     {
         public static class OpeningLines
@@ -21,14 +21,18 @@ namespace Hardlight.Runtime
             public const string NoMech = "No mech? I got a few spare frames. Pick one and hit EQUIP.";
             public const string GoodChoice = "Good choice. Talk to Dz33 to get your Netsight calibrated.";
             public const string Netsight = "Your AI implant is weak sauce. This is all I got for you. Equip all the powers you can — pick a slot on the left, then click a power to fit it. Press Tab in your mech to use them.";
-            public const string Dao = "[Draft] So you're Spooky's new pilot. Here's 30 scrap for showing up. I buy, I sell, I don't ask where it came from.";
+            /// GDD-D222 (3): kr0's exact line (2026-11-30), on the first city map of a campaign.
+            public const string Dao = "This is the city map, where we plan our operations against the oppress1ve State.";
             public const string SkipHint = "TAB · SKIP THE GARAGE INTRO";
         }
 
         Transmission transmission;
         public Transmission Transmission => transmission != null ? transmission : transmission = Transmission.Create(transform);
         GarageOpening garageOpening;
-        float introBlackUntil = -1f; bool introRunning;
+        float introBlackUntil = -1f; bool introOn;
+        /// Read by HlGame's menu Esc (it skips a running intro first): also true while the credits roll is up (GDD-D223), so Esc skips the
+        /// roll instead of leaving the city map.
+        bool introRunning => introOn || CreditsScreen.Up(this);
 
         /// The opening is running for this campaign (a solo campaign whose garage beats are not done).
         public bool OpeningActive => Campaign != null && !InCoop && !Campaign.OpeningGarageDone;
@@ -44,7 +48,7 @@ namespace Hardlight.Runtime
         /// Beat 1: dark for a second, Dz33 makes contact, then the city map with only the garage open.
         public void PlayIntro()
         {
-            introRunning = true;
+            introOn = true;
             ShowCityMap();
             var t = Transmission; t.Black.color = Color.black; t.Black.raycastTarget = true;
             introBlackUntil = Time.unscaledTime + 1f;
@@ -52,7 +56,8 @@ namespace Hardlight.Runtime
 
         void IntroTick()
         {
-            if (!introRunning || transmission == null) return;
+            DaoGreetTick();
+            if (!introOn || transmission == null) return;
             var k = Keyboard.current;
             if (k != null && k.tabKey.wasPressedThisFrame) { SkipOpeningNow(); return; }
             if (introBlackUntil > 0f && Time.unscaledTime >= introBlackUntil)
@@ -64,8 +69,8 @@ namespace Hardlight.Runtime
 
         void EndIntro()
         {
-            if (!introRunning) return;
-            introRunning = false;
+            if (!introOn) return;
+            introOn = false;
             if (Campaign != null) { Campaign.MarkOpening(Opening.Intro); Save(Campaign.Save); }
             if (transmission != null) { transmission.Black.color = new Color(0, 0, 0, 0); transmission.Black.raycastTarget = false; }
             if (Phase == Phase.CityMap) cityMap.Refresh();
@@ -76,10 +81,39 @@ namespace Hardlight.Runtime
         {
             if (Campaign == null) return;
             Campaign.SkipOpening(); Save(Campaign.Save);
-            introRunning = false; introBlackUntil = -1f;
+            introOn = false; introBlackUntil = -1f;
             if (transmission != null) { while (transmission.Busy) transmission.Skip(); transmission.Black.color = new Color(0, 0, 0, 0); transmission.Black.raycastTarget = false; }
             if (Phase == Phase.CityMap) cityMap.Refresh(); else if (Phase == Phase.Garage) garage.Refresh();
         }
+
+        // ---- Dao's greeting on the city map (GDD-D222 (3))
+
+        bool daoGreeting;
+        /// Dao greets now: the city map is up in a solo campaign, Dz33's contact is done (or Tab skipped it), Dao has not met the pilot this
+        /// campaign, and no transmission is up. So it plays on the first city map, before the first garage visit, once a campaign.
+        public static bool DaoGreetDue(bool cityMap, bool coop, int opening, bool introRunning, bool transmissionBusy) =>
+            cityMap && !coop && Opening.Has(opening, Opening.Intro) && !Opening.Has(opening, Opening.DaoMet) && !introRunning && !transmissionBusy;
+
+        void DaoGreetTick() => TryGreetDao(Phase == Phase.CityMap);
+
+        /// Starts Dao's greeting when it is due (DaoGreetDue); it is marked met (Opening.DaoMet) when the line closes. kr0 2026-11-30: no scrap
+        /// with it (Campaign.MeetDao's 30 is no longer paid; the Core method stays unused). True when it started now.
+        public bool TryGreetDao(bool onCityMap)
+        {
+            if (daoGreeting || Campaign == null) return false;
+            if (!DaoGreetDue(onCityMap, InCoop, Campaign.Save.Opening, introOn, transmission != null && transmission.Busy)) return false;
+            daoGreeting = true;
+            Transmission.Say(KrewSpeaker.Dao, OpeningLines.Dao, () =>
+            {
+                daoGreeting = false;
+                if (Campaign != null && !Campaign.OpeningHas(Opening.DaoMet)) { Campaign.MarkOpening(Opening.DaoMet); Save(Campaign.Save); }   // once a campaign, no scrap (kr0 2026-11-30)
+                if (Phase == Phase.CityMap) cityMap.Refresh();
+            });
+            return true;
+        }
+
+        /// A click on Dao's feed (DaoFeed): his city map line again, never over another transmission.
+        public void ReplayDao() { if (!Transmission.Busy) Transmission.Say(KrewSpeaker.Dao, OpeningLines.Dao); }
 
         /// DROP IN with no op in progress (and no stop to resume) opens the city map: the op is picked there (GDD-D181).
         public bool DropOpensMap() => Campaign != null && !InCoop && Campaign.Progress != null && !Campaign.Progress.InOp && !Campaign.AtRestStop;
@@ -95,8 +129,8 @@ namespace Hardlight.Runtime
         internal void RefreshGarage() { if (Phase == Phase.Garage) garage.Refresh(); }
     }
 
-    /// The garage's opening beats (GDD-D181): EQUIP in DROP IN's place until a frame is on, the mech hidden until then, the powers to calibrate,
-    /// Dao's greeting (his tab is his shop, DaoMenu, GDD-D184), DROP IN held until the garage beats are done. View and flow only; the rules are Campaign's.
+    /// The garage's opening beats (GDD-D181): EQUIP in TO METR0NIKS's place until a frame is on, the mech hidden until then, the powers to
+    /// calibrate, TO METR0NIKS held until the garage beats are done (Dao greets on the city map now, GDD-D222). View and flow only; the rules are Campaign's.
     public sealed class GarageOpening : MonoBehaviour
     {
         HlGame game; GarageScreen g; bool noMechQueued;
@@ -178,8 +212,6 @@ namespace Hardlight.Runtime
                 }
                 game.Transmission.Say(KrewSpeaker.Dz33, HlGame.OpeningLines.Netsight, () => { C.MarkOpening(Opening.PowersMet); game.SaveCampaignNow(); });
             }
-            if (t == GarageScreen.Tab.NextRaid && !C.OpeningHas(Opening.DaoMet))
-                game.Transmission.Say(KrewSpeaker.Dao, HlGame.OpeningLines.Dao, () => { if (C.MeetDao()) game.SaveCampaignNow(); game.RefreshGarage(); });
             Restyle();
         }
 
@@ -205,7 +237,6 @@ namespace Hardlight.Runtime
                 if (h.Length >= 2 && h[0] != 0 && h[1] != 0 && !C.OpeningHas(Opening.CalAll)) { C.MarkOpening(Opening.CalAll); changed = true; }
                 if (changed) { game.SaveCampaignNow(); done = C.OpeningGarageDone; }
             }
-            if (solo && game.DropOpensMap()) HlUi.SetText(g.DropButton, "DROP IN");
             calCard.gameObject.SetActive(false);
             if (done) { equip.gameObject.SetActive(false); pulsePowers = false; g.PowersLink.transform.localScale = Vector3.one; return; }   // past the opening: the garage's own rules
             equip.gameObject.SetActive(!framed && g.Current == GarageScreen.Tab.Parts);

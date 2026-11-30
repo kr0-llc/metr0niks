@@ -101,6 +101,49 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void RenderScale_DefaultIsHalfOnAHighDpiWebCanvas()
+        {
+            Assert.AreEqual(1f, DisplaySettings.DefaultScaleFor(false, 2160));
+            Assert.AreEqual(1f, DisplaySettings.DefaultScaleFor(false, 720));
+            Assert.AreEqual(0.5f, DisplaySettings.DefaultScaleFor(true, 1520));   // report 99c53e7c: a retina laptop's browser window
+            Assert.AreEqual(0.75f, DisplaySettings.DefaultScaleFor(true, 1200));
+            Assert.AreEqual(0.75f, DisplaySettings.DefaultScaleFor(true, 950));
+        }
+
+        [Test]
+        public void RenderDistance_DefaultIsThreeQuartersOnTheWeb()
+        {
+            Assert.AreEqual(DisplaySettings.Distances[0], DisplaySettings.DefaultDistanceFor(false));
+            Assert.AreEqual(DisplaySettings.Distances[1], DisplaySettings.DefaultDistanceFor(true));
+        }
+
+        [Test]
+        public void DistanceCull_RunsOnAMoveASettingChangeOrEveryFifteenFrames()
+        {
+            var at = new Vector3(10f, 5f, 10f);
+            Assert.IsFalse(HlRunner.CullNeeded(at + new Vector3(1f, 30f, 1f), at, 260f, 260f, false, false, 3));   // under 2 m in x and z, height ignored
+            Assert.IsTrue(HlRunner.CullNeeded(at + new Vector3(2f, 0f, 0f), at, 260f, 260f, false, false, 3));
+            Assert.IsTrue(HlRunner.CullNeeded(at, at, 175f, 260f, false, false, 3));
+            Assert.IsTrue(HlRunner.CullNeeded(at, at, 260f, 260f, true, false, 3));
+            Assert.IsTrue(HlRunner.CullNeeded(at, at, 260f, 260f, false, false, HlRunner.CullEvery));
+        }
+
+        [Test]
+        public void LensHide_ALensFarFromTheMechNeverHidesIt()
+        {
+            var mech = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var hide = new MechLensHide();
+                hide.Tick(mech.transform, mech.transform.position + Vector3.back * (MechLensHide.FarSkip + 1f), true);
+                Assert.IsFalse(hide.Hidden);
+                Assert.IsFalse(mech.GetComponent<MeshRenderer>().forceRenderingOff);
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, mech.GetComponent<MeshRenderer>().shadowCastingMode);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(mech); }
+        }
+
+        [Test]
         public void VSync_PreflightForceWins()
         {
             Assert.AreEqual(1, DisplaySettings.VSyncCount(true, false));

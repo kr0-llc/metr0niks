@@ -102,6 +102,9 @@ namespace Hardlight.Runtime.Ui
         /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the WAVE n CLEARED toast is down (any other toast leaves it up): N7 (verifier pass 2: "WAVE 2 IN 1"
         /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
         public static bool BreatherShows(int wave, int waves, float breather, bool toastUp) => breather > 0 && wave > 0 && wave < waves && !toastUp;
+        /// GDD-D211 (S4): only a raid that counts its waves has the strip (the old one-wave Uplink rules). An Uplink raid with splice responses has
+        /// no counter (it drew WAVE 1 IN 1 in its first second) and a Liberation's waves are its segments, called by a toast (it overlapped the line).
+        public static bool BreatherShows(Raid r, bool toastUp) => ObjectiveStrip.CountedWaves(r) && BreatherShows(r.Wave, r.Rules.Waves.Length, r.Breather, toastUp);
 
         /// The breather strip's centre, up from the canvas middle: its home (y 360), or under the toast while any toast is up (QA U1: WAVE 4 IN 5 drew over OVERHEATED: GUNS LOCKED).
         public const float StripHomeY = 360f, StripH = 60f;
@@ -115,7 +118,7 @@ namespace Hardlight.Runtime.Ui
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
-            if (BreatherShows(r.Wave, r.Rules.Waves.Length, r.Breather, run.Hud != null && run.Hud.ClearedToastUp))
+            if (BreatherShows(r, run.Hud != null && run.Hud.ClearedToastUp))
             {
                 WaveTable.Counts(r.Rules, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
                 long sk = ((((r.Wave * 4096L + d) * 4096 + w) * 4096 + e) * 4096) + (long)System.Math.Round(r.Breather, System.MidpointRounding.AwayFromZero);

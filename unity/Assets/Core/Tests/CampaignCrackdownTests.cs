@@ -29,6 +29,8 @@ namespace Metr0niks.Core.Tests
             var c = InOp2(); Assert.IsNull(Extract(c)); c.Progress.Crack = crack;
             Assert.AreEqual(StopType.Defector, c.CurrentStop); c.Save.Bank = bank; return c;
         }
+        // op 1 (GDD-D210: Liberation, ?, Uplink) moved on to its Uplink step: First Light extracted, the stop left
+        static void ToOp1Uplink(Campaign c) { Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop()); Assert.AreEqual(StepKind.Uplink, c.CurrentStep); }
         // a mission of op 2 played to the end at this meter (the Runtime's BankCrackdown: EndCrack before the extract or the loss)
         static void Played(Campaign c, int end) => Assert.IsTrue(c.EndCrack(c.Progress.Op, end));
 
@@ -53,7 +55,7 @@ namespace Metr0niks.Core.Tests
         {
             var c = InOp2(); Played(c, 400);
             Assert.IsNull(c.LeaveOp()); Assert.AreEqual(0, c.Progress.Crack, "left");
-            c = Fresh(); Assert.IsNull(c.StartOp(1)); Played(c, 500); Assert.IsNull(Extract(c));   // First Light: one Uplink mission
+            c = Fresh(); Assert.IsNull(c.StartOp(1)); ToOp1Uplink(c); Played(c, 500); Assert.IsNull(Extract(c));   // the Undercity's Uplink raid takes the op
             Assert.IsFalse(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Crack, "taken"); Assert.IsNull(c.Save.Validate(P));
         }
 
@@ -188,45 +190,20 @@ namespace Metr0niks.Core.Tests
 
         // ---- Stolen plans and Expunge records
 
-        [Test] public void StolenPlans_AddTwelveFifty_ToThisOp()
+        // GDD-D224: Stolen plans are cut: the Defector offers none, and a TakePlans call changes nothing (no meter, no markers, no lore, no scrap)
+        [Test] public void StolenPlans_AreNeverOffered_AndTakingThemIsRefused()
         {
-            var c = AtDefector(1500); int unit = c.PlansOffer()[0];
-            Assert.IsNull(c.TakePlans(unit));
-            Assert.AreEqual(2750, c.Progress.Crack); Assert.AreEqual(1 << unit, c.Progress.Exposed);
-            Assert.AreEqual(2750, c.StopRules(P).CrackStart); Assert.AreEqual(1 << unit, c.StopRules(P).WeakPoints);
-        }
-
-        [Test] public void StolenPlans_JoinTheMonsterCollection_TheFirstTime()
-        {
-            var c = AtDefector(0); int unit = c.PlansOffer()[0];
-            Assert.IsFalse(Collection.HasPlansLore(c.Save.Records, unit));
-            Assert.IsNull(c.TakePlans(unit)); Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit));
-            Assert.AreEqual("lore.plans." + Collection.PlansLoreIds[unit], Collection.PlansLoreKey(unit));
-        }
-
-        [Test] public void ALostOp_DropsItsStolenPlans_TheLoreStays_AndTheCardComesBack()   // exploit-hunter EX-5
-        {
-            var c = AtDefector(0); var offer = c.PlansOffer(); int unit = offer[0];
-            Assert.IsNull(c.TakePlans(unit)); Assert.IsNull(c.LeaveRestStop());
-            c.BeginRaid(9, 2, c.Progress.Step); c.LoseOp();
-            Assert.AreEqual(0, c.Progress.Exposed, "the markers are gone"); Assert.AreEqual(0, c.StopRules(P).WeakPoints);
-            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the lore stays");
-            Assert.IsNull(Extract(c)); Assert.AreEqual(StopType.Defector, c.CurrentStop);
-            var p = c.Progress;
-            CollectionAssert.AreEqual(Stops.PlansOffer(p.OpSeed, p.Run, p.Step, 0, WaveTable.WardenSwitch(P)), c.PlansOffer(), "nothing is exposed this op: every type can be offered again");
-            Assert.IsTrue(c.DefectorOpen);
+            var c = AtDefector(1500); int bank = c.Save.Bank;
+            Assert.AreEqual(0, c.PlansOffer().Length);
+            for (int u = 0; u < Stops.ExposedTypes; u++) Assert.IsNotNull(c.TakePlans(u));
+            Assert.AreEqual(1500, c.Progress.Crack); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(0, c.Save.Records.PlansLore); Assert.AreEqual(bank, c.Save.Bank);
+            Assert.IsTrue(c.DefectorOpen, "Expunge records is still open");
         }
 
         [Test] public void ATakenOp_DropsItsStolenPlans()
         {
-            var c = Fresh(); Assert.IsNull(c.StartOp(1)); c.Progress.Exposed = 0b1;
+            var c = Fresh(); Assert.IsNull(c.StartOp(1)); ToOp1Uplink(c); c.Progress.Exposed = 0b1;
             Assert.IsNull(Extract(c)); Assert.AreEqual(0, c.Progress.Exposed); Assert.IsNull(c.Save.Validate(P));
-        }
-
-        [Test] public void ADevCampaign_CollectsNoPlansLore()
-        {
-            var c = AtDefector(0); c.MarkDev(); int unit = c.PlansOffer()[0];
-            Assert.IsNull(c.TakePlans(unit)); Assert.AreEqual(0, c.Save.Records.PlansLore);
         }
 
         [Test] public void ExpungeRecords_TakesOneThousandOffThisOp_NeverBelowZero()
@@ -259,10 +236,26 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(Stops.ExposedTypes, Collection.PlansLoreTypes); Assert.AreEqual(Stops.ExposedMaskAll, Collection.PlansLoreMaskAll);
         }
 
-        [Test] public void StolenPlans_Clamp_AtTheGuard()
+        // ---- GDD-D208 (EX-5/GF-5) and GDD-D210: a LIBERATED extract resets the op's meter; a lost op 1 Uplink loses the op with a fresh one
+
+        [Test] public void ALiberationExtract_ResetsTheOpsMeterToZero()
         {
-            var c = AtDefector(CampaignSave.MaxCrack - 10); Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
-            Assert.AreEqual(CampaignSave.MaxCrack, c.Progress.Crack);
+            var c = Fresh(); Assert.IsNull(c.StartOp(1)); c.Progress.Crack = 300;
+            Assert.IsTrue(c.EndCrack(1, 1200, reset: true)); Assert.IsNull(Extract(c));
+            Assert.AreEqual(0, c.Progress.Crack); Assert.AreEqual(0, c.CrackNow, "the stop and the Uplink raid start from 0");
+        }
+
+        [Test] public void WithoutTheReset_TheEndMeterStillNeverLowersTheOps()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(1)); c.Progress.Crack = 300;
+            Assert.IsTrue(c.EndCrack(1, 100)); Assert.AreEqual(300, c.Progress.Crack, "EX-3 kept for every other end");
+        }
+
+        [Test] public void ALostOp1Uplink_LosesTheOpWithAFreshMeter()   // kr0 2026-11-30
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(1)); ToOp1Uplink(c);
+            c.BeginRaid(9, 1, c.Progress.Step); Played(c, 1400); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.Crack); Assert.IsNull(c.Save.Validate(P));
         }
     }
 }

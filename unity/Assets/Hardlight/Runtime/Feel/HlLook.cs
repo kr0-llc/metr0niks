@@ -212,7 +212,7 @@ namespace Hardlight.Runtime.Feel
         Light[] dirLights; Volume vol;
         float appliedT = -1f;
         const float MinStep = 1f / 4096f;   // the shown blend may lag the true one by under 2.4e-4 (not a pure function at that scale; invisible)
-        static readonly int SkyTId = Shader.PropertyToID("_HlSkyT"), NightBlendId = Shader.PropertyToID("_HlNightBlend");
+        static readonly int KitNearDimId = Shader.PropertyToID("_HlKitNearDim"), SkyTId = Shader.PropertyToID("_HlSkyT"), NightBlendId = Shader.PropertyToID("_HlNightBlend");
 
         public void ApplyAt(float t, bool full)
         {
@@ -326,7 +326,7 @@ namespace Hardlight.Runtime.Feel
         // ---- Day to night: the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed), sign spill and pool lights (HlNeonSpill), lamps, rain
         // (HlWeather), bloom and LUT (HlNeonPost). Every channel is a continuous function of the blend (HlDayNight); none steps.
         static readonly int NeonId = Shader.PropertyToID("_HlNeon"), WinSeedId = Shader.PropertyToID("_HlWinSeed");
-        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools; float groundRef = 1f;
+        HlNeonPost neonPost; HlNeonSpill spill; HlNightPools nightPools; HlCrewPool crewPool; float groundRef = 1f;
         public HlNightPools NightPools => nightPools;
         Hardlight.Sim.Raid seedRaid, lastRaid; uint winSeed;
         public HlNeonSpill Spill => spill;
@@ -339,6 +339,7 @@ namespace Hardlight.Runtime.Feel
             bool flat = LookProfile.Flat;   // the flat look keeps true colours: no base desaturation, in the ink pass or the Volume
             Shader.SetGlobalVector(NeonId, new Vector4(w, neon && !flat ? 1f + v.Saturation / 100f : 1f, post, 0f));
             Shader.SetGlobalFloat(WinSeedId, winSeed);
+            Shader.SetGlobalFloat(KitNearDimId, LookProfile.UcWinDim ? 1f : 0f);   // District 1 item 3 (`look ucwindim`, off by default: kr0 decides)
             if (neonPost == null) neonPost = new HlNeonPost();
             var pv = v;
             if (!neon) { var d = Day; pv.BloomThreshold = d.BloomThreshold; pv.BloomIntensity = d.BloomIntensity; pv.BloomScatter = d.BloomScatter; pv.BloomTint = d.BloomTint; pv.LutWeight = 0f; pv.PostExposure = 0f; pv.ContrastAdd = 0f; }
@@ -363,6 +364,7 @@ namespace Hardlight.Runtime.Feel
             if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
             if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry, undercity), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain, undercity);
             if (nightPools != null) nightPools.SetBlend(t, undercity && neon && !low);
+            if (crewPool != null) crewPool.SetBlend(t, undercity && neon);   // District 1 item 2: one draw, kept under `look quality low`
             if (spill != null) { spill.SetScale(undercity ? HlNeonSpill.UcRangeScale : 1f, undercity ? HlNeonSpill.UcIntensityScale : 1f); spill.SetBlend(t, neon ? b.Spill : 0, b.Pool); }
         }
 
@@ -451,6 +453,7 @@ namespace Hardlight.Runtime.Feel
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
             nightPools = new GameObject("night pools").AddComponent<HlNightPools>(); nightPools.transform.SetParent(transform, false);
+            crewPool = new GameObject("crew pool").AddComponent<HlCrewPool>(); crewPool.transform.SetParent(transform, false); crewPool.Init(runner);   // District 1 item 2
             nightPools.Init(() => feel != null ? feel.Dressing : null, () => runner != null && runner.Raid != null ? runner.Raid.District.Grid : null, () => Weather != null ? Weather.Lamps : null, () => runner != null ? runner.Cam : null);
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
             // the street light follows the mech's ground point, never its height or the lens (uclook fix1: the lights went out on a jump or a roof): _HlWet.y is the floor
@@ -507,9 +510,10 @@ namespace Hardlight.Runtime.Feel
         /// _HlCel for Hardlight/InkLit: x on, y the light band threshold (0.05..0.95), z the bake's two steps (0.42 and 0.9 of the grade ramp).
         public static Vector4 CelGlobal(bool on, float band, bool world = false) => on ? new Vector4(world ? 2f : 1f, Mathf.Clamp(band, 0.05f, 0.95f), 0.42f, 0.9f) : Vector4.zero;
 
-        /// The actor line in pixels at this screen height (ActorLine is px at 1080p), clamped to what the flood covers well.
+        /// The actor line in pixels at this render height (ActorLine is px at 1080p), clamped to what the flood covers well. The same share of
+        /// the screen at any render height or render scale (no 0.6 floor any more: below a 648 px render height it drew the line thicker on screen).
         public static float ActorLinePx(float at1080, int screenHeight)
-            => Mathf.Clamp(at1080 * Mathf.Max(0.6f, screenHeight / 1080f), 1.5f, 24f);
+            => Mathf.Clamp(at1080 * screenHeight / 1080f, 1.5f, 24f);
 
         /// An enemy's line in pixels at a screen height and an eye distance in metres: the 1080p width scaled like ActorLinePx,
         /// thinning from EnemyThinFrom to EnemyFarMul of it over EnemyThinSpan m. Mirrors Hardlight/InkOutline.

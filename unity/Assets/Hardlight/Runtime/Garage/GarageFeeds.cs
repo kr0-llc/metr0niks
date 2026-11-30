@@ -2,19 +2,19 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Garage
 {
-    // The crew's webcam feeds (garage rework, kr0 2026-11-20: "for sure the webcam feeds", direction C): three small cameras on Spooky J,
-    // Dz33 and Dao, each into its own low-res RenderTexture that the garage's crew tabs show. They render only while the garage is up
+    // The crew's webcam feeds (garage rework, kr0 2026-11-20: "for sure the webcam feeds", direction C): two small cameras on Spooky J and
+    // Dz33 (Dao's went with his garage tab, GDD-D222: his feed is on the city map), each into its own low-res RenderTexture that the garage's crew tabs show. They render only while the garage is up
     // (GarageScreen.Show switches them), so a raid never pays for them. Views only.
     public sealed class GarageFeeds : MonoBehaviour
     {
-        public const int Count = 3, W = 292, H = 152;
+        public const int Count = 2, W = 292, H = 152;
         public const float Fov = 30f, Back = 7.5f, EyeY = 3.9f, LookY = 3.5f;
         static GarageFeeds current;
         readonly Camera[] cams = new Camera[Count];
         readonly RenderTexture[] rts = new RenderTexture[Count];
         public bool Live { get; private set; }
 
-        /// Feed i (0 Spooky J, 1 Dz33, 2 Dao), or null before the bay is built.
+        /// Feed i (0 Spooky J, 1 Dz33), or null before the bay is built.
         public static RenderTexture Feed(int i) => current != null && i >= 0 && i < Count ? current.rts[i] : null;
         /// Turns every feed camera on or off (the garage shows them; nothing else does).
         public static void SetLive(bool on) { if (current != null) current.Set(on); }

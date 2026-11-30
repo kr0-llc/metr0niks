@@ -38,6 +38,7 @@ namespace Hardlight.Runtime
         {
             if (!s.IsOp) return null;
             var def = Ops.Get(s.OpId);
+            if (def != null && s.Kind == StepKind.Liberation) return RaidSpec.Liberation(s.Alert);   // GDD-D210: op 1's First Light is a Liberation (GDD-D208) on the Undercity
             if (def == null || def.District != DistrictId.FoundryBelt) return null;
             switch (s.Kind)
             {
@@ -56,7 +57,16 @@ namespace Hardlight.Runtime
             return s.IsOp && p != null && p.InOp && p.Op == s.OpId && (p.Sweep || p.StepPaid(s.OpId, s.Step));
         }
         /// <summary>The spec the op flow builds for `s` on campaign `c` (both callers: the solo drop and the co-op room op): a Sweep share lights no Krew pickup.</summary>
-        public static RaidSpec SpecFor(Campaign c, OpStamp s) => SpecFor(s, SweepShare(c, s));
+        public static RaidSpec SpecFor(Campaign c, OpStamp s) => SpecFor(c, s, false);
+        /// <summary>The same for a solo drop (solo true): GDD-D213, a solo pilot's first First Light trains (Opening.Trains: op 1 step 0, no Sweep,
+        /// the Trained bit clear). The room op passes false: co-op never trains.</summary>
+        public static RaidSpec SpecFor(Campaign c, OpStamp s, bool solo)
+        {
+            bool sweep = SweepShare(c, s);
+            var spec = SpecFor(s, sweep);
+            if (spec != null && spec.Kind == RaidKind.Liberation && c != null && Opening.Trains(c.Save.Opening, solo, s.OpId, s.Step, sweep || c.Progress != null && c.Progress.Sweep)) spec.Tutorial = true;
+            return spec;
+        }
 
         /// GDD-D185 (2): the facts the modifier pools read for a mission of district d (MissionMods.Fits): the spec the step builds (SpecFor:
         /// its profile and its furnace draft) and the spans and band-3 deck of the district that spec builds (CampaignExtensions.DistrictFacts).
@@ -145,6 +155,7 @@ namespace Hardlight.Runtime
                 case StepKind.Uplink: return "Uplink raid";
                 case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
                 case StepKind.Unknown: return "Unknown";   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
+                case StepKind.Liberation: return "Liberation";   // GDD-D208
                 default: return k.ToString();
             }
         }
@@ -160,7 +171,13 @@ namespace Hardlight.Runtime
             }
         }
 
-        public static string OpName(int id) => id == Ops.FirstLight ? "First Light" : Ops.Get(id) != null ? Name(Ops.Get(id).District) : "?";
+        // GDD-D210: an op is named by its district (op 1 is the Undercity's op); First Light names op 1's first mission, the Liberation.
+        public static string OpName(int id) => Ops.Get(id) != null ? Name(Ops.Get(id).District) : "?";
+
+        public const string FirstLightTitle = "First Light";
+        /// GDD-D210: a mission's own title, or null when it has none: First Light is the Undercity op's first mission (step 0, the Liberation),
+        /// the pilot's first mission and tutorial.
+        public static string MissionTitle(OpStamp s) => s.IsOp && s.OpId == Ops.FirstLight && s.Step == 0 ? FirstLightTitle : null;
 
         // ---- the raid a step builds
 
@@ -371,7 +388,9 @@ namespace Hardlight.Runtime
                 return true;
             }
             if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
-            c.EndCrack(s.OpId, crack);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower)
+            // The reset keys on the kind, not on a recorded LIBERATED: today a Liberation extracts only LIBERATED (RaidLiberation's prompt);
+            // if a Liberation ever gets an earlier extract, the host must record LIBERATED and this must read it.
+            c.EndCrack(s.OpId, crack, s.Kind == StepKind.Liberation);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower); GDD-D208 (EX-5/GF-5): a Liberation extracts only LIBERATED, which resets the op's meter (Raid.CrackdownResets)
             var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
             Extracted(c, s, res, false, out var why);
             save.InRaid = false;

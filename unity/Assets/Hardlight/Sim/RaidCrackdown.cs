@@ -55,7 +55,14 @@ namespace Hardlight.Sim
         }
 
         /// <summary>The raid is past wave 4: the Uplink terminal is lit (or the raid has no wave before its last). Time weighs CrackLateMul here.</summary>
-        public bool CrackdownLate => Phase != ExtractPhase.Waves || FinalClear;
+        public bool CrackdownLate => Spec.Kind == RaidKind.Liberation ? LibWavesEnded >= LibTune.LateFromWave
+            : Responses ? UplinkLate                              // GDD-D209 (3): an Uplink raid's from its third splice (it was from wave 4's clear)
+            : Phase != ExtractPhase.Waves || FinalClear;   // GDD-D208: Liberation's from wave 4's end
+
+        /// <summary>Before the climax: the patrol cap holds at HlTune.CrackWaveCap. GDD-D208, Liberation: until wave 5 lands. GDD-D209 (3, kr0 2026-11-29: "we should
+        /// still have the crackdown enemies coming constantly over time"): never in an Uplink raid with splice responses, whose full tier table runs from the drop.
+        /// A raid with counted waves (one-wave rules): until its terminal lights.</summary>
+        public bool PreClimax => Spec.Kind == RaidKind.Liberation ? Wave < Rules.Waves.Length : !Responses && Phase == ExtractPhase.Waves && !FinalClear;
 
         // Once a tick, after the enemies and the scrap moved and before the dead are swept (so this tick's kills are still listed).
         void updateCrackdown()
@@ -67,7 +74,7 @@ namespace Hardlight.Sim
                 CrackdownTier = HlTune.CrackTierOf(CrackdownStart);   // noise added before the first tick is a climb, and says so below
                 crackNext = -1; planCrack();
             }
-            if (Tick % FixedClock.Hz == 0) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));
+            if (Tick % FixedClock.Hz == 0 && !TutActive) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));   // GDD-D213 (EX-3): the clock stands still during First Light's beats; noise still counts
             for (int i = garrEv; i < Events.Count; i++) CrackdownNoise(noiseOf(Events[i]));
             int tier = HlTune.CrackTierOf(CrackdownPts);
             if (tier > CrackdownTier)
@@ -122,11 +129,11 @@ namespace Hardlight.Sim
         readonly byte[] crackKinds = new byte[HlTune.CrackMaxGroup];
         void crackPatrol()
         {
-            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze) return;
+            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze || Liberated || TutActive) return;   // GDD-D213: nor while First Light's beats run   // GDD-D208: no patrol lands once the block is LIBERATED
             int tier = CrackdownTier, living = 0, elites = 0;
             if (tier == 0) return;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elites++; }
-            int cap = HlTune.CrackCap[HlTune.CrackRow(tier)]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap) + VaultCapBonus;   // GDD-D155: before the Uplink lights (GDD-D166: +1 for 60 s after a vault breach, at any tier)
+            int cap = HlTune.CrackCap[HlTune.CrackRow(tier)]; if (PreClimax) cap = Math.Min(cap, HlTune.CrackWaveCap) + VaultCapBonus;   // GDD-D155: before the Uplink lights (GDD-D166: +1 for 60 s after a vault breach, at any tier)
             int room = cap - living;
             if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) room = Math.Min(room, Wave5Room);
             if (SoloWarden && (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge)) return;   // GDD-D200: no patrol joins a solo Warden fight

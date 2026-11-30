@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
     // core, never on it. Pure: HlHud feeds it the camera and the core; a test feeds it a chase camera.
     public static class BossBarPlace
     {
-        public const float BarW = 820f, BarH = 130f, TopFromTop = 222f;   // UI S4: JUGGERNAUT over the bar and the beat under it
+        public const float BarW = 820f, BarH = 152f, TopFromTop = 222f;   // UI S4: JUGGERNAUT over the bar and the beat under it; +22 for the zone bar under the beat (S4 review M3)
         public const float LowFloor = 120f;                      // the lowest the bar goes (the footer line and the hint sit under it)
         public const float Step = 8f;                            // the band search step, px
         public const float ReturnMargin = 80f;                   // px the column must clear the top band by before the bar goes back up

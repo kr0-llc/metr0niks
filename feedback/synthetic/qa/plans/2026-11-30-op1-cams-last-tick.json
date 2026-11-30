@@ -1,0 +1,35 @@
+{
+ "name": "2026-11-30-op1-cams-last-tick",
+ "note": "Scene K-1, waits on S7 (GDD-D214 cameras; its `libcams` dev line is not registered yet, so this file uses today's commands only). `liberation 7`, `wave 5`; leave every camera standing, finish wave 5 with the fill full: the bar must hold full, the line read BREAK THE CAMERAS · 3 LEFT, patrols keep landing (Crackdown x2). Then break two, and break the third on the same tick the last wave-5 unit dies (a heavy through both). Also break one with a collapse and let an enemy blast hit one. Oracles: sequence (LIBERATED with a camera up, or not on the tick the last falls), softlock (a camera unreachable from street level), exploit (late-patrol farm with a camera left up: brief to exploit-hunter, EX-1 of 11-30).",
+ "flags": {
+  "god": true,
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "commands": [
+  "liberation 7",
+  "god on",
+  "infinite ammo on",
+  "wave 5"
+ ],
+ "script": [
+  {
+   "t": 30,
+   "cmd": "check"
+  },
+  {
+   "t": 90,
+   "cmd": "check"
+  },
+  {
+   "t": 150,
+   "cmd": "log state"
+  },
+  {
+   "t": 210,
+   "cmd": "check"
+  }
+ ],
+ "check": true
+}

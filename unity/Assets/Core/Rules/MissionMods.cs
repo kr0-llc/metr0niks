@@ -35,6 +35,19 @@ namespace Metr0niks.Core
 
         const ulong Salt = 0x4D4F4453UL;   // "MODS"
 
+        /// GDD-D215 (kr0 2026-11-30): "lets just get rid of twists and conditions everywhere for now". Every mission (op, Sweep, climb, dev, co-op room)
+        /// carries Condition.None and Twist.None; the draws still run underneath, so every contract stays the one it was. Flip to bring them back.
+        public static readonly bool ConditionsOn = false, TwistsOn = false;
+
+        /// The switches applied to a drawn plan (the contract is never touched).
+        public static LevelPlan Off(LevelPlan p)
+        {
+            if (p == null) return null;
+            if (!ConditionsOn) p.Condition = Condition.None;
+            if (!TwistsOn) p.Twist = Twist.None;
+            return p;
+        }
+
         // ---- the pools (GDD-D185 (2))
 
         /// Bring it down only where the district has enough overpass spans to finish it; Full combo and Wrecking crew on every kind.
@@ -44,11 +57,12 @@ namespace Metr0niks.Core
         /// Reinforced and Scrap storm on every kind; Heat wave never where the furnace draft already gives the same.
         public static bool Fits(Condition c, StepKind kind, MissionFacts f) => c != Condition.HeatWave || !f.FurnaceDraft;
 
-        /// The twists only on an Uplink raid; Wave 4 elsewhere only with an overpass deck in band 3 to land on.
-        public static bool Fits(Twist t, StepKind kind, MissionFacts f) => kind == StepKind.Uplink && t != Twist.None && (t != Twist.Wave5Elsewhere || f.Deck);
+        /// The twists only on an Uplink raid. GDD-D209 (5): an Uplink raid has no counted waves, so only Deeper insertion fits it; Wave 4 elsewhere
+        /// went to the backlog and Elite on wave 4 to Liberation (its pool joins with Liberation's step kind, slice S3). A Liberation (op 1's First Light, GDD-D210) draws none (GF-6: the first mission teaches the plain rules).
+        public static bool Fits(Twist t, StepKind kind, MissionFacts f) => kind == StepKind.Uplink && t == Twist.DeeperInsertion;
 
         /// A Convoy or a Sabotage has no waves: Scrap storm there is only its scrap (GDD-D185 (2)). The splash and the Esc menu read this.
-        public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink;
+        public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink || kind == StepKind.Liberation;   // GDD-D208: a Liberation is five waves
 
         /// The facts the op table alone gives (no district built): spans and a deck as the Undercity has them, the furnace draft where the op's
         /// rule is the draft and the mission is not a Convoy (RaidSpec.FurnaceDraftOn). Hardlight passes measured facts instead (OpFlow.Facts).
@@ -61,8 +75,13 @@ namespace Metr0niks.Core
         // ---- the roll
 
         /// One mission's draw on its own stream: (op seed, run, attempt, step). prev is the mission before it in this run (null for the first):
-        /// its contract and condition are left out when the pool leaves another. alert sets the plan's level (the contract's pay).
-        public static LevelPlan Roll(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules = null)
+        /// its contract and condition are left out when the pool leaves another. alert sets the plan's level (the contract's pay). The switches
+        /// (ConditionsOn, TwistsOn) apply to what it returns.
+        public static LevelPlan Roll(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules = null) =>
+            Off(Draw(opSeed, run, attempt, step, kind, alert, f, prev, rules));
+
+        // The draw before the switches: the chain in ForStep runs on it, so a mission's prev is the plan it would have drawn.
+        static LevelPlan Draw(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules)
         {
             rules = rules ?? RulesProfile.Default;
             var rng = Stream(opSeed, run, attempt, step);
@@ -94,9 +113,9 @@ namespace Metr0niks.Core
             {
                 var k = op.Route[i];
                 if (!Ops.IsRaid(k)) continue;
-                prev = Roll(opSeed, run, attempt, i, k, alert, facts(op.District, k, alert), prev, rules);
+                prev = Draw(opSeed, run, attempt, i, k, alert, facts(op.District, k, alert), prev, rules);
             }
-            return prev;
+            return Off(prev);
         }
 
         /// The draw the pilot whose save this is plays at op opId's step (solo, and the host's for a room). The op in progress uses its own seed

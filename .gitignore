@@ -25,3 +25,11 @@ webapp/*.log
 .env
 .env.*
 !.env.example
+# SailOut packs (paid, Asset Store EULA, not redistributable; Neon Ads alone is 1.6 GB). Restore with Metr0niks/SailOut tools; see unity/Assets/SailOut/SOURCES.md.
+unity/Assets/_DLNK/
+unity/Assets/_DLNK.meta
+unity/Assets/FlatKit/
+unity/Assets/FlatKit.meta
+# SailOut level scenes: copies of the Neon packs' demo scenes and generated galleries, rebuilt by Metr0niks/SailOut/Build Scene (83+ MB, pack content).
+unity/Assets/SailOut/Levels/
+unity/Assets/SailOut/Levels.meta

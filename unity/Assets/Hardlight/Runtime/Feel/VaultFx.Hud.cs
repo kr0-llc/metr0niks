@@ -20,11 +20,14 @@ namespace Hardlight.Runtime.Feel
         bool callDims, dimmed; int priceCams = -1; Text[] podLabels; int podLabelCount = -1;
         static readonly Color CallDark = new Color(0.17f, 0.16f, 0.24f, 0.92f);
         float callAge = -1f, callLife;
-        Key promptKey = Key.None;
+        Key promptKey = Key.None; float promptPopAt; bool promptDim; CanvasGroup promptGroup;
         readonly DropTick[] dropTicks = new DropTick[VaultFeel.MaxDropTicks]; int nextTick;
         float ease, easedSide, easedUp;                                   // the lens ease (0..1) and what it has added to the chase's Shoulder and Height
 
-        public string PromptShown => prompt != null && prompt.gameObject.activeSelf ? promptText.text : null;
+        public string PromptShown => prompt != null && prompt.gameObject.activeSelf && !promptDim ? promptText.text : null;
+        /// GDD-D207 (4): the dim ring (2x reach, no words) is up, and the prompt's alpha now.
+        public bool DimShown => prompt != null && prompt.gameObject.activeSelf && promptDim;
+        public float PromptAlpha => promptGroup != null && prompt.gameObject.activeSelf ? promptGroup.alpha : 0f;
         public string PriceShown => price != null && price.gameObject.activeSelf ? priceText.text : null;
         public bool CallDimsArrows => SquadShown != null || (callDims && CallShown != null);
         public string SquadShown => squad != null && squad.gameObject.activeSelf ? squadText.text : null;
@@ -58,6 +61,7 @@ namespace Hardlight.Runtime.Feel
             ring.type = Image.Type.Filled; ring.fillMethod = Image.FillMethod.Radial360; ring.fillOrigin = (int)Image.Origin360.Top; ring.fillClockwise = true;
             promptText = HlUi.Label(prompt, "", 40, Amber, new Vector2(0, 150), new Vector2(620, 56), TextAnchor.MiddleCenter, true, 3f);
             promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            promptGroup = prompt.gameObject.AddComponent<CanvasGroup>(); promptGroup.blocksRaycasts = false; promptGroup.interactable = false;
             prompt.gameObject.SetActive(false);
             var chip = HlUi.Img(canvas.transform, "VaultPrice", HlUi.Panel, new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.85f), new Vector2(0, 108), new Vector2(300, 42), new Vector2(0.5f, 0.5f));
             price = chip.rectTransform;
@@ -89,16 +93,22 @@ namespace Hardlight.Runtime.Feel
         }
 
         // The prompt over the crosshair, the squad sub-line under it and the 3 s ring (Vault.Hold, whoever holds it).
-        void ShowPrompt(int vi, Vault v, Raid raid)
+        // GDD-D207 (4): dim = outside the reach but within 2x it: the ring alone (the kept progress as a part ring), no words, at DimAlpha;
+        // alpha = brighter in front of the camera (InteractFeel.PromptAlphaAt).
+        void ShowPrompt(int vi, Vault v, Raid raid, bool dim, float alpha)
         {
             bool on = vi >= 0 && v != null && raid != null;
             if (!on) { if (prompt != null && prompt.gameObject.activeSelf) prompt.gameObject.SetActive(false); return; }
             BuildHud();
-            if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
+            if (!prompt.gameObject.activeSelf || (promptDim && !dim)) { prompt.gameObject.SetActive(true); promptPopAt = Time.unscaledTime; }
+            promptDim = dim;
+            promptGroup.alpha = dim ? InteractFeel.DimAlpha : alpha;
+            if (promptText.gameObject.activeSelf == dim) promptText.gameObject.SetActive(!dim);
             var key = KeyMap.Current.Get(Act.Use);
             if (key != promptKey) { promptKey = key; promptText.text = VaultFeel.Prompt(KeyMap.KeyLabel(key).ToUpperInvariant()); }
-            ring.fillAmount = v.HoldBy >= 0 ? v.Hold : 0f;
-            ring.rectTransform.localScale = Vector3.one * (FeelSettings.Reduced ? 1f : 1f + 0.06f * ring.fillAmount);
+            ring.fillAmount = v.Hold;   // GDD-D207 (4): the kept progress shows as a part ring, held or not
+            ring.rectTransform.localScale = Vector3.one * (FeelSettings.Reduced ? 1f : 1f + 0.06f * (v.HoldBy >= 0 ? v.Hold : 0f));
+            promptText.rectTransform.localScale = Vector3.one * InteractFeel.PopScaleAt(Time.unscaledTime - promptPopAt, FeelSettings.Reduced);   // the keycap pop
         }
 
         // The price chip under the prompt (k standing cameras; -1 hides it). Words rebuilt only when k changes.
@@ -152,8 +162,21 @@ namespace Hardlight.Runtime.Feel
             nextTick = (nextTick + 1) % dropTicks.Length;
         }
 
+        /// P3 (DP-15, `look hudkeep`): in a Liberation only the vault a crew can open (band 2, Raid.VaultShut false) carries the street marker;
+        /// the marker over a shut door sat on the mech and pointed at nothing to do. Pure.
+        public static bool MarkerAllowed(Raid raid, int vi, bool keep)
+            => !keep || raid == null || raid.Spec == null || raid.Spec.Kind != RaidKind.Liberation || (vi >= 0 && !raid.VaultShut(vi));
+
+        void KeepShutMarker(Raid raid)
+        {
+            if (marker == null || !marker.gameObject.activeSelf || raid == null || runner == null || raid.Mechs.Count == 0) return;
+            var m = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];
+            if (!MarkerAllowed(raid, VaultFeel.Nearest(raid, m.X, m.Z), Dressing.LookProfile.HudKeep)) marker.gameObject.SetActive(false);   // Marker (Beats) ran this frame first
+        }
+
         void TickHud(float dt, Raid raid)
         {
+            KeepShutMarker(raid);
             if (callAge >= 0f && call != null)
             {
                 callAge += dt;

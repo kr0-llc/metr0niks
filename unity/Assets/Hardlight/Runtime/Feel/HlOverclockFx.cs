@@ -75,13 +75,18 @@ namespace Hardlight.Runtime.Feel
             Show(fl, true);
             if (!OverclockFeel.ScreenPieces(e.A, local)) return;
             ScreenPlays++;
-            feel.Hud.Banner(OverclockFeel.Word, OverclockFeel.Colour, OverclockFeel.StampTime);
+            wordIn = OverclockFeel.WordDelay;   // GF-8: staggered after the vault crack words
             feel.Hud.Tint(OverclockFeel.Colour, OverclockFeel.EdgeAlpha);
             if (!FeelSettings.Reduced) feel.CameraFx.Punch(OverclockFeel.PunchDeg);
         }
 
+        float wordIn = -1f;
+        /// The OVERCLOCK word is waiting its stagger (tests).
+        public bool WordPending => wordIn >= 0f;
+
         public void Clear()
         {
+            wordIn = -1f;
             foreach (var f in flares) { f.Age = -1; Show(f, false); }
             foreach (var a in auras) Show(a, false);
             FlaresShowing = AurasShowing = 0;
@@ -94,6 +99,7 @@ namespace Hardlight.Runtime.Feel
             if (raid != seen) { seen = raid; Clear(); }
             float dt = Time.unscaledDeltaTime, t = Time.unscaledTime;
             bool reduced = FeelSettings.Reduced;
+            if (wordIn >= 0f && (wordIn -= dt) < 0f) { wordIn = -1f; feel.Hud.Banner(OverclockFeel.Word, OverclockFeel.Colour, OverclockFeel.StampTime); }
             int nf = 0;
             foreach (var f in flares)
             {

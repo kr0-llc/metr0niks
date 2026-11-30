@@ -1,0 +1,256 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-30-first-light-tutorial-build",
+  "date": "2026-11-30",
+  "mode": "build",
+  "brief": {
+    "path": "inline (orchestrator prompt)",
+    "change_ref": "1b4684f44",
+    "question": "Does S6 First Light work as onboarding (incl. the heavy) and as the opening of the game, with S7's cameras revealed at its end?",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md#liberation-tutorial-and-cameras-2026-11-30-plan" },
+    { "path": "decisions/gdd-decisions.md#GDD-D213" },
+    { "path": "design/prototypes/hardlight-tdd.md#first-lights-training-beats" },
+    { "path": "feedback/synthetic/2026-11-30-s6-tutorial-review.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-30-liberation-tutorial-cameras.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-30-liberation-uplink-build.json" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat1-move-strip.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/skip-hint-move.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat2-jetdash-strip.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat3-shoot-strip.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat4-heavy-strip.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/heavy-grade-stamp.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat5-box-strip.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/box-hold.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/box-splice.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/cameras-revealed.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/liberation-wave1.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/skip-training-pause.png" },
+    { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/skip-after.png" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlGame.Opening.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/PauseScreen.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/TipNudges.cs" },
+    { "path": "unity/Assets/Hardlight/Resources/Text/krew-comms.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, not block. Five beats run in order, end on their input, cost 3 armour and hand straight to the cameras and wave 1; the Perfect kill on the walker is a strong first hit. But the heavy, kr0's named ask, was passed only by a scripted Perfect: no human timing, no mid-hold capture, and 'RING' names two rings. The opening's first line still promises an Uplink raid.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "HEAVY is proven only by a scripted Perfect; 'RING' names two rings and the 30 s plain line drops the release",
+      "evidence": [
+        { "path": "BOARD.md", "line": 208, "quote": "HEAVY 4.5 s (Perfect on the first press)" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "line": 39, "quote": "TutHeavy = \"HOLD RMB · RELEASE ON RING\"" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "line": 40, "quote": "TutHeavyPlain = \"GET CLOSE · HOLD RMB\"" },
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat4-heavy-strip.png", "quote": "Capture: the walker's red 7.3 m reach ring is the only ring on screen, drawn round the strip at the top edge; no charge or timing ring is visible." },
+        { "path": "BOARD.md", "line": 207, "quote": "every playtester lands at least one Good heavy hit" }
+      ],
+      "recommendation": "kr0's ask is 'onboarded, including for heavy weapon use'; the only evidence is a script that knows the timing. Two readings of RING are on screen in this beat: the reach ring on the ground (the one the capture shows) and the release ring on the reticle (never captured). 'RELEASE ON RING' can read as 'let go when you are on the ring'. Then at 30 s, exactly when a pilot is failing, the plain line drops the timing altogether. Smallest fix: strip 'HOLD RMB · LET GO AS IT CLOSES' is 30 chars, so use 'HOLD RMB · LET GO ON CLOSE' (26) or keep the line and draw the reach ring dashed with '7 M' so only the timing ring is a solid ring; plain line 'CLOSER · HOLD · LET GO LATE' style that keeps the release. Then evidence: one mid-hold capture showing the timing ring, and the playtester (or the PlayMode TutorialPlayTests on real input timing) logging Misses before the first Good for 5 first-time runs.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "HEAVY: walker in reach, RMB held, release",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I let go on the ring like it said and it missed, three times" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "measure": "first-try Good, scripted", "value": "1 of 1 (Perfect)" },
+          { "measure": "first-try Good, human", "value": "not measured (criterion 4 of 5, every playtester at least one)" },
+          { "measure": "mid-hold capture of the timing ring", "value": "none" }
+        ],
+        "knobs": [
+          { "param": "TutHeavy", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "HOLD RMB · RELEASE ON RING", "try": "HOLD RMB · LET GO ON CLOSE" },
+          { "param": "TutHeavyPlain", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "GET CLOSE · HOLD RMB", "try": "a line that keeps the release, e.g. CLOSER · HOLD RMB · LET GO" },
+          { "param": "reach ring look in HEAVY", "file": "unity/Assets/Hardlight/Runtime/MissionViews/TutorialView.cs", "now": "solid red ring at TutTune.RingR", "try": "dashed, labelled 7 M, so the reticle's timing ring is the one RING" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "The game's first line promises an Uplink raid; the first mission is a Liberation tutorial with the only mech",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/HlGame.Opening.cs", "line": 20, "quote": "Get in your mech, we're going on an Uplink raid." },
+        { "path": "decisions/gdd-decisions.md", "line": 15, "quote": "the Krew needs the block by the insertion cleared, and the pilot's mech is the only one they have." },
+        { "path": "unity/Assets/Hardlight/Resources/Text/krew-comms.json", "line": 477, "quote": "Pilot. Only mech we have. Walk to the mark." }
+      ],
+      "recommendation": "The framing kr0 asked for ('clear the area near the insertion point, you have the only mech') exists only in the first beat line; the contact that opens a new campaign sets up a heist that is two missions away. Smallest fix: lore-writer redrafts the contact's last sentence to set up the block and the one mech (generate 5 keep 3 with the critic; proposed until kr0 accepts); the implementer swaps the const.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "NEW CAMPAIGN: Dz33's contact over the city map",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Where's the Uplink? Why am I doing chores on a street?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "OpeningLines.Contact", "file": "unity/Assets/Hardlight/Runtime/HlGame.Opening.cs", "now": "... we're going on an Uplink raid.", "try": "a lore-writer line naming the block by the drop and the one mech" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "HOLD E starts under a pile-up: PERFECT stamp, bestiary card over the box, strip change; then the mech hides the box",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/heavy-grade-stamp.png", "quote": "Capture: PERFECT!, COMBO X2, ADDED TO BESTIARY · State walker card top centre over the street ahead, strip already SPLICE THE BOX · HOLD E, Dz33 card empty." },
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/box-hold.png", "quote": "Capture: mid-hold the cyan reach ring sits round the mech; the box is under the mech's body, not visible." }
+      ],
+      "recommendation": "The Perfect kill is the slice's best moment and should own its 1 s; the next beat's ask should arrive after it, and the box should be visible while you splice it. Smallest fix: while TutActive, hold the bestiary card (show it at TutDone or dock it left under the comms card) and delay the Box strip and Dz33's TutBox line about 1.2 s after the HEAVY pass; lift the box's marker/lamp above the mech's height or draw the box as an ink silhouette through the mech while held (the relay's x-ray if one exists).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "HEAVY pass to HOLD E",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Something popped over the box, then I was holding E on nothing I could see" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "bestiary card while training", "file": "unity/Assets/Hardlight/Runtime (bestiary toast)", "now": "shows on the first kill, top centre", "try": "held until TutDone" },
+          { "param": "Box beat start delay (view)", "file": "unity/Assets/Hardlight/Runtime/MissionViews/TutorialView.cs", "now": "strip and Dz33 on the pass tick", "try": "+1.2 s after the PERFECT stamp" },
+          { "param": "box marker height", "file": "unity/Assets/Hardlight/Runtime/MissionViews/TutorialView.cs", "now": "hidden under the mech", "try": "lamp/marker above mech height while held" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Each beat's target first shows at the top edge, under the objective strip",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat3-shoot-strip.png", "quote": "Capture: both drones and their marker sit in the top 15% of the frame, touching SHOOT THE DRONES · LMB." },
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat4-heavy-strip.png", "quote": "Capture: the walker's reach ring is drawn round the HOLD RMB strip; the walker is under the text." },
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/cameras-revealed.png", "quote": "Capture: the three CAMERA markers sit in the strip's row at the top edge." }
+      ],
+      "recommendation": "A first-time pilot's eye goes to the mech and the line; the thing the line names is behind the line. Smallest fix: during beats, place tut-drones and tut-walker so they land 15 to 20 m ahead (mid-upper frame), or bias the camera's look-ahead toward the beat target while TutActive; the cameras' markers can drop one row under the strip (same inset asked in liberation-uplink-build GF-5).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "SHOOT, HEAVY and the camera reveal",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Shoot what? Oh, they were behind the words" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "tut-drones / tut-walker spots", "file": "unity/Assets/Hardlight/Resources/Maps/undercity.json", "now": "drones 30 to 40 m ahead (D213)", "try": "first sight at 15 to 20 m, or camera look-ahead toward TutTarget" },
+          { "param": "off-screen/far marker inset", "file": "unity/Assets/Hardlight/Runtime/Feel/LiberationFx.cs", "now": "in the strip's row", "try": "one row below the strip" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "The skip is hard to find: tiny hint for 10 s, a text link in Esc, nothing at the drop splash",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/skip-hint-move.png", "quote": "Capture: ESC · SKIP TRAINING is a small cyan line under MOVE · WASD, smaller than the HUD labels." },
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/skip-training-pause.png", "quote": "Capture: SKIP TRAINING is pale pink text under ABANDON MISSION, not a button like RESUME, SETTINGS, ABANDON." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "line": 106, "quote": "r.TutStage == TutStep.Move && r.TutT < TutTune.SkipHintFor" }
+      ],
+      "recommendation": "Every new campaign trains once, so returning players and kr0's own testers meet it again and again. Smallest fix: make SKIP TRAINING a button styled like the others in Esc; set the hint to the strip readout size and keep it through JET AND DASH; offer it on the drop splash's Esc as well.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "drop splash and MOVE",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I've done this five times, let me play" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "skipHint font size", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "24, PInk.Cyan", "try": "readout size, ink plate" },
+          { "param": "SkipHint window", "file": "unity/Assets/Hardlight/Runtime/Ui/ObjectiveStrip.cs", "now": "MOVE, first 10 s", "try": "MOVE and JET AND DASH" },
+          { "param": "SkipTraining row style", "file": "unity/Assets/Hardlight/Runtime/Ui/PauseScreen.cs", "now": "HlUi.Word text link", "try": "a button like ABANDON MISSION" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Fun criteria are unmeasured: 22 s by script against 2 to 4 min for a first-timer; the hint ladder never ran",
+      "evidence": [
+        { "path": "BOARD.md", "line": 207, "quote": "a first-time playtester finishes the beats in 2 to 4 min with 0 deaths; each beat done first try in 4 of 5; no beat waits over 45 s" },
+        { "path": "design/prototypes/hardlight-tdd.md", "line": 84, "quote": "Unverified: a real player's time through the beats." }
+      ],
+      "recommendation": "The scripted pilot proves the beats end and chain; it cannot show pacing, first-try rates or whether the 15/30/45 s ladder feels like help or nagging. Smallest fix: one playtester pass (fresh save, no knowledge of the beats) logging per-beat time, misses and the hint step reached; plus a dev 'tutorial on' run that idles each beat to 45 s to capture the ladder's lines and the ease. Then re-check S3's under-15-min new-campaign-to-Uplink criterion with the tutorial in.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "drop to TutDone",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "It kept telling me things I already did" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "beat": "MOVE", "scripted_s": 4.3 },
+          { "beat": "JET AND DASH", "scripted_s": 4.2 },
+          { "beat": "SHOOT", "scripted_s": 3.4 },
+          { "beat": "HEAVY", "scripted_s": 4.5 },
+          { "beat": "HOLD E", "scripted_s": 5.6 },
+          { "beat": "drop to done", "scripted_s": 22.2, "target_s": "120 to 240 first-timer" }
+        ],
+        "knobs": [
+          { "param": "verifier/playtester recipe", "file": "feedback/synthetic/qa/ (next pass)", "now": "scripted pilot only", "try": "fresh-save playtester run + idle-to-45 s ladder capture" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Handoff to the war stacks: cameras, Dz33, GET IN THE ZONE, then a Trace tip mid-screen as wave 1 lands",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/liberation-wave1.png", "quote": "Capture: under HOLD THE BLOCK, a tip panel 'R: Trace shows every enemy near you' sits across the zone's centre below the mech." },
+        { "path": "unity/Assets/Hardlight/Runtime/TipNudges.cs", "line": 19, "quote": "public bool Training;     // GDD-D213 (5): First Light's beats run" },
+        { "path": "BOARD.md", "line": 208, "quote": "cameras shown on the splice tick, wave 1 on the zone entry 7.7 s later" }
+      ],
+      "recommendation": "The pacing itself is right (the pilot chooses when to step in, so wave 1 is on their terms), but the first real fight opens with a new verb taught over the zone. Smallest fix: keep NudgeView quiet for non-beat tips until wave 1's first breather (or 20 s after TutDone), and dock the tip panel off the zone centre.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "TutDone to wave 1",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "A box popped up in the middle of the fight" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "post-training tip quiet", "file": "unity/Assets/Hardlight/Runtime/TipNudges.cs", "now": "Training clears at TutDone", "try": "quiet until wave 1's breather" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "An empty Dz33 comms card hangs on screen between lines",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/heavy-grade-stamp.png", "quote": "Capture: DZ33 card with portrait and an empty text body beside PERFECT!." },
+        { "path": "art/hardlight/playtest/2026-11-30-first-light-tutorial/beat5-box-strip.png", "quote": "Capture: same empty DZ33 card while SPLICE THE BOX · HOLD E is up." }
+      ],
+      "recommendation": "Either the typewriter has not started or the card outlives its line. Smallest fix: hide the card until its first character, or close it with the line. Check whether this is the TutBox line queued behind TutHeavy (then GF-3's delay fixes both).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "HEAVY pass to HOLD E",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "Dz33 is talking but saying nothing?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "comms card show rule", "file": "unity/Assets/Hardlight/Runtime/Ui/Comms.cs", "now": "card up with empty body", "try": "card up with the first character" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Anything in motion or sound: the heavy's charge/timing ring mid-hold, the PERFECT hit-stop and shake, the box's lock-in clunk, Dz33's audio (stills only, audio muted).",
+    "The splice's lamp flip to Krew pink (GF-7 of the plan): no capture shows pink street lamps after the splice.",
+    "The hint ladder at 15/30/45 s and the ease (drones lower, Perfect widened, box reach x2): never triggered in the verified run.",
+    "A Miss in HEAVY: Dz33's 1 s count, the 2 s refill, the replacement walker; the plasma cutter and no-heavy kits; siege-tread legs skipping JET AND DASH.",
+    "The calm training walker (no ram until HEAVY passes) as felt; kr0's open question whether it should ram from hint 2 (BOARD Needs kr0): left to kr0 until a human HEAVY run exists (GF-1).",
+    "A death during the beats; co-op and Sweep (never train, by rule).",
+    "Exploits (exploit-hunter), Dz33 text canon and voice (lore-writer, narrative-consistency).",
+    "No Bash: npm run lore:ask, art:find and node tests/crew/report-check.mjs not run. Queries still wanted: lore:ask 'Dz33 contact opening First Light', 'junction box Krew'; run report-check on this file."
+  ]
+}

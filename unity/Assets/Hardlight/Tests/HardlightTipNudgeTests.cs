@@ -29,6 +29,37 @@ namespace Hardlight.Tests
 
         // ---- each nudge on its condition
 
+        // ---- P2 HUD and onboarding (GF-7, DP-10)
+
+        [Test] public void Quiet_HoldsEveryNudge()
+        {
+            var s = New(); var v = V(moving: false, trace: true); v.Quiet = true;
+            Run(s, v, TipNudges.IdleMove + TipNudges.TraceAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Quiet_IsFirstLight_UntilWave1sBreather()
+        {
+            var r = new Raid(RaidSpec.FirstLightTraining(1), 77, 1); r.Step(new PilotInput[1]);
+            Assert.IsTrue(TipNudges.QuietFor(r), "the beats");
+            Assert.IsFalse(TipNudges.QuietFor(new Raid(RaidSpec.Liberation(1), 77, 1)), "a plain Liberation");
+        }
+
+        [Test] public void Bandwidth40_ShowsTheTabLine_OnceEvenAfterTheKrewSaidIt()
+        {
+            var s = New(); s.KrewSaid(TipId.Netsight);
+            var v = V(); v.Bandwidth = TipNudges.NetsightAt;
+            s.Observe(v, Dt);
+            Assert.AreEqual(TipId.Netsight, s.CurrentId);
+        }
+
+        [Test] public void Bandwidth40_SaysNothing_OnceNetsightWasOpened()
+        {
+            var s = New(); s.Observe(V(map: true), Dt); s.Observe(V(), Dt);
+            var v = V(); v.Bandwidth = 60f; Run(s, v, TipNudges.Gap + 0.5f);
+            Assert.AreNotEqual(TipId.Netsight, s.CurrentId);
+        }
+
         [Test] public void NoTip_AtDropIn()
         {
             var s = New(); Run(s, V(moving: false), 1f);
@@ -323,6 +354,44 @@ namespace Hardlight.Tests
         {
             var t = New().TextOf(TipId.Boss);
             StringAssert.DoesNotContain("boss", t.ToLowerInvariant()); StringAssert.DoesNotContain("'", t);
+        }
+
+        // ---- GDD-D213 (5): First Light's beats teach moving, jets and dash, the gun and the heavy
+
+        [Test] public void Training_QuietsTheMoveNudge()
+        {
+            var s = New(); var v = V(moving: false); v.Training = true;
+            Run(s, v, TipNudges.IdleMove + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_QuietsTheFireAndHeavyNudges()
+        {
+            var s = New(); var v = V(enemy: true); v.Training = true;
+            Run(s, v, TipNudges.HeavyAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_QuietsTheJumpDashNudge()
+        {
+            var s = New(); var v = V(); v.Training = true;
+            Run(s, v, TipNudges.JumpDashAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_EndsATaughtNudgeAlreadyUp()
+        {
+            var s = New(); Run(s, V(moving: false), TipNudges.IdleMove + 0.2f);
+            Assert.AreEqual(TipId.Move, s.CurrentId, "self-test");
+            var v = V(moving: false); v.Training = true; s.Observe(v, Dt);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void Training_LeavesTheOtherTipsAlone()
+        {
+            var s = New(); var v = V(trace: true); v.Training = true;
+            Run(s, v, TipNudges.TraceAfter + 1f);
+            Assert.AreEqual(TipId.Trace, s.CurrentId);
         }
     }
 }

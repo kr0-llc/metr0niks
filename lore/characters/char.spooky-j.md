@@ -21,6 +21,7 @@ updated: 2026-11-06
 - Was kicked out of academia for speaking against the industrial complex; now aids the Krew with his expertise (kr0, 2026-11-03).
 - Has an afro with many grey hairs (kr0, 2026-11-03).
 - In the Hardlight garage he works the rack and the gantry: fits parts, repairs wear, upgrades (UI review, 2026-11-03).
+- Since kr0 2026-11-30 the garage's parts are bought through him: his parts list shows the parts for sale and fits one in the same press (GDD-D222).
 
 ## Voice
 

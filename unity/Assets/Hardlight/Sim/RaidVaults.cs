@@ -8,9 +8,9 @@ namespace Hardlight.Sim
     // GDD-D166 (accepted 2026-11-21): State vaults and cameras. The numbers live here, not in HlTune (held by the Op Crackdown branch); tune them here.
     public static class VaultTune
     {
-        public const float HoldTime = 3f;           // seconds of E (or a plasma beam on the door) that crack a vault
-        public const float Reach = 8.5f;            // a holding mech within this of the door (in plan) — expanded per F9 so outside recessed doorway works reliably
-        public const float ReachDy = 4f;            // ... and this of the door's floor in height
+        public const float HoldTime = 2.5f;         // seconds of E (or a plasma beam on the door) that crack a vault; GDD-D207: 2.5 (was 3)
+        public const float Reach = 10f;             // a holding mech within this of the door (in plan); GDD-D207: 10 (was 8.5)
+        public const float ReachDy = 7f;            // ... and this of the door's floor in height (GDD-D207: 7, was 4), with a clear line from its chest or head to the door
         public const float HeavyR = 3f;             // a heavy's impact point within this of the door's centre (3D)
         public const float FirerR = 12f;            // ... fired by a mech within this of the door's centre (3D) with a clear line to it
         public const int Cubes = 10;                // GDD-D178 (kr0 2026-11-23, one vault type): every vault's stash at alert 1, x LevelScale.Scrap (+20% an alert)
@@ -75,15 +75,16 @@ namespace Hardlight.Sim
     }
 
     // GDD-D166. A district's Vault marks are State vaults and its Camera marks that watch a door are their cameras (VaultSites places both on the
-    // Undercity; the Foundry has none, so the rule is inert there). A vault opens once: a living mech holds E 3 s within 4 m of the door (letting go or
-    // stepping out restarts; two pilots never stack), or a heavy lands on the door (pile, winch, buster), or a plasma beam is held on it 3 s. It sprays
+    // Undercity; the Foundry has none, so the rule is inert there). A vault opens once: a living mech holds E 2.5 s in reach of the door (GDD-D207: 10 m in
+    // plan, 7 m in height, a clear line; letting go or stepping out keeps the progress until the doors seal; two pilots never stack), or a heavy lands
+    // on the door (pile, winch, buster), or a plasma beam is held on it 2.5 s. It sprays
     // its stash (each cube to its picker's wallet), one pod 6 to 8 m out and maybe a crate (GDD-D178), adds Crackdown noise, lifts the pre-Uplink patrol cap for 60 s and calls a
     // response squad that lands round the breacher. Doors seal when the Uplink is activated (EX-1, kr0 2026-11-21: "seal at activation"). Draws: the vault's own stream for the stash, pod and
     // crate; the raid Rng (in tick order) for the squad's landing. Nothing is drawn and nothing hashed until a hold begins, a vault opens or a
     // camera falls, so an untouched raid plays and hashes as before. Views poll Vaults, Cameras and the counters below (no new HlEv).
     public sealed partial class Raid
     {
-        List<Vault> vaults; List<VaultCamera> cameras;
+        List<Vault> vaults; List<VaultCamera> cameras, libCams;
         bool vaultsTouched;
         int capBumpUntil = -1, squadNext = -1;
         readonly List<int> squadQ = new List<int>();   // queued squad units: vault index x 8 + by x 2 + (walker ? 1 : 0)
@@ -94,6 +95,8 @@ namespace Hardlight.Sim
         public IReadOnlyList<Vault> Vaults => vaults;
         /// <summary>The cameras that watch a vault. Read-only for views.</summary>
         public IReadOnlyList<VaultCamera> Cameras => cameras;
+        /// <summary>GDD-D214: the State security cameras by the Liberation zone (Vault -1), only in a Liberation; empty on any other raid. Read-only for views.</summary>
+        public IReadOnlyList<VaultCamera> LibCameras { get { initVaults(); return libCams; } }
         /// <summary>Counters for the views (poll and compare): vaults opened, the last breach's tick, vault and pilot.</summary>
         public int VaultBreaches { get; private set; }
         public int LastBreachTick { get; private set; } = -1;
@@ -112,12 +115,21 @@ namespace Hardlight.Sim
         public int VaultsLeft { get { int n = 0; for (int i = 0; i < vaults.Count; i++) if (!vaults[i].Cracked) n++; return n; } }
         /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).</summary>
         public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;
+        /// <summary>Vault i is shut to a breach now: every door once VaultsSealed, and GDD-D208 (default, a kr0 question) in a Liberation every door but band 2's.</summary>
+        public bool VaultShut(int i) => VaultsSealed || Spec.Kind == RaidKind.Liberation && i >= 0 && i < (vaults?.Count ?? 0) && (vaults[i].Band != LibTune.VaultBand || TutActive);   // GDD-D213 (EX-3): band 2's too while First Light's beats run
 
         void initVaults()
         {
             if (vaults != null) return;
-            vaults = new List<Vault>(); cameras = new List<VaultCamera>();
+            vaults = new List<Vault>(); cameras = new List<VaultCamera>(); libCams = new List<VaultCamera>();
             var marks = Level.Marks;
+            if (Spec.Kind == RaidKind.Liberation)   // GDD-D214: a Liberation's cameras, a list of their own so the vault list, its hash and every Uplink golden stay put
+                for (int i = 0; i < marks.Count; i++)
+                {
+                    if (marks[i].Kind != MarkKind.LibCamera) continue;
+                    VaultSites.CameraPoint(marks[i], out float lx, out float ly, out float lz);
+                    libCams.Add(new VaultCamera { Index = libCams.Count, Mark = i, Vault = -1, X = lx, Y = ly, Z = lz });
+                }
             var camOf = new Dictionary<int, int>();
             for (int i = 0; i < marks.Count; i++)
             {
@@ -172,6 +184,15 @@ namespace Hardlight.Sim
                 float px = wx - ux * t, py = wy - uy * t, pz = wz - uz * t;
                 if (px * px + py * py + pz * pz <= VaultTune.CamHitR * VaultTune.CamHitR) breakCamera(c, by);
             }
+            for (int i = 0; i < libCams.Count; i++)   // GDD-D214: the same one hit breaks a Liberation camera
+            {
+                var c = libCams[i];
+                if (c.Broken) continue;
+                float wx = c.X - ox, wy = c.Y - oy, wz = c.Z - oz, t = wx * ux + wy * uy + wz * uz;
+                if (t < 0) t = 0; else if (t > len) t = len;
+                float px = wx - ux * t, py = wy - uy * t, pz = wz - uz * t;
+                if (px * px + py * py + pz * pz <= VaultTune.CamHitR * VaultTune.CamHitR) breakLibCam(c, by);
+            }
         }
 
         /// <summary>A blast (the bunker-buster's) breaks every camera inside r of (x, y, z).</summary>
@@ -180,6 +201,8 @@ namespace Hardlight.Sim
             initVaults();
             foreach (var c in cameras)
                 if (!c.Broken && (c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y) + (c.Z - z) * (c.Z - z) <= r * r) breakCamera(c, by);
+            foreach (var c in libCams)
+                if (!c.Broken && (c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y) + (c.Z - z) * (c.Z - z) <= r * r) breakLibCam(c, by);
         }
 
         void breakCamera(VaultCamera c, int by)
@@ -199,21 +222,21 @@ namespace Hardlight.Sim
             {
                 strikes.Clear();
                 if (squadQ.Count > 0) { squadQ.Clear(); squadNext = -1; }   // EX-1: the queue is dropped at the activation
-                foreach (var v in vaults) { v.HoldTicks = 0; v.HoldBy = -1; }
+                foreach (var v in vaults) { v.HoldTicks = 0; v.HoldBy = -1; }   // GDD-D207: the kept progress lasts until the doors seal
                 return;
             }
             int need = (int)Math.Round(VaultTune.HoldTime * FixedClock.Hz);
             foreach (var v in vaults)
             {
-                if (v.Cracked) continue;
+                if (v.Cracked || VaultShut(v.Index)) continue;   // GDD-D208: a Liberation opens only band 2's door
                 for (int s = 0; s + 3 < strikes.Count; s += 4)
                     if (heavyLands(v, (int)strikes[s], strikes[s + 1], strikes[s + 2], strikes[s + 3])) { breach(v, (int)strikes[s]); break; }
                 if (v.Cracked) continue;
                 if (v.HoldBy >= 0 && holds(v, v.HoldBy, inputs)) v.HoldTicks++;
                 else
                 {
-                    v.HoldBy = -1; v.HoldTicks = 0;
-                    for (int i = 0; i < Mechs.Count; i++) if (holds(v, i, inputs)) { v.HoldBy = i; v.HoldTicks = 1; break; }
+                    v.HoldBy = -1;   // GDD-D207 (2): a let-go or a step out keeps the progress (as a splice); two pilots never stack
+                    for (int i = 0; i < Mechs.Count; i++) if (holds(v, i, inputs)) { v.HoldBy = i; v.HoldTicks++; break; }
                 }
                 if (v.HoldTicks > 0) vaultsTouched = true;
                 if (v.HoldTicks >= need) breach(v, v.HoldBy);
@@ -228,11 +251,19 @@ namespace Hardlight.Sim
             var q = Mechs[i];
             if (q.Dead) return false;
             var inp = inputs != null && i < inputs.Length ? inputs[i] : default;
-            if (inp.Using && Dist2(q.X, q.Z, v.X, v.Z) <= VaultTune.Reach * VaultTune.Reach && Math.Abs(q.Y - v.Floor) <= VaultTune.ReachDy && holdIs(i, inputs, HoldVault, v.Index)) return true;   // GDD-D167 (AH-9): the nearest hold target wins
+            if (inp.Using && holdIs(i, inputs, HoldVault, v.Index)) return true;   // GDD-D167 (AH-9), GDD-D207 (3): the pick (HoldPick) is in reach (vaultReach) and wins
             if (!q.Beaming || i >= beamTick.Length || Tick - beamTick[i] > (int)Math.Ceiling(FixedClock.Hz / HlTune.PlasmaRate) + 1) return false;
             float dx = beamX[i] - v.X, dy = beamY[i] - v.DoorY, dz = beamZ[i] - v.Z;
             return dx * dx + dy * dy + dz * dz <= VaultTune.HeavyR * VaultTune.HeavyR && firerSees(v, q);
         }
+
+        /// <summary>GDD-D207: feet at (x, y, z) can hold E on vault v's door: within Reach in plan, ReachDy of its floor, a clear line from the chest or
+        /// head to the door's centre (no hold through a wall or a deck).</summary>
+        internal bool vaultReach(Vault v, float x, float y, float z)
+            => Dist2(x, z, v.X, v.Z) <= VaultTune.Reach * VaultTune.Reach && Math.Abs(y - v.Floor) <= VaultTune.ReachDy && HoldLine(x, y, z, v.X, v.DoorY, v.Z);
+
+        /// <summary>A living mech that can hold E on vault v's door now (the prompt's and the hold's reach).</summary>
+        public bool InVaultReach(Mech q, Vault v) => q != null && v != null && !q.Dead && vaultReach(v, q.X, q.Y, q.Z);
 
         bool heavyLands(Vault v, int by, float x, float y, float z)
         {
@@ -283,7 +314,7 @@ namespace Hardlight.Sim
             }
             // the response squad: 2 drones, then a walker per standing camera; the first drone at once (EX-3, EX-4), the rest queued
             var b = by >= 0 && by < Mechs.Count ? by : 0;
-            int first = Phase == ExtractPhase.Approach ? 1 : 0;   // build audit EX-3: at once only while that makes 6 or fewer (GDD-D167 (5): 5 then 6 a pilot)
+            int first = HunterCap == HunterTune.CapWalk ? 1 : 0;   // build audit EX-3 (GDD-D209: the cap, not the phase, now the terminal is lit from the drop): at once only while that makes 6 or fewer (GDD-D167 (5): 5 then 6 a pilot)
             if (squadRoom(v.Index, b) < first || !landSquad(v.Index, b, false, first)) squadQ.Insert(0, v.Index * 8 + b * 2);   // ... else at the head of the queue (no unit is cut)
             for (int k = 1; k < VaultTune.SquadDrones; k++) squadQ.Add(v.Index * 8 + b * 2);
             for (int k = 0; k < intact * VaultTune.SquadWalkersPerCam; k++) squadQ.Add(v.Index * 8 + b * 2 + 1);
@@ -403,7 +434,7 @@ namespace Hardlight.Sim
         public void DevCrackVault(int i, int by = 0)
         {
             initVaults();
-            if (i < 0 || i >= vaults.Count || vaults[i].Cracked || VaultsSealed) return;
+            if (i < 0 || i >= vaults.Count || vaults[i].Cracked || VaultShut(i)) return;
             breach(vaults[i], by);
         }
 

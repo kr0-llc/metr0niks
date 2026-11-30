@@ -82,8 +82,8 @@ namespace Hardlight.Runtime.Garage
             var dg = new Gradient(); dg.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.3f), new GradientAlphaKey(1, 0.7f), new GradientAlphaKey(0, 1) });
             ucol.color = dg;
 
-            rainSide = Rain("rain side", rainSideCentre, rainSideSize, 120f);
-            rainTop = Rain("rain top", rainTopCentre, rainTopSize, 90f);
+            // no rain behind the bay (kr0 web report b720394b: stop the rain, improve performance); the Rain builder stays for a later toggle
+            rainSide = rainTop = null;
             Play(true);
         }
 
