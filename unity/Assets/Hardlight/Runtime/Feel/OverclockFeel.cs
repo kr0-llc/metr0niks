@@ -8,6 +8,7 @@ namespace Hardlight.Runtime.Feel
     public static class OverclockFeel
     {
         public const string Word = "OVERCLOCK";
+        public const float WordDelay = 0.5f;           // GF-8: the word follows the flare, tint and punch, so a vault crack's CRACKED (0 s) and +N CUBES (0.25 s) do not stack with it
         public const float StampTime = 0.8f;           // the big word under the crosshair
         public const float EdgeAlpha = 0.5f;           // the screen-edge tint at the pickup (scaled by FeelSettings.Flash)
         public const float PunchDeg = -3f;             // lens punch, zoom in; none with reduced effects

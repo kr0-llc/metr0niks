@@ -172,6 +172,7 @@ namespace Hardlight.Runtime.Feel
         public static string PodName(PodType t) => t == PodType.Repair ? "REPAIR" : "OVERCLOCK";
         /// The big counter that pops off the door: "+10 CUBES".
         public static string CubesText(int cubes) => "+" + cubes + " CUBES";
+        public const float CounterDelay = 0.25f;   // GF-8: the +N CUBES counter pops after the CRACKED stamp (0 s), so the words do not overlap on the mech
         public const float CounterLife = 1.6f, CounterRise = 90f, CounterPop = 0.18f, CounterPopScale = 1.5f; public const int CounterFont = 80;   // game-feel r3 GF-4: bigger (was 64 pt, 1.25)
         /// The counter is kept this far in from the screen's sides and top, and this high off its bottom (1080 p canvas units).
         public const float CounterEdge = 300f, CounterFloor = 420f;

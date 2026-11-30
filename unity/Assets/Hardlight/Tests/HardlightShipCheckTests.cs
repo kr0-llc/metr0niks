@@ -445,8 +445,14 @@ namespace Hardlight.Tests
         [Test]
         public void TheReport_OfARaidSteppedThroughWaves_HasARowWithTimeForEveryWavePlayed()
         {
-            var r = new Raid(HlTune.Seed, 1); var ap = new HlAutopilot(0);
-            for (int t = 0; t < 60 * 60 * 6 && r.State == RaidState.Playing && r.Wave < 4; t++) { r.Step(new[] { ap.Next(r) }); r.Events.Clear(); }
+            // A Liberation raid steps wave by wave (an Uplink raid now reaches wave 4 only by splicing): the autopilot fights, god mode keeps it up,
+            // and it is held on the zone's floor so the segments fill.
+            var r = new Raid(RaidSpec.Liberation(1), HlTune.Seed, 1); var ap = new HlAutopilot(0); r.Dev.God = true; var m = r.Mechs[0];
+            for (int t = 0; t < 60 * 60 * 6 && r.State == RaidState.Playing && r.Wave < 4; t++)
+            {
+                r.Step(new[] { ap.Next(r) }); r.Events.Clear();
+                if (r.LibR > 0f && (m.X - r.LibX) * (m.X - r.LibX) + (m.Z - r.LibZ) * (m.Z - r.LibZ) > r.LibR * r.LibR * 0.25f) { m.X = r.LibX; m.Z = r.LibZ; }
+            }
             Assert.GreaterOrEqual(r.Wave, 3, "the autopilot reached wave 3");
             var rows = ReportScreen.WaveRows(r.Stats, 0);
             Assert.GreaterOrEqual(rows.Count, r.Wave - 1);

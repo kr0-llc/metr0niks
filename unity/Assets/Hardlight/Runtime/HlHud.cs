@@ -21,6 +21,11 @@ namespace Hardlight.Runtime
         Sprite panel, border, ring, ringPlain, cross, fill;
         Image armor, heat, atb, timing, crossRing;
         Text armorLabel, heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, bwLabel, pilotTag, armorNum, heatNum, bwNum, bossBeat;
+        Image bossBeatPlate;
+        /// The dark plate behind the boss beat line (it is up exactly when the line is).
+        public bool BeatPlateShown => bossBeatPlate != null && bossBeatPlate.gameObject.activeInHierarchy;
+        public static readonly Color BeatPlateColor = new Color(0.08f, 0.07f, 0.12f, 0.78f);
+        public const float BeatPlateW = 640f;
         public Font Letter => letter; public Font Shout => shout;      // the Netsight map layer draws with the HUD's fonts
         // the Bandwidth bar's ticks: one per open hand slot at the power's cost (Mk and Uplink antenna in), its cast key under it; lit when the meter covers it
         readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize]; readonly Image[] bwTickImg = new Image[Loadout.HandSize]; readonly Text[] bwTickLabel = new Text[Loadout.HandSize];
@@ -321,6 +326,7 @@ namespace Hardlight.Runtime
                 var tr = Img(bossRoot, "Track", panel, Color.white, new Vector2(BossTrackX, BossTrackY), new Vector2(BossTrackW, 34), new Vector2(0.5f, 0.5f));
                 bossFill = Img(tr.rectTransform, "Fill", fill, Hardlight.Runtime.Feel.HlPalette.GovRed, Vector2.zero, Vector2.zero, new Vector2(0, 0));
                 { var f = bossFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = new Vector2(4, 4); f.offsetMax = new Vector2(-4, -4); bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; }
+                bossBeatPlate = Img(bossRoot, "BeatPlate", null, BeatPlateColor, new Vector2(0, BossZoneH + 6f), new Vector2(BeatPlateW, 42), new Vector2(0.5f, 0f));   // S4 verify: the cyan line read badly over the cyan beacon pillar
                 bossBeat = Label(bossRoot, "", shout, BeatSize, PInk.Cyan, Vector2.zero, 2f);
                 { var r = bossBeat.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0f); r.anchoredPosition = new Vector2(0, BossZoneH + 6f); r.sizeDelta = new Vector2(Ui.BossBarPlace.BarW, 38); }
                 // S4 review M3: the zone bar under the beat (the strip's readout, docked under the boss bar)
@@ -329,7 +335,7 @@ namespace Hardlight.Runtime
                 bossZoneFill = Img(bossZone.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
                 { var f = bossZoneFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = new Vector2(2, 2); f.offsetMax = new Vector2(-2, -2); bossZoneFill.type = Image.Type.Filled; bossZoneFill.fillMethod = Image.FillMethod.Horizontal; }
                 bossZone.gameObject.SetActive(false);
-                bossBeat.gameObject.SetActive(false);
+                bossBeat.gameObject.SetActive(false); bossBeatPlate.gameObject.SetActive(false);
                 foreach (float share in new[] { HlRoster.BossPhase3, HlRoster.BossPhase2 })
                 {
                     var n = Img(tr.rectTransform, "Notch", null, PInk.Ink0, new Vector2(BossTrackW * share, 0), new Vector2(5, 44), new Vector2(0, 0.5f));
@@ -407,6 +413,7 @@ namespace Hardlight.Runtime
         readonly Image[] segTrack = new Image[5], segFill = new Image[5], segElite = new Image[5], segLock = new Image[5];
         readonly Image[] relayPip = new Image[3], camPip = new Image[3];
         string shownLine; float lockPulse;
+        public static readonly Color PipUnlit = new Color(0.24f, 0.24f, 0.32f, 1f), PipRing = new Color(0.93f, 0.9f, 0.84f, 0.9f);   // an opaque slate disc with a pale ring: readable over a dark street and a bright one
         static readonly Color ReadoutDim = new Color(0.08f, 0.07f, 0.12f, 0.6f);
         void BuildReadout()
         {
@@ -429,7 +436,7 @@ namespace Hardlight.Runtime
             for (int i = 0; i < 3; i++)
             {
                 relayPip[i] = Img(readoutRoot, "Relay" + (i + 1), Ui.NetsightArt.Disc(), ReadoutDim, new Vector2(Ui.ObjectiveStrip.PipX(i, 3), 0f), new Vector2(Ui.ObjectiveStrip.PipD, Ui.ObjectiveStrip.PipD), new Vector2(0.5f, 0.5f));
-                relayPip[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+                { var po = relayPip[i].gameObject.AddComponent<Outline>(); po.effectColor = PipRing; po.effectDistance = new Vector2(2f, -2f); }   // S4 verify: unlit pips vanished over dark streets
                 camPip[i] = Img(readoutRoot, "Cam" + (i + 1), Ui.NetsightArt.Disc(), Feel.HlPalette.GovRed, new Vector2(Ui.ObjectiveStrip.CamX(i), 0f), new Vector2(Ui.ObjectiveStrip.CamD, Ui.ObjectiveStrip.CamD), new Vector2(0.5f, 0.5f));
                 camPip[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             }
@@ -473,7 +480,7 @@ namespace Hardlight.Runtime
             {
                 bool pipOn = pips && i < o.Count;
                 SetShown(relayPip[i].rectTransform, pipOn);
-                if (pipOn) { relayPip[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.PipX(i, o.Count), 0f); relayPip[i].color = i < o.Lit ? PInk.Cyan : ReadoutDim; }
+                if (pipOn) { relayPip[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.PipX(i, o.Count), 0f); relayPip[i].color = i < o.Lit ? PInk.Cyan : PipUnlit; }
                 bool cam = seg && o.Cams >= 0;
                 SetShown(camPip[i].rectTransform, cam);
                 if (cam) camPip[i].color = i < o.Cams ? Feel.HlPalette.GovRed : ReadoutDim;   // a standing camera red, a broken one dim
@@ -853,6 +860,8 @@ namespace Hardlight.Runtime
         /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line (op 2 playtest: OVERHEATED sat on the clock).
         public const float ToastH = 56f;
         public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
+        /// GF-7: a raid's start clears the last raid's toast ("Left on the floor: n" must not greet the next drop).
+        public void ClearToast() { toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
         void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
 
         // GF-3 (build): a Perfect latch on a drone at 40 m lands at the frame edge and its halo is lost: while the winch stun runs and the
@@ -1136,6 +1145,7 @@ namespace Hardlight.Runtime
             else beatLine = null;
             if (bossZone.gameObject.activeSelf != underBar) bossZone.gameObject.SetActive(underBar);
             if (bossBeat.gameObject.activeSelf != underBar) bossBeat.gameObject.SetActive(underBar);
+            if (bossBeatPlate.gameObject.activeSelf != underBar) bossBeatPlate.gameObject.SetActive(underBar);
             wave.gameObject.SetActive(!mapOpen && !underBar && wave.text.Length > 0);          // the map's frame carries the wave and the hint strip
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
             crosshair.gameObject.SetActive(!mapOpen);
