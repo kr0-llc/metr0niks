@@ -94,7 +94,7 @@ namespace Hardlight.Runtime
             if (Campaign == null || DevClimb) return OpStamp.None;
             var p = Campaign.Progress; if (p == null) return OpStamp.None;
             if (p.InOp) return Campaign.AtRestStop ? OpStamp.None : OpFlow.Current(Campaign);
-            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
+            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = Ops.Get(Ops.FirstLight).Route[0], Alert = Ops.Get(Ops.FirstLight).Alert };   // GDD-D210: First Light, the Liberation
             return OpStamp.None;
         }
 
@@ -120,7 +120,7 @@ namespace Hardlight.Runtime
         public int BankCrackdown(Hardlight.Sim.Raid raid)
         {
             if (Campaign == null || raid == null) return 0;
-            return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts) ? raid.CrackdownGained : 0;
+            return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts, raid.CrackdownResets) ? raid.CrackdownGained : 0;   // GDD-D208 (EX-5/GF-5): a LIBERATED extract resets the op's meter
         }
         void BankCrackdown() => BankCrackdown(run != null ? run.Raid : null);
 

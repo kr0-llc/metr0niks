@@ -76,7 +76,7 @@ namespace Metr0niks.Core.Tests
             var c = Fresh();
             Assert.AreEqual("locked", c.StartOp(2));
             Assert.IsNotNull(c.StartOp(0)); Assert.IsNotNull(c.StartOp(7));
-            Assert.IsNull(c.StartOp(1)); Assert.IsFalse(c.Progress.Sweep, "a first run"); Extract(c, 0, Full);
+            Assert.IsNull(c.StartOp(1)); Assert.IsFalse(c.Progress.Sweep, "a first run"); Assert.IsNull(c.LeaveOp()); Finish(c, 1);
             Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep, "a taken op only runs as a Sweep"); Assert.IsNull(c.LeaveOp());
             Assert.IsNull(c.StartOp(2));
             Assert.IsNotNull(c.StartOp(3), "op 2 is in progress");
@@ -403,7 +403,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(0UL, c.ToLoadout().CratePool, "a Sweep's raids carry no crate");
             c.BeginRaid(); Assert.IsNull(Extract(c, 101, Full, SalvageRules.PartItem("rail")));
             Assert.AreEqual(bank + (int)System.Math.Floor(101 * P.SweepPay + 0.5f), c.Save.Bank);
-            Assert.IsFalse(c.Owns("rail"), "a Sweep pays no crate item"); Assert.IsFalse(c.Progress.InOp);
+            Assert.IsFalse(c.Owns("rail"), "a Sweep pays no crate item"); Assert.AreEqual(1, c.Progress.Step, "GDD-D210: on to op 1's stop");
         }
 
         [Test] public void TheOpsCrate_IsOnItsUplinkRaidOnly_KeptPerOp_AndApartFromTheClimbsFlag()

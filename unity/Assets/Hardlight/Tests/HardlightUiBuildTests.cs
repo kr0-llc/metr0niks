@@ -260,7 +260,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheSplash_OpLineNamesOpAndMissionType()
         {
-            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", DropSplash.OpLine(Step(1, 0)));
+            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", DropSplash.OpLine(Step(1, 0)), "GDD-D210: First Light is the Liberation");
+            Assert.AreEqual("OP 1 · UPLINK RAID", DropSplash.OpLine(Step(1, 2)), "the Undercity's Uplink raid has no name of its own");
             Assert.AreEqual("OP 2 · CONVOY", DropSplash.OpLine(Step(2, 0)), "ASSET-055 r7: no step count");
             Assert.AreEqual("OP 2 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
             Assert.AreEqual("OP 2 · UPLINK RAID", DropSplash.OpLine(Step(2, 4)));
@@ -289,7 +290,7 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
             Assert.AreEqual("UNDERCITY", s.District.text, "First Light plays in the Undercity");
             s.Fill(OpStamp.None, 1, null); Assert.AreEqual("", s.Level.text, "outside an op (the dev climb): no op line");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");

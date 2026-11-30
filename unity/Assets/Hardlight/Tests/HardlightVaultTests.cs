@@ -327,7 +327,7 @@ namespace Hardlight.Tests
             var c = new Campaign(CampaignSave.NewCampaign(7), RulesProfile.Default);
             RaidResult Out(int scrap) => new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = c.CurrentOp.Id, OpStep = c.Progress.Step, Kind = c.CurrentOp.Route[c.Progress.Step] };
             Assert.IsNull(c.StartOp(1)); c.BeginRaid();
-            while (c.CurrentOp != null) Assert.IsNull(c.CompleteRaid(Out(0)));
+            while (c.CurrentOp != null) { if (c.AtRestStop) Assert.IsNull(c.LeaveRestStop()); else Assert.IsNull(c.CompleteRaid(Out(0))); }   // GDD-D210: Liberation, ?, Uplink
             Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep, "a taken op runs as a Sweep");
             c.BeginRaid(); int bank = c.Save.Bank;
             Assert.IsNull(c.CompleteRaid(Out(wallet)));

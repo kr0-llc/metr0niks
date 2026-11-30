@@ -38,6 +38,7 @@ namespace Hardlight.Runtime
         {
             if (!s.IsOp) return null;
             var def = Ops.Get(s.OpId);
+            if (def != null && s.Kind == StepKind.Liberation) return RaidSpec.Liberation(s.Alert);   // GDD-D210: op 1's First Light is a Liberation (GDD-D208) on the Undercity
             if (def == null || def.District != DistrictId.FoundryBelt) return null;
             switch (s.Kind)
             {
@@ -144,7 +145,8 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Uplink: return "Uplink raid";
                 case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
-                case StepKind.Unknown: return "Unknown";   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
+                case StepKind.Unknown: return "Unknown";
+                case StepKind.Liberation: return "Liberation";   // GDD-D208   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
                 default: return k.ToString();
             }
         }
@@ -160,7 +162,13 @@ namespace Hardlight.Runtime
             }
         }
 
-        public static string OpName(int id) => id == Ops.FirstLight ? "First Light" : Ops.Get(id) != null ? Name(Ops.Get(id).District) : "?";
+        // GDD-D210: an op is named by its district (op 1 is the Undercity's op); First Light names op 1's first mission, the Liberation.
+        public static string OpName(int id) => Ops.Get(id) != null ? Name(Ops.Get(id).District) : "?";
+
+        public const string FirstLightTitle = "First Light";
+        /// GDD-D210: a mission's own title, or null when it has none: First Light is the Undercity op's first mission (step 0, the Liberation),
+        /// the pilot's first mission and tutorial.
+        public static string MissionTitle(OpStamp s) => s.IsOp && s.OpId == Ops.FirstLight && s.Step == 0 ? FirstLightTitle : null;
 
         // ---- the raid a step builds
 
@@ -371,7 +379,7 @@ namespace Hardlight.Runtime
                 return true;
             }
             if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
-            c.EndCrack(s.OpId, crack);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower)
+            c.EndCrack(s.OpId, crack, s.Kind == StepKind.Liberation);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower); GDD-D208 (EX-5/GF-5): a Liberation extracts only LIBERATED, which resets the op's meter (Raid.CrackdownResets)
             var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
             Extracted(c, s, res, false, out var why);
             save.InRaid = false;

@@ -45,9 +45,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, s.Tune.UplinkSnipers, "no D143 extra snipers"); Assert.AreEqual(0f, s.Tune.UplinkSniperRefill, "no refill"); Assert.IsTrue(s.Tune.IsDefault);
         }
 
-        [Test] public void FirstLight_StillHasNoSpec()
+        [Test] public void TheUndercityUplink_StillHasNoSpec()
         {
-            Assert.IsNull(OpFlow.SpecFor(new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Uplink, Alert = 1 }), "First Light: the plain Undercity raid (the Juggernaut)");
+            Assert.IsNull(OpFlow.SpecFor(new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }), "op 1's Uplink raid: the plain Undercity raid (the Juggernaut)");
         }
 
         [Test] public void Op2_NamesTheWarden_OnTheCityMap()
