@@ -120,7 +120,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheLanding_StompsAMechOnTheMarker()
         {
-            Assert.AreEqual(HlRoster.BossStompDmg * LevelScale.Dmg(RulesProfile.Default, 1), StompAt(3f), 0.6f);
+            Assert.AreEqual(HlRoster.BossStompDmg * LevelScale.Dmg(RulesProfile.Default, 1) * HlTune.Alert1UplinkDamage, StompAt(3f), 0.6f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]

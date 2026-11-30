@@ -317,7 +317,7 @@ namespace Hardlight.Tests
         [Test]
         public void ASite_CallsAtMostFourResponses_AcrossReAlerts()
         {
-            var r = New(1, 1, HlTune.Seed, false); var g = r.Relays[0]; At(r, 0, g);
+            var r = New(2, 1, HlTune.Seed, false); var g = r.Relays[0]; At(r, 0, g);   // GDD-D226 (2), (1): alert 1 posts 1 drone, sends 2 a mission and holds the trickle to the first splice; the alert-2 rule here
             Run(r, 1, GodFreeze, 0);
             r.DevTeleport(r.Mechs[0], g.X + 15f, g.Z);
             for (int round = 0; round < 2; round++)
@@ -417,7 +417,7 @@ namespace Hardlight.Tests
         [Test]
         public void ADevWaveJump_PostsTheGuardsAgain()   // AH-10
         {
-            var r = New(1); var g = r.Relays[0];
+            var r = New(2); var g = r.Relays[0];   // GDD-D226 (2), (1): alert 1 posts 1 drone, sends 2 a mission and holds the trickle to the first splice; the alert-2 rule here
             r.DevTeleport(r.Mechs[0], g.X + 40f, g.Z); Run(r, 1);
             Assert.AreEqual(2, Guards(r, g));
             r.DevJumpWave(4); Assert.AreEqual(0, Guards(r, g));
@@ -430,7 +430,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheApproachTrickle_StillDrops_WithFourGuardsUp()
         {
-            var r = New(1); ToApproach(r, God);
+            var r = New(2); ToApproach(r, God);   // GDD-D226 (2), (1): alert 1 posts 1 drone, sends 2 a mission and holds the trickle to the first splice; the alert-2 rule here
             foreach (var g in r.Relays) { r.DevTeleport(r.Mechs[0], g.X + 45f, g.Z); Run(r, 1, God); }
             AtTerminal(r, 0);
             int t0 = r.PhaseTick;
@@ -502,7 +502,7 @@ namespace Hardlight.Tests
         [Test]
         public void EX1_PostedGuardsNearAPilot_TakeItsRoomForLandings()
         {
-            var r = New(1, 1, HlTune.Seed, false); var g = r.Relays[0]; var m = r.Mechs[0];
+            var r = New(2, 1, HlTune.Seed, false); var g = r.Relays[0]; var m = r.Mechs[0];   // GDD-D226 (2), (1): alert 1 posts 1 drone, sends 2 a mission and holds the trickle to the first splice; the alert-2 rule here
             r.DevTeleport(m, g.X + 40f, g.Z); Run(r, 1);   // posted, out of their sight
             int posted = r.PostedGuardsNear(m);
             Assert.GreaterOrEqual(posted, 2, "this relay's two drones (the other site may stand within 60 m too)");

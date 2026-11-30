@@ -231,14 +231,14 @@ namespace Hardlight.Tests
         public void TheBurst_Deals30InsideThreeMetres()
         {
             var r = Quiet(1); var hits = Burst(r, 1f);
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(30f * LevelScale.Dmg(r.Rules, 1), hits[0].V, 0.6f);   // kr0 2026-11-18: 30 (was 26)
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(30f * LevelScale.Dmg(r.Rules, 1) * HlTune.Alert1UplinkDamage, hits[0].V, 0.6f);   // kr0 2026-11-18: 30 (was 26)   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]
         public void TheBurst_Deals16InsideSevenMetres()
         {
             var r = Quiet(1); var hits = Burst(r, 5f);
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(16f * LevelScale.Dmg(r.Rules, 1), hits[0].V, 0.6f);   // kr0 2026-11-18: 16 (was 14)
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(16f * LevelScale.Dmg(r.Rules, 1) * HlTune.Alert1UplinkDamage, hits[0].V, 0.6f);   // kr0 2026-11-18: 16 (was 14)   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]

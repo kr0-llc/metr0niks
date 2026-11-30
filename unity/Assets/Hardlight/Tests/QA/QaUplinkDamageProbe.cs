@@ -104,7 +104,7 @@ namespace Hardlight.Tests.QA
         [Test]
         public void Op1Uplink_DamageBySource_AndDroneHeights()
         {
-            int cap = Env("PT_CAP", 900), crack = Env("PT_CRACK", 0); bool survive = Env("PT_SURVIVE", 1) != 0;
+            int cap = Env("PT_CAP", 900), crack = Env("PT_CRACK", 0); bool survive = Env("PT_SURVIVE", 1) != 0; int trace = Env("PT_TRACE", 0);
             var sb = new StringBuilder();
             var allBy = new Dictionary<string, float>(); float allTotal = 0; var allPh = new Dictionary<string, Dictionary<string, float>>(); var allPhT = new Dictionary<string, float>(); var allEng = new List<float>(); var allTell = new List<float>();
             foreach (int seed in Seeds())
@@ -164,6 +164,12 @@ namespace Hardlight.Tests.QA
                                 }
                             }
                         r.Events.Clear();
+                        if (trace > 0 && r.Tick % (trace * FixedClock.Hz) == 0)
+                        {   // PT_TRACE n: every n s, where the pilot is and what is alive near it
+                            var tl = new StringBuilder($"  t {r.Clock:0} at {m.X:0},{m.Y:0},{m.Z:0} phase {PhaseOf(r)}:");
+                            foreach (var e in r.Enemies) if (e.Alive) { float d = (float)Math.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z)); if (d < 120f) tl.Append($" {e.Kind}#{e.Id}[{(run.GroupOf.TryGetValue(e.Id, out var tg) ? tg : "?")}]@{d:0}{(e.Marked ? "m" : "")}"); }
+                            sb.AppendLine(tl.ToString());
+                        }
                         if (survive && !m.Dead && m.Armor < m.MaxArmor) m.Armor = m.MaxArmor;   // survive-and-count: armour back to full each tick, every hit still counted
                     }
                 }

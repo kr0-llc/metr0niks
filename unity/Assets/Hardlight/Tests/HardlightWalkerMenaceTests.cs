@@ -195,7 +195,7 @@ namespace Hardlight.Tests
             float took = Stomp(5f, 0f, Still, out int tell, out int stamp);
             Assert.That(tell, Is.GreaterThan(0)); Assert.That(stamp, Is.GreaterThan(0));
             Assert.AreEqual(Ticks(HlTune.StompTell), stamp - tell, 1);
-            Assert.AreEqual(Math.Round(HlTune.StompDmg * LevelScale.Dmg(RulesProfile.Default, 1)), took, 0.01f);
+            Assert.AreEqual(Math.Round(HlTune.StompDmg * LevelScale.Dmg(RulesProfile.Default, 1) * HlTune.Alert1UplinkDamage), took, 0.01f);   // GDD-D226 (4): an alert-1 Uplink's enemies hit for x0.75
         }
 
         [Test]
