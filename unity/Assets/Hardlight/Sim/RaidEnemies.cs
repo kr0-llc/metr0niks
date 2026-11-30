@@ -242,6 +242,7 @@ namespace Hardlight.Sim
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
                 }
             }
+            if (!lured && p != null) hoverCap(b, p, floor, ref gx, ref gz, ref want, ref alt);   // P1 (DP-1): in reach, never more than DroneHoverMax over the target's floor
             var pod = podFor(b);                          // a pod it wants beats the hunt (M2)
             b.PodId = pod != null ? pod.Id : -1;
             if (pod != null) { gx = pod.X; gz = pod.Z; want = Move.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
@@ -268,6 +269,32 @@ namespace Hardlight.Sim
             }
             if (!DroneSolid(b.X, b.Y + vy * dt, b.Z, b.R)) b.Y += vy * dt;
         }
+
+        /// <summary>Undercity polish P1 (2026-11-30, the deep playtest's DP-1: drones rode roofs 20 to 31 m up, out of frame; the GDD's riot drone
+        /// hovers at 8 m). A drone within its fire reach (DroneRange x 1.2) of its target flies at most HlTune.DroneHoverMax over the target's
+        /// floor. When the floor under it is a roof too high for that (or the roof's edge still holds it up), it keeps clear of the roof and flies
+        /// off it (unless it is in cover or winding up): toward the lowest floor round it, the target's side on a tie, over a higher part of the
+        /// roof in its way.</summary>
+        void hoverCap(Enemy b, Mech p, float floor, ref float gx, ref float gz, ref float want, ref float alt)
+        {
+            float dx = p.X - b.X, dz = p.Z - b.Z, reach = Move.DroneRange * 1.2f;
+            if (dx * dx + dz * dz > reach * reach) return;
+            float cap = FloorAt(p.X, p.Z, Move.MechRadius, p.Y) + HlTune.DroneHoverMax;
+            bool roof = floor + 4f > cap;
+            if (roof) alt = floor + 4f;                                   // over a roof too high: clear of it, never pressed into it
+            else { alt = Math.Min(alt, cap); if (alt >= b.Y - 0.5f || !DroneSolid(b.X, b.Y - 1f, b.Z, b.R)) return; }   // off it, unless the roof's edge still holds it up
+            if (b.Sq == 1 || b.Sq == 2 || b.Wind > 0) return;             // in cover, or winding up: it leaves after
+            // the way off: of 8 headings, the one whose floor 6 m out is lowest, the one nearest the target's bearing on a tie
+            float l = (float)Math.Sqrt(dx * dx + dz * dz), ux = l > 0.1f ? dx / l : 0f, uz = l > 0.1f ? dz / l : 0f, bestF = float.MaxValue, bestDot = -2f, hx = ux, hz = uz;
+            for (int k = 0; k < 8; k++)
+            {
+                float ax = HoverDX[k], az = HoverDZ[k], f = FloorAt(b.X + ax * 6f, b.Z + az * 6f, 1f, b.Y), dot = ax * ux + az * uz;
+                if (f < bestF - 0.5f || (f <= bestF + 0.5f && dot > bestDot)) { if (f < bestF) bestF = f; bestDot = dot; hx = ax; hz = az; }
+            }
+            gx = b.X + hx * 6f; gz = b.Z + hz * 6f; want = Math.Max(want, Move.DroneSpeed);
+            if (roof && DroneSolid(b.X + hx * 2f, b.Y, b.Z + hz * 2f, b.R)) alt = b.Y + 3f;   // a higher part of the roof in the way: over it
+        }
+        static readonly float[] HoverDX = { 1f, -1f, 0f, 0f, .7071f, .7071f, -.7071f, -.7071f }, HoverDZ = { 0f, 0f, 1f, -1f, .7071f, -.7071f, .7071f, -.7071f };
 
         // ---- police walker: hunts down the flow field, tells for 0.5 s, then rams in a straight line (sim.js loaderAI)
 
