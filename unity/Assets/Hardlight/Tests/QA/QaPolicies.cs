@@ -81,6 +81,8 @@ namespace Hardlight.Tests.QA
     {
         readonly HlAutopilot ap; readonly int idx; readonly bool powers;
         public Func<Raid, Mech, bool> CastGate;   // playtester: the ace casts only when this says it is safe to brace
+        public Func<Raid, Mech, bool> HeavyGate;  // flair: replaces NearEnemy (a per-heavy effective range, QaFlairBrain.HeavyGate); null: the old pile-reach test
+        public bool Loose;                        // flair: the looser Netsight plan (Decoy and Supply at 60% armour, no Bandwidth cushion above the cost)
         int castStep = -1; Power castPower; int castSlot; float cx, cy, cz;
         public OptimizerPolicy(int idx, bool powers = true) { this.idx = idx; this.powers = powers; ap = new HlAutopilot(idx); }
 
@@ -99,7 +101,7 @@ namespace Hardlight.Tests.QA
                 return o;
             }
             byte b = i.Buttons;
-            if (p.Ring < 0 && p.Over <= 0 && p.Retract <= 0 && p.Atb >= RulesProfile.Default.AtbFill && NearEnemy(r, p)) b |= PilotInput.Heavy;
+            if (p.Ring < 0 && p.Over <= 0 && p.Retract <= 0 && p.Atb >= RulesProfile.Default.AtbFill && (HeavyGate != null ? HeavyGate(r, p) : NearEnemy(r, p))) b |= PilotInput.Heavy;
             var o2 = PilotInput.Make(i.MoveXf, i.MoveZf, i.AimXf, i.AimYf, i.AimZf, b); o2.Ext = i.Ext;
             if (powers && r.Tick % 30 == idx && (CastGate == null || CastGate(r, p)) && PlanCast(r, p)) { castStep = 0; }
             return o2;
@@ -141,9 +143,9 @@ namespace Hardlight.Tests.QA
             // a cluster of three or more within 28 m: centre the circle on it
             if (bw >= HlTune.BlackoutCost && n >= 3 && Pick(p, Power.Blackout, sx / n, p.Y, sz / n)) return true;
             float arm = p.Armor / Math.Max(1f, p.MaxArmor);
-            if (bw >= HlTune.PingCost + 20f && (sniper || n >= 4) && Pick(p, Power.Trace, n > 0 ? sx / n : p.X, p.Y, n > 0 ? sz / n : p.Z)) return true;
-            if (bw >= HlTune.DecoyCost + 20f && arm < 0.5f && n >= 2 && Pick(p, Power.Decoy, p.X + (sx / n - p.X) * 0.6f, p.Y, p.Z + (sz / n - p.Z) * 0.6f)) return true;
-            if (bw >= HlTune.SupplyCost + 30f && arm < 0.6f && Pick(p, Power.Supply, p.X, p.Y, p.Z)) return true;
+            if (bw >= HlTune.PingCost + (Loose ? 10f : 20f) && (sniper || n >= 4) && Pick(p, Power.Trace, n > 0 ? sx / n : p.X, p.Y, n > 0 ? sz / n : p.Z)) return true;
+            if (bw >= HlTune.DecoyCost + (Loose ? 0f : 20f) && arm < (Loose ? 0.6f : 0.5f) && n >= 2 && Pick(p, Power.Decoy, p.X + (sx / n - p.X) * 0.6f, p.Y, p.Z + (sz / n - p.Z) * 0.6f)) return true;
+            if (bw >= HlTune.SupplyCost + (Loose ? 0f : 30f) && arm < 0.6f && Pick(p, Power.Supply, p.X, p.Y, p.Z)) return true;
             return false;
         }
     }
